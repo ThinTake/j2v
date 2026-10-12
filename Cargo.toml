@@ -1,0 +1,40 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/j2v-types",
+    "crates/j2v-timeline",
+    "crates/j2v-layout",
+    "crates/j2v-animation",
+    "crates/j2v-render",
+    "crates/j2v-encoder",
+    "crates/j2v-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+authors = ["J2V Team"]
+license = "MIT"
+
+[workspace.dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+nom = "7.1"
+regex = "1.10"
+glam = "0.29"
+taffy = "0.7"
+kurbo = "0.11"
+clap = { version = "4.5", features = ["derive"] }
+indicatif = "0.17"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+skia-safe = { version = "0.80", features = ["textlayout"] }
+
+# Internal workspace crates
+j2v-types = { path = "crates/j2v-types" }
+j2v-timeline = { path = "crates/j2v-timeline" }
+j2v-layout = { path = "crates/j2v-layout" }
+j2v-animation = { path = "crates/j2v-animation" }
+j2v-render = { path = "crates/j2v-render" }
+j2v-encoder = { path = "crates/j2v-encoder" }

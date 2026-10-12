@@ -1,0 +1,11 @@
+[package]
+name = "j2v-layout"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+j2v-types.workspace = true
+taffy.workspace = true
+kurbo.workspace = true
+thiserror.workspace = true

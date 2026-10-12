@@ -1,0 +1,10 @@
+[package]
+name = "j2v-encoder"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+j2v-types.workspace = true
+image.workspace = true
+thiserror.workspace = true

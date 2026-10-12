@@ -1,0 +1,37 @@
+use serde::{Deserialize, Serialize};
+use crate::node::Node;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Scene {
+    pub id: String,
+    #[serde(default)]
+    pub duration: Option<String>,
+    #[serde(default)]
+    pub background: Option<String>,
+    #[serde(default)]
+    pub transition: Option<SceneTransition>,
+    #[serde(default)]
+    pub nodes: Vec<Node>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SceneTransition {
+    #[serde(default)]
+    pub r#in: Option<TransitionPreset>,
+    #[serde(default)]
+    pub out: Option<TransitionPreset>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TransitionPreset {
+    pub preset: String, // "fade", "crossfade", "slideLeft", "slideRight", "zoom", "wipe"
+    #[serde(default = "default_transition_duration")]
+    pub duration: String,
+}
+
+fn default_transition_duration() -> String {
+    "0.5s".to_string()
+}

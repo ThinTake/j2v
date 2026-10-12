@@ -1,0 +1,41 @@
+pub mod color;
+pub mod easing;
+pub mod presets;
+pub mod transform;
+
+pub use color::lerp_color_oklab;
+pub use easing::Easing;
+pub use presets::{evaluate_preset_in, evaluate_preset_out, AnimatedTransformState};
+pub use transform::DecomposedTransform;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_cubic_bezier_easing() {
+        let ease = Easing::Ease;
+        assert_eq!(ease.evaluate(0.0), 0.0);
+        assert_eq!(ease.evaluate(1.0), 1.0);
+        let mid = ease.evaluate(0.5);
+        assert!(mid > 0.5 && mid < 1.0);
+    }
+
+    #[test]
+    fn test_fade_in_preset() {
+        let state_start = evaluate_preset_in("fadeIn", 0.0, None, None);
+        assert_eq!(state_start.opacity, 0.0);
+
+        let state_end = evaluate_preset_in("fadeIn", 1.0, None, None);
+        assert_eq!(state_end.opacity, 1.0);
+    }
+
+    #[test]
+    fn test_transform_css_parsing() {
+        let t = DecomposedTransform::parse_css("translateX(100px) translateY(50px) scale(2)");
+        assert_eq!(t.translation.x, 100.0);
+        assert_eq!(t.translation.y, 50.0);
+        assert_eq!(t.scale.x, 2.0);
+        assert_eq!(t.scale.y, 2.0);
+    }
+}

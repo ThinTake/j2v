@@ -1,0 +1,239 @@
+use serde::{Deserialize, Serialize};
+use crate::values::{Color, LengthPercentage, LengthPercentageAuto};
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Style {
+    // --- Layout & Flexbox ---
+    pub display: Option<Display>,
+    pub flex_direction: Option<FlexDirection>,
+    pub flex_wrap: Option<FlexWrap>,
+    pub justify_content: Option<JustifyContent>,
+    pub align_items: Option<AlignItems>,
+    pub align_self: Option<AlignSelf>,
+    pub align_content: Option<AlignContent>,
+    pub flex_grow: Option<f32>,
+    pub flex_shrink: Option<f32>,
+    pub flex_basis: Option<LengthPercentageAuto>,
+
+    // --- Box Dimensions ---
+    pub width: Option<LengthPercentageAuto>,
+    pub height: Option<LengthPercentageAuto>,
+    pub min_width: Option<LengthPercentageAuto>,
+    pub min_height: Option<LengthPercentageAuto>,
+    pub max_width: Option<LengthPercentageAuto>,
+    pub max_height: Option<LengthPercentageAuto>,
+    pub aspect_ratio: Option<f32>,
+
+    // --- Spacing ---
+    pub padding: Option<LengthPercentage>,
+    pub padding_top: Option<LengthPercentage>,
+    pub padding_right: Option<LengthPercentage>,
+    pub padding_bottom: Option<LengthPercentage>,
+    pub padding_left: Option<LengthPercentage>,
+    pub margin: Option<LengthPercentageAuto>,
+    pub margin_top: Option<LengthPercentageAuto>,
+    pub margin_right: Option<LengthPercentageAuto>,
+    pub margin_bottom: Option<LengthPercentageAuto>,
+    pub margin_left: Option<LengthPercentageAuto>,
+    pub gap: Option<LengthPercentage>,
+    pub row_gap: Option<LengthPercentage>,
+    pub column_gap: Option<LengthPercentage>,
+
+    // --- Positioning ---
+    pub position: Option<Position>,
+    pub top: Option<LengthPercentageAuto>,
+    pub right: Option<LengthPercentageAuto>,
+    pub bottom: Option<LengthPercentageAuto>,
+    pub left: Option<LengthPercentageAuto>,
+    pub z_index: Option<i32>,
+
+    // --- Typography ---
+    pub color: Option<Color>,
+    pub font_size: Option<LengthPercentage>,
+    pub font_family: Option<String>,
+    pub font_weight: Option<FontWeight>,
+    pub font_style: Option<FontStyle>,
+    pub line_height: Option<f32>,
+    pub letter_spacing: Option<f32>,
+    pub text_align: Option<TextAlign>,
+
+    // --- Visual Decoration ---
+    pub background_color: Option<Color>,
+    pub background: Option<String>,
+    pub border_radius: Option<LengthPercentage>,
+    pub border_top_left_radius: Option<LengthPercentage>,
+    pub border_top_right_radius: Option<LengthPercentage>,
+    pub border_bottom_left_radius: Option<LengthPercentage>,
+    pub border_bottom_right_radius: Option<LengthPercentage>,
+    pub border_width: Option<f32>,
+    pub border_color: Option<Color>,
+    pub box_shadow: Option<String>,
+    pub opacity: Option<f32>,
+    pub overflow: Option<Overflow>,
+
+    // --- Transforms & Asset Display ---
+    pub transform: Option<String>,
+    pub object_fit: Option<ObjectFit>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Display {
+    Flex,
+    Grid,
+    None,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum FlexDirection {
+    #[serde(rename = "row")]
+    Row,
+    #[serde(rename = "column")]
+    Column,
+    #[serde(rename = "rowReverse", alias = "row-reverse")]
+    RowReverse,
+    #[serde(rename = "columnReverse", alias = "column-reverse")]
+    ColumnReverse,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FlexWrap {
+    Nowrap,
+    Wrap,
+    #[serde(rename = "wrap-reverse", alias = "wrapReverse")]
+    WrapReverse,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum JustifyContent {
+    #[serde(rename = "flexStart", alias = "flex-start", alias = "start")]
+    FlexStart,
+    #[serde(rename = "flexEnd", alias = "flex-end", alias = "end")]
+    FlexEnd,
+    #[serde(rename = "center")]
+    Center,
+    #[serde(rename = "spaceBetween", alias = "space-between")]
+    SpaceBetween,
+    #[serde(rename = "spaceAround", alias = "space-around")]
+    SpaceAround,
+    #[serde(rename = "spaceEvenly", alias = "space-evenly")]
+    SpaceEvenly,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AlignItems {
+    #[serde(rename = "flexStart", alias = "flex-start", alias = "start")]
+    FlexStart,
+    #[serde(rename = "flexEnd", alias = "flex-end", alias = "end")]
+    FlexEnd,
+    #[serde(rename = "center")]
+    Center,
+    #[serde(rename = "baseline")]
+    Baseline,
+    #[serde(rename = "stretch")]
+    Stretch,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AlignSelf {
+    #[serde(rename = "auto")]
+    Auto,
+    #[serde(rename = "flexStart", alias = "flex-start", alias = "start")]
+    FlexStart,
+    #[serde(rename = "flexEnd", alias = "flex-end", alias = "end")]
+    FlexEnd,
+    #[serde(rename = "center")]
+    Center,
+    #[serde(rename = "baseline")]
+    Baseline,
+    #[serde(rename = "stretch")]
+    Stretch,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AlignContent {
+    #[serde(rename = "flexStart", alias = "flex-start", alias = "start")]
+    FlexStart,
+    #[serde(rename = "flexEnd", alias = "flex-end", alias = "end")]
+    FlexEnd,
+    #[serde(rename = "center")]
+    Center,
+    #[serde(rename = "spaceBetween", alias = "space-between")]
+    SpaceBetween,
+    #[serde(rename = "spaceAround", alias = "space-around")]
+    SpaceAround,
+    #[serde(rename = "stretch")]
+    Stretch,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Position {
+    #[serde(rename = "relative")]
+    Relative,
+    #[serde(rename = "absolute")]
+    Absolute,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TextAlign {
+    Left,
+    Center,
+    Right,
+    Justify,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ObjectFit {
+    Fill,
+    Contain,
+    Cover,
+    None,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Overflow {
+    Visible,
+    Hidden,
+    Clip,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum FontWeight {
+    Numeric(u16),
+    Named(FontWeightName),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FontWeightName {
+    Normal,
+    Bold,
+    Bolder,
+    Lighter,
+}
+
+impl FontWeight {
+    pub fn to_u16(self) -> u16 {
+        match self {
+            FontWeight::Numeric(n) => n,
+            FontWeight::Named(FontWeightName::Normal) => 400,
+            FontWeight::Named(FontWeightName::Bold) => 700,
+            FontWeight::Named(FontWeightName::Bolder) => 900,
+            FontWeight::Named(FontWeightName::Lighter) => 300,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FontStyle {
+    Normal,
+    Italic,
+    Oblique,
+}

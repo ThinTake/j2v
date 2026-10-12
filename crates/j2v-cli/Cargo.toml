@@ -1,0 +1,21 @@
+[package]
+name = "j2v-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "j2v"
+path = "src/main.rs"
+
+[dependencies]
+j2v-types.workspace = true
+j2v-timeline.workspace = true
+j2v-layout.workspace = true
+j2v-animation.workspace = true
+j2v-render.workspace = true
+j2v-encoder.workspace = true
+clap.workspace = true
+indicatif.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

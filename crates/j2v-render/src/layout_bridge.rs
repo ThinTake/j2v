@@ -1,0 +1,245 @@
+use std::collections::HashMap;
+use taffy::prelude as tf;
+use kurbo::{Point, Rect, Size, Vec2};
+
+
+use j2v_layout::convert_style;
+use j2v_timeline::types::ResolvedNode;
+use crate::fonts::FontRegistry;
+use crate::text::{create_paragraph, TextRenderParams};
+
+#[derive(Clone)]
+pub struct LayoutMeasureContext {
+    pub text: Option<String>,
+    pub font_family: String,
+    pub font_size: f32,
+    pub font_weight: u16,
+    pub font_style: Option<j2v_types::style::FontStyle>,
+    pub text_align: skia_safe::textlayout::TextAlign,
+    pub line_height: Option<f32>,
+    pub letter_spacing: Option<f32>,
+    pub intrinsic_size: Option<(f32, f32)>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ComputedSceneLayout {
+    pub root_bounds: Rect,
+    pub node_bounds: HashMap<String, Rect>,
+}
+
+pub fn compute_scene_layout(
+    scene_nodes: &[&ResolvedNode],
+    width: f32,
+    height: f32,
+    font_registry: &FontRegistry,
+) -> ComputedSceneLayout {
+    let mut tree: tf::TaffyTree<LayoutMeasureContext> = tf::TaffyTree::new();
+    let mut node_id_to_key = HashMap::new();
+
+    let mut root_children = Vec::new();
+
+    for node in scene_nodes {
+        let child_tf = build_taffy_node(&mut tree, node, &mut node_id_to_key);
+        root_children.push(child_tf);
+    }
+
+    let root_style = tf::Style {
+        size: tf::Size {
+            width: tf::Dimension::Length(width),
+            height: tf::Dimension::Length(height),
+        },
+        display: tf::Display::Flex,
+        flex_direction: tf::FlexDirection::Column,
+        justify_content: Some(tf::JustifyContent::Center),
+        align_items: Some(tf::AlignItems::Center),
+        ..Default::default()
+    };
+
+    let root_node = tree.new_with_children(root_style, &root_children).unwrap();
+
+    let font_collection = font_registry.collection.clone();
+
+    tree.compute_layout_with_measure(
+        root_node,
+        tf::Size {
+            width: tf::AvailableSpace::Definite(width),
+            height: tf::AvailableSpace::Definite(height),
+        },
+        move |known_dims, available_space, _id, ctx, _style| {
+            if let Some(context) = ctx {
+                if let Some(text) = &context.text {
+                    let max_w = match known_dims.width {
+
+                        Some(w) => w,
+                        None => match available_space.width {
+                            tf::AvailableSpace::Definite(w) => w,
+                            tf::AvailableSpace::MinContent => 0.0,
+                            tf::AvailableSpace::MaxContent => f32::INFINITY,
+                        },
+                    };
+
+                    let params = TextRenderParams {
+                        text,
+                        font_family: &context.font_family,
+                        font_size: context.font_size,
+                        font_weight: context.font_weight,
+                        font_style: context.font_style,
+                        color: skia_safe::Color4f::new(1.0, 1.0, 1.0, 1.0),
+                        text_align: context.text_align,
+                        line_height: context.line_height,
+                        letter_spacing: context.letter_spacing,
+                        typing_progress: None,
+                    };
+
+                    let dummy_reg = FontRegistry {
+                        collection: font_collection.clone(),
+                        font_provider: skia_safe::textlayout::TypefaceFontProvider::new(),
+                    };
+
+                    let para = create_paragraph(&params, &dummy_reg, if max_w.is_infinite() { 100_000.0 } else { max_w.max(1.0) });
+
+                    let measured_w = match known_dims.width {
+                        Some(w) => w,
+                        None => if max_w.is_infinite() {
+                            para.max_intrinsic_width().ceil()
+                        } else {
+                            para.longest_line().max(para.min_intrinsic_width()).ceil()
+                        },
+                    };
+
+                    let measured_h = match known_dims.height {
+                        Some(h) => h,
+                        None => para.height().ceil(),
+                    };
+
+                    return tf::Size {
+                        width: measured_w,
+                        height: measured_h,
+                    };
+                }
+
+                if let Some((w, h)) = context.intrinsic_size {
+                    return tf::Size { width: w, height: h };
+                }
+            }
+
+            tf::Size::ZERO
+        },
+    ).unwrap();
+
+    let mut node_bounds = HashMap::new();
+    flatten_taffy_bounds(&tree, root_node, Vec2::new(0.0, 0.0), &node_id_to_key, &mut node_bounds);
+
+    ComputedSceneLayout {
+        root_bounds: Rect::from_origin_size(Point::new(0.0, 0.0), Size::new(width as f64, height as f64)),
+        node_bounds,
+    }
+}
+
+fn build_taffy_node(
+    tree: &mut tf::TaffyTree<LayoutMeasureContext>,
+    resolved: &ResolvedNode,
+    id_map: &mut HashMap<tf::NodeId, String>,
+) -> tf::NodeId {
+    let node = &resolved.node;
+    let style = node.style.clone().unwrap_or_default();
+    let tf_style = convert_style(&style);
+
+    let is_text_tag = matches!(
+        node.tag.to_lowercase().as_str(),
+        "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "text" | "span"
+    );
+
+    let context = if is_text_tag {
+        let default_size = match node.tag.to_lowercase().as_str() {
+            "h1" => 80.0,
+            "h2" => 48.0,
+            "h3" => 36.0,
+            "h4" => 28.0,
+            "p" => 24.0,
+            _ => 20.0,
+        };
+
+        let font_size = style
+            .font_size
+            .map(|s| match s {
+                j2v_types::values::LengthPercentage::Points(p) => p,
+                _ => default_size,
+            })
+            .unwrap_or(default_size);
+
+        let default_weight = match node.tag.to_lowercase().as_str() {
+            "h1" | "h2" => 700,
+            "h3" | "h4" => 600,
+            _ => 400,
+        };
+
+        let font_weight = style.font_weight.map(|w| w.to_u16()).unwrap_or(default_weight);
+        let font_family = style.font_family.clone().unwrap_or_else(|| "sans-serif".to_string());
+
+        let text_align = match style.text_align {
+            Some(j2v_types::style::TextAlign::Center) => skia_safe::textlayout::TextAlign::Center,
+            Some(j2v_types::style::TextAlign::Right) => skia_safe::textlayout::TextAlign::Right,
+            Some(j2v_types::style::TextAlign::Justify) => skia_safe::textlayout::TextAlign::Justify,
+            _ => skia_safe::textlayout::TextAlign::Left,
+        };
+
+        Some(LayoutMeasureContext {
+            text: node.content.clone(),
+            font_family,
+            font_size,
+            font_weight,
+            font_style: style.font_style,
+            text_align,
+            line_height: style.line_height,
+            letter_spacing: style.letter_spacing,
+            intrinsic_size: None,
+        })
+    } else {
+        None
+    };
+
+    let tf_node = if !resolved.children.is_empty() {
+        let mut child_ids = Vec::with_capacity(resolved.children.len());
+        for c in &resolved.children {
+            let child_id = build_taffy_node(tree, c, id_map);
+            child_ids.push(child_id);
+        }
+        tree.new_with_children(tf_style, &child_ids).unwrap()
+    } else if let Some(ctx) = context {
+        tree.new_leaf_with_context(tf_style, ctx).unwrap()
+    } else {
+        tree.new_leaf(tf_style).unwrap()
+    };
+
+    let key = resolved.node.id.clone().unwrap_or_else(|| format!("{}_{:p}", resolved.node.tag, resolved));
+    id_map.insert(tf_node, key);
+
+    tf_node
+}
+
+fn flatten_taffy_bounds(
+    tree: &tf::TaffyTree<LayoutMeasureContext>,
+    node_id: tf::NodeId,
+    parent_offset: Vec2,
+    id_map: &HashMap<tf::NodeId, String>,
+    results: &mut HashMap<String, Rect>,
+) {
+    if let Ok(layout) = tree.layout(node_id) {
+        let abs_origin = parent_offset + Vec2::new(layout.location.x as f64, layout.location.y as f64);
+        let bounds = Rect::from_origin_size(
+            Point::new(abs_origin.x, abs_origin.y),
+            Size::new(layout.size.width as f64, layout.size.height as f64),
+        );
+
+        if let Some(key) = id_map.get(&node_id) {
+            results.insert(key.clone(), bounds);
+        }
+
+        if let Ok(children) = tree.children(node_id) {
+            for child in children {
+                flatten_taffy_bounds(tree, child, abs_origin, id_map, results);
+            }
+        }
+    }
+}

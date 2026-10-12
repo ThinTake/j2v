@@ -1,0 +1,271 @@
+use j2v_animation::{evaluate_preset_in, evaluate_preset_out};
+use j2v_timeline::query::ActiveNodeState;
+use j2v_timeline::types::ResolvedNode;
+use kurbo::Rect as KurboRect;
+use skia_safe::{Canvas, Color4f, Point, Rect};
+
+use crate::assets::ImageCache;
+use crate::fonts::FontRegistry;
+use crate::image_node::render_image;
+use crate::shapes::{parse_box_shadow, render_box_decoration, render_shape_node, BoxStyle};
+use crate::text::{create_paragraph, render_text_paragraph, TextRenderParams};
+
+pub fn paint_node(
+    canvas: &Canvas,
+    resolved: &ResolvedNode,
+    active_state: &ActiveNodeState<'_>,
+    bounds: KurboRect,
+    font_registry: &FontRegistry,
+    image_cache: &ImageCache,
+) {
+    let node = &resolved.node;
+    let style = node.style.as_ref();
+
+    canvas.save();
+
+    // 1. Position node at its layout origin
+    canvas.translate((bounds.x0 as f32, bounds.y0 as f32));
+
+    let w = bounds.width() as f32;
+    let h = bounds.height() as f32;
+    let local_rect = Rect::from_wh(w, h);
+
+    // 2. Evaluate animations
+    let mut alpha = style.and_then(|s| s.opacity).unwrap_or(1.0);
+    let mut tx = 0.0f32;
+    let mut ty = 0.0f32;
+    let mut sx = 1.0f32;
+    let mut sy = 1.0f32;
+
+    if let Some(ref anim_in) = node.animation_in {
+        let in_state = evaluate_preset_in(
+            &anim_in.preset,
+            active_state.enter_progress,
+            anim_in.easing.as_deref(),
+            anim_in.distance,
+        );
+        alpha *= in_state.opacity;
+        let cols = in_state.transform.to_cols_array();
+        tx += cols[12];
+        ty += cols[13];
+        sx *= (cols[0] * cols[0] + cols[1] * cols[1]).sqrt();
+        sy *= (cols[4] * cols[4] + cols[5] * cols[5]).sqrt();
+    }
+
+    if let Some(ref anim_out) = node.animation_out {
+        if active_state.exit_progress > 0.0 {
+            let out_state = evaluate_preset_out(
+                &anim_out.preset,
+                active_state.exit_progress,
+                anim_out.easing.as_deref(),
+                anim_out.distance,
+            );
+            alpha *= out_state.opacity;
+            let cols = out_state.transform.to_cols_array();
+            tx += cols[12];
+            ty += cols[13];
+            sx *= (cols[0] * cols[0] + cols[1] * cols[1]).sqrt();
+            sy *= (cols[4] * cols[4] + cols[5] * cols[5]).sqrt();
+        }
+    }
+
+    alpha = alpha.clamp(0.0, 1.0);
+
+    // If completely transparent, skip rendering
+    if alpha <= 0.001 {
+        canvas.restore();
+        return;
+    }
+
+    // Apply transform around center
+    let cx = w / 2.0;
+    let cy = h / 2.0;
+    canvas.translate((cx + tx, cy + ty));
+    canvas.scale((sx, sy));
+    canvas.translate((-cx, -cy));
+
+    // 3. Apply opacity layer if needed
+    let has_alpha_layer = alpha < 0.999;
+    if has_alpha_layer {
+        canvas.save_layer_alpha(local_rect, ((alpha * 255.0).round() as u32).min(255));
+    }
+
+
+    // 4. Box styling (background, border, shadow, radius)
+    let bg_color = style.and_then(|s| {
+        s.background_color.map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+            .or_else(|| {
+                s.background.as_ref().and_then(|b| {
+                    j2v_types::values::Color::from_hex(b)
+                        .or_else(|| j2v_types::values::Color::from_rgb_str(b))
+                        .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+                })
+            })
+    });
+
+    let border_radius = style
+        .and_then(|s| s.border_radius)
+        .map(|r| match r {
+            j2v_types::values::LengthPercentage::Points(p) => p,
+            _ => 0.0,
+        })
+        .unwrap_or(0.0);
+
+    let border_width = style.and_then(|s| s.border_width).unwrap_or(0.0);
+    let border_color = style
+        .and_then(|s| s.border_color)
+        .map(|c| Color4f::new(c.r, c.g, c.b, c.a));
+
+    let shadow = style
+        .and_then(|s| s.box_shadow.as_deref())
+        .and_then(parse_box_shadow);
+
+    let box_style = BoxStyle {
+        bg_color,
+        border_radius,
+        border_width,
+        border_color,
+        shadow,
+    };
+
+    if bg_color.is_some() || border_width > 0.0 || box_style.shadow.is_some() {
+        render_box_decoration(canvas, local_rect, &box_style);
+    }
+
+    // 5. Overflow hidden clipping
+    if matches!(style.and_then(|s| s.overflow), Some(j2v_types::style::Overflow::Hidden)) {
+        let rrect = skia_safe::RRect::new_rect_xy(local_rect, border_radius, border_radius);
+        canvas.clip_rrect(rrect, skia_safe::ClipOp::Intersect, true);
+    }
+
+    // 6. Content rendering based on tag
+    match node.tag.to_lowercase().as_str() {
+        "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "text" | "span" => {
+            if let Some(ref text) = node.content {
+                let default_size = match node.tag.to_lowercase().as_str() {
+                    "h1" => 80.0,
+                    "h2" => 48.0,
+                    "h3" => 36.0,
+                    "h4" => 28.0,
+                    "p" => 24.0,
+                    _ => 20.0,
+                };
+
+                let font_size = style
+                    .and_then(|s| s.font_size)
+                    .map(|s| match s {
+                        j2v_types::values::LengthPercentage::Points(p) => p,
+                        _ => default_size,
+                    })
+                    .unwrap_or(default_size);
+
+                let default_weight = match node.tag.to_lowercase().as_str() {
+                    "h1" | "h2" => 700,
+                    "h3" | "h4" => 600,
+                    _ => 400,
+                };
+
+                let font_weight = style
+                    .and_then(|s| s.font_weight)
+                    .map(|w| w.to_u16())
+                    .unwrap_or(default_weight);
+
+                let font_family = style
+                    .and_then(|s| s.font_family.as_deref())
+                    .unwrap_or("sans-serif");
+
+                let text_align = match style.and_then(|s| s.text_align) {
+                    Some(j2v_types::style::TextAlign::Center) => {
+                        skia_safe::textlayout::TextAlign::Center
+                    }
+                    Some(j2v_types::style::TextAlign::Right) => {
+                        skia_safe::textlayout::TextAlign::Right
+                    }
+                    Some(j2v_types::style::TextAlign::Justify) => {
+                        skia_safe::textlayout::TextAlign::Justify
+                    }
+                    _ => skia_safe::textlayout::TextAlign::Left,
+                };
+
+                let color = style
+                    .and_then(|s| s.color)
+                    .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+                    .unwrap_or_else(|| Color4f::new(1.0, 1.0, 1.0, 1.0));
+
+                let typing_progress = if node.attrs.get("typing") == Some(&serde_json::Value::Bool(true)) {
+                    Some(active_state.progress)
+                } else {
+                    None
+                };
+
+                let params = TextRenderParams {
+                    text,
+                    font_family,
+                    font_size,
+                    font_weight,
+                    font_style: style.and_then(|s| s.font_style),
+                    color,
+                    text_align,
+                    line_height: style.and_then(|s| s.line_height),
+                    letter_spacing: style.and_then(|s| s.letter_spacing),
+                    typing_progress,
+                };
+
+                let p = create_paragraph(&params, font_registry, w.max(1.0));
+                render_text_paragraph(canvas, &p, Point::new(0.0, 0.0));
+            }
+        }
+        "img" => {
+            if let Some(src) = node.attrs.get("src").and_then(|v| v.as_str()) {
+                if let Ok(img) = image_cache.get_or_load(src) {
+                    let fit = style
+                        .and_then(|s| s.object_fit)
+                        .unwrap_or(j2v_types::style::ObjectFit::Contain);
+                    render_image(canvas, &img, local_rect, fit);
+                }
+            }
+        }
+        "shape" => {
+            let kind = node
+                .attrs
+                .get("kind")
+                .and_then(|v| v.as_str())
+                .unwrap_or("rect");
+
+            let fill = node.attrs.get("fill").and_then(|v| v.as_str()).and_then(|f| {
+                j2v_types::values::Color::from_hex(f)
+                    .or_else(|| j2v_types::values::Color::from_rgb_str(f))
+                    .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+            });
+
+            let stroke = node.attrs.get("stroke").and_then(|v| v.as_str()).and_then(|s| {
+                j2v_types::values::Color::from_hex(s)
+                    .or_else(|| j2v_types::values::Color::from_rgb_str(s))
+                    .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+            });
+
+            let stroke_width = node
+                .attrs
+                .get("strokeWidth")
+                .and_then(|v| v.as_f64())
+                .map(|w| w as f32)
+                .unwrap_or(0.0);
+
+            let path_d = node.attrs.get("d").and_then(|v| v.as_str());
+
+            render_shape_node(canvas, local_rect, kind, fill, stroke, stroke_width, path_d);
+        }
+        "narrator" => {
+            // Invisible anchor node: no pixels drawn
+        }
+        _ => {
+            // General container: background/border already drawn above
+        }
+    }
+
+    if has_alpha_layer {
+        canvas.restore();
+    }
+
+    canvas.restore();
+}

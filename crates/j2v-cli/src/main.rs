@@ -1,0 +1,401 @@
+use clap::{Parser, Subcommand};
+use indicatif::{ProgressBar, ProgressStyle};
+use std::fs;
+use std::io::Write;
+use std::path::PathBuf;
+use std::process::{Command, Stdio};
+use std::time::Instant;
+
+use j2v_encoder::{create_filmstrip, save_rgba_to_png};
+use j2v_render::{render_project_frame, FontRegistry, ImageCache, RenderContext};
+use j2v_timeline::{parse_time_value, resolve_project, TimeValue};
+use j2v_types::parse_project_json;
+
+#[derive(Parser)]
+#[command(name = "j2v")]
+#[command(about = "High-performance native JSON-to-Video engine in Rust")]
+#[command(version)]
+pub struct Cli {
+    #[command(subcommand)]
+    pub command: Commands,
+}
+
+#[derive(Subcommand)]
+pub enum Commands {
+    /// Render full project JSON to MP4 video via fast streaming FFmpeg pipeline
+    Render {
+        #[arg(default_value = "project.json")]
+        project: PathBuf,
+
+        #[arg(short, long, default_value = "output.mp4")]
+        output: PathBuf,
+
+        #[arg(long)]
+        fps: Option<u32>,
+
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Render a single frame to PNG at a given time selector
+    Frame {
+        #[arg(default_value = "project.json")]
+        project: PathBuf,
+
+        #[arg(short, long, default_value = "0s")]
+        time: String,
+
+        #[arg(short, long, default_value = "frame.png")]
+        output: PathBuf,
+    },
+
+    /// Render an evenly sampled filmstrip / contact sheet of multiple frames
+    Strip {
+        #[arg(default_value = "project.json")]
+        project: PathBuf,
+
+        #[arg(short = 'n', long, default_value_t = 6)]
+        count: usize,
+
+        #[arg(long, default_value_t = 3)]
+        columns: usize,
+
+        #[arg(short, long, default_value = "strip.png")]
+        output: PathBuf,
+    },
+
+    /// Calculate total and per-scene durations without rendering pixels
+    Duration {
+        #[arg(default_value = "project.json")]
+        project: PathBuf,
+
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Inspect timeline DAG, active nodes, and scenes
+    Inspect {
+        #[arg(default_value = "project.json")]
+        project: PathBuf,
+
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+fn main() {
+    let cli = Cli::parse();
+
+    match cli.command {
+        Commands::Duration { project, json } => {
+            let start = Instant::now();
+            let raw = match fs::read_to_string(&project) {
+                Ok(r) => r,
+                Err(e) => {
+                    eprintln!("Failed to read project file '{:?}': {}", project, e);
+                    std::process::exit(1);
+                }
+            };
+
+            let proj = match parse_project_json(&raw) {
+                Ok(p) => p,
+                Err(e) => {
+                    eprintln!("Validation/Parse error: {}", e);
+                    std::process::exit(1);
+                }
+            };
+
+            let resolved = match resolve_project(&proj) {
+                Ok(r) => r,
+                Err(e) => {
+                    eprintln!("Timeline resolution error: {}", e);
+                    std::process::exit(1);
+                }
+            };
+
+            let elapsed = start.elapsed().as_secs_f64() * 1000.0;
+
+            if json {
+                let out = serde_json::json!({
+                    "success": true,
+                    "totalDuration": resolved.total_duration,
+                    "fps": resolved.fps,
+                    "totalFrames": (resolved.total_duration * resolved.fps as f64).round() as u64,
+                    "scenes": resolved.scenes.iter().map(|s| {
+                        serde_json::json!({
+                            "id": s.id,
+                            "start": s.start_time,
+                            "duration": s.duration,
+                            "nodesCount": s.nodes.len(),
+                        })
+                    }).collect::<Vec<_>>(),
+                    "resolveTimeMs": elapsed,
+                });
+                println!("{}", serde_json::to_string_pretty(&out).unwrap());
+            } else {
+                println!("\nJ2V Native Timeline Inspection:");
+                println!("  Project:        {:?}", project);
+                println!(
+                    "  Total Duration: {:.2}s ({} frames @ {} fps)",
+                    resolved.total_duration,
+                    (resolved.total_duration * resolved.fps as f64).round() as u64,
+                    resolved.fps
+                );
+                println!("  Resolution:     {}x{}", resolved.width, resolved.height);
+                println!("  Scenes ({}):", resolved.scenes.len());
+                for s in &resolved.scenes {
+                    println!(
+                        "    • [{}] start: {:.2}s, duration: {:.2}s ({} nodes)",
+                        s.id,
+                        s.start_time,
+                        s.duration,
+                        s.nodes.len()
+                    );
+                }
+                println!("  Resolved in:    {:.2}ms\n", elapsed);
+            }
+        }
+        Commands::Inspect { project, json } => {
+            let raw = fs::read_to_string(&project).expect("Failed to read project file");
+            let proj = parse_project_json(&raw).expect("Parse error");
+            let resolved = resolve_project(&proj).expect("Timeline error");
+
+            if json {
+                let out = serde_json::to_string_pretty(&resolved).unwrap();
+                println!("{}", out);
+            } else {
+                println!("{:#?}", resolved);
+            }
+        }
+        Commands::Frame { project, time, output } => {
+            let start = Instant::now();
+            let raw = fs::read_to_string(&project)
+                .unwrap_or_else(|e| panic!("Failed to read project file '{:?}': {}", project, e));
+            let proj = parse_project_json(&raw)
+                .unwrap_or_else(|e| panic!("Project parsing error: {}", e));
+            let resolved = resolve_project(&proj)
+                .unwrap_or_else(|e| panic!("Timeline resolution error: {}", e));
+
+            // Parse time string into seconds
+            let target_time = parse_time_to_seconds(&time, resolved.fps);
+
+            let mut ctx = RenderContext::new(resolved.width as i32, resolved.height as i32)
+                .unwrap_or_else(|e| panic!("Failed to initialize render context: {}", e));
+            let font_reg = FontRegistry::new();
+            let base_dir = project.parent().unwrap_or_else(|| std::path::Path::new("."));
+            let image_cache = ImageCache::with_base_dir(base_dir);
+
+            render_project_frame(&resolved, target_time, &mut ctx, &font_reg, &image_cache);
+
+            let buffer_size = (resolved.width * resolved.height * 4) as usize;
+            let mut rgba_buffer = vec![0u8; buffer_size];
+            ctx.extract_pixels(&mut rgba_buffer)
+                .unwrap_or_else(|e| panic!("Failed to extract surface pixels: {}", e));
+
+            save_rgba_to_png(&output, &rgba_buffer, resolved.width, resolved.height)
+                .unwrap_or_else(|e| panic!("Failed to write PNG file '{:?}': {}", output, e));
+
+            let elapsed = start.elapsed().as_secs_f64() * 1000.0;
+            println!(
+                "Rendered frame at {:.2}s -> {:?} ({}x{}) in {:.2}ms",
+                target_time, output, resolved.width, resolved.height, elapsed
+            );
+        }
+        Commands::Strip {
+            project,
+            count,
+            columns,
+            output,
+        } => {
+            let start = Instant::now();
+            let raw = fs::read_to_string(&project)
+                .unwrap_or_else(|e| panic!("Failed to read project file '{:?}': {}", project, e));
+            let proj = parse_project_json(&raw)
+                .unwrap_or_else(|e| panic!("Project parsing error: {}", e));
+            let resolved = resolve_project(&proj)
+                .unwrap_or_else(|e| panic!("Timeline resolution error: {}", e));
+
+            let mut ctx = RenderContext::new(resolved.width as i32, resolved.height as i32)
+                .unwrap_or_else(|e| panic!("Failed to initialize render context: {}", e));
+            let font_reg = FontRegistry::new();
+            let base_dir = project.parent().unwrap_or_else(|| std::path::Path::new("."));
+            let image_cache = ImageCache::with_base_dir(base_dir);
+
+            let step = if count > 1 {
+                resolved.total_duration / (count as f64)
+            } else {
+                0.0
+            };
+
+            let mut frames = Vec::with_capacity(count);
+            for i in 0..count {
+                let t = (i as f64 * step).min(resolved.total_duration - 0.001);
+                render_project_frame(&resolved, t, &mut ctx, &font_reg, &image_cache);
+
+                let buffer_size = (resolved.width * resolved.height * 4) as usize;
+                let mut rgba_buffer = vec![0u8; buffer_size];
+                ctx.extract_pixels(&mut rgba_buffer)
+                    .unwrap_or_else(|e| panic!("Failed to extract pixels: {}", e));
+
+                frames.push((rgba_buffer, resolved.width, resolved.height));
+            }
+
+            create_filmstrip(&frames, columns, &output)
+                .unwrap_or_else(|e| panic!("Failed to generate filmstrip: {}", e));
+
+            let elapsed = start.elapsed().as_secs_f64() * 1000.0;
+            println!(
+                "Generated filmstrip with {} frames ({} columns) -> {:?} in {:.2}ms",
+                count, columns, output, elapsed
+            );
+        }
+        Commands::Render {
+            project,
+            output,
+            fps,
+            json,
+        } => {
+            let start = Instant::now();
+            let raw = fs::read_to_string(&project)
+                .unwrap_or_else(|e| panic!("Failed to read project file '{:?}': {}", project, e));
+            let proj = parse_project_json(&raw)
+                .unwrap_or_else(|e| panic!("Project parsing error: {}", e));
+            let mut resolved = resolve_project(&proj)
+                .unwrap_or_else(|e| panic!("Timeline resolution error: {}", e));
+
+            if let Some(custom_fps) = fps {
+                resolved.fps = custom_fps;
+            }
+
+            let total_frames = ((resolved.total_duration * resolved.fps as f64).round() as u64).max(1);
+            let width = resolved.width;
+            let height = resolved.height;
+
+            if !json {
+                println!(
+                    "Rendering {:?} ({}x{} @ {} fps, {} frames, {:.2}s)...",
+                    project, width, height, resolved.fps, total_frames, resolved.total_duration
+                );
+            }
+
+            // Spawn FFmpeg streaming rawvideo via stdin
+            let mut ffmpeg = Command::new("ffmpeg")
+                .arg("-y")
+                .arg("-f")
+                .arg("rawvideo")
+                .arg("-pix_fmt")
+                .arg("rgba")
+                .arg("-s")
+                .arg(format!("{}x{}", width, height))
+                .arg("-r")
+                .arg(resolved.fps.to_string())
+                .arg("-i")
+                .arg("-")
+                .arg("-c:v")
+                .arg("libx264")
+                .arg("-pix_fmt")
+                .arg("yuv420p")
+                .arg("-preset")
+                .arg("fast")
+                .arg("-crf")
+                .arg("18")
+                .arg(&output)
+                .stdin(Stdio::piped())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .unwrap_or_else(|e| panic!("Failed to spawn ffmpeg: {}", e));
+
+            let mut ffmpeg_stdin = ffmpeg
+                .stdin
+                .take()
+                .expect("Failed to open FFmpeg stdin pipe");
+
+            let mut ctx = RenderContext::new(width as i32, height as i32)
+                .unwrap_or_else(|e| panic!("Failed to initialize render context: {}", e));
+            let font_reg = FontRegistry::new();
+            let base_dir = project.parent().unwrap_or_else(|| std::path::Path::new("."));
+            let image_cache = ImageCache::with_base_dir(base_dir);
+
+            let buffer_size = (width * height * 4) as usize;
+            let mut rgba_buffer = vec![0u8; buffer_size];
+
+            let pb = if !json {
+                let bar = ProgressBar::new(total_frames);
+                bar.set_style(
+                    ProgressStyle::default_bar()
+                        .template(
+                            "{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} frames ({fps} fps, eta {eta})",
+                        )
+                        .unwrap()
+                        .progress_chars("#>-"),
+                );
+                Some(bar)
+            } else {
+                None
+            };
+
+            let frame_dur = 1.0 / (resolved.fps as f64);
+            for frame_idx in 0..total_frames {
+                let t = frame_idx as f64 * frame_dur;
+                render_project_frame(&resolved, t, &mut ctx, &font_reg, &image_cache);
+                ctx.extract_pixels(&mut rgba_buffer)
+                    .unwrap_or_else(|e| panic!("Failed to extract pixels: {}", e));
+
+                ffmpeg_stdin
+                    .write_all(&rgba_buffer)
+                    .unwrap_or_else(|e| panic!("Failed to write frame to FFmpeg: {}", e));
+
+                if let Some(ref bar) = pb {
+                    bar.inc(1);
+                }
+            }
+
+            drop(ffmpeg_stdin); // Close stdin so FFmpeg finalizes the container
+
+            let status = ffmpeg
+                .wait()
+                .expect("Failed to wait on FFmpeg process");
+
+            if let Some(ref bar) = pb {
+                bar.finish_with_message("Done!");
+            }
+
+            let total_elapsed = start.elapsed().as_secs_f64();
+            let render_fps = (total_frames as f64) / total_elapsed;
+
+            if json {
+                let out = serde_json::json!({
+                    "success": status.success(),
+                    "output": output.to_string_lossy(),
+                    "totalFrames": total_frames,
+                    "durationSeconds": resolved.total_duration,
+                    "elapsedSeconds": total_elapsed,
+                    "renderFps": render_fps,
+                });
+                println!("{}", serde_json::to_string_pretty(&out).unwrap());
+            } else {
+                println!(
+                    "Finished rendering to {:?} in {:.2}s ({:.1} fps avg)",
+                    output, total_elapsed, render_fps
+                );
+            }
+        }
+    }
+}
+
+fn parse_time_to_seconds(time_str: &str, fps: u32) -> f64 {
+    let s = time_str.trim();
+    if let Ok(sec) = s.parse::<f64>() {
+        return sec;
+    }
+
+    if let Ok(tv) = parse_time_value(s) {
+        match tv {
+            TimeValue::Absolute { value, unit } => unit.to_seconds(value, fps),
+            TimeValue::Relative { offset, offset_unit, .. } => offset_unit.to_seconds(offset, fps),
+        }
+    } else {
+        0.0
+    }
+}

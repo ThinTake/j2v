@@ -1,0 +1,106 @@
+use glam::{Mat4, Vec3};
+use crate::easing::Easing;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AnimatedTransformState {
+    pub opacity: f32,
+    pub transform: Mat4,
+}
+
+pub fn evaluate_preset_in(
+    preset: &str,
+    progress: f32,
+    easing: Option<&str>,
+    distance: Option<f32>,
+) -> AnimatedTransformState {
+    let d = distance.unwrap_or(40.0);
+    let easing_fn = easing.map(Easing::parse).unwrap_or(Easing::EaseOut);
+    let eased = easing_fn.evaluate(progress);
+
+    match preset.to_lowercase().as_str() {
+        "fadein" | "fade" => AnimatedTransformState {
+            opacity: eased,
+            transform: Mat4::IDENTITY,
+        },
+        "fadeinup" => AnimatedTransformState {
+            opacity: eased,
+            transform: Mat4::from_translation(Vec3::new(0.0, d * (1.0 - eased), 0.0)),
+        },
+        "fadeindown" => AnimatedTransformState {
+            opacity: eased,
+            transform: Mat4::from_translation(Vec3::new(0.0, -d * (1.0 - eased), 0.0)),
+        },
+        "slideinleft" => AnimatedTransformState {
+            opacity: 1.0,
+            transform: Mat4::from_translation(Vec3::new(-d * (1.0 - eased), 0.0, 0.0)),
+        },
+        "slideinright" => AnimatedTransformState {
+            opacity: 1.0,
+            transform: Mat4::from_translation(Vec3::new(d * (1.0 - eased), 0.0, 0.0)),
+        },
+        "zoomin" | "scalein" => {
+            let scale = 0.8 + 0.2 * eased;
+            AnimatedTransformState {
+                opacity: eased,
+                transform: Mat4::from_scale(Vec3::new(scale, scale, 1.0)),
+            }
+        }
+        "bouncein" => {
+            let spring = Easing::Spring { stiffness: 180.0, damping: 12.0, mass: 1.0 };
+            let val = spring.evaluate(progress);
+            AnimatedTransformState {
+                opacity: progress.clamp(0.0, 1.0),
+                transform: Mat4::from_scale(Vec3::new(val, val, 1.0)),
+            }
+        }
+        _ => AnimatedTransformState {
+            opacity: 1.0,
+            transform: Mat4::IDENTITY,
+        },
+    }
+}
+
+pub fn evaluate_preset_out(
+    preset: &str,
+    progress: f32, // 0.0 (just starting exit) to 1.0 (fully exited)
+    easing: Option<&str>,
+    distance: Option<f32>,
+) -> AnimatedTransformState {
+    let d = distance.unwrap_or(40.0);
+    let easing_fn = easing.map(Easing::parse).unwrap_or(Easing::EaseIn);
+    let eased = easing_fn.evaluate(progress);
+
+    match preset.to_lowercase().as_str() {
+        "fadeout" | "fade" => AnimatedTransformState {
+            opacity: 1.0 - eased,
+            transform: Mat4::IDENTITY,
+        },
+        "fadeoutdown" => AnimatedTransformState {
+            opacity: 1.0 - eased,
+            transform: Mat4::from_translation(Vec3::new(0.0, d * eased, 0.0)),
+        },
+        "fadeoutup" => AnimatedTransformState {
+            opacity: 1.0 - eased,
+            transform: Mat4::from_translation(Vec3::new(0.0, -d * eased, 0.0)),
+        },
+        "slideoutleft" => AnimatedTransformState {
+            opacity: 1.0,
+            transform: Mat4::from_translation(Vec3::new(-d * eased, 0.0, 0.0)),
+        },
+        "slideoutright" => AnimatedTransformState {
+            opacity: 1.0,
+            transform: Mat4::from_translation(Vec3::new(d * eased, 0.0, 0.0)),
+        },
+        "zoomout" | "scaleout" => {
+            let scale = 1.0 - 0.2 * eased;
+            AnimatedTransformState {
+                opacity: 1.0 - eased,
+                transform: Mat4::from_scale(Vec3::new(scale, scale, 1.0)),
+            }
+        }
+        _ => AnimatedTransformState {
+            opacity: 1.0 - eased,
+            transform: Mat4::IDENTITY,
+        },
+    }
+}

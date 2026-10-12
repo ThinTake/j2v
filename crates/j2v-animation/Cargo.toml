@@ -1,0 +1,10 @@
+[package]
+name = "j2v-animation"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+j2v-types.workspace = true
+glam.workspace = true
+thiserror.workspace = true

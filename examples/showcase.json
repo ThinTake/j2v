@@ -1,0 +1,102 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "J2V Rust Native Showcase",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
+  },
+  "scenes": [
+    {
+      "id": "scene_showcase",
+      "duration": "4s",
+      "background": "#0f172a",
+      "nodes": [
+        {
+          "tag": "div",
+          "id": "card_container",
+          "start": "0.2s",
+          "duration": "3.5s",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "1100px",
+            "padding": "48px",
+            "backgroundColor": "#1e293b",
+            "borderRadius": "24px",
+            "borderWidth": 2.0,
+            "borderColor": "#38bdf8",
+            "boxShadow": "0px 20px 50px rgba(0, 0, 0, 0.6)"
+          },
+          "animationIn": {
+            "preset": "zoomIn",
+            "duration": "0.8s"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "id": "headline",
+              "content": "J2V Native <i>Rust</i> Engine",
+              "style": {
+                "color": "#f8fafc",
+                "fontSize": "72px",
+                "fontWeight": 800,
+                "textAlign": "center"
+              }
+            },
+            {
+              "tag": "p",
+              "id": "subtitle",
+              "content": "Zero-browser rendering powered by <b>Google Skia</b> & <b>Taffy Layout</b>",
+              "style": {
+                "color": "#94a3b8",
+                "fontSize": "30px",
+                "fontWeight": 400,
+                "textAlign": "center",
+                "marginTop": "16px"
+              }
+            },
+            {
+              "tag": "div",
+              "id": "badge_row",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "alignItems": "center",
+                "justifyContent": "center",
+                "gap": "20px",
+                "marginTop": "36px"
+              },
+              "children": [
+                {
+                  "tag": "shape",
+                  "attrs": {
+                    "kind": "circle",
+                    "fill": "#38bdf8",
+                    "stroke": "#ffffff",
+                    "strokeWidth": 2.0
+                  },
+                  "style": {
+                    "width": "40px",
+                    "height": "40px"
+                  }
+                },
+                {
+                  "tag": "span",
+                  "content": "Sub-millisecond DAG Timeline Sync",
+                  "style": {
+                    "color": "#38bdf8",
+                    "fontSize": "24px",
+                    "fontWeight": 600
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

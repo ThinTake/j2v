@@ -1,0 +1,266 @@
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use std::fmt;
+
+/// CSS Length that can be points (px), percentage, or auto.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum LengthPercentageAuto {
+    Auto,
+    Points(f32),
+    Percent(f32), // 0.0 to 1.0 (e.g. 50% = 0.5)
+}
+
+impl Serialize for LengthPercentageAuto {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        match self {
+            LengthPercentageAuto::Auto => serializer.serialize_str("auto"),
+            LengthPercentageAuto::Points(pts) => serializer.serialize_f32(*pts),
+            LengthPercentageAuto::Percent(pct) => {
+                serializer.serialize_str(&format!("{}%", pct * 100.0))
+            }
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for LengthPercentageAuto {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        use serde::de::Error;
+        let v = serde_json::Value::deserialize(deserializer)?;
+        match v {
+            serde_json::Value::Number(num) => {
+                Ok(LengthPercentageAuto::Points(num.as_f64().unwrap() as f32))
+            }
+            serde_json::Value::String(s) => {
+                let trimmed = s.trim();
+                if trimmed.eq_ignore_ascii_case("auto") {
+                    Ok(LengthPercentageAuto::Auto)
+                } else if trimmed.ends_with('%') {
+                    let pct = trimmed[..trimmed.len() - 1]
+                        .trim()
+                        .parse::<f32>()
+                        .map_err(D::Error::custom)?
+                        / 100.0;
+                    Ok(LengthPercentageAuto::Percent(pct))
+                } else if trimmed.ends_with("px") {
+                    let pts = trimmed[..trimmed.len() - 2]
+                        .trim()
+                        .parse::<f32>()
+                        .map_err(D::Error::custom)?;
+                    Ok(LengthPercentageAuto::Points(pts))
+                } else if let Ok(pts) = trimmed.parse::<f32>() {
+                    Ok(LengthPercentageAuto::Points(pts))
+                } else {
+                    Err(D::Error::custom(format!("Invalid length: '{}'", s)))
+                }
+            }
+            _ => Err(D::Error::custom("Expected number or string for length")),
+        }
+    }
+}
+
+/// CSS Length that can be points (px) or percentage.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum LengthPercentage {
+    Points(f32),
+    Percent(f32), // 0.0 to 1.0
+}
+
+impl Serialize for LengthPercentage {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        match self {
+            LengthPercentage::Points(pts) => serializer.serialize_f32(*pts),
+            LengthPercentage::Percent(pct) => {
+                serializer.serialize_str(&format!("{}%", pct * 100.0))
+            }
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for LengthPercentage {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        use serde::de::Error;
+        let v = serde_json::Value::deserialize(deserializer)?;
+        match v {
+            serde_json::Value::Number(num) => {
+                Ok(LengthPercentage::Points(num.as_f64().unwrap() as f32))
+            }
+            serde_json::Value::String(s) => {
+                let trimmed = s.trim();
+                if trimmed.ends_with('%') {
+                    let pct = trimmed[..trimmed.len() - 1]
+                        .trim()
+                        .parse::<f32>()
+                        .map_err(D::Error::custom)?
+                        / 100.0;
+                    Ok(LengthPercentage::Percent(pct))
+                } else if trimmed.ends_with("px") {
+                    let pts = trimmed[..trimmed.len() - 2]
+                        .trim()
+                        .parse::<f32>()
+                        .map_err(D::Error::custom)?;
+                    Ok(LengthPercentage::Points(pts))
+                } else if let Ok(pts) = trimmed.parse::<f32>() {
+                    Ok(LengthPercentage::Points(pts))
+                } else {
+                    Err(D::Error::custom(format!("Invalid length: '{}'", s)))
+                }
+            }
+            _ => Err(D::Error::custom("Expected number or string for length")),
+        }
+    }
+}
+
+/// RGBA color representation (0.0 to 1.0 components).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Color {
+    pub r: f32,
+    pub g: f32,
+    pub b: f32,
+    pub a: f32,
+}
+
+impl Color {
+    pub const WHITE: Self = Self { r: 1.0, g: 1.0, b: 1.0, a: 1.0 };
+    pub const BLACK: Self = Self { r: 0.0, g: 0.0, b: 0.0, a: 1.0 };
+    pub const TRANSPARENT: Self = Self { r: 0.0, g: 0.0, b: 0.0, a: 0.0 };
+
+    pub fn new(r: f32, g: f32, b: f32, a: f32) -> Self {
+        Self { r, g, b, a }
+    }
+
+    pub fn from_hex(hex: &str) -> Option<Self> {
+        let hex = hex.trim().strip_prefix('#').unwrap_or(hex.trim());
+        match hex.len() {
+            3 => {
+                let r = u8::from_str_radix(&hex[0..1].repeat(2), 16).ok()?;
+                let g = u8::from_str_radix(&hex[1..2].repeat(2), 16).ok()?;
+                let b = u8::from_str_radix(&hex[2..3].repeat(2), 16).ok()?;
+                Some(Self::new(r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0, 1.0))
+            }
+            4 => {
+                let r = u8::from_str_radix(&hex[0..1].repeat(2), 16).ok()?;
+                let g = u8::from_str_radix(&hex[1..2].repeat(2), 16).ok()?;
+                let b = u8::from_str_radix(&hex[2..3].repeat(2), 16).ok()?;
+                let a = u8::from_str_radix(&hex[3..4].repeat(2), 16).ok()?;
+                Some(Self::new(r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0, a as f32 / 255.0))
+            }
+            6 => {
+                let r = u8::from_str_radix(&hex[0..2], 16).ok()?;
+                let g = u8::from_str_radix(&hex[2..4], 16).ok()?;
+                let b = u8::from_str_radix(&hex[4..6], 16).ok()?;
+                Some(Self::new(r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0, 1.0))
+            }
+            8 => {
+                let r = u8::from_str_radix(&hex[0..2], 16).ok()?;
+                let g = u8::from_str_radix(&hex[2..4], 16).ok()?;
+                let b = u8::from_str_radix(&hex[4..6], 16).ok()?;
+                let a = u8::from_str_radix(&hex[6..8], 16).ok()?;
+                Some(Self::new(r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0, a as f32 / 255.0))
+            }
+            _ => None,
+        }
+    }
+
+    pub fn from_rgb_str(s: &str) -> Option<Self> {
+        let s = s.trim();
+        if s.starts_with("rgb(") && s.ends_with(')') {
+            let inner = &s[4..s.len() - 1];
+            let parts: Vec<&str> = inner.split(',').map(|p| p.trim()).collect();
+            if parts.len() == 3 {
+                let r = parts[0].parse::<f32>().ok()? / 255.0;
+                let g = parts[1].parse::<f32>().ok()? / 255.0;
+                let b = parts[2].parse::<f32>().ok()? / 255.0;
+                return Some(Self::new(r, g, b, 1.0));
+            }
+        } else if s.starts_with("rgba(") && s.ends_with(')') {
+            let inner = &s[5..s.len() - 1];
+            let parts: Vec<&str> = inner.split(',').map(|p| p.trim()).collect();
+            if parts.len() == 4 {
+                let r = parts[0].parse::<f32>().ok()? / 255.0;
+                let g = parts[1].parse::<f32>().ok()? / 255.0;
+                let b = parts[2].parse::<f32>().ok()? / 255.0;
+                let a = parts[3].parse::<f32>().ok()?;
+                return Some(Self::new(r, g, b, a));
+            }
+        }
+        None
+    }
+}
+
+impl Serialize for Color {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        if (self.a - 1.0).abs() < f32::EPSILON {
+            let r = (self.r * 255.0).round() as u8;
+            let g = (self.g * 255.0).round() as u8;
+            let b = (self.b * 255.0).round() as u8;
+            serializer.serialize_str(&format!("#{:02x}{:02x}{:02x}", r, g, b))
+        } else {
+            serializer.serialize_str(&format!(
+                "rgba({}, {}, {}, {:.2})",
+                (self.r * 255.0).round() as u8,
+                (self.g * 255.0).round() as u8,
+                (self.b * 255.0).round() as u8,
+                self.a
+            ))
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for Color {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        use serde::de::Error;
+        let s = String::deserialize(deserializer)?;
+        let trimmed = s.trim();
+
+        if let Some(c) = Color::from_hex(trimmed) {
+            return Ok(c);
+        }
+        if let Some(c) = Color::from_rgb_str(trimmed) {
+            return Ok(c);
+        }
+
+        match trimmed.to_lowercase().as_str() {
+            "white" => Ok(Color::WHITE),
+            "black" => Ok(Color::BLACK),
+            "transparent" => Ok(Color::TRANSPARENT),
+            "red" => Ok(Color::new(1.0, 0.0, 0.0, 1.0)),
+            "green" => Ok(Color::new(0.0, 0.5, 0.0, 1.0)),
+            "blue" => Ok(Color::new(0.0, 0.0, 1.0, 1.0)),
+            "yellow" => Ok(Color::new(1.0, 1.0, 0.0, 1.0)),
+            "cyan" => Ok(Color::new(0.0, 1.0, 1.0, 1.0)),
+            "magenta" => Ok(Color::new(1.0, 0.0, 1.0, 1.0)),
+            "gray" | "grey" => Ok(Color::new(0.5, 0.5, 0.5, 1.0)),
+            _ => Err(D::Error::custom(format!("Unrecognized color format: '{}'", s))),
+        }
+    }
+}
+
+impl fmt::Display for Color {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "rgba({}, {}, {}, {:.2})",
+            (self.r * 255.0).round() as u8,
+            (self.g * 255.0).round() as u8,
+            (self.b * 255.0).round() as u8,
+            self.a
+        )
+    }
+}

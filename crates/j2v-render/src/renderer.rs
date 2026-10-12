@@ -1,0 +1,63 @@
+use j2v_timeline::types::ResolvedProject;
+use skia_safe::{BlendMode, Color4f};
+
+use crate::assets::ImageCache;
+use crate::context::RenderContext;
+use crate::fonts::FontRegistry;
+use crate::layout_bridge::compute_scene_layout;
+use crate::painter::paint_node;
+
+pub fn render_project_frame(
+    project: &ResolvedProject,
+    time: f64,
+    ctx: &mut RenderContext,
+    font_registry: &FontRegistry,
+    image_cache: &ImageCache,
+) {
+    let canvas = ctx.surface.canvas();
+    canvas.clear(skia_safe::Color::TRANSPARENT);
+
+    let frame_state = project.get_frame_state(time);
+
+    for active_scene in &frame_state.active_scenes {
+        // 1. Draw scene background if declared
+        if let Some(ref bg_str) = active_scene.scene.background {
+            let bg_color = j2v_types::values::Color::from_hex(bg_str)
+                .or_else(|| j2v_types::values::Color::from_rgb_str(bg_str))
+                .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+                .unwrap_or(Color4f::new(0.0, 0.0, 0.0, 1.0));
+
+            canvas.draw_color(bg_color, BlendMode::SrcOver);
+        }
+
+        // 2. Compute scene layout via Taffy and text measurement bridge
+        let scene_nodes: Vec<&_> = active_scene.scene.nodes.iter().collect();
+        let layout = compute_scene_layout(
+            &scene_nodes,
+            project.width as f32,
+            project.height as f32,
+            font_registry,
+        );
+
+        // 3. Paint each active node
+        for active_node in &active_scene.active_nodes {
+            let key = active_node
+                .node
+                .node
+                .id
+                .clone()
+                .unwrap_or_else(|| format!("{}_{:p}", active_node.node.node.tag, active_node.node));
+
+            if let Some(bounds) = layout.node_bounds.get(&key) {
+                paint_node(
+                    canvas,
+                    active_node.node,
+                    active_node,
+                    *bounds,
+                    font_registry,
+                    image_cache,
+                );
+            }
+        }
+    }
+}
