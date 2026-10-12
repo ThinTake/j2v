@@ -141,15 +141,9 @@ pub fn render_code_node(
         font_family: "Inter",
         font_size: 15.0,
         font_weight: 600,
-        font_style: None,
         color: Color4f::new(0.6, 0.65, 0.75, 1.0),
         text_align: skia_safe::textlayout::TextAlign::Left,
-        line_height: None,
-        letter_spacing: None,
-        typing_progress: None,
-        direction: None,
-        text_decoration: None,
-        foreground_shader: None,
+        ..Default::default()
     };
     let title_p = create_paragraph(&title_params, font_registry, 400.0);
     render_text_paragraph(canvas, &title_p, Point::new(rect.left() + 90.0, rect.top() + 12.0));
@@ -212,15 +206,9 @@ pub fn render_code_node(
                 font_family: "Inter",
                 font_size: font_size * 0.85,
                 font_weight: 500,
-                font_style: None,
                 color: num_color,
                 text_align: skia_safe::textlayout::TextAlign::Right,
-                line_height: None,
-                letter_spacing: None,
-                typing_progress: None,
-                direction: None,
-                text_decoration: None,
-                foreground_shader: None,
+                ..Default::default()
             };
             let num_p = create_paragraph(&num_params, font_registry, gutter_w);
             render_text_paragraph(canvas, &num_p, Point::new(rect.left() + 10.0, y + 2.0));
@@ -244,15 +232,9 @@ pub fn render_code_node(
                 font_family: "Inter",
                 font_size,
                 font_weight: 500,
-                font_style: None,
                 color: token_color,
                 text_align: skia_safe::textlayout::TextAlign::Left,
-                line_height: None,
-                letter_spacing: None,
-                typing_progress: None,
-                direction: None,
-                text_decoration: None,
-                foreground_shader: None,
+                ..Default::default()
             };
 
             let p = create_paragraph(&token_params, font_registry, 2000.0);

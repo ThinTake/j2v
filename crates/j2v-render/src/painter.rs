@@ -12,7 +12,7 @@ use crate::fonts::FontRegistry;
 use crate::image_node::render_image;
 use crate::lottie_node::{render_lottie_node, LottieCache};
 use crate::shapes::{parse_box_shadows, render_box_decoration, render_shape_node, BoxStyle};
-use crate::text::{create_paragraph, render_text_paragraph, TextRenderParams};
+use crate::text::{create_paragraph, parse_text_stroke, render_text_paragraph, TextRenderParams};
 use crate::video::VideoCache;
 
 pub fn paint_node(
@@ -279,6 +279,16 @@ pub fn paint_node(
                     None
                 };
 
+                let text_stroke_info = style.and_then(|s| {
+                    if let (Some(w), Some(c)) = (s.text_stroke_width, s.text_stroke_color) {
+                        Some((w, Color4f::new(c.r, c.g, c.b, c.a)))
+                    } else if let Some(stroke_str) = &s.text_stroke {
+                        parse_text_stroke(stroke_str).map(|(w, c)| (w, Color4f::new(c.r, c.g, c.b, c.a)))
+                    } else {
+                        None
+                    }
+                });
+
                 let params = TextRenderParams {
                     text,
                     font_family,
@@ -289,11 +299,42 @@ pub fn paint_node(
                     text_align,
                     line_height: style.and_then(|s| s.line_height),
                     letter_spacing: style.and_then(|s| s.letter_spacing),
+                    word_spacing: style.and_then(|s| s.word_spacing),
                     typing_progress,
                     direction: style.and_then(|s| s.direction),
                     text_decoration: style.and_then(|s| s.text_decoration),
+                    text_decoration_style: style.and_then(|s| s.text_decoration_style),
+                    text_decoration_color: style.and_then(|s| s.text_decoration_color).map(|c| Color4f::new(c.r, c.g, c.b, c.a)),
+                    text_decoration_thickness: style.and_then(|s| s.text_decoration_thickness),
                     foreground_shader,
+                    stroke_paint: None,
+                    text_shadow: style.and_then(|s| s.text_shadow.as_deref()),
+                    font_variant_numeric: style.and_then(|s| s.font_variant_numeric),
+                    font_feature_settings: style.and_then(|s| s.font_feature_settings.as_deref()),
+                    text_transform: style.and_then(|s| s.text_transform),
+                    white_space: style.and_then(|s| s.white_space),
+                    text_wrap: style.and_then(|s| s.text_wrap),
+                    text_overflow: style.and_then(|s| s.text_overflow),
+                    line_clamp: style.and_then(|s| s.line_clamp.or(s.max_lines)),
+                    baseline_shift: style.and_then(|s| s.baseline_shift),
                 };
+
+                // Dual-pass text rendering: if stroke is configured, draw outline pass first
+                if let Some((stroke_w, stroke_col)) = text_stroke_info {
+                    let mut stroke_paint = skia_safe::Paint::default();
+                    stroke_paint.set_style(skia_safe::PaintStyle::Stroke);
+                    stroke_paint.set_stroke_width(stroke_w * 2.0);
+                    stroke_paint.set_stroke_join(skia_safe::PaintJoin::Round);
+                    stroke_paint.set_stroke_cap(skia_safe::PaintCap::Round);
+                    stroke_paint.set_color(stroke_col.to_color());
+                    stroke_paint.set_anti_alias(true);
+
+                    let mut stroke_params = params.clone();
+                    stroke_params.foreground_shader = None;
+                    stroke_params.stroke_paint = Some(stroke_paint);
+                    let stroke_p = create_paragraph(&stroke_params, font_registry, w.max(1.0));
+                    render_text_paragraph(canvas, &stroke_p, Point::new(0.0, 0.0));
+                }
 
                 let p = create_paragraph(&params, font_registry, w.max(1.0));
                 render_text_paragraph(canvas, &p, Point::new(0.0, 0.0));

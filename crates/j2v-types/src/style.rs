@@ -89,6 +89,26 @@ pub struct Style {
     pub background_clip: Option<BackgroundClip>,
     pub filter: Option<String>,
     pub mix_blend_mode: Option<MixBlendMode>,
+
+    // --- Phase 2: Kinetic Typography & Subtitles ---
+    #[serde(alias = "-webkit-text-stroke", alias = "webkitTextStroke")]
+    pub text_stroke: Option<String>,
+    pub text_stroke_width: Option<f32>,
+    pub text_stroke_color: Option<Color>,
+    pub text_shadow: Option<String>,
+    pub font_variant_numeric: Option<FontVariantNumeric>,
+    pub font_feature_settings: Option<String>,
+    pub text_transform: Option<TextTransform>,
+    pub white_space: Option<WhiteSpace>,
+    pub text_wrap: Option<TextWrap>,
+    pub text_overflow: Option<TextOverflow>,
+    pub line_clamp: Option<usize>,
+    pub max_lines: Option<usize>,
+    pub word_spacing: Option<f32>,
+    pub text_decoration_style: Option<TextDecorationStyle>,
+    pub text_decoration_color: Option<Color>,
+    pub text_decoration_thickness: Option<f32>,
+    pub baseline_shift: Option<f32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -297,5 +317,79 @@ pub enum MixBlendMode {
     Color,
     Luminosity,
     PlusLighter,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum FontVariantNumeric {
+    #[serde(rename = "normal")]
+    Normal,
+    #[serde(rename = "tabular-nums", alias = "tabularNums")]
+    TabularNums,
+    #[serde(rename = "proportional-nums", alias = "proportionalNums")]
+    ProportionalNums,
+    #[serde(rename = "oldstyle-nums", alias = "oldstyleNums")]
+    OldstyleNums,
+    #[serde(rename = "lining-nums", alias = "liningNums")]
+    LiningNums,
+    #[serde(rename = "diagonal-fractions", alias = "diagonalFractions")]
+    DiagonalFractions,
+    #[serde(rename = "stacked-fractions", alias = "stackedFractions")]
+    StackedFractions,
+    #[serde(rename = "ordinal")]
+    Ordinal,
+    #[serde(rename = "slashed-zero", alias = "slashedZero")]
+    SlashedZero,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TextTransform {
+    None,
+    Uppercase,
+    Lowercase,
+    Capitalize,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum WhiteSpace {
+    #[serde(rename = "normal")]
+    Normal,
+    #[serde(rename = "nowrap")]
+    Nowrap,
+    #[serde(rename = "pre")]
+    Pre,
+    #[serde(rename = "pre-wrap", alias = "preWrap")]
+    PreWrap,
+    #[serde(rename = "pre-line", alias = "preLine")]
+    PreLine,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TextWrap {
+    #[serde(rename = "wrap")]
+    Wrap,
+    #[serde(rename = "nowrap")]
+    Nowrap,
+    #[serde(rename = "balance")]
+    Balance,
+    #[serde(rename = "pretty")]
+    Pretty,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TextOverflow {
+    Clip,
+    Ellipsis,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TextDecorationStyle {
+    Solid,
+    Double,
+    Dotted,
+    Dashed,
+    Wavy,
 }
 

@@ -150,15 +150,12 @@ mod tests {
             font_family: "Inter",
             font_size: 24.0,
             font_weight: 400,
-            font_style: None,
             color: Color4f::new(1.0, 1.0, 1.0, 1.0),
             text_align: skia_safe::textlayout::TextAlign::Left,
             line_height: Some(1.4),
             letter_spacing: Some(0.5),
-            typing_progress: None,
             direction: Some(j2v_types::style::Direction::Ltr),
-            text_decoration: None,
-            foreground_shader: None,
+            ..Default::default()
         };
         let para = create_paragraph(&params, &font_reg, 500.0);
         assert!(para.height() > 30.0);
@@ -170,15 +167,10 @@ mod tests {
             font_family: "Inter",
             font_size: 28.0,
             font_weight: 700,
-            font_style: None,
             color: Color4f::new(0.2, 0.9, 0.6, 1.0),
             text_align: skia_safe::textlayout::TextAlign::Right,
-            line_height: None,
-            letter_spacing: None,
-            typing_progress: None,
             direction: Some(j2v_types::style::Direction::Rtl),
-            text_decoration: None,
-            foreground_shader: None,
+            ..Default::default()
         };
         let rtl_para = create_paragraph(&rtl_params, &font_reg, 600.0);
         assert!(rtl_para.height() > 20.0);
@@ -249,15 +241,10 @@ mod tests {
             font_family: "Inter",
             font_size: 32.0,
             font_weight: 800,
-            font_style: None,
             color: skia_safe::Color4f::new(1.0, 1.0, 1.0, 1.0),
             text_align: skia_safe::textlayout::TextAlign::Left,
-            line_height: None,
-            letter_spacing: None,
-            typing_progress: None,
-            direction: None,
-            text_decoration: None,
             foreground_shader: shader,
+            ..Default::default()
         };
         let para = create_paragraph(&text_params, &font_reg, 400.0);
         assert!(para.height() > 20.0);

@@ -5392,6 +5392,594 @@
           ]
         }
       ]
+    },
+    {
+      "id": "scene_16_kinetic_typography",
+      "duration": "2.5s",
+      "background": "radial-gradient(circle at 50% 20%, #1e1b4b 0%, #030408 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "50px 80px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "center",
+                "marginBottom": "28px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "6px"
+                  },
+                  "children": [
+                    {
+                      "tag": "h1",
+                      "content": "Phase 2: Kinetic Typography & Viral Captions",
+                      "style": {
+                        "fontSize": 38.0,
+                        "fontWeight": 900,
+                        "color": "#ffffff",
+                        "letterSpacing": -0.5
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "textStroke caption outlines, multi-layer textShadow glow, tabular-nums ticker, textTransform",
+                      "style": {
+                        "fontSize": 17.0,
+                        "color": "#94a3b8"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "span",
+                  "content": "PHASE 2 \u2022 KINETIC TYPE",
+                  "style": {
+                    "padding": "8px 18px",
+                    "backgroundColor": "rgba(99, 102, 241, 0.2)",
+                    "borderRadius": 20.0,
+                    "borderWidth": 1.0,
+                    "borderColor": "#6366f1",
+                    "color": "#a5b4fc",
+                    "fontSize": 14.0,
+                    "fontWeight": 700,
+                    "letterSpacing": 1.0
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "1fr 1fr 1fr",
+                "gap": "24px",
+                "width": "100%",
+                "flexGrow": 1.0
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "backgroundColor": "rgba(15, 23, 42, 0.85)",
+                    "borderRadius": 18.0,
+                    "padding": "32px",
+                    "borderWidth": 1.0,
+                    "borderColor": "rgba(255, 255, 255, 0.1)",
+                    "justifyContent": "spaceBetween",
+                    "minWidth": "0px",
+                    "width": "auto"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "VIRAL SUBTITLE STROKE",
+                      "style": {
+                        "fontSize": 13.0,
+                        "fontWeight": 700,
+                        "color": "#f59e0b",
+                        "letterSpacing": 1.5
+                      }
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "display": "flex",
+                        "flexDirection": "column",
+                        "gap": "14px",
+                        "alignItems": "center"
+                      },
+                      "children": [
+                        {
+                          "tag": "h2",
+                          "content": "VIRAL CAPTION",
+                          "style": {
+                            "fontSize": 48.0,
+                            "fontWeight": 900,
+                            "color": "#ffffff",
+                            "textStroke": "4px #000000",
+                            "letterSpacing": 2.0
+                          }
+                        },
+                        {
+                          "tag": "h3",
+                          "content": "OUTLINED BADGE",
+                          "style": {
+                            "fontSize": 32.0,
+                            "fontWeight": 800,
+                            "color": "#fbbf24",
+                            "textStroke": "3px #78350f"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "p",
+                      "content": "High-contrast dual-pass outlines for viral TikTok / Reels subtitle readability.",
+                      "style": {
+                        "fontSize": 14.0,
+                        "color": "#64748b",
+                        "lineHeight": 1.4
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "backgroundColor": "rgba(15, 23, 42, 0.85)",
+                    "borderRadius": 18.0,
+                    "padding": "32px",
+                    "borderWidth": 1.0,
+                    "borderColor": "rgba(255, 255, 255, 0.1)",
+                    "justifyContent": "spaceBetween",
+                    "minWidth": "0px",
+                    "width": "auto"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "MULTI-LAYER TEXT SHADOW",
+                      "style": {
+                        "fontSize": 13.0,
+                        "fontWeight": 700,
+                        "color": "#38bdf8",
+                        "letterSpacing": 1.5
+                      }
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "display": "flex",
+                        "flexDirection": "column",
+                        "gap": "18px",
+                        "alignItems": "center"
+                      },
+                      "children": [
+                        {
+                          "tag": "h2",
+                          "content": "CYBERPUNK GLOW",
+                          "style": {
+                            "fontSize": 40.0,
+                            "fontWeight": 900,
+                            "color": "#38bdf8",
+                            "textShadow": "0 0 10px #38bdf8, 0 0 25px #0284c7, 0 0 50px #0369a1"
+                          }
+                        },
+                        {
+                          "tag": "h3",
+                          "content": "CINEMATIC DEPTH",
+                          "style": {
+                            "fontSize": 34.0,
+                            "fontWeight": 800,
+                            "color": "#ffffff",
+                            "textShadow": "0 10px 25px rgba(0, 0, 0, 0.95)"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Multi-halo glowing neon luminescence & cinematic ambient drop-shadows.",
+                      "style": {
+                        "fontSize": 14.0,
+                        "color": "#64748b",
+                        "lineHeight": 1.4
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "backgroundColor": "rgba(15, 23, 42, 0.85)",
+                    "borderRadius": 18.0,
+                    "padding": "32px",
+                    "borderWidth": 1.0,
+                    "borderColor": "rgba(255, 255, 255, 0.1)",
+                    "justifyContent": "spaceBetween",
+                    "minWidth": "0px",
+                    "width": "auto"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "TABULAR NUMS & CASING",
+                      "style": {
+                        "fontSize": 13.0,
+                        "fontWeight": 700,
+                        "color": "#10b981",
+                        "letterSpacing": 1.5
+                      }
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "display": "flex",
+                        "flexDirection": "column",
+                        "gap": "12px",
+                        "alignItems": "center"
+                      },
+                      "children": [
+                        {
+                          "tag": "h2",
+                          "content": "$4,892,150.80",
+                          "style": {
+                            "fontSize": 42.0,
+                            "fontWeight": 800,
+                            "color": "#10b981",
+                            "fontVariantNumeric": "tabular-nums",
+                            "letterSpacing": 1.0
+                          }
+                        },
+                        {
+                          "tag": "span",
+                          "content": "automated uppercase transform",
+                          "style": {
+                            "fontSize": 14.0,
+                            "fontWeight": 700,
+                            "color": "#94a3b8",
+                            "textTransform": "uppercase",
+                            "letterSpacing": 2.0
+                          }
+                        },
+                        {
+                          "tag": "span",
+                          "content": "harfbuzz opentype feature metrics",
+                          "style": {
+                            "fontSize": 16.0,
+                            "fontWeight": 600,
+                            "color": "#cbd5e1",
+                            "textTransform": "capitalize"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Jitter-free financial ticker animations with monospaced OpenType tnum metrics.",
+                      "style": {
+                        "fontSize": 14.0,
+                        "color": "#64748b",
+                        "lineHeight": 1.4
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_17_subtitles_line_control",
+      "duration": "2.5s",
+      "background": "radial-gradient(circle at 50% 20%, #1e1b4b 0%, #030408 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "50px 80px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "center",
+                "marginBottom": "28px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "6px"
+                  },
+                  "children": [
+                    {
+                      "tag": "h1",
+                      "content": "Phase 2: Subtitle Clamping & Editorial Control",
+                      "style": {
+                        "fontSize": 38.0,
+                        "fontWeight": 900,
+                        "color": "#ffffff",
+                        "letterSpacing": -0.5
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "lineClamp: 2 with ellipsis truncation, textWrap: balance, whiteSpace: nowrap & wavy underlines",
+                      "style": {
+                        "fontSize": 17.0,
+                        "color": "#94a3b8"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "span",
+                  "content": "PHASE 2 \u2022 EDITORIAL",
+                  "style": {
+                    "padding": "8px 18px",
+                    "backgroundColor": "rgba(244, 63, 94, 0.2)",
+                    "borderRadius": 20.0,
+                    "borderWidth": 1.0,
+                    "borderColor": "#f43f5e",
+                    "color": "#fda4af",
+                    "fontSize": 14.0,
+                    "fontWeight": 700,
+                    "letterSpacing": 1.0
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "1fr 1fr 1fr",
+                "gap": "24px",
+                "width": "100%",
+                "flexGrow": 1.0
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "backgroundColor": "rgba(15, 23, 42, 0.85)",
+                    "borderRadius": 18.0,
+                    "padding": "32px",
+                    "borderWidth": 1.0,
+                    "borderColor": "rgba(255, 255, 255, 0.1)",
+                    "justifyContent": "spaceBetween",
+                    "minWidth": "0px",
+                    "width": "auto"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "LINE-CLAMP: 2 + ELLIPSIS",
+                      "style": {
+                        "fontSize": 13.0,
+                        "fontWeight": 700,
+                        "color": "#f43f5e",
+                        "letterSpacing": 1.5
+                      }
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "display": "flex",
+                        "flexDirection": "column",
+                        "gap": "8px"
+                      },
+                      "children": [
+                        {
+                          "tag": "p",
+                          "content": "J2V Native Rust dynamically clamps multi-line user subtitles and speech captions to exactly two lines with an automatic Unicode ellipsis whenever content overflows the allocated container.",
+                          "style": {
+                            "fontSize": 24.0,
+                            "fontWeight": 600,
+                            "color": "#f8fafc",
+                            "lineClamp": 2,
+                            "textOverflow": "ellipsis",
+                            "lineHeight": 1.45
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Guarantees dynamic user speech transcriptions never push layout boundaries.",
+                      "style": {
+                        "fontSize": 14.0,
+                        "color": "#64748b",
+                        "lineHeight": 1.4
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "backgroundColor": "rgba(15, 23, 42, 0.85)",
+                    "borderRadius": 18.0,
+                    "padding": "32px",
+                    "borderWidth": 1.0,
+                    "borderColor": "rgba(255, 255, 255, 0.1)",
+                    "justifyContent": "spaceBetween",
+                    "minWidth": "0px",
+                    "width": "auto"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "TEXT-WRAP: BALANCE",
+                      "style": {
+                        "fontSize": 13.0,
+                        "fontWeight": 700,
+                        "color": "#818cf8",
+                        "letterSpacing": 1.5
+                      }
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "display": "flex",
+                        "flexDirection": "column",
+                        "alignItems": "center"
+                      },
+                      "children": [
+                        {
+                          "tag": "h2",
+                          "content": "Editorial Headlines Balanced Across Multiple Lines Preventing Orphan Words",
+                          "style": {
+                            "fontSize": 30.0,
+                            "fontWeight": 800,
+                            "color": "#e0e7ff",
+                            "textWrap": "balance",
+                            "textAlign": "center",
+                            "lineHeight": 1.35
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Balanced line breaking algorithm eliminates single-word hanging tails on headlines.",
+                      "style": {
+                        "fontSize": 14.0,
+                        "color": "#64748b",
+                        "lineHeight": 1.4
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "backgroundColor": "rgba(15, 23, 42, 0.85)",
+                    "borderRadius": 18.0,
+                    "padding": "32px",
+                    "borderWidth": 1.0,
+                    "borderColor": "rgba(255, 255, 255, 0.1)",
+                    "justifyContent": "spaceBetween",
+                    "minWidth": "0px",
+                    "width": "auto"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "DECORATION & WORD SPACING",
+                      "style": {
+                        "fontSize": 13.0,
+                        "fontWeight": 700,
+                        "color": "#ec4899",
+                        "letterSpacing": 1.5
+                      }
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "display": "flex",
+                        "flexDirection": "column",
+                        "gap": "16px",
+                        "alignItems": "center"
+                      },
+                      "children": [
+                        {
+                          "tag": "span",
+                          "content": "Wavy Error Highlight",
+                          "style": {
+                            "fontSize": 28.0,
+                            "fontWeight": 700,
+                            "color": "#ffffff",
+                            "textDecoration": "underline",
+                            "textDecorationStyle": "wavy",
+                            "textDecorationColor": "#f43f5e",
+                            "textDecorationThickness": 2.5
+                          }
+                        },
+                        {
+                          "tag": "span",
+                          "content": "Dashed Wide Spacing",
+                          "style": {
+                            "fontSize": 26.0,
+                            "fontWeight": 700,
+                            "color": "#e2e8f0",
+                            "textDecoration": "underline",
+                            "textDecorationStyle": "dashed",
+                            "textDecorationColor": "#38bdf8",
+                            "wordSpacing": 14.0
+                          }
+                        },
+                        {
+                          "tag": "span",
+                          "content": "NOWRAP BADGE \u2022 NEVER BREAKS",
+                          "style": {
+                            "fontSize": 13.0,
+                            "fontWeight": 800,
+                            "color": "#f59e0b",
+                            "backgroundColor": "rgba(245, 158, 11, 0.15)",
+                            "padding": "6px 14px",
+                            "borderRadius": 8.0,
+                            "whiteSpace": "nowrap"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Custom wavy & dashed stroke decorations with custom thickness and tracking.",
+                      "style": {
+                        "fontSize": 14.0,
+                        "color": "#64748b",
+                        "lineHeight": 1.4
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }

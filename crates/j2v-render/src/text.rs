@@ -1,5 +1,5 @@
 use skia_safe::font_style::{Slant, Weight};
-use skia_safe::textlayout::{Paragraph, ParagraphBuilder, ParagraphStyle, TextAlign, TextStyle};
+use skia_safe::textlayout::{Paragraph, ParagraphBuilder, ParagraphStyle, TextAlign, TextStyle, TextShadow, TextDecorationStyle as SkDecorationStyle};
 use skia_safe::{Canvas, Color4f, FontStyle as SkFontStyle, Point};
 use crate::fonts::FontRegistry;
 
@@ -14,10 +14,235 @@ pub struct TextRenderParams<'a> {
     pub text_align: TextAlign,
     pub line_height: Option<f32>,
     pub letter_spacing: Option<f32>,
+    pub word_spacing: Option<f32>,
     pub typing_progress: Option<f32>,
     pub direction: Option<j2v_types::style::Direction>,
     pub text_decoration: Option<j2v_types::style::TextDecoration>,
+    pub text_decoration_style: Option<j2v_types::style::TextDecorationStyle>,
+    pub text_decoration_color: Option<Color4f>,
+    pub text_decoration_thickness: Option<f32>,
     pub foreground_shader: Option<skia_safe::Shader>,
+    pub stroke_paint: Option<skia_safe::Paint>,
+    pub text_shadow: Option<&'a str>,
+    pub font_variant_numeric: Option<j2v_types::style::FontVariantNumeric>,
+    pub font_feature_settings: Option<&'a str>,
+    pub text_transform: Option<j2v_types::style::TextTransform>,
+    pub white_space: Option<j2v_types::style::WhiteSpace>,
+    pub text_wrap: Option<j2v_types::style::TextWrap>,
+    pub text_overflow: Option<j2v_types::style::TextOverflow>,
+    pub line_clamp: Option<usize>,
+    pub baseline_shift: Option<f32>,
+}
+
+impl<'a> Default for TextRenderParams<'a> {
+    fn default() -> Self {
+        Self {
+            text: "",
+            font_family: "sans-serif",
+            font_size: 16.0,
+            font_weight: 400,
+            font_style: None,
+            color: Color4f::new(1.0, 1.0, 1.0, 1.0),
+            text_align: TextAlign::Left,
+            line_height: None,
+            letter_spacing: None,
+            word_spacing: None,
+            typing_progress: None,
+            direction: None,
+            text_decoration: None,
+            text_decoration_style: None,
+            text_decoration_color: None,
+            text_decoration_thickness: None,
+            foreground_shader: None,
+            stroke_paint: None,
+            text_shadow: None,
+            font_variant_numeric: None,
+            font_feature_settings: None,
+            text_transform: None,
+            white_space: None,
+            text_wrap: None,
+            text_overflow: None,
+            line_clamp: None,
+            baseline_shift: None,
+        }
+    }
+}
+
+pub fn parse_text_stroke(s: &str) -> Option<(f32, j2v_types::values::Color)> {
+    let s = s.trim();
+    if s.is_empty() {
+        return None;
+    }
+    let parts: Vec<&str> = s.split_whitespace().collect();
+    if parts.len() < 2 {
+        return None;
+    }
+    let mut width = None;
+    let mut color_str = String::new();
+    for part in parts {
+        if width.is_none() && (part.ends_with("px") || part.parse::<f32>().is_ok()) {
+            let num_str = part.strip_suffix("px").unwrap_or(part);
+            if let Ok(w) = num_str.parse::<f32>() {
+                width = Some(w);
+                continue;
+            }
+        }
+        if !color_str.is_empty() {
+            color_str.push(' ');
+        }
+        color_str.push_str(part);
+    }
+    let width = width?;
+    let color = j2v_types::values::Color::parse(&color_str)?;
+    Some((width, color))
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ParsedTextShadow {
+    pub offset_x: f32,
+    pub offset_y: f32,
+    pub blur_radius: f32,
+    pub color: j2v_types::values::Color,
+}
+
+pub fn parse_text_shadows(s: &str) -> Vec<ParsedTextShadow> {
+    let mut result = Vec::new();
+    let mut current = String::new();
+    let mut depth: usize = 0;
+    for c in s.chars() {
+        match c {
+            '(' => {
+                depth += 1;
+                current.push(c);
+            }
+            ')' => {
+                depth = depth.saturating_sub(1);
+                current.push(c);
+            }
+            ',' if depth == 0 => {
+                if let Some(sh) = parse_single_text_shadow(current.trim()) {
+                    result.push(sh);
+                }
+                current.clear();
+            }
+            _ => current.push(c),
+        }
+    }
+    if let Some(sh) = parse_single_text_shadow(current.trim()) {
+        result.push(sh);
+    }
+    result
+}
+
+fn parse_single_text_shadow(s: &str) -> Option<ParsedTextShadow> {
+    let s = s.trim();
+    if s.is_empty() {
+        return None;
+    }
+    let mut tokens = Vec::new();
+    let mut cur = String::new();
+    let mut depth: usize = 0;
+    for c in s.chars() {
+        match c {
+            '(' => {
+                depth += 1;
+                cur.push(c);
+            }
+            ')' => {
+                depth = depth.saturating_sub(1);
+                cur.push(c);
+            }
+            ' ' | '\t' if depth == 0 => {
+                if !cur.is_empty() {
+                    tokens.push(cur.clone());
+                    cur.clear();
+                }
+            }
+            _ => cur.push(c),
+        }
+    }
+    if !cur.is_empty() {
+        tokens.push(cur);
+    }
+
+    if tokens.len() < 2 {
+        return None;
+    }
+
+    let mut color = None;
+    let mut num_tokens = Vec::new();
+
+    for token in tokens {
+        if color.is_none() {
+            if let Some(c) = j2v_types::values::Color::parse(&token) {
+                color = Some(c);
+                continue;
+            }
+        }
+        let stripped = token.strip_suffix("px").unwrap_or(&token);
+        if let Ok(v) = stripped.parse::<f32>() {
+            num_tokens.push(v);
+        }
+    }
+
+    if num_tokens.len() < 2 {
+        return None;
+    }
+
+    let offset_x = num_tokens[0];
+    let offset_y = num_tokens[1];
+    let blur_radius = if num_tokens.len() >= 3 { num_tokens[2] } else { 0.0 };
+    let color = color.unwrap_or(j2v_types::values::Color::BLACK);
+
+    Some(ParsedTextShadow {
+        offset_x,
+        offset_y,
+        blur_radius,
+        color,
+    })
+}
+
+pub fn capitalize_words(s: &str) -> String {
+    let mut result = String::with_capacity(s.len());
+    let mut capitalize_next = true;
+    for c in s.chars() {
+        if c.is_whitespace() {
+            capitalize_next = true;
+            result.push(c);
+        } else if capitalize_next {
+            for uc in c.to_uppercase() {
+                result.push(uc);
+            }
+            capitalize_next = false;
+        } else {
+            for lc in c.to_lowercase() {
+                result.push(lc);
+            }
+        }
+    }
+    result
+}
+
+pub fn apply_font_feature_settings(text_style: &mut TextStyle, s: &str) {
+    for item in s.split(',') {
+        let trimmed = item.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let parts: Vec<&str> = trimmed.split_whitespace().collect();
+        if parts.is_empty() {
+            continue;
+        }
+        let tag_raw = parts[0].trim_matches(|c| c == '\'' || c == '"');
+        if tag_raw.len() == 4 {
+            let val: i32 = if parts.len() > 1 {
+                parts[1].parse().unwrap_or(1)
+            } else {
+                1
+            };
+            text_style.add_font_feature(tag_raw, val);
+        }
+    }
 }
 
 pub fn create_paragraph(
@@ -33,6 +258,14 @@ pub fn create_paragraph(
         _ => skia_safe::textlayout::TextDirection::LTR,
     };
     para_style.set_text_direction(text_dir);
+
+    // Max lines and ellipsis truncation (line clamp)
+    if let Some(clamp) = params.line_clamp {
+        para_style.set_max_lines(Some(clamp));
+    }
+    if matches!(params.text_overflow, Some(j2v_types::style::TextOverflow::Ellipsis)) {
+        para_style.set_ellipsis("…");
+    }
 
     let slant = match params.font_style {
         Some(j2v_types::style::FontStyle::Italic) | Some(j2v_types::style::FontStyle::Oblique) => {
@@ -51,7 +284,9 @@ pub fn create_paragraph(
     ];
     let mut base_text_style = TextStyle::new();
     base_text_style.set_font_size(params.font_size);
-    if let Some(ref shader) = params.foreground_shader {
+    if let Some(ref stroke_paint) = params.stroke_paint {
+        base_text_style.set_foreground_paint(stroke_paint);
+    } else if let Some(ref shader) = params.foreground_shader {
         let mut fg_paint = skia_safe::Paint::default();
         fg_paint.set_shader(shader.clone());
         fg_paint.set_dither(true);
@@ -84,21 +319,99 @@ pub fn create_paragraph(
         }
     }
 
+    if let Some(ds) = params.text_decoration_style {
+        let sk_ds = match ds {
+            j2v_types::style::TextDecorationStyle::Solid => SkDecorationStyle::Solid,
+            j2v_types::style::TextDecorationStyle::Double => SkDecorationStyle::Double,
+            j2v_types::style::TextDecorationStyle::Dotted => SkDecorationStyle::Dotted,
+            j2v_types::style::TextDecorationStyle::Dashed => SkDecorationStyle::Dashed,
+            j2v_types::style::TextDecorationStyle::Wavy => SkDecorationStyle::Wavy,
+        };
+        base_text_style.set_decoration_style(sk_ds);
+    }
+
+    if let Some(col) = params.text_decoration_color {
+        base_text_style.set_decoration_color(col.to_color());
+    }
+
+    if let Some(thickness) = params.text_decoration_thickness {
+        base_text_style.set_decoration_thickness_multiplier(thickness);
+    }
+
     if let Some(spacing) = params.letter_spacing {
         base_text_style.set_letter_spacing(spacing);
+    }
+    if let Some(ws) = params.word_spacing {
+        base_text_style.set_word_spacing(ws);
+    }
+    if let Some(bs) = params.baseline_shift {
+        base_text_style.set_baseline_shift(bs);
     }
     if let Some(lh) = params.line_height {
         base_text_style.set_height(lh);
         base_text_style.set_height_override(true);
     }
 
+    // Text shadows
+    if let Some(ts_str) = params.text_shadow {
+        for sh in parse_text_shadows(ts_str) {
+            let sk_sh = TextShadow::new(
+                skia_safe::Color4f::new(sh.color.r, sh.color.g, sh.color.b, sh.color.a).to_color(),
+                Point::new(sh.offset_x, sh.offset_y),
+                sh.blur_radius as f64,
+            );
+            base_text_style.add_shadow(sk_sh);
+        }
+    }
+
+    // Font variant numeric
+    if let Some(fvn) = params.font_variant_numeric {
+        match fvn {
+            j2v_types::style::FontVariantNumeric::TabularNums => {
+                base_text_style.add_font_feature("tnum", 1);
+            }
+            j2v_types::style::FontVariantNumeric::ProportionalNums => {
+                base_text_style.add_font_feature("pnum", 1);
+            }
+            j2v_types::style::FontVariantNumeric::OldstyleNums => {
+                base_text_style.add_font_feature("onum", 1);
+            }
+            j2v_types::style::FontVariantNumeric::LiningNums => {
+                base_text_style.add_font_feature("lnum", 1);
+            }
+            j2v_types::style::FontVariantNumeric::DiagonalFractions => {
+                base_text_style.add_font_feature("frac", 1);
+            }
+            j2v_types::style::FontVariantNumeric::Ordinal => {
+                base_text_style.add_font_feature("ordn", 1);
+            }
+            j2v_types::style::FontVariantNumeric::SlashedZero => {
+                base_text_style.add_font_feature("zero", 1);
+            }
+            _ => {}
+        }
+    }
+
+    // OpenType font feature settings
+    if let Some(ffs) = params.font_feature_settings {
+        apply_font_feature_settings(&mut base_text_style, ffs);
+    }
+
     para_style.set_text_style(&base_text_style);
 
     let mut builder = ParagraphBuilder::new(&para_style, font_registry.collection.clone());
 
+    // Apply text-transform (uppercase, lowercase, capitalize)
+    let transformed_raw = match params.text_transform {
+        Some(j2v_types::style::TextTransform::Uppercase) => params.text.to_uppercase(),
+        Some(j2v_types::style::TextTransform::Lowercase) => params.text.to_lowercase(),
+        Some(j2v_types::style::TextTransform::Capitalize) => capitalize_words(params.text),
+        _ => params.text.to_string(),
+    };
+
     // Determine effective text based on typing progress if present
     let text_to_format = if let Some(prog) = params.typing_progress {
-        let chars: Vec<char> = params.text.chars().collect();
+        let chars: Vec<char> = transformed_raw.chars().collect();
         let count = ((chars.len() as f32) * prog.clamp(0.0, 1.0)).round() as usize;
         let mut s: String = chars[..count.min(chars.len())].iter().collect();
         if prog < 1.0 {
@@ -106,13 +419,47 @@ pub fn create_paragraph(
         }
         s
     } else {
-        params.text.to_string()
+        transformed_raw
     };
 
     build_styled_spans(&mut builder, &text_to_format, &base_text_style, params.font_family);
 
     let mut paragraph = builder.build();
-    paragraph.layout(max_width);
+
+    // Determine layout width: if nowrap is requested, use unconstrained width
+    let layout_width = if matches!(params.white_space, Some(j2v_types::style::WhiteSpace::Nowrap))
+        || matches!(params.text_wrap, Some(j2v_types::style::TextWrap::Nowrap))
+    {
+        100_000.0
+    } else {
+        max_width
+    };
+
+    paragraph.layout(layout_width);
+
+    // Balanced line breaking (balance / pretty)
+    if matches!(params.text_wrap, Some(j2v_types::style::TextWrap::Balance) | Some(j2v_types::style::TextWrap::Pretty))
+        && layout_width < 50_000.0
+        && paragraph.line_number() > 1
+    {
+        let target_lines = paragraph.line_number();
+        let mut low = paragraph.min_intrinsic_width().ceil().max(10.0);
+        let mut high = layout_width;
+        let mut best_w = layout_width;
+
+        for _ in 0..8 {
+            let mid = (low + high) * 0.5;
+            paragraph.layout(mid);
+            if paragraph.line_number() <= target_lines {
+                best_w = mid;
+                high = mid;
+            } else {
+                low = mid;
+            }
+        }
+        paragraph.layout(best_w);
+    }
+
     paragraph
 }
 
@@ -336,4 +683,94 @@ fn apply_span_style(
     }
 
     builder.push_style(&span_style);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_text_stroke() {
+        let (w, c) = parse_text_stroke("3px black").unwrap();
+        assert_eq!(w, 3.0);
+        assert_eq!(c, j2v_types::values::Color::BLACK);
+
+        let (w2, c2) = parse_text_stroke("2.5px #6366f1").unwrap();
+        assert_eq!(w2, 2.5);
+        assert_eq!(c2, j2v_types::values::Color::from_hex("#6366f1").unwrap());
+
+        let (w3, c3) = parse_text_stroke("rgba(0,0,0,0.8) 4px").unwrap();
+        assert_eq!(w3, 4.0);
+        assert_eq!(c3.a, 0.8);
+    }
+
+    #[test]
+    fn test_parse_text_shadows() {
+        let shadows = parse_text_shadows("0 4px 12px rgba(0,0,0,0.9), 0 0 20px #38bdf8");
+        assert_eq!(shadows.len(), 2);
+        assert_eq!(shadows[0].offset_x, 0.0);
+        assert_eq!(shadows[0].offset_y, 4.0);
+        assert_eq!(shadows[0].blur_radius, 12.0);
+        assert_eq!(shadows[0].color.a, 0.9);
+
+        assert_eq!(shadows[1].offset_x, 0.0);
+        assert_eq!(shadows[1].offset_y, 0.0);
+        assert_eq!(shadows[1].blur_radius, 20.0);
+        assert_eq!(shadows[1].color, j2v_types::values::Color::from_hex("#38bdf8").unwrap());
+    }
+
+    #[test]
+    fn test_capitalize_words() {
+        assert_eq!(capitalize_words("hello world from j2v"), "Hello World From J2v");
+        assert_eq!(capitalize_words("kinetic TYPOGRAPHY"), "Kinetic Typography");
+    }
+
+    #[test]
+    fn test_phase2_typography_features() {
+        let font_reg = FontRegistry::new();
+
+        // 1. Text-transform, text-shadow, tabular-nums, wavy decoration, word-spacing
+        let params = TextRenderParams {
+            text: "viral subtitle with $12,450 profit",
+            font_family: "Inter",
+            font_size: 32.0,
+            font_weight: 800,
+            text_transform: Some(j2v_types::style::TextTransform::Uppercase),
+            text_shadow: Some("0 4px 12px rgba(0,0,0,0.9)"),
+            font_variant_numeric: Some(j2v_types::style::FontVariantNumeric::TabularNums),
+            text_decoration: Some(j2v_types::style::TextDecoration::Underline),
+            text_decoration_style: Some(j2v_types::style::TextDecorationStyle::Wavy),
+            text_decoration_color: Some(Color4f::new(0.99, 0.47, 0.65, 1.0)),
+            text_decoration_thickness: Some(2.0),
+            word_spacing: Some(8.0),
+            ..Default::default()
+        };
+
+        let para = create_paragraph(&params, &font_reg, 800.0);
+        assert!(para.height() > 20.0);
+
+        // 2. Line clamp and ellipsis
+        let multiline = "Line one of text that should wrap\nLine two of text that continues\nLine three that should be clamped";
+        let clamp_params = TextRenderParams {
+            text: multiline,
+            font_family: "Inter",
+            font_size: 20.0,
+            line_clamp: Some(2),
+            text_overflow: Some(j2v_types::style::TextOverflow::Ellipsis),
+            ..Default::default()
+        };
+        let clamped_para = create_paragraph(&clamp_params, &font_reg, 300.0);
+        assert!(clamped_para.line_number() <= 2);
+
+        // 3. Balanced line wrap
+        let balance_params = TextRenderParams {
+            text: "This is a headline designed to test balanced wrapping and avoid orphan words",
+            font_family: "Inter",
+            font_size: 28.0,
+            text_wrap: Some(j2v_types::style::TextWrap::Balance),
+            ..Default::default()
+        };
+        let balanced_para = create_paragraph(&balance_params, &font_reg, 400.0);
+        assert!(balanced_para.height() > 20.0);
+    }
 }

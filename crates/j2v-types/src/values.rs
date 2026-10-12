@@ -198,6 +198,32 @@ impl Color {
         }
         None
     }
+    pub fn parse(s: &str) -> Option<Self> {
+        let trimmed = s.trim();
+        if let Some(c) = Self::from_hex(trimmed) {
+            return Some(c);
+        }
+        if let Some(c) = Self::from_rgb_str(trimmed) {
+            return Some(c);
+        }
+        match trimmed.to_lowercase().as_str() {
+            "white" => Some(Self::WHITE),
+            "black" => Some(Self::BLACK),
+            "transparent" => Some(Self::TRANSPARENT),
+            "red" => Some(Self::new(1.0, 0.0, 0.0, 1.0)),
+            "green" => Some(Self::new(0.0, 0.5, 0.0, 1.0)),
+            "blue" => Some(Self::new(0.0, 0.0, 1.0, 1.0)),
+            "yellow" => Some(Self::new(1.0, 1.0, 0.0, 1.0)),
+            "cyan" => Some(Self::new(0.0, 1.0, 1.0, 1.0)),
+            "magenta" => Some(Self::new(1.0, 0.0, 1.0, 1.0)),
+            "gray" | "grey" => Some(Self::new(0.5, 0.5, 0.5, 1.0)),
+            "orange" => Some(Self::new(1.0, 0.647, 0.0, 1.0)),
+            "purple" => Some(Self::new(0.5, 0.0, 0.5, 1.0)),
+            "gold" => Some(Self::new(1.0, 0.843, 0.0, 1.0)),
+            "pink" => Some(Self::new(1.0, 0.753, 0.796, 1.0)),
+            _ => None,
+        }
+    }
 }
 
 impl Serialize for Color {
@@ -229,28 +255,7 @@ impl<'de> Deserialize<'de> for Color {
     {
         use serde::de::Error;
         let s = String::deserialize(deserializer)?;
-        let trimmed = s.trim();
-
-        if let Some(c) = Color::from_hex(trimmed) {
-            return Ok(c);
-        }
-        if let Some(c) = Color::from_rgb_str(trimmed) {
-            return Ok(c);
-        }
-
-        match trimmed.to_lowercase().as_str() {
-            "white" => Ok(Color::WHITE),
-            "black" => Ok(Color::BLACK),
-            "transparent" => Ok(Color::TRANSPARENT),
-            "red" => Ok(Color::new(1.0, 0.0, 0.0, 1.0)),
-            "green" => Ok(Color::new(0.0, 0.5, 0.0, 1.0)),
-            "blue" => Ok(Color::new(0.0, 0.0, 1.0, 1.0)),
-            "yellow" => Ok(Color::new(1.0, 1.0, 0.0, 1.0)),
-            "cyan" => Ok(Color::new(0.0, 1.0, 1.0, 1.0)),
-            "magenta" => Ok(Color::new(1.0, 0.0, 1.0, 1.0)),
-            "gray" | "grey" => Ok(Color::new(0.5, 0.5, 0.5, 1.0)),
-            _ => Err(D::Error::custom(format!("Unrecognized color format: '{}'", s))),
-        }
+        Color::parse(&s).ok_or_else(|| D::Error::custom(format!("Unrecognized color format: '{}'", s)))
     }
 }
 
