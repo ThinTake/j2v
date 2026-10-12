@@ -2,15 +2,15 @@
 
 > **Status Overview**  
 > Total CSS Properties Cataloged: **104**  
-> Currently Supported: **94** (Marked `[x]` Done)  
-> Upcoming / Planned: **10** (Marked `[ ]` Planned across 2 Phases)  
+> Currently Supported: **101** (Marked `[x]` Done)  
+> Upcoming / Planned: **3** (Marked `[ ]` Planned for Phase 6)  
 > Core Engines: **Taffy 0.6** (Flexbox/Grid layout) + **Google Skia (skia-safe 0.80.1)** (2D GPU/CPU & M44 3D projective rasterization)
 
 ---
 
 ## 1. Supported CSS Styles (`[x] Done`)
 
-All 94 properties below are fully implemented, parsed, and rendered in the native Rust engine.
+All 101 properties below are fully implemented, parsed, and rendered in the native Rust engine.
 
 ### 1.1 Flexbox & Flow Layout (10 properties)
 - [x] **`display`**: `flex`, `grid`, `none`
@@ -127,7 +127,17 @@ All 94 properties below are fully implemented, parsed, and rendered in the nativ
 - [x] **`backgroundBlendMode`**: `overlay`, `multiply`, `screen`, `darken`, `lighten`, etc. (composited with solid background color or gradients)
 - [x] **`backgroundImage` procedural textures**: Built-in algorithmic textures (`pattern:grid`, `pattern:dots`, `pattern:blueprint`, `pattern:stripes`, `pattern:checkerboard`) in addition to image cache assets (`url(...)`)
 
-### 1.12 Inline HTML/CSS Text Spans & Tags
+### 1.12 Phase 5: Technical Borders, Blueprint Strokes & Outlines (7 properties — DONE)
+- [x] **`borderStyle`**: `solid`, `dashed`, `dotted`, `double`, `none`, `hidden` via Skia `PathEffect::dash` (with rounded dot caps) and concentric dual strokes
+- [x] **Directional Border Widths**: `borderTopWidth`, `borderRightWidth`, `borderBottomWidth`, `borderLeftWidth`
+- [x] **Directional Border Colors**: `borderTopColor`, `borderRightColor`, `borderBottomColor`, `borderLeftColor`
+- [x] **Directional Border Styles**: `borderTopStyle`, `borderRightStyle`, `borderBottomStyle`, `borderLeftStyle`
+- [x] **Border Shorthands**: `border`, `borderTop`, `borderRight`, `borderBottom`, `borderLeft` (`"width style color"`)
+- [x] **`outline`, `outlineWidth`, `outlineColor`, `outlineStyle`**: Framing strokes outside border-box
+- [x] **`outlineOffset`**: Floating halo outset or inset offset around container border-box
+- [x] **Asymmetric Corner Radii**: `borderTopLeftRadius`, `borderTopRightRadius`, `borderBottomRightRadius`, `borderBottomLeftRadius`
+
+### 1.13 Inline HTML/CSS Text Spans & Tags
 - [x] **`<b>` / `<strong>`**: Inline bold weight override
 - [x] **`<i>` / `<em>`**: Inline italic slant override
 - [x] **`<u>`**: Inline underline decoration
@@ -139,15 +149,6 @@ All 94 properties below are fully implemented, parsed, and rendered in the nativ
 ---
 
 ## 2. Planned CSS Styles Roadmap (`[ ] TODO`)
-
----
-
-### Phase 5: Borders & Blueprint Strokes
-*Focus: Technical HUDs, blueprints, and modular card framing.*
-
-- [ ] **`borderStyle`**: `solid`, `dashed`, `dotted`, `none` (Skia `PathEffect::dash`)
-- [ ] **Directional Borders**: `borderTopWidth`, `borderRightWidth`, `borderBottomWidth`, `borderLeftWidth`, `borderTopColor`, etc.
-- [ ] **`outline` & `outlineOffset`**: Framing lines outside border-box.
 
 ---
 

@@ -1,5 +1,6 @@
 pub mod assets;
 pub mod background;
+pub mod borders;
 pub mod chart_node;
 pub mod code_node;
 pub mod context;
@@ -225,14 +226,11 @@ mod tests {
             bg_color: None,
             bg_gradient: grad,
             border_radius: 16.0,
+            border_radii: [16.0; 4],
             border_width: 2.0,
             border_color: Some(skia_safe::Color4f::new(1.0, 1.0, 1.0, 0.3)),
             shadows,
-            bg_image: None,
-            bg_size: None,
-            bg_position: None,
-            bg_repeat: None,
-            bg_blend_mode: None,
+            ..Default::default()
         };
         render_box_decoration(canvas, rect, &box_style);
 
@@ -450,6 +448,80 @@ mod tests {
             &video_cache,
             &lottie_cache,
         );
+    }
+
+    #[test]
+    fn test_phase5_borders_and_blueprints() {
+        use j2v_types::style::{BorderStyle, Style};
+        use skia_safe::{surfaces, Color4f, RRect, Rect};
+        use crate::borders::{parse_border_shorthand, resolve_borders, resolve_outline};
+
+        // 1. Shorthand Parsing
+        let (w1, s1, c1) = parse_border_shorthand("2px dashed #38bdf8");
+        assert_eq!(w1, Some(2.0));
+        assert_eq!(s1, Some(BorderStyle::Dashed));
+        assert!(c1.is_some());
+
+        let (w2, s2, c2) = parse_border_shorthand("4px dotted #ec4899");
+        assert_eq!(w2, Some(4.0));
+        assert_eq!(s2, Some(BorderStyle::Dotted));
+        assert!(c2.is_some());
+
+        let (w3, s3, _) = parse_border_shorthand("6px double white");
+        assert_eq!(w3, Some(6.0));
+        assert_eq!(s3, Some(BorderStyle::Double));
+
+        // 2. Directional Borders resolution
+        let mut style = Style::default();
+        style.border = Some("1px solid rgba(255,255,255,0.1)".to_string());
+        style.border_top = Some("3px dashed #38bdf8".to_string());
+        style.border_bottom_width = Some(4.0);
+        style.border_bottom_style = Some(BorderStyle::Solid);
+
+        let borders = resolve_borders(Some(&style));
+        assert!(borders.has_border());
+        assert!(!borders.is_uniform());
+        assert_eq!(borders.top.width, 3.0);
+        assert_eq!(borders.top.style, BorderStyle::Dashed);
+        assert_eq!(borders.bottom.width, 4.0);
+        assert_eq!(borders.right.width, 1.0);
+        assert_eq!(borders.left.width, 1.0);
+
+        // 3. Outlines & Floating framing offset
+        style.outline = Some("2px dashed #10b981".to_string());
+        style.outline_offset = Some(8.0);
+        let outline = resolve_outline(Some(&style)).unwrap();
+        assert_eq!(outline.width, 2.0);
+        assert_eq!(outline.style, BorderStyle::Dashed);
+        assert_eq!(outline.offset, 8.0);
+        assert!(outline.is_visible());
+
+        // 4. Skia rendering test on raster surface
+        let mut surface = surfaces::raster_n32_premul((400, 300)).unwrap();
+        let canvas = surface.canvas();
+
+        let rect = Rect::from_wh(300.0, 200.0);
+        let radii = [16.0, 16.0, 16.0, 16.0];
+        let rrect = RRect::new_rect_xy(rect, 16.0, 16.0);
+
+        // Test rendering uniform dashed border
+        let uniform_borders = crate::borders::BorderSides {
+            top: crate::borders::BorderSide { width: 2.0, color: Color4f::new(0.2, 0.8, 1.0, 1.0), style: BorderStyle::Dashed },
+            right: crate::borders::BorderSide { width: 2.0, color: Color4f::new(0.2, 0.8, 1.0, 1.0), style: BorderStyle::Dashed },
+            bottom: crate::borders::BorderSide { width: 2.0, color: Color4f::new(0.2, 0.8, 1.0, 1.0), style: BorderStyle::Dashed },
+            left: crate::borders::BorderSide { width: 2.0, color: Color4f::new(0.2, 0.8, 1.0, 1.0), style: BorderStyle::Dashed },
+        };
+        crate::borders::render_borders(canvas, rect, rrect, &uniform_borders, radii);
+
+        // Test rendering directional blueprint HUD borders
+        crate::borders::render_borders(canvas, rect, rrect, &borders, radii);
+
+        // Test rendering outline
+        crate::borders::render_outline(canvas, rect, &outline, radii);
+
+        let img = surface.image_snapshot();
+        assert_eq!(img.width(), 400);
+        assert_eq!(img.height(), 300);
     }
 }
 

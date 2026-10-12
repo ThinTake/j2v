@@ -9,14 +9,38 @@ pub struct BoxStyle {
     pub bg_color: Option<Color4f>,
     pub bg_gradient: Option<crate::gradient::LinearGradientSpec>,
     pub border_radius: f32,
+    pub border_radii: [f32; 4],
     pub border_width: f32,
     pub border_color: Option<Color4f>,
+    pub borders: crate::borders::BorderSides,
+    pub outline: Option<crate::borders::OutlineSpec>,
     pub shadows: Vec<BoxShadow>,
     pub bg_image: Option<skia_safe::Image>,
     pub bg_size: Option<String>,
     pub bg_position: Option<String>,
     pub bg_repeat: Option<j2v_types::style::BackgroundRepeat>,
     pub bg_blend_mode: Option<j2v_types::style::MixBlendMode>,
+}
+
+impl Default for BoxStyle {
+    fn default() -> Self {
+        Self {
+            bg_color: None,
+            bg_gradient: None,
+            border_radius: 0.0,
+            border_radii: [0.0; 4],
+            border_width: 0.0,
+            border_color: None,
+            borders: crate::borders::BorderSides::default(),
+            outline: None,
+            shadows: Vec::new(),
+            bg_image: None,
+            bg_size: None,
+            bg_position: None,
+            bg_repeat: None,
+            bg_blend_mode: None,
+        }
+    }
 }
 
 
@@ -124,7 +148,20 @@ pub fn render_box_decoration(
     rect: Rect,
     style: &BoxStyle,
 ) {
-    let rrect = RRect::new_rect_xy(rect, style.border_radius, style.border_radius);
+    let [tl, tr, br, bl] = style.border_radii;
+    let rrect = if tl == tr && tr == br && br == bl {
+        RRect::new_rect_xy(rect, tl, tl)
+    } else {
+        RRect::new_rect_radii(
+            rect,
+            &[
+                Point::new(tl, tl),
+                Point::new(tr, tr),
+                Point::new(br, br),
+                Point::new(bl, bl),
+            ],
+        )
+    };
 
     // 1. Outset box shadows (glows and ambient drop shadows)
     for shadow in style.shadows.iter().filter(|s| !s.inset) {
@@ -204,8 +241,10 @@ pub fn render_box_decoration(
         canvas.restore();
     }
 
-    // 4. Border stroke
-    if style.border_width > 0.0 {
+    // 4. Border stroke (Phase 5: Uniform or Directional blueprint strokes)
+    if style.borders.has_border() {
+        crate::borders::render_borders(canvas, rect, rrect, &style.borders, style.border_radii);
+    } else if style.border_width > 0.0 {
         let mut border_paint = Paint::default();
         border_paint.set_style(PaintStyle::Stroke);
         border_paint.set_stroke_width(style.border_width);
@@ -213,6 +252,11 @@ pub fn render_box_decoration(
         let bc = style.border_color.unwrap_or_else(|| Color4f::new(1.0, 1.0, 1.0, 1.0));
         border_paint.set_color4f(bc, None);
         canvas.draw_rrect(rrect, &border_paint);
+    }
+
+    // 5. Outline (Phase 5: Framing lines outside border-box)
+    if let Some(ref outline) = style.outline {
+        crate::borders::render_outline(canvas, rect, outline, style.border_radii);
     }
 }
 

@@ -253,12 +253,19 @@ pub fn paint_node(
         )
     });
 
+    let border_radii = crate::borders::resolve_corner_radii(style);
+    let borders = crate::borders::resolve_borders(style);
+    let outline = crate::borders::resolve_outline(style);
+
     let box_style = BoxStyle {
         bg_color: if is_bg_clip_text { None } else { bg_color },
         bg_gradient: if is_bg_clip_text { None } else { bg_gradient.clone() },
         border_radius,
+        border_radii,
         border_width,
         border_color,
+        borders,
+        outline,
         shadows,
         bg_image,
         bg_size: style.and_then(|s| s.background_size.clone()),
@@ -270,6 +277,8 @@ pub fn paint_node(
     if box_style.bg_color.is_some()
         || box_style.bg_gradient.is_some()
         || box_style.bg_image.is_some()
+        || box_style.borders.has_border()
+        || box_style.outline.is_some()
         || border_width > 0.0
         || !box_style.shadows.is_empty()
     {
@@ -278,7 +287,20 @@ pub fn paint_node(
 
     // 5. Overflow hidden clipping
     if matches!(style.and_then(|s| s.overflow), Some(j2v_types::style::Overflow::Hidden)) {
-        let rrect = skia_safe::RRect::new_rect_xy(local_rect, border_radius, border_radius);
+        let [tl, tr, br, bl] = border_radii;
+        let rrect = if tl == tr && tr == br && br == bl {
+            skia_safe::RRect::new_rect_xy(local_rect, tl, tl)
+        } else {
+            skia_safe::RRect::new_rect_radii(
+                local_rect,
+                &[
+                    skia_safe::Point::new(tl, tl),
+                    skia_safe::Point::new(tr, tr),
+                    skia_safe::Point::new(br, br),
+                    skia_safe::Point::new(bl, bl),
+                ],
+            )
+        };
         canvas.clip_rrect(rrect, skia_safe::ClipOp::Intersect, true);
     }
 

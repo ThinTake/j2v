@@ -80,6 +80,33 @@ pub struct Style {
     pub opacity: Option<f32>,
     pub overflow: Option<Overflow>,
 
+    // --- Phase 5: Borders & Blueprint Strokes ---
+    pub border: Option<String>,
+    pub border_style: Option<BorderStyle>,
+    pub border_top: Option<String>,
+    pub border_right: Option<String>,
+    pub border_bottom: Option<String>,
+    pub border_left: Option<String>,
+    pub border_top_width: Option<f32>,
+    pub border_right_width: Option<f32>,
+    pub border_bottom_width: Option<f32>,
+    pub border_left_width: Option<f32>,
+    pub border_top_color: Option<Color>,
+    pub border_right_color: Option<Color>,
+    pub border_bottom_color: Option<Color>,
+    pub border_left_color: Option<Color>,
+    pub border_top_style: Option<BorderStyle>,
+    pub border_right_style: Option<BorderStyle>,
+    pub border_bottom_style: Option<BorderStyle>,
+    pub border_left_style: Option<BorderStyle>,
+
+    // --- Phase 5: Outlines ---
+    pub outline: Option<String>,
+    pub outline_width: Option<f32>,
+    pub outline_color: Option<Color>,
+    pub outline_style: Option<BorderStyle>,
+    pub outline_offset: Option<f32>,
+
     // --- Transforms & Asset Display ---
     pub transform: Option<String>,
     pub object_fit: Option<ObjectFit>,
@@ -469,5 +496,37 @@ impl Default for BackgroundRepeat {
         Self::Repeat
     }
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum BorderStyle {
+    #[default]
+    #[serde(rename = "solid")]
+    Solid,
+    #[serde(rename = "dashed")]
+    Dashed,
+    #[serde(rename = "dotted")]
+    Dotted,
+    #[serde(rename = "double")]
+    Double,
+    #[serde(rename = "none")]
+    None,
+    #[serde(rename = "hidden")]
+    Hidden,
+}
+
+impl BorderStyle {
+    pub fn from_str_loose(s: &str) -> Option<Self> {
+        match s.trim().to_lowercase().as_str() {
+            "solid" => Some(Self::Solid),
+            "dashed" => Some(Self::Dashed),
+            "dotted" => Some(Self::Dotted),
+            "double" => Some(Self::Double),
+            "none" => Some(Self::None),
+            "hidden" => Some(Self::Hidden),
+            _ => None,
+        }
+    }
+}
+
 
 
