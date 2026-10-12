@@ -1035,8 +1035,18 @@
               "children": [
                 {
                   "tag": "video",
-                  "attrs": { "src": "preview.mp4" },
-                  "style": { "width": "1050px", "height": "480px", "borderRadius": "16px" }
+                  "attrs": {
+                    "src": "assets/sample.mp4",
+                    "trimStart": "1.0s",
+                    "speed": 1.0,
+                    "loop": true
+                  },
+                  "style": {
+                    "width": "1050px",
+                    "height": "480px",
+                    "borderRadius": "16px",
+                    "objectFit": "cover"
+                  }
                 },
                 {
                   "tag": "div",

@@ -9,6 +9,7 @@ use crate::fonts::FontRegistry;
 use crate::image_node::render_image;
 use crate::shapes::{parse_box_shadow, render_box_decoration, render_shape_node, BoxStyle};
 use crate::text::{create_paragraph, render_text_paragraph, TextRenderParams};
+use crate::video::VideoCache;
 
 pub fn paint_node(
     canvas: &Canvas,
@@ -17,6 +18,7 @@ pub fn paint_node(
     bounds: KurboRect,
     font_registry: &FontRegistry,
     image_cache: &ImageCache,
+    video_cache: &VideoCache,
 ) {
     let node = &resolved.node;
     let style = node.style.as_ref();
@@ -235,13 +237,25 @@ pub fn paint_node(
                 render_text_paragraph(canvas, &p, Point::new(0.0, 0.0));
             }
         }
-        "img" => {
-            if let Some(src) = node.attrs.get("src").and_then(|v| v.as_str()) {
+        "img" | "image" => {
+            let src = node
+                .attrs
+                .get("src")
+                .and_then(|v| v.as_str())
+                .or(node.content.as_deref());
+
+            if let Some(src) = src {
                 if let Ok(img) = image_cache.get_or_load(src) {
+                    canvas.save();
+                    if border_radius > 0.0 {
+                        let rrect = skia_safe::RRect::new_rect_xy(local_rect, border_radius, border_radius);
+                        canvas.clip_rrect(rrect, skia_safe::ClipOp::Intersect, true);
+                    }
                     let fit = style
                         .and_then(|s| s.object_fit)
                         .unwrap_or(j2v_types::style::ObjectFit::Contain);
                     render_image(canvas, &img, local_rect, fit);
+                    canvas.restore();
                 }
             }
         }
@@ -276,49 +290,119 @@ pub fn paint_node(
             render_shape_node(canvas, local_rect, kind, fill, stroke, stroke_width, path_d);
         }
         "video" => {
-            // Draw video viewport card if not already styled
-            let mut bg_paint = skia_safe::Paint::default();
-            bg_paint.set_style(skia_safe::PaintStyle::Fill);
-            bg_paint.set_color4f(Color4f::new(0.05, 0.08, 0.14, 1.0), None);
-            let rrect = skia_safe::RRect::new_rect_xy(local_rect, 16.0, 16.0);
-            canvas.draw_rrect(rrect, &bg_paint);
+            let src = node
+                .attrs
+                .get("src")
+                .and_then(|v| v.as_str())
+                .or(node.content.as_deref());
 
-            // Draw center play circle
-            let pcx = local_rect.left() + local_rect.width() / 2.0;
-            let pcy = local_rect.top() + local_rect.height() / 2.0;
-            let mut play_circle_paint = skia_safe::Paint::default();
-            play_circle_paint.set_style(skia_safe::PaintStyle::Fill);
-            play_circle_paint.set_color4f(Color4f::new(0.22, 0.74, 0.97, 0.9), None);
-            play_circle_paint.set_anti_alias(true);
-            canvas.draw_circle(Point::new(pcx, pcy), 36.0, &play_circle_paint);
+            let mut rendered_video_frame = false;
 
-            // Draw play triangle
-            let mut play_path = skia_safe::Path::new();
-            play_path.move_to(Point::new(pcx - 10.0, pcy - 14.0));
-            play_path.line_to(Point::new(pcx - 10.0, pcy + 14.0));
-            play_path.line_to(Point::new(pcx + 16.0, pcy));
-            play_path.close();
-            let mut tri_paint = skia_safe::Paint::default();
-            tri_paint.set_style(skia_safe::PaintStyle::Fill);
-            tri_paint.set_color4f(Color4f::new(1.0, 1.0, 1.0, 1.0), None);
-            tri_paint.set_anti_alias(true);
-            canvas.draw_path(&play_path, &tri_paint);
+            if let Some(src) = src {
+                let speed = node
+                    .attrs
+                    .get("speed")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(1.0);
 
-            // Draw progress track at bottom
-            let track_h = 6.0;
-            let track_y = local_rect.bottom() - 14.0;
-            let track_w = local_rect.width() - 40.0;
-            let track_rect = Rect::from_xywh(local_rect.left() + 20.0, track_y, track_w, track_h);
-            let mut track_paint = skia_safe::Paint::default();
-            track_paint.set_color4f(Color4f::new(0.3, 0.35, 0.45, 0.6), None);
-            canvas.draw_round_rect(track_rect, 3.0, 3.0, &track_paint);
+                let trim_start = node
+                    .attrs
+                    .get("trimStart")
+                    .and_then(|v| {
+                        if let Some(s) = v.as_str() {
+                            j2v_timeline::parse_time_value(s)
+                                .ok()
+                                .map(|tv| match tv {
+                                    j2v_timeline::TimeValue::Absolute { value, unit } => unit.to_seconds(value, 30),
+                                    _ => 0.0,
+                                })
+                        } else {
+                            v.as_f64()
+                        }
+                    })
+                    .unwrap_or(0.0);
 
-            let played_w = track_w * active_state.progress;
-            let played_rect = Rect::from_xywh(local_rect.left() + 20.0, track_y, played_w, track_h);
-            let mut played_paint = skia_safe::Paint::default();
-            played_paint.set_color4f(Color4f::new(0.22, 0.74, 0.97, 1.0), None);
-            canvas.draw_round_rect(played_rect, 3.0, 3.0, &played_paint);
+                let loop_video = node
+                    .attrs
+                    .get("loop")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+
+                let duration = video_cache
+                    .get_metadata(src)
+                    .map(|m| m.duration)
+                    .unwrap_or(0.0);
+
+                let elapsed = active_state.local_time * speed;
+                let raw_media_time = trim_start + elapsed;
+
+                let media_time = if loop_video && duration > 0.0 {
+                    trim_start + (elapsed % duration)
+                } else if duration > 0.0 {
+                    raw_media_time.min(duration)
+                } else {
+                    raw_media_time
+                };
+
+                if let Ok(frame_img) = video_cache.get_frame(src, media_time) {
+                    canvas.save();
+                    if border_radius > 0.0 {
+                        let rrect = skia_safe::RRect::new_rect_xy(local_rect, border_radius, border_radius);
+                        canvas.clip_rrect(rrect, skia_safe::ClipOp::Intersect, true);
+                    }
+                    let fit = style
+                        .and_then(|s| s.object_fit)
+                        .unwrap_or(j2v_types::style::ObjectFit::Cover);
+
+                    render_image(canvas, &frame_img, local_rect, fit);
+                    canvas.restore();
+                    rendered_video_frame = true;
+                }
+            }
+
+            if !rendered_video_frame {
+                // Fallback placeholder card if video fails to load or has no src
+                let mut bg_paint = skia_safe::Paint::default();
+                bg_paint.set_style(skia_safe::PaintStyle::Fill);
+                bg_paint.set_color4f(Color4f::new(0.05, 0.08, 0.14, 1.0), None);
+                let rrect = skia_safe::RRect::new_rect_xy(local_rect, 16.0, 16.0);
+                canvas.draw_rrect(rrect, &bg_paint);
+
+                let pcx = local_rect.left() + local_rect.width() / 2.0;
+                let pcy = local_rect.top() + local_rect.height() / 2.0;
+                let mut play_circle_paint = skia_safe::Paint::default();
+                play_circle_paint.set_style(skia_safe::PaintStyle::Fill);
+                play_circle_paint.set_color4f(Color4f::new(0.22, 0.74, 0.97, 0.9), None);
+                play_circle_paint.set_anti_alias(true);
+                canvas.draw_circle(Point::new(pcx, pcy), 36.0, &play_circle_paint);
+
+                let mut play_path = skia_safe::Path::new();
+                play_path.move_to(Point::new(pcx - 10.0, pcy - 14.0));
+                play_path.line_to(Point::new(pcx - 10.0, pcy + 14.0));
+                play_path.line_to(Point::new(pcx + 16.0, pcy));
+                play_path.close();
+                let mut tri_paint = skia_safe::Paint::default();
+                tri_paint.set_style(skia_safe::PaintStyle::Fill);
+                tri_paint.set_color4f(Color4f::new(1.0, 1.0, 1.0, 1.0), None);
+                tri_paint.set_anti_alias(true);
+                canvas.draw_path(&play_path, &tri_paint);
+
+                let track_h = 6.0;
+                let track_y = local_rect.bottom() - 14.0;
+                let track_w = local_rect.width() - 40.0;
+                let track_rect = Rect::from_xywh(local_rect.left() + 20.0, track_y, track_w, track_h);
+                let mut track_paint = skia_safe::Paint::default();
+                track_paint.set_color4f(Color4f::new(0.3, 0.35, 0.45, 0.6), None);
+                canvas.draw_round_rect(track_rect, 3.0, 3.0, &track_paint);
+
+                let played_w = track_w * active_state.progress;
+                let played_rect = Rect::from_xywh(local_rect.left() + 20.0, track_y, played_w, track_h);
+                let mut played_paint = skia_safe::Paint::default();
+                played_paint.set_color4f(Color4f::new(0.22, 0.74, 0.97, 1.0), None);
+                canvas.draw_round_rect(played_rect, 3.0, 3.0, &played_paint);
+            }
         }
+
         "narrator" => {
             // Invisible anchor node: no pixels drawn
         }

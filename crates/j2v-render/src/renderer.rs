@@ -6,6 +6,7 @@ use crate::context::RenderContext;
 use crate::fonts::FontRegistry;
 use crate::layout_bridge::compute_scene_layout;
 use crate::painter::paint_node;
+use crate::video::VideoCache;
 
 pub fn render_project_frame(
     project: &ResolvedProject,
@@ -13,6 +14,7 @@ pub fn render_project_frame(
     ctx: &mut RenderContext,
     font_registry: &FontRegistry,
     image_cache: &ImageCache,
+    video_cache: &VideoCache,
 ) {
     let canvas = ctx.surface.canvas();
     canvas.clear(skia_safe::Color::TRANSPARENT);
@@ -73,6 +75,7 @@ pub fn render_project_frame(
                     *bounds,
                     font_registry,
                     image_cache,
+                    video_cache,
                 );
             }
         }
