@@ -275,6 +275,12 @@ fn flatten_taffy_bounds(
     id_map: &HashMap<tf::NodeId, String>,
     results: &mut HashMap<String, Rect>,
 ) {
+    if let Ok(tf_style) = tree.style(node_id) {
+        if tf_style.display == tf::Display::None {
+            return;
+        }
+    }
+
     if let Ok(layout) = tree.layout(node_id) {
         let abs_origin = parent_offset + Vec2::new(layout.location.x as f64, layout.location.y as f64);
         let bounds = Rect::from_origin_size(

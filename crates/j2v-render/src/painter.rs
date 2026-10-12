@@ -28,6 +28,12 @@ pub fn paint_node(
     let node = &resolved.node;
     let style = node.style.as_ref();
 
+    if let Some(s) = style {
+        if s.display == Some(j2v_types::style::Display::None) {
+            return;
+        }
+    }
+
     canvas.save();
 
     // 1. Position node at its layout origin
