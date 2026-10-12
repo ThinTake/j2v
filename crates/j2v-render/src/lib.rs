@@ -1,6 +1,7 @@
 pub mod assets;
 pub mod context;
 pub mod fonts;
+pub mod gradient;
 pub mod image_node;
 pub mod layout_bridge;
 pub mod painter;

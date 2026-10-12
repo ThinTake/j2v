@@ -16,6 +16,12 @@ pub struct Style {
     pub flex_shrink: Option<f32>,
     pub flex_basis: Option<LengthPercentageAuto>,
 
+    // --- Grid Layout ---
+    pub grid_template_columns: Option<String>,
+    pub grid_template_rows: Option<String>,
+    pub grid_column: Option<String>,
+    pub grid_row: Option<String>,
+
     // --- Box Dimensions ---
     pub width: Option<LengthPercentageAuto>,
     pub height: Option<LengthPercentageAuto>,

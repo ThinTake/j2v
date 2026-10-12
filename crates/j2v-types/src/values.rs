@@ -37,22 +37,23 @@ impl<'de> Deserialize<'de> for LengthPercentageAuto {
             }
             serde_json::Value::String(s) => {
                 let trimmed = s.trim();
-                if trimmed.eq_ignore_ascii_case("auto") {
+                let token = trimmed.split_whitespace().next().unwrap_or(trimmed);
+                if token.eq_ignore_ascii_case("auto") {
                     Ok(LengthPercentageAuto::Auto)
-                } else if trimmed.ends_with('%') {
-                    let pct = trimmed[..trimmed.len() - 1]
+                } else if token.ends_with('%') {
+                    let pct = token[..token.len() - 1]
                         .trim()
                         .parse::<f32>()
                         .map_err(D::Error::custom)?
                         / 100.0;
                     Ok(LengthPercentageAuto::Percent(pct))
-                } else if trimmed.ends_with("px") {
-                    let pts = trimmed[..trimmed.len() - 2]
+                } else if token.ends_with("px") {
+                    let pts = token[..token.len() - 2]
                         .trim()
                         .parse::<f32>()
                         .map_err(D::Error::custom)?;
                     Ok(LengthPercentageAuto::Points(pts))
-                } else if let Ok(pts) = trimmed.parse::<f32>() {
+                } else if let Ok(pts) = token.parse::<f32>() {
                     Ok(LengthPercentageAuto::Points(pts))
                 } else {
                     Err(D::Error::custom(format!("Invalid length: '{}'", s)))
@@ -97,20 +98,21 @@ impl<'de> Deserialize<'de> for LengthPercentage {
             }
             serde_json::Value::String(s) => {
                 let trimmed = s.trim();
-                if trimmed.ends_with('%') {
-                    let pct = trimmed[..trimmed.len() - 1]
+                let token = trimmed.split_whitespace().next().unwrap_or(trimmed);
+                if token.ends_with('%') {
+                    let pct = token[..token.len() - 1]
                         .trim()
                         .parse::<f32>()
                         .map_err(D::Error::custom)?
                         / 100.0;
                     Ok(LengthPercentage::Percent(pct))
-                } else if trimmed.ends_with("px") {
-                    let pts = trimmed[..trimmed.len() - 2]
+                } else if token.ends_with("px") {
+                    let pts = token[..token.len() - 2]
                         .trim()
                         .parse::<f32>()
                         .map_err(D::Error::custom)?;
                     Ok(LengthPercentage::Points(pts))
-                } else if let Ok(pts) = trimmed.parse::<f32>() {
+                } else if let Ok(pts) = token.parse::<f32>() {
                     Ok(LengthPercentage::Points(pts))
                 } else {
                     Err(D::Error::custom(format!("Invalid length: '{}'", s)))

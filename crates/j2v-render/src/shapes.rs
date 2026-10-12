@@ -7,6 +7,7 @@ use skia_safe::{
 #[derive(Debug, Clone)]
 pub struct BoxStyle {
     pub bg_color: Option<Color4f>,
+    pub bg_gradient: Option<crate::gradient::LinearGradientSpec>,
     pub border_radius: f32,
     pub border_width: f32,
     pub border_color: Option<Color4f>,
@@ -80,10 +81,19 @@ pub fn render_box_decoration(
 
 
     // 2. Background fill
-    if let Some(bg) = style.bg_color {
+    if let Some(ref grad) = style.bg_gradient {
+        if let Some(shader) = crate::gradient::create_linear_gradient_shader(grad, rect) {
+            let mut bg_paint = Paint::default();
+            bg_paint.set_style(PaintStyle::Fill);
+            bg_paint.set_shader(shader);
+            bg_paint.set_anti_alias(true);
+            canvas.draw_rrect(rrect, &bg_paint);
+        }
+    } else if let Some(bg) = style.bg_color {
         let mut bg_paint = Paint::default();
         bg_paint.set_style(PaintStyle::Fill);
         bg_paint.set_color4f(bg, None);
+        bg_paint.set_anti_alias(true);
         canvas.draw_rrect(rrect, &bg_paint);
     }
 

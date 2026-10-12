@@ -107,7 +107,93 @@ pub fn convert_style(style: &j2v_style::Style) -> tf::Style {
         left: convert_margin(style.left),
     };
 
+    // 9. Grid Templates & Item Placements
+    if let Some(ref cols) = style.grid_template_columns {
+        tf_style.grid_template_columns = parse_grid_template(cols);
+    }
+    if let Some(ref rows) = style.grid_template_rows {
+        tf_style.grid_template_rows = parse_grid_template(rows);
+    }
+    if let Some(ref gc) = style.grid_column {
+        tf_style.grid_column = parse_grid_placement(gc);
+    }
+    if let Some(ref gr) = style.grid_row {
+        tf_style.grid_row = parse_grid_placement(gr);
+    }
+
     tf_style
+}
+
+fn parse_grid_template(s: &str) -> Vec<tf::TrackSizingFunction> {
+    let trimmed = s.trim();
+    if trimmed.starts_with("repeat(") && trimmed.ends_with(')') {
+        let inner = &trimmed[7..trimmed.len() - 1];
+        let parts: Vec<&str> = inner.split(',').map(|p| p.trim()).collect();
+        if parts.len() == 2 {
+            if let Ok(count) = parts[0].parse::<usize>() {
+                let track = parse_single_track(parts[1]);
+                return vec![track; count];
+            }
+        }
+    }
+
+    trimmed.split_whitespace().map(parse_single_track).collect()
+}
+
+fn parse_single_track(token: &str) -> tf::TrackSizingFunction {
+    let t = token.trim();
+    if t.eq_ignore_ascii_case("auto") {
+        tf::auto()
+    } else if t.ends_with("fr") {
+        let val = t.trim_end_matches("fr").parse::<f32>().unwrap_or(1.0);
+        tf::fr(val)
+    } else if t.ends_with('%') {
+        let pct = t.trim_end_matches('%').parse::<f32>().unwrap_or(0.0) / 100.0;
+        tf::percent(pct)
+    } else if t.ends_with("px") {
+        let px = t.trim_end_matches("px").parse::<f32>().unwrap_or(0.0);
+        tf::length(px)
+    } else if let Ok(num) = t.parse::<f32>() {
+        tf::length(num)
+    } else {
+        tf::fr(1.0f32)
+    }
+}
+
+fn parse_grid_placement(s: &str) -> tf::Line<tf::GridPlacement> {
+    let s = s.trim();
+    if s.starts_with("span ") {
+        let count = s[5..].trim().parse::<u16>().unwrap_or(1);
+        tf::Line {
+            start: tf::span(count),
+            end: tf::GridPlacement::Auto,
+        }
+    } else if s.contains('/') {
+        let parts: Vec<&str> = s.split('/').map(|p| p.trim()).collect();
+        let start = parse_single_placement(parts[0]);
+        let end = parse_single_placement(parts.get(1).unwrap_or(&"auto"));
+        tf::Line { start, end }
+    } else {
+        let p = parse_single_placement(s);
+        tf::Line {
+            start: p,
+            end: tf::GridPlacement::Auto,
+        }
+    }
+}
+
+fn parse_single_placement(token: &str) -> tf::GridPlacement {
+    let t = token.trim();
+    if t.eq_ignore_ascii_case("auto") {
+        tf::GridPlacement::Auto
+    } else if t.starts_with("span ") {
+        let count = t[5..].trim().parse::<u16>().unwrap_or(1);
+        tf::span(count)
+    } else if let Ok(num) = t.parse::<i16>() {
+        tf::line(num)
+    } else {
+        tf::GridPlacement::Auto
+    }
 }
 
 fn convert_dimension(dim: Option<LengthPercentageAuto>) -> tf::Dimension {

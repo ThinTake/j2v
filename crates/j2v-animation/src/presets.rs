@@ -53,6 +53,32 @@ pub fn evaluate_preset_in(
                 transform: Mat4::from_scale(Vec3::new(val, val, 1.0)),
             }
         }
+        "popin" => {
+            let spring = Easing::Spring { stiffness: 220.0, damping: 10.0, mass: 1.0 };
+            let val = spring.evaluate(progress);
+            AnimatedTransformState {
+                opacity: progress.clamp(0.0, 1.0),
+                transform: Mat4::from_scale(Vec3::new(val, val, 1.0)),
+            }
+        }
+        "rotatein" => {
+            let angle = (1.0 - eased) * -0.35;
+            let scale = 0.7 + 0.3 * eased;
+            let rot = Mat4::from_rotation_z(angle);
+            let sc = Mat4::from_scale(Vec3::new(scale, scale, 1.0));
+            AnimatedTransformState {
+                opacity: eased,
+                transform: rot * sc,
+            }
+        }
+        "slideinup" => AnimatedTransformState {
+            opacity: eased,
+            transform: Mat4::from_translation(Vec3::new(0.0, d * (1.0 - eased), 0.0)),
+        },
+        "slideindown" => AnimatedTransformState {
+            opacity: eased,
+            transform: Mat4::from_translation(Vec3::new(0.0, -d * (1.0 - eased), 0.0)),
+        },
         _ => AnimatedTransformState {
             opacity: 1.0,
             transform: Mat4::IDENTITY,
@@ -96,6 +122,23 @@ pub fn evaluate_preset_out(
             AnimatedTransformState {
                 opacity: 1.0 - eased,
                 transform: Mat4::from_scale(Vec3::new(scale, scale, 1.0)),
+            }
+        }
+        "popout" => {
+            let scale = (1.0 - eased).max(0.0);
+            AnimatedTransformState {
+                opacity: 1.0 - eased,
+                transform: Mat4::from_scale(Vec3::new(scale, scale, 1.0)),
+            }
+        }
+        "rotateout" => {
+            let angle = eased * 0.35;
+            let scale = 1.0 - 0.3 * eased;
+            let rot = Mat4::from_rotation_z(angle);
+            let sc = Mat4::from_scale(Vec3::new(scale, scale, 1.0));
+            AnimatedTransformState {
+                opacity: 1.0 - eased,
+                transform: rot * sc,
             }
         }
         _ => AnimatedTransformState {

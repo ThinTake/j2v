@@ -92,16 +92,24 @@ pub fn paint_node(
 
 
     // 4. Box styling (background, border, shadow, radius)
-    let bg_color = style.and_then(|s| {
-        s.background_color.map(|c| Color4f::new(c.r, c.g, c.b, c.a))
-            .or_else(|| {
-                s.background.as_ref().and_then(|b| {
-                    j2v_types::values::Color::from_hex(b)
-                        .or_else(|| j2v_types::values::Color::from_rgb_str(b))
-                        .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
-                })
-            })
+    let bg_gradient = style.and_then(|s| {
+        s.background.as_deref().and_then(crate::gradient::parse_linear_gradient)
     });
+
+    let bg_color = if bg_gradient.is_some() {
+        None
+    } else {
+        style.and_then(|s| {
+            s.background_color.map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+                .or_else(|| {
+                    s.background.as_ref().and_then(|b| {
+                        j2v_types::values::Color::from_hex(b)
+                            .or_else(|| j2v_types::values::Color::from_rgb_str(b))
+                            .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+                    })
+                })
+        })
+    };
 
     let border_radius = style
         .and_then(|s| s.border_radius)
@@ -122,13 +130,18 @@ pub fn paint_node(
 
     let box_style = BoxStyle {
         bg_color,
+        bg_gradient,
         border_radius,
         border_width,
         border_color,
         shadow,
     };
 
-    if bg_color.is_some() || border_width > 0.0 || box_style.shadow.is_some() {
+    if box_style.bg_color.is_some()
+        || box_style.bg_gradient.is_some()
+        || border_width > 0.0
+        || box_style.shadow.is_some()
+    {
         render_box_decoration(canvas, local_rect, &box_style);
     }
 

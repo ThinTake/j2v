@@ -1,5 +1,5 @@
 use j2v_timeline::types::ResolvedProject;
-use skia_safe::{BlendMode, Color4f};
+use skia_safe::{BlendMode, Color4f, Paint};
 
 use crate::assets::ImageCache;
 use crate::context::RenderContext;
@@ -31,12 +31,20 @@ pub fn render_project_frame(
 
         // 1. Draw scene background if declared
         if let Some(ref bg_str) = active_scene.scene.background {
-            let bg_color = j2v_types::values::Color::from_hex(bg_str)
-                .or_else(|| j2v_types::values::Color::from_rgb_str(bg_str))
-                .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
-                .unwrap_or(Color4f::new(0.0, 0.0, 0.0, 1.0));
+            if let Some(grad) = crate::gradient::parse_linear_gradient(bg_str) {
+                if let Some(shader) = crate::gradient::create_linear_gradient_shader(&grad, scene_rect) {
+                    let mut bg_paint = Paint::default();
+                    bg_paint.set_shader(shader);
+                    canvas.draw_rect(scene_rect, &bg_paint);
+                }
+            } else {
+                let bg_color = j2v_types::values::Color::from_hex(bg_str)
+                    .or_else(|| j2v_types::values::Color::from_rgb_str(bg_str))
+                    .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+                    .unwrap_or(Color4f::new(0.0, 0.0, 0.0, 1.0));
 
-            canvas.draw_color(bg_color, BlendMode::SrcOver);
+                canvas.draw_color(bg_color, BlendMode::SrcOver);
+            }
         }
 
         // 2. Compute scene layout via Taffy and text measurement bridge
