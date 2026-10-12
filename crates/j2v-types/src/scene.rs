@@ -27,11 +27,17 @@ pub struct SceneTransition {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TransitionPreset {
+    #[serde(default = "default_transition_preset")]
     pub preset: String, // "fade", "crossfade", "slideLeft", "slideRight", "zoom", "wipe"
     #[serde(default = "default_transition_duration")]
     pub duration: String,
 }
 
+fn default_transition_preset() -> String {
+    "fade".to_string()
+}
+
 fn default_transition_duration() -> String {
     "0.5s".to_string()
 }
+

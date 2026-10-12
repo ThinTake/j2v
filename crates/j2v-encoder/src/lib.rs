@@ -43,7 +43,8 @@ pub fn create_filmstrip(
     let sheet_w = thumb_w * cols as u32;
     let sheet_h = thumb_h * rows as u32;
 
-    let mut sheet: ImageBuffer<Rgba<u8>, Vec<u8>> = ImageBuffer::new(sheet_w, sheet_h);
+    let mut sheet: ImageBuffer<Rgba<u8>, Vec<u8>> =
+        ImageBuffer::from_pixel(sheet_w, sheet_h, Rgba([15, 17, 23, 255]));
 
     for (idx, (rgba, w, h)) in frames.iter().enumerate() {
         let col = (idx % cols) as u32;

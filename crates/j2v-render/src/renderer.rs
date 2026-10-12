@@ -20,6 +20,15 @@ pub fn render_project_frame(
     let frame_state = project.get_frame_state(time);
 
     for active_scene in &frame_state.active_scenes {
+        let scene_rect = skia_safe::Rect::from_wh(project.width as f32, project.height as f32);
+        let has_scene_alpha = active_scene.transition_alpha < 0.999;
+        if has_scene_alpha {
+            canvas.save_layer_alpha(
+                scene_rect,
+                ((active_scene.transition_alpha * 255.0).round() as u32).min(255),
+            );
+        }
+
         // 1. Draw scene background if declared
         if let Some(ref bg_str) = active_scene.scene.background {
             let bg_color = j2v_types::values::Color::from_hex(bg_str)
@@ -59,5 +68,10 @@ pub fn render_project_frame(
                 );
             }
         }
+
+        if has_scene_alpha {
+            canvas.restore();
+        }
     }
+
 }

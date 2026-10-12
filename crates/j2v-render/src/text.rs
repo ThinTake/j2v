@@ -32,10 +32,18 @@ pub fn create_paragraph(
         _ => Slant::Upright,
     };
 
+    let families = [
+        params.font_family,
+        "Noto Color Emoji",
+        "Apple Color Emoji",
+        "Segoe UI Emoji",
+        "DejaVu Sans",
+        "sans-serif",
+    ];
     let mut base_text_style = TextStyle::new();
     base_text_style.set_font_size(params.font_size);
     base_text_style.set_color(params.color.to_color());
-    base_text_style.set_font_families(&[params.font_family]);
+    base_text_style.set_font_families(&families);
     base_text_style.set_font_style(SkFontStyle::new(
         Weight::from(params.font_weight as i32),
         skia_safe::font_style::Width::NORMAL,
@@ -112,28 +120,38 @@ fn build_styled_spans(
                 is_closing = true;
                 chars.next();
             }
+            let mut found_closing_gt = false;
             while let Some(&tc) = chars.peek() {
                 if tc == '>' {
                     chars.next();
+                    found_closing_gt = true;
                     break;
                 }
                 tag_name.push(tc);
                 chars.next();
             }
 
-            match tag_name.to_lowercase().as_str() {
-                "b" | "strong" => {
-                    bold = !is_closing;
-                    apply_span_style(builder, base_style, font_family, bold, italic);
+            if found_closing_gt {
+                match tag_name.trim().to_lowercase().as_str() {
+                    "b" | "strong" => {
+                        bold = !is_closing;
+                        apply_span_style(builder, base_style, font_family, bold, italic);
+                    }
+                    "i" | "em" => {
+                        italic = !is_closing;
+                        apply_span_style(builder, base_style, font_family, bold, italic);
+                    }
+                    "br" => {
+                        builder.add_text("\n");
+                    }
+                    _ => {
+                        let prefix = if is_closing { "</" } else { "<" };
+                        builder.add_text(&format!("{}{}>", prefix, tag_name));
+                    }
                 }
-                "i" | "em" => {
-                    italic = !is_closing;
-                    apply_span_style(builder, base_style, font_family, bold, italic);
-                }
-                "br" => {
-                    builder.add_text("\n");
-                }
-                _ => {}
+            } else {
+                let prefix = if is_closing { "</" } else { "<" };
+                builder.add_text(&format!("{}{}", prefix, tag_name));
             }
         } else {
             current_slice.push(c);
@@ -152,10 +170,18 @@ fn apply_span_style(
     bold: bool,
     italic: bool,
 ) {
+    let families = [
+        font_family,
+        "Noto Color Emoji",
+        "Apple Color Emoji",
+        "Segoe UI Emoji",
+        "DejaVu Sans",
+        "sans-serif",
+    ];
     let mut span_style = base.clone();
     let weight = if bold { Weight::BOLD } else { Weight::NORMAL };
     let slant = if italic { Slant::Italic } else { Slant::Upright };
-    span_style.set_font_families(&[font_family]);
+    span_style.set_font_families(&families);
     span_style.set_font_style(SkFontStyle::new(weight, skia_safe::font_style::Width::NORMAL, slant));
     builder.push_style(&span_style);
 }

@@ -143,10 +143,12 @@ pub fn paint_node(
         "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "text" | "span" => {
             if let Some(ref text) = node.content {
                 let default_size = match node.tag.to_lowercase().as_str() {
-                    "h1" => 80.0,
-                    "h2" => 48.0,
-                    "h3" => 36.0,
-                    "h4" => 28.0,
+                    "h1" => 72.0,
+                    "h2" => 54.0,
+                    "h3" => 42.0,
+                    "h4" => 34.0,
+                    "h5" => 28.0,
+                    "h6" => 22.0,
                     "p" => 24.0,
                     _ => 20.0,
                 };
@@ -160,8 +162,12 @@ pub fn paint_node(
                     .unwrap_or(default_size);
 
                 let default_weight = match node.tag.to_lowercase().as_str() {
-                    "h1" | "h2" => 700,
-                    "h3" | "h4" => 600,
+                    "h1" => 800,
+                    "h2" => 750,
+                    "h3" => 700,
+                    "h4" => 650,
+                    "h5" => 600,
+                    "h6" => 600,
                     _ => 400,
                 };
 
@@ -169,6 +175,7 @@ pub fn paint_node(
                     .and_then(|s| s.font_weight)
                     .map(|w| w.to_u16())
                     .unwrap_or(default_weight);
+
 
                 let font_family = style
                     .and_then(|s| s.font_family.as_deref())
@@ -255,9 +262,54 @@ pub fn paint_node(
 
             render_shape_node(canvas, local_rect, kind, fill, stroke, stroke_width, path_d);
         }
+        "video" => {
+            // Draw video viewport card if not already styled
+            let mut bg_paint = skia_safe::Paint::default();
+            bg_paint.set_style(skia_safe::PaintStyle::Fill);
+            bg_paint.set_color4f(Color4f::new(0.05, 0.08, 0.14, 1.0), None);
+            let rrect = skia_safe::RRect::new_rect_xy(local_rect, 16.0, 16.0);
+            canvas.draw_rrect(rrect, &bg_paint);
+
+            // Draw center play circle
+            let pcx = local_rect.left() + local_rect.width() / 2.0;
+            let pcy = local_rect.top() + local_rect.height() / 2.0;
+            let mut play_circle_paint = skia_safe::Paint::default();
+            play_circle_paint.set_style(skia_safe::PaintStyle::Fill);
+            play_circle_paint.set_color4f(Color4f::new(0.22, 0.74, 0.97, 0.9), None);
+            play_circle_paint.set_anti_alias(true);
+            canvas.draw_circle(Point::new(pcx, pcy), 36.0, &play_circle_paint);
+
+            // Draw play triangle
+            let mut play_path = skia_safe::Path::new();
+            play_path.move_to(Point::new(pcx - 10.0, pcy - 14.0));
+            play_path.line_to(Point::new(pcx - 10.0, pcy + 14.0));
+            play_path.line_to(Point::new(pcx + 16.0, pcy));
+            play_path.close();
+            let mut tri_paint = skia_safe::Paint::default();
+            tri_paint.set_style(skia_safe::PaintStyle::Fill);
+            tri_paint.set_color4f(Color4f::new(1.0, 1.0, 1.0, 1.0), None);
+            tri_paint.set_anti_alias(true);
+            canvas.draw_path(&play_path, &tri_paint);
+
+            // Draw progress track at bottom
+            let track_h = 6.0;
+            let track_y = local_rect.bottom() - 14.0;
+            let track_w = local_rect.width() - 40.0;
+            let track_rect = Rect::from_xywh(local_rect.left() + 20.0, track_y, track_w, track_h);
+            let mut track_paint = skia_safe::Paint::default();
+            track_paint.set_color4f(Color4f::new(0.3, 0.35, 0.45, 0.6), None);
+            canvas.draw_round_rect(track_rect, 3.0, 3.0, &track_paint);
+
+            let played_w = track_w * active_state.progress;
+            let played_rect = Rect::from_xywh(local_rect.left() + 20.0, track_y, played_w, track_h);
+            let mut played_paint = skia_safe::Paint::default();
+            played_paint.set_color4f(Color4f::new(0.22, 0.74, 0.97, 1.0), None);
+            canvas.draw_round_rect(played_rect, 3.0, 3.0, &played_paint);
+        }
         "narrator" => {
             // Invisible anchor node: no pixels drawn
         }
+
         _ => {
             // General container: background/border already drawn above
         }

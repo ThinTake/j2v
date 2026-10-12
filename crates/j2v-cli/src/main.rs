@@ -221,15 +221,19 @@ fn main() {
             let base_dir = project.parent().unwrap_or_else(|| std::path::Path::new("."));
             let image_cache = ImageCache::with_base_dir(base_dir);
 
-            let step = if count > 1 {
-                resolved.total_duration / (count as f64)
+            let times: Vec<f64> = if count == resolved.scenes.len() {
+                resolved.scenes.iter().map(|s| s.start_time + s.duration * 0.5).collect()
             } else {
-                0.0
+                let step = if count > 0 {
+                    resolved.total_duration / (count as f64)
+                } else {
+                    1.0
+                };
+                (0..count).map(|i| (i as f64 * step + step * 0.5).min(resolved.total_duration - 0.001)).collect()
             };
 
-            let mut frames = Vec::with_capacity(count);
-            for i in 0..count {
-                let t = (i as f64 * step).min(resolved.total_duration - 0.001);
+            let mut frames = Vec::with_capacity(times.len());
+            for t in times {
                 render_project_frame(&resolved, t, &mut ctx, &font_reg, &image_cache);
 
                 let buffer_size = (resolved.width * resolved.height * 4) as usize;

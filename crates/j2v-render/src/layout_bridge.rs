@@ -152,10 +152,12 @@ fn build_taffy_node(
 
     let context = if is_text_tag {
         let default_size = match node.tag.to_lowercase().as_str() {
-            "h1" => 80.0,
-            "h2" => 48.0,
-            "h3" => 36.0,
-            "h4" => 28.0,
+            "h1" => 72.0,
+            "h2" => 54.0,
+            "h3" => 42.0,
+            "h4" => 34.0,
+            "h5" => 28.0,
+            "h6" => 22.0,
             "p" => 24.0,
             _ => 20.0,
         };
@@ -169,10 +171,15 @@ fn build_taffy_node(
             .unwrap_or(default_size);
 
         let default_weight = match node.tag.to_lowercase().as_str() {
-            "h1" | "h2" => 700,
-            "h3" | "h4" => 600,
+            "h1" => 800,
+            "h2" => 750,
+            "h3" => 700,
+            "h4" => 650,
+            "h5" => 600,
+            "h6" => 600,
             _ => 400,
         };
+
 
         let font_weight = style.font_weight.map(|w| w.to_u16()).unwrap_or(default_weight);
         let font_family = style.font_family.clone().unwrap_or_else(|| "sans-serif".to_string());

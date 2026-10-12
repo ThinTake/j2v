@@ -21,6 +21,13 @@ pub fn convert_style(style: &j2v_style::Style) -> tf::Style {
         None => tf::FlexDirection::Row,
     };
 
+    tf_style.flex_wrap = match style.flex_wrap {
+        Some(j2v_style::FlexWrap::Wrap) => tf::FlexWrap::Wrap,
+        Some(j2v_style::FlexWrap::WrapReverse) => tf::FlexWrap::WrapReverse,
+        Some(j2v_style::FlexWrap::Nowrap) | None => tf::FlexWrap::NoWrap,
+    };
+
+
     // 2. Alignment & Distribution
     tf_style.justify_content = style.justify_content.map(|j| match j {
         j2v_style::JustifyContent::FlexStart => tf::JustifyContent::FlexStart,

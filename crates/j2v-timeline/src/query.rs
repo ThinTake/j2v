@@ -34,12 +34,44 @@ impl ResolvedProject {
                 let local_time = global_time - scene_start;
                 let active_nodes = collect_active_nodes(&scene.nodes, local_time, self.fps);
 
+                let mut transition_alpha = 1.0f32;
+                if let Some(ref trans_in) = scene.transition_in {
+                    let in_dur = crate::parser::parse_time_value(&trans_in.duration)
+                        .ok()
+                        .map(|tv| match tv {
+                            crate::types::TimeValue::Absolute { value, unit } => unit.to_seconds(value, self.fps),
+                            _ => 0.5,
+                        })
+                        .unwrap_or(0.5);
+
+                    if in_dur > 0.0 && local_time < in_dur {
+                        transition_alpha = (local_time / in_dur).clamp(0.0, 1.0) as f32;
+                    }
+                }
+
+                if let Some(ref trans_out) = scene.transition_out {
+                    let out_dur = crate::parser::parse_time_value(&trans_out.duration)
+                        .ok()
+                        .map(|tv| match tv {
+                            crate::types::TimeValue::Absolute { value, unit } => unit.to_seconds(value, self.fps),
+                            _ => 0.5,
+                        })
+                        .unwrap_or(0.5);
+
+                    let time_left = scene.duration - local_time;
+                    if out_dur > 0.0 && time_left < out_dur {
+                        let out_alpha = (time_left / out_dur).clamp(0.0, 1.0) as f32;
+                        transition_alpha = transition_alpha.min(out_alpha);
+                    }
+                }
+
                 active_scenes.push(ActiveSceneState {
                     scene,
                     local_time,
-                    transition_alpha: 1.0,
+                    transition_alpha,
                     active_nodes,
                 });
+
             }
         }
 
