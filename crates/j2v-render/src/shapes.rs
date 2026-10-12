@@ -11,7 +11,7 @@ pub struct BoxStyle {
     pub border_radius: f32,
     pub border_width: f32,
     pub border_color: Option<Color4f>,
-    pub shadow: Option<BoxShadow>,
+    pub shadows: Vec<BoxShadow>,
 }
 
 #[derive(Debug, Clone)]
@@ -20,12 +20,52 @@ pub struct BoxShadow {
     pub dy: f32,
     pub blur: f32,
     pub color: Color4f,
+    pub inset: bool,
 }
 
-pub fn parse_box_shadow(s: &str) -> Option<BoxShadow> {
-    // Basic parser for "dx dy blur color" e.g. "0px 10px 30px rgba(0,0,0,0.5)" or "0 4px 8px #000"
-    let parts: Vec<&str> = s.split_whitespace().collect();
-    if parts.len() < 3 {
+pub fn parse_box_shadows(s: &str) -> Vec<BoxShadow> {
+    let mut shadows = Vec::new();
+    let mut current = String::new();
+    let mut depth = 0;
+
+    for ch in s.chars() {
+        if ch == '(' {
+            depth += 1;
+            current.push(ch);
+        } else if ch == ')' {
+            depth -= 1;
+            current.push(ch);
+        } else if ch == ',' && depth == 0 {
+            if let Some(sh) = parse_single_box_shadow(current.trim()) {
+                shadows.push(sh);
+            }
+            current.clear();
+        } else {
+            current.push(ch);
+        }
+    }
+
+    if let Some(sh) = parse_single_box_shadow(current.trim()) {
+        shadows.push(sh);
+    }
+
+    shadows
+}
+
+fn parse_single_box_shadow(s: &str) -> Option<BoxShadow> {
+    if s.is_empty() || s.eq_ignore_ascii_case("none") {
+        return None;
+    }
+
+    let mut parts: Vec<&str> = s.split_whitespace().collect();
+    let mut inset = false;
+
+    if let Some(pos) = parts.iter().position(|p| p.eq_ignore_ascii_case("inset")) {
+        inset = true;
+        parts.remove(pos);
+    }
+
+    if parts.len() < 2 {
         return None;
     }
 
@@ -35,10 +75,23 @@ pub fn parse_box_shadow(s: &str) -> Option<BoxShadow> {
 
     let dx = parse_px(parts[0]);
     let dy = parse_px(parts[1]);
-    let blur = parse_px(parts[2]);
 
-    let color_str = if parts.len() >= 4 {
-        parts[3..].join(" ")
+    let blur = if parts.len() >= 3 && (parts[2].ends_with("px") || parts[2].parse::<f32>().is_ok()) {
+        parse_px(parts[2])
+    } else {
+        0.0
+    };
+
+    let color_start_idx = if parts.len() >= 4 && (parts[3].ends_with("px") || parts[3].parse::<f32>().is_ok()) {
+        4
+    } else if blur > 0.0 || parts.len() >= 3 && (parts[2].ends_with("px") || parts[2].parse::<f32>().is_ok()) {
+        3
+    } else {
+        2
+    };
+
+    let color_str = if color_start_idx < parts.len() {
+        parts[color_start_idx..].join(" ")
     } else {
         "rgba(0,0,0,0.5)".to_string()
     };
@@ -52,7 +105,12 @@ pub fn parse_box_shadow(s: &str) -> Option<BoxShadow> {
         dy,
         blur,
         color: Color4f::new(color.r, color.g, color.b, color.a),
+        inset,
     })
+}
+
+pub fn parse_box_shadow(s: &str) -> Option<BoxShadow> {
+    parse_box_shadows(s).into_iter().next()
 }
 
 pub fn render_box_decoration(
@@ -62,8 +120,8 @@ pub fn render_box_decoration(
 ) {
     let rrect = RRect::new_rect_xy(rect, style.border_radius, style.border_radius);
 
-    // 1. Box shadow
-    if let Some(ref shadow) = style.shadow {
+    // 1. Outset box shadows (glows and ambient drop shadows)
+    for shadow in style.shadows.iter().filter(|s| !s.inset) {
         let mut shadow_paint = Paint::default();
         let sigma = shadow.blur / 2.0;
         if let Some(filter) = image_filters::drop_shadow_only(
@@ -78,7 +136,6 @@ pub fn render_box_decoration(
             canvas.draw_rrect(rrect, &shadow_paint);
         }
     }
-
 
     // 2. Background fill
     if let Some(ref grad) = style.bg_gradient {
@@ -98,11 +155,41 @@ pub fn render_box_decoration(
         canvas.draw_rrect(rrect, &bg_paint);
     }
 
-    // 3. Border stroke
+    // 3. Inset box shadows (inner glows, vignettes, recessed bevels)
+    for shadow in style.shadows.iter().filter(|s| s.inset) {
+        canvas.save();
+        canvas.clip_rrect(rrect, skia_safe::ClipOp::Intersect, true);
+
+        let pad = shadow.blur * 2.0 + 40.0;
+        let big_rect = rect.with_outset((pad, pad));
+        let mut path = skia_safe::Path::new();
+        path.set_fill_type(skia_safe::PathFillType::EvenOdd);
+        path.add_rect(big_rect, None);
+        path.add_rrect(rrect, None);
+
+        let sigma = shadow.blur / 2.0;
+        let mut shadow_paint = Paint::default();
+        if let Some(filter) = image_filters::drop_shadow_only(
+            (shadow.dx, shadow.dy),
+            (sigma, sigma),
+            shadow.color,
+            None,
+            None,
+            None,
+        ) {
+            shadow_paint.set_image_filter(filter);
+            canvas.draw_path(&path, &shadow_paint);
+        }
+
+        canvas.restore();
+    }
+
+    // 4. Border stroke
     if style.border_width > 0.0 {
         let mut border_paint = Paint::default();
         border_paint.set_style(PaintStyle::Stroke);
         border_paint.set_stroke_width(style.border_width);
+        border_paint.set_anti_alias(true);
         let bc = style.border_color.unwrap_or_else(|| Color4f::new(1.0, 1.0, 1.0, 1.0));
         border_paint.set_color4f(bc, None);
         canvas.draw_rrect(rrect, &border_paint);

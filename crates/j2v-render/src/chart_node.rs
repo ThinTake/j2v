@@ -225,6 +225,7 @@ fn render_bar_chart(
                 typing_progress: None,
                 direction: None,
                 text_decoration: None,
+                foreground_shader: None,
             };
             let val_p = create_paragraph(&val_params, font_registry, bar_w * 1.5);
             render_text_paragraph(
@@ -249,6 +250,7 @@ fn render_bar_chart(
                 typing_progress: None,
                 direction: None,
                 text_decoration: None,
+                foreground_shader: None,
             };
             let label_p = create_paragraph(&label_params, font_registry, bar_w * 1.4);
             render_text_paragraph(
@@ -420,6 +422,7 @@ fn render_line_area_chart(
             typing_progress: None,
             direction: None,
             text_decoration: None,
+            foreground_shader: None,
         };
         let label_p = create_paragraph(&label_params, font_registry, step_x * 1.5);
         render_text_paragraph(
@@ -514,6 +517,7 @@ fn render_donut_chart(
         typing_progress: None,
         direction: None,
         text_decoration: None,
+        foreground_shader: None,
     };
     let center_p = create_paragraph(&center_params, font_registry, inner_r * 2.0);
     render_text_paragraph(
@@ -567,6 +571,7 @@ fn render_kpi_card(
         typing_progress: None,
         direction: None,
         text_decoration: None,
+        foreground_shader: None,
     };
     let label_p = create_paragraph(&label_params, font_registry, rect.width());
     render_text_paragraph(canvas, &label_p, Point::new(rect.left() + 20.0, start_y));
@@ -586,6 +591,7 @@ fn render_kpi_card(
         typing_progress: Some(eased),
         direction: None,
         text_decoration: None,
+        foreground_shader: None,
     };
     let val_p = create_paragraph(&val_params, font_registry, rect.width());
     render_text_paragraph(canvas, &val_p, Point::new(rect.left() + 20.0, start_y + 26.0));
@@ -629,6 +635,7 @@ fn render_kpi_card(
         typing_progress: None,
         direction: None,
         text_decoration: None,
+        foreground_shader: None,
     };
     let badge_p = create_paragraph(&badge_params, font_registry, 110.0);
     render_text_paragraph(canvas, &badge_p, Point::new(rect.left() + 20.0, badge_y + 6.0));

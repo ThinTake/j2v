@@ -83,6 +83,12 @@ pub struct Style {
     // --- Transforms & Asset Display ---
     pub transform: Option<String>,
     pub object_fit: Option<ObjectFit>,
+
+    // --- Phase 1: Cinematic Visual FX ---
+    pub backdrop_filter: Option<String>,
+    pub background_clip: Option<BackgroundClip>,
+    pub filter: Option<String>,
+    pub mix_blend_mode: Option<MixBlendMode>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -260,5 +266,36 @@ pub enum TextDecoration {
     Underline,
     LineThrough,
     Overline,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum BackgroundClip {
+    BorderBox,
+    PaddingBox,
+    ContentBox,
+    Text,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum MixBlendMode {
+    Normal,
+    Multiply,
+    Screen,
+    Overlay,
+    Darken,
+    Lighten,
+    ColorDodge,
+    ColorBurn,
+    HardLight,
+    SoftLight,
+    Difference,
+    Exclusion,
+    Hue,
+    Saturation,
+    Color,
+    Luminosity,
+    PlusLighter,
 }
 

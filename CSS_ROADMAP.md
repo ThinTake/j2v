@@ -1,16 +1,16 @@
 # J2V Native Rust — CSS Styles Support Matrix & Roadmap
 
 > **Status Overview**  
-> Total CSS Properties Cataloged: **92**  
-> Currently Supported: **64** (Marked `[x]` Done)  
-> Upcoming / Planned: **28** (Marked `[ ]` Planned across 5 Phases)  
+> Total CSS Properties Cataloged: **104**  
+> Currently Supported: **69** (Marked `[x]` Done)  
+> Upcoming / Planned: **35** (Marked `[ ]` Planned across 5 Phases)  
 > Core Engines: **Taffy 0.6** (Flexbox/Grid layout) + **Google Skia (skia-safe)** (2D GPU/CPU rasterization)
 
 ---
 
 ## 1. Supported CSS Styles (`[x] Done`)
 
-All 64 properties below are fully implemented, parsed, and rendered in the native Rust engine.
+All 69 properties below are fully implemented, parsed, and rendered in the native Rust engine.
 
 ### 1.1 Flexbox & Flow Layout (10 properties)
 - [x] **`display`**: `flex`, `grid`, `none`
@@ -84,15 +84,22 @@ All 64 properties below are fully implemented, parsed, and rendered in the nativ
 - [x] **`borderBottomRightRadius`**: Specific bottom-right corner radius
 - [x] **`borderWidth`**: Stroke border thickness in pixels (`f32`)
 - [x] **`borderColor`**: Stroke border color (Hex, `rgb(...)`, `rgba(...)`)
-- [x] **`boxShadow`**: CSS box-shadow string (`offsetX offsetY blurRadius color`)
+- [x] **`boxShadow`**: CSS box-shadow with multiple comma-separated halos and `inset` vignette shadows
 - [x] **`opacity`**: Layer transparency (`0.0` to `1.0`)
 - [x] **`overflow`**: Box clipping (`visible`, `hidden`, `clip`)
 
-### 1.8 Transforms & Media Fitting (2 properties)
+### 1.8 Phase 1: Cinematic Visual FX (5 properties — DONE)
+- [x] **`backdropFilter`**: Real frosted glassmorphism blurring underlying scene layers (`blur(px)`, `brightness()`, etc.) via Skia `SaveLayerRec::backdrop` with rounded corner clipping
+- [x] **`backgroundClip: "text"`**: Iridescent gradient & metallic shaded typography via Skia text foreground shaders
+- [x] **`filter`**: Element post-processing filters (`blur`, `brightness`, `contrast`, `grayscale`, `invert`, `saturate`, `sepia`, `hue-rotate`, `drop-shadow`)
+- [x] **Multiple `boxShadow` & `inset`**: Layered ambient core + halo glows, and mathematical even-odd `inset` shadows
+- [x] **`mixBlendMode`**: Cinematic compositing modes (`screen`, `multiply`, `overlay`, `darken`, `lighten`, `color-dodge`, `color-burn`, `hard-light`, `soft-light`, `difference`, `exclusion`, `hue`, `saturation`, `color`, `luminosity`, `plus-lighter`)
+
+### 1.9 Transforms & Media Fitting (2 properties)
 - [x] **`transform`**: CSS transform functions (`translateX()`, `translateY()`, `scale()`, `scaleX()`, `scaleY()`, `rotate()`) parsed into 4x4 Glam matrix
 - [x] **`objectFit`**: Image/video scale fitting (`contain`, `cover`, `fill`, `none`)
 
-### 1.9 Inline HTML/CSS Text Spans & Tags
+### 1.10 Inline HTML/CSS Text Spans & Tags
 - [x] **`<b>` / `<strong>`**: Inline bold weight override
 - [x] **`<i>` / `<em>`**: Inline italic slant override
 - [x] **`<u>`**: Inline underline decoration
@@ -105,30 +112,15 @@ All 64 properties below are fully implemented, parsed, and rendered in the nativ
 
 ## 2. Planned CSS Styles Roadmap (`[ ] TODO`)
 
-### Phase 1: High-Impact Visual FX & Cinematic Styling (Upcoming)
-*Focus: Modern glassmorphism, gradient typography, and post-processing filters.*
+### Phase 2: Kinetic Typography & Viral Subtitles (Next)
+*Focus: Outlined video captions, ticker numbers without jitter, and balanced lines.*
 
-- [ ] **`backdropFilter`**: Frosted glassmorphism over underlying video and scene layers.
-  - *Syntax:* `"blur(20px)"`, `"blur(12px) brightness(0.85)"`
-  - *Engine:* Skia `save_layer` with backdrop `skia::image_filters::blur`.
-- [ ] **`backgroundClip: "text"`** (`-webkit-background-clip`): Gradient and metallic text headlines.
-  - *Syntax:* `"backgroundClip": "text"`, `"background": "linear-gradient(90deg, #6366f1, #ec4899)"`
-  - *Engine:* Skia `Shader` applied to `TextStyle::set_foreground_paint`.
-- [ ] **`filter`**: Element post-processing filters.
-  - *Syntax:* `"blur(10px)"`, `"brightness(1.2)"`, `"contrast(1.1)"`, `"grayscale(1)"`, `"drop-shadow(0 10px 20px rgba(0,0,0,0.5))"`
-  - *Engine:* Skia `image_filters` (Blur, DropShadow) and `color_filters` (Grayscale, Brightness/Contrast matrix).
-- [ ] **Multiple `boxShadow` (Comma-separated)**: Layered ambient depth and neon glows.
-  - *Syntax:* `"0 0 20px #6366f1, 0 0 60px #a855f7, 0 20px 40px rgba(0,0,0,0.6)"`
-  - *Engine:* Split by comma and iterate Skia blur paint passes.
-- [ ] **`mixBlendMode`**: Cinematic compositing blend modes.
-  - *Syntax:* `screen`, `multiply`, `overlay`, `lighten`, `color-dodge`, `soft-light`
-  - *Engine:* `Paint::set_blend_mode(SkBlendMode::*)`.
-
----
-
-### Phase 2: Typography & Editorial Polish
-*Focus: Subtitle readability, dynamic text truncation, and casing control.*
-
+- [ ] **`textStroke` / `-webkit-text-stroke`**: Black outline on white text for viral video captions.
+  - *Syntax:* `textStroke: "3px black"`
+  - *Engine:* Skia `TextStyle` stroke paint or dual-pass stroke/fill text rendering.
+- [ ] **`fontVariantNumeric: "tabular-nums"`** (`fontFeatureSettings: "'tnum'"`): Jitter-free animated numbers.
+  - *Syntax:* `"tabular-nums"`
+  - *Engine:* HarfBuzz font feature setting `tnum 1`.
 - [ ] **`textShadow`**: Text drop-shadows and neon glows.
   - *Syntax:* `"0 4px 12px rgba(0,0,0,0.9)"`, `"0 0 20px #38bdf8"`
   - *Engine:* Skia `TextStyle::add_shadow(TextShadow)`.
@@ -138,51 +130,55 @@ All 64 properties below are fully implemented, parsed, and rendered in the nativ
 - [ ] **`whiteSpace`**: Whitespace collapse and line break control.
   - *Syntax:* `normal`, `nowrap`, `pre`, `pre-wrap`
   - *Engine:* Taffy layout whitespace rules + Skia paragraph break policy.
+- [ ] **`textWrap: "balance"`**: Prevents orphan words on headline wraps.
+  - *Syntax:* `balance`, `pretty`
+  - *Engine:* Skia paragraph balanced line breaker.
 - [ ] **`textOverflow` & `lineClamp`**: Ellipsis truncation for dynamic user subtitles.
   - *Syntax:* `"textOverflow": "ellipsis"`, `"lineClamp": 2`
   - *Engine:* Skia `ParagraphStyle::set_max_lines` and `set_ellipsis`.
-- [ ] **`wordBreak` / `overflowWrap`**: Word break rules.
-  - *Syntax:* `normal`, `break-word`, `break-all`
-  - *Engine:* Skia paragraph word break policy.
 
 ---
 
-### Phase 3: Borders, Outlines & Stroke Styles
+### Phase 3: Transform Pivots & 3D Depth
+*Focus: Clocks, pendulums, 3D card flips, and isometric projection.*
+
+- [ ] **`transformOrigin`**: Custom rotation/scale pivot points.
+  - *Syntax:* `"top left"`, `"center bottom"`, `"50% 100%"`, `"120px 40px"`
+  - *Engine:* Pivot translation offset in Glam transform matrix before scaling/rotating.
+- [ ] **`perspective` & `perspectiveOrigin`**: 3D camera distance.
+  - *Syntax:* `perspective: 1000px`, `perspectiveOrigin: "50% 50%"`
+  - *Engine:* Glam 4x4 perspective projection matrix.
+- [ ] **3D Rotations (`rotateX`, `rotateY`)**: True 3D tilts.
+  - *Syntax:* `transform: "rotateY(45deg) rotateX(15deg)"`
+  - *Engine:* Glam `Mat4::from_rotation_x` and `Mat4::from_rotation_y`.
+- [ ] **`backfaceVisibility`**: Hide back face during card flips.
+  - *Syntax:* `hidden`, `visible`
+  - *Engine:* Matrix normal z-vector culling.
+
+---
+
+### Phase 4: Background Textures & Patterns
+*Focus: Grid textures, repeating tiles, and background compositing.*
+
+- [ ] **`backgroundSize`**: `cover`, `contain`, `auto`, `100px 100px`
+- [ ] **`backgroundPosition`**: `center`, `top right`, `50% 50%`
+- [ ] **`backgroundRepeat`**: `repeat`, `no-repeat`, `repeat-x`
+- [ ] **`backgroundBlendMode`**: `overlay`, `multiply`, `screen`
+
+---
+
+### Phase 5: Borders & Blueprint Strokes
 *Focus: Technical HUDs, blueprints, and modular card framing.*
 
-- [ ] **`borderStyle`**: Border stroke patterns.
-  - *Syntax:* `solid`, `dashed`, `dotted`, `none`
-  - *Engine:* Skia `PathEffect::dash(&[dash, gap], 0.0)`.
-- [ ] **Directional Borders**: Individual side border control.
-  - *Syntax:* `borderTopWidth`, `borderRightWidth`, `borderBottomWidth`, `borderLeftWidth`, `borderTopColor`, etc.
-  - *Engine:* Per-edge Skia stroke line segment rasterization.
+- [ ] **`borderStyle`**: `solid`, `dashed`, `dotted`, `none` (Skia `PathEffect::dash`)
+- [ ] **Directional Borders**: `borderTopWidth`, `borderRightWidth`, `borderBottomWidth`, `borderLeftWidth`, `borderTopColor`, etc.
 - [ ] **`outline` & `outlineOffset`**: Framing lines outside border-box.
-  - *Syntax:* `"outline": "2px solid #38bdf8"`, `"outlineOffset": "4px"`
-  - *Engine:* Expanded `RRect` stroke without altering Taffy layout measurements.
 
 ---
 
-### Phase 4: Vector Clipping & Advanced Masking
+### Phase 6: Vector Clipping & Advanced Masking
 *Focus: Geometric video cutouts, radar sweeps, and feathered edge fades.*
 
-- [ ] **`clipPath`**: Arbitrary geometric clipping.
-  - *Syntax:* `"circle(50%)"`, `"polygon(0 0, 100% 0, 85% 100%, 0 100%)"`, `"inset(10% round 20px)"`
-  - *Engine:* Skia `canvas.clip_path(&path, ClipOp::Intersect, true)`.
-- [ ] **`conicGradient` / `sweepGradient`**: Angular circular gradients.
-  - *Syntax:* `"conic-gradient(from 0deg, #6366f1, #ec4899, #6366f1)"`
-  - *Engine:* Skia `Shader::sweep_gradient`.
-- [ ] **`maskImage` / `mask`**: Alpha gradient feathering.
-  - *Syntax:* `"linear-gradient(to bottom, black 80%, transparent 100%)"`
-  - *Engine:* Skia `save_layer` with `BlendMode::DstIn` alpha mask pass.
-
----
-
-### Phase 5: Modern Color Models & Writing Modes
-*Focus: Color science and international layouts.*
-
-- [ ] **Modern Color Functions**: Extended color spaces.
-  - *Syntax:* `hsl(...)`, `hsla(...)`, `oklch(...)`, `color-mix(...)`
-  - *Engine:* Extended color parser in `j2v-types::values::Color`.
-- [ ] **`writingMode`**: Vertical typography.
-  - *Syntax:* `horizontal-tb`, `vertical-rl`, `vertical-lr` (East Asian vertical text)
-  - *Engine:* Skia paragraph coordinate orientation.
+- [ ] **`clipPath`**: `circle(50%)`, `polygon(...)`, `inset(...)` (Skia `canvas.clip_path`)
+- [ ] **`conicGradient` / `sweepGradient`**: Angular circular gradients (Skia `Shader::sweep_gradient`)
+- [ ] **`maskImage` / `mask`**: Alpha gradient feathering (Skia `save_layer` with `BlendMode::DstIn`)

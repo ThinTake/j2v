@@ -93,6 +93,7 @@ pub fn compute_scene_layout(
                         typing_progress: None,
                         direction: context.direction,
                         text_decoration: context.text_decoration,
+                        foreground_shader: None,
                     };
 
                     let dummy_reg = FontRegistry {

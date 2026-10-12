@@ -2,6 +2,7 @@ pub mod assets;
 pub mod chart_node;
 pub mod code_node;
 pub mod context;
+pub mod filters;
 pub mod fonts;
 pub mod gradient;
 pub mod image_node;
@@ -157,6 +158,7 @@ mod tests {
             typing_progress: None,
             direction: Some(j2v_types::style::Direction::Ltr),
             text_decoration: None,
+            foreground_shader: None,
         };
         let para = create_paragraph(&params, &font_reg, 500.0);
         assert!(para.height() > 30.0);
@@ -176,6 +178,7 @@ mod tests {
             typing_progress: None,
             direction: Some(j2v_types::style::Direction::Rtl),
             text_decoration: None,
+            foreground_shader: None,
         };
         let rtl_para = create_paragraph(&rtl_params, &font_reg, 600.0);
         assert!(rtl_para.height() > 20.0);
@@ -188,5 +191,75 @@ mod tests {
         };
         let center_para = create_paragraph(&center_params, &font_reg, 400.0);
         assert!(center_para.height() > 20.0);
+    }
+
+    #[test]
+    fn test_phase1_visual_fx() {
+        use crate::filters::{parse_filter_chain, to_skia_blend_mode};
+        use crate::shapes::{parse_box_shadows, render_box_decoration, BoxStyle};
+        use crate::text::{create_paragraph, TextRenderParams};
+        use skia_safe::Rect;
+
+        let mut ctx = RenderContext::new(400, 300).unwrap();
+        let canvas = ctx.surface.canvas();
+
+        // 1. Test backdrop filter and element filters
+        let bf = parse_filter_chain("blur(20px)");
+        assert!(bf.is_some());
+
+        let chained_filter = parse_filter_chain(
+            "blur(5px) brightness(1.2) contrast(1.1) grayscale(0.5) invert(0.2) saturate(1.5) sepia(0.3) hue-rotate(90deg) drop-shadow(0 10px 20px rgba(0,0,0,0.5))"
+        );
+        assert!(chained_filter.is_some());
+
+        // 2. Test mix blend mode mapping
+        assert_eq!(to_skia_blend_mode(j2v_types::style::MixBlendMode::Screen), skia_safe::BlendMode::Screen);
+        assert_eq!(to_skia_blend_mode(j2v_types::style::MixBlendMode::Multiply), skia_safe::BlendMode::Multiply);
+        assert_eq!(to_skia_blend_mode(j2v_types::style::MixBlendMode::Overlay), skia_safe::BlendMode::Overlay);
+
+        // 3. Test multiple box shadows with inset
+        let shadows = parse_box_shadows("0 0 20px #6366f1, inset 0 0 30px rgba(0,0,0,0.8)");
+        assert_eq!(shadows.len(), 2);
+        assert!(!shadows[0].inset);
+        assert_eq!(shadows[0].blur, 20.0);
+        assert!(shadows[1].inset);
+        assert_eq!(shadows[1].blur, 30.0);
+
+        // 4. Render box decoration with shadows and gradient
+        let rect = Rect::from_wh(200.0, 150.0);
+        let grad = crate::gradient::parse_linear_gradient("linear-gradient(90deg, #6366f1, #ec4899)");
+        let box_style = BoxStyle {
+            bg_color: None,
+            bg_gradient: grad,
+            border_radius: 16.0,
+            border_width: 2.0,
+            border_color: Some(skia_safe::Color4f::new(1.0, 1.0, 1.0, 0.3)),
+            shadows,
+        };
+        render_box_decoration(canvas, rect, &box_style);
+
+        // 5. Test backgroundClip: text with gradient shader
+        let grad_spec = crate::gradient::parse_linear_gradient("linear-gradient(90deg, #6366f1, #ec4899)").unwrap();
+        let shader = crate::gradient::create_gradient_shader(&grad_spec, rect);
+        assert!(shader.is_some());
+
+        let font_reg = FontRegistry::new();
+        let text_params = TextRenderParams {
+            text: "Gradient Text Headline",
+            font_family: "Inter",
+            font_size: 32.0,
+            font_weight: 800,
+            font_style: None,
+            color: skia_safe::Color4f::new(1.0, 1.0, 1.0, 1.0),
+            text_align: skia_safe::textlayout::TextAlign::Left,
+            line_height: None,
+            letter_spacing: None,
+            typing_progress: None,
+            direction: None,
+            text_decoration: None,
+            foreground_shader: shader,
+        };
+        let para = create_paragraph(&text_params, &font_reg, 400.0);
+        assert!(para.height() > 20.0);
     }
 }

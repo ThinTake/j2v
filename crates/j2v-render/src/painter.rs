@@ -7,10 +7,11 @@ use skia_safe::{Canvas, Color4f, Point, Rect};
 use crate::assets::ImageCache;
 use crate::chart_node::{render_chart_node, render_kpi_node};
 use crate::code_node::render_code_node;
+use crate::filters;
 use crate::fonts::FontRegistry;
 use crate::image_node::render_image;
 use crate::lottie_node::{render_lottie_node, LottieCache};
-use crate::shapes::{parse_box_shadow, render_box_decoration, render_shape_node, BoxStyle};
+use crate::shapes::{parse_box_shadows, render_box_decoration, render_shape_node, BoxStyle};
 use crate::text::{create_paragraph, render_text_paragraph, TextRenderParams};
 use crate::video::VideoCache;
 
@@ -90,14 +91,54 @@ pub fn paint_node(
     canvas.scale((sx, sy));
     canvas.translate((-cx, -cy));
 
-    // 3. Apply opacity layer if needed
-    let has_alpha_layer = alpha < 0.999;
-    if has_alpha_layer {
-        canvas.save_layer_alpha(local_rect, ((alpha * 255.0).round() as u32).min(255));
+    // 3. Apply opacity, element filter, and mix-blend-mode compositing layer
+    let filter_opt = style
+        .and_then(|s| s.filter.as_deref())
+        .and_then(filters::parse_filter_chain);
+    let blend_mode = style
+        .and_then(|s| s.mix_blend_mode)
+        .map(filters::to_skia_blend_mode);
+
+    let has_layer = alpha < 0.999 || filter_opt.is_some() || blend_mode.is_some();
+    if has_layer {
+        let mut layer_paint = skia_safe::Paint::default();
+        layer_paint.set_alpha_f(alpha);
+        if let Some(ref f) = filter_opt {
+            layer_paint.set_image_filter(f.clone());
+        }
+        if let Some(bm) = blend_mode {
+            layer_paint.set_blend_mode(bm);
+        }
+        let mut rec = skia_safe::canvas::SaveLayerRec::default();
+        rec = rec.bounds(&local_rect).paint(&layer_paint);
+        canvas.save_layer(&rec);
     }
 
+    // 4. Box styling (background, border, shadow, radius, backdrop-filter)
+    let border_radius = style
+        .and_then(|s| s.border_radius)
+        .map(|r| match r {
+            j2v_types::values::LengthPercentage::Points(p) => p,
+            _ => 0.0,
+        })
+        .unwrap_or(0.0);
 
-    // 4. Box styling (background, border, shadow, radius)
+    // 4a. Backdrop Filter (Frosted Glassmorphism)
+    if let Some(bf_str) = style.and_then(|s| s.backdrop_filter.as_deref()) {
+        if let Some(bf) = filters::parse_filter_chain(bf_str) {
+            canvas.save();
+            if border_radius > 0.0 {
+                let rrect = skia_safe::RRect::new_rect_xy(local_rect, border_radius, border_radius);
+                canvas.clip_rrect(rrect, skia_safe::ClipOp::Intersect, true);
+            }
+            let mut rec = skia_safe::canvas::SaveLayerRec::default();
+            rec = rec.bounds(&local_rect).backdrop(&bf);
+            canvas.save_layer(&rec);
+            canvas.restore();
+            canvas.restore();
+        }
+    }
+
     let bg_gradient = style.and_then(|s| {
         s.background.as_deref().and_then(crate::gradient::parse_linear_gradient)
     });
@@ -117,36 +158,34 @@ pub fn paint_node(
         })
     };
 
-    let border_radius = style
-        .and_then(|s| s.border_radius)
-        .map(|r| match r {
-            j2v_types::values::LengthPercentage::Points(p) => p,
-            _ => 0.0,
-        })
-        .unwrap_or(0.0);
-
     let border_width = style.and_then(|s| s.border_width).unwrap_or(0.0);
     let border_color = style
         .and_then(|s| s.border_color)
         .map(|c| Color4f::new(c.r, c.g, c.b, c.a));
 
-    let shadow = style
+    let shadows = style
         .and_then(|s| s.box_shadow.as_deref())
-        .and_then(parse_box_shadow);
+        .map(parse_box_shadows)
+        .unwrap_or_default();
+
+    let is_bg_clip_text = matches!(
+        style.and_then(|s| s.background_clip),
+        Some(j2v_types::style::BackgroundClip::Text)
+    );
 
     let box_style = BoxStyle {
-        bg_color,
-        bg_gradient,
+        bg_color: if is_bg_clip_text { None } else { bg_color },
+        bg_gradient: if is_bg_clip_text { None } else { bg_gradient.clone() },
         border_radius,
         border_width,
         border_color,
-        shadow,
+        shadows,
     };
 
     if box_style.bg_color.is_some()
         || box_style.bg_gradient.is_some()
         || border_width > 0.0
-        || box_style.shadow.is_some()
+        || !box_style.shadows.is_empty()
     {
         render_box_decoration(canvas, local_rect, &box_style);
     }
@@ -224,6 +263,16 @@ pub fn paint_node(
                     None
                 };
 
+                let foreground_shader = if is_bg_clip_text {
+                    if let Some(ref grad) = bg_gradient {
+                        crate::gradient::create_gradient_shader(grad, local_rect)
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                };
+
                 let params = TextRenderParams {
                     text,
                     font_family,
@@ -237,6 +286,7 @@ pub fn paint_node(
                     typing_progress,
                     direction: style.and_then(|s| s.direction),
                     text_decoration: style.and_then(|s| s.text_decoration),
+                    foreground_shader,
                 };
 
                 let p = create_paragraph(&params, font_registry, w.max(1.0));
@@ -464,7 +514,7 @@ pub fn paint_node(
         }
     }
 
-    if has_alpha_layer {
+    if has_layer {
         canvas.restore();
     }
 

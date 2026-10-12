@@ -17,6 +17,7 @@ pub struct TextRenderParams<'a> {
     pub typing_progress: Option<f32>,
     pub direction: Option<j2v_types::style::Direction>,
     pub text_decoration: Option<j2v_types::style::TextDecoration>,
+    pub foreground_shader: Option<skia_safe::Shader>,
 }
 
 pub fn create_paragraph(
@@ -50,7 +51,15 @@ pub fn create_paragraph(
     ];
     let mut base_text_style = TextStyle::new();
     base_text_style.set_font_size(params.font_size);
-    base_text_style.set_color(params.color.to_color());
+    if let Some(ref shader) = params.foreground_shader {
+        let mut fg_paint = skia_safe::Paint::default();
+        fg_paint.set_shader(shader.clone());
+        fg_paint.set_dither(true);
+        fg_paint.set_anti_alias(true);
+        base_text_style.set_foreground_paint(&fg_paint);
+    } else {
+        base_text_style.set_color(params.color.to_color());
+    }
     base_text_style.set_font_families(&families);
     base_text_style.set_font_style(SkFontStyle::new(
         Weight::from(params.font_weight as i32),
