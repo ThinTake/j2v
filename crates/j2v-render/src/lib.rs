@@ -249,4 +249,107 @@ mod tests {
         let para = create_paragraph(&text_params, &font_reg, 400.0);
         assert!(para.height() > 20.0);
     }
+
+    #[test]
+    fn test_phase3_transforms_and_3d_depth() {
+        use crate::painter::{mat4_to_m44, paint_node};
+        use crate::{ImageCache, VideoCache};
+        use j2v_types::style::{BackfaceVisibility, Perspective, Style};
+        use kurbo::Rect as KurboRect;
+
+        let mut ctx = RenderContext::new(400, 400).unwrap();
+        let canvas = ctx.surface.canvas();
+        let font_reg = FontRegistry::new();
+        let image_cache = ImageCache::new();
+        let video_cache = VideoCache::new();
+        let lottie_cache = LottieCache::new();
+
+        // 1. Test mat4_to_m44 correctness
+        let mat = glam::Mat4::from_translation(glam::Vec3::new(10.0, 20.0, 30.0));
+        let m44 = mat4_to_m44(&mat);
+        assert_eq!(m44.rc(0, 3), 10.0);
+        assert_eq!(m44.rc(1, 3), 20.0);
+        assert_eq!(m44.rc(2, 3), 30.0);
+
+        // 2. Render node with 3D rotation, transformOrigin and perspective
+        let node_3d = j2v_types::Node {
+            tag: "div".to_string(),
+            style: Some(Style {
+                transform_origin: Some("center bottom".to_string()),
+                perspective: Some(Perspective::Length("800px".to_string())),
+                transform: Some("rotateX(30deg) rotateY(45deg)".to_string()),
+                background_color: Some(j2v_types::values::Color::new(0.4, 0.2, 0.8, 1.0)),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let resolved = j2v_timeline::types::ResolvedNode {
+            id: None,
+            tag: "div".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node: node_3d,
+            children: Vec::new(),
+        };
+        let active = ActiveNodeState {
+            node: &resolved,
+            local_time: 1.0,
+            progress: 0.2,
+            enter_progress: 1.0,
+            exit_progress: 0.0,
+        };
+        let bounds = KurboRect::new(50.0, 50.0, 250.0, 250.0);
+        paint_node(
+            canvas,
+            &resolved,
+            &active,
+            bounds,
+            &font_reg,
+            &image_cache,
+            &video_cache,
+            &lottie_cache,
+        );
+
+        // 3. Render node with backfaceVisibility: Hidden flipped past 90 degrees
+        let node_backface_hidden = j2v_types::Node {
+            tag: "div".to_string(),
+            style: Some(Style {
+                transform: Some("rotateY(180deg)".to_string()),
+                backface_visibility: Some(BackfaceVisibility::Hidden),
+                background_color: Some(j2v_types::values::Color::new(1.0, 0.0, 0.0, 1.0)),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let resolved_bf = j2v_timeline::types::ResolvedNode {
+            id: None,
+            tag: "div".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node: node_backface_hidden,
+            children: Vec::new(),
+        };
+        let active_bf = ActiveNodeState {
+            node: &resolved_bf,
+            local_time: 1.0,
+            progress: 0.2,
+            enter_progress: 1.0,
+            exit_progress: 0.0,
+        };
+        paint_node(
+            canvas,
+            &resolved_bf,
+            &active_bf,
+            bounds,
+            &font_reg,
+            &image_cache,
+            &video_cache,
+            &lottie_cache,
+        );
+    }
 }
+
+
+
+
+

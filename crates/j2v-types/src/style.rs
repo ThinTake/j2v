@@ -109,6 +109,13 @@ pub struct Style {
     pub text_decoration_color: Option<Color>,
     pub text_decoration_thickness: Option<f32>,
     pub baseline_shift: Option<f32>,
+
+    // --- Phase 3: Transform Pivots & 3D Depth ---
+    pub transform_origin: Option<String>,
+    pub perspective: Option<Perspective>,
+    pub perspective_origin: Option<String>,
+    pub backface_visibility: Option<BackfaceVisibility>,
+    pub transform_style: Option<TransformStyle>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -391,5 +398,45 @@ pub enum TextDecorationStyle {
     Dotted,
     Dashed,
     Wavy,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Perspective {
+    Number(f32),
+    Length(String),
+}
+
+impl Perspective {
+    pub fn to_px(&self) -> Option<f32> {
+        match self {
+            Perspective::Number(n) => Some(*n),
+            Perspective::Length(s) => {
+                let trimmed = s.trim();
+                if trimmed.eq_ignore_ascii_case("none") {
+                    None
+                } else if trimmed.ends_with("px") {
+                    trimmed[..trimmed.len() - 2].trim().parse::<f32>().ok()
+                } else {
+                    trimmed.parse::<f32>().ok()
+                }
+            }
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum BackfaceVisibility {
+    Visible,
+    Hidden,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TransformStyle {
+    #[serde(rename = "flat")]
+    Flat,
+    #[serde(rename = "preserve-3d", alias = "preserve3d")]
+    Preserve3d,
 }
 

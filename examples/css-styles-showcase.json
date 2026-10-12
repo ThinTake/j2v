@@ -5980,6 +5980,491 @@
           ]
         }
       ]
+    },
+    {
+      "id": "scene_18_transforms_3d_pivots",
+      "duration": "2.5s",
+      "background": "radial-gradient(circle at 50% 20%, #1e1b4b 0%, #030408 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "50px 80px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "center",
+                "marginBottom": "28px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "6px"
+                  },
+                  "children": [
+                    {
+                      "tag": "h1",
+                      "content": "Phase 3: Transform Pivots & 3D Spatial Depth",
+                      "style": {
+                        "fontSize": 38.0,
+                        "fontWeight": 900,
+                        "color": "#ffffff",
+                        "letterSpacing": -0.5
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Custom transformOrigin pivots, 3D rotations, perspective camera, and backfaceVisibility culling",
+                      "style": {
+                        "fontSize": 17.0,
+                        "color": "#94a3b8"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "span",
+                  "content": "PHASE 3 \u2022 3D DEPTH",
+                  "style": {
+                    "padding": "8px 18px",
+                    "backgroundColor": "rgba(99, 102, 241, 0.2)",
+                    "borderRadius": 20.0,
+                    "borderWidth": 1.0,
+                    "borderColor": "#6366f1",
+                    "color": "#a5b4fc",
+                    "fontSize": 14.0,
+                    "fontWeight": 700,
+                    "letterSpacing": 1.0
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "gap": "24px",
+                "flexGrow": 1.0
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "flexGrow": 1.0,
+                    "backgroundColor": "rgba(15, 23, 42, 0.65)",
+                    "borderRadius": 20.0,
+                    "padding": "24px",
+                    "borderWidth": 1.0,
+                    "borderColor": "rgba(255, 255, 255, 0.1)",
+                    "justifyContent": "spaceBetween",
+                    "minWidth": "0px",
+                    "width": "auto"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "3D ISOMETRIC TILT",
+                      "style": {
+                        "fontSize": 13.0,
+                        "fontWeight": 700,
+                        "color": "#38bdf8",
+                        "letterSpacing": 1.5
+                      }
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "display": "flex",
+                        "flexDirection": "column",
+                        "alignItems": "center",
+                        "justifyContent": "center",
+                        "height": "220px",
+                        "perspective": "700px"
+                      },
+                      "children": [
+                        {
+                          "tag": "div",
+                          "style": {
+                            "width": "200px",
+                            "height": "140px",
+                            "backgroundColor": "rgba(30, 41, 59, 0.9)",
+                            "borderRadius": 16.0,
+                            "borderWidth": 2.0,
+                            "borderColor": "#38bdf8",
+                            "boxShadow": "0 15px 35px rgba(0, 0, 0, 0.6), 0 0 20px rgba(56, 189, 248, 0.4)",
+                            "transform": "rotateY(-24deg) rotateX(18deg)",
+                            "display": "flex",
+                            "flexDirection": "column",
+                            "justifyContent": "center",
+                            "alignItems": "center",
+                            "gap": "8px"
+                          },
+                          "children": [
+                            {
+                              "tag": "span",
+                              "content": "3D TILTED CARD",
+                              "style": {
+                                "fontSize": 16.0,
+                                "fontWeight": 800,
+                                "color": "#ffffff"
+                              }
+                            },
+                            {
+                              "tag": "span",
+                              "content": "rotateY(-24°) rotateX(18°)",
+                              "style": {
+                                "fontSize": 11.0,
+                                "fontWeight": 600,
+                                "color": "#38bdf8",
+                                "fontVariantNumeric": "tabular-nums"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "p",
+                      "content": "True projective 3D matrix transformations via Skia M44 canvas projection.",
+                      "style": {
+                        "fontSize": 14.0,
+                        "color": "#64748b",
+                        "lineHeight": 1.4
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "flexGrow": 1.0,
+                    "backgroundColor": "rgba(15, 23, 42, 0.65)",
+                    "borderRadius": 20.0,
+                    "padding": "24px",
+                    "borderWidth": 1.0,
+                    "borderColor": "rgba(255, 255, 255, 0.1)",
+                    "justifyContent": "spaceBetween",
+                    "minWidth": "0px",
+                    "width": "auto"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "BACKFACE CULLING",
+                      "style": {
+                        "fontSize": 13.0,
+                        "fontWeight": 700,
+                        "color": "#a855f7",
+                        "letterSpacing": 1.5
+                      }
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "display": "flex",
+                        "flexDirection": "row",
+                        "justifyContent": "center",
+                        "alignItems": "center",
+                        "gap": "16px",
+                        "height": "220px",
+                        "perspective": "800px"
+                      },
+                      "children": [
+                        {
+                          "tag": "div",
+                          "style": {
+                            "width": "110px",
+                            "height": "140px",
+                            "backgroundColor": "rgba(99, 102, 241, 0.85)",
+                            "borderRadius": 14.0,
+                            "borderWidth": 1.5,
+                            "borderColor": "#a5b4fc",
+                            "transform": "rotateY(0deg)",
+                            "backfaceVisibility": "hidden",
+                            "display": "flex",
+                            "flexDirection": "column",
+                            "justifyContent": "center",
+                            "alignItems": "center"
+                          },
+                          "children": [
+                            {
+                              "tag": "span",
+                              "content": "FRONT",
+                              "style": {
+                                "fontSize": 16.0,
+                                "fontWeight": 800,
+                                "color": "#ffffff"
+                              }
+                            },
+                            {
+                              "tag": "span",
+                              "content": "Visible",
+                              "style": {
+                                "fontSize": 11.0,
+                                "color": "#c7d2fe"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "tag": "div",
+                          "style": {
+                            "width": "110px",
+                            "height": "140px",
+                            "backgroundColor": "rgba(236, 72, 153, 0.85)",
+                            "borderRadius": 14.0,
+                            "borderWidth": 1.5,
+                            "borderColor": "#f472b6",
+                            "transform": "rotateY(60deg)",
+                            "backfaceVisibility": "visible",
+                            "display": "flex",
+                            "flexDirection": "column",
+                            "justifyContent": "center",
+                            "alignItems": "center"
+                          },
+                          "children": [
+                            {
+                              "tag": "span",
+                              "content": "FLIP 60°",
+                              "style": {
+                                "fontSize": 15.0,
+                                "fontWeight": 800,
+                                "color": "#ffffff"
+                              }
+                            },
+                            {
+                              "tag": "span",
+                              "content": "Flipping",
+                              "style": {
+                                "fontSize": 11.0,
+                                "color": "#fbcfe8"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "p",
+                      "content": "backfaceVisibility: hidden mathematically culls rear surfaces rotated past 90 degrees.",
+                      "style": {
+                        "fontSize": 14.0,
+                        "color": "#64748b",
+                        "lineHeight": 1.4
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "flexGrow": 1.0,
+                    "backgroundColor": "rgba(15, 23, 42, 0.65)",
+                    "borderRadius": 20.0,
+                    "padding": "24px",
+                    "borderWidth": 1.0,
+                    "borderColor": "rgba(255, 255, 255, 0.1)",
+                    "justifyContent": "spaceBetween",
+                    "minWidth": "0px",
+                    "width": "auto"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "CUSTOM PIVOT ORIGINS",
+                      "style": {
+                        "fontSize": 13.0,
+                        "fontWeight": 700,
+                        "color": "#22c55e",
+                        "letterSpacing": 1.5
+                      }
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "display": "flex",
+                        "flexDirection": "row",
+                        "justifyContent": "center",
+                        "alignItems": "center",
+                        "gap": "20px",
+                        "height": "220px"
+                      },
+                      "children": [
+                        {
+                          "tag": "div",
+                          "style": {
+                            "width": "24px",
+                            "height": "120px",
+                            "backgroundColor": "#22c55e",
+                            "borderRadius": 12.0,
+                            "transformOrigin": "top center",
+                            "transform": "rotate(30deg)",
+                            "boxShadow": "0 8px 20px rgba(34, 197, 94, 0.4)"
+                          }
+                        },
+                        {
+                          "tag": "div",
+                          "style": {
+                            "width": "24px",
+                            "height": "120px",
+                            "backgroundColor": "#eab308",
+                            "borderRadius": 12.0,
+                            "transformOrigin": "bottom center",
+                            "transform": "rotate(-40deg)",
+                            "boxShadow": "0 8px 20px rgba(234, 179, 8, 0.4)"
+                          }
+                        },
+                        {
+                          "tag": "div",
+                          "style": {
+                            "width": "60px",
+                            "height": "60px",
+                            "backgroundColor": "#3b82f6",
+                            "borderRadius": 12.0,
+                            "transformOrigin": "top left",
+                            "transform": "rotate(25deg)",
+                            "display": "flex",
+                            "alignItems": "center",
+                            "justifyContent": "center"
+                          },
+                          "children": [
+                            {
+                              "tag": "span",
+                              "content": "TL",
+                              "style": {
+                                "fontSize": 14.0,
+                                "fontWeight": 800,
+                                "color": "#fff"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "p",
+                      "content": "transformOrigin: 'top center', 'bottom center', and 'top left' pivots for pendulums and gauges.",
+                      "style": {
+                        "fontSize": 14.0,
+                        "color": "#64748b",
+                        "lineHeight": 1.4
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "flexGrow": 1.0,
+                    "backgroundColor": "rgba(15, 23, 42, 0.65)",
+                    "borderRadius": 20.0,
+                    "padding": "24px",
+                    "borderWidth": 1.0,
+                    "borderColor": "rgba(255, 255, 255, 0.1)",
+                    "justifyContent": "spaceBetween",
+                    "minWidth": "0px",
+                    "width": "auto"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "CAMERA PERSPECTIVE",
+                      "style": {
+                        "fontSize": 13.0,
+                        "fontWeight": 700,
+                        "color": "#f97316",
+                        "letterSpacing": 1.5
+                      }
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "display": "flex",
+                        "flexDirection": "column",
+                        "justifyContent": "center",
+                        "alignItems": "center",
+                        "height": "220px",
+                        "perspective": "500px",
+                        "perspectiveOrigin": "50% 50%"
+                      },
+                      "children": [
+                        {
+                          "tag": "div",
+                          "style": {
+                            "width": "180px",
+                            "height": "130px",
+                            "background": "linear-gradient(135deg, rgba(249, 115, 22, 0.8), rgba(236, 72, 153, 0.8))",
+                            "borderRadius": 18.0,
+                            "borderWidth": 2.0,
+                            "borderColor": "rgba(255, 255, 255, 0.4)",
+                            "boxShadow": "0 20px 40px rgba(0, 0, 0, 0.7)",
+                            "transform": "rotateX(25deg) rotateY(-20deg) translateZ(20px)",
+                            "display": "flex",
+                            "flexDirection": "column",
+                            "justifyContent": "center",
+                            "alignItems": "center",
+                            "gap": "6px"
+                          },
+                          "children": [
+                            {
+                              "tag": "span",
+                              "content": "DEPTH 3D HUD",
+                              "style": {
+                                "fontSize": 15.0,
+                                "fontWeight": 800,
+                                "color": "#ffffff"
+                              }
+                            },
+                            {
+                              "tag": "span",
+                              "content": "perspective: 500px",
+                              "style": {
+                                "fontSize": 11.0,
+                                "fontWeight": 700,
+                                "color": "#fed7aa"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Dramatic 3D perspective vanishing point with perspectiveOrigin camera positioning.",
+                      "style": {
+                        "fontSize": 14.0,
+                        "color": "#64748b",
+                        "lineHeight": 1.4
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }

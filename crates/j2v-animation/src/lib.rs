@@ -6,7 +6,10 @@ pub mod transform;
 pub use color::lerp_color_oklab;
 pub use easing::Easing;
 pub use presets::{evaluate_preset_in, evaluate_preset_out, AnimatedTransformState};
-pub use transform::DecomposedTransform;
+pub use transform::{
+    apply_transform_origin, create_perspective_matrix, is_backface, parse_angle,
+    parse_px_or_float, parse_transform_mat4, parse_transform_origin, DecomposedTransform,
+};
 
 #[cfg(test)]
 mod tests {

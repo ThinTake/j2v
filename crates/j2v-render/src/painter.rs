@@ -1,4 +1,8 @@
-use j2v_animation::{evaluate_preset_in, evaluate_preset_out};
+use glam::Mat4;
+use j2v_animation::{
+    apply_transform_origin, create_perspective_matrix, evaluate_preset_in, evaluate_preset_out,
+    is_backface, parse_transform_mat4, parse_transform_origin,
+};
 use j2v_timeline::query::ActiveNodeState;
 use j2v_timeline::types::ResolvedNode;
 use kurbo::Rect as KurboRect;
@@ -14,6 +18,18 @@ use crate::lottie_node::{render_lottie_node, LottieCache};
 use crate::shapes::{parse_box_shadows, render_box_decoration, render_shape_node, BoxStyle};
 use crate::text::{create_paragraph, parse_text_stroke, render_text_paragraph, TextRenderParams};
 use crate::video::VideoCache;
+
+/// Converts a 4x4 Glam matrix to a Skia M44 4x4 matrix.
+pub fn mat4_to_m44(m: &Mat4) -> skia_safe::M44 {
+    let cols = m.to_cols_array();
+    let mut m44 = skia_safe::M44::default();
+    for col in 0..4 {
+        for row in 0..4 {
+            m44.set_rc(row, col, cols[col * 4 + row]);
+        }
+    }
+    m44
+}
 
 pub fn paint_node(
     canvas: &Canvas,
@@ -90,12 +106,47 @@ pub fn paint_node(
         return;
     }
 
-    // Apply transform around center
-    let cx = w / 2.0;
-    let cy = h / 2.0;
-    canvas.translate((cx + tx, cy + ty));
-    canvas.scale((sx, sy));
-    canvas.translate((-cx, -cy));
+    // Phase 3: 3D Transforms, Origin Pivot, Perspective & Backface Culling
+    let (ox, oy) = style
+        .and_then(|s| s.transform_origin.as_deref())
+        .map(|to| parse_transform_origin(to, w, h))
+        .unwrap_or((w * 0.5, h * 0.5));
+
+    let css_transform = style
+        .and_then(|s| s.transform.as_deref())
+        .map(parse_transform_mat4)
+        .unwrap_or(Mat4::IDENTITY);
+
+    let anim_transform = Mat4::from_translation(glam::Vec3::new(tx, ty, 0.0))
+        * Mat4::from_scale(glam::Vec3::new(sx, sy, 1.0));
+
+    let combined_node_transform = css_transform * anim_transform;
+
+    let persp_dist = style
+        .and_then(|s| s.perspective.as_ref())
+        .and_then(|p| p.to_px());
+    let (pox, poy) = style
+        .and_then(|s| s.perspective_origin.as_deref())
+        .map(|po| parse_transform_origin(po, w, h))
+        .unwrap_or((w * 0.5, h * 0.5));
+    let persp_transform = persp_dist
+        .map(|d| create_perspective_matrix(d, pox, poy))
+        .unwrap_or(Mat4::IDENTITY);
+
+    let final_transform = persp_transform * apply_transform_origin(combined_node_transform, ox, oy);
+
+    // 3D Backface Visibility Culling
+    if let Some(j2v_types::style::BackfaceVisibility::Hidden) = style.and_then(|s| s.backface_visibility) {
+        if is_backface(&final_transform) {
+            canvas.restore();
+            return;
+        }
+    }
+
+    if final_transform != Mat4::IDENTITY {
+        let m44 = mat4_to_m44(&final_transform);
+        canvas.concat_44(&m44);
+    }
 
     // 3. Apply opacity, element filter, and mix-blend-mode compositing layer
     let filter_opt = style

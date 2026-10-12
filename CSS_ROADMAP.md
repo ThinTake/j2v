@@ -2,15 +2,15 @@
 
 > **Status Overview**  
 > Total CSS Properties Cataloged: **104**  
-> Currently Supported: **69** (Marked `[x]` Done)  
-> Upcoming / Planned: **35** (Marked `[ ]` Planned across 5 Phases)  
-> Core Engines: **Taffy 0.6** (Flexbox/Grid layout) + **Google Skia (skia-safe)** (2D GPU/CPU rasterization)
+> Currently Supported: **90** (Marked `[x]` Done)  
+> Upcoming / Planned: **14** (Marked `[ ]` Planned across 3 Phases)  
+> Core Engines: **Taffy 0.6** (Flexbox/Grid layout) + **Google Skia (skia-safe 0.80.1)** (2D GPU/CPU & M44 3D projective rasterization)
 
 ---
 
 ## 1. Supported CSS Styles (`[x] Done`)
 
-All 69 properties below are fully implemented, parsed, and rendered in the native Rust engine.
+All 90 properties below are fully implemented, parsed, and rendered in the native Rust engine.
 
 ### 1.1 Flexbox & Flow Layout (10 properties)
 - [x] **`display`**: `flex`, `grid`, `none`
@@ -50,33 +50,33 @@ All 69 properties below are fully implemented, parsed, and rendered in the nativ
 - [x] **`marginRight`**: Directional margin (`px`, `%`, `auto`)
 - [x] **`marginBottom`**: Directional margin (`px`, `%`, `auto`)
 - [x] **`marginLeft`**: Directional margin (`px`, `%`, `auto`)
-- [x] **`gap`**: Shorthand flex/grid gap (`px`, `%`)
-- [x] **`rowGap`**: Row gap spacing (`px`, `%`)
-- [x] **`columnGap`**: Column gap spacing (`px`, `%`)
+- [x] **`gap`**: Shorthand uniform gap (`px`, `%`)
+- [x] **`rowGap`**: Row separation (`px`, `%`)
+- [x] **`columnGap`**: Column separation (`px`, `%`)
 
 ### 1.5 Positioning & Stacking (6 properties)
 - [x] **`position`**: `relative`, `absolute`
-- [x] **`top`**: Length or percentage offset (`px`, `%`, `auto`)
-- [x] **`right`**: Length or percentage offset (`px`, `%`, `auto`)
-- [x] **`bottom`**: Length or percentage offset (`px`, `%`, `auto`)
-- [x] **`left`**: Length or percentage offset (`px`, `%`, `auto`)
-- [x] **`zIndex`**: Integer stacking order (`i32`)
+- [x] **`top`**: Inset coordinate (`px`, `%`, `auto`)
+- [x] **`right`**: Inset coordinate (`px`, `%`, `auto`)
+- [x] **`bottom`**: Inset coordinate (`px`, `%`, `auto`)
+- [x] **`left`**: Inset coordinate (`px`, `%`, `auto`)
+- [x] **`zIndex`**: Integer layer stacking order (`i32`)
 
 ### 1.6 Typography & Text Formatting (10 properties)
-- [x] **`color`**: Text color via Hex (`#fff`, `#6366f1`), `rgb(...)`, `rgba(...)`
-- [x] **`fontSize`**: Type size in points or pixels (`px`, `pt`)
-- [x] **`fontFamily`**: Font family name (e.g. `"Inter"`, `"Fira Code"`, `"sans-serif"`)
-- [x] **`fontWeight`**: Numeric weights (`100` to `900`) or named (`normal`, `bold`, `bolder`, `lighter`)
-- [x] **`fontStyle`**: Slant angle (`normal`, `italic`, `oblique`)
-- [x] **`lineHeight`**: Unitless leading multiplier (e.g. `1.5`, `1.8`)
-- [x] **`letterSpacing`**: Kerning / tracking in pixels (e.g. `2.0`, `4.0`)
-- [x] **`textAlign`**: Text alignment (`left`, `center`, `right`, `justify`)
-- [x] **`direction`**: Writing direction (`ltr`, `rtl`) with full HarfBuzz BiDi shaping (Arabic & Hebrew)
-- [x] **`textDecoration`**: Line decorations (`none`, `underline`, `line-through`, `overline`)
+- [x] **`color`**: Hex, RGB, RGBA, CSS color strings
+- [x] **`fontSize`**: Pixel size (`px`, bare number, or `%`)
+- [x] **`fontFamily`**: System font families or bundled OTF/TTF fonts
+- [x] **`fontWeight`**: Numeric (`100`–`900`) and named (`normal`, `bold`)
+- [x] **`fontStyle`**: `normal`, `italic`, `oblique`
+- [x] **`lineHeight`**: Line height multiplier
+- [x] **`letterSpacing`**: Kerning / tracking in pixels
+- [x] **`textAlign`**: `left`, `center`, `right`, `justify`
+- [x] **`direction`**: Text flow direction (`ltr`, `rtl` via HarfBuzz BiDi)
+- [x] **`textDecoration`**: `none`, `underline`, `line-through`
 
-### 1.7 Visual Decoration, Borders & Backgrounds (12 properties)
-- [x] **`backgroundColor`**: Solid fill color (Hex, `rgb(...)`, `rgba(...)`)
-- [x] **`background`**: Complex fills including `linear-gradient(...)` and `radial-gradient(...)`
+### 1.7 Visual Decoration & Box Styling (10 properties)
+- [x] **`backgroundColor`**: Solid fill color
+- [x] **`background`**: Solid colors or linear gradients (`linear-gradient(angle, stops...)`)
 - [x] **`borderRadius`**: Uniform rounded corner radius (`px`, `%`)
 - [x] **`borderTopLeftRadius`**: Specific top-left corner radius
 - [x] **`borderTopRightRadius`**: Specific top-right corner radius
@@ -95,11 +95,32 @@ All 69 properties below are fully implemented, parsed, and rendered in the nativ
 - [x] **Multiple `boxShadow` & `inset`**: Layered ambient core + halo glows, and mathematical even-odd `inset` shadows
 - [x] **`mixBlendMode`**: Cinematic compositing modes (`screen`, `multiply`, `overlay`, `darken`, `lighten`, `color-dodge`, `color-burn`, `hard-light`, `soft-light`, `difference`, `exclusion`, `hue`, `saturation`, `color`, `luminosity`, `plus-lighter`)
 
-### 1.9 Transforms & Media Fitting (2 properties)
-- [x] **`transform`**: CSS transform functions (`translateX()`, `translateY()`, `scale()`, `scaleX()`, `scaleY()`, `rotate()`) parsed into 4x4 Glam matrix
-- [x] **`objectFit`**: Image/video scale fitting (`contain`, `cover`, `fill`, `none`)
+### 1.9 Phase 2: Kinetic Typography & Viral Subtitles (16 properties — DONE)
+- [x] **`textStroke` / `-webkit-text-stroke`**: Black/colored outline on typography for viral video captions (`"4px black"`, `"2.5px #6366f1"`) rendered via dual-pass outer stroke and fill.
+- [x] **`textStrokeWidth` & `textStrokeColor`**: Explicit numeric stroke thickness and color properties.
+- [x] **`textShadow` (Multi-Layer)**: Comma-separated glows and ambient drop-shadows (e.g. `"0 4px 12px rgba(0,0,0,0.9), 0 0 25px #38bdf8"`) via Skia `TextStyle::add_shadow`.
+- [x] **`fontVariantNumeric: "tabular-nums"`**: Jitter-free ticker animated numbers and monospaced digits in proportional typefaces (`tnum 1`).
+- [x] **`fontFeatureSettings`**: Arbitrary OpenType feature tags (e.g. `"'tnum' 1, 'zero' 1"`).
+- [x] **`textTransform`**: Automated character casing (`uppercase`, `lowercase`, `capitalize`, `none`).
+- [x] **`lineClamp` & `maxLines`**: Explicit line count clamping for dynamic speech subtitles.
+- [x] **`textOverflow: "ellipsis"`**: Automatic Unicode ellipsis (`…`) truncation when content overflows container lines.
+- [x] **`textWrap: "balance"` & `"pretty"`**: Balanced headline line breaking eliminating orphan words.
+- [x] **`whiteSpace`**: Unwrapped text control (`normal`, `nowrap`, `pre`, `pre-wrap`).
+- [x] **`wordSpacing`**: Typography tracking and word gap adjustments.
+- [x] **`textDecorationStyle`**: Underscore styles (`solid`, `double`, `dotted`, `dashed`, `wavy`).
+- [x] **`textDecorationColor`**: Stroke color for line decorations.
+- [x] **`textDecorationThickness`**: Stroke thickness multiplier for underlines.
+- [x] **`baselineShift`**: Vertical baseline offset for superscript/subscript typography.
 
-### 1.10 Inline HTML/CSS Text Spans & Tags
+### 1.10 Phase 3: Transform Pivots & 3D Spatial Depth (5 properties — DONE)
+- [x] **`transformOrigin`**: Custom rotation/scale pivot points (`"top left"`, `"center bottom"`, `"50% 100%"`, `"120px 40px"`, `"center"`, etc.) mathematically translated before and after local transformation.
+- [x] **`perspective` & `perspectiveOrigin`**: 3D camera distance (`perspective: 1000px`, `perspectiveOrigin: "50% 50%"`) evaluated as a Glam 4x4 perspective matrix with $M_{32} = -1/d$ and origin shifts.
+- [x] **3D Transforms**: Full 4x4 Glam matrix pipeline supporting `rotateX(deg)`, `rotateY(deg)`, `rotateZ(deg)`, `rotate3d(x, y, z, deg)`, `translateZ(px)`, `scaleZ(val)`, `perspective(px)`, `matrix(...)`, and `matrix3d(...)` concatenated directly onto Skia's canvas via `canvas.concat_44(&skia_safe::M44)`.
+- [x] **`backfaceVisibility`**: Automatic 3D backface culling (`visible`, `hidden`) by evaluating the 2D projected determinant / normal Z-vector; elements flipped past 90 degrees are culled when set to `hidden`.
+- [x] **`transformStyle`**: Preserved 3D hierarchical stacking (`flat`, `preserve-3d`).
+- [x] **`objectFit`**: Image and video scale fitting (`contain`, `cover`, `fill`, `none`).
+
+### 1.11 Inline HTML/CSS Text Spans & Tags
 - [x] **`<b>` / `<strong>`**: Inline bold weight override
 - [x] **`<i>` / `<em>`**: Inline italic slant override
 - [x] **`<u>`**: Inline underline decoration
@@ -111,51 +132,6 @@ All 69 properties below are fully implemented, parsed, and rendered in the nativ
 ---
 
 ## 2. Planned CSS Styles Roadmap (`[ ] TODO`)
-
-### Phase 2: Kinetic Typography & Viral Subtitles (Next)
-*Focus: Outlined video captions, ticker numbers without jitter, and balanced lines.*
-
-- [ ] **`textStroke` / `-webkit-text-stroke`**: Black outline on white text for viral video captions.
-  - *Syntax:* `textStroke: "3px black"`
-  - *Engine:* Skia `TextStyle` stroke paint or dual-pass stroke/fill text rendering.
-- [ ] **`fontVariantNumeric: "tabular-nums"`** (`fontFeatureSettings: "'tnum'"`): Jitter-free animated numbers.
-  - *Syntax:* `"tabular-nums"`
-  - *Engine:* HarfBuzz font feature setting `tnum 1`.
-- [ ] **`textShadow`**: Text drop-shadows and neon glows.
-  - *Syntax:* `"0 4px 12px rgba(0,0,0,0.9)"`, `"0 0 20px #38bdf8"`
-  - *Engine:* Skia `TextStyle::add_shadow(TextShadow)`.
-- [ ] **`textTransform`**: Automated character casing.
-  - *Syntax:* `uppercase`, `lowercase`, `capitalize`, `none`
-  - *Engine:* Pre-shaping string casing transformer in `text.rs`.
-- [ ] **`whiteSpace`**: Whitespace collapse and line break control.
-  - *Syntax:* `normal`, `nowrap`, `pre`, `pre-wrap`
-  - *Engine:* Taffy layout whitespace rules + Skia paragraph break policy.
-- [ ] **`textWrap: "balance"`**: Prevents orphan words on headline wraps.
-  - *Syntax:* `balance`, `pretty`
-  - *Engine:* Skia paragraph balanced line breaker.
-- [ ] **`textOverflow` & `lineClamp`**: Ellipsis truncation for dynamic user subtitles.
-  - *Syntax:* `"textOverflow": "ellipsis"`, `"lineClamp": 2`
-  - *Engine:* Skia `ParagraphStyle::set_max_lines` and `set_ellipsis`.
-
----
-
-### Phase 3: Transform Pivots & 3D Depth
-*Focus: Clocks, pendulums, 3D card flips, and isometric projection.*
-
-- [ ] **`transformOrigin`**: Custom rotation/scale pivot points.
-  - *Syntax:* `"top left"`, `"center bottom"`, `"50% 100%"`, `"120px 40px"`
-  - *Engine:* Pivot translation offset in Glam transform matrix before scaling/rotating.
-- [ ] **`perspective` & `perspectiveOrigin`**: 3D camera distance.
-  - *Syntax:* `perspective: 1000px`, `perspectiveOrigin: "50% 50%"`
-  - *Engine:* Glam 4x4 perspective projection matrix.
-- [ ] **3D Rotations (`rotateX`, `rotateY`)**: True 3D tilts.
-  - *Syntax:* `transform: "rotateY(45deg) rotateX(15deg)"`
-  - *Engine:* Glam `Mat4::from_rotation_x` and `Mat4::from_rotation_y`.
-- [ ] **`backfaceVisibility`**: Hide back face during card flips.
-  - *Syntax:* `hidden`, `visible`
-  - *Engine:* Matrix normal z-vector culling.
-
----
 
 ### Phase 4: Background Textures & Patterns
 *Focus: Grid textures, repeating tiles, and background compositing.*

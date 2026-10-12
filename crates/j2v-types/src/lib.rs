@@ -10,7 +10,7 @@ pub use animation::{AnimationIn, AnimationOut, KeyframeProperty, PropertyAnimati
 pub use node::{Node, TriggerBy};
 pub use project::{FontDefinition, Project, ProjectMeta};
 pub use scene::{Scene, SceneTransition, TransitionPreset};
-pub use style::Style;
+pub use style::{BackfaceVisibility, Perspective, Style, TransformStyle};
 pub use values::{Color, LengthPercentage, LengthPercentageAuto};
 pub use variables::substitute_variables;
 

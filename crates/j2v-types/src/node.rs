@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use crate::animation::{AnimationIn, AnimationOut, PropertyAnimation};
 use crate::style::Style;
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Node {
     pub tag: String,
