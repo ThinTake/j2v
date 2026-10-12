@@ -5,8 +5,11 @@ use kurbo::Rect as KurboRect;
 use skia_safe::{Canvas, Color4f, Point, Rect};
 
 use crate::assets::ImageCache;
+use crate::chart_node::{render_chart_node, render_kpi_node};
+use crate::code_node::render_code_node;
 use crate::fonts::FontRegistry;
 use crate::image_node::render_image;
+use crate::lottie_node::{render_lottie_node, LottieCache};
 use crate::shapes::{parse_box_shadow, render_box_decoration, render_shape_node, BoxStyle};
 use crate::text::{create_paragraph, render_text_paragraph, TextRenderParams};
 use crate::video::VideoCache;
@@ -19,6 +22,7 @@ pub fn paint_node(
     font_registry: &FontRegistry,
     image_cache: &ImageCache,
     video_cache: &VideoCache,
+    lottie_cache: &LottieCache,
 ) {
     let node = &resolved.node;
     let style = node.style.as_ref();
@@ -401,6 +405,52 @@ pub fn paint_node(
                 played_paint.set_color4f(Color4f::new(0.22, 0.74, 0.97, 1.0), None);
                 canvas.draw_round_rect(played_rect, 3.0, 3.0, &played_paint);
             }
+        }
+
+        "code" => {
+            let code_content = node.content.as_deref().unwrap_or("");
+            render_code_node(
+                canvas,
+                local_rect,
+                code_content,
+                &node.attrs,
+                style,
+                font_registry,
+            );
+        }
+
+        "chart" => {
+            render_chart_node(
+                canvas,
+                local_rect,
+                &node.attrs,
+                style,
+                active_state,
+                font_registry,
+            );
+        }
+
+        "kpi" => {
+            render_kpi_node(
+                canvas,
+                local_rect,
+                &node.attrs,
+                style,
+                active_state,
+                font_registry,
+            );
+        }
+
+        "lottie" | "skottie" => {
+            render_lottie_node(
+                canvas,
+                local_rect,
+                &node.attrs,
+                node.content.as_deref(),
+                style,
+                active_state,
+                lottie_cache,
+            );
         }
 
         "narrator" => {

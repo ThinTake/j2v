@@ -17,3 +17,5 @@ kurbo.workspace = true
 glam.workspace = true
 serde_json.workspace = true
 taffy.workspace = true
+syntect.workspace = true
+rasterlottie.workspace = true

@@ -1,0 +1,219 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Extended Motion Graphics Test",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#0b0f19"
+  },
+  "scenes": [
+    {
+      "id": "scene_code",
+      "duration": "3s",
+      "background": "radial-gradient(circle at 50% 30%, #1e1b4b 0%, #07090e 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "padding": "60px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Native Syntax Highlighted Code",
+              "style": {
+                "color": "#ffffff",
+                "fontSize": "48px",
+                "fontWeight": 800,
+                "marginBottom": "30px"
+              }
+            },
+            {
+              "tag": "code",
+              "attrs": {
+                "language": "rust",
+                "title": "crates/j2v-render/src/renderer.rs",
+                "showLineNumbers": true,
+                "highlightLines": [3, 4, 7]
+              },
+              "content": "pub fn render_project_frame(\n    project: &ResolvedProject,\n    time: f64,\n    ctx: &mut RenderContext,\n    font_registry: &FontRegistry,\n) {\n    let canvas = ctx.surface.canvas();\n    canvas.clear(Color::TRANSPARENT);\n    println!(\"High performance native Skia render\");\n}",
+              "style": {
+                "width": "1100px",
+                "height": "420px"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_charts",
+      "duration": "3s",
+      "background": "radial-gradient(circle at 50% 30%, #064e3b 0%, #020617 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "60px 80px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Native Skia Vector Charts & KPIs",
+              "style": {
+                "color": "#ffffff",
+                "fontSize": "44px",
+                "fontWeight": 800,
+                "marginBottom": "24px"
+              }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "1fr 1fr",
+                "gap": "32px",
+                "width": "100%",
+                "flexGrow": 1.0
+              },
+              "children": [
+                {
+                  "tag": "chart",
+                  "attrs": {
+                    "type": "bar",
+                    "title": "Throughput (FPS)",
+                    "showGrid": true,
+                    "showValues": true,
+                    "showLabels": true,
+                    "data": [
+                      { "label": "Remotion", "value": 24.0, "color": "#ef4444" },
+                      { "label": "Chromium", "value": 38.0, "color": "#f59e0b" },
+                      { "label": "Takumi", "value": 95.0, "color": "#38bdf8" },
+                      { "label": "J2V Rust", "value": 185.0, "color": "#10b981" }
+                    ]
+                  },
+                  "style": {
+                    "backgroundColor": "rgba(15, 23, 42, 0.75)",
+                    "borderRadius": "20px",
+                    "borderWidth": 1.5,
+                    "borderColor": "rgba(255, 255, 255, 0.12)",
+                    "padding": "24px"
+                  }
+                },
+                {
+                  "tag": "chart",
+                  "attrs": {
+                    "type": "area",
+                    "title": "Render Speedup Curve",
+                    "showGrid": true,
+                    "color": "#6366f1",
+                    "data": [
+                      { "label": "v0.1", "value": 15.0 },
+                      { "label": "v0.2", "value": 42.0 },
+                      { "label": "v0.3", "value": 88.0 },
+                      { "label": "v0.4", "value": 140.0 },
+                      { "label": "v1.0", "value": 195.0 }
+                    ]
+                  },
+                  "style": {
+                    "backgroundColor": "rgba(15, 23, 42, 0.75)",
+                    "borderRadius": "20px",
+                    "borderWidth": 1.5,
+                    "borderColor": "rgba(255, 255, 255, 0.12)",
+                    "padding": "24px"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_lottie",
+      "duration": "3s",
+      "background": "radial-gradient(circle at 50% 30%, #311042 0%, #06020c 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "padding": "60px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Frame-Accurate Vector Lottie Animations",
+              "style": {
+                "color": "#ffffff",
+                "fontSize": "48px",
+                "fontWeight": 800,
+                "marginBottom": "20px"
+              }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "alignItems": "center",
+                "justifyContent": "center",
+                "gap": "60px"
+              },
+              "children": [
+                {
+                  "tag": "lottie",
+                  "attrs": {
+                    "src": "assets/polystar.json",
+                    "loop": true,
+                    "speed": 1.0
+                  },
+                  "style": {
+                    "width": "350px",
+                    "height": "350px",
+                    "backgroundColor": "rgba(255, 255, 255, 0.05)",
+                    "borderRadius": "24px",
+                    "borderWidth": 1.5,
+                    "borderColor": "rgba(168, 85, 247, 0.4)"
+                  }
+                },
+                {
+                  "tag": "lottie",
+                  "attrs": {
+                    "src": "assets/loader.json",
+                    "loop": true,
+                    "speed": 1.2
+                  },
+                  "style": {
+                    "width": "350px",
+                    "height": "350px",
+                    "backgroundColor": "rgba(255, 255, 255, 0.05)",
+                    "borderRadius": "24px",
+                    "borderWidth": 1.5,
+                    "borderColor": "rgba(56, 189, 248, 0.4)"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

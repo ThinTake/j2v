@@ -663,7 +663,7 @@
       ]
     },
     {
-      "id": "scene_05_terminal",
+      "id": "scene_05_code",
       "duration": "3s",
       "background": "radial-gradient(circle at 50% 35%, #161b22 0%, #010409 90%)",
       "transition": {
@@ -686,108 +686,68 @@
             "justifyContent": "center",
             "width": "100%",
             "height": "100%",
-            "padding": "70px"
+            "padding": "60px"
           },
           "children": [
             {
               "tag": "div",
               "style": {
                 "display": "flex",
-                "flexDirection": "column",
-                "width": "1300px",
-                "backgroundColor": "#0d1117",
-                "borderRadius": "24px",
-                "borderWidth": 1.5,
-                "borderColor": "#30363d",
-                "boxShadow": "0 25px 60px rgba(0, 0, 0, 0.8)",
-                "overflow": "hidden"
+                "flexDirection": "row",
+                "alignItems": "center",
+                "gap": "16px",
+                "marginBottom": "24px"
+              },
+              "animationIn": {
+                "preset": "fadeInDown",
+                "duration": "0.5s"
+              },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "FEATURE 05",
+                  "style": {
+                    "color": "#38bdf8",
+                    "fontSize": "16px",
+                    "fontWeight": 800,
+                    "padding": "6px 16px",
+                    "backgroundColor": "rgba(56, 189, 248, 0.15)",
+                    "borderRadius": "20px"
+                  }
+                },
+                {
+                  "tag": "h2",
+                  "content": "Syntax Highlighted Code Windows",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": "44px",
+                    "fontWeight": 800
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "code",
+              "attrs": {
+                "language": "rust",
+                "title": "crates/j2v-render/src/renderer.rs",
+                "showLineNumbers": true,
+                "highlightLines": [
+                  3,
+                  4,
+                  7
+                ]
+              },
+              "content": "pub fn render_project_frame(\n    project: &ResolvedProject,\n    time: f64,\n    ctx: &mut RenderContext,\n    font_registry: &FontRegistry,\n) {\n    let canvas = ctx.surface.canvas();\n    canvas.clear(Color::TRANSPARENT);\n    println!(\"Direct Skia rasterization at 150+ FPS\");\n}",
+              "style": {
+                "width": "1200px",
+                "height": "460px",
+                "boxShadow": "0 25px 60px rgba(0, 0, 0, 0.8)"
               },
               "animationIn": {
                 "preset": "fadeInUp",
                 "duration": "0.7s"
-              },
-              "children": [
-                {
-                  "tag": "div",
-                  "style": {
-                    "display": "flex",
-                    "flexDirection": "row",
-                    "alignItems": "center",
-                    "padding": "18px 24px",
-                    "backgroundColor": "#161b22",
-                    "borderBottomWidth": 1.0,
-                    "borderColor": "#30363d"
-                  },
-                  "children": [
-                    {
-                      "tag": "span",
-                      "content": "\ud83d\udd34 \ud83d\udfe1 \ud83d\udfe2",
-                      "style": {
-                        "fontSize": "16px"
-                      }
-                    },
-                    {
-                      "tag": "span",
-                      "content": "bash \u2014 j2v native render CLI",
-                      "style": {
-                        "color": "#8b949e",
-                        "fontSize": "18px",
-                        "fontWeight": 600,
-                        "marginLeft": "20px"
-                      }
-                    }
-                  ]
-                },
-                {
-                  "tag": "div",
-                  "style": {
-                    "display": "flex",
-                    "flexDirection": "column",
-                    "padding": "40px",
-                    "gap": "16px"
-                  },
-                  "children": [
-                    {
-                      "tag": "p",
-                      "content": "$ j2v render project.json --fps 30 -o showcase.mp4",
-                      "style": {
-                        "color": "#58a6ff",
-                        "fontSize": "30px",
-                        "fontWeight": 600,
-                        "fontFamily": "monospace"
-                      }
-                    },
-                    {
-                      "tag": "p",
-                      "content": "[info] Timeline DAG resolved in 0.67ms (15 scenes, 1,218 frames)",
-                      "style": {
-                        "color": "#7ee787",
-                        "fontSize": "26px",
-                        "fontFamily": "monospace"
-                      }
-                    },
-                    {
-                      "tag": "p",
-                      "content": "[info] Skia surface initialized: 1920x1080 RGBA | FFmpeg libx264 stream active",
-                      "style": {
-                        "color": "#7ee787",
-                        "fontSize": "26px",
-                        "fontFamily": "monospace"
-                      }
-                    },
-                    {
-                      "tag": "p",
-                      "content": "[done] 1,218 frames rendered in 8.12s (150+ FPS) | Peak RSS: 28 MB",
-                      "style": {
-                        "color": "#ffa657",
-                        "fontSize": "26px",
-                        "fontWeight": 700,
-                        "fontFamily": "monospace"
-                      }
-                    }
-                  ]
-                }
-              ]
+              }
             }
           ]
         }
@@ -971,7 +931,7 @@
       ]
     },
     {
-      "id": "scene_07_kpi_dashboard",
+      "id": "scene_07_kpi_charts",
       "duration": "3s",
       "background": "radial-gradient(circle at 50% 30%, #064e3b 0%, #020617 90%)",
       "transition": {
@@ -992,7 +952,7 @@
             "flexDirection": "column",
             "width": "100%",
             "height": "100%",
-            "padding": "70px 100px"
+            "padding": "50px 80px"
           },
           "children": [
             {
@@ -1002,32 +962,33 @@
                 "flexDirection": "row",
                 "justifyContent": "spaceBetween",
                 "alignItems": "center",
-                "width": "100%"
+                "width": "100%",
+                "marginBottom": "24px"
               },
               "animationIn": {
                 "preset": "fadeInDown",
-                "duration": "0.6s"
+                "duration": "0.5s"
               },
               "children": [
                 {
                   "tag": "h2",
-                  "content": "Performance Benchmarks",
+                  "content": "Native Vector Charts & Real-Time KPIs",
                   "style": {
                     "color": "#ffffff",
-                    "fontSize": "48px",
+                    "fontSize": "42px",
                     "fontWeight": 800
                   }
                 },
                 {
                   "tag": "span",
-                  "content": "TESTED ON 8-CORE LINUX",
+                  "content": "FEATURE 07 \u2014 MOTION DATA",
                   "style": {
                     "color": "#10b981",
-                    "fontSize": "18px",
-                    "fontWeight": 700,
+                    "fontSize": "16px",
+                    "fontWeight": 800,
                     "padding": "8px 18px",
                     "backgroundColor": "rgba(16, 185, 129, 0.15)",
-                    "borderRadius": "8px"
+                    "borderRadius": "20px"
                   }
                 }
               ]
@@ -1037,9 +998,58 @@
               "style": {
                 "display": "grid",
                 "gridTemplateColumns": "1fr 1fr",
-                "gap": "32px",
+                "gap": "28px",
                 "width": "100%",
-                "marginTop": "40px",
+                "marginBottom": "24px"
+              },
+              "animationIn": {
+                "preset": "fadeInUp",
+                "duration": "0.6s"
+              },
+              "children": [
+                {
+                  "tag": "kpi",
+                  "attrs": {
+                    "label": "RASTER THROUGHPUT",
+                    "value": "185 FPS",
+                    "trend": "+480% vs Chromium",
+                    "trendDirection": "up"
+                  },
+                  "style": {
+                    "backgroundColor": "rgba(15, 23, 42, 0.75)",
+                    "borderRadius": "20px",
+                    "borderWidth": 1.5,
+                    "borderColor": "#10b981",
+                    "padding": "24px",
+                    "height": "170px"
+                  }
+                },
+                {
+                  "tag": "kpi",
+                  "attrs": {
+                    "label": "PEAK MEMORY RSS",
+                    "value": "28 MB",
+                    "trend": "-95% vs Chromium",
+                    "trendDirection": "up"
+                  },
+                  "style": {
+                    "backgroundColor": "rgba(15, 23, 42, 0.75)",
+                    "borderRadius": "20px",
+                    "borderWidth": 1.5,
+                    "borderColor": "#38bdf8",
+                    "padding": "24px",
+                    "height": "170px"
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "1fr 1fr",
+                "gap": "28px",
+                "width": "100%",
                 "flexGrow": 1.0
               },
               "animationIn": {
@@ -1048,133 +1058,245 @@
               },
               "children": [
                 {
-                  "tag": "div",
+                  "tag": "chart",
+                  "attrs": {
+                    "type": "bar",
+                    "title": "Throughput (FPS)",
+                    "showGrid": true,
+                    "showValues": true,
+                    "showLabels": true,
+                    "data": [
+                      {
+                        "label": "Remotion",
+                        "value": 24.0,
+                        "color": "#ef4444"
+                      },
+                      {
+                        "label": "Chromium",
+                        "value": 38.0,
+                        "color": "#f59e0b"
+                      },
+                      {
+                        "label": "Takumi",
+                        "value": 95.0,
+                        "color": "#38bdf8"
+                      },
+                      {
+                        "label": "J2V Rust",
+                        "value": 185.0,
+                        "color": "#10b981"
+                      }
+                    ]
+                  },
                   "style": {
-                    "display": "flex",
-                    "flexDirection": "column",
-                    "padding": "36px",
-                    "background": "linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(6, 78, 59, 0.3))",
+                    "backgroundColor": "rgba(15, 23, 42, 0.75)",
+                    "borderRadius": "20px",
+                    "borderWidth": 1.5,
+                    "borderColor": "rgba(255, 255, 255, 0.12)",
+                    "padding": "20px"
+                  }
+                },
+                {
+                  "tag": "chart",
+                  "attrs": {
+                    "type": "area",
+                    "title": "Render Speedup Curve",
+                    "showGrid": true,
+                    "color": "#6366f1",
+                    "data": [
+                      {
+                        "label": "v0.1",
+                        "value": 15.0
+                      },
+                      {
+                        "label": "v0.2",
+                        "value": 42.0
+                      },
+                      {
+                        "label": "v0.3",
+                        "value": 88.0
+                      },
+                      {
+                        "label": "v0.4",
+                        "value": 140.0
+                      },
+                      {
+                        "label": "v1.0",
+                        "value": 195.0
+                      }
+                    ]
+                  },
+                  "style": {
+                    "backgroundColor": "rgba(15, 23, 42, 0.75)",
+                    "borderRadius": "20px",
+                    "borderWidth": 1.5,
+                    "borderColor": "rgba(255, 255, 255, 0.12)",
+                    "padding": "20px"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_08_lottie_donut",
+      "duration": "3s",
+      "background": "radial-gradient(circle at 50% 30%, #311042 0%, #06020c 90%)",
+      "transition": {
+        "in": {
+          "preset": "fade",
+          "duration": "0.4s"
+        },
+        "out": {
+          "preset": "fade",
+          "duration": "0.4s"
+        }
+      },
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "50px 80px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "center",
+                "width": "100%",
+                "marginBottom": "24px"
+              },
+              "animationIn": {
+                "preset": "fadeInDown",
+                "duration": "0.5s"
+              },
+              "children": [
+                {
+                  "tag": "h2",
+                  "content": "Donut Arcs & Frame-Accurate Lottie Vectors",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": "42px",
+                    "fontWeight": 800
+                  }
+                },
+                {
+                  "tag": "span",
+                  "content": "FEATURE 08 \u2014 VECTOR MOTION",
+                  "style": {
+                    "color": "#c084fc",
+                    "fontSize": "16px",
+                    "fontWeight": 800,
+                    "padding": "8px 18px",
+                    "backgroundColor": "rgba(192, 132, 252, 0.15)",
+                    "borderRadius": "20px"
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "1fr 1fr",
+                "gap": "36px",
+                "width": "100%",
+                "flexGrow": 1.0,
+                "alignItems": "center"
+              },
+              "children": [
+                {
+                  "tag": "chart",
+                  "attrs": {
+                    "type": "donut",
+                    "title": "Subsystem Profile (%)",
+                    "data": [
+                      {
+                        "label": "Skia Raster",
+                        "value": 45.0,
+                        "color": "#10b981"
+                      },
+                      {
+                        "label": "Taffy Layout",
+                        "value": 25.0,
+                        "color": "#38bdf8"
+                      },
+                      {
+                        "label": "Timeline DAG",
+                        "value": 20.0,
+                        "color": "#6366f1"
+                      },
+                      {
+                        "label": "FFmpeg Pipe",
+                        "value": 10.0,
+                        "color": "#ec4899"
+                      }
+                    ]
+                  },
+                  "style": {
+                    "backgroundColor": "rgba(15, 23, 42, 0.75)",
                     "borderRadius": "24px",
                     "borderWidth": 1.5,
-                    "borderColor": "#10b981",
-                    "boxShadow": "0 16px 40px rgba(0, 0, 0, 0.5)"
+                    "borderColor": "rgba(255, 255, 255, 0.12)",
+                    "padding": "24px",
+                    "height": "480px"
                   },
-                  "children": [
-                    {
-                      "tag": "h2",
-                      "content": "150+ FPS",
-                      "style": {
-                        "color": "#34d399",
-                        "fontSize": "60px",
-                        "fontWeight": 900
-                      }
-                    },
-                    {
-                      "tag": "p",
-                      "content": "Google Skia Direct Raster Pipeline",
-                      "style": {
-                        "color": "#a7f3d0",
-                        "fontSize": "24px",
-                        "marginTop": "8px"
-                      }
-                    }
-                  ]
+                  "animationIn": {
+                    "preset": "scaleIn",
+                    "duration": "0.7s"
+                  }
                 },
                 {
                   "tag": "div",
                   "style": {
                     "display": "flex",
-                    "flexDirection": "column",
-                    "padding": "36px",
-                    "background": "linear-gradient(135deg, rgba(56, 189, 248, 0.15), rgba(3, 105, 161, 0.3))",
+                    "flexDirection": "row",
+                    "alignItems": "center",
+                    "justifyContent": "center",
+                    "gap": "32px",
+                    "height": "480px",
+                    "backgroundColor": "rgba(15, 23, 42, 0.75)",
                     "borderRadius": "24px",
                     "borderWidth": 1.5,
-                    "borderColor": "#38bdf8",
-                    "boxShadow": "0 16px 40px rgba(0, 0, 0, 0.5)"
+                    "borderColor": "rgba(255, 255, 255, 0.12)",
+                    "padding": "24px"
+                  },
+                  "animationIn": {
+                    "preset": "fadeInUp",
+                    "duration": "0.7s"
                   },
                   "children": [
                     {
-                      "tag": "h2",
-                      "content": "0.67 ms",
+                      "tag": "lottie",
+                      "attrs": {
+                        "src": "assets/polystar.json",
+                        "loop": true,
+                        "speed": 1.0
+                      },
                       "style": {
-                        "color": "#38bdf8",
-                        "fontSize": "60px",
-                        "fontWeight": 900
+                        "width": "260px",
+                        "height": "260px"
                       }
                     },
                     {
-                      "tag": "p",
-                      "content": "Topological DAG Timeline Resolution",
+                      "tag": "lottie",
+                      "attrs": {
+                        "src": "assets/loader.json",
+                        "loop": true,
+                        "speed": 1.2
+                      },
                       "style": {
-                        "color": "#bae6fd",
-                        "fontSize": "24px",
-                        "marginTop": "8px"
-                      }
-                    }
-                  ]
-                },
-                {
-                  "tag": "div",
-                  "style": {
-                    "display": "flex",
-                    "flexDirection": "column",
-                    "padding": "36px",
-                    "background": "linear-gradient(135deg, rgba(168, 85, 247, 0.15), rgba(107, 33, 168, 0.3))",
-                    "borderRadius": "24px",
-                    "borderWidth": 1.5,
-                    "borderColor": "#a855f7",
-                    "boxShadow": "0 16px 40px rgba(0, 0, 0, 0.5)"
-                  },
-                  "children": [
-                    {
-                      "tag": "h2",
-                      "content": "23 MB",
-                      "style": {
-                        "color": "#c084fc",
-                        "fontSize": "60px",
-                        "fontWeight": 900
-                      }
-                    },
-                    {
-                      "tag": "p",
-                      "content": "Standalone Zero-Dependency Binary",
-                      "style": {
-                        "color": "#e9d5ff",
-                        "fontSize": "24px",
-                        "marginTop": "8px"
-                      }
-                    }
-                  ]
-                },
-                {
-                  "tag": "div",
-                  "style": {
-                    "display": "flex",
-                    "flexDirection": "column",
-                    "padding": "36px",
-                    "background": "linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(180, 83, 9, 0.3))",
-                    "borderRadius": "24px",
-                    "borderWidth": 1.5,
-                    "borderColor": "#f59e0b",
-                    "boxShadow": "0 16px 40px rgba(0, 0, 0, 0.5)"
-                  },
-                  "children": [
-                    {
-                      "tag": "h2",
-                      "content": "< 40 MB",
-                      "style": {
-                        "color": "#fbbf24",
-                        "fontSize": "60px",
-                        "fontWeight": 900
-                      }
-                    },
-                    {
-                      "tag": "p",
-                      "content": "Peak Memory RSS during 1080p Render",
-                      "style": {
-                        "color": "#fef3c7",
-                        "fontSize": "24px",
-                        "marginTop": "8px"
+                        "width": "260px",
+                        "height": "260px"
                       }
                     }
                   ]

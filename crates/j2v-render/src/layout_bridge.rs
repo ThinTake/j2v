@@ -119,7 +119,21 @@ pub fn compute_scene_layout(
                 }
 
                 if let Some((w, h)) = context.intrinsic_size {
-                    return tf::Size { width: w, height: h };
+                    let measured_w = match known_dims.width {
+                        Some(w) => w,
+                        None => match available_space.width {
+                            tf::AvailableSpace::Definite(avail) => avail.min(w),
+                            _ => w,
+                        },
+                    };
+                    let measured_h = match known_dims.height {
+                        Some(h) => h,
+                        None => match available_space.height {
+                            tf::AvailableSpace::Definite(avail) => avail.min(h),
+                            _ => h,
+                        },
+                    };
+                    return tf::Size { width: measured_w, height: measured_h };
                 }
             }
 
@@ -203,7 +217,27 @@ fn build_taffy_node(
             intrinsic_size: None,
         })
     } else {
-        None
+        let intrinsic_size = match node.tag.to_lowercase().as_str() {
+            "chart" => Some((500.0, 320.0)),
+            "code" => Some((600.0, 350.0)),
+            "lottie" | "skottie" => Some((300.0, 300.0)),
+            "kpi" => Some((300.0, 180.0)),
+            "video" => Some((640.0, 360.0)),
+            "img" | "image" => Some((400.0, 300.0)),
+            _ => None,
+        };
+
+        intrinsic_size.map(|sz| LayoutMeasureContext {
+            text: None,
+            font_family: "sans-serif".to_string(),
+            font_size: 20.0,
+            font_weight: 400,
+            font_style: None,
+            text_align: skia_safe::textlayout::TextAlign::Left,
+            line_height: None,
+            letter_spacing: None,
+            intrinsic_size: Some(sz),
+        })
     };
 
     let tf_node = if !resolved.children.is_empty() {

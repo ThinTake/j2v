@@ -5,6 +5,7 @@ use crate::assets::ImageCache;
 use crate::context::RenderContext;
 use crate::fonts::FontRegistry;
 use crate::layout_bridge::compute_scene_layout;
+use crate::lottie_node::LottieCache;
 use crate::painter::paint_node;
 use crate::video::VideoCache;
 
@@ -15,6 +16,7 @@ pub fn render_project_frame(
     font_registry: &FontRegistry,
     image_cache: &ImageCache,
     video_cache: &VideoCache,
+    lottie_cache: &LottieCache,
 ) {
     let canvas = ctx.surface.canvas();
     canvas.clear(skia_safe::Color::TRANSPARENT);
@@ -78,6 +80,7 @@ pub fn render_project_frame(
                     font_registry,
                     image_cache,
                     video_cache,
+                    lottie_cache,
                 );
             }
         }
