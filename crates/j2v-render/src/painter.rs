@@ -41,8 +41,16 @@ pub fn paint_node(
     video_cache: &VideoCache,
     lottie_cache: &LottieCache,
 ) {
+    let fps = 30u32;
     let node = &resolved.node;
-    let style = node.style.as_ref();
+    let mut animated_style = node.style.clone().unwrap_or_default();
+    let animated_content = j2v_animation::interpolate::evaluate_property_animations(
+        &mut animated_style,
+        &node.animations,
+        active_state.local_time,
+        fps,
+    );
+    let style = Some(&animated_style);
 
     if let Some(s) = style {
         if s.display == Some(j2v_types::style::Display::None) {
@@ -67,18 +75,28 @@ pub fn paint_node(
     let mut sy = 1.0f32;
 
     if let Some(ref anim_in) = node.animation_in {
-        let in_state = evaluate_preset_in(
-            &anim_in.preset,
-            active_state.enter_progress,
-            anim_in.easing.as_deref(),
-            anim_in.distance,
-        );
-        alpha *= in_state.opacity;
-        let cols = in_state.transform.to_cols_array();
-        tx += cols[12];
-        ty += cols[13];
-        sx *= (cols[0] * cols[0] + cols[1] * cols[1]).sqrt();
-        sy *= (cols[4] * cols[4] + cols[5] * cols[5]).sqrt();
+        let enter_delay = anim_in
+            .delay
+            .as_deref()
+            .map(|d| j2v_animation::interpolate::parse_time_secs(d, fps as f32))
+            .unwrap_or(0.0) as f64;
+
+        if active_state.local_time < enter_delay {
+            alpha = 0.0;
+        } else {
+            let in_state = evaluate_preset_in(
+                &anim_in.preset,
+                active_state.enter_progress,
+                anim_in.easing.as_deref(),
+                anim_in.distance,
+            );
+            alpha *= in_state.opacity;
+            let cols = in_state.transform.to_cols_array();
+            tx += cols[12];
+            ty += cols[13];
+            sx *= (cols[0] * cols[0] + cols[1] * cols[1]).sqrt();
+            sy *= (cols[4] * cols[4] + cols[5] * cols[5]).sqrt();
+        }
     }
 
     if let Some(ref anim_out) = node.animation_out {
@@ -307,7 +325,8 @@ pub fn paint_node(
     // 6. Content rendering based on tag
     match node.tag.to_lowercase().as_str() {
         "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "text" | "span" => {
-            if let Some(ref text) = node.content {
+            let text_opt = animated_content.as_ref().or(node.content.as_ref());
+            if let Some(text) = text_opt {
                 let default_size = match node.tag.to_lowercase().as_str() {
                     "h1" => 72.0,
                     "h2" => 54.0,

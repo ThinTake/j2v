@@ -31,11 +31,11 @@ pub fn evaluate_preset_in(
             transform: Mat4::from_translation(Vec3::new(0.0, -d * (1.0 - eased), 0.0)),
         },
         "slideinleft" => AnimatedTransformState {
-            opacity: 1.0,
+            opacity: eased,
             transform: Mat4::from_translation(Vec3::new(-d * (1.0 - eased), 0.0, 0.0)),
         },
         "slideinright" => AnimatedTransformState {
-            opacity: 1.0,
+            opacity: eased,
             transform: Mat4::from_translation(Vec3::new(d * (1.0 - eased), 0.0, 0.0)),
         },
         "zoomin" | "scalein" => {
@@ -110,11 +110,11 @@ pub fn evaluate_preset_out(
             transform: Mat4::from_translation(Vec3::new(0.0, -d * eased, 0.0)),
         },
         "slideoutleft" => AnimatedTransformState {
-            opacity: 1.0,
+            opacity: 1.0 - eased,
             transform: Mat4::from_translation(Vec3::new(-d * eased, 0.0, 0.0)),
         },
         "slideoutright" => AnimatedTransformState {
-            opacity: 1.0,
+            opacity: 1.0 - eased,
             transform: Mat4::from_translation(Vec3::new(d * eased, 0.0, 0.0)),
         },
         "zoomout" | "scaleout" => {

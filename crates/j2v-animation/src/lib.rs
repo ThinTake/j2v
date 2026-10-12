@@ -1,10 +1,12 @@
 pub mod color;
 pub mod easing;
+pub mod interpolate;
 pub mod presets;
 pub mod transform;
 
 pub use color::lerp_color_oklab;
 pub use easing::Easing;
+pub use interpolate::{evaluate_property_animations, lerp_css_string, parse_time_secs};
 pub use presets::{evaluate_preset_in, evaluate_preset_out, AnimatedTransformState};
 pub use transform::{
     apply_transform_origin, create_perspective_matrix, is_backface, parse_angle,

@@ -109,8 +109,25 @@ fn collect_active_nodes<'a>(
                 })
                 .unwrap_or(0.0);
 
+            let enter_delay = node
+                .node
+                .animation_in
+                .as_ref()
+                .and_then(|a| a.delay.as_deref())
+                .map(crate::parser::parse_time_value)
+                .and_then(|r| r.ok())
+                .map(|tv| match tv {
+                    crate::types::TimeValue::Absolute { value, unit } => unit.to_seconds(value, fps),
+                    _ => 0.0,
+                })
+                .unwrap_or(0.0);
+
             let enter_progress = if enter_dur > 0.0 {
-                (local_time / enter_dur).clamp(0.0, 1.0) as f32
+                if local_time < enter_delay {
+                    0.0
+                } else {
+                    ((local_time - enter_delay) / enter_dur).clamp(0.0, 1.0) as f32
+                }
             } else {
                 1.0
             };

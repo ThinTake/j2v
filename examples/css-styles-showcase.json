@@ -58,6 +58,11 @@
                         "color": "#94a3b8",
                         "fontSize": "17px",
                         "fontWeight": 500
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -84,6 +89,11 @@
                         "borderRadius": "16px",
                         "borderWidth": 1.0,
                         "borderColor": "rgba(56, 189, 248, 0.3)"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     },
                     {
@@ -97,6 +107,11 @@
                         "padding": "4px 10px",
                         "backgroundColor": "rgba(192, 132, 252, 0.1)",
                         "borderRadius": "8px"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -166,7 +181,20 @@
                                 "borderRadius": "6px",
                                 "fontSize": "12px",
                                 "fontWeight": 700
-                              }
+                              },
+                              "animations": [
+                                {
+                                  "trigger": "0.6s",
+                                  "duration": "1.2s",
+                                  "easing": "easeInOut",
+                                  "properties": {
+                                    "transform": {
+                                      "from": "scale(0.92)",
+                                      "to": "scale(1.08)"
+                                    }
+                                  }
+                                }
+                              ]
                             },
                             {
                               "tag": "span",
@@ -178,7 +206,20 @@
                                 "borderRadius": "6px",
                                 "fontSize": "12px",
                                 "fontWeight": 700
-                              }
+                              },
+                              "animations": [
+                                {
+                                  "trigger": "0.6s",
+                                  "duration": "1.2s",
+                                  "easing": "easeInOut",
+                                  "properties": {
+                                    "transform": {
+                                      "from": "scale(0.92)",
+                                      "to": "scale(1.08)"
+                                    }
+                                  }
+                                }
+                              ]
                             },
                             {
                               "tag": "span",
@@ -276,7 +317,20 @@
                                 "borderRadius": "4px",
                                 "fontSize": "11px",
                                 "fontWeight": 700
-                              }
+                              },
+                              "animations": [
+                                {
+                                  "trigger": "0.6s",
+                                  "duration": "1.2s",
+                                  "easing": "easeInOut",
+                                  "properties": {
+                                    "transform": {
+                                      "from": "scale(0.92)",
+                                      "to": "scale(1.08)"
+                                    }
+                                  }
+                                }
+                              ]
                             },
                             {
                               "tag": "span",
@@ -288,7 +342,20 @@
                                 "borderRadius": "4px",
                                 "fontSize": "11px",
                                 "fontWeight": 700
-                              }
+                              },
+                              "animations": [
+                                {
+                                  "trigger": "0.6s",
+                                  "duration": "1.2s",
+                                  "easing": "easeInOut",
+                                  "properties": {
+                                    "transform": {
+                                      "from": "scale(0.92)",
+                                      "to": "scale(1.08)"
+                                    }
+                                  }
+                                }
+                              ]
                             }
                           ]
                         },
@@ -314,7 +381,20 @@
                                 "borderRadius": "4px",
                                 "fontSize": "11px",
                                 "fontWeight": 700
-                              }
+                              },
+                              "animations": [
+                                {
+                                  "trigger": "0.6s",
+                                  "duration": "1.2s",
+                                  "easing": "easeInOut",
+                                  "properties": {
+                                    "transform": {
+                                      "from": "scale(0.92)",
+                                      "to": "scale(1.08)"
+                                    }
+                                  }
+                                }
+                              ]
                             },
                             {
                               "tag": "span",
@@ -326,13 +406,31 @@
                                 "borderRadius": "4px",
                                 "fontSize": "11px",
                                 "fontWeight": 700
-                              }
+                              },
+                              "animations": [
+                                {
+                                  "trigger": "0.6s",
+                                  "duration": "1.2s",
+                                  "easing": "easeInOut",
+                                  "properties": {
+                                    "transform": {
+                                      "from": "scale(0.92)",
+                                      "to": "scale(1.08)"
+                                    }
+                                  }
+                                }
+                              ]
                             }
                           ]
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "fadeInUp",
+                    "duration": "0.5s",
+                    "delay": "0.1s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -508,7 +606,12 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "slideInLeft",
+                    "duration": "0.5s",
+                    "delay": "0.2s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -666,7 +769,12 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "zoomIn",
+                    "duration": "0.5s",
+                    "delay": "0.3s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -764,7 +872,12 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "popIn",
+                    "duration": "0.5s",
+                    "delay": "0.4s"
+                  }
                 }
               ]
             }
@@ -822,6 +935,11 @@
                         "color": "#94a3b8",
                         "fontSize": "17px",
                         "fontWeight": 500
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -848,6 +966,11 @@
                         "borderRadius": "16px",
                         "borderWidth": 1.0,
                         "borderColor": "rgba(56, 189, 248, 0.3)"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     },
                     {
@@ -861,6 +984,11 @@
                         "padding": "4px 10px",
                         "backgroundColor": "rgba(192, 132, 252, 0.1)",
                         "borderRadius": "8px"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -924,7 +1052,24 @@
                                 "color": "#fff",
                                 "fontWeight": 700,
                                 "fontSize": "14px"
-                              }
+                              },
+                              "animations": [
+                                {
+                                  "trigger": "0.6s",
+                                  "duration": "1.2s",
+                                  "easing": "easeInOut",
+                                  "properties": {
+                                    "transform": {
+                                      "from": "scale(0.94)",
+                                      "to": "scale(1.06)"
+                                    },
+                                    "backgroundColor": {
+                                      "from": "rgba(56, 189, 248, 0.7)",
+                                      "to": "rgba(34, 197, 94, 0.85)"
+                                    }
+                                  }
+                                }
+                              ]
                             }
                           ]
                         },
@@ -945,7 +1090,24 @@
                                 "color": "#fff",
                                 "fontWeight": 700,
                                 "fontSize": "14px"
-                              }
+                              },
+                              "animations": [
+                                {
+                                  "trigger": "0.6s",
+                                  "duration": "1.2s",
+                                  "easing": "easeInOut",
+                                  "properties": {
+                                    "transform": {
+                                      "from": "scale(0.94)",
+                                      "to": "scale(1.06)"
+                                    },
+                                    "backgroundColor": {
+                                      "from": "rgba(56, 189, 248, 0.7)",
+                                      "to": "rgba(34, 197, 94, 0.85)"
+                                    }
+                                  }
+                                }
+                              ]
                             }
                           ]
                         },
@@ -966,13 +1128,35 @@
                                 "color": "#fff",
                                 "fontWeight": 700,
                                 "fontSize": "14px"
-                              }
+                              },
+                              "animations": [
+                                {
+                                  "trigger": "0.6s",
+                                  "duration": "1.2s",
+                                  "easing": "easeInOut",
+                                  "properties": {
+                                    "transform": {
+                                      "from": "scale(0.94)",
+                                      "to": "scale(1.06)"
+                                    },
+                                    "backgroundColor": {
+                                      "from": "rgba(56, 189, 248, 0.7)",
+                                      "to": "rgba(34, 197, 94, 0.85)"
+                                    }
+                                  }
+                                }
+                              ]
                             }
                           ]
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "fadeInUp",
+                    "duration": "0.5s",
+                    "delay": "0.1s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -1181,7 +1365,12 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "slideInLeft",
+                    "duration": "0.5s",
+                    "delay": "0.2s"
+                  }
                 }
               ]
             }
@@ -1239,6 +1428,11 @@
                         "color": "#94a3b8",
                         "fontSize": "17px",
                         "fontWeight": 500
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -1265,6 +1459,11 @@
                         "borderRadius": "16px",
                         "borderWidth": 1.0,
                         "borderColor": "rgba(56, 189, 248, 0.3)"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     },
                     {
@@ -1278,6 +1477,11 @@
                         "padding": "4px 10px",
                         "backgroundColor": "rgba(192, 132, 252, 0.1)",
                         "borderRadius": "8px"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -1367,7 +1571,12 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "fadeInUp",
+                    "duration": "0.5s",
+                    "delay": "0.1s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -1410,7 +1619,12 @@
                         "fontSize": "13px"
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "slideInLeft",
+                    "duration": "0.5s",
+                    "delay": "0.2s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -1452,7 +1666,12 @@
                         "fontSize": "12px"
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "zoomIn",
+                    "duration": "0.5s",
+                    "delay": "0.3s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -1494,7 +1713,12 @@
                         "fontSize": "12px"
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "popIn",
+                    "duration": "0.5s",
+                    "delay": "0.4s"
+                  }
                 }
               ]
             }
@@ -1552,6 +1776,11 @@
                         "color": "#94a3b8",
                         "fontSize": "17px",
                         "fontWeight": 500
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -1578,6 +1807,11 @@
                         "borderRadius": "16px",
                         "borderWidth": 1.0,
                         "borderColor": "rgba(56, 189, 248, 0.3)"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     },
                     {
@@ -1591,6 +1825,11 @@
                         "padding": "4px 10px",
                         "backgroundColor": "rgba(192, 132, 252, 0.1)",
                         "borderRadius": "8px"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -1651,7 +1890,12 @@
                         "fontSize": "13px"
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "fadeInUp",
+                    "duration": "0.5s",
+                    "delay": "0.1s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -1699,7 +1943,12 @@
                         "marginTop": "4px"
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "slideInLeft",
+                    "duration": "0.5s",
+                    "delay": "0.2s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -1744,7 +1993,12 @@
                         "fontSize": "12px"
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "zoomIn",
+                    "duration": "0.5s",
+                    "delay": "0.3s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -1788,7 +2042,12 @@
                         "fontSize": "11px"
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "popIn",
+                    "duration": "0.5s",
+                    "delay": "0.4s"
+                  }
                 }
               ]
             }
@@ -1846,6 +2105,11 @@
                         "color": "#94a3b8",
                         "fontSize": "17px",
                         "fontWeight": 500
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -1872,6 +2136,11 @@
                         "borderRadius": "16px",
                         "borderWidth": 1.0,
                         "borderColor": "rgba(56, 189, 248, 0.3)"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     },
                     {
@@ -1885,6 +2154,11 @@
                         "padding": "4px 10px",
                         "backgroundColor": "rgba(192, 132, 252, 0.1)",
                         "borderRadius": "8px"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -1970,7 +2244,12 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "fadeInUp",
+                    "duration": "0.5s",
+                    "delay": "0.1s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -2126,7 +2405,12 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "slideInLeft",
+                    "duration": "0.5s",
+                    "delay": "0.2s"
+                  }
                 }
               ]
             }
@@ -2184,6 +2468,11 @@
                         "color": "#94a3b8",
                         "fontSize": "17px",
                         "fontWeight": 500
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -2210,6 +2499,11 @@
                         "borderRadius": "16px",
                         "borderWidth": 1.0,
                         "borderColor": "rgba(56, 189, 248, 0.3)"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     },
                     {
@@ -2223,6 +2517,11 @@
                         "padding": "4px 10px",
                         "backgroundColor": "rgba(192, 132, 252, 0.1)",
                         "borderRadius": "8px"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -2286,7 +2585,12 @@
                         "fontSize": "13px"
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "fadeInUp",
+                    "duration": "0.5s",
+                    "delay": "0.1s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -2332,7 +2636,12 @@
                         "fontSize": "13px"
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "slideInLeft",
+                    "duration": "0.5s",
+                    "delay": "0.2s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -2378,7 +2687,12 @@
                         "fontSize": "13px"
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "zoomIn",
+                    "duration": "0.5s",
+                    "delay": "0.3s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -2402,7 +2716,12 @@
                         "fontWeight": 800
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "popIn",
+                    "duration": "0.5s",
+                    "delay": "0.4s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -2426,7 +2745,12 @@
                         "fontWeight": 800
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "slideInRight",
+                    "duration": "0.5s",
+                    "delay": "0.5s"
+                  }
                 }
               ]
             }
@@ -2484,6 +2808,11 @@
                         "color": "#94a3b8",
                         "fontSize": "17px",
                         "fontWeight": 500
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -2510,6 +2839,11 @@
                         "borderRadius": "16px",
                         "borderWidth": 1.0,
                         "borderColor": "rgba(56, 189, 248, 0.3)"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     },
                     {
@@ -2523,6 +2857,11 @@
                         "padding": "4px 10px",
                         "backgroundColor": "rgba(192, 132, 252, 0.1)",
                         "borderRadius": "8px"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -2560,7 +2899,20 @@
                         "fontSize": "13px",
                         "fontWeight": 800,
                         "marginBottom": "6px"
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.6s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "letterSpacing": {
+                              "from": "0.5px",
+                              "to": "4px"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
                       "tag": "p",
@@ -2569,7 +2921,20 @@
                         "color": "#fff",
                         "fontSize": "18px",
                         "fontWeight": 100
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.6s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "letterSpacing": {
+                              "from": "0.5px",
+                              "to": "4px"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
                       "tag": "p",
@@ -2578,7 +2943,20 @@
                         "color": "#fff",
                         "fontSize": "18px",
                         "fontWeight": 300
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.6s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "letterSpacing": {
+                              "from": "0.5px",
+                              "to": "4px"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
                       "tag": "p",
@@ -2587,7 +2965,20 @@
                         "color": "#fff",
                         "fontSize": "18px",
                         "fontWeight": "normal"
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.6s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "letterSpacing": {
+                              "from": "0.5px",
+                              "to": "4px"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
                       "tag": "p",
@@ -2596,7 +2987,20 @@
                         "color": "#fff",
                         "fontSize": "18px",
                         "fontWeight": "bold"
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.6s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "letterSpacing": {
+                              "from": "0.5px",
+                              "to": "4px"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
                       "tag": "p",
@@ -2605,7 +3009,20 @@
                         "color": "#fff",
                         "fontSize": "18px",
                         "fontWeight": 900
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.6s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "letterSpacing": {
+                              "from": "0.5px",
+                              "to": "4px"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
                       "tag": "p",
@@ -2614,7 +3031,20 @@
                         "color": "#38bdf8",
                         "fontSize": "18px",
                         "fontStyle": "italic"
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.6s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "letterSpacing": {
+                              "from": "0.5px",
+                              "to": "4px"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
                       "tag": "p",
@@ -2623,9 +3053,27 @@
                         "color": "#ec4899",
                         "fontSize": "18px",
                         "fontStyle": "oblique"
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.6s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "letterSpacing": {
+                              "from": "0.5px",
+                              "to": "4px"
+                            }
+                          }
+                        }
+                      ]
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "fadeInUp",
+                    "duration": "0.5s",
+                    "delay": "0.1s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -2648,7 +3096,20 @@
                         "fontSize": "13px",
                         "fontWeight": 800,
                         "marginBottom": "6px"
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.6s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "letterSpacing": {
+                              "from": "0.5px",
+                              "to": "4px"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
                       "tag": "p",
@@ -2658,7 +3119,20 @@
                         "fontFamily": "Inter",
                         "fontSize": "20px",
                         "fontWeight": 600
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.6s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "letterSpacing": {
+                              "from": "0.5px",
+                              "to": "4px"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
                       "tag": "p",
@@ -2668,7 +3142,20 @@
                         "fontFamily": "Fira Code",
                         "fontSize": "19px",
                         "fontWeight": 600
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.6s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "letterSpacing": {
+                              "from": "0.5px",
+                              "to": "4px"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
                       "tag": "p",
@@ -2678,7 +3165,20 @@
                         "fontFamily": "serif",
                         "fontSize": "22px",
                         "fontWeight": 700
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.6s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "letterSpacing": {
+                              "from": "0.5px",
+                              "to": "4px"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
                       "tag": "p",
@@ -2687,7 +3187,20 @@
                         "color": "#38bdf8",
                         "fontSize": "16px",
                         "fontWeight": 700
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.6s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "letterSpacing": {
+                              "from": "0.5px",
+                              "to": "4px"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
                       "tag": "p",
@@ -2696,7 +3209,20 @@
                         "color": "rgb(244, 63, 94)",
                         "fontSize": "16px",
                         "fontWeight": 700
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.6s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "letterSpacing": {
+                              "from": "0.5px",
+                              "to": "4px"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
                       "tag": "p",
@@ -2705,9 +3231,27 @@
                         "color": "rgba(168, 85, 247, 0.8)",
                         "fontSize": "16px",
                         "fontWeight": 700
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.6s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "letterSpacing": {
+                              "from": "0.5px",
+                              "to": "4px"
+                            }
+                          }
+                        }
+                      ]
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "slideInLeft",
+                    "duration": "0.5s",
+                    "delay": "0.2s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -2730,7 +3274,20 @@
                         "fontSize": "13px",
                         "fontWeight": 800,
                         "marginBottom": "6px"
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.6s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "letterSpacing": {
+                              "from": "0.5px",
+                              "to": "4px"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
                       "tag": "p",
@@ -2739,7 +3296,20 @@
                         "color": "#ffffff",
                         "fontSize": "15px",
                         "lineHeight": 1.1
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.6s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "letterSpacing": {
+                              "from": "0.5px",
+                              "to": "4px"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
                       "tag": "p",
@@ -2748,7 +3318,20 @@
                         "color": "#a7f3d0",
                         "fontSize": "15px",
                         "lineHeight": 1.8
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.6s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "letterSpacing": {
+                              "from": "0.5px",
+                              "to": "4px"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
                       "tag": "p",
@@ -2758,7 +3341,20 @@
                         "fontSize": "14px",
                         "fontWeight": 800,
                         "letterSpacing": 4.0
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.6s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "letterSpacing": {
+                              "from": "0.5px",
+                              "to": "4px"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
                       "tag": "p",
@@ -2768,9 +3364,27 @@
                         "fontSize": "14px",
                         "fontWeight": 900,
                         "letterSpacing": 8.0
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.6s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "letterSpacing": {
+                              "from": "0.5px",
+                              "to": "4px"
+                            }
+                          }
+                        }
+                      ]
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "zoomIn",
+                    "duration": "0.5s",
+                    "delay": "0.3s"
+                  }
                 }
               ]
             }
@@ -2828,6 +3442,11 @@
                         "color": "#94a3b8",
                         "fontSize": "17px",
                         "fontWeight": 500
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -2854,6 +3473,11 @@
                         "borderRadius": "16px",
                         "borderWidth": 1.0,
                         "borderColor": "rgba(56, 189, 248, 0.3)"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     },
                     {
@@ -2867,6 +3491,11 @@
                         "padding": "4px 10px",
                         "backgroundColor": "rgba(192, 132, 252, 0.1)",
                         "borderRadius": "8px"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -2943,7 +3572,12 @@
                         "lineHeight": 1.5
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "fadeInUp",
+                    "duration": "0.5s",
+                    "delay": "0.1s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -3000,7 +3634,12 @@
                         "fontWeight": 700
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "slideInLeft",
+                    "duration": "0.5s",
+                    "delay": "0.2s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -3061,7 +3700,12 @@
                         "textDecoration": "none"
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "zoomIn",
+                    "duration": "0.5s",
+                    "delay": "0.3s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -3118,7 +3762,12 @@
                         "fontSize": "16px"
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "popIn",
+                    "duration": "0.5s",
+                    "delay": "0.4s"
+                  }
                 }
               ]
             }
@@ -3176,6 +3825,11 @@
                         "color": "#94a3b8",
                         "fontSize": "17px",
                         "fontWeight": 500
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -3202,6 +3856,11 @@
                         "borderRadius": "16px",
                         "borderWidth": 1.0,
                         "borderColor": "rgba(56, 189, 248, 0.3)"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     },
                     {
@@ -3215,6 +3874,11 @@
                         "padding": "4px 10px",
                         "backgroundColor": "rgba(192, 132, 252, 0.1)",
                         "borderRadius": "8px"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -3269,7 +3933,12 @@
                         "fontSize": "13px"
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "fadeInUp",
+                    "duration": "0.5s",
+                    "delay": "0.1s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -3311,7 +3980,12 @@
                         "fontSize": "13px"
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "slideInLeft",
+                    "duration": "0.5s",
+                    "delay": "0.2s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -3356,7 +4030,12 @@
                         "fontSize": "13px"
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "zoomIn",
+                    "duration": "0.5s",
+                    "delay": "0.3s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -3415,7 +4094,12 @@
                         "fontSize": "11px"
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "popIn",
+                    "duration": "0.5s",
+                    "delay": "0.4s"
+                  }
                 }
               ]
             }
@@ -3473,6 +4157,11 @@
                         "color": "#94a3b8",
                         "fontSize": "17px",
                         "fontWeight": 500
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -3499,6 +4188,11 @@
                         "borderRadius": "16px",
                         "borderWidth": 1.0,
                         "borderColor": "rgba(56, 189, 248, 0.3)"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     },
                     {
@@ -3512,6 +4206,11 @@
                         "padding": "4px 10px",
                         "backgroundColor": "rgba(192, 132, 252, 0.1)",
                         "borderRadius": "8px"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -3570,6 +4269,28 @@
                         "marginTop": "6px"
                       }
                     }
+                  ],
+                  "animationIn": {
+                    "preset": "fadeInUp",
+                    "duration": "0.5s",
+                    "delay": "0.1s"
+                  },
+                  "animations": [
+                    {
+                      "trigger": "0.5s",
+                      "duration": "1.2s",
+                      "easing": "easeInOut",
+                      "properties": {
+                        "boxShadow": {
+                          "from": "0 0 10px rgba(56, 189, 248, 0.3)",
+                          "to": "0 0 35px rgba(56, 189, 248, 0.9)"
+                        },
+                        "borderColor": {
+                          "from": "#0284c7",
+                          "to": "#38bdf8"
+                        }
+                      }
+                    }
                   ]
                 },
                 {
@@ -3612,6 +4333,28 @@
                         "fontSize": "13px",
                         "lineHeight": 1.4,
                         "marginTop": "6px"
+                      }
+                    }
+                  ],
+                  "animationIn": {
+                    "preset": "slideInLeft",
+                    "duration": "0.5s",
+                    "delay": "0.2s"
+                  },
+                  "animations": [
+                    {
+                      "trigger": "0.5s",
+                      "duration": "1.2s",
+                      "easing": "easeInOut",
+                      "properties": {
+                        "boxShadow": {
+                          "from": "0 0 10px rgba(56, 189, 248, 0.3)",
+                          "to": "0 0 35px rgba(56, 189, 248, 0.9)"
+                        },
+                        "borderColor": {
+                          "from": "#0284c7",
+                          "to": "#38bdf8"
+                        }
                       }
                     }
                   ]
@@ -3666,6 +4409,23 @@
                                 "fontWeight": 700
                               }
                             }
+                          ],
+                          "animations": [
+                            {
+                              "trigger": "0.6s",
+                              "duration": "1.2s",
+                              "easing": "easeInOut",
+                              "properties": {
+                                "boxShadow": {
+                                  "from": "0 0 10px rgba(56, 189, 248, 0.3)",
+                                  "to": "0 0 35px rgba(56, 189, 248, 0.85)"
+                                },
+                                "borderColor": {
+                                  "from": "#0284c7",
+                                  "to": "#38bdf8"
+                                }
+                              }
+                            }
                           ]
                         },
                         {
@@ -3686,6 +4446,23 @@
                                 "color": "#fff",
                                 "fontSize": "12px",
                                 "fontWeight": 700
+                              }
+                            }
+                          ],
+                          "animations": [
+                            {
+                              "trigger": "0.6s",
+                              "duration": "1.2s",
+                              "easing": "easeInOut",
+                              "properties": {
+                                "boxShadow": {
+                                  "from": "0 0 10px rgba(56, 189, 248, 0.3)",
+                                  "to": "0 0 35px rgba(56, 189, 248, 0.85)"
+                                },
+                                "borderColor": {
+                                  "from": "#0284c7",
+                                  "to": "#38bdf8"
+                                }
                               }
                             }
                           ]
@@ -3710,6 +4487,23 @@
                                 "fontWeight": 700
                               }
                             }
+                          ],
+                          "animations": [
+                            {
+                              "trigger": "0.6s",
+                              "duration": "1.2s",
+                              "easing": "easeInOut",
+                              "properties": {
+                                "boxShadow": {
+                                  "from": "0 0 10px rgba(56, 189, 248, 0.3)",
+                                  "to": "0 0 35px rgba(56, 189, 248, 0.85)"
+                                },
+                                "borderColor": {
+                                  "from": "#0284c7",
+                                  "to": "#38bdf8"
+                                }
+                              }
+                            }
                           ]
                         },
                         {
@@ -3732,11 +4526,33 @@
                                 "fontWeight": 700
                               }
                             }
+                          ],
+                          "animations": [
+                            {
+                              "trigger": "0.6s",
+                              "duration": "1.2s",
+                              "easing": "easeInOut",
+                              "properties": {
+                                "boxShadow": {
+                                  "from": "0 0 10px rgba(56, 189, 248, 0.3)",
+                                  "to": "0 0 35px rgba(56, 189, 248, 0.85)"
+                                },
+                                "borderColor": {
+                                  "from": "#0284c7",
+                                  "to": "#38bdf8"
+                                }
+                              }
+                            }
                           ]
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "zoomIn",
+                    "duration": "0.5s",
+                    "delay": "0.3s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -3787,6 +4603,23 @@
                                 "fontSize": "11px"
                               }
                             }
+                          ],
+                          "animations": [
+                            {
+                              "trigger": "0.6s",
+                              "duration": "1.2s",
+                              "easing": "easeInOut",
+                              "properties": {
+                                "boxShadow": {
+                                  "from": "0 0 10px rgba(56, 189, 248, 0.3)",
+                                  "to": "0 0 35px rgba(56, 189, 248, 0.85)"
+                                },
+                                "borderColor": {
+                                  "from": "#0284c7",
+                                  "to": "#38bdf8"
+                                }
+                              }
+                            }
                           ]
                         },
                         {
@@ -3807,6 +4640,23 @@
                                 "color": "#fff",
                                 "fontSize": "11px",
                                 "fontWeight": 700
+                              }
+                            }
+                          ],
+                          "animations": [
+                            {
+                              "trigger": "0.6s",
+                              "duration": "1.2s",
+                              "easing": "easeInOut",
+                              "properties": {
+                                "boxShadow": {
+                                  "from": "0 0 10px rgba(56, 189, 248, 0.3)",
+                                  "to": "0 0 35px rgba(56, 189, 248, 0.85)"
+                                },
+                                "borderColor": {
+                                  "from": "#0284c7",
+                                  "to": "#38bdf8"
+                                }
                               }
                             }
                           ]
@@ -3831,11 +4681,33 @@
                                 "fontWeight": 900
                               }
                             }
+                          ],
+                          "animations": [
+                            {
+                              "trigger": "0.6s",
+                              "duration": "1.2s",
+                              "easing": "easeInOut",
+                              "properties": {
+                                "boxShadow": {
+                                  "from": "0 0 10px rgba(56, 189, 248, 0.3)",
+                                  "to": "0 0 35px rgba(56, 189, 248, 0.85)"
+                                },
+                                "borderColor": {
+                                  "from": "#0284c7",
+                                  "to": "#38bdf8"
+                                }
+                              }
+                            }
                           ]
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "popIn",
+                    "duration": "0.5s",
+                    "delay": "0.4s"
+                  }
                 }
               ]
             }
@@ -3894,6 +4766,11 @@
                         "color": "#94a3b8",
                         "fontSize": "17px",
                         "fontWeight": 500
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -3920,6 +4797,11 @@
                         "borderRadius": "16px",
                         "borderWidth": 1.0,
                         "borderColor": "rgba(56, 189, 248, 0.3)"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     },
                     {
@@ -3933,6 +4815,11 @@
                         "padding": "4px 10px",
                         "backgroundColor": "rgba(192, 132, 252, 0.1)",
                         "borderRadius": "8px"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -3960,6 +4847,11 @@
                     "height": "300px",
                     "borderRadius": "50%",
                     "background": "linear-gradient(135deg, #f43f5e, #fb923c)"
+                  },
+                  "animationIn": {
+                    "preset": "fadeInUp",
+                    "duration": "0.5s",
+                    "delay": "0.1s"
                   }
                 },
                 {
@@ -3972,6 +4864,11 @@
                     "height": "340px",
                     "borderRadius": "50%",
                     "background": "linear-gradient(135deg, #06b6d4, #3b82f6)"
+                  },
+                  "animationIn": {
+                    "preset": "slideInLeft",
+                    "duration": "0.5s",
+                    "delay": "0.2s"
                   }
                 },
                 {
@@ -3984,6 +4881,11 @@
                     "height": "280px",
                     "borderRadius": "50%",
                     "background": "linear-gradient(135deg, #a855f7, #ec4899)"
+                  },
+                  "animationIn": {
+                    "preset": "zoomIn",
+                    "duration": "0.5s",
+                    "delay": "0.3s"
                   }
                 },
                 {
@@ -4133,7 +5035,12 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "popIn",
+                    "duration": "0.5s",
+                    "delay": "0.4s"
+                  }
                 }
               ]
             }
@@ -4191,6 +5098,11 @@
                         "color": "#94a3b8",
                         "fontSize": "17px",
                         "fontWeight": 500
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -4217,6 +5129,11 @@
                         "borderRadius": "16px",
                         "borderWidth": 1.0,
                         "borderColor": "rgba(56, 189, 248, 0.3)"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     },
                     {
@@ -4230,6 +5147,11 @@
                         "padding": "4px 10px",
                         "backgroundColor": "rgba(192, 132, 252, 0.1)",
                         "borderRadius": "8px"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -4275,7 +5197,12 @@
                         "letterSpacing": -1.0
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "fadeInUp",
+                    "duration": "0.5s",
+                    "delay": "0.1s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -4305,7 +5232,12 @@
                         "letterSpacing": -1.0
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "slideInLeft",
+                    "duration": "0.5s",
+                    "delay": "0.2s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -4335,7 +5267,12 @@
                         "letterSpacing": -1.0
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "zoomIn",
+                    "duration": "0.5s",
+                    "delay": "0.3s"
+                  }
                 }
               ]
             }
@@ -4393,6 +5330,11 @@
                         "color": "#94a3b8",
                         "fontSize": "17px",
                         "fontWeight": 500
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -4419,6 +5361,11 @@
                         "borderRadius": "16px",
                         "borderWidth": 1.0,
                         "borderColor": "rgba(56, 189, 248, 0.3)"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     },
                     {
@@ -4432,6 +5379,11 @@
                         "padding": "4px 10px",
                         "backgroundColor": "rgba(192, 132, 252, 0.1)",
                         "borderRadius": "8px"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -4470,6 +5422,24 @@
                         "fontWeight": 900
                       }
                     }
+                  ],
+                  "animationIn": {
+                    "preset": "fadeInUp",
+                    "duration": "0.5s",
+                    "delay": "0.1s"
+                  },
+                  "animations": [
+                    {
+                      "trigger": "0.5s",
+                      "duration": "1.2s",
+                      "easing": "easeInOut",
+                      "properties": {
+                        "filter": {
+                          "from": "blur(0px)",
+                          "to": "blur(6px)"
+                        }
+                      }
+                    }
                   ]
                 },
                 {
@@ -4494,7 +5464,12 @@
                         "fontWeight": 900
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "slideInLeft",
+                    "duration": "0.5s",
+                    "delay": "0.2s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -4518,7 +5493,12 @@
                         "fontWeight": 900
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "zoomIn",
+                    "duration": "0.5s",
+                    "delay": "0.3s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -4542,7 +5522,12 @@
                         "fontWeight": 900
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "popIn",
+                    "duration": "0.5s",
+                    "delay": "0.4s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -4564,6 +5549,24 @@
                         "color": "#ffffff",
                         "fontSize": "22px",
                         "fontWeight": 900
+                      }
+                    }
+                  ],
+                  "animationIn": {
+                    "preset": "slideInRight",
+                    "duration": "0.5s",
+                    "delay": "0.5s"
+                  },
+                  "animations": [
+                    {
+                      "trigger": "0.5s",
+                      "duration": "1.2s",
+                      "easing": "easeInOut",
+                      "properties": {
+                        "filter": {
+                          "from": "hue-rotate(0deg)",
+                          "to": "hue-rotate(180deg)"
+                        }
                       }
                     }
                   ]
@@ -4588,6 +5591,24 @@
                         "color": "#ffffff",
                         "fontSize": "20px",
                         "fontWeight": 900
+                      }
+                    }
+                  ],
+                  "animationIn": {
+                    "preset": "fadeInUp",
+                    "duration": "0.5s",
+                    "delay": "0.6s"
+                  },
+                  "animations": [
+                    {
+                      "trigger": "0.5s",
+                      "duration": "1.2s",
+                      "easing": "easeInOut",
+                      "properties": {
+                        "filter": {
+                          "from": "drop-shadow(0 0 4px #38bdf8)",
+                          "to": "drop-shadow(0 0 22px #38bdf8)"
+                        }
                       }
                     }
                   ]
@@ -4648,6 +5669,11 @@
                         "color": "#94a3b8",
                         "fontSize": "17px",
                         "fontWeight": 500
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -4674,6 +5700,11 @@
                         "borderRadius": "16px",
                         "borderWidth": 1.0,
                         "borderColor": "rgba(56, 189, 248, 0.3)"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     },
                     {
@@ -4687,6 +5718,11 @@
                         "padding": "4px 10px",
                         "backgroundColor": "rgba(192, 132, 252, 0.1)",
                         "borderRadius": "8px"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -4741,7 +5777,20 @@
                         "backgroundColor": "#06b6d4",
                         "mixBlendMode": "screen",
                         "transform": "translateX(30px)"
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.5s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "transform": {
+                              "from": "translateX(-28px)",
+                              "to": "translateX(28px)"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
                       "tag": "span",
@@ -4754,7 +5803,12 @@
                         "fontWeight": 800
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "fadeInUp",
+                    "duration": "0.5s",
+                    "delay": "0.1s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -4793,7 +5847,20 @@
                         "backgroundColor": "#ec4899",
                         "mixBlendMode": "multiply",
                         "transform": "translateX(30px)"
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.5s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "transform": {
+                              "from": "translateX(-28px)",
+                              "to": "translateX(28px)"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
                       "tag": "span",
@@ -4806,7 +5873,12 @@
                         "fontWeight": 800
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "slideInLeft",
+                    "duration": "0.5s",
+                    "delay": "0.2s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -4845,7 +5917,20 @@
                         "backgroundColor": "#f59e0b",
                         "mixBlendMode": "color-dodge",
                         "transform": "translateX(30px)"
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.5s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "transform": {
+                              "from": "translateX(-28px)",
+                              "to": "translateX(28px)"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
                       "tag": "span",
@@ -4858,7 +5943,12 @@
                         "fontWeight": 800
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "zoomIn",
+                    "duration": "0.5s",
+                    "delay": "0.3s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -4897,7 +5987,20 @@
                         "backgroundColor": "#f43f5e",
                         "mixBlendMode": "difference",
                         "transform": "translateX(30px)"
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.5s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "transform": {
+                              "from": "translateX(-28px)",
+                              "to": "translateX(28px)"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
                       "tag": "span",
@@ -4910,7 +6013,12 @@
                         "fontWeight": 800
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "popIn",
+                    "duration": "0.5s",
+                    "delay": "0.4s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -4949,7 +6057,20 @@
                         "backgroundColor": "#a855f7",
                         "mixBlendMode": "overlay",
                         "transform": "translateX(30px)"
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.5s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "transform": {
+                              "from": "translateX(-28px)",
+                              "to": "translateX(28px)"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
                       "tag": "span",
@@ -4962,7 +6083,12 @@
                         "fontWeight": 800
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "slideInRight",
+                    "duration": "0.5s",
+                    "delay": "0.5s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -5001,7 +6127,20 @@
                         "backgroundColor": "#10b981",
                         "mixBlendMode": "hard-light",
                         "transform": "translateX(30px)"
-                      }
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.5s",
+                          "duration": "1.2s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "transform": {
+                              "from": "translateX(-28px)",
+                              "to": "translateX(28px)"
+                            }
+                          }
+                        }
+                      ]
                     },
                     {
                       "tag": "span",
@@ -5014,7 +6153,12 @@
                         "fontWeight": 800
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "fadeInUp",
+                    "duration": "0.5s",
+                    "delay": "0.6s"
+                  }
                 }
               ]
             }
@@ -5072,6 +6216,11 @@
                         "color": "#94a3b8",
                         "fontSize": "17px",
                         "fontWeight": 500
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -5098,6 +6247,11 @@
                         "borderRadius": "16px",
                         "borderWidth": 1.0,
                         "borderColor": "rgba(56, 189, 248, 0.3)"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     },
                     {
@@ -5111,6 +6265,11 @@
                         "padding": "4px 10px",
                         "backgroundColor": "rgba(192, 132, 252, 0.1)",
                         "borderRadius": "8px"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -5178,6 +6337,19 @@
                                 "fontWeight": 800
                               }
                             }
+                          ],
+                          "animations": [
+                            {
+                              "trigger": "0.5s",
+                              "duration": "1.2s",
+                              "easing": "easeInOut",
+                              "properties": {
+                                "transform": {
+                                  "from": "rotate(-15deg) scale(0.92)",
+                                  "to": "rotate(15deg) scale(1.1)"
+                                }
+                              }
+                            }
                           ]
                         },
                         {
@@ -5199,6 +6371,19 @@
                                 "fontWeight": 800
                               }
                             }
+                          ],
+                          "animations": [
+                            {
+                              "trigger": "0.6s",
+                              "duration": "1.2s",
+                              "easing": "easeInOut",
+                              "properties": {
+                                "transform": {
+                                  "from": "rotate(-12deg) scale(0.92)",
+                                  "to": "rotate(16deg) scale(1.1)"
+                                }
+                              }
+                            }
                           ]
                         },
                         {
@@ -5218,6 +6403,19 @@
                                 "color": "#fff",
                                 "fontSize": "13px",
                                 "fontWeight": 800
+                              }
+                            }
+                          ],
+                          "animations": [
+                            {
+                              "trigger": "0.5s",
+                              "duration": "1.2s",
+                              "easing": "easeInOut",
+                              "properties": {
+                                "transform": {
+                                  "from": "rotate(-15deg) scale(0.92)",
+                                  "to": "rotate(15deg) scale(1.1)"
+                                }
                               }
                             }
                           ]
@@ -5245,7 +6443,12 @@
                         "marginTop": "10px"
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "fadeInUp",
+                    "duration": "0.5s",
+                    "delay": "0.1s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -5385,7 +6588,12 @@
                         }
                       ]
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "slideInLeft",
+                    "duration": "0.5s",
+                    "delay": "0.2s"
+                  }
                 }
               ]
             }
@@ -5442,6 +6650,11 @@
                       "style": {
                         "fontSize": 17.0,
                         "color": "#94a3b8"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -5459,6 +6672,11 @@
                     "fontSize": 14.0,
                     "fontWeight": 700,
                     "letterSpacing": 1.0
+                  },
+                  "animationIn": {
+                    "preset": "fadeIn",
+                    "duration": "0.4s",
+                    "delay": "0.05s"
                   }
                 }
               ]
@@ -5539,7 +6757,12 @@
                         "lineHeight": 1.4
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "fadeInUp",
+                    "duration": "0.5s",
+                    "delay": "0.1s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -5606,7 +6829,12 @@
                         "lineHeight": 1.4
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "slideInLeft",
+                    "duration": "0.5s",
+                    "delay": "0.2s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -5651,7 +6879,20 @@
                             "color": "#10b981",
                             "fontVariantNumeric": "tabular-nums",
                             "letterSpacing": 1.0
-                          }
+                          },
+                          "animations": [
+                            {
+                              "trigger": "0.6s",
+                              "duration": "1.2s",
+                              "easing": "easeInOut",
+                              "properties": {
+                                "content": {
+                                  "from": "128450",
+                                  "to": "984210"
+                                }
+                              }
+                            }
+                          ]
                         },
                         {
                           "tag": "span",
@@ -5685,7 +6926,12 @@
                         "lineHeight": 1.4
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "zoomIn",
+                    "duration": "0.5s",
+                    "delay": "0.3s"
+                  }
                 }
               ]
             }
@@ -5742,6 +6988,11 @@
                       "style": {
                         "fontSize": 17.0,
                         "color": "#94a3b8"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -5759,6 +7010,11 @@
                     "fontSize": 14.0,
                     "fontWeight": 700,
                     "letterSpacing": 1.0
+                  },
+                  "animationIn": {
+                    "preset": "fadeIn",
+                    "duration": "0.4s",
+                    "delay": "0.05s"
                   }
                 }
               ]
@@ -5829,7 +7085,12 @@
                         "lineHeight": 1.4
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "fadeInUp",
+                    "duration": "0.5s",
+                    "delay": "0.1s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -5887,7 +7148,12 @@
                         "lineHeight": 1.4
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "slideInLeft",
+                    "duration": "0.5s",
+                    "delay": "0.2s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -5973,7 +7239,12 @@
                         "lineHeight": 1.4
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "zoomIn",
+                    "duration": "0.5s",
+                    "delay": "0.3s"
+                  }
                 }
               ]
             }
@@ -6030,6 +7301,11 @@
                       "style": {
                         "fontSize": 17.0,
                         "color": "#94a3b8"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -6047,6 +7323,11 @@
                     "fontSize": 14.0,
                     "fontWeight": 700,
                     "letterSpacing": 1.0
+                  },
+                  "animationIn": {
+                    "preset": "fadeIn",
+                    "duration": "0.4s",
+                    "delay": "0.05s"
                   }
                 }
               ]
@@ -6126,12 +7407,25 @@
                             },
                             {
                               "tag": "span",
-                              "content": "rotateY(-24°) rotateX(18°)",
+                              "content": "rotateY(-24\u00b0) rotateX(18\u00b0)",
                               "style": {
                                 "fontSize": 11.0,
                                 "fontWeight": 600,
                                 "color": "#38bdf8",
                                 "fontVariantNumeric": "tabular-nums"
+                              }
+                            }
+                          ],
+                          "animations": [
+                            {
+                              "trigger": "0.5s",
+                              "duration": "1.2s",
+                              "easing": "easeInOut",
+                              "properties": {
+                                "transform": {
+                                  "from": "rotateY(-24deg) rotateX(18deg)",
+                                  "to": "rotateY(24deg) rotateX(-18deg)"
+                                }
                               }
                             }
                           ]
@@ -6147,7 +7441,12 @@
                         "lineHeight": 1.4
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "fadeInUp",
+                    "duration": "0.5s",
+                    "delay": "0.1s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -6210,15 +7509,56 @@
                               "style": {
                                 "fontSize": 16.0,
                                 "fontWeight": 800,
-                                "color": "#ffffff"
-                              }
+                                "color": "#ffffff",
+                                "backfaceVisibility": "hidden"
+                              },
+                              "animations": [
+                                {
+                                  "trigger": "0.5s",
+                                  "duration": "1.2s",
+                                  "easing": "easeInOut",
+                                  "properties": {
+                                    "transform": {
+                                      "from": "rotateY(0deg)",
+                                      "to": "rotateY(180deg)"
+                                    }
+                                  }
+                                }
+                              ]
                             },
                             {
                               "tag": "span",
                               "content": "Visible",
                               "style": {
                                 "fontSize": 11.0,
-                                "color": "#c7d2fe"
+                                "color": "#c7d2fe",
+                                "backfaceVisibility": "hidden"
+                              },
+                              "animations": [
+                                {
+                                  "trigger": "0.5s",
+                                  "duration": "1.2s",
+                                  "easing": "easeInOut",
+                                  "properties": {
+                                    "transform": {
+                                      "from": "rotateY(0deg)",
+                                      "to": "rotateY(180deg)"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ],
+                          "animations": [
+                            {
+                              "trigger": "0.5s",
+                              "duration": "1.2s",
+                              "easing": "easeInOut",
+                              "properties": {
+                                "transform": {
+                                  "from": "rotateY(0deg)",
+                                  "to": "rotateY(180deg)"
+                                }
                               }
                             }
                           ]
@@ -6242,19 +7582,60 @@
                           "children": [
                             {
                               "tag": "span",
-                              "content": "FLIP 60°",
+                              "content": "FLIP 60\u00b0",
                               "style": {
                                 "fontSize": 15.0,
                                 "fontWeight": 800,
-                                "color": "#ffffff"
-                              }
+                                "color": "#ffffff",
+                                "backfaceVisibility": "visible"
+                              },
+                              "animations": [
+                                {
+                                  "trigger": "0.5s",
+                                  "duration": "1.2s",
+                                  "easing": "easeInOut",
+                                  "properties": {
+                                    "transform": {
+                                      "from": "rotateY(0deg)",
+                                      "to": "rotateY(180deg)"
+                                    }
+                                  }
+                                }
+                              ]
                             },
                             {
                               "tag": "span",
                               "content": "Flipping",
                               "style": {
                                 "fontSize": 11.0,
-                                "color": "#fbcfe8"
+                                "color": "#fbcfe8",
+                                "backfaceVisibility": "visible"
+                              },
+                              "animations": [
+                                {
+                                  "trigger": "0.5s",
+                                  "duration": "1.2s",
+                                  "easing": "easeInOut",
+                                  "properties": {
+                                    "transform": {
+                                      "from": "rotateY(0deg)",
+                                      "to": "rotateY(180deg)"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ],
+                          "animations": [
+                            {
+                              "trigger": "0.5s",
+                              "duration": "1.2s",
+                              "easing": "easeInOut",
+                              "properties": {
+                                "transform": {
+                                  "from": "rotateY(0deg)",
+                                  "to": "rotateY(180deg)"
+                                }
                               }
                             }
                           ]
@@ -6270,7 +7651,12 @@
                         "lineHeight": 1.4
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "slideInLeft",
+                    "duration": "0.5s",
+                    "delay": "0.2s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -6319,7 +7705,20 @@
                             "transformOrigin": "top center",
                             "transform": "rotate(30deg)",
                             "boxShadow": "0 8px 20px rgba(34, 197, 94, 0.4)"
-                          }
+                          },
+                          "animations": [
+                            {
+                              "trigger": "0.5s",
+                              "duration": "1.2s",
+                              "easing": "easeInOut",
+                              "properties": {
+                                "transform": {
+                                  "from": "rotate(-35deg)",
+                                  "to": "rotate(35deg)"
+                                }
+                              }
+                            }
+                          ]
                         },
                         {
                           "tag": "div",
@@ -6331,7 +7730,20 @@
                             "transformOrigin": "bottom center",
                             "transform": "rotate(-40deg)",
                             "boxShadow": "0 8px 20px rgba(234, 179, 8, 0.4)"
-                          }
+                          },
+                          "animations": [
+                            {
+                              "trigger": "0.5s",
+                              "duration": "1.2s",
+                              "easing": "easeInOut",
+                              "properties": {
+                                "transform": {
+                                  "from": "rotate(40deg)",
+                                  "to": "rotate(-40deg)"
+                                }
+                              }
+                            }
+                          ]
                         },
                         {
                           "tag": "div",
@@ -6354,6 +7766,32 @@
                                 "fontSize": 14.0,
                                 "fontWeight": 800,
                                 "color": "#fff"
+                              },
+                              "animations": [
+                                {
+                                  "trigger": "0.6s",
+                                  "duration": "1.2s",
+                                  "easing": "easeInOut",
+                                  "properties": {
+                                    "transform": {
+                                      "from": "rotate(-35deg)",
+                                      "to": "rotate(35deg)"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ],
+                          "animations": [
+                            {
+                              "trigger": "0.5s",
+                              "duration": "1.2s",
+                              "easing": "easeInOut",
+                              "properties": {
+                                "transform": {
+                                  "from": "rotate(-25deg)",
+                                  "to": "rotate(25deg)"
+                                }
                               }
                             }
                           ]
@@ -6369,7 +7807,12 @@
                         "lineHeight": 1.4
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "zoomIn",
+                    "duration": "0.5s",
+                    "delay": "0.3s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -6458,7 +7901,12 @@
                         "lineHeight": 1.4
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "popIn",
+                    "duration": "0.5s",
+                    "delay": "0.4s"
+                  }
                 }
               ]
             }
@@ -6515,6 +7963,11 @@
                       "style": {
                         "fontSize": 17.0,
                         "color": "#94a3b8"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -6532,6 +7985,11 @@
                     "fontSize": 14.0,
                     "fontWeight": 700,
                     "letterSpacing": 1.0
+                  },
+                  "animationIn": {
+                    "preset": "fadeIn",
+                    "duration": "0.4s",
+                    "delay": "0.05s"
                   }
                 }
               ]
@@ -6597,7 +8055,7 @@
                           "children": [
                             {
                               "tag": "span",
-                              "content": "50px × 50px REPEAT",
+                              "content": "50px \u00d7 50px REPEAT",
                               "style": {
                                 "fontSize": 15.0,
                                 "fontWeight": 800,
@@ -6618,7 +8076,12 @@
                         "lineHeight": 1.4
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "fadeInUp",
+                    "duration": "0.5s",
+                    "delay": "0.1s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -6693,7 +8156,12 @@
                         "lineHeight": 1.4
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "slideInLeft",
+                    "duration": "0.5s",
+                    "delay": "0.2s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -6768,7 +8236,12 @@
                         "lineHeight": 1.4
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "zoomIn",
+                    "duration": "0.5s",
+                    "delay": "0.3s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -6843,7 +8316,12 @@
                         "lineHeight": 1.4
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "popIn",
+                    "duration": "0.5s",
+                    "delay": "0.4s"
+                  }
                 }
               ]
             }
@@ -6900,6 +8378,11 @@
                       "style": {
                         "fontSize": 17.0,
                         "color": "#94a3b8"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
                       }
                     }
                   ]
@@ -6916,6 +8399,11 @@
                     "fontSize": 14.0,
                     "fontWeight": 700,
                     "letterSpacing": 1.0
+                  },
+                  "animationIn": {
+                    "preset": "fadeIn",
+                    "duration": "0.4s",
+                    "delay": "0.05s"
                   }
                 }
               ]
@@ -6983,6 +8471,19 @@
                                 "color": "#c084fc"
                               }
                             }
+                          ],
+                          "animations": [
+                            {
+                              "trigger": "0.6s",
+                              "duration": "1.2s",
+                              "easing": "easeInOut",
+                              "properties": {
+                                "borderRadius": {
+                                  "from": "10px",
+                                  "to": "28px"
+                                }
+                              }
+                            }
                           ]
                         }
                       ]
@@ -6994,6 +8495,24 @@
                         "fontSize": 14.0,
                         "color": "#94a3b8",
                         "lineHeight": 1.4
+                      }
+                    }
+                  ],
+                  "animationIn": {
+                    "preset": "fadeInUp",
+                    "duration": "0.5s",
+                    "delay": "0.1s"
+                  },
+                  "animations": [
+                    {
+                      "trigger": "0.5s",
+                      "duration": "1.2s",
+                      "easing": "easeInOut",
+                      "properties": {
+                        "borderRadius": {
+                          "from": "10px",
+                          "to": "32px"
+                        }
                       }
                     }
                   ]
@@ -7069,7 +8588,12 @@
                         "lineHeight": 1.4
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "slideInLeft",
+                    "duration": "0.5s",
+                    "delay": "0.2s"
+                  }
                 },
                 {
                   "tag": "div",
@@ -7127,6 +8651,19 @@
                                 "color": "#a7f3d0"
                               }
                             }
+                          ],
+                          "animations": [
+                            {
+                              "trigger": "0.6s",
+                              "duration": "1.2s",
+                              "easing": "easeInOut",
+                              "properties": {
+                                "outlineOffset": {
+                                  "from": "2px",
+                                  "to": "14px"
+                                }
+                              }
+                            }
                           ]
                         }
                       ]
@@ -7138,6 +8675,24 @@
                         "fontSize": 14.0,
                         "color": "#94a3b8",
                         "lineHeight": 1.4
+                      }
+                    }
+                  ],
+                  "animationIn": {
+                    "preset": "zoomIn",
+                    "duration": "0.5s",
+                    "delay": "0.3s"
+                  },
+                  "animations": [
+                    {
+                      "trigger": "0.5s",
+                      "duration": "1.2s",
+                      "easing": "easeInOut",
+                      "properties": {
+                        "outlineOffset": {
+                          "from": "2px",
+                          "to": "16px"
+                        }
                       }
                     }
                   ]
@@ -7197,6 +8752,19 @@
                                 "color": "#ffffff"
                               }
                             }
+                          ],
+                          "animations": [
+                            {
+                              "trigger": "0.6s",
+                              "duration": "1.2s",
+                              "easing": "easeInOut",
+                              "properties": {
+                                "transform": {
+                                  "from": "scale(0.95)",
+                                  "to": "scale(1.05)"
+                                }
+                              }
+                            }
                           ]
                         }
                       ]
@@ -7210,7 +8778,12 @@
                         "lineHeight": 1.4
                       }
                     }
-                  ]
+                  ],
+                  "animationIn": {
+                    "preset": "popIn",
+                    "duration": "0.5s",
+                    "delay": "0.4s"
+                  }
                 }
               ]
             }
