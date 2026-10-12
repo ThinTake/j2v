@@ -6465,6 +6465,391 @@
           ]
         }
       ]
+    },
+    {
+      "id": "scene_19_background_textures_patterns",
+      "duration": "2.5s",
+      "background": "radial-gradient(circle at 50% 20%, #0f172a 0%, #020617 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "50px 80px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "center",
+                "marginBottom": "28px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "6px"
+                  },
+                  "children": [
+                    {
+                      "tag": "h1",
+                      "content": "Phase 4: Background Textures & Repeating Patterns",
+                      "style": {
+                        "fontSize": 38.0,
+                        "fontWeight": 900,
+                        "color": "#ffffff",
+                        "letterSpacing": -0.5
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Seamless tile repeating, backgroundSize fitting, backgroundPosition offsets, and blend mode compositing",
+                      "style": {
+                        "fontSize": 17.0,
+                        "color": "#94a3b8"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "span",
+                  "content": "PHASE 4 \u2022 TEXTURES",
+                  "style": {
+                    "padding": "8px 18px",
+                    "backgroundColor": "rgba(14, 165, 233, 0.2)",
+                    "borderRadius": 20.0,
+                    "borderWidth": 1.0,
+                    "borderColor": "#0ea5e9",
+                    "color": "#7dd3fc",
+                    "fontSize": 14.0,
+                    "fontWeight": 700,
+                    "letterSpacing": 1.0
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "gap": "24px",
+                "flexGrow": 1.0
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "flexGrow": 1.0,
+                    "backgroundColor": "#022c43",
+                    "backgroundImage": "pattern:blueprint",
+                    "backgroundSize": "50px 50px",
+                    "backgroundRepeat": "repeat",
+                    "borderRadius": 20.0,
+                    "padding": "24px",
+                    "borderWidth": 1.0,
+                    "borderColor": "rgba(56, 189, 248, 0.4)",
+                    "boxShadow": "0 10px 30px rgba(0, 0, 0, 0.6)",
+                    "justifyContent": "spaceBetween",
+                    "minWidth": "0px",
+                    "width": "auto"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "BLUEPRINT GRID TILE",
+                      "style": {
+                        "fontSize": 13.0,
+                        "fontWeight": 800,
+                        "color": "#38bdf8",
+                        "letterSpacing": 1.5
+                      }
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "display": "flex",
+                        "flexDirection": "column",
+                        "alignItems": "center",
+                        "justifyContent": "center",
+                        "height": "200px"
+                      },
+                      "children": [
+                        {
+                          "tag": "div",
+                          "style": {
+                            "padding": "12px 24px",
+                            "backgroundColor": "rgba(15, 23, 42, 0.85)",
+                            "borderRadius": 12.0,
+                            "borderWidth": 1.5,
+                            "borderColor": "#38bdf8"
+                          },
+                          "children": [
+                            {
+                              "tag": "span",
+                              "content": "50px × 50px REPEAT",
+                              "style": {
+                                "fontSize": 15.0,
+                                "fontWeight": 800,
+                                "color": "#ffffff",
+                                "fontVariantNumeric": "tabular-nums"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "p",
+                      "content": "backgroundRepeat: 'repeat' seamlessly tiles dual-axis blueprint coordinates.",
+                      "style": {
+                        "fontSize": 14.0,
+                        "color": "#94a3b8",
+                        "lineHeight": 1.4
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "flexGrow": 1.0,
+                    "backgroundColor": "#2e1065",
+                    "backgroundImage": "pattern:dots",
+                    "backgroundSize": "24px 24px",
+                    "backgroundRepeat": "repeat",
+                    "backgroundPosition": "center",
+                    "borderRadius": 20.0,
+                    "padding": "24px",
+                    "borderWidth": 1.0,
+                    "borderColor": "rgba(168, 85, 247, 0.4)",
+                    "boxShadow": "0 10px 30px rgba(0, 0, 0, 0.6)",
+                    "justifyContent": "spaceBetween",
+                    "minWidth": "0px",
+                    "width": "auto"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "DOT MATRIX & POSITION",
+                      "style": {
+                        "fontSize": 13.0,
+                        "fontWeight": 800,
+                        "color": "#c084fc",
+                        "letterSpacing": 1.5
+                      }
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "display": "flex",
+                        "flexDirection": "column",
+                        "alignItems": "center",
+                        "justifyContent": "center",
+                        "height": "200px"
+                      },
+                      "children": [
+                        {
+                          "tag": "div",
+                          "style": {
+                            "padding": "12px 24px",
+                            "backgroundColor": "rgba(15, 23, 42, 0.85)",
+                            "borderRadius": 12.0,
+                            "borderWidth": 1.5,
+                            "borderColor": "#c084fc"
+                          },
+                          "children": [
+                            {
+                              "tag": "span",
+                              "content": "CENTERED DOT PATTERN",
+                              "style": {
+                                "fontSize": 15.0,
+                                "fontWeight": 800,
+                                "color": "#ffffff"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "p",
+                      "content": "backgroundPosition: 'center' aligns pattern origin with container center.",
+                      "style": {
+                        "fontSize": 14.0,
+                        "color": "#94a3b8",
+                        "lineHeight": 1.4
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "flexGrow": 1.0,
+                    "backgroundColor": "#dc2626",
+                    "backgroundImage": "pattern:stripes",
+                    "backgroundSize": "32px 32px",
+                    "backgroundRepeat": "repeat",
+                    "backgroundBlendMode": "overlay",
+                    "borderRadius": 20.0,
+                    "padding": "24px",
+                    "borderWidth": 1.0,
+                    "borderColor": "rgba(239, 68, 68, 0.4)",
+                    "boxShadow": "0 10px 30px rgba(0, 0, 0, 0.6)",
+                    "justifyContent": "spaceBetween",
+                    "minWidth": "0px",
+                    "width": "auto"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "BLEND MODE COMPOSITING",
+                      "style": {
+                        "fontSize": 13.0,
+                        "fontWeight": 800,
+                        "color": "#fca5a5",
+                        "letterSpacing": 1.5
+                      }
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "display": "flex",
+                        "flexDirection": "column",
+                        "alignItems": "center",
+                        "justifyContent": "center",
+                        "height": "200px"
+                      },
+                      "children": [
+                        {
+                          "tag": "div",
+                          "style": {
+                            "padding": "12px 24px",
+                            "backgroundColor": "rgba(15, 23, 42, 0.85)",
+                            "borderRadius": 12.0,
+                            "borderWidth": 1.5,
+                            "borderColor": "#fca5a5"
+                          },
+                          "children": [
+                            {
+                              "tag": "span",
+                              "content": "STRIPES \u2022 OVERLAY",
+                              "style": {
+                                "fontSize": 15.0,
+                                "fontWeight": 800,
+                                "color": "#ffffff"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "p",
+                      "content": "backgroundBlendMode: 'overlay' blends high-contrast stripes with solid fill.",
+                      "style": {
+                        "fontSize": 14.0,
+                        "color": "#cbd5e1",
+                        "lineHeight": 1.4
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "flexGrow": 1.0,
+                    "backgroundColor": "#1e293b",
+                    "backgroundImage": "pattern:grid",
+                    "backgroundSize": "120px 120px",
+                    "backgroundRepeat": "no-repeat",
+                    "backgroundPosition": "center 70px",
+                    "borderRadius": 20.0,
+                    "padding": "24px",
+                    "borderWidth": 1.0,
+                    "borderColor": "rgba(255, 255, 255, 0.15)",
+                    "boxShadow": "0 10px 30px rgba(0, 0, 0, 0.6)",
+                    "justifyContent": "spaceBetween",
+                    "minWidth": "0px",
+                    "width": "auto"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "NO-REPEAT & CENTER",
+                      "style": {
+                        "fontSize": 13.0,
+                        "fontWeight": 800,
+                        "color": "#34d399",
+                        "letterSpacing": 1.5
+                      }
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "display": "flex",
+                        "flexDirection": "column",
+                        "alignItems": "center",
+                        "justifyContent": "center",
+                        "height": "200px"
+                      },
+                      "children": [
+                        {
+                          "tag": "div",
+                          "style": {
+                            "padding": "12px 24px",
+                            "backgroundColor": "rgba(15, 23, 42, 0.85)",
+                            "borderRadius": 12.0,
+                            "borderWidth": 1.5,
+                            "borderColor": "#34d399"
+                          },
+                          "children": [
+                            {
+                              "tag": "span",
+                              "content": "SINGLE TILE BADGE",
+                              "style": {
+                                "fontSize": 15.0,
+                                "fontWeight": 800,
+                                "color": "#ffffff"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "p",
+                      "content": "backgroundRepeat: 'no-repeat' isolates single tile badge without grid tiling.",
+                      "style": {
+                        "fontSize": 14.0,
+                        "color": "#94a3b8",
+                        "lineHeight": 1.4
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }

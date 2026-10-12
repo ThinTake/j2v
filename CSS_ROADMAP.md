@@ -2,15 +2,15 @@
 
 > **Status Overview**  
 > Total CSS Properties Cataloged: **104**  
-> Currently Supported: **90** (Marked `[x]` Done)  
-> Upcoming / Planned: **14** (Marked `[ ]` Planned across 3 Phases)  
+> Currently Supported: **94** (Marked `[x]` Done)  
+> Upcoming / Planned: **10** (Marked `[ ]` Planned across 2 Phases)  
 > Core Engines: **Taffy 0.6** (Flexbox/Grid layout) + **Google Skia (skia-safe 0.80.1)** (2D GPU/CPU & M44 3D projective rasterization)
 
 ---
 
 ## 1. Supported CSS Styles (`[x] Done`)
 
-All 90 properties below are fully implemented, parsed, and rendered in the native Rust engine.
+All 94 properties below are fully implemented, parsed, and rendered in the native Rust engine.
 
 ### 1.1 Flexbox & Flow Layout (10 properties)
 - [x] **`display`**: `flex`, `grid`, `none`
@@ -120,7 +120,14 @@ All 90 properties below are fully implemented, parsed, and rendered in the nativ
 - [x] **`transformStyle`**: Preserved 3D hierarchical stacking (`flat`, `preserve-3d`).
 - [x] **`objectFit`**: Image and video scale fitting (`contain`, `cover`, `fill`, `none`).
 
-### 1.11 Inline HTML/CSS Text Spans & Tags
+### 1.11 Phase 4: Background Textures & Repeating Patterns (4 properties — DONE)
+- [x] **`backgroundSize`**: `cover`, `contain`, `auto`, explicit dimensions (`100px 100px`, `50% auto`, etc.)
+- [x] **`backgroundPosition`**: `center`, `top right`, `50% 50%`, explicit pixel offsets (`20px 30px`, `center 70px`)
+- [x] **`backgroundRepeat`**: `repeat`, `no-repeat`, `repeat-x`, `repeat-y`, `round`, `space`
+- [x] **`backgroundBlendMode`**: `overlay`, `multiply`, `screen`, `darken`, `lighten`, etc. (composited with solid background color or gradients)
+- [x] **`backgroundImage` procedural textures**: Built-in algorithmic textures (`pattern:grid`, `pattern:dots`, `pattern:blueprint`, `pattern:stripes`, `pattern:checkerboard`) in addition to image cache assets (`url(...)`)
+
+### 1.12 Inline HTML/CSS Text Spans & Tags
 - [x] **`<b>` / `<strong>`**: Inline bold weight override
 - [x] **`<i>` / `<em>`**: Inline italic slant override
 - [x] **`<u>`**: Inline underline decoration
@@ -132,14 +139,6 @@ All 90 properties below are fully implemented, parsed, and rendered in the nativ
 ---
 
 ## 2. Planned CSS Styles Roadmap (`[ ] TODO`)
-
-### Phase 4: Background Textures & Patterns
-*Focus: Grid textures, repeating tiles, and background compositing.*
-
-- [ ] **`backgroundSize`**: `cover`, `contain`, `auto`, `100px 100px`
-- [ ] **`backgroundPosition`**: `center`, `top right`, `50% 50%`
-- [ ] **`backgroundRepeat`**: `repeat`, `no-repeat`, `repeat-x`
-- [ ] **`backgroundBlendMode`**: `overlay`, `multiply`, `screen`
 
 ---
 

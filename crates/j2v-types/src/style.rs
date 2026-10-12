@@ -116,7 +116,15 @@ pub struct Style {
     pub perspective_origin: Option<String>,
     pub backface_visibility: Option<BackfaceVisibility>,
     pub transform_style: Option<TransformStyle>,
+
+    // --- Phase 4: Background Textures & Patterns ---
+    pub background_image: Option<String>,
+    pub background_size: Option<String>,
+    pub background_position: Option<String>,
+    pub background_repeat: Option<BackgroundRepeat>,
+    pub background_blend_mode: Option<MixBlendMode>,
 }
+
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -439,4 +447,27 @@ pub enum TransformStyle {
     #[serde(rename = "preserve-3d", alias = "preserve3d")]
     Preserve3d,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum BackgroundRepeat {
+    #[serde(rename = "repeat")]
+    Repeat,
+    #[serde(rename = "no-repeat", alias = "noRepeat")]
+    NoRepeat,
+    #[serde(rename = "repeat-x", alias = "repeatX")]
+    RepeatX,
+    #[serde(rename = "repeat-y", alias = "repeatY")]
+    RepeatY,
+    #[serde(rename = "round")]
+    Round,
+    #[serde(rename = "space")]
+    Space,
+}
+
+impl Default for BackgroundRepeat {
+    fn default() -> Self {
+        Self::Repeat
+    }
+}
+
 

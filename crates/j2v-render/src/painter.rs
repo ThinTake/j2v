@@ -230,6 +230,29 @@ pub fn paint_node(
         Some(j2v_types::style::BackgroundClip::Text)
     );
 
+    // Phase 4: Background Image & Texture Patterns
+    let bg_img_src = style.and_then(|s| {
+        crate::background::extract_image_url(
+            s.background_image.as_deref(),
+            s.background.as_deref(),
+        )
+    });
+
+    let bg_image = bg_img_src.and_then(|src| {
+        if let Some(proc_img) = crate::background::create_procedural_texture(&src) {
+            Some(proc_img)
+        } else {
+            image_cache.get_or_load(&src).ok()
+        }
+    });
+
+    let bg_repeat = style.map(|s| {
+        crate::background::resolve_background_repeat(
+            s.background_repeat,
+            s.background.as_deref(),
+        )
+    });
+
     let box_style = BoxStyle {
         bg_color: if is_bg_clip_text { None } else { bg_color },
         bg_gradient: if is_bg_clip_text { None } else { bg_gradient.clone() },
@@ -237,10 +260,16 @@ pub fn paint_node(
         border_width,
         border_color,
         shadows,
+        bg_image,
+        bg_size: style.and_then(|s| s.background_size.clone()),
+        bg_position: style.and_then(|s| s.background_position.clone()),
+        bg_repeat,
+        bg_blend_mode: style.and_then(|s| s.background_blend_mode),
     };
 
     if box_style.bg_color.is_some()
         || box_style.bg_gradient.is_some()
+        || box_style.bg_image.is_some()
         || border_width > 0.0
         || !box_style.shadows.is_empty()
     {

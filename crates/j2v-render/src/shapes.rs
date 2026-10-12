@@ -12,7 +12,13 @@ pub struct BoxStyle {
     pub border_width: f32,
     pub border_color: Option<Color4f>,
     pub shadows: Vec<BoxShadow>,
+    pub bg_image: Option<skia_safe::Image>,
+    pub bg_size: Option<String>,
+    pub bg_position: Option<String>,
+    pub bg_repeat: Option<j2v_types::style::BackgroundRepeat>,
+    pub bg_blend_mode: Option<j2v_types::style::MixBlendMode>,
 }
+
 
 #[derive(Debug, Clone)]
 pub struct BoxShadow {
@@ -153,6 +159,20 @@ pub fn render_box_decoration(
         bg_paint.set_color4f(bg, None);
         bg_paint.set_anti_alias(true);
         canvas.draw_rrect(rrect, &bg_paint);
+    }
+
+    // 2b. Phase 4: Background Image & Texture Patterns
+    if let Some(ref img) = style.bg_image {
+        crate::background::render_background_texture(
+            canvas,
+            rect,
+            rrect,
+            img,
+            style.bg_size.as_deref(),
+            style.bg_position.as_deref(),
+            style.bg_repeat.unwrap_or_default(),
+            style.bg_blend_mode,
+        );
     }
 
     // 3. Inset box shadows (inner glows, vignettes, recessed bevels)

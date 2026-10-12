@@ -1,4 +1,5 @@
 pub mod assets;
+pub mod background;
 pub mod chart_node;
 pub mod code_node;
 pub mod context;
@@ -227,6 +228,11 @@ mod tests {
             border_width: 2.0,
             border_color: Some(skia_safe::Color4f::new(1.0, 1.0, 1.0, 0.3)),
             shadows,
+            bg_image: None,
+            bg_size: None,
+            bg_position: None,
+            bg_repeat: None,
+            bg_blend_mode: None,
         };
         render_box_decoration(canvas, rect, &box_style);
 
@@ -347,7 +353,106 @@ mod tests {
             &lottie_cache,
         );
     }
+
+    #[test]
+    fn test_phase4_background_textures_and_patterns() {
+        use crate::background::*;
+        use crate::painter::paint_node;
+        use j2v_types::style::{BackgroundRepeat, MixBlendMode, Style};
+        use kurbo::Rect as KurboRect;
+        use crate::{ImageCache, VideoCache};
+
+        // 1. Verify URL extraction
+        assert_eq!(
+            extract_image_url(Some("url('grid.png')"), None),
+            Some("grid.png".to_string())
+        );
+        assert_eq!(
+            extract_image_url(Some("pattern:grid"), None),
+            Some("pattern:grid".to_string())
+        );
+
+        // 2. Verify Background Repeat resolving
+        assert_eq!(
+            resolve_background_repeat(Some(BackgroundRepeat::NoRepeat), None),
+            BackgroundRepeat::NoRepeat
+        );
+        assert_eq!(
+            resolve_background_repeat(None, Some("no-repeat center")),
+            BackgroundRepeat::NoRepeat
+        );
+
+        // 3. Verify Background Size & Position calculation
+        let (tw, th) = parse_background_size(Some("cover"), 200.0, 100.0, 40.0, 40.0);
+        assert_eq!((tw, th), (200.0, 200.0));
+
+        let (tw, th) = parse_background_size(Some("40px 40px"), 200.0, 100.0, 20.0, 20.0);
+        assert_eq!((tw, th), (40.0, 40.0));
+
+        let (px, py) = parse_background_position(Some("center"), 200.0, 100.0, 40.0, 40.0);
+        assert_eq!((px, py), (80.0, 30.0));
+
+        // 4. Verify Procedural Textures
+        let grid_img = create_procedural_texture("pattern:grid").expect("grid pattern creation");
+        assert_eq!(grid_img.width(), 40);
+        assert_eq!(grid_img.height(), 40);
+
+        let dots_img = create_procedural_texture("pattern:dots").expect("dots pattern creation");
+        assert_eq!(dots_img.width(), 24);
+
+        // 5. Render Node with repeating pattern and blend mode
+        let mut ctx = RenderContext::new(400, 300).unwrap();
+        let canvas = ctx.surface.canvas();
+        let font_reg = FontRegistry::new();
+        let image_cache = ImageCache::new();
+        let video_cache = VideoCache::new();
+        let lottie_cache = LottieCache::new();
+
+        let pattern_node = j2v_types::Node {
+            tag: "div".to_string(),
+            style: Some(Style {
+                background_color: Some(j2v_types::values::Color::new(0.1, 0.2, 0.5, 1.0)),
+                background_image: Some("pattern:grid".to_string()),
+                background_size: Some("40px 40px".to_string()),
+                background_repeat: Some(BackgroundRepeat::Repeat),
+                background_blend_mode: Some(MixBlendMode::Overlay),
+                border_radius: Some(j2v_types::values::LengthPercentage::Points(16.0)),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+
+        let resolved = j2v_timeline::types::ResolvedNode {
+            id: None,
+            tag: "div".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node: pattern_node,
+            children: Vec::new(),
+        };
+
+        let active = ActiveNodeState {
+            node: &resolved,
+            local_time: 1.0,
+            progress: 0.2,
+            enter_progress: 1.0,
+            exit_progress: 0.0,
+        };
+
+        let bounds = KurboRect::new(20.0, 20.0, 380.0, 280.0);
+        paint_node(
+            canvas,
+            &resolved,
+            &active,
+            bounds,
+            &font_reg,
+            &image_cache,
+            &video_cache,
+            &lottie_cache,
+        );
+    }
 }
+
 
 
 
