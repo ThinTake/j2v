@@ -63,6 +63,8 @@ pub struct Style {
     pub line_height: Option<f32>,
     pub letter_spacing: Option<f32>,
     pub text_align: Option<TextAlign>,
+    pub direction: Option<Direction>,
+    pub text_decoration: Option<TextDecoration>,
 
     // --- Visual Decoration ---
     pub background_color: Option<Color>,
@@ -243,3 +245,20 @@ pub enum FontStyle {
     Italic,
     Oblique,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Direction {
+    Ltr,
+    Rtl,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum TextDecoration {
+    None,
+    Underline,
+    LineThrough,
+    Overline,
+}
+

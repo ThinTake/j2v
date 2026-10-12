@@ -134,4 +134,59 @@ mod tests {
             &lottie_cache,
         );
     }
+
+    #[test]
+    fn test_multiline_alignment_rtl_formatting() {
+        use crate::text::{create_paragraph, TextRenderParams};
+        use skia_safe::Color4f;
+
+        let font_reg = FontRegistry::new();
+
+        // 1. Multi-line & rich HTML span formatting
+        let text = "First line with <b>bold</b> and <span color=\"#38bdf8\"><i>cyan italic</i></span>\nSecond line with <u>underline</u> and <s>strikethrough</s>";
+        let params = TextRenderParams {
+            text,
+            font_family: "Inter",
+            font_size: 24.0,
+            font_weight: 400,
+            font_style: None,
+            color: Color4f::new(1.0, 1.0, 1.0, 1.0),
+            text_align: skia_safe::textlayout::TextAlign::Left,
+            line_height: Some(1.4),
+            letter_spacing: Some(0.5),
+            typing_progress: None,
+            direction: Some(j2v_types::style::Direction::Ltr),
+            text_decoration: None,
+        };
+        let para = create_paragraph(&params, &font_reg, 500.0);
+        assert!(para.height() > 30.0);
+
+        // 2. RTL text (Arabic / Hebrew) with right alignment
+        let rtl_text = "مرحبا بكم في محرك الفيديو السريع J2V";
+        let rtl_params = TextRenderParams {
+            text: rtl_text,
+            font_family: "Inter",
+            font_size: 28.0,
+            font_weight: 700,
+            font_style: None,
+            color: Color4f::new(0.2, 0.9, 0.6, 1.0),
+            text_align: skia_safe::textlayout::TextAlign::Right,
+            line_height: None,
+            letter_spacing: None,
+            typing_progress: None,
+            direction: Some(j2v_types::style::Direction::Rtl),
+            text_decoration: None,
+        };
+        let rtl_para = create_paragraph(&rtl_params, &font_reg, 600.0);
+        assert!(rtl_para.height() > 20.0);
+
+        // 3. Centered alignment
+        let center_params = TextRenderParams {
+            text: "Centered headline text",
+            text_align: skia_safe::textlayout::TextAlign::Center,
+            ..rtl_params
+        };
+        let center_para = create_paragraph(&center_params, &font_reg, 400.0);
+        assert!(center_para.height() > 20.0);
+    }
 }

@@ -147,6 +147,8 @@ pub fn render_code_node(
         line_height: None,
         letter_spacing: None,
         typing_progress: None,
+        direction: None,
+        text_decoration: None,
     };
     let title_p = create_paragraph(&title_params, font_registry, 400.0);
     render_text_paragraph(canvas, &title_p, Point::new(rect.left() + 90.0, rect.top() + 12.0));
@@ -215,6 +217,8 @@ pub fn render_code_node(
                 line_height: None,
                 letter_spacing: None,
                 typing_progress: None,
+                direction: None,
+                text_decoration: None,
             };
             let num_p = create_paragraph(&num_params, font_registry, gutter_w);
             render_text_paragraph(canvas, &num_p, Point::new(rect.left() + 10.0, y + 2.0));
@@ -244,6 +248,8 @@ pub fn render_code_node(
                 line_height: None,
                 letter_spacing: None,
                 typing_progress: None,
+                direction: None,
+                text_decoration: None,
             };
 
             let p = create_paragraph(&token_params, font_registry, 2000.0);

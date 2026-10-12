@@ -18,6 +18,8 @@ pub struct LayoutMeasureContext {
     pub text_align: skia_safe::textlayout::TextAlign,
     pub line_height: Option<f32>,
     pub letter_spacing: Option<f32>,
+    pub direction: Option<j2v_types::style::Direction>,
+    pub text_decoration: Option<j2v_types::style::TextDecoration>,
     pub intrinsic_size: Option<(f32, f32)>,
 }
 
@@ -89,6 +91,8 @@ pub fn compute_scene_layout(
                         line_height: context.line_height,
                         letter_spacing: context.letter_spacing,
                         typing_progress: None,
+                        direction: context.direction,
+                        text_decoration: context.text_decoration,
                     };
 
                     let dummy_reg = FontRegistry {
@@ -214,6 +218,8 @@ fn build_taffy_node(
             text_align,
             line_height: style.line_height,
             letter_spacing: style.letter_spacing,
+            direction: style.direction,
+            text_decoration: style.text_decoration,
             intrinsic_size: None,
         })
     } else {
@@ -236,6 +242,8 @@ fn build_taffy_node(
             text_align: skia_safe::textlayout::TextAlign::Left,
             line_height: None,
             letter_spacing: None,
+            direction: None,
+            text_decoration: None,
             intrinsic_size: Some(sz),
         })
     };

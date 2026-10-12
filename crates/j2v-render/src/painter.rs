@@ -235,6 +235,8 @@ pub fn paint_node(
                     line_height: style.and_then(|s| s.line_height),
                     letter_spacing: style.and_then(|s| s.letter_spacing),
                     typing_progress,
+                    direction: style.and_then(|s| s.direction),
+                    text_decoration: style.and_then(|s| s.text_decoration),
                 };
 
                 let p = create_paragraph(&params, font_registry, w.max(1.0));

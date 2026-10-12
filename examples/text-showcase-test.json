@@ -1,0 +1,580 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Text Showcase Test",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#0b0f19"
+  },
+  "scenes": [
+    {
+      "id": "scene_alignments",
+      "duration": "3s",
+      "background": "radial-gradient(circle at 50% 30%, #1e1b4b 0%, #07090e 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "50px 80px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "center",
+                "width": "100%",
+                "marginBottom": "30px"
+              },
+              "children": [
+                {
+                  "tag": "h2",
+                  "content": "Multi-Line Text & Layout Alignments",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": "44px",
+                    "fontWeight": 800
+                  }
+                },
+                {
+                  "tag": "span",
+                  "content": "FEATURE 03 \u2014 TEXT LAYOUT",
+                  "style": {
+                    "color": "#38bdf8",
+                    "fontSize": "16px",
+                    "fontWeight": 800,
+                    "padding": "8px 18px",
+                    "backgroundColor": "rgba(56, 189, 248, 0.15)",
+                    "borderRadius": "20px"
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "1fr 1fr 1fr",
+                "gap": "28px",
+                "width": "100%",
+                "flexGrow": 1.0
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "padding": "32px",
+                    "backgroundColor": "rgba(15, 23, 42, 0.8)",
+                    "borderRadius": "24px",
+                    "borderWidth": 1.5,
+                    "borderColor": "rgba(56, 189, 248, 0.3)",
+                    "boxShadow": "0 20px 40px rgba(0, 0, 0, 0.5)"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "ALIGN: LEFT",
+                      "style": {
+                        "color": "#38bdf8",
+                        "fontSize": "14px",
+                        "fontWeight": 800,
+                        "marginBottom": "12px"
+                      }
+                    },
+                    {
+                      "tag": "h3",
+                      "content": "Standard Flow",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": "28px",
+                        "fontWeight": 800,
+                        "marginBottom": "16px",
+                        "textAlign": "left"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Left-aligned multi-line text ensures optimal reading cadence. Supports <b>bold tags</b>, <span color=\"#38bdf8\">color tokens</span>, and automatic line-breaking when wrapping container bounds.",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "20px",
+                        "lineHeight": 1.5,
+                        "textAlign": "left"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "padding": "32px",
+                    "backgroundColor": "rgba(15, 23, 42, 0.8)",
+                    "borderRadius": "24px",
+                    "borderWidth": 1.5,
+                    "borderColor": "rgba(168, 85, 247, 0.3)",
+                    "boxShadow": "0 20px 40px rgba(0, 0, 0, 0.5)"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "ALIGN: CENTER",
+                      "style": {
+                        "color": "#c084fc",
+                        "fontSize": "14px",
+                        "fontWeight": 800,
+                        "marginBottom": "12px"
+                      }
+                    },
+                    {
+                      "tag": "h3",
+                      "content": "Balanced Center",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": "28px",
+                        "fontWeight": 800,
+                        "marginBottom": "16px",
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Centered text creates visual symmetry for impactful headlines, pull quotes, and hero callouts with <i>graceful line breaks</i> across multiple lines.",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "20px",
+                        "lineHeight": 1.5,
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "flexEnd",
+                    "padding": "32px",
+                    "backgroundColor": "rgba(15, 23, 42, 0.8)",
+                    "borderRadius": "24px",
+                    "borderWidth": 1.5,
+                    "borderColor": "rgba(16, 185, 129, 0.3)",
+                    "boxShadow": "0 20px 40px rgba(0, 0, 0, 0.5)"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "ALIGN: RIGHT",
+                      "style": {
+                        "color": "#34d399",
+                        "fontSize": "14px",
+                        "fontWeight": 800,
+                        "marginBottom": "12px"
+                      }
+                    },
+                    {
+                      "tag": "h3",
+                      "content": "Flush Right",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": "28px",
+                        "fontWeight": 800,
+                        "marginBottom": "16px",
+                        "textAlign": "right"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Right-aligned copy aligns cleanly with numerical values, timestamps, footnotes, and contextual metadata flush to the right boundary.",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "20px",
+                        "lineHeight": 1.5,
+                        "textAlign": "right"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_rtl",
+      "duration": "3s",
+      "background": "radial-gradient(circle at 50% 30%, #064e3b 0%, #020617 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "50px 80px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "center",
+                "width": "100%",
+                "marginBottom": "30px"
+              },
+              "children": [
+                {
+                  "tag": "h2",
+                  "content": "RTL (Right-to-Left) & International BiDi Text",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": "44px",
+                    "fontWeight": 800
+                  }
+                },
+                {
+                  "tag": "span",
+                  "content": "FEATURE 04 \u2014 GLOBAL FONTS",
+                  "style": {
+                    "color": "#10b981",
+                    "fontSize": "16px",
+                    "fontWeight": 800,
+                    "padding": "8px 18px",
+                    "backgroundColor": "rgba(16, 185, 129, 0.15)",
+                    "borderRadius": "20px"
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "1.2fr 1fr",
+                "gap": "32px",
+                "width": "100%",
+                "flexGrow": 1.0
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "padding": "36px",
+                    "backgroundColor": "rgba(15, 23, 42, 0.8)",
+                    "borderRadius": "24px",
+                    "borderWidth": 1.5,
+                    "borderColor": "rgba(16, 185, 129, 0.4)",
+                    "boxShadow": "0 20px 40px rgba(0, 0, 0, 0.5)"
+                  },
+                  "children": [
+                    {
+                      "tag": "div",
+                      "style": {
+                        "display": "flex",
+                        "flexDirection": "row",
+                        "alignItems": "center",
+                        "justifyContent": "flexEnd",
+                        "gap": "10px",
+                        "marginBottom": "16px"
+                      },
+                      "children": [
+                        {
+                          "tag": "span",
+                          "content": "\ud83c\uddf8\ud83c\udde6 \u0627\u0644\u0639\u0631\u0628\u064a\u0629 (Arabic RTL)",
+                          "style": {
+                            "color": "#10b981",
+                            "fontSize": "15px",
+                            "fontWeight": 700
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "h3",
+                      "content": "\u0645\u0631\u062d\u0628\u0627\u064b \u0628\u0643\u0645 \u0641\u064a \u0645\u062d\u0631\u0643 \u0627\u0644\u0641\u064a\u062f\u064a\u0648 J2V",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": "34px",
+                        "fontWeight": 800,
+                        "marginBottom": "16px",
+                        "textAlign": "right",
+                        "direction": "rtl"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "\u064a\u062f\u0639\u0645 \u0645\u062d\u0631\u0643 J2V \u0627\u0644\u0646\u0635\u0648\u0635 \u0645\u0646 \u0627\u0644\u064a\u0645\u064a\u0646 \u0625\u0644\u0649 \u0627\u0644\u064a\u0633\u0627\u0631 \u0628\u0634\u0643\u0644 \u0623\u0635\u0644\u064a\u060c \u0645\u0639 \u062a\u0634\u0643\u064a\u0644 \u0627\u0644\u062d\u0631\u0648\u0641 \u0627\u0644\u0645\u0639\u0642\u062f \u0639\u0628\u0631 HarfBuzz \u0648 Google Skia \u062f\u0648\u0646 \u0627\u0644\u062d\u0627\u062c\u0629 \u0644\u0645\u062a\u0635\u0641\u062d.",
+                      "style": {
+                        "color": "#a7f3d0",
+                        "fontSize": "22px",
+                        "lineHeight": 1.7,
+                        "textAlign": "right",
+                        "direction": "rtl"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "padding": "36px",
+                    "backgroundColor": "rgba(15, 23, 42, 0.8)",
+                    "borderRadius": "24px",
+                    "borderWidth": 1.5,
+                    "borderColor": "rgba(56, 189, 248, 0.4)",
+                    "boxShadow": "0 20px 40px rgba(0, 0, 0, 0.5)"
+                  },
+                  "children": [
+                    {
+                      "tag": "div",
+                      "style": {
+                        "display": "flex",
+                        "flexDirection": "row",
+                        "alignItems": "center",
+                        "justifyContent": "flexEnd",
+                        "gap": "10px",
+                        "marginBottom": "16px"
+                      },
+                      "children": [
+                        {
+                          "tag": "span",
+                          "content": "\ud83c\uddee\ud83c\uddf1 \u05e2\u05d1\u05e8\u05d9\u05ea (Hebrew RTL)",
+                          "style": {
+                            "color": "#38bdf8",
+                            "fontSize": "15px",
+                            "fontWeight": 700
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "h3",
+                      "content": "\u05de\u05e0\u05d5\u05e2 \u05d5\u05d9\u05d3\u05d0\u05d5 \u05de\u05d4\u05d9\u05e8 \u05d5\u05de\u05d3\u05d5\u05d9\u05e7",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": "32px",
+                        "fontWeight": 800,
+                        "marginBottom": "16px",
+                        "textAlign": "right",
+                        "direction": "rtl"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "\u05e8\u05d9\u05e0\u05d3\u05d5\u05e8 \u05d8\u05e7\u05e1\u05d8 \u05de\u05d9\u05de\u05d9\u05df \u05dc\u05e9\u05de\u05d0\u05dc \u05d1\u05d0\u05d5\u05e4\u05df \u05d8\u05d1\u05e2\u05d9 \u05e2\u05dd \u05ea\u05de\u05d9\u05db\u05d4 \u05de\u05dc\u05d0\u05d4 \u05d1\u05db\u05ea\u05d1 \u05d3\u05d5-\u05db\u05d9\u05d5\u05d5\u05e0\u05d9 (BiDi).",
+                      "style": {
+                        "color": "#bae6fd",
+                        "fontSize": "22px",
+                        "lineHeight": 1.7,
+                        "textAlign": "right",
+                        "direction": "rtl"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_text_styles",
+      "duration": "3s",
+      "background": "radial-gradient(circle at 50% 30%, #311042 0%, #06020c 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "50px 80px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "center",
+                "width": "100%",
+                "marginBottom": "30px"
+              },
+              "children": [
+                {
+                  "tag": "h2",
+                  "content": "Rich Text Formatting & Inline Styling",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": "44px",
+                    "fontWeight": 800
+                  }
+                },
+                {
+                  "tag": "span",
+                  "content": "FEATURE 05 \u2014 DECORATIONS",
+                  "style": {
+                    "color": "#c084fc",
+                    "fontSize": "16px",
+                    "fontWeight": 800,
+                    "padding": "8px 18px",
+                    "backgroundColor": "rgba(192, 132, 252, 0.15)",
+                    "borderRadius": "20px"
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "1fr 1fr",
+                "gap": "32px",
+                "width": "100%",
+                "flexGrow": 1.0
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "18px",
+                    "padding": "36px",
+                    "backgroundColor": "rgba(15, 23, 42, 0.8)",
+                    "borderRadius": "24px",
+                    "borderWidth": 1.5,
+                    "borderColor": "rgba(192, 132, 252, 0.3)",
+                    "boxShadow": "0 20px 40px rgba(0, 0, 0, 0.5)"
+                  },
+                  "children": [
+                    {
+                      "tag": "h3",
+                      "content": "HTML Inline Tags & Formatting",
+                      "style": {
+                        "color": "#c084fc",
+                        "fontSize": "26px",
+                        "fontWeight": 800,
+                        "marginBottom": "6px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "<b>Bold text:</b> <strong>Strong weighted copy</strong> and <b>bold emphasis</b>",
+                      "style": { "color": "#ffffff", "fontSize": "22px" }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "<i>Italic slant:</i> <em>Subtle emphasis</em> and <i>editorial citations</i>",
+                      "style": { "color": "#cbd5e1", "fontSize": "22px" }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "<u>Underline style:</u> <u>Underlined interactive links</u> and document anchors",
+                      "style": { "color": "#38bdf8", "fontSize": "22px" }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "<s>Strikethrough:</s> <del>$199.00 Original</del> <span color=\"#34d399\"><b>$89.00 Sale</b></span>",
+                      "style": { "color": "#f87171", "fontSize": "22px" }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Highlight marker: <mark>Instant visual recall</mark> with golden tint",
+                      "style": { "color": "#fef08a", "fontSize": "22px" }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "18px",
+                    "padding": "36px",
+                    "backgroundColor": "rgba(15, 23, 42, 0.8)",
+                    "borderRadius": "24px",
+                    "borderWidth": 1.5,
+                    "borderColor": "rgba(56, 189, 248, 0.3)",
+                    "boxShadow": "0 20px 40px rgba(0, 0, 0, 0.5)"
+                  },
+                  "children": [
+                    {
+                      "tag": "h3",
+                      "content": "Typography Attributes",
+                      "style": {
+                        "color": "#38bdf8",
+                        "fontSize": "26px",
+                        "fontWeight": 800,
+                        "marginBottom": "4px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Wide Tracking: letterSpacing: 4.0",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": "20px",
+                        "fontWeight": 700,
+                        "letterSpacing": 4.0
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Relaxed Editorial Leading (lineHeight: 1.8)",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "20px",
+                        "lineHeight": 1.8
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Inline Token Colors: <span color=\"#f43f5e\">Red</span>, <span color=\"#f59e0b\">Orange</span>, <span color=\"#10b981\">Green</span>, <span color=\"#6366f1\">Purple</span>",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "22px",
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Full Color Emojis: \ud83d\ude80 \ud83d\udd25 \ud83d\udc8e \ud83c\udfc6 \u2728 \ud83c\udf0d \ud83c\udfa8 \ud83c\uddf8\ud83c\udde6 \ud83c\uddfa\ud83c\uddf8 \ud83c\uddef\ud83c\uddf5",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": "24px"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
