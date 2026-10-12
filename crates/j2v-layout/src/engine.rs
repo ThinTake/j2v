@@ -134,6 +134,127 @@ mod tests {
         assert_eq!(child_layout.bounds.width(), 100.0);
         assert_eq!(child_layout.bounds.height(), 24.0);
     }
+
+    #[test]
+    fn test_flexbox_mechanics() {
+        let mut tree: tf::TaffyTree<()> = tf::TaffyTree::new();
+
+        // 1. Test flex_grow
+        let c1 = tree.new_leaf(tf::Style {
+            flex_grow: 1.0,
+            ..Default::default()
+        }).unwrap();
+        let c2 = tree.new_leaf(tf::Style {
+            flex_grow: 2.0,
+            ..Default::default()
+        }).unwrap();
+        let c3 = tree.new_leaf(tf::Style {
+            flex_grow: 3.0,
+            ..Default::default()
+        }).unwrap();
+
+        let root_grow = tree.new_with_children(
+            tf::Style {
+                size: tf::Size {
+                    width: tf::Dimension::Length(600.0),
+                    height: tf::Dimension::Length(100.0),
+                },
+                display: tf::Display::Flex,
+                flex_direction: tf::FlexDirection::Row,
+                ..Default::default()
+            },
+            &[c1, c2, c3],
+        ).unwrap();
+
+        tree.compute_layout(root_grow, tf::Size {
+            width: tf::AvailableSpace::Definite(600.0),
+            height: tf::AvailableSpace::Definite(100.0),
+        }).unwrap();
+
+        let l1 = tree.layout(c1).unwrap();
+        let l2 = tree.layout(c2).unwrap();
+        let l3 = tree.layout(c3).unwrap();
+        assert_eq!(l1.size.width, 100.0);
+        assert_eq!(l2.size.width, 200.0);
+        assert_eq!(l3.size.width, 300.0);
+
+        // 2. Test justify_content: SpaceBetween
+        let j1 = tree.new_leaf(tf::Style {
+            size: tf::Size { width: tf::Dimension::Length(50.0), height: tf::Dimension::Length(50.0) },
+            ..Default::default()
+        }).unwrap();
+        let j2 = tree.new_leaf(tf::Style {
+            size: tf::Size { width: tf::Dimension::Length(50.0), height: tf::Dimension::Length(50.0) },
+            ..Default::default()
+        }).unwrap();
+        let j3 = tree.new_leaf(tf::Style {
+            size: tf::Size { width: tf::Dimension::Length(50.0), height: tf::Dimension::Length(50.0) },
+            ..Default::default()
+        }).unwrap();
+
+        let root_justify = tree.new_with_children(
+            tf::Style {
+                size: tf::Size {
+                    width: tf::Dimension::Length(500.0),
+                    height: tf::Dimension::Length(100.0),
+                },
+                display: tf::Display::Flex,
+                flex_direction: tf::FlexDirection::Row,
+                justify_content: Some(tf::JustifyContent::SpaceBetween),
+                ..Default::default()
+            },
+            &[j1, j2, j3],
+        ).unwrap();
+
+        tree.compute_layout(root_justify, tf::Size {
+            width: tf::AvailableSpace::Definite(500.0),
+            height: tf::AvailableSpace::Definite(100.0),
+        }).unwrap();
+
+        let lj1 = tree.layout(j1).unwrap();
+        let lj2 = tree.layout(j2).unwrap();
+        let lj3 = tree.layout(j3).unwrap();
+        assert_eq!(lj1.location.x, 0.0);
+        assert_eq!(lj2.location.x, 225.0);
+        assert_eq!(lj3.location.x, 450.0);
+
+        // 3. Test align_items: Center & align_self override
+        let a1 = tree.new_leaf(tf::Style {
+            size: tf::Size { width: tf::Dimension::Length(50.0), height: tf::Dimension::Length(30.0) },
+            ..Default::default()
+        }).unwrap();
+        let a2_override = tree.new_leaf(tf::Style {
+            size: tf::Size { width: tf::Dimension::Length(50.0), height: tf::Dimension::Length(30.0) },
+            align_self: Some(tf::AlignSelf::FlexEnd),
+            ..Default::default()
+        }).unwrap();
+
+        let root_align_center = tree.new_with_children(
+            tf::Style {
+                size: tf::Size { width: tf::Dimension::Length(200.0), height: tf::Dimension::Length(100.0) },
+                display: tf::Display::Flex,
+                align_items: Some(tf::AlignItems::Center),
+                ..Default::default()
+            },
+            &[a1, a2_override],
+        ).unwrap();
+        tree.compute_layout(root_align_center, tf::Size {
+            width: tf::AvailableSpace::Definite(200.0),
+            height: tf::AvailableSpace::Definite(100.0),
+        }).unwrap();
+        let la1 = tree.layout(a1).unwrap();
+        let la2 = tree.layout(a2_override).unwrap();
+        assert_eq!(la1.location.y, 35.0);
+        assert_eq!(la2.location.y, 70.0);
+
+        // 4. Test convert_style margins: default must be Length(0.0), not Auto
+        let j2v_s = j2v_types::style::Style::default();
+        let tf_conv = crate::convert_style(&j2v_s);
+        assert_eq!(tf_conv.margin.left, tf::LengthPercentageAuto::Length(0.0));
+        assert_eq!(tf_conv.margin.right, tf::LengthPercentageAuto::Length(0.0));
+        assert_eq!(tf_conv.margin.top, tf::LengthPercentageAuto::Length(0.0));
+        assert_eq!(tf_conv.margin.bottom, tf::LengthPercentageAuto::Length(0.0));
+    }
 }
 
 

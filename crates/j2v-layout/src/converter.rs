@@ -46,6 +46,24 @@ pub fn convert_style(style: &j2v_style::Style) -> tf::Style {
         j2v_style::AlignItems::Stretch => tf::AlignItems::Stretch,
     });
 
+    tf_style.align_self = style.align_self.and_then(|a| match a {
+        j2v_style::AlignSelf::Auto => None,
+        j2v_style::AlignSelf::FlexStart => Some(tf::AlignSelf::FlexStart),
+        j2v_style::AlignSelf::FlexEnd => Some(tf::AlignSelf::FlexEnd),
+        j2v_style::AlignSelf::Center => Some(tf::AlignSelf::Center),
+        j2v_style::AlignSelf::Baseline => Some(tf::AlignSelf::Baseline),
+        j2v_style::AlignSelf::Stretch => Some(tf::AlignSelf::Stretch),
+    });
+
+    tf_style.align_content = style.align_content.map(|a| match a {
+        j2v_style::AlignContent::FlexStart => tf::AlignContent::FlexStart,
+        j2v_style::AlignContent::FlexEnd => tf::AlignContent::FlexEnd,
+        j2v_style::AlignContent::Center => tf::AlignContent::Center,
+        j2v_style::AlignContent::SpaceBetween => tf::AlignContent::SpaceBetween,
+        j2v_style::AlignContent::SpaceAround => tf::AlignContent::SpaceAround,
+        j2v_style::AlignContent::Stretch => tf::AlignContent::Stretch,
+    });
+
     // 3. Dimensions
     tf_style.size = tf::Size {
         width: convert_dimension(style.width),
@@ -68,6 +86,7 @@ pub fn convert_style(style: &j2v_style::Style) -> tf::Style {
     if let Some(shrink) = style.flex_shrink {
         tf_style.flex_shrink = shrink;
     }
+    tf_style.flex_basis = convert_dimension(style.flex_basis);
 
     // 5. Gap
     let gap_val = convert_length(style.gap);
@@ -101,10 +120,10 @@ pub fn convert_style(style: &j2v_style::Style) -> tf::Style {
     };
 
     tf_style.inset = tf::Rect {
-        top: convert_margin(style.top),
-        right: convert_margin(style.right),
-        bottom: convert_margin(style.bottom),
-        left: convert_margin(style.left),
+        top: convert_inset(style.top),
+        right: convert_inset(style.right),
+        bottom: convert_inset(style.bottom),
+        left: convert_inset(style.left),
     };
 
     // 9. Grid Templates & Item Placements
@@ -213,6 +232,15 @@ fn convert_length(len: Option<j2v_types::values::LengthPercentage>) -> tf::Lengt
 }
 
 fn convert_margin(len: Option<LengthPercentageAuto>) -> tf::LengthPercentageAuto {
+    match len {
+        Some(LengthPercentageAuto::Points(pts)) => tf::LengthPercentageAuto::Length(pts),
+        Some(LengthPercentageAuto::Percent(pct)) => tf::LengthPercentageAuto::Percent(pct),
+        Some(LengthPercentageAuto::Auto) => tf::LengthPercentageAuto::Auto,
+        None => tf::LengthPercentageAuto::Length(0.0),
+    }
+}
+
+fn convert_inset(len: Option<LengthPercentageAuto>) -> tf::LengthPercentageAuto {
     match len {
         Some(LengthPercentageAuto::Points(pts)) => tf::LengthPercentageAuto::Length(pts),
         Some(LengthPercentageAuto::Percent(pct)) => tf::LengthPercentageAuto::Percent(pct),
