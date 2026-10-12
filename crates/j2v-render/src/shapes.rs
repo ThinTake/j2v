@@ -82,10 +82,11 @@ pub fn render_box_decoration(
 
     // 2. Background fill
     if let Some(ref grad) = style.bg_gradient {
-        if let Some(shader) = crate::gradient::create_linear_gradient_shader(grad, rect) {
+        if let Some(shader) = crate::gradient::create_gradient_shader(grad, rect) {
             let mut bg_paint = Paint::default();
             bg_paint.set_style(PaintStyle::Fill);
             bg_paint.set_shader(shader);
+            bg_paint.set_dither(true);
             bg_paint.set_anti_alias(true);
             canvas.draw_rrect(rrect, &bg_paint);
         }

@@ -33,10 +33,12 @@ pub fn render_project_frame(
 
         // 1. Draw scene background if declared
         if let Some(ref bg_str) = active_scene.scene.background {
-            if let Some(grad) = crate::gradient::parse_linear_gradient(bg_str) {
-                if let Some(shader) = crate::gradient::create_linear_gradient_shader(&grad, scene_rect) {
+            if let Some(grad) = crate::gradient::parse_gradient(bg_str) {
+                if let Some(shader) = crate::gradient::create_gradient_shader(&grad, scene_rect) {
                     let mut bg_paint = Paint::default();
                     bg_paint.set_shader(shader);
+                    bg_paint.set_dither(true);
+                    bg_paint.set_anti_alias(true);
                     canvas.draw_rect(scene_rect, &bg_paint);
                 }
             } else {
