@@ -41,7 +41,21 @@ skia-safe = { version = "0.153.3", features = [
     "skottie",
     "webp",
 ] }
-syntect = { version = "5.3", default-features = false, features = ["default-fancy"] }
+lumis = { version = "0.17.1", default-features = false, features = [
+    "lang-bundle-web",
+    "lang-bundle-system",
+    "lang-bundle-backend",
+    "lang-toml",
+    "lang-yaml",
+    "lang-markdown",
+    "lang-svelte",
+    "lang-vue",
+    "lang-swift",
+    "lang-dockerfile",
+    "lang-scss",
+    "lang-xml",
+    "lang-lua",
+] }
 usvg = "0.48"
 base64 = "0.22"
 symphonia = { version = "0.6", features = ["all"] }
