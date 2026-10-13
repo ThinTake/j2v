@@ -32,10 +32,18 @@ pub struct LayoutMeasureContext {
     pub intrinsic_size: Option<(f32, f32)>,
 }
 
+pub fn get_node_key(node: &ResolvedNode) -> String {
+    node.id
+        .clone()
+        .or_else(|| node.node.id.clone())
+        .unwrap_or_else(|| format!("{}_{:p}", node.tag, node))
+}
+
 #[derive(Debug, Clone)]
 pub struct ComputedSceneLayout {
     pub root_bounds: Rect,
     pub node_bounds: HashMap<String, Rect>,
+    pub abs_node_bounds: HashMap<String, Rect>,
 }
 
 pub fn compute_scene_layout(
@@ -170,11 +178,20 @@ pub fn compute_scene_layout(
     ).unwrap();
 
     let mut node_bounds = HashMap::new();
-    flatten_taffy_bounds(&tree, root_node, Vec2::new(0.0, 0.0), &node_id_to_key, &mut node_bounds);
+    let mut abs_node_bounds = HashMap::new();
+    flatten_taffy_bounds(
+        &tree,
+        root_node,
+        Vec2::new(0.0, 0.0),
+        &node_id_to_key,
+        &mut node_bounds,
+        &mut abs_node_bounds,
+    );
 
     ComputedSceneLayout {
         root_bounds: Rect::from_origin_size(Point::new(0.0, 0.0), Size::new(width as f64, height as f64)),
         node_bounds,
+        abs_node_bounds,
     }
 }
 
@@ -303,7 +320,7 @@ fn build_taffy_node(
         tree.new_leaf(tf_style).unwrap()
     };
 
-    let key = resolved.node.id.clone().unwrap_or_else(|| format!("{}_{:p}", resolved.node.tag, resolved));
+    let key = get_node_key(resolved);
     id_map.insert(tf_node, key);
 
     tf_node
@@ -314,7 +331,8 @@ fn flatten_taffy_bounds(
     node_id: tf::NodeId,
     parent_offset: Vec2,
     id_map: &HashMap<tf::NodeId, String>,
-    results: &mut HashMap<String, Rect>,
+    rel_bounds: &mut HashMap<String, Rect>,
+    abs_bounds: &mut HashMap<String, Rect>,
 ) {
     if let Ok(tf_style) = tree.style(node_id) {
         if tf_style.display == tf::Display::None {
@@ -323,19 +341,25 @@ fn flatten_taffy_bounds(
     }
 
     if let Ok(layout) = tree.layout(node_id) {
+        let local_rect = Rect::from_origin_size(
+            Point::new(layout.location.x as f64, layout.location.y as f64),
+            Size::new(layout.size.width as f64, layout.size.height as f64),
+        );
+
         let abs_origin = parent_offset + Vec2::new(layout.location.x as f64, layout.location.y as f64);
-        let bounds = Rect::from_origin_size(
+        let abs_rect = Rect::from_origin_size(
             Point::new(abs_origin.x, abs_origin.y),
             Size::new(layout.size.width as f64, layout.size.height as f64),
         );
 
         if let Some(key) = id_map.get(&node_id) {
-            results.insert(key.clone(), bounds);
+            rel_bounds.insert(key.clone(), local_rect);
+            abs_bounds.insert(key.clone(), abs_rect);
         }
 
         if let Ok(children) = tree.children(node_id) {
             for child in children {
-                flatten_taffy_bounds(tree, child, abs_origin, id_map, results);
+                flatten_taffy_bounds(tree, child, abs_origin, id_map, rel_bounds, abs_bounds);
             }
         }
     }

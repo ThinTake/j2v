@@ -312,6 +312,8 @@ mod tests {
             &resolved,
             &active,
             bounds,
+            None,
+            None,
             &font_reg,
             &image_cache,
             &video_cache,
@@ -350,6 +352,8 @@ mod tests {
             &resolved_bf,
             &active_bf,
             bounds,
+            None,
+            None,
             &font_reg,
             &image_cache,
             &video_cache,
@@ -450,6 +454,8 @@ mod tests {
             &resolved,
             &active,
             bounds,
+            None,
+            None,
             &font_reg,
             &image_cache,
             &video_cache,
@@ -510,6 +516,8 @@ mod tests {
             &resolved,
             &active,
             bounds,
+            None,
+            None,
             &font_reg,
             &image_cache,
             &video_cache,
@@ -551,6 +559,8 @@ mod tests {
             &resolved_img,
             &active_img,
             bounds_img,
+            None,
+            None,
             &font_reg,
             &image_cache,
             &video_cache,
@@ -631,6 +641,80 @@ mod tests {
         let img = surface.image_snapshot();
         assert_eq!(img.width(), 400);
         assert_eq!(img.height(), 300);
+    }
+
+    #[test]
+    fn test_hierarchical_animation_inheritance() {
+        use j2v_types::parse_project_json;
+        use j2v_timeline::resolve_project;
+        use crate::renderer::render_project_frame;
+
+        let project_json = r##"{
+            "fps": 30,
+            "width": 800,
+            "height": 600,
+            "scenes": [
+                {
+                    "id": "scene_hierarchical",
+                    "duration": "3s",
+                    "background": "#000000",
+                    "nodes": [
+                        {
+                            "tag": "div",
+                            "id": "card",
+                            "animationIn": {
+                                "preset": "slideUp",
+                                "duration": "1s",
+                                "easing": "easeOut",
+                                "distance": 100
+                            },
+                            "style": {
+                                "backgroundColor": "#3366cc",
+                                "width": "400px",
+                                "height": "300px"
+                            },
+                            "children": [
+                                {
+                                    "tag": "h1",
+                                    "id": "card_title",
+                                    "content": "Nested Title",
+                                    "style": {
+                                        "color": "#ffffff",
+                                        "fontSize": "32px"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }"##;
+
+        let project = parse_project_json(project_json).expect("parse project JSON");
+        let resolved = resolve_project(&project).expect("Failed to resolve project");
+        let mut ctx = RenderContext::new(800, 600).unwrap();
+        let font_reg = FontRegistry::new();
+        let image_cache = ImageCache::new();
+        let video_cache = VideoCache::new();
+        let lottie_cache = LottieCache::new();
+        let svg_cache = SvgCache::new();
+
+        // Render at t = 0.5s when card is halfway sliding up
+        render_project_frame(
+            &resolved,
+            0.5,
+            &mut ctx,
+            &font_reg,
+            &image_cache,
+            &video_cache,
+            &lottie_cache,
+            &svg_cache,
+        );
+
+        let mut buf = vec![0u8; 800 * 600 * 4];
+        ctx.extract_pixels(&mut buf).expect("extract pixels");
+        // Verify non-empty pixels rendered
+        assert!(buf.iter().any(|&b| b > 0));
     }
 }
 

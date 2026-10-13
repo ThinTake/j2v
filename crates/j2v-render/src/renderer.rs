@@ -64,27 +64,31 @@ pub fn render_project_frame(
             font_registry,
         );
 
-        // 3. Paint each active node
-        for active_node in &active_scene.active_nodes {
-            let key = active_node
-                .node
-                .node
-                .id
-                .clone()
-                .unwrap_or_else(|| format!("{}_{:p}", active_node.node.node.tag, active_node.node));
+        let active_map: std::collections::HashMap<String, &j2v_timeline::query::ActiveNodeState<'_>> = active_scene
+            .active_nodes
+            .iter()
+            .map(|an| (crate::layout_bridge::get_node_key(an.node), an))
+            .collect();
 
-            if let Some(bounds) = layout.node_bounds.get(&key) {
-                paint_node(
-                    canvas,
-                    active_node.node,
-                    active_node,
-                    *bounds,
-                    font_registry,
-                    image_cache,
-                    video_cache,
-                    lottie_cache,
-                    svg_cache,
-                );
+        // 3. Paint top-level scene nodes hierarchically
+        for root_node in &active_scene.scene.nodes {
+            let key = crate::layout_bridge::get_node_key(root_node);
+            if let Some(active_state) = active_map.get(&key) {
+                if let Some(bounds) = layout.node_bounds.get(&key) {
+                    paint_node(
+                        canvas,
+                        root_node,
+                        active_state,
+                        *bounds,
+                        Some(&layout),
+                        Some(&active_map),
+                        font_registry,
+                        image_cache,
+                        video_cache,
+                        lottie_cache,
+                        svg_cache,
+                    );
+                }
             }
         }
 

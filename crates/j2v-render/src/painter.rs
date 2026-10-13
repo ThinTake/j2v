@@ -37,6 +37,8 @@ pub fn paint_node(
     resolved: &ResolvedNode,
     active_state: &ActiveNodeState<'_>,
     bounds: KurboRect,
+    layout: Option<&crate::layout_bridge::ComputedSceneLayout>,
+    active_nodes: Option<&std::collections::HashMap<String, &ActiveNodeState<'_>>>,
     font_registry: &FontRegistry,
     image_cache: &ImageCache,
     video_cache: &VideoCache,
@@ -187,7 +189,7 @@ pub fn paint_node(
             layer_paint.set_blend_mode(bm);
         }
         let mut rec = skia_safe::canvas::SaveLayerRec::default();
-        rec = rec.bounds(&local_rect).paint(&layer_paint);
+        rec = rec.paint(&layer_paint);
         canvas.save_layer(&rec);
     }
 
@@ -727,6 +729,30 @@ pub fn paint_node(
 
         _ => {
             // General container: background/border already drawn above
+        }
+    }
+
+    // 7. Paint child nodes hierarchically inside parent's coordinate space & compositing layer
+    if let (Some(layout_ref), Some(active_map_ref)) = (layout, active_nodes) {
+        for child in &resolved.children {
+            let child_key = crate::layout_bridge::get_node_key(child);
+            if let Some(child_active) = active_map_ref.get(&child_key) {
+                if let Some(child_bounds) = layout_ref.node_bounds.get(&child_key) {
+                    paint_node(
+                        canvas,
+                        child,
+                        child_active,
+                        *child_bounds,
+                        Some(layout_ref),
+                        Some(active_map_ref),
+                        font_registry,
+                        image_cache,
+                        video_cache,
+                        lottie_cache,
+                        svg_cache,
+                    );
+                }
+            }
         }
     }
 
