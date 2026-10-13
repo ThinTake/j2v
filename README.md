@@ -69,6 +69,276 @@ The engine compiles to a single standalone executable: `j2v` (23MB unstripped).
   - `blinds` (`count` slats, `direction: horizontal|vertical`, staggered).
   - `pixelate` (block-mosaic dissolve), `paintBrush` (procedural brush-stroke reveal, `count` strokes), `liquidStreaks` (`intensity`), `liquidDrops` (`count`).
   - `glitch` (RGB-split slice displacement, ends with a punch), `glitchReveal` (resolves clean), `pageTurn` (2D corner curl with shadow + backface).
-  - During a cut both scenes render to reused scratch surfaces and composite once; steady-state frames keep the direct-draw fast path. All procedural noise is seeded (`seed` param, default hashes the scene id) so renders are reproducible. See `examples/transition-showcase.json` (all presets) and `examples/transition-demo.json` + `examples/assets/transition-demo.mp4` (45s demo covering every preset and option, labeled on screen).- **Lossless-until-encode Audio:**
+  - During a cut both scenes render to reused scratch surfaces and composite once; steady-state frames keep the direct-draw fast path. All procedural noise is seeded (`seed` param, default hashes the scene id) so renders are reproducible. See `examples/transition-showcase.json` (all presets) and `examples/transition-demo.json` + `examples/assets/transition-demo.mp4` (45s demo covering every preset and option, labeled on screen).
+- **Lossless-until-encode Audio:**
   - `audio` nodes + `video` audio streams + project-level `audio[]` tracks, each with `start`, `duration`, `volume`, `loop`, `offset`, `pan`, `muted` (`playbackRate` on nodes).
   - Symphonia decode-once (WAV/MP3/AAC/OGG/FLAC/ALAC), single rubato FFT resample to 48 kHz, `f32` mix bus with equal-power panning, one final AAC encode (`-b:a 320k` default, `-c:v copy` so video is untouched by the audio mux).
+
+---
+
+## 4. Building from Source
+
+### Prerequisites
+
+| Platform | C/C++ Compiler & Build Tools | Graphics & System Dependencies | Media Encoder |
+| :--- | :--- | :--- | :--- |
+| **Linux** (Debian/Ubuntu) | `build-essential`, `clang`, `pkg-config`, `python3` | `libfontconfig1-dev`, `libssl-dev`, `libgl1-mesa-dev` | `ffmpeg` (`sudo apt install ffmpeg`) |
+| **Linux** (Fedora/RHEL) | `gcc`, `gcc-c++`, `clang`, `pkg-config`, `python3` | `fontconfig-devel`, `openssl-devel`, `mesa-libGL-devel` | `ffmpeg` (`sudo dnf install ffmpeg`) |
+| **Linux** (Arch) | `base-devel`, `clang`, `pkg-config`, `python3` | `fontconfig`, `mesa` | `ffmpeg` (`sudo pacman -S ffmpeg`) |
+| **macOS** | Xcode Command Line Tools (`xcode-select --install`), `python3` | Native Metal / OpenGL / CoreText | `ffmpeg` (`brew install ffmpeg`) |
+| **Windows** | Visual Studio 2022 (with *Desktop development with C++* workload) | Windows 10/11 SDK | `ffmpeg` (`winget install Gyan.FFmpeg`) |
+
+Ensure the **Rust toolchain** (1.75+ or latest stable) is installed via [rustup.rs](https://rustup.rs/):
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+```
+
+### Build Commands
+
+```bash
+# Clone and enter the rust directory
+cd rust
+
+# Debug build (fast compilation, development)
+cargo build -p j2v-cli
+
+# Release build (full optimizations)
+cargo build --release -p j2v-cli
+
+# The resulting binary is generated at:
+# Linux / macOS: target/release/j2v
+# Windows:       target/release/j2v.exe
+```
+
+---
+
+## 5. Packaging & Distribution Guide
+
+### Distribution Package Anatomy
+
+To ensure 100% font rendering fidelity (text, code, CJK, symbols, and emoji) across clean systems without requiring users or OSes to preinstall fonts, the distribution package must include the bundled font assets located in [`rust/assets/fonts/`](file:///root/orca/workspaces/j2v-HiC/rust-viability/rust/assets/fonts/):
+
+```
+j2v-<version>-<platform>-<arch>/
+├── j2v                      # Executable (or j2v.exe on Windows)
+├── assets/
+│   └── fonts/               # Bundled Variable & Fallback Fonts (~85 MB)
+│       ├── Google_Sans/     # UI & Text typography (Variable: GRAD,opsz,wght)
+│       ├── Noto_Sans_Mono/  # Code & monospace typography (Variable: wdth,wght)
+│       ├── Noto_Sans_JP/    # Japanese CJK fallback
+│       ├── Noto_Sans_KR/    # Korean CJK fallback
+│       ├── Noto_Sans_SC/    # Simplified Chinese CJK fallback
+│       ├── Noto_Sans_TC/    # Traditional Chinese CJK fallback
+│       ├── Noto_Sans_Symbols/   # Technical & math symbols
+│       ├── Noto_Sans_Symbols_2/ # Miscellaneous pictographs & arrows
+│       └── Noto_Color_Emoji/    # Full color emoji glyphs
+├── README.md                # Usage & quickstart documentation
+└── LICENSE                  # MIT & font OFL licenses
+```
+
+> **Zero-Copy Memory-Mapped Font Loading**:
+> Font files are loaded via Skia's zero-copy memory mapping (`mmap`). Only the glyph tables actively used by the project are mapped into physical RAM (e.g. standard Latin videos consume < 15 MB RAM for fonts; CJK and Emoji tables are paged on demand).
+>
+> **Asset Resolution Priority**:
+> The `j2v` binary automatically discovers its fonts at runtime via:
+> 1. Environment variables: `J2V_FONTS_DIR` or `J2V_ASSETS_DIR`
+> 2. Relative to executable: `<exe_dir>/assets/fonts` or `<exe_dir>/fonts`
+> 3. Standard user data directory:
+>    - Linux/macOS: `~/.local/share/j2v/fonts` (or `$XDG_DATA_HOME/j2v/fonts`)
+>    - Windows: `%APPDATA%\j2v\fonts` or `%LOCALAPPDATA%\j2v\fonts`
+
+---
+
+### Platform-Specific Packaging Instructions
+
+#### 1. Linux (`x86_64` & `aarch64`)
+
+```bash
+# 1. Build optimized release binary
+cargo build --release -p j2v-cli
+
+# 2. Strip debug symbols (reduces binary size significantly)
+strip target/release/j2v
+
+# 3. Assemble distribution folder
+PKG_NAME="j2v-v0.1.0-linux-x86_64"
+mkdir -p dist/${PKG_NAME}/assets
+
+cp target/release/j2v dist/${PKG_NAME}/
+cp -r assets/fonts dist/${PKG_NAME}/assets/
+cp README.md dist/${PKG_NAME}/
+
+# 4. Create tarball (.tar.gz)
+tar -czvf dist/${PKG_NAME}.tar.gz -C dist ${PKG_NAME}
+```
+
+*For ARM64 Linux (e.g. AWS Graviton, Raspberry Pi 4/5):*
+```bash
+rustup target add aarch64-unknown-linux-gnu
+cargo build --release -p j2v-cli --target aarch64-unknown-linux-gnu
+```
+
+---
+
+#### 2. macOS (Apple Silicon, Intel & Universal Binary)
+
+On macOS, you can build native slices for Apple Silicon (`aarch64-apple-darwin`) and Intel (`x86_64-apple-darwin`), or package a single **Universal Binary** (`fat` binary) that runs natively on all Macs.
+
+```bash
+# 1. Add targets
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+# 2. Build both architectures
+cargo build --release -p j2v-cli --target aarch64-apple-darwin
+cargo build --release -p j2v-cli --target x86_64-apple-darwin
+
+# 3. Create Universal Binary using lipo
+mkdir -p dist/universal
+lipo -create -output dist/universal/j2v \
+  target/aarch64-apple-darwin/release/j2v \
+  target/x86_64-apple-darwin/release/j2v
+
+# Verify architectures
+lipo -info dist/universal/j2v
+# Output: Architectures in the fat file: dist/universal/j2v are: x86_64 arm64
+
+# 4. Strip symbols
+strip dist/universal/j2v
+
+# 5. Ad-hoc codesign (or use your Apple Developer ID)
+codesign --force --options runtime --sign - dist/universal/j2v
+
+# 6. Assemble package
+PKG_NAME="j2v-v0.1.0-macos-universal"
+mkdir -p dist/${PKG_NAME}/assets
+cp dist/universal/j2v dist/${PKG_NAME}/
+cp -r assets/fonts dist/${PKG_NAME}/assets/
+cp README.md dist/${PKG_NAME}/
+
+# 7. Create distribution archive
+tar -czvf dist/${PKG_NAME}.tar.gz -C dist ${PKG_NAME}
+# or: zip -r dist/${PKG_NAME}.zip dist/${PKG_NAME}
+```
+
+---
+
+#### 3. Windows (`x86_64-pc-windows-msvc`)
+
+In PowerShell (Visual Studio Developer Command Prompt or standard PowerShell with MSVC tools):
+
+```powershell
+# 1. Build optimized release binary
+cargo build --release -p j2v-cli
+
+# 2. Assemble distribution folder
+$PKG_NAME = "j2v-v0.1.0-windows-x64"
+New-Item -ItemType Directory -Path "dist\$PKG_NAME\assets" -Force
+
+Copy-Item "target\release\j2v.exe" "dist\$PKG_NAME\"
+Copy-Item -Recurse "assets\fonts" "dist\$PKG_NAME\assets\"
+Copy-Item "README.md" "dist\$PKG_NAME\"
+
+# 3. (Optional) Bundle static FFmpeg executable alongside j2v.exe
+# If providing a fully self-contained zero-install bundle:
+# Copy-Item "path\to\ffmpeg.exe" "dist\$PKG_NAME\"
+
+# 4. Create ZIP archive
+Compress-Archive -Path "dist\$PKG_NAME\*" -DestinationPath "dist\$PKG_NAME.zip" -Force
+```
+
+---
+
+### Release Optimization Profile (`Cargo.toml`)
+
+To achieve optimal runtime throughput and minimal binary footprint, add a dedicated release profile to [`rust/Cargo.toml`](file:///root/orca/workspaces/j2v-HiC/rust-viability/rust/Cargo.toml):
+
+```toml
+[profile.release]
+opt-level = 3        # Maximum optimizations
+lto = "thin"         # Link-Time Optimization across workspace crates
+codegen-units = 1    # Maximize compiler optimization opportunities
+panic = "abort"      # Eliminate panic unwinding tables for smaller binary size
+strip = true         # Automatically strip symbols from binary output
+```
+
+With this profile:
+- Compilation performs inter-procedural dead-code elimination.
+- Stripped executable size drops to **~18–24 MB**.
+
+---
+
+### Automated Multi-Platform CI / Release Matrix (GitHub Actions)
+
+Example `.github/workflows/release.yml` workflow for cross-compiling and producing release assets for all 3 operating systems:
+
+```yaml
+name: Release Builds
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            artifact_name: j2v-linux-x86_64
+            archive_ext: tar.gz
+            exe: j2v
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            artifact_name: j2v-macos-arm64
+            archive_ext: tar.gz
+            exe: j2v
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            artifact_name: j2v-windows-x64
+            archive_ext: zip
+            exe: j2v.exe
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install Linux Dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev ffmpeg
+
+      - name: Build Release Binary
+        run: cargo build --release -p j2v-cli --target ${{ matrix.target }}
+        working-directory: rust
+
+      - name: Package Distribution
+        shell: bash
+        run: |
+          cd rust
+          DIR_NAME="${{ matrix.artifact_name }}-${{ github.ref_name }}"
+          mkdir -p "dist/${DIR_NAME}/assets"
+          cp "target/${{ matrix.target }}/release/${{ matrix.exe }}" "dist/${DIR_NAME}/"
+          cp -r assets/fonts "dist/${DIR_NAME}/assets/"
+          cp README.md "dist/${DIR_NAME}/"
+          
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            7z a "dist/${DIR_NAME}.zip" "./dist/${DIR_NAME}/*"
+          else
+            strip "dist/${DIR_NAME}/${{ matrix.exe }}" || true
+            tar -czvf "dist/${DIR_NAME}.tar.gz" -C dist "${DIR_NAME}"
+          fi
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: rust/dist/*.${{ matrix.archive_ext }}
+```
+
