@@ -1,0 +1,318 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Google Fonts Dynamic Showcase",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#0a0c10"
+  },
+  "fonts": [
+    "Playfair Display",
+    "Press Start 2P",
+    "Space Grotesk",
+    "Montserrat",
+    "JetBrains Mono",
+    "Caveat"
+  ],
+  "scenes": [
+    {
+      "id": "scene-serif",
+      "duration": "3s",
+      "background": "#0b0f19",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "width": "100%",
+            "height": "100%",
+            "display": "flex",
+            "flexDirection": "column",
+            "justifyContent": "center",
+            "alignItems": "center",
+            "padding": "80px"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "GOOGLE FONTS SHOWCASE • SCENE 1 OF 5",
+              "style": {
+                "color": "#38bdf8",
+                "fontSize": "20px",
+                "fontWeight": 700,
+                "letterSpacing": 4.0,
+                "marginBottom": "20px"
+              }
+            },
+            {
+              "tag": "h1",
+              "content": "Elegance in Editorial Typography",
+              "style": {
+                "fontFamily": "Playfair Display",
+                "fontSize": "76px",
+                "fontWeight": 700,
+                "fontStyle": "italic",
+                "color": "#f8fafc",
+                "textAlign": "center",
+                "marginBottom": "24px"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "Rendered dynamically with Playfair Display (Bold Italic) via native Skia TextLayout",
+              "style": {
+                "fontFamily": "Playfair Display",
+                "fontSize": "30px",
+                "color": "#94a3b8",
+                "textAlign": "center",
+                "maxWidth": "1200px"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene-pixel",
+      "duration": "3s",
+      "background": "#050508",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "width": "100%",
+            "height": "100%",
+            "display": "flex",
+            "flexDirection": "column",
+            "justifyContent": "center",
+            "alignItems": "center",
+            "padding": "80px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "padding": "16px 32px",
+                "background": "#1e1b4b",
+                "border": "3px solid #6366f1",
+                "borderRadius": "8px",
+                "marginBottom": "36px"
+              },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "RETRO ARCADE ZONE",
+                  "style": {
+                    "fontFamily": "Press Start 2P",
+                    "fontSize": "22px",
+                    "color": "#a5b4fc"
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "h1",
+              "content": "LEVEL COMPLETE!",
+              "style": {
+                "fontFamily": "Press Start 2P",
+                "fontSize": "60px",
+                "color": "#22c55e",
+                "textAlign": "center",
+                "marginBottom": "30px"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "SCORE: 999,990 • 1-UP READY",
+              "style": {
+                "fontFamily": "Press Start 2P",
+                "fontSize": "26px",
+                "color": "#fbbf24",
+                "textAlign": "center"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene-tech",
+      "duration": "3s",
+      "background": "#090d16",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "width": "100%",
+            "height": "100%",
+            "display": "flex",
+            "flexDirection": "column",
+            "justifyContent": "center",
+            "alignItems": "center",
+            "padding": "80px"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "MODERN GEOMETRIC SANS",
+              "style": {
+                "fontFamily": "Space Grotesk",
+                "fontSize": "22px",
+                "fontWeight": 700,
+                "color": "#818cf8",
+                "letterSpacing": 3.0,
+                "marginBottom": "16px"
+              }
+            },
+            {
+              "tag": "h1",
+              "content": "Hyper-Fast Vector Graphics Engine",
+              "style": {
+                "fontFamily": "Montserrat",
+                "fontSize": "70px",
+                "fontWeight": 800,
+                "color": "#ffffff",
+                "textAlign": "center",
+                "marginBottom": "24px"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "Montserrat and Space Grotesk deliver crisp, geometric digital aesthetic at 4K UHD.",
+              "style": {
+                "fontFamily": "Space Grotesk",
+                "fontSize": "28px",
+                "color": "#94a3b8",
+                "textAlign": "center"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene-code",
+      "duration": "3s",
+      "background": "#0d1117",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "width": "100%",
+            "height": "100%",
+            "display": "flex",
+            "flexDirection": "column",
+            "justifyContent": "center",
+            "alignItems": "center",
+            "padding": "80px"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "DEVELOPER TYPOGRAPHY",
+              "style": {
+                "fontFamily": "JetBrains Mono",
+                "fontSize": "20px",
+                "color": "#38bdf8",
+                "marginBottom": "24px"
+              }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "background": "#161b22",
+                "border": "1px solid #30363d",
+                "borderRadius": "12px",
+                "padding": "40px 60px",
+                "maxWidth": "1100px",
+                "boxShadow": "0 20px 40px rgba(0,0,0,0.5)"
+              },
+              "children": [
+                {
+                  "tag": "p",
+                  "content": "pub fn load_google_font(family: &str) -> Result<Typeface, Error> {",
+                  "style": {
+                    "fontFamily": "JetBrains Mono",
+                    "fontSize": "30px",
+                    "fontWeight": 700,
+                    "color": "#ff7b72"
+                  }
+                },
+                {
+                  "tag": "p",
+                  "content": "    let cache = FontCache::default();",
+                  "style": {
+                    "fontFamily": "JetBrains Mono",
+                    "fontSize": "30px",
+                    "color": "#79c0ff"
+                  }
+                },
+                {
+                  "tag": "p",
+                  "content": "    cache.fetch_and_register(family) // zero latency on cache hit",
+                  "style": {
+                    "fontFamily": "JetBrains Mono",
+                    "fontSize": "30px",
+                    "color": "#7ee787"
+                  }
+                },
+                {
+                  "tag": "p",
+                  "content": "}",
+                  "style": {
+                    "fontFamily": "JetBrains Mono",
+                    "fontSize": "30px",
+                    "color": "#ff7b72"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene-handwriting",
+      "duration": "3s",
+      "background": "#120e17",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "width": "100%",
+            "height": "100%",
+            "display": "flex",
+            "flexDirection": "column",
+            "justifyContent": "center",
+            "alignItems": "center",
+            "padding": "80px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Handcrafted with passion & care.",
+              "style": {
+                "fontFamily": "Caveat",
+                "fontSize": "96px",
+                "fontWeight": 700,
+                "color": "#f472b6",
+                "textAlign": "center",
+                "marginBottom": "20px"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "Every Google font is cached locally in ~/.cache/j2v/fonts for instant offline rendering.",
+              "style": {
+                "fontFamily": "Caveat",
+                "fontSize": "42px",
+                "color": "#e2e8f0",
+                "textAlign": "center"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

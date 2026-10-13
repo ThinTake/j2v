@@ -195,8 +195,9 @@ fn main() {
 
             let mut ctx = RenderContext::new(resolved.width as i32, resolved.height as i32)
                 .unwrap_or_else(|e| panic!("Failed to initialize render context: {}", e));
-            let font_reg = FontRegistry::new();
             let base_dir = project.parent().unwrap_or_else(|| std::path::Path::new("."));
+            let mut font_reg = FontRegistry::new();
+            font_reg.load_project_fonts(&proj, base_dir);
             let image_cache = ImageCache::with_base_dir(base_dir);
             let video_cache = VideoCache::with_base_dir(base_dir);
             let lottie_cache = LottieCache::with_base_dir(base_dir);
@@ -232,8 +233,9 @@ fn main() {
 
             let mut ctx = RenderContext::new(resolved.width as i32, resolved.height as i32)
                 .unwrap_or_else(|e| panic!("Failed to initialize render context: {}", e));
-            let font_reg = FontRegistry::new();
             let base_dir = project.parent().unwrap_or_else(|| std::path::Path::new("."));
+            let mut font_reg = FontRegistry::new();
+            font_reg.load_project_fonts(&proj, base_dir);
             let image_cache = ImageCache::with_base_dir(base_dir);
             let video_cache = VideoCache::with_base_dir(base_dir);
             let lottie_cache = LottieCache::with_base_dir(base_dir);
@@ -333,8 +335,9 @@ fn main() {
 
             let mut ctx = RenderContext::new(width as i32, height as i32)
                 .unwrap_or_else(|e| panic!("Failed to initialize render context: {}", e));
-            let font_reg = FontRegistry::new();
             let base_dir = project.parent().unwrap_or_else(|| std::path::Path::new("."));
+            let mut font_reg = FontRegistry::new();
+            font_reg.load_project_fonts(&proj, base_dir);
             let image_cache = ImageCache::with_base_dir(base_dir);
             let video_cache = VideoCache::with_base_dir(base_dir);
             let lottie_cache = LottieCache::with_base_dir(base_dir);

@@ -85,10 +85,16 @@ pub enum FontDefinition {
     Family(String),
     Custom {
         family: String,
-        src: String,
+        #[serde(default)]
+        src: Option<String>,
+        #[serde(default)]
+        weights: Option<Vec<u16>>,
         #[serde(default)]
         weight: Option<u16>,
+        #[serde(default)]
+        styles: Option<Vec<String>>,
         #[serde(default)]
         style: Option<String>,
     },
 }
+

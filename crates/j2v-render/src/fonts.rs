@@ -1,10 +1,475 @@
+use std::collections::{HashMap, HashSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use j2v_types::node::Node;
+use j2v_types::project::{FontDefinition, Project};
+use regex::Regex;
 use skia_safe::textlayout::{FontCollection, TypefaceFontProvider};
 use skia_safe::{Data, FontMgr};
 
+/// Resolves the default cross-platform disk cache directory for J2V fonts.
+/// Priority:
+/// 1. `J2V_FONT_CACHE_DIR` environment variable
+/// 2. `$XDG_CACHE_HOME/j2v/fonts` (Linux / XDG)
+/// 3. `$HOME/.cache/j2v/fonts` (macOS / Linux)
+/// 4. `%LOCALAPPDATA%/j2v/fonts` (Windows)
+/// 5. Temporary directory fallback
+pub fn default_font_cache_dir() -> PathBuf {
+    if let Ok(dir) = std::env::var("J2V_FONT_CACHE_DIR") {
+        if !dir.trim().is_empty() {
+            return PathBuf::from(dir.trim());
+        }
+    }
+    if let Ok(xdg) = std::env::var("XDG_CACHE_HOME") {
+        if !xdg.trim().is_empty() {
+            return PathBuf::from(xdg.trim()).join("j2v").join("fonts");
+        }
+    }
+    if let Ok(home) = std::env::var("HOME") {
+        if !home.trim().is_empty() {
+            return PathBuf::from(home.trim()).join(".cache").join("j2v").join("fonts");
+        }
+    }
+    if let Ok(appdata) = std::env::var("LOCALAPPDATA") {
+        if !appdata.trim().is_empty() {
+            return PathBuf::from(appdata.trim()).join("j2v").join("fonts");
+        }
+    }
+    std::env::temp_dir().join("j2v").join("fonts")
+}
 
+/// Identifies standard CSS generic font family names and system fallbacks that
+/// should not be looked up on Google Fonts.
+pub fn is_generic_or_system_font(family: &str) -> bool {
+    let lower = family.trim().to_lowercase();
+    matches!(
+        lower.as_str(),
+        ""
+            | "sans-serif"
+            | "serif"
+            | "monospace"
+            | "cursive"
+            | "fantasy"
+            | "system-ui"
+            | "ui-sans-serif"
+            | "ui-serif"
+            | "ui-monospace"
+            | "dejavu sans"
+            | "liberation sans"
+            | "noto color emoji"
+            | "apple color emoji"
+            | "segoe ui emoji"
+    )
+}
+
+/// Extracts the primary family name from a CSS font-family string.
+/// E.g. `'Playfair Display', serif` -> `Playfair Display`
+/// E.g. `"Roboto", sans-serif` -> `Roboto`
+pub fn extract_primary_font_family(font_family_str: &str) -> String {
+    let first = font_family_str.split(',').next().unwrap_or(font_family_str);
+    first.trim().trim_matches('\'').trim_matches('"').trim().to_string()
+}
+
+/// Represents an individual font face parsed from a Google Fonts CSS2 response.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParsedFontFace {
+    pub family: String,
+    pub style: String,
+    pub weight: u16,
+    pub url: String,
+}
+
+/// Parses `@font-face` definitions from Google Fonts CSS response.
+pub fn parse_google_font_css(css: &str) -> Vec<ParsedFontFace> {
+    let block_re = Regex::new(r"@font-face\s*\{([^}]+)\}").unwrap();
+    let family_re = Regex::new(r#"font-family:\s*['"]?([^'";]+)['"]?"#).unwrap();
+    let style_re = Regex::new(r#"font-style:\s*([a-zA-Z]+)"#).unwrap();
+    let weight_re = Regex::new(r#"font-weight:\s*(\d+)"#).unwrap();
+    let url_re = Regex::new(r#"src:[^;]*url\(['"]?(https?://[^'")\s]+)['"]?\)"#).unwrap();
+
+    let mut faces = Vec::new();
+    for block in block_re.captures_iter(css) {
+        let content = &block[1];
+        let family = family_re.captures(content).map(|c| c[1].trim().to_string());
+        let style = style_re
+            .captures(content)
+            .map(|c| c[1].trim().to_string())
+            .unwrap_or_else(|| "normal".to_string());
+        let weight = weight_re
+            .captures(content)
+            .and_then(|c| c[1].parse::<u16>().ok())
+            .unwrap_or(400);
+        let url = url_re.captures(content).map(|c| c[1].trim().to_string());
+
+        if let (Some(family), Some(url)) = (family, url) {
+            faces.push(ParsedFontFace {
+                family,
+                style,
+                weight,
+                url,
+            });
+        }
+    }
+    faces
+}
+
+/// Disk cache manager for font binaries.
+#[derive(Clone, Debug)]
+pub struct FontCache {
+    cache_dir: PathBuf,
+}
+
+impl Default for FontCache {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl FontCache {
+    pub fn new() -> Self {
+        Self {
+            cache_dir: default_font_cache_dir(),
+        }
+    }
+
+    pub fn with_cache_dir(cache_dir: impl AsRef<Path>) -> Self {
+        Self {
+            cache_dir: cache_dir.as_ref().to_path_buf(),
+        }
+    }
+
+    pub fn cache_dir(&self) -> &Path {
+        &self.cache_dir
+    }
+
+    pub fn sanitize_family(family: &str) -> String {
+        family
+            .chars()
+            .map(|c| if c.is_alphanumeric() || c == ' ' || c == '-' || c == '_' { c } else { '_' })
+            .collect::<String>()
+            .trim()
+            .to_string()
+    }
+
+    /// Returns all valid cached `.ttf`/`.otf` files for a given font family.
+    pub fn get_cached_family_files(&self, family: &str) -> Vec<PathBuf> {
+        let clean = Self::sanitize_family(family);
+        let dir = self.cache_dir.join(&clean);
+        if !dir.is_dir() {
+            return Vec::new();
+        }
+
+        let mut files = Vec::new();
+        if let Ok(entries) = fs::read_dir(&dir) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.is_file() {
+                    let ext = path.extension().and_then(|s| s.to_str()).unwrap_or("");
+                    if ext.eq_ignore_ascii_case("ttf") || ext.eq_ignore_ascii_case("otf") {
+                        if let Ok(meta) = entry.metadata() {
+                            if meta.len() > 1024 {
+                                files.push(path);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        files
+    }
+
+    /// Saves font binary bytes atomically using a temporary file.
+    pub fn save_font_bytes(&self, family: &str, filename: &str, data: &[u8]) -> Result<PathBuf, String> {
+        let clean = Self::sanitize_family(family);
+        let dir = self.cache_dir.join(&clean);
+        fs::create_dir_all(&dir)
+            .map_err(|e| format!("Failed to create font cache directory '{}': {}", dir.display(), e))?;
+
+        let target_path = dir.join(filename);
+        let tmp_path = dir.join(format!("{}.tmp", filename));
+
+        fs::write(&tmp_path, data)
+            .map_err(|e| format!("Failed to write font temp file '{}': {}", tmp_path.display(), e))?;
+
+        fs::rename(&tmp_path, &target_path)
+            .map_err(|e| format!("Failed to atomically rename font file to '{}': {}", target_path.display(), e))?;
+
+        Ok(target_path)
+    }
+
+    /// Fetches a custom remote font URL and caches it permanently under `custom/<hash>.ttf`.
+    pub fn get_or_download_custom_url(
+        &self,
+        url: &str,
+        client: &reqwest::blocking::Client,
+    ) -> Result<PathBuf, String> {
+        let custom_dir = self.cache_dir.join("custom");
+        fs::create_dir_all(&custom_dir)
+            .map_err(|e| format!("Failed to create custom font cache dir: {}", e))?;
+
+        let hash_name = format!("{:016x}.ttf", Self::hash_str(url));
+        let target_path = custom_dir.join(&hash_name);
+
+        if target_path.exists() {
+            if let Ok(meta) = target_path.metadata() {
+                if meta.len() > 1024 {
+                    return Ok(target_path);
+                }
+            }
+        }
+
+        let bytes = client
+            .get(url)
+            .send()
+            .map_err(|e| format!("Failed to fetch font URL '{}': {}", url, e))?
+            .bytes()
+            .map_err(|e| format!("Failed to read font response body: {}", e))?;
+
+        let tmp_path = custom_dir.join(format!("{}.tmp", hash_name));
+        fs::write(&tmp_path, &bytes)
+            .map_err(|e| format!("Failed to write custom font file: {}", e))?;
+        fs::rename(&tmp_path, &target_path)
+            .map_err(|e| format!("Failed to rename custom font file: {}", e))?;
+
+        Ok(target_path)
+    }
+
+    fn hash_str(s: &str) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        s.hash(&mut hasher);
+        hasher.finish()
+    }
+}
+
+/// Dynamic downloader and loader for Google Fonts.
+pub struct GoogleFontLoader {
+    cache: FontCache,
+    pub client: reqwest::blocking::Client,
+}
+
+impl GoogleFontLoader {
+    pub fn new(cache: FontCache) -> Self {
+        let client = reqwest::blocking::Client::builder()
+            .timeout(Duration::from_secs(8))
+            .user_agent("J2V-FontFetcher/1.0 (Skia Graphics Engine)")
+            .build()
+            .unwrap_or_default();
+
+        Self { cache, client }
+    }
+
+    /// Fetches and registers a Google Font family into `FontRegistry`.
+    /// First checks disk cache; if missing, downloads from Google Fonts CSS2 API.
+    pub fn load_family(
+        &self,
+        family: &str,
+        requested_weights: &[u16],
+        font_registry: &mut FontRegistry,
+    ) -> Result<(), String> {
+        // 1. Check disk cache
+        let cached_files = self.cache.get_cached_family_files(family);
+        if !cached_files.is_empty() {
+            let mut loaded_count = 0;
+            for path in &cached_files {
+                if let Ok(bytes) = fs::read(path) {
+                    if font_registry.load_font(family, &bytes).is_ok() {
+                        loaded_count += 1;
+                    }
+                }
+            }
+            if loaded_count > 0 {
+                font_registry.loaded_families.insert(family.to_string());
+                println!(
+                    "[j2v-render] Loaded font '{}' from cache ({} face{})",
+                    family,
+                    loaded_count,
+                    if loaded_count == 1 { "" } else { "s" }
+                );
+                return Ok(());
+            }
+        }
+
+        // 2. Fetch from Google Fonts CSS2 API
+        let encoded_family = family.replace(' ', "+");
+        let weights = if requested_weights.is_empty() {
+            vec![300, 400, 600, 700]
+        } else {
+            let mut w = requested_weights.to_vec();
+            if !w.contains(&400) {
+                w.push(400);
+            }
+            w.sort_unstable();
+            w.dedup();
+            w
+        };
+
+        // Attempt discrete weights query
+        let weight_tuples: Vec<String> = weights
+            .iter()
+            .flat_map(|w| vec![format!("0,{}", w), format!("1,{}", w)])
+            .collect();
+        let query_url = format!(
+            "https://fonts.googleapis.com/css2?family={}:ital,wght@{}&display=swap",
+            encoded_family,
+            weight_tuples.join(";")
+        );
+
+        let resp = self.client.get(&query_url).send();
+        let css = match resp {
+            Ok(res) if res.status().is_success() => res.text().map_err(|e| e.to_string())?,
+            _ => {
+                // Fallback to simple query without axis constraints (for single-weight/fixed-axis fonts)
+                let fallback_url = format!(
+                    "https://fonts.googleapis.com/css2?family={}&display=swap",
+                    encoded_family
+                );
+                let fallback_resp = self
+                    .client
+                    .get(&fallback_url)
+                    .send()
+                    .map_err(|e| format!("Network error querying Google Fonts for '{}': {}", family, e))?;
+
+                if !fallback_resp.status().is_success() {
+                    return Err(format!(
+                        "Google Font '{}' not found (HTTP {})",
+                        family,
+                        fallback_resp.status()
+                    ));
+                }
+                fallback_resp.text().map_err(|e| e.to_string())?
+            }
+        };
+
+        let faces = parse_google_font_css(&css);
+        if faces.is_empty() {
+            return Err(format!("No TrueType faces found in Google Fonts CSS for '{}'", family));
+        }
+
+        let mut saved_count = 0;
+        for face in &faces {
+            match self.client.get(&face.url).send() {
+                Ok(res) if res.status().is_success() => {
+                    if let Ok(bytes) = res.bytes() {
+                        let filename = format!("{}-{}-{}.ttf", FontCache::sanitize_family(&face.family), face.style, face.weight);
+                        if let Ok(_path) = self.cache.save_font_bytes(&face.family, &filename, &bytes) {
+                            if font_registry.load_font(family, &bytes).is_ok() {
+                                saved_count += 1;
+                            }
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+
+        if saved_count > 0 {
+            font_registry.loaded_families.insert(family.to_string());
+            println!(
+                "[j2v-render] Downloaded Google Font '{}' -> {} ({} face{})",
+                family,
+                self.cache.cache_dir().display(),
+                saved_count,
+                if saved_count == 1 { "" } else { "s" }
+            );
+            Ok(())
+        } else {
+            Err(format!("Failed to download any TTF font faces for '{}'", family))
+        }
+    }
+}
+
+/// Recursively scans a Project's fonts declaration and all scene nodes to collect
+/// all required font families and their requested weights.
+pub fn collect_project_fonts(
+    project: &Project,
+) -> HashMap<String, (Option<String>, Vec<u16>, Vec<String>)> {
+    let mut map: HashMap<String, (Option<String>, Vec<u16>, Vec<String>)> = HashMap::new();
+
+    // 1. From project.fonts
+    for font_def in &project.fonts {
+        match font_def {
+            FontDefinition::Family(fam) => {
+                let clean = extract_primary_font_family(fam);
+                if !is_generic_or_system_font(&clean) {
+                    map.entry(clean).or_insert((None, Vec::new(), Vec::new()));
+                }
+            }
+            FontDefinition::Custom {
+                family,
+                src,
+                weights,
+                weight,
+                styles,
+                style,
+            } => {
+                let clean = extract_primary_font_family(family);
+                let entry = map.entry(clean).or_insert((src.clone(), Vec::new(), Vec::new()));
+                if let Some(src_val) = src {
+                    entry.0 = Some(src_val.clone());
+                }
+                if let Some(w_list) = weights {
+                    entry.1.extend(w_list);
+                }
+                if let Some(w) = weight {
+                    entry.1.push(*w);
+                }
+                if let Some(s_list) = styles {
+                    entry.2.extend(s_list.clone());
+                }
+                if let Some(s) = style {
+                    entry.2.push(s.clone());
+                }
+            }
+        }
+    }
+
+    // 2. From scene node styles
+    for scene in &project.scenes {
+        for node in &scene.nodes {
+            scan_node_fonts(node, &mut map);
+        }
+    }
+
+    map
+}
+
+fn scan_node_fonts(
+    node: &Node,
+    map: &mut HashMap<String, (Option<String>, Vec<u16>, Vec<String>)>,
+) {
+    if let Some(ref style) = node.style {
+        if let Some(ref fam) = style.font_family {
+            let clean = extract_primary_font_family(fam);
+            if !is_generic_or_system_font(&clean) {
+                let entry = map.entry(clean).or_insert((None, Vec::new(), Vec::new()));
+                if let Some(w) = style.font_weight {
+                    entry.1.push(w.to_u16());
+                }
+                if let Some(s) = style.font_style {
+                    let s_str = match s {
+                        j2v_types::style::FontStyle::Italic | j2v_types::style::FontStyle::Oblique => "italic",
+                        j2v_types::style::FontStyle::Normal => "normal",
+                    };
+                    entry.2.push(s_str.to_string());
+                }
+            }
+        }
+    }
+
+    for child in &node.children {
+        scan_node_fonts(child, map);
+    }
+}
+
+/// Registry managing Skia's FontCollection and registered TypefaceFontProvider.
+#[derive(Clone)]
 pub struct FontRegistry {
     pub collection: FontCollection,
     pub font_provider: TypefaceFontProvider,
+    pub loaded_families: HashSet<String>,
 }
 
 impl Default for FontRegistry {
@@ -23,10 +488,11 @@ impl FontRegistry {
         Self {
             collection,
             font_provider,
+            loaded_families: HashSet::new(),
         }
     }
 
-
+    /// Registers a typeface from raw OpenType/TrueType binary bytes.
     pub fn load_font(&mut self, family: &str, data: &[u8]) -> Result<(), String> {
         let font_mgr = FontMgr::default();
         let skia_data = Data::new_copy(data);
@@ -35,6 +501,213 @@ impl FontRegistry {
             .ok_or_else(|| "Failed to parse typeface data".to_string())?;
 
         self.font_provider.register_typeface(typeface, Some(family));
+        self.loaded_families.insert(family.to_string());
         Ok(())
     }
+
+    /// Loads and registers a font file from a local filesystem path.
+    pub fn load_font_file(&mut self, family: &str, path: &Path) -> Result<(), String> {
+        let bytes = fs::read(path)
+            .map_err(|e| format!("Failed to read font file '{}': {}", path.display(), e))?;
+        self.load_font(family, &bytes)
+    }
+
+    /// Preloads all fonts declared in `project.fonts` and used in scene node styles.
+    /// Handles local files, remote URLs, and dynamic Google Fonts with disk caching.
+    pub fn load_project_fonts(&mut self, project: &Project, base_dir: &Path) {
+        let font_map = collect_project_fonts(project);
+        if font_map.is_empty() {
+            return;
+        }
+
+        let cache = FontCache::new();
+        let loader = GoogleFontLoader::new(cache.clone());
+
+        for (family, (src_opt, mut weights, _styles)) in font_map {
+            if self.loaded_families.contains(&family) {
+                continue;
+            }
+
+            if let Some(src) = src_opt {
+                if src.starts_with("http://") || src.starts_with("https://") {
+                    // Custom remote URL
+                    match cache.get_or_download_custom_url(&src, &loader.client) {
+                        Ok(path) => {
+                            if let Err(e) = self.load_font_file(&family, &path) {
+                                eprintln!("[j2v-render] Failed to register custom font '{}': {}", family, e);
+                            }
+                        }
+                        Err(e) => {
+                            eprintln!("[j2v-render] Failed to download font '{}' from '{}': {}", family, src, e);
+                        }
+                    }
+                } else {
+                    // Local file relative to base_dir
+                    let local_path = base_dir.join(&src);
+                    let candidate = if local_path.exists() {
+                        local_path
+                    } else {
+                        PathBuf::from(&src)
+                    };
+
+                    if candidate.exists() {
+                        if let Err(e) = self.load_font_file(&family, &candidate) {
+                            eprintln!(
+                                "[j2v-render] Failed to load local font '{}' from '{}': {}",
+                                family,
+                                candidate.display(),
+                                e
+                            );
+                        }
+                    } else {
+                        eprintln!(
+                            "[j2v-render] Local font file not found for '{}': {}",
+                            family,
+                            candidate.display()
+                        );
+                    }
+                }
+            } else {
+                // Google Fonts family resolution
+                weights.sort_unstable();
+                weights.dedup();
+                if let Err(e) = loader.load_family(&family, &weights, self) {
+                    eprintln!("[j2v-render] Notice: {}", e);
+                }
+            }
+        }
+    }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_font_cache_dir_env_override() {
+        std::env::set_var("J2V_FONT_CACHE_DIR", "/tmp/j2v_test_cache");
+        let dir = default_font_cache_dir();
+        assert_eq!(dir, PathBuf::from("/tmp/j2v_test_cache"));
+        std::env::remove_var("J2V_FONT_CACHE_DIR");
+    }
+
+    #[test]
+    fn test_is_generic_or_system_font() {
+        assert!(is_generic_or_system_font("sans-serif"));
+        assert!(is_generic_or_system_font("Monospace"));
+        assert!(is_generic_or_system_font("DejaVu Sans"));
+        assert!(!is_generic_or_system_font("Roboto"));
+        assert!(!is_generic_or_system_font("Montserrat"));
+        assert!(!is_generic_or_system_font("Press Start 2P"));
+    }
+
+    #[test]
+    fn test_extract_primary_font_family() {
+        assert_eq!(extract_primary_font_family("'Playfair Display', serif"), "Playfair Display");
+        assert_eq!(extract_primary_font_family("\"Roboto\", sans-serif"), "Roboto");
+        assert_eq!(extract_primary_font_family("JetBrains Mono"), "JetBrains Mono");
+    }
+
+    #[test]
+    fn test_parse_google_font_css() {
+        let sample_css = r#"
+@font-face {
+  font-family: 'Montserrat';
+  font-style: italic;
+  font-weight: 400;
+  src: url(https://fonts.gstatic.com/s/montserrat/v31/JTUFjIg1_i6t8kCHKm459Wx7xQYXK0vOoz6jq6R9aX8.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'Montserrat';
+  font-style: normal;
+  font-weight: 700;
+  src: url('https://fonts.gstatic.com/s/montserrat/v31/JTUHjIg1_i6t8kCHKm4532VJOt5-QNFgpCuM70w-.ttf') format('truetype');
+}
+"#;
+        let faces = parse_google_font_css(sample_css);
+        assert_eq!(faces.len(), 2);
+        assert_eq!(faces[0].family, "Montserrat");
+        assert_eq!(faces[0].style, "italic");
+        assert_eq!(faces[0].weight, 400);
+        assert_eq!(
+            faces[0].url,
+            "https://fonts.gstatic.com/s/montserrat/v31/JTUFjIg1_i6t8kCHKm459Wx7xQYXK0vOoz6jq6R9aX8.ttf"
+        );
+        assert_eq!(faces[1].family, "Montserrat");
+        assert_eq!(faces[1].style, "normal");
+        assert_eq!(faces[1].weight, 700);
+        assert_eq!(
+            faces[1].url,
+            "https://fonts.gstatic.com/s/montserrat/v31/JTUHjIg1_i6t8kCHKm4532VJOt5-QNFgpCuM70w-.ttf"
+        );
+    }
+
+    #[test]
+    fn test_collect_project_fonts() {
+        let proj = Project {
+            version: "1.0".to_string(),
+            meta: Default::default(),
+            variables: Default::default(),
+            fonts: vec![
+                FontDefinition::Family("Roboto".to_string()),
+                FontDefinition::Custom {
+                    family: "MyBrand".to_string(),
+                    src: Some("fonts/brand.ttf".to_string()),
+                    weights: Some(vec![700]),
+                    weight: None,
+                    styles: None,
+                    style: None,
+                },
+            ],
+            scenes: vec![j2v_types::scene::Scene {
+                id: "s1".to_string(),
+                duration: Some("3s".to_string()),
+                background: None,
+                transition: None,
+                nodes: vec![Node {
+                    tag: "h1".to_string(),
+                    style: Some(j2v_types::style::Style {
+                        font_family: Some("'Press Start 2P', cursive".to_string()),
+                        font_weight: Some(j2v_types::style::FontWeight::Numeric(400)),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                }],
+            }],
+        };
+
+        let collected = collect_project_fonts(&proj);
+        assert!(collected.contains_key("Roboto"));
+        assert!(collected.contains_key("MyBrand"));
+        assert!(collected.contains_key("Press Start 2P"));
+        assert_eq!(collected.get("MyBrand").unwrap().0, Some("fonts/brand.ttf".to_string()));
+    }
+
+    #[test]
+    fn test_google_font_download_and_disk_cache() {
+        let test_cache_dir = std::env::temp_dir().join(format!("j2v_test_cache_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&test_cache_dir);
+
+        let cache = FontCache::with_cache_dir(&test_cache_dir);
+        let loader = GoogleFontLoader::new(cache.clone());
+        let mut registry = FontRegistry::new();
+
+        // 1. Download and cache "Press Start 2P"
+        let res = loader.load_family("Press Start 2P", &[400], &mut registry);
+        assert!(res.is_ok(), "Expected Google Font download to succeed: {:?}", res);
+        assert!(registry.loaded_families.contains("Press Start 2P"));
+
+        // Verify file is saved in cache dir
+        let cached_files = cache.get_cached_family_files("Press Start 2P");
+        assert!(!cached_files.is_empty(), "Expected cached files in {:?}", test_cache_dir);
+
+        // 2. Load again into a fresh registry - should hit disk cache instantly
+        let mut fresh_registry = FontRegistry::new();
+        let res2 = loader.load_family("Press Start 2P", &[400], &mut fresh_registry);
+        assert!(res2.is_ok(), "Expected disk cache hit to succeed");
+        assert!(fresh_registry.loaded_families.contains("Press Start 2P"));
+
+        let _ = fs::remove_dir_all(&test_cache_dir);
+    }
+}
+

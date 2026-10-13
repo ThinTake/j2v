@@ -130,6 +130,7 @@ pub fn compute_scene_layout(
                     let dummy_reg = FontRegistry {
                         collection: font_collection.clone(),
                         font_provider: skia_safe::textlayout::TypefaceFontProvider::new(),
+                        loaded_families: std::collections::HashSet::new(),
                     };
 
                     let para = create_paragraph(&params, &dummy_reg, if max_w.is_infinite() { 100_000.0 } else { max_w.max(1.0) });
