@@ -53,7 +53,7 @@ mod tests {
         attrs.insert("language".to_string(), serde_json::json!("rust"));
         attrs.insert("title".to_string(), serde_json::json!("main.rs"));
         let code = "fn main() {\n    println!(\"Hello J2V!\");\n}";
-        render_code_node(canvas, rect, code, &attrs, None, &font_reg);
+        render_code_node(canvas, rect, code, &attrs, None, &font_reg, None);
     }
 
     #[test]

@@ -689,6 +689,7 @@ pub fn paint_node(
                 &node.attrs,
                 style,
                 font_registry,
+                Some(active_state),
             );
         }
 
