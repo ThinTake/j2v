@@ -36,6 +36,13 @@ impl LottieCache {
         let anim = if src.trim_start().starts_with('{') {
             Animation::from_str(src)
                 .ok_or_else(|| "Failed to parse inline Lottie JSON".to_string())?
+        } else if src.starts_with("http://") || src.starts_with("https://") {
+            let json_str = reqwest::blocking::get(src)
+                .map_err(|e| format!("Failed to fetch Lottie from '{src}': {e}"))?
+                .text()
+                .map_err(|e| format!("Failed to read Lottie response body from '{src}': {e}"))?;
+            Animation::from_str(&json_str)
+                .ok_or_else(|| format!("Failed to parse Lottie JSON from '{src}'"))?
         } else {
             let resolved_path = if Path::new(src).is_absolute() {
                 PathBuf::from(src)
