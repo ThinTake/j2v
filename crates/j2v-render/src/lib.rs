@@ -16,6 +16,7 @@ pub mod renderer;
 pub mod shapes;
 pub mod svg;
 pub mod text;
+pub mod transition_blend;
 pub mod video;
 
 pub use assets::ImageCache;

@@ -3,6 +3,7 @@ pub mod easing;
 pub mod interpolate;
 pub mod presets;
 pub mod transform;
+pub mod transition;
 
 pub use color::lerp_color_oklab;
 pub use easing::Easing;

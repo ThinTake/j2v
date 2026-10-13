@@ -63,13 +63,65 @@ pub struct ResolvedNode {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ResolvedTransition {
+    pub preset: j2v_types::TransitionKind,
+    /// Overlap window in seconds after clamping.
+    pub duration: f64,
+    pub easing: String,
+    pub count: Option<u32>,
+    pub angle: Option<f32>,
+    pub feather: Option<f32>,
+    pub direction: Option<String>,
+    pub intensity: Option<f32>,
+    pub seed: u64,
+}
+
+impl ResolvedTransition {
+    pub fn from_spec(
+        spec: &j2v_types::SceneTransition,
+        duration: f64,
+        fallback_seed: u64,
+    ) -> Self {
+        Self {
+            preset: spec.preset,
+            duration,
+            easing: spec
+                .easing
+                .clone()
+                .unwrap_or_else(|| spec.preset.default_easing().to_string()),
+            count: spec.count,
+            angle: spec.angle,
+            feather: spec.feather,
+            direction: spec.direction.clone(),
+            intensity: spec.intensity,
+            seed: spec.seed.unwrap_or(fallback_seed),
+        }
+    }
+
+    pub fn as_spec(&self) -> j2v_types::SceneTransition {
+        j2v_types::SceneTransition {
+            preset: self.preset,
+            duration: format!("{}s", self.duration),
+            easing: Some(self.easing.clone()),
+            count: self.count,
+            angle: self.angle,
+            feather: self.feather,
+            direction: self.direction.clone(),
+            intensity: self.intensity,
+            seed: Some(self.seed),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ResolvedScene {
     pub id: String,
     pub start_time: f64, // Global seconds from video start
     pub duration: f64,   // Scene duration in seconds
     pub background: Option<String>,
-    pub transition_in: Option<j2v_types::TransitionPreset>,
-    pub transition_out: Option<j2v_types::TransitionPreset>,
+    /// Entrance transition: governs the cut from the previous scene into
+    /// this one. `None` on scene 0 means a hard cut from the start.
+    pub transition: Option<ResolvedTransition>,
     pub nodes: Vec<ResolvedNode>,
 }
 
@@ -79,5 +131,9 @@ pub struct ResolvedProject {
     pub fps: u32,
     pub width: u32,
     pub height: u32,
+    /// Project background (edge base for entrances/outros).
+    pub background: String,
+    /// End-of-video fade, shared with the last scene's tail.
+    pub outro: Option<ResolvedTransition>,
     pub scenes: Vec<ResolvedScene>,
 }

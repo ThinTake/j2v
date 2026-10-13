@@ -1,15 +1,35 @@
-use crate::types::{ResolvedNode, ResolvedProject, ResolvedScene};
+use crate::types::{ResolvedNode, ResolvedProject, ResolvedScene, ResolvedTransition};
 
 pub struct FrameState<'a> {
     pub global_time: f64,
     pub frame_index: u64,
     pub active_scenes: Vec<ActiveSceneState<'a>>,
+    /// Cut between two scenes live at this timestamp, if any. The governing
+    /// spec always comes from the incoming scene's `transition`.
+    pub overlap: Option<OverlapState<'a>>,
+    /// First-scene entrance (background -> scene) live at this timestamp.
+    pub entrance: Option<EdgeState<'a>>,
+    /// Project outro (scene -> background) live at this timestamp.
+    pub outro: Option<EdgeState<'a>>,
+}
+
+pub struct OverlapState<'a> {
+    pub out_index: usize,
+    pub in_index: usize,
+    pub spec: &'a ResolvedTransition,
+    /// Raw 0..1 cut progress.
+    pub progress: f32,
+}
+
+pub struct EdgeState<'a> {
+    pub scene_index: usize,
+    pub spec: &'a ResolvedTransition,
+    pub progress: f32,
 }
 
 pub struct ActiveSceneState<'a> {
     pub scene: &'a ResolvedScene,
     pub local_time: f64,
-    pub transition_alpha: f32,
     pub active_nodes: Vec<ActiveNodeState<'a>>,
 }
 
@@ -34,44 +54,76 @@ impl ResolvedProject {
                 let local_time = global_time - scene_start;
                 let active_nodes = collect_active_nodes(&scene.nodes, local_time, self.fps);
 
-                let mut transition_alpha = 1.0f32;
-                if let Some(ref trans_in) = scene.transition_in {
-                    let in_dur = crate::parser::parse_time_value(&trans_in.duration)
-                        .ok()
-                        .map(|tv| match tv {
-                            crate::types::TimeValue::Absolute { value, unit } => unit.to_seconds(value, self.fps),
-                            _ => 0.5,
-                        })
-                        .unwrap_or(0.5);
-
-                    if in_dur > 0.0 && local_time < in_dur {
-                        transition_alpha = (local_time / in_dur).clamp(0.0, 1.0) as f32;
-                    }
-                }
-
-                if let Some(ref trans_out) = scene.transition_out {
-                    let out_dur = crate::parser::parse_time_value(&trans_out.duration)
-                        .ok()
-                        .map(|tv| match tv {
-                            crate::types::TimeValue::Absolute { value, unit } => unit.to_seconds(value, self.fps),
-                            _ => 0.5,
-                        })
-                        .unwrap_or(0.5);
-
-                    let time_left = scene.duration - local_time;
-                    if out_dur > 0.0 && time_left < out_dur {
-                        let out_alpha = (time_left / out_dur).clamp(0.0, 1.0) as f32;
-                        transition_alpha = transition_alpha.min(out_alpha);
-                    }
-                }
-
                 active_scenes.push(ActiveSceneState {
                     scene,
                     local_time,
-                    transition_alpha,
                     active_nodes,
                 });
+            }
+        }
 
+        // Detect cuts: incoming scene B with a transition whose overlap
+        // window [B.start, B.start + dur) is live. The outgoing scene A is
+        // the nearest earlier scene still active at this timestamp.
+        let mut overlap = None;
+        for (i, scene) in self.scenes.iter().enumerate() {
+            if i == 0 {
+                continue;
+            }
+            if let Some(ref spec) = scene.transition {
+                let cut_start = scene.start_time;
+                let cut_end = cut_start + spec.duration;
+                if global_time >= cut_start && global_time < cut_end && spec.duration > 0.0 {
+                    let out_index = (0..i).rev().find(|&j| {
+                        let s = &self.scenes[j];
+                        global_time >= s.start_time && global_time < s.start_time + s.duration
+                    });
+                    if let Some(out_index) = out_index {
+                        overlap = Some(OverlapState {
+                            out_index,
+                            in_index: i,
+                            spec,
+                            progress: ((global_time - cut_start) / spec.duration).clamp(0.0, 1.0)
+                                as f32,
+                        });
+                        break;
+                    }
+                }
+            }
+        }
+
+        // First-scene entrance from background.
+        let mut entrance = None;
+        if let Some(first) = self.scenes.first() {
+            if let Some(ref spec) = first.transition {
+                if global_time >= first.start_time
+                    && global_time < first.start_time + spec.duration
+                    && spec.duration > 0.0
+                {
+                    entrance = Some(EdgeState {
+                        scene_index: 0,
+                        spec,
+                        progress: ((global_time - first.start_time) / spec.duration)
+                            .clamp(0.0, 1.0) as f32,
+                    });
+                }
+            }
+        }
+
+        // Project outro into the background.
+        let mut outro = None;
+        if let Some(ref spec) = self.outro {
+            if let Some(last) = self.scenes.last() {
+                let out_start = last.start_time + last.duration - spec.duration;
+                let out_end = last.start_time + last.duration;
+                if global_time >= out_start && global_time < out_end && spec.duration > 0.0 {
+                    outro = Some(EdgeState {
+                        scene_index: self.scenes.len() - 1,
+                        spec,
+                        progress: ((global_time - out_start) / spec.duration).clamp(0.0, 1.0)
+                            as f32,
+                    });
+                }
             }
         }
 
@@ -79,11 +131,14 @@ impl ResolvedProject {
             global_time,
             frame_index,
             active_scenes,
+            overlap,
+            entrance,
+            outro,
         }
     }
 }
 
-fn collect_active_nodes<'a>(
+pub fn collect_active_nodes<'a>(
     nodes: &'a [ResolvedNode],
     scene_time: f64,
     fps: u32,

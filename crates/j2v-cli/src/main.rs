@@ -162,8 +162,17 @@ fn main() {
                             "start": s.start_time,
                             "duration": s.duration,
                             "nodesCount": s.nodes.len(),
+                            "transition": s.transition.as_ref().map(|t| serde_json::json!({
+                                "preset": serde_json::to_value(&t.preset).unwrap(),
+                                "duration": t.duration,
+                                "overlapStart": s.start_time,
+                            })),
                         })
                     }).collect::<Vec<_>>(),
+                    "outro": resolved.outro.as_ref().map(|t| serde_json::json!({
+                        "preset": serde_json::to_value(&t.preset).unwrap(),
+                        "duration": t.duration,
+                    })),
                     "resolveTimeMs": elapsed,
                 });
                 println!("{}", serde_json::to_string_pretty(&out).unwrap());
@@ -571,6 +580,7 @@ fn main() {
                 variables: raw_project.variables,
                 fonts: raw_project.fonts,
                 audio: raw_project.audio,
+                outro: raw_project.outro,
                 scenes: new_scenes,
             };
 

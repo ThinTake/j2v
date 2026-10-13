@@ -9,7 +9,7 @@ pub mod variables;
 pub use animation::{AnimationIn, AnimationOut, KeyframeProperty, PropertyAnimation};
 pub use node::{Node, TriggerBy};
 pub use project::{AudioTracks, FontDefinition, Project, ProjectAudioTrack, ProjectMeta, RawProject};
-pub use scene::{Scene, SceneItem, SceneReference, SceneTransition, TransitionPreset};
+pub use scene::{Scene, SceneItem, SceneReference, SceneTransition, TransitionKind};
 pub use style::{BackfaceVisibility, BackgroundRepeat, BorderStyle, Perspective, Style, TransformStyle};
 pub use values::{Color, LengthPercentage, LengthPercentageAuto};
 pub use variables::substitute_variables;
@@ -128,6 +128,7 @@ pub fn parse_project_json_with_base_dir(
         variables: raw_project.variables,
         fonts: raw_project.fonts,
         audio: raw_project.audio,
+        outro: raw_project.outro,
         scenes: resolved_scenes,
     })
 }

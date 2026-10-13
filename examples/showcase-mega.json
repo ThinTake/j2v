@@ -23,14 +23,8 @@
       "duration": "3s",
       "background": "radial-gradient(circle at 50% 30%, #1e1b4b 0%, #07090e 90%)",
       "transition": {
-        "in": {
-          "preset": "fade",
-          "duration": "0.4s"
-        },
-        "out": {
-          "preset": "fade",
-          "duration": "0.4s"
-        }
+        "preset": "fade",
+        "duration": "0.4s"
       },
       "nodes": [
         {
@@ -198,14 +192,8 @@
       "duration": "3s",
       "background": "radial-gradient(circle at 50% 35%, #0f172a 0%, #020617 90%)",
       "transition": {
-        "in": {
-          "preset": "fade",
-          "duration": "0.4s"
-        },
-        "out": {
-          "preset": "fade",
-          "duration": "0.4s"
-        }
+        "preset": "fade",
+        "duration": "0.4s"
       },
       "nodes": [
         {
@@ -396,14 +384,8 @@
       "duration": "3s",
       "background": "radial-gradient(circle at 50% 30%, #172554 0%, #030712 90%)",
       "transition": {
-        "in": {
-          "preset": "fade",
-          "duration": "0.4s"
-        },
-        "out": {
-          "preset": "fade",
-          "duration": "0.4s"
-        }
+        "preset": "fade",
+        "duration": "0.4s"
       },
       "nodes": [
         {
@@ -537,8 +519,8 @@
       "duration": "3s",
       "background": "radial-gradient(circle at 50% 30%, #1e1b4b 0%, #060714 90%)",
       "transition": {
-        "in": { "preset": "fade", "duration": "0.4s" },
-        "out": { "preset": "fade", "duration": "0.4s" }
+        "preset": "fade",
+        "duration": "0.4s"
       },
       "nodes": [
         {
@@ -766,8 +748,8 @@
       "duration": "3s",
       "background": "radial-gradient(circle at 50% 30%, #064e3b 0%, #020617 90%)",
       "transition": {
-        "in": { "preset": "fade", "duration": "0.4s" },
-        "out": { "preset": "fade", "duration": "0.4s" }
+        "preset": "fade",
+        "duration": "0.4s"
       },
       "nodes": [
         {
@@ -971,8 +953,8 @@
       "duration": "3s",
       "background": "radial-gradient(circle at 50% 30%, #311042 0%, #06020c 90%)",
       "transition": {
-        "in": { "preset": "fade", "duration": "0.4s" },
-        "out": { "preset": "fade", "duration": "0.4s" }
+        "preset": "fade",
+        "duration": "0.4s"
       },
       "nodes": [
         {
@@ -1169,14 +1151,8 @@
       "duration": "3s",
       "background": "radial-gradient(circle at 50% 35%, #161b22 0%, #010409 90%)",
       "transition": {
-        "in": {
-          "preset": "fade",
-          "duration": "0.4s"
-        },
-        "out": {
-          "preset": "fade",
-          "duration": "0.4s"
-        }
+        "preset": "fade",
+        "duration": "0.4s"
       },
       "nodes": [
         {
@@ -1260,14 +1236,8 @@
       "duration": "3s",
       "background": "radial-gradient(circle at 50% 30%, #0c4a6e 0%, #020617 90%)",
       "transition": {
-        "in": {
-          "preset": "fade",
-          "duration": "0.4s"
-        },
-        "out": {
-          "preset": "fade",
-          "duration": "0.4s"
-        }
+        "preset": "fade",
+        "duration": "0.4s"
       },
       "nodes": [
         {
@@ -1437,14 +1407,8 @@
       "duration": "3s",
       "background": "radial-gradient(circle at 50% 30%, #064e3b 0%, #020617 90%)",
       "transition": {
-        "in": {
-          "preset": "fade",
-          "duration": "0.4s"
-        },
-        "out": {
-          "preset": "fade",
-          "duration": "0.4s"
-        }
+        "preset": "fade",
+        "duration": "0.4s"
       },
       "nodes": [
         {
@@ -1647,14 +1611,8 @@
       "duration": "3s",
       "background": "radial-gradient(circle at 50% 30%, #311042 0%, #06020c 90%)",
       "transition": {
-        "in": {
-          "preset": "fade",
-          "duration": "0.4s"
-        },
-        "out": {
-          "preset": "fade",
-          "duration": "0.4s"
-        }
+        "preset": "fade",
+        "duration": "0.4s"
       },
       "nodes": [
         {
@@ -1814,14 +1772,8 @@
       "duration": "3s",
       "background": "radial-gradient(circle at 50% 30%, #311042 0%, #07090e 90%)",
       "transition": {
-        "in": {
-          "preset": "fade",
-          "duration": "0.4s"
-        },
-        "out": {
-          "preset": "fade",
-          "duration": "0.4s"
-        }
+        "preset": "fade",
+        "duration": "0.4s"
       },
       "nodes": [
         {
@@ -1958,14 +1910,8 @@
       "duration": "3s",
       "background": "radial-gradient(circle at 50% 30%, #1e1b4b 0%, #05050c 90%)",
       "transition": {
-        "in": {
-          "preset": "fade",
-          "duration": "0.4s"
-        },
-        "out": {
-          "preset": "fade",
-          "duration": "0.4s"
-        }
+        "preset": "fade",
+        "duration": "0.4s"
       },
       "nodes": [
         {
@@ -2178,14 +2124,8 @@
       "duration": "3s",
       "background": "radial-gradient(circle at 50% 30%, #1e293b 0%, #0b0f19 90%)",
       "transition": {
-        "in": {
-          "preset": "fade",
-          "duration": "0.4s"
-        },
-        "out": {
-          "preset": "fade",
-          "duration": "0.4s"
-        }
+        "preset": "fade",
+        "duration": "0.4s"
       },
       "nodes": [
         {
@@ -2372,14 +2312,8 @@
       "duration": "3s",
       "background": "radial-gradient(circle at 50% 30%, #112240 0%, #060911 90%)",
       "transition": {
-        "in": {
-          "preset": "fade",
-          "duration": "0.4s"
-        },
-        "out": {
-          "preset": "fade",
-          "duration": "0.4s"
-        }
+        "preset": "fade",
+        "duration": "0.4s"
       },
       "nodes": [
         {
@@ -2543,14 +2477,8 @@
       "duration": "3s",
       "background": "radial-gradient(circle at 50% 30%, #0f172a 0%, #020617 90%)",
       "transition": {
-        "in": {
-          "preset": "fade",
-          "duration": "0.4s"
-        },
-        "out": {
-          "preset": "fade",
-          "duration": "0.4s"
-        }
+        "preset": "fade",
+        "duration": "0.4s"
       },
       "nodes": [
         {
@@ -2652,14 +2580,8 @@
       "duration": "3s",
       "background": "radial-gradient(circle at 50% 30%, #3b0764 0%, #090314 90%)",
       "transition": {
-        "in": {
-          "preset": "fade",
-          "duration": "0.4s"
-        },
-        "out": {
-          "preset": "fade",
-          "duration": "0.4s"
-        }
+        "preset": "fade",
+        "duration": "0.4s"
       },
       "nodes": [
         {
@@ -2744,14 +2666,8 @@
       "duration": "3s",
       "background": "radial-gradient(circle at 50% 30%, #134e4a 0%, #021a17 90%)",
       "transition": {
-        "in": {
-          "preset": "fade",
-          "duration": "0.5s"
-        },
-        "out": {
-          "preset": "fade",
-          "duration": "0.5s"
-        }
+        "preset": "fade",
+        "duration": "0.5s"
       },
       "nodes": [
         {
@@ -2882,14 +2798,8 @@
       "duration": "3s",
       "background": "radial-gradient(circle at 50% 30%, #1e1b4b 0%, #07090e 90%)",
       "transition": {
-        "in": {
-          "preset": "fade",
-          "duration": "0.5s"
-        },
-        "out": {
-          "preset": "fade",
-          "duration": "0.5s"
-        }
+        "preset": "fade",
+        "duration": "0.5s"
       },
       "nodes": [
         {

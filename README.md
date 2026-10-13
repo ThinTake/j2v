@@ -12,7 +12,7 @@ The native engine is structured into 7 modular workspace crates:
 | :--- | :--- |
 | **`j2v-types`** | Serde AST data model (`Project`, `Scene`, `Node`, `Style`), CSS camelCase deserializers, length/color parsers, variable substitution (`${var}`). |
 | **`j2v-timeline`** | Nom-based grammar parser, topological DAG solver, cycle detection, narration word-count pace estimator, frame query engine (`get_frame_state`). |
-| **`j2v-animation`** | Cubic-bezier and spring easing curves, entrance/exit presets (`fadeIn`, `fadeInUp`, `slideIn`, `zoomIn`, `bounceIn`), CSS transform decomposition, Oklab color interpolation. |
+| **`j2v-animation`** | Cubic-bezier and spring easing curves, entrance/exit presets (`fadeIn`, `fadeInUp`, `slideIn`, `zoomIn`, `bounceIn`), CSS transform decomposition, Oklab color interpolation, scene-cut math (eased progress, deterministic procedural masks/slices/drops). |
 | **`j2v-layout`** | Style-to-Taffy converter, Flexbox/Grid computation, bounding box flattening into world coordinates. |
 | **`j2v-render`** | Google Skia surface context (`RenderContext`), SkParagraph HarfBuzz/ICU typography, inline styled text (`<b>`, `<i>`), typewriter effect, image decoder with `object-fit`, shapes, drop shadows, borders. |
 | **`j2v-encoder`** | In-memory RGBA to PNG image encoder, contact-sheet filmstrip generator (`create_filmstrip`). |
@@ -62,6 +62,14 @@ The engine compiles to a single standalone executable: `j2v` (23MB unstripped).
 - **High-Performance In-Memory Pipeline:**
   - Zero-intermediate-disk-IO MP4 rendering by piping raw RGBA buffers directly into FFmpeg stdin.
   - Sub-millisecond timeline DAG evaluation.
+- **Scene Transitions (one cut, one effect):**
+  - `scene.transition = {"preset", "duration", "easing"?, params?}` governs the cut from the previous scene into this one (first scene arrives from the project background); optional project-level `outro` fades the video end into the background. Cut time is shared (overlap), clamped to half of the shorter adjacent scene; `cut` is a hard cut with no overlap.
+  - Basics: `cut`, `fade`, `dissolve`, `fadeToBlack`, `slideLeft/Right/Up/Down`, `wipeLeft/Right/Up/Down`, `zoomIn`, `zoomOut`.
+  - Wipe family: `diagonalWipe` (`angle` deg, `feather` 0..1 soft edge).
+  - `blinds` (`count` slats, `direction: horizontal|vertical`, staggered).
+  - `pixelate` (block-mosaic dissolve), `paintBrush` (procedural brush-stroke reveal, `count` strokes), `liquidStreaks` (`intensity`), `liquidDrops` (`count`).
+  - `glitch` (RGB-split slice displacement, ends with a punch), `glitchReveal` (resolves clean), `pageTurn` (2D corner curl with shadow + backface).
+  - During a cut both scenes render to reused scratch surfaces and composite once; steady-state frames keep the direct-draw fast path. All procedural noise is seeded (`seed` param, default hashes the scene id) so renders are reproducible. See `examples/transition-showcase.json`.
 - **Lossless-until-encode Audio:**
   - `audio` nodes + `video` audio streams + project-level `audio[]` tracks, each with `start`, `duration`, `volume`, `loop`, `offset`, `pan`, `muted` (`playbackRate` on nodes).
   - Symphonia decode-once (WAV/MP3/AAC/OGG/FLAC/ALAC), single rubato FFT resample to 48 kHz, `f32` mix bus with equal-power panning, one final AAC encode (`-b:a 320k` default, `-c:v copy` so video is untouched by the audio mux).

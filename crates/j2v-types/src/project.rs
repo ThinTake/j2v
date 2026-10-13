@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use crate::scene::{Scene, SceneItem};
+use crate::scene::{Scene, SceneItem, SceneTransition};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -15,6 +15,8 @@ pub struct Project {
     pub fonts: Vec<FontDefinition>,
     #[serde(default)]
     pub audio: Option<AudioTracks>,
+    #[serde(default)]
+    pub outro: Option<SceneTransition>,
     #[serde(default)]
     pub scenes: Vec<Scene>,
 }
@@ -32,6 +34,8 @@ pub struct RawProject {
     pub fonts: Vec<FontDefinition>,
     #[serde(default)]
     pub audio: Option<AudioTracks>,
+    #[serde(default)]
+    pub outro: Option<SceneTransition>,
     #[serde(default)]
     pub scenes: Vec<SceneItem>,
 }

@@ -6,10 +6,11 @@ pub mod types;
 
 pub use narrator::estimate_narrator_duration;
 pub use parser::{parse_duration_value, parse_time_value};
-pub use query::{ActiveNodeState, ActiveSceneState, FrameState};
+pub use query::{ActiveNodeState, ActiveSceneState, FrameState, collect_active_nodes};
 pub use resolver::{resolve_project, SceneResolver, TimelineError};
 pub use types::{
-    DurationValue, ResolvedNode, ResolvedProject, ResolvedScene, TimeAnchor, TimeUnit, TimeValue,
+    DurationValue, ResolvedNode, ResolvedProject, ResolvedScene, ResolvedTransition, TimeAnchor,
+    TimeUnit, TimeValue,
 };
 
 #[cfg(test)]
@@ -33,6 +34,7 @@ mod tests {
             variables: Default::default(),
             fonts: vec![],
             audio: None,
+            outro: None,
             scenes: vec![Scene {
                 id: "scene_1".to_string(),
                 duration: None, // Auto-computed!
@@ -119,6 +121,7 @@ mod tests {
             variables: Default::default(),
             fonts: vec![],
             audio: None,
+            outro: None,
             scenes: vec![Scene {
                 id: "cycle_scene".to_string(),
                 duration: None,
@@ -167,5 +170,138 @@ mod tests {
             }
             _ => panic!("Expected cycle detection error, got {:?}", err),
         }
+    }
+
+    fn scene_with_transition(
+        id: &str,
+        duration: &str,
+        transition: Option<j2v_types::SceneTransition>,
+    ) -> Scene {
+        Scene {
+            id: id.to_string(),
+            duration: Some(duration.to_string()),
+            background: None,
+            transition,
+            nodes: vec![],
+        }
+    }
+
+    fn base_project(scenes: Vec<Scene>, outro: Option<j2v_types::SceneTransition>) -> Project {
+        Project {
+            version: "1.0".to_string(),
+            meta: ProjectMeta { fps: 30, ..Default::default() },
+            variables: Default::default(),
+            fonts: vec![],
+            audio: None,
+            outro,
+            scenes,
+        }
+    }
+
+    fn cut(preset: &str, duration: &str) -> j2v_types::SceneTransition {
+        serde_json::from_value(serde_json::json!({"preset": preset, "duration": duration})).unwrap()
+    }
+
+    #[test]
+    fn test_single_transition_overlap_layout() {
+        let project = base_project(
+            vec![
+                scene_with_transition("a", "4s", None),
+                scene_with_transition("b", "4s", Some(cut("fade", "1s"))),
+            ],
+            None,
+        );
+        let r = resolve_project(&project).unwrap();
+        assert_eq!(r.scenes[0].start_time, 0.0);
+        assert_eq!(r.scenes[1].start_time, 3.0);
+        assert_eq!(r.total_duration, 7.0);
+        assert!(r.scenes[0].transition.is_none());
+        let t = r.scenes[1].transition.as_ref().unwrap();
+        assert_eq!(t.duration, 1.0);
+    }
+
+    #[test]
+    fn test_overlap_clamped_to_half_scene() {
+        let project = base_project(
+            vec![
+                scene_with_transition("a", "4s", None),
+                scene_with_transition("b", "1s", Some(cut("blinds", "5s"))),
+            ],
+            None,
+        );
+        let r = resolve_project(&project).unwrap();
+        // Clamped to half of the shorter scene (1s -> 0.5s).
+        assert_eq!(r.scenes[1].transition.as_ref().unwrap().duration, 0.5);
+        assert_eq!(r.scenes[1].start_time, 3.5);
+        assert_eq!(r.total_duration, 4.5);
+    }
+
+    #[test]
+    fn test_cut_preset_produces_no_overlap() {
+        let project = base_project(
+            vec![
+                scene_with_transition("a", "2s", None),
+                scene_with_transition("b", "2s", Some(cut("cut", "1s"))),
+            ],
+            None,
+        );
+        let r = resolve_project(&project).unwrap();
+        assert!(r.scenes[1].transition.is_none());
+        assert_eq!(r.scenes[1].start_time, 2.0);
+        assert_eq!(r.total_duration, 4.0);
+    }
+
+    #[test]
+    fn test_overlap_query_progress() {
+        let project = base_project(
+            vec![
+                scene_with_transition("a", "4s", None),
+                scene_with_transition("b", "4s", Some(cut("wipeLeft", "1s"))),
+            ],
+            None,
+        );
+        let r = resolve_project(&project).unwrap();
+        // Cut window [3.0, 4.0).
+        assert!(r.get_frame_state(2.0).overlap.is_none());
+        let mid = r.get_frame_state(3.5);
+        assert_eq!(mid.active_scenes.len(), 2);
+        {
+            let ov = mid.overlap.as_ref().expect("overlap live at 3.5s");
+            assert_eq!((ov.out_index, ov.in_index), (0, 1));
+            assert!((ov.progress - 0.5).abs() < 1e-6);
+            assert_eq!(ov.spec.preset, j2v_types::TransitionKind::WipeLeft);
+        }
+        assert!(r.get_frame_state(4.5).overlap.is_none());
+    }
+
+    #[test]
+    fn test_entrance_and_outro_edges() {
+        let project = base_project(
+            vec![
+                scene_with_transition("a", "4s", Some(cut("fade", "1s"))),
+                scene_with_transition("b", "4s", None),
+            ],
+            Some(cut("fadeToBlack", "1s")),
+        );
+        let r = resolve_project(&project).unwrap();
+        // First scene entrance shares its head; no timeline shift.
+        assert_eq!(r.scenes[0].start_time, 0.0);
+        assert!(r.scenes[0].transition.is_some());
+        let st = r.get_frame_state(0.5);
+        {
+            let e = st.entrance.as_ref().expect("entrance live");
+            assert_eq!(e.scene_index, 0);
+            assert!((e.progress - 0.5).abs() < 1e-6);
+        }
+        assert!(r.get_frame_state(2.0).entrance.is_none());
+        // Outro shares the last scene's tail [7.0, 8.0); total unchanged.
+        assert_eq!(r.total_duration, 8.0);
+        assert!(r.outro.is_some());
+        let so = r.get_frame_state(7.5);
+        {
+            let o = so.outro.as_ref().expect("outro live");
+            assert!((o.progress - 0.5).abs() < 1e-6);
+        }
+        assert!(r.get_frame_state(6.0).outro.is_none());
     }
 }

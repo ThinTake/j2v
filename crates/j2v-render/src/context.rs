@@ -9,6 +9,8 @@ pub struct RenderContext {
     pub mode: RenderSurfaceMode,
     pub width: i32,
     pub height: i32,
+    scratch_a: Option<Surface>,
+    scratch_b: Option<Surface>,
 }
 
 impl RenderContext {
@@ -21,7 +23,25 @@ impl RenderContext {
             mode: RenderSurfaceMode::CpuRaster,
             width,
             height,
+            scratch_a: None,
+            scratch_b: None,
         })
+    }
+
+    /// Two scratch surfaces matching the main surface size, allocated once
+    /// and reused for every transition overlap (snapshot A/B compositing).
+    pub fn scratch_pair(&mut self) -> Result<(&mut Surface, &mut Surface), String> {
+        let (w, h) = (self.width, self.height);
+        if self.scratch_a.is_none() {
+            self.scratch_a = surfaces::raster_n32_premul((w, h));
+        }
+        if self.scratch_b.is_none() {
+            self.scratch_b = surfaces::raster_n32_premul((w, h));
+        }
+        match (self.scratch_a.as_mut(), self.scratch_b.as_mut()) {
+            (Some(a), Some(b)) => Ok((a, b)),
+            _ => Err("Failed to allocate transition scratch surfaces".to_string()),
+        }
     }
 
     pub fn extract_pixels(&mut self, buffer: &mut [u8]) -> Result<(), String> {

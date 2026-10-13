@@ -211,6 +211,7 @@ mod tests {
             variables: HashMap::new(),
             fonts: vec![],
             audio,
+            outro: None,
             scenes: vec![Scene {
                 id: "s".to_string(),
                 duration: Some("10s".to_string()),

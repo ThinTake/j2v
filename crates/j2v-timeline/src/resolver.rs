@@ -4,7 +4,8 @@ use thiserror::Error;
 use crate::narrator::estimate_narrator_duration;
 use crate::parser::{parse_duration_value, parse_time_value};
 use crate::types::{
-    DurationValue, ResolvedNode, ResolvedProject, ResolvedScene, TimeAnchor, TimeValue,
+    DurationValue, ResolvedNode, ResolvedProject, ResolvedScene, ResolvedTransition, TimeAnchor,
+    TimeValue,
 };
 
 #[derive(Error, Debug, PartialEq)]
@@ -292,6 +293,28 @@ impl<'a> SceneResolver<'a> {
 
 }
 
+/// Parses a transition duration string to seconds. Relative references are
+/// meaningless for cuts; only absolute values apply.
+fn transition_duration_secs(duration: &str, fps: u32) -> f64 {
+    match parse_time_value(duration) {
+        Ok(TimeValue::Absolute { value, unit }) => unit.to_seconds(value, fps).max(0.0),
+        Ok(TimeValue::Relative { offset, offset_unit, .. }) => {
+            offset_unit.to_seconds(offset, fps).max(0.0)
+        }
+        Err(_) => 0.5,
+    }
+}
+
+/// Deterministic fallback seed from a scene id (FNV-1a 64).
+fn seed_for_scene(id: &str) -> u64 {
+    let mut h: u64 = 0xcbf29ce484222325;
+    for b in id.bytes() {
+        h ^= b as u64;
+        h = h.wrapping_mul(0x100000001b3);
+    }
+    h
+}
+
 pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, TimelineError> {
     let fps = project.meta.fps;
     let mut resolved_scenes = Vec::new();
@@ -322,19 +345,42 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
             natural_duration.max(1.0)
         };
 
-        // If scene has transition in, overlap with previous scene
-        let transition_in = scene.transition.as_ref().and_then(|t| t.r#in.clone());
-        let transition_out = scene.transition.as_ref().and_then(|t| t.out.clone());
-
-        if let Some(trans_in) = &transition_in {
-            if scene_idx > 0 {
-                if let Ok(tv) = parse_time_value(&trans_in.duration) {
-                    let overlap = match tv {
-                        TimeValue::Absolute { value, unit } => unit.to_seconds(value, fps),
-                        _ => 0.0,
-                    };
+        // Entrance transition overlaps the previous scene's tail: scene B
+        // starts `overlap` seconds before scene A ends. The overlap is
+        // clamped to half of the shorter adjacent scene so a long cut can
+        // never swallow a whole scene or rewind into earlier scenes.
+        let mut transition: Option<ResolvedTransition> = None;
+        if scene_idx > 0 {
+            if let Some(spec) = scene.transition.as_ref() {
+                let raw = transition_duration_secs(&spec.duration, fps);
+                let prev_dur = resolved_scenes
+                    .last()
+                    .map(|s: &ResolvedScene| s.duration)
+                    .unwrap_or(f64::INFINITY);
+                let overlap = raw
+                    .min(0.5 * prev_dur)
+                    .min(0.5 * scene_duration)
+                    .max(0.0);
+                if overlap > 0.0 && !matches!(spec.preset, j2v_types::TransitionKind::Cut) {
+                    transition = Some(ResolvedTransition::from_spec(
+                        spec,
+                        overlap,
+                        seed_for_scene(&scene.id),
+                    ));
                     current_global_time = (current_global_time - overlap).max(0.0);
                 }
+            }
+        } else if let Some(spec) = scene.transition.as_ref() {
+            // First scene: entrance from the project background. No timeline
+            // shift; the query engine blends bg -> scene over this window.
+            let raw = transition_duration_secs(&spec.duration, fps);
+            let clamped = raw.min(0.5 * scene_duration).max(0.0);
+            if clamped > 0.0 && !matches!(spec.preset, j2v_types::TransitionKind::Cut) {
+                transition = Some(ResolvedTransition::from_spec(
+                    spec,
+                    clamped,
+                    seed_for_scene(&scene.id),
+                ));
             }
         }
 
@@ -347,19 +393,35 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
             start_time,
             duration: scene_duration,
             background: scene.background.clone(),
-            transition_in,
-            transition_out,
+            transition,
             nodes: resolved_nodes,
         });
 
         current_global_time += scene_duration;
     }
 
+    // Project outro shares the last scene's tail.
+    let outro = project.outro.as_ref().and_then(|spec| {
+        if matches!(spec.preset, j2v_types::TransitionKind::Cut) {
+            return None;
+        }
+        let last_dur = resolved_scenes.last().map(|s| s.duration).unwrap_or(0.0);
+        let raw = transition_duration_secs(&spec.duration, fps);
+        let clamped = raw.min(0.5 * last_dur).max(0.0);
+        if clamped > 0.0 && !resolved_scenes.is_empty() {
+            Some(ResolvedTransition::from_spec(spec, clamped, seed_for_scene("outro")))
+        } else {
+            None
+        }
+    });
+
     Ok(ResolvedProject {
         total_duration: current_global_time,
         fps,
         width: project.meta.width,
         height: project.meta.height,
+        background: project.meta.background.clone(),
+        outro,
         scenes: resolved_scenes,
     })
 }

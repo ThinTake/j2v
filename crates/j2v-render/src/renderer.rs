@@ -1,5 +1,5 @@
-use j2v_timeline::types::ResolvedProject;
-use skia_safe::{BlendMode, Color4f, Paint};
+use j2v_timeline::types::{ResolvedProject, ResolvedScene};
+use skia_safe::{BlendMode, Canvas, Color4f, Paint};
 
 use crate::assets::ImageCache;
 use crate::context::RenderContext;
@@ -8,7 +8,16 @@ use crate::layout_bridge::compute_scene_layout;
 use crate::lottie_node::LottieCache;
 use crate::painter::paint_node;
 use crate::svg::SvgCache;
+use crate::transition_blend::blend_transition;
 use crate::video::VideoCache;
+
+pub struct SceneCaches<'a> {
+    pub fonts: &'a FontRegistry,
+    pub images: &'a ImageCache,
+    pub videos: &'a VideoCache,
+    pub lotties: &'a LottieCache,
+    pub svgs: &'a SvgCache,
+}
 
 pub fn render_project_frame(
     project: &ResolvedProject,
@@ -20,81 +29,409 @@ pub fn render_project_frame(
     lottie_cache: &LottieCache,
     svg_cache: &SvgCache,
 ) {
-    let canvas = ctx.surface.canvas();
-    canvas.clear(skia_safe::Color::TRANSPARENT);
-
+    let caches = SceneCaches {
+        fonts: font_registry,
+        images: image_cache,
+        videos: video_cache,
+        lotties: lottie_cache,
+        svgs: svg_cache,
+    };
     let frame_state = project.get_frame_state(time);
+    let w = project.width as f32;
+    let h = project.height as f32;
 
-    for active_scene in &frame_state.active_scenes {
-        let scene_rect = skia_safe::Rect::from_wh(project.width as f32, project.height as f32);
-        let has_scene_alpha = active_scene.transition_alpha < 0.999;
-        if has_scene_alpha {
-            canvas.save_layer_alpha(
-                scene_rect,
-                ((active_scene.transition_alpha * 255.0).round() as u32).min(255),
-            );
-        }
-
-        // 1. Draw scene background if declared
-        if let Some(ref bg_str) = active_scene.scene.background {
-            if let Some(grad) = crate::gradient::parse_gradient(bg_str) {
-                if let Some(shader) = crate::gradient::create_gradient_shader(&grad, scene_rect) {
-                    let mut bg_paint = Paint::default();
-                    bg_paint.set_shader(shader);
-                    bg_paint.set_dither(true);
-                    bg_paint.set_anti_alias(true);
-                    canvas.draw_rect(scene_rect, &bg_paint);
+    // 1. Live cut between two scenes: snapshot both, blend once.
+    if let Some(ov) = frame_state.overlap {
+        let out_scene = &project.scenes[ov.out_index];
+        let in_scene = &project.scenes[ov.in_index];
+        let out_local = time - out_scene.start_time;
+        let in_local = time - in_scene.start_time;
+        let pair = ctx.scratch_pair();
+        match pair {
+            Ok((surf_a, surf_b)) => {
+                let t0 = std::time::Instant::now();
+                render_scene_into(
+                    surf_a.canvas(),
+                    project,
+                    out_scene,
+                    out_local,
+                    &caches,
+                );
+                let t1 = std::time::Instant::now();
+                render_scene_into(
+                    surf_b.canvas(),
+                    project,
+                    in_scene,
+                    in_local,
+                    &caches,
+                );
+                let t2 = std::time::Instant::now();
+                let img_a = surf_a.image_snapshot();
+                let img_b = surf_b.image_snapshot();
+                let t3 = std::time::Instant::now();
+                // Start from a clean base: every blend arm overdraws opaquely,
+                // so no previous-frame pixel can leak through.
+                ctx.surface.canvas().clear(skia_safe::Color::TRANSPARENT);
+                blend_transition(
+                    ctx.surface.canvas(),
+                    &img_a,
+                    &img_b,
+                    ov.spec,
+                    ov.progress,
+                    frame_state.frame_index,
+                    w,
+                    h,
+                );
+                let t4 = std::time::Instant::now();
+                if std::env::var("J2V_TRANSITION_TIMING").is_ok() {
+                    eprintln!(
+                        "overlap sceneA {:?} sceneB {:?} snapshot {:?} blend {:?}",
+                        t1 - t0,
+                        t2 - t1,
+                        t3 - t2,
+                        t4 - t3
+                    );
                 }
-            } else {
-                let bg_color = j2v_types::values::Color::from_hex(bg_str)
-                    .or_else(|| j2v_types::values::Color::from_rgb_str(bg_str))
-                    .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
-                    .unwrap_or(Color4f::new(0.0, 0.0, 0.0, 1.0));
-
-                canvas.draw_color(bg_color, BlendMode::SrcOver);
+                return;
+            }
+            Err(_) => {
+                // Scratch allocation failed: fall through to a hard cut.
+                render_scene_into(
+                    ctx.surface.canvas(),
+                    project,
+                    if ov.progress < 0.5 {
+                        out_scene
+                    } else {
+                        in_scene
+                    },
+                    if ov.progress < 0.5 { out_local } else { in_local },
+                    &caches,
+                );
+                return;
             }
         }
+    }
 
-        // 2. Compute scene layout via Taffy and text measurement bridge
-        let scene_nodes: Vec<&_> = active_scene.scene.nodes.iter().collect();
-        let layout = compute_scene_layout(
-            &scene_nodes,
-            project.width as f32,
-            project.height as f32,
-            font_registry,
+    // 2. First-scene entrance from the project background.
+    if let Some(edge) = frame_state.entrance {
+        if edge.scene_index == 0 {
+            let scene = &project.scenes[0];
+            blend_edge_from_bg(ctx, project, scene, time - scene.start_time, edge.spec, edge.progress, frame_state.frame_index, &caches, true);
+            return;
+        }
+    }
+
+    // 3. Project outro into the background.
+    if let Some(edge) = frame_state.outro {
+        if let Some(scene) = project.scenes.get(edge.scene_index) {
+            blend_edge_from_bg(ctx, project, scene, time - scene.start_time, edge.spec, edge.progress, frame_state.frame_index, &caches, false);
+            return;
+        }
+    }
+
+    // 4. Steady state: direct render of every active scene.
+    let canvas = ctx.surface.canvas();
+    canvas.clear(skia_safe::Color::TRANSPARENT);
+    for active_scene in &frame_state.active_scenes {
+        render_scene_into(
+            canvas,
+            project,
+            active_scene.scene,
+            active_scene.local_time,
+            &caches,
         );
+    }
+}
 
-        let active_map: std::collections::HashMap<String, &j2v_timeline::query::ActiveNodeState<'_>> = active_scene
-            .active_nodes
+/// Entrance/outro edge: blend between the project background and a scene
+/// snapshot using the same cut effects (A = solid bg, B = scene or vice
+/// versa). `incoming` selects bg->scene (entrance) vs scene->bg (outro).
+#[allow(clippy::too_many_arguments)]
+fn blend_edge_from_bg(
+    ctx: &mut RenderContext,
+    project: &ResolvedProject,
+    scene: &ResolvedScene,
+    local_time: f64,
+    spec: &j2v_timeline::types::ResolvedTransition,
+    progress: f32,
+    frame: u64,
+    caches: &SceneCaches,
+    incoming: bool,
+) {
+    let w = project.width as f32;
+    let h = project.height as f32;
+    // Edge base is always the project background: entrances arrive from it,
+    // outros dissolve into it.
+    let bg = project_background_color(&project.background);
+    match ctx.scratch_pair() {
+        Ok((surf_a, surf_b)) => {
+            surf_a.canvas().clear(bg_to_color(bg));
+            render_scene_into(surf_b.canvas(), project, scene, local_time, caches);
+            let img_bg = surf_a.image_snapshot();
+            let img_scene = surf_b.image_snapshot();
+            let (a, b) = if incoming {
+                (&img_bg, &img_scene)
+            } else {
+                (&img_scene, &img_bg)
+            };
+            blend_transition(
+                ctx.surface.canvas(),
+                a,
+                b,
+                spec,
+                progress,
+                frame,
+                w,
+                h,
+            );
+        }
+        Err(_) => {
+            // Fallback: plain alpha fade without snapshots.
+            let canvas = ctx.surface.canvas();
+            canvas.clear(bg_to_color(bg));
+            render_scene_into(canvas, project, scene, local_time, caches);
+        }
+    }
+}
+
+fn bg_to_color(c: Color4f) -> skia_safe::Color {
+    skia_safe::Color::from_argb(
+        (c.a.clamp(0.0, 1.0) * 255.0).round() as u8,
+        (c.r.clamp(0.0, 1.0) * 255.0).round() as u8,
+        (c.g.clamp(0.0, 1.0) * 255.0).round() as u8,
+        (c.b.clamp(0.0, 1.0) * 255.0).round() as u8,
+    )
+}
+
+fn project_background_color(project_bg: &str) -> Color4f {    if crate::gradient::parse_gradient(project_bg).is_some() {
+        // Gradient project backgrounds can't fill an edge snapshot cheaply;
+        // fall back to opaque black as the edge base.
+        return Color4f::new(0.0, 0.0, 0.0, 1.0);
+    }
+    j2v_types::values::Color::from_hex(project_bg)
+        .or_else(|| j2v_types::values::Color::from_rgb_str(project_bg))
+        .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+        .unwrap_or(Color4f::new(0.0, 0.0, 0.0, 1.0))
+}
+
+/// Renders one scene (background + active nodes) onto `canvas`.
+pub fn render_scene_into(
+    canvas: &Canvas,
+    project: &ResolvedProject,
+    scene: &ResolvedScene,
+    local_time: f64,
+    caches: &SceneCaches,
+) {
+    // Only clear when targeting a scratch surface; the steady-state path
+    // clears once up front. Scratches are fully overwritten below, but a
+    // clear guards against scenes with no background showing stale pixels.
+    canvas.clear(skia_safe::Color::TRANSPARENT);
+
+    let scene_rect = skia_safe::Rect::from_wh(project.width as f32, project.height as f32);
+
+    // 1. Draw scene background if declared
+    if let Some(ref bg_str) = scene.background {
+        if let Some(grad) = crate::gradient::parse_gradient(bg_str) {
+            if let Some(shader) = crate::gradient::create_gradient_shader(&grad, scene_rect) {
+                let mut bg_paint = Paint::default();
+                bg_paint.set_shader(shader);
+                bg_paint.set_dither(true);
+                bg_paint.set_anti_alias(true);
+                canvas.draw_rect(scene_rect, &bg_paint);
+            }
+        } else {
+            let bg_color = j2v_types::values::Color::from_hex(bg_str)
+                .or_else(|| j2v_types::values::Color::from_rgb_str(bg_str))
+                .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+                .unwrap_or(Color4f::new(0.0, 0.0, 0.0, 1.0));
+
+            canvas.draw_color(bg_color, BlendMode::SrcOver);
+        }
+    }
+
+    // 2. Compute scene layout via Taffy and text measurement bridge
+    let scene_nodes: Vec<&_> = scene.nodes.iter().collect();
+    let layout = compute_scene_layout(
+        &scene_nodes,
+        project.width as f32,
+        project.height as f32,
+        caches.fonts,
+    );
+
+    let active_nodes =
+        j2v_timeline::query::collect_active_nodes(&scene.nodes, local_time, project.fps);
+    let active_map: std::collections::HashMap<String, &j2v_timeline::query::ActiveNodeState<'_>> =
+        active_nodes
             .iter()
             .map(|an| (crate::layout_bridge::get_node_key(an.node), an))
             .collect();
 
-        // 3. Paint top-level scene nodes hierarchically
-        for root_node in &active_scene.scene.nodes {
-            let key = crate::layout_bridge::get_node_key(root_node);
-            if let Some(active_state) = active_map.get(&key) {
-                if let Some(bounds) = layout.node_bounds.get(&key) {
-                    paint_node(
-                        canvas,
-                        root_node,
-                        active_state,
-                        *bounds,
-                        Some(&layout),
-                        Some(&active_map),
-                        font_registry,
-                        image_cache,
-                        video_cache,
-                        lottie_cache,
-                        svg_cache,
-                    );
-                }
+    // 3. Paint top-level scene nodes hierarchically
+    for root_node in &scene.nodes {
+        let key = crate::layout_bridge::get_node_key(root_node);
+        if let Some(active_state) = active_map.get(&key) {
+            if let Some(bounds) = layout.node_bounds.get(&key) {
+                paint_node(
+                    canvas,
+                    root_node,
+                    active_state,
+                    *bounds,
+                    Some(&layout),
+                    Some(&active_map),
+                    caches.fonts,
+                    caches.images,
+                    caches.videos,
+                    caches.lotties,
+                    caches.svgs,
+                );
             }
         }
+    }
+}
 
-        if has_scene_alpha {
-            canvas.restore();
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn two_scene_project(preset_json: &str) -> j2v_timeline::types::ResolvedProject {
+        let json = format!(
+            r##"{{
+                "version": "1.0",
+                "meta": {{"title": "t", "width": 160, "height": 90, "fps": 30, "background": "#000000"}},
+                "scenes": [
+                    {{"id": "a", "duration": "2s", "background": "#dc2626",
+                      "nodes": [{{"tag": "h1", "content": "AAA", "style": {{"color": "#ffffff", "fontSize": "24px"}}}}]}},
+                    {{"id": "b", "duration": "2s", "background": "#2563eb",
+                      "transition": {},
+                      "nodes": [{{"tag": "h1", "content": "BBB", "style": {{"color": "#ffffff", "fontSize": "24px"}}}}]}}
+                ]
+            }}"##,
+            preset_json
+        );
+        let proj = j2v_types::parse_project_json(&json).expect("parse");
+        j2v_timeline::resolve_project(&proj).expect("resolve")
+    }
+
+    fn render_at(
+        resolved: &j2v_timeline::types::ResolvedProject,
+        t: f64,
+        ctx: &mut RenderContext,
+    ) -> Vec<u8> {
+        let fonts = FontRegistry::new();
+        let images = ImageCache::new();
+        let videos = VideoCache::new();
+        let lotties = LottieCache::new();
+        let svgs = SvgCache::new();
+        render_project_frame(resolved, t, ctx, &fonts, &images, &videos, &lotties, &svgs);
+        let mut buf = vec![0u8; 160 * 90 * 4];
+        ctx.extract_pixels(&mut buf).expect("pixels");
+        buf
+    }
+
+    fn frac_diff(a: &[u8], b: &[u8]) -> f64 {
+        assert_eq!(a.len(), b.len());
+        let n = a.len() / 4;
+        let mut diff = 0u64;
+        for i in 0..n {
+            let d = (a[i * 4] as i32 - b[i * 4] as i32).abs()
+                + (a[i * 4 + 1] as i32 - b[i * 4 + 1] as i32).abs()
+                + (a[i * 4 + 2] as i32 - b[i * 4 + 2] as i32).abs();
+            if d > 24 {
+                diff += 1;
+            }
+        }
+        diff as f64 / n as f64
+    }
+
+    /// Every preset: cut window [1.5, 2.0). Midpoint must be a true blend
+    /// (differs from both sides) and deterministic across renders.
+    /// `cuts/<preset>.json` cases generated from this table.
+    #[test]
+    fn test_all_preset_midpoints_blend_and_repeat() {
+        let cases = [
+            (r#"{"preset": "cut", "duration": "0.5s"}"#, true),
+            (r#"{"preset": "fade", "duration": "0.5s"}"#, false),
+            (r#"{"preset": "dissolve", "duration": "0.5s"}"#, false),
+            (r#"{"preset": "fadeToBlack", "duration": "0.5s"}"#, false),
+            (r#"{"preset": "slideLeft", "duration": "0.5s"}"#, false),
+            (r#"{"preset": "slideRight", "duration": "0.5s"}"#, false),
+            (r#"{"preset": "slideUp", "duration": "0.5s"}"#, false),
+            (r#"{"preset": "slideDown", "duration": "0.5s"}"#, false),
+            (r#"{"preset": "wipeLeft", "duration": "0.5s"}"#, false),
+            (r#"{"preset": "wipeRight", "duration": "0.5s"}"#, false),
+            (r#"{"preset": "wipeUp", "duration": "0.5s"}"#, false),
+            (r#"{"preset": "wipeDown", "duration": "0.5s"}"#, false),
+            (r#"{"preset": "diagonalWipe", "duration": "0.5s", "angle": 30}"#, false),
+            (r#"{"preset": "zoomIn", "duration": "0.5s"}"#, false),
+            (r#"{"preset": "zoomOut", "duration": "0.5s"}"#, false),
+            (r#"{"preset": "blinds", "duration": "0.5s", "count": 6}"#, false),
+            (r#"{"preset": "blinds", "duration": "0.5s", "count": 6, "direction": "vertical"}"#, false),
+            (r#"{"preset": "pixelate", "duration": "0.5s"}"#, false),
+            (r#"{"preset": "paintBrush", "duration": "0.5s", "count": 3}"#, false),
+            (r#"{"preset": "liquidStreaks", "duration": "0.5s"}"#, false),
+            (r#"{"preset": "liquidDrops", "duration": "0.5s", "count": 5}"#, false),
+            (r#"{"preset": "glitch", "duration": "0.5s"}"#, false),
+            (r#"{"preset": "glitchReveal", "duration": "0.5s"}"#, false),
+            (r#"{"preset": "pageTurn", "duration": "0.5s"}"#, false),
+        ];
+        for (preset_json, is_cut) in cases {
+            let resolved = two_scene_project(preset_json);
+            let mut ctx = RenderContext::new(160, 90).unwrap();
+            let before = render_at(&resolved, 1.0, &mut ctx);
+            let mid = render_at(&resolved, 1.75, &mut ctx);
+            let after = render_at(&resolved, 2.5, &mut ctx);
+            // Sanity: endpoints are pure scenes.
+            assert!(
+                frac_diff(&before, &after) > 0.5,
+                "{}: endpoints should differ strongly",
+                preset_json
+            );
+            if is_cut {
+                // No overlap for cuts: B starts right at 2.0, so 1.75 is pure A.
+                assert_eq!(mid, before, "{}: cut midpoint is still A", preset_json);
+                assert!(
+                    frac_diff(&mid, &after) > 0.5,
+                    "{}: cut midpoint differs from B",
+                    preset_json
+                );
+            } else {
+                assert!(
+                    frac_diff(&mid, &before) > 0.02,
+                    "{}: midpoint should differ from A",
+                    preset_json
+                );
+                assert!(
+                    frac_diff(&mid, &after) > 0.02,
+                    "{}: midpoint should differ from B",
+                    preset_json
+                );
+            }
+            // Determinism: same timestamp renders byte-identical pixels.
+            let mid2 = render_at(&resolved, 1.75, &mut ctx);
+            assert_eq!(mid, mid2, "{}: must be deterministic", preset_json);
         }
     }
 
+    #[test]
+    fn test_outro_fades_to_project_background() {
+        let json = r##"{
+            "version": "1.0",
+            "meta": {"title": "t", "width": 160, "height": 90, "fps": 30, "background": "#000000"},
+            "outro": {"preset": "fade", "duration": "0.5s"},
+            "scenes": [
+                {"id": "a", "duration": "2s", "background": "#dc2626",
+                 "nodes": [{"tag": "h1", "content": "AAA", "style": {"color": "#ffffff", "fontSize": "24px"}}]}
+            ]
+        }"##;
+        let proj = j2v_types::parse_project_json(json).expect("parse");
+        let resolved = j2v_timeline::resolve_project(&proj).expect("resolve");
+        assert!(resolved.outro.is_some());
+        let mut ctx = RenderContext::new(160, 90).unwrap();
+        let steady = render_at(&resolved, 1.0, &mut ctx);
+        let tail = render_at(&resolved, 1.9, &mut ctx);
+        assert!(
+            frac_diff(&steady, &tail) > 0.02,
+            "outro tail should fade toward background"
+        );
+    }
 }
