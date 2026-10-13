@@ -203,7 +203,16 @@ fn build_taffy_node(
 ) -> tf::NodeId {
     let node = &resolved.node;
     let style = node.style.clone().unwrap_or_default();
-    let tf_style = convert_style(&style);
+    let mut tf_style = convert_style(&style);
+
+    if node.tag.eq_ignore_ascii_case("camera") {
+        if matches!(tf_style.size.width, tf::Dimension::Auto) {
+            tf_style.size.width = tf::Dimension::Percent(1.0);
+        }
+        if matches!(tf_style.size.height, tf::Dimension::Auto) {
+            tf_style.size.height = tf::Dimension::Percent(1.0);
+        }
+    }
 
     let is_text_tag = matches!(
         node.tag.to_lowercase().as_str(),

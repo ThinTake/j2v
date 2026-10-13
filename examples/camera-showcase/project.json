@@ -1,0 +1,908 @@
+{
+  "meta": {
+    "title": "Camera Node Complete Masterclass",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
+  },
+  "scenes": [
+    {
+      "id": "scene_01_kinematics",
+      "duration": "3.5s",
+      "background": "#0b0f19",
+      "nodes": [
+        {
+          "tag": "camera",
+          "id": "cam_2d_rig",
+          "attrs": {
+            "zoom": 1.05,
+            "panX": -140.0,
+            "panY": 40.0,
+            "rotate": -3.5,
+            "originX": 0.5,
+            "originY": 0.5,
+            "clip": true,
+            "cinematicBars": "2.39:1",
+            "viewfinder": true,
+            "vignette": 0.35
+          },
+          "animations": [
+            {
+              "trigger": "0.1s",
+              "duration": "3.2s",
+              "easing": "easeInOutCubic",
+              "properties": {
+                "zoom": { "from": 1.05, "to": 1.95 },
+                "panX": { "from": -140.0, "to": 260.0 },
+                "panY": { "from": 40.0, "to": -80.0 },
+                "rotate": { "from": -3.5, "to": 5.5 },
+                "originX": { "from": 0.5, "to": 0.38 },
+                "originY": { "from": 0.5, "to": 0.42 },
+                "vignette": { "from": 0.35, "to": 0.55 }
+              }
+            }
+          ],
+          "children": [
+            {
+              "tag": "div",
+              "id": "kinematics_canvas",
+              "style": {
+                "width": "100%",
+                "height": "100%",
+                "backgroundImage": "pattern:grid",
+                "backgroundColor": "#0b0f19",
+                "display": "flex",
+                "flexDirection": "column",
+                "justifyContent": "center",
+                "alignItems": "center",
+                "gap": "24px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "padding": "8px 28px",
+                    "borderRadius": "9999px",
+                    "backgroundColor": "rgba(56, 189, 248, 0.15)",
+                    "border": "1px solid #38bdf8"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "FEATURE 01 • 2D KINEMATICS & PIVOT",
+                      "style": {
+                        "color": "#38bdf8",
+                        "fontSize": "18px",
+                        "fontWeight": 700,
+                        "letterSpacing": 2.5
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "h1",
+                  "id": "hero_headline",
+                  "content": "Screen-Invariant 2D Rig",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": "72px",
+                    "fontWeight": 800,
+                    "letterSpacing": -1.5
+                  }
+                },
+                {
+                  "tag": "p",
+                  "content": "Smooth zoom • screen panX/panY • Dutch roll • origin pivot tracking",
+                  "style": {
+                    "color": "#94a3b8",
+                    "fontSize": "24px"
+                  }
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "row",
+                    "gap": "16px",
+                    "marginTop": "12px"
+                  },
+                  "children": [
+                    {
+                      "tag": "div",
+                      "style": {
+                        "padding": "10px 22px",
+                        "backgroundColor": "rgba(30, 41, 59, 0.8)",
+                        "borderRadius": "12px",
+                        "border": "1px solid rgba(56, 189, 248, 0.4)"
+                      },
+                      "children": [
+                        {
+                          "tag": "p",
+                          "content": "ZOOM: 1.05x -> 1.95x",
+                          "style": { "color": "#7dd3fc", "fontSize": "16px", "fontWeight": 700 }
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "padding": "10px 22px",
+                        "backgroundColor": "rgba(30, 41, 59, 0.8)",
+                        "borderRadius": "12px",
+                        "border": "1px solid rgba(56, 189, 248, 0.4)"
+                      },
+                      "children": [
+                        {
+                          "tag": "p",
+                          "content": "PAN: -140px -> +260px",
+                          "style": { "color": "#7dd3fc", "fontSize": "16px", "fontWeight": 700 }
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "padding": "10px 22px",
+                        "backgroundColor": "rgba(30, 41, 59, 0.8)",
+                        "borderRadius": "12px",
+                        "border": "1px solid rgba(56, 189, 248, 0.4)"
+                      },
+                      "children": [
+                        {
+                          "tag": "p",
+                          "content": "ROLL: -3.5° -> +5.5°",
+                          "style": { "color": "#7dd3fc", "fontSize": "16px", "fontWeight": 700 }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_02_target_tracking",
+      "duration": "3.5s",
+      "background": "#080c14",
+      "nodes": [
+        {
+          "tag": "camera",
+          "id": "cam_tracking_rig",
+          "attrs": {
+            "trackId": "scout_drone",
+            "trackOffsetX": -220.0,
+            "trackOffsetY": 30.0,
+            "zoom": 1.6,
+            "cinematicBars": "2.39:1",
+            "viewfinder": true,
+            "vignette": 0.45
+          },
+          "animations": [
+            {
+              "trigger": "0.1s",
+              "duration": "3.2s",
+              "easing": "easeInOutSine",
+              "properties": {
+                "trackOffsetX": { "from": -220.0, "to": 200.0 },
+                "trackOffsetY": { "from": 30.0, "to": -40.0 },
+                "zoom": { "from": 1.6, "to": 2.2 }
+              }
+            }
+          ],
+          "children": [
+            {
+              "tag": "div",
+              "id": "tracking_world",
+              "style": {
+                "width": "100%",
+                "height": "100%",
+                "backgroundImage": "pattern:dots",
+                "backgroundColor": "#080c14",
+                "position": "relative"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "position": "absolute",
+                    "top": "200px",
+                    "left": "250px",
+                    "padding": "8px 16px",
+                    "backgroundColor": "rgba(99, 102, 241, 0.2)",
+                    "borderRadius": "8px",
+                    "border": "1px dashed #6366f1"
+                  },
+                  "children": [
+                    { "tag": "p", "content": "WAYPOINT ALPHA // 42°N", "style": { "color": "#a5b4fc", "fontSize": "14px" } }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "position": "absolute",
+                    "top": "750px",
+                    "left": "1100px",
+                    "padding": "8px 16px",
+                    "backgroundColor": "rgba(99, 102, 241, 0.2)",
+                    "borderRadius": "8px",
+                    "border": "1px dashed #6366f1"
+                  },
+                  "children": [
+                    { "tag": "p", "content": "WAYPOINT BRAVO // 88°E", "style": { "color": "#a5b4fc", "fontSize": "14px" } }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "id": "scout_drone",
+                  "style": {
+                    "position": "absolute",
+                    "top": "430px",
+                    "left": "350px",
+                    "width": "460px",
+                    "height": "230px",
+                    "backgroundColor": "#1e1b4b",
+                    "borderRadius": "24px",
+                    "border": "2px solid #818cf8",
+                    "boxShadow": "0 0 50px rgba(129, 140, 248, 0.45)",
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "justifyContent": "center",
+                    "alignItems": "center",
+                    "gap": "12px"
+                  },
+                  "animations": [
+                    {
+                      "trigger": "0s",
+                      "duration": "3.5s",
+                      "easing": "easeInOutSine",
+                      "properties": {
+                        "transform": {
+                          "from": "translateX(0px) translateY(50px)",
+                          "to": "translateX(820px) translateY(-140px)"
+                        }
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "FEATURE 02 • TARGET TRACKING",
+                      "style": {
+                        "color": "#a5b4fc",
+                        "fontSize": "16px",
+                        "fontWeight": 700,
+                        "letterSpacing": 2.5
+                      }
+                    },
+                    {
+                      "tag": "h2",
+                      "content": "Scout Drone #42",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": "44px",
+                        "fontWeight": 800
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Dynamic Lock-On with Lead Framing",
+                      "style": {
+                        "color": "#c7d2fe",
+                        "fontSize": "18px"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_03_shake_optics",
+      "duration": "3.5s",
+      "background": "#07090e",
+      "nodes": [
+        {
+          "tag": "camera",
+          "id": "cam_shake_rig",
+          "attrs": {
+            "zoom": 1.2,
+            "shake": {
+              "amplitude": 50.0,
+              "frequency": 9.5,
+              "decay": 0.8,
+              "octaves": 5,
+              "seed": 424242
+            },
+            "flash": 0.95,
+            "vignette": 0.7,
+            "cinematicBars": "2.39:1"
+          },
+          "animations": [
+            {
+              "trigger": "0s",
+              "duration": "0.8s",
+              "easing": "easeOut",
+              "properties": {
+                "flash": { "from": 0.95, "to": 0.0 }
+              }
+            },
+            {
+              "trigger": "0.1s",
+              "duration": "3.2s",
+              "easing": "easeInOutSine",
+              "properties": {
+                "zoom": { "from": 1.2, "to": 1.7 },
+                "panX": { "from": -80.0, "to": 90.0 },
+                "panY": { "from": -30.0, "to": 40.0 },
+                "shakeAmplitude": { "from": 45.0, "to": 14.0 }
+              }
+            }
+          ],
+          "children": [
+            {
+              "tag": "div",
+              "id": "blast_canvas",
+              "style": {
+                "width": "100%",
+                "height": "100%",
+                "backgroundColor": "#07090e",
+                "display": "flex",
+                "flexDirection": "column",
+                "justifyContent": "center",
+                "alignItems": "center",
+                "gap": "24px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "padding": "8px 28px",
+                    "borderRadius": "9999px",
+                    "backgroundColor": "rgba(244, 63, 94, 0.2)",
+                    "border": "1px solid #f43f5e"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "FEATURE 03 • PROCEDURAL ORGANIC SHAKE",
+                      "style": {
+                        "color": "#f43f5e",
+                        "fontSize": "16px",
+                        "fontWeight": 700,
+                        "letterSpacing": 2.5
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "h1",
+                  "content": "SEISMIC IMPACT & FLASH",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": "76px",
+                    "fontWeight": 900,
+                    "letterSpacing": 2.5,
+                    "textShadow": "0 0 60px rgba(244, 63, 94, 0.85)"
+                  }
+                },
+                {
+                  "tag": "p",
+                  "content": "Multi-octave organic noise + Exposure flash pulse + Sustained action rumble",
+                  "style": {
+                    "color": "#fda4af",
+                    "fontSize": "24px"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_04_spatial_rig",
+      "duration": "3.5s",
+      "background": "#05070b",
+      "nodes": [
+        {
+          "tag": "camera",
+          "id": "cam_3d_spatial",
+          "attrs": {
+            "pitch": 22.0,
+            "yaw": -34.0,
+            "rotate": -5.0,
+            "dolly": -140.0,
+            "fov": 45.0,
+            "zoom": 1.1,
+            "blur": 1.5,
+            "vignette": 0.55,
+            "cinematicBars": "2.39:1"
+          },
+          "animations": [
+            {
+              "trigger": "0.1s",
+              "duration": "3.3s",
+              "easing": "easeInOutCubic",
+              "properties": {
+                "pitch": { "from": 22.0, "to": -8.0 },
+                "yaw": { "from": -34.0, "to": 28.0 },
+                "rotate": { "from": -5.0, "to": 4.0 },
+                "dolly": { "from": -140.0, "to": 180.0 },
+                "zoom": { "from": 1.1, "to": 1.35 },
+                "blur": { "from": 1.5, "to": 0.0 }
+              }
+            }
+          ],
+          "children": [
+            {
+              "tag": "div",
+              "id": "spatial_world",
+              "style": {
+                "width": "100%",
+                "height": "100%",
+                "backgroundImage": "pattern:grid",
+                "backgroundColor": "#05070b",
+                "display": "flex",
+                "flexDirection": "column",
+                "justifyContent": "center",
+                "alignItems": "center",
+                "gap": "36px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "padding": "8px 28px",
+                    "borderRadius": "9999px",
+                    "backgroundColor": "rgba(56, 189, 248, 0.15)",
+                    "border": "1px solid #38bdf8"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "FEATURE 04 • 3D SPATIAL PERSPECTIVE RIG",
+                      "style": {
+                        "color": "#38bdf8",
+                        "fontSize": "16px",
+                        "fontWeight": 700,
+                        "letterSpacing": 2.5
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "row",
+                    "gap": "32px",
+                    "alignItems": "center"
+                  },
+                  "children": [
+                    {
+                      "tag": "div",
+                      "style": {
+                        "width": "340px",
+                        "padding": "32px",
+                        "backgroundColor": "rgba(15, 23, 42, 0.85)",
+                        "borderRadius": "24px",
+                        "border": "1px solid rgba(56, 189, 248, 0.4)",
+                        "display": "flex",
+                        "flexDirection": "column",
+                        "gap": "12px"
+                      },
+                      "children": [
+                        { "tag": "p", "content": "ALPHA VECTOR", "style": { "color": "#38bdf8", "fontSize": "14px", "fontWeight": 700 } },
+                        { "tag": "h3", "content": "-34° Yaw Orbit", "style": { "color": "#ffffff", "fontSize": "28px", "fontWeight": 800 } },
+                        { "tag": "p", "content": "Left orbital approach", "style": { "color": "#94a3b8", "fontSize": "16px" } }
+                      ]
+                    },
+                    {
+                      "tag": "div",
+                      "id": "spatial_card",
+                      "style": {
+                        "width": "540px",
+                        "padding": "40px",
+                        "backgroundColor": "rgba(30, 41, 59, 0.9)",
+                        "borderRadius": "28px",
+                        "border": "2px solid #38bdf8",
+                        "boxShadow": "0 35px 70px -15px rgba(56, 189, 248, 0.35)",
+                        "display": "flex",
+                        "flexDirection": "column",
+                        "gap": "16px"
+                      },
+                      "children": [
+                        { "tag": "p", "content": "PRIMARY FOCAL POINT", "style": { "color": "#38bdf8", "fontSize": "16px", "fontWeight": 700 } },
+                        { "tag": "h2", "content": "Pitch, Yaw & Dolly In", "style": { "color": "#ffffff", "fontSize": "42px", "fontWeight": 800 } },
+                        { "tag": "p", "content": "True 4x4 perspective matrix with focal distance derived from FOV & optical depth.", "style": { "color": "#cbd5e1", "fontSize": "18px", "lineHeight": 1.4 } }
+                      ]
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "width": "340px",
+                        "padding": "32px",
+                        "backgroundColor": "rgba(15, 23, 42, 0.85)",
+                        "borderRadius": "24px",
+                        "border": "1px solid rgba(168, 85, 247, 0.4)",
+                        "display": "flex",
+                        "flexDirection": "column",
+                        "gap": "12px"
+                      },
+                      "children": [
+                        { "tag": "p", "content": "OMEGA VECTOR", "style": { "color": "#a855f7", "fontSize": "14px", "fontWeight": 700 } },
+                        { "tag": "h3", "content": "+28° Yaw Orbit", "style": { "color": "#ffffff", "fontSize": "28px", "fontWeight": 800 } },
+                        { "tag": "p", "content": "Right orbital flyby", "style": { "color": "#94a3b8", "fontSize": "16px" } }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_05_aspect_ratios",
+      "duration": "3.5s",
+      "background": "#0a0a0f",
+      "nodes": [
+        {
+          "tag": "camera",
+          "id": "cam_aspect_rig",
+          "attrs": {
+            "zoom": 1.05,
+            "panX": -140.0,
+            "panY": 30.0,
+            "blur": 3.0,
+            "vignette": 0.3,
+            "cinematicBars": "1.85:1",
+            "viewfinder": true
+          },
+          "animations": [
+            {
+              "trigger": "0.1s",
+              "duration": "3.2s",
+              "easing": "easeInOutSine",
+              "properties": {
+                "zoom": { "from": 1.05, "to": 1.45 },
+                "panX": { "from": -140.0, "to": 140.0 },
+                "panY": { "from": 30.0, "to": -30.0 },
+                "blur": { "from": 3.0, "to": 0.0 },
+                "vignette": { "from": 0.3, "to": 0.65 }
+              }
+            }
+          ],
+          "children": [
+            {
+              "tag": "div",
+              "id": "aspect_world",
+              "style": {
+                "width": "100%",
+                "height": "100%",
+                "backgroundColor": "#0a0a0f",
+                "backgroundImage": "pattern:dots",
+                "display": "flex",
+                "flexDirection": "column",
+                "justifyContent": "center",
+                "alignItems": "center",
+                "gap": "24px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "padding": "8px 28px",
+                    "borderRadius": "9999px",
+                    "backgroundColor": "rgba(234, 179, 8, 0.15)",
+                    "border": "1px solid #eab308"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "FEATURE 05 • CINEMATIC LENS RATIOS",
+                      "style": {
+                        "color": "#eab308",
+                        "fontSize": "16px",
+                        "fontWeight": 700,
+                        "letterSpacing": 2.5
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "h1",
+                  "content": "Academy Flat 1.85:1 Matte",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": "68px",
+                    "fontWeight": 800
+                  }
+                },
+                {
+                  "tag": "p",
+                  "content": "Optical focus pull (3.0px -> 0.0px) • Slow cinematic push • Breathing vignette",
+                  "style": {
+                    "color": "#cbd5e1",
+                    "fontSize": "22px"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_06_multicam_pip",
+      "duration": "3.5s",
+      "background": "#020408",
+      "nodes": [
+        {
+          "tag": "div",
+          "id": "multicam_stage",
+          "style": {
+            "width": "1920px",
+            "height": "1080px",
+            "position": "relative"
+          },
+          "children": [
+            {
+              "tag": "camera",
+              "id": "cam_broadcast_left",
+              "style": {
+                "position": "absolute",
+                "top": "0px",
+                "left": "0px",
+                "width": "1056px",
+                "height": "1080px",
+                "borderRight": "2px solid #334155"
+              },
+              "attrs": {
+                "zoom": 1.15,
+                "panX": -80.0,
+                "panY": 30.0,
+                "rotate": -2.0,
+                "vignette": 0.4,
+                "viewfinder": true
+              },
+              "animations": [
+                {
+                  "trigger": "0.1s",
+                  "duration": "3.2s",
+                  "easing": "easeInOutSine",
+                  "properties": {
+                    "zoom": { "from": 1.15, "to": 1.6 },
+                    "panX": { "from": -80.0, "to": 110.0 },
+                    "panY": { "from": 30.0, "to": -30.0 },
+                    "rotate": { "from": -2.0, "to": 3.0 }
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "width": "1056px",
+                    "height": "1080px",
+                    "backgroundImage": "pattern:grid",
+                    "backgroundColor": "#020408",
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "justifyContent": "center",
+                    "alignItems": "center",
+                    "gap": "20px"
+                  },
+                  "children": [
+                    {
+                      "tag": "h2",
+                      "content": "CAM A • MAIN BROADCAST",
+                      "style": {
+                        "color": "#38bdf8",
+                        "fontSize": "32px",
+                        "fontWeight": 800,
+                        "letterSpacing": 2.5
+                      }
+                    },
+                    {
+                      "tag": "div",
+                      "id": "tactical_pip_target",
+                      "style": {
+                        "padding": "20px 36px",
+                        "backgroundColor": "#1e293b",
+                        "borderRadius": "16px",
+                        "border": "1px solid #38bdf8"
+                      },
+                      "children": [
+                        {
+                          "tag": "p",
+                          "content": "TACTICAL SWEEP ACTIVE",
+                          "style": {
+                            "color": "#ffffff",
+                            "fontSize": "20px",
+                            "fontWeight": 700
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "camera",
+              "id": "cam_pip_telephoto",
+              "style": {
+                "position": "absolute",
+                "top": "0px",
+                "left": "1056px",
+                "width": "864px",
+                "height": "540px",
+                "borderBottom": "2px solid #334155"
+              },
+              "attrs": {
+                "zoom": 1.6,
+                "panX": 70.0,
+                "panY": -20.0,
+                "shake": {
+                  "amplitude": 6.0,
+                  "frequency": 6.0,
+                  "decay": 0.0,
+                  "octaves": 3,
+                  "seed": 999
+                },
+                "vignette": 0.45,
+                "viewfinder": true
+              },
+              "animations": [
+                {
+                  "trigger": "0.1s",
+                  "duration": "3.2s",
+                  "easing": "easeInOutSine",
+                  "properties": {
+                    "zoom": { "from": 1.6, "to": 2.45 },
+                    "panX": { "from": 70.0, "to": -80.0 },
+                    "panY": { "from": -20.0, "to": 30.0 }
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "width": "864px",
+                    "height": "540px",
+                    "backgroundImage": "pattern:dots",
+                    "backgroundColor": "#050b14",
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "justifyContent": "center",
+                    "alignItems": "center",
+                    "gap": "16px"
+                  },
+                  "children": [
+                    {
+                      "tag": "h3",
+                      "content": "CAM B • OPTICAL TELEPHOTO",
+                      "style": {
+                        "color": "#4ade80",
+                        "fontSize": "26px",
+                        "fontWeight": 800,
+                        "letterSpacing": 2.0
+                      }
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "padding": "12px 28px",
+                        "backgroundColor": "#064e3b",
+                        "borderRadius": "10px",
+                        "border": "1px solid #4ade80"
+                      },
+                      "children": [
+                        {
+                          "tag": "p",
+                          "content": "TELEPHOTO ZOOM (1.6x -> 2.45x) + MICRO-SHAKE",
+                          "style": {
+                            "color": "#a7f3d0",
+                            "fontSize": "15px",
+                            "fontWeight": 700
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "camera",
+              "id": "cam_pip_isometric",
+              "style": {
+                "position": "absolute",
+                "top": "540px",
+                "left": "1056px",
+                "width": "864px",
+                "height": "540px"
+              },
+              "attrs": {
+                "pitch": 24.0,
+                "yaw": -30.0,
+                "dolly": -100.0,
+                "fov": 50.0,
+                "vignette": 0.4
+              },
+              "animations": [
+                {
+                  "trigger": "0.1s",
+                  "duration": "3.2s",
+                  "easing": "easeInOutCubic",
+                  "properties": {
+                    "pitch": { "from": 24.0, "to": 8.0 },
+                    "yaw": { "from": -30.0, "to": 30.0 },
+                    "dolly": { "from": -100.0, "to": 100.0 }
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "width": "864px",
+                    "height": "540px",
+                    "backgroundImage": "pattern:grid",
+                    "backgroundColor": "#090d16",
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "justifyContent": "center",
+                    "alignItems": "center",
+                    "gap": "16px"
+                  },
+                  "children": [
+                    {
+                      "tag": "h3",
+                      "content": "CAM C • 3D SPATIAL ORBIT",
+                      "style": {
+                        "color": "#f472b6",
+                        "fontSize": "26px",
+                        "fontWeight": 800,
+                        "letterSpacing": 2.0
+                      }
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "padding": "12px 28px",
+                        "backgroundColor": "#831843",
+                        "borderRadius": "10px",
+                        "border": "1px solid #f472b6"
+                      },
+                      "children": [
+                        {
+                          "tag": "p",
+                          "content": "3D ORBIT (-30° -> +30° YAW) + DOLLY PUSH",
+                          "style": {
+                            "color": "#fbcfe8",
+                            "fontSize": "15px",
+                            "fontWeight": 700
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

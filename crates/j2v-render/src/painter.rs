@@ -48,8 +48,10 @@ pub fn paint_node(
     let fps = 30u32;
     let node = &resolved.node;
     let mut animated_style = node.style.clone().unwrap_or_default();
+    let mut animated_attrs = node.attrs.clone();
     let animated_content = j2v_animation::interpolate::evaluate_property_animations(
         &mut animated_style,
+        &mut animated_attrs,
         &node.animations,
         active_state.local_time,
         fps,
@@ -726,6 +728,179 @@ pub fn paint_node(
 
         "narrator" => {
             // Invisible anchor node: no pixels drawn
+        }
+
+        "camera" => {
+            let mut cam_attrs = crate::camera_node::CameraAttrs::from_attrs(&animated_attrs);
+
+            // 1. Clip to camera viewport if clip is enabled
+            if cam_attrs.clip {
+                canvas.clip_rect(local_rect, skia_safe::ClipOp::Intersect, true);
+            }
+
+            // 2. Resolve target tracking if trackId is set
+            if let Some(ref track_id) = cam_attrs.track_id {
+                if let Some(layout_ref) = layout {
+                    let target_clean = track_id.strip_prefix('#').unwrap_or(track_id);
+                    let target_bounds = layout_ref
+                        .abs_node_bounds
+                        .get(target_clean)
+                        .or_else(|| layout_ref.abs_node_bounds.get(track_id.as_str()));
+
+                    if let Some(target_b) = target_bounds {
+                        let cam_key = crate::layout_bridge::get_node_key(resolved);
+                        let cam_abs = layout_ref.abs_node_bounds.get(&cam_key);
+                        let (cam_ox, cam_oy) = cam_abs
+                            .map(|b| (b.x0 as f32, b.y0 as f32))
+                            .unwrap_or((bounds.x0 as f32, bounds.y0 as f32));
+
+                        let mut target_anim_tx = 0.0f32;
+                        let mut target_anim_ty = 0.0f32;
+
+                        if let Some(active_map_ref) = active_nodes {
+                            let target_active = active_map_ref
+                                .get(target_clean)
+                                .or_else(|| active_map_ref.get(track_id.as_str()));
+
+                            if let Some(t_active) = target_active {
+                                let t_node = &t_active.node.node;
+                                let mut t_style = t_node.style.clone().unwrap_or_default();
+                                let mut t_attrs = t_node.attrs.clone();
+                                j2v_animation::interpolate::evaluate_property_animations(
+                                    &mut t_style,
+                                    &mut t_attrs,
+                                    &t_node.animations,
+                                    t_active.local_time,
+                                    fps,
+                                );
+
+                                if let Some(ref tf_str) = t_style.transform {
+                                    let m = j2v_animation::parse_transform_mat4(tf_str);
+                                    let cols = m.to_cols_array();
+                                    target_anim_tx += cols[12];
+                                    target_anim_ty += cols[13];
+                                }
+
+                                if let Some(ref anim_in) = t_node.animation_in {
+                                    let enter_delay = anim_in
+                                        .delay
+                                        .as_deref()
+                                        .map(|d| j2v_animation::interpolate::parse_time_secs(d, fps as f32))
+                                        .unwrap_or(0.0) as f64;
+                                    if t_active.local_time >= enter_delay {
+                                        let in_state = evaluate_preset_in(
+                                            &anim_in.preset,
+                                            t_active.enter_progress,
+                                            anim_in.easing.as_deref(),
+                                            anim_in.distance,
+                                        );
+                                        let in_cols = in_state.transform.to_cols_array();
+                                        target_anim_tx += in_cols[12];
+                                        target_anim_ty += in_cols[13];
+                                    }
+                                }
+
+                                if let Some(ref anim_out) = t_node.animation_out {
+                                    if t_active.exit_progress > 0.0 {
+                                        let out_state = evaluate_preset_out(
+                                            &anim_out.preset,
+                                            t_active.exit_progress,
+                                            anim_out.easing.as_deref(),
+                                            anim_out.distance,
+                                        );
+                                        let out_cols = out_state.transform.to_cols_array();
+                                        target_anim_tx += out_cols[12];
+                                        target_anim_ty += out_cols[13];
+                                    }
+                                }
+                            }
+                        }
+
+                        let target_cx = (target_b.x0 as f32 - cam_ox) + (target_b.width() as f32 * 0.5) + target_anim_tx;
+                        let target_cy = (target_b.y0 as f32 - cam_oy) + (target_b.height() as f32 * 0.5) + target_anim_ty;
+
+                        let cx = w * cam_attrs.origin_x;
+                        let cy = h * cam_attrs.origin_y;
+                        let zoom = cam_attrs.zoom.max(0.001);
+
+                        let track_pan_x = zoom * (target_cx - cx) - cam_attrs.track_offset_x;
+                        let track_pan_y = zoom * (target_cy - cy) - cam_attrs.track_offset_y;
+                        cam_attrs.pan_x += track_pan_x;
+                        cam_attrs.pan_y += track_pan_y;
+                    }
+                }
+            }
+
+            // 3. Compute deterministic procedural shake
+            let (shake_dx, shake_dy, shake_drot) = crate::camera_node::compute_camera_shake(
+                &cam_attrs,
+                active_state.local_time,
+            );
+
+            // 4. Compute camera 2D + 3D matrix
+            let cam_mat = crate::camera_node::compute_camera_matrix(
+                &cam_attrs,
+                w,
+                h,
+                shake_dx,
+                shake_dy,
+                shake_drot,
+            );
+
+            // 5. Apply camera transform & optional optical blur
+            canvas.save();
+            let has_blur = cam_attrs.blur > 0.001;
+            if has_blur {
+                let blur_sigma = cam_attrs.blur * 0.5;
+                if let Some(blur_filter) = skia_safe::image_filters::blur((blur_sigma, blur_sigma), None, None, None) {
+                    let mut blur_paint = skia_safe::Paint::default();
+                    blur_paint.set_image_filter(blur_filter);
+                    let mut rec = skia_safe::canvas::SaveLayerRec::default();
+                    rec = rec.bounds(&local_rect).paint(&blur_paint);
+                    canvas.save_layer(&rec);
+                }
+            }
+            canvas.concat_44(&mat4_to_m44(&cam_mat));
+
+            // 6. Paint child nodes hierarchically inside camera space
+            if let (Some(layout_ref), Some(active_map_ref)) = (layout, active_nodes) {
+                for child in &resolved.children {
+                    let child_key = crate::layout_bridge::get_node_key(child);
+                    if let Some(child_active) = active_map_ref.get(&child_key) {
+                        if let Some(child_bounds) = layout_ref.node_bounds.get(&child_key) {
+                            paint_node(
+                                canvas,
+                                child,
+                                child_active,
+                                *child_bounds,
+                                Some(layout_ref),
+                                Some(active_map_ref),
+                                font_registry,
+                                image_cache,
+                                video_cache,
+                                lottie_cache,
+                                svg_cache,
+                            );
+                        }
+                    }
+                }
+            }
+
+            // 7. Restore camera space & blur
+            if has_blur {
+                canvas.restore();
+            }
+            canvas.restore();
+
+            // 8. Render optical post-processing overlays (Vignette, CinemaScope bars, Flash, Viewfinder HUD)
+            crate::camera_node::render_camera_overlays(canvas, w, h, &cam_attrs);
+
+            // 9. Balance outer layer/save and return early to prevent double painting children
+            if has_layer {
+                canvas.restore();
+            }
+            canvas.restore();
+            return;
         }
 
         _ => {

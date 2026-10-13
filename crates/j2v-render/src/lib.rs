@@ -1,6 +1,7 @@
 pub mod assets;
 pub mod background;
 pub mod borders;
+pub mod camera_node;
 pub mod chart_node;
 pub mod code_node;
 pub mod context;
@@ -18,6 +19,7 @@ pub mod text;
 pub mod video;
 
 pub use assets::ImageCache;
+pub use camera_node::CameraAttrs;
 pub use chart_node::{render_chart_node, render_kpi_node};
 pub use code_node::render_code_node;
 pub use context::{RenderContext, RenderSurfaceMode};

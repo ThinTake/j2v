@@ -189,9 +189,10 @@ pub fn lerp_property(
 }
 
 /// Evaluates property animations for a node against current local_time,
-/// mutating the node's Style in-place and returning any animated content override.
+/// mutating the node's Style and attrs in-place and returning any animated content override.
 pub fn evaluate_property_animations(
     style: &mut Style,
+    attrs: &mut std::collections::HashMap<String, serde_json::Value>,
     animations: &[PropertyAnimation],
     local_time: f64,
     fps: u32,
@@ -218,9 +219,140 @@ pub fn evaluate_property_animations(
         let eased_t = easing_fn.evaluate(t);
 
         for (prop, kf) in &anim.properties {
-            let prop_clean = prop.to_lowercase().replace('-', "").replace('_', "");
             let from_val = kf.from.as_ref();
             let to_val = &kf.to;
+
+            // Check if animating a node attribute (e.g. attrs.panX or attr.zoom, or direct camera attribute)
+            let stripped_attr = prop.strip_prefix("attrs.").or_else(|| prop.strip_prefix("attr."));
+            let attr_name_opt = stripped_attr.or_else(|| {
+                if attrs.contains_key(prop)
+                    || matches!(
+                        prop.to_lowercase().replace('_', "").as_str(),
+                        "zoom"
+                            | "scale"
+                            | "panx"
+                            | "pany"
+                            | "rotate"
+                            | "rotation"
+                            | "roll"
+                            | "originx"
+                            | "originy"
+                            | "clip"
+                            | "pitch"
+                            | "tilt"
+                            | "tiltx"
+                            | "rotatex"
+                            | "yaw"
+                            | "rotatey"
+                            | "dolly"
+                            | "panz"
+                            | "fov"
+                            | "fieldofview"
+                            | "blur"
+                            | "defocus"
+                            | "vignette"
+                            | "vignetteintensity"
+                            | "flash"
+                            | "exposure"
+                            | "cinematicbars"
+                            | "letterbox"
+                            | "shakeamplitude"
+                            | "shakeintensity"
+                            | "shakefrequency"
+                            | "shakespeed"
+                            | "shakedecay"
+                            | "trackoffsetx"
+                            | "trackoffsety"
+                            | "viewfinder"
+                    )
+                {
+                    Some(prop.as_str())
+                } else {
+                    None
+                }
+            });
+
+            if let Some(attr_name) = attr_name_opt {
+                let fallback_str = attrs
+                    .get(attr_name)
+                    .map(json_val_to_str)
+                    .unwrap_or_else(|| "0".to_string());
+
+                let to_is_num = to_val.is_number()
+                    || to_val.as_str().map(|s| s.parse::<f64>().is_ok()).unwrap_or(false);
+
+                let updated_val = if to_is_num {
+                    let to_f = match to_val {
+                        serde_json::Value::Number(n) => n.as_f64().unwrap_or(0.0),
+                        serde_json::Value::String(s) => s.parse::<f64>().unwrap_or(0.0),
+                        _ => 0.0,
+                    };
+                    let from_f = match from_val {
+                        Some(serde_json::Value::Number(n)) => n.as_f64().unwrap_or(0.0),
+                        Some(serde_json::Value::String(s)) => s.parse::<f64>().unwrap_or(0.0),
+                        _ => fallback_str.parse::<f64>().unwrap_or(0.0),
+                    };
+                    let lerped = from_f + (to_f - from_f) * (eased_t as f64);
+                    serde_json::json!(lerped)
+                } else if to_val.is_boolean() {
+                    let to_b = to_val.as_bool().unwrap_or(false);
+                    let from_b = from_val.and_then(|v| v.as_bool()).unwrap_or(false);
+                    serde_json::json!(if eased_t >= 0.5 { to_b } else { from_b })
+                } else {
+                    let lerped_str = lerp_property(from_val, to_val, &fallback_str, eased_t);
+                    serde_json::json!(lerped_str)
+                };
+
+                attrs.insert(attr_name.to_string(), updated_val.clone());
+
+                // Synchronize aliases so both camelCase and snake_case representations in attrs stay in sync
+                match attr_name.to_lowercase().replace('_', "").as_str() {
+                    "panx" => {
+                        attrs.insert("panX".to_string(), updated_val.clone());
+                        attrs.insert("pan_x".to_string(), updated_val);
+                    }
+                    "pany" => {
+                        attrs.insert("panY".to_string(), updated_val.clone());
+                        attrs.insert("pan_y".to_string(), updated_val);
+                    }
+                    "originx" => {
+                        attrs.insert("originX".to_string(), updated_val.clone());
+                        attrs.insert("origin_x".to_string(), updated_val);
+                    }
+                    "originy" => {
+                        attrs.insert("originY".to_string(), updated_val.clone());
+                        attrs.insert("origin_y".to_string(), updated_val);
+                    }
+                    "trackoffsetx" => {
+                        attrs.insert("trackOffsetX".to_string(), updated_val.clone());
+                        attrs.insert("track_offset_x".to_string(), updated_val);
+                    }
+                    "trackoffsety" => {
+                        attrs.insert("trackOffsetY".to_string(), updated_val.clone());
+                        attrs.insert("track_offset_y".to_string(), updated_val);
+                    }
+                    "cinematicbars" => {
+                        attrs.insert("cinematicBars".to_string(), updated_val.clone());
+                        attrs.insert("cinematic_bars".to_string(), updated_val);
+                    }
+                    "shakeamplitude" => {
+                        attrs.insert("shakeAmplitude".to_string(), updated_val.clone());
+                        attrs.insert("shake_amplitude".to_string(), updated_val);
+                    }
+                    "shakefrequency" => {
+                        attrs.insert("shakeFrequency".to_string(), updated_val.clone());
+                        attrs.insert("shake_frequency".to_string(), updated_val);
+                    }
+                    "shakedecay" => {
+                        attrs.insert("shakeDecay".to_string(), updated_val.clone());
+                        attrs.insert("shake_decay".to_string(), updated_val);
+                    }
+                    _ => {}
+                }
+                continue;
+            }
+
+            let prop_clean = prop.to_lowercase().replace('-', "").replace('_', "");
 
             match prop_clean.as_str() {
                 "transform" => {
@@ -380,4 +512,42 @@ mod tests {
         // Midpoint should be around 50% gray
         assert!(mid.starts_with('#') || mid.starts_with("rgba"));
     }
+
+    #[test]
+    fn test_evaluate_attribute_animations() {
+        let mut style = Style::default();
+        let mut attrs = std::collections::HashMap::new();
+        attrs.insert("zoom".to_string(), serde_json::json!(1.0));
+        attrs.insert("panX".to_string(), serde_json::json!(0.0));
+
+        let mut props = std::collections::HashMap::new();
+        props.insert(
+            "attrs.zoom".to_string(),
+            j2v_types::animation::KeyframeProperty {
+                from: Some(serde_json::json!(1.0)),
+                to: serde_json::json!(3.0),
+            },
+        );
+        props.insert(
+            "attrs.panX".to_string(),
+            j2v_types::animation::KeyframeProperty {
+                from: Some(serde_json::json!(0.0)),
+                to: serde_json::json!(400.0),
+            },
+        );
+
+        let anims = vec![PropertyAnimation {
+            trigger: "0s".to_string(),
+            duration: "2s".to_string(),
+            easing: Some("linear".to_string()),
+            properties: props,
+        }];
+
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 1.0, 30);
+        let zoom_val = attrs.get("zoom").and_then(|v| v.as_f64()).unwrap();
+        let pan_val = attrs.get("panX").and_then(|v| v.as_f64()).unwrap();
+        assert!((zoom_val - 2.0).abs() < 1e-3, "zoom should be 2.0, got {}", zoom_val);
+        assert!((pan_val - 200.0).abs() < 1e-3, "panX should be 200.0, got {}", pan_val);
+    }
 }
+
