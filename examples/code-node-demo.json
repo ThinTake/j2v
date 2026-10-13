@@ -283,6 +283,158 @@
           }
         }
       ]
+    },
+    {
+      "id": "s7_human",
+      "duration": "8s",
+      "background": "#0f172a",
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "human typing \u00b7 humanize 0.9",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "40px",
+            "x": "140px",
+            "y": "20px",
+            "width": "1000px",
+            "height": "56px"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "pauses after punctuation \u00b7 bursts inside words \u00b7 block caret",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "22px",
+            "x": "140px",
+            "y": "76px",
+            "width": "1000px",
+            "height": "34px"
+          }
+        },
+        {
+          "tag": "code",
+          "attrs": {
+            "language": "rust",
+            "typing": true,
+            "typingSpeed": 45,
+            "humanize": 0.9
+          },
+          "style": {
+            "x": "140px",
+            "y": "130px",
+            "width": "1000px",
+            "height": "500px"
+          },
+          "content": "fn retry(url: &str) -> Response {\n    // wait... then try again; patience wins.\n    sleep(Duration::from_secs(2));\n    fetch(url, Method::GET, headers)\n}\n"
+        }
+      ]
+    },
+    {
+      "id": "s8_morph",
+      "duration": "8s",
+      "background": "#0f172a",
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "codeSteps morph 0 \u2192 2",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "40px",
+            "x": "140px",
+            "y": "20px",
+            "width": "1000px",
+            "height": "56px"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "tokens glide \u00b7 leavers fade \u00b7 enterers arrive",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "22px",
+            "x": "140px",
+            "y": "76px",
+            "width": "1000px",
+            "height": "34px"
+          }
+        },
+        {
+          "tag": "code",
+          "attrs": {
+            "language": "rust",
+            "codeSteps": [
+              "fn greet(name: &str) -> String {\n    format!(\"hi, {}!\", name)\n}\n",
+              "fn greet(name: &str, loud: bool) -> String {\n    let msg = format!(\"hi, {}!\", name);\n    if loud { msg.to_uppercase() } else { msg }\n}\n",
+              "fn greet(user: &User) -> String {\n    let msg = format!(\"hi, {}!\", user.name);\n    log::info!(\"greeted {}\", user.id);\n    msg\n}\n"
+            ],
+            "stepFrom": 0,
+            "stepTo": 2,
+            "stepDelay": "1s",
+            "stepDuration": "3s"
+          },
+          "style": {
+            "x": "140px",
+            "y": "130px",
+            "width": "1000px",
+            "height": "500px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s9_morphtype",
+      "duration": "10s",
+      "background": "#0f172a",
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "morph + typing combo",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "40px",
+            "x": "140px",
+            "y": "20px",
+            "width": "1000px",
+            "height": "56px"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "survivors glide \u00b7 new code types itself in",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "22px",
+            "x": "140px",
+            "y": "76px",
+            "width": "1000px",
+            "height": "34px"
+          }
+        },
+        {
+          "tag": "code",
+          "attrs": {
+            "language": "rust",
+            "codeSteps": [
+              "fn greet(name: &str) -> String {\n    format!(\"hi, {}!\", name)\n}\n",
+              "fn greet(name: &str, loud: bool) -> String {\n    let msg = format!(\"hi, {}!\", name);\n    if loud { msg.to_uppercase() } else { msg }\n}\n"
+            ],
+            "stepFrom": 0,
+            "stepTo": 1,
+            "stepDelay": "0.5s",
+            "stepDuration": "1.5s",
+            "typing": true,
+            "typingSpeed": 70
+          },
+          "style": {
+            "x": "140px",
+            "y": "130px",
+            "width": "1000px",
+            "height": "500px"
+          }
+        }
+      ]
     }
   ]
 }

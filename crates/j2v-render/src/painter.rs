@@ -686,7 +686,7 @@ pub fn paint_node(
                 canvas,
                 local_rect,
                 code_content,
-                &node.attrs,
+                &animated_attrs,
                 style,
                 font_registry,
                 Some(active_state),

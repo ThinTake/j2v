@@ -90,17 +90,58 @@ pub fn color_to_hex(c: Color4f) -> String {
     )
 }
 
-/// Escapes raw code text for embedding in the inline-markup understood by
+/// `#rrggbbaa` — the span-color parser honors the alpha byte, so this is
+/// how per-token fades travel through inline markup.
+pub fn color_to_hex_alpha(c: Color4f) -> String {
+    format!(
+        "#{:02x}{:02x}{:02x}{:02x}",
+        (c.r.clamp(0.0, 1.0) * 255.0).round() as u8,
+        (c.g.clamp(0.0, 1.0) * 255.0).round() as u8,
+        (c.b.clamp(0.0, 1.0) * 255.0).round() as u8,
+        (c.a.clamp(0.0, 1.0) * 255.0).round() as u8
+    )
+}
+
+/// Sanitizes raw code text for embedding in the inline-markup understood by
 /// `create_paragraph` (`<span>`, `<b>`, `<i>`).
+///
+/// The span parser has no entity decoding and adds `<`-free text verbatim,
+/// so `&` and `>` pass through untouched. Only `<` that would open a *known*
+/// formatting tag (`b`, `i`, `span`, …) is neutralized — with a zero-width
+/// space so the parser no longer recognizes it but nothing visible changes.
+/// Any other `<` (generics, comparisons, HTML samples) round-trips literally
+/// through the parser's unknown-tag path.
 pub fn escape_markup(s: &str) -> String {
+    const KNOWN: [&str; 12] = [
+        "b", "strong", "i", "em", "u", "s", "del", "strike", "mark", "span", "br", "br/",
+    ];
+    let chars: Vec<char> = s.chars().collect();
     let mut out = String::with_capacity(s.len());
-    for ch in s.chars() {
-        match ch {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            _ => out.push(ch),
+    let mut i = 0;
+    while i < chars.len() {
+        if chars[i] == '<' {
+            let mut j = i + 1;
+            if j < chars.len() && chars[j] == '/' {
+                j += 1;
+            }
+            let mut name = String::new();
+            while j < chars.len() && chars[j].is_ascii_alphanumeric() {
+                name.push(chars[j].to_ascii_lowercase());
+                j += 1;
+            }
+            // Self-closing `<br/>`: allow one trailing slash.
+            if name == "br" && j < chars.len() && chars[j] == '/' {
+                name.push('/');
+            }
+            if KNOWN.contains(&name.as_str()) {
+                out.push('<');
+                out.push('\u{200B}'); // zero-width space: breaks tag recognition
+                i += 1;
+                continue;
+            }
         }
+        out.push(chars[i]);
+        i += 1;
     }
     out
 }
@@ -111,6 +152,8 @@ pub struct CodeToken {
     pub color: Color4f,
     pub bold: bool,
     pub italic: bool,
+    /// Tree-sitter scope (e.g. `keyword.function`); used to key morph tokens.
+    pub scope: String,
 }
 
 /// Highlights the whole block once via tree-sitter, returning flat styled spans.
@@ -121,7 +164,7 @@ pub fn highlight_code(code: &str, lang: Language, theme: &Theme) -> Vec<CodeToke
         return Vec::new();
     }
     let mut tokens: Vec<CodeToken> = Vec::new();
-    let result = highlight_iter(code, lang, Some(theme.clone()), |text, _lang, _range, _scope, style| {
+    let result = highlight_iter(code, lang, Some(theme.clone()), |text, _lang, _range, scope, style| {
         let color = style
             .fg
             .as_ref()
@@ -131,7 +174,7 @@ pub fn highlight_code(code: &str, lang: Language, theme: &Theme) -> Vec<CodeToke
         let bold = style.bold;
         let italic = style.italic;
         if let Some(last) = tokens.last_mut() {
-            if last.color == color && last.bold == bold && last.italic == italic {
+            if last.color == color && last.bold == bold && last.italic == italic && last.scope == scope {
                 last.text.push_str(text);
                 return Ok::<(), std::io::Error>(());
             }
@@ -141,6 +184,7 @@ pub fn highlight_code(code: &str, lang: Language, theme: &Theme) -> Vec<CodeToke
             color,
             bold,
             italic,
+            scope: scope.to_string(),
         });
         Ok::<(), std::io::Error>(())
     });
@@ -150,6 +194,7 @@ pub fn highlight_code(code: &str, lang: Language, theme: &Theme) -> Vec<CodeToke
             color: DEFAULT_CODE_FG,
             bold: false,
             italic: false,
+            scope: String::new(),
         }];
     }
     tokens
@@ -171,6 +216,7 @@ fn split_tokens_per_line(tokens: &[CodeToken]) -> Vec<Vec<CodeToken>> {
                     color: tok.color,
                     bold: tok.bold,
                     italic: tok.italic,
+                    scope: tok.scope.clone(),
                 });
             }
             if parts.peek().is_some() {
@@ -273,6 +319,8 @@ pub fn scroll_first_visible(
 /// Truncates per-line token runs to a typewriter budget (chars). Returns the
 /// visible lines plus the source-line index holding the cursor, if typing is
 /// still in progress. Char-based (not byte-based) so multibyte text survives.
+/// Newlines cost nothing here — pacing pauses live in the cost model driving
+/// the budget (`j2v_animation::typing::typed_char_count`).
 pub fn apply_typing(
     lines: Vec<Vec<CodeToken>>,
     budget_chars: f32,
@@ -310,14 +358,11 @@ pub fn apply_typing(
                         color: tok.color,
                         bold: tok.bold,
                         italic: tok.italic,
+                        scope: tok.scope.clone(),
                     });
                 }
                 break;
             }
-        }
-        // Trailing newline of a fully-revealed line costs one char of budget.
-        if line_done {
-            remaining -= 1.0;
         }
         out.push(kept);
         if !line_done {
@@ -326,6 +371,111 @@ pub fn apply_typing(
     }
     (out, None)
 }
+
+/// Human-typing reveal count for a full source text: seeded jitter + pauses
+/// after punctuation, at word starts, and on newlines; the last char lands
+/// exactly at the effective duration. Static clocks (`INFINITY`) reveal all.
+pub fn typing_shown_count(
+    attrs: &HashMap<String, serde_json::Value>,
+    local_time: f64,
+    text_chars: &[char],
+) -> usize {
+    if !local_time.is_finite() {
+        return usize::MAX;
+    }
+    let total = text_chars.len();
+    let delay = attr_secs(attrs, "typingDelay", 0.0);
+    let speed = attrs.get("typingSpeed").and_then(|v| v.as_f64());
+    let default_dur = total as f64 / DEFAULT_TYPING_SPEED;
+    let nominal = attr_secs(attrs, "typingDuration", default_dur);
+    let dur = j2v_animation::typing_duration(total, nominal, speed);
+    let humanize = attrs
+        .get("humanize")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(j2v_animation::DEFAULT_HUMANIZE);
+    let seed = attr_u64(attrs, "typingSeed")
+        .unwrap_or(j2v_animation::DEFAULT_TYPING_SEED as u64) as u32;
+    j2v_animation::typed_char_count(local_time - delay, dur, total, humanize, seed, text_chars)
+}
+
+/// Intrinsic width of a single text run (caret measurement, probes).
+fn measure_text_width(text: &str, font_registry: &FontRegistry, font_size: f32) -> f32 {
+    if text.is_empty() {
+        return 0.0;
+    }
+    let params = TextRenderParams {
+        text,
+        font_family: DEFAULT_MONO,
+        font_size,
+        font_weight: 500,
+        color: Color4f::new(1.0, 1.0, 1.0, 1.0),
+        text_align: skia_safe::textlayout::TextAlign::Left,
+        ..Default::default()
+    };
+    create_paragraph(&params, font_registry, 100_000.0).max_intrinsic_width()
+}
+
+/// Splits a word stream to a char budget (human-typing reveal). Returns the
+/// visible words plus the caret position as (word index in the FULL stream,
+/// at_end) — `at_end=false` means the caret sits at the word's start.
+/// Newlines cost one char, matching the cost-model text.
+pub fn reveal_words(
+    words: Vec<crate::code_morph::WordToken>,
+    budget_chars: usize,
+) -> (Vec<crate::code_morph::WordToken>, Option<(usize, bool)>) {
+    use crate::code_morph::WordToken;
+    let total: usize = words.iter().map(|w| w.text.chars().count()).sum();
+    if budget_chars >= total {
+        return (words, None);
+    }
+    let mut remaining = budget_chars;
+    let mut out: Vec<WordToken> = Vec::new();
+    for (i, w) in words.into_iter().enumerate() {
+        if remaining == 0 {
+            return (out, Some((i, false)));
+        }
+        let len = w.text.chars().count();
+        if remaining >= len {
+            remaining -= len;
+            out.push(w);
+        } else {
+            let text: String = w.text.chars().take(remaining).collect();
+            out.push(WordToken { text, ..w });
+            return (out, Some((i, true)));
+        }
+    }
+    (out, None)
+}
+
+/// Float step selector for `codeSteps` morphs. Time-based
+/// (`stepFrom`/`stepTo`/`stepDelay`/`stepDuration`, steps are 0-based) unless
+/// an animated/static `step` value is authored — both settle exactly on
+/// integers, where the morph degenerates to a plain render.
+pub fn step_value(
+    attrs: &HashMap<String, serde_json::Value>,
+    local_time: f64,
+    step_count: usize,
+) -> f64 {
+    let max = step_count.saturating_sub(1) as f64;
+    if attrs.contains_key("stepFrom") || attrs.contains_key("stepTo") {
+        let from = attr_u64(attrs, "stepFrom")
+            .map(|v| v as f64)
+            .unwrap_or_else(|| attrs.get("step").and_then(|v| v.as_f64()).unwrap_or(0.0));
+        let to = attr_u64(attrs, "stepTo").map(|v| v as f64).unwrap_or(from);
+        let delay = attr_secs(attrs, "stepDelay", 0.0);
+        let duration = attr_secs(attrs, "stepDuration", DEFAULT_STEP_DURATION).max(0.001);
+        let t = ((local_time - delay) / duration).clamp(0.0, 1.0);
+        return (from + (to - from) * t).clamp(0.0, max);
+    }
+    attrs
+        .get("step")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(0.0)
+        .clamp(0.0, max)
+}
+
+/// Default step-morph duration (seconds).
+const DEFAULT_STEP_DURATION: f64 = 0.8;
 
 fn default_title_for_lang(lang: &str) -> &'static str {
     match lang {
@@ -356,6 +506,344 @@ fn default_title_for_lang(lang: &str) -> &'static str {
         "xml" | "svg" => "data.xml",
         "dockerfile" => "Dockerfile",
         _ => "code",
+    }
+}
+
+use crate::code_morph::{
+    enter_progress as morph_enter, layout_words, leave_progress as morph_leave, lerp_color4f,
+    measure_words, plan_morph, split_words, word_paragraph, MORPH_SLIDE_PX,
+};
+
+/// Steps mode (`codeSteps`): token-level morph between highlighted steps with
+/// human-typing reveal gating the entering tokens. Always uses the manual
+/// word layout (even when settled) so morph boundaries never pop.
+#[allow(clippy::too_many_arguments)]
+fn render_steps_mode(
+    canvas: &Canvas,
+    rect: Rect,
+    attrs: &HashMap<String, serde_json::Value>,
+    language: Language,
+    theme: &Theme,
+    font_registry: &FontRegistry,
+    local_time: f64,
+    font_size: f32,
+    highlight_lines: &[usize],
+    show_line_numbers: bool,
+    wrap: bool,
+    show_scrollbar: bool,
+) {
+    let steps: Vec<String> = attrs
+        .get("codeSteps")
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .map(|v| {
+                    v.as_str()
+                        .unwrap_or("")
+                        .replace('\t', "    ")
+                        .replace("\r\n", "\n")
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    if steps.is_empty() {
+        return;
+    }
+    let n = steps.len();
+
+    // Step selector: float in [0, n-1]; integer == settled.
+    let s = step_value(attrs, local_time, n);
+    let from_idx = (s.floor() as usize).min(n - 1);
+    let to_idx = (s.ceil() as usize).min(n - 1);
+    let p = (s - s.floor()) as f32;
+
+    // Highlight both Seiten.
+    let from_lines = split_tokens_per_line(&highlight_code(&steps[from_idx], language, theme));
+    let to_lines = if to_idx == from_idx {
+        from_lines.clone()
+    } else {
+        split_tokens_per_line(&highlight_code(&steps[to_idx], language, theme))
+    };
+
+    // Human-typing reveal budgets over each step's full text.
+    let typing = attr_bool(attrs, "typing", false);
+    let to_chars: Vec<char> = steps[to_idx].chars().collect();
+    let from_chars: Vec<char> = steps[from_idx].chars().collect();
+    let shown_to = if typing {
+        typing_shown_count(attrs, local_time, &to_chars)
+    } else {
+        usize::MAX
+    };
+    let shown_from = if typing {
+        typing_shown_count(attrs, local_time, &from_chars)
+    } else {
+        usize::MAX
+    };
+    let (from_words, _) = reveal_words(split_words(&from_lines), shown_from);
+    let (to_words, cursor_word) = reveal_words(split_words(&to_lines), shown_to);
+    let typing_done = !typing || shown_to >= to_chars.len();
+
+    let plan = plan_morph(&from_words, &to_words);
+
+    let line_height = font_size * 1.55;
+    let max_lines = from_lines.len().max(to_lines.len()).max(1);
+    let gutter_w = if show_line_numbers {
+        gutter_width_for(max_lines, font_size)
+    } else {
+        20.0
+    };
+    let gutter_pad = 14.0;
+    let code_x = rect.left() + gutter_w + gutter_pad;
+    let code_width = (rect.width() - gutter_w - gutter_pad - 16.0).max(40.0);
+    let max_w = if wrap { code_width } else { 100_000.0 };
+    let header_h = 44.0;
+    let start_y = rect.top() + header_h + 16.0;
+    let avail_bottom = rect.bottom() - 10.0;
+    let avail_h = (avail_bottom - start_y).max(line_height);
+
+    // Measure + lay out both sides.
+    let mut all_words = from_words.clone();
+    all_words.extend(to_words.iter().cloned());
+    let widths = measure_words(&all_words, font_registry, font_size);
+    let (from_placed, _) = layout_words(&from_words, &widths, max_w, line_height);
+    let (to_placed, to_rows) = layout_words(&to_words, &widths, max_w, line_height);
+
+    // Placement lookup by word index (a word may own several pieces when an
+    // overlong token was row-split; pieces zip in order).
+    let mut from_map: HashMap<usize, Vec<usize>> = HashMap::new();
+    for (pi, pl) in from_placed.iter().enumerate() {
+        from_map.entry(pl.word_idx).or_default().push(pi);
+    }
+    let mut to_map: HashMap<usize, Vec<usize>> = HashMap::new();
+    for (pi, pl) in to_placed.iter().enumerate() {
+        to_map.entry(pl.word_idx).or_default().push(pi);
+    }
+
+    // Row geometry comes from the target layout.
+    let row_count = to_rows.len().max(1);
+    let row_top = |r: usize| r as f32 * line_height;
+    let total_h = row_count as f32 * line_height;
+
+    // Scroll (line units -> rows via the target layout).
+    let total_target_lines = to_lines.len().max(1);
+    let first = scroll_first_visible(attrs, local_time, total_target_lines.max(1));
+    let first_line = (first.floor() as usize).clamp(1, total_target_lines);
+    let mut first_row = to_rows
+        .iter()
+        .position(|&l| l + 1 >= first_line)
+        .unwrap_or(0);
+    let has_explicit_scroll = attrs.contains_key("startLine")
+        || attrs.contains_key("scrollFrom")
+        || attrs.contains_key("scrollTo");
+    if !has_explicit_scroll {
+        if let Some((cw, _)) = cursor_word {
+            if let Some(cp) = to_placed.iter().find(|pl| pl.word_idx == cw) {
+                let cursor_bottom = cp.y + line_height;
+                let window_top = row_top(first_row);
+                if cursor_bottom - window_top > avail_h {
+                    while first_row < cp.row
+                        && cursor_bottom - row_top(first_row) > avail_h
+                    {
+                        first_row += 1;
+                    }
+                }
+            }
+        }
+    }
+    let frac = (first - first.floor()).clamp(0.0, 0.999);
+    let skip_px = row_top(first_row) + frac * line_height;
+
+    // Draw one token run.
+    let draw_word = |canvas: &Canvas,
+                     text: &str,
+                     color: Color4f,
+                     bold: bool,
+                     italic: bool,
+                     x: f32,
+                     y: f32| {
+        if text.is_empty() || text == "\n" {
+            return;
+        }
+        let para = word_paragraph(text, color, bold, italic, font_size, font_registry);
+        render_text_paragraph(canvas, &para, Point::new(code_x + x, y));
+    };
+    let visible = |y: f32| y + line_height > start_y && y < avail_bottom;
+
+    // Movers glide position + color. Row-split pieces zip in order; each
+    // side slices its own char range (mover pairs share identical text).
+    for (fi, ti) in &plan.movers {
+        let fp = from_map.get(fi).map(|v| v.as_slice()).unwrap_or(&[]);
+        let tp = to_map.get(ti).map(|v| v.as_slice()).unwrap_or(&[]);
+        let pieces = fp.len().max(tp.len()).max(1);
+        let from_w = &from_words[*fi];
+        let to_w = &to_words[*ti];
+        for k in 0..pieces {
+            let f = fp.get(k).copied().and_then(|pi| from_placed.get(pi));
+            let t = tp.get(k).copied().and_then(|pi| to_placed.get(pi));
+            let (fx, fy) = match f {
+                Some(pl) => (pl.x, pl.y),
+                None => continue,
+            };
+            let (tx, ty, trange) = match t {
+                Some(pl) => (pl.x, pl.y, pl.chars),
+                None => continue,
+            };
+            let frange = f.map(|pl| pl.chars).unwrap_or(trange);
+            // Identical text both sides: slice from the target range.
+            let ftext: String = from_w.text.chars().skip(frange.0).take(frange.1 - frange.0).collect();
+            let ttext: String = to_w.text.chars().skip(trange.0).take(trange.1 - trange.0).collect();
+            let piece_text = if p < 0.5 { ftext } else { ttext };
+            if piece_text.is_empty() {
+                continue;
+            }
+            let y = start_y + (fy + (ty - fy) * p) - skip_px;
+            if !visible(y) {
+                continue;
+            }
+            draw_word(
+                canvas,
+                &piece_text,
+                lerp_color4f(from_w.color, to_w.color, p),
+                if p < 0.5 { from_w.bold } else { to_w.bold },
+                if p < 0.5 { from_w.italic } else { to_w.italic },
+                fx + (tx - fx) * p,
+                y,
+            );
+        }
+    }
+    // Leavers fade + slide down.
+    let lp = morph_leave(p);
+    for fi in &plan.leavers {
+        if let Some(pieces) = from_map.get(fi) {
+            let w = &from_words[*fi];
+            for pi in pieces {
+                if let Some(pl) = from_placed.get(*pi) {
+                    let y = start_y + pl.y + MORPH_SLIDE_PX * lp - skip_px;
+                    if !visible(y) {
+                        continue;
+                    }
+                    let mut c = w.color;
+                    c.a *= 1.0 - lp;
+                    draw_word(canvas, &w.text, c, w.bold, w.italic, pl.x, y);
+                }
+            }
+        }
+    }
+    // Enterers fade + slide up (typing reveal already gated them).
+    let ep = morph_enter(p);
+    if ep > 0.0 || p == 0.0 {
+        for ti in &plan.enterers {
+            if let Some(pieces) = to_map.get(ti) {
+                let w = &to_words[*ti];
+                for pi in pieces {
+                    if let Some(pl) = to_placed.get(*pi) {
+                        let y = start_y + pl.y - MORPH_SLIDE_PX * (1.0 - ep) - skip_px;
+                        if !visible(y) {
+                            continue;
+                        }
+                        let mut c = w.color;
+                        c.a *= ep;
+                        draw_word(canvas, &w.text, c, w.bold, w.italic, pl.x, y);
+                    }
+                }
+            }
+        }
+    }
+
+    // Line numbers + highlight bands from the target rows.
+    let digits = max_lines.to_string().len();
+    let mut prev_line = usize::MAX;
+    for (r, &line_idx) in to_rows.iter().enumerate() {
+        let y = start_y + row_top(r) - skip_px;
+        if y + line_height <= start_y || y >= avail_bottom {
+            continue;
+        }
+        let line_num = line_idx + 1;
+        if highlight_lines.contains(&line_num) {
+            let hl_rect = Rect::from_xywh(rect.left() + 2.0, y - 4.0, rect.width() - 4.0, line_height);
+            let mut hl_paint = Paint::default();
+            hl_paint.set_style(PaintStyle::Fill);
+            hl_paint.set_color4f(Color4f::new(0.22, 0.74, 0.97, 0.15), None);
+            canvas.draw_rect(hl_rect, &hl_paint);
+            let bar_rect = Rect::from_xywh(rect.left() + 2.0, y - 4.0, 3.5, line_height);
+            let mut bar_paint = Paint::default();
+            bar_paint.set_color4f(Color4f::new(0.22, 0.74, 0.97, 1.0), None);
+            canvas.draw_rect(bar_rect, &bar_paint);
+        }
+        if show_line_numbers && line_idx != prev_line {
+            prev_line = line_idx;
+            let num_color = if highlight_lines.contains(&line_num) {
+                Color4f::new(0.8, 0.85, 0.95, 0.9)
+            } else {
+                Color4f::new(0.35, 0.4, 0.5, 0.6)
+            };
+            let num_str = format!("{:>width$}", line_num, width = digits);
+            let num_params = TextRenderParams {
+                text: &num_str,
+                font_family: DEFAULT_MONO,
+                font_size: font_size * 0.85,
+                font_weight: 500,
+                color: num_color,
+                text_align: skia_safe::textlayout::TextAlign::Right,
+                ..Default::default()
+            };
+            let num_p = create_paragraph(&num_params, font_registry, gutter_w - 6.0 - gutter_pad);
+            render_text_paragraph(canvas, &num_p, Point::new(rect.left() + 6.0, y + 2.0));
+        }
+    }
+
+    // Typing block caret at the end of the last revealed word.
+    let show_caret = attr_bool(attrs, "caret", true)
+        && !typing_done
+        && local_time.is_finite()
+        && j2v_animation::caret_visible_at(local_time);
+    if show_caret {
+        if let Some((cw, at_end)) = cursor_word {
+            // Caret sits at the start/end of a target-layout word; a newline
+            // word resolves to the start of the next row.
+            let caret_spot = to_placed.iter().find(|pl| pl.word_idx == cw).map(|pl| {
+                if to_words.get(cw).map(|w| w.text.as_str()) == Some("\n") {
+                    (0.0, (pl.row + 1) as f32 * line_height)
+                } else {
+                    (pl.x + if at_end { pl.width } else { 0.0 }, pl.y)
+                }
+            });
+            if let Some((cx_rel, cy_rel)) = caret_spot {
+                let y = start_y + cy_rel - skip_px;
+                if y + line_height > start_y && y < avail_bottom {
+                    let caret_color = attrs
+                        .get("caretColor")
+                        .and_then(|v| v.as_str())
+                        .and_then(parse_hex_color)
+                        .unwrap_or(CURSOR_FG);
+                    let mut caret_paint = Paint::default();
+                    caret_paint.set_color4f(caret_color, None);
+                    let cw = (font_size * 0.55).max(2.0);
+                    canvas.draw_rect(
+                        Rect::from_xywh(code_x + cx_rel + 1.0, y, cw, line_height),
+                        &caret_paint,
+                    );
+                }
+            }
+        }
+    }
+
+    // Scrollbar.
+    if show_scrollbar && total_h > avail_h && avail_h > 0.0 {
+        let track_x = rect.right() - 12.0;
+        let track_w = 5.0;
+        let track_rect = Rect::from_xywh(track_x, start_y, track_w, avail_h);
+        let mut track_paint = Paint::default();
+        track_paint.set_color4f(Color4f::new(1.0, 1.0, 1.0, 0.12), None);
+        track_paint.set_anti_alias(true);
+        canvas.draw_round_rect(track_rect, 2.5, 2.5, &track_paint);
+        let thumb_h = (avail_h / total_h * avail_h).clamp(24.0, avail_h);
+        let thumb_y = start_y + (skip_px / total_h * avail_h).min(avail_h - thumb_h);
+        let thumb_rect = Rect::from_xywh(track_x, thumb_y, track_w, thumb_h);
+        let mut thumb_paint = Paint::default();
+        thumb_paint.set_color4f(Color4f::new(1.0, 1.0, 1.0, 0.35), None);
+        thumb_paint.set_anti_alias(true);
+        canvas.draw_round_rect(thumb_rect, 2.5, 2.5, &thumb_paint);
     }
 }
 
@@ -480,60 +968,63 @@ pub fn render_code_node(
     let title_p = create_paragraph(&title_params, font_registry, 400.0);
     render_text_paragraph(canvas, &title_p, Point::new(rect.left() + 90.0, rect.top() + 12.0));
 
+    // Steps mode (`codeSteps` morph) branches here, inside the window clip.
+    let has_steps = attrs
+        .get("codeSteps")
+        .and_then(|v| v.as_array())
+        .map(|a| !a.is_empty())
+        .unwrap_or(false);
+    if has_steps {
+        render_steps_mode(
+            canvas,
+            rect,
+            attrs,
+            language,
+            &theme,
+            font_registry,
+            local_time,
+            font_size,
+            &highlight_lines,
+            show_line_numbers,
+            wrap,
+            show_scrollbar,
+        );
+        canvas.restore();
+        return;
+    }
+
     // 3. Tree-sitter highlight (whole block, split into per-line runs)
     let tokens = highlight_code(code, language, &theme);
     let all_lines = split_tokens_per_line(&tokens);
     let total_lines = all_lines.len();
 
-    // 4. Typing animation: reveal chars over time, cursor on the active line.
-    // Static renders (no clock) show the final state.
+    // 4. Human typing: seeded jitter + pauses (punctuation, word starts,
+    // newlines); the last char lands exactly on time. Static renders
+    // (no clock) show the final state.
     let typing = attr_bool(attrs, "typing", false);
     let has_explicit_scroll = attrs.contains_key("startLine")
         || attrs.contains_key("scrollFrom")
         || attrs.contains_key("scrollTo");
-    let (mut lines, mut cursor_line) = if typing && local_time.is_finite() {
-        let delay = attr_secs(attrs, "typingDelay", 0.0);
-        let speed = attrs
-            .get("typingSpeed")
-            .and_then(|v| v.as_f64())
-            .unwrap_or(DEFAULT_TYPING_SPEED);
-        let budget = ((local_time - delay) * speed) as f32;
-        apply_typing(all_lines, budget)
+    let code_chars: Vec<char> = code.chars().collect();
+    let (lines, cursor_line) = if typing {
+        let shown = typing_shown_count(attrs, local_time, &code_chars);
+        if shown >= code_chars.len() {
+            (all_lines, None)
+        } else {
+            apply_typing(all_lines, shown as f32)
+        }
     } else {
         (all_lines, None)
     };
-    // Typing finished (or static): no cursor.
-    if typing && local_time.is_finite() {
-        let total_chars: f64 = lines
-            .iter()
-            .flatten()
-            .map(|t| t.text.chars().count() as f64)
-            .sum();
-        let delay = attr_secs(attrs, "typingDelay", 0.0);
-        let speed = attrs
-            .get("typingSpeed")
-            .and_then(|v| v.as_f64())
-            .unwrap_or(DEFAULT_TYPING_SPEED);
-        if (local_time - delay) * speed >= total_chars + total_lines as f64 {
-            cursor_line = None;
-        }
-    } else {
-        cursor_line = None;
-    }
-    // Blinking cursor: visible ~60% of each half-second cycle.
-    let cursor_on = cursor_line.is_some() && (local_time * 2.0).fract() < 0.6;
-    if cursor_on {
-        if let Some(idx) = cursor_line {
-            if let Some(line) = lines.get_mut(idx) {
-                line.push(CodeToken {
-                    text: "|".to_string(),
-                    color: CURSOR_FG,
-                    bold: true,
-                    italic: false,
-                });
-            }
-        }
-    }
+    let show_caret = attr_bool(attrs, "caret", true)
+        && cursor_line.is_some()
+        && local_time.is_finite()
+        && j2v_animation::caret_visible_at(local_time);
+    let caret_color = attrs
+        .get("caretColor")
+        .and_then(|v| v.as_str())
+        .and_then(parse_hex_color)
+        .unwrap_or(CURSOR_FG);
 
     let line_height = font_size * 1.55;
     let gutter_w = if show_line_numbers {
@@ -602,13 +1093,14 @@ pub fn render_code_node(
     }
     let first_int = ((first.floor() as usize).clamp(1, laid.len().max(1))).saturating_sub(1);
     let frac = (first - first.floor()).clamp(0.0, 0.999);
-    let mut skip_px = tops.get(first_int).copied().unwrap_or(0.0) + frac * line_height;
+    let skip_px = tops.get(first_int).copied().unwrap_or(0.0) + frac * line_height;
 
     // 7. Draw the visible window. Rows partially above the top clip cleanly
     // via the window rrect clip (smooth pixel scrolling).
     let digits = total_lines.max(1).to_string().len();
     let mut cur_y = start_y;
     let mut skip = skip_px;
+    let mut caret_y: Option<f32> = None;
     for (idx, laid_line) in laid.iter().enumerate() {
         if skip >= laid_line.height {
             skip -= laid_line.height;
@@ -664,6 +1156,25 @@ pub fn render_code_node(
 
         render_text_paragraph(canvas, &laid_line.para, Point::new(code_x, y));
         cur_y = y + laid_line.height;
+        if cursor_line == Some(idx) {
+            caret_y = Some(y);
+        }
+    }
+
+    // Typing block caret at the end of the revealed text.
+    if show_caret {
+        if let (Some(cur), Some(y)) = (cursor_line, caret_y) {
+            let revealed: String = lines
+                .get(cur)
+                .map(|l| l.iter().map(|t| t.text.as_str()).collect())
+                .unwrap_or_default();
+            let w = measure_text_width(&revealed, font_registry, font_size);
+            let cw = (font_size * 0.55).max(2.0);
+            let cx = code_x + w.min(code_width - cw - 2.0).max(0.0) + 3.0;
+            let mut caret_paint = Paint::default();
+            caret_paint.set_color4f(caret_color, None);
+            canvas.draw_rect(Rect::from_xywh(cx, y, cw, line_height), &caret_paint);
+        }
     }
 
     // 8. Scrollbar when content overflows.
@@ -728,8 +1239,18 @@ mod tests {
 
     #[test]
     fn test_escape_markup() {
-        assert_eq!(escape_markup("a<b>&c"), "a&lt;b&gt;&amp;c");
+        // `&` and unknown tags pass through raw (no entity decoding downstream).
+        assert_eq!(escape_markup("a&b"), "a&b");
+        assert_eq!(escape_markup("a<T>&c"), "a<T>&c");
+        assert_eq!(escape_markup("x < y > z"), "x < y > z");
         assert_eq!(escape_markup("plain"), "plain");
+        // Known formatting tags are broken with a zero-width space.
+        assert_eq!(escape_markup("a<b>c"), "a<\u{200B}b>c");
+        assert_eq!(escape_markup("x</span>y"), "x<\u{200B}/span>y");
+        assert_eq!(escape_markup("<BR>"), "<\u{200B}BR>");
+        // `<br/>` self-closing is covered too; `<brave>` is not a tag.
+        assert_eq!(escape_markup("<br/>"), "<\u{200B}br/>");
+        assert_eq!(escape_markup("<brave>"), "<brave>");
     }
 
     #[test]
@@ -740,17 +1261,19 @@ mod tests {
                 color: parse_hex_color("#c678dd").unwrap(),
                 bold: false,
                 italic: false,
+                scope: "keyword".to_string(),
             },
             CodeToken {
                 text: "<main>".to_string(),
                 color: DEFAULT_CODE_FG,
                 bold: true,
                 italic: true,
+                scope: String::new(),
             },
         ];
         let m = line_markup(&toks);
         assert!(m.contains("<span color=\"#c678dd\">fn </span>"));
-        assert!(m.contains("&lt;main&gt;"));
+        assert!(m.contains("<main>"));
         assert!(m.contains("<b><i>") || (m.contains("<b>") && m.contains("<i>")));
     }
 
@@ -794,24 +1317,99 @@ mod tests {
                 color: DEFAULT_CODE_FG,
                 bold: false,
                 italic: false,
+                scope: String::new(),
             }]
         };
         let lines = vec![mk("ab"), mk("cde"), mk("f")];
-        // Budget 2.5 chars: "ab" + newline = 3 > 2.5, so line 0 partial.
-        let (out, cursor) = apply_typing(lines.clone(), 2.5);
+        // Budget 2 chars: line 0 complete, cursor on line 1 (no newline tax).
+        let (out, cursor) = apply_typing(lines.clone(), 2.0);
         let joined: String = out[0].iter().map(|t| t.text.as_str()).collect();
         assert_eq!(joined, "ab");
+        assert!(out[1].is_empty());
         assert_eq!(cursor, Some(1));
 
-        // Budget covers line 0 + newline + 1 char of line 1.
+        // Budget 4: line 0 + "cd", cursor still on line 1.
         let (out, cursor) = apply_typing(lines.clone(), 4.0);
         let joined: String = out[1].iter().map(|t| t.text.as_str()).collect();
-        assert_eq!(joined, "c");
+        assert_eq!(joined, "cd");
         assert_eq!(cursor, Some(1));
+
+        // Zero budget: nothing revealed, cursor on line 0.
+        let (out, cursor) = apply_typing(lines.clone(), 0.0);
+        assert!(out.iter().all(|l| l.is_empty()));
+        assert_eq!(cursor, Some(0));
 
         // Huge budget reveals everything, no cursor.
         let (out, cursor) = apply_typing(lines, 100.0);
         assert_eq!(out.len(), 3);
+        assert_eq!(cursor, None);
+    }
+
+    #[test]
+    fn test_typing_shown_count_uses_cost_model() {
+        let attrs: HashMap<String, serde_json::Value> = HashMap::new();
+        // Static clock reveals everything.
+        let text: Vec<char> = "fn main() {}".chars().collect();
+        assert_eq!(typing_shown_count(&attrs, f64::INFINITY, &text), usize::MAX);
+        // Finite clock with explicit speed: monotonic and exact at the end.
+        let mut speed_attrs = HashMap::new();
+        speed_attrs.insert("typingSpeed".to_string(), serde_json::json!(1000.0));
+        speed_attrs.insert("humanize".to_string(), serde_json::json!(0.0));
+        assert_eq!(typing_shown_count(&speed_attrs, 0.0, &text), 0);
+        let total = text.len();
+        let dur = total as f64 / 1000.0;
+        assert_eq!(typing_shown_count(&speed_attrs, dur, &text), total);
+        assert_eq!(typing_shown_count(&speed_attrs, dur + 5.0, &text), total);
+    }
+
+    #[test]
+    fn test_step_value_static_and_timed() {
+        let attrs = HashMap::new();
+        assert_eq!(step_value(&attrs, 9.0, 4), 0.0);
+
+        let mut step = HashMap::new();
+        step.insert("step".to_string(), serde_json::json!(2));
+        assert_eq!(step_value(&step, 0.0, 4), 2.0);
+        step.insert("step".to_string(), serde_json::json!(1.5));
+        assert_eq!(step_value(&step, 0.0, 4), 1.5);
+        // Clamped into range.
+        step.insert("step".to_string(), serde_json::json!(99));
+        assert_eq!(step_value(&step, 0.0, 4), 3.0);
+
+        let mut anim = HashMap::new();
+        anim.insert("stepFrom".to_string(), serde_json::json!(0));
+        anim.insert("stepTo".to_string(), serde_json::json!(2));
+        anim.insert("stepDuration".to_string(), serde_json::json!("4s"));
+        assert_eq!(step_value(&anim, 0.0, 4), 0.0);
+        assert_eq!(step_value(&anim, 2.0, 4), 1.0);
+        assert_eq!(step_value(&anim, 9.0, 4), 2.0);
+    }
+
+    #[test]
+    fn test_reveal_words_slices_stream() {
+        use crate::code_morph::WordToken;
+        let mk = |t: &str| WordToken {
+            text: t.to_string(),
+            color: DEFAULT_CODE_FG,
+            bold: false,
+            italic: false,
+            scope: String::new(),
+            line_idx: 0,
+        };
+        let words = vec![mk("let"), mk(" "), mk("x"), mk("\n"), mk("ok")];
+        let (out, cursor) = reveal_words(words, 5);
+        let joined: String = out.iter().map(|w| w.text.as_str()).collect();
+        assert_eq!(joined, "let x");
+        // Budget ends exactly at the "\n": caret at its start.
+        assert_eq!(cursor, Some((3, false)));
+        // Partial word: caret at the revealed end.
+        let words2 = vec![mk("ab"), mk("cd")];
+        let (out, cursor) = reveal_words(words2, 3);
+        let joined: String = out.iter().map(|w| w.text.as_str()).collect();
+        assert_eq!(joined, "abc");
+        assert_eq!(cursor, Some((1, true)));
+        let (out, cursor) = reveal_words(vec![mk("ab"), mk("cd")], 100);
+        assert_eq!(out.len(), 2);
         assert_eq!(cursor, None);
     }
 
