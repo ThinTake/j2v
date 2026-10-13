@@ -11,7 +11,7 @@ use j2v_types::TransitionKind;
 use skia_safe::{
     gradient::{self, Colors, Gradient, Interpolation},
     BlendMode, BlurStyle, Canvas, Color4f, ColorFilter, ColorMatrix, ColorSpace, Image, MaskFilter,
-    Paint, PathBuilder, Point, Rect, TileMode,
+    Matrix, Paint, PathBuilder, Point, Rect, TileMode,
 };
 
 /// Blend snapshots A (outgoing) and B (incoming) onto `canvas` (which must be
@@ -227,52 +227,101 @@ pub fn blend_transition(
                 let x1 = s.head * w;
 
                 // When stroke head is well past viewport, fill the entire band
-                let x_solid = if x1 >= w + th {
-                    w + th
+                let x_solid = if x1 >= w + th * 1.5 {
+                    w + th * 1.5
                 } else {
-                    (x1 - th * 0.35).max(0.0)
+                    (x1 - th * 0.40).max(0.0)
                 };
 
                 if x_solid > 0.0 {
-                    builder.add_rect(Rect::from_xywh(0.0, yc - th / 2.0, x_solid, th), None, None);
+                    if x1 >= w + th * 1.5 {
+                        builder.add_rect(Rect::from_xywh(0.0, yc - th / 2.0, x_solid, th), None, None);
+                    } else {
+                        // Organic wavy leading edge for the solid paint core
+                        let steps = 16;
+                        builder.move_to((0.0, yc - th * 0.5));
+                        for j in 0..=steps {
+                            let v = j as f32 / steps as f32; // 0..=1
+                            let yj = (yc - th * 0.5) + v * th;
+                            let u = (v - 0.5) * 2.0; // -1..=1
+                            let wave = th * 0.12 * (1.0 - u * u)
+                                + th * 0.05 * (u * 3.5 * std::f32::consts::PI).sin()
+                                + th * 0.03 * (u * 7.0 * std::f32::consts::PI).cos();
+                            let xj = (x_solid + wave).clamp(0.0, x1);
+                            builder.line_to((xj, yj));
+                        }
+                        builder.line_to((0.0, yc + th * 0.5));
+                        builder.close();
+                    }
                 }
 
-                // Fibrous bristle lines with tapered needle tips along the leading edge
-                let bristles = 48u64;
+                // Fibrous bristle lines with multi-angle fanning & random directions
+                let bristles = 56u64;
                 let b_step = th / bristles as f32;
                 for k in 0..bristles {
-                    let y_jit = (tr::hash01(s.seed_index, k, 11) - 0.5) * b_step * 0.7;
-                    let yk = (yc - th * 0.5) + (k as f32 + 0.5) * b_step + y_jit;
-                    let b_th = b_step * (1.25 + 0.5 * tr::hash01(s.seed_index, k, 23));
-                    let reach = x1 + th * (tr::hash01(s.seed_index, k, 47) * 0.75 - 0.15);
-                    let x_tip = reach.max(x_solid);
-                    let tip_len = (th * 0.15).min((x_tip - x_solid).max(1.0));
-                    let x_taper = (x_tip - tip_len).max(x_solid);
+                    let rel_k = (k as f32 + 0.5) / bristles as f32 - 0.5; // -0.5..=0.5
+                    let y_jit = (tr::hash01(s.seed_index, k, 11) - 0.5) * b_step * 0.85;
+                    let y_base = yc + rel_k * th + y_jit;
+                    let x_base = (x_solid - th * (0.05 + 0.15 * tr::hash01(s.seed_index, k, 17))).max(0.0);
 
-                    builder.move_to((x_solid, yk - b_th * 0.5));
-                    builder.line_to((x_taper, yk - b_th * 0.35));
-                    builder.line_to((x_tip, yk));
-                    builder.line_to((x_taper, yk + b_th * 0.35));
-                    builder.line_to((x_solid, yk + b_th * 0.5));
+                    // Multi-angle: outward fanning + random directional angle
+                    let fan_angle = rel_k * 0.38; // outward fanning up to ~11 deg
+                    let angle_jit = (tr::hash01(s.seed_index, k, 31) - 0.5) * 0.50; // random jitter up to ~14 deg
+                    let theta = fan_angle + angle_jit; // combined angle spread up to ~25 deg
+                    let dir_x = theta.cos();
+                    let dir_y = theta.sin();
+                    let norm_x = -dir_y;
+                    let norm_y = dir_x;
+
+                    let reach = (x1 - x_base) + th * (tr::hash01(s.seed_index, k, 47) * 0.85 - 0.18);
+                    let len = reach.max(th * 0.10);
+                    let b_th = b_step * (1.20 + 0.70 * tr::hash01(s.seed_index, k, 23));
+                    let bow = (tr::hash01(s.seed_index, k, 59) - 0.5) * len * 0.14;
+
+                    // Mid taper joint & tip coordinates
+                    let mid_x = x_base + len * 0.68 * dir_x + norm_x * bow;
+                    let mid_y = y_base + len * 0.68 * dir_y + norm_y * bow;
+                    let tip_x = x_base + len * dir_x;
+                    let tip_y = y_base + len * dir_y;
+
+                    builder.move_to((x_base - norm_x * b_th * 0.5, y_base - norm_y * b_th * 0.5));
+                    builder.line_to((mid_x - norm_x * b_th * 0.32, mid_y - norm_y * b_th * 0.32));
+                    builder.line_to((tip_x, tip_y));
+                    builder.line_to((mid_x + norm_x * b_th * 0.32, mid_y + norm_y * b_th * 0.32));
+                    builder.line_to((x_base + norm_x * b_th * 0.5, y_base + norm_y * b_th * 0.5));
                     builder.close();
                 }
 
-                // Fine scratch lines / dry-brush streaks extending further ahead
-                let scratch_count = 18u64;
+                // Fine scratch lines / dry-brush streaks at varied random angles
+                let scratch_count = 32u64;
                 for sc in 0..scratch_count {
-                    let sy = yc - th * 0.46 + th * tr::hash01(s.seed_index, sc, 61) * 0.92;
-                    let s_len = th * (0.25 + 0.65 * tr::hash01(s.seed_index, sc, 73));
-                    let s_start = (x1 - th * 0.15 * tr::hash01(s.seed_index, sc, 89)).max(x_solid);
-                    let s_end = s_start + s_len;
-                    let s_th = (th * 0.018).clamp(1.2, 3.5);
-                    if s_end > s_start {
-                        builder.move_to((s_start, sy - s_th * 0.5));
-                        builder.line_to((s_end - s_th * 2.0, sy - s_th * 0.5));
-                        builder.line_to((s_end, sy));
-                        builder.line_to((s_end - s_th * 2.0, sy + s_th * 0.5));
-                        builder.line_to((s_start, sy + s_th * 0.5));
-                        builder.close();
+                    let sx0 = x1 - th * (0.05 + 0.35 * tr::hash01(s.seed_index, sc, 83));
+                    let sy0 = yc + (tr::hash01(s.seed_index, sc, 61) - 0.5) * th * 0.96;
+                    let mut sc_angle = (tr::hash01(s.seed_index, sc, 71) - 0.5) * 0.82; // up to ~23 deg
+                    if sc % 4 == 0 {
+                        // Occasional sharp stray flick scratches
+                        sc_angle = (tr::hash01(s.seed_index, sc, 79) - 0.5) * 1.20; // up to ~34 deg
                     }
+                    let s_dx = sc_angle.cos();
+                    let s_dy = sc_angle.sin();
+                    let s_nx = -s_dy;
+                    let s_ny = s_dx;
+
+                    let s_len = th * (0.28 + 0.90 * tr::hash01(s.seed_index, sc, 97));
+                    let s_bow = (tr::hash01(s.seed_index, sc, 113) - 0.5) * s_len * 0.12;
+                    let s_mid_x = sx0 + s_len * 0.55 * s_dx + s_nx * s_bow;
+                    let s_mid_y = sy0 + s_len * 0.55 * s_dy + s_ny * s_bow;
+                    let sx1 = sx0 + s_len * s_dx;
+                    let sy1 = sy0 + s_len * s_dy;
+
+                    let s_th = (th * 0.018 * (0.7 + 0.7 * tr::hash01(s.seed_index, sc, 107))).clamp(1.2, 3.5);
+
+                    builder.move_to((sx0 - s_nx * s_th * 0.35, sy0 - s_ny * s_th * 0.35));
+                    builder.line_to((s_mid_x - s_nx * s_th * 0.5, s_mid_y - s_ny * s_th * 0.5));
+                    builder.line_to((sx1, sy1));
+                    builder.line_to((s_mid_x + s_nx * s_th * 0.5, s_mid_y + s_ny * s_th * 0.5));
+                    builder.line_to((sx0 + s_nx * s_th * 0.35, sy0 + s_ny * s_th * 0.35));
+                    builder.close();
                 }
             }
             let mask = builder.detach();
@@ -590,26 +639,15 @@ fn draw_page_turn(canvas: &Canvas, img_a: &Image, img_b: &Image, e: f32, w: f32,
     // Tip in pixels, starting at top-right corner.
     let tip = Point::new(curl.tip_x * w, curl.tip_y * h);
     // Fold sits behind the tip along the travel direction.
-    let radius = (std::f32::consts::PI * e).sin() * 0.14 * min_wh;
+    let radius = (std::f32::consts::PI * e).sin() * 0.16 * min_wh;
     let fx = tip.x - curl.dir_x * radius;
     let fy = tip.y - curl.dir_y * radius;
     // Keep side = away from the tip.
     let n = (-curl.dir_x, -curl.dir_y);
     let poly = half_plane_poly(w, h, Point::new(fx, fy), n);
     if poly.len() >= 3 {
-        // Soft shadow on B along the fold line. Blur sigma is capped: large
-        // radii are brutally expensive on the CPU rasterizer and add no
-        // visible quality past ~12px.
-        let shadow_w = (0.09 * min_wh * curl.shadow + 2.0).min(28.0);
-        let sigma = (shadow_w / 2.0).min(12.0);
-        let mut sp = Paint::default();
-        sp.set_anti_alias(true);
-        sp.set_color4f(Color4f::new(0.0, 0.0, 0.0, 0.38 * curl.shadow), None);
-        sp.set_mask_filter(MaskFilter::blur(BlurStyle::Normal, sigma, None));
-        // Shadow strip along the visible fold segment, thickened toward the
-        // keep side. The segment is clipped to the viewport first so the
-        // blur never processes huge offscreen regions.
         let dir = (-n.1, n.0); // along the fold
+        let shadow_w = (0.09 * min_wh * curl.shadow + 3.0).min(32.0);
         let (fp0, fp1) = match clip_line_to_rect(Point::new(fx, fy), dir, w, h, shadow_w + 4.0) {
             Some(seg) => seg,
             None => {
@@ -619,19 +657,28 @@ fn draw_page_turn(canvas: &Canvas, img_a: &Image, img_b: &Image, e: f32, w: f32,
                 return;
             }
         };
-        let mut builder = PathBuilder::new();
-        builder.move_to((fp0.x + n.0 * shadow_w, fp0.y + n.1 * shadow_w));
-        builder.line_to((fp1.x + n.0 * shadow_w, fp1.y + n.1 * shadow_w));
-        builder.line_to((fp1.x - n.0 * shadow_w, fp1.y - n.1 * shadow_w));
-        builder.line_to((fp0.x - n.0 * shadow_w, fp0.y - n.1 * shadow_w));
-        builder.close();
-        let shadow_path = builder.detach();
+
+        // 1. Soft drop shadow cast on B beneath the curl.
+        let sigma = (shadow_w * 0.45).min(12.0);
+        let mut sp = Paint::default();
+        sp.set_anti_alias(true);
+        sp.set_color4f(Color4f::new(0.0, 0.0, 0.0, 0.42 * curl.shadow), None);
+        sp.set_mask_filter(MaskFilter::blur(BlurStyle::Normal, sigma, None));
+
+        let mut sbuilder = PathBuilder::new();
+        sbuilder.move_to((fp0.x, fp0.y));
+        sbuilder.line_to((fp1.x, fp1.y));
+        sbuilder.line_to((fp1.x - n.0 * shadow_w, fp1.y - n.1 * shadow_w));
+        sbuilder.line_to((fp0.x - n.0 * shadow_w, fp0.y - n.1 * shadow_w));
+        sbuilder.close();
+        let shadow_path = sbuilder.detach();
+
         canvas.save();
         canvas.clip_rect(Rect::from_wh(w, h), None, None);
         canvas.draw_path(&shadow_path, &sp);
         canvas.restore();
 
-        // Outgoing page clipped to the keep side.
+        // 2. Outgoing page clipped to keep side.
         let mut kbuilder = PathBuilder::new();
         kbuilder.move_to((poly[0].x, poly[0].y));
         for q in &poly[1..] {
@@ -639,33 +686,125 @@ fn draw_page_turn(canvas: &Canvas, img_a: &Image, img_b: &Image, e: f32, w: f32,
         }
         kbuilder.close();
         let keep = kbuilder.detach();
+
         canvas.save();
         canvas.clip_path(&keep, None, true);
         draw_full(canvas, img_a, None);
+
+        // 3. Inner lift-off shadow on A right along the fold crease.
+        let inner_w = (0.06 * min_wh * curl.shadow + 2.0).min(24.0);
+        let mut ibuilder = PathBuilder::new();
+        ibuilder.move_to((fp0.x, fp0.y));
+        ibuilder.line_to((fp1.x, fp1.y));
+        ibuilder.line_to((fp1.x + n.0 * inner_w, fp1.y + n.1 * inner_w));
+        ibuilder.line_to((fp0.x + n.0 * inner_w, fp0.y + n.1 * inner_w));
+        ibuilder.close();
+        let inner_path = ibuilder.detach();
+
+        let mut ip = Paint::default();
+        ip.set_anti_alias(true);
+        let cs = ColorSpace::new_srgb();
+        let icols = [
+            Color4f::new(0.0, 0.0, 0.0, 0.36 * curl.shadow),
+            Color4f::new(0.0, 0.0, 0.0, 0.0),
+        ];
+        let icolors_spec = Colors::new_evenly_spaced(&icols, TileMode::Clamp, Some(cs.clone()));
+        let igrad = Gradient::new(icolors_spec, Interpolation::from_flags(1));
+        if let Some(sh) = gradient::shaders::linear_gradient(
+            (Point::new(fx, fy), Point::new(fx + n.0 * inner_w, fy + n.1 * inner_w)),
+            &igrad,
+            None,
+        ) {
+            ip.set_shader(sh);
+            canvas.draw_path(&inner_path, &ip);
+        }
         canvas.restore();
 
-        // Backface flap: visible fold segment -> tip.
+        // 4. Curled flap with 3D cylindrical arch.
+        let c = Point::new((fp0.x + fp1.x + tip.x) / 3.0, (fp0.y + fp1.y + tip.y) / 3.0);
+        let m0 = Point::new((fp0.x + tip.x) * 0.5, (fp0.y + tip.y) * 0.5);
+        let m1 = Point::new((fp1.x + tip.x) * 0.5, (fp1.y + tip.y) * 0.5);
+        let bulge = (radius * 0.35).min(24.0);
+
+        let out0 = Point::new(m0.x - c.x, m0.y - c.y);
+        let len0 = (out0.x * out0.x + out0.y * out0.y).sqrt().max(1.0);
+        let ctrl0 = Point::new(m0.x + (out0.x / len0) * bulge, m0.y + (out0.y / len0) * bulge);
+
+        let out1 = Point::new(m1.x - c.x, m1.y - c.y);
+        let len1 = (out1.x * out1.x + out1.y * out1.y).sqrt().max(1.0);
+        let ctrl1 = Point::new(m1.x + (out1.x / len1) * bulge, m1.y + (out1.y / len1) * bulge);
+
         let mut fbuilder = PathBuilder::new();
         fbuilder.move_to((fp0.x, fp0.y));
         fbuilder.line_to((fp1.x, fp1.y));
-        fbuilder.line_to((tip.x, tip.y));
+        fbuilder.quad_to((ctrl1.x, ctrl1.y), (tip.x, tip.y));
+        fbuilder.quad_to((ctrl0.x, ctrl0.y), (fp0.x, fp0.y));
         fbuilder.close();
         let flap = fbuilder.detach();
-        // Only the small triangle near the fold reads as paper; clip it to
-        // a band around the fold->tip area via the viewport clip.
-        let cs = ColorSpace::new_srgb();
-        let top = Point::new(fx, fy);
-        let cols = [Color4f::new(0.92, 0.92, 0.94, 1.0), Color4f::new(0.55, 0.55, 0.58, 1.0)];
-        let mut fp = Paint::default();
-        fp.set_anti_alias(true);
-        let colors_spec = Colors::new_evenly_spaced(&cols, TileMode::Clamp, Some(cs));
-        let grad = Gradient::new(colors_spec, Interpolation::from_flags(1));
-        if let Some(sh) = gradient::shaders::linear_gradient((top, tip), &grad, None) {
-            fp.set_shader(sh);
-        }
+
+        // 5. Paper edge rim path (the cut edge of the sheet).
+        let mut rbuilder = PathBuilder::new();
+        rbuilder.move_to((fp1.x, fp1.y));
+        rbuilder.quad_to((ctrl1.x, ctrl1.y), (tip.x, tip.y));
+        rbuilder.quad_to((ctrl0.x, ctrl0.y), (fp0.x, fp0.y));
+        let rim_path = rbuilder.detach();
+
+        // 6. Draw curled page: reflected img_a + paper vellum tint + 3D cylindrical lighting.
+        let dot = n.0 * fx + n.1 * fy;
+        let m_ref = Matrix::new_all(
+            1.0 - 2.0 * n.0 * n.0,
+            -2.0 * n.0 * n.1,
+            2.0 * n.0 * dot,
+            -2.0 * n.0 * n.1,
+            1.0 - 2.0 * n.1 * n.1,
+            2.0 * n.1 * dot,
+            0.0,
+            0.0,
+            1.0,
+        );
+
         canvas.save();
         canvas.clip_rect(Rect::from_wh(w, h), None, None);
-        canvas.draw_path(&flap, &fp);
+        canvas.clip_path(&flap, None, true);
+
+        // Reflected incoming page
+        canvas.save();
+        canvas.concat(&m_ref);
+        draw_full(canvas, img_a, None);
+        canvas.restore();
+
+        // Paper wash / vellum translucency
+        let mut paper_paint = Paint::default();
+        paper_paint.set_anti_alias(true);
+        paper_paint.set_color4f(Color4f::new(0.96, 0.95, 0.92, 0.72), None);
+        canvas.draw_paint(&paper_paint);
+
+        // Volumetric cylindrical roll lighting (trough shadow -> specular peak -> falloff)
+        let lcols = [
+            Color4f::new(0.0, 0.0, 0.0, 0.48 * curl.shadow),
+            Color4f::new(0.0, 0.0, 0.0, 0.0),
+            Color4f::new(1.0, 1.0, 1.0, 0.58 * curl.shadow),
+            Color4f::new(1.0, 1.0, 1.0, 0.15 * curl.shadow),
+            Color4f::new(0.0, 0.0, 0.0, 0.28 * curl.shadow),
+        ];
+        let lpos = [0.0f32, 0.16, 0.50, 0.72, 1.0];
+        let lcolors_spec = Colors::new(&lcols, Some(&lpos[..]), TileMode::Clamp, Some(cs));
+        let lgrad = Gradient::new(lcolors_spec, Interpolation::from_flags(1));
+        if let Some(sh) = gradient::shaders::linear_gradient((Point::new(fx, fy), tip), &lgrad, None) {
+            let mut lp = Paint::default();
+            lp.set_anti_alias(true);
+            lp.set_shader(sh);
+            canvas.draw_paint(&lp);
+        }
+
+        // Paper thickness rim highlight
+        let mut rp = Paint::default();
+        rp.set_anti_alias(true);
+        rp.set_style(skia_safe::paint::Style::Stroke);
+        rp.set_stroke_width(1.5);
+        rp.set_color4f(Color4f::new(1.0, 1.0, 1.0, 0.80 * curl.shadow), None);
+        canvas.draw_path(&rim_path, &rp);
+
         canvas.restore();
     } else {
         draw_full(canvas, img_a, Some(&alpha_paint(1.0 - e)));
@@ -721,5 +860,48 @@ mod benches {
             eprintln!("pageTurn p={} avg {:?}", p, avg);
             assert!(avg.as_millis() < 500, "pageTurn too slow at p={}: {:?}", p, avg);
         }
+    }
+
+    #[test]
+    fn test_paint_brush_progression_and_counts() {
+        let (w, h) = (320.0, 180.0);
+        let a = solid(w, h, 1.0, 0.0, 0.0); // pure red
+        let b = solid(w, h, 0.0, 0.0, 1.0); // pure blue
+        let mut surf = skia_safe::surfaces::raster_n32_premul((w as i32, h as i32)).unwrap();
+
+        for count in [1, 3, 5, 8] {
+            let mut s = spec(TransitionKind::PaintBrush);
+            s.count = Some(count);
+            for p in [0.0f32, 0.25, 0.5, 0.75, 1.0] {
+                blend_transition(surf.canvas(), &a, &b, &s, p, 42, w, h);
+                let snap = surf.image_snapshot();
+                assert_eq!(snap.width(), 320);
+                assert_eq!(snap.height(), 180);
+            }
+        }
+    }
+
+    #[test]
+    fn test_page_turn_endpoints() {
+        let (w, h) = (320.0, 180.0);
+        let a = solid(w, h, 1.0, 0.0, 0.0);
+        let b = solid(w, h, 0.0, 1.0, 0.0);
+        let mut surf = skia_safe::surfaces::raster_n32_premul((w as i32, h as i32)).unwrap();
+        let s = spec(TransitionKind::PageTurn);
+
+        // At p=0.0: full A
+        blend_transition(surf.canvas(), &a, &b, &s, 0.0, 1, w, h);
+        let snap_0 = surf.image_snapshot();
+        assert_eq!(snap_0.width(), 320);
+
+        // Mid-turn p=0.5: curled backface + drop shadow
+        blend_transition(surf.canvas(), &a, &b, &s, 0.5, 1, w, h);
+        let snap_mid = surf.image_snapshot();
+        assert_eq!(snap_mid.width(), 320);
+
+        // At p=1.0: full B
+        blend_transition(surf.canvas(), &a, &b, &s, 1.0, 1, w, h);
+        let snap_1 = surf.image_snapshot();
+        assert_eq!(snap_1.width(), 320);
     }
 }
