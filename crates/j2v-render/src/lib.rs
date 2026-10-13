@@ -13,6 +13,7 @@ pub mod lottie_node;
 pub mod painter;
 pub mod renderer;
 pub mod shapes;
+pub mod svg;
 pub mod text;
 pub mod video;
 
@@ -23,17 +24,19 @@ pub use context::{RenderContext, RenderSurfaceMode};
 pub use fonts::FontRegistry;
 pub use lottie_node::{render_lottie_node, LottieCache};
 pub use renderer::render_project_frame;
+pub use svg::{parse_svg, parse_svg_str, render_usvg_tree, SvgCache};
 pub use video::VideoCache;
 
 #[cfg(test)]
 mod tests {
     use std::collections::HashMap;
     use skia_safe::Rect;
+    use crate::chart_node::{render_chart_node, render_kpi_node};
+    use crate::code_node::render_code_node;
     use crate::context::RenderContext;
     use crate::fonts::FontRegistry;
-    use crate::code_node::render_code_node;
-    use crate::chart_node::{render_chart_node, render_kpi_node};
     use crate::lottie_node::{render_lottie_node, LottieCache};
+    use crate::{ImageCache, SvgCache, VideoCache};
     use j2v_timeline::query::ActiveNodeState;
 
     #[test]
@@ -267,6 +270,7 @@ mod tests {
         let image_cache = ImageCache::new();
         let video_cache = VideoCache::new();
         let lottie_cache = LottieCache::new();
+        let svg_cache = SvgCache::new();
 
         // 1. Test mat4_to_m44 correctness
         let mat = glam::Mat4::from_translation(glam::Vec3::new(10.0, 20.0, 30.0));
@@ -312,6 +316,7 @@ mod tests {
             &image_cache,
             &video_cache,
             &lottie_cache,
+            &svg_cache,
         );
 
         // 3. Render node with backfaceVisibility: Hidden flipped past 90 degrees
@@ -349,6 +354,7 @@ mod tests {
             &image_cache,
             &video_cache,
             &lottie_cache,
+            &svg_cache,
         );
     }
 
@@ -405,6 +411,7 @@ mod tests {
         let image_cache = ImageCache::new();
         let video_cache = VideoCache::new();
         let lottie_cache = LottieCache::new();
+        let svg_cache = SvgCache::new();
 
         let pattern_node = j2v_types::Node {
             tag: "div".to_string(),
@@ -447,6 +454,108 @@ mod tests {
             &image_cache,
             &video_cache,
             &lottie_cache,
+            &svg_cache,
+        );
+    }
+
+    #[test]
+    fn test_svg_vector_rendering_in_node_and_img() {
+        use crate::painter::paint_node;
+        use kurbo::Rect as KurboRect;
+
+        let mut ctx = RenderContext::new(400, 300).unwrap();
+        let canvas = ctx.surface.canvas();
+        let font_reg = FontRegistry::new();
+        let image_cache = ImageCache::new();
+        let video_cache = VideoCache::new();
+        let lottie_cache = LottieCache::new();
+        let svg_cache = SvgCache::new();
+
+        // 1. Render inline <svg> node directly
+        let svg_xml = r##"<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="50" cy="50" r="40" fill="#3b82f6" stroke="#1d4ed8" stroke-width="4"/>
+            <path d="M 30 50 L 45 65 L 75 35" stroke="#ffffff" stroke-width="6" stroke-linecap="round" fill="none"/>
+        </svg>"##;
+
+        let svg_node = j2v_types::Node {
+            tag: "svg".to_string(),
+            content: Some(svg_xml.to_string()),
+            style: Some(j2v_types::style::Style {
+                object_fit: Some(j2v_types::style::ObjectFit::Contain),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+
+        let resolved = j2v_timeline::types::ResolvedNode {
+            id: Some("icon_check".to_string()),
+            tag: "svg".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node: svg_node,
+            children: Vec::new(),
+        };
+
+        let active = ActiveNodeState {
+            node: &resolved,
+            local_time: 1.0,
+            progress: 0.2,
+            enter_progress: 1.0,
+            exit_progress: 0.0,
+        };
+
+        let bounds = KurboRect::new(20.0, 20.0, 120.0, 120.0);
+        paint_node(
+            canvas,
+            &resolved,
+            &active,
+            bounds,
+            &font_reg,
+            &image_cache,
+            &video_cache,
+            &lottie_cache,
+            &svg_cache,
+        );
+
+        // 2. Render data URI SVG via <img src="data:image/svg+xml,...">
+        let data_uri_node = j2v_types::Node {
+            tag: "img".to_string(),
+            attrs: {
+                let mut map = std::collections::HashMap::new();
+                map.insert("src".to_string(), serde_json::Value::String(format!("data:image/svg+xml,{}", svg_xml)));
+                map
+            },
+            ..Default::default()
+        };
+
+        let resolved_img = j2v_timeline::types::ResolvedNode {
+            id: Some("img_check".to_string()),
+            tag: "img".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node: data_uri_node,
+            children: Vec::new(),
+        };
+
+        let active_img = ActiveNodeState {
+            node: &resolved_img,
+            local_time: 1.0,
+            progress: 0.2,
+            enter_progress: 1.0,
+            exit_progress: 0.0,
+        };
+
+        let bounds_img = KurboRect::new(150.0, 20.0, 250.0, 120.0);
+        paint_node(
+            canvas,
+            &resolved_img,
+            &active_img,
+            bounds_img,
+            &font_reg,
+            &image_cache,
+            &video_cache,
+            &lottie_cache,
+            &svg_cache,
         );
     }
 

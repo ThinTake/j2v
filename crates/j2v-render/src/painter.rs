@@ -16,6 +16,7 @@ use crate::fonts::FontRegistry;
 use crate::image_node::render_image;
 use crate::lottie_node::{render_lottie_node, LottieCache};
 use crate::shapes::{parse_box_shadows, render_box_decoration, render_shape_node, BoxStyle};
+use crate::svg::{render_usvg_tree, SvgCache};
 use crate::text::{create_paragraph, parse_text_stroke, render_text_paragraph, TextRenderParams};
 use crate::video::VideoCache;
 
@@ -40,6 +41,7 @@ pub fn paint_node(
     image_cache: &ImageCache,
     video_cache: &VideoCache,
     lottie_cache: &LottieCache,
+    svg_cache: &SvgCache,
 ) {
     let fps = 30u32;
     let node = &resolved.node;
@@ -469,7 +471,25 @@ pub fn paint_node(
                 .or(node.content.as_deref());
 
             if let Some(src) = src {
-                if let Ok(img) = image_cache.get_or_load(src) {
+                let is_svg = src.ends_with(".svg")
+                    || src.contains(".svg?")
+                    || src.starts_with("data:image/svg+xml")
+                    || src.trim_start().starts_with("<svg");
+
+                if is_svg {
+                    if let Ok(tree) = svg_cache.get_or_load(src) {
+                        canvas.save();
+                        if border_radius > 0.0 {
+                            let rrect = skia_safe::RRect::new_rect_xy(local_rect, border_radius, border_radius);
+                            canvas.clip_rrect(rrect, skia_safe::ClipOp::Intersect, true);
+                        }
+                        let fit = style
+                            .and_then(|s| s.object_fit)
+                            .unwrap_or(j2v_types::style::ObjectFit::Contain);
+                        render_usvg_tree(canvas, &tree, local_rect, fit);
+                        canvas.restore();
+                    }
+                } else if let Ok(img) = image_cache.get_or_load(src) {
                     canvas.save();
                     if border_radius > 0.0 {
                         let rrect = skia_safe::RRect::new_rect_xy(local_rect, border_radius, border_radius);
@@ -481,6 +501,34 @@ pub fn paint_node(
                     render_image(canvas, &img, local_rect, fit);
                     canvas.restore();
                 }
+            }
+        }
+        "svg" => {
+            let src = node
+                .attrs
+                .get("src")
+                .and_then(|v| v.as_str());
+
+            let tree_res = if let Some(src) = src {
+                svg_cache.get_or_load(src)
+            } else if let Some(content) = node.content.as_deref() {
+                let key = node.id.as_deref().unwrap_or(content);
+                svg_cache.get_or_parse_str(key, content)
+            } else {
+                Err("No SVG content or src provided".to_string())
+            };
+
+            if let Ok(tree) = tree_res {
+                canvas.save();
+                if border_radius > 0.0 {
+                    let rrect = skia_safe::RRect::new_rect_xy(local_rect, border_radius, border_radius);
+                    canvas.clip_rrect(rrect, skia_safe::ClipOp::Intersect, true);
+                }
+                let fit = style
+                    .and_then(|s| s.object_fit)
+                    .unwrap_or(j2v_types::style::ObjectFit::Contain);
+                render_usvg_tree(canvas, &tree, local_rect, fit);
+                canvas.restore();
             }
         }
         "shape" => {

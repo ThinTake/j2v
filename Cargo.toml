@@ -32,6 +32,8 @@ reqwest = { version = "0.12", default-features = false, features = ["blocking", 
 skia-safe = { version = "0.80", features = ["textlayout"] }
 syntect = { version = "5.3", default-features = false, features = ["default-fancy"] }
 rasterlottie = { version = "0.2", default-features = false, features = ["images"] }
+usvg = "0.48"
+base64 = "0.22"
 
 # Internal workspace crates
 j2v-types = { path = "crates/j2v-types" }
