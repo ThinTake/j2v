@@ -7,6 +7,7 @@ members = [
     "crates/j2v-animation",
     "crates/j2v-render",
     "crates/j2v-encoder",
+    "crates/j2v-audio",
     "crates/j2v-cli",
 ]
 
@@ -43,6 +44,11 @@ skia-safe = { version = "0.153.3", features = [
 syntect = { version = "5.3", default-features = false, features = ["default-fancy"] }
 usvg = "0.48"
 base64 = "0.22"
+symphonia = { version = "0.6", features = ["all"] }
+rubato = { version = "5.0" }
+hound = { version = "3.5" }
+audioadapter = { version = "5.0" }
+audioadapter-buffers = { version = "5.2" }
 
 # Internal workspace crates
 j2v-types = { path = "crates/j2v-types" }
@@ -51,3 +57,4 @@ j2v-layout = { path = "crates/j2v-layout" }
 j2v-animation = { path = "crates/j2v-animation" }
 j2v-render = { path = "crates/j2v-render" }
 j2v-encoder = { path = "crates/j2v-encoder" }
+j2v-audio = { path = "crates/j2v-audio" }

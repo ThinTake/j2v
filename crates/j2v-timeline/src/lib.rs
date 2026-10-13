@@ -32,6 +32,7 @@ mod tests {
             },
             variables: Default::default(),
             fonts: vec![],
+            audio: None,
             scenes: vec![Scene {
                 id: "scene_1".to_string(),
                 duration: None, // Auto-computed!
@@ -117,6 +118,7 @@ mod tests {
             meta: Default::default(),
             variables: Default::default(),
             fonts: vec![],
+            audio: None,
             scenes: vec![Scene {
                 id: "cycle_scene".to_string(),
                 duration: None,

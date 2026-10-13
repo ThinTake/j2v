@@ -14,6 +14,8 @@ pub struct Project {
     #[serde(default)]
     pub fonts: Vec<FontDefinition>,
     #[serde(default)]
+    pub audio: Option<AudioTracks>,
+    #[serde(default)]
     pub scenes: Vec<Scene>,
 }
 
@@ -28,6 +30,8 @@ pub struct RawProject {
     pub variables: HashMap<String, String>,
     #[serde(default)]
     pub fonts: Vec<FontDefinition>,
+    #[serde(default)]
+    pub audio: Option<AudioTracks>,
     #[serde(default)]
     pub scenes: Vec<SceneItem>,
 }
@@ -77,6 +81,74 @@ fn default_fps() -> u32 {
 }
 fn default_background() -> String {
     "#000000".to_string()
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectAudioTrack {
+    #[serde(default)]
+    pub id: Option<String>,
+    pub src: String,
+    /// Global start time: number (seconds) or TimeValue string. Relative
+    /// references are meaningless at project scope; only the offset applies.
+    #[serde(default)]
+    pub start: Option<serde_json::Value>,
+    /// Playback window length: number (seconds) or TimeValue string.
+    #[serde(default)]
+    pub duration: Option<serde_json::Value>,
+    #[serde(default = "default_volume")]
+    pub volume: f32,
+    #[serde(default, rename = "loop")]
+    pub loop_: bool,
+    #[serde(default)]
+    pub offset: f64,
+    #[serde(default)]
+    pub pan: f32,
+    #[serde(default)]
+    pub muted: bool,
+}
+
+fn default_volume() -> f32 {
+    1.0
+}
+
+impl ProjectAudioTrack {
+    pub fn effective_volume(&self) -> f32 {
+        if self.muted {
+            0.0
+        } else {
+            self.volume.clamp(0.0, 1.0)
+        }
+    }
+
+    pub fn effective_pan(&self) -> f32 {
+        self.pan.clamp(-1.0, 1.0)
+    }
+}
+
+/// `audio` accepts either a single track object or an array of tracks,
+/// mirroring `ProjectAudioTrackSchema` in packages/core/src/schema/project.ts.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum AudioTracks {
+    Single(ProjectAudioTrack),
+    Multiple(Vec<ProjectAudioTrack>),
+}
+
+impl AudioTracks {
+    pub fn iter(&self) -> Vec<&ProjectAudioTrack> {
+        match self {
+            AudioTracks::Single(t) => vec![t],
+            AudioTracks::Multiple(v) => v.iter().collect(),
+        }
+    }
+
+    pub fn len(&self) -> usize {
+        match self {
+            AudioTracks::Single(_) => 1,
+            AudioTracks::Multiple(v) => v.len(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

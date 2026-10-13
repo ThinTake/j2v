@@ -1,0 +1,33 @@
+{
+  "version": "1.0",
+  "meta": { "title": "Audio showcase", "width": 1280, "height": 720, "fps": 30 },
+  "audio": { "src": "assets/tone-660.wav", "start": 2.0, "duration": 4.0, "volume": 0.35, "pan": 0.6 },
+  "scenes": [
+    {
+      "id": "voice",
+      "duration": "6s",
+      "background": "#0b1020",
+      "nodes": [
+        {
+          "tag": "audio",
+          "id": "lead",
+          "start": "0s",
+          "duration": "3s",
+          "attrs": { "src": "assets/tone-440.wav", "volume": 0.8, "pan": -0.6 }
+        },
+        {
+          "tag": "audio",
+          "id": "echo",
+          "start": "3s",
+          "duration": "3s",
+          "attrs": { "src": "assets/tone-440.wav", "volume": 0.5, "offset": 1.0, "loop": true }
+        },
+        {
+          "tag": "h1",
+          "content": "audio: start · duration · volume · loop · offset · pan",
+          "style": { "color": "#e2e8f0", "fontSize": "44px", "textAlign": "center" }
+        }
+      ]
+    }
+  ]
+}

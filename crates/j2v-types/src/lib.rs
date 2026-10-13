@@ -8,7 +8,7 @@ pub mod variables;
 
 pub use animation::{AnimationIn, AnimationOut, KeyframeProperty, PropertyAnimation};
 pub use node::{Node, TriggerBy};
-pub use project::{FontDefinition, Project, ProjectMeta, RawProject};
+pub use project::{AudioTracks, FontDefinition, Project, ProjectAudioTrack, ProjectMeta, RawProject};
 pub use scene::{Scene, SceneItem, SceneReference, SceneTransition, TransitionPreset};
 pub use style::{BackfaceVisibility, BackgroundRepeat, BorderStyle, Perspective, Style, TransformStyle};
 pub use values::{Color, LengthPercentage, LengthPercentageAuto};
@@ -127,6 +127,7 @@ pub fn parse_project_json_with_base_dir(
         meta: raw_project.meta,
         variables: raw_project.variables,
         fonts: raw_project.fonts,
+        audio: raw_project.audio,
         scenes: resolved_scenes,
     })
 }

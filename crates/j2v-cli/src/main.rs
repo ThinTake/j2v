@@ -7,6 +7,7 @@ use std::process::{Command, Stdio};
 use std::time::Instant;
 
 use j2v_encoder::{create_filmstrip, save_rgba_to_png};
+use j2v_audio::{collect_audio_segments, mix_segments, write_stereo_f32_wav, AudioCache};
 use j2v_render::{
     render_project_frame, FontRegistry, ImageCache, LottieCache, RenderContext, SvgCache, VideoCache,
 };
@@ -39,6 +40,23 @@ pub enum Commands {
 
         #[arg(long)]
         json: bool,
+
+        /// Disable audio muxing (video-only output, previous behavior)
+        #[arg(long, default_value_t = false)]
+        no_audio: bool,
+
+        /// Audio codec for the muxed track (aac is the MP4 default)
+        #[arg(long, default_value = "aac")]
+        audio_codec: String,
+
+        /// Audio bitrate, e.g. 320k. Higher preserves more of the mixed master.
+        #[arg(long, default_value = "320k")]
+        audio_bitrate: String,
+
+        /// Master mix sample rate in Hz. 48000 is the MP4 standard; sources
+        /// are resampled once to this rate with a high-quality FFT resampler.
+        #[arg(long, default_value_t = 48000)]
+        audio_rate: u32,
     },
 
     /// Render a single frame to PNG at a given time selector
@@ -278,6 +296,10 @@ fn main() {
             output,
             fps,
             json,
+            no_audio,
+            audio_codec,
+            audio_bitrate,
+            audio_rate,
         } => {
             let start = Instant::now();
             let proj = load_project_file(&project)
@@ -301,7 +323,8 @@ fn main() {
             }
 
             // Spawn FFmpeg streaming rawvideo via stdin
-            let mut ffmpeg = Command::new("ffmpeg")
+            let mut ffmpeg_cmd = Command::new("ffmpeg");
+            ffmpeg_cmd
                 .arg("-y")
                 .arg("-f")
                 .arg("rawvideo")
@@ -312,7 +335,75 @@ fn main() {
                 .arg("-r")
                 .arg(resolved.fps.to_string())
                 .arg("-i")
-                .arg("-")
+                .arg("-");
+
+            // --- Audio: offline mix to a float WAV, then mux alongside video.
+            // The video stream is never re-encoded for audio (separate input),
+            // and each audio source is decoded once + resampled once, so the
+            // only lossy step is the final single AAC encode.
+            let base_dir = project.parent().unwrap_or_else(|| std::path::Path::new("."));
+            let mix_wav: Option<PathBuf> = if no_audio {
+                None
+            } else {
+                let audio_cache = AudioCache::with_base_dir(base_dir);
+                let segments = collect_audio_segments(&proj, &resolved);
+                if segments.is_empty() {
+                    None
+                } else {
+                    for seg in &segments {
+                        if !audio_cache.has_audio(&seg.src) {
+                            eprintln!(
+                                "Warning: audio source '{}' could not be decoded (missing file or no audio stream); skipping its segment at {:.2}s.",
+                                seg.src, seg.global_start
+                            );
+                        }
+                    }
+                    match mix_segments(&segments, &audio_cache, resolved.total_duration, audio_rate) {
+                        Ok(bus) => {
+                            let tmp = std::env::temp_dir().join(format!(
+                                "j2v_mix_{}_{}.wav",
+                                std::process::id(),
+                                std::time::SystemTime::now()
+                                    .duration_since(std::time::UNIX_EPOCH)
+                                    .map(|d| d.as_millis())
+                                    .unwrap_or(0)
+                            ));
+                            match write_stereo_f32_wav(&tmp, &bus, audio_rate) {
+                                Ok(()) => Some(tmp),
+                                Err(e) => {
+                                    eprintln!("Warning: failed to write audio mixdown: {}; rendering video-only.", e);
+                                    None
+                                }
+                            }
+                        }
+                        Err(e) => {
+                            eprintln!("Warning: audio mix failed ({}); rendering video-only.", e);
+                            None
+                        }
+                    }
+                }
+            };
+
+            if let Some(ref wav) = mix_wav {
+                ffmpeg_cmd.arg("-i").arg(wav);
+            }
+            ffmpeg_cmd
+                .arg("-map")
+                .arg("0:v");
+            if mix_wav.is_some() {
+                ffmpeg_cmd
+                    .arg("-map")
+                    .arg("1:a")
+                    .arg("-c:a")
+                    .arg(audio_codec.as_str())
+                    .arg("-b:a")
+                    .arg(audio_bitrate.as_str())
+                    .arg("-ar")
+                    .arg(audio_rate.to_string())
+                    .arg("-ac")
+                    .arg("2");
+            }
+            let mut ffmpeg = ffmpeg_cmd
                 .arg("-c:v")
                 .arg("libx264")
                 .arg("-pix_fmt")
@@ -321,6 +412,7 @@ fn main() {
                 .arg("fast")
                 .arg("-crf")
                 .arg("18")
+                .arg("-shortest")
                 .arg(&output)
                 .stdin(Stdio::piped())
                 .stdout(Stdio::null())
@@ -389,6 +481,10 @@ fn main() {
 
             let total_elapsed = start.elapsed().as_secs_f64();
             let render_fps = (total_frames as f64) / total_elapsed;
+            let had_audio = mix_wav.is_some();
+            if let Some(wav) = mix_wav {
+                let _ = std::fs::remove_file(&wav);
+            }
 
             if json {
                 let out = serde_json::json!({
@@ -398,12 +494,14 @@ fn main() {
                     "durationSeconds": resolved.total_duration,
                     "elapsedSeconds": total_elapsed,
                     "renderFps": render_fps,
+                    "hasAudio": had_audio,
                 });
                 println!("{}", serde_json::to_string_pretty(&out).unwrap());
             } else {
                 println!(
-                    "Finished rendering to {:?} in {:.2}s ({:.1} fps avg)",
-                    output, total_elapsed, render_fps
+                    "Finished rendering to {:?} in {:.2}s ({:.1} fps avg){}",
+                    output, total_elapsed, render_fps,
+                    if had_audio { " [audio muxed]" } else { "" }
                 );
             }
         }
@@ -472,6 +570,7 @@ fn main() {
                 meta: raw_project.meta,
                 variables: raw_project.variables,
                 fonts: raw_project.fonts,
+                audio: raw_project.audio,
                 scenes: new_scenes,
             };
 

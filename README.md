@@ -16,6 +16,7 @@ The native engine is structured into 7 modular workspace crates:
 | **`j2v-layout`** | Style-to-Taffy converter, Flexbox/Grid computation, bounding box flattening into world coordinates. |
 | **`j2v-render`** | Google Skia surface context (`RenderContext`), SkParagraph HarfBuzz/ICU typography, inline styled text (`<b>`, `<i>`), typewriter effect, image decoder with `object-fit`, shapes, drop shadows, borders. |
 | **`j2v-encoder`** | In-memory RGBA to PNG image encoder, contact-sheet filmstrip generator (`create_filmstrip`). |
+| **`j2v-audio`** | Symphonia decode-once cache, rubato single-resample to 48 kHz, equal-power-pan offline mixer (`audio` nodes, `video` audio, project `audio[]` tracks). |
 | **`j2v-cli`** | Standalone unified CLI (`j2v`) with commands for timeline inspection, single-frame PNG rendering, filmstrip generation, and streaming MP4 video rendering. |
 
 ---
@@ -38,7 +39,7 @@ The engine compiles to a single standalone executable: `j2v` (23MB unstripped).
 ./target/release/j2v strip project.json -n 6 --columns 3 -o strip.png
 
 # 4. Stream Render Full MP4 Video
-./target/release/j2v render project.json -o output.mp4 [--fps 30]
+./target/release/j2v render project.json -o output.mp4 [--fps 30] [--no-audio] [--audio-codec aac] [--audio-bitrate 320k] [--audio-rate 48000]
 ```
 
 ---
@@ -61,3 +62,6 @@ The engine compiles to a single standalone executable: `j2v` (23MB unstripped).
 - **High-Performance In-Memory Pipeline:**
   - Zero-intermediate-disk-IO MP4 rendering by piping raw RGBA buffers directly into FFmpeg stdin.
   - Sub-millisecond timeline DAG evaluation.
+- **Lossless-until-encode Audio:**
+  - `audio` nodes + `video` audio streams + project-level `audio[]` tracks, each with `start`, `duration`, `volume`, `loop`, `offset`, `pan`, `muted` (`playbackRate` on nodes).
+  - Symphonia decode-once (WAV/MP3/AAC/OGG/FLAC/ALAC), single rubato FFT resample to 48 kHz, `f32` mix bus with equal-power panning, one final AAC encode (`-b:a 320k` default, `-c:v copy` so video is untouched by the audio mux).
