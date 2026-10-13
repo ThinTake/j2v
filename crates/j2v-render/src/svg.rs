@@ -1,8 +1,8 @@
 use j2v_types::style::ObjectFit;
 use skia_safe::{
     canvas::SaveLayerRec, gradient_shader, BlendMode, Canvas, Color4f, Data, Image, Matrix,
-    Paint, PaintCap, PaintJoin, PaintStyle, Path as SkiaPath, PathEffect, PathFillType, Point,
-    Rect, TileMode,
+    Paint, PaintCap, PaintJoin, PaintStyle, Path as SkiaPath, PathBuilder as SkiaPathBuilder,
+    PathEffect, PathFillType, Point, Rect, TileMode,
 };
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -241,28 +241,29 @@ fn render_group(canvas: &Canvas, group: &usvg::Group) {
 }
 
 fn render_path(canvas: &Canvas, path: &usvg::Path) {
-    let mut skia_path = SkiaPath::new();
+    let mut builder = SkiaPathBuilder::new();
 
     // Convert tiny_skia_path segments directly to Skia Path
     for seg in path.data().segments() {
         match seg {
             usvg::tiny_skia_path::PathSegment::MoveTo(p) => {
-                skia_path.move_to((p.x, p.y));
+                builder.move_to((p.x, p.y));
             }
             usvg::tiny_skia_path::PathSegment::LineTo(p) => {
-                skia_path.line_to((p.x, p.y));
+                builder.line_to((p.x, p.y));
             }
             usvg::tiny_skia_path::PathSegment::QuadTo(p1, p2) => {
-                skia_path.quad_to((p1.x, p1.y), (p2.x, p2.y));
+                builder.quad_to((p1.x, p1.y), (p2.x, p2.y));
             }
             usvg::tiny_skia_path::PathSegment::CubicTo(p1, p2, p3) => {
-                skia_path.cubic_to((p1.x, p1.y), (p2.x, p2.y), (p3.x, p3.y));
+                builder.cubic_to((p1.x, p1.y), (p2.x, p2.y), (p3.x, p3.y));
             }
             usvg::tiny_skia_path::PathSegment::Close => {
-                skia_path.close();
+                builder.close();
             }
         }
     }
+    let mut skia_path = builder.detach();
 
     let is_antialiased = path.rendering_mode() != usvg::ShapeRendering::CrispEdges;
 
@@ -434,26 +435,27 @@ fn apply_clip_path(canvas: &Canvas, clip: &usvg::ClipPath) {
 
     for child in clip.root().children() {
         if let usvg::Node::Path(ref path) = child {
-            let mut skia_path = SkiaPath::new();
+            let mut builder = SkiaPathBuilder::new();
             for seg in path.data().segments() {
                 match seg {
                     usvg::tiny_skia_path::PathSegment::MoveTo(p) => {
-                        skia_path.move_to((p.x, p.y));
+                        builder.move_to((p.x, p.y));
                     }
                     usvg::tiny_skia_path::PathSegment::LineTo(p) => {
-                        skia_path.line_to((p.x, p.y));
+                        builder.line_to((p.x, p.y));
                     }
                     usvg::tiny_skia_path::PathSegment::QuadTo(p1, p2) => {
-                        skia_path.quad_to((p1.x, p1.y), (p2.x, p2.y));
+                        builder.quad_to((p1.x, p1.y), (p2.x, p2.y));
                     }
                     usvg::tiny_skia_path::PathSegment::CubicTo(p1, p2, p3) => {
-                        skia_path.cubic_to((p1.x, p1.y), (p2.x, p2.y), (p3.x, p3.y));
+                        builder.cubic_to((p1.x, p1.y), (p2.x, p2.y), (p3.x, p3.y));
                     }
                     usvg::tiny_skia_path::PathSegment::Close => {
-                        skia_path.close();
+                        builder.close();
                     }
                 }
             }
+            let skia_path = builder.detach();
             canvas.clip_path(&skia_path, skia_safe::ClipOp::Intersect, true);
         }
     }

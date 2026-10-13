@@ -58,18 +58,18 @@
               "children": [
                 {
                   "tag": "h3",
-                  "content": "Polystar Geometric Animation (polystar.json)",
+                  "content": "Starfish AE Expressions (starfish.json)",
                   "style": { "color": "#f8fafc", "fontSize": "26px", "fontWeight": 700, "marginBottom": "6px" }
                 },
                 {
                   "tag": "p",
-                  "content": "src: 'assets/polystar.json', speed: 1.0, loop: true",
+                  "content": "src: 'assets/starfish.json', speed: 1.0, loop: true",
                   "style": { "color": "#64748b", "fontSize": "18px", "marginBottom": "24px" }
                 },
                 {
                   "tag": "lottie",
                   "attrs": {
-                    "src": "assets/polystar.json",
+                    "src": "assets/starfish.json",
                     "speed": 1.0,
                     "loop": true
                   },

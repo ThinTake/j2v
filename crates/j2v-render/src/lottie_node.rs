@@ -5,19 +5,14 @@ use std::sync::{Arc, Mutex};
 
 use j2v_timeline::query::ActiveNodeState;
 use j2v_types::style::{ObjectFit, Style};
-use rasterlottie::{Animation, RenderConfig, Renderer, Rgba8, SupportProfile};
 use skia_safe::{
-    AlphaType, Canvas, Color4f, ColorType, Data, Image, ImageInfo, ISize, Paint, PaintStyle, Point,
-    Rect,
+    skottie::Animation, Canvas, Color4f, Paint, PaintStyle, PathBuilder, Point, Rect,
 };
-
-use crate::image_node::render_image;
 
 #[derive(Clone, Default)]
 pub struct LottieCache {
     base_dir: Option<PathBuf>,
     animations: Arc<Mutex<HashMap<String, Arc<Animation>>>>,
-    frame_cache: Arc<Mutex<HashMap<(String, u32), Image>>>,
 }
 
 impl LottieCache {
@@ -39,8 +34,8 @@ impl LottieCache {
         }
 
         let anim = if src.trim_start().starts_with('{') {
-            Animation::from_json_str(src)
-                .map_err(|e| format!("Failed to parse inline Lottie JSON: {e}"))?
+            Animation::from_str(src)
+                .ok_or_else(|| "Failed to parse inline Lottie JSON".to_string())?
         } else {
             let resolved_path = if Path::new(src).is_absolute() {
                 PathBuf::from(src)
@@ -52,77 +47,13 @@ impl LottieCache {
 
             let json_str = fs::read_to_string(&resolved_path)
                 .map_err(|e| format!("Failed to read Lottie file '{}': {e}", resolved_path.display()))?;
-            Animation::from_json_str(&json_str)
-                .map_err(|e| format!("Failed to parse Lottie JSON from '{}': {e}", resolved_path.display()))?
+            Animation::from_str(&json_str)
+                .ok_or_else(|| format!("Failed to parse Lottie JSON from '{}'", resolved_path.display()))?
         };
 
         let arc_anim = Arc::new(anim);
         cache.insert(src.to_string(), Arc::clone(&arc_anim));
         Ok(arc_anim)
-    }
-
-    pub fn get_frame(
-        &self,
-        src: &str,
-        time_secs: f64,
-        speed: f64,
-        loop_anim: bool,
-    ) -> Result<Image, String> {
-        let anim = self.get_or_load_animation(src)?;
-
-        let in_point = anim.in_point;
-        let out_point = anim.out_point;
-        let fps = anim.frame_rate.max(1.0);
-        let total_frames = (out_point - in_point).max(1.0);
-        let duration = (total_frames / fps) as f64;
-
-        let frame_float = if loop_anim && duration > 0.0 {
-            let elapsed = (time_secs.max(0.0) * speed.abs()) % duration;
-            in_point + (elapsed as f32) * fps
-        } else if duration > 0.0 {
-            let elapsed = time_secs.max(0.0) * speed.abs();
-            (in_point + (elapsed as f32) * fps).min(out_point - 0.001)
-        } else {
-            in_point
-        };
-
-        let quant_frame = frame_float.round() as u32;
-        let cache_key = (src.to_string(), quant_frame);
-
-        {
-            let frame_cache = self.frame_cache.lock().unwrap();
-            if let Some(cached_img) = frame_cache.get(&cache_key) {
-                return Ok(cached_img.clone());
-            }
-        }
-
-        let mut profile = SupportProfile::target_corpus();
-        profile.allow_effects = true;
-        profile.allow_unknown_shape_items = true;
-        profile.allow_external_image_assets = true;
-        profile.allow_text_layers = true;
-        let renderer = Renderer::new(profile);
-        let prepared = renderer
-            .prepare(&anim)
-            .map_err(|e| format!("Failed to prepare Lottie animation: {e}"))?;
-
-        let config = RenderConfig::new(Rgba8::TRANSPARENT, 1.0);
-        let rendered = prepared
-            .render_frame(frame_float, config)
-            .map_err(|e| format!("Failed to rasterize Lottie frame {frame_float}: {e}"))?;
-
-        let img = make_image_from_rgba(rendered.width, rendered.height, &rendered.pixels)
-            .ok_or_else(|| "Failed to create Skia image from Lottie pixels".to_string())?;
-
-        {
-            let mut frame_cache = self.frame_cache.lock().unwrap();
-            if frame_cache.len() > 256 {
-                frame_cache.clear();
-            }
-            frame_cache.insert(cache_key, img.clone());
-        }
-
-        Ok(img)
     }
 }
 
@@ -157,13 +88,45 @@ pub fn render_lottie_node(
     let mut rendered = false;
 
     if let Some(src_str) = src {
-        match lottie_cache.get_frame(src_str, active_state.local_time, speed, loop_anim) {
-            Ok(frame_img) => {
-                render_image(canvas, &frame_img, rect, fit);
+        match lottie_cache.get_or_load_animation(src_str) {
+            Ok(anim) => {
+                let in_point = anim.in_point() as f64;
+                let out_point = anim.out_point() as f64;
+                let fps = (anim.fps() as f64).max(1.0);
+                let total_frames = (out_point - in_point).max(1.0);
+                let duration = total_frames / fps;
+
+                let frame = if loop_anim && duration > 0.0 {
+                    let elapsed = (active_state.local_time.max(0.0) * speed.abs()) % duration;
+                    in_point + elapsed * fps
+                } else if duration > 0.0 {
+                    let elapsed = active_state.local_time.max(0.0) * speed.abs();
+                    (in_point + elapsed * fps).min(out_point - 0.001)
+                } else {
+                    in_point
+                };
+
+                anim.seek_frame(frame);
+
+                let size = anim.size();
+                let (dst_rect, need_clip) =
+                    compute_object_fit_rect(size.width, size.height, rect, fit);
+
+                if need_clip {
+                    canvas.save();
+                    canvas.clip_rect(rect, skia_safe::ClipOp::Intersect, true);
+                }
+
+                anim.render(canvas, Some(dst_rect));
+
+                if need_clip {
+                    canvas.restore();
+                }
+
                 rendered = true;
             }
             Err(e) => {
-                eprintln!("[LOTTIE ERROR] Failed to render Lottie from '{}': {}", src_str, e);
+                eprintln!("[LOTTIE ERROR] Failed to load Lottie from '{}': {}", src_str, e);
             }
         }
     }
@@ -185,11 +148,13 @@ pub fn render_lottie_node(
         dot_paint.set_anti_alias(true);
         canvas.draw_circle(Point::new(cx, cy), 28.0, &dot_paint);
 
-        let mut tri = skia_safe::Path::new();
-        tri.move_to(Point::new(cx - 8.0, cy - 10.0));
-        tri.line_to(Point::new(cx - 8.0, cy + 10.0));
-        tri.line_to(Point::new(cx + 12.0, cy));
-        tri.close();
+        let mut tri_builder = PathBuilder::new();
+        tri_builder.move_to(Point::new(cx - 8.0, cy - 10.0));
+        tri_builder.line_to(Point::new(cx - 8.0, cy + 10.0));
+        tri_builder.line_to(Point::new(cx + 12.0, cy));
+        tri_builder.close();
+        let tri = tri_builder.detach();
+
         let mut white_p = Paint::default();
         white_p.set_style(PaintStyle::Fill);
         white_p.set_color4f(Color4f::new(1.0, 1.0, 1.0, 1.0), None);
@@ -198,13 +163,25 @@ pub fn render_lottie_node(
     }
 }
 
-fn make_image_from_rgba(width: u32, height: u32, rgba: &[u8]) -> Option<Image> {
-    let info = ImageInfo::new(
-        ISize::new(width as i32, height as i32),
-        ColorType::RGBA8888,
-        AlphaType::Unpremul,
-        None,
-    );
-    let data = Data::new_copy(rgba);
-    skia_safe::images::raster_from_data(&info, data, (width * 4) as usize)
+fn compute_object_fit_rect(src_w: f32, src_h: f32, bounds: Rect, fit: ObjectFit) -> (Rect, bool) {
+    if src_w <= 0.0 || src_h <= 0.0 {
+        return (bounds, false);
+    }
+    let bw = bounds.width();
+    let bh = bounds.height();
+    let (target_w, target_h, need_clip) = match fit {
+        ObjectFit::Fill => (bw, bh, false),
+        ObjectFit::Contain => {
+            let s = (bw / src_w).min(bh / src_h);
+            (src_w * s, src_h * s, false)
+        }
+        ObjectFit::Cover => {
+            let s = (bw / src_w).max(bh / src_h);
+            (src_w * s, src_h * s, true)
+        }
+        ObjectFit::None => (src_w, src_h, true),
+    };
+    let x = bounds.left() + (bw - target_w) / 2.0;
+    let y = bounds.top() + (bh - target_h) / 2.0;
+    (Rect::from_xywh(x, y, target_w, target_h), need_clip)
 }

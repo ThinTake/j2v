@@ -29,9 +29,18 @@ clap = { version = "4.5", features = ["derive"] }
 indicatif = "0.17"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
-skia-safe = { version = "0.80", features = ["textlayout"] }
+skia-safe = { version = "0.153.3", features = [
+    "gl",
+    "egl",
+    "wayland",
+    "x11",
+    "vulkan",
+    "textlayout",
+    "svg",
+    "skottie",
+    "webp",
+] }
 syntect = { version = "5.3", default-features = false, features = ["default-fancy"] }
-rasterlottie = { version = "0.2", default-features = false, features = ["images", "text"] }
 usvg = "0.48"
 base64 = "0.22"
 

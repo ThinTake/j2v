@@ -31,7 +31,7 @@ impl FontRegistry {
         let font_mgr = FontMgr::default();
         let skia_data = Data::new_copy(data);
         let typeface = font_mgr
-            .new_from_data(&skia_data, None)
+            .new_from_data(skia_data, None)
             .ok_or_else(|| "Failed to parse typeface data".to_string())?;
 
         self.font_provider.register_typeface(typeface, Some(family));

@@ -219,10 +219,11 @@ pub fn render_box_decoration(
 
         let pad = shadow.blur * 2.0 + 40.0;
         let big_rect = rect.with_outset((pad, pad));
-        let mut path = skia_safe::Path::new();
-        path.set_fill_type(skia_safe::PathFillType::EvenOdd);
-        path.add_rect(big_rect, None);
-        path.add_rrect(rrect, None);
+        let mut builder = skia_safe::PathBuilder::new();
+        builder.set_fill_type(skia_safe::PathFillType::EvenOdd);
+        builder.add_rect(big_rect, None, None);
+        builder.add_rrect(rrect, None, None);
+        let path = builder.detach();
 
         let sigma = shadow.blur / 2.0;
         let mut shadow_paint = Paint::default();

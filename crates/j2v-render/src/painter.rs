@@ -650,11 +650,12 @@ pub fn paint_node(
                 play_circle_paint.set_anti_alias(true);
                 canvas.draw_circle(Point::new(pcx, pcy), 36.0, &play_circle_paint);
 
-                let mut play_path = skia_safe::Path::new();
-                play_path.move_to(Point::new(pcx - 10.0, pcy - 14.0));
-                play_path.line_to(Point::new(pcx - 10.0, pcy + 14.0));
-                play_path.line_to(Point::new(pcx + 16.0, pcy));
-                play_path.close();
+                let mut play_builder = skia_safe::PathBuilder::new();
+                play_builder.move_to(Point::new(pcx - 10.0, pcy - 14.0));
+                play_builder.line_to(Point::new(pcx - 10.0, pcy + 14.0));
+                play_builder.line_to(Point::new(pcx + 16.0, pcy));
+                play_builder.close();
+                let play_path = play_builder.detach();
                 let mut tri_paint = skia_safe::Paint::default();
                 tri_paint.set_style(skia_safe::PaintStyle::Fill);
                 tri_paint.set_color4f(Color4f::new(1.0, 1.0, 1.0, 1.0), None);

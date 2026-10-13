@@ -4,7 +4,7 @@ use j2v_timeline::query::ActiveNodeState;
 use j2v_types::style::Style;
 use j2v_types::values::Color as J2vColor;
 use skia_safe::{
-    gradient_shader, Canvas, Color4f, Paint, PaintStyle, Path, Point, RRect, Rect, TileMode,
+    gradient_shader, Canvas, Color4f, Paint, PaintStyle, PathBuilder, Point, RRect, Rect, TileMode,
 };
 
 use crate::fonts::FontRegistry;
@@ -322,15 +322,16 @@ fn render_line_area_chart(
     let eased = 1.0 - (1.0 - anim_progress).powi(3);
 
     // Build smooth cubic bezier curve
-    let mut line_path = Path::new();
-    line_path.move_to(points[0]);
+    let mut line_builder = PathBuilder::new();
+    line_builder.move_to(points[0]);
 
     for i in 0..points.len() - 1 {
         let p0 = points[i];
         let p1 = points[i + 1];
         let cpx = (p0.x + p1.x) * 0.5;
-        line_path.cubic_to(Point::new(cpx, p0.y), Point::new(cpx, p1.y), p1);
+        line_builder.cubic_to(Point::new(cpx, p0.y), Point::new(cpx, p1.y), p1);
     }
+    let line_path = line_builder.snapshot();
 
     // Clip curve progression
     canvas.save();
@@ -340,10 +341,11 @@ fn render_line_area_chart(
 
     // 1. Draw area gradient fill under curve
     if is_area {
-        let mut area_path = line_path.clone();
-        area_path.line_to(Point::new(points.last().unwrap().x, chart_bottom));
-        area_path.line_to(Point::new(points[0].x, chart_bottom));
-        area_path.close();
+        let mut area_builder = line_builder;
+        area_builder.line_to(Point::new(points.last().unwrap().x, chart_bottom));
+        area_builder.line_to(Point::new(points[0].x, chart_bottom));
+        area_builder.close();
+        let area_path = area_builder.detach();
 
         let mut area_paint = Paint::default();
         area_paint.set_style(PaintStyle::Fill);
@@ -476,8 +478,9 @@ fn render_donut_chart(
             slice_paint.set_color4f(slice_color, None);
             slice_paint.set_anti_alias(true);
 
-            let mut arc_path = Path::new();
-            arc_path.add_arc(oval, start_angle + 1.0, (visible_sweep - 2.0).max(0.1));
+            let mut arc_builder = PathBuilder::new();
+            arc_builder.add_arc(oval, start_angle + 1.0, (visible_sweep - 2.0).max(0.1));
+            let arc_path = arc_builder.detach();
             canvas.draw_path(&arc_path, &slice_paint);
         }
 
