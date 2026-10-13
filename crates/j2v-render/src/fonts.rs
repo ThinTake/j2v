@@ -56,6 +56,14 @@ pub fn is_generic_or_system_font(family: &str) -> bool {
             | "ui-sans-serif"
             | "ui-serif"
             | "ui-monospace"
+            | "google sans"
+            | "noto sans mono"
+            | "noto sans jp"
+            | "noto sans kr"
+            | "noto sans sc"
+            | "noto sans tc"
+            | "noto sans symbols"
+            | "noto sans symbols 2"
             | "dejavu sans"
             | "liberation sans"
             | "noto color emoji"
@@ -480,15 +488,18 @@ impl Default for FontRegistry {
 
 impl FontRegistry {
     pub fn new() -> Self {
-        let font_provider = TypefaceFontProvider::new();
+        let mut font_provider = TypefaceFontProvider::new();
+        let bundled = crate::asset_fonts::load_bundled_font_assets(&mut font_provider);
+        let loaded_families: HashSet<String> = bundled.into_iter().collect();
+
         let mut collection = FontCollection::new();
         collection.set_asset_font_manager(Some(font_provider.clone().into()));
-        collection.set_default_font_manager(FontMgr::default(), None);
+        collection.set_default_font_manager(FontMgr::default(), Some("Google Sans"));
 
         Self {
             collection,
             font_provider,
-            loaded_families: HashSet::new(),
+            loaded_families,
         }
     }
 

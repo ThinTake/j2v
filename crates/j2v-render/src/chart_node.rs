@@ -216,7 +216,7 @@ fn render_bar_chart(
 
             let val_params = TextRenderParams {
                 text: &val_text,
-                font_family: "Inter",
+                font_family: "Google Sans",
                 font_size: (bar_w * 0.28).clamp(12.0, 18.0),
                 font_weight: 700,
                 color: val_color,
@@ -235,7 +235,7 @@ fn render_bar_chart(
         if show_labels {
             let label_params = TextRenderParams {
                 text: &item.label,
-                font_family: "Inter",
+                font_family: "Google Sans",
                 font_size: (bar_w * 0.22).clamp(11.0, 15.0),
                 font_weight: 500,
                 color: text_color,
@@ -404,7 +404,7 @@ fn render_line_area_chart(
     for (i, p) in points.iter().enumerate() {
         let label_params = TextRenderParams {
             text: &items[i].label,
-            font_family: "Inter",
+            font_family: "Google Sans",
             font_size: 13.0,
             font_weight: 500,
             color: text_color,
@@ -494,7 +494,7 @@ fn render_donut_chart(
     let center_val = format!("{}", total as i64);
     let center_params = TextRenderParams {
         text: &center_val,
-        font_family: "Inter",
+        font_family: "Google Sans",
         font_size: (inner_r * 0.42).clamp(18.0, 32.0),
         font_weight: 800,
         color: Color4f::new(1.0, 1.0, 1.0, 1.0),
@@ -542,7 +542,7 @@ fn render_kpi_card(
     // 1. Upper Label
     let label_params = TextRenderParams {
         text: label_str,
-        font_family: "Inter",
+        font_family: "Google Sans",
         font_size: 14.0,
         font_weight: 700,
         color: Color4f::new(0.58, 0.64, 0.72, 1.0),
@@ -556,7 +556,7 @@ fn render_kpi_card(
     let val_font_size = (rect.height() * 0.35).clamp(36.0, 72.0);
     let val_params = TextRenderParams {
         text: value_str,
-        font_family: "Inter",
+        font_family: "Google Sans",
         font_size: val_font_size,
         font_weight: 900,
         color: Color4f::new(1.0, 1.0, 1.0, 1.0),
@@ -595,7 +595,7 @@ fn render_kpi_card(
     let badge_text = format!("{}{}", arrow_str, trend_str);
     let badge_params = TextRenderParams {
         text: &badge_text,
-        font_family: "Inter",
+        font_family: "Google Sans",
         font_size: 13.0,
         font_weight: 700,
         color: badge_fg,

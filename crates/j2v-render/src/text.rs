@@ -38,7 +38,7 @@ impl<'a> Default for TextRenderParams<'a> {
     fn default() -> Self {
         Self {
             text: "",
-            font_family: "sans-serif",
+            font_family: "Google Sans",
             font_size: 16.0,
             font_weight: 400,
             font_style: None,
@@ -274,15 +274,47 @@ pub fn create_paragraph(
         _ => Slant::Upright,
     };
 
-    let families = [
-        params.font_family,
-        "DejaVu Sans",
-        "Liberation Sans",
-        "sans-serif",
-        "Noto Color Emoji",
-        "Apple Color Emoji",
-        "Segoe UI Emoji",
-    ];
+    let is_mono = params.font_family.eq_ignore_ascii_case("monospace")
+        || params.font_family.eq_ignore_ascii_case("ui-monospace")
+        || params.font_family.eq_ignore_ascii_case("noto sans mono");
+
+    let families: Vec<&str> = if is_mono {
+        vec![
+            params.font_family,
+            "Noto Sans Mono",
+            "monospace",
+            "ui-monospace",
+            "Google Sans",
+            "sans-serif",
+            "Noto Sans SC",
+            "Noto Sans TC",
+            "Noto Sans JP",
+            "Noto Sans KR",
+            "Noto Sans Symbols",
+            "Noto Sans Symbols 2",
+            "Noto Color Emoji",
+            "DejaVu Sans Mono",
+            "Liberation Mono",
+        ]
+    } else {
+        vec![
+            params.font_family,
+            "Google Sans",
+            "sans-serif",
+            "system-ui",
+            "Noto Sans SC",
+            "Noto Sans TC",
+            "Noto Sans JP",
+            "Noto Sans KR",
+            "Noto Sans Symbols",
+            "Noto Sans Symbols 2",
+            "Noto Color Emoji",
+            "DejaVu Sans",
+            "Liberation Sans",
+            "Apple Color Emoji",
+            "Segoe UI Emoji",
+        ]
+    };
     let mut base_text_style = TextStyle::new();
     base_text_style.set_font_size(params.font_size);
     if let Some(ref stroke_paint) = params.stroke_paint {
@@ -734,7 +766,7 @@ mod tests {
         // 1. Text-transform, text-shadow, tabular-nums, wavy decoration, word-spacing
         let params = TextRenderParams {
             text: "viral subtitle with $12,450 profit",
-            font_family: "Inter",
+            font_family: "Google Sans",
             font_size: 32.0,
             font_weight: 800,
             text_transform: Some(j2v_types::style::TextTransform::Uppercase),
@@ -755,7 +787,7 @@ mod tests {
         let multiline = "Line one of text that should wrap\nLine two of text that continues\nLine three that should be clamped";
         let clamp_params = TextRenderParams {
             text: multiline,
-            font_family: "Inter",
+            font_family: "Google Sans",
             font_size: 20.0,
             line_clamp: Some(2),
             text_overflow: Some(j2v_types::style::TextOverflow::Ellipsis),
@@ -767,7 +799,7 @@ mod tests {
         // 3. Balanced line wrap
         let balance_params = TextRenderParams {
             text: "This is a headline designed to test balanced wrapping and avoid orphan words",
-            font_family: "Inter",
+            font_family: "Google Sans",
             font_size: 28.0,
             text_wrap: Some(j2v_types::style::TextWrap::Balance),
             ..Default::default()

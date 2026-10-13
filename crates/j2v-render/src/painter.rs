@@ -370,7 +370,7 @@ pub fn paint_node(
 
                 let font_family = style
                     .and_then(|s| s.font_family.as_deref())
-                    .unwrap_or("sans-serif");
+                    .unwrap_or("Google Sans");
 
                 let text_align = match style.and_then(|s| s.text_align) {
                     Some(j2v_types::style::TextAlign::Center) => {

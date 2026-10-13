@@ -1,3 +1,4 @@
+pub mod asset_fonts;
 pub mod assets;
 pub mod background;
 pub mod borders;
@@ -155,7 +156,7 @@ mod tests {
         let text = "First line with <b>bold</b> and <span color=\"#38bdf8\"><i>cyan italic</i></span>\nSecond line with <u>underline</u> and <s>strikethrough</s>";
         let params = TextRenderParams {
             text,
-            font_family: "Inter",
+            font_family: "Google Sans",
             font_size: 24.0,
             font_weight: 400,
             color: Color4f::new(1.0, 1.0, 1.0, 1.0),
@@ -172,7 +173,7 @@ mod tests {
         let rtl_text = "مرحبا بكم في محرك الفيديو السريع J2V";
         let rtl_params = TextRenderParams {
             text: rtl_text,
-            font_family: "Inter",
+            font_family: "Google Sans",
             font_size: 28.0,
             font_weight: 700,
             color: Color4f::new(0.2, 0.9, 0.6, 1.0),
@@ -248,7 +249,7 @@ mod tests {
         let font_reg = FontRegistry::new();
         let text_params = TextRenderParams {
             text: "Gradient Text Headline",
-            font_family: "Inter",
+            font_family: "Google Sans",
             font_size: 32.0,
             font_weight: 800,
             color: skia_safe::Color4f::new(1.0, 1.0, 1.0, 1.0),

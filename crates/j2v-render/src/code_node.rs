@@ -138,7 +138,7 @@ pub fn render_code_node(
     // Window title text
     let title_params = TextRenderParams {
         text: title,
-        font_family: "Inter",
+        font_family: "Google Sans",
         font_size: 15.0,
         font_weight: 600,
         color: Color4f::new(0.6, 0.65, 0.75, 1.0),
@@ -203,7 +203,7 @@ pub fn render_code_node(
             let num_str = format!("{:>3}", line_num);
             let num_params = TextRenderParams {
                 text: &num_str,
-                font_family: "Inter",
+                font_family: "Noto Sans Mono",
                 font_size: font_size * 0.85,
                 font_weight: 500,
                 color: num_color,
@@ -229,7 +229,7 @@ pub fn render_code_node(
 
             let token_params = TextRenderParams {
                 text,
-                font_family: "Inter",
+                font_family: "Noto Sans Mono",
                 font_size,
                 font_weight: 500,
                 color: token_color,
