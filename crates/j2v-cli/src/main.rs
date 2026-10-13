@@ -11,7 +11,9 @@ use j2v_render::{
     render_project_frame, FontRegistry, ImageCache, LottieCache, RenderContext, SvgCache, VideoCache,
 };
 use j2v_timeline::{parse_time_value, resolve_project, TimeValue};
-use j2v_types::parse_project_json;
+use j2v_types::{
+    load_project_file, load_raw_project_file, RawProject, SceneItem, SceneReference,
+};
 
 #[derive(Parser)]
 #[command(name = "j2v")]
@@ -83,6 +85,27 @@ pub enum Commands {
         #[arg(long)]
         json: bool,
     },
+
+    /// Bundle a modular project with external scene files into a single standalone project.json
+    Bundle {
+        #[arg(default_value = "project.json")]
+        project: PathBuf,
+
+        #[arg(short, long, default_value = "bundled.json")]
+        output: PathBuf,
+    },
+
+    /// Split a monolithic project.json into modular scene files referenced via $ref
+    Split {
+        #[arg(default_value = "project.json")]
+        project: PathBuf,
+
+        #[arg(short, long, default_value = "scenes")]
+        dir: PathBuf,
+
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+    },
 }
 
 fn main() {
@@ -91,18 +114,10 @@ fn main() {
     match cli.command {
         Commands::Duration { project, json } => {
             let start = Instant::now();
-            let raw = match fs::read_to_string(&project) {
-                Ok(r) => r,
-                Err(e) => {
-                    eprintln!("Failed to read project file '{:?}': {}", project, e);
-                    std::process::exit(1);
-                }
-            };
-
-            let proj = match parse_project_json(&raw) {
+            let proj = match load_project_file(&project) {
                 Ok(p) => p,
                 Err(e) => {
-                    eprintln!("Validation/Parse error: {}", e);
+                    eprintln!("Failed to read/resolve project file '{:?}': {}", project, e);
                     std::process::exit(1);
                 }
             };
@@ -158,8 +173,7 @@ fn main() {
             }
         }
         Commands::Inspect { project, json } => {
-            let raw = fs::read_to_string(&project).expect("Failed to read project file");
-            let proj = parse_project_json(&raw).expect("Parse error");
+            let proj = load_project_file(&project).unwrap_or_else(|e| panic!("Failed to load project: {}", e));
             let resolved = resolve_project(&proj).expect("Timeline error");
 
             if json {
@@ -171,10 +185,8 @@ fn main() {
         }
         Commands::Frame { project, time, output } => {
             let start = Instant::now();
-            let raw = fs::read_to_string(&project)
-                .unwrap_or_else(|e| panic!("Failed to read project file '{:?}': {}", project, e));
-            let proj = parse_project_json(&raw)
-                .unwrap_or_else(|e| panic!("Project parsing error: {}", e));
+            let proj = load_project_file(&project)
+                .unwrap_or_else(|e| panic!("Project parsing/loading error: {}", e));
             let resolved = resolve_project(&proj)
                 .unwrap_or_else(|e| panic!("Timeline resolution error: {}", e));
 
@@ -213,10 +225,8 @@ fn main() {
             output,
         } => {
             let start = Instant::now();
-            let raw = fs::read_to_string(&project)
-                .unwrap_or_else(|e| panic!("Failed to read project file '{:?}': {}", project, e));
-            let proj = parse_project_json(&raw)
-                .unwrap_or_else(|e| panic!("Project parsing error: {}", e));
+            let proj = load_project_file(&project)
+                .unwrap_or_else(|e| panic!("Project parsing/loading error: {}", e));
             let resolved = resolve_project(&proj)
                 .unwrap_or_else(|e| panic!("Timeline resolution error: {}", e));
 
@@ -268,10 +278,8 @@ fn main() {
             json,
         } => {
             let start = Instant::now();
-            let raw = fs::read_to_string(&project)
-                .unwrap_or_else(|e| panic!("Failed to read project file '{:?}': {}", project, e));
-            let proj = parse_project_json(&raw)
-                .unwrap_or_else(|e| panic!("Project parsing error: {}", e));
+            let proj = load_project_file(&project)
+                .unwrap_or_else(|e| panic!("Project parsing/loading error: {}", e));
             let mut resolved = resolve_project(&proj)
                 .unwrap_or_else(|e| panic!("Timeline resolution error: {}", e));
 
@@ -395,6 +403,85 @@ fn main() {
                     output, total_elapsed, render_fps
                 );
             }
+        }
+        Commands::Bundle { project, output } => {
+            let start = Instant::now();
+            let proj = load_project_file(&project)
+                .unwrap_or_else(|e| panic!("Failed to load/resolve project '{:?}': {}", project, e));
+            let json_str = serde_json::to_string_pretty(&proj)
+                .unwrap_or_else(|e| panic!("Failed to serialize bundled project: {}", e));
+            fs::write(&output, json_str)
+                .unwrap_or_else(|e| panic!("Failed to write bundled project to '{:?}': {}", output, e));
+            let elapsed = start.elapsed().as_secs_f64() * 1000.0;
+            println!(
+                "Successfully bundled {:?} ({} scenes) -> {:?} in {:.2}ms",
+                project,
+                proj.scenes.len(),
+                output,
+                elapsed
+            );
+        }
+        Commands::Split {
+            project,
+            dir,
+            output,
+        } => {
+            let start = Instant::now();
+            let raw_project = load_raw_project_file(&project)
+                .unwrap_or_else(|e| panic!("Failed to read/parse project '{:?}': {}", project, e));
+
+            let project_dir = project.parent().unwrap_or_else(|| std::path::Path::new("."));
+            let target_scenes_dir = project_dir.join(&dir);
+            fs::create_dir_all(&target_scenes_dir).unwrap_or_else(|e| {
+                panic!("Failed to create scenes directory '{:?}': {}", target_scenes_dir, e)
+            });
+
+            let mut new_scenes = Vec::with_capacity(raw_project.scenes.len());
+            let mut split_count = 0;
+
+            for (idx, scene_item) in raw_project.scenes.into_iter().enumerate() {
+                match scene_item {
+                    SceneItem::Inline(scene) => {
+                        let filename = format!("{:02}-{}.json", idx + 1, scene.id);
+                        let scene_path = target_scenes_dir.join(&filename);
+                        let scene_json = serde_json::to_string_pretty(&scene).unwrap();
+                        fs::write(&scene_path, scene_json)
+                            .unwrap_or_else(|e| panic!("Failed to write scene file '{:?}': {}", scene_path, e));
+
+                        let rel_path = format!("{}/{}", dir.display(), filename);
+                        new_scenes.push(SceneItem::Reference(SceneReference {
+                            ref_path: rel_path,
+                            id: None,
+                            duration: None,
+                            background: None,
+                            transition: None,
+                        }));
+                        split_count += 1;
+                    }
+                    SceneItem::Reference(r) => {
+                        new_scenes.push(SceneItem::Reference(r));
+                    }
+                }
+            }
+
+            let updated_project = RawProject {
+                version: raw_project.version,
+                meta: raw_project.meta,
+                variables: raw_project.variables,
+                fonts: raw_project.fonts,
+                scenes: new_scenes,
+            };
+
+            let target_output = output.unwrap_or_else(|| project.clone());
+            let updated_json = serde_json::to_string_pretty(&updated_project).unwrap();
+            fs::write(&target_output, updated_json)
+                .unwrap_or_else(|e| panic!("Failed to write updated project to '{:?}': {}", target_output, e));
+
+            let elapsed = start.elapsed().as_secs_f64() * 1000.0;
+            println!(
+                "Successfully split {} inline scene(s) into '{:?}', updated project {:?} in {:.2}ms",
+                split_count, target_scenes_dir, target_output, elapsed
+            );
         }
     }
 }

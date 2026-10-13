@@ -1,0 +1,81 @@
+{
+  "id": "scene-02-code",
+  "duration": "3.5s",
+  "background": "${darkCanvas}",
+  "nodes": [
+    {
+      "tag": "div",
+      "style": {
+        "display": "flex",
+        "flexDirection": "column",
+        "alignItems": "center",
+        "width": "1920px",
+        "height": "1080px",
+        "padding": "50px 80px"
+      },
+      "children": [
+        {
+          "tag": "div",
+          "style": { "marginBottom": "30px", "textAlign": "center" },
+          "children": [
+            {
+              "tag": "h2",
+              "content": "Code Node — Native Syntax Highlighting",
+              "style": { "color": "${accentCyan}", "fontSize": "48px", "fontWeight": 800, "marginBottom": "10px" }
+            },
+            {
+              "tag": "p",
+              "content": "Syntect engine • Line numbers gutter • Line highlight bands • macOS titlebar controls",
+              "style": { "color": "#94a3b8", "fontSize": "24px" }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "row",
+            "justifyContent": "center",
+            "gap": "40px",
+            "width": "1760px",
+            "height": "760px"
+          },
+          "children": [
+            {
+              "tag": "code",
+              "attrs": {
+                "lang": "rust",
+                "title": "timeline.rs",
+                "showLineNumbers": true,
+                "fontSize": 20.0,
+                "highlightLines": [5, 6]
+              },
+              "content": "use j2v_render::painter::paint_node;\nuse j2v_types::scene::Scene;\n\npub fn render_frame(scene: &Scene, time: f64) {\n    let resolved = resolve_timeline(scene, time);\n    let surface = create_skia_surface(1920, 1080);\n    \n    for node in &resolved.nodes {\n        paint_node(&mut surface.canvas(), node);\n    }\n}",
+              "style": {
+                "width": "850px",
+                "height": "720px"
+              },
+              "animationIn": { "preset": "fadeIn", "duration": "0.6s" }
+            },
+            {
+              "tag": "code",
+              "attrs": {
+                "lang": "typescript",
+                "title": "project.ts",
+                "showLineNumbers": true,
+                "fontSize": 20.0,
+                "highlightLines": [3, 8]
+              },
+              "content": "import { loadModularProject } from '@j2v/cli';\n\n// Load project and dereference $ref scenes\nconst project = loadModularProject('./project.json');\n\nconsole.log(`Loaded ${project.scenes.length} scenes:`);\nfor (const scene of project.scenes) {\n  console.log(`• Scene ${scene.id} (${scene.duration})`);\n}",
+              "style": {
+                "width": "850px",
+                "height": "720px"
+              },
+              "animationIn": { "preset": "fadeIn", "duration": "0.6s", "delay": "0.2s" }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

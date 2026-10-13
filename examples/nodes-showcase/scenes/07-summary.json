@@ -1,0 +1,106 @@
+{
+  "id": "scene-07-summary",
+  "duration": "3s",
+  "background": "${darkCanvas}",
+  "nodes": [
+    {
+      "tag": "div",
+      "style": {
+        "display": "flex",
+        "flexDirection": "column",
+        "alignItems": "center",
+        "justifyContent": "center",
+        "width": "1920px",
+        "height": "1080px",
+        "padding": "60px"
+      },
+      "children": [
+        {
+          "tag": "h2",
+          "content": "Modular & Native Video Generation",
+          "style": {
+            "color": "#10b981",
+            "fontSize": "68px",
+            "fontWeight": 800,
+            "textAlign": "center",
+            "marginBottom": "20px"
+          },
+          "animationIn": { "preset": "zoomIn", "duration": "0.7s" }
+        },
+        {
+          "tag": "p",
+          "content": "All nodes rendered via pure native Skia without headless browser overhead",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginBottom": "50px"
+          }
+        },
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "row",
+            "gap": "32px",
+            "marginBottom": "40px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "padding": "24px 36px",
+                "backgroundColor": "#0f172a",
+                "borderRadius": "16px",
+                "border": "1px solid #334155",
+                "textAlign": "center"
+              },
+              "children": [
+                { "tag": "h3", "content": "7 Modular Files", "style": { "color": "${accentCyan}", "fontSize": "28px", "fontWeight": 700, "marginBottom": "6px" } },
+                { "tag": "p", "content": "1KB–3KB each", "style": { "color": "#64748b", "fontSize": "18px" } }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "padding": "24px 36px",
+                "backgroundColor": "#0f172a",
+                "borderRadius": "16px",
+                "border": "1px solid #334155",
+                "textAlign": "center"
+              },
+              "children": [
+                { "tag": "h3", "content": "Instant Assembly", "style": { "color": "${accentIndigo}", "fontSize": "28px", "fontWeight": 700, "marginBottom": "6px" } },
+                { "tag": "p", "content": "< 1ms DAG resolve", "style": { "color": "#64748b", "fontSize": "18px" } }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "padding": "24px 36px",
+                "backgroundColor": "#0f172a",
+                "borderRadius": "16px",
+                "border": "1px solid #334155",
+                "textAlign": "center"
+              },
+              "children": [
+                { "tag": "h3", "content": "5 Specialized Nodes", "style": { "color": "#10b981", "fontSize": "28px", "fontWeight": 700, "marginBottom": "6px" } },
+                { "tag": "p", "content": "code, shape, chart, kpi, lottie", "style": { "color": "#64748b", "fontSize": "18px" } }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "p",
+          "content": "j2v validate  •  j2v split  •  j2v bundle  •  j2v render",
+          "style": {
+            "color": "#cbd5e1",
+            "fontSize": "30px",
+            "fontWeight": 600,
+            "textAlign": "center"
+          }
+        }
+      ]
+    }
+  ]
+}

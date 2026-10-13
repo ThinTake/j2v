@@ -276,11 +276,12 @@ pub fn create_paragraph(
 
     let families = [
         params.font_family,
+        "DejaVu Sans",
+        "Liberation Sans",
+        "sans-serif",
         "Noto Color Emoji",
         "Apple Color Emoji",
         "Segoe UI Emoji",
-        "DejaVu Sans",
-        "sans-serif",
     ];
     let mut base_text_style = TextStyle::new();
     base_text_style.set_font_size(params.font_size);
@@ -657,11 +658,12 @@ fn apply_span_style(
 ) {
     let families = [
         font_family,
+        "DejaVu Sans",
+        "Liberation Sans",
+        "sans-serif",
         "Noto Color Emoji",
         "Apple Color Emoji",
         "Segoe UI Emoji",
-        "DejaVu Sans",
-        "sans-serif",
     ];
     let mut span_style = base.clone();
     let weight = if state.bold { Weight::BOLD } else { Weight::NORMAL };

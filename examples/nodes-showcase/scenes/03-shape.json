@@ -1,0 +1,195 @@
+{
+  "id": "scene-03-shape",
+  "duration": "3.5s",
+  "background": "${darkCanvas}",
+  "nodes": [
+    {
+      "tag": "div",
+      "style": {
+        "display": "flex",
+        "flexDirection": "column",
+        "alignItems": "center",
+        "width": "1920px",
+        "height": "1080px",
+        "padding": "50px 80px"
+      },
+      "children": [
+        {
+          "tag": "div",
+          "style": { "marginBottom": "40px", "textAlign": "center" },
+          "children": [
+            {
+              "tag": "h2",
+              "content": "Shape Node — 2D Vector Geometry",
+              "style": { "color": "${accentIndigo}", "fontSize": "48px", "fontWeight": 800, "marginBottom": "10px" }
+            },
+            {
+              "tag": "p",
+              "content": "kind: circle • ellipse • rect • line • path (arbitrary SVG path d)",
+              "style": { "color": "#94a3b8", "fontSize": "24px" }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "row",
+            "justifyContent": "center",
+            "alignItems": "center",
+            "gap": "36px",
+            "width": "1760px",
+            "height": "640px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "column",
+                "alignItems": "center",
+                "padding": "30px 20px",
+                "backgroundColor": "#0f172a",
+                "borderRadius": "20px",
+                "border": "1px solid #1e293b",
+                "width": "300px",
+                "height": "460px"
+              },
+              "animationIn": { "preset": "fadeIn", "duration": "0.5s" },
+              "children": [
+                {
+                  "tag": "shape",
+                  "attrs": {
+                    "kind": "circle",
+                    "fill": "#6366f1",
+                    "stroke": "#a5b4fc",
+                    "strokeWidth": 6.0
+                  },
+                  "style": { "width": "180px", "height": "180px", "marginBottom": "30px" }
+                },
+                { "tag": "h3", "content": "circle", "style": { "color": "#f8fafc", "fontSize": "24px", "fontWeight": 700, "marginBottom": "8px" } },
+                { "tag": "p", "content": "fill: #6366f1\nstroke: #a5b4fc (6px)", "style": { "color": "#94a3b8", "fontSize": "18px", "textAlign": "center" } }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "column",
+                "alignItems": "center",
+                "padding": "30px 20px",
+                "backgroundColor": "#0f172a",
+                "borderRadius": "20px",
+                "border": "1px solid #1e293b",
+                "width": "300px",
+                "height": "460px"
+              },
+              "animationIn": { "preset": "fadeIn", "duration": "0.5s", "delay": "0.15s" },
+              "children": [
+                {
+                  "tag": "shape",
+                  "attrs": {
+                    "kind": "ellipse",
+                    "fill": "#06b6d4",
+                    "stroke": "#67e8f9",
+                    "strokeWidth": 4.0
+                  },
+                  "style": { "width": "220px", "height": "140px", "marginTop": "20px", "marginBottom": "50px" }
+                },
+                { "tag": "h3", "content": "ellipse", "style": { "color": "#f8fafc", "fontSize": "24px", "fontWeight": 700, "marginBottom": "8px" } },
+                { "tag": "p", "content": "fill: #06b6d4\nstroke: #67e8f9 (4px)", "style": { "color": "#94a3b8", "fontSize": "18px", "textAlign": "center" } }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "column",
+                "alignItems": "center",
+                "padding": "30px 20px",
+                "backgroundColor": "#0f172a",
+                "borderRadius": "20px",
+                "border": "1px solid #1e293b",
+                "width": "300px",
+                "height": "460px"
+              },
+              "animationIn": { "preset": "fadeIn", "duration": "0.5s", "delay": "0.3s" },
+              "children": [
+                {
+                  "tag": "shape",
+                  "attrs": {
+                    "kind": "rect",
+                    "fill": "#10b981",
+                    "stroke": "#34d399",
+                    "strokeWidth": 5.0
+                  },
+                  "style": { "width": "180px", "height": "180px", "marginBottom": "30px" }
+                },
+                { "tag": "h3", "content": "rect", "style": { "color": "#f8fafc", "fontSize": "24px", "fontWeight": 700, "marginBottom": "8px" } },
+                { "tag": "p", "content": "fill: #10b981\nstroke: #34d399 (5px)", "style": { "color": "#94a3b8", "fontSize": "18px", "textAlign": "center" } }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "column",
+                "alignItems": "center",
+                "padding": "30px 20px",
+                "backgroundColor": "#0f172a",
+                "borderRadius": "20px",
+                "border": "1px solid #1e293b",
+                "width": "300px",
+                "height": "460px"
+              },
+              "animationIn": { "preset": "fadeIn", "duration": "0.5s", "delay": "0.45s" },
+              "children": [
+                {
+                  "tag": "shape",
+                  "attrs": {
+                    "kind": "line",
+                    "stroke": "#f59e0b",
+                    "strokeWidth": 8.0
+                  },
+                  "style": { "width": "200px", "height": "160px", "marginTop": "10px", "marginBottom": "40px" }
+                },
+                { "tag": "h3", "content": "line", "style": { "color": "#f8fafc", "fontSize": "24px", "fontWeight": 700, "marginBottom": "8px" } },
+                { "tag": "p", "content": "diagonal stroke\nstroke: #f59e0b (8px)", "style": { "color": "#94a3b8", "fontSize": "18px", "textAlign": "center" } }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "column",
+                "alignItems": "center",
+                "padding": "30px 20px",
+                "backgroundColor": "#0f172a",
+                "borderRadius": "20px",
+                "border": "1px solid #1e293b",
+                "width": "300px",
+                "height": "460px"
+              },
+              "animationIn": { "preset": "fadeIn", "duration": "0.5s", "delay": "0.6s" },
+              "children": [
+                {
+                  "tag": "shape",
+                  "attrs": {
+                    "kind": "path",
+                    "d": "M 90 10 L 115 65 L 175 75 L 130 115 L 140 175 L 90 145 L 40 175 L 50 115 L 5 75 L 65 65 Z",
+                    "fill": "#ec4899",
+                    "stroke": "#f472b6",
+                    "strokeWidth": 4.0
+                  },
+                  "style": { "width": "180px", "height": "180px", "marginBottom": "30px" }
+                },
+                { "tag": "h3", "content": "path (SVG)", "style": { "color": "#f8fafc", "fontSize": "24px", "fontWeight": 700, "marginBottom": "8px" } },
+                { "tag": "p", "content": "SVG path d: Star\nfill: #ec4899 (4px)", "style": { "color": "#94a3b8", "fontSize": "18px", "textAlign": "center" } }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

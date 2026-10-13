@@ -1,0 +1,125 @@
+{
+  "id": "scene-01-intro",
+  "duration": "3s",
+  "background": "${darkCanvas}",
+  "nodes": [
+    {
+      "tag": "div",
+      "style": {
+        "display": "flex",
+        "flexDirection": "column",
+        "alignItems": "center",
+        "justifyContent": "center",
+        "width": "1920px",
+        "height": "1080px",
+        "padding": "60px"
+      },
+      "children": [
+        {
+          "tag": "div",
+          "style": {
+            "padding": "10px 24px",
+            "backgroundColor": "#1e1b4b",
+            "borderRadius": "999px",
+            "border": "1px solid #4338ca",
+            "marginBottom": "28px"
+          },
+          "animationIn": { "preset": "fadeIn", "duration": "0.6s" },
+          "children": [
+            {
+              "tag": "span",
+              "content": "J2V NATIVE ENGINE  •  MODULAR SCENES ($ref / src)",
+              "style": {
+                "color": "${accentCyan}",
+                "fontSize": "20px",
+                "fontWeight": 700,
+                "letterSpacing": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "tag": "h1",
+          "content": "${brandTitle}",
+          "style": {
+            "color": "${accentIndigo}",
+            "fontSize": "84px",
+            "fontWeight": 800,
+            "textAlign": "center",
+            "marginBottom": "20px"
+          },
+          "animationIn": { "preset": "zoomIn", "duration": "0.8s", "delay": "0.2s" }
+        },
+        {
+          "tag": "p",
+          "content": "Deep-Dive Feature Demo: code, shape, chart, kpi & lottie nodes",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "32px",
+            "textAlign": "center",
+            "marginBottom": "50px"
+          },
+          "animationIn": { "preset": "fadeIn", "duration": "0.6s", "delay": "0.5s" }
+        },
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "row",
+            "gap": "20px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "padding": "16px 28px",
+                "backgroundColor": "#0f172a",
+                "borderRadius": "12px",
+                "border": "1px solid #334155"
+              },
+              "children": [
+                { "tag": "span", "content": "<code> syntax highlighting", "style": { "color": "#f8fafc", "fontSize": "20px" } }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "padding": "16px 28px",
+                "backgroundColor": "#0f172a",
+                "borderRadius": "12px",
+                "border": "1px solid #334155"
+              },
+              "children": [
+                { "tag": "span", "content": "<shape> vector geometry", "style": { "color": "#f8fafc", "fontSize": "20px" } }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "padding": "16px 28px",
+                "backgroundColor": "#0f172a",
+                "borderRadius": "12px",
+                "border": "1px solid #334155"
+              },
+              "children": [
+                { "tag": "span", "content": "<chart> & <kpi> data viz", "style": { "color": "#f8fafc", "fontSize": "20px" } }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "padding": "16px 28px",
+                "backgroundColor": "#0f172a",
+                "borderRadius": "12px",
+                "border": "1px solid #334155"
+              },
+              "children": [
+                { "tag": "span", "content": "<lottie> vector animations", "style": { "color": "#f8fafc", "fontSize": "20px" } }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

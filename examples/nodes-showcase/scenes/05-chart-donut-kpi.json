@@ -1,0 +1,206 @@
+{
+  "id": "scene-05-chart-donut-kpi",
+  "duration": "3.5s",
+  "background": "${darkCanvas}",
+  "nodes": [
+    {
+      "tag": "div",
+      "style": {
+        "display": "flex",
+        "flexDirection": "column",
+        "alignItems": "center",
+        "width": "1920px",
+        "height": "1080px",
+        "padding": "50px 80px"
+      },
+      "children": [
+        {
+          "tag": "div",
+          "style": { "marginBottom": "30px", "textAlign": "center" },
+          "children": [
+            {
+              "tag": "h2",
+              "content": "Donut Chart & KPI Metric Cards",
+              "style": { "color": "${accentIndigo}", "fontSize": "48px", "fontWeight": 800, "marginBottom": "10px" }
+            },
+            {
+              "tag": "p",
+              "content": "Radial sweep animations • Center metric readout • Dynamic trend badges (▲/▼)",
+              "style": { "color": "#94a3b8", "fontSize": "24px" }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "row",
+            "justifyContent": "center",
+            "gap": "50px",
+            "width": "1760px",
+            "height": "740px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "column",
+                "alignItems": "center",
+                "padding": "36px",
+                "backgroundColor": "#0f172a",
+                "borderRadius": "24px",
+                "border": "1px solid #1e293b",
+                "width": "800px",
+                "height": "700px"
+              },
+              "animationIn": { "preset": "fadeIn", "duration": "0.6s" },
+              "children": [
+                {
+                  "tag": "h3",
+                  "content": "Resource Allocation (Donut Chart)",
+                  "style": { "color": "#f8fafc", "fontSize": "26px", "fontWeight": 700, "marginBottom": "8px" }
+                },
+                {
+                  "tag": "p",
+                  "content": "type: 'donut', innerRadius: 130, animated sweep angle",
+                  "style": { "color": "#64748b", "fontSize": "18px", "marginBottom": "20px" }
+                },
+                {
+                  "tag": "chart",
+                  "attrs": {
+                    "type": "donut",
+                    "innerRadius": 130.0,
+                    "data": [
+                      { "label": "GPU Render", "value": 45.0, "color": "#6366f1" },
+                      { "label": "Video Encoding", "value": 28.0, "color": "#38bdf8" },
+                      { "label": "Vector Layout", "value": 18.0, "color": "#10b981" },
+                      { "label": "Audio & Assets", "value": 9.0, "color": "#f59e0b" }
+                    ]
+                  },
+                  "style": { "width": "500px", "height": "500px" }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "column",
+                "gap": "24px",
+                "width": "880px",
+                "height": "700px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "row",
+                    "gap": "24px",
+                    "width": "100%"
+                  },
+                  "children": [
+                    {
+                      "tag": "kpi",
+                      "attrs": {
+                        "value": "$1.42M",
+                        "label": "ANNUAL RECURRING REVENUE",
+                        "trend": "+28.4%",
+                        "trendDirection": "up"
+                      },
+                      "style": {
+                        "backgroundColor": "#0f172a",
+                        "borderRadius": "20px",
+                        "border": "1px solid #1e293b",
+                        "width": "428px",
+                        "height": "220px"
+                      },
+                      "animationIn": { "preset": "fadeIn", "duration": "0.5s", "delay": "0.1s" }
+                    },
+                    {
+                      "tag": "kpi",
+                      "attrs": {
+                        "value": "99.98%",
+                        "label": "PIPELINE RELIABILITY SLA",
+                        "trend": "+0.04%",
+                        "trendDirection": "up"
+                      },
+                      "style": {
+                        "backgroundColor": "#0f172a",
+                        "borderRadius": "20px",
+                        "border": "1px solid #1e293b",
+                        "width": "428px",
+                        "height": "220px"
+                      },
+                      "animationIn": { "preset": "fadeIn", "duration": "0.5s", "delay": "0.2s" }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "row",
+                    "gap": "24px",
+                    "width": "100%"
+                  },
+                  "children": [
+                    {
+                      "tag": "kpi",
+                      "attrs": {
+                        "value": "38ms",
+                        "label": "NATIVE FRAME RENDER TIME",
+                        "trend": "-14ms",
+                        "trendDirection": "up"
+                      },
+                      "style": {
+                        "backgroundColor": "#0f172a",
+                        "borderRadius": "20px",
+                        "border": "1px solid #1e293b",
+                        "width": "428px",
+                        "height": "220px"
+                      },
+                      "animationIn": { "preset": "fadeIn", "duration": "0.5s", "delay": "0.3s" }
+                    },
+                    {
+                      "tag": "kpi",
+                      "attrs": {
+                        "value": "$4.2K",
+                        "label": "SERVER COMPUTE OVERHEAD",
+                        "trend": "+12.1%",
+                        "trendDirection": "down"
+                      },
+                      "style": {
+                        "backgroundColor": "#0f172a",
+                        "borderRadius": "20px",
+                        "border": "1px solid #1e293b",
+                        "width": "428px",
+                        "height": "220px"
+                      },
+                      "animationIn": { "preset": "fadeIn", "duration": "0.5s", "delay": "0.4s" }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "padding": "24px 32px",
+                    "backgroundColor": "#1e1b4b",
+                    "borderRadius": "20px",
+                    "border": "1px solid #4338ca",
+                    "width": "100%"
+                  },
+                  "children": [
+                    { "tag": "h4", "content": "Instant KPI Analytics", "style": { "color": "#f8fafc", "fontSize": "22px", "fontWeight": 700, "marginBottom": "6px" } },
+                    { "tag": "p", "content": "All cards feature automated typing counters, direction badges, and high-DPI Skia paragraph layout.", "style": { "color": "#cbd5e1", "fontSize": "17px" } }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

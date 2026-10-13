@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use crate::scene::Scene;
+use crate::scene::{Scene, SceneItem};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -15,6 +15,21 @@ pub struct Project {
     pub fonts: Vec<FontDefinition>,
     #[serde(default)]
     pub scenes: Vec<Scene>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RawProject {
+    #[serde(default = "default_version")]
+    pub version: String,
+    #[serde(default)]
+    pub meta: ProjectMeta,
+    #[serde(default)]
+    pub variables: HashMap<String, String>,
+    #[serde(default)]
+    pub fonts: Vec<FontDefinition>,
+    #[serde(default)]
+    pub scenes: Vec<SceneItem>,
 }
 
 fn default_version() -> String {

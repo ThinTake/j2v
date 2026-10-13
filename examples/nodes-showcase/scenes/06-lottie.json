@@ -1,0 +1,129 @@
+{
+  "id": "scene-06-lottie",
+  "duration": "3.5s",
+  "background": "${darkCanvas}",
+  "nodes": [
+    {
+      "tag": "div",
+      "style": {
+        "display": "flex",
+        "flexDirection": "column",
+        "alignItems": "center",
+        "width": "1920px",
+        "height": "1080px",
+        "padding": "50px 80px"
+      },
+      "children": [
+        {
+          "tag": "div",
+          "style": { "marginBottom": "30px", "textAlign": "center" },
+          "children": [
+            {
+              "tag": "h2",
+              "content": "Lottie Node — Native Vector Animations",
+              "style": { "color": "${accentCyan}", "fontSize": "48px", "fontWeight": 800, "marginBottom": "10px" }
+            },
+            {
+              "tag": "p",
+              "content": "Hardware-accelerated Skia rasterization • Synchronized timeline playback • Loop & speed controls",
+              "style": { "color": "#94a3b8", "fontSize": "24px" }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "row",
+            "justifyContent": "center",
+            "gap": "60px",
+            "width": "1760px",
+            "height": "740px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "column",
+                "alignItems": "center",
+                "padding": "36px",
+                "backgroundColor": "#0f172a",
+                "borderRadius": "24px",
+                "border": "1px solid #1e293b",
+                "width": "800px",
+                "height": "700px"
+              },
+              "animationIn": { "preset": "fadeIn", "duration": "0.6s" },
+              "children": [
+                {
+                  "tag": "h3",
+                  "content": "Starfish Vector Animation (Starfish.json)",
+                  "style": { "color": "#f8fafc", "fontSize": "26px", "fontWeight": 700, "marginBottom": "6px" }
+                },
+                {
+                  "tag": "p",
+                  "content": "src: 'assets/starfish.json', speed: 1.0, loop: true",
+                  "style": { "color": "#64748b", "fontSize": "18px", "marginBottom": "24px" }
+                },
+                {
+                  "tag": "lottie",
+                  "attrs": {
+                    "src": "assets/starfish.json",
+                    "speed": 1.0,
+                    "loop": true
+                  },
+                  "style": {
+                    "width": "500px",
+                    "height": "500px",
+                    "borderRadius": "16px"
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "column",
+                "alignItems": "center",
+                "padding": "36px",
+                "backgroundColor": "#0f172a",
+                "borderRadius": "24px",
+                "border": "1px solid #1e293b",
+                "width": "800px",
+                "height": "700px"
+              },
+              "animationIn": { "preset": "fadeIn", "duration": "0.6s", "delay": "0.2s" },
+              "children": [
+                {
+                  "tag": "h3",
+                  "content": "Festive Lights Vector Animation (Lights.json)",
+                  "style": { "color": "#f8fafc", "fontSize": "26px", "fontWeight": 700, "marginBottom": "6px" }
+                },
+                {
+                  "tag": "p",
+                  "content": "src: 'assets/lights.json', speed: 1.5, loop: true",
+                  "style": { "color": "#64748b", "fontSize": "18px", "marginBottom": "24px" }
+                },
+                {
+                  "tag": "lottie",
+                  "attrs": {
+                    "src": "assets/lights.json",
+                    "speed": 1.5,
+                    "loop": true
+                  },
+                  "style": {
+                    "width": "500px",
+                    "height": "500px",
+                    "borderRadius": "16px"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

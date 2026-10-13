@@ -1,0 +1,139 @@
+{
+  "id": "scene-04-chart-bar-line",
+  "duration": "3.5s",
+  "background": "${darkCanvas}",
+  "nodes": [
+    {
+      "tag": "div",
+      "style": {
+        "display": "flex",
+        "flexDirection": "column",
+        "alignItems": "center",
+        "width": "1920px",
+        "height": "1080px",
+        "padding": "50px 80px"
+      },
+      "children": [
+        {
+          "tag": "div",
+          "style": { "marginBottom": "30px", "textAlign": "center" },
+          "children": [
+            {
+              "tag": "h2",
+              "content": "Chart Node — Bar & Area Visualizations",
+              "style": { "color": "${accentCyan}", "fontSize": "48px", "fontWeight": 800, "marginBottom": "10px" }
+            },
+            {
+              "tag": "p",
+              "content": "Animated growth • Cubic Bézier smoothing • Area gradient fills • Staggered timing",
+              "style": { "color": "#94a3b8", "fontSize": "24px" }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "row",
+            "justifyContent": "center",
+            "gap": "50px",
+            "width": "1760px",
+            "height": "740px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "column",
+                "padding": "36px",
+                "backgroundColor": "#0f172a",
+                "borderRadius": "24px",
+                "border": "1px solid #1e293b",
+                "width": "840px",
+                "height": "700px"
+              },
+              "animationIn": { "preset": "fadeIn", "duration": "0.6s" },
+              "children": [
+                {
+                  "tag": "h3",
+                  "content": "Quarterly Revenue Growth (Bar Chart)",
+                  "style": { "color": "#f8fafc", "fontSize": "26px", "fontWeight": 700, "marginBottom": "8px" }
+                },
+                {
+                  "tag": "p",
+                  "content": "type: 'bar', showGrid: true, showValues: true, radius: 10",
+                  "style": { "color": "#64748b", "fontSize": "18px", "marginBottom": "30px" }
+                },
+                {
+                  "tag": "chart",
+                  "attrs": {
+                    "type": "bar",
+                    "showGrid": true,
+                    "showLabels": true,
+                    "showValues": true,
+                    "radius": 10.0,
+                    "gap": 22.0,
+                    "data": [
+                      { "label": "Q1 24", "value": 45.0, "color": "#38bdf8" },
+                      { "label": "Q2 24", "value": 72.0, "color": "#6366f1" },
+                      { "label": "Q3 24", "value": 94.0, "color": "#a855f7" },
+                      { "label": "Q4 24", "value": 138.0, "color": "#ec4899" },
+                      { "label": "Q1 25", "value": 185.0, "color": "#10b981" }
+                    ]
+                  },
+                  "style": { "width": "768px", "height": "500px" }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "column",
+                "padding": "36px",
+                "backgroundColor": "#0f172a",
+                "borderRadius": "24px",
+                "border": "1px solid #1e293b",
+                "width": "840px",
+                "height": "700px"
+              },
+              "animationIn": { "preset": "fadeIn", "duration": "0.6s", "delay": "0.2s" },
+              "children": [
+                {
+                  "tag": "h3",
+                  "content": "Active Rendering Streams (Area Chart)",
+                  "style": { "color": "#f8fafc", "fontSize": "26px", "fontWeight": 700, "marginBottom": "8px" }
+                },
+                {
+                  "tag": "p",
+                  "content": "type: 'area', lineWidth: 4, dotSize: 7, smooth curve",
+                  "style": { "color": "#64748b", "fontSize": "18px", "marginBottom": "30px" }
+                },
+                {
+                  "tag": "chart",
+                  "attrs": {
+                    "type": "area",
+                    "color": "#38bdf8",
+                    "showGrid": true,
+                    "lineWidth": 4.5,
+                    "dotSize": 7.0,
+                    "data": [
+                      { "label": "00:00", "value": 18.0 },
+                      { "label": "04:00", "value": 32.0 },
+                      { "label": "08:00", "value": 85.0 },
+                      { "label": "12:00", "value": 142.0 },
+                      { "label": "16:00", "value": 190.0 },
+                      { "label": "20:00", "value": 125.0 }
+                    ]
+                  },
+                  "style": { "width": "768px", "height": "500px" }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

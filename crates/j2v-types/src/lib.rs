@@ -8,8 +8,8 @@ pub mod variables;
 
 pub use animation::{AnimationIn, AnimationOut, KeyframeProperty, PropertyAnimation};
 pub use node::{Node, TriggerBy};
-pub use project::{FontDefinition, Project, ProjectMeta};
-pub use scene::{Scene, SceneTransition, TransitionPreset};
+pub use project::{FontDefinition, Project, ProjectMeta, RawProject};
+pub use scene::{Scene, SceneItem, SceneReference, SceneTransition, TransitionPreset};
 pub use style::{BackfaceVisibility, BackgroundRepeat, BorderStyle, Perspective, Style, TransformStyle};
 pub use values::{Color, LengthPercentage, LengthPercentageAuto};
 pub use variables::substitute_variables;
@@ -22,15 +22,45 @@ pub enum ProjectParseError {
     Json(#[from] serde_json::Error),
     #[error("Validation error: {0}")]
     Validation(String),
+    #[error("IO error: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("Reference resolution error: {0}")]
+    Reference(String),
 }
 
-/// Parses and deserializes a project JSON string, applying theme and variable substitutions.
-pub fn parse_project_json(raw_json: &str) -> Result<Project, ProjectParseError> {
+/// Loads and resolves a project from a file path, resolving any external scene references
+/// ($ref / src) relative to the project file's directory.
+pub fn load_project_file(path: impl AsRef<std::path::Path>) -> Result<Project, ProjectParseError> {
+    let p = path.as_ref();
+    let base_dir = p.parent().unwrap_or_else(|| std::path::Path::new("."));
+    let raw = std::fs::read_to_string(p)?;
+    parse_project_json_with_base_dir(&raw, base_dir)
+}
+
+/// Loads a raw project from a file path without resolving external scene references.
+pub fn load_raw_project_file(path: impl AsRef<std::path::Path>) -> Result<RawProject, ProjectParseError> {
+    let raw = std::fs::read_to_string(path)?;
+    parse_raw_project_json(&raw)
+}
+
+/// Parses a raw project JSON string without resolving external scene references.
+pub fn parse_raw_project_json(raw_json: &str) -> Result<RawProject, ProjectParseError> {
+    let val: serde_json::Value = serde_json::from_str(raw_json)?;
+    let raw_project: RawProject = serde_json::from_value(val)?;
+    Ok(raw_project)
+}
+
+/// Parses and deserializes a project JSON string with an explicit base directory
+/// for resolving external scene references ($ref or src).
+pub fn parse_project_json_with_base_dir(
+    raw_json: &str,
+    base_dir: &std::path::Path,
+) -> Result<Project, ProjectParseError> {
     let mut val: serde_json::Value = serde_json::from_str(raw_json)?;
 
     // Extract variables if present
+    let mut vars_map = std::collections::HashMap::new();
     if let Some(vars_obj) = val.get("variables").and_then(|v| v.as_object()) {
-        let mut vars_map = std::collections::HashMap::new();
         for (k, v) in vars_obj {
             if let Some(s) = v.as_str() {
                 vars_map.insert(k.clone(), s.to_string());
@@ -39,8 +69,72 @@ pub fn parse_project_json(raw_json: &str) -> Result<Project, ProjectParseError> 
         substitute_variables(&mut val, &vars_map);
     }
 
-    let project: Project = serde_json::from_value(val)?;
-    Ok(project)
+    let raw_project: RawProject = serde_json::from_value(val)?;
+    let mut resolved_scenes = Vec::with_capacity(raw_project.scenes.len());
+
+    for scene_item in raw_project.scenes {
+        match scene_item {
+            SceneItem::Inline(scene) => {
+                resolved_scenes.push(scene);
+            }
+            SceneItem::Reference(scene_ref) => {
+                let ref_path = base_dir.join(&scene_ref.ref_path);
+                let scene_raw = std::fs::read_to_string(&ref_path).map_err(|e| {
+                    ProjectParseError::Reference(format!(
+                        "Failed to read referenced scene file {:?}: {}",
+                        ref_path, e
+                    ))
+                })?;
+                let mut scene_val: serde_json::Value = serde_json::from_str(&scene_raw).map_err(|e| {
+                    ProjectParseError::Reference(format!(
+                        "Failed to parse referenced scene JSON {:?}: {}",
+                        ref_path, e
+                    ))
+                })?;
+
+                if !vars_map.is_empty() {
+                    substitute_variables(&mut scene_val, &vars_map);
+                }
+
+                let mut scene: Scene = serde_json::from_value(scene_val).map_err(|e| {
+                    ProjectParseError::Reference(format!(
+                        "Invalid scene schema in {:?}: {}",
+                        ref_path, e
+                    ))
+                })?;
+
+                // Apply optional property overrides from scene_ref
+                if let Some(id) = scene_ref.id {
+                    scene.id = id;
+                }
+                if let Some(duration) = scene_ref.duration {
+                    scene.duration = Some(duration);
+                }
+                if let Some(background) = scene_ref.background {
+                    scene.background = Some(background);
+                }
+                if let Some(transition) = scene_ref.transition {
+                    scene.transition = Some(transition);
+                }
+
+                resolved_scenes.push(scene);
+            }
+        }
+    }
+
+    Ok(Project {
+        version: raw_project.version,
+        meta: raw_project.meta,
+        variables: raw_project.variables,
+        fonts: raw_project.fonts,
+        scenes: resolved_scenes,
+    })
+}
+
+/// Parses and deserializes a project JSON string, applying theme and variable substitutions.
+/// Relative scene references are resolved relative to the current working directory.
+pub fn parse_project_json(raw_json: &str) -> Result<Project, ProjectParseError> {
+    parse_project_json_with_base_dir(raw_json, std::path::Path::new("."))
 }
 
 #[cfg(test)]
@@ -97,5 +191,91 @@ mod tests {
         assert_eq!(h1.content.as_deref(), Some("PORTRAIT MODE"));
         assert_eq!(h1.style.as_ref().unwrap().color, Some(Color::new(1.0, 0.0, 1.0, 1.0)));
         assert_eq!(h1.style.as_ref().unwrap().font_size, Some(LengthPercentage::Points(120.0)));
+    }
+
+    #[test]
+    fn test_parse_project_with_scene_references() {
+        let temp_dir = std::env::temp_dir().join("j2v_test_modular_scenes");
+        let _ = std::fs::create_dir_all(&temp_dir);
+
+        let scene1_path = temp_dir.join("scene1.json");
+        std::fs::write(
+            &scene1_path,
+            r##"{
+                "id": "scene-one",
+                "duration": "3s",
+                "background": "#ff0000",
+                "nodes": [
+                    { "tag": "h1", "content": "Scene One Content" }
+                ]
+            }"##,
+        ).unwrap();
+
+        let scene2_path = temp_dir.join("scene2.json");
+        std::fs::write(
+            &scene2_path,
+            r##"{
+                "id": "scene-two",
+                "duration": "4s",
+                "background": "${themeBg}",
+                "nodes": [
+                    { "tag": "p", "content": "Scene Two with ${themeColor}" }
+                ]
+            }"##,
+        ).unwrap();
+
+        let project_json = r##"{
+            "version": "1.0",
+            "meta": { "title": "Modular Project" },
+            "variables": {
+                "themeBg": "#00ff00",
+                "themeColor": "emerald"
+            },
+            "scenes": [
+                { "$ref": "scene1.json", "duration": "5s" },
+                { "src": "scene2.json" }
+            ]
+        }"##;
+
+        let proj = parse_project_json_with_base_dir(project_json, &temp_dir).expect("Failed to parse modular project");
+        assert_eq!(proj.scenes.len(), 2);
+
+        // Scene 1 duration was overridden from 3s to 5s
+        assert_eq!(proj.scenes[0].id, "scene-one");
+        assert_eq!(proj.scenes[0].duration.as_deref(), Some("5s"));
+        assert_eq!(proj.scenes[0].background.as_deref(), Some("#ff0000"));
+        assert_eq!(proj.scenes[0].nodes[0].content.as_deref(), Some("Scene One Content"));
+
+        // Scene 2 variables were substituted
+        assert_eq!(proj.scenes[1].id, "scene-two");
+        assert_eq!(proj.scenes[1].duration.as_deref(), Some("4s"));
+        assert_eq!(proj.scenes[1].background.as_deref(), Some("#00ff00"));
+        assert_eq!(proj.scenes[1].nodes[0].content.as_deref(), Some("Scene Two with emerald"));
+
+        // Clean up
+        let _ = std::fs::remove_dir_all(&temp_dir);
+    }
+
+    #[test]
+    fn test_missing_reference_file_error() {
+        let temp_dir = std::env::temp_dir().join("j2v_test_missing_ref");
+        let _ = std::fs::create_dir_all(&temp_dir);
+
+        let project_json = r##"{
+            "scenes": [
+                { "$ref": "nonexistent_scene.json" }
+            ]
+        }"##;
+
+        let result = parse_project_json_with_base_dir(project_json, &temp_dir);
+        assert!(result.is_err());
+        match result.err().unwrap() {
+            ProjectParseError::Reference(msg) => {
+                assert!(msg.contains("nonexistent_scene.json"));
+            }
+            other => panic!("Expected Reference error, got {:?}", other),
+        }
+
+        let _ = std::fs::remove_dir_all(&temp_dir);
     }
 }

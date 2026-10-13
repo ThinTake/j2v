@@ -1,0 +1,36 @@
+{
+  "id": "title-scene",
+  "duration": "2.5s",
+  "background": "#0b0f19",
+  "nodes": [
+    {
+      "tag": "h1",
+      "content": "${projectName}",
+      "style": {
+        "color": "${accentColor}",
+        "fontSize": "80px",
+        "textAlign": "center",
+        "marginTop": "280px"
+      },
+      "animationIn": {
+        "preset": "zoomIn",
+        "duration": "0.8s"
+      }
+    },
+    {
+      "tag": "p",
+      "content": "Modular Scene Architecture ($ref & src)",
+      "style": {
+        "color": "#94a3b8",
+        "fontSize": "36px",
+        "textAlign": "center",
+        "marginTop": "24px"
+      },
+      "animationIn": {
+        "preset": "fadeIn",
+        "duration": "0.6s",
+        "delay": "0.4s"
+      }
+    }
+  ]
+}

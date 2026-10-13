@@ -1,0 +1,25 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Modular Scene Demo",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
+  },
+  "variables": {
+    "projectName": "J2V NATIVE",
+    "accentColor": "#6366f1"
+  },
+  "scenes": [
+    {
+      "$ref": "scenes/01-title.json"
+    },
+    {
+      "$ref": "scenes/02-features.json"
+    },
+    {
+      "src": "scenes/03-outro.json",
+      "duration": "3s"
+    }
+  ]
+}

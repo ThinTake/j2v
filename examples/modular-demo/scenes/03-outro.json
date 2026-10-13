@@ -1,0 +1,31 @@
+{
+  "id": "outro-scene",
+  "duration": "2.5s",
+  "background": "#020617",
+  "nodes": [
+    {
+      "tag": "h1",
+      "content": "Ready for Production",
+      "style": {
+        "color": "#10b981",
+        "fontSize": "72px",
+        "textAlign": "center",
+        "marginTop": "320px"
+      },
+      "animationIn": {
+        "preset": "zoomIn",
+        "duration": "0.7s"
+      }
+    },
+    {
+      "tag": "p",
+      "content": "j2v split  •  j2v bundle  •  j2v render",
+      "style": {
+        "color": "#cbd5e1",
+        "fontSize": "36px",
+        "textAlign": "center",
+        "marginTop": "30px"
+      }
+    }
+  ]
+}

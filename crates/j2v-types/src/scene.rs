@@ -16,6 +16,28 @@ pub struct Scene {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum SceneItem {
+    Reference(SceneReference),
+    Inline(Scene),
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SceneReference {
+    #[serde(rename = "$ref", alias = "src")]
+    pub ref_path: String,
+    #[serde(default)]
+    pub id: Option<String>,
+    #[serde(default)]
+    pub duration: Option<String>,
+    #[serde(default)]
+    pub background: Option<String>,
+    #[serde(default)]
+    pub transition: Option<SceneTransition>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SceneTransition {
     #[serde(default)]
