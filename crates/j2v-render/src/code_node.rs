@@ -415,38 +415,6 @@ fn measure_text_width(text: &str, font_registry: &FontRegistry, font_size: f32) 
     create_paragraph(&params, font_registry, 100_000.0).max_intrinsic_width()
 }
 
-/// Splits a word stream to a char budget (human-typing reveal). Returns the
-/// visible words plus the caret position as (word index in the FULL stream,
-/// at_end) — `at_end=false` means the caret sits at the word's start.
-/// Newlines cost one char, matching the cost-model text.
-pub fn reveal_words(
-    words: Vec<crate::code_morph::WordToken>,
-    budget_chars: usize,
-) -> (Vec<crate::code_morph::WordToken>, Option<(usize, bool)>) {
-    use crate::code_morph::WordToken;
-    let total: usize = words.iter().map(|w| w.text.chars().count()).sum();
-    if budget_chars >= total {
-        return (words, None);
-    }
-    let mut remaining = budget_chars;
-    let mut out: Vec<WordToken> = Vec::new();
-    for (i, w) in words.into_iter().enumerate() {
-        if remaining == 0 {
-            return (out, Some((i, false)));
-        }
-        let len = w.text.chars().count();
-        if remaining >= len {
-            remaining -= len;
-            out.push(w);
-        } else {
-            let text: String = w.text.chars().take(remaining).collect();
-            out.push(WordToken { text, ..w });
-            return (out, Some((i, true)));
-        }
-    }
-    (out, None)
-}
-
 /// Float step selector for `codeSteps` morphs. Time-based
 /// (`stepFrom`/`stepTo`/`stepDelay`/`stepDuration`, steps are 0-based) unless
 /// an animated/static `step` value is authored — both settle exactly on
@@ -511,12 +479,14 @@ fn default_title_for_lang(lang: &str) -> &'static str {
 
 use crate::code_morph::{
     enter_progress as morph_enter, layout_words, leave_progress as morph_leave, lerp_color4f,
-    measure_words, plan_morph, split_words, word_paragraph, MORPH_SLIDE_PX,
+    measure_words, plan_morph, split_words, stagger_progress, word_paragraph, MORPH_SLIDE_PX,
 };
 
 /// Steps mode (`codeSteps`): token-level morph between highlighted steps with
-/// human-typing reveal gating the entering tokens. Always uses the manual
-/// word layout (even when settled) so morph boundaries never pop.
+/// humanized per-token stagger. Typing attrs are intentionally ignored here —
+/// the typewriter reveal and the morph fight over the same entering tokens.
+/// Always uses the manual word layout (even when settled) so morph boundaries
+/// never pop.
 #[allow(clippy::too_many_arguments)]
 fn render_steps_mode(
     canvas: &Canvas,
@@ -557,7 +527,7 @@ fn render_steps_mode(
     let to_idx = (s.ceil() as usize).min(n - 1);
     let p = (s - s.floor()) as f32;
 
-    // Highlight both Seiten.
+    // Highlight both sides.
     let from_lines = split_tokens_per_line(&highlight_code(&steps[from_idx], language, theme));
     let to_lines = if to_idx == from_idx {
         from_lines.clone()
@@ -565,25 +535,21 @@ fn render_steps_mode(
         split_tokens_per_line(&highlight_code(&steps[to_idx], language, theme))
     };
 
-    // Human-typing reveal budgets over each step's full text.
-    let typing = attr_bool(attrs, "typing", false);
-    let to_chars: Vec<char> = steps[to_idx].chars().collect();
-    let from_chars: Vec<char> = steps[from_idx].chars().collect();
-    let shown_to = if typing {
-        typing_shown_count(attrs, local_time, &to_chars)
-    } else {
-        usize::MAX
-    };
-    let shown_from = if typing {
-        typing_shown_count(attrs, local_time, &from_chars)
-    } else {
-        usize::MAX
-    };
-    let (from_words, _) = reveal_words(split_words(&from_lines), shown_from);
-    let (to_words, cursor_word) = reveal_words(split_words(&to_lines), shown_to);
-    let typing_done = !typing || shown_to >= to_chars.len();
+    // Word streams (no typewriter reveal in steps mode: morphs humanize
+    // through per-token stagger instead).
+    let from_words = split_words(&from_lines);
+    let to_words = split_words(&to_lines);
 
     let plan = plan_morph(&from_words, &to_words);
+
+    // Humanized stagger seed: morphSeed, else the typing seed, else default.
+    let humanize = attrs
+        .get("humanize")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(j2v_animation::DEFAULT_HUMANIZE) as f32;
+    let seed = attr_u64(attrs, "morphSeed")
+        .or_else(|| attr_u64(attrs, "typingSeed"))
+        .unwrap_or(j2v_animation::DEFAULT_TYPING_SEED as u64) as u32;
 
     let line_height = font_size * 1.55;
     let max_lines = from_lines.len().max(to_lines.len()).max(1);
@@ -628,28 +594,10 @@ fn render_steps_mode(
     let total_target_lines = to_lines.len().max(1);
     let first = scroll_first_visible(attrs, local_time, total_target_lines.max(1));
     let first_line = (first.floor() as usize).clamp(1, total_target_lines);
-    let mut first_row = to_rows
+    let first_row = to_rows
         .iter()
         .position(|&l| l + 1 >= first_line)
         .unwrap_or(0);
-    let has_explicit_scroll = attrs.contains_key("startLine")
-        || attrs.contains_key("scrollFrom")
-        || attrs.contains_key("scrollTo");
-    if !has_explicit_scroll {
-        if let Some((cw, _)) = cursor_word {
-            if let Some(cp) = to_placed.iter().find(|pl| pl.word_idx == cw) {
-                let cursor_bottom = cp.y + line_height;
-                let window_top = row_top(first_row);
-                if cursor_bottom - window_top > avail_h {
-                    while first_row < cp.row
-                        && cursor_bottom - row_top(first_row) > avail_h
-                    {
-                        first_row += 1;
-                    }
-                }
-            }
-        }
-    }
     let frac = (first - first.floor()).clamp(0.0, 0.999);
     let skip_px = row_top(first_row) + frac * line_height;
 
@@ -669,9 +617,11 @@ fn render_steps_mode(
     };
     let visible = |y: f32| y + line_height > start_y && y < avail_bottom;
 
-    // Movers glide position + color. Row-split pieces zip in order; each
-    // side slices its own char range (mover pairs share identical text).
+    // Movers glide position + color, each on its own staggered sub-window.
+    // Row-split pieces zip in order; each side slices its own char range
+    // (mover pairs share identical text).
     for (fi, ti) in &plan.movers {
+        let pi = stagger_progress(p, *ti, seed, humanize);
         let fp = from_map.get(fi).map(|v| v.as_slice()).unwrap_or(&[]);
         let tp = to_map.get(ti).map(|v| v.as_slice()).unwrap_or(&[]);
         let pieces = fp.len().max(tp.len()).max(1);
@@ -696,24 +646,27 @@ fn render_steps_mode(
             if piece_text.is_empty() {
                 continue;
             }
-            let y = start_y + (fy + (ty - fy) * p) - skip_px;
+            let y = start_y + (fy + (ty - fy) * pi) - skip_px;
             if !visible(y) {
                 continue;
             }
             draw_word(
                 canvas,
                 &piece_text,
-                lerp_color4f(from_w.color, to_w.color, p),
-                if p < 0.5 { from_w.bold } else { to_w.bold },
-                if p < 0.5 { from_w.italic } else { to_w.italic },
-                fx + (tx - fx) * p,
+                lerp_color4f(from_w.color, to_w.color, pi),
+                if pi < 0.5 { from_w.bold } else { to_w.bold },
+                if pi < 0.5 { from_w.italic } else { to_w.italic },
+                fx + (tx - fx) * pi,
                 y,
             );
         }
     }
-    // Leavers fade + slide down.
-    let lp = morph_leave(p);
+    // Leavers fade + slide down on staggered sub-windows.
     for fi in &plan.leavers {
+        let lp = morph_leave(stagger_progress(p, *fi, seed, humanize));
+        if lp <= 0.0 {
+            continue;
+        }
         if let Some(pieces) = from_map.get(fi) {
             let w = &from_words[*fi];
             for pi in pieces {
@@ -729,22 +682,23 @@ fn render_steps_mode(
             }
         }
     }
-    // Enterers fade + slide up (typing reveal already gated them).
-    let ep = morph_enter(p);
-    if ep > 0.0 || p == 0.0 {
-        for ti in &plan.enterers {
-            if let Some(pieces) = to_map.get(ti) {
-                let w = &to_words[*ti];
-                for pi in pieces {
-                    if let Some(pl) = to_placed.get(*pi) {
-                        let y = start_y + pl.y - MORPH_SLIDE_PX * (1.0 - ep) - skip_px;
-                        if !visible(y) {
-                            continue;
-                        }
-                        let mut c = w.color;
-                        c.a *= ep;
-                        draw_word(canvas, &w.text, c, w.bold, w.italic, pl.x, y);
+    // Enterers fade + slide up on staggered sub-windows.
+    for ti in &plan.enterers {
+        let ep = morph_enter(stagger_progress(p, *ti, seed, humanize));
+        if ep <= 0.0 {
+            continue;
+        }
+        if let Some(pieces) = to_map.get(ti) {
+            let w = &to_words[*ti];
+            for pi in pieces {
+                if let Some(pl) = to_placed.get(*pi) {
+                    let y = start_y + pl.y - MORPH_SLIDE_PX * (1.0 - ep) - skip_px;
+                    if !visible(y) {
+                        continue;
                     }
+                    let mut c = w.color;
+                    c.a *= ep;
+                    draw_word(canvas, &w.text, c, w.bold, w.italic, pl.x, y);
                 }
             }
         }
@@ -792,42 +746,6 @@ fn render_steps_mode(
             // its own line box would otherwise float above the code glyphs.
             let num_y = y + ((line_height - num_p.height()).max(0.0)) / 2.0;
             render_text_paragraph(canvas, &num_p, Point::new(rect.left() + 6.0, num_y));
-        }
-    }
-
-    // Typing block caret at the end of the last revealed word.
-    let show_caret = attr_bool(attrs, "caret", true)
-        && !typing_done
-        && local_time.is_finite()
-        && j2v_animation::caret_visible_at(local_time);
-    if show_caret {
-        if let Some((cw, at_end)) = cursor_word {
-            // Caret sits at the start/end of a target-layout word; a newline
-            // word resolves to the start of the next row.
-            let caret_spot = to_placed.iter().find(|pl| pl.word_idx == cw).map(|pl| {
-                if to_words.get(cw).map(|w| w.text.as_str()) == Some("\n") {
-                    (0.0, (pl.row + 1) as f32 * line_height)
-                } else {
-                    (pl.x + if at_end { pl.width } else { 0.0 }, pl.y)
-                }
-            });
-            if let Some((cx_rel, cy_rel)) = caret_spot {
-                let y = start_y + cy_rel - skip_px;
-                if y + line_height > start_y && y < avail_bottom {
-                    let caret_color = attrs
-                        .get("caretColor")
-                        .and_then(|v| v.as_str())
-                        .and_then(parse_hex_color)
-                        .unwrap_or(CURSOR_FG);
-                    let mut caret_paint = Paint::default();
-                    caret_paint.set_color4f(caret_color, None);
-                    let cw = (font_size * 0.55).max(2.0);
-                    canvas.draw_rect(
-                        Rect::from_xywh(code_x + cx_rel + 1.0, y, cw, line_height),
-                        &caret_paint,
-                    );
-                }
-            }
         }
     }
 
@@ -1389,34 +1307,6 @@ mod tests {
         assert_eq!(step_value(&anim, 0.0, 4), 0.0);
         assert_eq!(step_value(&anim, 2.0, 4), 1.0);
         assert_eq!(step_value(&anim, 9.0, 4), 2.0);
-    }
-
-    #[test]
-    fn test_reveal_words_slices_stream() {
-        use crate::code_morph::WordToken;
-        let mk = |t: &str| WordToken {
-            text: t.to_string(),
-            color: DEFAULT_CODE_FG,
-            bold: false,
-            italic: false,
-            scope: String::new(),
-            line_idx: 0,
-        };
-        let words = vec![mk("let"), mk(" "), mk("x"), mk("\n"), mk("ok")];
-        let (out, cursor) = reveal_words(words, 5);
-        let joined: String = out.iter().map(|w| w.text.as_str()).collect();
-        assert_eq!(joined, "let x");
-        // Budget ends exactly at the "\n": caret at its start.
-        assert_eq!(cursor, Some((3, false)));
-        // Partial word: caret at the revealed end.
-        let words2 = vec![mk("ab"), mk("cd")];
-        let (out, cursor) = reveal_words(words2, 3);
-        let joined: String = out.iter().map(|w| w.text.as_str()).collect();
-        assert_eq!(joined, "abc");
-        assert_eq!(cursor, Some((1, true)));
-        let (out, cursor) = reveal_words(vec![mk("ab"), mk("cd")], 100);
-        assert_eq!(out.len(), 2);
-        assert_eq!(cursor, None);
     }
 
     #[test]

@@ -28,6 +28,18 @@ pub fn enter_progress(p: f32) -> f32 {
 /// Vertical nudge (px) for leaving / entering tokens.
 pub const MORPH_SLIDE_PX: f32 = 10.0;
 
+/// Humanized per-token progress: staggers each token's sub-window by seeded
+/// jitter so morphs ripple instead of moving in lockstep. `humanize = 0`
+/// recovers the uniform morph; spread caps at 35% of the duration.
+pub fn stagger_progress(p: f32, order: usize, seed: u32, humanize: f32) -> f32 {
+    let spread = (humanize.clamp(0.0, 1.0) * 0.35).min(0.9);
+    if spread <= 0.0 {
+        return p.clamp(0.0, 1.0);
+    }
+    let s = j2v_animation::typing::hash01(order as u32, seed) as f32;
+    ((p - s * spread) / (1.0 - spread)).clamp(0.0, 1.0)
+}
+
 pub fn lerp_color4f(a: Color4f, b: Color4f, t: f32) -> Color4f {
     Color4f::new(
         a.r + (b.r - a.r) * t,
@@ -49,7 +61,9 @@ pub struct WordToken {
 }
 
 /// Split per-line highlight runs into keyed word tokens. Newlines become
-/// their own (zero-width) tokens; `\r` is stripped.
+/// their own (zero-width) tokens: line boundaries in the input imply them
+/// (`split_tokens_per_line` consumes the `\n` chars), except after the last
+/// line — mirroring `str::lines()`. `\r` is stripped.
 pub fn split_words(lines: &[Vec<CodeToken>]) -> Vec<WordToken> {
     fn class_of(c: char) -> u8 {
         if c == '\n' {
@@ -64,6 +78,7 @@ pub fn split_words(lines: &[Vec<CodeToken>]) -> Vec<WordToken> {
     }
 
     let mut out = Vec::new();
+    let last_line = lines.len().saturating_sub(1);
     for (line_idx, line) in lines.iter().enumerate() {
         for tok in line {
             let mut buf = String::new();
@@ -110,6 +125,26 @@ pub fn split_words(lines: &[Vec<CodeToken>]) -> Vec<WordToken> {
                 buf.push(c);
             }
             flush_buf(&mut out, &mut buf);
+        }
+        // Line boundary implies a newline, except after the final line.
+        if line_idx != last_line {
+            let (color, bold, italic, scope) = line
+                .last()
+                .map(|t| (t.color, t.bold, t.italic, t.scope.clone()))
+                .unwrap_or((
+                    Color4f::new(1.0, 1.0, 1.0, 1.0),
+                    false,
+                    false,
+                    String::new(),
+                ));
+            out.push(WordToken {
+                text: "\n".to_string(),
+                color,
+                bold,
+                italic,
+                scope,
+                line_idx,
+            });
         }
     }
     out
@@ -363,18 +398,38 @@ mod tests {
 
     #[test]
     fn test_split_words_grouping() {
-        let lines = vec![vec![CodeToken {
-            text: "let x_1 = foo(  a+b );\n".to_string(),
+        let line = |t: &str| {
+            vec![CodeToken {
+                text: t.to_string(),
+                color: Color4f::new(1.0, 1.0, 1.0, 1.0),
+                bold: false,
+                italic: false,
+                scope: "source".to_string(),
+            }]
+        };
+        let lines = vec![line("let x_1 = foo(  a+b );")];
+        let words: Vec<String> = split_words(&lines).iter().map(|w| w.text.clone()).collect();
+        assert_eq!(
+            words,
+            vec!["let", " ", "x_1", " ", "=", " ", "foo", "(", "  ", "a", "+", "b", " ", ");"]
+        );
+    }
+
+    #[test]
+    fn test_split_words_inserts_line_breaks() {
+        let mk = |t: &str| CodeToken {
+            text: t.to_string(),
             color: Color4f::new(1.0, 1.0, 1.0, 1.0),
             bold: false,
             italic: false,
             scope: "source".to_string(),
-        }]];
-        let words: Vec<String> = split_words(&lines).iter().map(|w| w.text.clone()).collect();
-        assert_eq!(
-            words,
-            vec!["let", " ", "x_1", " ", "=", " ", "foo", "(", "  ", "a", "+", "b", " ", ");", "\n"]
-        );
+        };
+        // "a\n\nb" splits to ["a", "", "b"]: breaks after lines 0 and 1 only.
+        let words = split_words(&[vec![mk("a")], vec![], vec![mk("b")]]);
+        let texts: Vec<String> = words.iter().map(|w| w.text.clone()).collect();
+        assert_eq!(texts, vec!["a", "\n", "\n", "b"]);
+        assert_eq!(words[1].line_idx, 0);
+        assert_eq!(words[2].line_idx, 1);
     }
 
     #[test]
@@ -406,6 +461,17 @@ mod tests {
         assert_eq!(enter_progress(0.6), 0.0);
         assert!((enter_progress(1.0) - 1.0).abs() < 1e-6);
         assert!((enter_progress(0.8) - 0.5).abs() < 1e-6);
+    }
+
+    #[test]
+    fn test_stagger_progress_bounds() {
+        // Uniform at humanize 0, staggered but bounded otherwise.
+        assert_eq!(stagger_progress(0.5, 3, 7, 0.0), 0.5);
+        assert_eq!(stagger_progress(0.0, 3, 7, 0.9), 0.0);
+        assert_eq!(stagger_progress(1.0, 3, 7, 0.9), 1.0);
+        let a = stagger_progress(0.5, 0, 7, 0.9);
+        let b = stagger_progress(0.5, 1, 7, 0.9);
+        assert!((0.0..=1.0).contains(&a) && (0.0..=1.0).contains(&b));
     }
 
     #[test]

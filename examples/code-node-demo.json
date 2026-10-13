@@ -390,7 +390,7 @@
       "nodes": [
         {
           "tag": "h1",
-          "content": "morph + typing combo",
+          "content": "morph + humanize ripple",
           "style": {
             "color": "#ffffff",
             "fontSize": "40px",
@@ -402,7 +402,7 @@
         },
         {
           "tag": "p",
-          "content": "survivors glide \u00b7 new code types itself in",
+          "content": "per-token stagger \u00b7 no lockstep \u00b7 typing stays single-mode",
           "style": {
             "color": "#94a3b8",
             "fontSize": "22px",
@@ -424,8 +424,7 @@
             "stepTo": 1,
             "stepDelay": "0.5s",
             "stepDuration": "1.5s",
-            "typing": true,
-            "typingSpeed": 70
+            "humanize": 0.9
           },
           "style": {
             "x": "140px",
