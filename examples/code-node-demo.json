@@ -1,0 +1,288 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Code node demo - every feature",
+    "width": 1280,
+    "height": 720,
+    "fps": 30
+  },
+  "scenes": [
+    {
+      "id": "s1_langs",
+      "duration": "5s",
+      "background": "#0f172a",
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "languages + themes",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "40px",
+            "x": "140px",
+            "y": "20px",
+            "width": "1000px",
+            "height": "56px"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "typescript \u00b7 onedark \u00b7 highlightLines [6, 7]",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "22px",
+            "x": "140px",
+            "y": "76px",
+            "width": "1000px",
+            "height": "34px"
+          }
+        },
+        {
+          "tag": "code",
+          "attrs": {
+            "language": "typescript",
+            "highlightLines": [
+              6,
+              7
+            ]
+          },
+          "content": "interface User {\n  id: number;\n  name: string;\n  active: boolean;\n}\n\nfunction greet(user: User): string {\n  return `hello, ${user.name}!`;\n}\n\nconst admin: User = { id: 1, name: \"ada\", active: true };\nconsole.log(greet(admin));\n",
+          "style": {
+            "x": "140px",
+            "y": "130px",
+            "width": "1000px",
+            "height": "500px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2_wrap",
+      "duration": "5s",
+      "background": "#0f172a",
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "wrap: true (default)",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "40px",
+            "x": "140px",
+            "y": "20px",
+            "width": "1000px",
+            "height": "56px"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "long lines soft-wrap, highlight intact",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "22px",
+            "x": "140px",
+            "y": "76px",
+            "width": "1000px",
+            "height": "34px"
+          }
+        },
+        {
+          "tag": "code",
+          "attrs": {
+            "language": "rust"
+          },
+          "content": "fn main() {\n    let short = 1;\n    let this_is_an_extremely_long_variable_name = some_module::some_function(first_argument, second_argument, third_argument, fourth_argument);\n    // a very long comment explaining why the quick brown fox jumps over the lazy dog repeatedly until wrapping kicks in\n    println!(\"short={short} long={this_is_an_extremely_long_variable_name}\");\n}\n",
+          "style": {
+            "x": "140px",
+            "y": "130px",
+            "width": "1000px",
+            "height": "500px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s3_nowrap",
+      "duration": "4s",
+      "background": "#0f172a",
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "wrap: false",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "40px",
+            "x": "140px",
+            "y": "20px",
+            "width": "1000px",
+            "height": "56px"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "classic single-line clipping",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "22px",
+            "x": "140px",
+            "y": "76px",
+            "width": "1000px",
+            "height": "34px"
+          }
+        },
+        {
+          "tag": "code",
+          "attrs": {
+            "language": "rust",
+            "wrap": false
+          },
+          "content": "fn main() {\n    let short = 1;\n    let this_is_an_extremely_long_variable_name = some_module::some_function(first_argument, second_argument, third_argument, fourth_argument);\n    // a very long comment explaining why the quick brown fox jumps over the lazy dog repeatedly until wrapping kicks in\n    println!(\"short={short} long={this_is_an_extremely_long_variable_name}\");\n}\n",
+          "style": {
+            "x": "140px",
+            "y": "130px",
+            "width": "1000px",
+            "height": "500px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s4_scroll",
+      "duration": "5s",
+      "background": "#0f172a",
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "startLine: 40",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "40px",
+            "x": "140px",
+            "y": "20px",
+            "width": "1000px",
+            "height": "56px"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "true numbers survive the jump \u00b7 scrollbar on the right",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "22px",
+            "x": "140px",
+            "y": "76px",
+            "width": "1000px",
+            "height": "34px"
+          }
+        },
+        {
+          "tag": "code",
+          "attrs": {
+            "language": "rust",
+            "startLine": 40,
+            "fontSize": 18
+          },
+          "content": "fn load_all() {\n    let item_01 = process_record(1, \"payload_01\"); // record 01\n    let item_02 = process_record(2, \"payload_02\"); // record 02\n    let item_03 = process_record(3, \"payload_03\"); // record 03\n    let item_04 = process_record(4, \"payload_04\"); // record 04\n    let item_05 = process_record(5, \"payload_05\"); // record 05\n    let item_06 = process_record(6, \"payload_06\"); // record 06\n    let item_07 = process_record(7, \"payload_07\"); // record 07\n    let item_08 = process_record(8, \"payload_08\"); // record 08\n    let item_09 = process_record(9, \"payload_09\"); // record 09\n    let item_10 = process_record(10, \"payload_10\"); // record 10\n    let item_11 = process_record(11, \"payload_11\"); // record 11\n    let item_12 = process_record(12, \"payload_12\"); // record 12\n    let item_13 = process_record(13, \"payload_13\"); // record 13\n    let item_14 = process_record(14, \"payload_14\"); // record 14\n    let item_15 = process_record(15, \"payload_15\"); // record 15\n    let item_16 = process_record(16, \"payload_16\"); // record 16\n    let item_17 = process_record(17, \"payload_17\"); // record 17\n    let item_18 = process_record(18, \"payload_18\"); // record 18\n    let item_19 = process_record(19, \"payload_19\"); // record 19\n    let item_20 = process_record(20, \"payload_20\"); // record 20\n    let item_21 = process_record(21, \"payload_21\"); // record 21\n    let item_22 = process_record(22, \"payload_22\"); // record 22\n    let item_23 = process_record(23, \"payload_23\"); // record 23\n    let item_24 = process_record(24, \"payload_24\"); // record 24\n    let item_25 = process_record(25, \"payload_25\"); // record 25\n    let item_26 = process_record(26, \"payload_26\"); // record 26\n    let item_27 = process_record(27, \"payload_27\"); // record 27\n    let item_28 = process_record(28, \"payload_28\"); // record 28\n    let item_29 = process_record(29, \"payload_29\"); // record 29\n    let item_30 = process_record(30, \"payload_30\"); // record 30\n    let item_31 = process_record(31, \"payload_31\"); // record 31\n    let item_32 = process_record(32, \"payload_32\"); // record 32\n    let item_33 = process_record(33, \"payload_33\"); // record 33\n    let item_34 = process_record(34, \"payload_34\"); // record 34\n    let item_35 = process_record(35, \"payload_35\"); // record 35\n    let item_36 = process_record(36, \"payload_36\"); // record 36\n    let item_37 = process_record(37, \"payload_37\"); // record 37\n    let item_38 = process_record(38, \"payload_38\"); // record 38\n    let item_39 = process_record(39, \"payload_39\"); // record 39\n    let item_40 = process_record(40, \"payload_40\"); // record 40\n    let item_41 = process_record(41, \"payload_41\"); // record 41\n    let item_42 = process_record(42, \"payload_42\"); // record 42\n    let item_43 = process_record(43, \"payload_43\"); // record 43\n    let item_44 = process_record(44, \"payload_44\"); // record 44\n    let item_45 = process_record(45, \"payload_45\"); // record 45\n    let item_46 = process_record(46, \"payload_46\"); // record 46\n    let item_47 = process_record(47, \"payload_47\"); // record 47\n    let item_48 = process_record(48, \"payload_48\"); // record 48\n    let item_49 = process_record(49, \"payload_49\"); // record 49\n    let item_50 = process_record(50, \"payload_50\"); // record 50\n    let item_51 = process_record(51, \"payload_51\"); // record 51\n    let item_52 = process_record(52, \"payload_52\"); // record 52\n    let item_53 = process_record(53, \"payload_53\"); // record 53\n    let item_54 = process_record(54, \"payload_54\"); // record 54\n    let item_55 = process_record(55, \"payload_55\"); // record 55\n    let item_56 = process_record(56, \"payload_56\"); // record 56\n    let item_57 = process_record(57, \"payload_57\"); // record 57\n    let item_58 = process_record(58, \"payload_58\"); // record 58\n    let item_59 = process_record(59, \"payload_59\"); // record 59\n    let item_60 = process_record(60, \"payload_60\"); // record 60\n}\n",
+          "style": {
+            "x": "140px",
+            "y": "130px",
+            "width": "1000px",
+            "height": "500px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s5_anim",
+      "duration": "7s",
+      "background": "#0f172a",
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "scrollFrom 1 \u2192 scrollTo 45",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "40px",
+            "x": "140px",
+            "y": "20px",
+            "width": "1000px",
+            "height": "56px"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "smooth animated scroll over 5s",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "22px",
+            "x": "140px",
+            "y": "76px",
+            "width": "1000px",
+            "height": "34px"
+          }
+        },
+        {
+          "tag": "code",
+          "attrs": {
+            "language": "rust",
+            "fontSize": 18,
+            "scrollFrom": 1,
+            "scrollTo": 45,
+            "scrollDuration": "5s"
+          },
+          "content": "fn journey() {\n    step(01); // phase 01 of the climb\n    step(02); // phase 02 of the climb\n    step(03); // phase 03 of the climb\n    step(04); // phase 04 of the climb\n    step(05); // phase 05 of the climb\n    step(06); // phase 06 of the climb\n    step(07); // phase 07 of the climb\n    step(08); // phase 08 of the climb\n    step(09); // phase 09 of the climb\n    step(10); // phase 10 of the climb\n    step(11); // phase 11 of the climb\n    step(12); // phase 12 of the climb\n    step(13); // phase 13 of the climb\n    step(14); // phase 14 of the climb\n    step(15); // phase 15 of the climb\n    step(16); // phase 16 of the climb\n    step(17); // phase 17 of the climb\n    step(18); // phase 18 of the climb\n    step(19); // phase 19 of the climb\n    step(20); // phase 20 of the climb\n    step(21); // phase 21 of the climb\n    step(22); // phase 22 of the climb\n    step(23); // phase 23 of the climb\n    step(24); // phase 24 of the climb\n    step(25); // phase 25 of the climb\n    step(26); // phase 26 of the climb\n    step(27); // phase 27 of the climb\n    step(28); // phase 28 of the climb\n    step(29); // phase 29 of the climb\n    step(30); // phase 30 of the climb\n    step(31); // phase 31 of the climb\n    step(32); // phase 32 of the climb\n    step(33); // phase 33 of the climb\n    step(34); // phase 34 of the climb\n    step(35); // phase 35 of the climb\n    step(36); // phase 36 of the climb\n    step(37); // phase 37 of the climb\n    step(38); // phase 38 of the climb\n    step(39); // phase 39 of the climb\n    step(40); // phase 40 of the climb\n    step(41); // phase 41 of the climb\n    step(42); // phase 42 of the climb\n    step(43); // phase 43 of the climb\n    step(44); // phase 44 of the climb\n    step(45); // phase 45 of the climb\n    step(46); // phase 46 of the climb\n    step(47); // phase 47 of the climb\n    step(48); // phase 48 of the climb\n    step(49); // phase 49 of the climb\n    step(50); // phase 50 of the climb\n}\n",
+          "style": {
+            "x": "140px",
+            "y": "130px",
+            "width": "1000px",
+            "height": "500px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s6_typing",
+      "duration": "8s",
+      "background": "#0f172a",
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "typing: true @ 60 chars/s",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "40px",
+            "x": "140px",
+            "y": "20px",
+            "width": "1000px",
+            "height": "56px"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "typewriter reveal \u00b7 blinking cursor \u00b7 auto-follow",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "22px",
+            "x": "140px",
+            "y": "76px",
+            "width": "1000px",
+            "height": "34px"
+          }
+        },
+        {
+          "tag": "code",
+          "attrs": {
+            "language": "bash",
+            "typing": true,
+            "typingSpeed": 60
+          },
+          "content": "$ cargo run --quiet\nCompiling j2v\u884co v0.1.0\n    Finished dev profile in 1.2s\n     Running `target/debug/j2v`\nHello, canvas! pixels placed: 921600\nerror: no match \u2014 retrying with backoff\u2026\ndone in 3 passes: 12 files, 0 warnings.\n",
+          "style": {
+            "x": "140px",
+            "y": "130px",
+            "width": "1000px",
+            "height": "500px"
+          }
+        }
+      ]
+    }
+  ]
+}
