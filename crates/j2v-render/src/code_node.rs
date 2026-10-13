@@ -788,7 +788,10 @@ fn render_steps_mode(
                 ..Default::default()
             };
             let num_p = create_paragraph(&num_params, font_registry, gutter_w - 6.0 - gutter_pad);
-            render_text_paragraph(canvas, &num_p, Point::new(rect.left() + 6.0, y + 2.0));
+            // Center the number block on the row: the smaller number face in
+            // its own line box would otherwise float above the code glyphs.
+            let num_y = y + ((line_height - num_p.height()).max(0.0)) / 2.0;
+            render_text_paragraph(canvas, &num_p, Point::new(rect.left() + 6.0, num_y));
         }
     }
 
@@ -1151,7 +1154,10 @@ pub fn render_code_node(
                 ..Default::default()
             };
             let num_p = create_paragraph(&num_params, font_registry, gutter_w - 6.0 - gutter_pad);
-            render_text_paragraph(canvas, &num_p, Point::new(rect.left() + 6.0, y + 2.0));
+            // Center the number block on the row: the smaller number face in
+            // its own line box would otherwise float above the code glyphs.
+            let num_y = y + ((line_height - num_p.height()).max(0.0)) / 2.0;
+            render_text_paragraph(canvas, &num_p, Point::new(rect.left() + 6.0, num_y));
         }
 
         render_text_paragraph(canvas, &laid_line.para, Point::new(code_x, y));
