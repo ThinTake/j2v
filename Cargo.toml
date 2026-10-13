@@ -31,7 +31,7 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
 skia-safe = { version = "0.80", features = ["textlayout"] }
 syntect = { version = "5.3", default-features = false, features = ["default-fancy"] }
-rasterlottie = { version = "0.2", default-features = false, features = ["images"] }
+rasterlottie = { version = "0.2", default-features = false, features = ["images", "text"] }
 usvg = "0.48"
 base64 = "0.22"
 

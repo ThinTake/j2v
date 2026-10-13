@@ -16,7 +16,7 @@
       "children": [
         {
           "tag": "div",
-          "style": { "marginBottom": "40px", "textAlign": "center" },
+          "style": { "display": "flex", "flexDirection": "column", "alignItems": "center", "marginBottom": "40px" },
           "children": [
             {
               "tag": "h2",

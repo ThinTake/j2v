@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 
 use j2v_timeline::query::ActiveNodeState;
 use j2v_types::style::{ObjectFit, Style};
-use rasterlottie::{Animation, RenderConfig, Renderer, Rgba8};
+use rasterlottie::{Animation, RenderConfig, Renderer, Rgba8, SupportProfile};
 use skia_safe::{
     AlphaType, Canvas, Color4f, ColorType, Data, Image, ImageInfo, ISize, Paint, PaintStyle, Point,
     Rect,
@@ -96,7 +96,12 @@ impl LottieCache {
             }
         }
 
-        let renderer = Renderer::default();
+        let mut profile = SupportProfile::target_corpus();
+        profile.allow_effects = true;
+        profile.allow_unknown_shape_items = true;
+        profile.allow_external_image_assets = true;
+        profile.allow_text_layers = true;
+        let renderer = Renderer::new(profile);
         let prepared = renderer
             .prepare(&anim)
             .map_err(|e| format!("Failed to prepare Lottie animation: {e}"))?;
@@ -152,9 +157,14 @@ pub fn render_lottie_node(
     let mut rendered = false;
 
     if let Some(src_str) = src {
-        if let Ok(frame_img) = lottie_cache.get_frame(src_str, active_state.local_time, speed, loop_anim) {
-            render_image(canvas, &frame_img, rect, fit);
-            rendered = true;
+        match lottie_cache.get_frame(src_str, active_state.local_time, speed, loop_anim) {
+            Ok(frame_img) => {
+                render_image(canvas, &frame_img, rect, fit);
+                rendered = true;
+            }
+            Err(e) => {
+                eprintln!("[LOTTIE ERROR] Failed to render Lottie from '{}': {}", src_str, e);
+            }
         }
     }
 
