@@ -329,7 +329,33 @@ pub fn paint_container_box(
 
 ---
 
-## 7. Frame Buffer Extraction
+## 7. Scene-Cut Compositing (`transition_blend.rs`)
+
+During a transition overlap both scenes render to reused scratch surfaces (`RenderContext::scratch_pair`, allocated once at context size), then composite once onto the main canvas. Steady-state frames skip this and draw directly.
+
+```rust
+// crates/j2v-render/src/renderer.rs (overlap branch)
+
+let (surf_a, surf_b) = ctx.scratch_pair()?;
+render_scene_into(surf_a.canvas(), project, out_scene, out_local, &caches);
+render_scene_into(surf_b.canvas(), project, in_scene, in_local, &caches);
+let (img_a, img_b) = (surf_a.image_snapshot(), surf_b.image_snapshot());
+ctx.surface.canvas().clear(Color::TRANSPARENT);
+blend_transition(ctx.surface.canvas(), &img_a, &img_b, ov.spec, ov.progress, frame_index, w, h);
+```
+
+Blending vocabulary (all CPU-raster safe, 1080p measured 5–90ms per cut frame):
+- **Transform/clip cuts** (slides, hard wipes, zooms): offset draws, clip rects, centered scales — no offscreen layers.
+- **Soft reveals** (diagonalWipe): `save_layer` + `DstIn` axial gradient mask. The layer paint stays normal; only the mask draw uses `DstIn` (a `DstIn` layer paint would re-apply on restore and erase the base).
+- **Multi-region reveals** (blinds, paintBrush, liquidDrops): union of open regions as one multi-contour `PathBuilder` clip — partial `DstIn` shapes cannot erase, so masks must be complete (full-rect gradient) or clips.
+- **Pixel effects** (pixelate, glitch, liquidStreaks): coarse downscale/upscale (`FilterMode::Nearest` image shader), per-slice `draw_image_rect` displacement, RGB channel-split via matrix color filters.
+- **Page curl** (pageTurn): half-plane clip of $A$, viewport-clipped blurred fold shadow on $B$ (blur sigma capped — large radii are brutally expensive on CPU), gradient backface flap.
+
+Every blend arm overdraws opaquely so no previous-frame pixel can leak through a translucent first draw (regression-tested via byte-identical repeat renders).
+
+---
+
+## 8. Frame Buffer Extraction
 
 After all active nodes in a frame are painted to the surface, the pixel data is read as RGBA8888 and delivered directly to the video encoder without copying through intermediate files:
 

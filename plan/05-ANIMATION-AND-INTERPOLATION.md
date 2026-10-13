@@ -276,14 +276,26 @@ fn oklab_to_srgb(l: f32, a: f32, b: f32) -> (f32, f32, f32) {
 
 ## 6. Scene Transition Engine
 
-Transitions composite outgoing Scene $A$ and incoming Scene $B$ during the overlap window:
+Transitions composite outgoing Scene $A$ and incoming Scene $B$ during the overlap window. Both scenes render to reused scratch surfaces (`RenderContext::scratch_pair`, allocated once), then `j2v-render/src/transition_blend.rs` composites once onto the main canvas. Steady-state frames keep the direct-draw fast path. All procedural noise is seeded (default: hash of the scene id) so a given (cut, frame) always renders identical pixels.
 
-| Transition | Scene A Transform / Alpha | Scene B Transform / Alpha |
+Pure cut math (eased progress, deterministic slat/stroke/drop/slice layouts) lives in `j2v-animation/src/transition.rs`, unit-tested without Skia.
+
+| Transition | Params | Technique |
 | :--- | :--- | :--- |
-| **`crossfade`** | $\alpha = 1.0 - t$ | $\alpha = t$ |
-| **`slideLeft`** | $X = -W \cdot t$, $\alpha = 1.0$ | $X = W \cdot (1.0 - t)$, $\alpha = 1.0$ |
-| **`slideRight`** | $X = W \cdot t$, $\alpha = 1.0$ | $X = -W \cdot (1.0 - t)$, $\alpha = 1.0$ |
-| **`zoom`** | Scale: $1.0 + 0.5t$, $\alpha = 1.0 - t$ | Scale: $0.8 + 0.2t$, $\alpha = t$ |
-| **`wipeLeft`** | Clip rect $[0, 0, W \cdot (1.0 - t), H]$ | Full viewport behind $A$ |
+| **`cut`** | — | Hard cut, no overlap |
+| **`fade` / `dissolve`** | — | Alpha crossfade |
+| **`fadeToBlack`** | — | Two-phase dip through black |
+| **`slideLeft/Right/Up/Down`** | — | Both scenes translate, fully opaque |
+| **`wipeLeft/Right/Up/Down`** | — | Hard-edge clip reveal |
+| **`diagonalWipe`** | `angle` deg, `feather` 0..1 | `save_layer` + `DstIn` axial gradient mask |
+| **`zoomIn` / `zoomOut`** | — | Centered scale + fade |
+| **`blinds`** | `count` slats, `direction` h/v | Union of staggered slat rects as one clip path |
+| **`pixelate`** | — | Coarse mosaic of both snapshots, per-block A/B select by stable hash |
+| **`paintBrush`** | `count` strokes | Stroke bands + jittered bristle dots as one clip path |
+| **`liquidStreaks`** | `intensity` 0..1 | Vertical strip blits with sinusoidal offsets + settle veil |
+| **`liquidDrops`** | `count` | Union of expanding droplet discs as one clip path |
+| **`glitch`** | `intensity` 0..1 | Slice displacement + RGB channel-split ghosts + scanlines; snaps to clean $B$ at $p = 1$ |
+| **`glitchReveal`** | `intensity` 0..1 | Same machinery under a $\sin(\pi p)$ envelope — resolves clean |
+| **`pageTurn`** | — | Half-plane clip of $A$, blurred fold shadow on $B$, gradient backface flap (2D approximation; viewport-clipped, blur sigma capped for CPU budgets) |
 
-Scene transitions are executed on GPU surfaces using Skia blend modes with zero extra render passes.
+Easing (`linear | ease | easeIn | easeOut | easeInOut | cubic-bezier(...)`) applies to the 0..1 cut progress. Defaults: `easeInOut` for wipes/masks/slides, `linear` for glitch, `easeOut` for pixelate/dissolve. Measured 1080p blend cost: 5–90ms per cut frame (CPU raster).

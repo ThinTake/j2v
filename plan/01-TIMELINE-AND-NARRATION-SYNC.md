@@ -421,15 +421,18 @@ impl<'a> SceneTimeResolver<'a> {
 
 ## 8. Scene Transitions & Global Timeline Mapping
 
-Once intra-scene node timings are computed, scenes are mapped onto the **Global Timeline**:
+Once intra-scene node timings are computed, scenes are mapped onto the **Global Timeline**. One cut carries exactly one effect: `scene.transition` on the incoming scene governs the cut.
 
 1. **Sequential concatenation:**
    $$T_{\text{scene\_start}}[0] = 0.0$$
    $$T_{\text{scene\_start}}[i] = T_{\text{scene\_end}}[i-1] - \text{transition\_overlap}[i]$$
-2. **Transition Overlap:**
-   When scene $A$ transitions into scene $B$ via `crossfade` with duration 1.0s, scene $B$ begins 1.0s before scene $A$ ends.
+2. **Transition Overlap (shared time, clamped):**
+   When scene $A$ transitions into scene $B$ via `fade` with duration 1.0s, scene $B$ begins 1.0s before scene $A$ ends. The overlap is clamped to half of the shorter adjacent scene so a long cut can never swallow a whole scene or rewind into earlier scenes; `cut` produces no overlap at all.
+   $$\text{overlap}[i] = \min(\text{duration}[i],\, 0.5 \cdot \text{dur}[i-1],\, 0.5 \cdot \text{dur}[i])$$
+   Transition time is **shared, not added**: the last `overlap` seconds of $A$ play underneath the incoming $B$. Authors should leave expendable handles at scene boundaries. Total duration:
 3. **Total Video Duration:**
    $$\text{Duration}_{\text{total}} = T_{\text{scene\_start}}[N-1] + \text{Duration}[N-1]$$
+4. **Edges:** scene 0's `transition` (if any, and not `cut`) plays from the project background over its head — no timeline shift. `Project.outro` (if any) shares the last scene's tail, dissolving into the project background — total duration unchanged.
 
 ---
 
@@ -444,12 +447,30 @@ pub struct FrameState<'a> {
     pub global_time: f64,
     pub frame_index: u64,
     pub active_scenes: Vec<ActiveSceneState<'a>>,
+    /// Live cut between two scenes (governing spec from the incoming scene).
+    pub overlap: Option<OverlapState<'a>>,
+    /// First-scene entrance (background -> scene), if live.
+    pub entrance: Option<EdgeState<'a>>,
+    /// Project outro (scene -> background), if live.
+    pub outro: Option<EdgeState<'a>>,
+}
+
+pub struct OverlapState<'a> {
+    pub out_index: usize,
+    pub in_index: usize,
+    pub spec: &'a ResolvedTransition, // resolved preset + clamped duration + easing/params
+    pub progress: f32,                // raw 0..1 cut progress (easing applied at blend time)
+}
+
+pub struct EdgeState<'a> {
+    pub scene_index: usize,
+    pub spec: &'a ResolvedTransition,
+    pub progress: f32,
 }
 
 pub struct ActiveSceneState<'a> {
     pub scene: &'a ResolvedScene,
     pub local_time: f64,
-    pub transition_alpha: f32, // For blending crossfades/transitions
     pub active_nodes: Vec<ActiveNodeState<'a>>,
 }
 

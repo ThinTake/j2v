@@ -1,0 +1,989 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Transition demo - all presets and options",
+    "width": 1280,
+    "height": 720,
+    "fps": 30
+  },
+  "outro": {
+    "preset": "fadeToBlack",
+    "duration": "0.8s"
+  },
+  "scenes": [
+    {
+      "id": "s00_opening",
+      "duration": "2.4s",
+      "background": "#0f172a",
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "Scene Transitions",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "72px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "every preset + every option - rust engine",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s01_fade",
+      "duration": "2.2s",
+      "background": "#1d4ed8",
+      "transition": {
+        "preset": "fade",
+        "duration": "0.7s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "fade",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "default crossfade",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s02_dissolve",
+      "duration": "2.2s",
+      "background": "#059669",
+      "transition": {
+        "preset": "dissolve",
+        "duration": "0.7s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "dissolve",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "film-style dissolve",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s03_fade-black",
+      "duration": "2.2s",
+      "background": "#b45309",
+      "transition": {
+        "preset": "fadeToBlack",
+        "duration": "0.9s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "fadeToBlack",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "dip through black",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s04_slide-left",
+      "duration": "2.2s",
+      "background": "#6d28d9",
+      "transition": {
+        "preset": "slideLeft",
+        "duration": "0.7s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "slideLeft",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "push left",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s05_slide-right",
+      "duration": "2.2s",
+      "background": "#be185d",
+      "transition": {
+        "preset": "slideRight",
+        "duration": "0.7s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "slideRight",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "push right",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s06_slide-up",
+      "duration": "2.2s",
+      "background": "#0e7490",
+      "transition": {
+        "preset": "slideUp",
+        "duration": "0.7s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "slideUp",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "push up",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s07_slide-down",
+      "duration": "2.2s",
+      "background": "#4d7c0f",
+      "transition": {
+        "preset": "slideDown",
+        "duration": "0.7s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "slideDown",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "push down",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s08_slide-ease",
+      "duration": "2.2s",
+      "background": "#dc2626",
+      "transition": {
+        "preset": "slideLeft",
+        "duration": "0.7s",
+        "easing": "linear"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "slideLeft + linear",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "easing: linear vs default easeInOut",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s09_wipe-left",
+      "duration": "2.2s",
+      "background": "#1d4ed8",
+      "transition": {
+        "preset": "wipeLeft",
+        "duration": "0.7s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "wipeLeft",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "hard reveal from left",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s10_wipe-right",
+      "duration": "2.2s",
+      "background": "#059669",
+      "transition": {
+        "preset": "wipeRight",
+        "duration": "0.7s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "wipeRight",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "hard reveal from right",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s11_wipe-up",
+      "duration": "2.2s",
+      "background": "#b45309",
+      "transition": {
+        "preset": "wipeUp",
+        "duration": "0.7s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "wipeUp",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "hard reveal from bottom",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s12_wipe-down",
+      "duration": "2.2s",
+      "background": "#6d28d9",
+      "transition": {
+        "preset": "wipeDown",
+        "duration": "0.7s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "wipeDown",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "hard reveal from top",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s13_diag-45",
+      "duration": "2.2s",
+      "background": "#be185d",
+      "transition": {
+        "preset": "diagonalWipe",
+        "duration": "0.8s",
+        "angle": 45
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "diagonalWipe angle 45",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "feather 0.15 default",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s14_diag-135",
+      "duration": "2.2s",
+      "background": "#0e7490",
+      "transition": {
+        "preset": "diagonalWipe",
+        "duration": "0.8s",
+        "angle": 135
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "diagonalWipe angle 135",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "travels the other diagonal",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s15_diag-soft",
+      "duration": "2.2s",
+      "background": "#4d7c0f",
+      "transition": {
+        "preset": "diagonalWipe",
+        "duration": "0.8s",
+        "angle": 20,
+        "feather": 0.5
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "diagonalWipe feather 0.5",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "wide soft edge",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s16_zoom-in",
+      "duration": "2.2s",
+      "background": "#dc2626",
+      "transition": {
+        "preset": "zoomIn",
+        "duration": "0.7s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "zoomIn",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "punch in",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s17_zoom-out",
+      "duration": "2.2s",
+      "background": "#1d4ed8",
+      "transition": {
+        "preset": "zoomOut",
+        "duration": "0.7s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "zoomOut",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "pull back",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s18_blinds-4",
+      "duration": "2.2s",
+      "background": "#059669",
+      "transition": {
+        "preset": "blinds",
+        "duration": "0.9s",
+        "count": 4
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "blinds count 4",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "wide slats, horizontal",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s19_blinds-16",
+      "duration": "2.2s",
+      "background": "#b45309",
+      "transition": {
+        "preset": "blinds",
+        "duration": "0.9s",
+        "count": 16
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "blinds count 16",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "narrow slats",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s20_blinds-v",
+      "duration": "2.2s",
+      "background": "#6d28d9",
+      "transition": {
+        "preset": "blinds",
+        "duration": "0.9s",
+        "count": 10,
+        "direction": "vertical"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "blinds vertical",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "direction: vertical, count 10",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s21_pixelate",
+      "duration": "2.2s",
+      "background": "#be185d",
+      "transition": {
+        "preset": "pixelate",
+        "duration": "0.9s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "pixelate",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "block-mosaic dissolve",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s22_brush-2",
+      "duration": "2.2s",
+      "background": "#0e7490",
+      "transition": {
+        "preset": "paintBrush",
+        "duration": "1.0s",
+        "count": 2
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "paintBrush count 2",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "two broad strokes",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s23_brush-6",
+      "duration": "2.2s",
+      "background": "#4d7c0f",
+      "transition": {
+        "preset": "paintBrush",
+        "duration": "1.0s",
+        "count": 6
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "paintBrush count 6",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "six fine strokes + bristles",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s24_streaks-soft",
+      "duration": "2.2s",
+      "background": "#dc2626",
+      "transition": {
+        "preset": "liquidStreaks",
+        "duration": "0.9s",
+        "intensity": 0.4
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "liquidStreaks 0.4",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "intensity: 0.4 gentle wobble",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s25_streaks-wild",
+      "duration": "2.2s",
+      "background": "#1d4ed8",
+      "transition": {
+        "preset": "liquidStreaks",
+        "duration": "0.9s",
+        "intensity": 1.0
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "liquidStreaks 1.0",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "intensity: 1.0 full turbulence",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s26_drops-3",
+      "duration": "2.2s",
+      "background": "#059669",
+      "transition": {
+        "preset": "liquidDrops",
+        "duration": "1.0s",
+        "count": 3
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "liquidDrops count 3",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "three big droplets",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s27_drops-12",
+      "duration": "2.2s",
+      "background": "#b45309",
+      "transition": {
+        "preset": "liquidDrops",
+        "duration": "1.0s",
+        "count": 12
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "liquidDrops count 12",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "twelve small droplets",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s28_glitch-soft",
+      "duration": "2.2s",
+      "background": "#6d28d9",
+      "transition": {
+        "preset": "glitch",
+        "duration": "0.8s",
+        "intensity": 0.5
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "glitch 0.5",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "intensity: 0.5, ends with punch",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s29_glitch-full",
+      "duration": "2.2s",
+      "background": "#be185d",
+      "transition": {
+        "preset": "glitch",
+        "duration": "0.8s",
+        "intensity": 1.0
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "glitch 1.0",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "intensity: 1.0 maximum displacement",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s30_glitch-reveal",
+      "duration": "2.2s",
+      "background": "#0e7490",
+      "transition": {
+        "preset": "glitchReveal",
+        "duration": "0.9s",
+        "count": 40
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "glitchReveal",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "peaks mid-cut, resolves clean",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s31_page-turn",
+      "duration": "2.2s",
+      "background": "#4d7c0f",
+      "transition": {
+        "preset": "pageTurn",
+        "duration": "1.0s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "pageTurn",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "corner curl + shadow + backface",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    }
+  ]
+}

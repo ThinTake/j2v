@@ -101,16 +101,20 @@ This document defines the actionable, step-by-step engineering roadmap for build
 ---
 
 ### Phase 5: Animation Engine & Scene Transitions
-- **Target Crate:** `crates/j2v-animation`
+- **Target Crates:** `crates/j2v-animation`, `crates/j2v-render`, `crates/j2v-timeline`
 - **Deliverables:**
   - Implement Newton-Raphson cubic-bezier solver and spring physics.
   - Implement entrance presets (`fadeIn`, `fadeInUp`, `slideInLeft`, `zoomIn`, `bounceIn`) and exit presets.
   - Implement transform decomposition (translate, rotate, scale, skew) and matrix lerp.
   - Implement Oklab perceptual color space interpolation.
-  - Implement scene transition compositing (`crossfade`, `slideLeft`, `zoom`, `wipe`).
+  - Implement single-transition cut model (`scene.transition` governs the cut into that scene; project-level `outro`; overlap clamped to half the shorter scene; `cut` = hard cut).
+  - Implement scene-cut compositing over reused scratch surfaces: `cut`, `fade`, `dissolve`, `fadeToBlack`, `slideLeft/Right/Up/Down`, `wipeLeft/Right/Up/Down`, `diagonalWipe`, `zoomIn/Out`, `blinds`, `pixelate`, `paintBrush`, `liquidStreaks/Drops`, `glitch`, `glitchReveal`, `pageTurn`.
+  - Pure cut math in `j2v-animation/src/transition.rs` (seeded, deterministic); Skia compositing in `j2v-render/src/transition_blend.rs`.
 - **Verification Criteria:**
   - Automated unit tests validating easing values at $\tau \in [0.0, 0.5, 1.0]$.
   - Visual frame sequence verifying smooth motion trajectories without jump artifacts.
+  - Per-preset regression tests: cut midpoint blends (differs from both endpoints) and renders byte-identical pixels on repeat; 1080p blend budget < 500ms worst case (measured 5–90ms).
+  - Demo video `rust/examples/transition-demo.mp4` (from `transition-demo.json`) covers every preset and its options.
 
 ---
 

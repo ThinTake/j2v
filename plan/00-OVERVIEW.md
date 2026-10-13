@@ -123,7 +123,7 @@ crates/
 ├── j2v-timeline/       # TimeValue parser, DAG graph, Topological resolver, Narration anchors
 ├── j2v-layout/         # Taffy integration, style converter, text measurement bridge
 ├── j2v-render/         # Skia canvas painter, SkParagraph shaper, SVG, Skottie, GPU context
-├── j2v-animation/      # Easing curves, presets (fadeIn, zoomIn, etc.), property interpolators
+├── j2v-animation/      # Easing curves, presets (fadeIn, zoomIn, etc.), property interpolators, scene-cut math
 ├── j2v-encoder/        # FFmpeg bindings (libavcodec/libavformat), video frame encoder
 └── j2v-cli/            # Standalone binary entrypoint (render, frame, strip, duration, inspect)
 ```
@@ -136,7 +136,7 @@ crates/
 | **`j2v-timeline`** | Parsing time strings (`s`/`m`/`f`), reference expressions, DAG resolution, narration cues | `petgraph`, `regex`, `smallvec` |
 | **`j2v-layout`** | Building Taffy trees, mapping styles to Taffy flex/grid, computing bounding boxes | `taffy` (v0.6+), `kurbo` |
 | **`j2v-render`** | Skia surface creation (Vulkan/Metal/Raster), drawing nodes, font registration, SVG, Skottie | `skia-safe`, `image` |
-| **`j2v-animation`**| Interpolation between style states, bezier easing, spring physics, preset macros | `glam` or `mint` |
+| **`j2v-animation`**| Interpolation between style states, bezier easing, spring physics, preset macros, deterministic scene-cut layouts (slats, strokes, drops, slices) | `glam` or `mint` |
 | **`j2v-encoder`**  | Receiving raw RGBA buffers, encoding H.264 video packets, muxing MP4 | `ffmpeg-next` (or `ffmpeg-sys-next`) |
 | **`j2v-cli`**      | CLI arguments (`clap`), progress bars (`indicatif`), MCP agent interface | `clap`, `indicatif`, `tokio` |
 
@@ -163,8 +163,9 @@ As requested, this plan intentionally bounds the scope to build an uncompromised
    - Presets: `fadeIn`, `fadeOut`, `slideIn*`, `zoomIn`, `zoomOut`, `bounceIn`, etc.
    - Keyframe property animations: interpolating opacity, transforms (translate, scale, rotate), colors, widths/heights.
    - Easing functions: `linear`, `easeIn`, `easeOut`, `easeInOut`, `spring`.
-4. **Scene Transitions:**
-   - `fade`, `slide`, `wipe`, `zoom` between consecutive scenes.
+4. **Scene Transitions (one cut, one effect):**
+   - `scene.transition` governs the cut into that scene; project-level `outro` ends the video. Cut time is shared (overlap, clamped).
+   - `cut`, `fade`, `dissolve`, `fadeToBlack`, slides, hard wipes, `diagonalWipe`, zooms, `blinds`, `pixelate`, `paintBrush`, `liquidStreaks/Drops`, `glitch`, `glitchReveal`, `pageTurn` — composited over reused scratch surfaces.
 5. **Standalone Compilation & CLI Tooling:**
    - Commands: `render`, `frame`, `strip`, `duration`, `inspect`.
    - Single-file binary distribution for Linux (x86_64, aarch64), macOS (Apple Silicon, Intel), and Windows.

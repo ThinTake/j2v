@@ -44,6 +44,11 @@ pub struct Project {
     pub variables: HashMap<String, String>,
     #[serde(default)]
     pub fonts: Vec<FontDefinition>,
+    #[serde(default)]
+    pub audio: Option<AudioTracks>,
+    /// End-of-video fade into the project background (see §3).
+    #[serde(default)]
+    pub outro: Option<SceneTransition>,
     pub scenes: Vec<Scene>,
 }
 
@@ -87,6 +92,8 @@ pub enum FontDefinition {
 
 ## 3. Scene & Transition Types
 
+One cut, one effect: `Scene.transition` governs the cut **from the previous scene into this scene**. The first scene's transition plays from the project background; the end-of-video fade lives in `Project.outro`. Cut time is shared (overlap, see doc 01 §8), clamped to half of the shorter adjacent scene; `cut` is a hard cut with no overlap. Unknown preset names are a hard deserialization error.
+
 ```rust
 // crates/j2v-types/src/scene.rs
 
@@ -110,16 +117,49 @@ pub struct Scene {
 #[serde(rename_all = "camelCase")]
 pub struct SceneTransition {
     #[serde(default)]
-    pub r#in: Option<TransitionPreset>,
+    pub preset: TransitionKind, // default: fade
+    #[serde(default = "default_transition_duration")]
+    pub duration: String, // e.g. "0.5s"
+    /// Easing over the 0..1 cut progress. Defaults per preset
+    /// (easeInOut for wipes/masks, linear for glitch, easeOut for pixelate).
     #[serde(default)]
-    pub out: Option<TransitionPreset>,
+    pub easing: Option<String>,
+    // Per-preset parameters (all optional, all clamped):
+    #[serde(default)]
+    pub count: Option<u32>, // blinds slats / brush strokes / drops / glitch slices
+    #[serde(default)]
+    pub angle: Option<f32>, // diagonalWipe travel direction, degrees
+    #[serde(default)]
+    pub feather: Option<f32>, // soft-edge width of wipe masks, 0..1
+    #[serde(default)]
+    pub direction: Option<String>, // "horizontal" | "vertical" (blinds)
+    #[serde(default)]
+    pub intensity: Option<f32>, // effect strength 0..1 (glitch, liquid)
+    #[serde(default)]
+    pub seed: Option<u64>, // deterministic noise seed (default: hash of scene id)
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Every supported cut preset, serialized camelCase.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
-pub struct TransitionPreset {
-    pub preset: String, // "fade", "crossfade", "slideLeft", "slideRight", "zoom"
-    pub duration: String, // e.g. "0.5s"
+pub enum TransitionKind {
+    Cut,          // hard cut, no overlap
+    #[default]
+    Fade,         // crossfade (alias: "crossfade")
+    Dissolve,     // film-style dissolve
+    FadeToBlack,  // dip through black
+    SlideLeft, SlideRight, SlideUp, SlideDown,
+    WipeLeft, WipeRight, WipeUp, WipeDown, // hard-edge reveals
+    DiagonalWipe, // soft-edged diagonal reveal (angle, feather)
+    ZoomIn, ZoomOut,
+    Blinds,       // venetian slats (count, direction)
+    Pixelate,     // block-mosaic dissolve
+    PaintBrush,   // procedural brush-stroke reveal (count)
+    LiquidStreaks, // vertical streak distortion settle (intensity)
+    LiquidDrops,  // expanding droplet reveals (count)
+    Glitch,       // RGB-split slice displacement, ends with a punch (intensity)
+    GlitchReveal, // peaks mid-cut, resolves clean (intensity)
+    PageTurn,     // corner curl with shadow + backface (2D approximation)
 }
 ```
 
