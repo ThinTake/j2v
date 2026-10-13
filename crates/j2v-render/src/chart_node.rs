@@ -4,7 +4,8 @@ use j2v_timeline::query::ActiveNodeState;
 use j2v_types::style::Style;
 use j2v_types::values::Color as J2vColor;
 use skia_safe::{
-    gradient_shader, Canvas, Color4f, Paint, PaintStyle, PathBuilder, Point, RRect, Rect, TileMode,
+    gradient::{self, Colors, Gradient, Interpolation},
+    Canvas, Color4f, Paint, PaintStyle, PathBuilder, Point, RRect, Rect, TileMode,
 };
 
 use crate::fonts::FontRegistry;
@@ -188,14 +189,15 @@ fn render_bar_chart(
             bar_color.a,
         );
 
-        if let Some(shader) = gradient_shader::linear(
-            (p0, p1),
-            (&[lighter, bar_color][..], skia_safe::ColorSpace::new_srgb()),
-            None,
+        let colors = [lighter, bar_color];
+        let colors_spec = Colors::new_evenly_spaced(
+            &colors,
             TileMode::Clamp,
-            gradient_shader::Flags::INTERPOLATE_COLORS_IN_PREMUL,
-            None,
-        ) {
+            Some(skia_safe::ColorSpace::new_srgb()),
+        );
+        let grad = Gradient::new(colors_spec, Interpolation::from_flags(1));
+
+        if let Some(shader) = gradient::shaders::linear_gradient((p0, p1), &grad, None) {
             bar_paint.set_shader(shader);
         } else {
             bar_paint.set_color4f(bar_color, None);
@@ -356,14 +358,15 @@ fn render_line_area_chart(
         let top_color = Color4f::new(line_color.r, line_color.g, line_color.b, 0.35);
         let bot_color = Color4f::new(line_color.r, line_color.g, line_color.b, 0.0);
 
-        if let Some(shader) = gradient_shader::linear(
-            (p_top, p_bot),
-            (&[top_color, bot_color][..], skia_safe::ColorSpace::new_srgb()),
-            None,
+        let colors = [top_color, bot_color];
+        let colors_spec = Colors::new_evenly_spaced(
+            &colors,
             TileMode::Clamp,
-            gradient_shader::Flags::INTERPOLATE_COLORS_IN_PREMUL,
-            None,
-        ) {
+            Some(skia_safe::ColorSpace::new_srgb()),
+        );
+        let grad = Gradient::new(colors_spec, Interpolation::from_flags(1));
+
+        if let Some(shader) = gradient::shaders::linear_gradient((p_top, p_bot), &grad, None) {
             area_paint.set_shader(shader);
         }
 

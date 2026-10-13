@@ -1,8 +1,8 @@
 use j2v_types::style::ObjectFit;
 use skia_safe::{
-    canvas::SaveLayerRec, gradient_shader, BlendMode, Canvas, Color4f, Data, Image, Matrix,
-    Paint, PaintCap, PaintJoin, PaintStyle, Path as SkiaPath, PathBuilder as SkiaPathBuilder,
-    PathEffect, PathFillType, Point, Rect, TileMode,
+    canvas::SaveLayerRec, gradient::{self, Colors, Gradient, Interpolation}, BlendMode, Canvas,
+    Color4f, Data, Image, Matrix, Paint, PaintCap, PaintJoin, PaintStyle, Path as SkiaPath,
+    PathBuilder as SkiaPathBuilder, PathEffect, PathFillType, Point, Rect, TileMode,
 };
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -369,14 +369,14 @@ fn apply_paint(paint: &mut Paint, usvg_paint: &usvg::Paint, opacity: f32) {
                 usvg::SpreadMethod::Repeat => TileMode::Repeat,
             };
 
-            let shader = gradient_shader::linear(
-                pts,
-                colors.as_slice(),
-                positions.as_slice(),
+            let colors_spec = Colors::new(
+                &colors,
+                Some(positions.as_slice()),
                 tile_mode,
                 None,
-                None,
             );
+            let grad = Gradient::new(colors_spec, Interpolation::default());
+            let shader = gradient::shaders::linear_gradient(pts, &grad, None);
             paint.set_shader(shader);
         }
         usvg::Paint::RadialGradient(ref rg) => {
@@ -404,15 +404,14 @@ fn apply_paint(paint: &mut Paint, usvg_paint: &usvg::Paint, opacity: f32) {
                 usvg::SpreadMethod::Repeat => TileMode::Repeat,
             };
 
-            let shader = gradient_shader::radial(
-                center,
-                radius,
-                colors.as_slice(),
-                positions.as_slice(),
+            let colors_spec = Colors::new(
+                &colors,
+                Some(positions.as_slice()),
                 tile_mode,
                 None,
-                None,
             );
+            let grad = Gradient::new(colors_spec, Interpolation::default());
+            let shader = gradient::shaders::radial_gradient((center, radius), &grad, None);
             paint.set_shader(shader);
         }
         usvg::Paint::Pattern(_) => {

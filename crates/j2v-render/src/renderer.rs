@@ -162,10 +162,9 @@ fn blend_edge_from_bg(
     let h = project.height as f32;
     // Edge base is always the project background: entrances arrive from it,
     // outros dissolve into it.
-    let bg = project_background_color(&project.background);
     match ctx.scratch_pair() {
         Ok((surf_a, surf_b)) => {
-            surf_a.canvas().clear(bg_to_color(bg));
+            draw_project_background(surf_a.canvas(), &project.background, w, h);
             render_scene_into(surf_b.canvas(), project, scene, local_time, caches);
             let img_bg = surf_a.image_snapshot();
             let img_scene = surf_b.image_snapshot();
@@ -188,10 +187,26 @@ fn blend_edge_from_bg(
         Err(_) => {
             // Fallback: plain alpha fade without snapshots.
             let canvas = ctx.surface.canvas();
-            canvas.clear(bg_to_color(bg));
+            draw_project_background(canvas, &project.background, w, h);
             render_scene_into(canvas, project, scene, local_time, caches);
         }
     }
+}
+
+fn draw_project_background(canvas: &Canvas, project_bg: &str, w: f32, h: f32) {
+    let rect = skia_safe::Rect::from_wh(w, h);
+    if let Some(grad) = crate::gradient::parse_gradient(project_bg) {
+        if let Some(shader) = crate::gradient::create_gradient_shader(&grad, rect) {
+            let mut bg_paint = Paint::default();
+            bg_paint.set_shader(shader);
+            bg_paint.set_dither(true);
+            bg_paint.set_anti_alias(true);
+            canvas.draw_rect(rect, &bg_paint);
+            return;
+        }
+    }
+    let bg = project_background_color(project_bg);
+    canvas.clear(bg_to_color(bg));
 }
 
 fn bg_to_color(c: Color4f) -> skia_safe::Color {
@@ -203,11 +218,7 @@ fn bg_to_color(c: Color4f) -> skia_safe::Color {
     )
 }
 
-fn project_background_color(project_bg: &str) -> Color4f {    if crate::gradient::parse_gradient(project_bg).is_some() {
-        // Gradient project backgrounds can't fill an edge snapshot cheaply;
-        // fall back to opaque black as the edge base.
-        return Color4f::new(0.0, 0.0, 0.0, 1.0);
-    }
+fn project_background_color(project_bg: &str) -> Color4f {
     j2v_types::values::Color::from_hex(project_bg)
         .or_else(|| j2v_types::values::Color::from_rgb_str(project_bg))
         .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
@@ -433,5 +444,27 @@ mod tests {
             frac_diff(&steady, &tail) > 0.02,
             "outro tail should fade toward background"
         );
+    }
+
+    #[test]
+    fn test_gradient_project_background_entrance_and_outro() {
+        let json = r##"{
+            "version": "1.0",
+            "meta": {"title": "t", "width": 160, "height": 90, "fps": 30, "background": "linear-gradient(90deg, #10b981, #6366f1)"},
+            "outro": {"preset": "fade", "duration": "0.5s"},
+            "scenes": [
+                {"id": "a", "duration": "2s", "background": "#dc2626",
+                 "transition": {"preset": "fade", "duration": "0.5s"},
+                 "nodes": [{"tag": "h1", "content": "AAA", "style": {"color": "#ffffff", "fontSize": "24px"}}]}
+            ]
+        }"##;
+        let proj = j2v_types::parse_project_json(json).expect("parse");
+        let resolved = j2v_timeline::resolve_project(&proj).expect("resolve");
+        let mut ctx = RenderContext::new(160, 90).unwrap();
+        let entrance = render_at(&resolved, 0.1, &mut ctx);
+        let steady = render_at(&resolved, 1.0, &mut ctx);
+        let outro = render_at(&resolved, 1.9, &mut ctx);
+        assert!(frac_diff(&entrance, &steady) > 0.02, "entrance blends from gradient background");
+        assert!(frac_diff(&outro, &steady) > 0.02, "outro blends to gradient background");
     }
 }

@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use glam::{Mat4, Vec3};
 use serde_json::Value;
 use skia_safe::{
-    gradient_shader, BlendMode, Canvas, Color4f, Paint, PaintStyle, Point, Rect, TileMode,
+    BlendMode, Canvas, Color4f, Paint, PaintStyle, Point, Rect, TileMode,
 };
 
 /// Camera attributes parsed from the node's evaluated attributes.
@@ -390,13 +390,15 @@ pub fn render_camera_overlays(
             Color4f::new(0.0, 0.0, 0.0, attrs.vignette.clamp(0.0, 1.0)),
         ];
         let pos = [0.4f32, 1.0f32];
-        if let Some(shader) = gradient_shader::radial(
-            Point::new(cx, cy),
-            radius,
-            &colors[..],
-            Some(&pos[..]),
-            TileMode::Clamp,
-            None,
+        let colors_spec =
+            skia_safe::gradient::Colors::new(&colors, Some(&pos[..]), TileMode::Clamp, None);
+        let grad = skia_safe::gradient::Gradient::new(
+            colors_spec,
+            skia_safe::gradient::Interpolation::default(),
+        );
+        if let Some(shader) = skia_safe::gradient::shaders::radial_gradient(
+            (Point::new(cx, cy), radius),
+            &grad,
             None,
         ) {
             let mut p = Paint::default();

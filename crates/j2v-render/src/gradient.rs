@@ -1,6 +1,7 @@
 use j2v_types::values::Color as J2vColor;
 use skia_safe::{
-    gradient_shader, Color4f, ColorSpace, Point, Rect, Shader, TileMode,
+    gradient::{self, Colors, Gradient, Interpolation},
+    Color4f, ColorSpace, Point, Rect, Shader, TileMode,
 };
 
 #[derive(Debug, Clone)]
@@ -220,14 +221,14 @@ pub fn create_gradient_shader(
             let colors: Vec<Color4f> = stops.iter().map(|(c, _)| *c).collect();
             let positions = normalize_positions(stops);
 
-            gradient_shader::linear(
-                (p0, p1),
-                (&colors[..], cs),
+            let colors_spec = Colors::new(
+                &colors,
                 Some(positions.as_slice()),
                 TileMode::Clamp,
-                gradient_shader::Flags::INTERPOLATE_COLORS_IN_PREMUL,
-                None,
-            )
+                Some(cs),
+            );
+            let grad = Gradient::new(colors_spec, Interpolation::from_flags(1));
+            gradient::shaders::linear_gradient((p0, p1), &grad, None)
         }
         GradientSpec::Radial {
             cx_pct,
@@ -250,15 +251,14 @@ pub fn create_gradient_shader(
             let colors: Vec<Color4f> = stops.iter().map(|(c, _)| *c).collect();
             let positions = normalize_positions(stops);
 
-            gradient_shader::radial(
-                center,
-                radius,
-                (&colors[..], cs),
+            let colors_spec = Colors::new(
+                &colors,
                 Some(positions.as_slice()),
                 TileMode::Clamp,
-                gradient_shader::Flags::INTERPOLATE_COLORS_IN_PREMUL,
-                None,
-            )
+                Some(cs),
+            );
+            let grad = Gradient::new(colors_spec, Interpolation::from_flags(1));
+            gradient::shaders::radial_gradient((center, radius), &grad, None)
         }
     }
 }

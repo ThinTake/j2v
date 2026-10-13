@@ -9,9 +9,9 @@
 use j2v_animation::transition as tr;
 use j2v_types::TransitionKind;
 use skia_safe::{
-    BlendMode, Canvas, Color4f, ColorFilter, ColorMatrix, ColorSpace, Image, MaskFilter, Paint,
-    PathBuilder, Point, Rect, TileMode, BlurStyle,
-    gradient_shader,
+    gradient::{self, Colors, Gradient, Interpolation},
+    BlendMode, BlurStyle, Canvas, Color4f, ColorFilter, ColorMatrix, ColorSpace, Image, MaskFilter,
+    Paint, PathBuilder, Point, Rect, TileMode,
 };
 
 /// Blend snapshots A (outgoing) and B (incoming) onto `canvas` (which must be
@@ -189,28 +189,34 @@ pub fn blend_transition(
             let b_src = pixelated_snapshot(img_b, w, h, cell_px).unwrap_or_else(|| img_b.clone());
             // Base: full coarse A so sub-threshold regions stay mosaic-flat.
             draw_full(canvas, &a_src, None);
-            let mut bp = Paint::default();
-            bp.set_anti_alias(false);
+
+            // Batch all active B mosaic blocks into a single clip path
+            let mut builder = PathBuilder::new();
+            let mut has_b = false;
             for cy in 0..rows {
                 for cx in 0..cols {
-                    if !tr::pixel_cell_shows_b(spec.seed, cx, cy, e) {
-                        continue;
+                    if tr::pixel_cell_shows_b(spec.seed, cx, cy, e) {
+                        builder.add_rect(
+                            Rect::from_xywh(cx as f32 * cw, cy as f32 * chh, cw + 0.5, chh + 0.5),
+                            None,
+                            None,
+                        );
+                        has_b = true;
                     }
-                    let dst = Rect::from_xywh(cx as f32 * cw, cy as f32 * chh, cw + 0.5, chh + 0.5);
-                    let src = dst;
-                    canvas.draw_image_rect(
-                        &b_src,
-                        Some((&src, skia_safe::canvas::SrcRectConstraint::Fast)),
-                        dst,
-                        &bp,
-                    );
                 }
+            }
+            if has_b {
+                let mask = builder.detach();
+                canvas.save();
+                canvas.clip_path(&mask, None, false);
+                draw_full(canvas, &b_src, None);
+                canvas.restore();
             }
         }
         TransitionKind::PaintBrush => {
             draw_full(canvas, img_a, None);
             let strokes = tr::brush_strokes(e, st.count.unwrap_or(3).clamp(1, 8), spec.seed);
-            // Union of stroke bands + bristle fringe as one clip path.
+            // Union of stroke bands + fibrous bristles + scratch streaks as one clip path.
             let mut builder = PathBuilder::new();
             for s in &strokes {
                 if s.head <= 0.0 {
@@ -218,18 +224,55 @@ pub fn blend_transition(
                 }
                 let th = s.thickness * h;
                 let yc = s.y * h;
-                let x1 = (s.head * w).min(w + th);
-                builder.add_rect(Rect::from_xywh(0.0, yc - th / 2.0, x1, th), None, None);
-                // Bristle fringe along the head edge: jittered dots.
-                let dots = 28u64;
-                for k in 0..dots {
-                    let fy = yc - th / 2.0 + th * tr::hash01(s.seed_index, k, 5);
-                    let fx = x1 - th * 0.35 * tr::hash01(s.seed_index, k, 17);
-                    let r = th * (0.04 + 0.10 * tr::hash01(s.seed_index, k, 29));
-                    if fx < 0.0 {
-                        continue;
+                let x1 = s.head * w;
+
+                // When stroke head is well past viewport, fill the entire band
+                let x_solid = if x1 >= w + th {
+                    w + th
+                } else {
+                    (x1 - th * 0.35).max(0.0)
+                };
+
+                if x_solid > 0.0 {
+                    builder.add_rect(Rect::from_xywh(0.0, yc - th / 2.0, x_solid, th), None, None);
+                }
+
+                // Fibrous bristle lines with tapered needle tips along the leading edge
+                let bristles = 48u64;
+                let b_step = th / bristles as f32;
+                for k in 0..bristles {
+                    let y_jit = (tr::hash01(s.seed_index, k, 11) - 0.5) * b_step * 0.7;
+                    let yk = (yc - th * 0.5) + (k as f32 + 0.5) * b_step + y_jit;
+                    let b_th = b_step * (1.25 + 0.5 * tr::hash01(s.seed_index, k, 23));
+                    let reach = x1 + th * (tr::hash01(s.seed_index, k, 47) * 0.75 - 0.15);
+                    let x_tip = reach.max(x_solid);
+                    let tip_len = (th * 0.15).min((x_tip - x_solid).max(1.0));
+                    let x_taper = (x_tip - tip_len).max(x_solid);
+
+                    builder.move_to((x_solid, yk - b_th * 0.5));
+                    builder.line_to((x_taper, yk - b_th * 0.35));
+                    builder.line_to((x_tip, yk));
+                    builder.line_to((x_taper, yk + b_th * 0.35));
+                    builder.line_to((x_solid, yk + b_th * 0.5));
+                    builder.close();
+                }
+
+                // Fine scratch lines / dry-brush streaks extending further ahead
+                let scratch_count = 18u64;
+                for sc in 0..scratch_count {
+                    let sy = yc - th * 0.46 + th * tr::hash01(s.seed_index, sc, 61) * 0.92;
+                    let s_len = th * (0.25 + 0.65 * tr::hash01(s.seed_index, sc, 73));
+                    let s_start = (x1 - th * 0.15 * tr::hash01(s.seed_index, sc, 89)).max(x_solid);
+                    let s_end = s_start + s_len;
+                    let s_th = (th * 0.018).clamp(1.2, 3.5);
+                    if s_end > s_start {
+                        builder.move_to((s_start, sy - s_th * 0.5));
+                        builder.line_to((s_end - s_th * 2.0, sy - s_th * 0.5));
+                        builder.line_to((s_end, sy));
+                        builder.line_to((s_end - s_th * 2.0, sy + s_th * 0.5));
+                        builder.line_to((s_start, sy + s_th * 0.5));
+                        builder.close();
                     }
-                    builder.add_circle(Point::new(fx, fy), r.max(0.75), None);
                 }
             }
             let mask = builder.detach();
@@ -404,14 +447,9 @@ fn alpha_gradient_mask(g0: Point, g1: Point) -> Paint {
     let mut mp = Paint::default();
     mp.set_blend_mode(BlendMode::DstIn);
     mp.set_anti_alias(true);
-    if let Some(sh) = gradient_shader::linear(
-        (g0, g1),
-        (&colors[..], cs),
-        None,
-        TileMode::Clamp,
-        gradient_shader::Flags::INTERPOLATE_COLORS_IN_PREMUL,
-        None,
-    ) {
+    let colors_spec = Colors::new_evenly_spaced(&colors, TileMode::Clamp, Some(cs));
+    let grad = Gradient::new(colors_spec, Interpolation::from_flags(1));
+    if let Some(sh) = gradient::shaders::linear_gradient((g0, g1), &grad, None) {
         mp.set_shader(sh);
     }
     mp
@@ -574,7 +612,12 @@ fn draw_page_turn(canvas: &Canvas, img_a: &Image, img_b: &Image, e: f32, w: f32,
         let dir = (-n.1, n.0); // along the fold
         let (fp0, fp1) = match clip_line_to_rect(Point::new(fx, fy), dir, w, h, shadow_w + 4.0) {
             Some(seg) => seg,
-            None => return,
+            None => {
+                if e < 0.5 {
+                    draw_full(canvas, img_a, None);
+                }
+                return;
+            }
         };
         let mut builder = PathBuilder::new();
         builder.move_to((fp0.x + n.0 * shadow_w, fp0.y + n.1 * shadow_w));
@@ -615,14 +658,9 @@ fn draw_page_turn(canvas: &Canvas, img_a: &Image, img_b: &Image, e: f32, w: f32,
         let cols = [Color4f::new(0.92, 0.92, 0.94, 1.0), Color4f::new(0.55, 0.55, 0.58, 1.0)];
         let mut fp = Paint::default();
         fp.set_anti_alias(true);
-        if let Some(sh) = gradient_shader::linear(
-            (top, tip),
-            (&cols[..], cs),
-            None,
-            TileMode::Clamp,
-            gradient_shader::Flags::INTERPOLATE_COLORS_IN_PREMUL,
-            None,
-        ) {
+        let colors_spec = Colors::new_evenly_spaced(&cols, TileMode::Clamp, Some(cs));
+        let grad = Gradient::new(colors_spec, Interpolation::from_flags(1));
+        if let Some(sh) = gradient::shaders::linear_gradient((top, tip), &grad, None) {
             fp.set_shader(sh);
         }
         canvas.save();

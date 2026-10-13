@@ -4,10 +4,11 @@
     "title": "Transition demo - all presets and options",
     "width": 1280,
     "height": 720,
-    "fps": 30
+    "fps": 30,
+    "background": "linear-gradient(135deg, #090d16, #1e1b4b)"
   },
   "outro": {
-    "preset": "fadeToBlack",
+    "preset": "fade",
     "duration": "0.8s"
   },
   "scenes": [
@@ -15,6 +16,10 @@
       "id": "s00_opening",
       "duration": "2.4s",
       "background": "#0f172a",
+      "transition": {
+        "preset": "fade",
+        "duration": "0.8s"
+      },
       "nodes": [
         {
           "tag": "h1",
@@ -728,7 +733,7 @@
         },
         {
           "tag": "p",
-          "content": "six fine strokes + bristles",
+          "content": "six fine strokes + bristle scratches",
           "style": {
             "color": "rgba(255,255,255,0.75)",
             "fontSize": "30px",
