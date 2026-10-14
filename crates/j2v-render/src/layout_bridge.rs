@@ -344,6 +344,7 @@ fn build_taffy_node(
             "code" => Some((600.0, 350.0)),
             "lottie" | "skottie" => Some((300.0, 300.0)),
             "kpi" => Some((300.0, 180.0)),
+            "qrcode" => Some((300.0, 300.0)),
             "video" => Some((640.0, 360.0)),
             "img" | "image" => Some((400.0, 300.0)),
             _ => None,

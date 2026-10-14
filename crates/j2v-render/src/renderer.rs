@@ -6,6 +6,7 @@ use crate::context::RenderContext;
 use crate::fonts::FontRegistry;
 use crate::lottie_node::LottieCache;
 use crate::painter::paint_node;
+use crate::qrcode_node::QrMatrixCache;
 use crate::svg::SvgCache;
 use crate::transition_blend::blend_transition;
 use crate::video::VideoCache;
@@ -16,6 +17,7 @@ pub struct SceneCaches<'a> {
     pub videos: &'a VideoCache,
     pub lotties: &'a LottieCache,
     pub svgs: &'a SvgCache,
+    pub qrs: &'a QrMatrixCache,
     pub layouts: crate::layout_bridge::SceneLayoutCache,
     pub paragraphs: crate::text::ParagraphCache,
 }
@@ -29,6 +31,7 @@ pub fn render_project_frame(
     video_cache: &VideoCache,
     lottie_cache: &LottieCache,
     svg_cache: &SvgCache,
+    qr_cache: &QrMatrixCache,
 ) {
     let caches = SceneCaches {
         fonts: font_registry,
@@ -36,6 +39,7 @@ pub fn render_project_frame(
         videos: video_cache,
         lotties: lottie_cache,
         svgs: svg_cache,
+        qrs: qr_cache,
         layouts: ctx.layout_cache.clone(),
         paragraphs: ctx.paragraph_cache.clone(),
     };
@@ -310,6 +314,7 @@ pub fn render_scene_into(
                     caches.videos,
                     caches.lotties,
                     caches.svgs,
+                    caches.qrs,
                     Some(&caches.paragraphs),
                 );
             }
@@ -350,7 +355,10 @@ mod tests {
         let videos = VideoCache::new();
         let lotties = LottieCache::new();
         let svgs = SvgCache::new();
-        render_project_frame(resolved, t, ctx, &fonts, &images, &videos, &lotties, &svgs);
+        let qrs = QrMatrixCache::new();
+        render_project_frame(
+            resolved, t, ctx, &fonts, &images, &videos, &lotties, &svgs, &qrs,
+        );
         let mut buf = vec![0u8; 160 * 90 * 4];
         ctx.extract_pixels(&mut buf).expect("pixels");
         buf

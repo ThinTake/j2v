@@ -59,6 +59,12 @@ The engine compiles to a single standalone executable: `j2v` (23MB unstripped).
   - Typography: multiline text wrapping, custom fonts, weights, alignments, inline markup spans (`<b>`, `<i>`, `<br>`), and typewriter effect.
   - Image rendering: local and remote assets with `object-fit` (`contain`, `cover`, `fill`).
   - Shapes: circles, ovals, rectangles, lines, and SVG paths (`<path d="...">`).
+- **QR Codes (`<qrcode>`):**
+  - ISO/IEC 18004 encoding via the `qrcode-generator` crate (matrix only, pulled in with `default-features = false, features = ["qr"]` so it adds **zero** transitive dependencies).
+  - Every visual detail is drawn by j2v with Skia primitives — no SVG string, no per-frame parse: 6 body-module shapes (`square`, `rounded`, `dots`, `extra-rounded`, `classy`, `classy-rounded`), 4 finder-ring shapes and 4 finder-dot shapes (`cornersSquareType` / `cornersDotType`), independent `dotsColor` / `cornersColor` / `backgroundColor` (omit or use `transparent` for none), and a `margin` quiet zone of 0–16 modules.
+  - `logo` overlays a centred image (relative path, URL, or `data:` URI) with a contrast backdrop; `logoSize` 0.05–0.5 and `logoMargin` 0–0.2 control it. Because a logo destroys recoverable modules, setting `logo` silently raises `errorCorrection` to `H` when the level is `L`, `M` or unset.
+  - `errorCorrection` accepts `L` / `M` / `Q` / `H` (default `M`). Encoded symbols are memoized in a `QrMatrixCache` keyed by payload + level, so repeated frames cost nothing.
+  - Symbol output is byte-for-byte parity with the TypeScript `<qrcode>` node. See `examples/qrcode-node-demo.json` (6 scenes, 47 codes, every option labeled on screen) — regenerate with `python3 examples/generate_qrcode_demo.py`.
 - **High-Performance In-Memory Pipeline:**
   - Zero-intermediate-disk-IO MP4 rendering by piping raw RGBA buffers directly into FFmpeg stdin.
   - Sub-millisecond timeline DAG evaluation.

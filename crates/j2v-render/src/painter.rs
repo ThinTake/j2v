@@ -15,6 +15,7 @@ use crate::filters;
 use crate::fonts::FontRegistry;
 use crate::image_node::render_image;
 use crate::lottie_node::{render_lottie_node, LottieCache};
+use crate::qrcode_node::{render_qr_node, QrMatrixCache};
 use crate::shapes::{parse_box_shadows, render_box_decoration, render_shape_node, BoxStyle};
 use crate::svg::{render_usvg_tree, SvgCache};
 use crate::text::{parse_text_stroke, TextRenderParams};
@@ -44,6 +45,7 @@ pub fn paint_node(
     video_cache: &VideoCache,
     lottie_cache: &LottieCache,
     svg_cache: &SvgCache,
+    qr_cache: &QrMatrixCache,
     paragraph_cache: Option<&crate::text::ParagraphCache>,
 ) {
     let fps = 30u32;
@@ -755,6 +757,10 @@ pub fn paint_node(
             );
         }
 
+        "qrcode" => {
+            render_qr_node(canvas, local_rect, attrs, image_cache, qr_cache);
+        }
+
         "narrator" => {
             // Invisible anchor node: no pixels drawn
         }
@@ -914,6 +920,7 @@ pub fn paint_node(
                                 video_cache,
                                 lottie_cache,
                                 svg_cache,
+                                qr_cache,
                                 paragraph_cache,
                             );
                         }
@@ -961,6 +968,7 @@ pub fn paint_node(
                         video_cache,
                         lottie_cache,
                         svg_cache,
+                        qr_cache,
                         paragraph_cache,
                     );
                 }

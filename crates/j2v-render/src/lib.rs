@@ -14,6 +14,7 @@ pub mod image_node;
 pub mod layout_bridge;
 pub mod lottie_node;
 pub mod painter;
+pub mod qrcode_node;
 pub mod renderer;
 pub mod shapes;
 pub mod svg;
@@ -29,6 +30,7 @@ pub use context::{RenderContext, RenderSurfaceMode};
 pub use fonts::FontRegistry;
 pub use layout_bridge::SceneLayoutCache;
 pub use lottie_node::{render_lottie_node, LottieCache};
+pub use qrcode_node::{render_qr_node, QrMatrix, QrMatrixCache};
 pub use renderer::render_project_frame;
 pub use svg::{parse_svg, parse_svg_str, render_usvg_tree, SvgCache};
 pub use text::ParagraphCache;
@@ -43,6 +45,7 @@ mod tests {
     use crate::context::RenderContext;
     use crate::fonts::FontRegistry;
     use crate::lottie_node::{render_lottie_node, LottieCache};
+    use crate::qrcode_node::QrMatrixCache;
     use crate::{ImageCache, SvgCache, VideoCache};
     use j2v_timeline::query::ActiveNodeState;
 
@@ -278,6 +281,7 @@ mod tests {
         let video_cache = VideoCache::new();
         let lottie_cache = LottieCache::new();
         let svg_cache = SvgCache::new();
+        let qr_cache = QrMatrixCache::new();
 
         // 1. Test mat4_to_m44 correctness
         let mat = glam::Mat4::from_translation(glam::Vec3::new(10.0, 20.0, 30.0));
@@ -326,6 +330,7 @@ mod tests {
             &video_cache,
             &lottie_cache,
             &svg_cache,
+            &qr_cache,
             None,
         );
 
@@ -367,6 +372,7 @@ mod tests {
             &video_cache,
             &lottie_cache,
             &svg_cache,
+            &qr_cache,
             None,
         );
     }
@@ -425,6 +431,7 @@ mod tests {
         let video_cache = VideoCache::new();
         let lottie_cache = LottieCache::new();
         let svg_cache = SvgCache::new();
+        let qr_cache = QrMatrixCache::new();
 
         let pattern_node = j2v_types::Node {
             tag: "div".to_string(),
@@ -470,6 +477,7 @@ mod tests {
             &video_cache,
             &lottie_cache,
             &svg_cache,
+            &qr_cache,
             None,
         );
     }
@@ -486,6 +494,7 @@ mod tests {
         let video_cache = VideoCache::new();
         let lottie_cache = LottieCache::new();
         let svg_cache = SvgCache::new();
+        let qr_cache = QrMatrixCache::new();
 
         // 1. Render inline <svg> node directly
         let svg_xml = r##"<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
@@ -533,6 +542,7 @@ mod tests {
             &video_cache,
             &lottie_cache,
             &svg_cache,
+            &qr_cache,
             None,
         );
 
@@ -577,6 +587,7 @@ mod tests {
             &video_cache,
             &lottie_cache,
             &svg_cache,
+            &qr_cache,
             None,
         );
     }
@@ -710,6 +721,7 @@ mod tests {
         let video_cache = VideoCache::new();
         let lottie_cache = LottieCache::new();
         let svg_cache = SvgCache::new();
+        let qr_cache = QrMatrixCache::new();
 
         // Render at t = 0.5s when card is halfway sliding up
         render_project_frame(
@@ -721,6 +733,7 @@ mod tests {
             &video_cache,
             &lottie_cache,
             &svg_cache,
+            &qr_cache,
         );
 
         let mut buf = vec![0u8; 800 * 600 * 4];

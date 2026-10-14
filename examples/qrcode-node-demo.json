@@ -1,0 +1,2701 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "QR code node demo - every feature",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#07090e"
+  },
+  "scenes": [
+    {
+      "id": "s1_payloads",
+      "duration": "6s",
+      "background": "#07090e",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "54px 64px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "flexEnd",
+                "marginBottom": "26px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "8px"
+                  },
+                  "children": [
+                    {
+                      "tag": "h1",
+                      "content": "Payloads · attrs.text",
+                      "style": {
+                        "color": "#f8fafc",
+                        "fontSize": "42px",
+                        "fontWeight": 900
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Any string: URLs, WiFi join codes, vCards, tel/mailto/geo, UTF-8 and long text.",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "20px"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "alignItems": "center",
+                    "gap": "10px",
+                    "backgroundColor": "#1e293b",
+                    "borderRadius": "999px",
+                    "padding": "10px 20px"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "<qrcode>",
+                      "style": {
+                        "color": "#7dd3fc",
+                        "fontSize": "20px",
+                        "fontWeight": 700,
+                        "whiteSpace": "nowrap"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "flexWrap": "wrap",
+                "gap": "20px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "URL",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "210px",
+                        "height": "210px"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "WiFi join",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "WIFI:T:WPA;S:AcmeGuest;P:hunter2hunter2;;",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "210px",
+                        "height": "210px"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "vCard",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "BEGIN:VCARD\nVERSION:3.0\nFN:Jane Doe\nORG:Acme, Inc.\nTITLE:CEO\nTEL:+15551234567\nEMAIL:jane@acme.example\nEND:VCARD",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "210px",
+                        "height": "210px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "scans as a contact",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "mailto",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "mailto:hello@j2v.dev",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "210px",
+                        "height": "210px"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "tel",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "tel:+15551234567",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "210px",
+                        "height": "210px"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "geo",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "geo:37.7749,-122.4194?q=j2v",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "210px",
+                        "height": "210px"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "UTF-8",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "café ☕ naïve",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "210px",
+                        "height": "210px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "emits an ECI header when needed",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "Long text",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v j2v ",
+                        "backgroundColor": "#ffffff",
+                        "errorCorrection": "L"
+                      },
+                      "style": {
+                        "width": "210px",
+                        "height": "210px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "grows to a larger version",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s2_dots_type",
+      "duration": "6s",
+      "background": "#07090e",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "54px 64px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "flexEnd",
+                "marginBottom": "26px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "8px"
+                  },
+                  "children": [
+                    {
+                      "tag": "h1",
+                      "content": "Body module shape · dotsType",
+                      "style": {
+                        "color": "#f8fafc",
+                        "fontSize": "42px",
+                        "fontWeight": 900
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Six module geometries. dotsColor fills the body; cornersColor is styled separately.",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "20px"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "alignItems": "center",
+                    "gap": "10px",
+                    "backgroundColor": "#1e293b",
+                    "borderRadius": "999px",
+                    "padding": "10px 20px"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "<qrcode>",
+                      "style": {
+                        "color": "#7dd3fc",
+                        "fontSize": "20px",
+                        "fontWeight": 700,
+                        "whiteSpace": "nowrap"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "flexWrap": "wrap",
+                "gap": "20px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "square",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "dotsType": "square",
+                        "dotsColor": "#0f172a",
+                        "cornersColor": "#2563eb",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "210px",
+                        "height": "210px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "the default — plain 1×1 modules",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "rounded",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "dotsType": "rounded",
+                        "dotsColor": "#0f172a",
+                        "cornersColor": "#7c3aed",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "210px",
+                        "height": "210px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "rx 0.3",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "dots",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "dotsType": "dots",
+                        "dotsColor": "#0f172a",
+                        "cornersColor": "#059669",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "210px",
+                        "height": "210px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "circles, r 0.42",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "extra-rounded",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "dotsType": "extra-rounded",
+                        "dotsColor": "#0f172a",
+                        "cornersColor": "#ea580c",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "210px",
+                        "height": "210px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "rx 0.5 — near-circular",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "classy",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "dotsType": "classy",
+                        "dotsColor": "#0f172a",
+                        "cornersColor": "#db2777",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "210px",
+                        "height": "210px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "inset 0.08, rx 0.14",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "classy-rounded",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "dotsType": "classy-rounded",
+                        "dotsColor": "#0f172a",
+                        "cornersColor": "#0891b2",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "210px",
+                        "height": "210px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "circles, r 0.38",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s3_corners",
+      "duration": "6s",
+      "background": "#07090e",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "54px 64px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "flexEnd",
+                "marginBottom": "26px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "8px"
+                  },
+                  "children": [
+                    {
+                      "tag": "h1",
+                      "content": "Finder patterns · cornersSquareType × cornersDotType",
+                      "style": {
+                        "color": "#f8fafc",
+                        "fontSize": "42px",
+                        "fontWeight": 900
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "The 7×7 ring and the 3×3 dot are styled independently of each other.",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "20px"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "alignItems": "center",
+                    "gap": "10px",
+                    "backgroundColor": "#1e293b",
+                    "borderRadius": "999px",
+                    "padding": "10px 20px"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "<qrcode>",
+                      "style": {
+                        "color": "#7dd3fc",
+                        "fontSize": "20px",
+                        "fontWeight": 700,
+                        "whiteSpace": "nowrap"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "flexWrap": "wrap",
+                "gap": "20px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "ring square · dot square",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "cornersSquareType": "square",
+                        "cornersDotType": "square",
+                        "dotsColor": "#0f172a",
+                        "cornersColor": "#f97316",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "195px",
+                        "height": "195px"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "ring square · dot extra-rounded",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "cornersSquareType": "square",
+                        "cornersDotType": "extra-rounded",
+                        "dotsColor": "#0f172a",
+                        "cornersColor": "#f97316",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "195px",
+                        "height": "195px"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "ring rounded · dot square",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "cornersSquareType": "rounded",
+                        "cornersDotType": "square",
+                        "dotsColor": "#0f172a",
+                        "cornersColor": "#f97316",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "195px",
+                        "height": "195px"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "ring rounded · dot extra-rounded",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "cornersSquareType": "rounded",
+                        "cornersDotType": "extra-rounded",
+                        "dotsColor": "#0f172a",
+                        "cornersColor": "#f97316",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "195px",
+                        "height": "195px"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "ring dots · dot square",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "cornersSquareType": "dots",
+                        "cornersDotType": "square",
+                        "dotsColor": "#0f172a",
+                        "cornersColor": "#f97316",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "195px",
+                        "height": "195px"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "ring dots · dot extra-rounded",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "cornersSquareType": "dots",
+                        "cornersDotType": "extra-rounded",
+                        "dotsColor": "#0f172a",
+                        "cornersColor": "#f97316",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "195px",
+                        "height": "195px"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "ring extra-rounded · dot square",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "cornersSquareType": "extra-rounded",
+                        "cornersDotType": "square",
+                        "dotsColor": "#0f172a",
+                        "cornersColor": "#f97316",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "195px",
+                        "height": "195px"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "ring extra-rounded · dot extra-rounded",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "cornersSquareType": "extra-rounded",
+                        "cornersDotType": "extra-rounded",
+                        "dotsColor": "#0f172a",
+                        "cornersColor": "#f97316",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "195px",
+                        "height": "195px"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "cornersColor override",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "cornersSquareType": "rounded",
+                        "cornersDotType": "dots",
+                        "dotsColor": "#334155",
+                        "cornersColor": "#f43f5e",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "195px",
+                        "height": "195px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "ring + dot in one colour",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s4_margin",
+      "duration": "6s",
+      "background": "#07090e",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "54px 64px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "flexEnd",
+                "marginBottom": "26px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "8px"
+                  },
+                  "children": [
+                    {
+                      "tag": "h1",
+                      "content": "Quiet zone · margin, backgroundColor",
+                      "style": {
+                        "color": "#f8fafc",
+                        "fontSize": "42px",
+                        "fontWeight": 900
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "margin is counted in modules (0–16). \"transparent\" draws no background rect.",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "20px"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "alignItems": "center",
+                    "gap": "10px",
+                    "backgroundColor": "#1e293b",
+                    "borderRadius": "999px",
+                    "padding": "10px 20px"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "<qrcode>",
+                      "style": {
+                        "color": "#7dd3fc",
+                        "fontSize": "20px",
+                        "fontWeight": 700,
+                        "whiteSpace": "nowrap"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "flexWrap": "wrap",
+                "gap": "20px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "margin 0",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "margin": 0,
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "195px",
+                        "height": "195px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "no quiet zone — unreliable",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "margin 1",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "margin": 1,
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "195px",
+                        "height": "195px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "quiet zone",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "margin 2",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "margin": 2,
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "195px",
+                        "height": "195px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "quiet zone",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "margin 4",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "margin": 4,
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "195px",
+                        "height": "195px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "quiet zone",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "margin 8",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "margin": 8,
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "195px",
+                        "height": "195px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "quiet zone",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "margin 16",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "margin": 16,
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "195px",
+                        "height": "195px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "quiet zone",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "transparent",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "backgroundColor": "transparent",
+                        "dotsType": "classy-rounded",
+                        "cornersColor": "#22d3ee"
+                      },
+                      "style": {
+                        "width": "195px",
+                        "height": "195px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "lets the page show through",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "omitted",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "dotsType": "rounded",
+                        "cornersColor": "#a78bfa"
+                      },
+                      "style": {
+                        "width": "195px",
+                        "height": "195px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "same as transparent",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "tinted",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "backgroundColor": "#fef3c7",
+                        "dotsColor": "#78350f",
+                        "cornersColor": "#b45309"
+                      },
+                      "style": {
+                        "width": "195px",
+                        "height": "195px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "any CSS colour",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s5_logo",
+      "duration": "6s",
+      "background": "#07090e",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "54px 64px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "flexEnd",
+                "marginBottom": "26px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "8px"
+                  },
+                  "children": [
+                    {
+                      "tag": "h1",
+                      "content": "Logo overlay · logo, logoSize, logoMargin",
+                      "style": {
+                        "color": "#f8fafc",
+                        "fontSize": "42px",
+                        "fontWeight": 900
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "A logo hides modules, so j2v bumps error correction to H. The last two tiles are over-sized and no longer scan.",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "20px"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "alignItems": "center",
+                    "gap": "10px",
+                    "backgroundColor": "#1e293b",
+                    "borderRadius": "999px",
+                    "padding": "10px 20px"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "<qrcode>",
+                      "style": {
+                        "color": "#7dd3fc",
+                        "fontSize": "20px",
+                        "fontWeight": 700,
+                        "whiteSpace": "nowrap"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "flexWrap": "wrap",
+                "gap": "20px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "no logo",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "185px",
+                        "height": "185px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "errorCorrection: M",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "file path",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "logo": "assets/logo.png",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "185px",
+                        "height": "185px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "assets/logo.png",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "data URI",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAAEsCAIAAAD2HxkiAAAACXBIWXMAAAABAAAAAQBPJcTWAAADWUlEQVR4nO3TMQ0AIADAMEjwhHmEcSJjB62CPZv73AF0Vh0AvzMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCLEHyakGmQvEjhsAAAAASUVORK5CYII=",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "185px",
+                        "height": "185px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "inline base64 PNG",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "logoSize 0.05",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "logo": "assets/logo.png",
+                        "logoSize": 0.05,
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "185px",
+                        "height": "185px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "the minimum",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "logoSize 0.20",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "logo": "assets/logo.png",
+                        "logoSize": 0.2,
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "185px",
+                        "height": "185px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "the default",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "logoSize 0.28",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "logo": "assets/logo.png",
+                        "logoSize": 0.28,
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "185px",
+                        "height": "185px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "largest that still scans here",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "logoMargin 0",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "logo": "assets/logo.png",
+                        "logoSize": 0.2,
+                        "logoMargin": 0,
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "185px",
+                        "height": "185px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "backdrop hugs the logo",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "logoMargin 0.06",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "logo": "assets/logo.png",
+                        "logoSize": 0.2,
+                        "logoMargin": 0.06,
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "185px",
+                        "height": "185px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "largest plate that still scans",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "logoSize 0.30 — fails",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "logo": "assets/logo.png",
+                        "logoSize": 0.3,
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "185px",
+                        "height": "185px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "logo swallows too many modules",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "logoMargin 0.12 — fails",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev",
+                        "logo": "assets/logo.png",
+                        "logoSize": 0.2,
+                        "logoMargin": 0.12,
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "185px",
+                        "height": "185px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "the white plate eats the code",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s6_ec",
+      "duration": "6s",
+      "background": "#07090e",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "54px 64px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "flexEnd",
+                "marginBottom": "26px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "8px"
+                  },
+                  "children": [
+                    {
+                      "tag": "h1",
+                      "content": "Error correction · errorCorrection",
+                      "style": {
+                        "color": "#f8fafc",
+                        "fontSize": "42px",
+                        "fontWeight": 900
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Higher levels survive more damage but need more modules. A logo auto-bumps the level to H.",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "20px"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "alignItems": "center",
+                    "gap": "10px",
+                    "backgroundColor": "#1e293b",
+                    "borderRadius": "999px",
+                    "padding": "10px 20px"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "<qrcode>",
+                      "style": {
+                        "color": "#7dd3fc",
+                        "fontSize": "20px",
+                        "fontWeight": 700,
+                        "whiteSpace": "nowrap"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "flexWrap": "wrap",
+                "gap": "20px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "errorCorrection L",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/",
+                        "errorCorrection": "L",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "195px",
+                        "height": "195px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "~7% recovery, smallest symbol",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "errorCorrection M",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/",
+                        "errorCorrection": "M",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "195px",
+                        "height": "195px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "~15% — the default",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "errorCorrection Q",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/",
+                        "errorCorrection": "Q",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "195px",
+                        "height": "195px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "~25% recovery",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "errorCorrection H",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/",
+                        "errorCorrection": "H",
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "195px",
+                        "height": "195px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "~30% recovery",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "12px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "18px",
+                    "border": "1px solid #1f2937",
+                    "padding": "18px",
+                    "boxShadow": "0 10px 30px rgba(0,0,0,0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "logo forces H",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "17px",
+                        "fontWeight": 600,
+                        "textAlign": "center"
+                      }
+                    },
+                    {
+                      "tag": "qrcode",
+                      "attrs": {
+                        "text": "https://j2v.dev/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/",
+                        "errorCorrection": "M",
+                        "logo": "assets/logo.png",
+                        "logoSize": 0.18,
+                        "backgroundColor": "#ffffff"
+                      },
+                      "style": {
+                        "width": "195px",
+                        "height": "195px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "asked for M, rendered H",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "14px",
+                        "textAlign": "center"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
