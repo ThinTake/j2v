@@ -39,6 +39,7 @@ pub fn render_project_frame(
         layouts: ctx.layout_cache.clone(),
         paragraphs: ctx.paragraph_cache.clone(),
     };
+    caches.layouts.prewarm_project(project, caches.fonts);
     let frame_state = project.get_frame_state(time);
     let w = project.width as f32;
     let h = project.height as f32;

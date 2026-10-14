@@ -504,34 +504,142 @@ pub fn render_text_paragraph(
     paragraph.paint(canvas, origin);
 }
 
-use std::cell::RefCell;
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
-use std::rc::Rc;
+use std::sync::{Arc, Mutex};
 
-/// Context-level paragraph cache.
+/// Ultra-fast non-cryptographic 64-bit mixer (FxHash) for nanosecond paragraph caching.
+#[derive(Default)]
+pub struct FastHasher(u64);
+
+impl Hasher for FastHasher {
+    #[inline]
+    fn finish(&self) -> u64 {
+        self.0
+    }
+
+    #[inline]
+    fn write(&mut self, bytes: &[u8]) {
+        let mut hash = if self.0 == 0 { 0xcbf29ce484222325 } else { self.0 };
+        let mut chunks = bytes.chunks_exact(8);
+        for chunk in &mut chunks {
+            let val = u64::from_ne_bytes(chunk.try_into().unwrap());
+            hash = (hash ^ val).wrapping_mul(0x517cc1b727220a95);
+        }
+        for &byte in chunks.remainder() {
+            hash = (hash ^ (byte as u64)).wrapping_mul(0x517cc1b727220a95);
+        }
+        self.0 = hash;
+    }
+
+    #[inline]
+    fn write_u64(&mut self, i: u64) {
+        let mut hash = if self.0 == 0 { 0xcbf29ce484222325 } else { self.0 };
+        hash = (hash ^ i).wrapping_mul(0x517cc1b727220a95);
+        self.0 = hash;
+    }
+
+    #[inline]
+    fn write_u32(&mut self, i: u32) {
+        self.write_u64(i as u64);
+    }
+
+    #[inline]
+    fn write_u16(&mut self, i: u16) {
+        self.write_u64(i as u64);
+    }
+
+    #[inline]
+    fn write_u8(&mut self, i: u8) {
+        self.write_u64(i as u64);
+    }
+
+    #[inline]
+    fn write_usize(&mut self, i: usize) {
+        self.write_u64(i as u64);
+    }
+}
+
+struct CachedParagraph {
+    paragraph: Paragraph,
+    last_used: u64,
+}
+
+/// Thread-safe context-level paragraph cache.
 /// Caches shaped Skia `Paragraph` instances for static text across frames,
 /// avoiding expensive HarfBuzz cluster shaping and line break layouts.
+/// Uses generational partial eviction to prevent cache thrashing on large projects.
 #[derive(Clone, Default)]
 pub struct ParagraphCache {
-    paragraphs: Rc<RefCell<HashMap<u64, Paragraph>>>,
+    paragraphs: Arc<Mutex<HashMap<u64, CachedParagraph>>>,
+    tick: Arc<std::sync::atomic::AtomicU64>,
 }
 
 impl ParagraphCache {
+    pub const MAX_CAPACITY: usize = 4096;
+    pub const TARGET_CAPACITY: usize = 2048;
+
     pub fn new() -> Self {
         Self {
-            paragraphs: Rc::new(RefCell::new(HashMap::new())),
+            paragraphs: Arc::new(Mutex::new(HashMap::new())),
+            tick: Arc::new(std::sync::atomic::AtomicU64::new(1)),
         }
     }
 
+    #[inline]
+    fn next_tick(&self) -> u64 {
+        self.tick.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    }
+
+    fn maybe_evict(&self, map: &mut HashMap<u64, CachedParagraph>) {
+        if map.len() >= Self::MAX_CAPACITY {
+            let mut timestamps: Vec<u64> = map.values().map(|v| v.last_used).collect();
+            if timestamps.len() > Self::TARGET_CAPACITY {
+                timestamps.sort_unstable();
+                let cutoff = timestamps[timestamps.len() - Self::TARGET_CAPACITY];
+                map.retain(|_, v| v.last_used >= cutoff);
+            }
+        }
+    }
+
+    /// Invokes `action` with a shaped `Paragraph`.
+    /// Hits the cache if present, otherwise shapes the paragraph once, caches it, and invokes `action`.
+    pub fn with_cached_or_create<R>(
+        &self,
+        key: u64,
+        params: &TextRenderParams<'_>,
+        font_registry: &FontRegistry,
+        layout_width: f32,
+        action: impl FnOnce(&Paragraph) -> R,
+    ) -> R {
+        if let Ok(mut map) = self.paragraphs.lock() {
+            if let Some(entry) = map.get_mut(&key) {
+                entry.last_used = self.next_tick();
+                return action(&entry.paragraph);
+            }
+        }
+
+        let paragraph = create_paragraph(params, font_registry, layout_width);
+        let res = action(&paragraph);
+
+        if let Ok(mut map) = self.paragraphs.lock() {
+            self.maybe_evict(&mut map);
+            let tick = self.next_tick();
+            map.insert(key, CachedParagraph { paragraph, last_used: tick });
+        }
+
+        res
+    }
+
     pub fn clear(&self) {
-        self.paragraphs.borrow_mut().clear();
+        if let Ok(mut map) = self.paragraphs.lock() {
+            map.clear();
+        }
     }
 }
 
 pub fn hash_paragraph_key(node_key: &str, params: &TextRenderParams<'_>, width: f32) -> u64 {
-    use std::collections::hash_map::DefaultHasher;
-    let mut h = DefaultHasher::new();
+    let mut h = FastHasher::default();
     node_key.hash(&mut h);
     params.text.hash(&mut h);
     params.font_family.hash(&mut h);
@@ -601,25 +709,9 @@ pub fn render_cached_paragraph_or_create(
     if can_cache {
         let cache_ref = paragraph_cache.unwrap();
         let key = hash_paragraph_key(node_key, params, layout_width);
-
-        {
-            let map = cache_ref.paragraphs.borrow();
-            if let Some(para) = map.get(&key) {
-                render_text_paragraph(canvas, para, origin);
-                return;
-            }
-        }
-
-        // Cache miss: build paragraph
-        let para = create_paragraph(params, font_registry, layout_width);
-        let mut map = cache_ref.paragraphs.borrow_mut();
-        if map.len() > 1024 {
-            map.clear();
-        }
-        map.insert(key, para);
-        if let Some(para) = map.get(&key) {
+        cache_ref.with_cached_or_create(key, params, font_registry, layout_width, |para| {
             render_text_paragraph(canvas, para, origin);
-        }
+        });
     } else {
         let para = create_paragraph(params, font_registry, layout_width);
         render_text_paragraph(canvas, &para, origin);

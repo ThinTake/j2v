@@ -210,6 +210,7 @@ pub fn measure_words(
     words: &[WordToken],
     font_registry: &FontRegistry,
     font_size: f32,
+    paragraph_cache: Option<&crate::text::ParagraphCache>,
 ) -> HashMap<(String, bool, bool), f32> {
     let mut map: HashMap<(String, bool, bool), f32> = HashMap::new();
     for w in words {
@@ -226,8 +227,14 @@ pub fn measure_words(
             text_align: skia_safe::textlayout::TextAlign::Left,
             ..Default::default()
         };
-        let p = create_paragraph(&params, font_registry, 100_000.0);
-        map.insert(key, p.max_intrinsic_width());
+        let width = if let Some(cache) = paragraph_cache {
+            let p_key = crate::text::hash_paragraph_key("morph_word", &params, 100_000.0);
+            cache.with_cached_or_create(p_key, &params, font_registry, 100_000.0, |p| p.max_intrinsic_width())
+        } else {
+            let p = create_paragraph(&params, font_registry, 100_000.0);
+            p.max_intrinsic_width()
+        };
+        map.insert(key, width);
     }
     map
 }

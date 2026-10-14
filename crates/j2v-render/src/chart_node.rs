@@ -9,7 +9,7 @@ use skia_safe::{
 };
 
 use crate::fonts::FontRegistry;
-use crate::text::{create_paragraph, render_text_paragraph, TextRenderParams};
+use crate::text::{render_cached_paragraph_or_create, TextRenderParams};
 
 #[derive(Debug, Clone)]
 struct DataItem {
@@ -25,6 +25,7 @@ pub fn render_chart_node(
     _style: Option<&Style>,
     active_state: &ActiveNodeState<'_>,
     font_registry: &FontRegistry,
+    paragraph_cache: Option<&crate::text::ParagraphCache>,
 ) {
     let chart_type = attrs
         .get("type")
@@ -32,11 +33,11 @@ pub fn render_chart_node(
         .unwrap_or("bar");
 
     match chart_type {
-        "bar" => render_bar_chart(canvas, rect, attrs, active_state, font_registry),
-        "line" | "area" => render_line_area_chart(canvas, rect, attrs, active_state, font_registry),
-        "donut" | "pie" | "ring" => render_donut_chart(canvas, rect, attrs, active_state, font_registry),
-        "kpi" => render_kpi_card(canvas, rect, attrs, active_state, font_registry),
-        _ => render_bar_chart(canvas, rect, attrs, active_state, font_registry),
+        "bar" => render_bar_chart(canvas, rect, attrs, active_state, font_registry, paragraph_cache),
+        "line" | "area" => render_line_area_chart(canvas, rect, attrs, active_state, font_registry, paragraph_cache),
+        "donut" | "pie" | "ring" => render_donut_chart(canvas, rect, attrs, active_state, font_registry, paragraph_cache),
+        "kpi" => render_kpi_card(canvas, rect, attrs, active_state, font_registry, paragraph_cache),
+        _ => render_bar_chart(canvas, rect, attrs, active_state, font_registry, paragraph_cache),
     }
 }
 
@@ -47,8 +48,9 @@ pub fn render_kpi_node(
     _style: Option<&Style>,
     active_state: &ActiveNodeState<'_>,
     font_registry: &FontRegistry,
+    paragraph_cache: Option<&crate::text::ParagraphCache>,
 ) {
-    render_kpi_card(canvas, rect, attrs, active_state, font_registry);
+    render_kpi_card(canvas, rect, attrs, active_state, font_registry, paragraph_cache);
 }
 
 fn parse_color(val: Option<&serde_json::Value>, fallback: Color4f) -> Color4f {
@@ -98,6 +100,7 @@ fn render_bar_chart(
     attrs: &HashMap<String, serde_json::Value>,
     active_state: &ActiveNodeState<'_>,
     font_registry: &FontRegistry,
+    paragraph_cache: Option<&crate::text::ParagraphCache>,
 ) {
     let items = parse_data_items(attrs);
     if items.is_empty() {
@@ -223,11 +226,15 @@ fn render_bar_chart(
                 text_align: skia_safe::textlayout::TextAlign::Center,
                 ..Default::default()
             };
-            let val_p = create_paragraph(&val_params, font_registry, bar_w * 1.5);
-            render_text_paragraph(
+            let val_origin = Point::new(cur_x - bar_w * 0.25, bar_top - 24.0);
+            render_cached_paragraph_or_create(
                 canvas,
-                &val_p,
-                Point::new(cur_x - bar_w * 0.25, bar_top - 24.0),
+                val_origin,
+                &format!("bval_{}", i),
+                &val_params,
+                font_registry,
+                bar_w * 1.5,
+                paragraph_cache,
             );
         }
 
@@ -242,11 +249,15 @@ fn render_bar_chart(
                 text_align: skia_safe::textlayout::TextAlign::Center,
                 ..Default::default()
             };
-            let label_p = create_paragraph(&label_params, font_registry, bar_w * 1.4);
-            render_text_paragraph(
+            let label_origin = Point::new(cur_x - bar_w * 0.2, chart_bottom + 10.0);
+            render_cached_paragraph_or_create(
                 canvas,
-                &label_p,
-                Point::new(cur_x - bar_w * 0.2, chart_bottom + 10.0),
+                label_origin,
+                &format!("blbl_{}", i),
+                &label_params,
+                font_registry,
+                bar_w * 1.4,
+                paragraph_cache,
             );
         }
 
@@ -263,6 +274,7 @@ fn render_line_area_chart(
     attrs: &HashMap<String, serde_json::Value>,
     active_state: &ActiveNodeState<'_>,
     font_registry: &FontRegistry,
+    paragraph_cache: Option<&crate::text::ParagraphCache>,
 ) {
     let items = parse_data_items(attrs);
     if items.len() < 2 {
@@ -411,11 +423,15 @@ fn render_line_area_chart(
             text_align: skia_safe::textlayout::TextAlign::Center,
             ..Default::default()
         };
-        let label_p = create_paragraph(&label_params, font_registry, step_x * 1.5);
-        render_text_paragraph(
+        let label_origin = Point::new(p.x - step_x * 0.75, chart_bottom + 10.0);
+        render_cached_paragraph_or_create(
             canvas,
-            &label_p,
-            Point::new(p.x - step_x * 0.75, chart_bottom + 10.0),
+            label_origin,
+            &format!("llbl_{}", i),
+            &label_params,
+            font_registry,
+            step_x * 1.5,
+            paragraph_cache,
         );
     }
 }
@@ -429,6 +445,7 @@ fn render_donut_chart(
     attrs: &HashMap<String, serde_json::Value>,
     active_state: &ActiveNodeState<'_>,
     font_registry: &FontRegistry,
+    paragraph_cache: Option<&crate::text::ParagraphCache>,
 ) {
     let items = parse_data_items(attrs);
     if items.is_empty() {
@@ -501,11 +518,15 @@ fn render_donut_chart(
         text_align: skia_safe::textlayout::TextAlign::Center,
         ..Default::default()
     };
-    let center_p = create_paragraph(&center_params, font_registry, inner_r * 2.0);
-    render_text_paragraph(
+    let center_origin = Point::new(cx - inner_r, cy - inner_r * 0.3);
+    render_cached_paragraph_or_create(
         canvas,
-        &center_p,
-        Point::new(cx - inner_r, cy - inner_r * 0.3),
+        center_origin,
+        "donut_center",
+        &center_params,
+        font_registry,
+        inner_r * 2.0,
+        paragraph_cache,
     );
 }
 
@@ -518,6 +539,7 @@ fn render_kpi_card(
     attrs: &HashMap<String, serde_json::Value>,
     active_state: &ActiveNodeState<'_>,
     font_registry: &FontRegistry,
+    paragraph_cache: Option<&crate::text::ParagraphCache>,
 ) {
     let value_str = attrs
         .get("value")
@@ -549,8 +571,16 @@ fn render_kpi_card(
         text_align: skia_safe::textlayout::TextAlign::Left,
         ..Default::default()
     };
-    let label_p = create_paragraph(&label_params, font_registry, rect.width());
-    render_text_paragraph(canvas, &label_p, Point::new(rect.left() + 20.0, start_y));
+    let label_origin = Point::new(rect.left() + 20.0, start_y);
+    render_cached_paragraph_or_create(
+        canvas,
+        label_origin,
+        "kpi_label",
+        &label_params,
+        font_registry,
+        rect.width(),
+        paragraph_cache,
+    );
 
     // 2. Big Highlight Value
     let val_font_size = (rect.height() * 0.35).clamp(36.0, 72.0);
@@ -564,8 +594,16 @@ fn render_kpi_card(
         typing_progress: Some(eased),
         ..Default::default()
     };
-    let val_p = create_paragraph(&val_params, font_registry, rect.width());
-    render_text_paragraph(canvas, &val_p, Point::new(rect.left() + 20.0, start_y + 26.0));
+    let val_origin = Point::new(rect.left() + 20.0, start_y + 26.0);
+    render_cached_paragraph_or_create(
+        canvas,
+        val_origin,
+        "kpi_value",
+        &val_params,
+        font_registry,
+        rect.width(),
+        paragraph_cache,
+    );
 
     // 3. Trend Pill Badge (e.g. +24.8% with arrow)
     let badge_y = start_y + 26.0 + val_font_size + 14.0;
@@ -602,6 +640,14 @@ fn render_kpi_card(
         text_align: skia_safe::textlayout::TextAlign::Center,
         ..Default::default()
     };
-    let badge_p = create_paragraph(&badge_params, font_registry, 110.0);
-    render_text_paragraph(canvas, &badge_p, Point::new(rect.left() + 20.0, badge_y + 6.0));
+    let badge_origin = Point::new(rect.left() + 20.0, badge_y + 6.0);
+    render_cached_paragraph_or_create(
+        canvas,
+        badge_origin,
+        "kpi_badge",
+        &badge_params,
+        font_registry,
+        110.0,
+        paragraph_cache,
+    );
 }

@@ -56,7 +56,7 @@ mod tests {
         attrs.insert("language".to_string(), serde_json::json!("rust"));
         attrs.insert("title".to_string(), serde_json::json!("main.rs"));
         let code = "fn main() {\n    println!(\"Hello J2V!\");\n}";
-        render_code_node(canvas, rect, code, &attrs, None, &font_reg, None);
+        render_code_node(canvas, rect, code, &attrs, None, &font_reg, None, Some(&ctx.paragraph_cache));
     }
 
     #[test]
@@ -91,13 +91,13 @@ mod tests {
             exit_progress: 0.0,
         };
 
-        render_chart_node(canvas, rect, &attrs, None, &active_state, &font_reg);
+        render_chart_node(canvas, rect, &attrs, None, &active_state, &font_reg, Some(&ctx.paragraph_cache));
 
         let mut kpi_attrs = HashMap::new();
         kpi_attrs.insert("value".to_string(), serde_json::json!("$1.2M"));
         kpi_attrs.insert("label".to_string(), serde_json::json!("TOTAL VOLUME"));
         kpi_attrs.insert("trend".to_string(), serde_json::json!("+32%"));
-        render_kpi_node(canvas, rect, &kpi_attrs, None, &active_state, &font_reg);
+        render_kpi_node(canvas, rect, &kpi_attrs, None, &active_state, &font_reg, Some(&ctx.paragraph_cache));
     }
 
     #[test]

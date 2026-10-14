@@ -55,16 +55,28 @@ Tier 1 optimizations focused on eliminating redundant computations, repeated hea
 ### 2. Zero-Clone AST Evaluation in `paint_node`
 - **Location:** [`rust/crates/j2v-render/src/painter.rs`](file:///root/orca/workspaces/j2v-HiC/rust-viability/rust/crates/j2v-render/src/painter.rs)
 - **Problem:** `paint_node` previously performed deep clones of `node.style` (`Option<Style>`) and `node.attrs` (`HashMap<String, Value>`) on every node on every frame, even for nodes with empty `animations` lists (>90% of AST nodes).
-- **Solution:** Implemented a zero-clone fast path: when `node.animations.is_empty()`, the painter borrows `node.style.as_ref()` and `&node.attrs` directly without any heap allocations.
-- **Impact:** Eliminates tens of thousands of transient heap allocations and string clones per second.
+- **Solution:** Implemented a zero-clone fast path: when `node.animations.is_empty()`, the painter borrows `node.style.as_ref()` and `&node.attrs` directly without any heap allocations. For nodes with property animations, all downstream tag handlers (`img`, `svg`, `video`, `code`, `lottie`, `shape`, `chart`, `kpi`, `camera`) evaluate animated attributes and dynamic content via `animated_content.as_deref().or(node.content.as_deref())`. Camera target tracking also uses the zero-clone path when target animations are empty.
+- **Impact:** Eliminates tens of thousands of transient heap allocations and string clones per second without ignoring animated properties.
 
-### 3. Paragraph Shaping & Layout Caching (`ParagraphCache`)
+### 3. Thread-Safe Generational Paragraph Shaping & Layout Cache (`ParagraphCache`)
 - **Location:** [`rust/crates/j2v-render/src/text.rs`](file:///root/orca/workspaces/j2v-HiC/rust-viability/rust/crates/j2v-render/src/text.rs)
-- **Problem:** HarfBuzz glyph cluster shaping and ICU line wrapping are CPU-intensive. Static paragraphs were shaped afresh on every frame.
-- **Solution:** Introduced `ParagraphCache` using a fast 64-bit hash over layout properties (text, font size/family/weight/style, color, alignments, spacing, shadows). Non-typing static paragraphs are retrieved directly from cache.
-- **Impact:** Significant reduction in HarfBuzz / SkParagraph shaping overhead, directly reflected in the 11.8% throughput increase on `text-showcase-test.json`.
+- **Problem:** HarfBuzz glyph cluster shaping and ICU line wrapping are CPU-intensive. Static paragraphs were shaped afresh on every frame. Previously, `ParagraphCache` used single-threaded `Rc<RefCell<...>>`, SipHash on full text, and a naive clear-all 1024-entry eviction strategy.
+- **Solution:** 
+  1. **Thread Safety:** Upgraded `ParagraphCache` to `Arc<Mutex<HashMap<u64, CachedParagraph>>>`, fully matching `SceneLayoutCache` (`Send + Sync + Clone`) to enable future frame-parallel multithreaded rendering.
+  2. **FxHash Mixer:** Replaced SipHash (`DefaultHasher`) with `FastHasher`, a 64-bit mixer FxHash algorithm processing 8-byte chunks in parallel via `u64::from_ne_bytes` with multiplier `0x517cc1b727220a95`.
+  3. **Generational Partial Eviction:** Increased capacity to `MAX_CAPACITY = 4096` with `TARGET_CAPACITY = 2048` and an atomic monotonic tick clock (`Arc<AtomicU64>`), evicting only the older half of entries when full instead of thrashing the entire cache.
+  4. **Universal Coverage:** Extended caching beyond plain text to include `chart_node` (bar/line/donut labels, KPI metrics & badges), `code_node` (window titles, line layout heights, line numbers, and visible code rows), and `code_morph` (word measurement cache).
+- **Impact:** Significant reduction in HarfBuzz / SkParagraph shaping overhead across all visual text elements.
 
-### 4. Timeline Query Deduplication
+### 4. Layout Cache Pre-Warming & Generation Tracking
+- **Location:** [`rust/crates/j2v-render/src/layout_bridge.rs`](file:///root/orca/workspaces/j2v-HiC/rust-viability/rust/crates/j2v-render/src/layout_bridge.rs), [`rust/crates/j2v-render/src/fonts.rs`](file:///root/orca/workspaces/j2v-HiC/rust-viability/rust/crates/j2v-render/src/fonts.rs)
+- **Problem:** Layout cache previously missed on scene cuts in transition-heavy projects because new scene IDs were queried only when active. Furthermore, cache keys ignored font reloads.
+- **Solution:** 
+  1. Keyed layout cache with `font_registry.generation()` tracked via `Arc<AtomicU64>` in `FontRegistry`.
+  2. Added `SceneLayoutCache::prewarm_project(&self, project, font_registry)` called on render initialization to compute all project scene layouts upfront.
+- **Impact:** 100% cache hits across scene cuts and transition overlaps.
+
+### 5. Timeline Query Deduplication
 - **Location:** [`rust/crates/j2v-render/src/renderer.rs`](file:///root/orca/workspaces/j2v-HiC/rust-viability/rust/crates/j2v-render/src/renderer.rs)
 - **Problem:** `ResolvedProject::get_frame_state` already gathers and computes `active_nodes` for each active scene. `render_scene_into` was calling `collect_active_nodes` a second time for every active scene.
 - **Solution:** `render_scene_into` now accepts `pre_collected_active_nodes: Option<&[ActiveNodeState<'_>]>`, reusing the pre-collected slice in steady-state rendering.

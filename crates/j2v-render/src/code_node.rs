@@ -12,7 +12,10 @@ use skia_safe::{
 
 use crate::asset_fonts::{DEFAULT_MONO, DEFAULT_SANS};
 use crate::fonts::FontRegistry;
-use crate::text::{create_paragraph, render_text_paragraph, TextRenderParams};
+use crate::text::{
+    create_paragraph, hash_paragraph_key, render_cached_paragraph_or_create,
+    render_text_paragraph, ParagraphCache, TextRenderParams,
+};
 
 /// Neovim theme used for code tokens. Overridable per node via the `theme` attr.
 pub const DEFAULT_CODE_THEME: &str = "onedark";
@@ -501,6 +504,7 @@ fn render_steps_mode(
     show_line_numbers: bool,
     wrap: bool,
     show_scrollbar: bool,
+    paragraph_cache: Option<&ParagraphCache>,
 ) {
     let steps: Vec<String> = attrs
         .get("codeSteps")
@@ -570,7 +574,7 @@ fn render_steps_mode(
     // Measure + lay out both sides.
     let mut all_words = from_words.clone();
     all_words.extend(to_words.iter().cloned());
-    let widths = measure_words(&all_words, font_registry, font_size);
+    let widths = measure_words(&all_words, font_registry, font_size, paragraph_cache);
     let (from_placed, _) = layout_words(&from_words, &widths, max_w, line_height);
     let (to_placed, to_rows) = layout_words(&to_words, &widths, max_w, line_height);
 
@@ -741,11 +745,18 @@ fn render_steps_mode(
                 text_align: skia_safe::textlayout::TextAlign::Right,
                 ..Default::default()
             };
-            let num_p = create_paragraph(&num_params, font_registry, gutter_w - 6.0 - gutter_pad);
-            // Center the number block on the row: the smaller number face in
-            // its own line box would otherwise float above the code glyphs.
-            let num_y = y + ((line_height - num_p.height()).max(0.0)) / 2.0;
-            render_text_paragraph(canvas, &num_p, Point::new(rect.left() + 6.0, num_y));
+            let num_w = gutter_w - 6.0 - gutter_pad;
+            if let Some(cache) = paragraph_cache {
+                let key = hash_paragraph_key("steps_num", &num_params, num_w);
+                cache.with_cached_or_create(key, &num_params, font_registry, num_w, |num_p| {
+                    let num_y = y + ((line_height - num_p.height()).max(0.0)) / 2.0;
+                    render_text_paragraph(canvas, num_p, Point::new(rect.left() + 6.0, num_y));
+                });
+            } else {
+                let num_p = create_paragraph(&num_params, font_registry, num_w);
+                let num_y = y + ((line_height - num_p.height()).max(0.0)) / 2.0;
+                render_text_paragraph(canvas, &num_p, Point::new(rect.left() + 6.0, num_y));
+            }
         }
     }
 
@@ -776,6 +787,7 @@ pub fn render_code_node(
     _style: Option<&Style>,
     font_registry: &FontRegistry,
     active_state: Option<&ActiveNodeState>,
+    paragraph_cache: Option<&ParagraphCache>,
 ) {
     let lang_attr = attrs
         .get("language")
@@ -886,8 +898,15 @@ pub fn render_code_node(
         text_align: skia_safe::textlayout::TextAlign::Left,
         ..Default::default()
     };
-    let title_p = create_paragraph(&title_params, font_registry, 400.0);
-    render_text_paragraph(canvas, &title_p, Point::new(rect.left() + 90.0, rect.top() + 12.0));
+    render_cached_paragraph_or_create(
+        canvas,
+        Point::new(rect.left() + 90.0, rect.top() + 12.0),
+        "code_title",
+        &title_params,
+        font_registry,
+        400.0,
+        paragraph_cache,
+    );
 
     // Steps mode (`codeSteps` morph) branches here, inside the window clip.
     let has_steps = attrs
@@ -909,6 +928,7 @@ pub fn render_code_node(
             show_line_numbers,
             wrap,
             show_scrollbar,
+            paragraph_cache,
         );
         canvas.restore();
         return;
@@ -964,11 +984,12 @@ pub fn render_code_node(
 
     // 5. Lay out every line (one paragraph each) for heights + scrollbar math.
     struct LaidLine {
-        para: Paragraph,
+        markup: String,
         height: f32,
+        para: Option<Paragraph>,
     }
     let mut laid: Vec<LaidLine> = Vec::with_capacity(lines.len().max(1));
-    for line_tokens in &lines {
+    for (line_idx, line_tokens) in lines.iter().enumerate() {
         let markup = line_markup(line_tokens);
         let params = TextRenderParams {
             text: &markup,
@@ -980,9 +1001,16 @@ pub fn render_code_node(
             line_height: Some(1.55),
             ..Default::default()
         };
-        let para = create_paragraph(&params, font_registry, layout_width);
-        let height = para.height().max(line_height);
-        laid.push(LaidLine { para, height });
+        let (height, para) = if let Some(cache) = paragraph_cache {
+            let key = hash_paragraph_key(&format!("code_line_{}", line_idx), &params, layout_width);
+            let h = cache.with_cached_or_create(key, &params, font_registry, layout_width, |p| p.height().max(line_height));
+            (h, None)
+        } else {
+            let p = create_paragraph(&params, font_registry, layout_width);
+            let h = p.height().max(line_height);
+            (h, Some(p))
+        };
+        laid.push(LaidLine { markup, height, para });
     }
     // Prefix sums of row tops for scroll math.
     let mut tops: Vec<f32> = Vec::with_capacity(laid.len() + 1);
@@ -1071,14 +1099,38 @@ pub fn render_code_node(
                 text_align: skia_safe::textlayout::TextAlign::Right,
                 ..Default::default()
             };
-            let num_p = create_paragraph(&num_params, font_registry, gutter_w - 6.0 - gutter_pad);
-            // Center the number block on the row: the smaller number face in
-            // its own line box would otherwise float above the code glyphs.
-            let num_y = y + ((line_height - num_p.height()).max(0.0)) / 2.0;
-            render_text_paragraph(canvas, &num_p, Point::new(rect.left() + 6.0, num_y));
+            let num_w = gutter_w - 6.0 - gutter_pad;
+            if let Some(cache) = paragraph_cache {
+                let key = hash_paragraph_key("code_num", &num_params, num_w);
+                cache.with_cached_or_create(key, &num_params, font_registry, num_w, |num_p| {
+                    let num_y = y + ((line_height - num_p.height()).max(0.0)) / 2.0;
+                    render_text_paragraph(canvas, num_p, Point::new(rect.left() + 6.0, num_y));
+                });
+            } else {
+                let num_p = create_paragraph(&num_params, font_registry, num_w);
+                let num_y = y + ((line_height - num_p.height()).max(0.0)) / 2.0;
+                render_text_paragraph(canvas, &num_p, Point::new(rect.left() + 6.0, num_y));
+            }
         }
 
-        render_text_paragraph(canvas, &laid_line.para, Point::new(code_x, y));
+        if let Some(ref p) = laid_line.para {
+            render_text_paragraph(canvas, p, Point::new(code_x, y));
+        } else if let Some(cache) = paragraph_cache {
+            let params = TextRenderParams {
+                text: &laid_line.markup,
+                font_family: DEFAULT_MONO,
+                font_size,
+                font_weight: 500,
+                color: DEFAULT_CODE_FG,
+                text_align: skia_safe::textlayout::TextAlign::Left,
+                line_height: Some(1.55),
+                ..Default::default()
+            };
+            let key = hash_paragraph_key(&format!("code_line_{}", idx), &params, layout_width);
+            cache.with_cached_or_create(key, &params, font_registry, layout_width, |para| {
+                render_text_paragraph(canvas, para, Point::new(code_x, y));
+            });
+        }
         cur_y = y + laid_line.height;
         if cursor_line == Some(idx) {
             caret_y = Some(y);

@@ -478,6 +478,7 @@ pub struct FontRegistry {
     pub collection: FontCollection,
     pub font_provider: TypefaceFontProvider,
     pub loaded_families: HashSet<String>,
+    generation: std::sync::Arc<std::sync::atomic::AtomicU64>,
 }
 
 impl Default for FontRegistry {
@@ -500,7 +501,23 @@ impl FontRegistry {
             collection,
             font_provider,
             loaded_families,
+            generation: std::sync::Arc::new(std::sync::atomic::AtomicU64::new(1)),
         }
+    }
+
+    pub fn from_collection(collection: FontCollection) -> Self {
+        Self {
+            collection,
+            font_provider: TypefaceFontProvider::new(),
+            loaded_families: HashSet::new(),
+            generation: std::sync::Arc::new(std::sync::atomic::AtomicU64::new(1)),
+        }
+    }
+
+    /// Monotonically increasing generation number, incremented whenever fonts are loaded/registered.
+    /// Used by layout caches to invalidate entries if fonts ever reload.
+    pub fn generation(&self) -> u64 {
+        self.generation.load(std::sync::atomic::Ordering::Relaxed)
     }
 
     /// Registers a typeface from raw OpenType/TrueType binary bytes.
@@ -513,6 +530,7 @@ impl FontRegistry {
 
         self.font_provider.register_typeface(typeface, Some(family));
         self.loaded_families.insert(family.to_string());
+        self.generation.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         Ok(())
     }
 

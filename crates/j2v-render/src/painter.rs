@@ -501,8 +501,7 @@ pub fn paint_node(
             }
         }
         "img" | "image" => {
-            let src = node
-                .attrs
+            let src = attrs
                 .get("src")
                 .and_then(|v| v.as_str())
                 .or(node.content.as_deref());
@@ -541,8 +540,7 @@ pub fn paint_node(
             }
         }
         "svg" => {
-            let src = node
-                .attrs
+            let src = attrs
                 .get("src")
                 .and_then(|v| v.as_str());
 
@@ -597,8 +595,7 @@ pub fn paint_node(
             render_shape_node(canvas, local_rect, kind, fill, stroke, stroke_width, path_d);
         }
         "video" => {
-            let src = node
-                .attrs
+            let src = attrs
                 .get("src")
                 .and_then(|v| v.as_str())
                 .or(node.content.as_deref());
@@ -606,14 +603,12 @@ pub fn paint_node(
             let mut rendered_video_frame = false;
 
             if let Some(src) = src {
-                let speed = node
-                    .attrs
+                let speed = attrs
                     .get("speed")
                     .and_then(|v| v.as_f64())
                     .unwrap_or(1.0);
 
-                let trim_start = node
-                    .attrs
+                let trim_start = attrs
                     .get("trimStart")
                     .and_then(|v| {
                         if let Some(s) = v.as_str() {
@@ -629,8 +624,7 @@ pub fn paint_node(
                     })
                     .unwrap_or(0.0);
 
-                let loop_video = node
-                    .attrs
+                let loop_video = attrs
                     .get("loop")
                     .and_then(|v| v.as_bool())
                     .unwrap_or(false);
@@ -712,7 +706,7 @@ pub fn paint_node(
         }
 
         "code" => {
-            let code_content = node.content.as_deref().unwrap_or("");
+            let code_content = animated_content.as_deref().or(node.content.as_deref()).unwrap_or("");
             render_code_node(
                 canvas,
                 local_rect,
@@ -721,6 +715,7 @@ pub fn paint_node(
                 style,
                 font_registry,
                 Some(active_state),
+                paragraph_cache,
             );
         }
 
@@ -732,6 +727,7 @@ pub fn paint_node(
                 style,
                 active_state,
                 font_registry,
+                paragraph_cache,
             );
         }
 
@@ -743,6 +739,7 @@ pub fn paint_node(
                 style,
                 active_state,
                 font_registry,
+                paragraph_cache,
             );
         }
 
@@ -751,7 +748,7 @@ pub fn paint_node(
                 canvas,
                 local_rect,
                 attrs,
-                node.content.as_deref(),
+                animated_content.as_deref().or(node.content.as_deref()),
                 style,
                 active_state,
                 lottie_cache,
@@ -796,18 +793,23 @@ pub fn paint_node(
 
                             if let Some(t_active) = target_active {
                                 let t_node = &t_active.node.node;
-                                let mut t_style = t_node.style.clone().unwrap_or_default();
-                                let mut t_attrs = t_node.attrs.clone();
-                                j2v_animation::interpolate::evaluate_property_animations(
-                                    &mut t_style,
-                                    &mut t_attrs,
-                                    &t_node.animations,
-                                    t_active.local_time,
-                                    fps,
-                                );
+                                let tf_str = if !t_node.animations.is_empty() {
+                                    let mut t_style = t_node.style.clone().unwrap_or_default();
+                                    let mut t_attrs = t_node.attrs.clone();
+                                    j2v_animation::interpolate::evaluate_property_animations(
+                                        &mut t_style,
+                                        &mut t_attrs,
+                                        &t_node.animations,
+                                        t_active.local_time,
+                                        fps,
+                                    );
+                                    t_style.transform
+                                } else {
+                                    t_node.style.as_ref().and_then(|s| s.transform.clone())
+                                };
 
-                                if let Some(ref tf_str) = t_style.transform {
-                                    let m = j2v_animation::parse_transform_mat4(tf_str);
+                                if let Some(ref tf) = tf_str {
+                                    let m = j2v_animation::parse_transform_mat4(tf);
                                     let cols = m.to_cols_array();
                                     target_anim_tx += cols[12];
                                     target_anim_ty += cols[13];

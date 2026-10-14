@@ -70,7 +70,7 @@ impl SceneLayoutCache {
         height: f32,
         font_registry: &FontRegistry,
     ) -> Arc<ComputedSceneLayout> {
-        let key = format!("{}:{:.1}x{:.1}", scene_id, width, height);
+        let key = format!("{}:{:.1}x{:.1}:g{}", scene_id, width, height, font_registry.generation());
         if let Ok(map) = self.layouts.lock() {
             if let Some(cached) = map.get(&key) {
                 return Arc::clone(cached);
@@ -82,6 +82,21 @@ impl SceneLayoutCache {
             map.insert(key, Arc::clone(&computed));
         }
         computed
+    }
+
+    /// Pre-warms layout computation for all scenes in a project.
+    /// Guarantees that every frame—including scene cuts and transitions—is a 100% cache hit.
+    pub fn prewarm_project(
+        &self,
+        project: &j2v_timeline::types::ResolvedProject,
+        font_registry: &FontRegistry,
+    ) {
+        let w = project.width as f32;
+        let h = project.height as f32;
+        for scene in &project.scenes {
+            let scene_nodes: Vec<&_> = scene.nodes.iter().collect();
+            self.get_or_compute(&scene.id, &scene_nodes, w, h, font_registry);
+        }
     }
 
     pub fn clear(&self) {
@@ -172,11 +187,7 @@ pub fn compute_scene_layout(
                         baseline_shift: context.baseline_shift,
                     };
 
-                    let dummy_reg = FontRegistry {
-                        collection: font_collection.clone(),
-                        font_provider: skia_safe::textlayout::TypefaceFontProvider::new(),
-                        loaded_families: std::collections::HashSet::new(),
-                    };
+                    let dummy_reg = FontRegistry::from_collection(font_collection.clone());
 
                     let para = create_paragraph(&params, &dummy_reg, if max_w.is_infinite() { 100_000.0 } else { max_w.max(1.0) });
 
