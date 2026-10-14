@@ -303,13 +303,13 @@ pub fn create_rich_paragraph(
             "ui-monospace",
             "Google Sans",
             "sans-serif",
+            "Noto Color Emoji",
             "Noto Sans SC",
             "Noto Sans TC",
             "Noto Sans JP",
             "Noto Sans KR",
             "Noto Sans Symbols",
             "Noto Sans Symbols 2",
-            "Noto Color Emoji",
             "DejaVu Sans Mono",
             "Liberation Mono",
         ]
@@ -319,17 +319,15 @@ pub fn create_rich_paragraph(
             "Google Sans",
             "sans-serif",
             "system-ui",
+            "Noto Color Emoji",
             "Noto Sans SC",
             "Noto Sans TC",
             "Noto Sans JP",
             "Noto Sans KR",
             "Noto Sans Symbols",
             "Noto Sans Symbols 2",
-            "Noto Color Emoji",
             "DejaVu Sans",
             "Liberation Sans",
-            "Apple Color Emoji",
-            "Segoe UI Emoji",
         ]
     };
     let mut base_text_style = TextStyle::new();
@@ -1323,5 +1321,47 @@ mod tests {
         let (_, kbd_hl) = create_rich_paragraph(&kbd_params, &font_reg, 600.0);
         assert_eq!(kbd_hl.len(), 1);
         assert!(kbd_hl[0].kbd);
+    }
+
+    #[test]
+    fn test_color_emoji_rendering() {
+        use skia_safe::{surfaces, Color, Point};
+
+        let font_reg = FontRegistry::new();
+        let params = TextRenderParams {
+            text: "Emoji: 🚀 🔥 💎 🏆 🌍 🇯🇵",
+            font_family: "Google Sans",
+            font_size: 32.0,
+            ..Default::default()
+        };
+
+        let para = create_paragraph(&params, &font_reg, 500.0);
+        assert!(para.height() > 20.0);
+        assert!(para.max_width() > 100.0);
+
+        let mut surface = surfaces::raster_n32_premul((400, 100)).expect("surface created");
+        let canvas = surface.canvas();
+        canvas.clear(Color::TRANSPARENT);
+        para.paint(canvas, Point::new(10.0, 10.0));
+
+        let mut pixels = vec![0u8; 400 * 100 * 4];
+        let info = skia_safe::ImageInfo::new_n32_premul((400, 100), None);
+        assert!(surface.read_pixels(&info, &mut pixels, 400 * 4, (0, 0)));
+
+        // Verify non-zero color pixels were rasterized from the color emoji font
+        let mut non_empty_pixels = 0;
+        let mut chromatic_color_pixels = 0;
+        for px in pixels.chunks_exact(4) {
+            let (b, g, r, a) = (px[0], px[1], px[2], px[3]);
+            if a > 0 {
+                non_empty_pixels += 1;
+                // In full color emoji, colors have chromatic divergence (r != g or g != b)
+                if r.abs_diff(g) > 10 || g.abs_diff(b) > 10 {
+                    chromatic_color_pixels += 1;
+                }
+            }
+        }
+        assert!(non_empty_pixels > 50, "Emoji pixels must be drawn");
+        assert!(chromatic_color_pixels > 20, "Multi-color emoji chromatic pixels must be drawn");
     }
 }

@@ -132,7 +132,7 @@ pub fn load_bundled_font_assets(provider: &mut TypefaceFontProvider) -> Vec<Stri
     register_file(
         "Noto_Color_Emoji/NotoColorEmoji-Regular.ttf",
         "Noto Color Emoji",
-        &["Apple Color Emoji", "Segoe UI Emoji"],
+        &[],
     );
 
     loaded
