@@ -27,9 +27,11 @@ pub use chart_node::{render_chart_node, render_kpi_node};
 pub use code_node::render_code_node;
 pub use context::{RenderContext, RenderSurfaceMode};
 pub use fonts::FontRegistry;
+pub use layout_bridge::SceneLayoutCache;
 pub use lottie_node::{render_lottie_node, LottieCache};
 pub use renderer::render_project_frame;
 pub use svg::{parse_svg, parse_svg_str, render_usvg_tree, SvgCache};
+pub use text::ParagraphCache;
 pub use video::VideoCache;
 
 #[cfg(test)]
@@ -324,6 +326,7 @@ mod tests {
             &video_cache,
             &lottie_cache,
             &svg_cache,
+            None,
         );
 
         // 3. Render node with backfaceVisibility: Hidden flipped past 90 degrees
@@ -364,6 +367,7 @@ mod tests {
             &video_cache,
             &lottie_cache,
             &svg_cache,
+            None,
         );
     }
 
@@ -466,6 +470,7 @@ mod tests {
             &video_cache,
             &lottie_cache,
             &svg_cache,
+            None,
         );
     }
 
@@ -528,6 +533,7 @@ mod tests {
             &video_cache,
             &lottie_cache,
             &svg_cache,
+            None,
         );
 
         // 2. Render data URI SVG via <img src="data:image/svg+xml,...">
@@ -571,6 +577,7 @@ mod tests {
             &video_cache,
             &lottie_cache,
             &svg_cache,
+            None,
         );
     }
 

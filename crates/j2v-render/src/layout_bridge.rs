@@ -32,6 +32,8 @@ pub struct LayoutMeasureContext {
     pub intrinsic_size: Option<(f32, f32)>,
 }
 
+use std::sync::{Arc, Mutex};
+
 pub fn get_node_key(node: &ResolvedNode) -> String {
     node.id
         .clone()
@@ -44,6 +46,49 @@ pub struct ComputedSceneLayout {
     pub root_bounds: Rect,
     pub node_bounds: HashMap<String, Rect>,
     pub abs_node_bounds: HashMap<String, Rect>,
+}
+
+/// Thread-safe memoization cache for computed scene layouts.
+/// Since scene AST node trees and project canvas dimensions are static,
+/// layout computation (Taffy flexbox/grid + HarfBuzz text measurement) is computed
+/// only once per unique scene ID and reused across all subsequent frames.
+#[derive(Clone, Default)]
+pub struct SceneLayoutCache {
+    layouts: Arc<Mutex<HashMap<String, Arc<ComputedSceneLayout>>>>,
+}
+
+impl SceneLayoutCache {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn get_or_compute(
+        &self,
+        scene_id: &str,
+        scene_nodes: &[&ResolvedNode],
+        width: f32,
+        height: f32,
+        font_registry: &FontRegistry,
+    ) -> Arc<ComputedSceneLayout> {
+        let key = format!("{}:{:.1}x{:.1}", scene_id, width, height);
+        if let Ok(map) = self.layouts.lock() {
+            if let Some(cached) = map.get(&key) {
+                return Arc::clone(cached);
+            }
+        }
+
+        let computed = Arc::new(compute_scene_layout(scene_nodes, width, height, font_registry));
+        if let Ok(mut map) = self.layouts.lock() {
+            map.insert(key, Arc::clone(&computed));
+        }
+        computed
+    }
+
+    pub fn clear(&self) {
+        if let Ok(mut map) = self.layouts.lock() {
+            map.clear();
+        }
+    }
 }
 
 pub fn compute_scene_layout(

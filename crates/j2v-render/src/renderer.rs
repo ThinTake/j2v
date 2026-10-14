@@ -4,7 +4,6 @@ use skia_safe::{BlendMode, Canvas, Color4f, Paint};
 use crate::assets::ImageCache;
 use crate::context::RenderContext;
 use crate::fonts::FontRegistry;
-use crate::layout_bridge::compute_scene_layout;
 use crate::lottie_node::LottieCache;
 use crate::painter::paint_node;
 use crate::svg::SvgCache;
@@ -17,6 +16,8 @@ pub struct SceneCaches<'a> {
     pub videos: &'a VideoCache,
     pub lotties: &'a LottieCache,
     pub svgs: &'a SvgCache,
+    pub layouts: crate::layout_bridge::SceneLayoutCache,
+    pub paragraphs: crate::text::ParagraphCache,
 }
 
 pub fn render_project_frame(
@@ -35,6 +36,8 @@ pub fn render_project_frame(
         videos: video_cache,
         lotties: lottie_cache,
         svgs: svg_cache,
+        layouts: ctx.layout_cache.clone(),
+        paragraphs: ctx.paragraph_cache.clone(),
     };
     let frame_state = project.get_frame_state(time);
     let w = project.width as f32;
@@ -56,6 +59,7 @@ pub fn render_project_frame(
                     out_scene,
                     out_local,
                     &caches,
+                    None,
                 );
                 let t1 = std::time::Instant::now();
                 render_scene_into(
@@ -64,6 +68,7 @@ pub fn render_project_frame(
                     in_scene,
                     in_local,
                     &caches,
+                    None,
                 );
                 let t2 = std::time::Instant::now();
                 let img_a = surf_a.image_snapshot();
@@ -106,6 +111,7 @@ pub fn render_project_frame(
                     },
                     if ov.progress < 0.5 { out_local } else { in_local },
                     &caches,
+                    None,
                 );
                 return;
             }
@@ -139,6 +145,7 @@ pub fn render_project_frame(
             active_scene.scene,
             active_scene.local_time,
             &caches,
+            Some(&active_scene.active_nodes),
         );
     }
 }
@@ -165,7 +172,7 @@ fn blend_edge_from_bg(
     match ctx.scratch_pair() {
         Ok((surf_a, surf_b)) => {
             draw_project_background(surf_a.canvas(), &project.background, w, h);
-            render_scene_into(surf_b.canvas(), project, scene, local_time, caches);
+            render_scene_into(surf_b.canvas(), project, scene, local_time, caches, None);
             let img_bg = surf_a.image_snapshot();
             let img_scene = surf_b.image_snapshot();
             let (a, b) = if incoming {
@@ -188,7 +195,7 @@ fn blend_edge_from_bg(
             // Fallback: plain alpha fade without snapshots.
             let canvas = ctx.surface.canvas();
             draw_project_background(canvas, &project.background, w, h);
-            render_scene_into(canvas, project, scene, local_time, caches);
+            render_scene_into(canvas, project, scene, local_time, caches, None);
         }
     }
 }
@@ -232,6 +239,7 @@ pub fn render_scene_into(
     scene: &ResolvedScene,
     local_time: f64,
     caches: &SceneCaches,
+    pre_collected_active_nodes: Option<&[j2v_timeline::query::ActiveNodeState<'_>]>,
 ) {
     // Only clear when targeting a scratch surface; the steady-state path
     // clears once up front. Scratches are fully overwritten below, but a
@@ -260,17 +268,24 @@ pub fn render_scene_into(
         }
     }
 
-    // 2. Compute scene layout via Taffy and text measurement bridge
+    // 2. Compute scene layout via Taffy and text measurement bridge (memoized)
     let scene_nodes: Vec<&_> = scene.nodes.iter().collect();
-    let layout = compute_scene_layout(
+    let layout = caches.layouts.get_or_compute(
+        &scene.id,
         &scene_nodes,
         project.width as f32,
         project.height as f32,
         caches.fonts,
     );
 
-    let active_nodes =
-        j2v_timeline::query::collect_active_nodes(&scene.nodes, local_time, project.fps);
+    let fallback_nodes;
+    let active_nodes: &[j2v_timeline::query::ActiveNodeState<'_>] = match pre_collected_active_nodes {
+        Some(nodes) => nodes,
+        None => {
+            fallback_nodes = j2v_timeline::query::collect_active_nodes(&scene.nodes, local_time, project.fps);
+            &fallback_nodes
+        }
+    };
     let active_map: std::collections::HashMap<String, &j2v_timeline::query::ActiveNodeState<'_>> =
         active_nodes
             .iter()
@@ -294,6 +309,7 @@ pub fn render_scene_into(
                     caches.videos,
                     caches.lotties,
                     caches.svgs,
+                    Some(&caches.paragraphs),
                 );
             }
         }

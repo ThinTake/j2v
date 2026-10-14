@@ -17,7 +17,7 @@ use crate::image_node::render_image;
 use crate::lottie_node::{render_lottie_node, LottieCache};
 use crate::shapes::{parse_box_shadows, render_box_decoration, render_shape_node, BoxStyle};
 use crate::svg::{render_usvg_tree, SvgCache};
-use crate::text::{create_paragraph, parse_text_stroke, render_text_paragraph, TextRenderParams};
+use crate::text::{parse_text_stroke, TextRenderParams};
 use crate::video::VideoCache;
 
 /// Converts a 4x4 Glam matrix to a Skia M44 4x4 matrix.
@@ -44,19 +44,35 @@ pub fn paint_node(
     video_cache: &VideoCache,
     lottie_cache: &LottieCache,
     svg_cache: &SvgCache,
+    paragraph_cache: Option<&crate::text::ParagraphCache>,
 ) {
     let fps = 30u32;
     let node = &resolved.node;
-    let mut animated_style = node.style.clone().unwrap_or_default();
-    let mut animated_attrs = node.attrs.clone();
-    let animated_content = j2v_animation::interpolate::evaluate_property_animations(
-        &mut animated_style,
-        &mut animated_attrs,
-        &node.animations,
-        active_state.local_time,
-        fps,
-    );
-    let style = Some(&animated_style);
+
+    // Zero-clone fast path: when a node has no property animations (the vast majority),
+    // borrow style and attrs directly without heap allocating or cloning options/strings/hashmaps.
+    let (style, animated_attrs_storage, animated_content) = if node.animations.is_empty() {
+        (node.style.as_ref(), None, None)
+    } else {
+        let mut animated_style = node.style.clone().unwrap_or_default();
+        let mut animated_attrs = node.attrs.clone();
+        let content = j2v_animation::interpolate::evaluate_property_animations(
+            &mut animated_style,
+            &mut animated_attrs,
+            &node.animations,
+            active_state.local_time,
+            fps,
+        );
+        (None, Some((animated_style, animated_attrs)), content)
+    };
+    let style = match &animated_attrs_storage {
+        Some((s, _)) => Some(s),
+        None => style,
+    };
+    let attrs = match &animated_attrs_storage {
+        Some((_, a)) => a,
+        None => &node.attrs,
+    };
 
     if let Some(s) = style {
         if s.display == Some(j2v_types::style::Display::None) {
@@ -390,7 +406,7 @@ pub fn paint_node(
                     .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
                     .unwrap_or_else(|| Color4f::new(1.0, 1.0, 1.0, 1.0));
 
-                let typing_progress = if node.attrs.get("typing") == Some(&serde_json::Value::Bool(true)) {
+                let typing_progress = if attrs.get("typing") == Some(&serde_json::Value::Bool(true)) {
                     Some(active_state.progress)
                 } else {
                     None
@@ -446,6 +462,8 @@ pub fn paint_node(
                     baseline_shift: style.and_then(|s| s.baseline_shift),
                 };
 
+                let node_key = crate::layout_bridge::get_node_key(resolved);
+
                 // Dual-pass text rendering: if stroke is configured, draw outline pass first
                 if let Some((stroke_w, stroke_col)) = text_stroke_info {
                     let mut stroke_paint = skia_safe::Paint::default();
@@ -459,12 +477,27 @@ pub fn paint_node(
                     let mut stroke_params = params.clone();
                     stroke_params.foreground_shader = None;
                     stroke_params.stroke_paint = Some(stroke_paint);
-                    let stroke_p = create_paragraph(&stroke_params, font_registry, w.max(1.0));
-                    render_text_paragraph(canvas, &stroke_p, Point::new(0.0, 0.0));
+                    let stroke_key = format!("{}_stroke", node_key);
+                    crate::text::render_cached_paragraph_or_create(
+                        canvas,
+                        Point::new(0.0, 0.0),
+                        &stroke_key,
+                        &stroke_params,
+                        font_registry,
+                        w.max(1.0),
+                        paragraph_cache,
+                    );
                 }
 
-                let p = create_paragraph(&params, font_registry, w.max(1.0));
-                render_text_paragraph(canvas, &p, Point::new(0.0, 0.0));
+                crate::text::render_cached_paragraph_or_create(
+                    canvas,
+                    Point::new(0.0, 0.0),
+                    &node_key,
+                    &params,
+                    font_registry,
+                    w.max(1.0),
+                    paragraph_cache,
+                );
             }
         }
         "img" | "image" => {
@@ -536,32 +569,30 @@ pub fn paint_node(
             }
         }
         "shape" => {
-            let kind = node
-                .attrs
+            let kind = attrs
                 .get("kind")
                 .and_then(|v| v.as_str())
                 .unwrap_or("rect");
 
-            let fill = node.attrs.get("fill").and_then(|v| v.as_str()).and_then(|f| {
+            let fill = attrs.get("fill").and_then(|v| v.as_str()).and_then(|f| {
                 j2v_types::values::Color::from_hex(f)
                     .or_else(|| j2v_types::values::Color::from_rgb_str(f))
                     .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
             });
 
-            let stroke = node.attrs.get("stroke").and_then(|v| v.as_str()).and_then(|s| {
+            let stroke = attrs.get("stroke").and_then(|v| v.as_str()).and_then(|s| {
                 j2v_types::values::Color::from_hex(s)
                     .or_else(|| j2v_types::values::Color::from_rgb_str(s))
                     .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
             });
 
-            let stroke_width = node
-                .attrs
+            let stroke_width = attrs
                 .get("strokeWidth")
                 .and_then(|v| v.as_f64())
                 .map(|w| w as f32)
                 .unwrap_or(0.0);
 
-            let path_d = node.attrs.get("d").and_then(|v| v.as_str());
+            let path_d = attrs.get("d").and_then(|v| v.as_str());
 
             render_shape_node(canvas, local_rect, kind, fill, stroke, stroke_width, path_d);
         }
@@ -686,7 +717,7 @@ pub fn paint_node(
                 canvas,
                 local_rect,
                 code_content,
-                &animated_attrs,
+                attrs,
                 style,
                 font_registry,
                 Some(active_state),
@@ -697,7 +728,7 @@ pub fn paint_node(
             render_chart_node(
                 canvas,
                 local_rect,
-                &node.attrs,
+                attrs,
                 style,
                 active_state,
                 font_registry,
@@ -708,7 +739,7 @@ pub fn paint_node(
             render_kpi_node(
                 canvas,
                 local_rect,
-                &node.attrs,
+                attrs,
                 style,
                 active_state,
                 font_registry,
@@ -719,7 +750,7 @@ pub fn paint_node(
             render_lottie_node(
                 canvas,
                 local_rect,
-                &node.attrs,
+                attrs,
                 node.content.as_deref(),
                 style,
                 active_state,
@@ -732,7 +763,7 @@ pub fn paint_node(
         }
 
         "camera" => {
-            let mut cam_attrs = crate::camera_node::CameraAttrs::from_attrs(&animated_attrs);
+            let mut cam_attrs = crate::camera_node::CameraAttrs::from_attrs(attrs);
 
             // 1. Clip to camera viewport if clip is enabled
             if cam_attrs.clip {
@@ -881,6 +912,7 @@ pub fn paint_node(
                                 video_cache,
                                 lottie_cache,
                                 svg_cache,
+                                paragraph_cache,
                             );
                         }
                     }
@@ -927,6 +959,7 @@ pub fn paint_node(
                         video_cache,
                         lottie_cache,
                         svg_cache,
+                        paragraph_cache,
                     );
                 }
             }

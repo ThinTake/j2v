@@ -11,6 +11,8 @@ pub struct RenderContext {
     pub height: i32,
     scratch_a: Option<Surface>,
     scratch_b: Option<Surface>,
+    pub layout_cache: crate::layout_bridge::SceneLayoutCache,
+    pub paragraph_cache: crate::text::ParagraphCache,
 }
 
 impl RenderContext {
@@ -25,6 +27,8 @@ impl RenderContext {
             height,
             scratch_a: None,
             scratch_b: None,
+            layout_cache: crate::layout_bridge::SceneLayoutCache::new(),
+            paragraph_cache: crate::text::ParagraphCache::new(),
         })
     }
 

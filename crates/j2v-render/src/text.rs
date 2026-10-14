@@ -504,6 +504,128 @@ pub fn render_text_paragraph(
     paragraph.paint(canvas, origin);
 }
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::hash::{Hash, Hasher};
+use std::rc::Rc;
+
+/// Context-level paragraph cache.
+/// Caches shaped Skia `Paragraph` instances for static text across frames,
+/// avoiding expensive HarfBuzz cluster shaping and line break layouts.
+#[derive(Clone, Default)]
+pub struct ParagraphCache {
+    paragraphs: Rc<RefCell<HashMap<u64, Paragraph>>>,
+}
+
+impl ParagraphCache {
+    pub fn new() -> Self {
+        Self {
+            paragraphs: Rc::new(RefCell::new(HashMap::new())),
+        }
+    }
+
+    pub fn clear(&self) {
+        self.paragraphs.borrow_mut().clear();
+    }
+}
+
+pub fn hash_paragraph_key(node_key: &str, params: &TextRenderParams<'_>, width: f32) -> u64 {
+    use std::collections::hash_map::DefaultHasher;
+    let mut h = DefaultHasher::new();
+    node_key.hash(&mut h);
+    params.text.hash(&mut h);
+    params.font_family.hash(&mut h);
+    params.font_size.to_bits().hash(&mut h);
+    params.font_weight.hash(&mut h);
+    if let Some(fs) = params.font_style {
+        (fs as u8).hash(&mut h);
+    }
+    params.color.r.to_bits().hash(&mut h);
+    params.color.g.to_bits().hash(&mut h);
+    params.color.b.to_bits().hash(&mut h);
+    params.color.a.to_bits().hash(&mut h);
+    (params.text_align as u8).hash(&mut h);
+    if let Some(lh) = params.line_height {
+        lh.to_bits().hash(&mut h);
+    }
+    if let Some(ls) = params.letter_spacing {
+        ls.to_bits().hash(&mut h);
+    }
+    if let Some(ws) = params.word_spacing {
+        ws.to_bits().hash(&mut h);
+    }
+    params.stroke_paint.is_some().hash(&mut h);
+    if let Some(ts) = params.text_shadow {
+        ts.hash(&mut h);
+    }
+    if let Some(fvn) = params.font_variant_numeric {
+        (fvn as u8).hash(&mut h);
+    }
+    if let Some(ffs) = params.font_feature_settings {
+        ffs.hash(&mut h);
+    }
+    if let Some(tt) = params.text_transform {
+        (tt as u8).hash(&mut h);
+    }
+    if let Some(ws) = params.white_space {
+        (ws as u8).hash(&mut h);
+    }
+    if let Some(tw) = params.text_wrap {
+        (tw as u8).hash(&mut h);
+    }
+    if let Some(to) = params.text_overflow {
+        (to as u8).hash(&mut h);
+    }
+    if let Some(lc) = params.line_clamp {
+        lc.hash(&mut h);
+    }
+    if let Some(bs) = params.baseline_shift {
+        bs.to_bits().hash(&mut h);
+    }
+    (width.round() as i32).hash(&mut h);
+    h.finish()
+}
+
+pub fn render_cached_paragraph_or_create(
+    canvas: &Canvas,
+    origin: Point,
+    node_key: &str,
+    params: &TextRenderParams<'_>,
+    font_registry: &FontRegistry,
+    layout_width: f32,
+    paragraph_cache: Option<&ParagraphCache>,
+) {
+    let is_typing = params.typing_progress.is_some();
+    let can_cache = paragraph_cache.is_some() && !is_typing && params.foreground_shader.is_none();
+
+    if can_cache {
+        let cache_ref = paragraph_cache.unwrap();
+        let key = hash_paragraph_key(node_key, params, layout_width);
+
+        {
+            let map = cache_ref.paragraphs.borrow();
+            if let Some(para) = map.get(&key) {
+                render_text_paragraph(canvas, para, origin);
+                return;
+            }
+        }
+
+        // Cache miss: build paragraph
+        let para = create_paragraph(params, font_registry, layout_width);
+        let mut map = cache_ref.paragraphs.borrow_mut();
+        if map.len() > 1024 {
+            map.clear();
+        }
+        map.insert(key, para);
+        if let Some(para) = map.get(&key) {
+            render_text_paragraph(canvas, para, origin);
+        }
+    } else {
+        let para = create_paragraph(params, font_registry, layout_width);
+        render_text_paragraph(canvas, &para, origin);
+    }
+}
+
 #[derive(Debug, Clone)]
 struct ActiveSpanState {
     bold: bool,
