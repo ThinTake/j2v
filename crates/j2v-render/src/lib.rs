@@ -4,8 +4,9 @@ pub mod background;
 pub mod borders;
 pub mod camera_node;
 pub mod chart_node;
-pub mod code_node;
+pub mod clip_path;
 pub mod code_morph;
+pub mod code_node;
 pub mod context;
 pub mod filters;
 pub mod fonts;
@@ -13,6 +14,7 @@ pub mod gradient;
 pub mod image_node;
 pub mod layout_bridge;
 pub mod lottie_node;
+pub mod mask;
 pub mod painter;
 pub mod qrcode_node;
 pub mod renderer;
@@ -25,11 +27,13 @@ pub mod video;
 pub use assets::ImageCache;
 pub use camera_node::CameraAttrs;
 pub use chart_node::{render_chart_node, render_kpi_node};
+pub use clip_path::parse_clip_path;
 pub use code_node::render_code_node;
 pub use context::{RenderContext, RenderSurfaceMode};
 pub use fonts::FontRegistry;
 pub use layout_bridge::SceneLayoutCache;
 pub use lottie_node::{render_lottie_node, LottieCache};
+pub use mask::render_mask;
 pub use qrcode_node::{render_qr_node, QrMatrix, QrMatrixCache};
 pub use renderer::render_project_frame;
 pub use svg::{parse_svg, parse_svg_str, render_usvg_tree, SvgCache};
@@ -737,6 +741,128 @@ mod tests {
         );
 
         let mut buf = vec![0u8; 800 * 600 * 4];
+        ctx.extract_pixels(&mut buf).expect("extract pixels");
+        // Verify non-empty pixels rendered
+        assert!(buf.iter().any(|&b| b > 0));
+    }
+
+    #[test]
+    fn test_phase6_vector_clipping_and_masking() {
+        use j2v_types::style::Style;
+        use crate::painter::paint_node;
+        use kurbo::Rect as KurboRect;
+
+        // 1. Test clip_path parsing
+        let rect = skia_safe::Rect::from_wh(200.0, 200.0);
+        assert!(crate::clip_path::parse_clip_path("circle(40% at center)", rect).is_some());
+        assert!(crate::clip_path::parse_clip_path("polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)", rect).is_some());
+        assert!(crate::clip_path::parse_clip_path("inset(10px 20px round 8px)", rect).is_some());
+        assert!(crate::clip_path::parse_clip_path("path('M 0 0 L 100 0 L 50 100 Z')", rect).is_some());
+
+        // 2. Test conic-gradient & sweep-gradient parsing and shader creation
+        let conic = crate::gradient::parse_gradient("conic-gradient(from 45deg at center, #ff0000, #00ff00, #0000ff)").unwrap();
+        let conic_shader = crate::gradient::create_gradient_shader(&conic, rect);
+        assert!(conic_shader.is_some());
+
+        let sweep = crate::gradient::parse_gradient("sweep-gradient(red, yellow, blue)").unwrap();
+        let sweep_shader = crate::gradient::create_gradient_shader(&sweep, rect);
+        assert!(sweep_shader.is_some());
+
+        // 3. Render a node with clip_path, conic-gradient background, and mask_image
+        let mut ctx = RenderContext::new(400, 400).unwrap();
+        let canvas = ctx.surface.canvas();
+        let font_reg = FontRegistry::new();
+        let image_cache = ImageCache::new();
+        let video_cache = VideoCache::new();
+        let lottie_cache = LottieCache::new();
+        let svg_cache = SvgCache::new();
+        let qr_cache = QrMatrixCache::new();
+
+        let clipped_node = j2v_types::Node {
+            tag: "div".to_string(),
+            style: Some(Style {
+                background: Some("conic-gradient(from 0deg at 50% 50%, #38bdf8, #ec4899, #38bdf8)".to_string()),
+                clip_path: Some("circle(45% at 50% 50%)".to_string()),
+                mask_image: Some("linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)".to_string()),
+                ..Default::default()
+            }),
+            children: vec![
+                j2v_types::Node {
+                    tag: "h1".to_string(),
+                    content: Some("RADAR SWEEP".to_string()),
+                    style: Some(Style {
+                        color: Some(j2v_types::values::Color::new(1.0, 1.0, 1.0, 1.0)),
+                        font_size: Some(j2v_types::values::LengthPercentage::Points(24.0)),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                }
+            ],
+            ..Default::default()
+        };
+
+        let resolved = j2v_timeline::types::ResolvedNode {
+            id: Some("radar".to_string()),
+            tag: "div".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            children: vec![
+                j2v_timeline::types::ResolvedNode {
+                    id: Some("title".to_string()),
+                    tag: "h1".to_string(),
+                    resolved_start: 0.0,
+                    resolved_end: 5.0,
+                    children: Vec::new(),
+                    node: clipped_node.children[0].clone(),
+                }
+            ],
+            node: clipped_node,
+        };
+
+        let active = ActiveNodeState {
+            node: &resolved,
+            local_time: 1.0,
+            progress: 0.2,
+            enter_progress: 1.0,
+            exit_progress: 0.0,
+        };
+
+        let child_active = ActiveNodeState {
+            node: &resolved.children[0],
+            local_time: 1.0,
+            progress: 0.2,
+            enter_progress: 1.0,
+            exit_progress: 0.0,
+        };
+
+        let mut active_map = std::collections::HashMap::new();
+        active_map.insert("radar/title".to_string(), &child_active);
+
+        let mut computed_layout = crate::layout_bridge::ComputedSceneLayout {
+            root_bounds: KurboRect::new(0.0, 0.0, 400.0, 400.0),
+            node_bounds: std::collections::HashMap::new(),
+            abs_node_bounds: std::collections::HashMap::new(),
+        };
+        computed_layout.node_bounds.insert("radar/title".to_string(), KurboRect::new(20.0, 20.0, 200.0, 60.0));
+
+        let bounds = KurboRect::new(50.0, 50.0, 350.0, 350.0);
+        paint_node(
+            canvas,
+            &resolved,
+            &active,
+            bounds,
+            Some(&computed_layout),
+            Some(&active_map),
+            &font_reg,
+            &image_cache,
+            &video_cache,
+            &lottie_cache,
+            &svg_cache,
+            &qr_cache,
+            None,
+        );
+
+        let mut buf = vec![0u8; 400 * 400 * 4];
         ctx.extract_pixels(&mut buf).expect("extract pixels");
         // Verify non-empty pixels rendered
         assert!(buf.iter().any(|&b| b > 0));

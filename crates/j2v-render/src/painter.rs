@@ -190,7 +190,14 @@ pub fn paint_node(
         canvas.concat_44(&m44);
     }
 
-    // 3. Apply opacity, element filter, and mix-blend-mode compositing layer
+    // Phase 6: Vector Clipping (clipPath)
+    if let Some(clip_str) = style.and_then(|s| s.clip_path.as_deref()) {
+        if let Some(path) = crate::clip_path::parse_clip_path(clip_str, local_rect) {
+            canvas.clip_path(&path, skia_safe::ClipOp::Intersect, true);
+        }
+    }
+
+    // 3. Apply opacity, element filter, mix-blend-mode, and mask compositing layer
     let filter_opt = style
         .and_then(|s| s.filter.as_deref())
         .and_then(filters::parse_filter_chain);
@@ -198,7 +205,8 @@ pub fn paint_node(
         .and_then(|s| s.mix_blend_mode)
         .map(filters::to_skia_blend_mode);
 
-    let has_layer = alpha < 0.999 || filter_opt.is_some() || blend_mode.is_some();
+    let has_mask = style.and_then(|s| s.mask_image.as_deref().or(s.mask.as_deref())).is_some();
+    let has_layer = alpha < 0.999 || filter_opt.is_some() || blend_mode.is_some() || has_mask;
     if has_layer {
         let mut layer_paint = skia_safe::Paint::default();
         layer_paint.set_alpha_f(alpha);
@@ -209,7 +217,7 @@ pub fn paint_node(
             layer_paint.set_blend_mode(bm);
         }
         let mut rec = skia_safe::canvas::SaveLayerRec::default();
-        rec = rec.paint(&layer_paint);
+        rec = rec.bounds(&local_rect).paint(&layer_paint);
         canvas.save_layer(&rec);
     }
 
@@ -239,7 +247,10 @@ pub fn paint_node(
     }
 
     let bg_gradient = style.and_then(|s| {
-        s.background.as_deref().and_then(crate::gradient::parse_linear_gradient)
+        s.background_image
+            .as_deref()
+            .or(s.background.as_deref())
+            .and_then(crate::gradient::parse_gradient)
     });
 
     let bg_color = if bg_gradient.is_some() {
@@ -938,6 +949,9 @@ pub fn paint_node(
             crate::camera_node::render_camera_overlays(canvas, w, h, &cam_attrs);
 
             // 9. Balance outer layer/save and return early to prevent double painting children
+            if has_mask {
+                crate::mask::render_mask(canvas, local_rect, style, image_cache);
+            }
             if has_layer {
                 canvas.restore();
             }
@@ -976,6 +990,9 @@ pub fn paint_node(
         }
     }
 
+    if has_mask {
+        crate::mask::render_mask(canvas, local_rect, style, image_cache);
+    }
     if has_layer {
         canvas.restore();
     }

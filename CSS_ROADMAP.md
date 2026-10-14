@@ -2,15 +2,15 @@
 
 > **Status Overview**  
 > Total CSS Properties Cataloged: **104**  
-> Currently Supported: **101** (Marked `[x]` Done)  
-> Upcoming / Planned: **3** (Marked `[ ]` Planned for Phase 6)  
+> Currently Supported: **104** (100% Complete — All Marked `[x]` Done)  
+> Upcoming / Planned: **0**  
 > Core Engines: **Taffy 0.6** (Flexbox/Grid layout) + **Google Skia (skia-safe 0.80.1)** (2D GPU/CPU & M44 3D projective rasterization)
 
 ---
 
-## 1. Supported CSS Styles (`[x] Done`)
+## 1. Supported CSS Styles (`104 / 104 Done`)
 
-All 101 properties below are fully implemented, parsed, and rendered in the native Rust engine.
+All 104 properties below are fully implemented, parsed, and rendered in the native Rust engine.
 
 ### 1.1 Flexbox & Flow Layout (10 properties)
 - [x] **`display`**: `flex`, `grid`, `none`
@@ -149,15 +149,13 @@ All 101 properties below are fully implemented, parsed, and rendered in the nati
 - [x] **`<pre>`**: Preformatted — Noto Sans Mono at full size, line breaks preserved, no pill
 - [x] **`<br>`**: Explicit line breaks inside text paragraphs
 
+### 1.14 Phase 6: Vector Clipping & Advanced Masking (3 properties — DONE)
+- [x] **`clipPath`**: `circle(r at pos)`, `ellipse(rx ry at pos)`, `polygon(points...)`, `inset(offsets round radius)`, and SVG `path(...)` applied directly via Skia `canvas.clip_path`.
+- [x] **`conicGradient` / `sweepGradient`**: Angular circular gradients (`conic-gradient(from angle at pos, stops...)` & `sweep-gradient(...)`) in `background`, `backgroundImage`, and text fills via modern Skia `gradient::shaders::sweep_gradient`.
+- [x] **`maskImage` / `mask`**: Alpha mask feathering and stencils (`linear-gradient`, `radial-gradient`, `conic-gradient`, image asset `url(...)`, procedural `pattern:...`) composited across elements and camera viewports via Skia `save_layer` and `BlendMode::DstIn`.
+
 ---
 
-## 2. Planned CSS Styles Roadmap (`[ ] TODO`)
+## 2. Planned CSS Styles Roadmap (`100% Complete`)
 
----
-
-### Phase 6: Vector Clipping & Advanced Masking
-*Focus: Geometric video cutouts, radar sweeps, and feathered edge fades.*
-
-- [ ] **`clipPath`**: `circle(50%)`, `polygon(...)`, `inset(...)` (Skia `canvas.clip_path`)
-- [ ] **`conicGradient` / `sweepGradient`**: Angular circular gradients (Skia `Shader::sweep_gradient`)
-- [ ] **`maskImage` / `mask`**: Alpha gradient feathering (Skia `save_layer` with `BlendMode::DstIn`)
+All 104 cataloged CSS properties and visual effects are fully implemented, parsed, and rendered in the native Rust engine. All test suites pass.

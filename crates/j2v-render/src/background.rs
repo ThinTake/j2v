@@ -12,7 +12,13 @@ pub fn extract_image_url(bg_image: Option<&str>, bg: Option<&str>) -> Option<Str
             return Some(url);
         }
         let trimmed = img_str.trim();
-        if !trimmed.is_empty() && !trimmed.eq_ignore_ascii_case("none") {
+        if !trimmed.is_empty()
+            && !trimmed.eq_ignore_ascii_case("none")
+            && !trimmed.starts_with("linear-gradient(")
+            && !trimmed.starts_with("radial-gradient(")
+            && !trimmed.starts_with("conic-gradient(")
+            && !trimmed.starts_with("sweep-gradient(")
+        {
             return Some(trimmed.to_string());
         }
     }

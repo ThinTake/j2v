@@ -150,6 +150,19 @@ pub struct Style {
     pub background_position: Option<String>,
     pub background_repeat: Option<BackgroundRepeat>,
     pub background_blend_mode: Option<MixBlendMode>,
+
+    // --- Phase 6: Vector Clipping & Advanced Masking ---
+    #[serde(alias = "clip-path")]
+    pub clip_path: Option<String>,
+    pub mask: Option<String>,
+    #[serde(alias = "mask-image")]
+    pub mask_image: Option<String>,
+    #[serde(alias = "mask-size")]
+    pub mask_size: Option<String>,
+    #[serde(alias = "mask-position")]
+    pub mask_position: Option<String>,
+    #[serde(alias = "mask-repeat")]
+    pub mask_repeat: Option<BackgroundRepeat>,
 }
 
 
@@ -525,6 +538,42 @@ impl BorderStyle {
             "hidden" => Some(Self::Hidden),
             _ => None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_phase6_styles_deserialization() {
+        let json_camel = r#"{
+            "clipPath": "circle(50% at 50% 50%)",
+            "mask": "linear-gradient(to bottom, black 50%, transparent)",
+            "maskImage": "url(mask.png)",
+            "maskSize": "cover",
+            "maskPosition": "center",
+            "maskRepeat": "no-repeat"
+        }"#;
+
+        let style: Style = serde_json::from_str(json_camel).unwrap();
+        assert_eq!(style.clip_path.as_deref(), Some("circle(50% at 50% 50%)"));
+        assert_eq!(style.mask.as_deref(), Some("linear-gradient(to bottom, black 50%, transparent)"));
+        assert_eq!(style.mask_image.as_deref(), Some("url(mask.png)"));
+        assert_eq!(style.mask_size.as_deref(), Some("cover"));
+        assert_eq!(style.mask_position.as_deref(), Some("center"));
+        assert_eq!(style.mask_repeat, Some(BackgroundRepeat::NoRepeat));
+
+        // Test kebab-case aliases
+        let json_kebab = r#"{
+            "clip-path": "polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)",
+            "mask-image": "radial-gradient(circle, black, transparent)",
+            "mask-repeat": "repeat-x"
+        }"#;
+        let style_kebab: Style = serde_json::from_str(json_kebab).unwrap();
+        assert_eq!(style_kebab.clip_path.as_deref(), Some("polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)"));
+        assert_eq!(style_kebab.mask_image.as_deref(), Some("radial-gradient(circle, black, transparent)"));
+        assert_eq!(style_kebab.mask_repeat, Some(BackgroundRepeat::RepeatX));
     }
 }
 
