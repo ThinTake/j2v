@@ -144,6 +144,9 @@ All 101 properties below are fully implemented, parsed, and rendered in the nati
 - [x] **`<s>` / `<del>` / `<strike>`**: Inline strikethrough decoration
 - [x] **`<mark>`**: Inline highlight badge with golden background
 - [x] **`<span color="...">` / `<span style="color: ...">`**: Inline token color overrides
+- [x] **`<code>` / `<samp>` / `<tt>`**: Inline code — Noto Sans Mono at 0.9× size with subtle slate rounded-pill background
+- [x] **`<kbd>`**: Keyboard key — Noto Sans Mono, bold, 0.85× size with stronger slate rounded-pill background
+- [x] **`<pre>`**: Preformatted — Noto Sans Mono at full size, line breaks preserved, no pill
 - [x] **`<br>`**: Explicit line breaks inside text paragraphs
 
 ---

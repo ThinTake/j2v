@@ -1,5 +1,5 @@
 use skia_safe::font_style::{Slant, Weight};
-use skia_safe::textlayout::{Paragraph, ParagraphBuilder, ParagraphStyle, TextAlign, TextStyle, TextShadow, TextDecorationStyle as SkDecorationStyle};
+use skia_safe::textlayout::{Paragraph, ParagraphBuilder, ParagraphStyle, RectHeightStyle, RectWidthStyle, TextAlign, TextStyle, TextShadow, TextDecorationStyle as SkDecorationStyle};
 use skia_safe::{Canvas, Color4f, FontStyle as SkFontStyle, Point};
 use crate::fonts::FontRegistry;
 
@@ -245,11 +245,28 @@ pub fn apply_font_feature_settings(text_style: &mut TextStyle, s: &str) {
     }
 }
 
+/// Rounded-pill highlight for one `<code>`/`<kbd>` run, as UTF-16 offsets into
+/// the shaped paragraph text (`Paragraph::get_rects_for_range` indexing).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MonoHighlight {
+    pub start: usize,
+    pub end: usize,
+    pub kbd: bool,
+}
+
 pub fn create_paragraph(
     params: &TextRenderParams<'_>,
     font_registry: &FontRegistry,
     max_width: f32,
 ) -> Paragraph {
+    create_rich_paragraph(params, font_registry, max_width).0
+}
+
+pub fn create_rich_paragraph(
+    params: &TextRenderParams<'_>,
+    font_registry: &FontRegistry,
+    max_width: f32,
+) -> (Paragraph, Vec<MonoHighlight>) {
     let mut para_style = ParagraphStyle::new();
     para_style.set_text_align(params.text_align);
 
@@ -455,7 +472,8 @@ pub fn create_paragraph(
         transformed_raw
     };
 
-    build_styled_spans(&mut builder, &text_to_format, &base_text_style, params.font_family);
+    let mono_highlights =
+        build_styled_spans(&mut builder, &text_to_format, &base_text_style, params.font_family);
 
     let mut paragraph = builder.build();
 
@@ -493,7 +511,7 @@ pub fn create_paragraph(
         paragraph.layout(best_w);
     }
 
-    paragraph
+    (paragraph, mono_highlights)
 }
 
 pub fn render_text_paragraph(
@@ -502,6 +520,69 @@ pub fn render_text_paragraph(
     origin: Point,
 ) {
     paragraph.paint(canvas, origin);
+}
+
+/// Paints rounded slate pills behind `<code>`/`<kbd>` runs, then the text.
+/// `font_size` is the paragraph base size — pill padding and corner radius
+/// scale from it so pills stay proportional at any text size.
+pub fn render_rich_paragraph(
+    canvas: &Canvas,
+    paragraph: &Paragraph,
+    highlights: &[MonoHighlight],
+    origin: Point,
+    font_size: f32,
+) {
+    draw_mono_pills(canvas, paragraph, highlights, origin, font_size);
+    paragraph.paint(canvas, origin);
+}
+
+fn draw_mono_pills(
+    canvas: &Canvas,
+    paragraph: &Paragraph,
+    highlights: &[MonoHighlight],
+    origin: Point,
+    font_size: f32,
+) {
+    if highlights.is_empty() {
+        return;
+    }
+    let pad_x = font_size * 0.28;
+    let pad_y = font_size * 0.14;
+    let radius = (font_size * 0.28).clamp(3.0, 9.0);
+    for hl in highlights {
+        if hl.end <= hl.start {
+            continue;
+        }
+        let boxes = paragraph.get_rects_for_range(
+            hl.start..hl.end,
+            RectHeightStyle::Tight,
+            RectWidthStyle::Tight,
+        );
+        let mut paint = skia_safe::Paint::default();
+        paint.set_anti_alias(true);
+        if hl.kbd {
+            paint.set_color(skia_safe::Color::from_argb(71, 148, 163, 184));
+        } else {
+            paint.set_color(skia_safe::Color::from_argb(51, 148, 163, 184));
+        }
+        for tb in &boxes {
+            let r = tb.rect;
+            if r.width() <= 0.0 || r.height() <= 0.0 {
+                continue;
+            }
+            let rr = skia_safe::RRect::new_rect_xy(
+                skia_safe::Rect::from_ltrb(
+                    r.left() + origin.x - pad_x,
+                    r.top() + origin.y - pad_y,
+                    r.right() + origin.x + pad_x,
+                    r.bottom() + origin.y + pad_y,
+                ),
+                radius,
+                radius,
+            );
+            canvas.draw_rrect(rr, &paint);
+        }
+    }
 }
 
 use std::collections::HashMap;
@@ -562,6 +643,8 @@ impl Hasher for FastHasher {
 
 struct CachedParagraph {
     paragraph: Paragraph,
+    mono_highlights: Vec<MonoHighlight>,
+    pill_font_size: f32,
     last_used: u64,
 }
 
@@ -612,20 +695,39 @@ impl ParagraphCache {
         layout_width: f32,
         action: impl FnOnce(&Paragraph) -> R,
     ) -> R {
+        self.with_cached_rich_or_create(key, params, font_registry, layout_width, |para, _, _| {
+            action(para)
+        })
+    }
+
+    /// Rich variant: also provides `<code>`/`<kbd>` pill ranges and the base
+    /// font size pills scale from. Highlights are cached alongside the paragraph.
+    pub fn with_cached_rich_or_create<R>(
+        &self,
+        key: u64,
+        params: &TextRenderParams<'_>,
+        font_registry: &FontRegistry,
+        layout_width: f32,
+        action: impl FnOnce(&Paragraph, &[MonoHighlight], f32) -> R,
+    ) -> R {
         if let Ok(mut map) = self.paragraphs.lock() {
             if let Some(entry) = map.get_mut(&key) {
                 entry.last_used = self.next_tick();
-                return action(&entry.paragraph);
+                return action(&entry.paragraph, &entry.mono_highlights, entry.pill_font_size);
             }
         }
 
-        let paragraph = create_paragraph(params, font_registry, layout_width);
-        let res = action(&paragraph);
+        let (paragraph, mono_highlights) = create_rich_paragraph(params, font_registry, layout_width);
+        let pill_font_size = params.font_size;
+        let res = action(&paragraph, &mono_highlights, pill_font_size);
 
         if let Ok(mut map) = self.paragraphs.lock() {
             self.maybe_evict(&mut map);
             let tick = self.next_tick();
-            map.insert(key, CachedParagraph { paragraph, last_used: tick });
+            map.insert(
+                key,
+                CachedParagraph { paragraph, mono_highlights, pill_font_size, last_used: tick },
+            );
         }
 
         res
@@ -709,12 +811,18 @@ pub fn render_cached_paragraph_or_create(
     if can_cache {
         let cache_ref = paragraph_cache.unwrap();
         let key = hash_paragraph_key(node_key, params, layout_width);
-        cache_ref.with_cached_or_create(key, params, font_registry, layout_width, |para| {
-            render_text_paragraph(canvas, para, origin);
-        });
+        cache_ref.with_cached_rich_or_create(
+            key,
+            params,
+            font_registry,
+            layout_width,
+            |para, highlights, pill_size| {
+                render_rich_paragraph(canvas, para, highlights, origin, pill_size);
+            },
+        );
     } else {
-        let para = create_paragraph(params, font_registry, layout_width);
-        render_text_paragraph(canvas, &para, origin);
+        let (para, highlights) = create_rich_paragraph(params, font_registry, layout_width);
+        render_rich_paragraph(canvas, &para, &highlights, origin, params.font_size);
     }
 }
 
@@ -725,6 +833,22 @@ struct ActiveSpanState {
     underline: bool,
     line_through: bool,
     color: Option<Color4f>,
+    mono: bool,
+    kbd: bool,
+    pre: bool,
+}
+
+#[inline]
+fn utf16_len(s: &str) -> usize {
+    s.encode_utf16().count()
+}
+
+/// Appends `s` to the paragraph while advancing the UTF-16 cursor that
+/// `<code>`/`<kbd>` pill ranges are measured in.
+#[inline]
+fn push_tracked_text(builder: &mut ParagraphBuilder, pos: &mut usize, s: &str) {
+    builder.add_text(s);
+    *pos += utf16_len(s);
 }
 
 fn build_styled_spans(
@@ -732,10 +856,10 @@ fn build_styled_spans(
     raw_content: &str,
     base_style: &TextStyle,
     font_family: &str,
-) {
+) -> Vec<MonoHighlight> {
     if !raw_content.contains('<') {
         builder.add_text(raw_content);
-        return;
+        return Vec::new();
     }
 
     let mut state_stack = vec![ActiveSpanState {
@@ -744,7 +868,16 @@ fn build_styled_spans(
         underline: false,
         line_through: false,
         color: None,
+        mono: false,
+        kbd: false,
+        pre: false,
     }];
+
+    // UTF-16 cursor into the shaped paragraph text; pill ranges are recorded
+    // against it. Parallel to `state_stack` for open `<code>`/`<kbd>` runs.
+    let mut utf16_pos: usize = 0;
+    let mut mono_stack: Vec<(usize, bool)> = Vec::new();
+    let mut highlights: Vec<MonoHighlight> = Vec::new();
 
     let mut current_slice = String::new();
     let mut chars = raw_content.chars().peekable();
@@ -752,7 +885,7 @@ fn build_styled_spans(
     while let Some(c) = chars.next() {
         if c == '<' {
             if !current_slice.is_empty() {
-                builder.add_text(&current_slice);
+                push_tracked_text(builder, &mut utf16_pos, &current_slice);
                 current_slice.clear();
             }
 
@@ -784,20 +917,34 @@ fn build_styled_spans(
 
                 if is_closing {
                     match tag_name.as_str() {
-                        "b" | "strong" | "i" | "em" | "u" | "s" | "del" | "strike" | "mark" | "span" => {
+                        "b" | "strong" | "i" | "em" | "u" | "s" | "del" | "strike" | "mark"
+                        | "span" | "code" | "kbd" | "pre" | "samp" | "tt" => {
                             if state_stack.len() > 1 {
-                                state_stack.pop();
+                                let popped = state_stack.pop().unwrap();
                                 builder.pop();
+                                // Closing a pill run seals its highlight range.
+                                // `pre` is pill-less, so only `code`/`kbd` emit.
+                                if popped.mono && !popped.pre {
+                                    if let Some((start, kbd)) = mono_stack.pop() {
+                                        if utf16_pos > start {
+                                            highlights.push(MonoHighlight {
+                                                start,
+                                                end: utf16_pos,
+                                                kbd,
+                                            });
+                                        }
+                                    }
+                                }
                             }
                         }
                         _ => {
-                            builder.add_text(&format!("</{}>", tag_content));
+                            push_tracked_text(builder, &mut utf16_pos, &format!("</{}>", tag_content));
                         }
                     }
                 } else {
                     match tag_name.as_str() {
                         "br" | "br/" => {
-                            builder.add_text("\n");
+                            push_tracked_text(builder, &mut utf16_pos, "\n");
                         }
                         "b" | "strong" => {
                             let mut next_state = state_stack.last().unwrap().clone();
@@ -838,14 +985,51 @@ fn build_styled_spans(
                             apply_span_style(builder, base_style, font_family, &next_state);
                             state_stack.push(next_state);
                         }
+                        "code" | "samp" | "tt" => {
+                            // Inline code: monospace + rounded pill (drawn post-layout).
+                            // `samp`/`tt` are aliases for `code`.
+                            let mut next_state = state_stack.last().unwrap().clone();
+                            next_state.mono = true;
+                            if let Some(c) = parse_tag_color(tag_trimmed) {
+                                next_state.color = Some(c);
+                            }
+                            apply_span_style(builder, base_style, font_family, &next_state);
+                            state_stack.push(next_state);
+                            mono_stack.push((utf16_pos, false));
+                        }
+                        "kbd" => {
+                            // Keyboard key: monospace + bold + stronger rounded pill.
+                            let mut next_state = state_stack.last().unwrap().clone();
+                            next_state.mono = true;
+                            next_state.kbd = true;
+                            next_state.bold = true;
+                            if let Some(c) = parse_tag_color(tag_trimmed) {
+                                next_state.color = Some(c);
+                            }
+                            apply_span_style(builder, base_style, font_family, &next_state);
+                            state_stack.push(next_state);
+                            mono_stack.push((utf16_pos, true));
+                        }
+                        "pre" => {
+                            // Preformatted: monospace, full size, whitespace preserved
+                            // (literal newlines/spaces flow through as-is), no pill.
+                            let mut next_state = state_stack.last().unwrap().clone();
+                            next_state.mono = true;
+                            next_state.pre = true;
+                            if let Some(c) = parse_tag_color(tag_trimmed) {
+                                next_state.color = Some(c);
+                            }
+                            apply_span_style(builder, base_style, font_family, &next_state);
+                            state_stack.push(next_state);
+                        }
                         _ => {
-                            builder.add_text(&format!("<{}>", tag_content));
+                            push_tracked_text(builder, &mut utf16_pos, &format!("<{}>", tag_content));
                         }
                     }
                 }
             } else {
                 let prefix = if is_closing { "</" } else { "<" };
-                builder.add_text(&format!("{}{}", prefix, tag_content));
+                push_tracked_text(builder, &mut utf16_pos, &format!("{}{}", prefix, tag_content));
             }
         } else {
             current_slice.push(c);
@@ -853,8 +1037,17 @@ fn build_styled_spans(
     }
 
     if !current_slice.is_empty() {
-        builder.add_text(&current_slice);
+        push_tracked_text(builder, &mut utf16_pos, &current_slice);
     }
+
+    // Unclosed `<code>`/`<kbd>` runs extend to end of text.
+    while let Some((start, kbd)) = mono_stack.pop() {
+        if utf16_pos > start {
+            highlights.push(MonoHighlight { start, end: utf16_pos, kbd });
+        }
+    }
+
+    highlights
 }
 
 fn parse_tag_color(raw_tag: &str) -> Option<Color4f> {
@@ -902,7 +1095,23 @@ fn apply_span_style(
     font_family: &str,
     state: &ActiveSpanState,
 ) {
-    let families = [
+    let mono_families = [
+        "Noto Sans Mono",
+        "monospace",
+        "ui-monospace",
+        "DejaVu Sans Mono",
+        "Liberation Mono",
+        "Noto Sans SC",
+        "Noto Sans TC",
+        "Noto Sans JP",
+        "Noto Sans KR",
+        "Noto Sans Symbols",
+        "Noto Sans Symbols 2",
+        "Noto Color Emoji",
+        "Apple Color Emoji",
+        "Segoe UI Emoji",
+    ];
+    let sans_families = [
         font_family,
         "DejaVu Sans",
         "Liberation Sans",
@@ -912,10 +1121,33 @@ fn apply_span_style(
         "Segoe UI Emoji",
     ];
     let mut span_style = base.clone();
-    let weight = if state.bold { Weight::BOLD } else { Weight::NORMAL };
+    if state.mono {
+        span_style.set_font_families(&mono_families);
+        // Browsers render monospace runs slightly smaller; match that so
+        // inline code doesn't dwarf surrounding prose. `pre` keeps full size.
+        let scale = if state.kbd {
+            0.85
+        } else if state.pre {
+            1.0
+        } else {
+            0.9
+        };
+        span_style.set_font_size(base.font_size() * scale);
+    } else {
+        span_style.set_font_families(&sans_families);
+    }
+    let weight = if state.bold || state.kbd {
+        Weight::BOLD
+    } else {
+        Weight::NORMAL
+    };
     let slant = if state.italic { Slant::Italic } else { Slant::Upright };
-    span_style.set_font_families(&families);
     span_style.set_font_style(SkFontStyle::new(weight, skia_safe::font_style::Width::NORMAL, slant));
+
+    // NOTE: `<code>`/`<kbd>` pill backgrounds are NOT set here — Skia
+    // `TextStyle` backgrounds are sharp rectangles. Rounded pills are drawn
+    // post-layout by `draw_mono_pills` from the ranges `build_styled_spans`
+    // records. `pre` stays transparent like the browser UA stylesheet.
 
     let mut dec = skia_safe::textlayout::TextDecoration::NO_DECORATION;
     if state.underline {
@@ -1020,5 +1252,76 @@ mod tests {
         };
         let balanced_para = create_paragraph(&balance_params, &font_reg, 400.0);
         assert!(balanced_para.height() > 20.0);
+    }
+
+    #[test]
+    fn test_inline_code_kbd_pre_spans() {
+        let font_reg = FontRegistry::new();
+        let cases = [
+            "run <code>bun run j2v render</code> now",
+            "press <kbd>Ctrl</kbd> + <kbd>K</kbd> now",
+            "log:\n<pre>line one\nline two</pre>\ndone",
+            "alias <samp>ready</samp> and <tt>mono</tt> ok",
+            "nested <b>bold <code>code</code></b> end",
+            "tinted <code color=\"#38bdf8\">token</code> end",
+        ];
+        for text in cases {
+            let params = TextRenderParams {
+                text,
+                font_family: "Google Sans",
+                font_size: 22.0,
+                ..Default::default()
+            };
+            let (para, highlights) = create_rich_paragraph(&params, &font_reg, 600.0);
+            // Must lay out without panicking and produce visible height.
+            assert!(para.height() > 10.0, "no height for {text:?}");
+            assert!(para.line_number() >= 1, "no lines for {text:?}");
+            // Pill ranges must resolve to real laid-out boxes.
+            for hl in &highlights {
+                let boxes = para.get_rects_for_range(
+                    hl.start..hl.end,
+                    RectHeightStyle::Tight,
+                    RectWidthStyle::Tight,
+                );
+                assert!(!boxes.is_empty(), "empty pill boxes for {text:?} {hl:?}");
+            }
+        }
+        // `pre` newlines must survive as multiple laid-out lines.
+        let pre_params = TextRenderParams {
+            text: "<pre>one\ntwo\nthree</pre>",
+            font_family: "Google Sans",
+            font_size: 22.0,
+            ..Default::default()
+        };
+        let (pre_para, pre_hl) = create_rich_paragraph(&pre_params, &font_reg, 600.0);
+        assert!(pre_para.line_number() >= 3);
+        // `pre` is pill-less.
+        assert!(pre_hl.is_empty());
+        // `<code>` records exactly one pill range.
+        let code_params = TextRenderParams {
+            text: "run <code>bun run j2v</code> now",
+            font_family: "Google Sans",
+            font_size: 22.0,
+            ..Default::default()
+        };
+        let (code_para, code_hl) = create_rich_paragraph(&code_params, &font_reg, 600.0);
+        assert_eq!(code_hl.len(), 1);
+        assert!(!code_hl[0].kbd);
+        let code_boxes = code_para.get_rects_for_range(
+            code_hl[0].start..code_hl[0].end,
+            RectHeightStyle::Tight,
+            RectWidthStyle::Tight,
+        );
+        assert!(!code_boxes.is_empty());
+        // `<kbd>` flags its pill.
+        let kbd_params = TextRenderParams {
+            text: "press <kbd>K</kbd> now",
+            font_family: "Google Sans",
+            font_size: 22.0,
+            ..Default::default()
+        };
+        let (_, kbd_hl) = create_rich_paragraph(&kbd_params, &font_reg, 600.0);
+        assert_eq!(kbd_hl.len(), 1);
+        assert!(kbd_hl[0].kbd);
     }
 }

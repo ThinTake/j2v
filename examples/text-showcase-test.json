@@ -575,6 +575,289 @@
           ]
         }
       ]
+    },
+    {
+      "id": "scene_mono_inline",
+      "duration": "3s",
+      "background": "radial-gradient(circle at 50% 30%, #1e1b4b 0%, #07090e 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "50px 80px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "center",
+                "width": "100%",
+                "marginBottom": "30px"
+              },
+              "children": [
+                {
+                  "tag": "h2",
+                  "content": "Inline Code & Keyboard Keys",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": "44px",
+                    "fontWeight": 800
+                  }
+                },
+                {
+                  "tag": "span",
+                  "content": "FEATURE 06 — MONO SPANS",
+                  "style": {
+                    "color": "#38bdf8",
+                    "fontSize": "16px",
+                    "fontWeight": 800,
+                    "padding": "8px 18px",
+                    "backgroundColor": "rgba(56, 189, 248, 0.15)",
+                    "borderRadius": "20px"
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "1fr 1fr",
+                "gap": "32px",
+                "width": "100%",
+                "flexGrow": 1.0
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "18px",
+                    "padding": "36px",
+                    "backgroundColor": "rgba(15, 23, 42, 0.8)",
+                    "borderRadius": "24px",
+                    "borderWidth": 1.5,
+                    "borderColor": "rgba(56, 189, 248, 0.3)",
+                    "boxShadow": "0 20px 40px rgba(0, 0, 0, 0.5)"
+                  },
+                  "children": [
+                    {
+                      "tag": "h3",
+                      "content": "Inline <code> defaults",
+                      "style": {
+                        "color": "#38bdf8",
+                        "fontSize": "26px",
+                        "fontWeight": 800,
+                        "marginBottom": "4px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Deploy with <code>bun run j2v render project.json</code> in one shot.",
+                      "style": { "color": "#e2e8f0", "fontSize": "22px", "lineHeight": 1.6 }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Tinted token: <code color=\"#38bdf8\">voice_track@start + 0.3s</code> keeps mono + pill.",
+                      "style": { "color": "#e2e8f0", "fontSize": "22px", "lineHeight": 1.6 }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Aliases match code: <samp>system ready</samp> and <tt>mono run</tt>.",
+                      "style": { "color": "#94a3b8", "fontSize": "22px", "lineHeight": 1.6 }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Nesting works: <b>bold <code>code-in-bold</code></b> stays mono.",
+                      "style": { "color": "#e2e8f0", "fontSize": "22px", "lineHeight": 1.6 }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "18px",
+                    "padding": "36px",
+                    "backgroundColor": "rgba(15, 23, 42, 0.8)",
+                    "borderRadius": "24px",
+                    "borderWidth": 1.5,
+                    "borderColor": "rgba(192, 132, 252, 0.3)",
+                    "boxShadow": "0 20px 40px rgba(0, 0, 0, 0.5)"
+                  },
+                  "children": [
+                    {
+                      "tag": "h3",
+                      "content": "Keyboard <kbd> defaults",
+                      "style": {
+                        "color": "#c084fc",
+                        "fontSize": "26px",
+                        "fontWeight": 800,
+                        "marginBottom": "4px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Press <kbd>Ctrl</kbd> + <kbd>K</kbd> to open the palette.",
+                      "style": { "color": "#e2e8f0", "fontSize": "22px", "lineHeight": 1.6 }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Chords read as keys: <kbd>⌘</kbd> <kbd>Shift</kbd> <kbd>P</kbd> without extra styles.",
+                      "style": { "color": "#e2e8f0", "fontSize": "22px", "lineHeight": 1.6 }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Keys are bolder + stronger pill than <code>code</code> by default.",
+                      "style": { "color": "#94a3b8", "fontSize": "22px", "lineHeight": 1.6 }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_pre_block",
+      "duration": "3s",
+      "background": "radial-gradient(circle at 50% 30%, #082f49 0%, #020617 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "50px 80px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "center",
+                "width": "100%",
+                "marginBottom": "30px"
+              },
+              "children": [
+                {
+                  "tag": "h2",
+                  "content": "Preformatted Text Blocks",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": "44px",
+                    "fontWeight": 800
+                  }
+                },
+                {
+                  "tag": "span",
+                  "content": "FEATURE 07 — PRE + MONO",
+                  "style": {
+                    "color": "#22d3ee",
+                    "fontSize": "16px",
+                    "fontWeight": 800,
+                    "padding": "8px 18px",
+                    "backgroundColor": "rgba(34, 211, 238, 0.15)",
+                    "borderRadius": "20px"
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "1.2fr 1fr",
+                "gap": "32px",
+                "width": "100%",
+                "flexGrow": 1.0
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "padding": "36px",
+                    "backgroundColor": "rgba(15, 23, 42, 0.8)",
+                    "borderRadius": "24px",
+                    "borderWidth": 1.5,
+                    "borderColor": "rgba(34, 211, 238, 0.3)",
+                    "boxShadow": "0 20px 40px rgba(0, 0, 0, 0.5)"
+                  },
+                  "children": [
+                    {
+                      "tag": "h3",
+                      "content": "Multiline <pre> keeps line breaks",
+                      "style": {
+                        "color": "#22d3ee",
+                        "fontSize": "26px",
+                        "fontWeight": 800,
+                        "marginBottom": "12px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "<pre>fn main() {\n  println!(\"hello j2v\");\n  render(\"scene_01\");\n}</pre>",
+                      "style": { "color": "#e2e8f0", "fontSize": "21px", "lineHeight": 1.6 }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "18px",
+                    "padding": "36px",
+                    "backgroundColor": "rgba(15, 23, 42, 0.8)",
+                    "borderRadius": "24px",
+                    "borderWidth": 1.5,
+                    "borderColor": "rgba(56, 189, 248, 0.3)",
+                    "boxShadow": "0 20px 40px rgba(0, 0, 0, 0.5)"
+                  },
+                  "children": [
+                    {
+                      "tag": "h3",
+                      "content": "Mixed prose + terminal log",
+                      "style": {
+                        "color": "#38bdf8",
+                        "fontSize": "26px",
+                        "fontWeight": 800,
+                        "marginBottom": "4px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Build once with <code>bun install</code>, then confirm keys <kbd>Enter</kbd> works.",
+                      "style": { "color": "#e2e8f0", "fontSize": "21px", "lineHeight": 1.6 }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "<pre>$ bun run j2v render project.json\n✓ 240 frames → output.mp4</pre>",
+                      "style": { "color": "#a5f3fc", "fontSize": "21px", "lineHeight": 1.6 }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }
