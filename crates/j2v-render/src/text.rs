@@ -544,7 +544,10 @@ fn draw_mono_pills(
     if highlights.is_empty() {
         return;
     }
-    let pad_x = font_size * 0.28;
+    // Horizontal breathing must stay well inside one inter-word space
+    // (proportional space ≈ 0.25em) so pills never touch surrounding words
+    // nor overlap a sibling pill across their shared space.
+    let pad_x = font_size * 0.12;
     let pad_y = font_size * 0.14;
     let radius = (font_size * 0.28).clamp(3.0, 9.0);
     for hl in highlights {
