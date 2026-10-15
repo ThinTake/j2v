@@ -10,6 +10,7 @@ use skia_safe::{Canvas, Color4f, Point, Rect};
 
 use crate::assets::ImageCache;
 use crate::callout_node::render_callout_node;
+use crate::captions_node::render_captions_node;
 use crate::chart_node::{render_chart_node, render_kpi_node};
 use crate::code_node::render_code_node;
 use crate::compare_node::render_compare_chrome;
@@ -26,6 +27,7 @@ use crate::svg::{render_usvg_tree, SvgCache};
 use crate::text::{parse_text_stroke, TextRenderParams};
 use crate::ticker_node::render_ticker_node;
 use crate::video::VideoCache;
+use crate::waveform_node::render_waveform_node;
 
 /// Converts a 4x4 Glam matrix to a Skia M44 4x4 matrix.
 pub fn mat4_to_m44(m: &Mat4) -> skia_safe::M44 {
@@ -399,6 +401,7 @@ pub fn paint_node(
                         | "video" | "img" | "image" | "svg" | "shape" | "camera" | "narrator"
                         | "progress" | "counter" | "ticker"
                         | "callout" | "cursor" | "compare"
+                        | "waveform" | "captions"
                 )) =>
         {
             let text_opt = animated_content.as_ref().or(node.content.as_ref());
@@ -969,6 +972,22 @@ pub fn paint_node(
 
         "narrator" => {
             // Invisible anchor node: no pixels drawn
+        }
+
+        "waveform" => {
+            render_waveform_node(canvas, local_rect, attrs, style, active_state);
+        }
+
+        "captions" => {
+            render_captions_node(
+                canvas,
+                local_rect,
+                attrs,
+                style,
+                active_state,
+                font_registry,
+                paragraph_cache,
+            );
         }
 
         "camera" => {

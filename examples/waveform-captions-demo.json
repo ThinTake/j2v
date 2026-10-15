@@ -1,0 +1,300 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Waveform / Captions Rust verification",
+    "width": 1280,
+    "height": 720,
+    "fps": 30,
+    "background": "#0b0f19"
+  },
+  "scenes": [
+    {
+      "id": "wave-bars",
+      "duration": "4s",
+      "background": "#0b1220",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "28px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Spectrum bars — synthetic voice",
+              "style": { "color": "#ffffff", "fontSize": "40px", "fontWeight": 800 }
+            },
+            {
+              "tag": "waveform",
+              "attrs": {
+                "mode": "bars",
+                "synthetic": true,
+                "bars": 48,
+                "gap": 5,
+                "radius": 5,
+                "mirror": true,
+                "gradient": ["#38bdf8", "#818cf8", "#c084fc"]
+              },
+              "style": { "width": "900px", "height": "220px" }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wave-wave",
+      "duration": "4s",
+      "background": "#101418",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "28px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Smooth wave line",
+              "style": { "color": "#ffffff", "fontSize": "40px", "fontWeight": 800 }
+            },
+            {
+              "tag": "waveform",
+              "attrs": {
+                "mode": "wave",
+                "synthetic": true,
+                "bars": 64,
+                "strokeWidth": 4,
+                "color": "#34d399"
+              },
+              "style": { "width": "900px", "height": "220px" }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wave-radial",
+      "duration": "4s",
+      "background": "#120b1e",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "20px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Radial voice ring",
+              "style": { "color": "#ffffff", "fontSize": "40px", "fontWeight": 800 }
+            },
+            {
+              "tag": "waveform",
+              "attrs": {
+                "mode": "radial",
+                "synthetic": true,
+                "bars": 48,
+                "gap": 3,
+                "innerRadius": 70,
+                "gradient": ["#f472b6", "#a78bfa", "#38bdf8"]
+              },
+              "style": { "width": "420px", "height": "420px" }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wave-glow",
+      "duration": "4s",
+      "background": "#0a0f1e",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "28px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Glow-line assistant ribbons",
+              "style": { "color": "#ffffff", "fontSize": "40px", "fontWeight": 800 }
+            },
+            {
+              "tag": "waveform",
+              "attrs": {
+                "mode": "glow-line",
+                "synthetic": true,
+                "bars": 48,
+                "strokeWidth": 4,
+                "color": "#818cf8"
+              },
+              "style": { "width": "900px", "height": "220px" }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "captions-plain",
+      "duration": "9s",
+      "background": "#0b1220",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "24px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Captions — plain pills",
+              "style": { "color": "#ffffff", "fontSize": "40px", "fontWeight": 800 }
+            },
+            {
+              "tag": "div",
+              "style": { "width": "760px", "height": "420px", "backgroundColor": "#101d33", "borderRadius": "16px" },
+              "children": [
+                {
+                  "tag": "captions",
+                  "attrs": {
+                    "cues": [
+                      { "start": "0.5s", "end": "2.5s", "text": "Welcome to the demo" },
+                      { "start": "2.5s", "end": "5s", "text": "Subtitles stack up to maxLines" },
+                      { "start": "5s", "duration": "3s", "text": "Two lines here<br>second line" }
+                    ]
+                  },
+                  "style": { "width": "100%", "height": "100%", "fontSize": "30px" }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "captions-karaoke",
+      "duration": "8s",
+      "background": "#171208",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "24px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Captions — karaoke highlight",
+              "style": { "color": "#ffffff", "fontSize": "40px", "fontWeight": 800 }
+            },
+            {
+              "tag": "div",
+              "style": { "width": "760px", "height": "420px", "backgroundColor": "#241a08", "borderRadius": "16px" },
+              "children": [
+                {
+                  "tag": "captions",
+                  "attrs": {
+                    "wordHighlight": true,
+                    "highlightColor": "#f59e0b",
+                    "cues": [
+                      { "start": "0.5s", "end": "3.5s", "text": "The quick brown fox jumps" },
+                      { "start": "3.5s", "end": "7s", "text": "over the lazy dog" }
+                    ]
+                  },
+                  "style": { "width": "100%", "height": "100%", "fontSize": "32px" }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "podcast-combo",
+      "duration": "8s",
+      "background": "radial-gradient(circle at 50% 30%, #1e1b4b 0%, #07090e 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "16px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Now playing — voice memo",
+              "style": { "color": "#ffffff", "fontSize": "38px", "fontWeight": 800 }
+            },
+            {
+              "tag": "waveform",
+              "attrs": {
+                "mode": "bars",
+                "synthetic": true,
+                "bars": 56,
+                "gap": 4,
+                "radius": 4,
+                "gradient": ["#38bdf8", "#818cf8", "#c084fc"]
+              },
+              "style": { "width": "860px", "height": "180px" }
+            },
+            {
+              "tag": "captions",
+              "attrs": {
+                "wordHighlight": true,
+                "cues": [
+                  { "start": "0.5s", "end": "2.5s", "text": "Hey, quick voice note" },
+                  { "start": "2.5s", "end": "5s", "text": "waveform plus captions together" },
+                  { "start": "5s", "end": "7.5s", "text": "rendered natively in Rust" }
+                ]
+              },
+              "style": { "width": "860px", "height": "220px", "fontSize": "28px" }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

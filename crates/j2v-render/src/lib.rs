@@ -4,6 +4,7 @@ pub mod background;
 pub mod borders;
 pub mod callout_node;
 pub mod camera_node;
+pub mod captions_node;
 pub mod chart_node;
 pub mod clip_path;
 pub mod code_morph;
@@ -29,6 +30,7 @@ pub mod text;
 pub mod ticker_node;
 pub mod transition_blend;
 pub mod video;
+pub mod waveform_node;
 
 pub use assets::ImageCache;
 pub use callout_node::{callout_geometry, render_callout_node};
@@ -38,7 +40,12 @@ pub use clip_path::parse_clip_path;
 pub use code_node::render_code_node;
 pub use compare_node::{compare_position, compare_vertical, render_compare_chrome};
 pub use context::{RenderContext, RenderSurfaceMode};
+pub use captions_node::{
+    active_cues, extract_vtt_words, inline_cues_to_runtime, load_file_cues, parse_captions,
+    parse_srt, parse_timestamp, parse_vtt, render_captions_node, resolve_cues, CaptionWord, Cue,
+};
 pub use counter_node::{evaluate_counter_value, format_counter_number, render_counter_node};
+pub use waveform_node::{render_waveform_node, synthetic_frequencies, waveform_mode, waveform_values};
 pub use cursor_node::{cursor_hotspot, cursor_svg_source, evaluate_cursor, recolor_cursor_svg, render_cursor_node, EvaluatedCursor};
 pub use fonts::FontRegistry;
 pub use layout_bridge::SceneLayoutCache;
