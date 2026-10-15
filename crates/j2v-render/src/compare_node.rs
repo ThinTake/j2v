@@ -331,6 +331,7 @@ mod tests {
             &svgs,
             &qrs,
             None,
+            &j2v_audio::AudioCache::new(),
         );
         read_rgba(&mut surface)
     }

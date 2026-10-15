@@ -1143,6 +1143,7 @@ dependencies = [
  "glam",
  "image",
  "j2v-animation",
+ "j2v-audio",
  "j2v-layout",
  "j2v-timeline",
  "j2v-types",

@@ -14,6 +14,11 @@
       "background": "#0b1220",
       "nodes": [
         {
+          "tag": "audio",
+          "id": "groove",
+          "attrs": { "src": "assets/waveform-groove.wav", "volume": 0.9 }
+        },
+        {
           "tag": "div",
           "style": {
             "display": "flex",
@@ -27,14 +32,14 @@
           "children": [
             {
               "tag": "h1",
-              "content": "Spectrum bars — synthetic voice",
+              "content": "Spectrum bars — live groove",
               "style": { "color": "#ffffff", "fontSize": "40px", "fontWeight": 800 }
             },
             {
               "tag": "waveform",
               "attrs": {
                 "mode": "bars",
-                "synthetic": true,
+                "audioId": "groove",
                 "bars": 48,
                 "gap": 5,
                 "radius": 5,
@@ -52,6 +57,11 @@
       "duration": "4s",
       "background": "#101418",
       "nodes": [
+        {
+          "tag": "audio",
+          "id": "groove",
+          "attrs": { "src": "assets/waveform-groove.wav", "volume": 0.9, "offset": 1.5 }
+        },
         {
           "tag": "div",
           "style": {
@@ -73,7 +83,7 @@
               "tag": "waveform",
               "attrs": {
                 "mode": "wave",
-                "synthetic": true,
+                "audioId": "groove",
                 "bars": 64,
                 "strokeWidth": 4,
                 "color": "#34d399"
@@ -89,6 +99,11 @@
       "duration": "4s",
       "background": "#120b1e",
       "nodes": [
+        {
+          "tag": "audio",
+          "id": "groove",
+          "attrs": { "src": "assets/waveform-groove.wav", "volume": 0.9, "offset": 2.5 }
+        },
         {
           "tag": "div",
           "style": {
@@ -110,7 +125,7 @@
               "tag": "waveform",
               "attrs": {
                 "mode": "radial",
-                "synthetic": true,
+                "audioId": "groove",
                 "bars": 48,
                 "gap": 3,
                 "innerRadius": 70,
@@ -127,6 +142,11 @@
       "duration": "4s",
       "background": "#0a0f1e",
       "nodes": [
+        {
+          "tag": "audio",
+          "id": "groove",
+          "attrs": { "src": "assets/waveform-groove.wav", "volume": 0.9, "offset": 3.5 }
+        },
         {
           "tag": "div",
           "style": {
@@ -148,7 +168,7 @@
               "tag": "waveform",
               "attrs": {
                 "mode": "glow-line",
-                "synthetic": true,
+                "audioId": "groove",
                 "bars": 48,
                 "strokeWidth": 4,
                 "color": "#818cf8"
@@ -252,6 +272,11 @@
       "background": "radial-gradient(circle at 50% 30%, #1e1b4b 0%, #07090e 90%)",
       "nodes": [
         {
+          "tag": "audio",
+          "id": "groove",
+          "attrs": { "src": "assets/waveform-groove.wav", "volume": 0.9 }
+        },
+        {
           "tag": "div",
           "style": {
             "display": "flex",
@@ -272,7 +297,7 @@
               "tag": "waveform",
               "attrs": {
                 "mode": "bars",
-                "synthetic": true,
+                "audioId": "groove",
                 "bars": 56,
                 "gap": 4,
                 "radius": 4,

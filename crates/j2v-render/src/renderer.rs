@@ -18,6 +18,7 @@ pub struct SceneCaches<'a> {
     pub lotties: &'a LottieCache,
     pub svgs: &'a SvgCache,
     pub qrs: &'a QrMatrixCache,
+    pub audios: &'a j2v_audio::AudioCache,
     pub layouts: crate::layout_bridge::SceneLayoutCache,
     pub paragraphs: crate::text::ParagraphCache,
 }
@@ -32,6 +33,7 @@ pub fn render_project_frame(
     lottie_cache: &LottieCache,
     svg_cache: &SvgCache,
     qr_cache: &QrMatrixCache,
+    audio_cache: &j2v_audio::AudioCache,
 ) {
     let caches = SceneCaches {
         fonts: font_registry,
@@ -40,6 +42,7 @@ pub fn render_project_frame(
         lotties: lottie_cache,
         svgs: svg_cache,
         qrs: qr_cache,
+        audios: audio_cache,
         layouts: ctx.layout_cache.clone(),
         paragraphs: ctx.paragraph_cache.clone(),
     };
@@ -316,6 +319,7 @@ pub fn render_scene_into(
                     caches.svgs,
                     caches.qrs,
                     Some(&caches.paragraphs),
+                    caches.audios,
                 );
             }
         }
@@ -358,6 +362,7 @@ mod tests {
         let qrs = QrMatrixCache::new();
         render_project_frame(
             resolved, t, ctx, &fonts, &images, &videos, &lotties, &svgs, &qrs,
+            &j2v_audio::AudioCache::new(),
         );
         let mut buf = vec![0u8; 160 * 90 * 4];
         ctx.extract_pixels(&mut buf).expect("pixels");

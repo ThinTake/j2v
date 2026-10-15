@@ -1,25 +1,27 @@
 //! `<waveform>` node — spectrum bars, smooth wave line, radial ring, glow ribbons.
 //!
-//! Port of `packages/core/src/nodes/waveform.ts`. The motion source is the
-//! deterministic synthetic multi-harmonic wave from the TS `AudioAnalyzer`
-//! (`synthetic_frequencies` reproduces it exactly: same harmonics, same
-//! spectral weighting, same 3-decimal rounding). Real PCM analysis is a
-//! browser/`AudioContext` affair, so in the offline Rust renderer:
+//! Port of `packages/core/src/nodes/waveform.ts`. Two motion sources:
 //!
-//! - `synthetic: true` → animated values sampled at node-local time.
-//! - non-empty `src` → flat `minHeight` bars (mirrors the TS node fed with
-//!   undecodable audio: `sampleTime >= 0` but all-zero amplitudes).
-//! - otherwise (no `synthetic`, no `src`) → renders nothing, exactly like
-//!   the TS node when `sampleTime < 0`.
-//! - `audioId` narrator binding is **not** supported (no instance registry
-//!   in the offline renderer) and renders nothing; use `synthetic: true`.
+//! - Decoded audio (`src` file, or the file of the `<audio>` node named by
+//!   `audioId`, sampled on that node's playback clock): `pcm_envelope`
+//!   reproduces the TS `AudioAnalyzer` RMS branch exactly (50ms window,
+//!   0.005 silence gate, `(rms * 4.2) ^ 0.75` scaling, 3dp rounding).
+//!   Decoding goes through the shared `j2v-audio::AudioCache` (base dir =
+//!   project directory), so any Symphonia-supported container works.
+//! - `synthetic: true`: the deterministic multi-harmonic wave from the TS
+//!   `AudioAnalyzer` (`synthetic_frequencies`, same math and rounding).
 //!
+//! Gating mirrors the TS `sampleTime` logic: synthetic wins; `audioId` with
+//! an unresolvable id or undecodable file falls back to flat zeros (the TS
+//! empty-analyzer zeros); undecodable `src` likewise; no source at all →
+//! renders nothing (`sampleTime < 0`).
 //! All four `mode`s draw with Skia primitives (rounded rects, stroked
 //! paths, radial spokes) with optional gradient fills.
 
 use std::collections::HashMap;
 use std::f32::consts::PI;
 
+use j2v_audio::{AudioCache, AudioClip};
 use j2v_timeline::query::ActiveNodeState;
 use j2v_types::style::Style;
 use j2v_types::values::Color as J2vColor;
@@ -131,24 +133,120 @@ pub fn synthetic_frequencies(time: f64, num_bars: usize) -> Vec<f32> {
         .collect()
 }
 
+/// RMS envelope over decoded PCM at `time` seconds — exact port of the TS
+/// `AudioAnalyzer.getFrequenciesAt` PCM branch: 50ms window centered on the
+/// sample, `span / bars` stride, per-bar RMS with the 0.005 silence gate and
+/// `(rms * 4.2) ^ 0.75` scaling, 3-decimal rounding. First channel only,
+/// like the TS `getChannelData(0)`.
+pub fn pcm_envelope(clip: &AudioClip, time: f64, num_bars: usize) -> Vec<f32> {
+    let n = num_bars.max(1);
+    let ch = match clip.frames.first() {
+        Some(c) if !c.is_empty() => c,
+        _ => return vec![0.0; n],
+    };
+    if time < 0.0 {
+        return vec![0.0; n];
+    }
+    let sample_rate = clip.sample_rate as f64;
+    if sample_rate <= 0.0 || time > clip.duration {
+        return vec![0.0; n];
+    }
+    let center = (time * sample_rate).floor() as isize;
+    let window = (0.05 * sample_rate).floor() as isize;
+    let start = (center - window / 2).max(0) as usize;
+    let end = (start as isize + window).min(ch.len() as isize) as usize;
+    let span = end.saturating_sub(start);
+    if span == 0 {
+        return vec![0.0; n];
+    }
+    let step = (span / n).max(1);
+    (0..n)
+        .map(|i| {
+            let idx = start + i * step;
+            let mut sum = 0.0f64;
+            let mut count = 0usize;
+            for j in 0..step {
+                if let Some(&s) = ch.get(idx + j) {
+                    sum += (s as f64) * (s as f64);
+                    count += 1;
+                }
+            }
+            let rms = if count > 0 { (sum / count as f64).sqrt() } else { 0.0 };
+            if rms < 0.005 {
+                0.0
+            } else {
+                ((rms * 4.2).powf(0.75).clamp(0.0, 1.0) * 1000.0).round() as f32 / 1000.0
+            }
+        })
+        .collect()
+}
+
+fn num_bars(attrs: &HashMap<String, serde_json::Value>) -> usize {
+    attr_f64(attrs, "bars")
+        .map(|v| v as usize)
+        .unwrap_or(36)
+        .clamp(1, 256)
+}
+
+/// Finds an audio node by id in the active-node map (keys are node ids —
+/// plain, like the TS `key.endsWith(`::${audioId}`)` match on plain ids).
+fn find_audio_node<'a>(
+    active_nodes: Option<&HashMap<String, &'a ActiveNodeState<'a>>>,
+    audio_id: &str,
+) -> Option<&'a ActiveNodeState<'a>> {
+    let map = active_nodes?;
+    if let Some(st) = map.get(audio_id) {
+        return Some(*st);
+    }
+    for (key, st) in map.iter() {
+        if key.ends_with(&format!("/{audio_id}")) || key.ends_with(&format!("::{audio_id}")) {
+            return Some(*st);
+        }
+    }
+    None
+}
+
 /// Resolves per-bar amplitudes for a frame. `None` means silent/blank (draw
 /// nothing, mirroring `sampleTime < 0`); `Some(zeros)` means draw the flat
-/// `minHeight` floor (mirrors zero PCM / undecodable `src`).
+/// `minHeight` floor (mirrors zero PCM / undecodable sources with an active
+/// clock).
 pub fn waveform_values(
     attrs: &HashMap<String, serde_json::Value>,
     local_time: f64,
+    active_nodes: Option<&HashMap<String, &ActiveNodeState<'_>>>,
+    audio_cache: &AudioCache,
 ) -> Option<Vec<f32>> {
-    let num_bars = attr_f64(attrs, "bars")
-        .map(|v| v as usize)
-        .unwrap_or(36)
-        .clamp(1, 256);
+    let n = num_bars(attrs);
     if attr_bool(attrs, "synthetic").unwrap_or(false) {
-        Some(synthetic_frequencies(local_time.max(0.0), num_bars))
-    } else if attr_str(attrs, "src").map(|s| !s.trim().is_empty()).unwrap_or(false) {
-        Some(vec![0.0; num_bars])
-    } else {
-        None
+        return Some(synthetic_frequencies(local_time.max(0.0), n));
     }
+    // `audioId` binding: sample the referenced audio node on its playback
+    // clock (its node-local time plus `offset`), mirroring the TS
+    // `currentPlaybackTime` lookup. Unresolvable id or undecodable file →
+    // flat zeros (the TS empty-analyzer zeros, after its console warning).
+    if let Some(id) = attr_str(attrs, "audioId").map(str::trim).filter(|s| !s.is_empty()) {
+        match find_audio_node(active_nodes, id) {
+            Some(st) => {
+                let audio_attrs = &st.node.node.attrs;
+                let src = audio_attrs.get("src").and_then(|v| v.as_str()).unwrap_or("");
+                let clock = st.local_time.max(0.0)
+                    + j2v_audio::parse_offset(audio_attrs.get("offset"), 30);
+                match audio_cache.get_native(src) {
+                    Ok(clip) => return Some(pcm_envelope(&clip, clock, n)),
+                    Err(_) => return Some(vec![0.0; n]),
+                }
+            }
+            None => return Some(vec![0.0; n]),
+        }
+    }
+    // `src`: decode once via the shared cache, sample at node-local time.
+    if let Some(src) = attr_str(attrs, "src").map(str::trim).filter(|s| !s.is_empty()) {
+        match audio_cache.get_native(src) {
+            Ok(clip) => return Some(pcm_envelope(&clip, local_time.max(0.0), n)),
+            Err(_) => return Some(vec![0.0; n]),
+        }
+    }
+    None
 }
 
 pub fn waveform_mode(attrs: &HashMap<String, serde_json::Value>) -> &str {
@@ -190,19 +288,23 @@ fn stroke_paint(color: Color4f, shader: Option<skia_safe::Shader>, width: f32) -
 }
 
 /// Renders a `<waveform>` node into `rect` (local node space).
+/// `active_nodes` resolves `audioId` bindings; `audio_cache` decodes `src`
+/// and bound-audio files once and reuses the PCM across frames.
 pub fn render_waveform_node(
     canvas: &Canvas,
     rect: Rect,
     attrs: &HashMap<String, serde_json::Value>,
     _style: Option<&Style>,
     active_state: &ActiveNodeState<'_>,
+    active_nodes: Option<&HashMap<String, &ActiveNodeState<'_>>>,
+    audio_cache: &AudioCache,
 ) {
     let w = rect.width();
     let h = rect.height();
     if w <= 0.0 || h <= 0.0 {
         return;
     }
-    let values = match waveform_values(attrs, active_state.local_time) {
+    let values = match waveform_values(attrs, active_state.local_time, active_nodes, audio_cache) {
         Some(v) => v,
         None => return,
     };
@@ -396,8 +498,21 @@ mod tests {
             enter_progress: 1.0,
             exit_progress: 0.0,
         };
-        render_waveform_node(canvas, Rect::from_xywh(0.0, 0.0, w as f32, h as f32), attrs_map, None, &st);
+        let audio_cache = AudioCache::new();
+        render_waveform_node(
+            canvas,
+            Rect::from_xywh(0.0, 0.0, w as f32, h as f32),
+            attrs_map,
+            None,
+            &st,
+            None,
+            &audio_cache,
+        );
         read_rgba(&mut surface)
+    }
+
+    fn empty_audio_cache() -> AudioCache {
+        AudioCache::new()
     }
 
     fn synth_attrs(mode: &str) -> HashMap<String, serde_json::Value> {
@@ -444,16 +559,97 @@ mod tests {
 
     #[test]
     fn test_sample_source_gating_matches_js() {
+        let cache = empty_audio_cache();
         // No synthetic, no src → blank (None), like sampleTime < 0.
-        assert!(waveform_values(&attrs(&[]), 1.0).is_none());
-        // audioId alone → still blank (binding unsupported).
-        assert!(waveform_values(&attrs(&[("audioId", serde_json::json!("n1"))]), 1.0).is_none());
-        // src → flat zeros (renders the minHeight floor).
-        let flat = waveform_values(&attrs(&[("src", serde_json::json!("a.mp3"))]), 1.0).unwrap();
+        assert!(waveform_values(&attrs(&[]), 1.0, None, &cache).is_none());
+        // Unresolvable audioId → flat zeros (TS warns, empty analyzer → zeros).
+        let missing = waveform_values(
+            &attrs(&[("audioId", serde_json::json!("nope"))]),
+            1.0,
+            None,
+            &cache,
+        )
+        .unwrap();
+        assert!(missing.iter().all(|&x| x == 0.0));
+        // Undecodable src → flat zeros (renders the minHeight floor).
+        let flat = waveform_values(
+            &attrs(&[("src", serde_json::json!("/nonexistent/a.mp3"))]),
+            1.0,
+            None,
+            &cache,
+        )
+        .unwrap();
         assert!(flat.iter().all(|&x| x == 0.0));
         // synthetic → live values.
-        let live = waveform_values(&attrs(&[("synthetic", serde_json::json!(true))]), 1.0).unwrap();
+        let live = waveform_values(
+            &attrs(&[("synthetic", serde_json::json!(true))]),
+            1.0,
+            None,
+            &cache,
+        )
+        .unwrap();
         assert!(live.iter().any(|&x| x > 0.05));
+    }
+
+    #[test]
+    fn test_pcm_envelope_matches_js_scaling() {
+        // Constant 0.1 PCM: rms=0.1 → min(1, (0.1*4.2)^0.75) ≈ 0.522.
+        let clip = AudioClip::constant(44100, 1, 1.0, 0.1);
+        let v = pcm_envelope(&clip, 0.5, 32);
+        assert_eq!(v.len(), 32);
+        let expected = ((0.1f64 * 4.2).powf(0.75) * 1000.0).round() / 1000.0;
+        for x in &v {
+            assert!((*x as f64 - expected).abs() < 1e-6, "got {x} want {expected}");
+        }
+        // Loud constant clamps to 1.
+        let loud = pcm_envelope(&AudioClip::constant(44100, 1, 1.0, 0.9), 0.5, 8);
+        assert!(loud.iter().all(|&x| x == 1.0));
+        // Digital silence → zeros (below the 0.005 gate).
+        let silent = pcm_envelope(&AudioClip::constant(44100, 1, 1.0, 0.0), 0.5, 8);
+        assert!(silent.iter().all(|&x| x == 0.0));
+        // Out-of-range clocks → zeros, like the TS guards.
+        assert!(pcm_envelope(&clip, -1.0, 8).iter().all(|&x| x == 0.0));
+        assert!(pcm_envelope(&clip, 5.0, 8).iter().all(|&x| x == 0.0));
+        // Deterministic.
+        assert_eq!(v, pcm_envelope(&clip, 0.5, 32));
+    }
+
+    #[test]
+    fn test_audio_id_binds_to_audio_node_clock() {
+        use j2v_timeline::query::ActiveNodeState as ANS;
+        let cache = AudioCache::new();
+        cache.insert("groove", AudioClip::sine(44100, 1, 4.0, 440.0));
+        let mut audio_attrs = HashMap::new();
+        audio_attrs.insert("src".to_string(), serde_json::json!("groove"));
+        let audio_node = j2v_types::Node {
+            tag: "audio".to_string(),
+            id: Some("groove".to_string()),
+            attrs: audio_attrs,
+            ..Default::default()
+        };
+        let audio_resolved = j2v_timeline::types::ResolvedNode {
+            id: Some("groove".to_string()),
+            tag: "audio".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 4.0,
+            node: audio_node,
+            children: vec![],
+        };
+        let audio_state = ANS {
+            node: &audio_resolved,
+            local_time: 1.25,
+            progress: 0.3,
+            enter_progress: 1.0,
+            exit_progress: 0.0,
+        };
+        let mut map = HashMap::new();
+        map.insert("groove".to_string(), &audio_state);
+        let a = attrs(&[("audioId", serde_json::json!("groove")), ("bars", serde_json::json!(24))]);
+        let bound = waveform_values(&a, 0.0, Some(&map), &cache).unwrap();
+        // Clock comes from the audio node (1.25s), not the waveform's own time.
+        let direct = pcm_envelope(&AudioClip::sine(44100, 1, 4.0, 440.0), 1.25, 24);
+        assert_eq!(bound, direct);
+        assert!(bound.iter().any(|&x| x > 0.0), "sine must carry energy");
     }
 
     #[test]
@@ -512,6 +708,8 @@ mod tests {
             &synth_attrs("radial"),
             None,
             &st,
+            None,
+            &empty_audio_cache(),
         );
     }
 }

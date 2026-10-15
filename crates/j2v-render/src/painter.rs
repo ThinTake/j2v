@@ -3,6 +3,7 @@ use j2v_animation::{
     apply_transform_origin, create_perspective_matrix, evaluate_preset_in, evaluate_preset_out,
     is_backface, parse_transform_mat4, parse_transform_origin,
 };
+use j2v_audio::AudioCache;
 use j2v_timeline::query::ActiveNodeState;
 use j2v_timeline::types::ResolvedNode;
 use kurbo::Rect as KurboRect;
@@ -66,6 +67,7 @@ pub fn paint_node(
     svg_cache: &SvgCache,
     qr_cache: &QrMatrixCache,
     paragraph_cache: Option<&crate::text::ParagraphCache>,
+    audio_cache: &AudioCache,
 ) {
     let fps = 30u32;
     let node = &resolved.node;
@@ -924,6 +926,7 @@ pub fn paint_node(
                             svg_cache,
                             qr_cache,
                             paragraph_cache,
+                            audio_cache,
                         );
                     }
                 }
@@ -951,6 +954,7 @@ pub fn paint_node(
                             svg_cache,
                             qr_cache,
                             paragraph_cache,
+                            audio_cache,
                         );
                         canvas.restore();
                     }
@@ -975,7 +979,7 @@ pub fn paint_node(
         }
 
         "waveform" => {
-            render_waveform_node(canvas, local_rect, attrs, style, active_state);
+            render_waveform_node(canvas, local_rect, attrs, style, active_state, active_nodes, audio_cache);
         }
 
         "captions" => {
@@ -1147,6 +1151,7 @@ pub fn paint_node(
                                 svg_cache,
                                 qr_cache,
                                 paragraph_cache,
+                                audio_cache,
                             );
                         }
                     }
@@ -1198,6 +1203,7 @@ pub fn paint_node(
                         svg_cache,
                         qr_cache,
                         paragraph_cache,
+                        audio_cache,
                     );
                 }
             }

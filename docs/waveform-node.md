@@ -1,31 +1,36 @@
 # Waveform Node
 
-Audio-reactive visuals in the Rust (`j2v`) engine: spectrum bars, a smooth wave line, a radial voice ring, and Siri-style glow ribbons, all driven by a deterministic synthetic voice signal. Behavioral port of the TypeScript `<waveform>` node — same attrs, same synthetic-wave math, drawn with Skia primitives.
+Audio-reactive visuals in the Rust (`j2v`) engine: spectrum bars, a smooth wave line, a radial voice ring, and Siri-style glow ribbons, all driven by decoded audio (RMS envelope sampled per frame) or a deterministic synthetic voice signal. Behavioral port of the TypeScript `<waveform>` node — same attrs, same PCM analysis math, same synthetic-wave math, drawn with Skia primitives.
 
-- Example project: `examples/waveform-captions-demo.json` (scenes `wave-bars`, `wave-wave`, `wave-radial`, `wave-glow`, plus the `podcast-combo` pairing)
-- Implementation: `crates/j2v-render/src/waveform_node.rs` (`synthetic_frequencies`, `waveform_values`, `waveform_mode`, `render_waveform_node`)
+- Example project: `examples/waveform-captions-demo.json` (scenes `wave-bars`, `wave-wave`, `wave-radial`, `wave-glow` — each with an `<audio id="groove">` node bound via `audioId` at different `offset` slices of `assets/waveform-groove.wav` — plus the `podcast-combo` pairing)
+- Implementation: `crates/j2v-render/src/waveform_node.rs` (`pcm_envelope`, `synthetic_frequencies`, `waveform_values`, `waveform_mode`, `render_waveform_node`; PCM via `j2v-audio::AudioCache`)
 - Wiring: `crates/j2v-render/src/painter.rs` (`"waveform"` arm), `crates/j2v-render/src/lib.rs` (re-exports)
 
 ## 1. Minimal usage
 
 ```json
 {
+    "tag": "audio",
+    "id": "groove",
+    "attrs": { "src": "assets/waveform-groove.wav", "volume": 0.9 }
+},
+{
     "tag": "waveform",
-    "attrs": { "mode": "bars", "synthetic": true, "bars": 48 },
+    "attrs": { "mode": "bars", "audioId": "groove", "bars": 48 },
     "style": { "width": "900px", "height": "220px" }
 }
 ```
 
-The signal comes from attrs — never `content` or `children`. The node has **no intrinsic size**: always give an explicit `width`/`height`, otherwise it collapses to zero.
+The signal comes from attrs — never `content` or `children`. The node has **no intrinsic size**: always give an explicit `width`/`height`, otherwise it collapses to zero. The `<audio>` node doubles as the soundtrack: the CLI mixer muxes the same file into the rendered mp4, so what you see is what you hear.
 
 ## 2. Attr reference
 
 | Attr | Type | Default | Meaning |
 |---|---|---|---|
 | `mode` | `"bars"` \| `"wave"` \| `"radial"` \| `"glow-line"` | `"bars"` | Visual style (§3). Unknown strings fall back to `bars`. |
-| `synthetic` | boolean | `false` | Animate with the deterministic synthetic voice wave sampled at node-local time. |
-| `src` | string | — | Audio URL/path. Renders the flat `minHeight` floor (the TS node with undecodable audio: active clock, zero amplitudes). |
-| `audioId` | string | — | Narrator binding is **unsupported** in the offline renderer (no instance registry) — renders nothing. Use `synthetic: true`. |
+| `synthetic` | boolean | `false` | Animate with the deterministic synthetic voice wave sampled at node-local time (no audio file needed). Wins over `audioId`/`src`. |
+| `src` | string | — | Audio file path/URL. Decoded once via the shared `AudioCache` (any Symphonia-supported container: WAV, MP3, AAC/M4A, OGG, FLAC), sampled at node-local time. Undecodable → flat `minHeight` floor. |
+| `audioId` | string | — | Bind to an `<audio>` node id: samples that node's file on its playback clock (node-local time + its `offset`). Unresolvable id or undecodable file → flat floor. |
 | `bars` | int 4–256 | `36` | Number of spectrum samples (clamped to 1–256 internally). |
 | `gap` | number (px) | `4` | Gap between bars / radial spokes. Clamped to ≥ 0. |
 | `radius` | number (px) | `4` | Bar corner radius (capped at half the bar size). |
@@ -46,15 +51,21 @@ The signal comes from attrs — never `content` or `children`. The node has **no
 
 ## 4. Signal model
 
-`synthetic_frequencies(time, n)` reproduces the TS `AudioAnalyzer` synthetic branch exactly: `h1 = sin(t·5.2 + i·0.45)`, `h2 = cos(t·3.1 − i·0.3)`, `h3 = sin(t·9.0 + i·0.8)·0.4`, `raw = |h1·h2 + h3|`, weighted by `sin(i/n·π)·0.6 + 0.4`, clamped to `[0.05, 1]`, rounded to 3 decimals. Sampling uses node-local time (`max(0, localTime)`), so motion is deterministic per timestamp.
+`pcm_envelope(clip, time, n)` reproduces the TS `AudioAnalyzer.getFrequenciesAt` PCM branch exactly: 50ms window centered on the sample (`start = floor(t·sr) − floor(0.05·sr)/2`), `floor(span/n)` stride, per-bar RMS over the first channel, silence gate below `0.005`, scaling `min(1, (rms·4.2)^0.75)`, 3-decimal rounding. Guards match too: `time < 0` and `time > duration` yield zeros.
+
+`synthetic_frequencies(time, n)` reproduces the TS synthetic branch exactly: `h1 = sin(t·5.2 + i·0.45)`, `h2 = cos(t·3.1 − i·0.3)`, `h3 = sin(t·9.0 + i·0.8)·0.4`, `raw = |h1·h2 + h3|`, weighted by `sin(i/n·π)·0.6 + 0.4`, clamped to `[0.05, 1]`, rounded to 3 decimals. Sampling uses node-local time (`max(0, localTime)`), so motion is deterministic per timestamp.
 
 Source gating mirrors the TS `sampleTime` logic:
 
 | Attrs | Result |
 |---|---|
-| `synthetic: true` | Live animated values |
-| non-empty `src` (only) | All-zero values → flat `minHeight` floor still draws |
-| neither / `audioId` only | Renders nothing (TS `sampleTime < 0` clears the canvas) |
+| `synthetic: true` | Live synthetic values (wins over everything) |
+| `audioId` → live `<audio>` node | Real RMS envelope on the audio node's clock (its local time + `offset`) |
+| `audioId` unresolvable / file undecodable | Flat zeros (TS: warning + empty-analyzer zeros) |
+| non-empty `src` | Real RMS envelope at node-local time; undecodable → flat zeros |
+| neither | Renders nothing (TS `sampleTime < 0` clears the canvas) |
+
+Decoding is cached per `src` (base dir = project file directory, like images/video), so scrubbing frames never re-decodes. Loop/playbackRate affect the mix, not the waveform clock (documented gap vs. the TS `currentPlaybackTime`).
 
 ## 5. Using the waveform node from the CLI
 
@@ -73,7 +84,7 @@ Determinism: values are pure arithmetic on `local_time` — the same timestamp r
 
 ## 6. Authoring tips
 
-1. **`synthetic: true` is the motion switch.** Without it (and without `src`) the node is transparent — if your waveform is invisible, this attr is the first thing to check.
+1. **Bind, don't fake, when there's audio.** `audioId` + a real `<audio>` node gives true reactive motion (and the same file lands in the mp4 mix). `synthetic: true` is for file-less motion graphics — pick one.
 2. **Size the box to the mode.** Bars/wave/glow want wide boxes (`900×220`); radial wants a square (`420×420`) so the ring stays circular.
 3. **Mind `bars` vs. width.** 48 bars in 900px gives ~14px per bar+gap; 256 bars in the same box collapses toward the 2px floor and reads as noise. 36–64 is the sweet spot for bars.
 4. **`maxHeight` is your headroom.** The default (`85%` of height) keeps peaks inside the box; raising it past the box height clips peaks (bars are not clipped to the rect — they just overdraw).
@@ -84,9 +95,9 @@ Determinism: values are pure arithmetic on `local_time` — the same timestamp r
 
 | Symptom | Cause / fix |
 |---|---|
-| Nothing renders | No `synthetic`, no `src` — the node is silent-blank by design (§4). Or a zero-size style box. |
-| Flat dots that never move | `src` set without `synthetic` renders the zero-amplitude floor. Add `"synthetic": true` for motion. |
-| `audioId` shows nothing | Narrator binding is unsupported offline — renders nothing by design. Use `synthetic: true`. |
+| Nothing renders | No `synthetic`, no `src`, no `audioId` — the node is silent-blank by design (§4). Or a zero-size style box. |
+| Flat dots that never move | Clock in a silent region (past file end, or a quiet passage) — all-zero envelope renders the `minHeight` floor. Scrub to a louder timestamp to confirm. |
+| `audioId` shows a flat floor | Id doesn't match any `<audio>` node (keys are plain ids — check spelling), or its file fails to decode. Falls back to zeros, never blank. |
 | Ring looks elliptical | `radial` in a non-square box stretches the layout (spokes are angular, so the ring itself stays circular only if `innerRadius` fits both axes). Use a square box. |
 | Glow ribbons look flat at the edges | Expected — the `sin(progress·π)` envelope pins both ends to the center line, like the TS node. |
 | Same timestamp, different pixels across runs | Should never happen — no RNG anywhere. File it with the project JSON and timestamp. |

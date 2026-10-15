@@ -45,7 +45,9 @@ pub use captions_node::{
     parse_srt, parse_timestamp, parse_vtt, render_captions_node, resolve_cues, CaptionWord, Cue,
 };
 pub use counter_node::{evaluate_counter_value, format_counter_number, render_counter_node};
-pub use waveform_node::{render_waveform_node, synthetic_frequencies, waveform_mode, waveform_values};
+pub use waveform_node::{
+    pcm_envelope, render_waveform_node, synthetic_frequencies, waveform_mode, waveform_values,
+};
 pub use cursor_node::{cursor_hotspot, cursor_svg_source, evaluate_cursor, recolor_cursor_svg, render_cursor_node, EvaluatedCursor};
 pub use fonts::FontRegistry;
 pub use layout_bridge::SceneLayoutCache;
@@ -355,6 +357,7 @@ mod tests {
             &svg_cache,
             &qr_cache,
             None,
+            &j2v_audio::AudioCache::new(),
         );
 
         // 3. Render node with backfaceVisibility: Hidden flipped past 90 degrees
@@ -397,6 +400,7 @@ mod tests {
             &svg_cache,
             &qr_cache,
             None,
+            &j2v_audio::AudioCache::new(),
         );
     }
 
@@ -502,6 +506,7 @@ mod tests {
             &svg_cache,
             &qr_cache,
             None,
+            &j2v_audio::AudioCache::new(),
         );
     }
 
@@ -567,6 +572,7 @@ mod tests {
             &svg_cache,
             &qr_cache,
             None,
+            &j2v_audio::AudioCache::new(),
         );
 
         // 2. Render data URI SVG via <img src="data:image/svg+xml,...">
@@ -612,6 +618,7 @@ mod tests {
             &svg_cache,
             &qr_cache,
             None,
+            &j2v_audio::AudioCache::new(),
         );
     }
 
@@ -757,6 +764,7 @@ mod tests {
             &lottie_cache,
             &svg_cache,
             &qr_cache,
+            &j2v_audio::AudioCache::new(),
         );
 
         let mut buf = vec![0u8; 800 * 600 * 4];
@@ -879,6 +887,7 @@ mod tests {
             &svg_cache,
             &qr_cache,
             None,
+            &j2v_audio::AudioCache::new(),
         );
 
         let mut buf = vec![0u8; 400 * 400 * 4];
