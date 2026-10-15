@@ -193,6 +193,644 @@
           ]
         }
       ]
+    },
+    {
+      "id": "cursor-default",
+      "duration": "4s",
+      "background": "#0b1220",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "32px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Default arrow — hover tour",
+              "style": { "color": "#ffffff", "fontSize": "40px", "fontWeight": 800 }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "alignItems": "center",
+                "justifyContent": "center",
+                "gap": "40px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": { "width": "280px", "height": "160px", "backgroundColor": "#13233f", "borderRadius": "16px" },
+                  "children": [
+                    {
+                      "tag": "h1",
+                      "content": "Docs",
+                      "style": { "color": "#ffffff", "fontSize": "36px", "fontWeight": 800, "textAlign": "center" }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": { "width": "280px", "height": "160px", "backgroundColor": "#0d3327", "borderRadius": "16px" },
+                  "children": [
+                    {
+                      "tag": "h1",
+                      "content": "Guide",
+                      "style": { "color": "#ffffff", "fontSize": "36px", "fontWeight": 800, "textAlign": "center" }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "cursor",
+          "attrs": {
+            "color": "#ffffff",
+            "border": "#000000",
+            "size": 40,
+            "type": "default",
+            "waypoints": [
+              { "time": "0s", "x": 140, "y": 580, "type": "default", "easing": "easeInOut" },
+              { "time": "1.4s", "x": 480, "y": 400, "type": "default", "curve": 0.3, "hold": "0.8s", "easing": "easeInOut" },
+              { "time": "3.4s", "x": 800, "y": 400, "type": "default", "curve": -0.3, "easing": "easeInOut" }
+            ]
+          },
+          "style": { "width": "100px", "height": "100px" }
+        }
+      ]
+    },
+    {
+      "id": "cursor-pointer-click",
+      "duration": "5s",
+      "background": "#0b1220",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "32px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Pointer — click & double-click",
+              "style": { "color": "#ffffff", "fontSize": "40px", "fontWeight": 800 }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "alignItems": "center",
+                "justifyContent": "center",
+                "gap": "40px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": { "width": "280px", "height": "160px", "backgroundColor": "#1d4ed8", "borderRadius": "16px" },
+                  "children": [
+                    {
+                      "tag": "h1",
+                      "content": "Deploy",
+                      "style": { "color": "#ffffff", "fontSize": "36px", "fontWeight": 800, "textAlign": "center" }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": { "width": "280px", "height": "160px", "backgroundColor": "#5b21b6", "borderRadius": "16px" },
+                  "children": [
+                    {
+                      "tag": "h1",
+                      "content": "Merge",
+                      "style": { "color": "#ffffff", "fontSize": "36px", "fontWeight": 800, "textAlign": "center" }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "cursor",
+          "attrs": {
+            "color": "#ffffff",
+            "border": "#000000",
+            "size": 44,
+            "type": "pointer",
+            "waypoints": [
+              { "time": "0s", "x": 140, "y": 580, "type": "pointer", "easing": "easeInOut" },
+              { "time": "1.2s", "x": 480, "y": 400, "type": "pointer", "curve": 0.3, "easing": "easeInOut" },
+              { "time": "1.3s", "action": "click", "clickDuration": "0.5s", "rippleColor": "rgba(56, 189, 248, 0.6)" },
+              { "time": "2.2s", "x": 800, "y": 400, "type": "pointer", "curve": -0.2, "easing": "easeInOut" },
+              { "time": "2.4s", "action": "doubleClick", "clickDuration": "0.6s", "rippleColor": "rgba(168, 85, 247, 0.6)" },
+              { "time": "3.4s", "x": 1100, "y": 580, "type": "pointer", "easing": "easeInOut" }
+            ]
+          },
+          "style": { "width": "100px", "height": "100px" }
+        }
+      ]
+    },
+    {
+      "id": "cursor-text",
+      "duration": "4.5s",
+      "background": "#101418",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "20px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Text beam — reading",
+              "style": { "color": "#ffffff", "fontSize": "40px", "fontWeight": 800 }
+            },
+            {
+              "tag": "p",
+              "content": "The quick brown fox jumps over",
+              "style": { "color": "#e2e8f0", "fontSize": "30px", "width": "680px" }
+            },
+            {
+              "tag": "p",
+              "content": "the lazy dog near the river bank",
+              "style": { "color": "#e2e8f0", "fontSize": "30px", "width": "680px" }
+            }
+          ]
+        },
+        {
+          "tag": "cursor",
+          "attrs": {
+            "color": "#ffffff",
+            "border": "#000000",
+            "size": 36,
+            "type": "text",
+            "waypoints": [
+              { "time": "0s", "x": 300, "y": 350, "type": "text", "easing": "linear" },
+              { "time": "1.6s", "x": 950, "y": 350, "type": "text", "easing": "linear" },
+              { "time": "1.7s", "x": 300, "y": 420, "type": "text", "easing": "linear" },
+              { "time": "3.3s", "x": 950, "y": 420, "type": "text", "easing": "linear" },
+              { "time": "3.5s", "action": "click", "clickDuration": "0.3s" }
+            ]
+          },
+          "style": { "width": "100px", "height": "100px" }
+        }
+      ]
+    },
+    {
+      "id": "cursor-grab-drag",
+      "duration": "5.5s",
+      "background": "#0b1220",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "32px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Grab — drag and drop",
+              "style": { "color": "#ffffff", "fontSize": "40px", "fontWeight": 800 }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "alignItems": "center",
+                "justifyContent": "center",
+                "gap": "40px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "animations": [
+                    {
+                      "trigger": "2.2s",
+                      "duration": "1.2s",
+                      "easing": "easeInOut",
+                      "properties": {
+                        "style.transform": { "from": "translateX(0px)", "to": "translateX(300px)" }
+                      }
+                    }
+                  ],
+                  "style": { "width": "260px", "height": "150px", "backgroundColor": "#0d3327", "borderRadius": "16px", "zIndex": 10 },
+                  "children": [
+                    {
+                      "tag": "h1",
+                      "content": "Drag me",
+                      "style": { "color": "#ffffff", "fontSize": "32px", "fontWeight": 800, "textAlign": "center" }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": { "width": "260px", "height": "150px", "backgroundColor": "#111c33", "borderRadius": "16px" },
+                  "children": [
+                    {
+                      "tag": "h1",
+                      "content": "Drop here",
+                      "style": { "color": "#64748b", "fontSize": "32px", "fontWeight": 800, "textAlign": "center" }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "cursor",
+          "attrs": {
+            "color": "#ffffff",
+            "border": "#000000",
+            "size": 44,
+            "type": "grab",
+            "waypoints": [
+              { "time": "0s", "x": 200, "y": 540, "type": "grab", "easing": "easeInOut" },
+              { "time": "1.2s", "x": 490, "y": 395, "type": "grab", "easing": "easeInOut" },
+              { "time": "1.2s", "action": "mouseDown" },
+              { "time": "1.2s", "type": "grabbing", "hold": "1.0s" },
+              { "time": "3.4s", "x": 790, "y": 395, "type": "grabbing", "curve": 0.15, "easing": "easeInOut" },
+              { "time": "3.4s", "action": "mouseUp" },
+              { "time": "3.4s", "type": "grab", "hold": "0.5s" },
+              { "time": "4.8s", "x": 1100, "y": 560, "type": "grab", "easing": "easeInOut" }
+            ]
+          },
+          "style": { "width": "100px", "height": "100px" }
+        }
+      ]
+    },
+    {
+      "id": "cursor-move",
+      "duration": "4s",
+      "background": "#0a0f1e",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "24px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Move — panning the canvas",
+              "style": { "color": "#ffffff", "fontSize": "40px", "fontWeight": 800 }
+            },
+            {
+              "tag": "div",
+              "style": { "width": "700px", "height": "360px", "backgroundColor": "#101d33", "borderRadius": "16px" },
+              "children": [
+                {
+                  "tag": "h1",
+                  "content": "Canvas",
+                  "style": { "color": "#475569", "fontSize": "32px", "fontWeight": 700, "textAlign": "center" }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "cursor",
+          "attrs": {
+            "color": "#ffffff",
+            "border": "#000000",
+            "size": 44,
+            "type": "move",
+            "waypoints": [
+              { "time": "0s", "x": 300, "y": 200, "type": "move", "easing": "easeInOut" },
+              { "time": "1.0s", "x": 640, "y": 380, "type": "move", "hold": "0.4s", "easing": "easeInOut" },
+              { "time": "2.2s", "x": 950, "y": 380, "type": "move", "hold": "0.4s", "easing": "linear" },
+              { "time": "3.6s", "x": 950, "y": 520, "type": "move", "easing": "linear" }
+            ]
+          },
+          "style": { "width": "100px", "height": "100px" }
+        }
+      ]
+    },
+    {
+      "id": "cursor-pencil-draw",
+      "duration": "5s",
+      "background": "#1a1d24",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "24px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Pencil — sketching",
+              "style": { "color": "#ffffff", "fontSize": "40px", "fontWeight": 800 }
+            },
+            {
+              "tag": "div",
+              "style": { "width": "800px", "height": "420px", "backgroundColor": "#f8fafc", "borderRadius": "16px" },
+              "children": [
+                {
+                  "tag": "h1",
+                  "content": "Whiteboard",
+                  "style": { "color": "#cbd5e1", "fontSize": "28px", "fontWeight": 700, "textAlign": "center" }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "cursor",
+          "attrs": {
+            "color": "#111111",
+            "border": "#ffffff",
+            "size": 40,
+            "type": "pencil",
+            "rippleColor": "rgba(15, 23, 42, 0.45)",
+            "waypoints": [
+              { "time": "0s", "x": 300, "y": 620, "type": "pencil", "easing": "easeInOut" },
+              { "time": "1.0s", "x": 420, "y": 500, "type": "pencil", "curve": 0.2, "easing": "easeInOut" },
+              { "time": "1.1s", "action": "click", "clickDuration": "0.25s" },
+              { "time": "1.8s", "x": 560, "y": 440, "type": "pencil", "curve": -0.4, "easing": "easeInOut" },
+              { "time": "2.6s", "x": 700, "y": 500, "type": "pencil", "curve": 0.4, "easing": "easeInOut" },
+              { "time": "3.4s", "x": 840, "y": 440, "type": "pencil", "curve": -0.3, "easing": "easeInOut" },
+              { "time": "3.6s", "action": "click", "clickDuration": "0.25s" },
+              { "time": "4.4s", "x": 1050, "y": 620, "type": "pencil", "easing": "easeInOut" }
+            ]
+          },
+          "style": { "width": "100px", "height": "100px" }
+        }
+      ]
+    },
+    {
+      "id": "cursor-question",
+      "duration": "4s",
+      "background": "#171208",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "32px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Question — asking for help",
+              "style": { "color": "#ffffff", "fontSize": "40px", "fontWeight": 800 }
+            },
+            {
+              "tag": "div",
+              "style": { "width": "220px", "height": "220px", "backgroundColor": "#3a2a12", "borderRadius": "110px" },
+              "children": [
+                {
+                  "tag": "h1",
+                  "content": "?",
+                  "style": { "color": "#f59e0b", "fontSize": "96px", "fontWeight": 800, "textAlign": "center" }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "cursor",
+          "attrs": {
+            "color": "#ffffff",
+            "border": "#000000",
+            "size": 48,
+            "type": "question",
+            "waypoints": [
+              { "time": "0s", "x": 150, "y": 560, "type": "question", "easing": "easeInOut" },
+              { "time": "1.4s", "x": 640, "y": 400, "type": "question", "curve": 0.3, "hold": "0.6s", "easing": "easeInOut" },
+              { "time": "2.1s", "action": "click", "clickDuration": "0.5s", "rippleColor": "rgba(245, 158, 11, 0.55)" },
+              { "time": "3.2s", "x": 1050, "y": 560, "type": "question", "easing": "easeInOut" }
+            ]
+          },
+          "style": { "width": "100px", "height": "100px" }
+        }
+      ]
+    },
+    {
+      "id": "cursor-wait",
+      "duration": "4s",
+      "background": "#0b1220",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "32px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Wait — loading",
+              "style": { "color": "#ffffff", "fontSize": "40px", "fontWeight": 800 }
+            },
+            {
+              "tag": "div",
+              "style": { "width": "420px", "height": "180px", "backgroundColor": "#13233f", "borderRadius": "16px" },
+              "children": [
+                {
+                  "tag": "h1",
+                  "content": "Loading…",
+                  "style": { "color": "#93c5fd", "fontSize": "36px", "fontWeight": 700, "textAlign": "center" }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "cursor",
+          "attrs": {
+            "color": "#ffffff",
+            "border": "#000000",
+            "size": 52,
+            "type": "wait",
+            "waypoints": [
+              { "time": "0s", "x": 600, "y": 320, "type": "wait", "easing": "linear" },
+              { "time": "3.2s", "x": 680, "y": 440, "type": "wait", "easing": "linear" }
+            ]
+          },
+          "style": { "width": "100px", "height": "100px" }
+        }
+      ]
+    },
+    {
+      "id": "cursor-watch",
+      "duration": "4s",
+      "background": "#120b0b",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "32px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Watch — buffering",
+              "style": { "color": "#ffffff", "fontSize": "40px", "fontWeight": 800 }
+            },
+            {
+              "tag": "div",
+              "style": { "width": "480px", "height": "270px", "backgroundColor": "#1c1212", "borderRadius": "16px" },
+              "children": [
+                {
+                  "tag": "h1",
+                  "content": "Preview",
+                  "style": { "color": "#f87171", "fontSize": "36px", "fontWeight": 700, "textAlign": "center" }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "cursor",
+          "attrs": {
+            "color": "#ffffff",
+            "border": "#000000",
+            "size": 52,
+            "type": "watch",
+            "waypoints": [
+              { "time": "0s", "x": 620, "y": 300, "type": "watch", "easing": "easeInOut" },
+              { "time": "1.6s", "x": 660, "y": 420, "type": "watch", "hold": "1.0s", "easing": "easeInOut" },
+              { "time": "3.6s", "x": 700, "y": 300, "type": "watch", "easing": "easeInOut" }
+            ]
+          },
+          "style": { "width": "100px", "height": "100px" }
+        }
+      ]
+    },
+    {
+      "id": "cursor-none",
+      "duration": "4s",
+      "background": "#0b1220",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "32px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "None — invisible clicks",
+              "style": { "color": "#ffffff", "fontSize": "40px", "fontWeight": 800 }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "alignItems": "center",
+                "justifyContent": "center",
+                "gap": "40px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": { "width": "280px", "height": "160px", "backgroundColor": "#13233f", "borderRadius": "16px" },
+                  "children": [
+                    {
+                      "tag": "h1",
+                      "content": "Left",
+                      "style": { "color": "#ffffff", "fontSize": "36px", "fontWeight": 800, "textAlign": "center" }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": { "width": "280px", "height": "160px", "backgroundColor": "#0d3327", "borderRadius": "16px" },
+                  "children": [
+                    {
+                      "tag": "h1",
+                      "content": "Right",
+                      "style": { "color": "#ffffff", "fontSize": "36px", "fontWeight": 800, "textAlign": "center" }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "cursor",
+          "attrs": {
+            "size": 40,
+            "type": "none",
+            "waypoints": [
+              { "time": "0s", "x": 480, "y": 400, "type": "none" },
+              { "time": "0.8s", "action": "click", "clickDuration": "0.5s", "rippleColor": "rgba(56, 189, 248, 0.6)" },
+              { "time": "1.8s", "x": 800, "y": 400, "type": "none" },
+              { "time": "2.0s", "action": "click", "clickDuration": "0.5s", "rippleColor": "rgba(168, 85, 247, 0.6)" },
+              { "time": "3.2s", "x": 1100, "y": 560, "type": "none" }
+            ]
+          },
+          "style": { "width": "100px", "height": "100px" }
+        }
+      ]
     }
   ]
 }
