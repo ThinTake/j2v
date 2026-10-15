@@ -11,14 +11,17 @@ use skia_safe::{Canvas, Color4f, Point, Rect};
 use crate::assets::ImageCache;
 use crate::chart_node::{render_chart_node, render_kpi_node};
 use crate::code_node::render_code_node;
+use crate::counter_node::render_counter_node;
 use crate::filters;
 use crate::fonts::FontRegistry;
 use crate::image_node::render_image;
 use crate::lottie_node::{render_lottie_node, LottieCache};
+use crate::progress_node::render_progress_node;
 use crate::qrcode_node::{render_qr_node, QrMatrixCache};
 use crate::shapes::{parse_box_shadows, render_box_decoration, render_shape_node, BoxStyle};
 use crate::svg::{render_usvg_tree, SvgCache};
 use crate::text::{parse_text_stroke, TextRenderParams};
+use crate::ticker_node::render_ticker_node;
 use crate::video::VideoCache;
 
 /// Converts a 4x4 Glam matrix to a Skia M44 4x4 matrix.
@@ -391,6 +394,7 @@ pub fn paint_node(
                     t,
                     "chart" | "code" | "shiki" | "lottie" | "skottie" | "kpi" | "qrcode"
                         | "video" | "img" | "image" | "svg" | "shape" | "camera" | "narrator"
+                        | "progress" | "counter" | "ticker"
                 )) =>
         {
             let text_opt = animated_content.as_ref().or(node.content.as_ref());
@@ -804,6 +808,42 @@ pub fn paint_node(
 
         "qrcode" => {
             render_qr_node(canvas, local_rect, attrs, image_cache, qr_cache);
+        }
+
+        "progress" => {
+            render_progress_node(
+                canvas,
+                local_rect,
+                attrs,
+                style,
+                active_state,
+                font_registry,
+                paragraph_cache,
+            );
+        }
+
+        "counter" => {
+            render_counter_node(
+                canvas,
+                local_rect,
+                attrs,
+                style,
+                active_state,
+                font_registry,
+                paragraph_cache,
+            );
+        }
+
+        "ticker" => {
+            render_ticker_node(
+                canvas,
+                local_rect,
+                attrs,
+                style,
+                active_state,
+                font_registry,
+                paragraph_cache,
+            );
         }
 
         "narrator" => {
