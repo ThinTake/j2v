@@ -38,6 +38,30 @@ pub fn evaluate_preset_in(
             opacity: eased,
             transform: Mat4::from_translation(Vec3::new(d * (1.0 - eased), 0.0, 0.0)),
         },
+        "fadeinleft" => AnimatedTransformState {
+            opacity: eased,
+            transform: Mat4::from_translation(Vec3::new(-d * (1.0 - eased), 0.0, 0.0)),
+        },
+        "fadeinright" => AnimatedTransformState {
+            opacity: eased,
+            transform: Mat4::from_translation(Vec3::new(d * (1.0 - eased), 0.0, 0.0)),
+        },
+        "scaleinx" => AnimatedTransformState {
+            opacity: eased,
+            transform: Mat4::from_scale(Vec3::new(eased, 1.0, 1.0)),
+        },
+        "scaleiny" => AnimatedTransformState {
+            opacity: eased,
+            transform: Mat4::from_scale(Vec3::new(1.0, eased, 1.0)),
+        },
+        "bounce" => {
+            let bounce_fn = Easing::EaseOutBounce;
+            let val = bounce_fn.evaluate(progress);
+            AnimatedTransformState {
+                opacity: 1.0,
+                transform: Mat4::from_translation(Vec3::new(0.0, -100.0 * (1.0 - val), 0.0)),
+            }
+        },
         "zoomin" | "scalein" => {
             let scale = 0.8 + 0.2 * eased;
             AnimatedTransformState {
@@ -116,6 +140,30 @@ pub fn evaluate_preset_out(
         "slideoutright" => AnimatedTransformState {
             opacity: 1.0 - eased,
             transform: Mat4::from_translation(Vec3::new(d * eased, 0.0, 0.0)),
+        },
+        "slideoutup" => AnimatedTransformState {
+            opacity: 1.0 - eased,
+            transform: Mat4::from_translation(Vec3::new(0.0, -d * eased, 0.0)),
+        },
+        "slideoutdown" => AnimatedTransformState {
+            opacity: 1.0 - eased,
+            transform: Mat4::from_translation(Vec3::new(0.0, d * eased, 0.0)),
+        },
+        "fadeoutleft" => AnimatedTransformState {
+            opacity: 1.0 - eased,
+            transform: Mat4::from_translation(Vec3::new(-d * eased, 0.0, 0.0)),
+        },
+        "fadeoutright" => AnimatedTransformState {
+            opacity: 1.0 - eased,
+            transform: Mat4::from_translation(Vec3::new(d * eased, 0.0, 0.0)),
+        },
+        "scaleoutx" => AnimatedTransformState {
+            opacity: 1.0 - eased,
+            transform: Mat4::from_scale(Vec3::new(1.0 - eased, 1.0, 1.0)),
+        },
+        "scaleouty" => AnimatedTransformState {
+            opacity: 1.0 - eased,
+            transform: Mat4::from_scale(Vec3::new(1.0, 1.0 - eased, 1.0)),
         },
         "zoomout" | "scaleout" => {
             let scale = 1.0 - 0.2 * eased;

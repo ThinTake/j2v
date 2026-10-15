@@ -132,11 +132,7 @@ pub fn lerp_css_string(s1: &str, s2: &str, t: f32) -> String {
                     (Token::Text(t1), _) => res.push_str(t1),
                     (Token::Num(n1), Token::Num(n2)) => {
                         let v = n1 + (n2 - n1) * t;
-                        if (n1.fract()).abs() < 1e-4 && (n2.fract()).abs() < 1e-4 {
-                            res.push_str(&format!("{}", v.round() as i64));
-                        } else {
-                            res.push_str(&format_num(v));
-                        }
+                        res.push_str(&format_num(v));
                     }
                     _ => {}
                 }
@@ -352,7 +348,8 @@ pub fn evaluate_property_animations(
                 continue;
             }
 
-            let prop_clean = prop.to_lowercase().replace('-', "").replace('_', "");
+            let stripped_style = prop.strip_prefix("style.").unwrap_or(prop.as_str());
+            let prop_clean = stripped_style.to_lowercase().replace(['-', '_'], "");
 
             match prop_clean.as_str() {
                 "transform" => {
@@ -448,6 +445,14 @@ pub fn evaluate_property_animations(
                 "boxshadow" => {
                     let fallback = style.box_shadow.as_deref().unwrap_or("none");
                     style.box_shadow = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "clippath" => {
+                    let fallback = style.clip_path.as_deref().unwrap_or("none");
+                    style.clip_path = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "mask" | "maskimage" => {
+                    let fallback = style.mask_image.as_deref().or(style.mask.as_deref()).unwrap_or("none");
+                    style.mask_image = Some(lerp_property(from_val, to_val, fallback, eased_t));
                 }
                 "letterspacing" => {
                     let fallback = style.letter_spacing.map(|ls| format!("{}px", ls)).unwrap_or_else(|| "0px".to_string());
@@ -548,6 +553,53 @@ mod tests {
         let pan_val = attrs.get("panX").and_then(|v| v.as_f64()).unwrap();
         assert!((zoom_val - 2.0).abs() < 1e-3, "zoom should be 2.0, got {}", zoom_val);
         assert!((pan_val - 200.0).abs() < 1e-3, "panX should be 200.0, got {}", pan_val);
+    }
+
+    #[test]
+    fn test_lerp_float_unquantized() {
+        // Opacity 0 to 1 at t=0.5 must produce 0.5, not 1 or 0
+        let mid = lerp_css_string("0", "1", 0.5);
+        assert_eq!(mid, "0.5");
+
+        let q1 = lerp_css_string("0", "1", 0.25);
+        assert_eq!(q1, "0.25");
+
+        let px_mid = lerp_css_string("0px", "1px", 0.5);
+        assert_eq!(px_mid, "0.5px");
+    }
+
+    #[test]
+    fn test_style_dot_path_animation() {
+        let mut style = Style::default();
+        let mut attrs = std::collections::HashMap::new();
+
+        let mut props = std::collections::HashMap::new();
+        props.insert(
+            "style.opacity".to_string(),
+            j2v_types::animation::KeyframeProperty {
+                from: Some(serde_json::json!(0.0)),
+                to: serde_json::json!(1.0),
+            },
+        );
+        props.insert(
+            "style.transform".to_string(),
+            j2v_types::animation::KeyframeProperty {
+                from: Some(serde_json::json!("scale(0.8)")),
+                to: serde_json::json!("scale(1.0)"),
+            },
+        );
+
+        let anims = vec![PropertyAnimation {
+            trigger: "0s".to_string(),
+            duration: "1s".to_string(),
+            easing: Some("linear".to_string()),
+            properties: props,
+        }];
+
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+        let opacity = style.opacity.expect("style.opacity should be evaluated");
+        assert!((opacity - 0.5).abs() < 1e-3, "opacity should be 0.5, got {}", opacity);
+        assert!(style.transform.as_ref().unwrap().contains("scale(0.9)"));
     }
 }
 

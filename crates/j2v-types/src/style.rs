@@ -15,6 +15,8 @@ pub struct Style {
     pub flex_grow: Option<f32>,
     pub flex_shrink: Option<f32>,
     pub flex_basis: Option<LengthPercentageAuto>,
+    #[serde(default)]
+    pub flex: Option<serde_json::Value>,
 
     // --- Grid Layout ---
     pub grid_template_columns: Option<String>,
@@ -52,6 +54,10 @@ pub struct Style {
     pub right: Option<LengthPercentageAuto>,
     pub bottom: Option<LengthPercentageAuto>,
     pub left: Option<LengthPercentageAuto>,
+    #[serde(default)]
+    pub x: Option<LengthPercentageAuto>,
+    #[serde(default)]
+    pub y: Option<LengthPercentageAuto>,
     pub z_index: Option<i32>,
 
     // --- Typography ---
@@ -172,6 +178,8 @@ pub enum Display {
     Flex,
     Grid,
     None,
+    #[serde(alias = "inline", alias = "inline-block", alias = "contents")]
+    Block,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

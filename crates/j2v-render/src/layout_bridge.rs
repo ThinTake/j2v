@@ -270,13 +270,19 @@ fn build_taffy_node(
         }
     }
 
+    let tag_lower = node.tag.to_lowercase();
     let is_text_tag = matches!(
-        node.tag.to_lowercase().as_str(),
+        tag_lower.as_str(),
         "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "text" | "span"
-    );
+    ) || (node.content.is_some()
+        && !matches!(
+            tag_lower.as_str(),
+            "chart" | "code" | "shiki" | "lottie" | "skottie" | "kpi" | "qrcode"
+                | "video" | "img" | "image" | "svg" | "shape" | "camera" | "narrator"
+        ));
 
     let context = if is_text_tag {
-        let default_size = match node.tag.to_lowercase().as_str() {
+        let default_size = match tag_lower.as_str() {
             "h1" => 72.0,
             "h2" => 54.0,
             "h3" => 42.0,
@@ -295,19 +301,20 @@ fn build_taffy_node(
             })
             .unwrap_or(default_size);
 
-        let default_weight = match node.tag.to_lowercase().as_str() {
+        let default_weight = match tag_lower.as_str() {
             "h1" => 800,
             "h2" => 750,
             "h3" => 700,
             "h4" => 650,
             "h5" => 600,
             "h6" => 600,
+            "th" => 700,
             _ => 400,
         };
 
 
         let font_weight = style.font_weight.map(|w| w.to_u16()).unwrap_or(default_weight);
-        let font_family = style.font_family.clone().unwrap_or_else(|| "sans-serif".to_string());
+        let font_family = style.font_family.clone().unwrap_or_else(|| "Google Sans".to_string());
 
         let text_align = match style.text_align {
             Some(j2v_types::style::TextAlign::Center) => skia_safe::textlayout::TextAlign::Center,
@@ -339,9 +346,9 @@ fn build_taffy_node(
             intrinsic_size: None,
         })
     } else {
-        let intrinsic_size = match node.tag.to_lowercase().as_str() {
+        let intrinsic_size = match tag_lower.as_str() {
             "chart" => Some((500.0, 320.0)),
-            "code" => Some((600.0, 350.0)),
+            "code" | "shiki" => Some((600.0, 350.0)),
             "lottie" | "skottie" => Some((300.0, 300.0)),
             "kpi" => Some((300.0, 180.0)),
             "qrcode" => Some((300.0, 300.0)),

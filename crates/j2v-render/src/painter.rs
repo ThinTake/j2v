@@ -33,6 +33,17 @@ pub fn mat4_to_m44(m: &Mat4) -> skia_safe::M44 {
     m44
 }
 
+fn get_sorted_children<'a>(children: &'a [ResolvedNode]) -> Vec<&'a ResolvedNode> {
+    let has_custom_z = children
+        .iter()
+        .any(|c| c.node.style.as_ref().and_then(|s| s.z_index).is_some());
+    let mut list: Vec<&'a ResolvedNode> = children.iter().collect();
+    if has_custom_z {
+        list.sort_by_key(|c| c.node.style.as_ref().and_then(|s| s.z_index).unwrap_or(0));
+    }
+    list
+}
+
 pub fn paint_node(
     canvas: &Canvas,
     resolved: &ResolvedNode,
@@ -197,6 +208,20 @@ pub fn paint_node(
         }
     }
 
+    // Typewriter preset reveal clipping
+    if let Some(ref anim_in) = node.animation_in {
+        if anim_in.preset.eq_ignore_ascii_case("typewriter") && active_state.enter_progress < 0.999 {
+            let clip_w = w * active_state.enter_progress.max(0.0);
+            canvas.clip_rect(Rect::from_xywh(0.0, 0.0, clip_w, h), skia_safe::ClipOp::Intersect, true);
+        }
+    }
+    if let Some(ref anim_out) = node.animation_out {
+        if anim_out.preset.eq_ignore_ascii_case("typewriter") && active_state.exit_progress > 0.001 {
+            let clip_w = w * (1.0 - active_state.exit_progress).max(0.0);
+            canvas.clip_rect(Rect::from_xywh(0.0, 0.0, clip_w, h), skia_safe::ClipOp::Intersect, true);
+        }
+    }
+
     // 3. Apply opacity, element filter, mix-blend-mode, and mask compositing layer
     let filter_opt = style
         .and_then(|s| s.filter.as_deref())
@@ -358,11 +383,19 @@ pub fn paint_node(
     }
 
     // 6. Content rendering based on tag
-    match node.tag.to_lowercase().as_str() {
-        "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "text" | "span" => {
+    let tag_lower = node.tag.to_lowercase();
+    match tag_lower.as_str() {
+        t if matches!(t, "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "text" | "span")
+            || ((animated_content.is_some() || node.content.is_some())
+                && !matches!(
+                    t,
+                    "chart" | "code" | "shiki" | "lottie" | "skottie" | "kpi" | "qrcode"
+                        | "video" | "img" | "image" | "svg" | "shape" | "camera" | "narrator"
+                )) =>
+        {
             let text_opt = animated_content.as_ref().or(node.content.as_ref());
             if let Some(text) = text_opt {
-                let default_size = match node.tag.to_lowercase().as_str() {
+                let default_size = match t {
                     "h1" => 72.0,
                     "h2" => 54.0,
                     "h3" => 42.0,
@@ -381,13 +414,14 @@ pub fn paint_node(
                     })
                     .unwrap_or(default_size);
 
-                let default_weight = match node.tag.to_lowercase().as_str() {
+                let default_weight = match t {
                     "h1" => 800,
                     "h2" => 750,
                     "h3" => 700,
                     "h4" => 650,
                     "h5" => 600,
                     "h6" => 600,
+                    "th" => 700,
                     _ => 400,
                 };
 
@@ -718,7 +752,7 @@ pub fn paint_node(
             }
         }
 
-        "code" => {
+        "code" | "shiki" => {
             let code_content = animated_content.as_deref().or(node.content.as_deref()).unwrap_or("");
             render_code_node(
                 canvas,
@@ -915,7 +949,7 @@ pub fn paint_node(
 
             // 6. Paint child nodes hierarchically inside camera space
             if let (Some(layout_ref), Some(active_map_ref)) = (layout, active_nodes) {
-                for child in &resolved.children {
+                for child in get_sorted_children(&resolved.children) {
                     let child_key = crate::layout_bridge::get_node_key(child);
                     if let Some(child_active) = active_map_ref.get(&child_key) {
                         if let Some(child_bounds) = layout_ref.node_bounds.get(&child_key) {
@@ -966,7 +1000,7 @@ pub fn paint_node(
 
     // 7. Paint child nodes hierarchically inside parent's coordinate space & compositing layer
     if let (Some(layout_ref), Some(active_map_ref)) = (layout, active_nodes) {
-        for child in &resolved.children {
+        for child in get_sorted_children(&resolved.children) {
             let child_key = crate::layout_bridge::get_node_key(child);
             if let Some(child_active) = active_map_ref.get(&child_key) {
                 if let Some(child_bounds) = layout_ref.node_bounds.get(&child_key) {

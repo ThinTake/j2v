@@ -793,6 +793,24 @@ pub fn hash_paragraph_key(node_key: &str, params: &TextRenderParams<'_>, width: 
     if let Some(bs) = params.baseline_shift {
         bs.to_bits().hash(&mut h);
     }
+    if let Some(dir) = params.direction {
+        (dir as u8).hash(&mut h);
+    }
+    if let Some(td) = params.text_decoration {
+        (td as u8).hash(&mut h);
+    }
+    if let Some(tds) = params.text_decoration_style {
+        (tds as u8).hash(&mut h);
+    }
+    if let Some(ref tdc) = params.text_decoration_color {
+        tdc.r.to_bits().hash(&mut h);
+        tdc.g.to_bits().hash(&mut h);
+        tdc.b.to_bits().hash(&mut h);
+        tdc.a.to_bits().hash(&mut h);
+    }
+    if let Some(tdt) = params.text_decoration_thickness {
+        tdt.to_bits().hash(&mut h);
+    }
     (width.round() as i32).hash(&mut h);
     h.finish()
 }

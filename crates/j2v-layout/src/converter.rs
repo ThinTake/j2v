@@ -7,7 +7,7 @@ pub fn convert_style(style: &j2v_style::Style) -> tf::Style {
 
     // 1. Display & Flex Direction
     tf_style.display = match style.display {
-        Some(j2v_style::Display::Flex) => tf::Display::Flex,
+        Some(j2v_style::Display::Flex) | Some(j2v_style::Display::Block) => tf::Display::Flex,
         Some(j2v_style::Display::Grid) => tf::Display::Grid,
         Some(j2v_style::Display::None) => tf::Display::None,
         None => tf::Display::Flex,
@@ -18,7 +18,13 @@ pub fn convert_style(style: &j2v_style::Style) -> tf::Style {
         Some(j2v_style::FlexDirection::Column) => tf::FlexDirection::Column,
         Some(j2v_style::FlexDirection::RowReverse) => tf::FlexDirection::RowReverse,
         Some(j2v_style::FlexDirection::ColumnReverse) => tf::FlexDirection::ColumnReverse,
-        None => tf::FlexDirection::Row,
+        None => {
+            if matches!(style.display, Some(j2v_style::Display::Block)) {
+                tf::FlexDirection::Column
+            } else {
+                tf::FlexDirection::Row
+            }
+        }
     };
 
     tf_style.flex_wrap = match style.flex_wrap {
@@ -80,13 +86,27 @@ pub fn convert_style(style: &j2v_style::Style) -> tf::Style {
     tf_style.aspect_ratio = style.aspect_ratio;
 
     // 4. Flex Factors
+    if let Some(ref flex_val) = style.flex {
+        let (grow, shrink, basis) = parse_flex_shorthand(flex_val);
+        if let Some(g) = grow {
+            tf_style.flex_grow = g;
+        }
+        if let Some(s) = shrink {
+            tf_style.flex_shrink = s;
+        }
+        if let Some(b) = basis {
+            tf_style.flex_basis = b;
+        }
+    }
     if let Some(grow) = style.flex_grow {
         tf_style.flex_grow = grow;
     }
     if let Some(shrink) = style.flex_shrink {
         tf_style.flex_shrink = shrink;
     }
-    tf_style.flex_basis = convert_dimension(style.flex_basis);
+    if style.flex_basis.is_some() {
+        tf_style.flex_basis = convert_dimension(style.flex_basis);
+    }
 
     // 5. Gap
     let gap_val = convert_length(style.gap);
@@ -114,16 +134,27 @@ pub fn convert_style(style: &j2v_style::Style) -> tf::Style {
     };
 
     // 8. Positioning
+    let has_xy = style.x.is_some() || style.y.is_some();
     tf_style.position = match style.position {
         Some(j2v_style::Position::Absolute) => tf::Position::Absolute,
-        _ => tf::Position::Relative,
+        Some(j2v_style::Position::Relative) => tf::Position::Relative,
+        None => {
+            if has_xy {
+                tf::Position::Absolute
+            } else {
+                tf::Position::Relative
+            }
+        }
     };
 
+    let top_val = style.top.or(style.y);
+    let left_val = style.left.or(style.x);
+
     tf_style.inset = tf::Rect {
-        top: convert_inset(style.top),
+        top: convert_inset(top_val),
         right: convert_inset(style.right),
         bottom: convert_inset(style.bottom),
-        left: convert_inset(style.left),
+        left: convert_inset(left_val),
     };
 
     // 9. Grid Templates & Item Placements
@@ -247,3 +278,157 @@ fn convert_inset(len: Option<LengthPercentageAuto>) -> tf::LengthPercentageAuto 
         Some(LengthPercentageAuto::Auto) | None => tf::LengthPercentageAuto::Auto,
     }
 }
+
+fn parse_dimension_str(token: &str) -> Option<tf::Dimension> {
+    let token = token.trim();
+    if token.eq_ignore_ascii_case("auto") {
+        Some(tf::Dimension::Auto)
+    } else if let Some(stripped) = token.strip_suffix('%') {
+        stripped.trim().parse::<f32>().ok().map(|p| tf::Dimension::Percent(p / 100.0))
+    } else if let Some(stripped) = token.strip_suffix("px") {
+        stripped.trim().parse::<f32>().ok().map(tf::Dimension::Length)
+    } else if let Ok(pts) = token.parse::<f32>() {
+        Some(tf::Dimension::Length(pts))
+    } else {
+        None
+    }
+}
+
+fn parse_flex_shorthand(val: &serde_json::Value) -> (Option<f32>, Option<f32>, Option<tf::Dimension>) {
+    match val {
+        serde_json::Value::Number(num) => {
+            let n = num.as_f64().unwrap_or(0.0) as f32;
+            (Some(n), Some(1.0), Some(tf::Dimension::Length(0.0)))
+        }
+        serde_json::Value::String(s) => {
+            let trimmed = s.trim();
+            if trimmed.eq_ignore_ascii_case("auto") {
+                (Some(1.0), Some(1.0), Some(tf::Dimension::Auto))
+            } else if trimmed.eq_ignore_ascii_case("initial") {
+                (Some(0.0), Some(1.0), Some(tf::Dimension::Auto))
+            } else if trimmed.eq_ignore_ascii_case("none") {
+                (Some(0.0), Some(0.0), Some(tf::Dimension::Auto))
+            } else {
+                let parts: Vec<&str> = trimmed.split_whitespace().collect();
+                match parts.len() {
+                    1 => {
+                        if let Ok(grow) = parts[0].parse::<f32>() {
+                            (Some(grow), Some(1.0), Some(tf::Dimension::Length(0.0)))
+                        } else if let Some(basis) = parse_dimension_str(parts[0]) {
+                            (Some(1.0), Some(1.0), Some(basis))
+                        } else {
+                            (None, None, None)
+                        }
+                    }
+                    2 => {
+                        let grow = parts[0].parse::<f32>().ok();
+                        if let Ok(shrink) = parts[1].parse::<f32>() {
+                            (grow, Some(shrink), Some(tf::Dimension::Length(0.0)))
+                        } else if let Some(basis) = parse_dimension_str(parts[1]) {
+                            (grow, Some(1.0), Some(basis))
+                        } else {
+                            (grow, None, None)
+                        }
+                    }
+                    3 => {
+                        let grow = parts[0].parse::<f32>().ok();
+                        let shrink = parts[1].parse::<f32>().ok();
+                        let basis = parse_dimension_str(parts[2]);
+                        (grow, shrink, basis)
+                    }
+                    _ => (None, None, None),
+                }
+            }
+        }
+        _ => (None, None, None),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use j2v_types::style as j2v_style;
+    use j2v_types::values::LengthPercentageAuto;
+
+    #[test]
+    fn test_display_block_defaults_to_column() {
+        let style = j2v_style::Style {
+            display: Some(j2v_style::Display::Block),
+            ..Default::default()
+        };
+        let tf_style = convert_style(&style);
+        assert_eq!(tf_style.display, tf::Display::Flex);
+        assert_eq!(tf_style.flex_direction, tf::FlexDirection::Column);
+    }
+
+    #[test]
+    fn test_flex_shorthand_numeric() {
+        let style = j2v_style::Style {
+            flex: Some(serde_json::json!(1)),
+            ..Default::default()
+        };
+        let tf_style = convert_style(&style);
+        assert_eq!(tf_style.flex_grow, 1.0);
+        assert_eq!(tf_style.flex_shrink, 1.0);
+        assert_eq!(tf_style.flex_basis, tf::Dimension::Length(0.0));
+    }
+
+    #[test]
+    fn test_flex_shorthand_string_three_values() {
+        let style = j2v_style::Style {
+            flex: Some(serde_json::json!("2 1 100px")),
+            ..Default::default()
+        };
+        let tf_style = convert_style(&style);
+        assert_eq!(tf_style.flex_grow, 2.0);
+        assert_eq!(tf_style.flex_shrink, 1.0);
+        assert_eq!(tf_style.flex_basis, tf::Dimension::Length(100.0));
+    }
+
+    #[test]
+    fn test_flex_shorthand_keywords() {
+        let auto_style = j2v_style::Style {
+            flex: Some(serde_json::json!("auto")),
+            ..Default::default()
+        };
+        let tf_auto = convert_style(&auto_style);
+        assert_eq!(tf_auto.flex_grow, 1.0);
+        assert_eq!(tf_auto.flex_shrink, 1.0);
+        assert_eq!(tf_auto.flex_basis, tf::Dimension::Auto);
+
+        let none_style = j2v_style::Style {
+            flex: Some(serde_json::json!("none")),
+            ..Default::default()
+        };
+        let tf_none = convert_style(&none_style);
+        assert_eq!(tf_none.flex_grow, 0.0);
+        assert_eq!(tf_none.flex_shrink, 0.0);
+        assert_eq!(tf_none.flex_basis, tf::Dimension::Auto);
+    }
+
+    #[test]
+    fn test_xy_positioning_fallback() {
+        let style = j2v_style::Style {
+            x: Some(LengthPercentageAuto::Points(120.0)),
+            y: Some(LengthPercentageAuto::Points(80.0)),
+            ..Default::default()
+        };
+        let tf_style = convert_style(&style);
+        assert_eq!(tf_style.position, tf::Position::Absolute);
+        assert_eq!(tf_style.inset.left, tf::LengthPercentageAuto::Length(120.0));
+        assert_eq!(tf_style.inset.top, tf::LengthPercentageAuto::Length(80.0));
+    }
+
+    #[test]
+    fn test_explicit_relative_with_xy() {
+        let style = j2v_style::Style {
+            position: Some(j2v_style::Position::Relative),
+            x: Some(LengthPercentageAuto::Points(50.0)),
+            ..Default::default()
+        };
+        let tf_style = convert_style(&style);
+        assert_eq!(tf_style.position, tf::Position::Relative);
+        assert_eq!(tf_style.inset.left, tf::LengthPercentageAuto::Length(50.0));
+    }
+}
+
