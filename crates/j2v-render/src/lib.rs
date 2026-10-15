@@ -39,7 +39,7 @@ pub use code_node::render_code_node;
 pub use compare_node::{compare_position, compare_vertical, render_compare_chrome};
 pub use context::{RenderContext, RenderSurfaceMode};
 pub use counter_node::{evaluate_counter_value, format_counter_number, render_counter_node};
-pub use cursor_node::{cursor_svg_source, evaluate_cursor, recolor_cursor_svg, render_cursor_node, EvaluatedCursor};
+pub use cursor_node::{cursor_hotspot, cursor_svg_source, evaluate_cursor, recolor_cursor_svg, render_cursor_node, EvaluatedCursor};
 pub use fonts::FontRegistry;
 pub use layout_bridge::SceneLayoutCache;
 pub use lottie_node::{render_lottie_node, LottieCache};

@@ -139,12 +139,11 @@ pub fn render_callout_node(
         canvas.draw_circle(Point::new(tx, ty), dot, &fill_paint(color));
     }
 
-    // 3. Label-anchor dot.
-    canvas.draw_circle(Point::new(lx, ly), 3.0, &fill_paint(color));
-
-    // 4. Label bubble. TS: max-width 320px, padding 8px 14px, radius 10px,
-    // 1px border in `color`, bg rgba(0,0,0,0.68); positioned left=lx/top=ly
-    // with translate(-50%,-130%) above or (-50%,30%) below the anchor.
+    // 3. Label bubble. TS: max-width 320px, padding 8px 14px, radius 10px,
+    // 1px border in `color`, bg rgba(0,0,0,0.68); horizontally centered on
+    // the anchor. Unlike the TS translate(-50%,-130%) positioning (which
+    // leaves a 30%-of-height gap), the bubble edge runs exactly through
+    // the anchor point so the anchor dot sits ON the border.
     let font_size = style
         .and_then(|s| s.font_size)
         .map(|s| match s {
@@ -175,8 +174,9 @@ pub fn render_callout_node(
     let bubble_w = content_w + 28.0;
     let bubble_h = sized.height() + 16.0;
 
-    // Replicate the CSS percentage translates against the bubble box.
-    let bubble_top = if below { ly + 0.3 * bubble_h } else { ly - 1.3 * bubble_h };
+    // Bubble edge runs exactly through the anchor point (no gap): above
+    // the target the bubble bottom touches the anchor, below it the top.
+    let bubble_top = if below { ly } else { ly - bubble_h };
     let bubble_rect = Rect::from_xywh(lx - bubble_w / 2.0, bubble_top, bubble_w, bubble_h);
     let rrect = RRect::new_rect_xy(bubble_rect, 10.0, 10.0);
 
@@ -211,6 +211,10 @@ pub fn render_callout_node(
         content_w,
         paragraph_cache,
     );
+
+    // 4. Label-anchor dot ON the bubble border (drawn last so the bubble
+    // never covers it).
+    canvas.draw_circle(Point::new(lx, ly), 3.0, &fill_paint(color));
 }
 
 #[cfg(test)]
@@ -360,6 +364,36 @@ mod tests {
         ]);
         let px = render_pixels(640, 480, &a, None);
         assert!(px.iter().any(|&v| v > 0));
+    }
+
+    #[test]
+    fn test_anchor_dot_sits_on_bubble_border_no_gap() {
+        // Anchor auto (300,210) for target (300,320): the bubble bottom
+        // edge must run through the anchor (no 30%-height gap) with the
+        // dot drawn on top of the border.
+        let a = attrs(&[
+            ("text", serde_json::json!("Gapless")),
+            ("x", serde_json::json!(300.0)),
+            ("y", serde_json::json!(320.0)),
+            ("color", serde_json::json!("#38bdf8")),
+        ]);
+        let px = render_pixels(640, 480, &a, None);
+        let at = |x: i32, y: i32| {
+            let i = ((y * 640 + x) * 4) as usize;
+            [px[i], px[i + 1], px[i + 2], px[i + 3]]
+        };
+        // Anchor dot itself: accent color, opaque.
+        let dot = at(300, 210);
+        assert!(
+            dot[0] < 100 && dot[1] > 150 && dot[2] > 200 && dot[3] > 200,
+            "anchor dot must be accent-colored, got {dot:?}"
+        );
+        // Just above the anchor: bubble interior (dark bg), not a gap.
+        let inside = at(300, 200);
+        assert!(
+            inside[3] > 100 && inside[0] < 40 && inside[1] < 40 && inside[2] < 40,
+            "bubble must touch the anchor (no gap), got {inside:?}"
+        );
     }
 
     #[test]

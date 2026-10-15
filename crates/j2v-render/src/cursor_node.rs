@@ -41,6 +41,33 @@ const SVG_QUESTION: &str = include_str!("../assets/cursors/question_arrow.svg");
 const SVG_WAIT: &str = include_str!("../assets/cursors/wait-01.svg");
 const SVG_WATCH: &str = include_str!("../assets/cursors/left_ptr_watch-01.svg");
 
+/// Hotspot (click point) of each cursor glyph in 256-unit viewBox coords.
+///
+/// The icon is drawn so this point lands exactly on the waypoint `(x, y)`.
+/// Sharing one anchor also centers the click ripple on the visual tip and
+/// keeps all glyphs mutually aligned (tips coincide when waypoints match).
+///
+/// Tip vertices were extracted from the Bibata path endpoints (sharp
+/// corners for arrows/pencil, fingertip apex for the hand, ink centers
+/// for tip-less glyphs). Note `question_arrow.svg` ships only the "?"
+/// glyph (no arrow), so — like the spinner and I-beam — it anchors at
+/// its ink center.
+pub fn cursor_hotspot(cursor_type: &str) -> (f32, f32) {
+    match cursor_type {
+        "default" => (60.0, 23.0),
+        "pointer" => (114.0, 30.0),
+        "text" => (128.0, 128.0),
+        "grab" => (127.0, 128.0),
+        "grabbing" => (128.0, 128.0),
+        "move" => (127.0, 128.0),
+        "pencil" => (43.0, 216.0),
+        "question" => (115.0, 127.0),
+        "wait" => (128.0, 128.0),
+        "watch" => (82.0, 28.0),
+        _ => (60.0, 23.0),
+    }
+}
+
 /// Maps a cursor `type` to its Bibata source art. The six JS types map to
 /// the closest Bibata glyph; `move`/`pencil`/`question`/`wait`/`watch`
 /// are extra types supported by the Rust renderer only.
@@ -609,13 +636,11 @@ pub fn render_cursor_node(
             let key = format!("cursor:{}:{}:{}", ev.cursor_type, color, border);
             if let Ok(tree) = svg_cache.get_or_parse_str(&key, &recolored) {
                 let s = size * ev.click_scale as f32;
-                // The text (I-beam) glyph is centered on its point in the TS
-                // node via translate(-50%,-50%); other glyphs anchor top-left.
-                let (dx, dy) = if ev.cursor_type == "text" {
-                    (cx - s / 2.0, cy - s / 2.0)
-                } else {
-                    (cx, cy)
-                };
+                // Hotspot anchoring: the glyph's click point lands exactly
+                // on the waypoint. This centers the ripple on the visual
+                // tip and keeps every icon mutually aligned.
+                let (hx, hy) = cursor_hotspot(&ev.cursor_type);
+                let (dx, dy) = (cx - hx * s / 256.0, cy - hy * s / 256.0);
                 // Note: the Bibata SVGs carry baked drop-shadow filters, but
                 // the native usvg renderer ignores filter primitives, so
                 // icons draw as clean vector shapes (verified in tests).
@@ -649,7 +674,9 @@ pub fn render_cursor_node(
             font_size: 12.0,
             font_weight: 600,
             color: Color4f::new(1.0, 1.0, 1.0, 1.0),
-            text_align: skia_safe::textlayout::TextAlign::Left,
+            // Centered so the +8px wrap slack spreads evenly and the pill
+            // padding stays symmetric like the TS badge (padding 3px 8px).
+            text_align: skia_safe::textlayout::TextAlign::Center,
             ..Default::default()
         };
         let probe = create_paragraph(&badge_params, font_registry, 100_000.0);
@@ -945,4 +972,145 @@ mod tests {
         let px = render_pixels(320, 240, &a, 0.6);
         assert!(px.iter().any(|&v| v > 0));
     }
+
+    #[test]
+    fn test_hotspots_in_viewbox_and_centered_symmetrics() {
+        for t in [
+            "default", "pointer", "text", "grab", "grabbing", "move", "pencil", "question",
+            "wait", "watch",
+        ] {
+            let (hx, hy) = cursor_hotspot(t);
+            assert!(
+                (0.0..=256.0).contains(&hx) && (0.0..=256.0).contains(&hy),
+                "{t} hotspot out of viewBox"
+            );
+        }
+        // Symmetric glyphs anchor at ink center.
+        for t in ["text", "move", "wait"] {
+            let (hx, hy) = cursor_hotspot(t);
+            assert!((hx - 128.0).abs() < 2.0 && (hy - 128.0).abs() < 2.0, "{t}");
+        }
+        // Unknown types fall back to the default arrow tip.
+        assert_eq!(cursor_hotspot("bogus"), cursor_hotspot("default"));
+    }
+
+    /// Scans the topmost opaque pixel in a vertical band around `x`.
+    fn topmost_ink(buf: &[u8], w: i32, h: i32, x: i32, half_band: i32) -> Option<i32> {
+        for y in 0..h {
+            for dx in -half_band..=half_band {
+                let xx = x + dx;
+                if xx < 0 || xx >= w {
+                    continue;
+                }
+                if buf[((y * w + xx) * 4 + 3) as usize] > 16 {
+                    return Some(y);
+                }
+            }
+        }
+        None
+    }
+
+    #[test]
+    fn test_top_tip_family_shares_one_height() {
+        // Top-tip arrows rendered with tips at the same waypoint must put
+        // their topmost ink at the same height (mutual tip alignment).
+        let mut tops = Vec::new();
+        for t in ["default", "pointer", "watch"] {
+            let a = attrs(&[
+                ("type", serde_json::json!(t)),
+                ("color", serde_json::json!("#ffffff")),
+                ("border", serde_json::json!("#000000")),
+                ("size", serde_json::json!(256.0)),
+                (
+                    "waypoints",
+                    serde_json::json!([{"time": "0s", "x": 160, "y": 120}]),
+                ),
+            ]);
+            let px = render_pixels(480, 400, &a, 0.0);
+            let top = topmost_ink(&px, 480, 400, 160, 4).expect("tip ink");
+            tops.push(top);
+        }
+        let spread = tops.iter().max().unwrap() - tops.iter().min().unwrap();
+        assert!(spread <= 8, "arrow tips must align, tops={tops:?}");
+        // And the tips must sit at (not far above/below) the waypoint:
+        // path tip + half stroke (~8 viewBox units at size 256).
+        for top in &tops {
+            assert!((top - 112).abs() <= 10, "tip near waypoint, top={top}");
+        }
+    }
+
+    /// Scans the bottommost opaque pixel in a vertical band around `x`.
+    fn bottommost_ink(buf: &[u8], w: i32, h: i32, x: i32, half_band: i32) -> Option<i32> {
+        for y in (0..h).rev() {
+            for dx in -half_band..=half_band {
+                let xx = x + dx;
+                if xx < 0 || xx >= w {
+                    continue;
+                }
+                if buf[((y * w + xx) * 4 + 3) as usize] > 16 {
+                    return Some(y);
+                }
+            }
+        }
+        None
+    }
+
+    #[test]
+    fn test_bottom_tip_family_shares_one_height() {
+        // Bottom-tip glyphs (chisel pencil points down-left): with the tip
+        // at the waypoint the bottommost ink must sit just below it.
+        let a = attrs(&[
+            ("type", serde_json::json!("pencil")),
+            ("color", serde_json::json!("#ffffff")),
+            ("border", serde_json::json!("#000000")),
+            ("size", serde_json::json!(256.0)),
+            (
+                "waypoints",
+                serde_json::json!([{"time": "0s", "x": 160, "y": 120}]),
+            ),
+        ]);
+        let px = render_pixels(480, 400, &a, 0.0);
+        let bot = bottommost_ink(&px, 480, 400, 160, 4).expect("tip ink");
+        assert!((bot - 128).abs() <= 10, "tip near waypoint, bot={bot}");
+    }
+
+    #[test]
+    fn test_centered_family_ink_surrounds_tip() {
+        // Center-anchored glyphs: ink bbox center must coincide with tip.
+        for t in ["text", "move", "grab", "grabbing", "wait", "question"] {
+            let a = attrs(&[
+                ("type", serde_json::json!(t)),
+                ("color", serde_json::json!("#ffffff")),
+                ("border", serde_json::json!("#000000")),
+                ("size", serde_json::json!(256.0)),
+                (
+                    "waypoints",
+                    serde_json::json!([{"time": "0s", "x": 160, "y": 120}]),
+                ),
+            ]);
+            let px = render_pixels(480, 400, &a, 0.0);
+            let (mut x0, mut y0, mut x1, mut y1) = (480, 400, 0, 0);
+            for y in 0..400 {
+                for x in 0..480 {
+                    if px[((y * 480 + x) * 4 + 3) as usize] > 16 {
+                        x0 = x0.min(x);
+                        y0 = y0.min(y);
+                        x1 = x1.max(x);
+                        y1 = y1.max(y);
+                    }
+                }
+            }
+            assert!(x1 > x0, "{t} drew nothing");
+            let (ccx, ccy) = ((x0 + x1) as f32 / 2.0, (y0 + y1) as f32 / 2.0);
+            assert!(
+                (ccx - 160.0).abs() <= 10.0 && (ccy - 120.0).abs() <= 10.0,
+                "{t} ink center ({ccx},{ccy}) must surround tip (160,120)"
+            );
+        }
+    }
+
+
+    
+
+    
 }

@@ -88,7 +88,9 @@ fn draw_label_pill(
         font_size: 15.0,
         font_weight: 700,
         color: Color4f::new(1.0, 1.0, 1.0, 1.0),
-        text_align: skia_safe::textlayout::TextAlign::Left,
+        // Centered so the wrap slack spreads evenly and pill padding stays
+        // symmetric (the TS pill sizes itself around the text via padding).
+        text_align: skia_safe::textlayout::TextAlign::Center,
         ..Default::default()
     };
     let probe = create_paragraph(&params, font_registry, 100_000.0);
