@@ -279,6 +279,7 @@ fn build_taffy_node(
             tag_lower.as_str(),
             "chart" | "code" | "shiki" | "lottie" | "skottie" | "kpi" | "qrcode"
                 | "video" | "img" | "image" | "svg" | "shape" | "camera" | "narrator"
+                | "progress" | "counter" | "ticker"
         ));
 
     let context = if is_text_tag {
