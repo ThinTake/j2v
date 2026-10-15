@@ -300,8 +300,8 @@ pub fn render_scene_into(
             .map(|an| (crate::layout_bridge::get_node_key(an.node), an))
             .collect();
 
-    // 3. Paint top-level scene nodes hierarchically
-    for root_node in &scene.nodes {
+    // 3. Paint top-level scene nodes hierarchically sorted by z-index
+    for root_node in crate::painter::get_sorted_children(&scene.nodes) {
         let key = crate::layout_bridge::get_node_key(root_node);
         if let Some(active_state) = active_map.get(&key) {
             if let Some(bounds) = layout.node_bounds.get(&key) {
@@ -497,4 +497,59 @@ mod tests {
         assert!(frac_diff(&entrance, &steady) > 0.02, "entrance blends from gradient background");
         assert!(frac_diff(&outro, &steady) > 0.02, "outro blends to gradient background");
     }
+
+    #[test]
+    fn test_root_scene_nodes_sorted_by_z_index() {
+        let json = r##"{
+            "version": "1.0",
+            "meta": {"title": "z-index test", "width": 100, "height": 100, "fps": 30},
+            "scenes": [
+                {
+                    "id": "s1",
+                    "duration": "1s",
+                    "nodes": [
+                        {
+                            "tag": "div",
+                            "style": {
+                                "position": "absolute",
+                                "left": "0px",
+                                "top": "0px",
+                                "width": "100px",
+                                "height": "100px",
+                                "zIndex": 99,
+                                "background": "#ff0000"
+                            }
+                        },
+                        {
+                            "tag": "div",
+                            "style": {
+                                "position": "absolute",
+                                "left": "0px",
+                                "top": "0px",
+                                "width": "100px",
+                                "height": "100px",
+                                "zIndex": 1,
+                                "background": "#0000ff"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }"##;
+        let proj = j2v_types::parse_project_json(json).expect("parse");
+        let resolved = j2v_timeline::resolve_project(&proj).expect("resolve");
+        let mut ctx = RenderContext::new(100, 100).unwrap();
+        let frame = render_at(&resolved, 0.5, &mut ctx);
+
+        // Center pixel (50, 50): index = (50 * 100 + 50) * 4
+        let idx = (50 * 100 + 50) * 4;
+        let r = frame[idx];
+        let _g = frame[idx + 1];
+        let b = frame[idx + 2];
+
+        // Since zIndex 99 (red) is higher than zIndex 1 (blue), red must be on top!
+        assert!(r > 200, "Expected red pixel on top due to zIndex 99, got r={}", r);
+        assert!(b < 50, "Expected low blue value, got b={}", b);
+    }
 }
+

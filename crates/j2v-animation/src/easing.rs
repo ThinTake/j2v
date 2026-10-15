@@ -79,9 +79,15 @@ impl Easing {
         match self {
             Easing::Linear => t,
             Easing::Ease => solve_cubic_bezier(0.25, 0.1, 0.25, 1.0, t),
-            Easing::EaseIn => solve_cubic_bezier(0.42, 0.0, 1.0, 1.0, t),
-            Easing::EaseOut => solve_cubic_bezier(0.0, 0.0, 0.58, 1.0, t),
-            Easing::EaseInOut => solve_cubic_bezier(0.42, 0.0, 0.58, 1.0, t),
+            Easing::EaseIn => t * t,
+            Easing::EaseOut => t * (2.0 - t),
+            Easing::EaseInOut => {
+                if t < 0.5 {
+                    2.0 * t * t
+                } else {
+                    -1.0 + (4.0 - 2.0 * t) * t
+                }
+            }
             Easing::EaseInCubic => t * t * t,
             Easing::EaseOutCubic => {
                 let t1 = t - 1.0;
@@ -216,5 +222,36 @@ fn solve_spring(stiffness: f32, damping: f32, mass: f32, t: f32) -> f32 {
     } else {
         // Critically / over-damped
         1.0 - (-(omega0 * t)).exp() * (1.0 + omega0 * t)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_easings_bit_identical_to_ts() {
+        // Sampled at midpoint t = 0.5
+        assert_eq!(Easing::Linear.evaluate(0.5), 0.5);
+        assert_eq!(Easing::EaseIn.evaluate(0.5), 0.25);
+        assert_eq!(Easing::EaseOut.evaluate(0.5), 0.75);
+        assert_eq!(Easing::EaseInOut.evaluate(0.5), 0.5);
+        assert_eq!(Easing::EaseInCubic.evaluate(0.5), 0.125);
+        assert_eq!(Easing::EaseOutCubic.evaluate(0.5), 0.875);
+        assert_eq!(Easing::EaseInOutCubic.evaluate(0.5), 0.5);
+
+        // Steps
+        let steps_end = Easing::Steps(4, false);
+        assert_eq!(steps_end.evaluate(0.1), 0.0);
+        assert_eq!(steps_end.evaluate(0.3), 0.25);
+        assert_eq!(steps_end.evaluate(0.6), 0.5);
+        assert_eq!(steps_end.evaluate(1.0), 1.0);
+
+        // Easing parse
+        assert_eq!(Easing::parse("ease-in"), Easing::EaseIn);
+        assert_eq!(Easing::parse("easeIn"), Easing::EaseIn);
+        assert_eq!(Easing::parse("ease_out"), Easing::EaseOut);
+        assert_eq!(Easing::parse("easeInOut"), Easing::EaseInOut);
+        assert_eq!(Easing::parse("spring"), Easing::SpringSimple);
     }
 }

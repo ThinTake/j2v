@@ -360,7 +360,7 @@ fn build_taffy_node(
 
         intrinsic_size.map(|sz| LayoutMeasureContext {
             text: None,
-            font_family: "sans-serif".to_string(),
+            font_family: "Google Sans".to_string(),
             font_size: 20.0,
             font_weight: 400,
             font_style: None,

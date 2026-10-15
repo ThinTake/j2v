@@ -42,7 +42,7 @@ pub fn mat4_to_m44(m: &Mat4) -> skia_safe::M44 {
     m44
 }
 
-fn get_sorted_children<'a>(children: &'a [ResolvedNode]) -> Vec<&'a ResolvedNode> {
+pub fn get_sorted_children<'a>(children: &'a [ResolvedNode]) -> Vec<&'a ResolvedNode> {
     let has_custom_z = children
         .iter()
         .any(|c| c.node.style.as_ref().and_then(|s| s.z_index).is_some());
@@ -114,10 +114,7 @@ pub fn paint_node(
 
     // 2. Evaluate animations
     let mut alpha = style.and_then(|s| s.opacity).unwrap_or(1.0);
-    let mut tx = 0.0f32;
-    let mut ty = 0.0f32;
-    let mut sx = 1.0f32;
-    let mut sy = 1.0f32;
+    let mut anim_transform = Mat4::IDENTITY;
 
     if let Some(ref anim_in) = node.animation_in {
         let enter_delay = anim_in
@@ -136,11 +133,7 @@ pub fn paint_node(
                 anim_in.distance,
             );
             alpha *= in_state.opacity;
-            let cols = in_state.transform.to_cols_array();
-            tx += cols[12];
-            ty += cols[13];
-            sx *= (cols[0] * cols[0] + cols[1] * cols[1]).sqrt();
-            sy *= (cols[4] * cols[4] + cols[5] * cols[5]).sqrt();
+            anim_transform = anim_transform * in_state.transform;
         }
     }
 
@@ -153,11 +146,7 @@ pub fn paint_node(
                 anim_out.distance,
             );
             alpha *= out_state.opacity;
-            let cols = out_state.transform.to_cols_array();
-            tx += cols[12];
-            ty += cols[13];
-            sx *= (cols[0] * cols[0] + cols[1] * cols[1]).sqrt();
-            sy *= (cols[4] * cols[4] + cols[5] * cols[5]).sqrt();
+            anim_transform = anim_transform * out_state.transform;
         }
     }
 
@@ -179,9 +168,6 @@ pub fn paint_node(
         .and_then(|s| s.transform.as_deref())
         .map(parse_transform_mat4)
         .unwrap_or(Mat4::IDENTITY);
-
-    let anim_transform = Mat4::from_translation(glam::Vec3::new(tx, ty, 0.0))
-        * Mat4::from_scale(glam::Vec3::new(sx, sy, 1.0));
 
     let combined_node_transform = css_transform * anim_transform;
 
@@ -233,9 +219,31 @@ pub fn paint_node(
     }
 
     // 3. Apply opacity, element filter, mix-blend-mode, and mask compositing layer
-    let filter_opt = style
+    let mut filter_opt = style
         .and_then(|s| s.filter.as_deref())
         .and_then(filters::parse_filter_chain);
+
+    // Blur preset dynamic filter
+    if let Some(ref anim_in) = node.animation_in {
+        if anim_in.preset.eq_ignore_ascii_case("blur") || anim_in.preset.eq_ignore_ascii_case("blurin") {
+            let d = anim_in.distance.unwrap_or(20.0);
+            let px = d * (1.0 - active_state.enter_progress).max(0.0);
+            if px > 0.05 {
+                let sigma = px * 0.5;
+                filter_opt = skia_safe::image_filters::blur((sigma, sigma), None, filter_opt.take(), None);
+            }
+        }
+    }
+    if let Some(ref anim_out) = node.animation_out {
+        if anim_out.preset.eq_ignore_ascii_case("blur") || anim_out.preset.eq_ignore_ascii_case("blurout") {
+            let d = anim_out.distance.unwrap_or(20.0);
+            let px = d * active_state.exit_progress.max(0.0);
+            if px > 0.05 {
+                let sigma = px * 0.5;
+                filter_opt = skia_safe::image_filters::blur((sigma, sigma), None, filter_opt.take(), None);
+            }
+        }
+    }
     let blend_mode = style
         .and_then(|s| s.mix_blend_mode)
         .map(filters::to_skia_blend_mode);
@@ -466,7 +474,14 @@ pub fn paint_node(
                     .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
                     .unwrap_or_else(|| Color4f::new(1.0, 1.0, 1.0, 1.0));
 
-                let typing_progress = if attrs.get("typing") == Some(&serde_json::Value::Bool(true)) {
+                let is_typing_preset = node
+                    .animation_in
+                    .as_ref()
+                    .map(|a| a.preset.eq_ignore_ascii_case("typing"))
+                    .unwrap_or(false);
+                let typing_progress = if is_typing_preset {
+                    Some(active_state.enter_progress)
+                } else if attrs.get("typing") == Some(&serde_json::Value::Bool(true)) {
                     Some(active_state.progress)
                 } else {
                     None
@@ -767,11 +782,33 @@ pub fn paint_node(
 
         "code" | "shiki" => {
             let code_content = animated_content.as_deref().or(node.content.as_deref()).unwrap_or("");
+            let is_typing_preset = node
+                .animation_in
+                .as_ref()
+                .map(|a| a.preset.eq_ignore_ascii_case("typing"))
+                .unwrap_or(false);
+            let mut attrs_with_typing;
+            let effective_attrs = if is_typing_preset && !attrs.contains_key("typing") {
+                attrs_with_typing = attrs.clone();
+                attrs_with_typing.insert("typing".to_string(), serde_json::Value::Bool(true));
+                if let Some(ref anim_in) = node.animation_in {
+                    attrs_with_typing.insert("typingDuration".to_string(), serde_json::json!(&anim_in.duration));
+                    if let Some(speed) = anim_in.speed {
+                        attrs_with_typing.insert("typingSpeed".to_string(), serde_json::json!(speed));
+                    }
+                    if let Some(caret) = anim_in.caret {
+                        attrs_with_typing.insert("caret".to_string(), serde_json::json!(caret));
+                    }
+                }
+                &attrs_with_typing
+            } else {
+                attrs
+            };
             render_code_node(
                 canvas,
                 local_rect,
                 code_content,
-                attrs,
+                effective_attrs,
                 style,
                 font_registry,
                 Some(active_state),

@@ -103,6 +103,14 @@ pub fn evaluate_preset_in(
             opacity: eased,
             transform: Mat4::from_translation(Vec3::new(0.0, -d * (1.0 - eased), 0.0)),
         },
+        "typing" | "typewriter" => AnimatedTransformState {
+            opacity: 1.0,
+            transform: Mat4::IDENTITY,
+        },
+        "blur" | "blurin" => AnimatedTransformState {
+            opacity: eased,
+            transform: Mat4::IDENTITY,
+        },
         _ => AnimatedTransformState {
             opacity: 1.0,
             transform: Mat4::IDENTITY,
@@ -189,9 +197,45 @@ pub fn evaluate_preset_out(
                 transform: rot * sc,
             }
         }
+        "typing" | "typewriter" => AnimatedTransformState {
+            opacity: 1.0,
+            transform: Mat4::IDENTITY,
+        },
+        "blur" | "blurout" => AnimatedTransformState {
+            opacity: 1.0 - eased,
+            transform: Mat4::IDENTITY,
+        },
         _ => AnimatedTransformState {
             opacity: 1.0 - eased,
             transform: Mat4::IDENTITY,
         },
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_typing_and_typewriter_presets_in_and_out() {
+        let state_in = evaluate_preset_in("typing", 0.5, None, None);
+        assert_eq!(state_in.opacity, 1.0);
+        assert_eq!(state_in.transform, Mat4::IDENTITY);
+
+        let state_out = evaluate_preset_out("typewriter", 0.5, None, None);
+        assert_eq!(state_out.opacity, 1.0);
+        assert_eq!(state_out.transform, Mat4::IDENTITY);
+    }
+
+    #[test]
+    fn test_blur_presets_in_and_out() {
+        let state_in = evaluate_preset_in("blur", 0.5, Some("linear"), None);
+        assert!((state_in.opacity - 0.5).abs() < 1e-4);
+        assert_eq!(state_in.transform, Mat4::IDENTITY);
+
+        let state_out = evaluate_preset_out("blurOut", 0.5, Some("linear"), None);
+        assert!((state_out.opacity - 0.5).abs() < 1e-4);
+        assert_eq!(state_out.transform, Mat4::IDENTITY);
+    }
+}
+
