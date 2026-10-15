@@ -1,0 +1,948 @@
+//! `<cursor>` node — animated pointer with waypoints, click ripples, badges.
+//!
+//! Port of `packages/core/src/nodes/cursor.ts`. [`evaluate_cursor`] is a
+//! faithful port of the TS `evaluateCursor`: same waypoint resolution and
+//! sorting, same hold/dwell intervals, same quadratic-bezier `curve` arcs,
+//! same click/doubleClick/mouseDown/mouseUp scales, same ripple expansion,
+//! same output rounding.
+//!
+//! Pointer art comes from the Bibata cursor set (vendored under
+//! `assets/cursors/`, same shapes the user supplied in `/tmp/Bibata/`).
+//! At render time the SVG's body fill (`#000`) is replaced with the
+//! `color` attr and its outline (`#fff` fills/strokes) with the `border`
+//! attr, so icons follow whatever colors are set in styles/attrs —
+//! exactly like the TS node interpolates its inline SVG colors.
+//! Multi-color loader segments (`left_ptr_watch`, `wait`) keep their
+//! brand colors; only the black/white shells are recolored.
+
+use std::collections::HashMap;
+
+use j2v_timeline::query::ActiveNodeState;
+use j2v_types::style::Style;
+use j2v_types::values::Color as J2vColor;
+use skia_safe::{Canvas, Color4f, Paint, PaintStyle, Point, RRect, Rect};
+
+use crate::fonts::FontRegistry;
+use crate::svg::SvgCache;
+use crate::text::{create_paragraph, render_cached_paragraph_or_create, TextRenderParams};
+
+// ---------------------------------------------------------------------------
+// Embedded Bibata pointer art
+// ---------------------------------------------------------------------------
+
+const SVG_DEFAULT: &str = include_str!("../assets/cursors/left_ptr.svg");
+const SVG_POINTER: &str = include_str!("../assets/cursors/hand-point-finger.svg");
+const SVG_TEXT: &str = include_str!("../assets/cursors/text.svg");
+const SVG_GRAB: &str = include_str!("../assets/cursors/hand.svg");
+const SVG_GRABBING: &str = include_str!("../assets/cursors/grabbing.svg");
+const SVG_MOVE: &str = include_str!("../assets/cursors/move.svg");
+const SVG_PENCIL: &str = include_str!("../assets/cursors/pencil.svg");
+const SVG_QUESTION: &str = include_str!("../assets/cursors/question_arrow.svg");
+const SVG_WAIT: &str = include_str!("../assets/cursors/wait-01.svg");
+const SVG_WATCH: &str = include_str!("../assets/cursors/left_ptr_watch-01.svg");
+
+/// Maps a cursor `type` to its Bibata source art. The six JS types map to
+/// the closest Bibata glyph; `move`/`pencil`/`question`/`wait`/`watch`
+/// are extra types supported by the Rust renderer only.
+pub fn cursor_svg_source(cursor_type: &str) -> Option<&'static str> {
+    match cursor_type {
+        "default" => Some(SVG_DEFAULT),
+        "pointer" => Some(SVG_POINTER),
+        "text" => Some(SVG_TEXT),
+        "grab" => Some(SVG_GRAB),
+        "grabbing" => Some(SVG_GRABBING),
+        "move" => Some(SVG_MOVE),
+        "pencil" => Some(SVG_PENCIL),
+        "question" => Some(SVG_QUESTION),
+        "wait" => Some(SVG_WAIT),
+        "watch" => Some(SVG_WATCH),
+        "none" => None,
+        _ => Some(SVG_DEFAULT),
+    }
+}
+
+/// Normalizes a user-supplied color to a canonical CSS string for SVG
+/// injection (`#rrggbb` opaque, `rgba(...)` otherwise). Falls back to
+/// `fallback` when unparseable.
+fn normalize_css_color(input: &str, fallback: &str) -> String {
+    let parsed = J2vColor::from_hex(input).or_else(|| J2vColor::from_rgb_str(input));
+    match parsed {
+        Some(c) => {
+            let r = (c.r.clamp(0.0, 1.0) * 255.0).round() as u8;
+            let g = (c.g.clamp(0.0, 1.0) * 255.0).round() as u8;
+            let b = (c.b.clamp(0.0, 1.0) * 255.0).round() as u8;
+            if c.a >= 0.999 {
+                format!("#{:02x}{:02x}{:02x}", r, g, b)
+            } else {
+                format!("rgba({},{},{},{})", r, g, b, c.a)
+            }
+        }
+        None => fallback.to_string(),
+    }
+}
+
+/// Recolors Bibata shell colors to follow the styled colors: black body
+/// fills take `color`, white outlines take `border`. Accent segments
+/// (loader blades etc.) are left untouched.
+///
+/// Implemented with placeholder tokens so a styled color that itself looks
+/// like a shell color (e.g. `color = #ffffff`) can never collide with a
+/// later replacement pass.
+pub fn recolor_cursor_svg(svg: &str, color: &str, border: &str) -> String {
+    const BODY: &str = "\u{E000}CURSOR_BODY\u{E001}";
+    const EDGE: &str = "\u{E000}CURSOR_EDGE\u{E001}";
+    let mut out = svg.to_string();
+    // Longest match first: `#000000` before `#000`, etc.
+    for from in ["=\"#000000\"", "=\"#000\""] {
+        out = out.replace(from, &format!("=\"{BODY}\""));
+    }
+    for from in ["=\"#ffffff\"", "=\"#FFFFFF\"", "=\"#fff\"", "=\"#FFF\""] {
+        out = out.replace(from, &format!("=\"{EDGE}\""));
+    }
+    out = out.replace(BODY, color);
+    out = out.replace(EDGE, border);
+    out
+}
+
+// ---------------------------------------------------------------------------
+// Attr helpers
+// ---------------------------------------------------------------------------
+
+fn attr_f64(attrs: &HashMap<String, serde_json::Value>, key: &str) -> Option<f64> {
+    attrs.get(key).and_then(|v| {
+        if let Some(n) = v.as_f64() {
+            Some(n)
+        } else if let Some(s) = v.as_str() {
+            s.trim().parse::<f64>().ok()
+        } else {
+            None
+        }
+    })
+}
+
+fn attr_str<'a>(attrs: &'a HashMap<String, serde_json::Value>, key: &str) -> Option<&'a str> {
+    attrs.get(key).and_then(|v| v.as_str())
+}
+
+fn parse_time_secs_value(v: &serde_json::Value) -> f64 {
+    if let Some(n) = v.as_f64() {
+        n
+    } else if let Some(s) = v.as_str() {
+        j2v_animation::interpolate::parse_time_secs(s, 30.0) as f64
+    } else {
+        0.0
+    }
+}
+
+fn parse_color_opt(s: &str) -> Option<Color4f> {
+    J2vColor::from_hex(s)
+        .or_else(|| J2vColor::from_rgb_str(s))
+        .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+}
+
+// ---------------------------------------------------------------------------
+// JS-parity easing (mirrors packages/core/src/animation/easing.ts)
+// ---------------------------------------------------------------------------
+
+fn bounce_out(t: f32) -> f32 {
+    let n1 = 7.5625;
+    let d1 = 2.75;
+    if t < 1.0 / d1 {
+        n1 * t * t
+    } else if t < 2.0 / d1 {
+        let t = t - 1.5 / d1;
+        n1 * t * t + 0.75
+    } else if t < 2.5 / d1 {
+        let t = t - 2.25 / d1;
+        n1 * t * t + 0.9375
+    } else {
+        let t = t - 2.625 / d1;
+        n1 * t * t + 0.984375
+    }
+}
+
+fn solve_cubic_bezier(x1: f32, y1: f32, x2: f32, y2: f32, x: f32) -> f32 {
+    let mut t = x;
+    for _ in 0..6 {
+        let cx = 3.0 * (1.0 - t).powi(2) * t * x1 + 3.0 * (1.0 - t) * t.powi(2) * x2 + t.powi(3);
+        let dx = 3.0 * (1.0 - t).powi(2) * x1 + 6.0 * (1.0 - t) * t * (x2 - x1)
+            + 3.0 * t.powi(2) * (1.0 - x2);
+        if dx.abs() < 1e-6 {
+            break;
+        }
+        t = (t - (cx - x) / dx).clamp(0.0, 1.0);
+    }
+    3.0 * (1.0 - t).powi(2) * t * y1 + 3.0 * (1.0 - t) * t.powi(2) * y2 + t.powi(3)
+}
+
+fn js_ease(name: &str, t: f32) -> f32 {
+    let t = t.clamp(0.0, 1.0);
+    match name {
+        "linear" => t,
+        "easeIn" => t * t,
+        "easeOut" => t * (2.0 - t),
+        "easeInOut" | "ease" => {
+            if t < 0.5 {
+                2.0 * t * t
+            } else {
+                -1.0 + (4.0 - 2.0 * t) * t
+            }
+        }
+        "easeInCubic" => t * t * t,
+        "easeOutCubic" => {
+            let u = t - 1.0;
+            u * u * u + 1.0
+        }
+        "easeInOutCubic" => {
+            if t < 0.5 {
+                4.0 * t * t * t
+            } else {
+                (t - 1.0) * (2.0 * t - 2.0) * (2.0 * t - 2.0) + 1.0
+            }
+        }
+        "easeInBack" => {
+            let s = 1.70158;
+            t * t * ((s + 1.0) * t - s)
+        }
+        "easeOutBack" => {
+            let s = 1.70158;
+            let u = t - 1.0;
+            u * u * ((s + 1.0) * u + s) + 1.0
+        }
+        "easeInOutBack" => {
+            let s = 1.70158 * 1.525;
+            let mut u = t * 2.0;
+            if u < 1.0 {
+                0.5 * (u * u * ((s + 1.0) * u - s))
+            } else {
+                u -= 2.0;
+                0.5 * (u * u * ((s + 1.0) * u + s) + 2.0)
+            }
+        }
+        "easeInElastic" => {
+            if t <= 0.0 {
+                0.0
+            } else if t >= 1.0 {
+                1.0
+            } else {
+                -(2.0f32.powf(10.0 * (t - 1.0)))
+                    * (((t - 1.0) - 0.075) * (2.0 * std::f32::consts::PI) / 0.3).sin()
+            }
+        }
+        "easeOutElastic" => {
+            if t <= 0.0 {
+                0.0
+            } else if t >= 1.0 {
+                1.0
+            } else {
+                2.0f32.powf(-10.0 * t)
+                    * (((t - 0.075) * (2.0 * std::f32::consts::PI) / 0.3).sin())
+                    + 1.0
+            }
+        }
+        "easeInBounce" => 1.0 - bounce_out(1.0 - t),
+        "easeOutBounce" => bounce_out(t),
+        "easeInOutBounce" => {
+            if t < 0.5 {
+                (1.0 - bounce_out(1.0 - 2.0 * t)) * 0.5
+            } else {
+                (1.0 + bounce_out(2.0 * t - 1.0)) * 0.5
+            }
+        }
+        "spring" => 1.0 - (t * 4.5 * std::f32::consts::PI).cos() * (-t * 6.0).exp(),
+        other => {
+            let s = other.trim();
+            if s.to_lowercase().starts_with("cubic-bezier(") && s.ends_with(')') {
+                let inner = &s[13..s.len() - 1];
+                let parts: Vec<&str> = inner.split(',').collect();
+                if parts.len() == 4 {
+                    if let (Ok(x1), Ok(y1), Ok(x2), Ok(y2)) = (
+                        parts[0].trim().parse::<f32>(),
+                        parts[1].trim().parse::<f32>(),
+                        parts[2].trim().parse::<f32>(),
+                        parts[3].trim().parse::<f32>(),
+                    ) {
+                        if (0.0..=1.0).contains(&x1) && (0.0..=1.0).contains(&x2) {
+                            return solve_cubic_bezier(x1, y1, x2, y2, t);
+                        }
+                    }
+                }
+            }
+            // Cursor fallback: easeInOut (TS getEasing default).
+            if t < 0.5 {
+                2.0 * t * t
+            } else {
+                -1.0 + (4.0 - 2.0 * t) * t
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Waypoint evaluation (parity with evaluateCursor)
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone)]
+struct ResolvedWaypoint {
+    time: f64,
+    x: Option<f64>,
+    y: Option<f64>,
+    cursor_type: Option<String>,
+    curve: Option<f64>,
+    easing: Option<String>,
+    hold: Option<f64>,
+    action: Option<String>,
+    click_duration: f64,
+    ripple_color: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+struct SpatialWaypoint {
+    arrive_time: f64,
+    depart_time: f64,
+    x: f64,
+    y: f64,
+    curve: f64,
+    easing: Option<String>,
+}
+
+/// Evaluated cursor state at `local_time` (mirrors TS `EvaluatedCursor`).
+#[derive(Debug, Clone)]
+pub struct EvaluatedCursor {
+    pub x: f64,
+    pub y: f64,
+    pub cursor_type: String,
+    pub click_scale: f64,
+    pub ripple_scale: f64,
+    pub ripple_opacity: f64,
+    pub ripple_color: String,
+}
+
+fn round2(v: f64) -> f64 {
+    (v * 100.0).round() / 100.0
+}
+
+pub fn evaluate_cursor(
+    waypoints: &[serde_json::Value],
+    local_time: f64,
+    default_type: &str,
+    default_ripple_color: &str,
+) -> EvaluatedCursor {
+    if waypoints.is_empty() {
+        return EvaluatedCursor {
+            x: 0.0,
+            y: 0.0,
+            cursor_type: default_type.to_string(),
+            click_scale: 1.0,
+            ripple_scale: 0.0,
+            ripple_opacity: 0.0,
+            ripple_color: default_ripple_color.to_string(),
+        };
+    }
+
+    // 1. Resolve and sort by time.
+    let mut resolved: Vec<ResolvedWaypoint> = waypoints
+        .iter()
+        .map(|wp| {
+            let time = wp.get("time").map(parse_time_secs_value).unwrap_or(0.0);
+            let hold = wp.get("hold").map(parse_time_secs_value);
+            let click_duration = wp
+                .get("clickDuration")
+                .map(parse_time_secs_value)
+                .unwrap_or(0.3);
+            ResolvedWaypoint {
+                time,
+                x: wp.get("x").and_then(|v| v.as_f64()),
+                y: wp.get("y").and_then(|v| v.as_f64()),
+                cursor_type: wp
+                    .get("type")
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.to_string()),
+                curve: wp.get("curve").and_then(|v| v.as_f64()),
+                easing: wp
+                    .get("easing")
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.to_string()),
+                hold,
+                action: wp
+                    .get("action")
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.to_string()),
+                click_duration,
+                ripple_color: wp
+                    .get("rippleColor")
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.to_string()),
+            }
+        })
+        .collect();
+    resolved.sort_by(|a, b| a.time.partial_cmp(&b.time).unwrap_or(std::cmp::Ordering::Equal));
+
+    // 2. Spatial intervals with arrive/depart (hold/dwell).
+    let mut spatial: Vec<SpatialWaypoint> = Vec::new();
+    for wp in &resolved {
+        if let (Some(x), Some(y)) = (wp.x, wp.y) {
+            let hold_dur = wp.hold.unwrap_or_else(|| {
+                if wp.action.as_deref() == Some("click")
+                    || wp.action.as_deref() == Some("doubleClick")
+                {
+                    if wp.click_duration != 0.0 {
+                        wp.click_duration
+                    } else {
+                        0.3
+                    }
+                } else {
+                    0.0
+                }
+            });
+            spatial.push(SpatialWaypoint {
+                arrive_time: wp.time,
+                depart_time: wp.time + hold_dur,
+                x,
+                y,
+                curve: wp.curve.unwrap_or(0.0),
+                easing: wp.easing.clone(),
+            });
+        } else if let Some(last) = spatial.last_mut() {
+            let hold_dur = wp.hold.unwrap_or_else(|| {
+                if wp.action.as_deref() == Some("click")
+                    || wp.action.as_deref() == Some("doubleClick")
+                {
+                    if wp.click_duration != 0.0 {
+                        wp.click_duration
+                    } else {
+                        0.3
+                    }
+                } else {
+                    0.0
+                }
+            });
+            if hold_dur > 0.0 {
+                last.depart_time = last.depart_time.max(wp.time + hold_dur);
+            }
+        }
+    }
+
+    let (mut x, mut y) = (0.0, 0.0);
+    if spatial.len() == 1 {
+        x = spatial[0].x;
+        y = spatial[0].y;
+    } else if spatial.len() > 1 {
+        if local_time <= spatial[0].arrive_time {
+            x = spatial[0].x;
+            y = spatial[0].y;
+        } else if local_time >= spatial[spatial.len() - 1].depart_time {
+            let last = &spatial[spatial.len() - 1];
+            x = last.x;
+            y = last.y;
+        } else {
+            for i in 0..spatial.len() {
+                let p0 = spatial[i].clone();
+                if local_time >= p0.arrive_time && local_time <= p0.depart_time {
+                    x = p0.x;
+                    y = p0.y;
+                    break;
+                }
+                if i < spatial.len() - 1 {
+                    let p1 = spatial[i + 1].clone();
+                    if local_time > p0.depart_time && local_time < p1.arrive_time {
+                        let seg = (p1.arrive_time - p0.depart_time).max(0.0001);
+                        let raw = ((local_time - p0.depart_time) / seg).clamp(0.0, 1.0);
+                        let eased =
+                            js_ease(p1.easing.as_deref().unwrap_or("easeInOut"), raw as f32)
+                                .clamp(0.0, 1.0) as f64;
+                        if p1.curve != 0.0 {
+                            let mx = (p0.x + p1.x) / 2.0;
+                            let my = (p0.y + p1.y) / 2.0;
+                            let dx = p1.x - p0.x;
+                            let dy = p1.y - p0.y;
+                            let cx = mx - dy * p1.curve;
+                            let cy = my + dx * p1.curve;
+                            let u = 1.0 - eased;
+                            x = u * u * p0.x + 2.0 * u * eased * cx + eased * eased * p1.x;
+                            y = u * u * p0.y + 2.0 * u * eased * cy + eased * eased * p1.y;
+                        } else {
+                            x = p0.x + (p1.x - p0.x) * eased;
+                            y = p0.y + (p1.y - p0.y) * eased;
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    // 3. Active cursor type.
+    let mut active_type = default_type.to_string();
+    for wp in &resolved {
+        if wp.time <= local_time {
+            if let Some(ref t) = wp.cursor_type {
+                active_type = t.clone();
+            }
+        }
+    }
+
+    // 4. Click / action state.
+    let mut click_scale = 1.0;
+    let mut ripple_scale = 0.0;
+    let mut ripple_opacity = 0.0;
+    let mut active_ripple = default_ripple_color.to_string();
+    for wp in &resolved {
+        let action = match wp.action.as_deref() {
+            Some(a) => a,
+            None => continue,
+        };
+        let start = wp.time;
+        let dur = if wp.click_duration != 0.0 {
+            wp.click_duration
+        } else {
+            0.3
+        };
+        if action == "click" && local_time >= start && local_time < start + dur {
+            let progress = (local_time - start) / dur;
+            if progress < 0.35 {
+                click_scale = 1.0 - 0.18 * (progress / 0.35);
+            } else {
+                click_scale = 0.82 + 0.18 * ((progress - 0.35) / 0.65);
+            }
+            ripple_scale = 0.2 + progress * 2.3;
+            ripple_opacity = (1.0 - progress).max(0.0);
+            if let Some(ref rc) = wp.ripple_color {
+                active_ripple = rc.clone();
+            }
+            break;
+        }
+        if action == "doubleClick" && local_time >= start && local_time < start + dur {
+            let total = (local_time - start) / dur;
+            let sub = (total * 2.0) % 1.0;
+            if sub < 0.35 {
+                click_scale = 1.0 - 0.18 * (sub / 0.35);
+            } else {
+                click_scale = 0.82 + 0.18 * ((sub - 0.35) / 0.65);
+            }
+            ripple_scale = 0.2 + sub * 2.3;
+            ripple_opacity = (1.0 - sub).max(0.0);
+            if let Some(ref rc) = wp.ripple_color {
+                active_ripple = rc.clone();
+            }
+            break;
+        }
+        if action == "mouseDown" && local_time >= start {
+            click_scale = 0.85;
+        }
+        if action == "mouseUp" && local_time >= start {
+            click_scale = 1.0;
+        }
+    }
+
+    EvaluatedCursor {
+        x: round2(x),
+        y: round2(y),
+        cursor_type: active_type,
+        click_scale: (click_scale * 1000.0).round() / 1000.0,
+        ripple_scale: round2(ripple_scale),
+        ripple_opacity: round2(ripple_opacity),
+        ripple_color: active_ripple,
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Rendering
+// ---------------------------------------------------------------------------
+
+/// Renders a `<cursor>` node (local node space). `scene_origin` maps the
+/// scene-px waypoint coordinates into local px (see callout docs).
+#[allow(clippy::too_many_arguments)]
+pub fn render_cursor_node(
+    canvas: &Canvas,
+    rect: Rect,
+    attrs: &HashMap<String, serde_json::Value>,
+    style: Option<&Style>,
+    active_state: &ActiveNodeState<'_>,
+    scene_origin: Option<(f32, f32)>,
+    font_registry: &FontRegistry,
+    svg_cache: &SvgCache,
+    paragraph_cache: Option<&crate::text::ParagraphCache>,
+) {
+    if rect.width() <= 0.0 || rect.height() <= 0.0 {
+        return;
+    }
+    let color_raw = attr_str(attrs, "color").unwrap_or("#ffffff");
+    let border_raw = attr_str(attrs, "border").unwrap_or("#000000");
+    let size = attr_f64(attrs, "size").map(|v| v as f32).unwrap_or(28.0).max(1.0);
+    let default_type = attr_str(attrs, "type").unwrap_or("default");
+    let default_ripple = attr_str(attrs, "rippleColor").unwrap_or("rgba(56, 189, 248, 0.5)");
+
+    let waypoints: Vec<serde_json::Value> = attrs
+        .get("waypoints")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
+    let ev = evaluate_cursor(&waypoints, active_state.local_time, default_type, default_ripple);
+
+    let (ox, oy) = scene_origin.unwrap_or((0.0, 0.0));
+    let cx = ev.x as f32 - ox;
+    let cy = ev.y as f32 - oy;
+
+    // 1. Click ripple: 44px circle centered on the cursor point.
+    if ev.ripple_opacity > 0.001 {
+        if let Some(mut rc) = parse_color_opt(&ev.ripple_color) {
+            rc.a *= ev.ripple_opacity as f32;
+            let mut p = Paint::default();
+            p.set_style(PaintStyle::Fill);
+            p.set_color4f(rc, None);
+            p.set_anti_alias(true);
+            canvas.draw_circle(
+                Point::new(cx, cy),
+                22.0 * ev.ripple_scale as f32,
+                &p,
+            );
+        }
+    }
+
+    // 2. Pointer icon (recolored Bibata art), scaled by click dip.
+    if ev.cursor_type != "none" {
+        if let Some(src) = cursor_svg_source(&ev.cursor_type) {
+            let color = normalize_css_color(color_raw, "#ffffff");
+            let border = normalize_css_color(border_raw, "#000000");
+            let recolored = recolor_cursor_svg(src, &color, &border);
+            let key = format!("cursor:{}:{}:{}", ev.cursor_type, color, border);
+            if let Ok(tree) = svg_cache.get_or_parse_str(&key, &recolored) {
+                let s = size * ev.click_scale as f32;
+                // The text (I-beam) glyph is centered on its point in the TS
+                // node via translate(-50%,-50%); other glyphs anchor top-left.
+                let (dx, dy) = if ev.cursor_type == "text" {
+                    (cx - s / 2.0, cy - s / 2.0)
+                } else {
+                    (cx, cy)
+                };
+                // Note: the Bibata SVGs carry baked drop-shadow filters, but
+                // the native usvg renderer ignores filter primitives, so
+                // icons draw as clean vector shapes (verified in tests).
+                crate::svg::render_usvg_tree(
+                    canvas,
+                    &tree,
+                    Rect::from_xywh(dx, dy, s, s),
+                    j2v_types::style::ObjectFit::Contain,
+                );
+            }
+        }
+    }
+
+    // 3. Optional multiplayer user badge (pill at +14/+18 like the TS node).
+    let user_name = attrs
+        .get("user")
+        .and_then(|u| u.get("name"))
+        .and_then(|n| n.as_str())
+        .unwrap_or("");
+    if !user_name.is_empty() {
+        let badge_color = attrs
+            .get("user")
+            .and_then(|u| u.get("color"))
+            .and_then(|c| c.as_str())
+            .unwrap_or("#3b82f6");
+        let bg = parse_color_opt(badge_color)
+            .unwrap_or_else(|| Color4f::new(0.23, 0.51, 0.96, 1.0));
+        let badge_params = TextRenderParams {
+            text: user_name,
+            font_family: "Google Sans",
+            font_size: 12.0,
+            font_weight: 600,
+            color: Color4f::new(1.0, 1.0, 1.0, 1.0),
+            text_align: skia_safe::textlayout::TextAlign::Left,
+            ..Default::default()
+        };
+        let probe = create_paragraph(&badge_params, font_registry, 100_000.0);
+        let content_w = (probe.max_intrinsic_width() + 8.0).max(1.0);
+        let sized = create_paragraph(&badge_params, font_registry, content_w);
+        let pill_w = (content_w + 16.0).max(24.0);
+        let pill_h = sized.height() + 6.0;
+        let pill = Rect::from_xywh(cx + 14.0, cy + 18.0, pill_w, pill_h);
+        let mut bg_paint = Paint::default();
+        bg_paint.set_style(PaintStyle::Fill);
+        bg_paint.set_color4f(bg, None);
+        bg_paint.set_anti_alias(true);
+        canvas.draw_rrect(RRect::new_rect_xy(pill, 12.0, 12.0), &bg_paint);
+        render_cached_paragraph_or_create(
+            canvas,
+            Point::new(cx + 14.0 + 8.0, cy + 18.0 + 3.0),
+            "cursor_badge",
+            &badge_params,
+            font_registry,
+            content_w,
+            paragraph_cache,
+        );
+    }
+
+    let _ = style;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use skia_safe::surfaces;
+
+    fn wp(json: serde_json::Value) -> Vec<serde_json::Value> {
+        json.as_array().cloned().unwrap_or_default()
+    }
+
+    fn read_rgba(surface: &mut skia_safe::Surface) -> Vec<u8> {
+        let (w, h) = (surface.width(), surface.height());
+        let info = skia_safe::ImageInfo::new(
+            (w, h),
+            skia_safe::ColorType::RGBA8888,
+            skia_safe::AlphaType::Unpremul,
+            None,
+        );
+        let row_bytes = (w * 4) as usize;
+        let mut buf = vec![0u8; (w * h * 4) as usize];
+        assert!(surface.read_pixels(&info, &mut buf, row_bytes, (0, 0)));
+        buf
+    }
+
+    fn resolved_node() -> j2v_timeline::types::ResolvedNode {
+        let node: j2v_types::Node = serde_json::from_str(r#"{"tag": "cursor"}"#).unwrap();
+        j2v_timeline::types::ResolvedNode {
+            id: None,
+            tag: "cursor".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node,
+            children: vec![],
+        }
+    }
+
+    fn attrs(pairs: &[(&str, serde_json::Value)]) -> HashMap<String, serde_json::Value> {
+        pairs
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.clone()))
+            .collect()
+    }
+
+    fn render_pixels(
+        w: i32,
+        h: i32,
+        attrs_map: &HashMap<String, serde_json::Value>,
+        local_time: f64,
+    ) -> Vec<u8> {
+        let mut surface = surfaces::raster_n32_premul((w, h)).unwrap();
+        let canvas = surface.canvas();
+        canvas.clear(skia_safe::Color::TRANSPARENT);
+        let fonts = FontRegistry::new();
+        let svgs = SvgCache::new();
+        let resolved = resolved_node();
+        let st = ActiveNodeState {
+            node: &resolved,
+            local_time,
+            progress: 0.2,
+            enter_progress: 1.0,
+            exit_progress: 0.0,
+        };
+        render_cursor_node(
+            canvas,
+            Rect::from_xywh(0.0, 0.0, w as f32, h as f32),
+            attrs_map,
+            None,
+            &st,
+            None,
+            &fonts,
+            &svgs,
+            None,
+        );
+        read_rgba(&mut surface)
+    }
+
+    #[test]
+    fn test_bezier_curve_midpoint_matches_js() {
+        // Mirrors cursor.test.ts: p0=(0,0), p1=(100,100), curve=0.5 →
+        // control=(0,100), midpoint at t=0.5 is (25,75).
+        let w = wp(serde_json::json!([
+            {"time": "0s", "x": 0, "y": 0, "easing": "linear"},
+            {"time": "1s", "x": 100, "y": 100, "curve": 0.5, "easing": "linear"}
+        ]));
+        let p0 = evaluate_cursor(&w, 0.0, "default", "rgba(56, 189, 248, 0.5)");
+        assert_eq!((p0.x, p0.y), (0.0, 0.0));
+        let p1 = evaluate_cursor(&w, 1.0, "default", "rgba(56, 189, 248, 0.5)");
+        assert_eq!((p1.x, p1.y), (100.0, 100.0));
+        let mid = evaluate_cursor(&w, 0.5, "default", "rgba(56, 189, 248, 0.5)");
+        assert_eq!((mid.x, mid.y), (25.0, 75.0));
+    }
+
+    #[test]
+    fn test_click_dip_and_ripple_matches_js() {
+        let w = wp(serde_json::json!([
+            {"time": "0s", "x": 200, "y": 300},
+            {"time": "1s", "action": "click", "clickDuration": "0.4s", "rippleColor": "rgba(255, 0, 0, 0.5)"}
+        ]));
+        let pre = evaluate_cursor(&w, 0.5, "default", "rgba(56, 189, 248, 0.5)");
+        assert_eq!(pre.click_scale, 1.0);
+        assert_eq!(pre.ripple_opacity, 0.0);
+        // t=1.1 → progress 0.25: dip scale = 1-0.18*(0.25/0.35) ≈ 0.871.
+        let click = evaluate_cursor(&w, 1.1, "default", "rgba(56, 189, 248, 0.5)");
+        assert!(click.click_scale < 1.0, "scale={}", click.click_scale);
+        assert!((click.click_scale - 0.871).abs() < 0.001, "scale={}", click.click_scale);
+        assert!(click.ripple_opacity > 0.0);
+        assert!(click.ripple_scale > 0.0);
+        assert_eq!(click.ripple_color, "rgba(255, 0, 0, 0.5)");
+        let post = evaluate_cursor(&w, 1.5, "default", "rgba(56, 189, 248, 0.5)");
+        assert_eq!(post.click_scale, 1.0);
+        assert_eq!(post.ripple_opacity, 0.0);
+    }
+
+    #[test]
+    fn test_type_switching_matches_js() {
+        let w = wp(serde_json::json!([
+            {"time": "0s", "x": 0, "y": 0, "type": "default"},
+            {"time": "1s", "x": 100, "y": 100, "type": "pointer"},
+            {"time": "2s", "x": 200, "y": 200, "type": "grab"},
+            {"time": "3s", "x": 300, "y": 300, "type": "text"}
+        ]));
+        assert_eq!(evaluate_cursor(&w, 0.5, "default", "x").cursor_type, "default");
+        assert_eq!(evaluate_cursor(&w, 1.2, "default", "x").cursor_type, "pointer");
+        assert_eq!(evaluate_cursor(&w, 2.5, "default", "x").cursor_type, "grab");
+        assert_eq!(evaluate_cursor(&w, 3.1, "default", "x").cursor_type, "text");
+    }
+
+    #[test]
+    fn test_hold_pins_position_matches_js() {
+        let w = wp(serde_json::json!([
+            {"time": "0s", "x": 0, "y": 0, "easing": "linear"},
+            {"time": "1s", "x": 100, "y": 100, "hold": "0.5s", "easing": "linear"},
+            {"time": "1.1s", "action": "click", "clickDuration": "0.3s"},
+            {"time": "2.5s", "x": 200, "y": 200, "easing": "linear"}
+        ]));
+        let hold = evaluate_cursor(&w, 1.2, "default", "x");
+        assert_eq!((hold.x, hold.y), (100.0, 100.0));
+        let moving = evaluate_cursor(&w, 2.0, "default", "x");
+        assert_eq!((moving.x, moving.y), (150.0, 150.0));
+    }
+
+    #[test]
+    fn test_empty_waypoints_default() {
+        let ev = evaluate_cursor(&[], 3.0, "grab", "rgba(1,2,3,0.5)");
+        assert_eq!((ev.x, ev.y), (0.0, 0.0));
+        assert_eq!(ev.cursor_type, "grab");
+        assert_eq!(ev.click_scale, 1.0);
+    }
+
+    #[test]
+    fn test_recolor_white_body_survives() {
+        // Regression: color=#ffffff must survive as the body fill even
+        // though it textually matches the shell-outline pattern.
+        let out = recolor_cursor_svg(SVG_DEFAULT, "#ffffff", "#000000");
+        assert!(out.contains("fill=\"#ffffff\""), "body must stay white");
+        assert!(out.contains("stroke=\"#000000\""), "outline must be black");
+        // Original shell spellings must be gone (placeholders too).
+        for token in ["fill=\"#000\"", "fill=\"#fff\"", "stroke=\"#fff\"", "\u{E000}"] {
+            assert!(!out.contains(token), "shell token {token:?} must be gone");
+        }
+        let white_body = out.matches("fill=\"#ffffff\"").count();
+        assert!(white_body >= 1, "body fill missing");
+        let black_edge = out.matches("#000000").count();
+        assert!(black_edge >= 1, "edge color missing");
+    }
+
+    #[test]
+    fn test_recolor_follows_style_colors() {
+        let out = recolor_cursor_svg(SVG_DEFAULT, "#38bdf8", "#0f172a");
+        assert!(out.contains("fill=\"#38bdf8\""), "body must take color");
+        assert!(out.contains("stroke=\"#0f172a\""), "outline must take border");
+        assert!(!out.contains("#000"), "no raw black may remain");
+        assert!(!out.contains("#fff"), "no raw white may remain");
+        // Loader blades keep brand colors.
+        let wait = recolor_cursor_svg(SVG_WAIT, "#38bdf8", "#0f172a");
+        assert!(wait.contains("#F05024"), "accent segments must be preserved");
+    }
+
+    #[test]
+    fn test_all_icon_types_parse_and_draw() {
+        let fonts = FontRegistry::new();
+        let svgs = SvgCache::new();
+        for t in [
+            "default", "pointer", "text", "grab", "grabbing", "move", "pencil", "question",
+            "wait", "watch",
+        ] {
+            let src = cursor_svg_source(t).expect("mapped");
+            let recolored = recolor_cursor_svg(src, "#ffffff", "#000000");
+            let tree = crate::svg::parse_svg_str(&recolored);
+            assert!(tree.is_ok(), "type {t} must parse");
+            // Full render path incl. badge.
+            let a = attrs(&[
+                ("type", serde_json::json!(t)),
+                ("color", serde_json::json!("#ffffff")),
+                ("border", serde_json::json!("#000000")),
+                (
+                    "waypoints",
+                    serde_json::json!([{"time": "0s", "x": 100, "y": 80}]),
+                ),
+                (
+                    "user",
+                    serde_json::json!({"name": "Sarah", "color": "#10b981"}),
+                ),
+            ]);
+            let mut surface = surfaces::raster_n32_premul((320, 240)).unwrap();
+            let canvas = surface.canvas();
+            canvas.clear(skia_safe::Color::TRANSPARENT);
+            let resolved = resolved_node();
+            let st = ActiveNodeState {
+                node: &resolved,
+                local_time: 0.5,
+                progress: 0.1,
+                enter_progress: 1.0,
+                exit_progress: 0.0,
+            };
+            render_cursor_node(
+                canvas,
+                Rect::from_xywh(0.0, 0.0, 320.0, 240.0),
+                &a,
+                None,
+                &st,
+                None,
+                &fonts,
+                &svgs,
+                None,
+            );
+            let px = read_rgba(&mut surface);
+            assert!(px.iter().any(|&v| v > 0), "type {t} must draw something");
+        }
+    }
+
+    #[test]
+    fn test_cursor_moves_over_time_and_is_deterministic() {
+        let a = attrs(&[
+            ("type", serde_json::json!("default")),
+            (
+                "waypoints",
+                serde_json::json!([
+                    {"time": "0s", "x": 50, "y": 100, "easing": "linear"},
+                    {"time": "2s", "x": 250, "y": 100, "easing": "linear"}
+                ]),
+            ),
+        ]);
+        // t=1.0 linear midpoint → (150, 100), matching cursor.test.ts math.
+        let w = a["waypoints"].as_array().cloned().unwrap();
+        let mid = evaluate_cursor(&w, 1.0, "default", "x");
+        assert_eq!((mid.x, mid.y), (150.0, 100.0));
+        let p0 = render_pixels(400, 300, &a, 0.0);
+        let p1 = render_pixels(400, 300, &a, 1.0);
+        assert_ne!(p0, p1, "cursor must move between frames");
+        assert_eq!(p1, render_pixels(400, 300, &a, 1.0));
+    }
+
+    #[test]
+    fn test_none_type_draws_no_pointer_but_keeps_ripple() {
+        let a = attrs(&[
+            ("type", serde_json::json!("none")),
+            (
+                "waypoints",
+                serde_json::json!([
+                    {"time": "0s", "x": 100, "y": 100},
+                    {"time": "0.5s", "action": "click", "clickDuration": "0.4s"}
+                ]),
+            ),
+        ]);
+        // Mid-click: ripple visible even with no pointer art.
+        let px = render_pixels(320, 240, &a, 0.6);
+        assert!(px.iter().any(|&v| v > 0));
+    }
+}

@@ -9,9 +9,12 @@ use kurbo::Rect as KurboRect;
 use skia_safe::{Canvas, Color4f, Point, Rect};
 
 use crate::assets::ImageCache;
+use crate::callout_node::render_callout_node;
 use crate::chart_node::{render_chart_node, render_kpi_node};
 use crate::code_node::render_code_node;
+use crate::compare_node::render_compare_chrome;
 use crate::counter_node::render_counter_node;
+use crate::cursor_node::render_cursor_node;
 use crate::filters;
 use crate::fonts::FontRegistry;
 use crate::image_node::render_image;
@@ -395,6 +398,7 @@ pub fn paint_node(
                     "chart" | "code" | "shiki" | "lottie" | "skottie" | "kpi" | "qrcode"
                         | "video" | "img" | "image" | "svg" | "shape" | "camera" | "narrator"
                         | "progress" | "counter" | "ticker"
+                        | "callout" | "cursor" | "compare"
                 )) =>
         {
             let text_opt = animated_content.as_ref().or(node.content.as_ref());
@@ -844,6 +848,123 @@ pub fn paint_node(
                 font_registry,
                 paragraph_cache,
             );
+        }
+
+        "callout" => {
+            // Scene-px mapping: like the TS node (which subtracts its own
+            // offsetLeft/offsetTop), convert attrs x/y via the node's
+            // scene-absolute origin. Falls back to local coords when the
+            // layout has no abs bounds for this node.
+            let scene_origin = layout.and_then(|l| {
+                let key = crate::layout_bridge::get_node_key(resolved);
+                l.abs_node_bounds
+                    .get(&key)
+                    .map(|b| (b.x0 as f32, b.y0 as f32))
+            });
+            render_callout_node(
+                canvas,
+                local_rect,
+                attrs,
+                style,
+                active_state,
+                scene_origin,
+                font_registry,
+                paragraph_cache,
+            );
+        }
+
+        "cursor" => {
+            let scene_origin = layout.and_then(|l| {
+                let key = crate::layout_bridge::get_node_key(resolved);
+                l.abs_node_bounds
+                    .get(&key)
+                    .map(|b| (b.x0 as f32, b.y0 as f32))
+            });
+            render_cursor_node(
+                canvas,
+                local_rect,
+                attrs,
+                style,
+                active_state,
+                scene_origin,
+                font_registry,
+                svg_cache,
+                paragraph_cache,
+            );
+        }
+
+        "compare" => {
+            // Before/after overlay: after fills the box, before fills the
+            // same box clipped to its side of the divider (JS: absolute
+            // inset:0 layers + clip-path). Children render full-bleed;
+            // size inner content explicitly.
+            let pos = crate::compare_node::compare_position(attrs);
+            let vertical = crate::compare_node::compare_vertical(attrs);
+            canvas.save();
+            canvas.clip_rect(local_rect, skia_safe::ClipOp::Intersect, true);
+            let full_bleed = KurboRect::new(0.0, 0.0, w as f64, h as f64);
+            if let (Some(layout_ref), Some(active_map_ref)) = (layout, active_nodes) {
+                if let Some(after) = resolved.children.get(1) {
+                    let key = crate::layout_bridge::get_node_key(after);
+                    if let Some(st) = active_map_ref.get(&key) {
+                        paint_node(
+                            canvas,
+                            after,
+                            st,
+                            full_bleed,
+                            Some(layout_ref),
+                            Some(active_map_ref),
+                            font_registry,
+                            image_cache,
+                            video_cache,
+                            lottie_cache,
+                            svg_cache,
+                            qr_cache,
+                            paragraph_cache,
+                        );
+                    }
+                }
+                if let Some(before) = resolved.children.get(0) {
+                    let key = crate::layout_bridge::get_node_key(before);
+                    if let Some(st) = active_map_ref.get(&key) {
+                        canvas.save();
+                        let region = if vertical {
+                            Rect::from_xywh(0.0, 0.0, w, h * pos)
+                        } else {
+                            Rect::from_xywh(0.0, 0.0, w * pos, h)
+                        };
+                        canvas.clip_rect(region, skia_safe::ClipOp::Intersect, true);
+                        paint_node(
+                            canvas,
+                            before,
+                            st,
+                            full_bleed,
+                            Some(layout_ref),
+                            Some(active_map_ref),
+                            font_registry,
+                            image_cache,
+                            video_cache,
+                            lottie_cache,
+                            svg_cache,
+                            qr_cache,
+                            paragraph_cache,
+                        );
+                        canvas.restore();
+                    }
+                }
+            }
+            render_compare_chrome(canvas, local_rect, attrs, font_registry, paragraph_cache);
+            canvas.restore();
+            // Balance the outer compositing saves and return early so the
+            // generic children pass below does not repaint the layers.
+            if has_mask {
+                crate::mask::render_mask(canvas, local_rect, style, image_cache);
+            }
+            if has_layer {
+                canvas.restore();
+            }
+            canvas.restore();
+            return;
         }
 
         "narrator" => {
