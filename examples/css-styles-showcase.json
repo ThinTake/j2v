@@ -8790,6 +8790,392 @@
           ]
         }
       ]
+    },
+    {
+      "id": "scene_21_clipping_and_masking",
+      "duration": "2.5s",
+      "background": "radial-gradient(circle at 50% 20%, #150d2a 0%, #030408 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "50px 80px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "center",
+                "marginBottom": "28px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "6px"
+                  },
+                  "children": [
+                    {
+                      "tag": "h1",
+                      "content": "Phase 6: Vector Clipping, Conic Gradients & Advanced Masking",
+                      "style": {
+                        "fontSize": 38.0,
+                        "fontWeight": 900,
+                        "color": "#ffffff",
+                        "letterSpacing": -0.5
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "clipPath polygon/circle/inset, conic-gradient angular color sweeps, and alpha mask feathering",
+                      "style": {
+                        "fontSize": 17.0,
+                        "color": "#94a3b8"
+                      },
+                      "animationIn": {
+                        "preset": "fadeIn",
+                        "duration": "0.4s",
+                        "delay": "0.05s"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "span",
+                  "content": "PHASE 6 \u2022 CLIPPING & MASKS",
+                  "style": {
+                    "padding": "8px 18px",
+                    "backgroundColor": "rgba(168, 85, 247, 0.15)",
+                    "borderRadius": 20.0,
+                    "border": "1.5px solid #a855f7",
+                    "color": "#c084fc",
+                    "fontSize": 14.0,
+                    "fontWeight": 700,
+                    "letterSpacing": 1.0
+                  },
+                  "animationIn": {
+                    "preset": "fadeIn",
+                    "duration": "0.4s",
+                    "delay": "0.05s"
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "gap": "28px",
+                "flexGrow": 1.0
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "flexGrow": 1.0,
+                    "backgroundColor": "#120d24",
+                    "border": "1.5px solid rgba(168, 85, 247, 0.3)",
+                    "borderRadius": 20.0,
+                    "padding": "24px",
+                    "boxShadow": "0 10px 30px rgba(0, 0, 0, 0.6)",
+                    "justifyContent": "spaceBetween",
+                    "minWidth": "0px",
+                    "width": "auto"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "GEOMETRIC SHAPE CLIPPING",
+                      "style": {
+                        "fontSize": 13.0,
+                        "fontWeight": 800,
+                        "color": "#c084fc",
+                        "letterSpacing": 1.5
+                      }
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "display": "flex",
+                        "flexDirection": "column",
+                        "alignItems": "center",
+                        "justifyContent": "center",
+                        "height": "200px"
+                      },
+                      "children": [
+                        {
+                          "tag": "div",
+                          "style": {
+                            "width": "180px",
+                            "height": "180px",
+                            "background": "linear-gradient(135deg, #a855f7 0%, #ec4899 100%)",
+                            "clipPath": "polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)",
+                            "display": "flex",
+                            "alignItems": "center",
+                            "justifyContent": "center"
+                          },
+                          "children": [
+                            {
+                              "tag": "span",
+                              "content": "DIAMOND",
+                              "style": {
+                                "fontSize": 15.0,
+                                "fontWeight": 900,
+                                "color": "#ffffff",
+                                "letterSpacing": 2.0
+                              }
+                            }
+                          ],
+                          "animations": [
+                            {
+                              "trigger": "0.5s",
+                              "duration": "1.2s",
+                              "easing": "easeInOut",
+                              "properties": {
+                                "transform": {
+                                  "from": "scale(0.9) rotate(0deg)",
+                                  "to": "scale(1.05) rotate(90deg)"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "p",
+                      "content": "clipPath: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%) clips vector shapes with subpixel antialiasing.",
+                      "style": {
+                        "fontSize": 14.0,
+                        "color": "#94a3b8",
+                        "lineHeight": 1.4
+                      }
+                    }
+                  ],
+                  "animationIn": {
+                    "preset": "popIn",
+                    "duration": "0.5s",
+                    "delay": "0.2s"
+                  }
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "flexGrow": 1.0,
+                    "backgroundColor": "#091528",
+                    "border": "1.5px solid rgba(56, 189, 248, 0.3)",
+                    "borderRadius": 20.0,
+                    "padding": "24px",
+                    "boxShadow": "0 10px 30px rgba(0, 0, 0, 0.6)",
+                    "justifyContent": "spaceBetween",
+                    "minWidth": "0px",
+                    "width": "auto"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "CONIC & SWEEP GRADIENTS",
+                      "style": {
+                        "fontSize": 13.0,
+                        "fontWeight": 800,
+                        "color": "#38bdf8",
+                        "letterSpacing": 1.5
+                      }
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "display": "flex",
+                        "flexDirection": "column",
+                        "alignItems": "center",
+                        "justifyContent": "center",
+                        "height": "200px"
+                      },
+                      "children": [
+                        {
+                          "tag": "div",
+                          "style": {
+                            "width": "180px",
+                            "height": "180px",
+                            "borderRadius": 90.0,
+                            "background": "conic-gradient(from 0deg at 50% 50%, #38bdf8 0deg, #ec4899 180deg, #a855f7 270deg, #38bdf8 360deg)",
+                            "padding": "16px",
+                            "display": "flex",
+                            "alignItems": "center",
+                            "justifyContent": "center"
+                          },
+                          "children": [
+                            {
+                              "tag": "div",
+                              "style": {
+                                "width": "110px",
+                                "height": "110px",
+                                "borderRadius": 55.0,
+                                "backgroundColor": "#070c18",
+                                "display": "flex",
+                                "alignItems": "center",
+                                "justifyContent": "center"
+                              },
+                              "children": [
+                                {
+                                  "tag": "span",
+                                  "content": "RADAR",
+                                  "style": {
+                                    "fontSize": 14.0,
+                                    "fontWeight": 800,
+                                    "color": "#38bdf8",
+                                    "letterSpacing": 1.5
+                                  }
+                                }
+                              ]
+                            }
+                          ],
+                          "animations": [
+                            {
+                              "trigger": "0.4s",
+                              "duration": "1.5s",
+                              "easing": "easeInOut",
+                              "properties": {
+                                "transform": {
+                                  "from": "rotate(0deg)",
+                                  "to": "rotate(360deg)"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "p",
+                      "content": "conic-gradient(from 0deg at 50% 50%, ...) creates 360-degree radial color sweeps for dials and radar sweeps.",
+                      "style": {
+                        "fontSize": 14.0,
+                        "color": "#94a3b8",
+                        "lineHeight": 1.4
+                      }
+                    }
+                  ],
+                  "animationIn": {
+                    "preset": "popIn",
+                    "duration": "0.5s",
+                    "delay": "0.3s"
+                  }
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "flexGrow": 1.0,
+                    "backgroundColor": "#181205",
+                    "border": "1.5px solid rgba(245, 158, 11, 0.3)",
+                    "borderRadius": 20.0,
+                    "padding": "24px",
+                    "boxShadow": "0 10px 30px rgba(0, 0, 0, 0.6)",
+                    "justifyContent": "spaceBetween",
+                    "minWidth": "0px",
+                    "width": "auto"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "ALPHA MASK FEATHERING",
+                      "style": {
+                        "fontSize": 13.0,
+                        "fontWeight": 800,
+                        "color": "#fbbf24",
+                        "letterSpacing": 1.5
+                      }
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "display": "flex",
+                        "flexDirection": "column",
+                        "alignItems": "center",
+                        "justifyContent": "center",
+                        "height": "200px"
+                      },
+                      "children": [
+                        {
+                          "tag": "div",
+                          "style": {
+                            "width": "220px",
+                            "height": "150px",
+                            "backgroundColor": "#f59e0b",
+                            "backgroundImage": "pattern:grid",
+                            "backgroundSize": "24px 24px",
+                            "borderRadius": 14.0,
+                            "maskImage": "linear-gradient(to bottom, rgba(0,0,0,1) 15%, rgba(0,0,0,0) 100%)",
+                            "display": "flex",
+                            "alignItems": "flexStart",
+                            "justifyContent": "center",
+                            "padding": "16px"
+                          },
+                          "children": [
+                            {
+                              "tag": "span",
+                              "content": "FEATHERED FADE",
+                              "style": {
+                                "fontSize": 14.0,
+                                "fontWeight": 900,
+                                "color": "#ffffff",
+                                "letterSpacing": 1.5
+                              }
+                            }
+                          ],
+                          "animations": [
+                            {
+                              "trigger": "0.5s",
+                              "duration": "1.2s",
+                              "easing": "easeInOut",
+                              "properties": {
+                                "transform": {
+                                  "from": "translateY(10px)",
+                                  "to": "translateY(-10px)"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "p",
+                      "content": "maskImage: linear-gradient(...) applies hardware-accelerated Skia DstIn alpha feathering stencils.",
+                      "style": {
+                        "fontSize": 14.0,
+                        "color": "#94a3b8",
+                        "lineHeight": 1.4
+                      }
+                    }
+                  ],
+                  "animationIn": {
+                    "preset": "popIn",
+                    "duration": "0.5s",
+                    "delay": "0.4s"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }
