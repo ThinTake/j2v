@@ -1,7 +1,7 @@
 {
   "version": "1.0",
   "meta": {
-    "title": "Text Showcase Test",
+    "title": "Text Showcase — full tour",
     "width": 1920,
     "height": 1080,
     "fps": 30,
@@ -10,7 +10,7 @@
   "scenes": [
     {
       "id": "scene_alignments",
-      "duration": "3s",
+      "duration": "10s",
       "background": "radial-gradient(circle at 50% 30%, #1e1b4b 0%, #07090e 90%)",
       "nodes": [
         {
@@ -45,7 +45,7 @@
                 },
                 {
                   "tag": "span",
-                  "content": "FEATURE 03 \u2014 TEXT LAYOUT",
+                  "content": "FEATURE 03 — TEXT LAYOUT",
                   "style": {
                     "color": "#38bdf8",
                     "fontSize": "16px",
@@ -215,7 +215,7 @@
     },
     {
       "id": "scene_rtl",
-      "duration": "3s",
+      "duration": "10s",
       "background": "radial-gradient(circle at 50% 30%, #064e3b 0%, #020617 90%)",
       "nodes": [
         {
@@ -250,7 +250,7 @@
                 },
                 {
                   "tag": "span",
-                  "content": "FEATURE 04 \u2014 GLOBAL FONTS",
+                  "content": "FEATURE 04 — GLOBAL FONTS",
                   "style": {
                     "color": "#10b981",
                     "fontSize": "16px",
@@ -298,7 +298,7 @@
                       "children": [
                         {
                           "tag": "span",
-                          "content": "\ud83c\uddf8\ud83c\udde6 \u0627\u0644\u0639\u0631\u0628\u064a\u0629 (Arabic RTL)",
+                          "content": "🇸🇦 العربية (Arabic RTL)",
                           "style": {
                             "color": "#10b981",
                             "fontSize": "15px",
@@ -309,7 +309,7 @@
                     },
                     {
                       "tag": "h3",
-                      "content": "\u0645\u0631\u062d\u0628\u0627\u064b \u0628\u0643\u0645 \u0641\u064a \u0645\u062d\u0631\u0643 \u0627\u0644\u0641\u064a\u062f\u064a\u0648 J2V",
+                      "content": "مرحباً بكم في محرك الفيديو J2V",
                       "style": {
                         "color": "#ffffff",
                         "fontSize": "34px",
@@ -321,7 +321,7 @@
                     },
                     {
                       "tag": "p",
-                      "content": "\u064a\u062f\u0639\u0645 \u0645\u062d\u0631\u0643 J2V \u0627\u0644\u0646\u0635\u0648\u0635 \u0645\u0646 \u0627\u0644\u064a\u0645\u064a\u0646 \u0625\u0644\u0649 \u0627\u0644\u064a\u0633\u0627\u0631 \u0628\u0634\u0643\u0644 \u0623\u0635\u0644\u064a\u060c \u0645\u0639 \u062a\u0634\u0643\u064a\u0644 \u0627\u0644\u062d\u0631\u0648\u0641 \u0627\u0644\u0645\u0639\u0642\u062f \u0639\u0628\u0631 HarfBuzz \u0648 Google Skia \u062f\u0648\u0646 \u0627\u0644\u062d\u0627\u062c\u0629 \u0644\u0645\u062a\u0635\u0641\u062d.",
+                      "content": "يدعم محرك J2V النصوص من اليمين إلى اليسار بشكل أصلي، مع تشكيل الحروف المعقد عبر HarfBuzz و Google Skia دون الحاجة لمتصفح.",
                       "style": {
                         "color": "#a7f3d0",
                         "fontSize": "22px",
@@ -358,7 +358,7 @@
                       "children": [
                         {
                           "tag": "span",
-                          "content": "\ud83c\uddee\ud83c\uddf1 \u05e2\u05d1\u05e8\u05d9\u05ea (Hebrew RTL)",
+                          "content": "🇮🇱 עברית (Hebrew RTL)",
                           "style": {
                             "color": "#38bdf8",
                             "fontSize": "15px",
@@ -369,7 +369,7 @@
                     },
                     {
                       "tag": "h3",
-                      "content": "\u05de\u05e0\u05d5\u05e2 \u05d5\u05d9\u05d3\u05d0\u05d5 \u05de\u05d4\u05d9\u05e8 \u05d5\u05de\u05d3\u05d5\u05d9\u05e7",
+                      "content": "מנוע וידאו מהיר ומדויק",
                       "style": {
                         "color": "#ffffff",
                         "fontSize": "32px",
@@ -381,7 +381,7 @@
                     },
                     {
                       "tag": "p",
-                      "content": "\u05e8\u05d9\u05e0\u05d3\u05d5\u05e8 \u05d8\u05e7\u05e1\u05d8 \u05de\u05d9\u05de\u05d9\u05df \u05dc\u05e9\u05de\u05d0\u05dc \u05d1\u05d0\u05d5\u05e4\u05df \u05d8\u05d1\u05e2\u05d9 \u05e2\u05dd \u05ea\u05de\u05d9\u05db\u05d4 \u05de\u05dc\u05d0\u05d4 \u05d1\u05db\u05ea\u05d1 \u05d3\u05d5-\u05db\u05d9\u05d5\u05d5\u05e0\u05d9 (BiDi).",
+                      "content": "רינדור טקסט מימין לשמאל באופן טבעי עם תמיכה מלאה בכתב דו-כיווני (BiDi).",
                       "style": {
                         "color": "#bae6fd",
                         "fontSize": "22px",
@@ -400,7 +400,7 @@
     },
     {
       "id": "scene_text_styles",
-      "duration": "3s",
+      "duration": "10s",
       "background": "radial-gradient(circle at 50% 30%, #311042 0%, #06020c 90%)",
       "nodes": [
         {
@@ -435,7 +435,7 @@
                 },
                 {
                   "tag": "span",
-                  "content": "FEATURE 05 \u2014 DECORATIONS",
+                  "content": "FEATURE 05 — DECORATIONS",
                   "style": {
                     "color": "#c084fc",
                     "fontSize": "16px",
@@ -484,27 +484,42 @@
                     {
                       "tag": "p",
                       "content": "<b>Bold text:</b> <strong>Strong weighted copy</strong> and <b>bold emphasis</b>",
-                      "style": { "color": "#ffffff", "fontSize": "22px" }
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": "22px"
+                      }
                     },
                     {
                       "tag": "p",
                       "content": "<i>Italic slant:</i> <em>Subtle emphasis</em> and <i>editorial citations</i>",
-                      "style": { "color": "#cbd5e1", "fontSize": "22px" }
+                      "style": {
+                        "color": "#cbd5e1",
+                        "fontSize": "22px"
+                      }
                     },
                     {
                       "tag": "p",
                       "content": "<u>Underline style:</u> <u>Underlined interactive links</u> and document anchors",
-                      "style": { "color": "#38bdf8", "fontSize": "22px" }
+                      "style": {
+                        "color": "#38bdf8",
+                        "fontSize": "22px"
+                      }
                     },
                     {
                       "tag": "p",
                       "content": "<s>Strikethrough:</s> <del>$199.00 Original</del> <span color=\"#34d399\"><b>$89.00 Sale</b></span>",
-                      "style": { "color": "#f87171", "fontSize": "22px" }
+                      "style": {
+                        "color": "#f87171",
+                        "fontSize": "22px"
+                      }
                     },
                     {
                       "tag": "p",
                       "content": "Highlight marker: <mark>Instant visual recall</mark> with golden tint",
-                      "style": { "color": "#fef08a", "fontSize": "22px" }
+                      "style": {
+                        "color": "#fef08a",
+                        "fontSize": "22px"
+                      }
                     }
                   ]
                 },
@@ -562,7 +577,7 @@
                     },
                     {
                       "tag": "p",
-                      "content": "Full Color Emojis: \ud83d\ude80 \ud83d\udd25 \ud83d\udc8e \ud83c\udfc6 \u2728 \ud83c\udf0d \ud83c\udfa8 \ud83c\uddf8\ud83c\udde6 \ud83c\uddfa\ud83c\uddf8 \ud83c\uddef\ud83c\uddf5",
+                      "content": "Full Color Emojis: 🚀 🔥 💎 🏆 ✨ 🌍 🎨 🇸🇦 🇺🇸 🇯🇵",
                       "style": {
                         "color": "#ffffff",
                         "fontSize": "24px"
@@ -578,7 +593,7 @@
     },
     {
       "id": "scene_mono_inline",
-      "duration": "3s",
+      "duration": "10s",
       "background": "radial-gradient(circle at 50% 30%, #1e1b4b 0%, #07090e 90%)",
       "nodes": [
         {
@@ -662,22 +677,38 @@
                     {
                       "tag": "p",
                       "content": "Deploy with <code>bun run j2v render project.json</code> in one shot.",
-                      "style": { "color": "#e2e8f0", "fontSize": "22px", "lineHeight": 1.6 }
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "22px",
+                        "lineHeight": 1.6
+                      }
                     },
                     {
                       "tag": "p",
                       "content": "Tinted token: <code color=\"#38bdf8\">voice_track@start + 0.3s</code> keeps mono + pill.",
-                      "style": { "color": "#e2e8f0", "fontSize": "22px", "lineHeight": 1.6 }
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "22px",
+                        "lineHeight": 1.6
+                      }
                     },
                     {
                       "tag": "p",
                       "content": "Aliases match code: <samp>system ready</samp> and <tt>mono run</tt>.",
-                      "style": { "color": "#94a3b8", "fontSize": "22px", "lineHeight": 1.6 }
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "22px",
+                        "lineHeight": 1.6
+                      }
                     },
                     {
                       "tag": "p",
                       "content": "Nesting works: <b>bold <code>code-in-bold</code></b> stays mono.",
-                      "style": { "color": "#e2e8f0", "fontSize": "22px", "lineHeight": 1.6 }
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "22px",
+                        "lineHeight": 1.6
+                      }
                     }
                   ]
                 },
@@ -708,17 +739,29 @@
                     {
                       "tag": "p",
                       "content": "Press <kbd>Ctrl</kbd> + <kbd>K</kbd> to open the palette.",
-                      "style": { "color": "#e2e8f0", "fontSize": "22px", "lineHeight": 1.6 }
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "22px",
+                        "lineHeight": 1.6
+                      }
                     },
                     {
                       "tag": "p",
                       "content": "Chords read as keys: <kbd>⌘</kbd> <kbd>Shift</kbd> <kbd>P</kbd> without extra styles.",
-                      "style": { "color": "#e2e8f0", "fontSize": "22px", "lineHeight": 1.6 }
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "22px",
+                        "lineHeight": 1.6
+                      }
                     },
                     {
                       "tag": "p",
                       "content": "Keys are bolder + stronger pill than <code>code</code> by default.",
-                      "style": { "color": "#94a3b8", "fontSize": "22px", "lineHeight": 1.6 }
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": "22px",
+                        "lineHeight": 1.6
+                      }
                     }
                   ]
                 }
@@ -730,7 +773,7 @@
     },
     {
       "id": "scene_pre_block",
-      "duration": "3s",
+      "duration": "10s",
       "background": "radial-gradient(circle at 50% 30%, #082f49 0%, #020617 90%)",
       "nodes": [
         {
@@ -813,7 +856,11 @@
                     {
                       "tag": "p",
                       "content": "<pre>fn main() {\n  println!(\"hello j2v\");\n  render(\"scene_01\");\n}</pre>",
-                      "style": { "color": "#e2e8f0", "fontSize": "21px", "lineHeight": 1.6 }
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "21px",
+                        "lineHeight": 1.6
+                      }
                     }
                   ]
                 },
@@ -844,14 +891,1481 @@
                     {
                       "tag": "p",
                       "content": "Build once with <code>bun install</code>, then confirm keys <kbd>Enter</kbd> works.",
-                      "style": { "color": "#e2e8f0", "fontSize": "21px", "lineHeight": 1.6 }
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": "21px",
+                        "lineHeight": 1.6
+                      }
                     },
                     {
                       "tag": "p",
                       "content": "<pre>$ bun run j2v render project.json\n✓ 240 frames → output.mp4</pre>",
-                      "style": { "color": "#a5f3fc", "fontSize": "21px", "lineHeight": 1.6 }
+                      "style": {
+                        "color": "#a5f3fc",
+                        "fontSize": "21px",
+                        "lineHeight": 1.6
+                      }
                     }
                   ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_sub_sup",
+      "duration": "10s",
+      "background": "radial-gradient(circle at 50% 30%, #3b0764 0%, #06020c 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "48px 80px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "center",
+                "width": "100%",
+                "marginBottom": "26px"
+              },
+              "children": [
+                {
+                  "tag": "h2",
+                  "content": "Subscript & Superscript",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": "42px",
+                    "fontWeight": 800
+                  }
+                },
+                {
+                  "tag": "span",
+                  "content": "FEATURE 08 — SUB / SUP",
+                  "style": {
+                    "color": "#e9d5ff",
+                    "fontSize": "16px",
+                    "fontWeight": 800,
+                    "padding": "8px 18px",
+                    "backgroundColor": "rgba(192, 132, 252, 0.15)",
+                    "borderRadius": "20px"
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "1fr 1fr",
+                "gap": "28px",
+                "width": "100%",
+                "flexGrow": 1.0
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "14px",
+                    "padding": "32px",
+                    "backgroundColor": "rgba(15, 23, 42, 0.8)",
+                    "borderRadius": "24px",
+                    "borderWidth": 1.5,
+                    "boxShadow": "0 20px 40px rgba(0, 0, 0, 0.5)",
+                    "borderColor": "rgba(192, 132, 252, 0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "h3",
+                      "content": "Formulas & science",
+                      "style": {
+                        "color": "#e9d5ff",
+                        "fontSize": "25px",
+                        "fontWeight": 800,
+                        "marginBottom": "4px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Einstein: E = mc<sup>2</sup>",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 26,
+                        "lineHeight": 1.6
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Water: H<sub>2</sub>O, carbon dioxide: CO<sub>2</sub>",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 26,
+                        "lineHeight": 1.6
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Pythagoras: x<sup>2</sup> + y<sup>2</sup> = z<sup>2</sup>",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 26,
+                        "lineHeight": 1.6
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Half-life: t<sub>1/2</sub> = ln 2 / λ",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 26,
+                        "lineHeight": 1.6
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "14px",
+                    "padding": "32px",
+                    "backgroundColor": "rgba(15, 23, 42, 0.8)",
+                    "borderRadius": "24px",
+                    "borderWidth": 1.5,
+                    "boxShadow": "0 20px 40px rgba(0, 0, 0, 0.5)",
+                    "borderColor": "rgba(56, 189, 248, 0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "h3",
+                      "content": "Nesting, color & code",
+                      "style": {
+                        "color": "#bae6fd",
+                        "fontSize": "25px",
+                        "fontWeight": 800,
+                        "marginBottom": "4px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "1<sup>st</sup>, 2<sup>nd</sup>, 3<sup>rd</sup> place",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 26,
+                        "lineHeight": 1.6
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Nested climb: a<sup>b<sup>c</sup></sup> keeps rising",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 26,
+                        "lineHeight": 1.6
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Deep drop: a<sub>b<sub>c</sub></sub> keeps sinking",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 26,
+                        "lineHeight": 1.6
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Tinted: <sup color=\"#f472b6\">rose superscript</sup> and <sub color=\"#34d399\">mint subscript</sub>",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 26,
+                        "lineHeight": 1.6
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Pill in sup: press <sup><code>x</code></sup> to close",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 26,
+                        "lineHeight": 1.6
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_headings",
+      "duration": "10s",
+      "background": "radial-gradient(circle at 50% 30%, #111827 0%, #020617 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "48px 80px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "center",
+                "width": "100%",
+                "marginBottom": "26px"
+              },
+              "children": [
+                {
+                  "tag": "h2",
+                  "content": "Headings, Weights & Standalone Tags",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": "42px",
+                    "fontWeight": 800
+                  }
+                },
+                {
+                  "tag": "span",
+                  "content": "FEATURE 09 — TYPE SCALE",
+                  "style": {
+                    "color": "#fcd34d",
+                    "fontSize": "16px",
+                    "fontWeight": 800,
+                    "padding": "8px 18px",
+                    "backgroundColor": "rgba(251, 191, 36, 0.15)",
+                    "borderRadius": "20px"
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "1.2fr 1fr",
+                "gap": "28px",
+                "width": "100%",
+                "flexGrow": 1.0
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "14px",
+                    "padding": "32px",
+                    "backgroundColor": "rgba(15, 23, 42, 0.8)",
+                    "borderRadius": "24px",
+                    "borderWidth": 1.5,
+                    "boxShadow": "0 20px 40px rgba(0, 0, 0, 0.5)",
+                    "borderColor": "rgba(251, 191, 36, 0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "h3",
+                      "content": "The h1–h6 ladder (default sizes)",
+                      "style": {
+                        "color": "#fde68a",
+                        "fontSize": "25px",
+                        "fontWeight": 800,
+                        "marginBottom": "4px"
+                      }
+                    },
+                    {
+                      "tag": "h1",
+                      "content": "h1 · 72px / 800",
+                      "style": {
+                        "color": "#ffffff"
+                      }
+                    },
+                    {
+                      "tag": "h2",
+                      "content": "h2 · 54px / 750",
+                      "style": {
+                        "color": "#f3f4f6"
+                      }
+                    },
+                    {
+                      "tag": "h3",
+                      "content": "h3 · 42px / 700",
+                      "style": {
+                        "color": "#e5e7eb"
+                      }
+                    },
+                    {
+                      "tag": "h4",
+                      "content": "h4 · 34px / 650",
+                      "style": {
+                        "color": "#d1d5db"
+                      }
+                    },
+                    {
+                      "tag": "h5",
+                      "content": "h5 · 28px / 600",
+                      "style": {
+                        "color": "#9ca3af"
+                      }
+                    },
+                    {
+                      "tag": "h6",
+                      "content": "h6 · 22px / 600",
+                      "style": {
+                        "color": "#6b7280"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "14px",
+                    "padding": "32px",
+                    "backgroundColor": "rgba(15, 23, 42, 0.8)",
+                    "borderRadius": "24px",
+                    "borderWidth": 1.5,
+                    "boxShadow": "0 20px 40px rgba(0, 0, 0, 0.5)",
+                    "borderColor": "rgba(56, 189, 248, 0.35)"
+                  },
+                  "children": [
+                    {
+                      "tag": "h3",
+                      "content": "Weights, slant & list tags",
+                      "style": {
+                        "color": "#bae6fd",
+                        "fontSize": "25px",
+                        "fontWeight": 800,
+                        "marginBottom": "4px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Regular 400 reference text",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 24,
+                        "lineHeight": 1.6,
+                        "fontWeight": 400
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Bold 700 reference text",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 24,
+                        "lineHeight": 1.6,
+                        "fontWeight": 700
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Italic slant vs oblique slant",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": 24,
+                        "fontStyle": "italic"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Italic slant vs oblique slant",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": 24,
+                        "fontStyle": "oblique"
+                      }
+                    },
+                    {
+                      "tag": "li",
+                      "content": "Standalone <b>li</b> item one",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": 22
+                      }
+                    },
+                    {
+                      "tag": "li",
+                      "content": "Standalone <b>li</b> item two",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": 22
+                      }
+                    },
+                    {
+                      "tag": "strong",
+                      "content": "Standalone strong tag",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 22
+                      }
+                    },
+                    {
+                      "tag": "em",
+                      "content": "Standalone em tag",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": 22
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_decorations",
+      "duration": "10s",
+      "background": "radial-gradient(circle at 50% 30%, #7c2d12 0%, #06020c 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "48px 80px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "center",
+                "width": "100%",
+                "marginBottom": "26px"
+              },
+              "children": [
+                {
+                  "tag": "h2",
+                  "content": "Underlines, Strikes & Marks",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": "42px",
+                    "fontWeight": 800
+                  }
+                },
+                {
+                  "tag": "span",
+                  "content": "FEATURE 10 — DECORATION",
+                  "style": {
+                    "color": "#fdba74",
+                    "fontSize": "16px",
+                    "fontWeight": 800,
+                    "padding": "8px 18px",
+                    "backgroundColor": "rgba(251, 146, 60, 0.15)",
+                    "borderRadius": "20px"
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "1fr 1fr",
+                "gap": "28px",
+                "width": "100%",
+                "flexGrow": 1.0
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "14px",
+                    "padding": "32px",
+                    "backgroundColor": "rgba(15, 23, 42, 0.8)",
+                    "borderRadius": "24px",
+                    "borderWidth": 1.5,
+                    "boxShadow": "0 20px 40px rgba(0, 0, 0, 0.5)",
+                    "borderColor": "rgba(56, 189, 248, 0.3)"
+                  },
+                  "children": [
+                    {
+                      "tag": "h3",
+                      "content": "Decoration lines",
+                      "style": {
+                        "color": "#fed7aa",
+                        "fontSize": "25px",
+                        "fontWeight": 800,
+                        "marginBottom": "4px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "<u>Solid underline</u> default",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 24,
+                        "lineHeight": 1.6
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Double thick underline",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 24,
+                        "textDecoration": "underline",
+                        "textDecorationStyle": "double",
+                        "textDecorationThickness": 3.0
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Dotted accent underline",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 24,
+                        "textDecoration": "underline",
+                        "textDecorationStyle": "dotted",
+                        "textDecorationColor": "#f472b6"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Dashed teal underline",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 24,
+                        "textDecoration": "underline",
+                        "textDecorationStyle": "dashed",
+                        "textDecorationColor": "#2dd4bf"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Wavy red proofread line",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 24,
+                        "textDecoration": "underline",
+                        "textDecorationStyle": "wavy",
+                        "textDecorationColor": "#ef4444"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Overline for formulas: x + y",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 24,
+                        "textDecoration": "overline"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "14px",
+                    "padding": "32px",
+                    "backgroundColor": "rgba(15, 23, 42, 0.8)",
+                    "borderRadius": "24px",
+                    "borderWidth": 1.5,
+                    "boxShadow": "0 20px 40px rgba(0, 0, 0, 0.5)",
+                    "borderColor": "rgba(192, 132, 252, 0.3)"
+                  },
+                  "children": [
+                    {
+                      "tag": "h3",
+                      "content": "Strikes, marks & small",
+                      "style": {
+                        "color": "#fdba74",
+                        "fontSize": "25px",
+                        "fontWeight": 800,
+                        "marginBottom": "4px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "<s>Strikethrough:</s> <del>$199.00</del> <b>$89.00</b>",
+                      "style": {
+                        "color": "#fca5a5",
+                        "fontSize": 24,
+                        "lineHeight": 1.6
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Strike alias: <strike>removed text</strike>",
+                      "style": {
+                        "color": "#fca5a5",
+                        "fontSize": 24,
+                        "lineHeight": 1.6
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Highlight: <mark>instant recall</mark> golden",
+                      "style": {
+                        "color": "#fef08a",
+                        "fontSize": 24,
+                        "lineHeight": 1.6
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Fine print: <small>terms and conditions apply</small>",
+                      "style": {
+                        "color": "#d6d3d1",
+                        "fontSize": 24,
+                        "lineHeight": 1.6
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Nested: <b>bold <i>bold-italic <u>all three</u></i></b>",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 24,
+                        "lineHeight": 1.6
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_effects",
+      "duration": "10s",
+      "background": "radial-gradient(circle at 50% 30%, #0c1222 0%, #000000 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "48px 80px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "center",
+                "width": "100%",
+                "marginBottom": "26px"
+              },
+              "children": [
+                {
+                  "tag": "h2",
+                  "content": "Shadows, Outlines & Gradient Text",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": "42px",
+                    "fontWeight": 800
+                  }
+                },
+                {
+                  "tag": "span",
+                  "content": "FEATURE 11 — EFFECTS",
+                  "style": {
+                    "color": "#67e8f9",
+                    "fontSize": "16px",
+                    "fontWeight": 800,
+                    "padding": "8px 18px",
+                    "backgroundColor": "rgba(103, 232, 249, 0.15)",
+                    "borderRadius": "20px"
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "1fr 1fr",
+                "gap": "28px",
+                "width": "100%",
+                "flexGrow": 1.0
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "14px",
+                    "padding": "32px",
+                    "backgroundColor": "rgba(15, 23, 42, 0.8)",
+                    "borderRadius": "24px",
+                    "borderWidth": 1.5,
+                    "boxShadow": "0 20px 40px rgba(0, 0, 0, 0.5)",
+                    "borderColor": "rgba(103, 232, 249, 0.35)",
+                    "alignItems": "center"
+                  },
+                  "children": [
+                    {
+                      "tag": "h3",
+                      "content": "Shadow & stroke",
+                      "style": {
+                        "color": "#a5f3fc",
+                        "fontSize": "25px",
+                        "fontWeight": 800,
+                        "marginBottom": "4px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Soft drop shadow",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 40,
+                        "fontWeight": 800,
+                        "textShadow": "0 6px 18px rgba(0,0,0,0.9)"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Neon glow stack",
+                      "style": {
+                        "color": "#e0f2fe",
+                        "fontSize": 40,
+                        "fontWeight": 800,
+                        "textShadow": "0 0 18px #38bdf8, 0 4px 10px rgba(0,0,0,0.8)"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Outlined type",
+                      "style": {
+                        "color": "#0b0f19",
+                        "fontSize": 44,
+                        "fontWeight": 800,
+                        "textStroke": "2px #38bdf8"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Heavy outline",
+                      "style": {
+                        "color": "#f472b6",
+                        "fontSize": 40,
+                        "fontWeight": 800,
+                        "textStroke": "3px #ffffff"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "14px",
+                    "padding": "32px",
+                    "backgroundColor": "rgba(15, 23, 42, 0.8)",
+                    "borderRadius": "24px",
+                    "borderWidth": 1.5,
+                    "boxShadow": "0 20px 40px rgba(0, 0, 0, 0.5)",
+                    "borderColor": "rgba(192, 132, 252, 0.35)",
+                    "alignItems": "center"
+                  },
+                  "children": [
+                    {
+                      "tag": "h3",
+                      "content": "Gradient fill & opacity",
+                      "style": {
+                        "color": "#e9d5ff",
+                        "fontSize": "25px",
+                        "fontWeight": 800,
+                        "marginBottom": "4px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Gradient headline text",
+                      "style": {
+                        "fontSize": 52,
+                        "fontWeight": 800,
+                        "background": "linear-gradient(to right, #38bdf8, #c084fc, #f472b6)",
+                        "backgroundClip": "text"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Sunset gradient line",
+                      "style": {
+                        "fontSize": 36,
+                        "fontWeight": 700,
+                        "background": "linear-gradient(to right, #f59e0b, #ef4444)",
+                        "backgroundClip": "text"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Full opacity vs faded ghost",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 28,
+                        "opacity": 1.0
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Full opacity vs faded ghost",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 28,
+                        "opacity": 0.35
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_spacing_transform",
+      "duration": "10s",
+      "background": "radial-gradient(circle at 50% 30%, #052e2b 0%, #020617 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "48px 80px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "center",
+                "width": "100%",
+                "marginBottom": "26px"
+              },
+              "children": [
+                {
+                  "tag": "h2",
+                  "content": "Spacing, Case & Numeric Figures",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": "42px",
+                    "fontWeight": 800
+                  }
+                },
+                {
+                  "tag": "span",
+                  "content": "FEATURE 12 — SPACING",
+                  "style": {
+                    "color": "#5eead4",
+                    "fontSize": "16px",
+                    "fontWeight": 800,
+                    "padding": "8px 18px",
+                    "backgroundColor": "rgba(45, 212, 191, 0.15)",
+                    "borderRadius": "20px"
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "1fr 1fr",
+                "gap": "28px",
+                "width": "100%",
+                "flexGrow": 1.0
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "14px",
+                    "padding": "32px",
+                    "backgroundColor": "rgba(15, 23, 42, 0.8)",
+                    "borderRadius": "24px",
+                    "borderWidth": 1.5,
+                    "boxShadow": "0 20px 40px rgba(0, 0, 0, 0.5)",
+                    "borderColor": "rgba(56, 189, 248, 0.3)"
+                  },
+                  "children": [
+                    {
+                      "tag": "h3",
+                      "content": "Tracking & leading",
+                      "style": {
+                        "color": "#99f6e4",
+                        "fontSize": "25px",
+                        "fontWeight": 800,
+                        "marginBottom": "4px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Tight headline tracking",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 30,
+                        "fontWeight": 800,
+                        "letterSpacing": -1.0
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "WIDE TRACKED LABEL",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 24,
+                        "fontWeight": 700,
+                        "letterSpacing": 6.0
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Word gaps stretched far apart for effect",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": 24,
+                        "wordSpacing": 14.0
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Cramped lines.\nCramped lines.\nCramped lines.",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": 22,
+                        "lineHeight": 1.0
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Roomy lines.\nRoomy lines.\nRoomy lines.",
+                      "style": {
+                        "color": "#94a3b8",
+                        "fontSize": 22,
+                        "lineHeight": 2.0
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "14px",
+                    "padding": "32px",
+                    "backgroundColor": "rgba(15, 23, 42, 0.8)",
+                    "borderRadius": "24px",
+                    "borderWidth": 1.5,
+                    "boxShadow": "0 20px 40px rgba(0, 0, 0, 0.5)",
+                    "borderColor": "rgba(192, 132, 252, 0.3)"
+                  },
+                  "children": [
+                    {
+                      "tag": "h3",
+                      "content": "Case, figures & shifts",
+                      "style": {
+                        "color": "#5eead4",
+                        "fontSize": "25px",
+                        "fontWeight": 800,
+                        "marginBottom": "4px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "shout this line with uppercase",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 24,
+                        "fontWeight": 700,
+                        "textTransform": "uppercase"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "WHISPER THIS LINE WITH LOWERCASE",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": 24,
+                        "textTransform": "lowercase"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "capitalize every single word here",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": 24,
+                        "textTransform": "capitalize"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Tabular $12,450 vs proportional $12,450",
+                      "style": {
+                        "color": "#fbbf24",
+                        "fontSize": 26,
+                        "fontWeight": 700,
+                        "fontVariantNumeric": "tabular-nums"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "10 vs 11 vs 12 vs 13 aligned right",
+                      "style": {
+                        "color": "#fbbf24",
+                        "fontSize": 26,
+                        "textAlign": "right",
+                        "fontVariantNumeric": "tabular-nums"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Raised by style (+14px) and lowered (−14px)",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": 24,
+                        "baselineShift": 14.0
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "Raised by style (+14px) and lowered (−14px)",
+                      "style": {
+                        "color": "#e2e8f0",
+                        "fontSize": 24,
+                        "baselineShift": -14.0
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_wrap_clamp",
+      "duration": "10s",
+      "background": "radial-gradient(circle at 50% 30%, #1c1917 0%, #060312 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "48px 80px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "center",
+                "width": "100%",
+                "marginBottom": "26px"
+              },
+              "children": [
+                {
+                  "tag": "h2",
+                  "content": "Wrapping, Balance & Truncation",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": "42px",
+                    "fontWeight": 800
+                  }
+                },
+                {
+                  "tag": "span",
+                  "content": "FEATURE 13 — WRAP",
+                  "style": {
+                    "color": "#fca5a5",
+                    "fontSize": "16px",
+                    "fontWeight": 800,
+                    "padding": "8px 18px",
+                    "backgroundColor": "rgba(248, 113, 113, 0.15)",
+                    "borderRadius": "20px"
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "column",
+                "gap": "16px",
+                "padding": "32px",
+                "backgroundColor": "rgba(15, 23, 42, 0.8)",
+                "borderRadius": "24px",
+                "borderWidth": 1.5,
+                "borderColor": "rgba(248, 113, 113, 0.35)",
+                "boxShadow": "0 20px 40px rgba(0, 0, 0, 0.5)",
+                "width": "100%",
+                "overflow": "hidden"
+              },
+              "children": [
+                {
+                  "tag": "h3",
+                  "content": "Wrap modes (clipped at the card edge)",
+                  "style": {
+                    "color": "#fecaca",
+                    "fontSize": "25px",
+                    "fontWeight": 800
+                  }
+                },
+                {
+                  "tag": "p",
+                  "content": "NOWRAP keeps one line: This paragraph wraps across the card to show default word breaking, balanced headlines, single-line truncation with an ellipsis, and two-line clamping for teasers and cards. ",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": 22,
+                    "whiteSpace": "nowrap"
+                  }
+                },
+                {
+                  "tag": "p",
+                  "content": "Normal wrap fills the card: This paragraph wraps across the card to show default word breaking, balanced headlines, single-line truncation with an ellipsis, and two-line clamping for teasers and cards. ",
+                  "style": {
+                    "color": "#e2e8f0",
+                    "fontSize": 22
+                  }
+                },
+                {
+                  "tag": "p",
+                  "content": "Balanced headline avoids orphans across lines",
+                  "style": {
+                    "color": "#fde68a",
+                    "fontSize": 30,
+                    "fontWeight": 800,
+                    "textAlign": "center",
+                    "textWrap": "balance"
+                  }
+                },
+                {
+                  "tag": "h3",
+                  "content": "Clamp & ellipsis",
+                  "style": {
+                    "color": "#bae6fd",
+                    "fontSize": "25px",
+                    "fontWeight": 800,
+                    "marginTop": "12px"
+                  }
+                },
+                {
+                  "tag": "p",
+                  "content": "Single-line ellipsis: This paragraph wraps across the card to show default word breaking, balanced headlines, single-line truncation with an ellipsis, and two-line clamping for teasers and cards. ",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": 22,
+                    "whiteSpace": "nowrap",
+                    "textOverflow": "ellipsis"
+                  }
+                },
+                {
+                  "tag": "p",
+                  "content": "Two-line clamp teaser: This paragraph wraps across the card to show default word breaking, balanced headlines, single-line truncation with an ellipsis, and two-line clamping for teasers and cards. This paragraph wraps across the card to show default word breaking, balanced headlines, single-line truncation with an ellipsis, and two-line clamping for teasers and cards. ",
+                  "style": {
+                    "color": "#e2e8f0",
+                    "fontSize": 22,
+                    "lineClamp": 2,
+                    "textOverflow": "ellipsis"
+                  }
+                },
+                {
+                  "tag": "p",
+                  "content": "Justified body copy: This paragraph wraps across the card to show default word breaking, balanced headlines, single-line truncation with an ellipsis, and two-line clamping for teasers and cards. ",
+                  "style": {
+                    "color": "#94a3b8",
+                    "fontSize": 20,
+                    "textAlign": "justify"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_animations",
+      "duration": "10s",
+      "background": "radial-gradient(circle at 50% 30%, #0f172a 0%, #000000 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "48px 80px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "center",
+                "width": "100%",
+                "marginBottom": "26px"
+              },
+              "children": [
+                {
+                  "tag": "h2",
+                  "content": "Entrance Parade & Text Reveals",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": "42px",
+                    "fontWeight": 800
+                  }
+                },
+                {
+                  "tag": "span",
+                  "content": "FEATURE 14 — MOTION",
+                  "style": {
+                    "color": "#93c5fd",
+                    "fontSize": "16px",
+                    "fontWeight": 800,
+                    "padding": "8px 18px",
+                    "backgroundColor": "rgba(147, 197, 253, 0.15)",
+                    "borderRadius": "20px"
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "1fr 1fr",
+                "gap": "10px 40px",
+                "width": "100%",
+                "flexGrow": 1.0,
+                "padding": "8px 40px"
+              },
+              "children": [
+                {
+                  "tag": "p",
+                  "content": "fadeIn · opacity only",
+                  "start": "0.3s",
+                  "animationIn": {
+                    "preset": "fadeIn",
+                    "duration": "0.9s"
+                  },
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": 30,
+                    "fontWeight": 600
+                  }
+                },
+                {
+                  "tag": "p",
+                  "content": "fadeInUp · rise into place",
+                  "start": "0.9s",
+                  "animationIn": {
+                    "preset": "fadeInUp",
+                    "duration": "0.9s"
+                  },
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": 30,
+                    "fontWeight": 600
+                  }
+                },
+                {
+                  "tag": "p",
+                  "content": "fadeInDown · drop into place",
+                  "start": "1.5s",
+                  "animationIn": {
+                    "preset": "fadeInDown",
+                    "duration": "0.9s"
+                  },
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": 30,
+                    "fontWeight": 600
+                  }
+                },
+                {
+                  "tag": "p",
+                  "content": "slideInLeft · enter from the left",
+                  "start": "2.1s",
+                  "animationIn": {
+                    "preset": "slideInLeft",
+                    "duration": "0.9s"
+                  },
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": 30,
+                    "fontWeight": 600
+                  }
+                },
+                {
+                  "tag": "p",
+                  "content": "slideInRight · enter from the right",
+                  "start": "2.7s",
+                  "animationIn": {
+                    "preset": "slideInRight",
+                    "duration": "0.9s"
+                  },
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": 30,
+                    "fontWeight": 600
+                  }
+                },
+                {
+                  "tag": "p",
+                  "content": "zoomIn · scale from 80%",
+                  "start": "3.3s",
+                  "animationIn": {
+                    "preset": "zoomIn",
+                    "duration": "0.9s"
+                  },
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": 30,
+                    "fontWeight": 600
+                  }
+                },
+                {
+                  "tag": "p",
+                  "content": "popIn · spring overshoot",
+                  "start": "3.9s",
+                  "animationIn": {
+                    "preset": "popIn",
+                    "duration": "0.9s"
+                  },
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": 30,
+                    "fontWeight": 600
+                  }
+                },
+                {
+                  "tag": "p",
+                  "content": "rotateIn · tilt + scale settle",
+                  "start": "4.5s",
+                  "animationIn": {
+                    "preset": "rotateIn",
+                    "duration": "0.9s"
+                  },
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": 30,
+                    "fontWeight": 600
+                  }
+                },
+                {
+                  "tag": "p",
+                  "content": "blurIn · defocus to sharp",
+                  "start": "5.1s",
+                  "animationIn": {
+                    "preset": "blurIn",
+                    "duration": "0.9s"
+                  },
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": 30,
+                    "fontWeight": 600
+                  }
+                },
+                {
+                  "tag": "p",
+                  "content": "bounceIn · spring drop",
+                  "start": "5.7s",
+                  "animationIn": {
+                    "preset": "bounceIn",
+                    "duration": "0.9s"
+                  },
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": 30,
+                    "fontWeight": 600
+                  }
+                },
+                {
+                  "tag": "p",
+                  "content": "typewriter · clip-path wipe reveal",
+                  "start": "6.3s",
+                  "animationIn": {
+                    "preset": "typewriter",
+                    "duration": "2.0s"
+                  },
+                  "style": {
+                    "color": "#fde68a",
+                    "fontSize": 30,
+                    "fontWeight": 600
+                  }
+                },
+                {
+                  "tag": "p",
+                  "content": "typing preset · human keystrokes + caret",
+                  "start": "8.0s",
+                  "animationIn": {
+                    "preset": "typing",
+                    "duration": "1.6s"
+                  },
+                  "style": {
+                    "color": "#a5f3fc",
+                    "fontSize": 30,
+                    "fontWeight": 600
+                  }
                 }
               ]
             }
