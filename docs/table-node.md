@@ -345,6 +345,7 @@ Deliberate differences:
 
 | Symptom | Cause / fix |
 |---|---|
+| Project won't load: "data did not match any variant of untagged enum" | A style value the engine cannot parse. Modern messages name the path and the offending unit (see §6 Units); older builds pointed nowhere — check `em`/`rem`/`vh`/`pt` values. |
 | Table invisible / zero height | No `width` **and** nothing measurable to size it. Give it a `width`, or text/sized children in the cells. |
 | Everything crammed against the borders | Cells have the 1px UA padding — set `padding` per cell. |
 | 2px gaps you did not want | That is `border-collapse: separate`, the HTML default. Set `"borderCollapse": "collapse"`. |
