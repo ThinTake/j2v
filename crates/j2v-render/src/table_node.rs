@@ -613,6 +613,9 @@ pub fn layout_block_children(
 
         let inner_h = if let Some(h) = own.and_then(|s| s.height).and_then(|h| len_auto_px(Some(h), avail_w)) {
             h
+        } else if child.tag.eq_ignore_ascii_case("table") {
+            // Nested table: run the same grid algorithm inside the cell.
+            nested_table_height(child, content_w, fonts)
         } else if let Some((iw, ih)) = intrinsic_size_for_tag(&child.tag) {
             // Media keeps its aspect ratio when the cell forces a narrower width.
             if content_w < iw { ih * (content_w / iw) } else { ih }
@@ -626,6 +629,15 @@ pub fn layout_block_children(
         y += height;
     }
     out
+}
+
+/// Height a nested `<table>` needs inside a cell of the given width.
+fn nested_table_height(table: &ResolvedNode, avail_w: f32, fonts: &FontRegistry) -> f32 {
+    let style = table.node.style.as_ref();
+    let b = borders::resolve_borders(style);
+    let pad = resolve_padding(style, 0.0, avail_w);
+    let grid = layout_table(table, style, avail_w.max(1.0), 0.0, fonts, None);
+    grid.content_height + pad[0] + pad[2] + b.top.width + b.bottom.width
 }
 
 /// Total height a cell's block content needs.
@@ -1287,11 +1299,17 @@ fn measure_block_min_width(node: &ResolvedNode, inherited: &Style, fonts: &FontR
     for child in &node.children {
         let own = child.node.style.as_ref();
         let effective = inherit_style(inherited, own);
-        let w = match child.node.content.as_deref() {
-            Some(text) if is_text_bearing(&child.tag, &child.node) => {
-                measure_text(&sanitize_content(text), &effective, fonts, None).max_w
+        let w = if child.tag.eq_ignore_ascii_case("table") {
+            // A nested grid asks the parent column for its natural width.
+            let style = own.unwrap_or(&effective);
+            measure_table(child, Some(style), f32::INFINITY, fonts).0
+        } else {
+            match child.node.content.as_deref() {
+                Some(text) if is_text_bearing(&child.tag, &child.node) => {
+                    measure_text(&sanitize_content(text), &effective, fonts, None).max_w
+                }
+                _ => intrinsic_size_for_tag(&child.tag).map(|(w, _)| w).unwrap_or(0.0),
             }
-            _ => intrinsic_size_for_tag(&child.tag).map(|(w, _)| w).unwrap_or(0.0),
         };
         widest = widest.max(w);
     }
@@ -1960,10 +1978,32 @@ fn paint_block_children(
         let state = match active_nodes {
             Some(map) => match map.get(&crate::layout_bridge::get_node_key(child)) {
                 Some(st) => *st,
-                None => continue,
+                None => {
+                    continue;
+                }
             },
             None => continue,
         };
+        if child.tag.eq_ignore_ascii_case("table") {
+            // Nested table: same algorithm, clipped to the box we just sized.
+            render_table_node(
+                canvas,
+                child_rect,
+                child,
+                child.node.style.as_ref(),
+                state,
+                active_nodes,
+                fonts,
+                image_cache,
+                video_cache,
+                lottie_cache,
+                svg_cache,
+                qr_cache,
+                paragraph_cache,
+                audio_cache,
+            );
+            continue;
+        }
         crate::painter::paint_node(
             canvas,
             child,
@@ -1986,7 +2026,7 @@ fn paint_block_children(
             audio_cache,
         );
         // Nested blocks continue below this block's own text.
-        if !child.children.is_empty() {
+        if !child.children.is_empty() && !child.tag.eq_ignore_ascii_case("table") {
             let own = child.node.style.as_ref();
             let effective = inherit_style(inherited, own);
             let pad = resolve_padding(own, 0.0, area.width());
@@ -3107,6 +3147,66 @@ mod tests {
         );
         let bbox = ink_bbox(&px, 520, 140).expect("nested blocks paint");
         assert!(bbox.3 - bbox.1 > 30, "two text lines stacked: {bbox:?}");
+    }
+
+    #[test]
+    fn test_nested_table_is_laid_out_and_painted() {
+        // A `<table>` inside a `<td>` runs the same grid algorithm, and asks the
+        // parent column for its natural width.
+        let px = render_table(
+            serde_json::json!({
+                "tag": "table",
+                "style": {"width": "600px", "borderCollapse": "collapse"},
+                "children": [{"tag": "tr", "children": [
+                    {"tag": "td", "content": "outer", "style": {"padding": "10px"}},
+                    {"tag": "td", "style": {"padding": "10px"}, "children": [
+                        {"tag": "table", "style": {"width": "200px", "borderCollapse": "collapse"}, "children": [
+                            {"tag": "tr", "children": [
+                                {"tag": "td", "content": "in1", "style": {"padding": "8px", "backgroundColor": "#ff0000"}},
+                                {"tag": "td", "content": "in2", "style": {"padding": "8px", "backgroundColor": "#00ff00"}}
+                            ]}
+                        ]}
+                    ]}
+                ]}]
+            }),
+            640,
+            200,
+            1.0,
+            true,
+        );
+        // Both nested cells paint (the outer table has no red/green of its own).
+        let (mut red, mut green) = (0, 0);
+        for y in 0..200 {
+            for x in 0..640 {
+                let [r, g, b, a] = px_at(&px, 640, x, y);
+                if a > 200 && r > 200 && g < 60 && b < 60 {
+                    red += 1;
+                }
+                if a > 200 && g > 200 && r < 60 && b < 60 {
+                    green += 1;
+                }
+            }
+        }
+        assert!(red > 200, "nested red cell paints: {red}px");
+        assert!(green > 200, "nested green cell paints: {green}px");
+
+        // The nested table contributes width to its column, so the cell is wide
+        // enough to hold it (it used to collapse to the 1px padding).
+        let table = node(serde_json::json!({
+            "tag": "table",
+            "style": {"width": "600px", "borderCollapse": "collapse"},
+            "children": [{"tag": "tr", "children": [
+                {"tag": "td", "content": "outer", "style": {"padding": "10px"}},
+                {"tag": "td", "style": {"padding": "10px"}, "children": [
+                    {"tag": "table", "style": {"width": "200px"}, "children": [
+                        {"tag": "tr", "children": [{"tag": "td", "content": "x", "style": {"padding": "6px"}}]}
+                    ]}
+                ]}
+            ]}]
+        }));
+        let g = layout_table(&table, style_of(&table), 600.0, 0.0, &fonts(), None);
+        assert!(g.columns[1] >= 200.0, "nested grid reserves its width: {:?}", g.columns);
+        assert!(g.cells[1].content_h > 20.0, "nested grid reserves its height");
     }
 
     #[test]

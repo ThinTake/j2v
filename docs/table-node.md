@@ -189,6 +189,19 @@ Reproduced exactly, so a project looks the same here as in the JS (browser) rend
 
 Inside a cell, blocks form a simple vertical stack: give them `width`/`height` if you need specific sizes (flex/grid layout inside a cell is not run — it just stacks).
 
+A cell may also hold **another `<table>`**. The nested grid runs the same algorithm, sizes itself from its own `width` (or its content), and makes the parent column wide enough to hold it:
+
+```json
+{ "tag": "td", "style": { "padding": "10px" }, "children": [
+    { "tag": "table", "style": { "width": "200px", "borderCollapse": "collapse" }, "children": [
+        { "tag": "tr", "children": [
+            { "tag": "td", "content": "in1", "style": { "padding": "8px" } },
+            { "tag": "td", "content": "in2", "style": { "padding": "8px" } }
+        ]}
+    ]}
+]}
+```
+
 ## 6. Style reference
 
 ### Units
@@ -329,7 +342,7 @@ Determinism: layout is pure geometry plus shaped-text measurement (memoized), so
 
 ## 12. Parity with the JS renderer
 
-Matches the browser/JS behavior for: the ten tags, `colspan`/`rowspan` occupancy, auto and fixed column algorithms, surplus distribution, row-height and rowspan growth, `thead`/`tfoot` ordering, the UA defaults in §3, the twelve safe inline tags, legacy `align`/`valign`/`width`/`height`/`border` attributes, captions, and per-row/per-cell animation and timing.
+Matches the browser/JS behavior for: the ten tags, nested tables, `colspan`/`rowspan` occupancy, auto and fixed column algorithms, surplus distribution, row-height and rowspan growth, `thead`/`tfoot` ordering, the UA defaults in §3, the twelve safe inline tags, legacy `align`/`valign`/`width`/`height`/`border` attributes, captions, and per-row/per-cell animation and timing.
 
 Deliberate differences:
 
@@ -338,6 +351,7 @@ Deliberate differences:
 | Border conflicts | No "wider border wins" resolution in `collapse` mode; each cell paints its own edges. |
 | Anonymous boxes | A stray node inside a table (e.g. a `div` between two rows) is skipped instead of being wrapped in an implicit row/cell. |
 | Cell block children | Vertical stack only — flex/grid inside a cell is not run. |
+| Empty slots | A row with fewer cells than the header leaves the extra grid slots unpainted (nothing to draw there), same as a browser. |
 | `visibility: collapse` | Not implemented on rows/columns. |
 | Font sizes | Cells inherit the engine's 20px default instead of the browser's 16px, so projects should set `fontSize` explicitly. |
 
@@ -352,6 +366,7 @@ Deliberate differences:
 | Header text not above the data | It is centered by default while data is left-aligned. Set `textAlign` on the `th`. |
 | A column is much narrower than its siblings | Its content cannot wrap, so it gets no surplus width. Add a `<colgroup>` width, a wider table, or wrappable text (§7). |
 | An extra empty column appeared | A row under a `rowspan` carried the full cell count. A spanned column is already occupied, so those rows hold one cell fewer. |
+| A row with fewer cells than the header has empty gaps at the right | Correct — missing cells are not cells. Add a `td` (even with empty content) to paint that slot. |
 | `colspan` / `rowspan` ignored | Values must be numeric (`2` or `"2"`); names are matched case-insensitively. Spans larger than the grid are clamped. |
 | Rounded corners not clipping the header | `borderCollapse: collapse` + `borderRadius` + `overflow: hidden` on the **table**. |
 | Empty gap where rows should appear | Those rows have a `start` in the future — the table only draws the rows that are active. |
