@@ -494,6 +494,93 @@
       ]
     },
     {
+      "id": "alignment-and-sections",
+      "duration": "5s",
+      "background": "#0b1220",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "20px"
+          },
+          "children": [
+            {
+              "tag": "h2",
+              "content": "vertical-align values + tfoot written first",
+              "style": { "color": "#e2e8f0", "fontSize": "32px", "textAlign": "center" }
+            },
+            {
+              "tag": "table",
+              "style": {
+                "width": "1000px",
+                "borderCollapse": "collapse",
+                "border": "2px solid #38bdf8",
+                "fontSize": "20px"
+              },
+              "children": [
+                {
+                  "tag": "tfoot",
+                  "children": [
+                    {
+                      "tag": "tr",
+                      "style": { "backgroundColor": "#164e63" },
+                      "children": [
+                        { "tag": "td", "content": "tfoot renders last even though it comes first in the source", "attrs": { "colspan": 4 }, "style": { "padding": "12px", "textAlign": "center" } }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "thead",
+                  "children": [
+                    {
+                      "tag": "tr",
+                      "style": { "backgroundColor": "#0e7490" },
+                      "children": [
+                        { "tag": "th", "content": "top", "style": { "padding": "10px" } },
+                        { "tag": "th", "content": "middle (default)", "style": { "padding": "10px" } },
+                        { "tag": "th", "content": "bottom", "style": { "padding": "10px" } },
+                        { "tag": "th", "content": "baseline", "style": { "padding": "10px" } }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "tbody",
+                  "children": [
+                    {
+                      "tag": "tr",
+                      "children": [
+                        { "tag": "td", "content": "aligned to top", "style": { "padding": "14px", "verticalAlign": "top", "backgroundColor": "#0f172a" } },
+                        { "tag": "td", "content": "aligned to middle", "style": { "padding": "14px", "verticalAlign": "middle", "backgroundColor": "#0f172a" } },
+                        { "tag": "td", "content": "aligned to bottom", "style": { "padding": "14px", "verticalAlign": "bottom", "backgroundColor": "#0f172a" } },
+                        { "tag": "td", "content": "aligned on the row baseline", "style": { "padding": "14px", "verticalAlign": "baseline", "fontSize": "40px", "backgroundColor": "#0f172a" } }
+                      ]
+                    },
+                    {
+                      "tag": "tr",
+                      "children": [
+                        { "tag": "td", "content": "small", "style": { "padding": "14px", "verticalAlign": "baseline", "backgroundColor": "#111c2e" } },
+                        { "tag": "td", "content": "small", "style": { "padding": "14px", "backgroundColor": "#111c2e" } },
+                        { "tag": "td", "content": "small", "style": { "padding": "14px", "backgroundColor": "#111c2e" } },
+                        { "tag": "td", "content": "small", "style": { "padding": "14px", "verticalAlign": "baseline", "backgroundColor": "#111c2e" } }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "staggered-rows",
       "duration": "7s",
       "background": "radial-gradient(circle at 50% 30%, #1e1b4b 0%, #07090e 90%)",

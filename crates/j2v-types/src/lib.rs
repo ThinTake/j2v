@@ -43,6 +43,62 @@ pub fn load_raw_project_file(path: impl AsRef<std::path::Path>) -> Result<RawPro
     parse_raw_project_json(&raw)
 }
 
+
+/// CSS units the engine cannot resolve. Values are only flagged when they are
+/// *purely* a number plus one of these units, so free-form strings
+/// (`transform`, `background`, `boxShadow`, `fontFamily`, …) are untouched.
+const UNSUPPORTED_UNITS: [&str; 11] = [
+    "em", "rem", "ex", "ch", "vh", "vw", "vmin", "vmax", "pt", "pc", "cm",
+];
+
+fn value_has_unsupported_unit(value: &str) -> Option<&'static str> {
+    let trimmed = value.trim();
+    for unit in UNSUPPORTED_UNITS {
+        if let Some(number) = trimmed.strip_suffix(unit) {
+            let number = number.trim();
+            if number.parse::<f32>().is_ok() {
+                return Some(unit);
+            }
+        }
+    }
+    None
+}
+
+/// Walks the raw JSON looking for a style value the engine cannot parse,
+/// returning a message with the property path (`scenes[0].nodes[1].style.padding`).
+fn find_unsupported_unit(value: &serde_json::Value, path: &str) -> Option<String> {
+    match value {
+        serde_json::Value::Object(map) => {
+            for (key, child) in map {
+                let child_path = if key == "style" {
+                    format!("{}.style", path)
+                } else if path == "project" {
+                    key.clone()
+                } else {
+                    format!("{}.{}", path, key)
+                };
+                if let serde_json::Value::String(s) = child {
+                    if let Some(unit) = value_has_unsupported_unit(s) {
+                        return Some(format!(
+                            "{}: \"{}\" uses \"{}\", which the engine cannot resolve — use px, %, or a plain number",
+                            child_path, s, unit
+                        ));
+                    }
+                }
+                if let Some(msg) = find_unsupported_unit(child, &child_path) {
+                    return Some(msg);
+                }
+            }
+            None
+        }
+        serde_json::Value::Array(items) => items
+            .iter()
+            .enumerate()
+            .find_map(|(i, child)| find_unsupported_unit(child, &format!("{}[{}]", path, i))),
+        _ => None,
+    }
+}
+
 /// Parses a raw project JSON string without resolving external scene references.
 pub fn parse_raw_project_json(raw_json: &str) -> Result<RawProject, ProjectParseError> {
     let val: serde_json::Value = serde_json::from_str(raw_json)?;
@@ -57,6 +113,13 @@ pub fn parse_project_json_with_base_dir(
     base_dir: &std::path::Path,
 ) -> Result<Project, ProjectParseError> {
     let mut val: serde_json::Value = serde_json::from_str(raw_json)?;
+
+    // Fail with an actionable message before serde's untagged-enum buffering
+    // swallows the real cause (a style value like `"1em"` otherwise surfaces as
+    // "data did not match any variant of untagged enum SceneItem").
+    if let Some(msg) = find_unsupported_unit(&val, "project") {
+        return Err(ProjectParseError::Validation(msg));
+    }
 
     // Extract variables if present
     let mut vars_map = std::collections::HashMap::new();
@@ -279,5 +342,46 @@ mod tests {
         }
 
         let _ = std::fs::remove_dir_all(&temp_dir);
+    }
+}
+
+#[cfg(test)]
+mod style_unit_tests {
+    use super::*;
+
+    fn project_with_style(value: serde_json::Value) -> serde_json::Value {
+        serde_json::json!({
+            "version": "1.0",
+            "meta": { "title": "t", "width": 100, "height": 100, "fps": 30 },
+            "scenes": [{ "id": "s", "duration": "1s", "nodes": [
+                { "tag": "table", "style": value, "children": [
+                    { "tag": "tr", "children": [{ "tag": "td", "content": "x" }] }
+                ]}
+            ]}]
+        })
+    }
+
+    #[test]
+    fn rejects_unsupported_units_with_a_path() {
+        let err = parse_project_json(&project_with_style(serde_json::json!({ "padding": "1em" })).to_string())
+            .expect_err("em must be rejected");
+        let msg = err.to_string();
+        assert!(msg.contains("scenes[0].nodes[0].style.padding"), "{msg}");
+        assert!(msg.contains("px, %"), "{msg}");
+    }
+
+    #[test]
+    fn accepts_supported_units_and_free_form_strings() {
+        for style in [
+            serde_json::json!({ "padding": "18px 24px" }),
+            serde_json::json!({ "width": "50%" }),
+            serde_json::json!({ "padding": 12 }),
+            serde_json::json!({ "transform": "translateX(10em) scale(2)" }),
+            serde_json::json!({ "boxShadow": "0 4px 12px rgba(0,0,0,0.5)" }),
+            serde_json::json!({ "fontFamily": "Inter" }),
+        ] {
+            let raw = project_with_style(style.clone()).to_string();
+            parse_project_json(&raw).unwrap_or_else(|e| panic!("{style} should parse: {e}"));
+        }
     }
 }

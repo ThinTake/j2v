@@ -56,7 +56,10 @@ impl<'de> Deserialize<'de> for LengthPercentageAuto {
                 } else if let Ok(pts) = token.parse::<f32>() {
                     Ok(LengthPercentageAuto::Points(pts))
                 } else {
-                    Err(D::Error::custom(format!("Invalid length: '{}'", s)))
+                    Err(D::Error::custom(format!(
+                        "Invalid length: '{}' — use px, %, or a plain number (em/rem/vh are not supported)",
+                        s
+                    )))
                 }
             }
             _ => Err(D::Error::custom("Expected number or string for length")),
@@ -115,7 +118,10 @@ impl<'de> Deserialize<'de> for LengthPercentage {
                 } else if let Ok(pts) = token.parse::<f32>() {
                     Ok(LengthPercentage::Points(pts))
                 } else {
-                    Err(D::Error::custom(format!("Invalid length: '{}'", s)))
+                    Err(D::Error::custom(format!(
+                        "Invalid length: '{}' — use px, %, or a plain number (em/rem/vh are not supported)",
+                        s
+                    )))
                 }
             }
             _ => Err(D::Error::custom("Expected number or string for length")),

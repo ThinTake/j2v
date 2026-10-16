@@ -1,96 +1,242 @@
 # Table Node
 
-Real HTML table layout in the Rust (`j2v`) engine: `table`, `thead`, `tbody`, `tfoot`, `tr`, `th`, `td`, `caption`, `colgroup`, `col`, with `colspan`/`rowspan`, auto and fixed column sizing, both border models, captions and per-row animation. Behavioral port of the TypeScript `<table>` node family (`packages/core/src/nodes/table.ts`) — the TS node creates actual `HTMLTableElement`s and lets the browser run the table algorithm; this port reimplements that algorithm (CSS 2.1 §17.5) for the offline Skia renderer.
+Real HTML tables in the Rust (`j2v`) engine. You write `table` / `thead` / `tr` / `td` exactly as you would in HTML, set `colspan`, `rowspan`, `borderCollapse`, `tableLayout`, captions and column widths, and the engine runs the real CSS table algorithm — column sizing, row heights, spanning, both border models, per-row animation.
 
-- Example project: `examples/table-node-demo.json` (scenes `benchmark`, `spans`, `separate-spacing`, `fixed-layout`, `auto-width`, `cell-content`, `staggered-rows`)
+The TypeScript version of this node is a thin wrapper that creates actual `HTMLTableElement`s and lets the browser do the layout; this port reimplements that algorithm (CSS 2.1 §17.5) with Skia so it renders offline, frame by frame.
+
+- Example project: `examples/table-node-demo.json` (scenes `benchmark`, `spans`, `separate-spacing`, `fixed-layout`, `auto-width`, `cell-content`, `alignment-and-sections`, `staggered-rows`)
 - Implementation: `crates/j2v-render/src/table_node.rs` (`layout_table`, `measure_table`, `render_table_node`, `sanitize_content`, `measure_text`)
-- Wiring: `crates/j2v-render/src/painter.rs` (`"table"` arm + shared `eval_node_anim`), `crates/j2v-render/src/layout_bridge.rs` (table measure callback), `crates/j2v-types` (`padding` shorthand + table style props)
+- Wiring: `crates/j2v-render/src/painter.rs` (`"table"` arm + shared `eval_node_anim`), `crates/j2v-render/src/layout_bridge.rs` (table measure callback), `crates/j2v-types` (`padding` shorthand + table style properties)
 
-## 1. Minimal usage
+---
+
+## 1. Quick start
+
+Copy this whole file to `my-table.json` and run the last line. It renders a rounded "card" table with a colored header, zebra stripes and colored status text:
 
 ```json
 {
-    "tag": "table",
-    "style": { "width": "900px", "borderCollapse": "collapse", "fontSize": "20px" },
-    "children": [
+  "version": "1.0",
+  "meta": { "title": "My first table", "width": 960, "height": 540, "fps": 30, "background": "#0f172a" },
+  "scenes": [
+    {
+      "id": "first-table",
+      "duration": "4s",
+      "background": "#0f172a",
+      "nodes": [
         {
-            "tag": "tr",
-            "children": [
-                { "tag": "th", "content": "Name" },
-                { "tag": "th", "content": "Score" }
-            ]
-        },
-        {
-            "tag": "tr",
-            "children": [
-                { "tag": "td", "content": "J2V" },
-                { "tag": "td", "content": "60.0", "style": { "textAlign": "right" } }
-            ]
+          "tag": "div",
+          "style": {
+            "display": "flex", "flexDirection": "column",
+            "alignItems": "center", "justifyContent": "center",
+            "width": "100%", "height": "100%", "gap": "28px"
+          },
+          "children": [
+            { "tag": "h2", "content": "Release checklist", "style": { "color": "#f8fafc", "fontSize": "36px" } },
+            {
+              "tag": "table",
+              "style": {
+                "width": "820px",
+                "borderCollapse": "collapse",
+                "backgroundColor": "#1e293b",
+                "borderRadius": "14px",
+                "overflow": "hidden",
+                "border": "1px solid #334155",
+                "color": "#f8fafc",
+                "fontSize": "20px"
+              },
+              "children": [
+                {
+                  "tag": "thead",
+                  "children": [
+                    {
+                      "tag": "tr",
+                      "style": { "backgroundColor": "#0284c7" },
+                      "children": [
+                        { "tag": "th", "content": "Step", "style": { "padding": "14px 20px", "textAlign": "left" } },
+                        { "tag": "th", "content": "Status", "style": { "padding": "14px 20px", "textAlign": "left" } }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "tbody",
+                  "children": [
+                    {
+                      "tag": "tr",
+                      "style": { "backgroundColor": "rgba(56, 189, 248, 0.12)" },
+                      "children": [
+                        { "tag": "td", "content": "<strong>Build</strong>", "style": { "padding": "14px 20px" } },
+                        { "tag": "td", "content": "<span style=\"color:#4ade80;\">done</span>", "style": { "padding": "14px 20px" } }
+                      ]
+                    },
+                    {
+                      "tag": "tr",
+                      "children": [
+                        { "tag": "td", "content": "Tests", "style": { "padding": "14px 20px" } },
+                        { "tag": "td", "content": "<span style=\"color:#fbbf24;\">running</span>", "style": { "padding": "14px 20px" } }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "tfoot",
+                  "children": [
+                    {
+                      "tag": "tr",
+                      "children": [
+                        { "tag": "td", "content": "2 steps", "attrs": { "colspan": 2 }, "style": { "padding": "12px 20px", "textAlign": "center", "color": "#94a3b8" } }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
-    ]
+      ]
+    }
+  ]
 }
 ```
 
-Cell content comes from `content`; child nodes of a cell become block content stacked under the text. Sections (`thead`/`tbody`/`tfoot`), `colgroup`/`col` and `caption` are optional — rows may also sit directly under `<table>`.
+```bash
+./target/debug/j2v frame my-table.json --time 2s -o table.png   # one frame → PNG
+```
 
-## 2. HTML user-agent defaults
+Four things in that snippet are doing most of the work, and each is explained below:
 
-Reproduced exactly, so a project looks the same here as it does in the JS (browser) renderer:
+| Snippet | Why |
+|---|---|
+| `"width": "820px"` on the table | Without a width the table shrink-wraps to its content; a width gives you control over column sizes. |
+| `"borderCollapse": "collapse"` | Removes the 2px gaps between cells (HTML's default is `separate`). |
+| `"borderRadius"` + `"overflow": "hidden"` | The "card" look: rounded corners that clip the grid. |
+| `"padding": "14px 20px"` on every cell | The HTML default is **1px**. Cells look cramped without padding. |
 
-| Property | UA value | Notes |
+## 2. The mental model (30 seconds)
+
+A table is a **grid of columns** derived from its rows:
+
+```
+table
+├── caption          (optional) — a title above or below the grid
+├── colgroup / col   (optional) — column widths
+├── thead            (optional) — header rows
+│   └── tr
+│       └── th / td
+├── tbody            (optional) — body rows
+│   └── tr
+│       └── th / td
+└── tfoot            (optional) — footer rows
+    └── tr
+        └── th / td
+```
+
+Rules that explain almost everything:
+
+1. **Columns come from rows, not the other way round.** The first cell of a row lands in column 1, the next in column 2, and so on. A cell with `colspan: 2` takes two of them; a cell above it with `rowspan: 3` keeps its column busy for three rows.
+2. **Sections are optional and only organize rows.** `thead` always draws first and `tfoot` always draws last, wherever you put them in the JSON. Rows may also sit directly under `table`.
+3. **Cell text lives in `content`; other nodes are block content** and stack below the text.
+4. **The browser's defaults apply.** `td`/`th` get 1px padding, cells are 2px apart, `th` is bold and centered, and everything is vertically centered in its row.
+
+## 3. HTML user-agent defaults
+
+Reproduced exactly, so a project looks the same here as in the JS (browser) renderer:
+
+| Property | UA value | Consequence |
 |---|---|---|
 | `th, td` padding | `1px` | Set `padding` per cell for anything readable. |
-| `border-collapse` | `separate` | ⇒ `border-spacing: 2px` (half a gap outside the grid, one gap between cells). |
+| `border-collapse` | `separate` | ⇒ `border-spacing: 2px`: half a gap outside the grid, a full gap between cells. |
 | `th` font-weight | `700` (bold) | Overridden by an explicit `fontWeight` on the cell. |
-| `th` text-align | `center` | `td` inherits `text-align` from the table. |
-| `vertical-align` | `middle` | Inherited from the table (`td, th { vertical-align: inherit }`). |
+| `th` text-align | `center` | **Headers center by default** while `td` cells follow the table's `text-align` (left). Set `textAlign` on the `th` to match your data. |
+| `vertical-align` | `middle` | Cell content is centered in its row. |
 | font size / color | engine defaults (20px, white) | Inherited down `table → section → row → cell`. |
 
-## 3. Style reference
+## 4. Structure rules
 
-### Table
+| Tag | Role |
+|---|---|
+| `table` | The grid container. Owns `width`, `height`, `borderCollapse`, `borderSpacing`, `tableLayout`, `captionSide`, background/border/radius/shadow. |
+| `thead` / `tbody` / `tfoot` | Row groups. Can set a background or border; rows inherit typography from them. |
+| `tr` | One row. Owns `height`, background/border, animation and timing. |
+| `th` / `td` | One cell. `th` is bold + centered by default. |
+| `caption` | Table title. `captionSide: top` (default) or `bottom`. |
+| `colgroup` / `col` | Column widths. They are never painted. |
+
+**What is ignored:** a node that is not one of those ten tags and not a cell's block child is skipped, and so are its children (there are no anonymous table objects — put rows inside a section or directly under `table`).
+
+## 5. Cell content
+
+`content` is sanitized inline HTML. These twelve tags survive, everything else is stripped (text is kept):
+
+`strong` `em` `b` `i` `u` `br` `code` `sub` `sup` `mark` `small` `span`
+
+```json
+{ "tag": "td", "content": "<strong>Bold</strong> <em>italic</em> <code>x()</code> <mark>hi</mark><br>second line" }
+```
+
+- `<span style="color: #4ade80;">…</span>` is the way to color part of a cell. Only `color` is read from the inline `style` attribute — use `<strong>` / `<em>` for weight and slant.
+- `<br>` starts a new line inside the cell.
+- A cell may also contain **block nodes** (`div`, `img`, …). They are measured and stacked under the cell's text, in document order, and they may nest:
+
+```json
+{ "tag": "td", "style": { "padding": "14px" }, "children": [
+    { "tag": "div", "content": "Title", "style": { "fontSize": "18px", "color": "#38bdf8" }, "children": [
+        { "tag": "div", "content": "sub-line", "style": { "fontSize": "16px", "color": "#94a3b8" } }
+    ]}
+]}
+```
+
+Inside a cell, blocks form a simple vertical stack: give them `width`/`height` if you need specific sizes (flex/grid layout inside a cell is not run — it just stacks).
+
+## 6. Style reference
+
+### Units
+
+Every length in this engine is **`px`**, a **percentage**, or a **bare number** (treated as px). `"18px"`, `"50%"` and `18` are all fine.
+
+`em`, `rem`, `vh`, `vw`, `pt` and friends are **not** supported — the engine has no font/viewport context to resolve them, and silently guessing produces cramped tables. Writing one fails fast with the exact property path:
+
+```
+Project parsing error: Validation error: scenes[0].nodes[0].children[1].style.padding:
+  "1em" uses "em", which the engine cannot resolve — use px, %, or a plain number
+```
+
+### On `<table>`
 
 | Style | Values | Effect |
 |---|---|---|
-| `width` | length / percent / `auto` | Definite width drives the column distribution; `auto` shrink-wraps to max-content (clamped to the parent). |
-| `height` | length / percent | Minimum height — extra space is distributed over rows. Omitted ⇒ the grid hugs its rows. |
-| `borderCollapse` | `collapse` \| `separate` | `collapse` removes all cell spacing (see §6). |
-| `borderSpacing` | length | Gutter between cells (and half outside the grid) in `separate` mode. Default `2px`. |
-| `tableLayout` | `auto` \| `fixed` | `fixed` sizes columns from `<col>` widths and the first row only (§5). |
+| `width` | length / percent / auto | A definite width drives the column distribution; `auto` shrink-wraps to the content (never wider than the parent). |
+| `height` | length / percent | Minimum height — the extra space is spread over the rows. Omit it and the grid hugs its rows. |
+| `borderCollapse` | `collapse` \| `separate` | See §8. |
+| `borderSpacing` | length | Gutter between cells (and half outside the grid). Default `2px`. |
+| `tableLayout` | `auto` \| `fixed` | See §7. |
 | `captionSide` | `top` \| `bottom` | Where `<caption>` sits. Default `top`. |
-| `padding`, `border`, `borderRadius`, `backgroundColor`, `background` (gradient), `boxShadow`, `overflow` | — | The table box, drawn around the grid. |
-| `color`, `fontFamily`, `fontSize`, `fontWeight`, `textAlign`, `verticalAlign`, `lineHeight`, … | — | Inherited by every cell unless the cell sets its own. |
+| `padding`, `border`, `borderRadius`, `backgroundColor`, `background` (gradient), `boxShadow`, `overflow` | — | The table box around the grid. |
+| `color`, `fontFamily`, `fontSize`, `fontWeight`, `textAlign`, `verticalAlign`, `lineHeight`, … | — | Inherited by every cell unless the cell overrides it. |
 
-### Row (`tr`) / section (`thead`, `tbody`, `tfoot`)
+### On `<tr>` and on sections
 
 | Style / attr | Effect |
 |---|---|
 | `height` (style or `height` attr) | Row height floor. |
-| `backgroundColor`, `background`, `border` (e.g. `borderBottom`) | Painted behind the cells, across the full grid width — the classic zebra/rule pattern. |
-| `animationIn` / `animationOut` / `start` / `end` | Row-level animation and timing (§7). |
+| `backgroundColor`, `background`, `border` (e.g. `borderBottom`) | Painted behind the cells across the full grid width — the zebra-stripe / rule pattern. |
+| `animationIn` / `animationOut` / `start` / `end` | Row animation and timing (§9). |
 
-### Cell (`td`, `th`)
+### On `<th>` / `<td>`
 
-| Style | Effect |
-|---|---|
-| `width` (or `width` attr) | Preferred width; acts as a **minimum** for the column in auto layout, an exact width in fixed layout. |
-| `height` | Content height (the row still grows to the tallest cell). |
-| `padding` | Shorthand, 1–4 values: `"8px"`, `"18px 24px"`, `"4px 8px 12px"`, `"1px 2px 3px 4px"`. Longhands (`paddingTop`, …) override it. |
-| `textAlign` / `verticalAlign` | Horizontal / vertical placement of the content box. Also settable with the legacy `align` / `valign` attrs. |
-| `backgroundColor`, `border`, `borderRadius`, `overflow`, `opacity`, `transform`, `filter`, `animationIn` | Standard cell styling; `overflow: hidden` clips content to the cell's rounded box. |
-| `color`, `fontSize`, `fontWeight`, `fontFamily` | Per-cell typography (overrides inheritance). |
-
-### Attributes
-
-| Attr | Applies to | Effect |
+| Style | Values | Effect |
 |---|---|---|
-| `colspan`, `rowspan` | `td`, `th` | Grid spans. Attribute names are matched case-insensitively, so `colSpan` works too. |
-| `width`, `height` | `td`, `th`, `tr`, `table` | Legacy presentational sizing — pixels, or `%` when written as `"50%"`. |
-| `align`, `valign` | `td`, `th` | Legacy `text-align` / `vertical-align`. |
-| `span`, `width` | `col`, `colgroup` | How many columns the entry covers and their width. |
-| `scope`, `headers`, `abbr` | `th`, `td` | Accessibility metadata — accepted and ignored (no visual effect, same as a browser without AT). |
+| `width` (or `width` attr) | length / percent | Preferred width. Acts as a **minimum** in auto layout, exact in fixed layout. |
+| `height` | length | Content height (the row still grows to the tallest cell). |
+| `padding` | 1–4 values | `"8px"`, `"18px 24px"`, `"4px 8px 12px"`, `"1px 2px 3px 4px"`. Longhands (`paddingTop`, …) win. |
+| `textAlign` | `left` \| `center` \| `right` \| `justify` | Horizontal placement of the content. Also the legacy `align` attr. |
+| `verticalAlign` | `top` \| `middle` \| `bottom` \| `baseline` | Vertical placement. `sub`, `super`, `text-top`, `text-bottom` behave as `baseline` (CSS does not allow them on cells). Also the legacy `valign` attr. |
+| `backgroundColor`, `background`, `border`, `borderRadius`, `overflow` | — | Per-cell chrome. `overflow: hidden` clips content to the cell's rounded box. |
+| `opacity`, `transform`, `filter`, `animationIn`, `animationOut` | — | Per-cell animation, on top of the row's. |
+| `color`, `fontSize`, `fontFamily`, `fontWeight`, `fontStyle`, `lineHeight` | — | Per-cell typography (overrides inheritance). |
 
-### `<colgroup>` / `<col>`
+### On `<colgroup>` / `<col>`
 
 ```json
 { "tag": "colgroup", "children": [
@@ -100,74 +246,126 @@ Reproduced exactly, so a project looks the same here as it does in the JS (brows
 ]}
 ```
 
-Column widths are **minimums** in auto layout and exact in fixed layout, matching CSS 2.1 §17.3. `<colgroup>` widths apply to every `col` inside it; `span` repeats an entry across columns.
+Column widths are **minimums** in auto layout and exact in fixed layout (CSS 2.1 §17.3). A `colgroup` width applies to every `col` inside it; `span` repeats an entry across columns; percentages resolve against the table width.
 
-## 4. Cell content
+## 7. How widths are decided
 
-`content` is sanitized HTML: only `strong`, `em`, `b`, `i`, `u`, `br`, `code`, `sub`, `sup`, `mark`, `small`, `span` survive (the TS allowlist). Anything else — `<div>`, `<a>`, `<marquee>`, `<script>` — is stripped, text kept.
+**`tableLayout: auto` (default)** — for each column, the engine measures every cell's:
+
+- **min-content width** — the widest single word (the narrowest the column may get);
+- **max-content width** — the whole text on one line (the width it *asks* for).
+
+Padding and borders are added on top, `colspan` cells share their requirement across the columns they span, and `<col>` widths raise the minimum. Then:
+
+- Table wider than the sum of the max-content widths ⇒ the **surplus goes to the columns that can grow**, in proportion to `max − min`.
+- Table narrower ⇒ columns shrink proportionally, never below min-content.
+- `width: auto` ⇒ the table is as wide as its content needs, clamped to the parent.
+
+> **"Why is my other column so narrow?"** Because its content cannot wrap. A column of single words has `min-content == max-content`, so it gets **no** surplus — the same rule browsers follow. Fix it by adding a `<colgroup>` width, a wider table, or by giving the cell text a space so it can wrap.
+
+**`tableLayout: fixed`** — content is ignored for sizing: `<col>`/`<colgroup>` widths first, then the first row's cell widths (a `colspan` shares its width over the spanned columns), and whatever is left is split evenly. Long text wraps instead of widening the column.
+
+## 8. Borders: the two models
+
+- **`separate` (HTML default)** — every cell draws its own border with `border-spacing` gutters between them. Good for spreadsheets with visible grid lines.
+- **`collapse`** — no gaps, adjacent cell borders touch. Combine with `borderRadius` + `overflow: hidden` for a modern card.
+
+In `collapse` mode each cell still paints its own edges, so keep cell borders consistent (the classic "which border wins" conflict resolution is not implemented).
+
+## 9. Animation and timing
+
+`animationIn`, `animationOut`, `start` and `end` work on rows **and** on cells, exactly like any other node:
 
 ```json
-{ "tag": "td", "content": "<strong>Bold</strong> <span style=\"color:#4ade80;\">green</span><br>second line" }
+{ "tag": "tr", "start": "1.4s", "animationIn": { "preset": "fadeInLeft", "duration": "0.4s" },
+  "style": { "backgroundColor": "rgba(56,189,248,0.12)" }, "children": [ … ] }
 ```
 
-A cell may also contain child nodes (`div`, `img`, …). They are measured and stacked as blocks under the cell's text, in document order.
+- A row's opacity/transform wraps the cells inside it (that is what animating a `<tr>` does in the DOM); cells can animate on top.
+- A row whose `start` has not been reached **does not exist yet**: it takes no grid slot, no row height and no column width, and the table's box shrinks to the rows that are present. A staggered table therefore grows row by row instead of showing an empty frame.
 
-## 5. Column sizing
+## 10. Recipes
 
-**`auto` (default)** — per column, the widest min-content and max-content of its cells (shaped text + padding + borders); spanning cells spread their requirement over the spanned columns. Then:
+**Zebra stripes** — alternate a background on every other row:
 
-- definite table `width` wider than the sum of max-content ⇒ the surplus goes to columns proportionally to `max − min` (a column that cannot wrap gets nothing — exactly what browsers do);
-- narrower ⇒ proportional shrink, never below min-content;
-- `width: auto` ⇒ the grid is max-content wide, clamped to the parent.
+```json
+{ "tag": "tr", "style": { "backgroundColor": "rgba(255,255,255,0.04)" }, "children": [ … ] }
+```
 
-**`fixed`** — content is ignored for sizing: `<col>`/`<colgroup>` widths first, then the first row's cell widths (`colspan` divided across the spanned columns), and whatever is left is split evenly.
+**Highlight one row** — same mechanism, stronger color; combine with `animationIn` to draw attention.
 
-Row heights come from the tallest cell; a row-spanning cell that needs more room grows the rows it covers (extra height lands on the last spanned row).
+**Right-aligned numbers** — `{ "tag": "td", "style": { "textAlign": "right" } }`; add `"fontVariantNumeric": "tabular-nums"` so digits line up.
 
-## 6. Border models
+**Status chips** — a cell with its own background and radius:
 
-- `separate` (default) — each cell draws its own border, with `border-spacing` gutters; half a gap sits outside the grid.
-- `collapse` — no spacing, adjacent cell borders meet, and the table's own border/radius still draws around the grid. Border-conflict resolution (wider-wins) is *not* implemented: each cell paints its own edges, so set consistent borders on all cells.
+```json
+{ "tag": "td", "style": { "padding": "6px 12px", "backgroundColor": "#14532d", "color": "#4ade80", "borderRadius": "999px", "textAlign": "center" } }
+```
 
-## 7. Animation and timing
+**Table title** — `<caption>`; it never overlaps the grid and centers itself unless you set `textAlign`.
 
-`animationIn`/`animationOut`/`start`/`end` work on rows **and** cells, exactly as on any other node — a row's opacity/transform wraps the cells it contains (the browser's behavior), and cells may animate independently on top.
+**Fixed dashboard grid** — `tableLayout: fixed` + `<colgroup>` keeps columns identical frame to frame, which matters when values animate.
 
-A `tr` whose `start` has not been reached does not exist yet: it takes no grid slot, no row height, no column width, and the table's own box shrinks to the rows that are present — so a staggered table grows row by row instead of drawing an empty frame.
-
-## 8. Using the table node from the CLI
+## 11. Using it from the CLI
 
 ```bash
-# One frame of the staggered scene, mid-animation
-./target/debug/j2v frame project.json --time 29.2s -o table.png
+# One frame at a given time
+./target/debug/j2v frame project.json --time 29s -o table.png
 
-# Contact sheet across every table scene
-./target/debug/j2v strip project.json -n 7 --columns 4 -o strip.png
+# Contact sheet across the whole project
+./target/debug/j2v strip project.json -n 8 --columns 4 -o strip.png
 
-# Scene layout + timing
+# Scene boundaries and durations (to pick a timestamp)
 ./target/debug/j2v duration project.json
+
+# Resolved timeline: resolved start/end per node — handy for row timing
+./target/debug/j2v inspect project.json
+
+# Full render
+./target/debug/j2v render project.json -o out.mp4
 ```
 
-Determinism: layout is pure geometry and shaped-text measurement — the same timestamp renders byte-identical pixels.
+Determinism: layout is pure geometry plus shaped-text measurement (memoized), so the same timestamp renders byte-identical pixels on every run. Scene layout is computed once and reused for every frame.
 
-## 9. Authoring tips
+## 12. Parity with the JS renderer
 
-1. **Set cell padding.** The UA default is 1px; without it a table looks cramped exactly as it does in a browser.
-2. **Pin the table width** (`width: "1000px"` or `"100%"`) when you want predictable columns; auto width shrink-wraps to content.
-3. **Give columns room** with `<colgroup>` when the surplus-width rule squeezes a narrow column — a column whose text cannot wrap never grows.
-4. **Rows under a `rowspan` hold one cell fewer**, because the spanned column is occupied. Writing the full cell count silently creates an extra grid column (same as HTML).
-5. **`borderCollapse: collapse` + `borderRadius` + `overflow: hidden`** is the standard "card" look for a table.
-6. **Long text wants `tableLayout: fixed`** — with fixed columns the cell wraps instead of stretching the column.
+Matches the browser/JS behavior for: the ten tags, `colspan`/`rowspan` occupancy, auto and fixed column algorithms, surplus distribution, row-height and rowspan growth, `thead`/`tfoot` ordering, the UA defaults in §3, the twelve safe inline tags, legacy `align`/`valign`/`width`/`height`/`border` attributes, captions, and per-row/per-cell animation and timing.
 
-## 10. Troubleshooting
+Deliberate differences:
+
+| Area | Difference |
+|---|---|
+| Border conflicts | No "wider border wins" resolution in `collapse` mode; each cell paints its own edges. |
+| Anonymous boxes | A stray node inside a table (e.g. a `div` between two rows) is skipped instead of being wrapped in an implicit row/cell. |
+| Cell block children | Vertical stack only — flex/grid inside a cell is not run. |
+| `visibility: collapse` | Not implemented on rows/columns. |
+| Font sizes | Cells inherit the engine's 20px default instead of the browser's 16px, so projects should set `fontSize` explicitly. |
+
+## 13. Troubleshooting
 
 | Symptom | Cause / fix |
 |---|---|
-| Text squashed / one word per line | Column narrower than its content: set `<colgroup>` widths or a table `width`. |
-| Extra empty column appears | Rows under a `rowspan` carried the full cell count — a spanned column is already occupied (§9.4). |
-| Spurious wrap of a single character | Fixed by the +1px measurement slack; if it recurs, file the cell text and font size. |
-| Empty box where rows should appear | Rows have a `start` in the future — the table is drawn around the rows that are active. |
-| Table collapses to zero height | No explicit `width` **and** no measurable content (text-bearing cells or sized children). Give it a `width` or content. |
-| `colspan`/`rowspan` ignored | Attribute names are matched case-insensitively; values must be numeric (`"2"` or `2`). Out-of-range spans are clamped to the grid. |
-| `<script>` in cell content | Stripped by the sanitizer; only the 12 safe inline tags render. |
-| Cell content spills past its border | `overflow: hidden` on the cell clips to the cell's rounded box. |
+| Table invisible / zero height | No `width` **and** nothing measurable to size it. Give it a `width`, or text/sized children in the cells. |
+| Everything crammed against the borders | Cells have the 1px UA padding — set `padding` per cell. |
+| 2px gaps you did not want | That is `border-collapse: separate`, the HTML default. Set `"borderCollapse": "collapse"`. |
+| Header text not above the data | It is centered by default while data is left-aligned. Set `textAlign` on the `th`. |
+| A column is much narrower than its siblings | Its content cannot wrap, so it gets no surplus width. Add a `<colgroup>` width, a wider table, or wrappable text (§7). |
+| An extra empty column appeared | A row under a `rowspan` carried the full cell count. A spanned column is already occupied, so those rows hold one cell fewer. |
+| `colspan` / `rowspan` ignored | Values must be numeric (`2` or `"2"`); names are matched case-insensitively. Spans larger than the grid are clamped. |
+| Rounded corners not clipping the header | `borderCollapse: collapse` + `borderRadius` + `overflow: hidden` on the **table**. |
+| Empty gap where rows should appear | Those rows have a `start` in the future — the table only draws the rows that are active. |
+| Cell text overlapping the next row | Fixed by the second measurement pass; if you hit it, file the cell text and the table width. |
+| `<span style="font-weight:bold">` had no effect | Inline `style` on a span only honors `color`; use `<strong>`. |
+| Cell text or `<div>` disappeared | Tags outside the twelve-tag allowlist are stripped from `content`; use child nodes for block content. |
+
+## 14. Glossary
+
+| Term | Meaning |
+|---|---|
+| **UA default** | The value a browser applies when you do not set it (here: 1px cell padding, 2px `border-spacing`, bold centered `th`, centered `vertical-align`). |
+| **min-content width** | Width of the widest single word — how narrow a column may become. |
+| **max-content width** | Width of the text on one line with no wrapping — how wide a column wants to be. |
+| **colspan / rowspan** | Number of grid columns / rows a cell occupies. |
+| **cell padding** | Space inside a cell between its text and its border. |
+| **border-spacing** | Gap between neighbouring cells (`separate` model only). |
+| **surplus width** | Table width minus the sum of the columns' max-content widths; distributed to the columns that can grow. |

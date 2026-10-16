@@ -368,6 +368,9 @@ pub struct TextMetrics {
     pub min_w: f32,
     pub max_w: f32,
     pub height: f32,
+    /// Ascent of the first line, i.e. the distance from the top of the laid-out
+    /// text to its first baseline.
+    pub ascent: f32,
 }
 
 /// (text hash, font size, weight, family, align, line height, avail width, font set)
@@ -423,7 +426,12 @@ fn hash_text(text: &str) -> u64 {
 fn measure_text_uncached(text: &str, style: &Style, fonts: &FontRegistry, avail_w: Option<f32>) -> TextMetrics {
     if text.trim().is_empty() {
         let empty = create_paragraph(&text_params("", style), fonts, 100_000.0);
-        return TextMetrics { min_w: 0.0, max_w: 0.0, height: empty.height() };
+        return TextMetrics {
+            min_w: 0.0,
+            max_w: 0.0,
+            height: empty.height(),
+            ascent: first_line_ascent(&empty),
+        };
     }
     let full = create_paragraph(&text_params(text, style), fonts, 100_000.0);
     // +1px: laying a run out at exactly its intrinsic width can spill the last
@@ -435,8 +443,8 @@ fn measure_text_uncached(text: &str, style: &Style, fonts: &FontRegistry, avail_
     // so a token keeps the inline styling it carries.
     let mut min_w: f32 = 0.0;
     for line in split_on_br(text) {
-        for token in line.split_whitespace() {
-            let w = create_paragraph(&text_params(token, style), fonts, 100_000.0)
+        for token in split_words_preserving_tags(line) {
+            let w = create_paragraph(&text_params(&token, style), fonts, 100_000.0)
                 .max_intrinsic_width();
             if w > min_w {
                 min_w = w;
@@ -451,8 +459,53 @@ fn measure_text_uncached(text: &str, style: &Style, fonts: &FontRegistry, avail_
         Some(w) if w > 1.0 => w,
         _ => (max_w + 8.0).max(8.0),
     };
-    let height = create_paragraph(&text_params(text, style), fonts, layout_w).height();
-    TextMetrics { min_w, max_w, height }
+    let laid_out = create_paragraph(&text_params(text, style), fonts, layout_w);
+    TextMetrics {
+        min_w,
+        max_w,
+        height: laid_out.height(),
+        ascent: first_line_ascent(&laid_out),
+    }
+}
+
+/// Distance from the top of a laid-out paragraph to its first baseline.
+fn first_line_ascent(para: &skia_safe::textlayout::Paragraph) -> f32 {
+    para.get_line_metrics()
+        .first()
+        .map(|lm| lm.ascent as f32)
+        .unwrap_or(0.0)
+}
+
+/// Splits into words for min-content measurement **without** cutting inside a
+/// tag: `<span style="color:#4ade80;">done</span>` is one word, not
+/// `<span` + `style="color:#4ade80;">done</span>` (splitting there measures the
+/// raw markup as text and inflates the column's minimum width).
+fn split_words_preserving_tags(text: &str) -> Vec<String> {
+    let mut words: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    let mut in_tag = false;
+    for c in text.chars() {
+        match c {
+            '<' => {
+                in_tag = true;
+                cur.push(c);
+            }
+            '>' => {
+                in_tag = false;
+                cur.push(c);
+            }
+            c if c.is_whitespace() && !in_tag => {
+                if !cur.is_empty() {
+                    words.push(std::mem::take(&mut cur));
+                }
+            }
+            c => cur.push(c),
+        }
+    }
+    if !cur.is_empty() {
+        words.push(cur);
+    }
+    words
 }
 
 /// Splits text on `<br>` / `<br/>` (case-insensitive) — each fragment is a
@@ -618,6 +671,10 @@ pub struct TableCell<'a> {
     pub min_w: f32,
     pub max_w: f32,
     pub content_h: f32,
+    /// Ascent of the first text line (used by `vertical-align: baseline`).
+    pub ascent: f32,
+    /// Row baseline to align this cell's text to (`vertical-align: baseline`).
+    pub baseline_y: f32,
     /// Border box in table-local coordinates.
     pub rect: Rect,
 }
@@ -823,6 +880,15 @@ pub fn layout_table<'a>(
         }
     }
 
+    // Browsers render `thead` first and `tfoot` last no matter where the
+    // source puts them (CSS 2.1 §17.2 `table-header-group`/`table-footer-group`),
+    // so order the rows by section while keeping document order inside each.
+    row_refs.sort_by_key(|(_, section, _, _)| match section {
+        TableSection::Head => 0,
+        TableSection::Body => 1,
+        TableSection::Foot => 2,
+    });
+
     // --- Grid placement (CSS 2.1 §17.2.1) ---------------------------------
     struct Draft<'a> {
         node: &'a ResolvedNode,
@@ -908,12 +974,12 @@ pub fn layout_table<'a>(
             .filter(|t| !t.is_empty());
 
         let block_h = measure_block_children(node, inner_w - bx - padding[1] - padding[3], &effective, fonts);
-        let (min_w, max_w, text_h) = match text.as_deref() {
+        let (min_w, max_w, text_h, text_ascent) = match text.as_deref() {
             Some(t) if !t.trim().is_empty() => {
                 let m = measure_text(t, &effective, fonts, None);
-                (m.min_w, m.max_w, m.height)
+                (m.min_w, m.max_w, m.height, m.ascent)
             }
-            _ => (0.0, 0.0, 0.0),
+            _ => (0.0, 0.0, 0.0, 0.0),
         };
         let child_min = measure_block_min_width(node, &effective, fonts);
         let content_h = text_h + block_h;
@@ -938,6 +1004,8 @@ pub fn layout_table<'a>(
             min_w: (min_w.max(child_min) + bx + padding[1] + padding[3]).max(0.0),
             max_w: (max_w.max(child_min) + bx + padding[1] + padding[3]).max(0.0),
             content_h,
+            ascent: text_ascent,
+            baseline_y: 0.0,
             rect: Rect::from_xywh(0.0, 0.0, 0.0, 0.0),
         });
     }
@@ -1134,6 +1202,26 @@ pub fn layout_table<'a>(
             .sum::<f32>()
             + spacing * (cell.row_span as f32 - 1.0);
         cell.rect = Rect::from_xywh(x, y, w, h);
+    }
+
+    // Row baselines (CSS 2.1 §17.5.3): cells aligned on their baseline share
+    // the row's, which is the deepest first-line ascent among them. Cells that
+    // are not baseline-aligned do not move it.
+    let mut row_baseline = vec![0.0f32; row_h.len()];
+    for cell in cells.iter() {
+        if cell.valign != VerticalAlign::Baseline || cell.text.is_none() {
+            continue;
+        }
+        let inner_top = cell.rect.top + cell.borders.top.width + cell.padding[0];
+        let b = inner_top + cell.ascent;
+        if b > row_baseline[cell.row] {
+            row_baseline[cell.row] = b;
+        }
+    }
+    for cell in cells.iter_mut() {
+        if cell.valign == VerticalAlign::Baseline && cell.text.is_some() {
+            cell.baseline_y = row_baseline[cell.row];
+        }
     }
 
     let mut out_rows: Vec<TableRow<'a>> = Vec::with_capacity(row_refs.len());
@@ -1781,15 +1869,17 @@ fn paint_cell(
             let metrics = measure_text(text, &cell.effective, fonts, Some(content.width()));
             let text_h = metrics.height;
             let offset = match cell.valign {
-                VerticalAlign::Top | VerticalAlign::Sub | VerticalAlign::TextTop => 0.0,
-                VerticalAlign::Bottom | VerticalAlign::Super | VerticalAlign::TextBottom => {
-                    (content.height() - text_h).max(0.0)
-                }
-                // `middle` / `baseline`: center the line box in the cell, which
-                // is what a browser does for table cells.
-                VerticalAlign::Middle | VerticalAlign::Baseline => {
-                    (content.height() - text_h) * 0.5
-                }
+                VerticalAlign::Top => 0.0,
+                VerticalAlign::Bottom => (content.height() - text_h).max(0.0),
+                // CSS: `sub`/`super`/`text-top`/`text-bottom` do not apply to
+                // cells — the cell is aligned on its baseline instead.
+                VerticalAlign::Baseline
+                | VerticalAlign::Sub
+                | VerticalAlign::Super
+                | VerticalAlign::TextTop
+                | VerticalAlign::TextBottom => (cell.baseline_y - (rect.top + inner_y) - cell.ascent)
+                    .clamp(0.0, (content.height() - text_h).max(0.0)),
+                VerticalAlign::Middle => (content.height() - text_h) * 0.5,
             };
             let mut params = text_params(text, &cell.effective);
             params.text_align = skia_align(cell.align);
@@ -2453,6 +2543,67 @@ mod tests {
     }
 
     #[test]
+    fn test_thead_and_tfoot_order_rows_regardless_of_source_order() {
+        // Browsers always draw thead first and tfoot last, even when the
+        // source puts <tfoot> before <tbody>.
+        let table = node(serde_json::json!({
+            "tag": "table",
+            "style": {"width": "400px"},
+            "children": [
+                {"tag": "tfoot", "children": [{"tag": "tr", "content": null, "children": [{"tag": "td", "content": "footer"}]}]},
+                {"tag": "tbody", "children": [{"tag": "tr", "children": [{"tag": "td", "content": "body"}]}]},
+                {"tag": "thead", "children": [{"tag": "tr", "children": [{"tag": "th", "content": "head"}]}]}
+            ]
+        }));
+        let g = layout_table(&table, style_of(&table), 400.0, 0.0, &fonts(), None);
+        let text_in_order: Vec<&str> = g
+            .cells
+            .iter()
+            .map(|c| c.text.as_deref().unwrap_or(""))
+            .collect();
+        assert_eq!(text_in_order, vec!["head", "body", "footer"]);
+        // And the geometry follows that order.
+        assert!(g.cells[0].rect.top < g.cells[1].rect.top);
+        assert!(g.cells[1].rect.top < g.cells[2].rect.top);
+    }
+
+    #[test]
+    fn test_vertical_align_baseline_shares_the_row_baseline() {
+        let table = node(serde_json::json!({
+            "tag": "table",
+            "style": {"width": "500px", "fontSize": "20px"},
+            "children": [{"tag": "tr", "children": [
+                {"tag": "td", "content": "tall cell text", "attrs": {"valign": "baseline"},
+                 "style": {"padding": "10px", "fontSize": "40px"}},
+                {"tag": "td", "content": "small", "attrs": {"valign": "baseline"},
+                 "style": {"padding": "10px", "fontSize": "20px"}}
+            ]}]
+        }));
+        let g = layout_table(&table, style_of(&table), 500.0, 0.0, &fonts(), None);
+        let big = &g.cells[0];
+        let small = &g.cells[1];
+        assert!(big.ascent > small.ascent, "bigger font has a deeper ascent");
+        // Both align to the row baseline, i.e. their text tops differ by the
+        // ascent difference (the small cell sits lower).
+        assert!(big.baseline_y > 0.0 && small.baseline_y > 0.0);
+        assert!((big.baseline_y - small.baseline_y).abs() < 0.01, "one shared baseline");
+        let big_top = big.baseline_y - big.ascent;
+        let small_top = small.baseline_y - small.ascent;
+        assert!(small_top > big_top, "smaller text starts lower on the shared baseline");
+
+        // `middle` (the UA default) centers each cell instead.
+        let table = node(serde_json::json!({
+            "tag": "table",
+            "style": {"width": "500px", "fontSize": "20px"},
+            "children": [{"tag": "tr", "children": [
+                {"tag": "td", "content": "tall cell text", "style": {"padding": "10px", "fontSize": "40px"}}
+            ]}]
+        }));
+        let g = layout_table(&table, style_of(&table), 500.0, 0.0, &fonts(), None);
+        assert_eq!(g.cells[0].valign, VerticalAlign::Middle);
+    }
+
+    #[test]
     fn test_definite_row_and_table_height_distribute() {
         let table = node(serde_json::json!({
             "tag": "table",
@@ -2722,6 +2873,41 @@ mod tests {
             "{:?} vs {:?}",
             first_row_only.col_max,
             all.col_max
+        );
+    }
+
+    #[test]
+    fn test_min_content_never_splits_inside_a_tag() {
+        // Regression: splitting `<span style="color:…">done</span>` on the space
+        // inside the tag measured the raw markup (~260px) as the widest word,
+        // which inflated min-content and starved the other columns.
+        let style = Style { font_size: Some(LengthPercentage::Points(20.0)), ..Default::default() };
+        let m = measure_text("<span style=\"color:#4ade80;\">done</span>", &style, &fonts(), None);
+        assert!(m.min_w <= m.max_w + 0.5, "min {} must not exceed max {}", m.min_w, m.max_w);
+        assert!(m.min_w < 120.0, "widest word is 'done': {}", m.min_w);
+
+        assert_eq!(split_words_preserving_tags("a <b>b</b> c").len(), 3);
+        // A space *inside* the tag does not split; a space in the text does.
+        assert_eq!(split_words_preserving_tags("<span style=\"color: red\">done</span>").len(), 1);
+        assert_eq!(split_words_preserving_tags("<span style=\"color: red\">x y</span>").len(), 2);
+        assert_eq!(split_words_preserving_tags("  spaced   out  ").len(), 2);
+
+        // And a table whose only styled cell has a space in its tag keeps
+        // sensible column widths.
+        let table = node(serde_json::json!({
+            "tag": "table",
+            "style": {"width": "820px", "fontSize": "20px"},
+            "children": [{"tag": "tr", "children": [
+                {"tag": "td", "content": "Deploy", "style": {"padding": "14px 20px"}},
+                {"tag": "td", "content": "<span style=\"color:#4ade80;\">done</span>", "style": {"padding": "14px 20px"}}
+            ]}]
+        }));
+        let g = layout_table(&table, style_of(&table), 820.0, 0.0, &fonts(), None);
+        // Neither column is starved (the bug made this 705px vs 114px).
+        assert!(
+            (g.columns[0] - g.columns[1]).abs() < 40.0 && g.columns[1] > g.columns[0] * 0.85,
+            "comparable content ⇒ comparable columns: {:?}",
+            g.columns
         );
     }
 

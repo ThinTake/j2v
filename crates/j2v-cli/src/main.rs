@@ -127,6 +127,20 @@ pub enum Commands {
     },
 }
 
+/// Parsing errors lose their inner cause when a style value fails inside an
+/// untagged enum, so re-attach the position to make the message actionable.
+fn describe_parse_error(err: &j2v_types::ProjectParseError) -> String {
+    match err {
+        j2v_types::ProjectParseError::Json(e) => format!(
+            "{} (line {}, column {})",
+            e,
+            e.line(),
+            e.column()
+        ),
+        other => other.to_string(),
+    }
+}
+
 fn main() {
     let cli = Cli::parse();
 
@@ -213,8 +227,10 @@ fn main() {
         }
         Commands::Frame { project, time, output } => {
             let start = Instant::now();
-            let proj = load_project_file(&project)
-                .unwrap_or_else(|e| panic!("Project parsing/loading error: {}", e));
+            let proj = load_project_file(&project).unwrap_or_else(|e| {
+                eprintln!("Project parsing error: {}", describe_parse_error(&e));
+                std::process::exit(1);
+            });
             let resolved = resolve_project(&proj)
                 .unwrap_or_else(|e| panic!("Timeline resolution error: {}", e));
 
