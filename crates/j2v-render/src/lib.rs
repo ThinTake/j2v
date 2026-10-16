@@ -26,6 +26,7 @@ pub mod qrcode_node;
 pub mod renderer;
 pub mod shapes;
 pub mod svg;
+pub mod table_node;
 pub mod text;
 pub mod ticker_node;
 pub mod transition_blend;
@@ -57,6 +58,11 @@ pub use progress_node::{evaluate_progress_ratio, render_progress_node};
 pub use qrcode_node::{render_qr_node, QrMatrix, QrMatrixCache};
 pub use renderer::render_project_frame;
 pub use svg::{parse_svg, parse_svg_str, render_usvg_tree, SvgCache};
+pub use shapes::parse_box_shadows;
+pub use table_node::{
+    is_table_internal_tag, is_table_tag, layout_table, measure_table, render_table_node,
+    sanitize_content, TABLE_TAGS,
+};
 pub use text::ParagraphCache;
 pub use ticker_node::{render_ticker_node, ticker_items, ticker_offset, ticker_period};
 pub use video::VideoCache;

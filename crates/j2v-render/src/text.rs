@@ -855,6 +855,10 @@ struct ActiveSpanState {
     mono: bool,
     kbd: bool,
     pre: bool,
+    /// `<sub>` / `<sup>` — baseline shift + size reduction (HTML UA sheet).
+    shift: f32,
+    /// `<small>` — font size reduction only.
+    small: bool,
 }
 
 #[inline]
@@ -890,6 +894,8 @@ fn build_styled_spans(
         mono: false,
         kbd: false,
         pre: false,
+        shift: 0.0,
+        small: false,
     }];
 
     // UTF-16 cursor into the shaped paragraph text; pill ranges are recorded
@@ -937,7 +943,8 @@ fn build_styled_spans(
                 if is_closing {
                     match tag_name.as_str() {
                         "b" | "strong" | "i" | "em" | "u" | "s" | "del" | "strike" | "mark"
-                        | "span" | "code" | "kbd" | "pre" | "samp" | "tt" => {
+                        | "span" | "code" | "kbd" | "pre" | "samp" | "tt" | "sub" | "sup"
+                        | "small" => {
                             if state_stack.len() > 1 {
                                 let popped = state_stack.pop().unwrap();
                                 builder.pop();
@@ -964,6 +971,26 @@ fn build_styled_spans(
                     match tag_name.as_str() {
                         "br" | "br/" => {
                             push_tracked_text(builder, &mut utf16_pos, "\n");
+                        }
+                        "sub" | "sup" => {
+                            // HTML UA sheet: baseline-shifted, smaller run.
+                            let mut next_state = state_stack.last().unwrap().clone();
+                            next_state.shift = if tag_name == "sub" { -0.33 } else { 0.33 };
+                            next_state.small = true;
+                            if let Some(c) = parse_tag_color(tag_trimmed) {
+                                next_state.color = Some(c);
+                            }
+                            apply_span_style(builder, base_style, font_family, &next_state);
+                            state_stack.push(next_state);
+                        }
+                        "small" => {
+                            let mut next_state = state_stack.last().unwrap().clone();
+                            next_state.small = true;
+                            if let Some(c) = parse_tag_color(tag_trimmed) {
+                                next_state.color = Some(c);
+                            }
+                            apply_span_style(builder, base_style, font_family, &next_state);
+                            state_stack.push(next_state);
                         }
                         "b" | "strong" => {
                             let mut next_state = state_stack.last().unwrap().clone();
@@ -1154,6 +1181,13 @@ fn apply_span_style(
         span_style.set_font_size(base.font_size() * scale);
     } else {
         span_style.set_font_families(&sans_families);
+    }
+    if state.small {
+        // `<small>` and `<sub>`/`<sup>` shrink the run like the HTML UA sheet.
+        span_style.set_font_size(span_style.font_size() * 0.75);
+    }
+    if state.shift != 0.0 {
+        span_style.set_baseline_shift(state.shift);
     }
     let weight = if state.bold || state.kbd {
         Weight::BOLD

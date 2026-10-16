@@ -1,0 +1,575 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Table node Rust verification",
+    "width": 1280,
+    "height": 720,
+    "fps": 30,
+    "background": "#0b0f19"
+  },
+  "scenes": [
+    {
+      "id": "benchmark",
+      "duration": "6s",
+      "background": "#0f172a",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "padding": "48px",
+            "gap": "24px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Performance <strong>Benchmarking</strong>",
+              "style": { "color": "#f8fafc", "fontSize": "44px", "textAlign": "center", "marginBottom": "16px" },
+              "animationIn": { "preset": "fadeInDown", "duration": "0.6s" }
+            },
+            {
+              "tag": "table",
+              "id": "benchmark-table",
+              "style": {
+                "width": "1100px",
+                "borderCollapse": "collapse",
+                "backgroundColor": "#1e293b",
+                "borderRadius": "16px",
+                "overflow": "hidden",
+                "boxShadow": "0 20px 25px -5px rgba(0, 0, 0, 0.5)",
+                "color": "#f8fafc"
+              },
+              "animationIn": { "preset": "zoomIn", "duration": "0.5s", "delay": "0.3s" },
+              "children": [
+                {
+                  "tag": "caption",
+                  "content": "Rust renderer — 1920×1080 @ 30fps",
+                  "style": {
+                    "captionSide": "top",
+                    "padding": "0px 0px 16px 0px",
+                    "fontSize": "18px",
+                    "color": "#94a3b8",
+                    "textAlign": "left"
+                  }
+                },
+                {
+                  "tag": "colgroup",
+                  "children": [
+                    { "tag": "col", "style": { "width": "38%" } },
+                    { "tag": "col", "style": { "width": "21%" } },
+                    { "tag": "col", "style": { "width": "21%" } },
+                    { "tag": "col", "style": { "width": "20%" } }
+                  ]
+                },
+                {
+                  "tag": "thead",
+                  "children": [
+                    {
+                      "tag": "tr",
+                      "style": { "backgroundColor": "#0284c7" },
+                      "children": [
+                        { "tag": "th", "content": "Framework", "attrs": { "scope": "col" }, "style": { "padding": "18px 24px", "fontSize": "22px" } },
+                        { "tag": "th", "content": "FPS (render)", "attrs": { "scope": "col" }, "style": { "padding": "18px 24px", "fontSize": "22px", "textAlign": "right" } },
+                        { "tag": "th", "content": "Memory", "attrs": { "scope": "col" }, "style": { "padding": "18px 24px", "fontSize": "22px", "textAlign": "right" } },
+                        { "tag": "th", "content": "Status", "attrs": { "scope": "col" }, "style": { "padding": "18px 24px", "fontSize": "22px", "textAlign": "center" } }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "tbody",
+                  "children": [
+                    {
+                      "tag": "tr",
+                      "start": "1.0s",
+                      "animationIn": { "preset": "fadeInLeft", "duration": "0.4s" },
+                      "style": { "backgroundColor": "rgba(56, 189, 248, 0.12)", "borderBottom": "1px solid #334155" },
+                      "children": [
+                        { "tag": "td", "content": "<strong>J2V engine (Rust)</strong>", "style": { "padding": "16px 24px", "fontSize": "20px", "color": "#38bdf8" } },
+                        { "tag": "td", "content": "60.0", "style": { "padding": "16px 24px", "fontSize": "20px", "textAlign": "right", "fontWeight": 600 } },
+                        { "tag": "td", "content": "42 MB", "style": { "padding": "16px 24px", "fontSize": "20px", "textAlign": "right", "color": "#94a3b8" } },
+                        { "tag": "td", "content": "<span style=\"color: #4ade80; font-weight: bold;\">Optimal</span>", "style": { "padding": "16px 24px", "fontSize": "20px", "textAlign": "center" } }
+                      ]
+                    },
+                    {
+                      "tag": "tr",
+                      "start": "1.4s",
+                      "animationIn": { "preset": "fadeInLeft", "duration": "0.4s" },
+                      "style": { "borderBottom": "1px solid #334155" },
+                      "children": [
+                        { "tag": "td", "content": "Legacy DOM renderer", "style": { "padding": "16px 24px", "fontSize": "20px" } },
+                        { "tag": "td", "content": "34.2", "style": { "padding": "16px 24px", "fontSize": "20px", "textAlign": "right" } },
+                        { "tag": "td", "content": "118 MB", "style": { "padding": "16px 24px", "fontSize": "20px", "textAlign": "right", "color": "#94a3b8" } },
+                        { "tag": "td", "content": "<span style=\"color: #fbbf24;\">Moderate</span>", "style": { "padding": "16px 24px", "fontSize": "20px", "textAlign": "center" } }
+                      ]
+                    },
+                    {
+                      "tag": "tr",
+                      "start": "1.8s",
+                      "animationIn": { "preset": "fadeInLeft", "duration": "0.4s" },
+                      "children": [
+                        { "tag": "td", "content": "Raw 2D canvas", "style": { "padding": "16px 24px", "fontSize": "20px" } },
+                        { "tag": "td", "content": "58.1", "style": { "padding": "16px 24px", "fontSize": "20px", "textAlign": "right" } },
+                        { "tag": "td", "content": "85 MB", "style": { "padding": "16px 24px", "fontSize": "20px", "textAlign": "right", "color": "#94a3b8" } },
+                        { "tag": "td", "content": "<span style=\"color: #4ade80;\">Fast</span>", "style": { "padding": "16px 24px", "fontSize": "20px", "textAlign": "center" } }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "tfoot",
+                  "children": [
+                    {
+                      "tag": "tr",
+                      "style": { "backgroundColor": "#1e293b" },
+                      "children": [
+                        { "tag": "td", "content": "Average of 3 runs", "attrs": { "colspan": 2 }, "style": { "padding": "14px 24px", "fontSize": "18px", "color": "#94a3b8", "verticalAlign": "middle" } },
+                        { "tag": "td", "content": "81 MB", "style": { "padding": "14px 24px", "fontSize": "18px", "textAlign": "right", "color": "#94a3b8" } },
+                        { "tag": "td", "content": "—", "style": { "padding": "14px 24px", "fontSize": "18px", "textAlign": "center", "color": "#94a3b8" } }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spans",
+      "duration": "4s",
+      "background": "#0b1220",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "24px"
+          },
+          "children": [
+            {
+              "tag": "h2",
+              "content": "colspan + rowspan + vertical-align",
+              "style": { "color": "#e2e8f0", "fontSize": "34px", "textAlign": "center" }
+            },
+            {
+              "tag": "table",
+              "style": {
+                "width": "900px",
+                "borderCollapse": "collapse",
+                "border": "2px solid #38bdf8",
+                "fontSize": "20px"
+              },
+              "children": [
+                {
+                  "tag": "colgroup",
+                  "children": [
+                    { "tag": "col", "style": { "width": "46%" } },
+                    { "tag": "col", "style": { "width": "27%" } },
+                    { "tag": "col", "style": { "width": "27%" } }
+                  ]
+                },
+                {
+                  "tag": "tr",
+                  "children": [
+                    { "tag": "th", "content": "Q1 — spans 3 columns", "attrs": { "colspan": 3 }, "style": { "padding": "12px", "backgroundColor": "#0e7490" } }
+                  ]
+                },
+                {
+                  "tag": "tr",
+                  "children": [
+                    { "tag": "th", "content": "Period", "style": { "padding": "12px", "backgroundColor": "#164e63" } },
+                    { "tag": "th", "content": "Revenue", "style": { "padding": "12px", "backgroundColor": "#164e63" } },
+                    { "tag": "th", "content": "Growth", "style": { "padding": "12px", "backgroundColor": "#164e63" } }
+                  ]
+                },
+                {
+                  "tag": "tr",
+                  "children": [
+                    { "tag": "td", "content": "Q1 · EMEA", "attrs": { "rowspan": 2 }, "style": { "padding": "14px", "backgroundColor": "#111c2e", "verticalAlign": "middle" } },
+                    { "tag": "td", "content": "€ 4.2M", "style": { "padding": "14px", "textAlign": "right" } },
+                    { "tag": "td", "content": "<span style=\"color: #4ade80;\">+18%</span>", "style": { "padding": "14px", "textAlign": "right" } }
+                  ]
+                },
+                {
+                  "tag": "tr",
+                  "children": [
+                    { "tag": "td", "content": "€ 3.1M", "style": { "padding": "14px", "textAlign": "right", "verticalAlign": "bottom" } },
+                    { "tag": "td", "content": "+24%", "style": { "padding": "14px", "textAlign": "right", "verticalAlign": "bottom" } }
+                  ]
+                },
+                {
+                  "tag": "tr",
+                  "children": [
+                    { "tag": "td", "content": "Q2 · AMER", "style": { "padding": "14px", "verticalAlign": "top" } },
+                    { "tag": "td", "content": "€ 6.8M", "style": { "padding": "14px", "textAlign": "right", "verticalAlign": "top" } },
+                    { "tag": "td", "content": "+9%", "style": { "padding": "14px", "textAlign": "right", "verticalAlign": "top" } }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "separate-spacing",
+      "duration": "4s",
+      "background": "#101418",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "24px"
+          },
+          "children": [
+            {
+              "tag": "h2",
+              "content": "border-collapse: separate (HTML default)",
+              "style": { "color": "#f1f5f9", "fontSize": "32px", "textAlign": "center" }
+            },
+            {
+              "tag": "table",
+              "style": {
+                "width": "760px",
+                "borderSpacing": "10px",
+                "border": "2px solid #475569",
+                "fontSize": "20px",
+                "textAlign": "center"
+              },
+              "children": [
+                {
+                  "tag": "tr",
+                  "children": [
+                    { "tag": "th", "content": "Mon", "style": { "padding": "14px", "backgroundColor": "#1e293b", "border": "1px solid #334155" } },
+                    { "tag": "th", "content": "Tue", "style": { "padding": "14px", "backgroundColor": "#1e293b", "border": "1px solid #334155" } },
+                    { "tag": "th", "content": "Wed", "style": { "padding": "14px", "backgroundColor": "#1e293b", "border": "1px solid #334155" } }
+                  ]
+                },
+                {
+                  "tag": "tr",
+                  "children": [
+                    { "tag": "td", "content": "standup", "style": { "padding": "14px", "backgroundColor": "#0f172a", "border": "1px solid #334155" } },
+                    { "tag": "td", "content": "review", "style": { "padding": "14px", "backgroundColor": "#0f172a", "border": "1px solid #334155" } },
+                    { "tag": "td", "content": "retro", "style": { "padding": "14px", "backgroundColor": "#0f172a", "border": "1px solid #334155" } }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "p",
+              "content": "Cells get 1px UA padding; borderSpacing adds 10px gutters and 5px outer gaps.",
+              "style": { "color": "#94a3b8", "fontSize": "18px", "textAlign": "center" }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fixed-layout",
+      "duration": "4s",
+      "background": "#120b1e",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "20px"
+          },
+          "children": [
+            {
+              "tag": "h2",
+              "content": "table-layout: fixed + <col> widths",
+              "style": { "color": "#f5d0fe", "fontSize": "32px", "textAlign": "center" }
+            },
+            {
+              "tag": "table",
+              "style": {
+                "width": "1000px",
+                "tableLayout": "fixed",
+                "borderCollapse": "collapse",
+                "fontSize": "19px",
+                "border": "1px solid #7e22ce"
+              },
+              "children": [
+                {
+                  "tag": "colgroup",
+                  "children": [
+                    { "tag": "col", "style": { "width": "120px" } },
+                    { "tag": "col", "style": { "width": "180px" } },
+                    { "tag": "col", "span": 2, "style": { "width": "30%" } }
+                  ]
+                },
+                {
+                  "tag": "tr",
+                  "style": { "backgroundColor": "#3b0764" },
+                  "children": [
+                    { "tag": "th", "content": "ID", "style": { "padding": "10px" } },
+                    { "tag": "th", "content": "Name", "style": { "padding": "10px" } },
+                    { "tag": "th", "content": "Value", "style": { "padding": "10px" } },
+                    { "tag": "th", "content": "Notes", "style": { "padding": "10px" } }
+                  ]
+                },
+                {
+                  "tag": "tr",
+                  "children": [
+                    { "tag": "td", "content": "1", "style": { "padding": "10px" } },
+                    { "tag": "td", "content": "A very long label that would normally widen the column", "style": { "padding": "10px" } },
+                    { "tag": "td", "content": "10", "style": { "padding": "10px" } },
+                    { "tag": "td", "content": "wrapped text here", "style": { "padding": "10px" } }
+                  ]
+                },
+                {
+                  "tag": "tr",
+                  "style": { "backgroundColor": "#1e1033" },
+                  "children": [
+                    { "tag": "td", "content": "2", "style": { "padding": "10px" } },
+                    { "tag": "td", "content": "Short", "style": { "padding": "10px" } },
+                    { "tag": "td", "content": "20", "style": { "padding": "10px" } },
+                    { "tag": "td", "content": "more words to wrap in a fixed column", "style": { "padding": "10px" } }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-width",
+      "duration": "4s",
+      "background": "#0a0f1e",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "24px"
+          },
+          "children": [
+            {
+              "tag": "h2",
+              "content": "auto width — shrink-wrapped to content",
+              "style": { "color": "#bae6fd", "fontSize": "32px", "textAlign": "center" }
+            },
+            {
+              "tag": "table",
+              "style": {
+                "backgroundColor": "#111827",
+                "borderRadius": "12px",
+                "border": "1px solid #1f2937",
+                "fontSize": "20px",
+                "boxShadow": "0 12px 24px -8px rgba(0,0,0,0.7)"
+              },
+              "children": [
+                {
+                  "tag": "tr",
+                  "style": { "backgroundColor": "#1f2937" },
+                  "children": [
+                    { "tag": "th", "content": "Setting", "style": { "padding": "12px 20px" } },
+                    { "tag": "th", "content": "Value", "style": { "padding": "12px 20px" } }
+                  ]
+                },
+                {
+                  "tag": "tr",
+                  "children": [
+                    { "tag": "td", "content": "borderCollapse", "style": { "padding": "12px 20px" } },
+                    { "tag": "td", "content": "collapse", "style": { "padding": "12px 20px", "color": "#38bdf8" } }
+                  ]
+                },
+                {
+                  "tag": "tr",
+                  "children": [
+                    { "tag": "td", "content": "fontSize", "style": { "padding": "12px 20px" } },
+                    { "tag": "td", "content": "20px", "style": { "padding": "12px 20px", "color": "#38bdf8" } }
+                  ]
+                },
+                {
+                  "tag": "tr",
+                  "children": [
+                    { "tag": "td", "content": "verticalAlign", "style": { "padding": "12px 20px" } },
+                    { "tag": "td", "content": "middle (inherited)", "style": { "padding": "12px 20px", "color": "#38bdf8" } }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cell-content",
+      "duration": "5s",
+      "background": "#171208",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "24px"
+          },
+          "children": [
+            {
+              "tag": "h2",
+              "content": "inline HTML, block children, caption-side",
+              "style": { "color": "#fef3c7", "fontSize": "32px", "textAlign": "center" }
+            },
+            {
+              "tag": "table",
+              "style": {
+                "width": "880px",
+                "borderCollapse": "collapse",
+                "fontSize": "20px",
+                "border": "1px solid #78350f"
+              },
+              "children": [
+                {
+                  "tag": "caption",
+                  "content": "caption-side: bottom — captions can sit under the grid",
+                  "style": { "captionSide": "bottom", "padding": "14px 0px 0px 0px", "color": "#fbbf24", "textAlign": "center" }
+                },
+                {
+                  "tag": "tr",
+                  "style": { "backgroundColor": "#422006" },
+                  "children": [
+                    { "tag": "th", "content": "Inline markup", "style": { "padding": "12px" } },
+                    { "tag": "th", "content": "Block content", "style": { "padding": "12px" } }
+                  ]
+                },
+                {
+                  "tag": "tr",
+                  "children": [
+                    {
+                      "tag": "td",
+                      "content": "plain <strong>bold</strong> <em>italic</em> <u>underline</u> <code>code()</code> <mark>mark</mark> <small>small</small> x<sup>2</sup> H<sub>2</sub>O<br>second line",
+                      "style": { "padding": "14px", "verticalAlign": "top" }
+                    },
+                    {
+                      "tag": "td",
+                      "style": { "padding": "14px", "verticalAlign": "top", "width": "320px" },
+                      "children": [
+                        { "tag": "div", "content": "A nested div inside a cell", "style": { "color": "#38bdf8", "fontSize": "18px" }, "children": [
+                          { "tag": "div", "content": "and a block nested one level deeper", "style": { "color": "#94a3b8", "fontSize": "16px", "paddingTop": "6px" } }
+                        ] }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "staggered-rows",
+      "duration": "7s",
+      "background": "radial-gradient(circle at 50% 30%, #1e1b4b 0%, #07090e 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "20px"
+          },
+          "children": [
+            {
+              "tag": "h2",
+              "content": "row-level timing + animationIn",
+              "style": { "color": "#e0e7ff", "fontSize": "32px", "textAlign": "center" }
+            },
+            {
+              "tag": "table",
+              "style": {
+                "width": "880px",
+                "borderCollapse": "collapse",
+                "border": "1px solid #312e81",
+                "fontSize": "20px"
+              },
+              "children": [
+                {
+                  "tag": "tbody",
+                  "children": [
+                    {
+                      "tag": "tr",
+                      "start": "0.5s",
+                      "animationIn": { "preset": "slideInLeft", "duration": "0.5s" },
+                      "style": { "backgroundColor": "#1e1b4b", "borderBottom": "1px solid #312e81" },
+                      "children": [
+                        { "tag": "td", "content": "Row 1 — slideInLeft at 0.5s", "attrs": { "colspan": 2 }, "style": { "padding": "14px 20px" } }
+                      ]
+                    },
+                    {
+                      "tag": "tr",
+                      "start": "1.4s",
+                      "animationIn": { "preset": "slideInLeft", "duration": "0.5s" },
+                      "style": { "backgroundColor": "#1e1b4b", "borderBottom": "1px solid #312e81" },
+                      "children": [
+                        { "tag": "td", "content": "Row 2 — slideInLeft at 1.4s", "attrs": { "colspan": 2 }, "style": { "padding": "14px 20px" } }
+                      ]
+                    },
+                    {
+                      "tag": "tr",
+                      "start": "2.3s",
+                      "animationIn": { "preset": "scaleInX", "duration": "0.5s" },
+                      "style": { "backgroundColor": "#1e1b4b", "borderBottom": "1px solid #312e81" },
+                      "children": [
+                        { "tag": "td", "content": "Row 3 — scaleInX at 2.3s", "attrs": { "colspan": 2 }, "style": { "padding": "14px 20px" } }
+                      ]
+                    },
+                    {
+                      "tag": "tr",
+                      "start": "3.2s",
+                      "animationIn": { "preset": "fadeInUp", "duration": "0.5s" },
+                      "style": { "backgroundColor": "#1e1b4b" },
+                      "children": [
+                        { "tag": "td", "content": "Row 4 — fadeInUp at 3.2s", "attrs": { "colspan": 2 }, "style": { "padding": "14px 20px" } }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

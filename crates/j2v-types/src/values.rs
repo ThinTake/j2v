@@ -123,6 +123,112 @@ impl<'de> Deserialize<'de> for LengthPercentage {
     }
 }
 
+/// CSS box shorthand for `padding` / `margin`-like 1-to-4 value lists
+/// (`"8px"`, `"18px 24px"`, `"4px 8px 12px"`, `"1px 2px 3px 4px"`).
+///
+/// The single-value [`LengthPercentage`] type cannot carry the 2/3/4 value
+/// forms, and CSS tables lean on them constantly (`padding: 20px 24px` on
+/// `th`/`td`). Parsing the shorthand keeps the four resolved sides so the
+/// layout converter and the table renderer read the same numbers the browser
+/// would compute.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BoxEdges {
+    pub top: LengthPercentage,
+    pub right: LengthPercentage,
+    pub bottom: LengthPercentage,
+    pub left: LengthPercentage,
+}
+
+impl Default for BoxEdges {
+    fn default() -> Self {
+        let zero = LengthPercentage::Points(0.0);
+        Self { top: zero, right: zero, bottom: zero, left: zero }
+    }
+}
+
+impl BoxEdges {
+    /// Resolves all four sides against `percent_base` (CSS resolves
+    /// percentage padding against the containing block's width).
+    pub fn resolve(&self, percent_base: f32) -> [f32; 4] {
+        let f = |lp: LengthPercentage| match lp {
+            LengthPercentage::Points(p) => p,
+            LengthPercentage::Percent(p) => p * percent_base,
+        };
+        [f(self.top), f(self.right), f(self.bottom), f(self.left)]
+    }
+
+    pub fn horizontal(&self, percent_base: f32) -> f32 {
+        let [_, r, _, l] = self.resolve(percent_base);
+        r + l
+    }
+
+    pub fn vertical(&self, percent_base: f32) -> f32 {
+        let [t, _, b, _] = self.resolve(percent_base);
+        t + b
+    }
+
+    pub fn is_uniform(&self) -> bool {
+        self.top == self.right && self.right == self.bottom && self.bottom == self.left
+    }
+}
+
+impl Serialize for BoxEdges {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        use serde::ser::SerializeSeq;
+        if self.is_uniform() {
+            return self.top.serialize(serializer);
+        }
+        let mut seq = serializer.serialize_seq(Some(4))?;
+        for side in [self.top, self.right, self.bottom, self.left] {
+            seq.serialize_element(&side)?;
+        }
+        seq.end()
+    }
+}
+
+impl<'de> Deserialize<'de> for BoxEdges {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        use serde::de::Error;
+
+        fn one(v: &serde_json::Value) -> Result<LengthPercentage, String> {
+            serde_json::from_value(v.clone()).map_err(|e: serde_json::Error| e.to_string())
+        }
+
+        let v = serde_json::Value::deserialize(deserializer)?;
+        // A CSS shorthand arrives as one string ("18px 24px"), a number, or a
+        // list — normalize to the 1-to-4 token list first.
+        let tokens: Vec<serde_json::Value> = match &v {
+            serde_json::Value::String(s) if s.split_whitespace().count() > 1 => {
+                s.split_whitespace().map(|t| serde_json::json!(t)).collect()
+            }
+            serde_json::Value::Array(items) => items.clone(),
+            other => vec![other.clone()],
+        };
+        let parts: Vec<LengthPercentage> = tokens
+            .iter()
+            .map(one)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(D::Error::custom)?;
+        if parts.is_empty() {
+            return Ok(Self::default());
+        }
+        // CSS 1-to-4 value rules: 1 → all, 2 → v/h, 3 → t(h/v)b, 4 → trbl.
+        let (top, right, bottom, left) = match parts.len() {
+            1 => (parts[0], parts[0], parts[0], parts[0]),
+            2 => (parts[0], parts[1], parts[0], parts[1]),
+            3 => (parts[0], parts[1], parts[2], parts[1]),
+            _ => (parts[0], parts[1], parts[2], parts[3]),
+        };
+        Ok(Self { top, right, bottom, left })
+    }
+}
+
 /// RGBA color representation (0.0 to 1.0 components).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Color {

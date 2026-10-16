@@ -116,12 +116,16 @@ pub fn convert_style(style: &j2v_style::Style) -> tf::Style {
     };
 
     // 6. Padding
-    let p_all = convert_length(style.padding);
+    let p_all = style.padding.unwrap_or_default();
+    let resolve_pad = |side: Option<j2v_types::values::LengthPercentage>,
+                       fallback: j2v_types::values::LengthPercentage| {
+        convert_length(side.or(Some(fallback)))
+    };
     tf_style.padding = tf::Rect {
-        top: style.padding_top.map(|p| convert_length(Some(p))).unwrap_or(p_all),
-        right: style.padding_right.map(|p| convert_length(Some(p))).unwrap_or(p_all),
-        bottom: style.padding_bottom.map(|p| convert_length(Some(p))).unwrap_or(p_all),
-        left: style.padding_left.map(|p| convert_length(Some(p))).unwrap_or(p_all),
+        top: resolve_pad(style.padding_top, p_all.top),
+        right: resolve_pad(style.padding_right, p_all.right),
+        bottom: resolve_pad(style.padding_bottom, p_all.bottom),
+        left: resolve_pad(style.padding_left, p_all.left),
     };
 
     // 7. Margin

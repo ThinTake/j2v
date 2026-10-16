@@ -30,6 +30,39 @@ pub struct LayoutMeasureContext {
     pub line_clamp: Option<usize>,
     pub baseline_shift: Option<f32>,
     pub intrinsic_size: Option<(f32, f32)>,
+    /// `<table>` subtree: taffy knows nothing about CSS table layout, so the
+    /// measure callback runs the real table algorithm to get the box size.
+    pub table_node: Option<Box<ResolvedNode>>,
+}
+
+impl LayoutMeasureContext {
+    /// Non-text leaf: either a tag with a known intrinsic size, or a `<table>`
+    /// whose size comes from the CSS table algorithm.
+    fn leaf(intrinsic_size: Option<(f32, f32)>, table_node: Option<Box<ResolvedNode>>) -> Self {
+        Self {
+            text: None,
+            font_family: "Google Sans".to_string(),
+            font_size: 20.0,
+            font_weight: 400,
+            font_style: None,
+            text_align: skia_safe::textlayout::TextAlign::Left,
+            line_height: None,
+            letter_spacing: None,
+            word_spacing: None,
+            direction: None,
+            text_decoration: None,
+            font_variant_numeric: None,
+            font_feature_settings: None,
+            text_transform: None,
+            white_space: None,
+            text_wrap: None,
+            text_overflow: None,
+            line_clamp: None,
+            baseline_shift: None,
+            intrinsic_size,
+            table_node,
+        }
+    }
 }
 
 use std::sync::{Arc, Mutex};
@@ -226,7 +259,36 @@ pub fn compute_scene_layout(
                             _ => h,
                         },
                     };
-                    return tf::Size { width: measured_w, height: measured_h };
+                    return tf::Size {
+                        width: measured_w,
+                        height: measured_h,
+                    };
+                }
+
+                // CSS table layout: the box is whatever the table algorithm
+                // computes for the width the parent offers.
+                if let Some(ref table) = context.table_node {
+                    let dummy_reg = FontRegistry::from_collection(font_collection.clone());
+                    let style = table.node.style.clone();
+                    let width_hint = match known_dims.width {
+                        Some(w) => w,
+                        None => match available_space.width {
+                            tf::AvailableSpace::Definite(w) => w,
+                            tf::AvailableSpace::MinContent => 0.0,
+                            tf::AvailableSpace::MaxContent => f32::INFINITY,
+                        },
+                    };
+                    let (mut w, h) = crate::table_node::measure_table(table, style.as_ref(), width_hint, &dummy_reg);
+                    if let Some(known) = known_dims.width {
+                        w = known;
+                    }
+                    if !w.is_finite() || w <= 0.0 {
+                        w = 0.0;
+                    }
+                    return tf::Size {
+                        width: w,
+                        height: known_dims.height.unwrap_or(h),
+                    };
                 }
             }
 
@@ -271,6 +333,24 @@ fn build_taffy_node(
     }
 
     let tag_lower = node.tag.to_lowercase();
+
+    // HTML table internals are positioned by the table algorithm in
+    // `table_node`, never by taffy (which would flatten them into flex items).
+    if node.tag.eq_ignore_ascii_case("table") {
+        // Leaf: the measure callback above runs the CSS table algorithm.
+        let tf_node = tree
+            .new_leaf_with_context(
+                tf_style,
+                LayoutMeasureContext::leaf(None, Some(Box::new(resolved.clone()))),
+            )
+            .unwrap();
+        id_map.insert(tf_node, get_node_key(resolved));
+        return tf_node;
+    }
+    if crate::table_node::is_table_internal_tag(&tag_lower) {
+        tf_style.display = tf::Display::None;
+    }
+
     let is_text_tag = matches!(
         tag_lower.as_str(),
         "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "text" | "span"
@@ -345,41 +425,12 @@ fn build_taffy_node(
             line_clamp: style.line_clamp.or(style.max_lines),
             baseline_shift: style.baseline_shift,
             intrinsic_size: None,
+            table_node: None,
         })
     } else {
-        let intrinsic_size = match tag_lower.as_str() {
-            "chart" => Some((500.0, 320.0)),
-            "code" | "shiki" => Some((600.0, 350.0)),
-            "lottie" | "skottie" => Some((300.0, 300.0)),
-            "kpi" => Some((300.0, 180.0)),
-            "qrcode" => Some((300.0, 300.0)),
-            "video" => Some((640.0, 360.0)),
-            "img" | "image" => Some((400.0, 300.0)),
-            _ => None,
-        };
+        let intrinsic_size = crate::table_node::intrinsic_size_for_tag(&tag_lower);
 
-        intrinsic_size.map(|sz| LayoutMeasureContext {
-            text: None,
-            font_family: "Google Sans".to_string(),
-            font_size: 20.0,
-            font_weight: 400,
-            font_style: None,
-            text_align: skia_safe::textlayout::TextAlign::Left,
-            line_height: None,
-            letter_spacing: None,
-            word_spacing: None,
-            direction: None,
-            text_decoration: None,
-            font_variant_numeric: None,
-            font_feature_settings: None,
-            text_transform: None,
-            white_space: None,
-            text_wrap: None,
-            text_overflow: None,
-            line_clamp: None,
-            baseline_shift: None,
-            intrinsic_size: Some(sz),
-        })
+        intrinsic_size.map(|sz| LayoutMeasureContext::leaf(Some(sz), None))
     };
 
     let tf_node = if !resolved.children.is_empty() {

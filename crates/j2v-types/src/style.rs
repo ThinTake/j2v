@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use crate::values::{Color, LengthPercentage, LengthPercentageAuto};
+use crate::values::{BoxEdges, Color, LengthPercentage, LengthPercentageAuto};
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -34,7 +34,7 @@ pub struct Style {
     pub aspect_ratio: Option<f32>,
 
     // --- Spacing ---
-    pub padding: Option<LengthPercentage>,
+    pub padding: Option<BoxEdges>,
     pub padding_top: Option<LengthPercentage>,
     pub padding_right: Option<LengthPercentage>,
     pub padding_bottom: Option<LengthPercentage>,
@@ -142,6 +142,13 @@ pub struct Style {
     pub text_decoration_color: Option<Color>,
     pub text_decoration_thickness: Option<f32>,
     pub baseline_shift: Option<f32>,
+
+    // --- Tables (HTML <table> presentation properties) ---
+    pub vertical_align: Option<VerticalAlign>,
+    pub border_collapse: Option<BorderCollapse>,
+    pub border_spacing: Option<LengthPercentage>,
+    pub table_layout: Option<TableLayout>,
+    pub caption_side: Option<CaptionSide>,
 
     // --- Phase 3: Transform Pivots & 3D Depth ---
     pub transform_origin: Option<String>,
@@ -297,6 +304,42 @@ pub enum Overflow {
     Visible,
     Hidden,
     Clip,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum VerticalAlign {
+    Baseline,
+    Top,
+    Middle,
+    Bottom,
+    Sub,
+    Super,
+    #[serde(rename = "text-top")]
+    TextTop,
+    #[serde(rename = "text-bottom")]
+    TextBottom,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum BorderCollapse {
+    Collapse,
+    Separate,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TableLayout {
+    Auto,
+    Fixed,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CaptionSide {
+    Top,
+    Bottom,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

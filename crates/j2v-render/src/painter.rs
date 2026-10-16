@@ -53,6 +53,85 @@ pub fn get_sorted_children<'a>(children: &'a [ResolvedNode]) -> Vec<&'a Resolved
     list
 }
 
+/// Opacity + transform for a node's `style`/animationIn/animationOut at the
+/// current timestamp, relative to a `w × h` box. Shared by [`paint_node`] and
+/// the table renderer (which paints cells itself so text can respect padding,
+/// but still needs identical animation semantics).
+pub fn eval_node_anim(
+    node: &j2v_types::Node,
+    style: Option<&j2v_types::style::Style>,
+    active_state: &ActiveNodeState<'_>,
+    w: f32,
+    h: f32,
+) -> (f32, Mat4) {
+    let fps = 30u32;
+    let mut alpha = style.and_then(|s| s.opacity).unwrap_or(1.0);
+    let mut transform = Mat4::IDENTITY;
+
+    if let Some(ref anim_in) = node.animation_in {
+        let enter_delay = anim_in
+            .delay
+            .as_deref()
+            .map(|d| j2v_animation::interpolate::parse_time_secs(d, fps as f32))
+            .unwrap_or(0.0) as f64;
+        if active_state.local_time < enter_delay {
+            alpha = 0.0;
+        } else {
+            let in_state = evaluate_preset_in(
+                &anim_in.preset,
+                active_state.enter_progress,
+                anim_in.easing.as_deref(),
+                anim_in.distance,
+            );
+            alpha *= in_state.opacity;
+            transform = transform * in_state.transform;
+        }
+    }
+
+    if let Some(ref anim_out) = node.animation_out {
+        if active_state.exit_progress > 0.0 {
+            let out_state = evaluate_preset_out(
+                &anim_out.preset,
+                active_state.exit_progress,
+                anim_out.easing.as_deref(),
+                anim_out.distance,
+            );
+            alpha *= out_state.opacity;
+            transform = transform * out_state.transform;
+        }
+    }
+
+    let css_transform = style
+        .and_then(|s| s.transform.as_deref())
+        .map(parse_transform_mat4)
+        .unwrap_or(Mat4::IDENTITY);
+    let combined = css_transform * transform;
+
+    let (ox, oy) = style
+        .and_then(|s| s.transform_origin.as_deref())
+        .map(|to| parse_transform_origin(to, w, h))
+        .unwrap_or((w * 0.5, h * 0.5));
+    let persp_dist = style.and_then(|s| s.perspective.as_ref()).and_then(|p| p.to_px());
+    let (pox, poy) = style
+        .and_then(|s| s.perspective_origin.as_deref())
+        .map(|po| parse_transform_origin(po, w, h))
+        .unwrap_or((w * 0.5, h * 0.5));
+    let persp = persp_dist
+        .map(|d| create_perspective_matrix(d, pox, poy))
+        .unwrap_or(Mat4::IDENTITY);
+    let final_transform = persp * apply_transform_origin(combined, ox, oy);
+
+    if let Some(j2v_types::style::BackfaceVisibility::Hidden) =
+        style.and_then(|s| s.backface_visibility)
+    {
+        if is_backface(&final_transform) {
+            return (0.0, Mat4::IDENTITY);
+        }
+    }
+
+    (alpha.clamp(0.0, 1.0), final_transform)
+}
+
 pub fn paint_node(
     canvas: &Canvas,
     resolved: &ResolvedNode,
@@ -112,84 +191,14 @@ pub fn paint_node(
     let h = bounds.height() as f32;
     let local_rect = Rect::from_wh(w, h);
 
-    // 2. Evaluate animations
-    let mut alpha = style.and_then(|s| s.opacity).unwrap_or(1.0);
-    let mut anim_transform = Mat4::IDENTITY;
-
-    if let Some(ref anim_in) = node.animation_in {
-        let enter_delay = anim_in
-            .delay
-            .as_deref()
-            .map(|d| j2v_animation::interpolate::parse_time_secs(d, fps as f32))
-            .unwrap_or(0.0) as f64;
-
-        if active_state.local_time < enter_delay {
-            alpha = 0.0;
-        } else {
-            let in_state = evaluate_preset_in(
-                &anim_in.preset,
-                active_state.enter_progress,
-                anim_in.easing.as_deref(),
-                anim_in.distance,
-            );
-            alpha *= in_state.opacity;
-            anim_transform = anim_transform * in_state.transform;
-        }
-    }
-
-    if let Some(ref anim_out) = node.animation_out {
-        if active_state.exit_progress > 0.0 {
-            let out_state = evaluate_preset_out(
-                &anim_out.preset,
-                active_state.exit_progress,
-                anim_out.easing.as_deref(),
-                anim_out.distance,
-            );
-            alpha *= out_state.opacity;
-            anim_transform = anim_transform * out_state.transform;
-        }
-    }
-
-    alpha = alpha.clamp(0.0, 1.0);
+    // 2. Evaluate animations (shared with the table renderer so cells/rows
+    // animate exactly like any other node).
+    let (alpha, final_transform) = eval_node_anim(node, style, active_state, w, h);
 
     // If completely transparent, skip rendering
     if alpha <= 0.001 {
         canvas.restore();
         return;
-    }
-
-    // Phase 3: 3D Transforms, Origin Pivot, Perspective & Backface Culling
-    let (ox, oy) = style
-        .and_then(|s| s.transform_origin.as_deref())
-        .map(|to| parse_transform_origin(to, w, h))
-        .unwrap_or((w * 0.5, h * 0.5));
-
-    let css_transform = style
-        .and_then(|s| s.transform.as_deref())
-        .map(parse_transform_mat4)
-        .unwrap_or(Mat4::IDENTITY);
-
-    let combined_node_transform = css_transform * anim_transform;
-
-    let persp_dist = style
-        .and_then(|s| s.perspective.as_ref())
-        .and_then(|p| p.to_px());
-    let (pox, poy) = style
-        .and_then(|s| s.perspective_origin.as_deref())
-        .map(|po| parse_transform_origin(po, w, h))
-        .unwrap_or((w * 0.5, h * 0.5));
-    let persp_transform = persp_dist
-        .map(|d| create_perspective_matrix(d, pox, poy))
-        .unwrap_or(Mat4::IDENTITY);
-
-    let final_transform = persp_transform * apply_transform_origin(combined_node_transform, ox, oy);
-
-    // 3D Backface Visibility Culling
-    if let Some(j2v_types::style::BackfaceVisibility::Hidden) = style.and_then(|s| s.backface_visibility) {
-        if is_backface(&final_transform) {
-            canvas.restore();
-            return;
-        }
     }
 
     if final_transform != Mat4::IDENTITY {
@@ -370,13 +379,17 @@ pub fn paint_node(
         bg_blend_mode: style.and_then(|s| s.background_blend_mode),
     };
 
-    if box_style.bg_color.is_some()
-        || box_style.bg_gradient.is_some()
-        || box_style.bg_image.is_some()
-        || box_style.borders.has_border()
-        || box_style.outline.is_some()
-        || border_width > 0.0
-        || !box_style.shadows.is_empty()
+    // `<table>` paints its own box in the "table" arm: the grid height depends
+    // on which rows are active at this timestamp, so the box has to hug them.
+    let table_draws_own_box = node.tag.eq_ignore_ascii_case("table");
+    if !table_draws_own_box
+        && (box_style.bg_color.is_some()
+            || box_style.bg_gradient.is_some()
+            || box_style.bg_image.is_some()
+            || box_style.borders.has_border()
+            || box_style.outline.is_some()
+            || border_width > 0.0
+            || !box_style.shadows.is_empty())
     {
         render_box_decoration(canvas, local_rect, &box_style);
     }
@@ -411,7 +424,7 @@ pub fn paint_node(
                         | "video" | "img" | "image" | "svg" | "shape" | "camera" | "narrator"
                         | "progress" | "counter" | "ticker"
                         | "callout" | "cursor" | "compare"
-                        | "waveform" | "captions"
+                        | "waveform" | "captions" | "table"
                 )) =>
         {
             let text_opt = animated_content.as_ref().or(node.content.as_ref());
@@ -1013,6 +1026,35 @@ pub fn paint_node(
 
         "narrator" => {
             // Invisible anchor node: no pixels drawn
+        }
+
+        "table" => {
+            // Real HTML table layout: the node positions its own rows/cells
+            // (CSS table algorithm), so skip the generic children pass below.
+            crate::table_node::render_table_node(
+                canvas,
+                local_rect,
+                resolved,
+                style,
+                active_state,
+                active_nodes,
+                font_registry,
+                image_cache,
+                video_cache,
+                lottie_cache,
+                svg_cache,
+                qr_cache,
+                paragraph_cache,
+                audio_cache,
+            );
+            if has_mask {
+                crate::mask::render_mask(canvas, local_rect, style, image_cache);
+            }
+            if has_layer {
+                canvas.restore();
+            }
+            canvas.restore();
+            return;
         }
 
         "waveform" => {
