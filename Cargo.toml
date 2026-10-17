@@ -10,6 +10,7 @@ members = [
     "crates/j2v-audio",
     "crates/j2v-cli",
     "crates/j2v-math",
+    "crates/j2v-3d",
 ]
 
 [workspace.package]
@@ -85,3 +86,6 @@ debug = 1
 
 [profile.test]
 debug = 1
+
+[patch.crates-io]
+kiss3d = { path = "vendor/kiss3d" }

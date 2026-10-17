@@ -548,6 +548,7 @@ pub fn intrinsic_size_for_tag(tag: &str) -> Option<(f32, f32)> {
         "video" => Some((640.0, 360.0)),
         "img" | "image" => Some((400.0, 300.0)),
         "math" | "typst" => Some((300.0, 80.0)),
+        "3d" => Some((400.0, 400.0)),
         _ => None,
     }
 }

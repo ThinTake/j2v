@@ -16,6 +16,7 @@ The native engine is structured into modular workspace crates:
 | **`j2v-layout`** | Style-to-Taffy converter, Flexbox/Grid computation, bounding box flattening into world coordinates. |
 | **`j2v-render`** | Google Skia surface context (`RenderContext`), SkParagraph HarfBuzz/ICU typography, inline styled text (`<b>`, `<i>`), typewriter effect, image decoder with `object-fit`, shapes, drop shadows, borders. |
 | **`j2v-math`** | Independent dynamic library extension (`cdylib`) providing Typst mathematical notation and formula rendering with bundled vector fonts. |
+| **`j2v-3d`** | Independent dynamic library extension (`cdylib`) providing hardware-accelerated 3D rendering, geometric primitives, glTF/GLB models, and timeline math animations via WGPU & Kiss3d. |
 | **`j2v-encoder`** | In-memory RGBA to PNG image encoder, contact-sheet filmstrip generator (`create_filmstrip`). |
 | **`j2v-audio`** | Symphonia decode-once cache, rubato single-resample to 48 kHz, equal-power-pan offline mixer (`audio` nodes, `video` audio, project `audio[]` tracks). |
 | **`j2v-cli`** | Standalone unified CLI (`j2v`) with commands for timeline inspection, single-frame PNG rendering, filmstrip generation, and streaming MP4 video rendering. |
@@ -87,6 +88,14 @@ The engine compiles to a single standalone executable: `j2v` (23MB unstripped).
   - Supports scaling modes (`attrs.fit`: `"contain"`, `"cover"`, `"fill"`, `"none"`), CSS styling (`color`, `fontSize`, `backgroundColor`, `borderRadius`, `padding`, `border`), and intrinsic Taffy layout measurements.
   - Resilient fallback: renders a stylized card if the dynamic extension is not installed or if an equation contains syntax errors.
   - See [`docs/typst-node.md`](docs/typst-node.md) and [`examples/typst-math-demo.json`](examples/typst-math-demo.json).
+- **3D Animation & Models (`<3d>`):**
+  - Hardware-accelerated offscreen 3D rendering pipeline powered by WGPU and Kiss3d.
+  - Packaged as an independent dynamic extension (`libj2v_3d.so` / `j2v_3d.dll` / `libj2v_3d.dylib`) loaded at runtime on demand. The core `j2v` binary has **zero** static or dynamic link-time dependencies on Kiss3d or WGPU.
+  - **True Alpha Transparency**: Headless offscreen render targets preserve alpha channels, seamlessly blending 3D objects over Skia 2D gradient backdrops, frosted glassmorphism cards, and text layers.
+  - **Procedural Timeline Math Animations**: Evaluates dynamic mathematical expressions in rotation and position (`sin(time * N)`, `cos(time * N)`, `time * 60`) per frame.
+  - **Declarative Primitives & glTF/GLB Models**: Supports cubes, spheres, cylinders, cones, custom triangle meshes, and external `.glb`/`.gltf` model files with skeletal animation timeline synchronization.
+  - Resilient fallback: renders an isometric 3D wireframe preview card if the extension is missing or unaccelerated.
+  - See [`docs/3d-node.md`](docs/3d-node.md) and [`examples/3d-demo.json`](examples/3d-demo.json).
 
 ---
 
@@ -113,13 +122,17 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 # Clone and enter the rust directory
 cd rust
 
-# 1. Build the core j2v CLI (standalone, decoupled from Typst)
+# 1. Build the core j2v CLI (standalone, decoupled from Typst & 3D)
 cargo build -p j2v-cli                  # Debug build
 cargo build --release -p j2v-cli        # Release build (target/release/j2v)
 
 # 2. Build the optional dynamic math extension (Typst + NewCMMath font)
 cargo build -p j2v-math                 # Debug cdylib
 cargo build --release -p j2v-math       # Release cdylib (target/release/libj2v_math.so)
+
+# 3. Build the optional dynamic 3D animation extension (WGPU + Kiss3d)
+cargo build -p j2v-3d                   # Debug cdylib
+cargo build --release -p j2v-3d         # Release cdylib (target/release/libj2v_3d.so)
 ```
 
 The resulting binaries are generated at:
@@ -130,16 +143,20 @@ The resulting binaries are generated at:
   - Linux: `target/release/libj2v_math.so`
   - macOS: `target/release/libj2v_math.dylib`
   - Windows: `target/release/j2v_math.dll`
+- **Dynamic 3D Animation Extension (`cdylib`)**:
+  - Linux: `target/release/libj2v_3d.so`
+  - macOS: `target/release/libj2v_3d.dylib`
+  - Windows: `target/release/j2v_3d.dll`
 
 ### Dynamic Extension Discovery
 
-When encountering `<math>` or `<typst>` nodes, `j2v` searches for the dynamic math library at runtime in the following locations:
-1. `J2V_MATH_PLUGIN` environment variable (explicit path).
-2. Directly next to the `j2v` executable (`<exe_dir>/libj2v_math.so` / `j2v_math.dll` / `libj2v_math.dylib`).
-3. An `extensions/` or `plugins/` directory next to the executable (`<exe_dir>/extensions/libj2v_math.so`).
+When encountering extension nodes (`<math>`, `<typst>`, `<3d>`), `j2v` searches for the respective dynamic library at runtime in the following locations:
+1. Environment variables (`J2V_MATH_PLUGIN`, `J2V_3D_PLUGIN`) for explicit override paths.
+2. Directly next to the `j2v` executable (`<exe_dir>/libj2v_math.so`, `<exe_dir>/libj2v_3d.so`).
+3. An `extensions/` or `plugins/` directory next to the executable (`<exe_dir>/extensions/`).
 4. Working directory or build target folders (`./target/release/`, `./target/debug/`).
 
-If the extension is not found, `j2v` renders a styled fallback card (`∑ ...`) without crashing or aborting the video render.
+If an extension is not found, `j2v` renders a styled fallback card without crashing or aborting the video render.
 
 ---
 
@@ -153,7 +170,8 @@ To ensure 100% rendering fidelity (text, code, CJK, symbols, math, and emoji) ac
 j2v-<version>-<platform>-<arch>/
 ├── j2v                      # Executable (or j2v.exe on Windows)
 ├── extensions/              # Optional Dynamic Extensions
-│   └── libj2v_math.so       # Typst Math Extension (or .dll / .dylib)
+│   ├── libj2v_math.so       # Typst Math Extension (or .dll / .dylib)
+│   └── libj2v_3d.so         # 3D Animation Extension (or .dll / .dylib)
 ├── assets/
 │   └── fonts/               # Bundled Variable & Fallback Fonts (~85 MB)
 │       ├── Google_Sans/     # UI & Text typography (Variable: GRAD,opsz,wght)

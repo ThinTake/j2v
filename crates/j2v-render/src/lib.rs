@@ -30,6 +30,8 @@ pub mod shapes;
 pub mod svg;
 pub mod table_node;
 pub mod text;
+pub mod three_d_node;
+pub mod three_d_plugin;
 pub mod ticker_node;
 pub mod transition_blend;
 pub mod video;
@@ -68,6 +70,8 @@ pub use table_node::{
     sanitize_content, TABLE_TAGS,
 };
 pub use text::ParagraphCache;
+pub use three_d_node::{measure_three_d_node, render_three_d_node};
+pub use three_d_plugin::{get_three_d_plugin, ThreeDPlugin};
 pub use ticker_node::{render_ticker_node, ticker_items, ticker_offset, ticker_period};
 pub use video::VideoCache;
 

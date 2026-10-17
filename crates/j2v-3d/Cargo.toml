@@ -1,0 +1,17 @@
+[package]
+name = "j2v-3d"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+kiss3d = "0.47"
+serde.workspace = true
+serde_json.workspace = true
+image = { version = "0.25", default-features = false, features = ["png"] }
+glamx = "0.3"
+pollster = "1.0"

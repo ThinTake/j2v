@@ -360,6 +360,7 @@ fn build_taffy_node(
             "chart" | "code" | "shiki" | "lottie" | "skottie" | "kpi" | "qrcode"
                 | "video" | "img" | "image" | "svg" | "shape" | "camera" | "narrator"
                 | "progress" | "counter" | "ticker" | "math" | "typst"
+                | "3d"
         ));
 
     let context = if is_text_tag {
@@ -429,6 +430,9 @@ fn build_taffy_node(
         })
     } else if tag_lower == "math" || tag_lower == "typst" {
         let (w, h) = crate::math_node::measure_math_node(resolved);
+        Some(LayoutMeasureContext::leaf(Some((w, h)), None))
+    } else if tag_lower == "3d" {
+        let (w, h) = crate::three_d_node::measure_three_d_node(resolved);
         Some(LayoutMeasureContext::leaf(Some((w, h)), None))
     } else {
         let intrinsic_size = crate::table_node::intrinsic_size_for_tag(&tag_lower);

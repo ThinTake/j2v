@@ -1,0 +1,401 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "3D Animation Extension Showcase",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#070913"
+  },
+  "scenes": [
+    {
+      "id": "scene_hero_orbit",
+      "duration": "5s",
+      "background": "#070913",
+      "transition": {
+        "preset": "fade",
+        "duration": "0.5s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "J2V 3D Animation Engine",
+          "style": {
+            "color": "#38bdf8",
+            "fontSize": "48px",
+            "fontWeight": 700,
+            "x": "120px",
+            "y": "70px",
+            "width": "1680px",
+            "height": "60px"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "Hardware-accelerated offscreen 3D rendering with true alpha transparency and dynamic timeline animations",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "22px",
+            "x": "120px",
+            "y": "140px",
+            "width": "1680px",
+            "height": "35px"
+          }
+        },
+        {
+          "tag": "div",
+          "style": {
+            "backgroundColor": "#0f172a",
+            "borderRadius": "24px",
+            "borderWidth": 1.0,
+            "borderColor": "#1e293b",
+            "boxShadow": "0 20px 40px rgba(0, 0, 0, 0.6)",
+            "x": "120px",
+            "y": "210px",
+            "width": "1100px",
+            "height": "780px"
+          },
+          "children": [
+            {
+              "tag": "3d",
+              "style": {
+                "x": "0px",
+                "y": "0px",
+                "width": "1100px",
+                "height": "780px",
+                "borderRadius": "24px"
+              },
+              "attrs": {
+                "camera": {
+                  "eye": [0.0, 3.5, 6.0],
+                  "at": [0.0, 0.0, 0.0],
+                  "fov": 45.0
+                },
+                "light": "stick_to_camera",
+                "objects": [
+                  {
+                    "name": "center_cube",
+                    "type": "cube",
+                    "size": [1.4, 1.4, 1.4],
+                    "color": [0.95, 0.65, 0.15],
+                    "position": [0.0, 0.0, 0.0],
+                    "rotation": ["time * 30", "time * 60", "time * 20"]
+                  },
+                  {
+                    "name": "orbiting_sphere_1",
+                    "type": "sphere",
+                    "radius": 0.45,
+                    "color": [0.2, 0.8, 1.0],
+                    "position": ["cos(time * 2.0) * 2.6", "sin(time * 2.0) * 0.8", "sin(time * 2.0) * 2.6"]
+                  },
+                  {
+                    "name": "orbiting_sphere_2",
+                    "type": "sphere",
+                    "radius": 0.35,
+                    "color": [0.9, 0.25, 0.6],
+                    "position": ["cos(time * 2.0 + 3.14159) * 2.6", "sin(time * 2.0 + 3.14159) * 0.8", "sin(time * 2.0 + 3.14159) * 2.6"]
+                  },
+                  {
+                    "name": "orbiting_cone",
+                    "type": "cone",
+                    "radius": 0.4,
+                    "height": 0.9,
+                    "color": [0.2, 0.9, 0.4],
+                    "position": ["sin(time * 1.5) * 3.4", "cos(time * 1.5) * 1.2", "cos(time * 1.5) * 1.5"],
+                    "rotation": ["time * 45", "time * 90", 0.0]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "style": {
+            "backgroundColor": "rgba(15, 23, 42, 0.85)",
+            "backdropFilter": "blur(16px)",
+            "borderRadius": "24px",
+            "borderWidth": 1.0,
+            "borderColor": "#334155",
+            "x": "1260px",
+            "y": "210px",
+            "width": "540px",
+            "height": "780px",
+            "padding": "36px"
+          },
+          "children": [
+            {
+              "tag": "h2",
+              "content": "Real-Time 3D Features",
+              "style": {
+                "color": "#f8fafc",
+                "fontSize": "30px",
+                "fontWeight": 700,
+                "x": "36px",
+                "y": "36px",
+                "width": "468px",
+                "height": "40px"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "• Dynamic library loaded at runtime (zero core bloat)\n• Offscreen hardware rendering via WGPU & Kiss3d\n• True alpha transparency blending with Skia 2D\n• Procedural math expressions: sin(t), cos(t), time * N\n• glTF / GLB skeletal mesh and animation playback\n• Primitives: cube, sphere, cylinder, cone",
+              "style": {
+                "color": "#cbd5e1",
+                "fontSize": "20px",
+                "lineHeight": 1.8,
+                "x": "36px",
+                "y": "96px",
+                "width": "468px",
+                "height": "320px"
+              }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "backgroundColor": "#1e293b",
+                "borderRadius": "16px",
+                "borderWidth": 1.0,
+                "borderColor": "#38bdf8",
+                "x": "36px",
+                "y": "460px",
+                "width": "468px",
+                "height": "250px"
+              },
+              "children": [
+                {
+                  "tag": "3d",
+                  "style": {
+                    "x": "0px",
+                    "y": "0px",
+                    "width": "468px",
+                    "height": "250px",
+                    "borderRadius": "16px"
+                  },
+                  "attrs": {
+                    "camera": {
+                      "eye": [0.0, 2.0, 4.0],
+                      "at": [0.0, 0.0, 0.0],
+                      "fov": 45.0
+                    },
+                    "light": "stick_to_camera",
+                    "objects": [
+                      {
+                        "type": "cylinder",
+                        "radius": 0.8,
+                        "height": 1.6,
+                        "color": [0.38, 0.74, 0.97],
+                        "position": [0.0, 0.0, 0.0],
+                        "rotation": ["time * 40", "time * 70", "20.0"]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_primitives_grid",
+      "duration": "4s",
+      "background": "#070913",
+      "transition": {
+        "preset": "slideLeft",
+        "duration": "0.5s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "Declarative 3D Primitives",
+          "style": {
+            "color": "#f8fafc",
+            "fontSize": "44px",
+            "fontWeight": 700,
+            "x": "120px",
+            "y": "70px",
+            "width": "1680px",
+            "height": "55px"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "Fully customizable lighting, camera projection, colors, and transformations per instance",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "20px",
+            "x": "120px",
+            "y": "135px",
+            "width": "1680px",
+            "height": "35px"
+          }
+        },
+        {
+          "tag": "div",
+          "style": {
+            "backgroundColor": "#0f172a",
+            "borderRadius": "20px",
+            "borderWidth": 1.0,
+            "borderColor": "#1e293b",
+            "x": "120px",
+            "y": "200px",
+            "width": "520px",
+            "height": "760px",
+            "padding": "24px"
+          },
+          "children": [
+            {
+              "tag": "h2",
+              "content": "Metallic Cube",
+              "style": {
+                "color": "#38bdf8",
+                "fontSize": "26px",
+                "fontWeight": 600,
+                "x": "24px",
+                "y": "20px",
+                "width": "472px",
+                "height": "35px"
+              }
+            },
+            {
+              "tag": "3d",
+              "style": {
+                "x": "24px",
+                "y": "70px",
+                "width": "472px",
+                "height": "650px",
+                "borderRadius": "16px"
+              },
+              "attrs": {
+                "camera": {
+                  "eye": [2.5, 2.5, 3.5],
+                  "at": [0.0, 0.0, 0.0],
+                  "fov": 45.0
+                },
+                "objects": [
+                  {
+                    "type": "cube",
+                    "size": [1.6, 1.6, 1.6],
+                    "color": [0.2, 0.6, 1.0],
+                    "rotation": ["time * 45", "time * 75", 0.0]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "style": {
+            "backgroundColor": "#0f172a",
+            "borderRadius": "20px",
+            "borderWidth": 1.0,
+            "borderColor": "#1e293b",
+            "x": "700px",
+            "y": "200px",
+            "width": "520px",
+            "height": "760px",
+            "padding": "24px"
+          },
+          "children": [
+            {
+              "tag": "h2",
+              "content": "Floating Sphere",
+              "style": {
+                "color": "#f43f5e",
+                "fontSize": "26px",
+                "fontWeight": 600,
+                "x": "24px",
+                "y": "20px",
+                "width": "472px",
+                "height": "35px"
+              }
+            },
+            {
+              "tag": "3d",
+              "style": {
+                "x": "24px",
+                "y": "70px",
+                "width": "472px",
+                "height": "650px",
+                "borderRadius": "16px"
+              },
+              "attrs": {
+                "camera": {
+                  "eye": [0.0, 2.0, 5.0],
+                  "at": [0.0, 0.0, 0.0],
+                  "fov": 45.0
+                },
+                "objects": [
+                  {
+                    "type": "sphere",
+                    "radius": 1.1,
+                    "color": [0.95, 0.25, 0.4],
+                    "position": [0.0, "sin(time * 3.0) * 0.5", 0.0],
+                    "rotation": [0.0, "time * 40", 0.0]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "style": {
+            "backgroundColor": "#0f172a",
+            "borderRadius": "20px",
+            "borderWidth": 1.0,
+            "borderColor": "#1e293b",
+            "x": "1280px",
+            "y": "200px",
+            "width": "520px",
+            "height": "760px",
+            "padding": "24px"
+          },
+          "children": [
+            {
+              "tag": "h2",
+              "content": "Emerald Cone",
+              "style": {
+                "color": "#10b981",
+                "fontSize": "26px",
+                "fontWeight": 600,
+                "x": "24px",
+                "y": "20px",
+                "width": "472px",
+                "height": "35px"
+              }
+            },
+            {
+              "tag": "3d",
+              "style": {
+                "x": "24px",
+                "y": "70px",
+                "width": "472px",
+                "height": "650px",
+                "borderRadius": "16px"
+              },
+              "attrs": {
+                "camera": {
+                  "eye": [0.0, 2.0, 4.5],
+                  "at": [0.0, 0.0, 0.0],
+                  "fov": 45.0
+                },
+                "objects": [
+                  {
+                    "type": "cone",
+                    "radius": 1.0,
+                    "height": 2.2,
+                    "color": [0.1, 0.85, 0.5],
+                    "rotation": ["time * 30", "time * 90", "15.0"]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

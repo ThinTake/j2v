@@ -1,0 +1,253 @@
+//! 3D scene node layout and Skia canvas rasterization.
+
+use crate::three_d_plugin::get_three_d_plugin;
+use j2v_timeline::types::ResolvedNode;
+use skia_safe::{
+    AlphaType, Canvas, Color4f, ColorType, Data, ImageInfo, ISize, Paint, PaintStyle, Point, Rect,
+};
+
+/// Measures intrinsic dimensions for a 3D node if not explicitly sized in style.
+pub fn measure_three_d_node(node: &ResolvedNode) -> (f32, f32) {
+    let mut w = 400.0f32;
+    let mut h = 400.0f32;
+
+    if let Some(style) = &node.node.style {
+        if let Some(j2v_types::LengthPercentageAuto::Points(width_pts)) = style.width {
+            w = width_pts;
+        }
+        if let Some(j2v_types::LengthPercentageAuto::Points(height_pts)) = style.height {
+            h = height_pts;
+        }
+    }
+
+    (w.max(32.0), h.max(32.0))
+}
+
+/// Renders a 3D node onto a Skia canvas using the dynamic `j2v-3d` extension.
+pub fn render_three_d_node(
+    canvas: &Canvas,
+    node: &ResolvedNode,
+    local_rect: Rect,
+    time: f64,
+    border_radius: f32,
+) {
+    let w = local_rect.width().round().max(1.0) as u32;
+    let h = local_rect.height().round().max(1.0) as u32;
+
+    // Convert node attributes into 3D scene descriptor JSON
+    let descriptor_json = build_scene_descriptor_json(node);
+
+    let plugin = match get_three_d_plugin() {
+        Ok(p) => p,
+        Err(err) => {
+            static WARNED: std::sync::atomic::AtomicBool =
+                std::sync::atomic::AtomicBool::new(false);
+            if !WARNED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                eprintln!("3D plugin unavailable: {}", err);
+            }
+            render_fallback_card(canvas, node, local_rect, border_radius);
+            return;
+        }
+    };
+
+    let mut buffer = vec![0u8; (w * h * 4) as usize];
+    match plugin.render_frame(&descriptor_json, time, w, h, &mut buffer) {
+        Ok(()) => {
+            let info = ImageInfo::new(
+                ISize::new(w as i32, h as i32),
+                ColorType::RGBA8888,
+                AlphaType::Unpremul,
+                None,
+            );
+
+            if let Some(image) =
+                skia_safe::images::raster_from_data(&info, Data::new_copy(&buffer), (w * 4) as usize)
+            {
+                canvas.save();
+                if border_radius > 0.0 {
+                    let rrect = skia_safe::RRect::new_rect_xy(
+                        local_rect,
+                        border_radius,
+                        border_radius,
+                    );
+                    canvas.clip_rrect(rrect, skia_safe::ClipOp::Intersect, true);
+                }
+
+                let mut paint = Paint::default();
+                paint.set_anti_alias(true);
+                canvas.draw_image_rect(&image, None, local_rect, &paint);
+                canvas.restore();
+            } else {
+                render_fallback_card(canvas, node, local_rect, border_radius);
+            }
+        }
+        Err(err) => {
+            static WARNED: std::sync::atomic::AtomicBool =
+                std::sync::atomic::AtomicBool::new(false);
+            if !WARNED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                eprintln!("3D frame rendering error: {}", err);
+            }
+            render_fallback_card(canvas, node, local_rect, border_radius);
+        }
+    }
+}
+
+/// Builds a 3D scene descriptor JSON string from the node attributes.
+fn build_scene_descriptor_json(node: &ResolvedNode) -> String {
+    // If attrs is non-empty, serialize it directly
+    if !node.node.attrs.is_empty() {
+        if let Ok(json) = serde_json::to_string(&node.node.attrs) {
+            return json;
+        }
+    }
+
+    // If content contains JSON or path
+    if let Some(ref content) = node.node.content {
+        let trimmed = content.trim();
+        if trimmed.starts_with('{') {
+            return trimmed.to_string();
+        } else if trimmed.ends_with(".glb")
+            || trimmed.ends_with(".gltf")
+            || trimmed.ends_with(".obj")
+        {
+            return format!(r#"{{"src": "{}"}}"#, trimmed);
+        } else {
+            return format!(r#"{{"primitive": "{}"}}"#, trimmed);
+        }
+    }
+
+    // Default empty scene (cube)
+    r#"{"primitive": "cube"}"#.to_string()
+}
+
+/// Draws an isometric wireframe fallback card when the 3D dynamic extension is absent.
+fn render_fallback_card(
+    canvas: &Canvas,
+    node: &ResolvedNode,
+    rect: Rect,
+    border_radius: f32,
+) {
+    let r = border_radius.max(8.0);
+    let rrect = skia_safe::RRect::new_rect_xy(rect, r, r);
+
+    // Dark card background
+    let mut bg_paint = Paint::default();
+    bg_paint.set_style(PaintStyle::Fill);
+    bg_paint.set_color4f(Color4f::new(0.08, 0.10, 0.15, 0.88), None);
+    canvas.draw_rrect(rrect, &bg_paint);
+
+    // Subtle neon border
+    let mut stroke_paint = Paint::default();
+    stroke_paint.set_style(PaintStyle::Stroke);
+    stroke_paint.set_stroke_width(1.5);
+    stroke_paint.set_color4f(Color4f::new(0.35, 0.45, 0.65, 0.7), None);
+    canvas.draw_rrect(rrect, &stroke_paint);
+
+    // Draw isometric cube wireframe in the center
+    let cx = rect.left() + rect.width() / 2.0;
+    let cy = rect.top() + rect.height() / 2.0;
+    let s = (rect.width().min(rect.height()) * 0.18).max(16.0);
+
+    let mut cube_paint = Paint::default();
+    cube_paint.set_style(PaintStyle::Stroke);
+    cube_paint.set_stroke_width(2.0);
+    cube_paint.set_color4f(Color4f::new(0.40, 0.70, 0.95, 0.85), None);
+    cube_paint.set_anti_alias(true);
+
+    // Isometric vertices
+    let v_top = Point::new(cx, cy - s);
+    let v_top_r = Point::new(cx + s * 0.866, cy - s * 0.5);
+    let v_top_l = Point::new(cx - s * 0.866, cy - s * 0.5);
+    let v_center = Point::new(cx, cy);
+    let v_bot = Point::new(cx, cy + s);
+    let v_bot_r = Point::new(cx + s * 0.866, cy + s * 0.5);
+    let v_bot_l = Point::new(cx - s * 0.866, cy + s * 0.5);
+
+    // Top face
+    canvas.draw_line(v_top, v_top_r, &cube_paint);
+    canvas.draw_line(v_top_r, v_center, &cube_paint);
+    canvas.draw_line(v_center, v_top_l, &cube_paint);
+    canvas.draw_line(v_top_l, v_top, &cube_paint);
+
+    // Front edges
+    canvas.draw_line(v_center, v_bot, &cube_paint);
+    canvas.draw_line(v_top_l, v_bot_l, &cube_paint);
+    canvas.draw_line(v_top_r, v_bot_r, &cube_paint);
+    canvas.draw_line(v_bot_l, v_bot, &cube_paint);
+    canvas.draw_line(v_bot, v_bot_r, &cube_paint);
+
+    // Label
+    let attrs = &node.node.attrs;
+    let label = if let Some(src) = attrs.get("src").and_then(|v| v.as_str()) {
+        format!("[3D] {}", src)
+    } else if let Some(prim) = attrs.get("primitive").and_then(|v| v.as_str()) {
+        format!("[3D] {}", prim)
+    } else {
+        "[3D Scene]".to_string()
+    };
+
+    let font_size = 14.0f32;
+    let mut font = skia_safe::Font::default();
+    font.set_size(font_size);
+
+    let mut text_paint = Paint::default();
+    text_paint.set_color4f(Color4f::new(0.85, 0.90, 0.98, 0.85), None);
+    text_paint.set_anti_alias(true);
+
+    let text_x = cx - (label.len() as f32 * font_size * 0.28);
+    let text_y = cy + s + 24.0;
+    if text_y < rect.bottom() - 8.0 {
+        canvas.draw_str(&label, Point::new(text_x, text_y), &font, &text_paint);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use skia_safe::surfaces;
+
+    #[test]
+    fn test_measure_three_d_node() {
+        let node = ResolvedNode {
+            id: Some("3d-1".to_string()),
+            tag: "3d".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node: j2v_types::Node {
+                tag: "3d".to_string(),
+                style: Some(j2v_types::style::Style {
+                    width: Some(j2v_types::LengthPercentageAuto::Points(500.0)),
+                    height: Some(j2v_types::LengthPercentageAuto::Points(350.0)),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            },
+            children: Vec::new(),
+        };
+
+        let (w, h) = measure_three_d_node(&node);
+        assert_eq!(w, 500.0);
+        assert_eq!(h, 350.0);
+    }
+
+    #[test]
+    fn test_render_fallback_card() {
+        let node = ResolvedNode {
+            id: Some("3d-fallback".to_string()),
+            tag: "3d".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node: j2v_types::Node {
+                tag: "3d".to_string(),
+                ..Default::default()
+            },
+            children: Vec::new(),
+        };
+
+        let mut surface = surfaces::raster_n32_premul((400, 300)).expect("surface");
+        let dest = Rect::from_wh(400.0, 300.0);
+
+        // Fallback card must draw cleanly without panicking
+        render_fallback_card(surface.canvas(), &node, dest, 16.0);
+    }
+}

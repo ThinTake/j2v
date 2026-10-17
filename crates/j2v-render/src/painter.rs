@@ -427,6 +427,7 @@ pub fn paint_node(
                         | "callout" | "cursor" | "compare"
                         | "waveform" | "captions" | "table"
                         | "math" | "typst"
+                        | "3d"
                 )) =>
         {
             let text_opt = animated_content.as_ref().or(node.content.as_ref());
@@ -878,6 +879,16 @@ pub fn paint_node(
                 local_rect,
                 border_radius,
                 math_cache,
+            );
+        }
+
+        "3d" => {
+            crate::three_d_node::render_three_d_node(
+                canvas,
+                resolved,
+                local_rect,
+                active_state.local_time,
+                border_radius,
             );
         }
 
