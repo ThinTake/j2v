@@ -147,6 +147,7 @@ pub fn paint_node(
     qr_cache: &QrMatrixCache,
     paragraph_cache: Option<&crate::text::ParagraphCache>,
     audio_cache: &AudioCache,
+    math_cache: &crate::math_node::MathCache,
 ) {
     let fps = 30u32;
     let node = &resolved.node;
@@ -425,6 +426,7 @@ pub fn paint_node(
                         | "progress" | "counter" | "ticker"
                         | "callout" | "cursor" | "compare"
                         | "waveform" | "captions" | "table"
+                        | "math" | "typst"
                 )) =>
         {
             let text_opt = animated_content.as_ref().or(node.content.as_ref());
@@ -869,6 +871,16 @@ pub fn paint_node(
             render_qr_node(canvas, local_rect, attrs, image_cache, qr_cache);
         }
 
+        "math" | "typst" => {
+            crate::math_node::render_math_node(
+                canvas,
+                resolved,
+                local_rect,
+                border_radius,
+                math_cache,
+            );
+        }
+
         "progress" => {
             render_progress_node(
                 canvas,
@@ -977,6 +989,7 @@ pub fn paint_node(
                             qr_cache,
                             paragraph_cache,
                             audio_cache,
+                            math_cache,
                         );
                     }
                 }
@@ -1005,6 +1018,7 @@ pub fn paint_node(
                             qr_cache,
                             paragraph_cache,
                             audio_cache,
+                            math_cache,
                         );
                         canvas.restore();
                     }
@@ -1046,6 +1060,7 @@ pub fn paint_node(
                 qr_cache,
                 paragraph_cache,
                 audio_cache,
+                math_cache,
             );
             if has_mask {
                 crate::mask::render_mask(canvas, local_rect, style, image_cache);
@@ -1231,6 +1246,7 @@ pub fn paint_node(
                                 qr_cache,
                                 paragraph_cache,
                                 audio_cache,
+                                math_cache,
                             );
                         }
                     }
@@ -1283,6 +1299,7 @@ pub fn paint_node(
                         qr_cache,
                         paragraph_cache,
                         audio_cache,
+                        math_cache,
                     );
                 }
             }

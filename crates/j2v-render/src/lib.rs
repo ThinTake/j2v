@@ -20,6 +20,8 @@ pub mod image_node;
 pub mod layout_bridge;
 pub mod lottie_node;
 pub mod mask;
+pub mod math_node;
+pub mod math_plugin;
 pub mod painter;
 pub mod progress_node;
 pub mod qrcode_node;
@@ -54,6 +56,8 @@ pub use fonts::FontRegistry;
 pub use layout_bridge::SceneLayoutCache;
 pub use lottie_node::{render_lottie_node, LottieCache};
 pub use mask::render_mask;
+pub use math_node::{render_math_node, MathCache};
+pub use math_plugin::{get_math_plugin, is_math_plugin_available, MathPlugin};
 pub use progress_node::{evaluate_progress_ratio, render_progress_node};
 pub use qrcode_node::{render_qr_node, QrMatrix, QrMatrixCache};
 pub use renderer::render_project_frame;
@@ -364,6 +368,7 @@ mod tests {
             &qr_cache,
             None,
             &j2v_audio::AudioCache::new(),
+            &crate::math_node::MathCache::new(),
         );
 
         // 3. Render node with backfaceVisibility: Hidden flipped past 90 degrees
@@ -407,6 +412,7 @@ mod tests {
             &qr_cache,
             None,
             &j2v_audio::AudioCache::new(),
+            &crate::math_node::MathCache::new(),
         );
     }
 
@@ -513,6 +519,7 @@ mod tests {
             &qr_cache,
             None,
             &j2v_audio::AudioCache::new(),
+            &crate::math_node::MathCache::new(),
         );
     }
 
@@ -579,6 +586,7 @@ mod tests {
             &qr_cache,
             None,
             &j2v_audio::AudioCache::new(),
+            &crate::math_node::MathCache::new(),
         );
 
         // 2. Render data URI SVG via <img src="data:image/svg+xml,...">
@@ -625,6 +633,7 @@ mod tests {
             &qr_cache,
             None,
             &j2v_audio::AudioCache::new(),
+            &crate::math_node::MathCache::new(),
         );
     }
 
@@ -758,6 +767,7 @@ mod tests {
         let lottie_cache = LottieCache::new();
         let svg_cache = SvgCache::new();
         let qr_cache = QrMatrixCache::new();
+        let math_cache = crate::math_node::MathCache::new();
 
         // Render at t = 0.5s when card is halfway sliding up
         render_project_frame(
@@ -771,6 +781,7 @@ mod tests {
             &svg_cache,
             &qr_cache,
             &j2v_audio::AudioCache::new(),
+            &math_cache,
         );
 
         let mut buf = vec![0u8; 800 * 600 * 4];
@@ -894,6 +905,7 @@ mod tests {
             &qr_cache,
             None,
             &j2v_audio::AudioCache::new(),
+            &crate::math_node::MathCache::new(),
         );
 
         let mut buf = vec![0u8; 400 * 400 * 4];

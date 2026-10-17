@@ -332,6 +332,7 @@ mod tests {
             &qrs,
             None,
             &j2v_audio::AudioCache::new(),
+            &crate::math_node::MathCache::new(),
         );
         read_rgba(&mut surface)
     }

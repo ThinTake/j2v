@@ -9,6 +9,7 @@ members = [
     "crates/j2v-encoder",
     "crates/j2v-audio",
     "crates/j2v-cli",
+    "crates/j2v-math",
 ]
 
 [workspace.package]
@@ -27,6 +28,7 @@ glam = "0.29"
 taffy = "0.7"
 kurbo = "0.11"
 clap = { version = "4.5", features = ["derive"] }
+libloading = "0.8"
 # QR Code (ISO/IEC 18004) encoder. Matrix only — j2v does all QR styling itself,
 # so the `image`/`std` features stay off: that keeps the tree at ZERO transitive deps.
 # NOTE: always call `.boost_error_correction(false)` — the default `true` raises the
@@ -77,3 +79,9 @@ j2v-animation = { path = "crates/j2v-animation" }
 j2v-render = { path = "crates/j2v-render" }
 j2v-encoder = { path = "crates/j2v-encoder" }
 j2v-audio = { path = "crates/j2v-audio" }
+
+[profile.dev]
+debug = 1
+
+[profile.test]
+debug = 1

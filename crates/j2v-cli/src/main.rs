@@ -9,8 +9,8 @@ use std::time::Instant;
 use j2v_encoder::{create_filmstrip, save_rgba_to_png};
 use j2v_audio::{collect_audio_segments, mix_segments, write_stereo_f32_wav, AudioCache};
 use j2v_render::{
-    render_project_frame, FontRegistry, ImageCache, LottieCache, QrMatrixCache, RenderContext,
-    SvgCache, VideoCache,
+    render_project_frame, FontRegistry, ImageCache, LottieCache, MathCache, QrMatrixCache,
+    RenderContext, SvgCache, VideoCache,
 };
 use j2v_timeline::{parse_time_value, resolve_project, TimeValue};
 use j2v_types::{
@@ -248,8 +248,9 @@ fn main() {
             let svg_cache = SvgCache::with_base_dir(base_dir);
             let qr_cache = QrMatrixCache::new();
             let audio_cache = AudioCache::with_base_dir(base_dir);
+            let math_cache = MathCache::new();
 
-            render_project_frame(&resolved, target_time, &mut ctx, &font_reg, &image_cache, &video_cache, &lottie_cache, &svg_cache, &qr_cache, &audio_cache);
+            render_project_frame(&resolved, target_time, &mut ctx, &font_reg, &image_cache, &video_cache, &lottie_cache, &svg_cache, &qr_cache, &audio_cache, &math_cache);
 
             let buffer_size = (resolved.width * resolved.height * 4) as usize;
             let mut rgba_buffer = vec![0u8; buffer_size];
@@ -288,6 +289,7 @@ fn main() {
             let svg_cache = SvgCache::with_base_dir(base_dir);
             let qr_cache = QrMatrixCache::new();
             let audio_cache = AudioCache::with_base_dir(base_dir);
+            let math_cache = MathCache::new();
 
             let times: Vec<f64> = if count == resolved.scenes.len() {
                 resolved.scenes.iter().map(|s| s.start_time + s.duration * 0.5).collect()
@@ -302,7 +304,7 @@ fn main() {
 
             let mut frames = Vec::with_capacity(times.len());
             for t in times {
-                render_project_frame(&resolved, t, &mut ctx, &font_reg, &image_cache, &video_cache, &lottie_cache, &svg_cache, &qr_cache, &audio_cache);
+                render_project_frame(&resolved, t, &mut ctx, &font_reg, &image_cache, &video_cache, &lottie_cache, &svg_cache, &qr_cache, &audio_cache, &math_cache);
 
                 let buffer_size = (resolved.width * resolved.height * 4) as usize;
                 let mut rgba_buffer = vec![0u8; buffer_size];
@@ -466,6 +468,7 @@ fn main() {
             let svg_cache = SvgCache::with_base_dir(base_dir);
             let qr_cache = QrMatrixCache::new();
             let audio_cache = AudioCache::with_base_dir(base_dir);
+            let math_cache = MathCache::new();
 
             let buffer_size = (width * height * 4) as usize;
             let mut rgba_buffer = vec![0u8; buffer_size];
@@ -488,7 +491,7 @@ fn main() {
             let frame_dur = 1.0 / (resolved.fps as f64);
             for frame_idx in 0..total_frames {
                 let t = frame_idx as f64 * frame_dur;
-                render_project_frame(&resolved, t, &mut ctx, &font_reg, &image_cache, &video_cache, &lottie_cache, &svg_cache, &qr_cache, &audio_cache);
+                render_project_frame(&resolved, t, &mut ctx, &font_reg, &image_cache, &video_cache, &lottie_cache, &svg_cache, &qr_cache, &audio_cache, &math_cache);
                 ctx.extract_pixels(&mut rgba_buffer)
                     .unwrap_or_else(|e| panic!("Failed to extract pixels: {}", e));
 

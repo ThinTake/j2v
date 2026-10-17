@@ -642,6 +642,7 @@ mod tests {
             &svg_cache,
             &qr_cache,
             &j2v_audio::AudioCache::new(),
+            &crate::math_node::MathCache::new(),
         );
 
         let mut buf = vec![0u8; 800 * 600 * 4];
@@ -723,12 +724,12 @@ mod tests {
         let qr_cache = QrMatrixCache::new();
 
         // Render at t=0s
-        render_project_frame(&resolved, 0.0, &mut ctx1, &font_reg, &image_cache, &video_cache, &lottie_cache, &svg_cache, &qr_cache, &j2v_audio::AudioCache::new());
+        render_project_frame(&resolved, 0.0, &mut ctx1, &font_reg, &image_cache, &video_cache, &lottie_cache, &svg_cache, &qr_cache, &j2v_audio::AudioCache::new(), &crate::math_node::MathCache::new());
         let mut buf1 = vec![0u8; 400 * 400 * 4];
         ctx1.extract_pixels(&mut buf1).unwrap();
 
         // Render at t=1s (zoomed & panned)
-        render_project_frame(&resolved, 1.0, &mut ctx2, &font_reg, &image_cache, &video_cache, &lottie_cache, &svg_cache, &qr_cache, &j2v_audio::AudioCache::new());
+        render_project_frame(&resolved, 1.0, &mut ctx2, &font_reg, &image_cache, &video_cache, &lottie_cache, &svg_cache, &qr_cache, &j2v_audio::AudioCache::new(), &crate::math_node::MathCache::new());
         let mut buf2 = vec![0u8; 400 * 400 * 4];
         ctx2.extract_pixels(&mut buf2).unwrap();
 

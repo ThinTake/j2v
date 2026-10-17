@@ -58,6 +58,7 @@ use crate::assets::ImageCache;
 use crate::borders::{self, BorderSides};
 use crate::fonts::FontRegistry;
 use crate::lottie_node::LottieCache;
+use crate::math_node::MathCache;
 use crate::qrcode_node::QrMatrixCache;
 use crate::shapes::{render_box_decoration, BoxStyle};
 use crate::svg::SvgCache;
@@ -546,6 +547,7 @@ pub fn intrinsic_size_for_tag(tag: &str) -> Option<(f32, f32)> {
         "qrcode" => Some((300.0, 300.0)),
         "video" => Some((640.0, 360.0)),
         "img" | "image" => Some((400.0, 300.0)),
+        "math" | "typst" => Some((300.0, 80.0)),
         _ => None,
     }
 }
@@ -1609,6 +1611,7 @@ pub fn render_table_node(
     qr_cache: &QrMatrixCache,
     paragraph_cache: Option<&crate::text::ParagraphCache>,
     audio_cache: &j2v_audio::AudioCache,
+    math_cache: &MathCache,
 ) {
     let w = rect.width();
     let h = rect.height();
@@ -1797,6 +1800,7 @@ pub fn render_table_node(
                 qr_cache,
                 paragraph_cache,
                 audio_cache,
+                math_cache,
             );
         }
     }
@@ -1830,6 +1834,7 @@ fn paint_cell(
     qr_cache: &QrMatrixCache,
     paragraph_cache: Option<&crate::text::ParagraphCache>,
     audio_cache: &j2v_audio::AudioCache,
+    math_cache: &MathCache,
 ) {
     let rect = cell.rect;
     if rect.width() <= 0.0 || rect.height() <= 0.0 {
@@ -1931,6 +1936,7 @@ fn paint_cell(
             qr_cache,
             paragraph_cache,
             audio_cache,
+            math_cache,
             0,
         );
     }
@@ -1958,6 +1964,7 @@ fn paint_block_children(
     qr_cache: &QrMatrixCache,
     paragraph_cache: Option<&crate::text::ParagraphCache>,
     audio_cache: &j2v_audio::AudioCache,
+    math_cache: &MathCache,
     depth: usize,
 ) {
     if depth > MAX_BLOCK_DEPTH || area.width() <= 0.5 {
@@ -2001,6 +2008,7 @@ fn paint_block_children(
                 qr_cache,
                 paragraph_cache,
                 audio_cache,
+                math_cache,
             );
             continue;
         }
@@ -2024,6 +2032,7 @@ fn paint_block_children(
             qr_cache,
             paragraph_cache,
             audio_cache,
+            math_cache,
         );
         // Nested blocks continue below this block's own text.
         if !child.children.is_empty() && !child.tag.eq_ignore_ascii_case("table") {
@@ -2058,6 +2067,7 @@ fn paint_block_children(
                 qr_cache,
                 paragraph_cache,
                 audio_cache,
+                math_cache,
                 depth + 1,
             );
         }
@@ -2262,6 +2272,7 @@ mod tests {
             &qrs,
             None,
             &j2v_audio::AudioCache::new(),
+            &crate::math_node::MathCache::new(),
         );
         read_rgba(&mut surface)
     }
@@ -2871,6 +2882,7 @@ mod tests {
             &crate::QrMatrixCache::new(),
             None,
             &j2v_audio::AudioCache::new(),
+            &crate::math_node::MathCache::new(),
         );
         let buf = read_rgba(&mut surface);
         // Row 0 paints, row 1 is still transparent at enter_progress 0.
@@ -2996,6 +3008,7 @@ mod tests {
             &crate::QrMatrixCache::new(),
             None,
             &j2v_audio::AudioCache::new(),
+            &crate::math_node::MathCache::new(),
         );
         let buf = read_rgba(&mut surface);
         let painted = ink_bbox(&buf, 420, 200).expect("active row paints");

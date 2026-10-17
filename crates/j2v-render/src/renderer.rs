@@ -6,6 +6,7 @@ use crate::context::RenderContext;
 use crate::fonts::FontRegistry;
 use crate::lottie_node::LottieCache;
 use crate::painter::paint_node;
+use crate::math_node::MathCache;
 use crate::qrcode_node::QrMatrixCache;
 use crate::svg::SvgCache;
 use crate::transition_blend::blend_transition;
@@ -19,6 +20,7 @@ pub struct SceneCaches<'a> {
     pub svgs: &'a SvgCache,
     pub qrs: &'a QrMatrixCache,
     pub audios: &'a j2v_audio::AudioCache,
+    pub maths: &'a MathCache,
     pub layouts: crate::layout_bridge::SceneLayoutCache,
     pub paragraphs: crate::text::ParagraphCache,
 }
@@ -34,6 +36,7 @@ pub fn render_project_frame(
     svg_cache: &SvgCache,
     qr_cache: &QrMatrixCache,
     audio_cache: &j2v_audio::AudioCache,
+    math_cache: &MathCache,
 ) {
     let caches = SceneCaches {
         fonts: font_registry,
@@ -43,6 +46,7 @@ pub fn render_project_frame(
         svgs: svg_cache,
         qrs: qr_cache,
         audios: audio_cache,
+        maths: math_cache,
         layouts: ctx.layout_cache.clone(),
         paragraphs: ctx.paragraph_cache.clone(),
     };
@@ -320,6 +324,7 @@ pub fn render_scene_into(
                     caches.qrs,
                     Some(&caches.paragraphs),
                     caches.audios,
+                    caches.maths,
                 );
             }
         }
@@ -360,9 +365,10 @@ mod tests {
         let lotties = LottieCache::new();
         let svgs = SvgCache::new();
         let qrs = QrMatrixCache::new();
+        let maths = MathCache::new();
         render_project_frame(
             resolved, t, ctx, &fonts, &images, &videos, &lotties, &svgs, &qrs,
-            &j2v_audio::AudioCache::new(),
+            &j2v_audio::AudioCache::new(), &maths,
         );
         let mut buf = vec![0u8; 160 * 90 * 4];
         ctx.extract_pixels(&mut buf).expect("pixels");

@@ -1,0 +1,428 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Typst Math Extension Showcase",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#0b0f19"
+  },
+  "scenes": [
+    {
+      "id": "scene_fundamental",
+      "duration": "4s",
+      "background": "#0b0f19",
+      "transition": {
+        "preset": "fade",
+        "duration": "0.5s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "Typst Math Engine for J2V",
+          "style": {
+            "color": "#38bdf8",
+            "fontSize": "48px",
+            "fontWeight": 700,
+            "x": "120px",
+            "y": "80px",
+            "width": "1680px",
+            "height": "60px"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "Dynamic zero-dependency C-ABI extension powered by native Typst math syntax",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "22px",
+            "x": "120px",
+            "y": "150px",
+            "width": "1680px",
+            "height": "35px"
+          }
+        },
+        {
+          "tag": "div",
+          "style": {
+            "backgroundColor": "#131b2e",
+            "borderRadius": "18px",
+            "borderWidth": 1.0,
+            "borderColor": "#1e293b",
+            "x": "120px",
+            "y": "230px",
+            "width": "520px",
+            "height": "320px",
+            "padding": "28px"
+          },
+          "children": [
+            {
+              "tag": "h2",
+              "content": "Euler's Identity",
+              "style": {
+                "color": "#f1f5f9",
+                "fontSize": "24px",
+                "fontWeight": 600,
+                "x": "28px",
+                "y": "24px",
+                "width": "460px",
+                "height": "34px"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "The most beautiful equation in mathematics",
+              "style": {
+                "color": "#64748b",
+                "fontSize": "16px",
+                "x": "28px",
+                "y": "62px",
+                "width": "460px",
+                "height": "24px"
+              }
+            },
+            {
+              "tag": "math",
+              "content": "$ e^(i pi) + 1 = 0 $",
+              "style": {
+                "color": "#38bdf8",
+                "fontSize": "42px",
+                "x": "28px",
+                "y": "130px",
+                "width": "460px",
+                "height": "140px"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "style": {
+            "backgroundColor": "#131b2e",
+            "borderRadius": "18px",
+            "borderWidth": 1.0,
+            "borderColor": "#1e293b",
+            "x": "700px",
+            "y": "230px",
+            "width": "520px",
+            "height": "320px",
+            "padding": "28px"
+          },
+          "children": [
+            {
+              "tag": "h2",
+              "content": "Gaussian Integral",
+              "style": {
+                "color": "#f1f5f9",
+                "fontSize": "24px",
+                "fontWeight": 600,
+                "x": "28px",
+                "y": "24px",
+                "width": "460px",
+                "height": "34px"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "Integral over entire real line",
+              "style": {
+                "color": "#64748b",
+                "fontSize": "16px",
+                "x": "28px",
+                "y": "62px",
+                "width": "460px",
+                "height": "24px"
+              }
+            },
+            {
+              "tag": "math",
+              "content": "$ integral_(-infinity)^infinity e^(-x^2) dif x = sqrt(pi) $",
+              "style": {
+                "color": "#a78bfa",
+                "fontSize": "36px",
+                "x": "28px",
+                "y": "130px",
+                "width": "460px",
+                "height": "140px"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "style": {
+            "backgroundColor": "#131b2e",
+            "borderRadius": "18px",
+            "borderWidth": 1.0,
+            "borderColor": "#1e293b",
+            "x": "1280px",
+            "y": "230px",
+            "width": "520px",
+            "height": "320px",
+            "padding": "28px"
+          },
+          "children": [
+            {
+              "tag": "h2",
+              "content": "Quadratic Formula",
+              "style": {
+                "color": "#f1f5f9",
+                "fontSize": "24px",
+                "fontWeight": 600,
+                "x": "28px",
+                "y": "24px",
+                "width": "460px",
+                "height": "34px"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "Closed-form roots of polynomials",
+              "style": {
+                "color": "#64748b",
+                "fontSize": "16px",
+                "x": "28px",
+                "y": "62px",
+                "width": "460px",
+                "height": "24px"
+              }
+            },
+            {
+              "tag": "math",
+              "content": "$ x = (-b plus.minus sqrt(b^2 - 4a c)) / (2a) $",
+              "style": {
+                "color": "#34d399",
+                "fontSize": "36px",
+                "x": "28px",
+                "y": "130px",
+                "width": "460px",
+                "height": "140px"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "style": {
+            "backgroundColor": "#131b2e",
+            "borderRadius": "18px",
+            "borderWidth": 1.0,
+            "borderColor": "#1e293b",
+            "x": "120px",
+            "y": "600px",
+            "width": "1680px",
+            "height": "380px",
+            "padding": "32px"
+          },
+          "children": [
+            {
+              "tag": "h2",
+              "content": "Fourier Transform & Basel Problem",
+              "style": {
+                "color": "#f1f5f9",
+                "fontSize": "26px",
+                "fontWeight": 600,
+                "x": "32px",
+                "y": "28px",
+                "width": "800px",
+                "height": "36px"
+              }
+            },
+            {
+              "tag": "math",
+              "content": "$ hat(f)(xi) = integral_(-infinity)^infinity f(x) e^(-2 pi i x xi) dif x $",
+              "style": {
+                "color": "#f43f5e",
+                "fontSize": "40px",
+                "x": "80px",
+                "y": "120px",
+                "width": "700px",
+                "height": "200px"
+              }
+            },
+            {
+              "tag": "math",
+              "content": "$ sum_(n=1)^infinity 1 / n^2 = pi^2 / 6 $",
+              "style": {
+                "color": "#fbbf24",
+                "fontSize": "44px",
+                "x": "950px",
+                "y": "120px",
+                "width": "600px",
+                "height": "200px"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_matrices",
+      "duration": "4s",
+      "background": "#0b0f19",
+      "transition": {
+        "preset": "slideLeft",
+        "duration": "0.6s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "Matrices & Physics Formulations",
+          "style": {
+            "color": "#38bdf8",
+            "fontSize": "48px",
+            "fontWeight": 700,
+            "x": "120px",
+            "y": "80px",
+            "width": "1680px",
+            "height": "60px"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "High-fidelity vector glyph alignment rendered directly into Skia canvas",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "22px",
+            "x": "120px",
+            "y": "150px",
+            "width": "1680px",
+            "height": "35px"
+          }
+        },
+        {
+          "tag": "div",
+          "style": {
+            "backgroundColor": "#131b2e",
+            "borderRadius": "18px",
+            "borderWidth": 1.0,
+            "borderColor": "#1e293b",
+            "x": "120px",
+            "y": "230px",
+            "width": "800px",
+            "height": "750px",
+            "padding": "36px"
+          },
+          "children": [
+            {
+              "tag": "h2",
+              "content": "2D Rotation Matrix & Vectors",
+              "style": {
+                "color": "#f1f5f9",
+                "fontSize": "26px",
+                "fontWeight": 600,
+                "x": "36px",
+                "y": "30px",
+                "width": "720px",
+                "height": "36px"
+              }
+            },
+            {
+              "tag": "math",
+              "content": "$ mat(cos theta, -sin theta; sin theta, cos theta) vec(x, y) = vec(x', y') $",
+              "style": {
+                "color": "#67e8f9",
+                "fontSize": "38px",
+                "x": "40px",
+                "y": "120px",
+                "width": "720px",
+                "height": "240px"
+              }
+            },
+            {
+              "tag": "h2",
+              "content": "Cauchy-Schwarz Inequality",
+              "style": {
+                "color": "#f1f5f9",
+                "fontSize": "26px",
+                "fontWeight": 600,
+                "x": "36px",
+                "y": "420px",
+                "width": "720px",
+                "height": "36px"
+              }
+            },
+            {
+              "tag": "math",
+              "content": "$ ( sum_(k=1)^n a_k b_k )^2 <= ( sum_(k=1)^n a_k^2 ) ( sum_(k=1)^n b_k^2 ) $",
+              "style": {
+                "color": "#c084fc",
+                "fontSize": "36px",
+                "x": "40px",
+                "y": "490px",
+                "width": "720px",
+                "height": "200px"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "style": {
+            "backgroundColor": "#131b2e",
+            "borderRadius": "18px",
+            "borderWidth": 1.0,
+            "borderColor": "#1e293b",
+            "x": "980px",
+            "y": "230px",
+            "width": "820px",
+            "height": "750px",
+            "padding": "36px"
+          },
+          "children": [
+            {
+              "tag": "h2",
+              "content": "Time-Dependent Schrödinger Equation",
+              "style": {
+                "color": "#f1f5f9",
+                "fontSize": "26px",
+                "fontWeight": 600,
+                "x": "36px",
+                "y": "30px",
+                "width": "740px",
+                "height": "36px"
+              }
+            },
+            {
+              "tag": "math",
+              "content": "$ i planck (partial) / (partial t) Psi(bold(r), t) = [ - (planck^2) / (2m) nabla^2 + V(bold(r), t) ] Psi(bold(r), t) $",
+              "style": {
+                "color": "#f472b6",
+                "fontSize": "34px",
+                "x": "40px",
+                "y": "110px",
+                "width": "740px",
+                "height": "250px"
+              }
+            },
+            {
+              "tag": "h2",
+              "content": "Maxwell's Equations",
+              "style": {
+                "color": "#f1f5f9",
+                "fontSize": "26px",
+                "fontWeight": 600,
+                "x": "36px",
+                "y": "420px",
+                "width": "740px",
+                "height": "36px"
+              }
+            },
+            {
+              "tag": "math",
+              "content": "$ nabla dot bold(E) = rho / epsilon_0, quad nabla times bold(E) = - (partial bold(B)) / (partial t) $",
+              "style": {
+                "color": "#fb923c",
+                "fontSize": "34px",
+                "x": "40px",
+                "y": "500px",
+                "width": "740px",
+                "height": "190px"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

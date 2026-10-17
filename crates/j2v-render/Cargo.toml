@@ -23,4 +23,5 @@ usvg.workspace = true
 base64.workspace = true
 regex.workspace = true
 qrcode-generator.workspace = true
+libloading.workspace = true
 

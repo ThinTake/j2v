@@ -6,7 +6,7 @@ High-performance native JSON-to-Video renderer implemented in pure Rust, elimina
 
 ## 1. Architecture Overview
 
-The native engine is structured into 7 modular workspace crates:
+The native engine is structured into modular workspace crates:
 
 | Crate | Responsibility |
 | :--- | :--- |
@@ -15,9 +15,11 @@ The native engine is structured into 7 modular workspace crates:
 | **`j2v-animation`** | Cubic-bezier and spring easing curves, entrance/exit presets (`fadeIn`, `fadeInUp`, `slideIn`, `zoomIn`, `bounceIn`), CSS transform decomposition, Oklab color interpolation, scene-cut math (eased progress, deterministic procedural masks/slices/drops). |
 | **`j2v-layout`** | Style-to-Taffy converter, Flexbox/Grid computation, bounding box flattening into world coordinates. |
 | **`j2v-render`** | Google Skia surface context (`RenderContext`), SkParagraph HarfBuzz/ICU typography, inline styled text (`<b>`, `<i>`), typewriter effect, image decoder with `object-fit`, shapes, drop shadows, borders. |
+| **`j2v-math`** | Independent dynamic library extension (`cdylib`) providing Typst mathematical notation and formula rendering with bundled vector fonts. |
 | **`j2v-encoder`** | In-memory RGBA to PNG image encoder, contact-sheet filmstrip generator (`create_filmstrip`). |
 | **`j2v-audio`** | Symphonia decode-once cache, rubato single-resample to 48 kHz, equal-power-pan offline mixer (`audio` nodes, `video` audio, project `audio[]` tracks). |
 | **`j2v-cli`** | Standalone unified CLI (`j2v`) with commands for timeline inspection, single-frame PNG rendering, filmstrip generation, and streaming MP4 video rendering. |
+
 
 ---
 
@@ -79,6 +81,12 @@ The engine compiles to a single standalone executable: `j2v` (23MB unstripped).
 - **Lossless-until-encode Audio:**
   - `audio` nodes + `video` audio streams + project-level `audio[]` tracks, each with `start`, `duration`, `volume`, `loop`, `offset`, `pan`, `muted` (`playbackRate` on nodes).
   - Symphonia decode-once (WAV/MP3/AAC/OGG/FLAC/ALAC), single rubato FFT resample to 48 kHz, `f32` mix bus with equal-power panning, one final AAC encode (`-b:a 320k` default, `-c:v copy` so video is untouched by the audio mux).
+- **Mathematical Notation (`<math>` / `<typst>`):**
+  - Powered by [Typst](https://github.com/typst/typst) and rendered into native Skia vector paths with embedded New Computer Modern Math fonts.
+  - Packaged as an independent dynamic extension (`libj2v_math.so` / `j2v_math.dll` / `libj2v_math.dylib`) loaded at runtime via `libloading` on demand. The core `j2v` binary has **zero** static or dynamic link-time dependencies on Typst.
+  - Supports scaling modes (`attrs.fit`: `"contain"`, `"cover"`, `"fill"`, `"none"`), CSS styling (`color`, `fontSize`, `backgroundColor`, `borderRadius`, `padding`, `border`), and intrinsic Taffy layout measurements.
+  - Resilient fallback: renders a stylized card if the dynamic extension is not installed or if an equation contains syntax errors.
+  - See [`docs/typst-node.md`](docs/typst-node.md) and [`examples/typst-math-demo.json`](examples/typst-math-demo.json).
 
 ---
 
@@ -105,16 +113,33 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 # Clone and enter the rust directory
 cd rust
 
-# Debug build (fast compilation, development)
-cargo build -p j2v-cli
+# 1. Build the core j2v CLI (standalone, decoupled from Typst)
+cargo build -p j2v-cli                  # Debug build
+cargo build --release -p j2v-cli        # Release build (target/release/j2v)
 
-# Release build (full optimizations)
-cargo build --release -p j2v-cli
-
-# The resulting binary is generated at:
-# Linux / macOS: target/release/j2v
-# Windows:       target/release/j2v.exe
+# 2. Build the optional dynamic math extension (Typst + NewCMMath font)
+cargo build -p j2v-math                 # Debug cdylib
+cargo build --release -p j2v-math       # Release cdylib (target/release/libj2v_math.so)
 ```
+
+The resulting binaries are generated at:
+- **Core CLI**:
+  - Linux / macOS: `target/release/j2v`
+  - Windows: `target/release/j2v.exe`
+- **Dynamic Math Extension (`cdylib`)**:
+  - Linux: `target/release/libj2v_math.so`
+  - macOS: `target/release/libj2v_math.dylib`
+  - Windows: `target/release/j2v_math.dll`
+
+### Dynamic Extension Discovery
+
+When encountering `<math>` or `<typst>` nodes, `j2v` searches for the dynamic math library at runtime in the following locations:
+1. `J2V_MATH_PLUGIN` environment variable (explicit path).
+2. Directly next to the `j2v` executable (`<exe_dir>/libj2v_math.so` / `j2v_math.dll` / `libj2v_math.dylib`).
+3. An `extensions/` or `plugins/` directory next to the executable (`<exe_dir>/extensions/libj2v_math.so`).
+4. Working directory or build target folders (`./target/release/`, `./target/debug/`).
+
+If the extension is not found, `j2v` renders a styled fallback card (`∑ ...`) without crashing or aborting the video render.
 
 ---
 
@@ -122,15 +147,18 @@ cargo build --release -p j2v-cli
 
 ### Distribution Package Anatomy
 
-To ensure 100% font rendering fidelity (text, code, CJK, symbols, and emoji) across clean systems without requiring users or OSes to preinstall fonts, the distribution package must include the bundled font assets located in [`rust/assets/fonts/`](file:///root/orca/workspaces/j2v-HiC/rust-viability/rust/assets/fonts/):
+To ensure 100% rendering fidelity (text, code, CJK, symbols, math, and emoji) across clean systems without requiring users or OSes to preinstall dependencies, the distribution package bundles fonts and optional extensions:
 
 ```
 j2v-<version>-<platform>-<arch>/
 ├── j2v                      # Executable (or j2v.exe on Windows)
+├── extensions/              # Optional Dynamic Extensions
+│   └── libj2v_math.so       # Typst Math Extension (or .dll / .dylib)
 ├── assets/
 │   └── fonts/               # Bundled Variable & Fallback Fonts (~85 MB)
 │       ├── Google_Sans/     # UI & Text typography (Variable: GRAD,opsz,wght)
 │       ├── Noto_Sans_Mono/  # Code & monospace typography (Variable: wdth,wght)
+
 │       ├── Noto_Sans_JP/    # Japanese CJK fallback
 │       ├── Noto_Sans_KR/    # Korean CJK fallback
 │       ├── Noto_Sans_SC/    # Simplified Chinese CJK fallback
@@ -160,17 +188,20 @@ j2v-<version>-<platform>-<arch>/
 #### 1. Linux (`x86_64` & `aarch64`)
 
 ```bash
-# 1. Build optimized release binary
+# 1. Build optimized release binaries
 cargo build --release -p j2v-cli
+cargo build --release -p j2v-math
 
 # 2. Strip debug symbols (reduces binary size significantly)
 strip target/release/j2v
+strip target/release/libj2v_math.so
 
 # 3. Assemble distribution folder
 PKG_NAME="j2v-v0.1.0-linux-x86_64"
-mkdir -p dist/${PKG_NAME}/assets
+mkdir -p dist/${PKG_NAME}/assets dist/${PKG_NAME}/extensions
 
 cp target/release/j2v dist/${PKG_NAME}/
+cp target/release/libj2v_math.so dist/${PKG_NAME}/extensions/
 cp -r assets/fonts dist/${PKG_NAME}/assets/
 cp README.md dist/${PKG_NAME}/
 
@@ -181,7 +212,7 @@ tar -czvf dist/${PKG_NAME}.tar.gz -C dist ${PKG_NAME}
 *For ARM64 Linux (e.g. AWS Graviton, Raspberry Pi 4/5):*
 ```bash
 rustup target add aarch64-unknown-linux-gnu
-cargo build --release -p j2v-cli --target aarch64-unknown-linux-gnu
+cargo build --release -p j2v-cli -p j2v-math --target aarch64-unknown-linux-gnu
 ```
 
 ---
@@ -195,14 +226,18 @@ On macOS, you can build native slices for Apple Silicon (`aarch64-apple-darwin`)
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
 
 # 2. Build both architectures
-cargo build --release -p j2v-cli --target aarch64-apple-darwin
-cargo build --release -p j2v-cli --target x86_64-apple-darwin
+cargo build --release -p j2v-cli -p j2v-math --target aarch64-apple-darwin
+cargo build --release -p j2v-cli -p j2v-math --target x86_64-apple-darwin
 
-# 3. Create Universal Binary using lipo
-mkdir -p dist/universal
+# 3. Create Universal Binaries using lipo
+mkdir -p dist/universal/extensions
 lipo -create -output dist/universal/j2v \
   target/aarch64-apple-darwin/release/j2v \
   target/x86_64-apple-darwin/release/j2v
+
+lipo -create -output dist/universal/extensions/libj2v_math.dylib \
+  target/aarch64-apple-darwin/release/libj2v_math.dylib \
+  target/x86_64-apple-darwin/release/libj2v_math.dylib
 
 # Verify architectures
 lipo -info dist/universal/j2v
@@ -210,14 +245,17 @@ lipo -info dist/universal/j2v
 
 # 4. Strip symbols
 strip dist/universal/j2v
+strip dist/universal/extensions/libj2v_math.dylib
 
 # 5. Ad-hoc codesign (or use your Apple Developer ID)
 codesign --force --options runtime --sign - dist/universal/j2v
+codesign --force --options runtime --sign - dist/universal/extensions/libj2v_math.dylib
 
 # 6. Assemble package
 PKG_NAME="j2v-v0.1.0-macos-universal"
-mkdir -p dist/${PKG_NAME}/assets
+mkdir -p dist/${PKG_NAME}/assets dist/${PKG_NAME}/extensions
 cp dist/universal/j2v dist/${PKG_NAME}/
+cp dist/universal/extensions/libj2v_math.dylib dist/${PKG_NAME}/extensions/
 cp -r assets/fonts dist/${PKG_NAME}/assets/
 cp README.md dist/${PKG_NAME}/
 
@@ -233,14 +271,16 @@ tar -czvf dist/${PKG_NAME}.tar.gz -C dist ${PKG_NAME}
 In PowerShell (Visual Studio Developer Command Prompt or standard PowerShell with MSVC tools):
 
 ```powershell
-# 1. Build optimized release binary
-cargo build --release -p j2v-cli
+# 1. Build optimized release binary and math extension
+cargo build --release -p j2v-cli -p j2v-math
 
 # 2. Assemble distribution folder
 $PKG_NAME = "j2v-v0.1.0-windows-x64"
 New-Item -ItemType Directory -Path "dist\$PKG_NAME\assets" -Force
+New-Item -ItemType Directory -Path "dist\$PKG_NAME\extensions" -Force
 
 Copy-Item "target\release\j2v.exe" "dist\$PKG_NAME\"
+Copy-Item "target\release\j2v_math.dll" "dist\$PKG_NAME\extensions\"
 Copy-Item -Recurse "assets\fonts" "dist\$PKG_NAME\assets\"
 Copy-Item "README.md" "dist\$PKG_NAME\"
 
@@ -295,16 +335,19 @@ jobs:
             artifact_name: j2v-linux-x86_64
             archive_ext: tar.gz
             exe: j2v
+            ext: libj2v_math.so
           - os: macos-latest
             target: aarch64-apple-darwin
             artifact_name: j2v-macos-arm64
             archive_ext: tar.gz
             exe: j2v
+            ext: libj2v_math.dylib
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             artifact_name: j2v-windows-x64
             archive_ext: zip
             exe: j2v.exe
+            ext: j2v_math.dll
 
     runs-on: ${{ matrix.os }}
 
@@ -320,8 +363,8 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev ffmpeg
 
-      - name: Build Release Binary
-        run: cargo build --release -p j2v-cli --target ${{ matrix.target }}
+      - name: Build Release Binary & Math Extension
+        run: cargo build --release -p j2v-cli -p j2v-math --target ${{ matrix.target }}
         working-directory: rust
 
       - name: Package Distribution
@@ -329,8 +372,9 @@ jobs:
         run: |
           cd rust
           DIR_NAME="${{ matrix.artifact_name }}-${{ github.ref_name }}"
-          mkdir -p "dist/${DIR_NAME}/assets"
+          mkdir -p "dist/${DIR_NAME}/assets" "dist/${DIR_NAME}/extensions"
           cp "target/${{ matrix.target }}/release/${{ matrix.exe }}" "dist/${DIR_NAME}/"
+          cp "target/${{ matrix.target }}/release/${{ matrix.ext }}" "dist/${DIR_NAME}/extensions/"
           cp -r assets/fonts "dist/${DIR_NAME}/assets/"
           cp README.md "dist/${DIR_NAME}/"
           
@@ -338,6 +382,7 @@ jobs:
             7z a "dist/${DIR_NAME}.zip" "./dist/${DIR_NAME}/*"
           else
             strip "dist/${DIR_NAME}/${{ matrix.exe }}" || true
+            strip "dist/${DIR_NAME}/extensions/${{ matrix.ext }}" || true
             tar -czvf "dist/${DIR_NAME}.tar.gz" -C dist "${DIR_NAME}"
           fi
 

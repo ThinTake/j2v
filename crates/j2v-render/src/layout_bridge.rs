@@ -359,7 +359,7 @@ fn build_taffy_node(
             tag_lower.as_str(),
             "chart" | "code" | "shiki" | "lottie" | "skottie" | "kpi" | "qrcode"
                 | "video" | "img" | "image" | "svg" | "shape" | "camera" | "narrator"
-                | "progress" | "counter" | "ticker"
+                | "progress" | "counter" | "ticker" | "math" | "typst"
         ));
 
     let context = if is_text_tag {
@@ -427,6 +427,9 @@ fn build_taffy_node(
             intrinsic_size: None,
             table_node: None,
         })
+    } else if tag_lower == "math" || tag_lower == "typst" {
+        let (w, h) = crate::math_node::measure_math_node(resolved);
+        Some(LayoutMeasureContext::leaf(Some((w, h)), None))
     } else {
         let intrinsic_size = crate::table_node::intrinsic_size_for_tag(&tag_lower);
 
