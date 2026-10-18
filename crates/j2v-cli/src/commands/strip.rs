@@ -1,0 +1,255 @@
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::Instant;
+
+use j2v_audio::AudioCache;
+use j2v_render::{
+    compose_contact_sheet, render_project_frame, FontRegistry, ImageCache, LottieCache, MathCache,
+    QrMatrixCache, RenderContext, StripFrameItem, StripLabelStyle, StripOptions, SvgCache,
+    VideoCache,
+};
+use j2v_timeline::resolve_project;
+use j2v_types::{load_project_file, validate_project_value};
+
+use crate::time_selector::resolve_strip_times;
+
+pub struct StripArgs<'a> {
+    pub project_path: &'a Path,
+    pub count: Option<usize>,
+    pub every: Option<&'a str>,
+    pub times: Option<&'a str>,
+    pub scene: Option<&'a str>,
+    pub from: Option<&'a str>,
+    pub to: Option<&'a str>,
+    pub columns: Option<usize>,
+    pub thumb_width: Option<u32>,
+    pub gap: Option<u32>,
+    pub pad: Option<u32>,
+    pub label_style: &'a str,
+    pub output_path: Option<&'a PathBuf>,
+    pub json: bool,
+}
+
+pub fn run_strip_command(args: StripArgs) {
+    let start = Instant::now();
+
+    if !args.project_path.exists() {
+        if args.json {
+            println!(
+                "{}",
+                serde_json::json!({
+                    "success": false,
+                    "error": format!("Project file not found: {:?}", args.project_path)
+                })
+            );
+        } else {
+            eprintln!("\n\x1b[1;31m✕ Project file not found: {:?}\x1b[0m\n", args.project_path);
+        }
+        std::process::exit(1);
+    }
+
+    // Pre-validate project
+    let raw_str = match fs::read_to_string(args.project_path) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("Failed to read project file: {}", e);
+            std::process::exit(1);
+        }
+    };
+
+    if let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw_str) {
+        let report = validate_project_value(&val);
+        if !report.success {
+            if args.json {
+                println!(
+                    "{}",
+                    serde_json::json!({
+                        "success": false,
+                        "error": "Project validation failed",
+                        "validation": report
+                    })
+                );
+            } else {
+                eprintln!("\n\x1b[1;31m✕ Project validation failed ({} issue{}):\x1b[0m", report.total_issues(), if report.total_issues() == 1 { "" } else { "s" });
+                for err in &report.errors {
+                    eprintln!("  \x1b[31m•\x1b[0m [{}] {}", err.path, err.message);
+                }
+                println!();
+            }
+            std::process::exit(1);
+        }
+    }
+
+    let proj = match load_project_file(args.project_path) {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("Project parsing error: {}", e);
+            std::process::exit(1);
+        }
+    };
+
+    let resolved = match resolve_project(&proj) {
+        Ok(r) => r,
+        Err(e) => {
+            eprintln!("Timeline resolution error: {}", e);
+            std::process::exit(1);
+        }
+    };
+
+    // Sample strip timestamps
+    let sample_times = match resolve_strip_times(
+        &resolved,
+        args.times,
+        args.every,
+        args.count,
+        args.from,
+        args.to,
+        args.scene,
+    ) {
+        Ok(times) => times,
+        Err(e) => {
+            if args.json {
+                println!("{}", serde_json::json!({ "success": false, "error": e }));
+            } else {
+                eprintln!("\n\x1b[1;31m✕ Invalid strip configuration: {}\x1b[0m\n", e);
+            }
+            std::process::exit(1);
+        }
+    };
+
+    let default_output = PathBuf::from("strip.png");
+    let final_output = args.output_path.unwrap_or(&default_output);
+
+    // Initialize render context
+    let mut ctx = match RenderContext::new(resolved.width as i32, resolved.height as i32) {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("Failed to initialize render context: {}", e);
+            std::process::exit(1);
+        }
+    };
+
+    let base_dir = args.project_path.parent().unwrap_or_else(|| Path::new("."));
+    let mut font_reg = FontRegistry::new();
+    font_reg.load_project_fonts(&proj, base_dir);
+    let image_cache = ImageCache::with_base_dir(base_dir);
+    let video_cache = VideoCache::with_base_dir(base_dir);
+    let lottie_cache = LottieCache::with_base_dir(base_dir);
+    let svg_cache = SvgCache::with_base_dir(base_dir);
+    let qr_cache = QrMatrixCache::new();
+    let audio_cache = AudioCache::with_base_dir(base_dir);
+    let math_cache = MathCache::new();
+
+    let mut frame_items = Vec::with_capacity(sample_times.len());
+
+    for (idx, st) in sample_times.iter().enumerate() {
+        render_project_frame(
+            &resolved,
+            st.seconds,
+            &mut ctx,
+            &font_reg,
+            &image_cache,
+            &video_cache,
+            &lottie_cache,
+            &svg_cache,
+            &qr_cache,
+            &audio_cache,
+            &math_cache,
+        );
+
+        let buffer_size = (resolved.width * resolved.height * 4) as usize;
+        let mut rgba = vec![0u8; buffer_size];
+        if let Err(e) = ctx.extract_pixels(&mut rgba) {
+            eprintln!("Failed to extract pixels for frame at {:.2}s: {}", st.seconds, e);
+            std::process::exit(1);
+        }
+
+        frame_items.push(StripFrameItem {
+            rgba_bytes: rgba,
+            width: resolved.width,
+            height: resolved.height,
+            seconds: st.seconds,
+            frame: st.frame,
+            index: idx,
+            scene_id: st.scene_id.clone(),
+        });
+    }
+
+    let cols = args.columns.unwrap_or_else(|| {
+        let count = frame_items.len();
+        if count <= 3 {
+            count
+        } else if count <= 8 {
+            3
+        } else if count <= 16 {
+            4
+        } else {
+            5
+        }
+    });
+
+    let style = match args.label_style.to_lowercase().as_str() {
+        "badge" => StripLabelStyle::Badge,
+        "none" => StripLabelStyle::None,
+        _ => StripLabelStyle::Bar,
+    };
+
+    let opts = StripOptions {
+        columns: cols,
+        thumb_width: args.thumb_width.unwrap_or(360),
+        gap: args.gap.unwrap_or(12),
+        pad: args.pad.unwrap_or(20),
+        label_style: style,
+    };
+
+    let png_bytes = match compose_contact_sheet(&frame_items, &opts) {
+        Ok(b) => b,
+        Err(e) => {
+            eprintln!("Failed to compose contact sheet: {}", e);
+            std::process::exit(1);
+        }
+    };
+
+    // Ensure parent dir exists
+    if let Some(parent) = final_output.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+
+    if let Err(e) = fs::write(final_output, &png_bytes) {
+        eprintln!("Failed to write contact sheet {:?}: {}", final_output, e);
+        std::process::exit(1);
+    }
+
+    let elapsed = start.elapsed().as_secs_f64() * 1000.0;
+    let file_size = png_bytes.len();
+
+    if args.json {
+        let rows = (frame_items.len() + cols - 1) / cols;
+        println!(
+            "{}",
+            serde_json::json!({
+                "success": true,
+                "outputPath": final_output,
+                "frameCount": frame_items.len(),
+                "columns": cols,
+                "rows": rows,
+                "thumbWidth": opts.thumb_width,
+                "bytes": file_size,
+                "times": sample_times.iter().map(|s| s.seconds).collect::<Vec<_>>(),
+                "renderTimeMs": elapsed
+            })
+        );
+    } else {
+        println!(
+            "\x1b[1;32m✓ Contact sheet generated with {} frames ({} columns)\x1b[0m",
+            frame_items.len(),
+            cols
+        );
+        println!(
+            "\x1b[36m  File: {:?} ({:.1} KB)\x1b[0m",
+            final_output,
+            file_size as f64 / 1024.0
+        );
+        println!("\x1b[90m  Rendered in {:.2}ms\x1b[0m\n", elapsed);
+    }
+}

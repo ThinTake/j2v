@@ -3,6 +3,7 @@ pub mod node;
 pub mod project;
 pub mod scene;
 pub mod style;
+pub mod validator;
 pub mod values;
 pub mod variables;
 
@@ -11,6 +12,10 @@ pub use node::{Node, TriggerBy};
 pub use project::{AudioTracks, FontDefinition, Project, ProjectAudioTrack, ProjectMeta, RawProject};
 pub use scene::{Scene, SceneItem, SceneReference, SceneTransition, TransitionKind};
 pub use style::{BackfaceVisibility, BackgroundRepeat, BorderStyle, Perspective, Style, TransformStyle};
+pub use validator::{
+    validate_project_file, validate_project_value, JsonPointer, ValidationError, ValidationReport,
+    ValidationSeverity, ValidationSummary,
+};
 pub use values::{Color, LengthPercentage, LengthPercentageAuto};
 pub use variables::substitute_variables;
 

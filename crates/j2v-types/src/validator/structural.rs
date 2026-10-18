@@ -1,0 +1,236 @@
+use std::collections::HashSet;
+use serde_json::Value;
+
+use super::issue::{ValidationError, ValidationReport, ValidationSeverity, ValidationSummary};
+use super::nodes::validate_node;
+use super::pointer::JsonPointer;
+use super::timeline_refs::validate_scene_timeline_and_refs;
+
+const ROOT_KNOWN_FIELDS: &[&str] = &[
+    "version",
+    "meta",
+    "scenes",
+    "variables",
+    "fonts",
+    "audio",
+    "outro",
+];
+
+pub fn validate_project_structure(root: &Value) -> ValidationReport {
+    let mut issues = Vec::new();
+
+    let root_obj = match root.as_object() {
+        Some(obj) => obj,
+        None => {
+            issues.push(ValidationError {
+                path: "/".to_string(),
+                message: "Project root must be a JSON object".to_string(),
+                severity: ValidationSeverity::Error,
+                suggestion: Some("Ensure project JSON starts with a root object: {\"meta\": {...}, \"scenes\": [...]}".to_string()),
+                scene: None,
+                scene_index: None,
+                node_id: None,
+                node_tag: None,
+            });
+
+            return ValidationReport::new(
+                ValidationSummary {
+                    title: "invalid".to_string(),
+                    scenes: 0,
+                    resolution: "?x?".to_string(),
+                    fps: 30,
+                    audio_tracks: 0,
+                },
+                issues,
+            );
+        }
+    };
+
+    // 1. Check for unrecognized root fields
+    for (key, _) in root_obj {
+        if !ROOT_KNOWN_FIELDS.contains(&key.as_str()) {
+            issues.push(ValidationError {
+                path: format!("/{}", key),
+                message: format!("Unrecognized root property '{}'", key),
+                severity: ValidationSeverity::Warning,
+                suggestion: Some("Standard project root properties are: 'meta', 'scenes', 'variables', 'fonts', 'audio', 'outro', 'version'.".to_string()),
+                scene: None,
+                scene_index: None,
+                node_id: None,
+                node_tag: None,
+            });
+        }
+    }
+
+    // 2. Validate meta
+    let meta_obj = root_obj.get("meta").and_then(|v| v.as_object());
+    let title = meta_obj
+        .and_then(|m| m.get("title").and_then(|v| v.as_str()))
+        .unwrap_or("j2v_video")
+        .to_string();
+
+    let width = meta_obj
+        .and_then(|m| m.get("width").and_then(|v| v.as_u64()))
+        .unwrap_or(1920) as u32;
+
+    let height = meta_obj
+        .and_then(|m| m.get("height").and_then(|v| v.as_u64()))
+        .unwrap_or(1080) as u32;
+
+    let fps = meta_obj
+        .and_then(|m| m.get("fps").and_then(|v| v.as_u64()))
+        .unwrap_or(30) as u32;
+
+    if root_obj.get("meta").is_none() {
+        issues.push(ValidationError {
+            path: "/meta".to_string(),
+            message: "Missing 'meta' configuration object".to_string(),
+            severity: ValidationSeverity::Warning,
+            suggestion: Some("Add \"meta\": {\"title\": \"My Video\", \"width\": 1920, \"height\": 1080, \"fps\": 30}".to_string()),
+            scene: None,
+            scene_index: None,
+            node_id: None,
+            node_tag: None,
+        });
+    }
+
+    // 3. Audio count
+    let audio_tracks = match root_obj.get("audio") {
+        Some(Value::Array(arr)) => arr.len(),
+        Some(Value::Object(_)) => 1,
+        _ => 0,
+    };
+
+    // 4. Validate scenes array
+    let scenes_arr = match root_obj.get("scenes").and_then(|v| v.as_array()) {
+        Some(arr) => arr,
+        None => {
+            issues.push(ValidationError {
+                path: "/scenes".to_string(),
+                message: "Missing or invalid 'scenes' array".to_string(),
+                severity: ValidationSeverity::Error,
+                suggestion: Some("Provide at least one scene in \"scenes\": [{\"id\": \"scene1\", \"nodes\": [...]}]".to_string()),
+                scene: None,
+                scene_index: None,
+                node_id: None,
+                node_tag: None,
+            });
+
+            return ValidationReport::new(
+                ValidationSummary {
+                    title,
+                    scenes: 0,
+                    resolution: format!("{}x{}", width, height),
+                    fps,
+                    audio_tracks,
+                },
+                issues,
+            );
+        }
+    };
+
+    if scenes_arr.is_empty() {
+        issues.push(ValidationError {
+            path: "/scenes".to_string(),
+            message: "'scenes' array must not be empty".to_string(),
+            severity: ValidationSeverity::Error,
+            suggestion: Some("Add at least one scene object to the project.".to_string()),
+            scene: None,
+            scene_index: None,
+            node_id: None,
+            node_tag: None,
+        });
+    }
+
+    let mut scene_ids: HashSet<String> = HashSet::new();
+
+    for (s_idx, scene_val) in scenes_arr.iter().enumerate() {
+        let mut scene_ptr = JsonPointer::root();
+        scene_ptr.push("scenes");
+        scene_ptr.push_index(s_idx);
+
+        let scene_obj = match scene_val.as_object() {
+            Some(obj) => obj,
+            None => {
+                issues.push(ValidationError {
+                    path: scene_ptr.to_rfc6902(),
+                    message: format!("Expected scene[{}] to be a JSON object", s_idx),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some("Define scene as {\"id\": \"intro\", \"nodes\": [...]}".to_string()),
+                    scene: None,
+                    scene_index: Some(s_idx),
+                    node_id: None,
+                    node_tag: None,
+                });
+                continue;
+            }
+        };
+
+        // Check if external ref scene
+        let is_ref = scene_obj.contains_key("$ref") || scene_obj.contains_key("src");
+        let scene_id = scene_obj.get("id").and_then(|v| v.as_str());
+
+        if let Some(id) = scene_id {
+            if scene_ids.contains(id) {
+                issues.push(ValidationError {
+                    path: scene_ptr.join("id"),
+                    message: format!("Duplicate scene ID '{}'", id),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some(format!("Scene IDs must be unique across the project. Rename '{}'.", id)),
+                    scene: Some(id.to_string()),
+                    scene_index: Some(s_idx),
+                    node_id: None,
+                    node_tag: None,
+                });
+            } else {
+                scene_ids.insert(id.to_string());
+            }
+        } else if !is_ref {
+            issues.push(ValidationError {
+                path: scene_ptr.join("id"),
+                message: format!("Missing required property 'id' on scene[{}]", s_idx),
+                severity: ValidationSeverity::Error,
+                suggestion: Some(format!("Add a unique \"id\": \"scene_{}\"", s_idx + 1)),
+                scene: None,
+                scene_index: Some(s_idx),
+                node_id: None,
+                node_tag: None,
+            });
+        }
+
+        // Validate scene nodes
+        if let Some(nodes_arr) = scene_obj.get("nodes").and_then(|v| v.as_array()) {
+            let mut nodes_ptr = scene_ptr.clone();
+            nodes_ptr.push("nodes");
+            for (n_idx, node_val) in nodes_arr.iter().enumerate() {
+                nodes_ptr.push_index(n_idx);
+                validate_node(node_val, &nodes_ptr, scene_id, Some(s_idx), &mut issues);
+                nodes_ptr.pop();
+            }
+        } else if !is_ref {
+            issues.push(ValidationError {
+                path: scene_ptr.join("nodes"),
+                message: format!("Missing 'nodes' array on scene[{}]", s_idx),
+                severity: ValidationSeverity::Warning,
+                suggestion: Some("Add \"nodes\": [] to declare visual elements for this scene.".to_string()),
+                scene: scene_id.map(|s| s.to_string()),
+                scene_index: Some(s_idx),
+                node_id: None,
+                node_tag: None,
+            });
+        }
+
+        // Validate timeline references and timing
+        validate_scene_timeline_and_refs(scene_val, &scene_ptr, s_idx, &mut issues);
+    }
+
+    let summary = ValidationSummary {
+        title,
+        scenes: scenes_arr.len(),
+        resolution: format!("{}x{}", width, height),
+        fps,
+        audio_tracks,
+    };
+
+    ValidationReport::new(summary, issues)
+}

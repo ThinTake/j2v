@@ -24,26 +24,166 @@ The native engine is structured into modular workspace crates:
 
 ---
 
-## 2. CLI Usage
+## 2. CLI Tools & Usage
 
-The engine compiles to a single standalone executable: `j2v` (23MB unstripped).
-
-### Subcommands
+The engine compiles to a single high-performance standalone executable: `j2v`.
 
 ```bash
-# 1. Timeline Duration & DAG Inspection (< 1ms)
-./target/release/j2v duration project.json [--json]
-./target/release/j2v inspect project.json [--json]
-
-# 2. Render Single Frame to PNG
-./target/release/j2v frame project.json --time 1.5s -o frame.png
-
-# 3. Generate Contact Sheet / Filmstrip
-./target/release/j2v strip project.json -n 6 --columns 3 -o strip.png
-
-# 4. Stream Render Full MP4 Video
-./target/release/j2v render project.json -o output.mp4 [--fps 30] [--no-audio] [--audio-codec aac] [--audio-bitrate 320k] [--audio-rate 48000]
+j2v [COMMAND] [OPTIONS]
 ```
+
+### Commands Overview
+
+| Command | Purpose | Parity & Capabilities |
+| :--- | :--- | :--- |
+| **`validate`** | Full structural, semantic, and timeline diagnostic | RFC 6902 JSON pointer paths, actionable fix suggestions, fuzzy typo matcher |
+| **`patch`** | RFC 6902 JSON Patch applicator | In-place or new file, `--dry-run`, stdin piping, automatic post-patch validation |
+| **`frame`** | Single frame snapshot extraction | Scene-relative time syntax (`hero@1.5s`), Lanczos3 scaling (`--width`), `png`/`jpeg`/`webp` |
+| **`strip`** | Contact sheet / filmstrip generator | Distinct frame cards with crisp 1px borders & timecode footer bars to prevent background bleed |
+| **`render`** | Stream-render complete MP4 video | Direct in-memory pipe to FFmpeg, multithreaded rendering, sample-accurate audio mix |
+| **`duration`** | Instant video duration calculator | Resolves DAG, transitions, and audio duration in < 1ms |
+| **`inspect`** | Timeline DAG structure inspector | Dumps resolved scene timelines, node intervals, and transitions |
+
+---
+
+### 1. `j2v validate` — Project JSON Validator
+
+Validates a project JSON file against structural schemas, tag-specific rules, timeline references, and CSS property specifications. Returns clear terminal diagnostics with ANSI color hierarchy or structured JSON for automated agent loops.
+
+```bash
+# Terminal diagnostics (human-readable)
+j2v validate project.json
+
+# Machine-readable JSON output (ideal for LLM agents)
+j2v validate project.json --json
+```
+
+**Key Capabilities:**
+- **RFC 6902 JSON Pointers**: Every error and warning includes an exact RFC 6901/6902 pointer path (e.g. `/scenes/0/nodes/1/attrs/src` or `/scenes/1/nodes/2/style/x`).
+- **Actionable Fix Suggestions**: Automatically diagnoses common mistakes and proposes concrete fixes:
+  - Misplaced attributes (e.g. `src` at node root instead of inside `attrs`)
+  - CSS positioning errors (e.g. `x`/`y` in styles instead of `left`/`top` with absolute positioning or `transform: translate(...)`)
+  - Unsupported CSS units (flags `rem`, `vh`, `vw`, `em` and suggests converting to fixed pixels `px`)
+  - CSS transforms shorthand (flags transform objects like `{"x": 100}` and suggests unified string syntax `"translateX(100px)"`)
+- **Fuzzy Typo Matching**: Levenshtein-distance matching suggests closest valid names for:
+  - CSS properties (converts kebab-case like `font-size` to camelCase `fontSize`, or catches typos like `colr` -> `color`)
+  - Animation presets (e.g. `fadein` -> `fadeIn`, `slideup` -> `slideInUp`)
+  - Easing functions (e.g. `easeInOut` -> `ease-in-out`)
+  - Node tags (e.g. `heding` -> `h1`)
+- **Semantic Validation**:
+  - Mutual exclusivity of `content` and `children` on container nodes
+  - Tag-specific constraints (`video` requires `attrs.src`, `qrcode` requires `content`, `table` requires `tr` rows)
+  - Duplicate scene IDs and node IDs
+  - Unresolvable relative timeline references (`triggerBy`, `until:<id>`)
+
+---
+
+### 2. `j2v patch` — RFC 6902 JSON Patch
+
+Applies RFC 6902 JSON patch operations (`add`, `remove`, `replace`, `move`, `copy`, `test`) to an existing project file. Allows AI agents to make surgical modifications without rewriting massive multi-megabyte JSON files.
+
+```bash
+# Apply inline patch operations to project.json in-place
+j2v patch project.json -p '[{"op": "replace", "path": "/meta/title", "value": "Updated Title"}]'
+
+# Test patch application and validation without modifying file
+j2v patch project.json -p '[{"op": "replace", "path": "/meta/fps", "value": 60}]' --dry-run
+
+# Read patch operations from a file
+j2v patch project.json patch.json -o modified_project.json
+
+# Pipe patch operations via standard input
+echo '[{"op": "add", "path": "/scenes/0/nodes/-", "value": {"tag": "h1", "content": "Hello"}}]' | j2v patch project.json -p -
+```
+
+**Options:**
+- `-p, --patch <string>`: Inline RFC 6902 JSON patch array or `-` for stdin.
+- `-o, --output <path>`: Write patched JSON to target file instead of modifying in-place.
+- `--dry-run`: Performs patch application and post-patch validation in memory without touching disk.
+- `--json`: Outputs JSON status (`{"success": true, "dryRun": true, "operationsApplied": N, "errors": [], "warnings": []}`).
+
+---
+
+### 3. `j2v frame` — Frame Extraction
+
+Extracts a single frame from the video timeline and saves it as an image file or outputs metadata.
+
+```bash
+# Extract frame by global video time
+j2v frame project.json -t 2.5s -o frame.png
+
+# Extract frame relative to a specific scene
+j2v frame project.json -t "scene_hero@1.0s" -o hero.png
+j2v frame project.json -s scene_hero -t 1.0s -o hero.png
+j2v frame project.json -t "scene_hero@50%" -o hero_mid.png
+j2v frame project.json -t "scene_hero@end-0.5s" -o hero_tail.png
+
+# Scale frame down for thumbnails (uses high-quality Lanczos3 filter)
+j2v frame project.json -t 3.0s -w 640 -o thumb.webp --format webp
+
+# Output JSON metadata with resolved frame information
+j2v frame project.json -t "01:23.5" --json
+```
+
+**Time Selector Syntax:**
+- Absolute seconds: `1.5s`, `2s`, `0.75`
+- Milliseconds: `500ms`, `1500ms`
+- Frame numbers: `f45`, `45f` (evaluated using project FPS)
+- Timecodes: `00:05`, `01:23.45`, `01:02:03`
+- Percentages: `25%`, `50%`, `100%`
+- Anchors: `start`, `end`
+- Scene-relative selectors: `<sceneId|index>@<time>` (e.g. `intro@1.5s`, `0@500ms`, `features@start+0.2s`, `outro@end-1s`, `features@50%`)
+
+---
+
+### 4. `j2v strip` — Filmstrip & Contact Sheet Generator
+
+Generates a visual contact sheet of sampled frames arranged in a clean grid. Solves the **identical background ambiguity problem** (where adjacent frames with matching backgrounds visually blend together) by rendering frames inside styled card containers with crisp borders and timecode metadata.
+
+```bash
+# Generate 8 evenly spaced frames in 4 columns
+j2v strip project.json -n 8 -c 4 -o filmstrip.png
+
+# Sample frames every 2 seconds
+j2v strip project.json --every 2s -c 3 -o strip.png
+
+# Explicit list of timestamps (supports scene selectors!)
+j2v strip project.json --times "0.5s, intro@2s, features@50%, end-1s" -c 2 -o custom_strip.png
+
+# Restrict sampling range to a single scene or interval
+j2v strip project.json -s scene_features -n 6 -o features_strip.png
+j2v strip project.json --from 2.0s --to 8.0s -n 6 -o range_strip.png
+
+# Custom card styling and label mode
+j2v strip project.json -n 6 --thumb-width 480 --label badge -o strip_badges.png
+```
+
+**Key Visual Features:**
+- **Distinct Card Containers**: Renders on a modern dark matte canvas (`#0b0f19`) with customizable padding and spacing (`--gap`, `--pad`).
+- **1px Crisp Outline Border**: Every frame boundary features a 1px border (`rgba(255, 255, 255, 0.22)`), ensuring consecutive frames with identical background colors never bleed into each other.
+- **Metadata Labels (`--label footer | badge | none`)**:
+  - `footer` (default): Elegant dark bottom bar displaying `#idx [scene] · sec.s` on the left and `timecode (fX)` on the right using bundled `Noto Sans Mono` font.
+  - `badge`: Semi-transparent pill badge in the top-left corner.
+  - `none`: Border-only mode without text.
+- **Thumbnail Scaling**: Fast, high-quality image resizing via `--thumb-width` (default 360px).
+
+---
+
+### 5. `j2v render` — MP4 Video Renderer
+
+Renders the complete project into a high-quality MP4 video with full audio synchronization.
+
+```bash
+# Standard MP4 render
+j2v render project.json -o output.mp4
+
+# Custom framerate and audio settings
+j2v render project.json -o output.mp4 --fps 60 --audio-bitrate 320k
+
+# Mute audio during render
+j2v render project.json -o output.mp4 --no-audio
+```
+
 
 ---
 

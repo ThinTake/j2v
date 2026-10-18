@@ -18,5 +18,10 @@ j2v-encoder.workspace = true
 j2v-audio.workspace = true
 clap.workspace = true
 indicatif.workspace = true
+image.workspace = true
+json-patch.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

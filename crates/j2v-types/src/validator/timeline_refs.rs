@@ -1,0 +1,410 @@
+use std::collections::HashMap;
+use serde_json::Value;
+
+use super::fuzzy::{find_best_match, KNOWN_ANIMATION_PRESETS, KNOWN_EASINGS};
+use super::issue::{ValidationError, ValidationSeverity};
+use super::pointer::JsonPointer;
+
+/// Extracts the base referenced node ID from an `until:<id>` string.
+pub fn parse_until_ref_id(duration: &str) -> Option<&str> {
+    if !duration.starts_with("until:") {
+        return None;
+    }
+    let body = duration[6..].trim();
+    let pipe_idx = body.find('|').unwrap_or(body.len());
+    let target_expr = body[..pipe_idx].trim();
+
+    let mut end_idx = target_expr.len();
+    if let Some(idx) = target_expr.find('@') {
+        end_idx = end_idx.min(idx);
+    }
+    if let Some(idx) = target_expr.find('+') {
+        end_idx = end_idx.min(idx);
+    }
+    if let Some(idx) = target_expr.find('-') {
+        end_idx = end_idx.min(idx);
+    }
+
+    let id = target_expr[..end_idx].trim();
+    if id.is_empty() {
+        None
+    } else {
+        Some(id)
+    }
+}
+
+/// Extracts the referenced node ID from a relative time string (e.g., "title@end + 0.5s").
+pub fn parse_relative_ref_id(time_str: &str) -> Option<&str> {
+    let s = time_str.trim();
+    if let Some(at_idx) = s.find('@') {
+        let id = s[..at_idx].trim();
+        if !id.is_empty() && id != "start" && id != "end" {
+            return Some(id);
+        }
+    }
+    None
+}
+
+/// Checks if a time string has a valid format and units.
+pub fn check_time_string(
+    time_str: &str,
+    prop_ptr: &str,
+    scene: Option<&str>,
+    scene_index: Option<usize>,
+    node_id: Option<&str>,
+    node_tag: Option<&str>,
+    issues: &mut Vec<ValidationError>,
+) {
+    let s = time_str.trim();
+    if s.is_empty() {
+        return;
+    }
+
+    // until: is handled separately
+    if s.starts_with("until:") {
+        return;
+    }
+
+    // Relative reference: e.g. "title@end + 0.5s"
+    if s.contains('@') {
+        return;
+    }
+
+    // Direct number: "1.5", "0"
+    if s.parse::<f64>().is_ok() {
+        return;
+    }
+
+    // Percent: "50%"
+    if let Some(p) = s.strip_suffix('%') {
+        if p.trim().parse::<f64>().is_ok() {
+            return;
+        }
+    }
+
+    // Seconds: "1.5s"
+    if let Some(sec) = s.strip_suffix('s') {
+        if sec.trim().parse::<f64>().is_ok() {
+            return;
+        }
+    }
+
+    // Milliseconds: "500ms"
+    if let Some(ms) = s.strip_suffix("ms") {
+        if ms.trim().parse::<f64>().is_ok() {
+            return;
+        }
+    }
+
+    // Frames: "30f" or "f30"
+    if let Some(f) = s.strip_suffix('f') {
+        if f.trim().parse::<f64>().is_ok() {
+            return;
+        }
+    }
+    if let Some(f) = s.strip_prefix('f') {
+        if f.trim().parse::<f64>().is_ok() {
+            return;
+        }
+    }
+
+    // Timecode: "00:02.5" or "01:15"
+    if s.contains(':') {
+        return;
+    }
+
+    // Keywords
+    if s == "start" || s == "end" || s == "center" {
+        return;
+    }
+
+    // If none matched, report malformed time
+    issues.push(ValidationError {
+        path: prop_ptr.to_string(),
+        message: format!("Malformed time value \"{}\"", s),
+        severity: ValidationSeverity::Error,
+        suggestion: Some("Supported time formats: \"1.5s\", \"500ms\", \"30f\", \"50%\", or \"00:02.5\".".to_string()),
+        scene: scene.map(|s| s.to_string()),
+        scene_index,
+        node_id: node_id.map(|s| s.to_string()),
+        node_tag: node_tag.map(|s| s.to_string()),
+    });
+}
+
+pub struct SceneNodeInfo<'a> {
+    pub id: Option<&'a str>,
+    pub tag: &'a str,
+    pub path: String,
+    pub val: &'a Value,
+}
+
+pub fn collect_scene_nodes<'a>(
+    node_val: &'a Value,
+    ptr: &mut JsonPointer,
+    nodes: &mut Vec<SceneNodeInfo<'a>>,
+) {
+    if let Some(obj) = node_val.as_object() {
+        let tag = obj.get("tag").and_then(|v| v.as_str()).unwrap_or("div");
+        let id = obj.get("id").and_then(|v| v.as_str());
+
+        nodes.push(SceneNodeInfo {
+            id,
+            tag,
+            path: ptr.to_rfc6902(),
+            val: node_val,
+        });
+
+        if let Some(children) = obj.get("children").and_then(|v| v.as_array()) {
+            ptr.push("children");
+            for (i, child) in children.iter().enumerate() {
+                ptr.push_index(i);
+                collect_scene_nodes(child, ptr, nodes);
+                ptr.pop();
+            }
+            ptr.pop();
+        }
+    }
+}
+
+pub fn validate_scene_timeline_and_refs(
+    scene_val: &Value,
+    scene_ptr: &JsonPointer,
+    scene_index: usize,
+    issues: &mut Vec<ValidationError>,
+) {
+    let scene_obj = match scene_val.as_object() {
+        Some(obj) => obj,
+        None => return,
+    };
+
+    let scene_id = scene_obj.get("id").and_then(|v| v.as_str()).unwrap_or("untitled");
+
+    // Check scene duration if present
+    if let Some(dur_str) = scene_obj.get("duration").and_then(|v| v.as_str()) {
+        check_time_string(dur_str, &scene_ptr.join("duration"), Some(scene_id), Some(scene_index), None, None, issues);
+    }
+
+    // Check scene transition if present
+    if let Some(trans_obj) = scene_obj.get("transition").and_then(|v| v.as_object()) {
+        let trans_ptr = scene_ptr.join("transition");
+        if let Some(preset) = trans_obj.get("preset").and_then(|v| v.as_str()) {
+            if !super::fuzzy::KNOWN_TRANSITION_PRESETS.contains(&preset) {
+                let suggestion = if let Some(best) = find_best_match(preset, super::fuzzy::KNOWN_TRANSITION_PRESETS, 3) {
+                    Some(format!("Did you mean '{}'?", best))
+                } else {
+                    Some("Supported transition presets: 'fade', 'wipeLeft', 'slideUp', 'glitch', 'zoomIn', etc.".to_string())
+                };
+
+                issues.push(ValidationError {
+                    path: format!("{}/preset", trans_ptr),
+                    message: format!("Unknown transition preset '{}'", preset),
+                    severity: ValidationSeverity::Warning,
+                    suggestion,
+                    scene: Some(scene_id.to_string()),
+                    scene_index: Some(scene_index),
+                    node_id: None,
+                    node_tag: None,
+                });
+            }
+        }
+        if let Some(dur) = trans_obj.get("duration").and_then(|v| v.as_str()) {
+            check_time_string(dur, &format!("{}/duration", trans_ptr), Some(scene_id), Some(scene_index), None, None, issues);
+        }
+    }
+
+    // Collect all nodes in this scene
+    let mut collected = Vec::new();
+    if let Some(nodes_arr) = scene_obj.get("nodes").and_then(|v| v.as_array()) {
+        let mut ptr = scene_ptr.clone();
+        ptr.push("nodes");
+        for (i, node_val) in nodes_arr.iter().enumerate() {
+            ptr.push_index(i);
+            collect_scene_nodes(node_val, &mut ptr, &mut collected);
+            ptr.pop();
+        }
+    }
+
+    // 1. Check for duplicate IDs in scene
+    let mut defined_ids: HashMap<&str, (String, usize)> = HashMap::new(); // id -> (path, count)
+    for node in &collected {
+        if let Some(id) = node.id {
+            if let Some(prev) = defined_ids.get_mut(id) {
+                prev.1 += 1;
+                issues.push(ValidationError {
+                    path: format!("{}/id", node.path),
+                    message: format!("Duplicate node ID '{}' in scene '{}'", id, scene_id),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some(format!("Each node in a scene must have a unique 'id'. Rename '{}' to a unique identifier.", id)),
+                    scene: Some(scene_id.to_string()),
+                    scene_index: Some(scene_index),
+                    node_id: Some(id.to_string()),
+                    node_tag: Some(node.tag.to_string()),
+                });
+            } else {
+                defined_ids.insert(id, (node.path.clone(), 1));
+            }
+        }
+    }
+
+    let defined_id_keys: Vec<&str> = defined_ids.keys().copied().collect();
+
+    // 2. Validate timing and relative references for each node
+    for node in &collected {
+        let obj = match node.val.as_object() {
+            Some(o) => o,
+            None => continue,
+        };
+
+        // Validate start
+        if let Some(start_str) = obj.get("start").and_then(|v| v.as_str()) {
+            let start_ptr = format!("{}/start", node.path);
+            check_time_string(start_str, &start_ptr, Some(scene_id), Some(scene_index), node.id, Some(node.tag), issues);
+
+            if let Some(ref_id) = parse_relative_ref_id(start_str) {
+                if !defined_ids.contains_key(ref_id) {
+                    let suggestion = if let Some(best) = find_best_match(ref_id, &defined_id_keys, 3) {
+                        Some(format!("Did you mean '{}'? Available IDs in this scene: {:?}", best, defined_id_keys))
+                    } else {
+                        Some(format!("Node '{}' is not defined in scene '{}'. Available IDs: {:?}", ref_id, scene_id, defined_id_keys))
+                    };
+
+                    issues.push(ValidationError {
+                        path: start_ptr,
+                        message: format!("Unknown reference '{}' in 'start' time", ref_id),
+                        severity: ValidationSeverity::Error,
+                        suggestion,
+                        scene: Some(scene_id.to_string()),
+                        scene_index: Some(scene_index),
+                        node_id: node.id.map(|s| s.to_string()),
+                        node_tag: Some(node.tag.to_string()),
+                    });
+                }
+            }
+        }
+
+        // Validate duration and until:
+        if let Some(dur_str) = obj.get("duration").and_then(|v| v.as_str()) {
+            let dur_ptr = format!("{}/duration", node.path);
+            check_time_string(dur_str, &dur_ptr, Some(scene_id), Some(scene_index), node.id, Some(node.tag), issues);
+
+            if let Some(until_id) = parse_until_ref_id(dur_str) {
+                if !defined_ids.contains_key(until_id) {
+                    let suggestion = if let Some(best) = find_best_match(until_id, &defined_id_keys, 3) {
+                        Some(format!("Did you mean '{}'? Available IDs in scene: {:?}", best, defined_id_keys))
+                    } else {
+                        Some(format!("Target node '{}' referenced in 'until:' does not exist in scene '{}'.", until_id, scene_id))
+                    };
+
+                    issues.push(ValidationError {
+                        path: dur_ptr,
+                        message: format!("Unknown target node '{}' in duration '{}'", until_id, dur_str),
+                        severity: ValidationSeverity::Error,
+                        suggestion,
+                        scene: Some(scene_id.to_string()),
+                        scene_index: Some(scene_index),
+                        node_id: node.id.map(|s| s.to_string()),
+                        node_tag: Some(node.tag.to_string()),
+                    });
+                }
+            }
+        }
+
+        // Validate triggerBy
+        if let Some(trigger_val) = obj.get("triggerBy") {
+            let trigger_ptr = format!("{}/triggerBy", node.path);
+            let check_ref = |ref_name: &str, issues: &mut Vec<ValidationError>| {
+                if !defined_ids.contains_key(ref_name) {
+                    let suggestion = if let Some(best) = find_best_match(ref_name, &defined_id_keys, 3) {
+                        Some(format!("Did you mean '{}'? Available IDs in scene: {:?}", best, defined_id_keys))
+                    } else {
+                        Some(format!("Referenced node ID '{}' not found in scene '{}'.", ref_name, scene_id))
+                    };
+
+                    issues.push(ValidationError {
+                        path: trigger_ptr.clone(),
+                        message: format!("Unknown node ID '{}' in triggerBy", ref_name),
+                        severity: ValidationSeverity::Error,
+                        suggestion,
+                        scene: Some(scene_id.to_string()),
+                        scene_index: Some(scene_index),
+                        node_id: node.id.map(|s| s.to_string()),
+                        node_tag: Some(node.tag.to_string()),
+                    });
+                }
+            };
+
+            if let Some(s) = trigger_val.as_str() {
+                check_ref(s, issues);
+            } else if let Some(arr) = trigger_val.as_array() {
+                for item in arr {
+                    if let Some(s) = item.as_str() {
+                        check_ref(s, issues);
+                    }
+                }
+            }
+        }
+
+        // Validate animationIn / animationOut
+        for anim_field in &["animationIn", "animationOut"] {
+            if let Some(anim_obj) = obj.get(*anim_field).and_then(|v| v.as_object()) {
+                let anim_ptr = format!("{}/{}", node.path, anim_field);
+
+                if let Some(preset) = anim_obj.get("preset").and_then(|v| v.as_str()) {
+                    if !KNOWN_ANIMATION_PRESETS.contains(&preset) {
+                        let suggestion = if let Some(best) = find_best_match(preset, KNOWN_ANIMATION_PRESETS, 3) {
+                            Some(format!("Did you mean '{}'?", best))
+                        } else {
+                            Some("Supported animation presets: 'fadeIn', 'fadeOut', 'slideUp', 'slideDown', 'scale', 'typewriter', etc.".to_string())
+                        };
+
+                        issues.push(ValidationError {
+                            path: format!("{}/preset", anim_ptr),
+                            message: format!("Unknown animation preset '{}'", preset),
+                            severity: ValidationSeverity::Warning,
+                            suggestion,
+                            scene: Some(scene_id.to_string()),
+                            scene_index: Some(scene_index),
+                            node_id: node.id.map(|s| s.to_string()),
+                            node_tag: Some(node.tag.to_string()),
+                        });
+                    }
+
+                    // Check typing preset on non-code tag
+                    if preset == "typing" && node.tag != "code" && node.tag != "shiki" {
+                        issues.push(ValidationError {
+                            path: format!("{}/preset", anim_ptr),
+                            message: format!("Preset 'typing' is only supported on <code> or <shiki> nodes; on <{}> it is inert", node.tag),
+                            severity: ValidationSeverity::Warning,
+                            suggestion: Some("Use 'typewriter' for text wipe animations on typography nodes.".to_string()),
+                            scene: Some(scene_id.to_string()),
+                            scene_index: Some(scene_index),
+                            node_id: node.id.map(|s| s.to_string()),
+                            node_tag: Some(node.tag.to_string()),
+                        });
+                    }
+                }
+
+                if let Some(easing) = anim_obj.get("easing").and_then(|v| v.as_str()) {
+                    if !KNOWN_EASINGS.contains(&easing) && !easing.starts_with("cubic-bezier") && !easing.starts_with("steps") {
+                        let suggestion = if let Some(best) = find_best_match(easing, KNOWN_EASINGS, 3) {
+                            Some(format!("Did you mean '{}'?", best))
+                        } else {
+                            Some("Valid easings: 'linear', 'ease', 'easeIn', 'easeOut', 'easeInOut', 'spring', or 'cubic-bezier(...)'. Fallback is 'easeInOut'.".to_string())
+                        };
+
+                        issues.push(ValidationError {
+                            path: format!("{}/easing", anim_ptr),
+                            message: format!("Unknown easing curve '{}'", easing),
+                            severity: ValidationSeverity::Warning,
+                            suggestion,
+                            scene: Some(scene_id.to_string()),
+                            scene_index: Some(scene_index),
+                            node_id: node.id.map(|s| s.to_string()),
+                            node_tag: Some(node.tag.to_string()),
+                        });
+                    }
+                }
+            }
+        }
+    }
+}

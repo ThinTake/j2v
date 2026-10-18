@@ -1,0 +1,321 @@
+use serde_json::Value;
+
+use super::fuzzy::{find_best_match, KNOWN_CSS_PROPERTIES, KNOWN_TAGS};
+use super::issue::{ValidationError, ValidationSeverity};
+use super::pointer::JsonPointer;
+use super::style::validate_style_object;
+
+const STANDARD_NODE_FIELDS: &[&str] = &[
+    "tag",
+    "id",
+    "start",
+    "duration",
+    "end",
+    "triggerBy",
+    "content",
+    "attrs",
+    "style",
+    "animationIn",
+    "animationOut",
+    "animations",
+    "children",
+    "transition",
+];
+
+const COMMON_MISPLACED_ATTRS: &[&str] = &[
+    "src", "alt", "href", "volume", "loop", "controls", "lang", "value", "math", "scene", "objects", "gltf",
+];
+
+pub fn validate_node(
+    node_val: &Value,
+    ptr: &JsonPointer,
+    scene: Option<&str>,
+    scene_index: Option<usize>,
+    issues: &mut Vec<ValidationError>,
+) {
+    let node_obj = match node_val.as_object() {
+        Some(obj) => obj,
+        None => {
+            issues.push(ValidationError {
+                path: ptr.to_rfc6902(),
+                message: "Expected node to be a JSON object".to_string(),
+                severity: ValidationSeverity::Error,
+                suggestion: Some("Define node as an object: {\"tag\": \"div\", \"children\": [...]}".to_string()),
+                scene: scene.map(|s| s.to_string()),
+                scene_index,
+                node_id: None,
+                node_tag: None,
+            });
+            return;
+        }
+    };
+
+    // 1. Tag validation
+    let tag = match node_obj.get("tag").and_then(|v| v.as_str()) {
+        Some(t) => t.trim(),
+        None => {
+            issues.push(ValidationError {
+                path: ptr.join("tag"),
+                message: "Missing required property 'tag' on node".to_string(),
+                severity: ValidationSeverity::Error,
+                suggestion: Some("Add a valid node tag (e.g., \"tag\": \"div\", \"tag\": \"p\", \"tag\": \"h1\", \"tag\": \"video\")".to_string()),
+                scene: scene.map(|s| s.to_string()),
+                scene_index,
+                node_id: None,
+                node_tag: None,
+            });
+            return;
+        }
+    };
+
+    let node_id = node_obj.get("id").and_then(|v| v.as_str());
+
+    // Check if tag is known
+    if !KNOWN_TAGS.contains(&tag) {
+        let suggestion = if let Some(best) = find_best_match(tag, KNOWN_TAGS, 3) {
+            Some(format!("Did you mean '<{}>'?", best))
+        } else {
+            Some("Check documentation for supported J2V node tags.".to_string())
+        };
+
+        issues.push(ValidationError {
+            path: ptr.join("tag"),
+            message: format!("Unknown node tag '<{}>'", tag),
+            severity: ValidationSeverity::Warning,
+            suggestion,
+            scene: scene.map(|s| s.to_string()),
+            scene_index,
+            node_id: node_id.map(|s| s.to_string()),
+            node_tag: Some(tag.to_string()),
+        });
+    }
+
+    // 2. Check for misplaced keys at node root
+    for (key, _val) in node_obj {
+        if STANDARD_NODE_FIELDS.contains(&key.as_str()) {
+            continue;
+        }
+
+        let key_ptr = ptr.join(key);
+
+        // Check if it's an attribute that belongs in 'attrs'
+        if COMMON_MISPLACED_ATTRS.contains(&key.as_str()) {
+            issues.push(ValidationError {
+                path: key_ptr,
+                message: format!("Attribute '{}' found at node root instead of inside 'attrs'", key),
+                severity: ValidationSeverity::Error,
+                suggestion: Some(format!("Move '{}' into the 'attrs' object: \"attrs\": {{\"{}\": ...}}", key, key)),
+                scene: scene.map(|s| s.to_string()),
+                scene_index,
+                node_id: node_id.map(|s| s.to_string()),
+                node_tag: Some(tag.to_string()),
+            });
+            continue;
+        }
+
+        // Check if it's a CSS property that belongs in 'style'
+        if KNOWN_CSS_PROPERTIES.contains(&key.as_str()) || key.contains('-') {
+            issues.push(ValidationError {
+                path: key_ptr,
+                message: format!("Style property '{}' found at node root instead of inside 'style'", key),
+                severity: ValidationSeverity::Error,
+                suggestion: Some(format!("Move '{}' into the 'style' object: \"style\": {{\"{}\": ...}}", key, key)),
+                scene: scene.map(|s| s.to_string()),
+                scene_index,
+                node_id: node_id.map(|s| s.to_string()),
+                node_tag: Some(tag.to_string()),
+            });
+            continue;
+        }
+
+        // General unrecognized key
+        issues.push(ValidationError {
+            path: key_ptr,
+            message: format!("Unrecognized property '{}' on <{}> node", key, tag),
+            severity: ValidationSeverity::Warning,
+            suggestion: Some("Custom node-specific properties must be placed inside 'attrs'.".to_string()),
+            scene: scene.map(|s| s.to_string()),
+            scene_index,
+            node_id: node_id.map(|s| s.to_string()),
+            node_tag: Some(tag.to_string()),
+        });
+    }
+
+    // 3. Tag-specific attribute constraints
+    let attrs = node_obj.get("attrs").and_then(|v| v.as_object());
+    let content = node_obj.get("content").and_then(|v| v.as_str());
+    let children = node_obj.get("children").and_then(|v| v.as_array());
+
+    match tag {
+        "video" | "img" => {
+            let has_src = attrs.and_then(|a| a.get("src")).is_some();
+            if !has_src {
+                issues.push(ValidationError {
+                    path: ptr.join("attrs"),
+                    message: format!("Missing required attribute 'src' for <{}> node", tag),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some(format!("Add 'attrs.src' with the file path or URL to the asset: \"attrs\": {{\"src\": \"assets/sample.{}\"}}", if tag == "video" { "mp4" } else { "png" })),
+                    scene: scene.map(|s| s.to_string()),
+                    scene_index,
+                    node_id: node_id.map(|s| s.to_string()),
+                    node_tag: Some(tag.to_string()),
+                });
+            }
+        }
+        "audio" => {
+            let has_src = attrs.and_then(|a| a.get("src")).is_some();
+            if !has_src {
+                issues.push(ValidationError {
+                    path: ptr.join("attrs"),
+                    message: "Missing required attribute 'src' for <audio> node".to_string(),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some("Add 'attrs.src' with the audio file path: \"attrs\": {\"src\": \"audio/track.mp3\"}".to_string()),
+                    scene: scene.map(|s| s.to_string()),
+                    scene_index,
+                    node_id: node_id.map(|s| s.to_string()),
+                    node_tag: Some(tag.to_string()),
+                });
+            }
+        }
+        "qrcode" => {
+            let has_value = attrs.and_then(|a| a.get("value")).is_some() || content.is_some();
+            if !has_value {
+                issues.push(ValidationError {
+                    path: ptr.join("attrs"),
+                    message: "Missing required attribute 'value' for <qrcode> node".to_string(),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some("Add 'attrs.value' with the text or URL to encode: \"attrs\": {\"value\": \"https://example.com\"}".to_string()),
+                    scene: scene.map(|s| s.to_string()),
+                    scene_index,
+                    node_id: node_id.map(|s| s.to_string()),
+                    node_tag: Some(tag.to_string()),
+                });
+            }
+        }
+        "math" | "typst" => {
+            let has_equation = attrs.and_then(|a| a.get("math")).is_some()
+                || content.is_some()
+                || children.map(|c| !c.is_empty()).unwrap_or(false);
+            if !has_equation {
+                issues.push(ValidationError {
+                    path: ptr.to_rfc6902(),
+                    message: format!("Missing mathematical equation for <{}> node", tag),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some("Provide equation text via 'attrs.math' or 'content': \"attrs\": {\"math\": \"E = m c^2\"}".to_string()),
+                    scene: scene.map(|s| s.to_string()),
+                    scene_index,
+                    node_id: node_id.map(|s| s.to_string()),
+                    node_tag: Some(tag.to_string()),
+                });
+            }
+        }
+        "3d" => {
+            let has_def = attrs.map(|a| a.contains_key("scene") || a.contains_key("objects") || a.contains_key("gltf")).unwrap_or(false);
+            if !has_def {
+                issues.push(ValidationError {
+                    path: ptr.join("attrs"),
+                    message: "Missing 3D scene definition for <3d> node".to_string(),
+                    severity: ValidationSeverity::Warning,
+                    suggestion: Some("Add 'attrs.scene' or 'attrs.objects' with primitive shapes or glTF model reference.".to_string()),
+                    scene: scene.map(|s| s.to_string()),
+                    scene_index,
+                    node_id: node_id.map(|s| s.to_string()),
+                    node_tag: Some(tag.to_string()),
+                });
+            }
+        }
+        "code" | "shiki" => {
+            let has_code = attrs.and_then(|a| a.get("code")).is_some() || content.is_some();
+            if !has_code {
+                issues.push(ValidationError {
+                    path: ptr.to_rfc6902(),
+                    message: format!("Missing code content for <{}> node", tag),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some("Provide code content via 'attrs.code' or 'content'.".to_string()),
+                    scene: scene.map(|s| s.to_string()),
+                    scene_index,
+                    node_id: node_id.map(|s| s.to_string()),
+                    node_tag: Some(tag.to_string()),
+                });
+            }
+        }
+        "table" => {
+            if let Some(ch) = children {
+                for (c_idx, child_val) in ch.iter().enumerate() {
+                    if let Some(ch_tag) = child_val.get("tag").and_then(|v| v.as_str()) {
+                        if ch_tag != "tr" && ch_tag != "col" && ch_tag != "colgroup" {
+                            issues.push(ValidationError {
+                                path: format!("{}/children/{}", ptr.to_rfc6902(), c_idx),
+                                message: format!("Direct children of <table> must be <tr> rows, but found <{}>", ch_tag),
+                                severity: ValidationSeverity::Warning,
+                                suggestion: Some("Wrap cell nodes inside <tr> rows.".to_string()),
+                                scene: scene.map(|s| s.to_string()),
+                                scene_index,
+                                node_id: node_id.map(|s| s.to_string()),
+                                node_tag: Some(tag.to_string()),
+                            });
+                        }
+                    }
+                }
+            }
+        }
+        "tr" => {
+            if let Some(ch) = children {
+                for (c_idx, child_val) in ch.iter().enumerate() {
+                    if let Some(ch_tag) = child_val.get("tag").and_then(|v| v.as_str()) {
+                        if ch_tag != "th" && ch_tag != "td" {
+                            issues.push(ValidationError {
+                                path: format!("{}/children/{}", ptr.to_rfc6902(), c_idx),
+                                message: format!("Direct children of <tr> must be <th> or <td> cells, but found <{}>", ch_tag),
+                                severity: ValidationSeverity::Warning,
+                                suggestion: Some("Wrap contents inside <td>...</td> or <th>...</th>.".to_string()),
+                                scene: scene.map(|s| s.to_string()),
+                                scene_index,
+                                node_id: node_id.map(|s| s.to_string()),
+                                node_tag: Some(tag.to_string()),
+                            });
+                        }
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
+
+    // 4. Content + children mutual exclusion
+    if let (Some(c), Some(ch)) = (content, children) {
+        if !c.trim().is_empty() && !ch.is_empty() {
+            issues.push(ValidationError {
+                path: ptr.to_rfc6902(),
+                message: format!("Node <{}> specifies both 'content' and 'children'", tag),
+                severity: ValidationSeverity::Warning,
+                suggestion: Some("Remove 'content' or 'children' to eliminate ambiguity. When both are present, 'children' take precedence.".to_string()),
+                scene: scene.map(|s| s.to_string()),
+                scene_index,
+                node_id: node_id.map(|s| s.to_string()),
+                node_tag: Some(tag.to_string()),
+            });
+        }
+    }
+
+    // 5. Validate style
+    if let Some(style_val) = node_obj.get("style") {
+        let style_ptr = {
+            let mut p = ptr.clone();
+            p.push("style");
+            p
+        };
+        validate_style_object(style_val, &style_ptr, scene, scene_index, node_id, Some(tag), issues);
+    }
+
+    // 6. Recursively validate children
+    if let Some(ch) = children {
+        let mut child_ptr = ptr.clone();
+        child_ptr.push("children");
+        for (i, child_val) in ch.iter().enumerate() {
+            child_ptr.push_index(i);
+            validate_node(child_val, &child_ptr, scene, scene_index, issues);
+            child_ptr.pop();
+        }
+    }
+}

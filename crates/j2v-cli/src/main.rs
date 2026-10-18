@@ -6,16 +6,18 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::time::Instant;
 
-use j2v_encoder::{create_filmstrip, save_rgba_to_png};
 use j2v_audio::{collect_audio_segments, mix_segments, write_stereo_f32_wav, AudioCache};
 use j2v_render::{
     render_project_frame, FontRegistry, ImageCache, LottieCache, MathCache, QrMatrixCache,
     RenderContext, SvgCache, VideoCache,
 };
-use j2v_timeline::{parse_time_value, resolve_project, TimeValue};
+use j2v_timeline::resolve_project;
 use j2v_types::{
     load_project_file, load_raw_project_file, RawProject, SceneItem, SceneReference,
 };
+
+pub mod commands;
+pub mod time_selector;
 
 #[derive(Parser)]
 #[command(name = "j2v")]
@@ -28,6 +30,130 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 pub enum Commands {
+    /// Validate project JSON file and check for structural, semantic, and timeline errors
+    Validate {
+        #[arg(default_value = "project.json")]
+        project: PathBuf,
+
+        /// Output results in JSON format
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Apply RFC 6902 JSON patch operations to project.json
+    Patch {
+        #[arg(default_value = "project.json")]
+        project: PathBuf,
+
+        /// Path to RFC 6902 JSON patch file
+        patch_file: Option<PathBuf>,
+
+        /// Inline RFC 6902 JSON patch array string
+        #[arg(short, long)]
+        patch: Option<String>,
+
+        /// Output path (defaults to updating project file in-place)
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+
+        /// Validate and test patch application without modifying file
+        #[arg(long)]
+        dry_run: bool,
+
+        /// Output results in JSON format
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Render a single frame to image (PNG/JPEG/WebP) at a given time selector
+    Frame {
+        #[arg(default_value = "project.json")]
+        project: PathBuf,
+
+        #[arg(short, long, default_value = "0s")]
+        time: String,
+
+        /// Scope time relative to a specific scene (ID or 0-based index)
+        #[arg(short, long)]
+        scene: Option<String>,
+
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+
+        /// Target width in pixels (height auto-calculated to preserve aspect ratio)
+        #[arg(short, long)]
+        width: Option<u32>,
+
+        /// Image format: png, jpeg, or webp
+        #[arg(long, default_value = "png")]
+        format: String,
+
+        /// Compression quality (1-100) for jpeg and webp
+        #[arg(short, long)]
+        quality: Option<u8>,
+
+        /// Output results in JSON format
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Render an evenly sampled filmstrip / contact sheet of multiple frames
+    Strip {
+        #[arg(default_value = "project.json")]
+        project: PathBuf,
+
+        /// Number of frames to sample across the range
+        #[arg(short = 'n', long)]
+        count: Option<usize>,
+
+        /// Sample every interval (e.g. 1.5s, 500ms, 30f)
+        #[arg(long)]
+        every: Option<String>,
+
+        /// Explicit comma-separated list of time selectors
+        #[arg(long)]
+        times: Option<String>,
+
+        /// Scope contact sheet sampling strictly to a specific scene
+        #[arg(short, long)]
+        scene: Option<String>,
+
+        /// Range start time selector
+        #[arg(long)]
+        from: Option<String>,
+
+        /// Range end time selector
+        #[arg(long)]
+        to: Option<String>,
+
+        /// Grid column count
+        #[arg(short = 'c', long)]
+        columns: Option<usize>,
+
+        /// Thumbnail card width in pixels
+        #[arg(long)]
+        thumb_width: Option<u32>,
+
+        /// Gap between frame cards in pixels
+        #[arg(long)]
+        gap: Option<u32>,
+
+        /// Outer canvas padding in pixels
+        #[arg(long)]
+        pad: Option<u32>,
+
+        /// Label style: bar, badge, or none
+        #[arg(long, default_value = "bar")]
+        label_style: String,
+
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+
+        /// Output results in JSON format
+        #[arg(long)]
+        json: bool,
+    },
+
     /// Render full project JSON to MP4 video via fast streaming FFmpeg pipeline
     Render {
         #[arg(default_value = "project.json")]
@@ -58,33 +184,6 @@ pub enum Commands {
         /// are resampled once to this rate with a high-quality FFT resampler.
         #[arg(long, default_value_t = 48000)]
         audio_rate: u32,
-    },
-
-    /// Render a single frame to PNG at a given time selector
-    Frame {
-        #[arg(default_value = "project.json")]
-        project: PathBuf,
-
-        #[arg(short, long, default_value = "0s")]
-        time: String,
-
-        #[arg(short, long, default_value = "frame.png")]
-        output: PathBuf,
-    },
-
-    /// Render an evenly sampled filmstrip / contact sheet of multiple frames
-    Strip {
-        #[arg(default_value = "project.json")]
-        project: PathBuf,
-
-        #[arg(short = 'n', long, default_value_t = 6)]
-        count: usize,
-
-        #[arg(long, default_value_t = 3)]
-        columns: usize,
-
-        #[arg(short, long, default_value = "strip.png")]
-        output: PathBuf,
     },
 
     /// Calculate total and per-scene durations without rendering pixels
@@ -125,20 +224,6 @@ pub enum Commands {
         #[arg(short, long)]
         output: Option<PathBuf>,
     },
-}
-
-/// Parsing errors lose their inner cause when a style value fails inside an
-/// untagged enum, so re-attach the position to make the message actionable.
-fn describe_parse_error(err: &j2v_types::ProjectParseError) -> String {
-    match err {
-        j2v_types::ProjectParseError::Json(e) => format!(
-            "{} (line {}, column {})",
-            e,
-            e.line(),
-            e.column()
-        ),
-        other => other.to_string(),
-    }
 }
 
 fn main() {
@@ -225,103 +310,79 @@ fn main() {
                 println!("{:#?}", resolved);
             }
         }
-        Commands::Frame { project, time, output } => {
-            let start = Instant::now();
-            let proj = load_project_file(&project).unwrap_or_else(|e| {
-                eprintln!("Project parsing error: {}", describe_parse_error(&e));
-                std::process::exit(1);
-            });
-            let resolved = resolve_project(&proj)
-                .unwrap_or_else(|e| panic!("Timeline resolution error: {}", e));
-
-            // Parse time string into seconds
-            let target_time = parse_time_to_seconds(&time, resolved.fps);
-
-            let mut ctx = RenderContext::new(resolved.width as i32, resolved.height as i32)
-                .unwrap_or_else(|e| panic!("Failed to initialize render context: {}", e));
-            let base_dir = project.parent().unwrap_or_else(|| std::path::Path::new("."));
-            let mut font_reg = FontRegistry::new();
-            font_reg.load_project_fonts(&proj, base_dir);
-            let image_cache = ImageCache::with_base_dir(base_dir);
-            let video_cache = VideoCache::with_base_dir(base_dir);
-            let lottie_cache = LottieCache::with_base_dir(base_dir);
-            let svg_cache = SvgCache::with_base_dir(base_dir);
-            let qr_cache = QrMatrixCache::new();
-            let audio_cache = AudioCache::with_base_dir(base_dir);
-            let math_cache = MathCache::new();
-
-            render_project_frame(&resolved, target_time, &mut ctx, &font_reg, &image_cache, &video_cache, &lottie_cache, &svg_cache, &qr_cache, &audio_cache, &math_cache);
-
-            let buffer_size = (resolved.width * resolved.height * 4) as usize;
-            let mut rgba_buffer = vec![0u8; buffer_size];
-            ctx.extract_pixels(&mut rgba_buffer)
-                .unwrap_or_else(|e| panic!("Failed to extract surface pixels: {}", e));
-
-            save_rgba_to_png(&output, &rgba_buffer, resolved.width, resolved.height)
-                .unwrap_or_else(|e| panic!("Failed to write PNG file '{:?}': {}", output, e));
-
-            let elapsed = start.elapsed().as_secs_f64() * 1000.0;
-            println!(
-                "Rendered frame at {:.2}s -> {:?} ({}x{}) in {:.2}ms",
-                target_time, output, resolved.width, resolved.height, elapsed
+        Commands::Validate { project, json } => {
+            commands::validate::run_validate_command(&project, json);
+        }
+        Commands::Patch {
+            project,
+            patch_file,
+            patch,
+            output,
+            dry_run,
+            json,
+        } => {
+            commands::patch::run_patch_command(
+                &project,
+                patch_file.as_ref(),
+                patch.as_ref(),
+                output.as_ref(),
+                dry_run,
+                json,
             );
+        }
+        Commands::Frame {
+            project,
+            time,
+            scene,
+            output,
+            width,
+            format,
+            quality,
+            json,
+        } => {
+            commands::frame::run_frame_command(commands::frame::FrameArgs {
+                project_path: &project,
+                time: &time,
+                scene: scene.as_deref(),
+                output_path: output.as_ref(),
+                width,
+                format: &format,
+                quality,
+                json,
+            });
         }
         Commands::Strip {
             project,
             count,
+            every,
+            times,
+            scene,
+            from,
+            to,
             columns,
+            thumb_width,
+            gap,
+            pad,
+            label_style,
             output,
+            json,
         } => {
-            let start = Instant::now();
-            let proj = load_project_file(&project)
-                .unwrap_or_else(|e| panic!("Project parsing/loading error: {}", e));
-            let resolved = resolve_project(&proj)
-                .unwrap_or_else(|e| panic!("Timeline resolution error: {}", e));
-
-            let mut ctx = RenderContext::new(resolved.width as i32, resolved.height as i32)
-                .unwrap_or_else(|e| panic!("Failed to initialize render context: {}", e));
-            let base_dir = project.parent().unwrap_or_else(|| std::path::Path::new("."));
-            let mut font_reg = FontRegistry::new();
-            font_reg.load_project_fonts(&proj, base_dir);
-            let image_cache = ImageCache::with_base_dir(base_dir);
-            let video_cache = VideoCache::with_base_dir(base_dir);
-            let lottie_cache = LottieCache::with_base_dir(base_dir);
-            let svg_cache = SvgCache::with_base_dir(base_dir);
-            let qr_cache = QrMatrixCache::new();
-            let audio_cache = AudioCache::with_base_dir(base_dir);
-            let math_cache = MathCache::new();
-
-            let times: Vec<f64> = if count == resolved.scenes.len() {
-                resolved.scenes.iter().map(|s| s.start_time + s.duration * 0.5).collect()
-            } else {
-                let step = if count > 0 {
-                    resolved.total_duration / (count as f64)
-                } else {
-                    1.0
-                };
-                (0..count).map(|i| (i as f64 * step + step * 0.5).min(resolved.total_duration - 0.001)).collect()
-            };
-
-            let mut frames = Vec::with_capacity(times.len());
-            for t in times {
-                render_project_frame(&resolved, t, &mut ctx, &font_reg, &image_cache, &video_cache, &lottie_cache, &svg_cache, &qr_cache, &audio_cache, &math_cache);
-
-                let buffer_size = (resolved.width * resolved.height * 4) as usize;
-                let mut rgba_buffer = vec![0u8; buffer_size];
-                ctx.extract_pixels(&mut rgba_buffer)
-                    .unwrap_or_else(|e| panic!("Failed to extract pixels: {}", e));
-
-                frames.push((rgba_buffer, resolved.width, resolved.height));
-            }
-
-            create_filmstrip(&frames, columns, &output)
-                .unwrap_or_else(|e| panic!("Failed to generate filmstrip: {}", e));
-
-            let elapsed = start.elapsed().as_secs_f64() * 1000.0;
-            println!(
-                "Generated filmstrip with {} frames ({} columns) -> {:?} in {:.2}ms",
-                count, columns, output, elapsed
-            );
+            commands::strip::run_strip_command(commands::strip::StripArgs {
+                project_path: &project,
+                count,
+                every: every.as_deref(),
+                times: times.as_deref(),
+                scene: scene.as_deref(),
+                from: from.as_deref(),
+                to: to.as_deref(),
+                columns,
+                thumb_width,
+                gap,
+                pad,
+                label_style: &label_style,
+                output_path: output.as_ref(),
+                json,
+            });
         }
         Commands::Render {
             project,
@@ -621,21 +682,5 @@ fn main() {
                 split_count, target_scenes_dir, target_output, elapsed
             );
         }
-    }
-}
-
-fn parse_time_to_seconds(time_str: &str, fps: u32) -> f64 {
-    let s = time_str.trim();
-    if let Ok(sec) = s.parse::<f64>() {
-        return sec;
-    }
-
-    if let Ok(tv) = parse_time_value(s) {
-        match tv {
-            TimeValue::Absolute { value, unit } => unit.to_seconds(value, fps),
-            TimeValue::Relative { offset, offset_unit, .. } => offset_unit.to_seconds(offset, fps),
-        }
-    } else {
-        0.0
     }
 }
