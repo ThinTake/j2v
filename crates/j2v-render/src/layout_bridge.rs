@@ -323,7 +323,7 @@ fn build_taffy_node(
     let style = node.style.clone().unwrap_or_default();
     let mut tf_style = convert_style(&style);
 
-    if node.tag.eq_ignore_ascii_case("camera") {
+    if node.tag.eq_ignore_ascii_case("camera") || node.tag.eq_ignore_ascii_case("particles") {
         if matches!(tf_style.size.width, tf::Dimension::Auto) {
             tf_style.size.width = tf::Dimension::Percent(1.0);
         }
@@ -360,7 +360,7 @@ fn build_taffy_node(
             "chart" | "code" | "shiki" | "lottie" | "skottie" | "kpi" | "qrcode"
                 | "video" | "img" | "image" | "svg" | "shape" | "camera" | "narrator"
                 | "progress" | "counter" | "ticker" | "math" | "typst"
-                | "3d"
+                | "3d" | "particles" | "terminal"
         ));
 
     let context = if is_text_tag {
@@ -433,6 +433,9 @@ fn build_taffy_node(
         Some(LayoutMeasureContext::leaf(Some((w, h)), None))
     } else if tag_lower == "3d" {
         let (w, h) = crate::three_d_node::measure_three_d_node(resolved);
+        Some(LayoutMeasureContext::leaf(Some((w, h)), None))
+    } else if tag_lower == "terminal" {
+        let (w, h) = crate::terminal_node::measure_terminal_node(resolved);
         Some(LayoutMeasureContext::leaf(Some((w, h)), None))
     } else {
         let intrinsic_size = crate::table_node::intrinsic_size_for_tag(&tag_lower);

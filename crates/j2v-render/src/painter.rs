@@ -428,6 +428,7 @@ pub fn paint_node(
                         | "waveform" | "captions" | "table"
                         | "math" | "typst"
                         | "3d"
+                        | "particles" | "terminal"
                 )) =>
         {
             let text_opt = animated_content.as_ref().or(node.content.as_ref());
@@ -888,6 +889,26 @@ pub fn paint_node(
                 resolved,
                 local_rect,
                 active_state.local_time,
+                border_radius,
+            );
+        }
+
+        "particles" => {
+            crate::particles_node::render_particles_node(
+                canvas,
+                local_rect,
+                attrs,
+                active_state.local_time as f32,
+            );
+        }
+
+        "terminal" => {
+            crate::terminal_node::render_terminal_node(
+                canvas,
+                local_rect,
+                attrs,
+                style,
+                active_state.local_time as f32,
                 border_radius,
             );
         }

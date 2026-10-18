@@ -24,12 +24,14 @@ pub mod mask;
 pub mod math_node;
 pub mod math_plugin;
 pub mod painter;
+pub mod particles_node;
 pub mod progress_node;
 pub mod qrcode_node;
 pub mod renderer;
 pub mod shapes;
 pub mod svg;
 pub mod table_node;
+pub mod terminal_node;
 pub mod text;
 pub mod three_d_node;
 pub mod three_d_plugin;
@@ -62,6 +64,10 @@ pub use lottie_node::{render_lottie_node, LottieCache};
 pub use mask::render_mask;
 pub use math_node::{render_math_node, MathCache};
 pub use math_plugin::{get_math_plugin, is_math_plugin_available, MathPlugin};
+pub use particles_node::{
+    compute_particles, render_particles_node, Mulberry32, Particle, ParticleEmission, ParticleShape,
+    ResolvedParticlesOpts,
+};
 pub use progress_node::{evaluate_progress_ratio, render_progress_node};
 pub use qrcode_node::{render_qr_node, QrMatrix, QrMatrixCache};
 pub use renderer::render_project_frame;
@@ -70,6 +76,10 @@ pub use shapes::parse_box_shadows;
 pub use table_node::{
     is_table_internal_tag, is_table_tag, layout_table, measure_table, render_table_node,
     sanitize_content, TABLE_TAGS,
+};
+pub use terminal_node::{
+    compile_script, measure_terminal_node, parse_cast_events, render_terminal_node, CustomVt,
+    VtCell,
 };
 pub use text::ParagraphCache;
 pub use three_d_node::{measure_three_d_node, render_three_d_node};

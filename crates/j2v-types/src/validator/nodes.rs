@@ -24,6 +24,7 @@ const STANDARD_NODE_FIELDS: &[&str] = &[
 
 const COMMON_MISPLACED_ATTRS: &[&str] = &[
     "src", "alt", "href", "volume", "loop", "controls", "lang", "value", "math", "scene", "objects", "gltf",
+    "commands", "events", "preset", "count",
 ];
 
 pub fn validate_node(
@@ -275,6 +276,127 @@ pub fn validate_node(
                                 node_tag: Some(tag.to_string()),
                             });
                         }
+                    }
+                }
+            }
+        }
+        "particles" => {
+            if content.is_some() {
+                issues.push(ValidationError {
+                    path: ptr.join("content"),
+                    message: "<particles> is canvas-rendered and cannot have content.".to_string(),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some("Remove 'content' from <particles>.".to_string()),
+                    scene: scene.map(|s| s.to_string()),
+                    scene_index,
+                    node_id: node_id.map(|s| s.to_string()),
+                    node_tag: Some(tag.to_string()),
+                });
+            }
+            if children.map(|c| !c.is_empty()).unwrap_or(false) {
+                issues.push(ValidationError {
+                    path: ptr.join("children"),
+                    message: "<particles> is canvas-rendered and cannot have children.".to_string(),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some("Remove 'children' from <particles>.".to_string()),
+                    scene: scene.map(|s| s.to_string()),
+                    scene_index,
+                    node_id: node_id.map(|s| s.to_string()),
+                    node_tag: Some(tag.to_string()),
+                });
+            }
+            if let Some(attrs_obj) = attrs {
+                if let Some(shapes_val) = attrs_obj.get("shapes").and_then(|v| v.as_array()) {
+                    for s in shapes_val {
+                        if let Some(shape_str) = s.as_str() {
+                            if shape_str != "rect" && shape_str != "circle" {
+                                issues.push(ValidationError {
+                                    path: ptr.join("attrs/shapes"),
+                                    message: format!("Unknown particle shape \"{}\". Use \"rect\" and/or \"circle\".", shape_str),
+                                    severity: ValidationSeverity::Error,
+                                    suggestion: Some("Use [\"rect\"] or [\"circle\"].".to_string()),
+                                    scene: scene.map(|s| s.to_string()),
+                                    scene_index,
+                                    node_id: node_id.map(|s| s.to_string()),
+                                    node_tag: Some(tag.to_string()),
+                                });
+                                break;
+                            }
+                        }
+                    }
+                }
+                if let Some(preset_val) = attrs_obj.get("preset").and_then(|v| v.as_str()) {
+                    let known_presets = ["confetti", "sparkles", "snow", "embers", "bubbles"];
+                    if !known_presets.contains(&preset_val) {
+                        issues.push(ValidationError {
+                            path: ptr.join("attrs/preset"),
+                            message: format!("Unknown particle preset \"{}\". Supported presets: confetti, sparkles, snow, embers, bubbles.", preset_val),
+                            severity: ValidationSeverity::Warning,
+                            suggestion: Some("Use one of: confetti, sparkles, snow, embers, bubbles.".to_string()),
+                            scene: scene.map(|s| s.to_string()),
+                            scene_index,
+                            node_id: node_id.map(|s| s.to_string()),
+                            node_tag: Some(tag.to_string()),
+                        });
+                    }
+                }
+            }
+        }
+        "terminal" => {
+            if content.is_some() {
+                issues.push(ValidationError {
+                    path: ptr.join("content"),
+                    message: "<terminal> renders its own screen and cannot have content.".to_string(),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some("Remove 'content' from <terminal>.".to_string()),
+                    scene: scene.map(|s| s.to_string()),
+                    scene_index,
+                    node_id: node_id.map(|s| s.to_string()),
+                    node_tag: Some(tag.to_string()),
+                });
+            }
+            if children.map(|c| !c.is_empty()).unwrap_or(false) {
+                issues.push(ValidationError {
+                    path: ptr.join("children"),
+                    message: "<terminal> renders its own screen and cannot have children.".to_string(),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some("Remove 'children' from <terminal>.".to_string()),
+                    scene: scene.map(|s| s.to_string()),
+                    scene_index,
+                    node_id: node_id.map(|s| s.to_string()),
+                    node_tag: Some(tag.to_string()),
+                });
+            }
+            let has_src = attrs.and_then(|a| a.get("src")).and_then(|v| v.as_str()).map(|s| !s.trim().is_empty()).unwrap_or(false);
+            let has_events = attrs.and_then(|a| a.get("events")).and_then(|v| v.as_array()).map(|arr| !arr.is_empty()).unwrap_or(false);
+            let has_commands = attrs.and_then(|a| a.get("commands")).and_then(|v| v.as_array()).map(|arr| !arr.is_empty()).unwrap_or(false);
+
+            if !has_src && !has_events && !has_commands {
+                issues.push(ValidationError {
+                    path: ptr.join("attrs"),
+                    message: "<terminal> needs at least one of attrs.src (.cast file), attrs.events (inline [time, code, data] tuples), or attrs.commands (scripted [{ cmd, output }]).".to_string(),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some("Add 'attrs.commands' with scripted commands, 'attrs.events' with asciicast tuples, or 'attrs.src' with a .cast URL.".to_string()),
+                    scene: scene.map(|s| s.to_string()),
+                    scene_index,
+                    node_id: node_id.map(|s| s.to_string()),
+                    node_tag: Some(tag.to_string()),
+                });
+            }
+            if let Some(cmd_arr) = attrs.and_then(|a| a.get("commands")).and_then(|v| v.as_array()) {
+                for (c_i, c_val) in cmd_arr.iter().enumerate() {
+                    let cmd_str = c_val.as_object().and_then(|o| o.get("cmd")).and_then(|v| v.as_str());
+                    if cmd_str.map(|s| s.is_empty()).unwrap_or(true) {
+                        issues.push(ValidationError {
+                            path: format!("{}/commands/{}/cmd", ptr.join("attrs"), c_i),
+                            message: "Each command in <terminal> needs a non-empty 'cmd' string.".to_string(),
+                            severity: ValidationSeverity::Error,
+                            suggestion: Some("Add \"cmd\": \"git status\" to the command object.".to_string()),
+                            scene: scene.map(|s| s.to_string()),
+                            scene_index,
+                            node_id: node_id.map(|s| s.to_string()),
+                            node_tag: Some(tag.to_string()),
+                        });
                     }
                 }
             }

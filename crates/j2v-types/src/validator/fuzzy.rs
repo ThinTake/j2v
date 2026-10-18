@@ -219,15 +219,15 @@ pub const KNOWN_TAGS: &[&str] = &[
     // Containers & Layout
     "div", "flex", "row", "col", "grid",
     // Media & Rich Content
-    "video", "img", "audio", "waveform", "chart",
+    "video", "img", "audio", "waveform", "chart", "kpi",
     // Code & Syntax
-    "shiki", "code",
+    "shiki", "code", "terminal",
     // Data & Graphics
-    "counter", "progress", "qrcode", "math", "typst", "3d", "lottie", "svg",
+    "counter", "progress", "qrcode", "math", "typst", "3d", "lottie", "svg", "shape", "particles",
     // Tables
     "table", "tr", "th", "td",
     // Specialized
-    "camera", "cursor", "narrator",
+    "camera", "cursor", "narrator", "ticker", "callout", "compare", "captions",
 ];
 
 /// Known animation presets.
