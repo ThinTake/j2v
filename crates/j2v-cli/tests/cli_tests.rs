@@ -96,3 +96,55 @@ fn test_cli_patch_to_output_file() {
     let val: serde_json::Value = serde_json::from_str(&content).expect("parse patched json");
     assert_eq!(val["meta"]["title"].as_str(), Some("Output Patched"));
 }
+
+#[test]
+fn test_cli_inspect_json_skips_unset_properties() {
+    let example = get_example_path("examples/code-node-demo.json");
+    let output = Command::new(env!("CARGO_BIN_EXE_j2v"))
+        .args(&["inspect", example.to_str().unwrap(), "--json"])
+        .output()
+        .expect("failed to execute j2v binary");
+
+    assert!(output.status.success(), "Inspect should succeed");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(!stdout.contains("null"), "inspect --json should not contain nulls: {}", stdout);
+    assert!(!stdout.contains("\"display\":"), "inspect --json should not contain unset display style");
+    assert!(!stdout.contains("\"flexDirection\":"), "inspect --json should not contain unset flexDirection style");
+
+    let val: serde_json::Value = serde_json::from_str(&stdout).expect("Output should be valid JSON");
+    assert!(val.get("scenes").is_some());
+    let scenes = val["scenes"].as_array().unwrap();
+    assert!(!scenes.is_empty());
+    let node0 = &scenes[0]["nodes"][0];
+    assert!(node0.get("node").is_some());
+    let inner_node = &node0["node"];
+    assert_eq!(inner_node["tag"].as_str(), Some("h1"));
+    assert!(inner_node.get("attrs").is_none(), "Empty attrs should be omitted");
+    let style = inner_node.get("style").and_then(|s| s.as_object()).unwrap();
+    assert!(style.contains_key("color"));
+    assert!(!style.contains_key("padding"));
+}
+
+#[test]
+fn test_cli_bundle_skips_unset_properties() {
+    let example = get_example_path("examples/code-node-demo.json");
+    let tmp_dir = tempfile::tempdir().expect("create temp dir");
+    let out_file = tmp_dir.path().join("bundled.json");
+
+    let output = Command::new(env!("CARGO_BIN_EXE_j2v"))
+        .args(&["bundle", example.to_str().unwrap(), "-o", out_file.to_str().unwrap()])
+        .output()
+        .expect("failed to execute j2v binary");
+
+    assert!(output.status.success(), "Bundle should succeed");
+    assert!(out_file.exists(), "Bundled file should exist");
+    let content = fs::read_to_string(&out_file).expect("read bundled file");
+    assert!(!content.contains("null"), "Bundled output should not contain nulls: {}", content);
+    assert!(!content.contains("\"display\":"), "Bundled output should not contain unset display style");
+    assert!(!content.contains("\"variables\": {}"), "Bundled output should not contain phantom empty variables");
+
+    let val: serde_json::Value = serde_json::from_str(&content).expect("parse bundled json");
+    assert_eq!(val["meta"]["title"].as_str(), Some("Code node demo - every feature"));
+    let scenes = val["scenes"].as_array().unwrap();
+    assert_eq!(scenes.len(), 9);
+}

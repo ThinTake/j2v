@@ -207,6 +207,8 @@ async fn test_mcp_bundle_and_split() {
     assert_eq!(bundle_res.is_error, Some(false));
     assert!(bundle_out.exists());
     let bundled_str = std::fs::read_to_string(&bundle_out).unwrap();
+    assert!(!bundled_str.contains("null"), "Bundled JSON should not contain nulls: {}", bundled_str);
+    assert!(!bundled_str.contains("\"display\":"), "Bundled JSON should not contain unset display style");
     let bundled_val: serde_json::Value = serde_json::from_str(&bundled_str).unwrap();
     assert_eq!(bundled_val["scenes"].as_array().unwrap().len(), 2);
 }

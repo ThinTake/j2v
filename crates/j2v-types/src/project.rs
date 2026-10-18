@@ -9,13 +9,13 @@ pub struct Project {
     pub version: String,
     #[serde(default)]
     pub meta: ProjectMeta,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub variables: HashMap<String, String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fonts: Vec<FontDefinition>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub audio: Option<AudioTracks>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outro: Option<SceneTransition>,
     #[serde(default)]
     pub scenes: Vec<Scene>,
@@ -28,13 +28,13 @@ pub struct RawProject {
     pub version: String,
     #[serde(default)]
     pub meta: ProjectMeta,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub variables: HashMap<String, String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fonts: Vec<FontDefinition>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub audio: Option<AudioTracks>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outro: Option<SceneTransition>,
     #[serde(default)]
     pub scenes: Vec<SceneItem>,

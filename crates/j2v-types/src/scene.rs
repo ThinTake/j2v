@@ -5,13 +5,13 @@ use crate::node::Node;
 #[serde(rename_all = "camelCase")]
 pub struct Scene {
     pub id: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duration: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub background: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transition: Option<SceneTransition>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub nodes: Vec<Node>,
 }
 
@@ -27,13 +27,13 @@ pub enum SceneItem {
 pub struct SceneReference {
     #[serde(rename = "$ref", alias = "src")]
     pub ref_path: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duration: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub background: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transition: Option<SceneTransition>,
 }
 
@@ -51,26 +51,26 @@ pub struct SceneTransition {
     /// Easing applied to the 0..1 cut progress. Each preset has a default
     /// (`easeInOut` for wipes/masks, `linear` for glitch); explicit values
     /// are `linear | ease | easeIn | easeOut | easeInOut | cubic-bezier(...)`.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub easing: Option<String>,
     /// Blinds slat count / liquid drop count / glitch slice count.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub count: Option<u32>,
     /// Diagonal wipe angle in degrees (direction of travel).
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub angle: Option<f32>,
     /// Soft-edge width of wipe/brush masks, 0 (hard) .. 1 (very soft).
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub feather: Option<f32>,
     /// `horizontal` | `vertical` (blinds, glitch slices).
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub direction: Option<String>,
     /// Effect strength 0..1 (glitch, liquid turbulence).
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub intensity: Option<f32>,
     /// Deterministic seed for procedural masks/noise. Defaults to a hash of
     /// the scene id so renders are reproducible frame-to-frame.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
 }
 

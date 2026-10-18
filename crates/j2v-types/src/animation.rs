@@ -7,17 +7,17 @@ pub struct AnimationIn {
     pub preset: String, // "fadeIn", "fadeInUp", "slideInLeft", "zoomIn", "scaleIn", etc.
     #[serde(default = "default_animation_duration")]
     pub duration: String, // e.g. "0.6s", "30f"
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delay: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub easing: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub distance: Option<f32>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub speed: Option<f32>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub typing: Option<bool>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caret: Option<bool>,
 }
 
@@ -31,9 +31,9 @@ pub struct AnimationOut {
     pub preset: String, // "fadeOut", "fadeOutDown", "slideOutRight", "zoomOut", etc.
     #[serde(default = "default_animation_duration")]
     pub duration: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub easing: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub distance: Option<f32>,
 }
 
@@ -43,7 +43,7 @@ pub struct PropertyAnimation {
     pub trigger: String, // e.g. "1.5s", "step1@end + 0.2s"
     #[serde(default = "default_animation_duration")]
     pub duration: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub easing: Option<String>,
     pub properties: HashMap<String, KeyframeProperty>,
 }
@@ -51,7 +51,7 @@ pub struct PropertyAnimation {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct KeyframeProperty {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from: Option<serde_json::Value>,
     pub to: serde_json::Value,
 }

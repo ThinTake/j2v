@@ -941,12 +941,17 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
 
 pub fn handle_bundle_project(params: BundleProjectParams) -> CallToolResult {
     let start = Instant::now();
-    let resolved_input = match resolve_project_input(
+    let (raw_val, base_dir, _source_file) = match resolve_raw_value_and_dir(
         params.project.as_ref(),
         params.project_path.as_deref(),
     ) {
         Ok(r) => r,
         Err(e) => return tool_error(e),
+    };
+
+    let bundled_val = match j2v_types::bundle_project_value(&raw_val, &base_dir) {
+        Ok(v) => v,
+        Err(e) => return tool_error(format!("Failed to bundle project: {}", e)),
     };
 
     let default_output = PathBuf::from("bundled.json");
@@ -956,7 +961,7 @@ pub fn handle_bundle_project(params: BundleProjectParams) -> CallToolResult {
         .map(PathBuf::from)
         .unwrap_or(default_output);
 
-    let json_str = match serde_json::to_string_pretty(&resolved_input.project) {
+    let json_str = match serde_json::to_string_pretty(&bundled_val) {
         Ok(s) => s,
         Err(e) => return tool_error(format!("Failed to serialize bundled project: {}", e)),
     };
@@ -971,12 +976,18 @@ pub fn handle_bundle_project(params: BundleProjectParams) -> CallToolResult {
         return tool_error(format!("Failed to write bundled project to {:?}: {}", target_output, e));
     }
 
+    let scene_count = bundled_val
+        .get("scenes")
+        .and_then(|s| s.as_array())
+        .map(|a| a.len())
+        .unwrap_or(0);
+
     let elapsed = start.elapsed().as_secs_f64() * 1000.0;
     let payload = serde_json::json!({
         "success": true,
         "outputPath": target_output.to_string_lossy(),
-        "scenesCount": resolved_input.project.scenes.len(),
-        "project": serde_json::to_value(&resolved_input.project).unwrap(),
+        "scenesCount": scene_count,
+        "project": bundled_val,
         "elapsedMs": elapsed,
     });
 

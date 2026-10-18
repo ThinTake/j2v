@@ -634,17 +634,18 @@ fn main() {
         }
         Commands::Bundle { project, output } => {
             let start = Instant::now();
-            let proj = load_project_file(&project)
-                .unwrap_or_else(|e| panic!("Failed to load/resolve project '{:?}': {}", project, e));
-            let json_str = serde_json::to_string_pretty(&proj)
-                .unwrap_or_else(|e| panic!("Failed to serialize bundled project: {}", e));
-            fs::write(&output, json_str)
-                .unwrap_or_else(|e| panic!("Failed to write bundled project to '{:?}': {}", output, e));
+            let bundled_val = j2v_types::bundle_project_file(&project, &output)
+                .unwrap_or_else(|e| panic!("Failed to bundle project '{:?}': {}", project, e));
+            let scene_count = bundled_val
+                .get("scenes")
+                .and_then(|s| s.as_array())
+                .map(|a| a.len())
+                .unwrap_or(0);
             let elapsed = start.elapsed().as_secs_f64() * 1000.0;
             println!(
                 "Successfully bundled {:?} ({} scenes) -> {:?} in {:.2}ms",
                 project,
-                proj.scenes.len(),
+                scene_count,
                 output,
                 elapsed
             );

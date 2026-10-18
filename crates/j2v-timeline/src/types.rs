@@ -54,11 +54,13 @@ pub enum DurationValue {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ResolvedNode {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     pub tag: String,
     pub resolved_start: f64, // In seconds relative to scene start
     pub resolved_end: f64,   // In seconds relative to scene start
     pub node: j2v_types::Node,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<ResolvedNode>,
 }
 
@@ -68,10 +70,15 @@ pub struct ResolvedTransition {
     /// Overlap window in seconds after clamping.
     pub duration: f64,
     pub easing: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub count: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub angle: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub feather: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub direction: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub intensity: Option<f32>,
     pub seed: u64,
 }
@@ -118,9 +125,11 @@ pub struct ResolvedScene {
     pub id: String,
     pub start_time: f64, // Global seconds from video start
     pub duration: f64,   // Scene duration in seconds
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub background: Option<String>,
     /// Entrance transition: governs the cut from the previous scene into
     /// this one. `None` on scene 0 means a hard cut from the start.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transition: Option<ResolvedTransition>,
     pub nodes: Vec<ResolvedNode>,
 }
@@ -134,6 +143,7 @@ pub struct ResolvedProject {
     /// Project background (edge base for entrances/outros).
     pub background: String,
     /// End-of-video fade, shared with the last scene's tail.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outro: Option<ResolvedTransition>,
     pub scenes: Vec<ResolvedScene>,
 }

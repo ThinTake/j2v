@@ -48,6 +48,96 @@ pub fn load_raw_project_file(path: impl AsRef<std::path::Path>) -> Result<RawPro
     parse_raw_project_json(&raw)
 }
 
+/// Bundles a project value by inlining all external scene references ($ref / src)
+/// into self-contained scene objects directly at the raw JSON level.
+/// This preserves exact node attributes, styles, and custom fields without converting
+/// through lossy or schema-expanding typed structs.
+pub fn bundle_project_value(
+    raw_val: &serde_json::Value,
+    base_dir: &std::path::Path,
+) -> Result<serde_json::Value, ProjectParseError> {
+    let mut bundled = raw_val.clone();
+    let obj = bundled.as_object_mut().ok_or_else(|| {
+        ProjectParseError::Validation("Project root must be a JSON object".to_string())
+    })?;
+
+    if let Some(scenes_val) = obj.get_mut("scenes") {
+        let scenes_arr = scenes_val.as_array_mut().ok_or_else(|| {
+            ProjectParseError::Validation("'scenes' must be an array".to_string())
+        })?;
+
+        for item in scenes_arr.iter_mut() {
+            if let Some(scene_obj) = item.as_object() {
+                let ref_path = scene_obj
+                    .get("$ref")
+                    .or_else(|| scene_obj.get("src"))
+                    .and_then(|v| v.as_str());
+
+                if let Some(ref_path) = ref_path {
+                    let full_ref_path = base_dir.join(ref_path);
+                    let scene_raw = std::fs::read_to_string(&full_ref_path).map_err(|e| {
+                        ProjectParseError::Reference(format!(
+                            "Failed to read referenced scene file {:?}: {}",
+                            full_ref_path, e
+                        ))
+                    })?;
+                    let mut loaded_scene: serde_json::Value =
+                        serde_json::from_str(&scene_raw).map_err(|e| {
+                            ProjectParseError::Reference(format!(
+                                "Invalid JSON in referenced scene {:?}: {}",
+                                full_ref_path, e
+                            ))
+                        })?;
+
+                    let loaded_obj = loaded_scene.as_object_mut().ok_or_else(|| {
+                        ProjectParseError::Reference(format!(
+                            "Referenced scene {:?} must be a JSON object",
+                            full_ref_path
+                        ))
+                    })?;
+
+                    // Apply optional property overrides from the scene reference
+                    for (k, v) in scene_obj {
+                        if k != "$ref" && k != "src" {
+                            loaded_obj.insert(k.clone(), v.clone());
+                        }
+                    }
+
+                    *item = loaded_scene;
+                }
+            }
+        }
+    }
+
+    Ok(bundled)
+}
+
+/// Bundles a modular project file into a single monolithic Project JSON file where all external
+/// scenes are inlined. Preserves exact node attributes, styles, and custom formatting.
+pub fn bundle_project_file(
+    input_path: impl AsRef<std::path::Path>,
+    output_path: impl AsRef<std::path::Path>,
+) -> Result<serde_json::Value, ProjectParseError> {
+    let in_path = input_path.as_ref();
+    let base_dir = in_path.parent().unwrap_or_else(|| std::path::Path::new("."));
+    let raw = std::fs::read_to_string(in_path)?;
+    let raw_val: serde_json::Value = serde_json::from_str(&raw)?;
+
+    let bundled_val = bundle_project_value(&raw_val, base_dir)?;
+
+    let out_path = output_path.as_ref();
+    if let Some(parent) = out_path.parent() {
+        if !parent.as_os_str().is_empty() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+    }
+
+    let json_str = serde_json::to_string_pretty(&bundled_val)?;
+    std::fs::write(out_path, json_str)?;
+
+    Ok(bundled_val)
+}
+
 
 /// CSS units the engine cannot resolve. Values are only flagged when they are
 /// *purely* a number plus one of these units, so free-form strings
@@ -345,6 +435,115 @@ mod tests {
             }
             other => panic!("Expected Reference error, got {:?}", other),
         }
+
+        let _ = std::fs::remove_dir_all(&temp_dir);
+    }
+
+    #[test]
+    fn test_node_and_style_serialization_skips_unset_properties() {
+        // Node with no style and no optional fields
+        let minimal_node = Node {
+            tag: "rect".to_string(),
+            ..Default::default()
+        };
+        let minimal_json = serde_json::to_string(&minimal_node).unwrap();
+        assert_eq!(minimal_json, r#"{"tag":"rect"}"#);
+
+        // Node with style containing only color and fontSize
+        let mut style = Style::default();
+        style.color = Some(Color::new(1.0, 0.0, 0.0, 1.0));
+        style.font_size = Some(LengthPercentage::Points(24.0));
+        let styled_node = Node {
+            tag: "text".to_string(),
+            content: Some("Hello World".to_string()),
+            style: Some(style),
+            ..Default::default()
+        };
+        let styled_val = serde_json::to_value(&styled_node).unwrap();
+        let styled_obj = styled_val.as_object().unwrap();
+
+        assert_eq!(styled_obj.get("tag").unwrap(), "text");
+        assert_eq!(styled_obj.get("content").unwrap(), "Hello World");
+        assert!(!styled_obj.contains_key("id"));
+        assert!(!styled_obj.contains_key("start"));
+        assert!(!styled_obj.contains_key("duration"));
+        assert!(!styled_obj.contains_key("attrs"));
+        assert!(!styled_obj.contains_key("animations"));
+        assert!(!styled_obj.contains_key("children"));
+
+        let style_obj = styled_obj.get("style").unwrap().as_object().unwrap();
+        assert_eq!(style_obj.len(), 2);
+        assert!(style_obj.contains_key("color"));
+        assert!(style_obj.contains_key("fontSize"));
+        assert!(!style_obj.contains_key("display"));
+        assert!(!style_obj.contains_key("width"));
+        assert!(!style_obj.contains_key("height"));
+        assert!(!style_obj.contains_key("margin"));
+
+        // Ensure no null values exist anywhere in the serialized tree
+        let json_str = serde_json::to_string(&styled_val).unwrap();
+        assert!(!json_str.contains("null"), "Found unexpected null: {}", json_str);
+    }
+
+    #[test]
+    fn test_bundle_project_preserves_raw_structure_and_skips_unset_fields() {
+        let temp_dir = std::env::temp_dir().join("j2v_test_bundle_clean");
+        let _ = std::fs::create_dir_all(&temp_dir);
+
+        let scene1_path = temp_dir.join("01-intro.json");
+        std::fs::write(
+            &scene1_path,
+            r##"{
+                "id": "intro",
+                "duration": "2s",
+                "nodes": [
+                    {
+                        "tag": "h1",
+                        "content": "Clean Title",
+                        "style": { "color": "#ffffff" }
+                    }
+                ]
+            }"##,
+        ).unwrap();
+
+        let proj_path = temp_dir.join("project.json");
+        std::fs::write(
+            &proj_path,
+            r##"{
+                "version": "1.0",
+                "meta": { "title": "Bundle Test", "width": 1920, "height": 1080, "fps": 60 },
+                "scenes": [
+                    { "$ref": "01-intro.json", "duration": "4s" }
+                ]
+            }"##,
+        ).unwrap();
+
+        let out_path = temp_dir.join("bundled.json");
+        let bundled = bundle_project_file(&proj_path, &out_path).expect("bundle failed");
+
+        let out_content = std::fs::read_to_string(&out_path).unwrap();
+        assert!(!out_content.contains("null"), "Bundled output contained nulls: {}", out_content);
+        assert!(!out_content.contains("\"variables\":"), "Bundled output contained phantom variables");
+        assert!(!out_content.contains("\"audio\":"), "Bundled output contained phantom audio");
+        assert!(!out_content.contains("\"outro\":"), "Bundled output contained phantom outro");
+
+        // Verify scene duration override was applied
+        let scenes = bundled.get("scenes").unwrap().as_array().unwrap();
+        assert_eq!(scenes.len(), 1);
+        let s0 = &scenes[0];
+        assert_eq!(s0.get("id").unwrap(), "intro");
+        assert_eq!(s0.get("duration").unwrap(), "4s");
+
+        // Verify node attributes and styles were preserved exactly
+        let nodes = s0.get("nodes").unwrap().as_array().unwrap();
+        assert_eq!(nodes.len(), 1);
+        let node0 = &nodes[0];
+        assert_eq!(node0.get("tag").unwrap(), "h1");
+        assert_eq!(node0.get("content").unwrap(), "Clean Title");
+        let style = node0.get("style").unwrap().as_object().unwrap();
+        assert_eq!(style.len(), 1);
+        assert_eq!(style.get("color").unwrap(), "#ffffff");
+        assert!(!node0.as_object().unwrap().contains_key("attrs"));
 
         let _ = std::fs::remove_dir_all(&temp_dir);
     }
