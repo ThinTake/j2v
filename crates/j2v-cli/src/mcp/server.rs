@@ -1,0 +1,241 @@
+use rmcp::{
+    handler::server::wrapper::Parameters,
+    model::CallToolResult,
+    tool, tool_handler, tool_router, ServerHandler,
+};
+
+use crate::mcp::handlers::*;
+use crate::mcp::types::*;
+
+#[derive(Debug, Clone, Default)]
+pub struct J2vMcpServer;
+
+impl J2vMcpServer {
+    pub fn new() -> Self {
+        Self
+    }
+}
+
+#[tool_router]
+impl J2vMcpServer {
+    // --- Validation ---
+    #[tool(
+        name = "validate_project",
+        description = "Validate a J2V video project JSON. Returns validation success status and any errors with exact RFC 6902 JSON Pointers (/scenes/0/nodes/1/attrs/src)."
+    )]
+    pub async fn validate_project(
+        &self,
+        Parameters(params): Parameters<ValidateProjectParams>,
+    ) -> CallToolResult {
+        handle_validate_project(params)
+    }
+
+    #[tool(
+        name = "j2v_validate_project",
+        description = "Alias for validate_project. Validate a J2V video project JSON."
+    )]
+    pub async fn j2v_validate_project(
+        &self,
+        Parameters(params): Parameters<ValidateProjectParams>,
+    ) -> CallToolResult {
+        handle_validate_project(params)
+    }
+
+    // --- Timeline Inspection ---
+    #[tool(
+        name = "inspect_timeline",
+        description = "Inspect the resolved project timeline, cumulative scene start/end boundaries, node schedules, and pre-flight timing anomaly warnings without running a full video render."
+    )]
+    pub async fn inspect_timeline(
+        &self,
+        Parameters(params): Parameters<InspectTimelineParams>,
+    ) -> CallToolResult {
+        handle_inspect_timeline(params)
+    }
+
+    #[tool(
+        name = "j2v_inspect_timeline",
+        description = "Alias for inspect_timeline."
+    )]
+    pub async fn j2v_inspect_timeline(
+        &self,
+        Parameters(params): Parameters<InspectTimelineParams>,
+    ) -> CallToolResult {
+        handle_inspect_timeline(params)
+    }
+
+    #[tool(
+        name = "get_timeline",
+        description = "Alias for inspect_timeline."
+    )]
+    pub async fn get_timeline(
+        &self,
+        Parameters(params): Parameters<InspectTimelineParams>,
+    ) -> CallToolResult {
+        handle_inspect_timeline(params)
+    }
+
+    // --- Duration ---
+    #[tool(
+        name = "get_duration",
+        description = "Calculate total video duration (or a single scene duration) without rendering. Returns seconds, formatted duration, frame counts, and scene breakdown."
+    )]
+    pub async fn get_duration(
+        &self,
+        Parameters(params): Parameters<GetDurationParams>,
+    ) -> CallToolResult {
+        handle_get_duration(params)
+    }
+
+    #[tool(
+        name = "j2v_get_duration",
+        description = "Alias for get_duration."
+    )]
+    pub async fn j2v_get_duration(
+        &self,
+        Parameters(params): Parameters<GetDurationParams>,
+    ) -> CallToolResult {
+        handle_get_duration(params)
+    }
+
+    // --- Frame Capture ---
+    #[tool(
+        name = "capture_frame",
+        description = "Capture a single frame (PNG/JPEG/WebP) at a timestamp without encoding video. Time accepts seconds ('12.5'), frames ('f90'), timecode ('01:02.5'), scene@offset ('intro@1.2s'), or 'end'. Returns the saved image path and metadata."
+    )]
+    pub async fn capture_frame(
+        &self,
+        Parameters(params): Parameters<CaptureFrameParams>,
+    ) -> CallToolResult {
+        handle_capture_frame(params)
+    }
+
+    #[tool(
+        name = "j2v_capture_frame",
+        description = "Alias for capture_frame."
+    )]
+    pub async fn j2v_capture_frame(
+        &self,
+        Parameters(params): Parameters<CaptureFrameParams>,
+    ) -> CallToolResult {
+        handle_capture_frame(params)
+    }
+
+    // --- Contact Sheet / Filmstrip ---
+    #[tool(
+        name = "capture_strip",
+        description = "Capture a contact-sheet grid of thumbnails (filmstrip) without encoding video. Sample with explicit times, --every interval, or --count evenly spaced frames. Returns the saved PNG path and grid metadata."
+    )]
+    pub async fn capture_strip(
+        &self,
+        Parameters(params): Parameters<CaptureStripParams>,
+    ) -> CallToolResult {
+        handle_capture_strip(params)
+    }
+
+    #[tool(
+        name = "j2v_capture_strip",
+        description = "Alias for capture_strip."
+    )]
+    pub async fn j2v_capture_strip(
+        &self,
+        Parameters(params): Parameters<CaptureStripParams>,
+    ) -> CallToolResult {
+        handle_capture_strip(params)
+    }
+
+    // --- Patch Project ---
+    #[tool(
+        name = "patch_project",
+        description = "Apply an array of RFC 6902 JSON-Patch operations to a J2V video project, then re-validate. Supports in-memory projects and files on disk."
+    )]
+    pub async fn patch_project(
+        &self,
+        Parameters(params): Parameters<PatchProjectParams>,
+    ) -> CallToolResult {
+        handle_patch_project(params)
+    }
+
+    #[tool(
+        name = "j2v_patch_project",
+        description = "Alias for patch_project."
+    )]
+    pub async fn j2v_patch_project(
+        &self,
+        Parameters(params): Parameters<PatchProjectParams>,
+    ) -> CallToolResult {
+        handle_patch_project(params)
+    }
+
+    // --- Render Video ---
+    #[tool(
+        name = "render_video",
+        description = "Render a validated J2V video project to an MP4 video file using native high-performance rendering. Fully supports local and relative file paths."
+    )]
+    pub async fn render_video(
+        &self,
+        Parameters(params): Parameters<RenderVideoParams>,
+    ) -> CallToolResult {
+        handle_render_video(params)
+    }
+
+    #[tool(
+        name = "j2v_render_video",
+        description = "Alias for render_video."
+    )]
+    pub async fn j2v_render_video(
+        &self,
+        Parameters(params): Parameters<RenderVideoParams>,
+    ) -> CallToolResult {
+        handle_render_video(params)
+    }
+
+    // --- Bundle Modular Project ---
+    #[tool(
+        name = "bundle_project",
+        description = "Bundle a modular project with external scene files referenced via $ref into a single standalone monolithic project.json."
+    )]
+    pub async fn bundle_project(
+        &self,
+        Parameters(params): Parameters<BundleProjectParams>,
+    ) -> CallToolResult {
+        handle_bundle_project(params)
+    }
+
+    #[tool(
+        name = "j2v_bundle_project",
+        description = "Alias for bundle_project."
+    )]
+    pub async fn j2v_bundle_project(
+        &self,
+        Parameters(params): Parameters<BundleProjectParams>,
+    ) -> CallToolResult {
+        handle_bundle_project(params)
+    }
+
+    // --- Split Monolithic Project ---
+    #[tool(
+        name = "split_project",
+        description = "Split a monolithic project.json into modular scene files referenced via $ref."
+    )]
+    pub async fn split_project(
+        &self,
+        Parameters(params): Parameters<SplitProjectParams>,
+    ) -> CallToolResult {
+        handle_split_project(params)
+    }
+
+    #[tool(
+        name = "j2v_split_project",
+        description = "Alias for split_project."
+    )]
+    pub async fn j2v_split_project(
+        &self,
+        Parameters(params): Parameters<SplitProjectParams>,
+    ) -> CallToolResult {
+        handle_split_project(params)
+    }
+}
+
+#[tool_handler(name = "j2v", version = "0.1.0", instructions = "Native J2V JSON-to-Video Engine MCP Server")]
+impl ServerHandler for J2vMcpServer {}

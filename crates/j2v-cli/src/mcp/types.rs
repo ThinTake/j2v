@@ -1,0 +1,188 @@
+use rmcp::schemars;
+use serde::{Deserialize, Serialize};
+
+fn default_true() -> Option<bool> {
+    Some(true)
+}
+
+fn default_zero_s() -> Option<String> {
+    Some("0s".to_string())
+}
+
+fn default_png() -> Option<String> {
+    Some("png".to_string())
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ValidateProjectParams {
+    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this or projectPath / project_path.")]
+    pub project: Option<serde_json::Value>,
+    #[serde(alias = "project_path")]
+    #[schemars(description = "Path to a project JSON file on disk. Provide either this or project.")]
+    pub project_path: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct InspectTimelineParams {
+    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this or projectPath / project_path.")]
+    pub project: Option<serde_json::Value>,
+    #[serde(alias = "project_path")]
+    #[schemars(description = "Path to a project JSON file on disk. Provide either this or project.")]
+    pub project_path: Option<String>,
+    #[schemars(description = "Filter to a single scene by id or 0-based index. Adds a 'selectedScene' field.")]
+    pub scene: Option<String>,
+    #[serde(default = "default_true")]
+    #[schemars(description = "Include frame counts (totalFrames, per-scene frames). Defaults to true.")]
+    pub frames: Option<bool>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct GetDurationParams {
+    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this or projectPath / project_path.")]
+    pub project: Option<serde_json::Value>,
+    #[serde(alias = "project_path")]
+    #[schemars(description = "Path to a project JSON file on disk. Provide either this or project.")]
+    pub project_path: Option<String>,
+    #[schemars(description = "Report a single scene by id or 0-based index instead of the project total.")]
+    pub scene: Option<String>,
+    #[schemars(description = "Override fps for frame-count math (default: project meta.fps).")]
+    pub fps: Option<u32>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct CaptureFrameParams {
+    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this or projectPath / project_path.")]
+    pub project: Option<serde_json::Value>,
+    #[serde(alias = "project_path")]
+    #[schemars(description = "Path to a project JSON file on disk. Provide either this or project.")]
+    pub project_path: Option<String>,
+    #[serde(default = "default_zero_s")]
+    #[schemars(description = "When to capture: seconds ('12.5'), frames ('f90'), timecode ('01:02.5'), scene@offset ('intro@1.2s'), or 'end'. Defaults to '0s'.")]
+    pub time: Option<String>,
+    #[schemars(description = "Scope time selector relative to a specific scene (ID or 0-based index).")]
+    pub scene: Option<String>,
+    #[serde(alias = "output_path")]
+    #[schemars(description = "Destination image file (default: ./<title>-f<time>s.png).")]
+    pub output_path: Option<String>,
+    #[schemars(description = "Target width in pixels (height auto-calculated to preserve aspect ratio).")]
+    pub width: Option<u32>,
+    #[serde(default = "default_png")]
+    #[schemars(description = "Image format: png, jpeg, or webp. Defaults to 'png'.")]
+    pub format: Option<String>,
+    #[schemars(description = "Compression quality (1-100) for jpeg and webp (default: 90).")]
+    pub quality: Option<u8>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct CaptureStripParams {
+    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this or projectPath / project_path.")]
+    pub project: Option<serde_json::Value>,
+    #[serde(alias = "project_path")]
+    #[schemars(description = "Path to a project JSON file on disk. Provide either this or project.")]
+    pub project_path: Option<String>,
+    #[schemars(description = "Explicit time selectors array or comma-separated string, e.g. ['0', 'intro@50%', 'end']. Mutually exclusive with every/count.")]
+    pub times: Option<serde_json::Value>,
+    #[schemars(description = "Sample every interval, e.g. '2s', '500ms', '30f'. Mutually exclusive with times/count.")]
+    pub every: Option<String>,
+    #[schemars(description = "Evenly spaced frame count (default: 8). Mutually exclusive with times/every.")]
+    pub count: Option<usize>,
+    #[schemars(description = "Scope contact sheet sampling strictly to a specific scene.")]
+    pub scene: Option<String>,
+    #[schemars(description = "Range start time selector for every/count sampling (default: project start).")]
+    pub from: Option<String>,
+    #[schemars(description = "Range end time selector for every/count sampling (default: total duration).")]
+    pub to: Option<String>,
+    #[schemars(description = "Grid column count (default: ceil(sqrt(n))).")]
+    pub columns: Option<usize>,
+    #[serde(alias = "thumb_width")]
+    #[schemars(description = "Thumbnail card width in pixels (default: 320).")]
+    pub thumb_width: Option<u32>,
+    #[schemars(description = "Gap between frame cards in pixels (default: 4).")]
+    pub gap: Option<u32>,
+    #[schemars(description = "Outer canvas padding in pixels (default: 16).")]
+    pub pad: Option<u32>,
+    #[serde(alias = "label_style")]
+    #[schemars(description = "Label presentation mode: 'bar' (bottom footer), 'badge' (corner pill), or 'none' (default: 'bar').")]
+    pub label_style: Option<String>,
+    #[serde(alias = "output_path")]
+    #[schemars(description = "Destination PNG file (default: ./<title>-strip.png).")]
+    pub output_path: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct PatchProjectParams {
+    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this or projectPath / project_path.")]
+    pub project: Option<serde_json::Value>,
+    #[serde(alias = "project_path")]
+    #[schemars(description = "Path to a project JSON file on disk. Provide either this or project.")]
+    pub project_path: Option<String>,
+    #[schemars(description = "Array of RFC 6902 patch operations to apply in order (e.g. [{ op: 'replace', path: '/meta/title', value: 'New' }]).")]
+    pub patch: serde_json::Value,
+    #[serde(default, alias = "dry_run")]
+    #[schemars(description = "Apply and validate without saving changes to disk (default: false).")]
+    pub dry_run: Option<bool>,
+    #[serde(alias = "output_path")]
+    #[schemars(description = "Optional destination file path. If omitted and projectPath is given, updates in-place.")]
+    pub output_path: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct RenderVideoParams {
+    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this or projectPath / project_path.")]
+    pub project: Option<serde_json::Value>,
+    #[serde(alias = "project_path")]
+    #[schemars(description = "Path to a project JSON file on disk. Provide either this or project.")]
+    pub project_path: Option<String>,
+    #[serde(alias = "output_path")]
+    #[schemars(description = "Path where the rendered MP4 video should be saved (default: ./<title>.mp4).")]
+    pub output_path: Option<String>,
+    #[schemars(description = "Target frames per second override (default: project meta.fps or 30).")]
+    pub fps: Option<u32>,
+    #[serde(alias = "no_audio")]
+    #[schemars(description = "Disable audio mixing and render video only (default: false).")]
+    pub no_audio: Option<bool>,
+    #[serde(alias = "audio_codec")]
+    #[schemars(description = "Audio codec for the muxed track (default: 'aac').")]
+    pub audio_codec: Option<String>,
+    #[serde(alias = "audio_bitrate")]
+    #[schemars(description = "Audio bitrate, e.g. '320k' (default: '320k').")]
+    pub audio_bitrate: Option<String>,
+    #[serde(alias = "audio_rate")]
+    #[schemars(description = "Master mix sample rate in Hz (default: 48000).")]
+    pub audio_rate: Option<u32>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct BundleProjectParams {
+    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this or projectPath / project_path.")]
+    pub project: Option<serde_json::Value>,
+    #[serde(alias = "project_path")]
+    #[schemars(description = "Path to a modular project JSON file on disk. Provide either this or project.")]
+    pub project_path: Option<String>,
+    #[serde(alias = "output_path")]
+    #[schemars(description = "Destination path for bundled monolithic JSON file (default: bundled.json).")]
+    pub output_path: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SplitProjectParams {
+    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this or projectPath / project_path.")]
+    pub project: Option<serde_json::Value>,
+    #[serde(alias = "project_path")]
+    #[schemars(description = "Path to a project JSON file on disk. Provide either this or project.")]
+    pub project_path: Option<String>,
+    #[schemars(description = "Subdirectory name to store extracted scene JSON files (default: 'scenes').")]
+    pub dir: Option<String>,
+    #[serde(alias = "output_path")]
+    #[schemars(description = "Optional destination file path for updated project (defaults to overwriting input project file).")]
+    pub output_path: Option<String>,
+}

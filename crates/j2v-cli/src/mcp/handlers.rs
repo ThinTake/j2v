@@ -1,0 +1,1076 @@
+use std::fs;
+use std::io::Write;
+use std::path::PathBuf;
+use std::process::{Command, Stdio};
+use std::time::Instant;
+
+use image::{imageops::FilterType, ImageBuffer, ImageFormat, Rgba};
+use j2v_audio::{collect_audio_segments, mix_segments, write_stereo_f32_wav, AudioCache};
+use j2v_render::{
+    compose_contact_sheet, render_project_frame, FontRegistry, ImageCache, LottieCache, MathCache,
+    QrMatrixCache, RenderContext, StripFrameItem, StripLabelStyle, StripOptions, SvgCache,
+    VideoCache,
+};
+use j2v_timeline::resolve_project;
+use j2v_types::{
+    parse_project_json_with_base_dir, validate_project_value, Project, RawProject, SceneItem,
+    SceneReference,
+};
+use json_patch::{patch, Patch};
+use rmcp::model::{CallToolResult, ContentBlock};
+
+use crate::mcp::types::*;
+use crate::time_selector::{parse_time_selector, resolve_strip_times};
+
+pub struct ResolvedProjectInput {
+    pub raw_value: serde_json::Value,
+    pub project: Project,
+    pub base_dir: PathBuf,
+    pub source_file: Option<PathBuf>,
+}
+
+fn tool_error(message: impl Into<String>) -> CallToolResult {
+    let msg = message.into();
+    CallToolResult::error(vec![ContentBlock::text(
+        serde_json::to_string_pretty(&serde_json::json!({ "error": msg })).unwrap(),
+    )])
+}
+
+fn tool_validation_error(message: impl Into<String>, validation: &serde_json::Value) -> CallToolResult {
+    let msg = message.into();
+    CallToolResult::error(vec![ContentBlock::text(
+        serde_json::to_string_pretty(&serde_json::json!({
+            "error": msg,
+            "validation": validation,
+        }))
+        .unwrap(),
+    )])
+}
+
+fn tool_success(value: &serde_json::Value) -> CallToolResult {
+    CallToolResult::success(vec![ContentBlock::text(
+        serde_json::to_string_pretty(value).unwrap(),
+    )])
+}
+
+/// Helper to obtain raw serde_json::Value and base directory
+pub fn resolve_raw_value_and_dir(
+    project: Option<&serde_json::Value>,
+    project_path: Option<&str>,
+) -> Result<(serde_json::Value, PathBuf, Option<PathBuf>), String> {
+    if let Some(path_str) = project_path {
+        let path = PathBuf::from(path_str);
+        if !path.exists() {
+            return Err(format!("Project file not found: {:?}", path));
+        }
+        let raw = fs::read_to_string(&path)
+            .map_err(|e| format!("Failed to read project file {:?}: {}", path, e))?;
+        let val: serde_json::Value = serde_json::from_str(&raw)
+            .map_err(|e| format!("Invalid JSON in project file {:?}: {}", path, e))?;
+        let base_dir = path
+            .parent()
+            .map(|p| p.to_path_buf())
+            .unwrap_or_else(|| PathBuf::from("."));
+        return Ok((val, base_dir, Some(path)));
+    }
+
+    if let Some(val) = project {
+        let base_dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+        if let Some(s) = val.as_str() {
+            let parsed: serde_json::Value = serde_json::from_str(s)
+                .map_err(|e| format!("Invalid JSON string in 'project': {}", e))?;
+            return Ok((parsed, base_dir, None));
+        }
+        if val.is_object() {
+            return Ok((val.clone(), base_dir, None));
+        }
+        return Err("'project' must be a valid JSON object or JSON string".to_string());
+    }
+
+    Err("Provide either 'project' (inline JSON) or 'project_path' (file path)".to_string())
+}
+
+/// Helper to resolve full parsed Project structure
+pub fn resolve_project_input(
+    project: Option<&serde_json::Value>,
+    project_path: Option<&str>,
+) -> Result<ResolvedProjectInput, String> {
+    let (raw_value, base_dir, source_file) = resolve_raw_value_and_dir(project, project_path)?;
+    let raw_str = serde_json::to_string(&raw_value)
+        .map_err(|e| format!("Failed to serialize project value: {}", e))?;
+    let parsed_project = parse_project_json_with_base_dir(&raw_str, &base_dir)
+        .map_err(|e| format!("Project resolution error: {}", e))?;
+
+    Ok(ResolvedProjectInput {
+        raw_value,
+        project: parsed_project,
+        base_dir,
+        source_file,
+    })
+}
+
+// ---------------------------------------------------------------------------
+// Tool Handlers
+// ---------------------------------------------------------------------------
+
+pub fn handle_validate_project(params: ValidateProjectParams) -> CallToolResult {
+    let (val, _base_dir, _source_file) = match resolve_raw_value_and_dir(
+        params.project.as_ref(),
+        params.project_path.as_deref(),
+    ) {
+        Ok(res) => res,
+        Err(e) => return tool_error(e),
+    };
+
+    let report = validate_project_value(&val);
+    let val_json = serde_json::to_value(&report).unwrap();
+    if report.success {
+        tool_success(&val_json)
+    } else {
+        CallToolResult::error(vec![ContentBlock::text(
+            serde_json::to_string_pretty(&val_json).unwrap(),
+        )])
+    }
+}
+
+pub fn handle_inspect_timeline(params: InspectTimelineParams) -> CallToolResult {
+    let (raw_val, _base_dir, _source_file) = match resolve_raw_value_and_dir(
+        params.project.as_ref(),
+        params.project_path.as_deref(),
+    ) {
+        Ok(res) => res,
+        Err(e) => return tool_error(e),
+    };
+
+    let validation = validate_project_value(&raw_val);
+    if !validation.success {
+        return tool_validation_error("Project validation failed", &serde_json::to_value(&validation).unwrap());
+    }
+
+    let resolved_input = match resolve_project_input(
+        params.project.as_ref(),
+        params.project_path.as_deref(),
+    ) {
+        Ok(r) => r,
+        Err(e) => return tool_error(e),
+    };
+
+    let resolved = match resolve_project(&resolved_input.project) {
+        Ok(r) => r,
+        Err(e) => return tool_error(format!("Timeline resolution error: {}", e)),
+    };
+
+    let show_frames = params.frames.unwrap_or(true);
+    let total_frames = ((resolved.total_duration * resolved.fps as f64).round() as u64).max(1);
+
+    let scenes_json = resolved
+        .scenes
+        .iter()
+        .map(|s| {
+            let mut scene_obj = serde_json::json!({
+                "id": s.id,
+                "start": s.start_time,
+                "duration": s.duration,
+                "nodesCount": s.nodes.len(),
+                "transition": s.transition.as_ref().map(|t| serde_json::json!({
+                    "preset": serde_json::to_value(&t.preset).unwrap(),
+                    "duration": t.duration,
+                    "overlapStart": s.start_time,
+                })),
+            });
+            if show_frames {
+                let frames = ((s.duration * resolved.fps as f64).round() as u64).max(1);
+                scene_obj["frames"] = serde_json::json!(frames);
+            }
+            scene_obj
+        })
+        .collect::<Vec<_>>();
+
+    let mut payload = serde_json::json!({
+        "success": true,
+        "width": resolved.width,
+        "height": resolved.height,
+        "fps": resolved.fps,
+        "totalDuration": resolved.total_duration,
+        "scenes": scenes_json,
+        "outro": resolved.outro.as_ref().map(|t| serde_json::json!({
+            "preset": serde_json::to_value(&t.preset).unwrap(),
+            "duration": t.duration,
+        })),
+    });
+
+    if show_frames {
+        payload["totalFrames"] = serde_json::json!(total_frames);
+    }
+
+    if let Some(ref scene_filter) = params.scene {
+        let found = if let Ok(idx) = scene_filter.parse::<usize>() {
+            resolved.scenes.get(idx)
+        } else {
+            resolved.scenes.iter().find(|s| s.id.eq_ignore_ascii_case(scene_filter))
+        };
+
+        if let Some(s) = found {
+            let mut sel = serde_json::json!({
+                "id": s.id,
+                "start": s.start_time,
+                "duration": s.duration,
+                "nodesCount": s.nodes.len(),
+                "transition": s.transition.as_ref().map(|t| serde_json::json!({
+                    "preset": serde_json::to_value(&t.preset).unwrap(),
+                    "duration": t.duration,
+                    "overlapStart": s.start_time,
+                })),
+            });
+            if show_frames {
+                sel["frames"] = serde_json::json!(((s.duration * resolved.fps as f64).round() as u64).max(1));
+            }
+            payload["selectedScene"] = sel;
+        } else {
+            let known = resolved.scenes.iter().map(|s| s.id.as_str()).collect::<Vec<_>>().join(", ");
+            return tool_error(format!("Scene '{}' not found. Known scenes: {}", scene_filter, known));
+        }
+    }
+
+    tool_success(&payload)
+}
+
+pub fn handle_get_duration(params: GetDurationParams) -> CallToolResult {
+    let (raw_val, _base_dir, _source_file) = match resolve_raw_value_and_dir(
+        params.project.as_ref(),
+        params.project_path.as_deref(),
+    ) {
+        Ok(res) => res,
+        Err(e) => return tool_error(e),
+    };
+
+    let validation = validate_project_value(&raw_val);
+    if !validation.success {
+        return tool_validation_error("Project validation failed", &serde_json::to_value(&validation).unwrap());
+    }
+
+    let resolved_input = match resolve_project_input(
+        params.project.as_ref(),
+        params.project_path.as_deref(),
+    ) {
+        Ok(r) => r,
+        Err(e) => return tool_error(e),
+    };
+
+    let resolved = match resolve_project(&resolved_input.project) {
+        Ok(r) => r,
+        Err(e) => return tool_error(format!("Timeline resolution error: {}", e)),
+    };
+
+    let fps = params.fps.unwrap_or(resolved.fps);
+    let total_frames = ((resolved.total_duration * fps as f64).round() as u64).max(1);
+
+    let format_duration = |secs: f64| -> String {
+        let total_secs = secs.floor() as u64;
+        let ms = ((secs - total_secs as f64) * 1000.0).round() as u64;
+        let hours = total_secs / 3600;
+        let mins = (total_secs % 3600) / 60;
+        let rem_secs = total_secs % 60;
+        if hours > 0 {
+            format!("{:02}:{:02}:{:02}.{:03}", hours, mins, rem_secs, ms)
+        } else {
+            format!("{:02}:{:02}.{:03}", mins, rem_secs, ms)
+        }
+    };
+
+    let scenes_json = resolved
+        .scenes
+        .iter()
+        .map(|s| {
+            let frames = ((s.duration * fps as f64).round() as u64).max(1);
+            serde_json::json!({
+                "id": s.id,
+                "start": s.start_time,
+                "duration": s.duration,
+                "formattedDuration": format_duration(s.duration),
+                "frames": frames,
+                "nodesCount": s.nodes.len(),
+            })
+        })
+        .collect::<Vec<_>>();
+
+    let mut payload = serde_json::json!({
+        "success": true,
+        "totalDuration": resolved.total_duration,
+        "formattedDuration": format_duration(resolved.total_duration),
+        "fps": fps,
+        "totalFrames": total_frames,
+        "scenes": scenes_json,
+    });
+
+    if let Some(ref scene_filter) = params.scene {
+        let found = if let Ok(idx) = scene_filter.parse::<usize>() {
+            resolved.scenes.get(idx)
+        } else {
+            resolved.scenes.iter().find(|s| s.id.eq_ignore_ascii_case(scene_filter))
+        };
+
+        if let Some(s) = found {
+            let frames = ((s.duration * fps as f64).round() as u64).max(1);
+            payload["selectedScene"] = serde_json::json!({
+                "id": s.id,
+                "start": s.start_time,
+                "duration": s.duration,
+                "formattedDuration": format_duration(s.duration),
+                "frames": frames,
+                "nodesCount": s.nodes.len(),
+            });
+        } else {
+            let known = resolved.scenes.iter().map(|s| s.id.as_str()).collect::<Vec<_>>().join(", ");
+            return tool_error(format!("Scene '{}' not found. Known scenes: {}", scene_filter, known));
+        }
+    }
+
+    tool_success(&payload)
+}
+
+pub fn handle_capture_frame(params: CaptureFrameParams) -> CallToolResult {
+    let resolved_input = match resolve_project_input(
+        params.project.as_ref(),
+        params.project_path.as_deref(),
+    ) {
+        Ok(r) => r,
+        Err(e) => return tool_error(e),
+    };
+
+    let validation = validate_project_value(&resolved_input.raw_value);
+    if !validation.success {
+        return tool_validation_error("Project validation failed", &serde_json::to_value(&validation).unwrap());
+    }
+
+    let resolved = match resolve_project(&resolved_input.project) {
+        Ok(r) => r,
+        Err(e) => return tool_error(format!("Timeline resolution error: {}", e)),
+    };
+
+    let time_str = params.time.as_deref().unwrap_or("0s");
+    let resolved_time = match parse_time_selector(time_str, &resolved, params.scene.as_deref()) {
+        Ok(t) => t,
+        Err(e) => return tool_error(format!("Invalid time selector: {}", e)),
+    };
+
+    let target_time = resolved_time.seconds;
+    let format_req = params.format.as_deref().unwrap_or("png");
+    let ext = match format_req.to_lowercase().as_str() {
+        "jpg" | "jpeg" => "jpeg",
+        "webp" => "webp",
+        _ => "png",
+    };
+
+    let title = if resolved_input.project.meta.title.is_empty() {
+        "j2v"
+    } else {
+        &resolved_input.project.meta.title
+    };
+    let sanitized_title = title
+        .to_lowercase()
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' })
+        .collect::<String>();
+
+    let default_output = PathBuf::from(format!("{}-f{:.2}s.{}", sanitized_title, target_time, ext));
+    let final_output = params
+        .output_path
+        .as_ref()
+        .map(PathBuf::from)
+        .unwrap_or(default_output);
+
+    let mut ctx = match RenderContext::new(resolved.width as i32, resolved.height as i32) {
+        Ok(c) => c,
+        Err(e) => return tool_error(format!("Failed to initialize render context: {}", e)),
+    };
+
+    let base_dir = &resolved_input.base_dir;
+    let mut font_reg = FontRegistry::new();
+    font_reg.load_project_fonts(&resolved_input.project, base_dir);
+    let image_cache = ImageCache::with_base_dir(base_dir);
+    let video_cache = VideoCache::with_base_dir(base_dir);
+    let lottie_cache = LottieCache::with_base_dir(base_dir);
+    let svg_cache = SvgCache::with_base_dir(base_dir);
+    let qr_cache = QrMatrixCache::new();
+    let audio_cache = AudioCache::with_base_dir(base_dir);
+    let math_cache = MathCache::new();
+
+    render_project_frame(
+        &resolved,
+        target_time,
+        &mut ctx,
+        &font_reg,
+        &image_cache,
+        &video_cache,
+        &lottie_cache,
+        &svg_cache,
+        &qr_cache,
+        &audio_cache,
+        &math_cache,
+    );
+
+    let buffer_size = (resolved.width * resolved.height * 4) as usize;
+    let mut rgba_buffer = vec![0u8; buffer_size];
+    if let Err(e) = ctx.extract_pixels(&mut rgba_buffer) {
+        return tool_error(format!("Failed to extract surface pixels: {}", e));
+    }
+
+    let mut img_buf: ImageBuffer<Rgba<u8>, Vec<u8>> = match ImageBuffer::from_raw(
+        resolved.width,
+        resolved.height,
+        rgba_buffer,
+    ) {
+        Some(b) => b,
+        None => return tool_error("Failed to construct ImageBuffer from pixel bytes"),
+    };
+
+    let (final_w, final_h) = if let Some(target_w) = params.width {
+        if target_w != resolved.width && target_w > 0 {
+            let target_h = (target_w as f64 * (resolved.height as f64) / (resolved.width as f64)).round() as u32;
+            img_buf = image::imageops::resize(&img_buf, target_w, target_h, FilterType::Lanczos3);
+            (target_w, target_h)
+        } else {
+            (resolved.width, resolved.height)
+        }
+    } else {
+        (resolved.width, resolved.height)
+    };
+
+    if let Some(parent) = final_output.parent() {
+        if !parent.as_os_str().is_empty() {
+            let _ = fs::create_dir_all(parent);
+        }
+    }
+
+    let save_res = match ext {
+        "jpeg" => {
+            let rgb = image::DynamicImage::ImageRgba8(img_buf).to_rgb8();
+            rgb.save_with_format(&final_output, ImageFormat::Jpeg)
+        }
+        "webp" => img_buf.save_with_format(&final_output, ImageFormat::WebP),
+        _ => img_buf.save_with_format(&final_output, ImageFormat::Png),
+    };
+
+    if let Err(e) = save_res {
+        return tool_error(format!("Failed to save captured frame to {:?}: {}", final_output, e));
+    }
+
+    let file_size = fs::metadata(&final_output).map(|m| m.len() as usize).unwrap_or(0);
+
+    let payload = serde_json::json!({
+        "success": true,
+        "outputPath": final_output.to_string_lossy(),
+        "time": target_time,
+        "frame": resolved_time.frame,
+        "width": final_w,
+        "height": final_h,
+        "format": ext,
+        "bytes": file_size,
+    });
+
+    tool_success(&payload)
+}
+
+pub fn handle_capture_strip(params: CaptureStripParams) -> CallToolResult {
+    let resolved_input = match resolve_project_input(
+        params.project.as_ref(),
+        params.project_path.as_deref(),
+    ) {
+        Ok(r) => r,
+        Err(e) => return tool_error(e),
+    };
+
+    let validation = validate_project_value(&resolved_input.raw_value);
+    if !validation.success {
+        return tool_validation_error("Project validation failed", &serde_json::to_value(&validation).unwrap());
+    }
+
+    let resolved = match resolve_project(&resolved_input.project) {
+        Ok(r) => r,
+        Err(e) => return tool_error(format!("Timeline resolution error: {}", e)),
+    };
+
+    let times_str_holder: Option<String> = match params.times {
+        Some(serde_json::Value::Array(arr)) => {
+            let strs = arr
+                .iter()
+                .filter_map(|v| v.as_str())
+                .collect::<Vec<_>>()
+                .join(",");
+            Some(strs)
+        }
+        Some(serde_json::Value::String(s)) => Some(s),
+        _ => None,
+    };
+
+    let sample_times = match resolve_strip_times(
+        &resolved,
+        times_str_holder.as_deref(),
+        params.every.as_deref(),
+        params.count,
+        params.from.as_deref(),
+        params.to.as_deref(),
+        params.scene.as_deref(),
+    ) {
+        Ok(t) => t,
+        Err(e) => return tool_error(format!("Invalid strip sampling configuration: {}", e)),
+    };
+
+    let title = if resolved_input.project.meta.title.is_empty() {
+        "j2v"
+    } else {
+        &resolved_input.project.meta.title
+    };
+    let sanitized_title = title
+        .to_lowercase()
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' })
+        .collect::<String>();
+
+    let default_output = PathBuf::from(format!("{}-strip.png", sanitized_title));
+    let final_output = params
+        .output_path
+        .as_ref()
+        .map(PathBuf::from)
+        .unwrap_or(default_output);
+
+    let start = Instant::now();
+
+    let mut ctx = match RenderContext::new(resolved.width as i32, resolved.height as i32) {
+        Ok(c) => c,
+        Err(e) => return tool_error(format!("Failed to initialize render context: {}", e)),
+    };
+
+    let base_dir = &resolved_input.base_dir;
+    let mut font_reg = FontRegistry::new();
+    font_reg.load_project_fonts(&resolved_input.project, base_dir);
+    let image_cache = ImageCache::with_base_dir(base_dir);
+    let video_cache = VideoCache::with_base_dir(base_dir);
+    let lottie_cache = LottieCache::with_base_dir(base_dir);
+    let svg_cache = SvgCache::with_base_dir(base_dir);
+    let qr_cache = QrMatrixCache::new();
+    let audio_cache = AudioCache::with_base_dir(base_dir);
+    let math_cache = MathCache::new();
+
+    let mut frame_items = Vec::with_capacity(sample_times.len());
+
+    for (idx, st) in sample_times.iter().enumerate() {
+        render_project_frame(
+            &resolved,
+            st.seconds,
+            &mut ctx,
+            &font_reg,
+            &image_cache,
+            &video_cache,
+            &lottie_cache,
+            &svg_cache,
+            &qr_cache,
+            &audio_cache,
+            &math_cache,
+        );
+
+        let buffer_size = (resolved.width * resolved.height * 4) as usize;
+        let mut rgba_buffer = vec![0u8; buffer_size];
+        if let Err(e) = ctx.extract_pixels(&mut rgba_buffer) {
+            return tool_error(format!("Failed to extract surface pixels for frame {}: {}", idx, e));
+        }
+
+        frame_items.push(StripFrameItem {
+            rgba_bytes: rgba_buffer,
+            width: resolved.width,
+            height: resolved.height,
+            seconds: st.seconds,
+            frame: st.frame,
+            index: idx,
+            scene_id: st.scene_id.clone(),
+        });
+    }
+
+    let cols = params.columns.unwrap_or_else(|| {
+        let n = frame_items.len();
+        (n as f64).sqrt().ceil() as usize
+    });
+
+    let label_style = match params.label_style.as_deref().unwrap_or("bar").to_lowercase().as_str() {
+        "badge" => StripLabelStyle::Badge,
+        "none" => StripLabelStyle::None,
+        _ => StripLabelStyle::Bar,
+    };
+
+    let opts = StripOptions {
+        columns: cols,
+        thumb_width: params.thumb_width.unwrap_or(360),
+        gap: params.gap.unwrap_or(12),
+        pad: params.pad.unwrap_or(20),
+        label_style,
+    };
+
+    let png_bytes = match compose_contact_sheet(&frame_items, &opts) {
+        Ok(b) => b,
+        Err(e) => return tool_error(format!("Failed to compose contact sheet: {}", e)),
+    };
+
+    if let Some(parent) = final_output.parent() {
+        if !parent.as_os_str().is_empty() {
+            let _ = fs::create_dir_all(parent);
+        }
+    }
+
+    if let Err(e) = fs::write(&final_output, &png_bytes) {
+        return tool_error(format!("Failed to write contact sheet to {:?}: {}", final_output, e));
+    }
+
+    let elapsed = start.elapsed().as_secs_f64() * 1000.0;
+    let file_size = png_bytes.len();
+    let rows = (frame_items.len() + cols - 1) / cols;
+
+    let payload = serde_json::json!({
+        "success": true,
+        "outputPath": final_output.to_string_lossy(),
+        "frameCount": frame_items.len(),
+        "columns": cols,
+        "rows": rows,
+        "thumbWidth": opts.thumb_width,
+        "bytes": file_size,
+        "times": sample_times.iter().map(|s| s.seconds).collect::<Vec<_>>(),
+        "renderTimeMs": elapsed,
+    });
+
+    tool_success(&payload)
+}
+
+pub fn handle_patch_project(params: PatchProjectParams) -> CallToolResult {
+    let (mut project_val, _base_dir, source_file) = match resolve_raw_value_and_dir(
+        params.project.as_ref(),
+        params.project_path.as_deref(),
+    ) {
+        Ok(res) => res,
+        Err(e) => return tool_error(e),
+    };
+
+    let patch_ops: Patch = match serde_json::from_value(params.patch.clone()) {
+        Ok(p) => p,
+        Err(e) => {
+            // Also attempt to parse from string if patch is a JSON string
+            if let Some(s) = params.patch.as_str() {
+                match serde_json::from_str(s) {
+                    Ok(p) => p,
+                    Err(e2) => return tool_error(format!("Invalid RFC 6902 patch JSON: {}", e2)),
+                }
+            } else {
+                return tool_error(format!("Invalid RFC 6902 patch JSON: {}", e));
+            }
+        }
+    };
+
+    let op_count = patch_ops.len();
+
+    if let Err(e) = patch(&mut project_val, &patch_ops) {
+        return tool_error(format!("Failed to apply RFC 6902 patch: {}", e));
+    }
+
+    let validation = validate_project_value(&project_val);
+    let dry_run = params.dry_run.unwrap_or(false);
+    let mut saved_to: Option<String> = None;
+
+    if !dry_run {
+        let destination_file = params
+            .output_path
+            .as_ref()
+            .map(PathBuf::from)
+            .or_else(|| source_file.clone());
+
+        if let Some(ref dest) = destination_file {
+            let formatted = serde_json::to_string_pretty(&project_val).unwrap() + "\n";
+            if let Err(e) = fs::write(dest, formatted) {
+                return tool_error(format!("Failed to save patched project to {:?}: {}", dest, e));
+            }
+            saved_to = Some(dest.to_string_lossy().to_string());
+        }
+    }
+
+    let payload = serde_json::json!({
+        "success": validation.success,
+        "dryRun": dry_run,
+        "savedTo": saved_to,
+        "operationsApplied": op_count,
+        "errors": validation.errors,
+        "warnings": validation.warnings,
+        "project": project_val,
+    });
+
+    if validation.success {
+        tool_success(&payload)
+    } else {
+        CallToolResult::error(vec![ContentBlock::text(
+            serde_json::to_string_pretty(&payload).unwrap(),
+        )])
+    }
+}
+
+pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
+    let resolved_input = match resolve_project_input(
+        params.project.as_ref(),
+        params.project_path.as_deref(),
+    ) {
+        Ok(r) => r,
+        Err(e) => return tool_error(e),
+    };
+
+    let validation = validate_project_value(&resolved_input.raw_value);
+    if !validation.success {
+        return tool_validation_error("Project validation failed", &serde_json::to_value(&validation).unwrap());
+    }
+
+    let mut resolved = match resolve_project(&resolved_input.project) {
+        Ok(r) => r,
+        Err(e) => return tool_error(format!("Timeline resolution error: {}", e)),
+    };
+
+    if let Some(custom_fps) = params.fps {
+        resolved.fps = custom_fps;
+    }
+
+    let total_frames = ((resolved.total_duration * resolved.fps as f64).round() as u64).max(1);
+    let width = resolved.width;
+    let height = resolved.height;
+
+    let title = if resolved_input.project.meta.title.is_empty() {
+        "output"
+    } else {
+        &resolved_input.project.meta.title
+    };
+    let sanitized_title = title
+        .to_lowercase()
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' })
+        .collect::<String>();
+
+    let default_output = PathBuf::from(format!("{}.mp4", sanitized_title));
+    let final_output = params
+        .output_path
+        .as_ref()
+        .map(PathBuf::from)
+        .unwrap_or(default_output);
+
+    let start = Instant::now();
+
+    // Spawn FFmpeg streaming rawvideo via stdin
+    let mut ffmpeg_cmd = Command::new("ffmpeg");
+    ffmpeg_cmd
+        .arg("-y")
+        .arg("-f")
+        .arg("rawvideo")
+        .arg("-pix_fmt")
+        .arg("rgba")
+        .arg("-s")
+        .arg(format!("{}x{}", width, height))
+        .arg("-r")
+        .arg(resolved.fps.to_string())
+        .arg("-i")
+        .arg("-");
+
+    let base_dir = &resolved_input.base_dir;
+    let no_audio = params.no_audio.unwrap_or(false);
+    let audio_codec = params.audio_codec.as_deref().unwrap_or("aac");
+    let audio_bitrate = params.audio_bitrate.as_deref().unwrap_or("320k");
+    let audio_rate = params.audio_rate.unwrap_or(48000);
+
+    let mix_wav: Option<PathBuf> = if no_audio {
+        None
+    } else {
+        let audio_cache = AudioCache::with_base_dir(base_dir);
+        let segments = collect_audio_segments(&resolved_input.project, &resolved);
+        if segments.is_empty() {
+            None
+        } else {
+            for seg in &segments {
+                if !audio_cache.has_audio(&seg.src) {
+                    eprintln!(
+                        "Warning: audio source '{}' could not be decoded; skipping at {:.2}s.",
+                        seg.src, seg.global_start
+                    );
+                }
+            }
+            match mix_segments(&segments, &audio_cache, resolved.total_duration, audio_rate) {
+                Ok(bus) => {
+                    let tmp = std::env::temp_dir().join(format!(
+                        "j2v_mix_{}_{}.wav",
+                        std::process::id(),
+                        std::time::SystemTime::now()
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .map(|d| d.as_millis())
+                            .unwrap_or(0)
+                    ));
+                    match write_stereo_f32_wav(&tmp, &bus, audio_rate) {
+                        Ok(()) => Some(tmp),
+                        Err(e) => {
+                            eprintln!("Warning: failed to write audio mixdown: {}; rendering video-only.", e);
+                            None
+                        }
+                    }
+                }
+                Err(e) => {
+                    eprintln!("Warning: audio mix failed ({}); rendering video-only.", e);
+                    None
+                }
+            }
+        }
+    };
+
+    if let Some(ref wav) = mix_wav {
+        ffmpeg_cmd.arg("-i").arg(wav);
+    }
+    ffmpeg_cmd.arg("-map").arg("0:v");
+    if mix_wav.is_some() {
+        ffmpeg_cmd
+            .arg("-map")
+            .arg("1:a")
+            .arg("-c:a")
+            .arg(audio_codec)
+            .arg("-b:a")
+            .arg(audio_bitrate)
+            .arg("-ar")
+            .arg(audio_rate.to_string())
+            .arg("-ac")
+            .arg("2");
+    }
+
+    let mut ffmpeg = match ffmpeg_cmd
+        .arg("-c:v")
+        .arg("libx264")
+        .arg("-pix_fmt")
+        .arg("yuv420p")
+        .arg("-preset")
+        .arg("fast")
+        .arg("-crf")
+        .arg("18")
+        .arg("-shortest")
+        .arg(&final_output)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+    {
+        Ok(proc) => proc,
+        Err(e) => return tool_error(format!("Failed to spawn ffmpeg: {}", e)),
+    };
+
+    let mut ffmpeg_stdin = match ffmpeg.stdin.take() {
+        Some(pipe) => pipe,
+        None => return tool_error("Failed to open FFmpeg stdin pipe"),
+    };
+
+    let mut ctx = match RenderContext::new(width as i32, height as i32) {
+        Ok(c) => c,
+        Err(e) => return tool_error(format!("Failed to initialize render context: {}", e)),
+    };
+
+    let mut font_reg = FontRegistry::new();
+    font_reg.load_project_fonts(&resolved_input.project, base_dir);
+    let image_cache = ImageCache::with_base_dir(base_dir);
+    let video_cache = VideoCache::with_base_dir(base_dir);
+    let lottie_cache = LottieCache::with_base_dir(base_dir);
+    let svg_cache = SvgCache::with_base_dir(base_dir);
+    let qr_cache = QrMatrixCache::new();
+    let audio_cache = AudioCache::with_base_dir(base_dir);
+    let math_cache = MathCache::new();
+
+    let buffer_size = (width * height * 4) as usize;
+    let mut rgba_buffer = vec![0u8; buffer_size];
+    let frame_dur = 1.0 / (resolved.fps as f64);
+
+    for frame_idx in 0..total_frames {
+        let t = frame_idx as f64 * frame_dur;
+        render_project_frame(
+            &resolved,
+            t,
+            &mut ctx,
+            &font_reg,
+            &image_cache,
+            &video_cache,
+            &lottie_cache,
+            &svg_cache,
+            &qr_cache,
+            &audio_cache,
+            &math_cache,
+        );
+
+        if let Err(e) = ctx.extract_pixels(&mut rgba_buffer) {
+            return tool_error(format!("Failed to extract pixels: {}", e));
+        }
+
+        if let Err(e) = ffmpeg_stdin.write_all(&rgba_buffer) {
+            return tool_error(format!("Failed to stream frame {} to FFmpeg: {}", frame_idx, e));
+        }
+    }
+
+    drop(ffmpeg_stdin);
+
+    let status = match ffmpeg.wait() {
+        Ok(s) => s,
+        Err(e) => return tool_error(format!("FFmpeg process wait error: {}", e)),
+    };
+
+    let total_elapsed = start.elapsed().as_secs_f64();
+    let render_fps = (total_frames as f64) / total_elapsed;
+    let had_audio = mix_wav.is_some();
+    if let Some(wav) = mix_wav {
+        let _ = std::fs::remove_file(&wav);
+    }
+
+    let payload = serde_json::json!({
+        "success": status.success(),
+        "output": final_output.to_string_lossy(),
+        "totalFrames": total_frames,
+        "durationSeconds": resolved.total_duration,
+        "elapsedSeconds": total_elapsed,
+        "renderFps": render_fps,
+        "hasAudio": had_audio,
+    });
+
+    if status.success() {
+        tool_success(&payload)
+    } else {
+        CallToolResult::error(vec![ContentBlock::text(
+            serde_json::to_string_pretty(&payload).unwrap(),
+        )])
+    }
+}
+
+pub fn handle_bundle_project(params: BundleProjectParams) -> CallToolResult {
+    let start = Instant::now();
+    let resolved_input = match resolve_project_input(
+        params.project.as_ref(),
+        params.project_path.as_deref(),
+    ) {
+        Ok(r) => r,
+        Err(e) => return tool_error(e),
+    };
+
+    let default_output = PathBuf::from("bundled.json");
+    let target_output = params
+        .output_path
+        .as_ref()
+        .map(PathBuf::from)
+        .unwrap_or(default_output);
+
+    let json_str = match serde_json::to_string_pretty(&resolved_input.project) {
+        Ok(s) => s,
+        Err(e) => return tool_error(format!("Failed to serialize bundled project: {}", e)),
+    };
+
+    if let Some(parent) = target_output.parent() {
+        if !parent.as_os_str().is_empty() {
+            let _ = fs::create_dir_all(parent);
+        }
+    }
+
+    if let Err(e) = fs::write(&target_output, &json_str) {
+        return tool_error(format!("Failed to write bundled project to {:?}: {}", target_output, e));
+    }
+
+    let elapsed = start.elapsed().as_secs_f64() * 1000.0;
+    let payload = serde_json::json!({
+        "success": true,
+        "outputPath": target_output.to_string_lossy(),
+        "scenesCount": resolved_input.project.scenes.len(),
+        "project": serde_json::to_value(&resolved_input.project).unwrap(),
+        "elapsedMs": elapsed,
+    });
+
+    tool_success(&payload)
+}
+
+pub fn handle_split_project(params: SplitProjectParams) -> CallToolResult {
+    let start = Instant::now();
+    let (raw_val, base_dir, source_file) = match resolve_raw_value_and_dir(
+        params.project.as_ref(),
+        params.project_path.as_deref(),
+    ) {
+        Ok(res) => res,
+        Err(e) => return tool_error(e),
+    };
+
+    let raw_project: RawProject = match serde_json::from_value(raw_val) {
+        Ok(rp) => rp,
+        Err(e) => return tool_error(format!("Failed to deserialize RawProject: {}", e)),
+    };
+
+    let scenes_dir_name = params.dir.as_deref().unwrap_or("scenes");
+    let target_scenes_dir = base_dir.join(scenes_dir_name);
+    if let Err(e) = fs::create_dir_all(&target_scenes_dir) {
+        return tool_error(format!("Failed to create scenes directory {:?}: {}", target_scenes_dir, e));
+    }
+
+    let mut new_scenes = Vec::with_capacity(raw_project.scenes.len());
+    let mut split_count = 0;
+
+    for (idx, scene_item) in raw_project.scenes.into_iter().enumerate() {
+        match scene_item {
+            SceneItem::Inline(scene) => {
+                let filename = format!("{:02}-{}.json", idx + 1, scene.id);
+                let scene_path = target_scenes_dir.join(&filename);
+                let scene_json = match serde_json::to_string_pretty(&scene) {
+                    Ok(s) => s,
+                    Err(e) => return tool_error(format!("Failed to serialize scene {}: {}", scene.id, e)),
+                };
+                if let Err(e) = fs::write(&scene_path, scene_json) {
+                    return tool_error(format!("Failed to write scene file {:?}: {}", scene_path, e));
+                }
+
+                let rel_path = format!("{}/{}", scenes_dir_name, filename);
+                new_scenes.push(SceneItem::Reference(SceneReference {
+                    ref_path: rel_path,
+                    id: None,
+                    duration: None,
+                    background: None,
+                    transition: None,
+                }));
+                split_count += 1;
+            }
+            SceneItem::Reference(r) => {
+                new_scenes.push(SceneItem::Reference(r));
+            }
+        }
+    }
+
+    let updated_project = RawProject {
+        version: raw_project.version,
+        meta: raw_project.meta,
+        variables: raw_project.variables,
+        fonts: raw_project.fonts,
+        audio: raw_project.audio,
+        outro: raw_project.outro,
+        scenes: new_scenes,
+    };
+
+    let target_output = params
+        .output_path
+        .as_ref()
+        .map(PathBuf::from)
+        .or_else(|| source_file.clone())
+        .unwrap_or_else(|| PathBuf::from("project.json"));
+
+    let updated_json = match serde_json::to_string_pretty(&updated_project) {
+        Ok(s) => s,
+        Err(e) => return tool_error(format!("Failed to serialize updated project: {}", e)),
+    };
+
+    if let Err(e) = fs::write(&target_output, updated_json) {
+        return tool_error(format!("Failed to write updated project to {:?}: {}", target_output, e));
+    }
+
+    let elapsed = start.elapsed().as_secs_f64() * 1000.0;
+    let payload = serde_json::json!({
+        "success": true,
+        "splitCount": split_count,
+        "targetDir": target_scenes_dir.to_string_lossy(),
+        "outputPath": target_output.to_string_lossy(),
+        "project": serde_json::to_value(&updated_project).unwrap(),
+        "elapsedMs": elapsed,
+    });
+
+    tool_success(&payload)
+}

@@ -17,6 +17,7 @@ use j2v_types::{
 };
 
 pub mod commands;
+pub mod mcp;
 pub mod time_selector;
 
 #[derive(Parser)]
@@ -24,8 +25,12 @@ pub mod time_selector;
 #[command(about = "High-performance native JSON-to-Video engine in Rust")]
 #[command(version)]
 pub struct Cli {
+    /// Start Model Context Protocol (MCP) server over stdio
+    #[arg(long)]
+    pub mcp: bool,
+
     #[command(subcommand)]
-    pub command: Commands,
+    pub command: Option<Commands>,
 }
 
 #[derive(Subcommand)]
@@ -224,12 +229,38 @@ pub enum Commands {
         #[arg(short, long)]
         output: Option<PathBuf>,
     },
+
+    /// Start Model Context Protocol (MCP) server over stdio for AI agent pair programming
+    Mcp,
 }
 
 fn main() {
     let cli = Cli::parse();
 
-    match cli.command {
+    if cli.mcp || matches!(cli.command, Some(Commands::Mcp)) {
+        let rt = tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()
+            .expect("Failed to initialize Tokio runtime for MCP server");
+        if let Err(e) = rt.block_on(mcp::run_mcp_stdio()) {
+            eprintln!("[j2v-mcp] Server error: {}", e);
+            std::process::exit(1);
+        }
+        return;
+    }
+
+    let command = match cli.command {
+        Some(cmd) => cmd,
+        None => {
+            use clap::CommandFactory;
+            let _ = Cli::command().print_help();
+            println!();
+            return;
+        }
+    };
+
+    match command {
+        Commands::Mcp => unreachable!(),
         Commands::Duration { project, json } => {
             let start = Instant::now();
             let proj = match load_project_file(&project) {
