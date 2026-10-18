@@ -548,6 +548,121 @@
           ]
         }
       ]
+    },
+    {
+      "id": "scene_scroll_buffer",
+      "duration": "7s",
+      "background": "#0b0f19",
+      "transition": {
+        "preset": "fade",
+        "duration": "0.5s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "id": "scroll_title",
+          "content": "Terminal Buffer Scrolling & Visual Scrollbar",
+          "style": {
+            "position": "absolute",
+            "top": "48px",
+            "left": "100px",
+            "fontSize": "44px",
+            "fontWeight": 700,
+            "color": "#f8fafc",
+            "fontFamily": "Outfit"
+          }
+        },
+        {
+          "tag": "p",
+          "id": "scroll_sub",
+          "content": "Automatic scroll tracking, scrollback history, macOS-style pill scrollbar, and VT scroll escapes (SU/SD/RI).",
+          "style": {
+            "position": "absolute",
+            "top": "108px",
+            "left": "100px",
+            "fontSize": "22px",
+            "color": "#94a3b8",
+            "fontFamily": "Outfit"
+          }
+        },
+        {
+          "tag": "terminal",
+          "id": "term_scroll_demo",
+          "attrs": {
+            "theme": "dracula",
+            "title": "production-deploy — zsh",
+            "prompt": "deploy ➜ ",
+            "fontSize": 18,
+            "cols": 76,
+            "rows": 8,
+            "showScrollbar": true,
+            "commands": [
+              {
+                "cmd": "./deploy-pipeline.sh --env=production",
+                "output": "==> Initializing deployment worker v2.4.0\n[1/7] Fetching Git commit c8300b1... OK\n[2/7] Running database migrations... OK\n[3/7] Compiling Skia 2D & WGPU render pipeline... OK\n[4/7] Generating fallback font cache (Noto Sans)... OK\n[5/7] Verifying 230 workspace test suites... ALL PASS\n[6/7] Building standalone container image... DONE\n[7/7] Routing traffic to blue/green clusters...\n>>> Deployment completed successfully in 3.42s!\n>>> Cluster health check: 100% healthy (0 errors)",
+                "pauseAfter": "2s"
+              }
+            ]
+          },
+          "style": {
+            "position": "absolute",
+            "top": "170px",
+            "left": "100px",
+            "width": "1150px"
+          }
+        },
+        {
+          "tag": "div",
+          "id": "scroll_sidebar",
+          "style": {
+            "position": "absolute",
+            "top": "170px",
+            "left": "1300px",
+            "width": "520px",
+            "backgroundColor": "#131b2e",
+            "borderRadius": "16px",
+            "borderWidth": 1.0,
+            "borderColor": "#1e293b",
+            "padding": "28px",
+            "display": "flex",
+            "flexDirection": "column",
+            "gap": "14px"
+          },
+          "children": [
+            {
+              "tag": "h3",
+              "content": "Scrolling Capabilities",
+              "style": {
+                "color": "#22c55e",
+                "fontSize": "24px",
+                "fontWeight": 600,
+                "fontFamily": "Outfit",
+                "marginBottom": "16px"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "• Auto-scroll: tracks output cursor as new lines exceed rows",
+              "style": { "color": "#f1f5f9", "fontSize": "17px", "marginBottom": "10px" }
+            },
+            {
+              "tag": "p",
+              "content": "• showScrollbar: automatic translucent track & pill thumb",
+              "style": { "color": "#cbd5e1", "fontSize": "16px", "marginBottom": "10px" }
+            },
+            {
+              "tag": "p",
+              "content": "• scrollY / scrollTop: explicit line offset or smooth interpolation",
+              "style": { "color": "#cbd5e1", "fontSize": "16px", "marginBottom": "10px" }
+            },
+            {
+              "tag": "p",
+              "content": "• VT Escapes: \\x1b[S (SU), \\x1b[T (SD), \\x1bM (RI), \\x1b[s/u",
+              "style": { "color": "#cbd5e1", "fontSize": "16px" }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

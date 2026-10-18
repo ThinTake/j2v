@@ -98,6 +98,8 @@ Replay recorded terminal sessions via raw `events` tuples or external `.cast` fi
 | `title` | `string` | `"terminal"` | Text displayed in the center of the macOS-style window header bar. |
 | `showHeader` | `boolean` | `true` | Show window header bar with traffic light buttons. Set `false` for frameless console. |
 | `cursor` | `boolean` | `true` | Show the active block cursor with deterministic timeline blinking. |
+| `showScrollbar` | `boolean` | `true` | Show macOS-style translucent scrollbar track & pill thumb when content exceeds `rows`. |
+| `scrollY` | `number` \| `string` | `"auto"` | Vertical line offset to scroll viewport (e.g. `0`, `5.5`, or `-2` from bottom). |
 
 ### Container Styling (`style`)
 
@@ -228,15 +230,54 @@ The `<terminal>` node implements a VT100 / XTerm terminal parser supporting rich
 - `\x1b[4m`: Underline.
 - `\x1b[7m`: Inverted (swaps cell foreground and background colors).
 
-### Cursor & Line Controls
+### Cursor, Line & Scroll Controls
 - `\r`: Carriage return to column 0.
 - `\n`: Line feed (down 1 row, scrolling if at bottom).
 - `\x1b[K`: Clear line from cursor to end.
 - `\x1b[2J`: Clear entire screen buffer.
+- `\x1b[nS`: Scroll Up (`SU`) — shifts lines up by `n`, pushes blank lines at bottom.
+- `\x1b[nT`: Scroll Down (`SD`) — shifts lines down by `n`, inserts blank lines at top.
+- `\x1bM`: Reverse Index (`RI`) — moves cursor up 1 line; scrolls down if at top margin.
+- `\x1b[s` / `\x1b[u`: Save and restore active cursor position.
 
 ---
 
-## 7. Practical Recipes & Examples
+## 7. Scrolling & Viewport Control
+
+The `<terminal>` node provides an active scrollback buffer and modern visual scrollbar:
+
+### Auto-Scroll Tracking
+By default, as long outputs are streamed or typed, the viewport smoothly tracks the active output cursor at the bottom.
+
+### Explicit Scroll Offset (`attrs.scrollY` / `attrs.scrollTop`)
+- **Top of buffer**: `"scrollY": 0` displays lines from the very start of the session.
+- **Specific line**: `"scrollY": 12` displays lines starting at line index 12.
+- **Smooth sub-pixel animation**: `"scrollY"` supports fractional values (e.g. `12.5`), enabling frame-deterministic smooth scrolling interpolated with keyframes or expressions.
+- **Relative to bottom**: Negative numbers (e.g. `"scrollY": -3`) position the viewport 3 lines above the bottom.
+
+### Visual Scrollbar (`attrs.showScrollbar`)
+- Automatically drawn on the right edge whenever total content lines exceed `attrs.rows`.
+- Features a subtle semi-transparent track and a proportional rounded pill thumb reflecting the exact visible portion of the buffer.
+- Can be explicitly disabled with `"showScrollbar": false`.
+
+---
+
+## 8. Monospace Typography & Font Fallback Chain
+
+To ensure developer prompts, CLI symbols (such as `➜`, `✔`, `✖`), box-drawing characters, and emojis render without missing glyph tofu boxes (`□`), `<terminal>` employs an automatic multi-tier typeface resolution engine:
+
+1. **Primary Typeface**: `Noto Sans Mono` (bundled variable font, guaranteed monospace width).
+2. **Symbols Tier 1**: `Noto Sans Symbols 2` (providing prompt arrows `➜`, geometric shapes, math symbols).
+3. **Symbols Tier 2**: `Noto Sans Symbols` (extended symbols, technical glyphs).
+4. **Color Emoji Tier**: `Noto Color Emoji` (native full-color SVG/OpenType emojis e.g. `🚀`, `✨`, `🔥`).
+5. **CJK Fallbacks**: `Noto Sans JP`, `Noto Sans SC`, `Noto Sans KR`, `Noto Sans TC`.
+6. **System Fallbacks**: Local OS font manager lookup.
+
+When non-monospace glyphs (like wide symbols or emojis) are drawn, the terminal measures their natural advance and proportionally downscales and centers them within the fixed monospace cell column, guaranteeing that terminal columns never drift or misalign.
+
+---
+
+## 9. Practical Recipes & Examples
 
 ### 1. Minimal Frameless REPL Console
 
@@ -343,7 +384,7 @@ The `<terminal>` node implements a VT100 / XTerm terminal parser supporting rich
 
 ---
 
-## 8. Intrinsic Dimensions & Layout
+## 10. Intrinsic Dimensions & Layout
 
 Unlike raw text nodes that require paragraph re-flows, `<terminal>` has an exact intrinsic size computed from its grid:
 

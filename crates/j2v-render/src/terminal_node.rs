@@ -1,14 +1,110 @@
 use std::collections::HashMap;
+use std::sync::OnceLock;
 
 use skia_safe::{
-    Canvas, Color4f, Font, Paint, PaintStyle, Point, Rect, RRect,
+    Canvas, Color4f, Data, Font, FontMgr, FontStyle, Paint, PaintStyle, Point, Rect, RRect, Typeface,
 };
 
-use crate::filmstrip::get_mono_typeface;
+// ---------------------------------------------------------------------------
+// Font Management & Fallback Resolution
+// ---------------------------------------------------------------------------
 
-// ---------------------------------------------------------------------------
-// Themes & Palettes
-// ---------------------------------------------------------------------------
+pub struct TerminalFonts {
+    pub primary: Option<Typeface>,
+    pub fallbacks: Vec<Typeface>,
+}
+
+impl TerminalFonts {
+    pub fn resolve_typeface(&self, c: char) -> Option<Typeface> {
+        let code = c as i32;
+        if let Some(ref p) = self.primary {
+            if p.unichar_to_glyph(code) != 0 {
+                return Some(p.clone());
+            }
+        }
+        for fb in &self.fallbacks {
+            if fb.unichar_to_glyph(code) != 0 {
+                return Some(fb.clone());
+            }
+        }
+        // System fallback if character not in bundled fonts
+        let font_mgr = FontMgr::default();
+        if let Some(sys_tf) = font_mgr.match_family_style_character("monospace", FontStyle::normal(), &["en"], code) {
+            return Some(sys_tf);
+        }
+        if let Some(sys_tf) = font_mgr.match_family_style_character("sans-serif", FontStyle::normal(), &["en"], code) {
+            return Some(sys_tf);
+        }
+        self.primary.clone()
+    }
+}
+
+pub fn get_terminal_fonts() -> &'static TerminalFonts {
+    static FONTS: OnceLock<TerminalFonts> = OnceLock::new();
+    FONTS.get_or_init(|| {
+        let font_mgr = FontMgr::default();
+        let mut primary = None;
+        let mut fallbacks = Vec::new();
+
+        if let Some(dir) = crate::asset_fonts::resolve_bundled_fonts_dir() {
+            // 1. Primary: Noto Sans Mono
+            let mono_path = dir.join("Noto_Sans_Mono/NotoSansMono-VariableFont_wdth,wght.ttf");
+            if let Ok(data) = std::fs::read(&mono_path) {
+                if let Some(tf) = font_mgr.new_from_data(Data::new_copy(&data), None) {
+                    primary = Some(tf);
+                }
+            }
+
+            // 2. Fallback: Noto Sans Symbols 2
+            let sym2_path = dir.join("Noto_Sans_Symbols_2/NotoSansSymbols2-Regular.ttf");
+            if let Ok(data) = std::fs::read(&sym2_path) {
+                if let Some(tf) = font_mgr.new_from_data(Data::new_copy(&data), None) {
+                    fallbacks.push(tf);
+                }
+            }
+
+            // 3. Fallback: Noto Sans Symbols
+            let sym_path = dir.join("Noto_Sans_Symbols/NotoSansSymbols-VariableFont_wght.ttf");
+            if let Ok(data) = std::fs::read(&sym_path) {
+                if let Some(tf) = font_mgr.new_from_data(Data::new_copy(&data), None) {
+                    fallbacks.push(tf);
+                }
+            }
+
+            // 4. Fallback: Noto Color Emoji
+            let emoji_path = dir.join("Noto_Color_Emoji/NotoColorEmoji-Regular.ttf");
+            if let Ok(data) = std::fs::read(&emoji_path) {
+                if let Some(tf) = font_mgr.new_from_data(Data::new_copy(&data), None) {
+                    fallbacks.push(tf);
+                }
+            }
+
+            // 5. CJK Fallbacks (JP, SC, KR, TC)
+            for cjk in &[
+                "Noto_Sans_JP/NotoSansJP-VariableFont_wght.ttf",
+                "Noto_Sans_SC/NotoSansSC-VariableFont_wght.ttf",
+                "Noto_Sans_KR/NotoSansKR-VariableFont_wght.ttf",
+                "Noto_Sans_TC/NotoSansTC-VariableFont_wght.ttf",
+            ] {
+                let p = dir.join(cjk);
+                if let Ok(data) = std::fs::read(&p) {
+                    if let Some(tf) = font_mgr.new_from_data(Data::new_copy(&data), None) {
+                        fallbacks.push(tf);
+                    }
+                }
+            }
+        }
+
+        if primary.is_none() {
+            primary = font_mgr
+                .match_family_style("Noto Sans Mono", FontStyle::normal())
+                .or_else(|| font_mgr.match_family_style("monospace", FontStyle::normal()))
+                .or_else(|| font_mgr.legacy_make_typeface(None, FontStyle::normal()));
+        }
+
+        TerminalFonts { primary, fallbacks }
+    })
+}
 
 #[derive(Debug, Clone)]
 pub struct TerminalTheme {
@@ -176,6 +272,89 @@ pub struct TimedChunk {
     pub text: String,
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub enum ScriptToken {
+    Control(String),
+    Newline,
+    Char(char),
+}
+
+pub fn tokenize_script_text(text: &str) -> Vec<ScriptToken> {
+    let chars: Vec<char> = text.chars().collect();
+    let mut tokens = Vec::new();
+    let mut i = 0;
+    let len = chars.len();
+
+    while i < len {
+        let c = chars[i];
+        if c == '\x1b' {
+            if i + 1 < len && chars[i + 1] == '[' {
+                // CSI: \x1b[ ... final_byte
+                let start = i;
+                i += 2;
+                while i < len && !chars[i].is_alphabetic() && chars[i] != '@' && chars[i] != '`' {
+                    i += 1;
+                }
+                if i < len {
+                    i += 1;
+                }
+                let seq: String = chars[start..i].iter().collect();
+                tokens.push(ScriptToken::Control(seq));
+                continue;
+            } else if i + 1 < len && chars[i + 1] == ']' {
+                // OSC: \x1b] ... BEL or ST
+                let start = i;
+                i += 2;
+                while i < len {
+                    if chars[i] == '\x07' {
+                        i += 1;
+                        break;
+                    }
+                    if chars[i] == '\x1b' && i + 1 < len && chars[i + 1] == '\\' {
+                        i += 2;
+                        break;
+                    }
+                    i += 1;
+                }
+                let seq: String = chars[start..i].iter().collect();
+                tokens.push(ScriptToken::Control(seq));
+                continue;
+            } else {
+                let start = i;
+                i += 1;
+                if i < len {
+                    i += 1;
+                }
+                let seq: String = chars[start..i].iter().collect();
+                tokens.push(ScriptToken::Control(seq));
+                continue;
+            }
+        }
+
+        if c == '\r' {
+            if i + 1 < len && chars[i + 1] == '\n' {
+                i += 2;
+                tokens.push(ScriptToken::Newline);
+                continue;
+            }
+            i += 1;
+            tokens.push(ScriptToken::Newline);
+            continue;
+        }
+
+        if c == '\n' {
+            i += 1;
+            tokens.push(ScriptToken::Newline);
+            continue;
+        }
+
+        tokens.push(ScriptToken::Char(c));
+        i += 1;
+    }
+
+    tokens
+}
+
 pub fn compile_script(
     commands: &[serde_json::Value],
     prompt: &str,
@@ -208,12 +387,30 @@ pub fn compile_script(
             text: prompt.to_string(),
         });
 
-        for ch in cmd.chars() {
-            t += type_dt;
-            chunks.push(TimedChunk {
-                t,
-                text: ch.to_string(),
-            });
+        let cmd_tokens = tokenize_script_text(cmd);
+        for token in cmd_tokens {
+            match token {
+                ScriptToken::Control(seq) => {
+                    chunks.push(TimedChunk {
+                        t,
+                        text: seq,
+                    });
+                }
+                ScriptToken::Newline => {
+                    t += type_dt;
+                    chunks.push(TimedChunk {
+                        t,
+                        text: "\r\n".to_string(),
+                    });
+                }
+                ScriptToken::Char(ch) => {
+                    t += type_dt;
+                    chunks.push(TimedChunk {
+                        t,
+                        text: ch.to_string(),
+                    });
+                }
+            }
         }
 
         t += 0.25; // Enter pause
@@ -223,15 +420,35 @@ pub fn compile_script(
         });
 
         if let Some(out_str) = output {
-            let normalized = out_str.replace("\r\n", "\n").replace('\n', "\r\n");
-            for ch in normalized.chars() {
-                t += out_dt;
-                chunks.push(TimedChunk {
-                    t,
-                    text: ch.to_string(),
-                });
+            let tokens = tokenize_script_text(out_str);
+            let mut ends_with_newline = false;
+            for token in tokens {
+                match token {
+                    ScriptToken::Control(seq) => {
+                        chunks.push(TimedChunk {
+                            t,
+                            text: seq,
+                        });
+                    }
+                    ScriptToken::Newline => {
+                        t += out_dt;
+                        chunks.push(TimedChunk {
+                            t,
+                            text: "\r\n".to_string(),
+                        });
+                        ends_with_newline = true;
+                    }
+                    ScriptToken::Char(ch) => {
+                        t += out_dt;
+                        chunks.push(TimedChunk {
+                            t,
+                            text: ch.to_string(),
+                        });
+                        ends_with_newline = false;
+                    }
+                }
             }
-            if !normalized.ends_with("\r\n") {
+            if !ends_with_newline {
                 t += 0.1;
                 chunks.push(TimedChunk {
                     t,
@@ -304,6 +521,8 @@ pub struct CustomVt {
     pub lines: Vec<Vec<VtCell>>,
     pub x: usize,
     pub y: usize,
+    pub pending_buf: String,
+    pub saved: Option<(usize, usize)>,
     // Active pen
     pub fg: Option<String>,
     pub bg: Option<String>,
@@ -322,6 +541,8 @@ impl CustomVt {
             lines: Vec::new(),
             x: 0,
             y: 0,
+            pending_buf: String::new(),
+            saved: None,
             fg: None,
             bg: None,
             bold: false,
@@ -332,6 +553,14 @@ impl CustomVt {
         }
     }
 
+    pub fn reverse_index(&mut self) {
+        if self.y > 0 {
+            self.y -= 1;
+        } else {
+            self.lines.insert(0, vec![VtCell::default(); self.cols]);
+        }
+    }
+
     fn ensure_line(&mut self, y: usize) {
         while self.lines.len() <= y {
             self.lines.push(vec![VtCell::default(); self.cols]);
@@ -339,45 +568,97 @@ impl CustomVt {
     }
 
     pub fn write_str(&mut self, text: &str) {
-        let chars: Vec<char> = text.chars().collect();
+        let combined = if self.pending_buf.is_empty() {
+            text.to_string()
+        } else {
+            let mut s = std::mem::take(&mut self.pending_buf);
+            s.push_str(text);
+            s
+        };
+
+        let chars: Vec<char> = combined.chars().collect();
         let mut i = 0;
         let len = chars.len();
 
         while i < len {
             let c = chars[i];
             if c == '\x1b' {
-                // Escape sequence
-                if i + 1 < len && chars[i + 1] == '[' {
-                    // CSI
-                    i += 2;
+                if i + 1 >= len {
+                    // Buffer incomplete escape sequence until next chunk
+                    self.pending_buf = chars[i..].iter().collect();
+                    return;
+                }
+
+                if chars[i + 1] == '[' {
+                    // CSI: \x1b[ ... final_byte
                     let start = i;
+                    i += 2;
                     while i < len && !chars[i].is_alphabetic() && chars[i] != '@' && chars[i] != '`' {
                         i += 1;
                     }
-                    if i < len {
-                        let final_char = chars[i];
-                        let params_str: String = chars[start..i].iter().collect();
-                        self.handle_csi(&params_str, final_char);
-                        i += 1;
+                    if i >= len {
+                        // Incomplete CSI sequence
+                        self.pending_buf = chars[start..].iter().collect();
+                        return;
                     }
+                    let final_char = chars[i];
+                    let params_str: String = chars[start + 2..i].iter().collect();
+                    self.handle_csi(&params_str, final_char);
+                    i += 1;
                     continue;
-                } else if i + 1 < len && chars[i + 1] == ']' {
+                } else if chars[i + 1] == ']' {
                     // OSC - skip until BEL or ST
+                    let start = i;
                     i += 2;
+                    let mut terminated = false;
                     while i < len {
                         if chars[i] == '\x07' {
                             i += 1;
+                            terminated = true;
                             break;
                         }
                         if chars[i] == '\x1b' && i + 1 < len && chars[i + 1] == '\\' {
                             i += 2;
+                            terminated = true;
                             break;
                         }
                         i += 1;
                     }
+                    if !terminated {
+                        // Incomplete OSC sequence
+                        self.pending_buf = chars[start..].iter().collect();
+                        return;
+                    }
+                    continue;
+                } else if chars[i + 1] == 'M' {
+                    // Reverse Index (RI) - scroll down if at top
+                    self.reverse_index();
+                    i += 2;
+                    continue;
+                } else if chars[i + 1] == 'D' {
+                    // Index (IND) - move cursor down
+                    self.y += 1;
+                    self.ensure_line(self.y);
+                    i += 2;
+                    continue;
+                } else if chars[i + 1] == 'E' {
+                    // Next Line (NEL)
+                    self.x = 0;
+                    self.y += 1;
+                    self.ensure_line(self.y);
+                    i += 2;
+                    continue;
+                } else if chars[i + 1] == 'c' {
+                    // Reset terminal
+                    self.lines.clear();
+                    self.x = 0;
+                    self.y = 0;
+                    self.reset_pen();
+                    i += 2;
                     continue;
                 } else {
-                    i += 1;
+                    // Other 2-character escape
+                    i += 2;
                     continue;
                 }
             }
@@ -439,7 +720,10 @@ impl CustomVt {
     }
 
     fn handle_csi(&mut self, params_str: &str, cmd: char) {
-        let params: Vec<usize> = params_str
+        let normalized = params_str.replace(':', ";");
+        let is_private = normalized.starts_with('?');
+        let clean = if is_private { &normalized[1..] } else { &normalized };
+        let params: Vec<usize> = clean
             .split(';')
             .filter_map(|s| s.trim().parse::<usize>().ok())
             .collect();
@@ -515,6 +799,41 @@ impl CustomVt {
                     }
                 }
             }
+            'E' => {
+                let n = params.first().copied().unwrap_or(1).max(1);
+                self.x = 0;
+                self.y += n;
+                self.ensure_line(self.y);
+            }
+            'F' => {
+                let n = params.first().copied().unwrap_or(1).max(1);
+                self.x = 0;
+                self.y = self.y.saturating_sub(n);
+            }
+            'S' => {
+                // Scroll Up (SU): shifts lines up, adds empty line at bottom
+                let count = params.first().copied().unwrap_or(1).max(1);
+                for _ in 0..count {
+                    self.lines.push(vec![VtCell::default(); self.cols]);
+                }
+            }
+            'T' => {
+                // Scroll Down (SD): shifts lines down, adds empty line at top
+                let count = params.first().copied().unwrap_or(1).max(1);
+                for _ in 0..count {
+                    self.lines.insert(0, vec![VtCell::default(); self.cols]);
+                }
+            }
+            's' => {
+                self.saved = Some((self.x, self.y));
+            }
+            'u' => {
+                if let Some((sx, sy)) = self.saved {
+                    self.x = sx;
+                    self.y = sy;
+                    self.ensure_line(self.y);
+                }
+            }
             _ => {}
         }
     }
@@ -587,13 +906,24 @@ impl CustomVt {
         self.inverse = false;
     }
 
-    pub fn get_viewport(&self) -> (Vec<Vec<VtCell>>, (usize, usize)) {
+    pub fn get_viewport_with_scroll(&self, scroll_y: Option<f32>) -> ViewportSnapshot {
         let total_lines = self.lines.len().max(self.y + 1);
-        let start_y = total_lines.saturating_sub(self.rows);
-        let mut viewport = Vec::with_capacity(self.rows);
+        let max_scroll = (total_lines.saturating_sub(self.rows)) as f32;
 
-        for ry in 0..self.rows {
-            let actual_y = start_y + ry;
+        let effective_scroll = match scroll_y {
+            Some(s) if s < 0.0 => (max_scroll + s).clamp(0.0, max_scroll),
+            Some(s) => s.clamp(0.0, max_scroll),
+            None => max_scroll,
+        };
+
+        let start_line = effective_scroll.floor() as usize;
+        let frac_y = effective_scroll - start_line as f32;
+
+        let needed_rows = if frac_y > 0.001 { self.rows + 1 } else { self.rows };
+        let mut viewport = Vec::with_capacity(needed_rows);
+
+        for ry in 0..needed_rows {
+            let actual_y = start_line + ry;
             if actual_y < self.lines.len() {
                 viewport.push(self.lines[actual_y].clone());
             } else {
@@ -601,11 +931,35 @@ impl CustomVt {
             }
         }
 
-        let cursor_vy = self.y.saturating_sub(start_y);
-        let cursor_pos = (self.x, cursor_vy);
+        let cursor_vy = (self.y as isize) - (start_line as isize);
 
-        (viewport, cursor_pos)
+        ViewportSnapshot {
+            rows: viewport,
+            cursor_x: self.x,
+            cursor_vy,
+            total_lines,
+            max_scroll,
+            scroll_offset: effective_scroll,
+            frac_y,
+        }
     }
+
+    pub fn get_viewport(&self) -> (Vec<Vec<VtCell>>, (usize, usize)) {
+        let snap = self.get_viewport_with_scroll(None);
+        let cy = if snap.cursor_vy >= 0 { snap.cursor_vy as usize } else { 0 };
+        (snap.rows, (snap.cursor_x, cy))
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct ViewportSnapshot {
+    pub rows: Vec<Vec<VtCell>>,
+    pub cursor_x: usize,
+    pub cursor_vy: isize,
+    pub total_lines: usize,
+    pub max_scroll: f32,
+    pub scroll_offset: f32,
+    pub frac_y: f32,
 }
 
 // ---------------------------------------------------------------------------
@@ -653,6 +1007,49 @@ pub fn measure_terminal_node(node: &j2v_timeline::types::ResolvedNode) -> (f32, 
     (w, h)
 }
 
+fn draw_cell_char(
+    canvas: &Canvas,
+    c: char,
+    cell_x: f32,
+    baseline_y: f32,
+    char_advance: f32,
+    font_size: f32,
+    fonts: &TerminalFonts,
+    paint: &Paint,
+    bold: bool,
+) {
+    let Some(tf) = fonts.resolve_typeface(c) else {
+        return;
+    };
+
+    let mut font = Font::new(&tf, font_size);
+    font.set_subpixel(true);
+    if bold {
+        font.set_embolden(true);
+    }
+
+    let ch_str = c.to_string();
+    let (gw, _) = font.measure_str(&ch_str, None);
+
+    if gw > char_advance {
+        // Fallback symbol or wide glyph: scale proportionally so it stays within the cell width
+        let scale = (char_advance * 1.05 / gw).min(1.0);
+        let sym_size = (font_size * scale).max(6.0);
+        let mut scaled_font = Font::new(&tf, sym_size);
+        scaled_font.set_subpixel(true);
+        if bold {
+            scaled_font.set_embolden(true);
+        }
+        let (scaled_w, _) = scaled_font.measure_str(&ch_str, None);
+        let offset_x = (char_advance - scaled_w).max(0.0) * 0.5;
+        canvas.draw_str(&ch_str, Point::new(cell_x + offset_x, baseline_y), &scaled_font, paint);
+    } else {
+        // Fits within cell advance; center horizontally
+        let offset_x = (char_advance - gw).max(0.0) * 0.5;
+        canvas.draw_str(&ch_str, Point::new(cell_x + offset_x, baseline_y), &font, paint);
+    }
+}
+
 pub fn render_terminal_node(
     canvas: &Canvas,
     local_rect: Rect,
@@ -694,6 +1091,36 @@ pub fn render_terminal_node(
     let show_cursor = attrs
         .get("cursor")
         .and_then(|v| v.as_bool())
+        .unwrap_or(true);
+
+    let scroll_y_opt: Option<f32> = attrs
+        .get("scrollY")
+        .or_else(|| attrs.get("scrollTop"))
+        .and_then(|v| {
+            if let Some(n) = v.as_f64() {
+                Some(n as f32)
+            } else if let Some(s) = v.as_str() {
+                s.parse::<f32>().ok()
+            } else {
+                None
+            }
+        });
+
+    let show_scrollbar: bool = attrs
+        .get("showScrollbar")
+        .or_else(|| attrs.get("scrollbar"))
+        .and_then(|v| v.as_bool())
+        .or_else(|| {
+            attrs.get("scroll").and_then(|v| {
+                if let Some(b) = v.as_bool() {
+                    Some(b)
+                } else if let Some(obj) = v.as_object() {
+                    obj.get("bar").and_then(|b| b.as_bool())
+                } else {
+                    None
+                }
+            })
+        })
         .unwrap_or(true);
 
     // 1. Gather Timed Chunks
@@ -746,7 +1173,7 @@ pub fn render_terminal_node(
         }
     }
 
-    let (viewport, (cursor_x, cursor_y)) = vt.get_viewport();
+    let snapshot = vt.get_viewport_with_scroll(scroll_y_opt);
 
     // 3. Draw Window Background & Frame
     canvas.save();
@@ -765,7 +1192,7 @@ pub fn render_terminal_node(
 
     // 4. Draw Header
     let header_h = if show_header { 38.0f32 } else { 0.0f32 };
-    let mono_tf = get_mono_typeface();
+    let terminal_fonts = get_terminal_fonts();
 
     if show_header {
         let header_rect = Rect::from_xywh(local_rect.left(), local_rect.top(), local_rect.width(), header_h);
@@ -796,7 +1223,7 @@ pub fn render_terminal_node(
         }
 
         // Title
-        if let Some(ref tf) = mono_tf {
+        if let Some(ref tf) = terminal_fonts.primary {
             let mut title_font = Font::new(tf, 13.0);
             title_font.set_subpixel(true);
             let header_fg = j2v_types::values::Color::from_hex(&theme.header_fg)
@@ -814,11 +1241,9 @@ pub fn render_terminal_node(
         }
     }
 
-    // 5. Draw Terminal Buffer (Monospace grid)
-    if let Some(ref tf) = mono_tf {
-        let mut normal_font = Font::new(tf, font_size);
-        normal_font.set_subpixel(true);
-
+    // 5. Draw Terminal Buffer (Monospace grid with full fallback & ANSI styles)
+    if let Some(ref primary_tf) = terminal_fonts.primary {
+        let normal_font = Font::new(primary_tf, font_size);
         let char_advance = normal_font.measure_str("M", None).0;
         let line_height = font_size * 1.35;
         let body_pad_x = 16.0f32;
@@ -838,13 +1263,13 @@ pub fn render_terminal_node(
 
         let cursor_blink = (element_time * 2.0).fract() < 0.5;
 
-        for (ry, row) in viewport.iter().enumerate() {
-            let baseline_y = body_top + (ry as f32 * line_height) + font_size;
-            let row_top = body_top + (ry as f32 * line_height);
+        for (ry, row) in snapshot.rows.iter().enumerate() {
+            let row_top = body_top + (((ry as f32) - snapshot.frac_y) * line_height);
+            let baseline_y = row_top + font_size;
 
-            // Find trailing spaces
+            // Find trailing spaces (preserve inverse or cells with explicit background)
             let mut end_x = row.len();
-            while end_x > 0 && row[end_x - 1].ch == ' ' && row[end_x - 1].bg.is_none() {
+            while end_x > 0 && row[end_x - 1].ch == ' ' && row[end_x - 1].bg.is_none() && !row[end_x - 1].inverse {
                 end_x -= 1;
             }
 
@@ -852,18 +1277,23 @@ pub fn render_terminal_node(
                 let cell = &row[x];
                 let cell_x = body_left + (x as f32 * char_advance);
 
-                // Background if custom cell bg
-                if let Some(ref bg_hex) = cell.bg {
-                    let c = resolve_cell_color(Some(bg_hex), false, &theme);
+                // Background if custom cell bg or inverse video
+                let has_bg = cell.bg.is_some() || cell.inverse;
+                if has_bg {
+                    let bg_color = if cell.inverse {
+                        resolve_cell_color(cell.fg.as_deref(), true, &theme)
+                    } else {
+                        resolve_cell_color(cell.bg.as_deref(), false, &theme)
+                    };
                     let mut cell_bg_paint = Paint::default();
-                    cell_bg_paint.set_color4f(c, None);
+                    cell_bg_paint.set_color4f(bg_color, None);
                     canvas.draw_rect(
                         Rect::from_xywh(cell_x, row_top, char_advance, line_height),
                         &cell_bg_paint,
                     );
                 }
 
-                let is_cursor = show_cursor && cursor_blink && cursor_y == ry && cursor_x == x;
+                let is_cursor = show_cursor && cursor_blink && snapshot.cursor_vy == (ry as isize) && snapshot.cursor_x == x;
 
                 if is_cursor {
                     let mut c_paint = Paint::default();
@@ -879,27 +1309,62 @@ pub fn render_terminal_node(
                     let mut text_paint = Paint::default();
                     text_paint.set_color4f(inv_color, None);
                     text_paint.set_anti_alias(true);
-                    let ch_str = cell.ch.to_string();
-                    canvas.draw_str(&ch_str, Point::new(cell_x, baseline_y), &normal_font, &text_paint);
+                    draw_cell_char(
+                        canvas,
+                        cell.ch,
+                        cell_x,
+                        baseline_y,
+                        char_advance,
+                        font_size,
+                        terminal_fonts,
+                        &text_paint,
+                        cell.bold,
+                    );
                 } else if cell.ch != ' ' {
-                    let cell_fg = if cell.inverse {
+                    let mut cell_fg = if cell.inverse {
                         resolve_cell_color(cell.bg.as_deref(), false, &theme)
                     } else {
                         resolve_cell_color(cell.fg.as_deref(), true, &theme)
                     };
 
+                    if cell.dim {
+                        cell_fg.a *= 0.55;
+                    }
+
                     let mut text_paint = Paint::default();
                     text_paint.set_color4f(cell_fg, None);
                     text_paint.set_anti_alias(true);
 
-                    let ch_str = cell.ch.to_string();
-                    canvas.draw_str(&ch_str, Point::new(cell_x, baseline_y), &normal_font, &text_paint);
+                    draw_cell_char(
+                        canvas,
+                        cell.ch,
+                        cell_x,
+                        baseline_y,
+                        char_advance,
+                        font_size,
+                        terminal_fonts,
+                        &text_paint,
+                        cell.bold,
+                    );
+
+                    if cell.underline {
+                        let mut line_paint = Paint::default();
+                        line_paint.set_color4f(cell_fg, None);
+                        line_paint.set_stroke_width(1.5);
+                        line_paint.set_anti_alias(true);
+                        let ul_y = baseline_y + 2.0;
+                        canvas.draw_line(
+                            Point::new(cell_x, ul_y),
+                            Point::new(cell_x + char_advance, ul_y),
+                            &line_paint,
+                        );
+                    }
                 }
             }
 
             // Draw cursor if it sits at or past end_x on this row
-            if show_cursor && cursor_blink && cursor_y == ry && cursor_x >= end_x && cursor_x < cols {
-                let cell_x = body_left + (cursor_x as f32 * char_advance);
+            if show_cursor && cursor_blink && snapshot.cursor_vy == (ry as isize) && snapshot.cursor_x >= end_x && snapshot.cursor_x < cols {
+                let cell_x = body_left + (snapshot.cursor_x as f32 * char_advance);
                 let mut c_paint = Paint::default();
                 let cursor_color = resolve_cell_color(None, true, &theme);
                 c_paint.set_color4f(cursor_color, None);
@@ -908,6 +1373,46 @@ pub fn render_terminal_node(
                     &c_paint,
                 );
             }
+        }
+
+        // 6. Draw Scrollbar (when content exceeds rows and show_scrollbar is true)
+        if show_scrollbar && snapshot.total_lines > rows {
+            let bar_w = 5.0f32;
+            let bar_margin_right = 6.0f32;
+            let bar_right = local_rect.right() - bar_margin_right;
+            let bar_left = bar_right - bar_w;
+
+            let track_top = local_rect.top() + header_h + 4.0;
+            let track_bottom = local_rect.bottom() - 6.0;
+            let track_h = (track_bottom - track_top).max(1.0);
+
+            // Subtle track background
+            let track_rect = Rect::from_ltrb(bar_left, track_top, bar_right, track_bottom);
+            let mut track_paint = Paint::default();
+            track_paint.set_color4f(Color4f::new(0.0, 0.0, 0.0, 0.12), None);
+            track_paint.set_anti_alias(true);
+            let track_rrect = RRect::new_rect_xy(track_rect, bar_w * 0.5, bar_w * 0.5);
+            canvas.draw_rrect(track_rrect, &track_paint);
+
+            // Pill thumb
+            let visible_ratio = (rows as f32 / snapshot.total_lines as f32).clamp(0.05, 1.0);
+            let thumb_h = (track_h * visible_ratio).clamp(18.0, track_h);
+            let thumb_travel = track_h - thumb_h;
+            let progress = if snapshot.max_scroll > 0.0 {
+                (snapshot.scroll_offset / snapshot.max_scroll).clamp(0.0, 1.0)
+            } else {
+                1.0
+            };
+            let thumb_y = track_top + (progress * thumb_travel);
+            let thumb_rect = Rect::from_xywh(bar_left, thumb_y, bar_w, thumb_h);
+
+            let mut thumb_paint = Paint::default();
+            let mut thumb_color = resolve_cell_color(None, true, &theme);
+            thumb_color.a = 0.35; // clean translucent pill
+            thumb_paint.set_color4f(thumb_color, None);
+            thumb_paint.set_anti_alias(true);
+            let thumb_rrect = RRect::new_rect_xy(thumb_rect, bar_w * 0.5, bar_w * 0.5);
+            canvas.draw_rrect(thumb_rrect, &thumb_paint);
         }
     }
 
@@ -953,5 +1458,191 @@ mod tests {
         let cell = &viewport[0][0];
         assert_eq!(cell.ch, 'S');
         assert_eq!(cell.fg.as_deref(), Some("ansi:2"));
+    }
+
+    #[test]
+    fn test_script_compilation_with_ansi() {
+        let commands = vec![
+            serde_json::json!({
+                "cmd": "curl test",
+                "output": "\x1b[1mBold\x1b[0m \x1b[4mUnderline\x1b[0m"
+            })
+        ];
+        let chunks = compile_script(&commands, "$ ", 30.0, 240.0);
+        assert!(!chunks.is_empty());
+        // Check that escape sequences exist as whole chunks
+        let has_bold_csi = chunks.iter().any(|c| c.text == "\x1b[1m");
+        let has_underline_csi = chunks.iter().any(|c| c.text == "\x1b[4m");
+        let has_reset_csi = chunks.iter().any(|c| c.text == "\x1b[0m");
+        assert!(has_bold_csi, "Must have atomic bold escape sequence");
+        assert!(has_underline_csi, "Must have atomic underline escape sequence");
+        assert!(has_reset_csi, "Must have atomic reset escape sequence");
+
+        // Ensure escape sequences do not leak as separate '[' or '4' or 'm' chunks
+        let has_literal_csi_bracket = chunks.iter().any(|c| c.text == "[");
+        assert!(!has_literal_csi_bracket, "Must not split escape sequences into literal '[' chunks");
+    }
+
+    #[test]
+    fn test_custom_vt_sgr_styles() {
+        let mut vt = CustomVt::new(80, 10);
+        vt.write_str("\x1b[1mBold\x1b[0m \x1b[2mDim\x1b[0m \x1b[4mUnderline\x1b[0m \x1b[7mInverse\x1b[0m \x1b[38;2;56;189;248mRGB\x1b[0m");
+        let (viewport, _) = vt.get_viewport();
+        let row = &viewport[0];
+
+        // Bold: 'B', 'o', 'l', 'd'
+        assert_eq!(row[0].ch, 'B');
+        assert!(row[0].bold);
+        assert_eq!(row[3].ch, 'd');
+        assert!(row[3].bold);
+
+        // Space after Bold: reset
+        assert_eq!(row[4].ch, ' ');
+        assert!(!row[4].bold);
+
+        // Dim: 'D', 'i', 'm'
+        assert_eq!(row[5].ch, 'D');
+        assert!(row[5].dim);
+
+        // Underline: 'U', 'n', 'd', 'e', 'r', 'l', 'i', 'n', 'e'
+        assert_eq!(row[8].ch, ' ');
+        assert_eq!(row[9].ch, 'U');
+        assert!(row[9].underline);
+
+        // Inverse: 'I', 'n', 'v', 'e', 'r', 's', 'e'
+        assert_eq!(row[18].ch, ' ');
+        assert_eq!(row[19].ch, 'I');
+        assert!(row[19].inverse);
+
+        // 24-bit RGB: 'R', 'G', 'B'
+        assert_eq!(row[26].ch, ' ');
+        assert_eq!(row[27].ch, 'R');
+        assert_eq!(row[27].fg.as_deref(), Some("#38bdf8"));
+
+        // No literal '[4m' or '[7m' strings should exist anywhere
+        let line_text: String = row.iter().map(|c| c.ch).collect();
+        assert!(!line_text.contains("[1m"));
+        assert!(!line_text.contains("[2m"));
+        assert!(!line_text.contains("[4m"));
+        assert!(!line_text.contains("[7m"));
+    }
+
+    #[test]
+    fn test_custom_vt_chunk_buffering() {
+        let mut vt = CustomVt::new(40, 5);
+        // Feed an escape sequence split across two write_str calls
+        vt.write_str("\x1b[");
+        vt.write_str("31mRED\x1b[0m");
+
+        let (viewport, _) = vt.get_viewport();
+        let cell = &viewport[0][0];
+        assert_eq!(cell.ch, 'R');
+        assert_eq!(cell.fg.as_deref(), Some("ansi:1"));
+
+        let line_text: String = viewport[0].iter().map(|c| c.ch).collect();
+        assert!(!line_text.contains("[31m"));
+    }
+
+    #[test]
+    fn test_font_fallback_symbols() {
+        let fonts = get_terminal_fonts();
+        assert!(fonts.primary.is_some(), "Must load primary monospace font");
+
+        // 'A' should be in primary
+        let primary_tf = fonts.primary.as_ref().unwrap();
+        assert_ne!(primary_tf.unichar_to_glyph('A' as i32), 0);
+
+        // '➜' (U+279C) is missing in Noto Sans Mono, must be resolved by fallback (Noto Sans Symbols 2)
+        assert_eq!(primary_tf.unichar_to_glyph('➜' as i32), 0);
+        let arrow_tf = fonts.resolve_typeface('➜');
+        assert!(arrow_tf.is_some(), "Must resolve typeface for '➜'");
+        let arrow_glyph = arrow_tf.unwrap().unichar_to_glyph('➜' as i32);
+        assert_ne!(arrow_glyph, 0, "Resolved typeface must have valid glyph for '➜'");
+
+        // '🚀' (U+1F680) should be resolved by Noto Color Emoji fallback
+        let rocket_tf = fonts.resolve_typeface('🚀');
+        assert!(rocket_tf.is_some(), "Must resolve typeface for '🚀'");
+        let rocket_glyph = rocket_tf.unwrap().unichar_to_glyph('🚀' as i32);
+        assert_ne!(rocket_glyph, 0, "Resolved typeface must have valid glyph for '🚀'");
+    }
+
+    #[test]
+    fn test_custom_vt_scrolling_escapes() {
+        let mut vt = CustomVt::new(20, 5);
+        vt.write_str("line1\r\nline2\r\nline3\r\nline4\r\nline5");
+        assert_eq!(vt.lines.len(), 5);
+
+        // CSI 2 S: Scroll Up by 2 lines (pushes 2 blank lines at bottom)
+        vt.write_str("\x1b[2S");
+        assert_eq!(vt.lines.len(), 7);
+
+        // CSI 1 T: Scroll Down by 1 line (inserts 1 blank line at top)
+        vt.write_str("\x1b[1T");
+        assert_eq!(vt.lines.len(), 8);
+
+        // ESC M: Reverse Index when y = 0 inserts line at top
+        vt.x = 0;
+        vt.y = 0;
+        vt.write_str("\x1bM");
+        assert_eq!(vt.lines.len(), 9);
+
+        // ESC M: Reverse Index when y > 0 decrements y
+        vt.y = 3;
+        vt.write_str("\x1bM");
+        assert_eq!(vt.y, 2);
+        assert_eq!(vt.lines.len(), 9);
+
+        // CSI s / CSI u: Save and restore cursor
+        vt.x = 7;
+        vt.y = 3;
+        vt.write_str("\x1b[s");
+        vt.x = 0;
+        vt.y = 0;
+        vt.write_str("\x1b[u");
+        assert_eq!(vt.x, 7);
+        assert_eq!(vt.y, 3);
+    }
+
+    #[test]
+    fn test_viewport_scrolling_and_clamping() {
+        let mut vt = CustomVt::new(20, 5);
+        for i in 0..20 {
+            vt.write_str(&format!("item {}\r\n", i));
+        }
+
+        let total = vt.lines.len().max(vt.y + 1);
+        assert!(total >= 20);
+
+        // 1. Auto-scroll (None): scrolls to bottom (max_scroll)
+        let snap_auto = vt.get_viewport_with_scroll(None);
+        assert_eq!(snap_auto.max_scroll, (total - 5) as f32);
+        assert_eq!(snap_auto.scroll_offset, snap_auto.max_scroll);
+        assert_eq!(snap_auto.rows.len(), 5);
+
+        // 2. Explicit top scroll (0.0)
+        let snap_top = vt.get_viewport_with_scroll(Some(0.0));
+        assert_eq!(snap_top.scroll_offset, 0.0);
+        let first_line: String = snap_top.rows[0].iter().map(|c| c.ch).collect();
+        assert!(first_line.starts_with("item 0"));
+
+        // 3. Explicit mid scroll (5.0)
+        let snap_mid = vt.get_viewport_with_scroll(Some(5.0));
+        assert_eq!(snap_mid.scroll_offset, 5.0);
+        let mid_line: String = snap_mid.rows[0].iter().map(|c| c.ch).collect();
+        assert!(mid_line.starts_with("item 5"));
+
+        // 4. Fractional smooth scroll (2.5): rows + 1 lines fetched
+        let snap_frac = vt.get_viewport_with_scroll(Some(2.5));
+        assert_eq!(snap_frac.scroll_offset, 2.5);
+        assert_eq!(snap_frac.frac_y, 0.5);
+        assert_eq!(snap_frac.rows.len(), 6); // 5 + 1 for smooth fractional shift
+
+        // 5. Negative scroll (-3.0): 3 lines from bottom
+        let snap_neg = vt.get_viewport_with_scroll(Some(-3.0));
+        assert_eq!(snap_neg.scroll_offset, snap_auto.max_scroll - 3.0);
+
+        // 6. Overscroll clamping
+        let snap_over = vt.get_viewport_with_scroll(Some(999.0));
+        assert_eq!(snap_over.scroll_offset, snap_auto.max_scroll);
     }
 }
