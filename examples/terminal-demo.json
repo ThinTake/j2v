@@ -1,0 +1,553 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Terminal Node Showcase",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#0b0f19"
+  },
+  "fonts": [
+    "Outfit"
+  ],
+  "scenes": [
+    {
+      "id": "scene_scripted_workflow",
+      "duration": "8s",
+      "background": "#0b0f19",
+      "transition": {
+        "preset": "fade",
+        "duration": "0.5s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "id": "scripted_title",
+          "content": "Scripted Typing Animation & Command Execution",
+          "style": {
+            "position": "absolute",
+            "top": "48px",
+            "left": "100px",
+            "fontSize": "44px",
+            "fontWeight": 700,
+            "color": "#f8fafc",
+            "fontFamily": "Outfit"
+          },
+          "animationIn": {
+            "preset": "fadeIn",
+            "duration": "0.5s"
+          }
+        },
+        {
+          "tag": "p",
+          "id": "scripted_sub",
+          "content": "Simulates natural human typing, prompt styling, command output streaming, and configurable pause delays.",
+          "style": {
+            "position": "absolute",
+            "top": "108px",
+            "left": "100px",
+            "fontSize": "22px",
+            "color": "#94a3b8",
+            "fontFamily": "Outfit"
+          }
+        },
+        {
+          "tag": "terminal",
+          "id": "dev_terminal",
+          "attrs": {
+            "theme": "dracula",
+            "title": "workstation — zsh 80x14",
+            "prompt": "dev@linux:~/j2v$ ",
+            "typingSpeed": 26,
+            "outputSpeed": 160,
+            "fontSize": 20,
+            "cols": 78,
+            "rows": 14,
+            "cursor": true,
+            "showHeader": true,
+            "commands": [
+              {
+                "cmd": "cargo check --workspace",
+                "output": "   Compiling j2v-render v0.1.0\n   Compiling j2v-types v0.1.0\n    Finished dev profile in 1.28s",
+                "pauseAfter": "1s"
+              },
+              {
+                "cmd": "git status -s",
+                "output": "M crates/j2v-render/src/terminal_node.rs\nM crates/j2v-render/src/particles_node.rs",
+                "pauseAfter": 0.8
+              },
+              {
+                "cmd": "cargo test --workspace",
+                "output": "running 215 tests\ntest result: ok. 215 passed; 0 failed; 0 ignored",
+                "pauseAfter": "1.5s"
+              }
+            ]
+          },
+          "style": {
+            "position": "absolute",
+            "top": "170px",
+            "left": "100px",
+            "width": "1150px"
+          }
+        },
+        {
+          "tag": "div",
+          "id": "options_sidebar",
+          "style": {
+            "position": "absolute",
+            "top": "170px",
+            "left": "1300px",
+            "width": "520px",
+            "backgroundColor": "#131b2e",
+            "borderRadius": "16px",
+            "borderWidth": 1.0,
+            "borderColor": "#1e293b",
+            "padding": "28px",
+            "display": "flex",
+            "flexDirection": "column",
+            "gap": "14px"
+          },
+          "children": [
+            {
+              "tag": "h3",
+              "content": "Features & Configuration",
+              "style": {
+                "color": "#38bdf8",
+                "fontSize": "24px",
+                "fontWeight": 600,
+                "fontFamily": "Outfit",
+                "marginBottom": "16px"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "• commands: array of { cmd, output, pauseAfter }",
+              "style": { "color": "#f1f5f9", "fontSize": "17px", "marginBottom": "10px" }
+            },
+            {
+              "tag": "p",
+              "content": "• prompt: customizable shell prompt string",
+              "style": { "color": "#cbd5e1", "fontSize": "16px", "marginBottom": "10px" }
+            },
+            {
+              "tag": "p",
+              "content": "• typingSpeed: 26 chars/s (smooth pacing)",
+              "style": { "color": "#cbd5e1", "fontSize": "16px", "marginBottom": "10px" }
+            },
+            {
+              "tag": "p",
+              "content": "• outputSpeed: 160 chars/s (fast stdout stream)",
+              "style": { "color": "#cbd5e1", "fontSize": "16px", "marginBottom": "10px" }
+            },
+            {
+              "tag": "p",
+              "content": "• pauseAfter: string (\"1s\") or number (0.8s)",
+              "style": { "color": "#cbd5e1", "fontSize": "16px", "marginBottom": "10px" }
+            },
+            {
+              "tag": "p",
+              "content": "• cursor: frame-deterministic blinking caret",
+              "style": { "color": "#cbd5e1", "fontSize": "16px", "marginBottom": "10px" }
+            },
+            {
+              "tag": "p",
+              "content": "• showHeader: macOS title bar + traffic lights",
+              "style": { "color": "#cbd5e1", "fontSize": "16px" }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_theme_presets",
+      "duration": "6s",
+      "background": "#0b0f19",
+      "transition": {
+        "preset": "fade",
+        "duration": "0.5s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "id": "themes_title",
+          "content": "Built-in Theme Presets & Color Schemes",
+          "style": {
+            "position": "absolute",
+            "top": "48px",
+            "left": "100px",
+            "fontSize": "44px",
+            "fontWeight": 700,
+            "color": "#f8fafc",
+            "fontFamily": "Outfit"
+          }
+        },
+        {
+          "tag": "p",
+          "id": "themes_sub",
+          "content": "Includes Dracula, Nord, GitHub Dark, Monokai, Light, and custom { fg, bg } overrides.",
+          "style": {
+            "position": "absolute",
+            "top": "108px",
+            "left": "100px",
+            "fontSize": "22px",
+            "color": "#94a3b8",
+            "fontFamily": "Outfit"
+          }
+        },
+        {
+          "tag": "terminal",
+          "id": "term_dracula",
+          "attrs": {
+            "theme": "dracula",
+            "title": "Dracula Theme",
+            "prompt": "dracula ➜ ",
+            "fontSize": 16,
+            "cols": 46,
+            "rows": 7,
+            "commands": [
+              {
+                "cmd": "uname -srm",
+                "output": "Linux 6.6.0 x86_64"
+              }
+            ]
+          },
+          "style": {
+            "position": "absolute",
+            "top": "170px",
+            "left": "100px",
+            "width": "540px"
+          }
+        },
+        {
+          "tag": "terminal",
+          "id": "term_nord",
+          "attrs": {
+            "theme": "nord",
+            "title": "Nord Theme",
+            "prompt": "nord ➜ ",
+            "fontSize": 16,
+            "cols": 46,
+            "rows": 7,
+            "commands": [
+              {
+                "cmd": "docker ps --format '{{.Names}}'",
+                "output": "api-gateway\nworker-node\npostgres-db"
+              }
+            ]
+          },
+          "style": {
+            "position": "absolute",
+            "top": "170px",
+            "left": "690px",
+            "width": "540px"
+          }
+        },
+        {
+          "tag": "terminal",
+          "id": "term_github",
+          "attrs": {
+            "theme": "github-dark",
+            "title": "GitHub Dark Theme",
+            "prompt": "gh ➜ ",
+            "fontSize": 16,
+            "cols": 46,
+            "rows": 7,
+            "commands": [
+              {
+                "cmd": "gh pr list --limit 2",
+                "output": "#104 feat: terminal node [OPEN]\n#103 feat: particles node [MERGED]"
+              }
+            ]
+          },
+          "style": {
+            "position": "absolute",
+            "top": "170px",
+            "left": "1280px",
+            "width": "540px"
+          }
+        },
+        {
+          "tag": "terminal",
+          "id": "term_monokai",
+          "attrs": {
+            "theme": "monokai",
+            "title": "Monokai Theme",
+            "prompt": "monokai ➜ ",
+            "fontSize": 16,
+            "cols": 46,
+            "rows": 7,
+            "commands": [
+              {
+                "cmd": "python3 -c 'import sys; print(sys.version)'",
+                "output": "3.12.2 (main, Feb 2026)"
+              }
+            ]
+          },
+          "style": {
+            "position": "absolute",
+            "top": "560px",
+            "left": "100px",
+            "width": "540px"
+          }
+        },
+        {
+          "tag": "terminal",
+          "id": "term_light",
+          "attrs": {
+            "theme": "light",
+            "title": "Light Theme",
+            "prompt": "light ➜ ",
+            "fontSize": 16,
+            "cols": 46,
+            "rows": 7,
+            "commands": [
+              {
+                "cmd": "npm test",
+                "output": "PASS src/index.test.ts\nTests: 42 passed, 42 total"
+              }
+            ]
+          },
+          "style": {
+            "position": "absolute",
+            "top": "560px",
+            "left": "690px",
+            "width": "540px"
+          }
+        },
+        {
+          "tag": "terminal",
+          "id": "term_matrix",
+          "attrs": {
+            "theme": {
+              "fg": "#22c55e",
+              "bg": "#020a04"
+            },
+            "title": "Custom Theme Override — Matrix",
+            "prompt": "operator@matrix:~$ ",
+            "fontSize": 16,
+            "cols": 46,
+            "rows": 7,
+            "commands": [
+              {
+                "cmd": "ssh neo@zion",
+                "output": "Wake up, Neo...\nThe Matrix has you."
+              }
+            ]
+          },
+          "style": {
+            "position": "absolute",
+            "top": "560px",
+            "left": "1280px",
+            "width": "540px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "scene_ansi_styling",
+      "duration": "6s",
+      "background": "#0b0f19",
+      "transition": {
+        "preset": "fade",
+        "duration": "0.5s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "id": "ansi_title",
+          "content": "Full ANSI 16/256/24-Bit Truecolor & SGR Styles",
+          "style": {
+            "position": "absolute",
+            "top": "48px",
+            "left": "100px",
+            "fontSize": "44px",
+            "fontWeight": 700,
+            "color": "#f8fafc",
+            "fontFamily": "Outfit"
+          }
+        },
+        {
+          "tag": "p",
+          "id": "ansi_sub",
+          "content": "Supports 16 ANSI slot colors, xterm-256 cube, 24-bit truecolor RGB, bold, dim, italic, underline, and inverted text.",
+          "style": {
+            "position": "absolute",
+            "top": "108px",
+            "left": "100px",
+            "fontSize": "22px",
+            "color": "#94a3b8",
+            "fontFamily": "Outfit"
+          }
+        },
+        {
+          "tag": "terminal",
+          "id": "ansi_term_main",
+          "attrs": {
+            "theme": "dracula",
+            "title": "ANSI Test Suite",
+            "prompt": "➜ ",
+            "fontSize": 19,
+            "cols": 76,
+            "rows": 14,
+            "commands": [
+              {
+                "cmd": "curl -sL https://j2v.io/ansi-demo",
+                "output": "\u001b[1mBold Text\u001b[0m  \u001b[2mDim Text\u001b[0m  \u001b[4mUnderline\u001b[0m  \u001b[7mInverse Video\u001b[0m\n\u001b[31mRed\u001b[0m \u001b[32mGreen\u001b[0m \u001b[33mYellow\u001b[0m \u001b[34mBlue\u001b[0m \u001b[35mMagenta\u001b[0m \u001b[36mCyan\u001b[0m\n\u001b[38;5;208mxterm256 Orange\u001b[0m  \u001b[38;5;141mxterm256 Lavender\u001b[0m\n\u001b[38;2;56;189;248mTruecolor RGB #38bdf8 (Sky Blue)\u001b[0m\n\u001b[48;2;30;41;59m\u001b[38;2;244;114;182m RGB Background #1e293b with Pink Text \u001b[0m"
+              }
+            ]
+          },
+          "style": {
+            "position": "absolute",
+            "top": "170px",
+            "left": "100px",
+            "width": "1120px"
+          }
+        },
+        {
+          "tag": "terminal",
+          "id": "frameless_term",
+          "attrs": {
+            "showHeader": false,
+            "theme": "nord",
+            "fontSize": 18,
+            "cols": 42,
+            "rows": 10,
+            "cursor": true,
+            "commands": [
+              {
+                "cmd": "cat /etc/os-release | grep PRETTY",
+                "output": "PRETTY_NAME=\"Arch Linux\""
+              },
+              {
+                "cmd": "echo 'Frameless Terminal'",
+                "output": "showHeader: false\nClean embedded code runner."
+              }
+            ]
+          },
+          "style": {
+            "position": "absolute",
+            "top": "170px",
+            "left": "1280px",
+            "width": "540px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "scene_asciicast_replay",
+      "duration": "6s",
+      "background": "#0b0f19",
+      "transition": {
+        "preset": "fade",
+        "duration": "0.5s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "id": "cast_title",
+          "content": "Asciicast Events Replay (.cast / events)",
+          "style": {
+            "position": "absolute",
+            "top": "48px",
+            "left": "100px",
+            "fontSize": "44px",
+            "fontWeight": 700,
+            "color": "#f8fafc",
+            "fontFamily": "Outfit"
+          }
+        },
+        {
+          "tag": "p",
+          "id": "cast_sub",
+          "content": "Direct replay of asciicast event streams via `attrs.events` tuples or `attrs.src` file references.",
+          "style": {
+            "position": "absolute",
+            "top": "108px",
+            "left": "100px",
+            "fontSize": "22px",
+            "color": "#94a3b8",
+            "fontFamily": "Outfit"
+          }
+        },
+        {
+          "tag": "terminal",
+          "id": "events_term",
+          "attrs": {
+            "theme": "dracula",
+            "title": "asciicast v2 replay",
+            "speed": 1.2,
+            "fontSize": 20,
+            "cols": 80,
+            "rows": 12,
+            "events": [
+              [0.3, "o", "Connecting to build worker...\r\n"],
+              [1.1, "o", "\u001b[32m✔ Connected to node-us-east-1a\u001b[0m\r\n"],
+              [1.8, "o", "Fetching repository: https://github.com/j2v/engine.git\r\n"],
+              [2.6, "o", "Resolving deltas: 100% (4820/4820), done.\r\n"],
+              [3.4, "o", "\u001b[1;36m>>> Starting Rust 1.85 incremental compilation...\u001b[0m\r\n"],
+              [4.2, "o", "   Compiling j2v-types v0.1.0\r\n   Compiling j2v-render v0.1.0\r\n"],
+              [5.0, "o", "\u001b[1;32m✔ Build complete: 0 warnings, 0 errors\u001b[0m\r\n"]
+            ]
+          },
+          "style": {
+            "position": "absolute",
+            "top": "170px",
+            "left": "100px",
+            "width": "1180px"
+          }
+        },
+        {
+          "tag": "div",
+          "id": "cast_info_card",
+          "style": {
+            "position": "absolute",
+            "top": "170px",
+            "left": "1340px",
+            "width": "480px",
+            "backgroundColor": "#131b2e",
+            "borderRadius": "16px",
+            "borderWidth": 1.0,
+            "borderColor": "#1e293b",
+            "padding": "28px",
+            "display": "flex",
+            "flexDirection": "column",
+            "gap": "14px"
+          },
+          "children": [
+            {
+              "tag": "h3",
+              "content": "Asciicast Compatibility",
+              "style": {
+                "color": "#a855f7",
+                "fontSize": "24px",
+                "fontWeight": 600,
+                "fontFamily": "Outfit",
+                "marginBottom": "16px"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "• events: inline [time, code, text] tuples",
+              "style": { "color": "#f1f5f9", "fontSize": "17px", "marginBottom": "10px" }
+            },
+            {
+              "tag": "p",
+              "content": "• src: path or URL to .cast recording file",
+              "style": { "color": "#cbd5e1", "fontSize": "16px", "marginBottom": "10px" }
+            },
+            {
+              "tag": "p",
+              "content": "• speed: playback speed multiplier (e.g. 1.2x)",
+              "style": { "color": "#cbd5e1", "fontSize": "16px", "marginBottom": "10px" }
+            },
+            {
+              "tag": "p",
+              "content": "• VT100 control sequences: \\r, \\n, cursor moves, line clears (\\x1b[K), and display clears (\\x1b[J)",
+              "style": { "color": "#cbd5e1", "fontSize": "16px" }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,829 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Particles Node Showcase",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#0b0f19"
+  },
+  "fonts": [
+    "Outfit"
+  ],
+  "scenes": [
+    {
+      "id": "scene_presets",
+      "duration": "6s",
+      "background": "#0b0f19",
+      "transition": {
+        "preset": "fade",
+        "duration": "0.5s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "id": "presets_title",
+          "content": "J2V Particles Engine — 5 Built-in Presets",
+          "style": {
+            "position": "absolute",
+            "top": "48px",
+            "left": "100px",
+            "fontSize": "44px",
+            "fontWeight": 700,
+            "color": "#f8fafc",
+            "fontFamily": "Outfit"
+          },
+          "animationIn": {
+            "preset": "fadeIn",
+            "duration": "0.5s"
+          }
+        },
+        {
+          "tag": "p",
+          "id": "presets_sub",
+          "content": "Deterministic Mulberry32 physics with instant frame seeking: confetti, sparkles, snow, embers, and bubbles.",
+          "style": {
+            "position": "absolute",
+            "top": "108px",
+            "left": "100px",
+            "fontSize": "22px",
+            "color": "#94a3b8",
+            "fontFamily": "Outfit"
+          }
+        },
+        {
+          "tag": "div",
+          "id": "card_confetti",
+          "style": {
+            "position": "absolute",
+            "top": "170px",
+            "left": "100px",
+            "width": "320px",
+            "height": "820px",
+            "backgroundColor": "#111827",
+            "borderRadius": "16px",
+            "borderWidth": 1.0,
+            "borderColor": "#1f2937",
+            "overflow": "hidden"
+          },
+          "children": [
+            {
+              "tag": "h3",
+              "content": "Confetti (Burst)",
+              "style": {
+                "position": "absolute",
+                "top": "20px",
+                "left": "20px",
+                "fontSize": "22px",
+                "fontWeight": 600,
+                "color": "#f472b6",
+                "fontFamily": "Outfit"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "One-shot burst with flutter sway, drag, and gravity.",
+              "style": {
+                "position": "absolute",
+                "top": "54px",
+                "left": "20px",
+                "right": "20px",
+                "fontSize": "14px",
+                "color": "#9ca3af"
+              }
+            },
+            {
+              "tag": "particles",
+              "id": "fx_confetti",
+              "attrs": {
+                "preset": "confetti",
+                "count": 140,
+                "origin": [0.5, 0.45],
+                "speed": 380,
+                "gravity": 620,
+                "sway": 45,
+                "loop": true,
+                "life": 3.0
+              },
+              "style": {
+                "position": "absolute",
+                "top": "0px",
+                "left": "0px",
+                "width": "320px",
+                "height": "820px"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "id": "card_sparkles",
+          "style": {
+            "position": "absolute",
+            "top": "170px",
+            "left": "450px",
+            "width": "320px",
+            "height": "820px",
+            "backgroundColor": "#111827",
+            "borderRadius": "16px",
+            "borderWidth": 1.0,
+            "borderColor": "#1f2937",
+            "overflow": "hidden"
+          },
+          "children": [
+            {
+              "tag": "h3",
+              "content": "Sparkles (Twinkle)",
+              "style": {
+                "position": "absolute",
+                "top": "20px",
+                "left": "20px",
+                "fontSize": "22px",
+                "fontWeight": 600,
+                "color": "#facc15",
+                "fontFamily": "Outfit"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "Continuous ambient twinkle field with zero gravity.",
+              "style": {
+                "position": "absolute",
+                "top": "54px",
+                "left": "20px",
+                "right": "20px",
+                "fontSize": "14px",
+                "color": "#9ca3af"
+              }
+            },
+            {
+              "tag": "particles",
+              "id": "fx_sparkles",
+              "attrs": {
+                "preset": "sparkles",
+                "count": 90,
+                "twinkle": true,
+                "size": [2, 6]
+              },
+              "style": {
+                "position": "absolute",
+                "top": "0px",
+                "left": "0px",
+                "width": "320px",
+                "height": "820px"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "id": "card_snow",
+          "style": {
+            "position": "absolute",
+            "top": "170px",
+            "left": "800px",
+            "width": "320px",
+            "height": "820px",
+            "backgroundColor": "#111827",
+            "borderRadius": "16px",
+            "borderWidth": 1.0,
+            "borderColor": "#1f2937",
+            "overflow": "hidden"
+          },
+          "children": [
+            {
+              "tag": "h3",
+              "content": "Snow (Drift)",
+              "style": {
+                "position": "absolute",
+                "top": "20px",
+                "left": "20px",
+                "fontSize": "22px",
+                "fontWeight": 600,
+                "color": "#38bdf8",
+                "fontFamily": "Outfit"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "Continuous falling snow with gentle lateral sway.",
+              "style": {
+                "position": "absolute",
+                "top": "54px",
+                "left": "20px",
+                "right": "20px",
+                "fontSize": "14px",
+                "color": "#9ca3af"
+              }
+            },
+            {
+              "tag": "particles",
+              "id": "fx_snow",
+              "attrs": {
+                "preset": "snow",
+                "count": 120,
+                "speed": 75,
+                "sway": 28,
+                "wind": 15
+              },
+              "style": {
+                "position": "absolute",
+                "top": "0px",
+                "left": "0px",
+                "width": "320px",
+                "height": "820px"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "id": "card_embers",
+          "style": {
+            "position": "absolute",
+            "top": "170px",
+            "left": "1150px",
+            "width": "320px",
+            "height": "820px",
+            "backgroundColor": "#111827",
+            "borderRadius": "16px",
+            "borderWidth": 1.0,
+            "borderColor": "#1f2937",
+            "overflow": "hidden"
+          },
+          "children": [
+            {
+              "tag": "h3",
+              "content": "Embers (Rising)",
+              "style": {
+                "position": "absolute",
+                "top": "20px",
+                "left": "20px",
+                "fontSize": "22px",
+                "fontWeight": 600,
+                "color": "#fb923c",
+                "fontFamily": "Outfit"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "Warm fire embers rising upward against gravity.",
+              "style": {
+                "position": "absolute",
+                "top": "54px",
+                "left": "20px",
+                "right": "20px",
+                "fontSize": "14px",
+                "color": "#9ca3af"
+              }
+            },
+            {
+              "tag": "particles",
+              "id": "fx_embers",
+              "attrs": {
+                "preset": "embers",
+                "count": 80,
+                "speed": 85,
+                "twinkle": true,
+                "colors": ["#fbbf24", "#f97316", "#ef4444", "#dc2626"]
+              },
+              "style": {
+                "position": "absolute",
+                "top": "0px",
+                "left": "0px",
+                "width": "320px",
+                "height": "820px"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "id": "card_bubbles",
+          "style": {
+            "position": "absolute",
+            "top": "170px",
+            "left": "1500px",
+            "width": "320px",
+            "height": "820px",
+            "backgroundColor": "#111827",
+            "borderRadius": "16px",
+            "borderWidth": 1.0,
+            "borderColor": "#1f2937",
+            "overflow": "hidden"
+          },
+          "children": [
+            {
+              "tag": "h3",
+              "content": "Bubbles (Floating)",
+              "style": {
+                "position": "absolute",
+                "top": "20px",
+                "left": "20px",
+                "fontSize": "22px",
+                "fontWeight": 600,
+                "color": "#22d3ee",
+                "fontFamily": "Outfit"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "Underwater bubbles gently floating to the surface.",
+              "style": {
+                "position": "absolute",
+                "top": "54px",
+                "left": "20px",
+                "right": "20px",
+                "fontSize": "14px",
+                "color": "#9ca3af"
+              }
+            },
+            {
+              "tag": "particles",
+              "id": "fx_bubbles",
+              "attrs": {
+                "preset": "bubbles",
+                "count": 50,
+                "size": [6, 18],
+                "speed": 55,
+                "sway": 24
+              },
+              "style": {
+                "position": "absolute",
+                "top": "0px",
+                "left": "0px",
+                "width": "320px",
+                "height": "820px"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_burst_physics",
+      "duration": "6s",
+      "background": "#0b0f19",
+      "transition": {
+        "preset": "fade",
+        "duration": "0.5s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "id": "burst_title",
+          "content": "Custom Burst Physics & Trajectory Controls",
+          "style": {
+            "position": "absolute",
+            "top": "48px",
+            "left": "100px",
+            "fontSize": "44px",
+            "fontWeight": 700,
+            "color": "#f8fafc",
+            "fontFamily": "Outfit"
+          }
+        },
+        {
+          "tag": "p",
+          "id": "burst_sub",
+          "content": "Configure origin [x, y], emission angle, cone spread, speed, gravity, wind, sway, and shapes.",
+          "style": {
+            "position": "absolute",
+            "top": "108px",
+            "left": "100px",
+            "fontSize": "22px",
+            "color": "#94a3b8",
+            "fontFamily": "Outfit"
+          }
+        },
+        {
+          "tag": "div",
+          "id": "burst_box1",
+          "style": {
+            "position": "absolute",
+            "top": "170px",
+            "left": "100px",
+            "width": "540px",
+            "height": "820px",
+            "backgroundColor": "#131b2e",
+            "borderRadius": "18px",
+            "borderWidth": 1.0,
+            "borderColor": "#1e293b",
+            "overflow": "hidden"
+          },
+          "children": [
+            {
+              "tag": "h3",
+              "content": "Vertical Fountain (angle -90°, spread 35°)",
+              "style": {
+                "position": "absolute",
+                "top": "24px",
+                "left": "28px",
+                "fontSize": "22px",
+                "fontWeight": 600,
+                "color": "#38bdf8",
+                "fontFamily": "Outfit"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "origin: [0.5, 0.95], speed: 650px/s, gravity: 850px/s², loop: true",
+              "style": {
+                "position": "absolute",
+                "top": "60px",
+                "left": "28px",
+                "right": "28px",
+                "fontSize": "15px",
+                "color": "#64748b"
+              }
+            },
+            {
+              "tag": "particles",
+              "id": "fountain_fx",
+              "attrs": {
+                "emission": "burst",
+                "origin": [0.5, 0.92],
+                "angle": -90,
+                "spread": 35,
+                "speed": 620,
+                "gravity": 780,
+                "count": 180,
+                "life": 2.6,
+                "loop": true,
+                "size": [4, 10],
+                "colors": ["#38bdf8", "#818cf8", "#c084fc", "#e879f9"],
+                "shapes": ["circle", "rect"]
+              },
+              "style": {
+                "position": "absolute",
+                "top": "0px",
+                "left": "0px",
+                "width": "540px",
+                "height": "820px"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "id": "burst_box2",
+          "style": {
+            "position": "absolute",
+            "top": "170px",
+            "left": "690px",
+            "width": "540px",
+            "height": "820px",
+            "backgroundColor": "#131b2e",
+            "borderRadius": "18px",
+            "borderWidth": 1.0,
+            "borderColor": "#1e293b",
+            "overflow": "hidden"
+          },
+          "children": [
+            {
+              "tag": "h3",
+              "content": "Crosswind Blast (wind +450px/s²)",
+              "style": {
+                "position": "absolute",
+                "top": "24px",
+                "left": "28px",
+                "fontSize": "22px",
+                "fontWeight": 600,
+                "color": "#4ade80",
+                "fontFamily": "Outfit"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "origin: [0.1, 0.4], angle: 10°, wind: 450, sway: 55, shapes: ['rect']",
+              "style": {
+                "position": "absolute",
+                "top": "60px",
+                "left": "28px",
+                "right": "28px",
+                "fontSize": "15px",
+                "color": "#64748b"
+              }
+            },
+            {
+              "tag": "particles",
+              "id": "wind_fx",
+              "attrs": {
+                "emission": "burst",
+                "origin": [0.1, 0.4],
+                "angle": 10,
+                "spread": 50,
+                "speed": 340,
+                "gravity": 220,
+                "wind": 450,
+                "sway": 55,
+                "count": 160,
+                "life": 2.8,
+                "loop": true,
+                "shapes": ["rect"],
+                "size": [6, 14],
+                "colors": ["#4ade80", "#22c55e", "#a3e635", "#fde047"]
+              },
+              "style": {
+                "position": "absolute",
+                "top": "0px",
+                "left": "0px",
+                "width": "540px",
+                "height": "820px"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "id": "burst_box3",
+          "style": {
+            "position": "absolute",
+            "top": "170px",
+            "left": "1280px",
+            "width": "540px",
+            "height": "820px",
+            "backgroundColor": "#131b2e",
+            "borderRadius": "18px",
+            "borderWidth": 1.0,
+            "borderColor": "#1e293b",
+            "overflow": "hidden"
+          },
+          "children": [
+            {
+              "tag": "h3",
+              "content": "Omnidirectional 360° Fireworks",
+              "style": {
+                "position": "absolute",
+                "top": "24px",
+                "left": "28px",
+                "fontSize": "22px",
+                "fontWeight": 600,
+                "color": "#f43f5e",
+                "fontFamily": "Outfit"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "spread: 360°, fadeIn: 0.05, fadeOut: 0.5, twinkle: true",
+              "style": {
+                "position": "absolute",
+                "top": "60px",
+                "left": "28px",
+                "right": "28px",
+                "fontSize": "15px",
+                "color": "#64748b"
+              }
+            },
+            {
+              "tag": "particles",
+              "id": "fireworks_fx",
+              "attrs": {
+                "emission": "burst",
+                "origin": [0.5, 0.45],
+                "angle": 0,
+                "spread": 360,
+                "speed": 280,
+                "gravity": 180,
+                "count": 220,
+                "life": 2.4,
+                "loop": true,
+                "twinkle": true,
+                "fadeIn": 0.05,
+                "fadeOut": 0.5,
+                "shapes": ["circle"],
+                "size": [3, 9],
+                "colors": ["#f43f5e", "#fb7185", "#fda4af", "#ffffff", "#facc15"]
+              },
+              "style": {
+                "position": "absolute",
+                "top": "0px",
+                "left": "0px",
+                "width": "540px",
+                "height": "820px"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_seeds_repeatability",
+      "duration": "5s",
+      "background": "#0b0f19",
+      "transition": {
+        "preset": "fade",
+        "duration": "0.5s"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "id": "seed_title",
+          "content": "Deterministic PRNG: Seed Consistency",
+          "style": {
+            "position": "absolute",
+            "top": "48px",
+            "left": "100px",
+            "fontSize": "44px",
+            "fontWeight": 700,
+            "color": "#f8fafc",
+            "fontFamily": "Outfit"
+          }
+        },
+        {
+          "tag": "p",
+          "id": "seed_sub",
+          "content": "Identical seeds guarantee 100% pixel-perfect frame replay across video renders. Different seeds yield variations.",
+          "style": {
+            "position": "absolute",
+            "top": "108px",
+            "left": "100px",
+            "fontSize": "22px",
+            "color": "#94a3b8",
+            "fontFamily": "Outfit"
+          }
+        },
+        {
+          "tag": "div",
+          "id": "seed_card1",
+          "style": {
+            "position": "absolute",
+            "top": "170px",
+            "left": "100px",
+            "width": "540px",
+            "height": "820px",
+            "backgroundColor": "#131b2e",
+            "borderRadius": "18px",
+            "borderWidth": 2.0,
+            "borderColor": "#38bdf8",
+            "overflow": "hidden"
+          },
+          "children": [
+            {
+              "tag": "h3",
+              "content": "Seed #42 (Instance A)",
+              "style": {
+                "position": "absolute",
+                "top": "24px",
+                "left": "28px",
+                "fontSize": "22px",
+                "fontWeight": 600,
+                "color": "#38bdf8",
+                "fontFamily": "Outfit"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "Base deterministic simulation instance",
+              "style": {
+                "position": "absolute",
+                "top": "60px",
+                "left": "28px",
+                "fontSize": "15px",
+                "color": "#94a3b8"
+              }
+            },
+            {
+              "tag": "particles",
+              "id": "seed_fx_a",
+              "attrs": {
+                "preset": "confetti",
+                "seed": 42,
+                "count": 100,
+                "loop": true,
+                "life": 3.0
+              },
+              "style": {
+                "position": "absolute",
+                "top": "0px",
+                "left": "0px",
+                "width": "540px",
+                "height": "820px"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "id": "seed_card2",
+          "style": {
+            "position": "absolute",
+            "top": "170px",
+            "left": "690px",
+            "width": "540px",
+            "height": "820px",
+            "backgroundColor": "#131b2e",
+            "borderRadius": "18px",
+            "borderWidth": 2.0,
+            "borderColor": "#a855f7",
+            "overflow": "hidden"
+          },
+          "children": [
+            {
+              "tag": "h3",
+              "content": "Seed #999 (Variation B)",
+              "style": {
+                "position": "absolute",
+                "top": "24px",
+                "left": "28px",
+                "fontSize": "22px",
+                "fontWeight": 600,
+                "color": "#a855f7",
+                "fontFamily": "Outfit"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "Distinct seed produces completely varied particle angles",
+              "style": {
+                "position": "absolute",
+                "top": "60px",
+                "left": "28px",
+                "fontSize": "15px",
+                "color": "#94a3b8"
+              }
+            },
+            {
+              "tag": "particles",
+              "id": "seed_fx_b",
+              "attrs": {
+                "preset": "confetti",
+                "seed": 999,
+                "count": 100,
+                "loop": true,
+                "life": 3.0
+              },
+              "style": {
+                "position": "absolute",
+                "top": "0px",
+                "left": "0px",
+                "width": "540px",
+                "height": "820px"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "id": "seed_card3",
+          "style": {
+            "position": "absolute",
+            "top": "170px",
+            "left": "1280px",
+            "width": "540px",
+            "height": "820px",
+            "backgroundColor": "#131b2e",
+            "borderRadius": "18px",
+            "borderWidth": 2.0,
+            "borderColor": "#38bdf8",
+            "overflow": "hidden"
+          },
+          "children": [
+            {
+              "tag": "h3",
+              "content": "Seed #42 (Exact Clone of A)",
+              "style": {
+                "position": "absolute",
+                "top": "24px",
+                "left": "28px",
+                "fontSize": "22px",
+                "fontWeight": 600,
+                "color": "#38bdf8",
+                "fontFamily": "Outfit"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "Mirrors Instance A with 100% mathematical fidelity",
+              "style": {
+                "position": "absolute",
+                "top": "60px",
+                "left": "28px",
+                "fontSize": "15px",
+                "color": "#94a3b8"
+              }
+            },
+            {
+              "tag": "particles",
+              "id": "seed_fx_c",
+              "attrs": {
+                "preset": "confetti",
+                "seed": 42,
+                "count": 100,
+                "loop": true,
+                "life": 3.0
+              },
+              "style": {
+                "position": "absolute",
+                "top": "0px",
+                "left": "0px",
+                "width": "540px",
+                "height": "820px"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
