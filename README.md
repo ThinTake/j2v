@@ -236,6 +236,13 @@ j2v render project.json -o output.mp4 --no-audio
   - **Declarative Primitives & glTF/GLB Models**: Supports cubes, spheres, cylinders, cones, custom triangle meshes, and external `.glb`/`.gltf` model files with skeletal animation timeline synchronization.
   - Resilient fallback: renders an isometric 3D wireframe preview card if the extension is missing or unaccelerated.
   - See [`docs/3d-node.md`](docs/3d-node.md) and [`examples/3d-demo.json`](examples/3d-demo.json).
+- **Deterministic 2D Particles (`<particles>`):**
+  - Pure Mulberry32 PRNG mathematical simulation strictly mirroring the JavaScript engine for 100% frame-scrubbing repeatability.
+  - 5 built-in presets (`confetti`, `sparkles`, `snow`, `embers`, `bubbles`), burst & continuous emission, directional physics (angle, spread, gravity, wind, sway), and custom shapes (`rect`, `circle`).
+  - See [`docs/particles-node.md`](docs/particles-node.md) and [`examples/particles-demo.json`](examples/particles-demo.json).
+- **Interactive Terminal Emulator (`<terminal>`):**
+  - Simulated human typing workflows, asciicast `.cast` replay streams, macOS window chrome with traffic light controls, bundled `Noto Sans Mono` variable typography, and full 16/256/24-bit Truecolor ANSI formatting.
+  - See [`docs/terminal-node.md`](docs/terminal-node.md) and [`examples/terminal-demo.json`](examples/terminal-demo.json).
 
 ---
 
