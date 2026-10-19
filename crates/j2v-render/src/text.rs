@@ -1592,6 +1592,7 @@ mod tests {
             .unwrap_or(f32::NAN)
     }
 
+    #[allow(dead_code)]
     fn glyph_top(text: &str, start: usize, end: usize, font_size: f32) -> f32 {
         let font_reg = FontRegistry::new();
         let params = TextRenderParams {

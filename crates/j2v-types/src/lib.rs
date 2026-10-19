@@ -222,6 +222,14 @@ pub fn parse_project_json_with_base_dir(
         for (k, v) in vars_obj {
             if let Some(s) = v.as_str() {
                 vars_map.insert(k.clone(), s.to_string());
+            } else if let Some(inner) = v.as_object() {
+                if let Some(s) = inner.get("value").and_then(|val| val.as_str()) {
+                    vars_map.insert(k.clone(), s.to_string());
+                } else if let Some(n) = inner.get("value").and_then(|val| val.as_f64()) {
+                    vars_map.insert(k.clone(), n.to_string());
+                }
+            } else if let Some(n) = v.as_f64() {
+                vars_map.insert(k.clone(), n.to_string());
             }
         }
         substitute_variables(&mut val, &vars_map);

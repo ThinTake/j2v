@@ -305,16 +305,30 @@ pub fn validate_node(
                 }
             }
         }
+        "chart" => {
+            if attrs.and_then(|a| a.get("src")).is_some() && attrs.and_then(|a| a.get("data")).is_none() {
+                issues.push(ValidationError {
+                    path: format!("{}/attrs/src", ptr.to_rfc6902()),
+                    message: "<chart> attrs.src is not supported in the native engine".to_string(),
+                    severity: ValidationSeverity::Warning,
+                    suggestion: Some("Provide chart series inline using 'attrs.data': [{ label, value }, ...].".to_string()),
+                    scene: scene.map(|s| s.to_string()),
+                    scene_index,
+                    node_id: node_id.map(|s| s.to_string()),
+                    node_tag: Some(tag.to_string()),
+                });
+            }
+        }
         "table" => {
             if let Some(ch) = children {
                 for (c_idx, child_val) in ch.iter().enumerate() {
                     if let Some(ch_tag) = child_val.get("tag").and_then(|v| v.as_str()) {
-                        if ch_tag != "tr" && ch_tag != "col" && ch_tag != "colgroup" {
+                        if !matches!(ch_tag, "tr" | "thead" | "tbody" | "tfoot" | "caption" | "colgroup" | "col") {
                             issues.push(ValidationError {
                                 path: format!("{}/children/{}", ptr.to_rfc6902(), c_idx),
-                                message: format!("Direct children of <table> must be <tr> rows, but found <{}>", ch_tag),
+                                message: format!("Direct children of <table> must be <tr>, <thead>, <tbody>, <tfoot>, <caption>, <colgroup>, or <col>, but found <{}>", ch_tag),
                                 severity: ValidationSeverity::Warning,
-                                suggestion: Some("Wrap cell nodes inside <tr> rows.".to_string()),
+                                suggestion: Some("Place row and section content inside <tr> rows or table sections.".to_string()),
                                 scene: scene.map(|s| s.to_string()),
                                 scene_index,
                                 node_id: node_id.map(|s| s.to_string()),

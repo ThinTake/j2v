@@ -285,3 +285,155 @@ fn test_known_animation_and_transition_presets() {
     assert_eq!(report.warnings.len(), 0, "Warnings: {:?}", report.warnings);
 }
 
+#[test]
+fn test_variable_expressions_in_typed_fields() {
+    // 1. Defined variables with object { value: ... } and string formats
+    let project = json!({
+        "meta": {
+            "title": "Var Test",
+            "width": 400,
+            "height": 300,
+            "fps": 30
+        },
+        "variables": {
+            "darkCard": { "value": "#101828" },
+            "boxWidth": "250px",
+            "boxPadding": "12px 24px",
+            "mainFont": "Inter"
+        },
+        "scenes": [
+            {
+                "id": "s1",
+                "duration": "2s",
+                "nodes": [
+                    {
+                        "tag": "div",
+                        "content": "hi",
+                        "style": {
+                            "backgroundColor": "${darkCard}",
+                            "width": "${boxWidth}",
+                            "padding": "${boxPadding}",
+                            "fontFamily": "${mainFont}"
+                        }
+                    }
+                ]
+            }
+        ]
+    });
+
+    let report = validate_project_value(&project);
+    assert!(report.success, "Validation errors: {:?}", report.errors);
+    assert_eq!(report.errors.len(), 0);
+
+    // 2. Unresolved variable token in standalone scene must not crash schema deserialization
+    let standalone = json!({
+        "meta": { "title": "t", "width": 400, "height": 300, "fps": 30 },
+        "scenes": [
+            {
+                "id": "s1",
+                "duration": "2s",
+                "nodes": [
+                    {
+                        "tag": "div",
+                        "content": "hi",
+                        "style": {
+                            "color": "${unresolvedColor}",
+                            "width": "${unresolvedWidth}"
+                        }
+                    }
+                ]
+            }
+        ]
+    });
+
+    let report2 = validate_project_value(&standalone);
+    assert!(report2.success, "Validation errors: {:?}", report2.errors);
+    assert_eq!(report2.errors.len(), 0);
+}
+
+#[test]
+fn test_known_css_properties_invariants() {
+    use j2v_types::validator::KNOWN_CSS_PROPERTIES;
+    use j2v_types::Style;
+
+    assert_eq!(KNOWN_CSS_PROPERTIES.len(), 132);
+
+    // Assert that the 22 phantom properties are excluded from KNOWN_CSS_PROPERTIES
+    let phantoms = [
+        "boxSizing", "gridAutoColumns", "gridAutoFlow", "gridAutoRows", "gridColumnEnd",
+        "gridColumnGap", "gridColumnStart", "gridGap", "gridRowEnd", "gridRowGap",
+        "gridRowStart", "gridTemplateAreas", "justifyItems", "justifySelf", "objectPosition",
+        "order", "overflowX", "overflowY", "pointerEvents", "userSelect", "visibility", "wordBreak",
+    ];
+    for p in phantoms {
+        assert!(!KNOWN_CSS_PROPERTIES.contains(&p), "Phantom property '{}' should not be in KNOWN_CSS_PROPERTIES", p);
+    }
+
+    // Assert that renderer properties are present
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"x"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"y"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"mixBlendMode"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"backgroundClip"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"textStroke"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"lineClamp"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"borderCollapse"));
+
+    // Assert that Style struct deserializes all 132 known properties without error
+    let mut map = serde_json::Map::new();
+    for &prop in KNOWN_CSS_PROPERTIES {
+        map.insert(prop.to_string(), serde_json::Value::Null);
+    }
+    let res: Result<Style, _> = serde_json::from_value(serde_json::Value::Object(map));
+    assert!(res.is_ok(), "Style failed to deserialize: {:?}", res.err());
+}
+
+#[test]
+fn test_unsupported_css_property_warning() {
+    let project = json!({
+        "scenes": [
+            {
+                "id": "s1",
+                "nodes": [
+                    {
+                        "tag": "div",
+                        "style": {
+                            "visibility": "hidden"
+                        }
+                    }
+                ]
+            }
+        ]
+    });
+    let report = validate_project_value(&project);
+    let warn = report.warnings.iter().find(|w| w.message.contains("'visibility'"));
+    assert!(warn.is_some(), "Expected warning for unsupported property 'visibility', got: {:?}", report.warnings);
+    assert!(warn.unwrap().suggestion.as_ref().unwrap().contains("opacity: 0"));
+}
+
+#[test]
+fn test_table_sections_valid() {
+    let project = json!({
+        "scenes": [
+            {
+                "id": "s1",
+                "nodes": [
+                    {
+                        "tag": "table",
+                        "children": [
+                            { "tag": "caption", "content": "My Table" },
+                            { "tag": "colgroup", "children": [{ "tag": "col" }] },
+                            { "tag": "thead", "children": [{ "tag": "tr", "children": [{ "tag": "th", "content": "A" }] }] },
+                            { "tag": "tbody", "children": [{ "tag": "tr", "children": [{ "tag": "td", "content": "1" }] }] },
+                            { "tag": "tfoot", "children": [{ "tag": "tr", "children": [{ "tag": "td", "content": "Total" }] }] }
+                        ]
+                    }
+                ]
+            }
+        ]
+    });
+    let report = validate_project_value(&project);
+    assert!(report.success, "Errors: {:?}", report.errors);
+    let table_warnings: Vec<_> = report.warnings.iter().filter(|w| w.message.contains("Direct children of <table>")).collect();
+    assert_eq!(table_warnings.len(), 0, "Unexpected table child warnings: {:?}", table_warnings);
+}
+

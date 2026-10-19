@@ -515,21 +515,28 @@ fn extension_hint(src: &str) -> &str {
     }
 }
 
-fn is_remote_src(src: &str) -> bool {
-    let lower = src.to_ascii_lowercase();
-    ["http:", "https:", "file:", "blob:", "data:"]
-        .iter()
-        .any(|p| lower.starts_with(p))
-}
-
-/// Load `.srt`/`.vtt` cues from a local file. Remote URLs are unsupported in
-/// the offline renderer (`None` → renders nothing).
+/// Load `.srt`/`.vtt` cues from a local file or remote URL.
 pub fn load_file_cues(src: &str) -> Option<Vec<Cue>> {
-    if src.trim().is_empty() || is_remote_src(src.trim()) {
+    let s = src.trim();
+    if s.is_empty() {
         return None;
     }
-    let text = std::fs::read_to_string(src.trim()).ok()?;
-    Some(parse_captions(&text, Some(extension_hint(src.trim()))))
+    let text = if s.starts_with("http://") || s.starts_with("https://") {
+        reqwest::blocking::Client::builder()
+            .timeout(std::time::Duration::from_secs(15))
+            .build()
+            .ok()?
+            .get(s)
+            .send()
+            .ok()?
+            .error_for_status()
+            .ok()?
+            .text()
+            .ok()?
+    } else {
+        std::fs::read_to_string(s).ok()?
+    };
+    Some(parse_captions(&text, Some(extension_hint(s))))
 }
 
 /// Resolve the cue list: file wins when loaded, else inline cues.

@@ -12,7 +12,7 @@ where
         Some(serde_json::Value::Number(n)) => Ok(n.as_f64().map(|v| v as f32)),
         Some(serde_json::Value::String(s)) => {
             let trimmed = s.trim();
-            if trimmed.is_empty() {
+            if trimmed.is_empty() || trimmed.starts_with("${") || (trimmed.starts_with('$') && trimmed.len() > 1) {
                 Ok(None)
             } else {
                 trimmed.parse::<f32>().map(Some).map_err(D::Error::custom)

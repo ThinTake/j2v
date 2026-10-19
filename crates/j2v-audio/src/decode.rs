@@ -186,8 +186,32 @@ impl AudioCache {
 }
 
 fn read_source_bytes(path: &str) -> Result<Vec<u8>, AudioError> {
-    if path.starts_with("http://") || path.starts_with("https://") {
-        let resp = reqwest::blocking::get(path).map_err(|e| AudioError::Http {
+    if let Some(rest) = path.strip_prefix("data:") {
+        if let Some((_, b64)) = rest.split_once(";base64,") {
+            use base64::Engine;
+            base64::engine::general_purpose::STANDARD
+                .decode(b64.trim())
+                .map_err(|e| AudioError::Decode {
+                    src: "data:...".to_string(),
+                    reason: format!("Base64 decode failed: {}", e),
+                })
+        } else if let Some((_, raw)) = rest.split_once(',') {
+            Ok(raw.as_bytes().to_vec())
+        } else {
+            Err(AudioError::Decode {
+                src: "data:...".to_string(),
+                reason: "Invalid data URI format".to_string(),
+            })
+        }
+    } else if path.starts_with("http://") || path.starts_with("https://") {
+        let client = reqwest::blocking::Client::builder()
+            .timeout(std::time::Duration::from_secs(15))
+            .build()
+            .map_err(|e| AudioError::Http {
+                src: path.to_string(),
+                reason: format!("Client build error: {}", e),
+            })?;
+        let resp = client.get(path).send().map_err(|e| AudioError::Http {
             src: path.to_string(),
             reason: e.to_string(),
         })?;
@@ -218,7 +242,22 @@ fn decode_source(path: &str) -> Result<AudioClip, AudioError> {
     let mss = MediaSourceStream::new(cursor, Default::default());
 
     let mut hint = Hint::new();
-    if let Some(ext) = Path::new(path).extension().and_then(|e| e.to_str()) {
+    if let Some(rest) = path.strip_prefix("data:") {
+        if let Some((mime, _)) = rest.split_once(';') {
+            let m = mime.to_lowercase();
+            if m.contains("wav") {
+                hint.with_extension("wav");
+            } else if m.contains("mp3") || m.contains("mpeg") {
+                hint.with_extension("mp3");
+            } else if m.contains("ogg") {
+                hint.with_extension("ogg");
+            } else if m.contains("flac") {
+                hint.with_extension("flac");
+            } else if m.contains("aac") || m.contains("m4a") {
+                hint.with_extension("aac");
+            }
+        }
+    } else if let Some(ext) = Path::new(path).extension().and_then(|e| e.to_str()) {
         hint.with_extension(ext);
     }
 

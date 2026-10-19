@@ -38,7 +38,9 @@ impl<'de> Deserialize<'de> for LengthPercentageAuto {
             serde_json::Value::String(s) => {
                 let trimmed = s.trim();
                 let token = trimmed.split_whitespace().next().unwrap_or(trimmed);
-                if token.eq_ignore_ascii_case("auto") {
+                if token.starts_with("${") || (token.starts_with('$') && token.len() > 1) {
+                    Ok(LengthPercentageAuto::Points(0.0))
+                } else if token.eq_ignore_ascii_case("auto") {
                     Ok(LengthPercentageAuto::Auto)
                 } else if token.ends_with('%') {
                     let pct = token[..token.len() - 1]
@@ -102,7 +104,9 @@ impl<'de> Deserialize<'de> for LengthPercentage {
             serde_json::Value::String(s) => {
                 let trimmed = s.trim();
                 let token = trimmed.split_whitespace().next().unwrap_or(trimmed);
-                if token.ends_with('%') {
+                if token.starts_with("${") || (token.starts_with('$') && token.len() > 1) {
+                    Ok(LengthPercentage::Points(0.0))
+                } else if token.ends_with('%') {
                     let pct = token[..token.len() - 1]
                         .trim()
                         .parse::<f32>()
@@ -401,7 +405,11 @@ impl<'de> Deserialize<'de> for Color {
     {
         use serde::de::Error;
         let s = String::deserialize(deserializer)?;
-        Color::parse(&s).ok_or_else(|| D::Error::custom(format!("Unrecognized color format: '{}'", s)))
+        let trimmed = s.trim();
+        if trimmed.starts_with("${") || (trimmed.starts_with('$') && trimmed.len() > 1) {
+            return Ok(Color::TRANSPARENT);
+        }
+        Color::parse(trimmed).ok_or_else(|| D::Error::custom(format!("Unrecognized color format: '{}'", s)))
     }
 }
 

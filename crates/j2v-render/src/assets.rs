@@ -28,16 +28,39 @@ impl ImageCache {
         self.base_dir = Some(base_dir.as_ref().to_path_buf());
     }
 
+    pub fn base_dir(&self) -> Option<&Path> {
+        self.base_dir.as_deref()
+    }
+
     pub fn get_or_load(&self, src: &str) -> Result<Image, String> {
         let mut map = self.cache.lock().map_err(|e| e.to_string())?;
         if let Some(img) = map.get(src) {
             return Ok(img.clone());
         }
 
-        let bytes = if src.starts_with("http://") || src.starts_with("https://") {
-            reqwest::blocking::get(src)
+        let bytes = if let Some(rest) = src.strip_prefix("data:") {
+            if let Some((_, b64)) = rest.split_once(";base64,") {
+                use base64::Engine;
+                base64::engine::general_purpose::STANDARD
+                    .decode(b64.trim())
+                    .map_err(|e| format!("Failed to decode base64 data URI: {}", e))?
+            } else if let Some((_, raw)) = rest.split_once(',') {
+                raw.as_bytes().to_vec()
+            } else {
+                return Err("Invalid data URI format".to_string());
+            }
+        } else if src.starts_with("http://") || src.starts_with("https://") {
+            let client = reqwest::blocking::Client::builder()
+                .timeout(std::time::Duration::from_secs(15))
+                .build()
+                .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
+            let resp = client
+                .get(src)
+                .send()
                 .map_err(|e| format!("Failed to fetch '{}': {}", src, e))?
-                .bytes()
+                .error_for_status()
+                .map_err(|e| format!("HTTP error fetching '{}': {}", src, e))?;
+            resp.bytes()
                 .map_err(|e| format!("Failed to read response body for '{}': {}", src, e))?
                 .to_vec()
         } else {

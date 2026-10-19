@@ -187,6 +187,14 @@ pub fn evaluate_preset_out(
                 transform: Mat4::from_scale(Vec3::new(scale, scale, 1.0)),
             }
         }
+        "bounceout" => {
+            let spring = Easing::Spring { stiffness: 180.0, damping: 12.0, mass: 1.0 };
+            let val = spring.evaluate(1.0 - progress).max(0.0);
+            AnimatedTransformState {
+                opacity: (1.0 - progress).clamp(0.0, 1.0),
+                transform: Mat4::from_scale(Vec3::new(val, val, 1.0)),
+            }
+        }
         "rotateout" | "spin" => {
             let angle = eased * 0.35;
             let scale = 1.0 - 0.3 * eased;

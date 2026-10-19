@@ -1145,7 +1145,16 @@ pub fn render_terminal_node(
             .unwrap_or(1.0);
         parse_cast_events(ev_arr, speed)
     } else if let Some(src) = attrs.get("src").and_then(|v| v.as_str()) {
-        if let Ok(cast_text) = std::fs::read_to_string(src) {
+        let text = if src.starts_with("http://") || src.starts_with("https://") {
+            reqwest::blocking::Client::builder()
+                .timeout(std::time::Duration::from_secs(15))
+                .build()
+                .ok()
+                .and_then(|c| c.get(src).send().ok()?.error_for_status().ok()?.text().ok())
+        } else {
+            std::fs::read_to_string(src).ok()
+        };
+        if let Some(cast_text) = text {
             let lines: Vec<&str> = cast_text.lines().collect();
             let mut ev_values = Vec::new();
             for l in lines.iter().skip(1) {

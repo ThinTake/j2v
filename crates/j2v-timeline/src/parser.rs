@@ -80,75 +80,115 @@ fn try_parse_relative(s: &str) -> Option<TimeValue> {
     })
 }
 
+fn parse_offset_components(off_str: &str) -> Result<(f64, TimeUnit), String> {
+    let off_trimmed = off_str.trim();
+    if off_trimmed.is_empty() {
+        return Err("Empty offset in relative time".to_string());
+    }
+    let (num_str, unit) = if off_trimmed.ends_with("ms") {
+        (&off_trimmed[..off_trimmed.len() - 2], TimeUnit::Milliseconds)
+    } else if off_trimmed.ends_with('s') {
+        (&off_trimmed[..off_trimmed.len() - 1], TimeUnit::Seconds)
+    } else if off_trimmed.ends_with('m') {
+        (&off_trimmed[..off_trimmed.len() - 1], TimeUnit::Minutes)
+    } else if off_trimmed.ends_with('f') {
+        (&off_trimmed[..off_trimmed.len() - 1], TimeUnit::Frames)
+    } else {
+        return Err(format!("Missing or unknown unit in offset: '{}'", off_trimmed));
+    };
+
+    let val = num_str.trim().parse::<f64>().map_err(|e| e.to_string())?;
+    Ok((val, unit))
+}
+
+fn parse_anchor(anchor_str: &str) -> Result<TimeAnchor, String> {
+    if anchor_str.eq_ignore_ascii_case("start") {
+        Ok(TimeAnchor::Start)
+    } else if anchor_str.eq_ignore_ascii_case("end") {
+        Ok(TimeAnchor::End)
+    } else if anchor_str.ends_with('%') {
+        let pct = anchor_str[..anchor_str.len() - 1]
+            .trim()
+            .parse::<f64>()
+            .map_err(|e| format!("Invalid percentage anchor: {}", e))?
+            / 100.0;
+        Ok(TimeAnchor::Percent(pct))
+    } else {
+        Err(format!("Unknown anchor: '{}'", anchor_str))
+    }
+}
+
 fn parse_relative_components(s: &str) -> Result<(String, TimeAnchor, f64, TimeUnit), String> {
-    // Relative format: <id>[@<anchor>][ +- <offset><unit>]
-    // Find sign if any: '+' or '-' (not preceded by 'e' or 'E' in float)
-    let mut split_idx = None;
-    let mut sign = 1.0;
+    let s = s.trim();
+    if s.is_empty() {
+        return Err("Empty relative time".to_string());
+    }
 
-    let chars: Vec<char> = s.chars().collect();
-    for (i, &c) in chars.iter().enumerate() {
-        if (c == '+' || c == '-') && i > 0 {
-            split_idx = Some(i);
-            if c == '-' {
-                sign = -1.0;
+    if let Some(at_idx) = s.find('@') {
+        let id = s[..at_idx].trim().to_string();
+        if id.is_empty() {
+            return Err("Empty reference id".to_string());
+        }
+        let rest = s[at_idx + 1..].trim();
+        // rest has format: <anchor>[ +- <offset><unit>]
+        let mut split_pos = None;
+        for (i, c) in rest.char_indices() {
+            if c == '+' {
+                split_pos = Some((i, 1.0));
+                break;
+            } else if c == '-' {
+                split_pos = Some((i, -1.0));
+                break;
             }
-            break;
         }
-    }
 
-    let (base_part, offset, offset_unit) = if let Some(idx) = split_idx {
-        let base = s[..idx].trim();
-        let off_str = s[idx + 1..].trim();
-        if off_str.is_empty() {
-            return Err("Empty offset in relative time".to_string());
-        }
-        let (num_str, unit) = if off_str.ends_with("ms") {
-            (&off_str[..off_str.len() - 2], TimeUnit::Milliseconds)
-        } else if off_str.ends_with('s') {
-            (&off_str[..off_str.len() - 1], TimeUnit::Seconds)
-        } else if off_str.ends_with('m') {
-            (&off_str[..off_str.len() - 1], TimeUnit::Minutes)
-        } else if off_str.ends_with('f') {
-            (&off_str[..off_str.len() - 1], TimeUnit::Frames)
+        let (anchor_str, offset, offset_unit) = if let Some((idx, sgn)) = split_pos {
+            let anchor = rest[..idx].trim();
+            let off_str = rest[idx + 1..].trim();
+            let (val, unit) = parse_offset_components(off_str)?;
+            (anchor, sgn * val, unit)
         } else {
-            return Err(format!("Missing or unknown unit in offset: '{}'", off_str));
+            (rest, 0.0, TimeUnit::Seconds)
         };
 
-        let val = num_str.trim().parse::<f64>().map_err(|e| e.to_string())?;
-        (base, sign * val, unit)
+        let anchor = parse_anchor(anchor_str)?;
+        Ok((id, anchor, offset, offset_unit))
     } else {
-        (s.trim(), 0.0, TimeUnit::Seconds)
-    };
+        // No '@'. Format is: <id>[ +- <offset><unit>]
+        if let Some(plus_idx) = s.rfind('+') {
+            let id = s[..plus_idx].trim().to_string();
+            let off_str = s[plus_idx + 1..].trim();
+            let (val, unit) = parse_offset_components(off_str)?;
+            if id.is_empty() {
+                return Err("Empty reference id".to_string());
+            }
+            return Ok((id, TimeAnchor::End, val, unit));
+        }
 
-    // Now parse base_part: <id>[@<anchor>]
-    let (id, anchor) = if let Some(at_idx) = base_part.find('@') {
-        let id = base_part[..at_idx].trim().to_string();
-        let anchor_str = base_part[at_idx + 1..].trim();
-        let anchor = if anchor_str.eq_ignore_ascii_case("start") {
-            TimeAnchor::Start
-        } else if anchor_str.eq_ignore_ascii_case("end") {
-            TimeAnchor::End
-        } else if anchor_str.ends_with('%') {
-            let pct = anchor_str[..anchor_str.len() - 1]
-                .trim()
-                .parse::<f64>()
-                .map_err(|e| format!("Invalid percentage anchor: {}", e))?
-                / 100.0;
-            TimeAnchor::Percent(pct)
+        // For '-', an ID might contain '-' (e.g. 'card-1', 'narrator-en').
+        // Check candidate '-' from right to left. If remainder parses as an offset, split there.
+        let mut split = None;
+        for (i, c) in s.char_indices().rev() {
+            if c == '-' && i > 0 {
+                let off_str = s[i + 1..].trim();
+                if let Ok((val, unit)) = parse_offset_components(off_str) {
+                    split = Some((i, -val, unit));
+                    break;
+                }
+            }
+        }
+
+        if let Some((idx, offset, offset_unit)) = split {
+            let id = s[..idx].trim().to_string();
+            if id.is_empty() {
+                return Err("Empty reference id".to_string());
+            }
+            Ok((id, TimeAnchor::End, offset, offset_unit))
         } else {
-            return Err(format!("Unknown anchor: '{}'", anchor_str));
-        };
-        (id, anchor)
-    } else {
-        (base_part.to_string(), TimeAnchor::End) // default anchor is @end
-    };
-
-    if id.is_empty() {
-        return Err("Empty reference id".to_string());
+            let id = s.to_string();
+            Ok((id, TimeAnchor::End, 0.0, TimeUnit::Seconds))
+        }
     }
-
-    Ok((id, anchor, offset, offset_unit))
 }
 
 #[cfg(test)]
@@ -212,6 +252,97 @@ mod tests {
                 assert_eq!(offset, 0.5);
                 assert_eq!(offset_unit, TimeUnit::Seconds);
                 assert_eq!(min_duration, Some(TimeValue::Absolute { value: 2.0, unit: TimeUnit::Seconds }));
+            }
+            _ => panic!("Expected until duration"),
+        }
+    }
+
+    #[test]
+    fn test_parse_hyphenated_ids_and_relative_expressions() {
+        // Hyphenated node id with anchor and no offset
+        assert_eq!(
+            parse_time_value("narrator-en@start").unwrap(),
+            TimeValue::Relative {
+                reference_id: "narrator-en".to_string(),
+                anchor: TimeAnchor::Start,
+                offset: 0.0,
+                offset_unit: TimeUnit::Seconds,
+            }
+        );
+
+        // Hyphenated id with anchor and positive offset
+        assert_eq!(
+            parse_time_value("card-1@start + 0.3s").unwrap(),
+            TimeValue::Relative {
+                reference_id: "card-1".to_string(),
+                anchor: TimeAnchor::Start,
+                offset: 0.3,
+                offset_unit: TimeUnit::Seconds,
+            }
+        );
+
+        // Hyphenated id with anchor and negative offset
+        assert_eq!(
+            parse_time_value("hero-title@end - 0.5s").unwrap(),
+            TimeValue::Relative {
+                reference_id: "hero-title".to_string(),
+                anchor: TimeAnchor::End,
+                offset: -0.5,
+                offset_unit: TimeUnit::Seconds,
+            }
+        );
+
+        // Plain hyphenated id (defaults to anchor @end, offset 0)
+        assert_eq!(
+            parse_time_value("card-1").unwrap(),
+            TimeValue::Relative {
+                reference_id: "card-1".to_string(),
+                anchor: TimeAnchor::End,
+                offset: 0.0,
+                offset_unit: TimeUnit::Seconds,
+            }
+        );
+
+        // Plain hyphenated id with offset
+        assert_eq!(
+            parse_time_value("hero-title + 1s").unwrap(),
+            TimeValue::Relative {
+                reference_id: "hero-title".to_string(),
+                anchor: TimeAnchor::End,
+                offset: 1.0,
+                offset_unit: TimeUnit::Seconds,
+            }
+        );
+        assert_eq!(
+            parse_time_value("card-1 - 0.2s").unwrap(),
+            TimeValue::Relative {
+                reference_id: "card-1".to_string(),
+                anchor: TimeAnchor::End,
+                offset: -0.2,
+                offset_unit: TimeUnit::Seconds,
+            }
+        );
+
+        // until: with hyphenated id and pipe fallback
+        let dur = parse_duration_value("until:narrator-en@end|2s").unwrap();
+        match dur {
+            DurationValue::Until { target_id, target_anchor, offset, offset_unit, min_duration } => {
+                assert_eq!(target_id, "narrator-en");
+                assert_eq!(target_anchor, TimeAnchor::End);
+                assert_eq!(offset, 0.0);
+                assert_eq!(offset_unit, TimeUnit::Seconds);
+                assert_eq!(min_duration, Some(TimeValue::Absolute { value: 2.0, unit: TimeUnit::Seconds }));
+            }
+            _ => panic!("Expected until duration"),
+        }
+
+        // until: with hyphenated id without pipe fallback
+        let dur = parse_duration_value("until:card-1@end").unwrap();
+        match dur {
+            DurationValue::Until { target_id, target_anchor, offset, .. } => {
+                assert_eq!(target_id, "card-1");
+                assert_eq!(target_anchor, TimeAnchor::End);
+                assert_eq!(offset, 0.0);
             }
             _ => panic!("Expected until duration"),
         }

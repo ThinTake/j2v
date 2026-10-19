@@ -54,12 +54,19 @@ pub extern "C" fn j2v_3d_render_frame(
         }
     };
 
-    let buffer = unsafe { std::slice::from_raw_parts_mut(out_rgba_pixels, out_rgba_len) };
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let buffer = unsafe { std::slice::from_raw_parts_mut(out_rgba_pixels, out_rgba_len) };
+        render_scene_frame(&desc, time_seconds, width, height, buffer)
+    }));
 
-    match render_scene_frame(&desc, time_seconds, width, height, buffer) {
-        Ok(()) => 0,
-        Err(err) => {
+    match result {
+        Ok(Ok(())) => 0,
+        Ok(Err(err)) => {
             eprintln!("j2v-3d: Rendering error: {}", err);
+            -4
+        }
+        Err(payload) => {
+            eprintln!("j2v-3d: Panic caught during 3D frame rendering: {:?}", payload);
             -4
         }
     }

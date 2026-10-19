@@ -53,13 +53,45 @@ pub fn validate_style_object(
             continue;
         }
 
-        // 2. Check for unknown properties (typo detection)
-        if !KNOWN_CSS_PROPERTIES.contains(&key.as_str()) {
-            let suggestion = if key == "x" {
-                Some("In CSS, horizontal positioning is specified via 'left' (with position: absolute) or 'transform: translateX(...)', not 'x'.".to_string())
-            } else if key == "y" {
-                Some("In CSS, vertical positioning is specified via 'top' (with position: absolute) or 'transform: translateY(...)', not 'y'.".to_string())
-            } else if let Some(best) = find_best_match(key, KNOWN_CSS_PROPERTIES, 3) {
+const IGNORED_OR_UNSUPPORTED_CSS_PROPERTIES: &[(&str, &str)] = &[
+    ("visibility", "The 'visibility' property is not supported; use 'opacity: 0' to hide elements."),
+    ("pointerEvents", "Interactive property 'pointerEvents' is ignored in video rendering."),
+    ("userSelect", "Interactive property 'userSelect' is ignored in video rendering."),
+    ("boxSizing", "Property 'boxSizing' is not currently implemented; layout uses standard border-box sizing."),
+    ("overflowX", "Property 'overflowX' is not currently implemented; use 'overflow' instead."),
+    ("overflowY", "Property 'overflowY' is not currently implemented; use 'overflow' instead."),
+    ("wordBreak", "Property 'wordBreak' is not currently implemented; use 'textWrap' instead."),
+    ("order", "Property 'order' is not currently implemented; order children explicitly in the scene."),
+    ("justifyItems", "Property 'justifyItems' is not currently implemented; use 'alignItems' or 'justifyContent'."),
+    ("justifySelf", "Property 'justifySelf' is not currently implemented; use 'alignSelf'."),
+    ("objectPosition", "Property 'objectPosition' is not currently implemented."),
+    ("gridAutoColumns", "Property 'gridAutoColumns' is not currently implemented."),
+    ("gridAutoRows", "Property 'gridAutoRows' is not currently implemented."),
+    ("gridAutoFlow", "Property 'gridAutoFlow' is not currently implemented."),
+    ("gridColumnStart", "Property 'gridColumnStart' is not currently implemented; use 'gridColumn' instead."),
+    ("gridColumnEnd", "Property 'gridColumnEnd' is not currently implemented; use 'gridColumn' instead."),
+    ("gridRowStart", "Property 'gridRowStart' is not currently implemented; use 'gridRow' instead."),
+    ("gridRowEnd", "Property 'gridRowEnd' is not currently implemented; use 'gridRow' instead."),
+    ("gridGap", "Property 'gridGap' is deprecated; use 'gap', 'rowGap', or 'columnGap'."),
+    ("gridColumnGap", "Property 'gridColumnGap' is deprecated; use 'columnGap'."),
+    ("gridRowGap", "Property 'gridRowGap' is deprecated; use 'rowGap'."),
+    ("gridTemplateAreas", "Property 'gridTemplateAreas' is not currently implemented; use 'gridTemplateColumns' and 'gridTemplateRows'."),
+];
+
+        // 2. Check for unsupported or unknown properties (typo detection)
+        if let Some((_, reason)) = IGNORED_OR_UNSUPPORTED_CSS_PROPERTIES.iter().find(|(p, _)| *p == key.as_str()) {
+            issues.push(ValidationError {
+                path: prop_ptr.clone(),
+                message: format!("Style property '{}' is not supported by the native engine", key),
+                severity: ValidationSeverity::Warning,
+                suggestion: Some(reason.to_string()),
+                scene: scene.map(|s| s.to_string()),
+                scene_index,
+                node_id: node_id.map(|s| s.to_string()),
+                node_tag: node_tag.map(|s| s.to_string()),
+            });
+        } else if !KNOWN_CSS_PROPERTIES.contains(&key.as_str()) {
+            let suggestion = if let Some(best) = find_best_match(key, KNOWN_CSS_PROPERTIES, 3) {
                 Some(format!("Did you mean '{}'? Property names must match camelCase CSS.", best))
             } else {
                 Some("Remove or correct this unrecognized style property.".to_string())

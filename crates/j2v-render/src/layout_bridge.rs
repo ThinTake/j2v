@@ -361,6 +361,7 @@ fn build_taffy_node(
                 | "video" | "img" | "image" | "svg" | "shape" | "camera" | "narrator"
                 | "progress" | "counter" | "ticker" | "math" | "typst"
                 | "3d" | "particles" | "terminal"
+                | "callout" | "cursor" | "compare" | "waveform" | "captions"
         ));
 
     let context = if is_text_tag {

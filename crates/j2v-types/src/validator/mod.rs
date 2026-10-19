@@ -9,6 +9,7 @@ pub mod timeline_refs;
 pub use issue::{ValidationError, ValidationReport, ValidationSeverity, ValidationSummary};
 pub use pointer::JsonPointer;
 pub use structural::validate_project_structure;
+pub use fuzzy::{KNOWN_ANIMATION_PRESETS, KNOWN_CSS_PROPERTIES, KNOWN_TAGS};
 
 use std::path::Path;
 use serde_json::Value;

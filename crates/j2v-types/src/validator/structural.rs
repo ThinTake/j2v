@@ -64,6 +64,24 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
         }
     }
 
+    // Extract project variables for schema check
+    let mut vars_map = std::collections::HashMap::new();
+    if let Some(vars_obj) = root_obj.get("variables").and_then(|v| v.as_object()) {
+        for (k, v) in vars_obj {
+            if let Some(s) = v.as_str() {
+                vars_map.insert(k.clone(), s.to_string());
+            } else if let Some(inner) = v.as_object() {
+                if let Some(s) = inner.get("value").and_then(|val| val.as_str()) {
+                    vars_map.insert(k.clone(), s.to_string());
+                } else if let Some(n) = inner.get("value").and_then(|val| val.as_f64()) {
+                    vars_map.insert(k.clone(), n.to_string());
+                }
+            } else if let Some(n) = v.as_f64() {
+                vars_map.insert(k.clone(), n.to_string());
+            }
+        }
+    }
+
     // 2. Validate meta
     let meta_obj = root_obj.get("meta").and_then(|v| v.as_object());
     let title = meta_obj
@@ -201,8 +219,13 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
         }
 
         // Validate that scene deserializes into typed struct so render / duration won't crash
+        let mut check_scene_val = scene_val.clone();
+        if !vars_map.is_empty() {
+            crate::substitute_variables(&mut check_scene_val, &vars_map);
+        }
+
         if is_ref {
-            if let Err(e) = serde_json::from_value::<SceneReference>(scene_val.clone()) {
+            if let Err(e) = serde_json::from_value::<SceneReference>(check_scene_val) {
                 issues.push(ValidationError {
                     path: scene_ptr.to_rfc6902(),
                     message: format!("Scene reference schema deserialization error: {}", e),
@@ -215,7 +238,7 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
                 });
             }
         } else {
-            if let Err(e) = serde_json::from_value::<Scene>(scene_val.clone()) {
+            if let Err(e) = serde_json::from_value::<Scene>(check_scene_val) {
                 issues.push(ValidationError {
                     path: scene_ptr.to_rfc6902(),
                     message: format!("Scene schema deserialization error: {}", e),
