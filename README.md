@@ -250,6 +250,23 @@ j2v render project.json -o output.mp4 --no-audio
   - **Emphasis Blocks (`<strong>`, `<em>`)**: Render as block text containers without automatic font weight/style overrides (specify `style.fontWeight: 700` or `style.fontStyle: "italic"` on the block, or use inline markup spans `<strong>...</strong>` / `<em>...</em>` inside text content).
   - **Implement-on-Demand Tags**: Tags outside the supported 54-tag vocabulary (such as `pre`, `blockquote`, `figure`, `figcaption`, `section`, `br`, `void`) intentionally emit validation warnings as part of the deliberate implement-on-demand backlog.
 
+### Documentation Guides Directory (`docs/`)
+
+Comprehensive guides, API specifications, and code samples are available for all engine nodes:
+
+| Node Family | Tags | Documentation Guide |
+| :--- | :--- | :--- |
+| **Typography** | `h1`–`h6`, `p`, `span`, `text`, `strong`, `em` | [`docs/text-node.md`](docs/text-node.md) |
+| **Containers & Layout** | `div`, `flex`, `row`, `grid`, `hr`, `ul`, `ol`, `li` | [`docs/layout-containers.md`](docs/layout-containers.md) |
+| **Tables** | `table`, `thead`, `tbody`, `tfoot`, `caption`, `colgroup`, `col`, `tr`, `th`, `td` | [`docs/table-node.md`](docs/table-node.md) |
+| **Code & CLI** | `rich-code`, `terminal` | [`docs/rich-code-node.md`](docs/rich-code-node.md), [`docs/terminal-node.md`](docs/terminal-node.md) |
+| **Data & Metrics** | `chart`, `kpi`, `counter`, `progress`, `ticker` | [`docs/chart-node.md`](docs/chart-node.md), [`docs/counter-node.md`](docs/counter-node.md), [`docs/progress-node.md`](docs/progress-node.md), [`docs/ticker-node.md`](docs/ticker-node.md) |
+| **Vector & Graphics** | `qrcode`, `svg`, `shape`, `lottie`, `particles` | [`docs/qrcode-node.md`](docs/qrcode-node.md), [`docs/svg-shape-node.md`](docs/svg-shape-node.md), [`docs/lottie-node.md`](docs/lottie-node.md), [`docs/particles-node.md`](docs/particles-node.md) |
+| **Math & 3D** | `math`, `typst`, `3d` | [`docs/typst-node.md`](docs/typst-node.md), [`docs/3d-node.md`](docs/3d-node.md) |
+| **Media & Audio** | `img`, `video`, `audio`, `waveform`, `captions`, `narrator` | [`docs/media-nodes.md`](docs/media-nodes.md), [`docs/waveform-node.md`](docs/waveform-node.md), [`docs/captions-node.md`](docs/captions-node.md), [`docs/narrator-node.md`](docs/narrator-node.md) |
+| **Interactive & FX** | `camera`, `cursor`, `callout`, `compare` | [`docs/camera-node.md`](docs/camera-node.md), [`docs/cursor-node.md`](docs/cursor-node.md), [`docs/callout-node.md`](docs/callout-node.md), [`docs/compare-node.md`](docs/compare-node.md) |
+| **Scene Transitions** | — | [`docs/scene-transitions.md`](docs/scene-transitions.md) |
+
 ---
 
 ## 4. Building from Source
