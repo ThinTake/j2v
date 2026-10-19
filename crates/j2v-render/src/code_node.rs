@@ -931,12 +931,12 @@ fn render_steps_mode(
                     Color4f::new(0.22, 0.74, 0.97, 1.0),
                 ),
             };
-            let hl_rect = Rect::from_xywh(rect.left() + 2.0, y - 4.0, rect.width() - 4.0, line_height);
+            let hl_rect = Rect::from_xywh(rect.left() + 2.0, y, rect.width() - 4.0, line_height);
             let mut hl_paint = Paint::default();
             hl_paint.set_style(PaintStyle::Fill);
             hl_paint.set_color4f(bg_color, None);
             canvas.draw_rect(hl_rect, &hl_paint);
-            let bar_rect = Rect::from_xywh(rect.left() + 2.0, y - 4.0, 3.5, line_height);
+            let bar_rect = Rect::from_xywh(rect.left() + 2.0, y, 3.5, line_height);
             let mut bar_paint = Paint::default();
             bar_paint.set_color4f(bar_color, None);
             canvas.draw_rect(bar_rect, &bar_paint);
@@ -1289,9 +1289,9 @@ pub fn render_code_node(
         if is_dimmed {
             let line_bounds = Rect::from_xywh(
                 rect.left(),
-                y - 4.0,
+                y,
                 rect.width(),
-                laid_line.height + 4.0,
+                laid_line.height,
             );
             let mut dim_paint = Paint::default();
             dim_paint.set_alpha_f(0.32);
@@ -1337,7 +1337,7 @@ pub fn render_code_node(
             };
             let hl_rect = Rect::from_xywh(
                 rect.left() + 2.0,
-                y - 4.0,
+                y,
                 rect.width() - 4.0,
                 laid_line.height,
             );
@@ -1347,7 +1347,7 @@ pub fn render_code_node(
             canvas.draw_rect(hl_rect, &hl_paint);
 
             // Left highlight accent bar
-            let bar_rect = Rect::from_xywh(rect.left() + 2.0, y - 4.0, 3.5, laid_line.height);
+            let bar_rect = Rect::from_xywh(rect.left() + 2.0, y, 3.5, laid_line.height);
             let mut bar_paint = Paint::default();
             bar_paint.set_color4f(bar_color, None);
             canvas.draw_rect(bar_rect, &bar_paint);
