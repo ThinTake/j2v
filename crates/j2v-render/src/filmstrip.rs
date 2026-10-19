@@ -1,6 +1,6 @@
 use skia_safe::{
-    surfaces, AlphaType, Color, Color4f, ColorType, Data, EncodedImageFormat, Font, ImageInfo,
-    Paint, PaintStyle, Point, Rect, SamplingOptions,
+    surfaces, AlphaType, Color, Color4f, ColorType, CubicResampler, Data, EncodedImageFormat, Font,
+    ImageInfo, Paint, PaintStyle, Point, Rect, SamplingOptions,
 };
 
 #[derive(Debug, Clone)]
@@ -27,6 +27,25 @@ impl Default for StripLabelStyle {
     }
 }
 
+/// Returns an optimal, visually balanced column count for contact-sheet grids.
+pub fn default_strip_columns(count: usize) -> usize {
+    match count {
+        0 | 1 => 1,
+        2 => 2,
+        3 => 3,
+        4 => 2,       // 2x2 grid
+        5 | 6 => 3,   // 2 rows of 3 (or 3+2)
+        7 | 8 => 4,   // 2 rows of 4 (or 4+3)
+        9 => 3,       // 3x3 grid
+        10 => 5,      // 2 rows of 5
+        11 | 12 => 4, // 3 rows of 4
+        13..=16 => 4, // 4x4 grid
+        17..=20 => 5, // 4x5 grid
+        21..=25 => 5, // 5x5 grid
+        _ => 6,
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct StripOptions {
     pub columns: usize,
@@ -40,7 +59,7 @@ impl Default for StripOptions {
     fn default() -> Self {
         Self {
             columns: 3,
-            thumb_width: 360,
+            thumb_width: 720,
             gap: 12,
             pad: 20,
             label_style: StripLabelStyle::Bar,
@@ -101,11 +120,18 @@ pub fn compose_contact_sheet(
     let orig_w = frames[0].width.max(1);
     let orig_h = frames[0].height.max(1);
 
-    let thumb_w = opts.thumb_width.max(64) as f32;
+    // Adaptive default thumbnail width: landscape/square defaults to 720px, portrait to 420px.
+    let default_thumb_w = if orig_w >= orig_h { 720 } else { 420 };
+    let thumb_w = if opts.thumb_width == 0 {
+        default_thumb_w
+    } else {
+        opts.thumb_width.max(64)
+    } as f32;
     let thumb_h = (thumb_w * (orig_h as f32) / (orig_w as f32)).round().max(1.0);
 
+    let font_size = (thumb_w * 0.018).clamp(11.0, 14.0);
     let label_h = match opts.label_style {
-        StripLabelStyle::Bar => 28.0,
+        StripLabelStyle::Bar => (font_size * 2.3).round().max(26.0),
         _ => 0.0,
     };
 
@@ -148,10 +174,10 @@ pub fn compose_contact_sheet(
     bar_border_paint.set_anti_alias(true);
 
     let text_font = if let Some(tf) = get_mono_typeface() {
-        Font::new(tf, 11.0)
+        Font::new(tf, font_size)
     } else {
         let mut f = Font::default();
-        f.set_size(11.0);
+        f.set_size(font_size);
         f
     };
 
@@ -187,7 +213,7 @@ pub fn compose_contact_sheet(
         let data = Data::new_copy(&item.rgba_bytes);
 
         if let Some(img) = skia_safe::images::raster_from_data(&info, data, row_bytes) {
-            let sampling = SamplingOptions::default();
+            let sampling = SamplingOptions::from(CubicResampler::mitchell());
             canvas.draw_image_rect_with_sampling_options(
                 &img,
                 None,
@@ -224,28 +250,48 @@ pub fn compose_contact_sheet(
                     &bar_border_paint,
                 );
 
+                let text_baseline_y = bar_y + (label_h * 0.65);
+
+                // Right label: "0:02.40 (72f)"
+                let right_str = format!("{} ({}f)", format_timecode(item.seconds), item.frame);
+                let (right_w, _) = text_font.measure_str(&right_str, None);
+                let right_x = cell_x + cell_w - right_w - 10.0;
+                canvas.draw_str(&right_str, Point::new(right_x, text_baseline_y), &text_font, &text_bright_paint);
+
                 // Left label: "#1 · 2.40s" (or "#1 [hero] · 2.40s")
-                let left_str = if let Some(sc) = &item.scene_id {
+                let full_left = if let Some(sc) = &item.scene_id {
                     format!("#{} [{}] · {:.2}s", item.index + 1, sc, item.seconds)
                 } else {
                     format!("#{} · {:.2}s", item.index + 1, item.seconds)
                 };
 
-                let text_baseline_y = bar_y + (label_h * 0.65);
-                canvas.draw_str(&left_str, Point::new(cell_x + 8.0, text_baseline_y), &text_font, &text_dim_paint);
+                // Truncate left_str if it would collide with right_str
+                let left_x = cell_x + 10.0;
+                let max_left_w = (right_x - 12.0 - left_x).max(0.0);
+                let mut display_left = full_left.clone();
+                if text_font.measure_str(&display_left, None).0 > max_left_w {
+                    while !display_left.is_empty() && text_font.measure_str(&format!("{}…", display_left), None).0 > max_left_w {
+                        display_left.pop();
+                    }
+                    if !display_left.is_empty() && display_left.len() < full_left.len() {
+                        display_left.push('…');
+                    }
+                }
 
-                // Right label: "0:02.40 (72f)"
-                let right_str = format!("{} ({}f)", format_timecode(item.seconds), item.frame);
-                let right_x = cell_x + cell_w - (right_str.len() as f32 * 6.8) - 8.0;
-                canvas.draw_str(&right_str, Point::new(right_x, text_baseline_y), &text_font, &text_bright_paint);
+                canvas.draw_str(&display_left, Point::new(left_x, text_baseline_y), &text_font, &text_dim_paint);
             }
             StripLabelStyle::Badge => {
                 // Corner badge pill
-                let badge_text = format!("#{} · {:.2}s", item.index + 1, item.seconds);
-                let badge_w = (badge_text.len() as f32 * 7.0) + 12.0;
-                let badge_h = 20.0;
-                let badge_x = cell_x + 6.0;
-                let badge_y = cell_y + 6.0;
+                let badge_text = if let Some(sc) = &item.scene_id {
+                    format!("#{} [{}] · {:.2}s", item.index + 1, sc, item.seconds)
+                } else {
+                    format!("#{} · {:.2}s", item.index + 1, item.seconds)
+                };
+                let (tw, _) = text_font.measure_str(&badge_text, None);
+                let badge_w = tw + 16.0;
+                let badge_h = (font_size * 1.9).round().max(22.0);
+                let badge_x = cell_x + 8.0;
+                let badge_y = cell_y + 8.0;
 
                 let mut badge_bg = Paint::default();
                 badge_bg.set_color4f(Color4f::new(0.04, 0.06, 0.10, 0.85), None);
@@ -259,7 +305,8 @@ pub fn compose_contact_sheet(
                 canvas.draw_rrect(rrect, &badge_bg);
                 canvas.draw_rrect(rrect, &frame_border_paint);
 
-                canvas.draw_str(&badge_text, Point::new(badge_x + 6.0, badge_y + 14.0), &text_font, &text_bright_paint);
+                let text_baseline = badge_y + (badge_h * 0.70);
+                canvas.draw_str(&badge_text, Point::new(badge_x + 8.0, text_baseline), &text_font, &text_bright_paint);
             }
             StripLabelStyle::None => {}
         }
@@ -272,4 +319,97 @@ pub fn compose_contact_sheet(
         .ok_or_else(|| "Failed to encode contact sheet surface to PNG".to_string())?;
 
     Ok(data.as_bytes().to_vec())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn make_test_frame(idx: usize, width: u32, height: u32, scene: Option<&str>) -> StripFrameItem {
+        let size = (width * height * 4) as usize;
+        let mut rgba = vec![30u8; size];
+        for pixel in rgba.chunks_exact_mut(4) {
+            pixel[0] = ((idx * 60) % 255) as u8;
+            pixel[1] = 120;
+            pixel[2] = 200;
+            pixel[3] = 255;
+        }
+        StripFrameItem {
+            rgba_bytes: rgba,
+            width,
+            height,
+            seconds: idx as f64 * 1.5,
+            frame: idx as u64 * 45,
+            index: idx,
+            scene_id: scene.map(|s| s.to_string()),
+        }
+    }
+
+    #[test]
+    fn test_default_strip_columns() {
+        assert_eq!(default_strip_columns(1), 1);
+        assert_eq!(default_strip_columns(2), 2);
+        assert_eq!(default_strip_columns(3), 3);
+        assert_eq!(default_strip_columns(4), 2);
+        assert_eq!(default_strip_columns(6), 3);
+        assert_eq!(default_strip_columns(8), 4);
+        assert_eq!(default_strip_columns(9), 3);
+        assert_eq!(default_strip_columns(12), 4);
+        assert_eq!(default_strip_columns(16), 4);
+    }
+
+    #[test]
+    fn test_compose_contact_sheet_landscape_and_portrait() {
+        let frames = vec![
+            make_test_frame(0, 1920, 1080, Some("intro")),
+            make_test_frame(1, 1920, 1080, Some("features")),
+            make_test_frame(2, 1920, 1080, Some("cta")),
+            make_test_frame(3, 1920, 1080, Some("outro")),
+        ];
+
+        let opts = StripOptions {
+            columns: default_strip_columns(frames.len()),
+            thumb_width: 720,
+            gap: 12,
+            pad: 20,
+            label_style: StripLabelStyle::Bar,
+        };
+
+        let png = compose_contact_sheet(&frames, &opts).expect("Should compose sheet");
+        assert!(!png.is_empty());
+        assert_eq!(&png[1..4], b"PNG");
+
+        // Portrait frames test
+        let portrait_frames = vec![
+            make_test_frame(0, 1080, 1920, Some("reel_start")),
+            make_test_frame(1, 1080, 1920, Some("reel_end")),
+        ];
+        let p_opts = StripOptions {
+            columns: 2,
+            thumb_width: 420,
+            gap: 12,
+            pad: 20,
+            label_style: StripLabelStyle::Badge,
+        };
+        let p_png = compose_contact_sheet(&portrait_frames, &p_opts).expect("Should compose portrait sheet");
+        assert!(!p_png.is_empty());
+        assert_eq!(&p_png[1..4], b"PNG");
+    }
+
+    #[test]
+    fn test_label_bar_collision_truncation() {
+        let long_scene = "very_long_scene_identifier_that_would_otherwise_collide_with_right_timecode";
+        let frames = vec![
+            make_test_frame(0, 1920, 1080, Some(long_scene)),
+        ];
+        let opts = StripOptions {
+            columns: 1,
+            thumb_width: 250, // very narrow thumbnail to force collision truncation
+            gap: 8,
+            pad: 10,
+            label_style: StripLabelStyle::Bar,
+        };
+        let png = compose_contact_sheet(&frames, &opts).expect("Should truncate gracefully");
+        assert!(!png.is_empty());
+    }
 }

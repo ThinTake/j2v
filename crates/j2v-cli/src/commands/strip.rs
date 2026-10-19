@@ -4,9 +4,9 @@ use std::time::Instant;
 
 use j2v_audio::AudioCache;
 use j2v_render::{
-    compose_contact_sheet, render_project_frame, FontRegistry, ImageCache, LottieCache, MathCache,
-    QrMatrixCache, RenderContext, StripFrameItem, StripLabelStyle, StripOptions, SvgCache,
-    VideoCache,
+    compose_contact_sheet, default_strip_columns, render_project_frame, FontRegistry, ImageCache,
+    LottieCache, MathCache, QrMatrixCache, RenderContext, StripFrameItem, StripLabelStyle,
+    StripOptions, SvgCache, VideoCache,
 };
 use j2v_timeline::resolve_project;
 use j2v_types::{load_project_file, validate_project_value};
@@ -175,18 +175,12 @@ pub fn run_strip_command(args: StripArgs) {
         });
     }
 
-    let cols = args.columns.unwrap_or_else(|| {
-        let count = frame_items.len();
-        if count <= 3 {
-            count
-        } else if count <= 8 {
-            3
-        } else if count <= 16 {
-            4
-        } else {
-            5
-        }
-    });
+    let cols = args
+        .columns
+        .unwrap_or_else(|| default_strip_columns(frame_items.len()));
+
+    let default_thumb_w = if resolved.width >= resolved.height { 720 } else { 420 };
+    let thumb_w = args.thumb_width.unwrap_or(default_thumb_w);
 
     let style = match args.label_style.to_lowercase().as_str() {
         "badge" => StripLabelStyle::Badge,
@@ -196,7 +190,7 @@ pub fn run_strip_command(args: StripArgs) {
 
     let opts = StripOptions {
         columns: cols,
-        thumb_width: args.thumb_width.unwrap_or(360),
+        thumb_width: thumb_w,
         gap: args.gap.unwrap_or(12),
         pad: args.pad.unwrap_or(20),
         label_style: style,

@@ -7,9 +7,9 @@ use std::time::Instant;
 use image::{imageops::FilterType, ImageBuffer, ImageFormat, Rgba};
 use j2v_audio::{collect_audio_segments, mix_segments, write_stereo_f32_wav, AudioCache};
 use j2v_render::{
-    compose_contact_sheet, render_project_frame, FontRegistry, ImageCache, LottieCache, MathCache,
-    QrMatrixCache, RenderContext, StripFrameItem, StripLabelStyle, StripOptions, SvgCache,
-    VideoCache,
+    compose_contact_sheet, default_strip_columns, render_project_frame, FontRegistry, ImageCache,
+    LottieCache, MathCache, QrMatrixCache, RenderContext, StripFrameItem, StripLabelStyle,
+    StripOptions, SvgCache, VideoCache,
 };
 use j2v_timeline::resolve_project;
 use j2v_types::{
@@ -588,9 +588,11 @@ pub fn handle_capture_strip(params: CaptureStripParams) -> CallToolResult {
     }
 
     let cols = params.columns.unwrap_or_else(|| {
-        let n = frame_items.len();
-        (n as f64).sqrt().ceil() as usize
+        default_strip_columns(frame_items.len())
     });
+
+    let default_thumb_w = if resolved.width >= resolved.height { 720 } else { 420 };
+    let thumb_w = params.thumb_width.unwrap_or(default_thumb_w);
 
     let label_style = match params.label_style.as_deref().unwrap_or("bar").to_lowercase().as_str() {
         "badge" => StripLabelStyle::Badge,
@@ -600,7 +602,7 @@ pub fn handle_capture_strip(params: CaptureStripParams) -> CallToolResult {
 
     let opts = StripOptions {
         columns: cols,
-        thumb_width: params.thumb_width.unwrap_or(360),
+        thumb_width: thumb_w,
         gap: params.gap.unwrap_or(12),
         pad: params.pad.unwrap_or(20),
         label_style,

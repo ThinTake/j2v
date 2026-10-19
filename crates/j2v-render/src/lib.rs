@@ -57,7 +57,7 @@ pub use waveform_node::{
     pcm_envelope, render_waveform_node, synthetic_frequencies, waveform_mode, waveform_values,
 };
 pub use cursor_node::{cursor_hotspot, cursor_svg_source, evaluate_cursor, recolor_cursor_svg, render_cursor_node, EvaluatedCursor};
-pub use filmstrip::{compose_contact_sheet, StripFrameItem, StripLabelStyle, StripOptions};
+pub use filmstrip::{compose_contact_sheet, default_strip_columns, StripFrameItem, StripLabelStyle, StripOptions};
 pub use fonts::FontRegistry;
 pub use layout_bridge::SceneLayoutCache;
 pub use lottie_node::{render_lottie_node, LottieCache};

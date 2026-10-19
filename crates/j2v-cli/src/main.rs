@@ -135,7 +135,7 @@ pub enum Commands {
         #[arg(short = 'c', long)]
         columns: Option<usize>,
 
-        /// Thumbnail card width in pixels
+        /// Thumbnail card width in pixels (default: 720 for landscape, 420 for portrait)
         #[arg(long)]
         thumb_width: Option<u32>,
 

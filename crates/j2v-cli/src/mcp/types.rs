@@ -97,14 +97,14 @@ pub struct CaptureStripParams {
     pub from: Option<String>,
     #[schemars(description = "Range end time selector for every/count sampling (default: total duration).")]
     pub to: Option<String>,
-    #[schemars(description = "Grid column count (default: ceil(sqrt(n))).")]
+    #[schemars(description = "Grid column count (default: auto-balanced based on frame count).")]
     pub columns: Option<usize>,
     #[serde(alias = "thumb_width")]
-    #[schemars(description = "Thumbnail card width in pixels (default: 320).")]
+    #[schemars(description = "Thumbnail card width in pixels (default: 720 for landscape, 420 for portrait).")]
     pub thumb_width: Option<u32>,
-    #[schemars(description = "Gap between frame cards in pixels (default: 4).")]
+    #[schemars(description = "Gap between frame cards in pixels (default: 12).")]
     pub gap: Option<u32>,
-    #[schemars(description = "Outer canvas padding in pixels (default: 16).")]
+    #[schemars(description = "Outer canvas padding in pixels (default: 20).")]
     pub pad: Option<u32>,
     #[serde(alias = "label_style")]
     #[schemars(description = "Label presentation mode: 'bar' (bottom footer), 'badge' (corner pill), or 'none' (default: 'bar').")]
