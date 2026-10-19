@@ -170,3 +170,118 @@ fn test_duplicate_node_id() {
     assert!(dup_err.is_some());
     assert_eq!(dup_err.unwrap().severity, ValidationSeverity::Error);
 }
+
+#[test]
+fn test_style_with_css_length_strings_and_ratios() {
+    let project = json!({
+        "scenes": [
+            {
+                "id": "scene-1",
+                "nodes": [
+                    {
+                        "tag": "div",
+                        "id": "box",
+                        "style": {
+                            "borderWidth": "3px",
+                            "borderTopWidth": "3px",
+                            "borderRightWidth": "4px",
+                            "borderBottomWidth": "5px",
+                            "borderLeftWidth": "6px",
+                            "outlineWidth": "2px",
+                            "outlineOffset": "1px",
+                            "letterSpacing": "0.5px",
+                            "wordSpacing": "1px",
+                            "textStrokeWidth": "1px",
+                            "textDecorationThickness": "2px",
+                            "baselineShift": "0.5px",
+                            "lineHeight": "1.6",
+                            "opacity": "0.85",
+                            "flexGrow": "1",
+                            "flexShrink": "0",
+                            "aspectRatio": "16/9"
+                        }
+                    }
+                ]
+            }
+        ]
+    });
+
+    let report = validate_project_value(&project);
+    assert!(report.success, "Validation errors: {:?}", report.errors);
+    assert_eq!(report.errors.len(), 0);
+
+    // Ensure it also deserializes into RawProject and Scene
+    let raw: j2v_types::RawProject = serde_json::from_value(project).expect("Failed to deserialize RawProject");
+    assert_eq!(raw.scenes.len(), 1);
+}
+
+#[test]
+fn test_qrcode_with_attrs_text_and_value() {
+    let project = json!({
+        "scenes": [
+            {
+                "id": "scene-1",
+                "nodes": [
+                    {
+                        "tag": "qrcode",
+                        "id": "qr1",
+                        "attrs": {
+                            "text": "https://j2v.dev"
+                        }
+                    },
+                    {
+                        "tag": "qrcode",
+                        "id": "qr2",
+                        "attrs": {
+                            "value": "https://j2v.dev"
+                        }
+                    }
+                ]
+            }
+        ]
+    });
+
+    let report = validate_project_value(&project);
+    assert!(report.success, "Validation errors: {:?}", report.errors);
+    assert_eq!(report.errors.len(), 0);
+}
+
+#[test]
+fn test_known_animation_and_transition_presets() {
+    let project = json!({
+        "meta": {
+            "title": "Preset Test",
+            "width": 1920,
+            "height": 1080,
+            "fps": 30
+        },
+        "scenes": [
+            {
+                "id": "scene-1",
+                "transition": {
+                    "preset": "diagonalWipe",
+                    "duration": "0.5s"
+                },
+                "nodes": [
+                    {
+                        "tag": "div",
+                        "id": "animated-box",
+                        "animationIn": {
+                            "preset": "fadeInUp",
+                            "duration": "0.5s"
+                        },
+                        "animationOut": {
+                            "preset": "popOut",
+                            "duration": "0.5s"
+                        }
+                    }
+                ]
+            }
+        ]
+    });
+
+    let report = validate_project_value(&project);
+    assert!(report.success, "Validation errors: {:?}", report.errors);
+    assert_eq!(report.warnings.len(), 0, "Warnings: {:?}", report.warnings);
+}
+

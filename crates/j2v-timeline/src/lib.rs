@@ -30,11 +30,13 @@ mod tests {
                 height: 1080,
                 fps: 30,
                 background: "#000".to_string(),
+                tts: None,
             },
             variables: Default::default(),
             fonts: vec![],
             audio: None,
             outro: None,
+            tts: None,
             scenes: vec![Scene {
                 id: "scene_1".to_string(),
                 duration: None, // Auto-computed!
@@ -122,6 +124,7 @@ mod tests {
             fonts: vec![],
             audio: None,
             outro: None,
+            tts: None,
             scenes: vec![Scene {
                 id: "cycle_scene".to_string(),
                 duration: None,
@@ -194,6 +197,7 @@ mod tests {
             fonts: vec![],
             audio: None,
             outro,
+            tts: None,
             scenes,
         }
     }

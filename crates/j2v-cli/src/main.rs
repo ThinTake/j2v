@@ -232,6 +232,37 @@ pub enum Commands {
 
     /// Start Model Context Protocol (MCP) server over stdio for AI agent pair programming
     Mcp,
+
+    /// List available TTS voices for a language based on the enabled service provider
+    Voices {
+        /// Target language code or locale (e.g., "en", "hi-IN", "ko", "ja")
+        #[arg(short, long)]
+        language: Option<String>,
+
+        /// Optional path to project JSON to resolve project-specific TTS provider routing
+        #[arg(short, long)]
+        project: Option<PathBuf>,
+
+        /// Filter by gender (male, female)
+        #[arg(short, long)]
+        gender: Option<String>,
+
+        /// Filter by model (e.g. bulbul:v4-flash, bulbul:v3)
+        #[arg(short, long)]
+        model: Option<String>,
+
+        /// Search query matching ID, name, description, or use cases
+        #[arg(short, long)]
+        query: Option<String>,
+
+        /// List all supported languages across enabled providers
+        #[arg(long)]
+        list_languages: bool,
+
+        /// Output results in JSON format
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 fn main() {
@@ -426,8 +457,15 @@ fn main() {
             audio_rate,
         } => {
             let start = Instant::now();
-            let proj = load_project_file(&project)
+            let mut proj = load_project_file(&project)
                 .unwrap_or_else(|e| panic!("Project parsing/loading error: {}", e));
+
+            let base_dir = project.parent().unwrap_or_else(|| std::path::Path::new("."));
+            let tts_manager = j2v_audio::TtsManager::new(&proj, base_dir);
+            if let Err(e) = tts_manager.synthesize_project(&mut proj) {
+                eprintln!("Warning: TTS synthesis encountered an issue: {}; proceeding with estimated narrator durations.", e);
+            }
+
             let mut resolved = resolve_project(&proj)
                 .unwrap_or_else(|e| panic!("Timeline resolution error: {}", e));
 
@@ -700,6 +738,7 @@ fn main() {
                 fonts: raw_project.fonts,
                 audio: raw_project.audio,
                 outro: raw_project.outro,
+                tts: raw_project.tts,
                 scenes: new_scenes,
             };
 
@@ -713,6 +752,28 @@ fn main() {
                 "Successfully split {} inline scene(s) into '{:?}', updated project {:?} in {:.2}ms",
                 split_count, target_scenes_dir, target_output, elapsed
             );
+        }
+        Commands::Voices {
+            language,
+            project,
+            gender,
+            model,
+            query,
+            list_languages,
+            json,
+        } => {
+            if let Err(e) = commands::voices::run_voices(
+                language,
+                project,
+                gender,
+                model,
+                query,
+                list_languages,
+                json,
+            ) {
+                eprintln!("Error: {}", e);
+                std::process::exit(1);
+            }
         }
     }
 }

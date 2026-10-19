@@ -7,7 +7,8 @@ use lumis::highlight::highlight_iter;
 use lumis::languages::Language;
 use lumis::themes::{self, Theme};
 use skia_safe::{
-    textlayout::Paragraph, Canvas, Color4f, Paint, PaintStyle, Point, RRect, Rect,
+    textlayout::{Paragraph, RectHeightStyle, RectWidthStyle},
+    Canvas, Color4f, Paint, PaintStyle, Point, RRect, Rect,
 };
 
 use crate::asset_fonts::{DEFAULT_MONO, DEFAULT_SANS};
@@ -480,6 +481,188 @@ fn default_title_for_lang(lang: &str) -> &'static str {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LineKind {
+    Normal,
+    Highlight,
+    DiffAdd,
+    DiffDelete,
+    Error,
+    Warning,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WordHighlight {
+    pub word: String,
+    pub count: Option<usize>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LineDirectives {
+    pub kind: Option<LineKind>,
+    pub focus: bool,
+    pub word_highlights: Vec<WordHighlight>,
+}
+
+impl LineDirectives {
+    pub fn merge_from(&mut self, other: LineDirectives) {
+        if self.kind.is_none() {
+            self.kind = other.kind;
+        }
+        if other.focus {
+            self.focus = true;
+        }
+        self.word_highlights.extend(other.word_highlights);
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.kind.is_none() && !self.focus && self.word_highlights.is_empty()
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct ProcessedCode {
+    pub clean_code: String,
+    pub line_directives: Vec<LineDirectives>,
+}
+
+static DIRECTIVE_RE: OnceLock<regex::Regex> = OnceLock::new();
+
+fn directive_regex() -> &'static regex::Regex {
+    DIRECTIVE_RE.get_or_init(|| {
+        regex::Regex::new(r"\[!code\s+([^\s\]]+)\]").expect("valid directive regex")
+    })
+}
+
+fn strip_empty_comment(mut s: &str) -> &str {
+    loop {
+        let trimmed = s.trim_end();
+        if let Some(stripped) = trimmed.strip_suffix("*/") {
+            if let Some(idx) = stripped.rfind("/*") {
+                let inner = &stripped[idx + 2..];
+                if inner.trim().is_empty() {
+                    s = &stripped[..idx];
+                    continue;
+                }
+            }
+        }
+        if let Some(stripped) = trimmed.strip_suffix("-->") {
+            if let Some(idx) = stripped.rfind("<!--") {
+                let inner = &stripped[idx + 4..];
+                if inner.trim().is_empty() {
+                    s = &stripped[..idx];
+                    continue;
+                }
+            }
+        }
+        if let Some(idx) = trimmed.rfind("//") {
+            let inner = &trimmed[idx + 2..];
+            if inner.trim().is_empty() {
+                s = &trimmed[..idx];
+                continue;
+            }
+        }
+        if let Some(idx) = trimmed.rfind("--") {
+            let inner = &trimmed[idx + 2..];
+            if inner.trim().is_empty() {
+                s = &trimmed[..idx];
+                continue;
+            }
+        }
+        if let Some(idx) = trimmed.rfind('#') {
+            let inner = &trimmed[idx + 1..];
+            if inner.trim().is_empty() {
+                s = &trimmed[..idx];
+                continue;
+            }
+        }
+        break;
+    }
+    s
+}
+
+pub fn parse_line_directives(line: &str) -> (String, LineDirectives, bool) {
+    if !line.contains("[!code") {
+        return (line.to_string(), LineDirectives::default(), false);
+    }
+
+    let re = directive_regex();
+    let mut dirs = LineDirectives::default();
+
+    for cap in re.captures_iter(line) {
+        let val = &cap[1];
+        match val {
+            "highlight" => dirs.kind = Some(LineKind::Highlight),
+            "++" => dirs.kind = Some(LineKind::DiffAdd),
+            "--" => dirs.kind = Some(LineKind::DiffDelete),
+            "error" => dirs.kind = Some(LineKind::Error),
+            "warning" => dirs.kind = Some(LineKind::Warning),
+            "focus" => dirs.focus = true,
+            _ if val.starts_with("word:") => {
+                let rest = &val[5..];
+                let parts: Vec<&str> = rest.split(':').collect();
+                if parts.len() > 1 {
+                    if let Ok(count) = parts.last().unwrap().parse::<usize>() {
+                        let word = parts[..parts.len() - 1].join(":");
+                        dirs.word_highlights.push(WordHighlight {
+                            word,
+                            count: Some(count),
+                        });
+                    } else {
+                        dirs.word_highlights.push(WordHighlight {
+                            word: rest.to_string(),
+                            count: None,
+                        });
+                    }
+                } else {
+                    dirs.word_highlights.push(WordHighlight {
+                        word: rest.to_string(),
+                        count: None,
+                    });
+                }
+            }
+            _ => {}
+        }
+    }
+
+    let stripped_directives = re.replace_all(line, "");
+    let stripped_comments = strip_empty_comment(&stripped_directives);
+    let cleaned = stripped_comments.trim_end().to_string();
+
+    let is_directive_only = cleaned.trim().is_empty() && !dirs.is_empty();
+
+    (cleaned, dirs, is_directive_only)
+}
+
+pub fn preprocess_code(raw_code: &str) -> ProcessedCode {
+    let mut buffered_directives = LineDirectives::default();
+    let mut clean_lines: Vec<String> = Vec::new();
+    let mut line_directives: Vec<LineDirectives> = Vec::new();
+
+    for line in raw_code.lines() {
+        let (cleaned, mut dirs, is_directive_only) = parse_line_directives(line);
+        if is_directive_only {
+            buffered_directives.merge_from(dirs);
+            continue;
+        }
+
+        if !buffered_directives.is_empty() {
+            let mut merged = std::mem::take(&mut buffered_directives);
+            merged.merge_from(dirs);
+            dirs = merged;
+        }
+
+        clean_lines.push(cleaned);
+        line_directives.push(dirs);
+    }
+
+    let clean_code = clean_lines.join("\n");
+    ProcessedCode {
+        clean_code,
+        line_directives,
+    }
+}
+
 use crate::code_morph::{
     enter_progress as morph_enter, layout_words, leave_progress as morph_leave, lerp_color4f,
     measure_words, plan_morph, split_words, stagger_progress, word_paragraph, MORPH_SLIDE_PX,
@@ -532,12 +715,14 @@ fn render_steps_mode(
     let p = (s - s.floor()) as f32;
 
     // Highlight both sides.
-    let from_lines = split_tokens_per_line(&highlight_code(&steps[from_idx], language, theme));
-    let to_lines = if to_idx == from_idx {
-        from_lines.clone()
+    let proc_from = preprocess_code(&steps[from_idx]);
+    let proc_to = if to_idx == from_idx {
+        proc_from.clone()
     } else {
-        split_tokens_per_line(&highlight_code(&steps[to_idx], language, theme))
+        preprocess_code(&steps[to_idx])
     };
+    let from_lines = split_tokens_per_line(&highlight_code(&proc_from.clean_code, language, theme));
+    let to_lines = split_tokens_per_line(&highlight_code(&proc_to.clean_code, language, theme));
 
     // Word streams (no typewriter reveal in steps mode: morphs humanize
     // through per-token stagger instead).
@@ -717,15 +902,43 @@ fn render_steps_mode(
             continue;
         }
         let line_num = line_idx + 1;
-        if highlight_lines.contains(&line_num) {
+        let is_dir_hl = proc_to.line_directives.get(line_idx).and_then(|d| d.kind).is_some();
+        if highlight_lines.contains(&line_num) || is_dir_hl {
+            let kind = proc_to.line_directives.get(line_idx).and_then(|d| d.kind).unwrap_or(LineKind::Highlight);
+            let (bg_color, bar_color) = match kind {
+                LineKind::Highlight => (
+                    Color4f::new(0.22, 0.74, 0.97, 0.15),
+                    Color4f::new(0.22, 0.74, 0.97, 1.0),
+                ),
+                LineKind::DiffAdd => (
+                    Color4f::new(0.13, 0.77, 0.37, 0.18),
+                    Color4f::new(0.13, 0.77, 0.37, 1.0),
+                ),
+                LineKind::DiffDelete => (
+                    Color4f::new(0.94, 0.27, 0.27, 0.18),
+                    Color4f::new(0.94, 0.27, 0.27, 1.0),
+                ),
+                LineKind::Error => (
+                    Color4f::new(0.94, 0.27, 0.27, 0.22),
+                    Color4f::new(0.94, 0.27, 0.27, 1.0),
+                ),
+                LineKind::Warning => (
+                    Color4f::new(0.96, 0.62, 0.07, 0.20),
+                    Color4f::new(0.96, 0.62, 0.07, 1.0),
+                ),
+                LineKind::Normal => (
+                    Color4f::new(0.22, 0.74, 0.97, 0.15),
+                    Color4f::new(0.22, 0.74, 0.97, 1.0),
+                ),
+            };
             let hl_rect = Rect::from_xywh(rect.left() + 2.0, y - 4.0, rect.width() - 4.0, line_height);
             let mut hl_paint = Paint::default();
             hl_paint.set_style(PaintStyle::Fill);
-            hl_paint.set_color4f(Color4f::new(0.22, 0.74, 0.97, 0.15), None);
+            hl_paint.set_color4f(bg_color, None);
             canvas.draw_rect(hl_rect, &hl_paint);
             let bar_rect = Rect::from_xywh(rect.left() + 2.0, y - 4.0, 3.5, line_height);
             let mut bar_paint = Paint::default();
-            bar_paint.set_color4f(Color4f::new(0.22, 0.74, 0.97, 1.0), None);
+            bar_paint.set_color4f(bar_color, None);
             canvas.draw_rect(bar_rect, &bar_paint);
         }
         if show_line_numbers && line_idx != prev_line {
@@ -934,9 +1147,17 @@ pub fn render_code_node(
         return;
     }
 
-    // 3. Tree-sitter highlight (whole block, split into per-line runs)
-    let tokens = highlight_code(code, language, &theme);
-    let all_lines = split_tokens_per_line(&tokens);
+    // 3. Preprocess inline control commands and tree-sitter highlight
+    let processed = preprocess_code(code);
+    let clean_code = &processed.clean_code;
+    let line_directives = &processed.line_directives;
+    let has_any_focus = line_directives.iter().any(|d| d.focus);
+
+    let tokens = highlight_code(clean_code, language, &theme);
+    let mut all_lines = split_tokens_per_line(&tokens);
+    while all_lines.len() < line_directives.len() {
+        all_lines.push(Vec::new());
+    }
     let total_lines = all_lines.len();
 
     // 4. Human typing: seeded jitter + pauses (punctuation, word starts,
@@ -946,7 +1167,7 @@ pub fn render_code_node(
     let has_explicit_scroll = attrs.contains_key("startLine")
         || attrs.contains_key("scrollFrom")
         || attrs.contains_key("scrollTo");
-    let code_chars: Vec<char> = code.chars().collect();
+    let code_chars: Vec<char> = clean_code.chars().collect();
     let (lines, cursor_line) = if typing {
         let shown = typing_shown_count(attrs, local_time, &code_chars);
         if shown >= code_chars.len() {
@@ -1061,9 +1282,59 @@ pub fn render_code_node(
             break;
         }
         let line_num = idx + 1;
+        let dirs = line_directives.get(idx);
+        let is_focused = dirs.map(|d| d.focus).unwrap_or(false);
+        let is_dimmed = has_any_focus && !is_focused;
 
-        // Highlight background band for active lines (spans wrapped rows).
-        if highlight_lines.contains(&line_num) {
+        if is_dimmed {
+            let line_bounds = Rect::from_xywh(
+                rect.left(),
+                y - 4.0,
+                rect.width(),
+                laid_line.height + 4.0,
+            );
+            let mut dim_paint = Paint::default();
+            dim_paint.set_alpha_f(0.32);
+            let rec = skia_safe::canvas::SaveLayerRec::default()
+                .bounds(&line_bounds)
+                .paint(&dim_paint);
+            canvas.save_layer(&rec);
+        }
+
+        let is_hl_attr = highlight_lines.contains(&line_num);
+        let kind = dirs.and_then(|d| d.kind).unwrap_or_else(|| {
+            if is_hl_attr {
+                LineKind::Highlight
+            } else {
+                LineKind::Normal
+            }
+        });
+
+        // Highlight/Diff/Error/Warning background band
+        if kind != LineKind::Normal {
+            let (bg_color, bar_color) = match kind {
+                LineKind::Highlight => (
+                    Color4f::new(0.22, 0.74, 0.97, 0.15),
+                    Color4f::new(0.22, 0.74, 0.97, 1.0),
+                ),
+                LineKind::DiffAdd => (
+                    Color4f::new(0.13, 0.77, 0.37, 0.18),
+                    Color4f::new(0.13, 0.77, 0.37, 1.0),
+                ),
+                LineKind::DiffDelete => (
+                    Color4f::new(0.94, 0.27, 0.27, 0.18),
+                    Color4f::new(0.94, 0.27, 0.27, 1.0),
+                ),
+                LineKind::Error => (
+                    Color4f::new(0.94, 0.27, 0.27, 0.22),
+                    Color4f::new(0.94, 0.27, 0.27, 1.0),
+                ),
+                LineKind::Warning => (
+                    Color4f::new(0.96, 0.62, 0.07, 0.20),
+                    Color4f::new(0.96, 0.62, 0.07, 1.0),
+                ),
+                LineKind::Normal => unreachable!(),
+            };
             let hl_rect = Rect::from_xywh(
                 rect.left() + 2.0,
                 y - 4.0,
@@ -1072,22 +1343,31 @@ pub fn render_code_node(
             );
             let mut hl_paint = Paint::default();
             hl_paint.set_style(PaintStyle::Fill);
-            hl_paint.set_color4f(Color4f::new(0.22, 0.74, 0.97, 0.15), None);
+            hl_paint.set_color4f(bg_color, None);
             canvas.draw_rect(hl_rect, &hl_paint);
 
             // Left highlight accent bar
             let bar_rect = Rect::from_xywh(rect.left() + 2.0, y - 4.0, 3.5, laid_line.height);
             let mut bar_paint = Paint::default();
-            bar_paint.set_color4f(Color4f::new(0.22, 0.74, 0.97, 1.0), None);
+            bar_paint.set_color4f(bar_color, None);
             canvas.draw_rect(bar_rect, &bar_paint);
         }
 
         // Draw line number (true source number, even when scrolled).
         if show_line_numbers {
-            let num_color = if highlight_lines.contains(&line_num) {
-                Color4f::new(0.8, 0.85, 0.95, 0.9)
-            } else {
-                Color4f::new(0.35, 0.4, 0.5, 0.6)
+            let num_color = match kind {
+                LineKind::Highlight => Color4f::new(0.8, 0.85, 0.95, 0.95),
+                LineKind::DiffAdd => Color4f::new(0.3, 0.85, 0.45, 0.95),
+                LineKind::DiffDelete => Color4f::new(0.95, 0.4, 0.4, 0.95),
+                LineKind::Error => Color4f::new(0.95, 0.4, 0.4, 0.95),
+                LineKind::Warning => Color4f::new(0.98, 0.75, 0.25, 0.95),
+                LineKind::Normal => {
+                    if is_dimmed {
+                        Color4f::new(0.35, 0.4, 0.5, 0.3)
+                    } else {
+                        Color4f::new(0.35, 0.4, 0.5, 0.6)
+                    }
+                }
             };
             let num_str = format!("{:>width$}", line_num, width = digits);
             let num_params = TextRenderParams {
@@ -1113,7 +1393,97 @@ pub fn render_code_node(
             }
         }
 
+        // Diff gutter marker (+ / -)
+        let diff_marker = match kind {
+            LineKind::DiffAdd => Some(("+", Color4f::new(0.13, 0.77, 0.37, 0.95))),
+            LineKind::DiffDelete => Some(("-", Color4f::new(0.94, 0.27, 0.27, 0.95))),
+            _ => None,
+        };
+        if let Some((symbol, marker_color)) = diff_marker {
+            let marker_params = TextRenderParams {
+                text: symbol,
+                font_family: DEFAULT_MONO,
+                font_size: font_size * 0.9,
+                font_weight: 700,
+                color: marker_color,
+                text_align: skia_safe::textlayout::TextAlign::Left,
+                ..Default::default()
+            };
+            let marker_p = create_paragraph(&marker_params, font_registry, 20.0);
+            let marker_y = y + ((line_height - marker_p.height()).max(0.0)) / 2.0;
+            render_text_paragraph(canvas, &marker_p, Point::new(rect.left() + 8.0, marker_y));
+        }
+
+        // Draw word highlight pills and paragraph
+        let draw_word_pills = |para: &Paragraph| {
+            if let Some(d) = dirs {
+                if !d.word_highlights.is_empty() {
+                    let clean_line_text: String = lines
+                        .get(idx)
+                        .map(|toks| toks.iter().map(|t| t.text.as_str()).collect())
+                        .unwrap_or_default();
+
+                    for wh in &d.word_highlights {
+                        if wh.word.is_empty() {
+                            continue;
+                        }
+                        let mut count = 0;
+                        let max_count = wh.count.unwrap_or(usize::MAX);
+                        let mut start_search = 0;
+                        while count < max_count {
+                            if let Some(found_idx) = clean_line_text[start_search..].find(&wh.word) {
+                                let byte_start = start_search + found_idx;
+                                let byte_end = byte_start + wh.word.len();
+                                start_search = byte_end;
+                                count += 1;
+
+                                let utf16_start = clean_line_text[..byte_start].encode_utf16().count();
+                                let utf16_end = utf16_start + wh.word.encode_utf16().count();
+
+                                let boxes = para.get_rects_for_range(
+                                    utf16_start..utf16_end,
+                                    RectHeightStyle::Tight,
+                                    RectWidthStyle::Tight,
+                                );
+                                for b in boxes {
+                                    let r = b.rect;
+                                    if r.width() <= 0.0 || r.height() <= 0.0 {
+                                        continue;
+                                    }
+                                    let pad_x = 3.0;
+                                    let pad_y = 1.5;
+                                    let pill_rect = Rect::from_ltrb(
+                                        code_x + r.left() - pad_x,
+                                        y + r.top() - pad_y,
+                                        code_x + r.right() + pad_x,
+                                        y + r.bottom() + pad_y,
+                                    );
+                                    let pill_rrect = RRect::new_rect_xy(pill_rect, 4.0, 4.0);
+
+                                    let mut pill_paint = Paint::default();
+                                    pill_paint.set_style(PaintStyle::Fill);
+                                    pill_paint.set_color4f(Color4f::new(0.22, 0.74, 0.97, 0.25), None);
+                                    pill_paint.set_anti_alias(true);
+                                    canvas.draw_rrect(pill_rrect, &pill_paint);
+
+                                    let mut stroke_paint = Paint::default();
+                                    stroke_paint.set_style(PaintStyle::Stroke);
+                                    stroke_paint.set_stroke_width(1.0);
+                                    stroke_paint.set_color4f(Color4f::new(0.22, 0.74, 0.97, 0.65), None);
+                                    stroke_paint.set_anti_alias(true);
+                                    canvas.draw_rrect(pill_rrect, &stroke_paint);
+                                }
+                            } else {
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        };
+
         if let Some(ref p) = laid_line.para {
+            draw_word_pills(p);
             render_text_paragraph(canvas, p, Point::new(code_x, y));
         } else if let Some(cache) = paragraph_cache {
             let params = TextRenderParams {
@@ -1128,8 +1498,13 @@ pub fn render_code_node(
             };
             let key = hash_paragraph_key(&format!("code_line_{}", idx), &params, layout_width);
             cache.with_cached_or_create(key, &params, font_registry, layout_width, |para| {
+                draw_word_pills(para);
                 render_text_paragraph(canvas, para, Point::new(code_x, y));
             });
+        }
+
+        if is_dimmed {
+            canvas.restore();
         }
         cur_y = y + laid_line.height;
         if cursor_line == Some(idx) {
@@ -1440,6 +1815,136 @@ mod tests {
         assert!(
             narrow.height() > wide.height() * 1.5,
             "narrow layout must wrap to multiple rows"
+        );
+    }
+
+    #[test]
+    fn test_preprocess_trailing_directives() {
+        let code = r#"const config = defineConfig({
+    title: 'My Library' // [!code highlight]
+});"#;
+        let proc = preprocess_code(code);
+        assert_eq!(proc.clean_code, "const config = defineConfig({\n    title: 'My Library'\n});");
+        assert_eq!(proc.line_directives.len(), 3);
+        assert_eq!(proc.line_directives[0].kind, None);
+        assert_eq!(proc.line_directives[1].kind, Some(LineKind::Highlight));
+        assert_eq!(proc.line_directives[2].kind, None);
+    }
+
+    #[test]
+    fn test_preprocess_diff_markers() {
+        let code = r#"export default {
+    preprocess: [vitePreprocess()],             // [!code --]
+    preprocess: [vitePreprocess(), docsmith()], // [!code ++]
+};"#;
+        let proc = preprocess_code(code);
+        assert_eq!(
+            proc.clean_code,
+            "export default {\n    preprocess: [vitePreprocess()],\n    preprocess: [vitePreprocess(), docsmith()],\n};"
+        );
+        assert_eq!(proc.line_directives[1].kind, Some(LineKind::DiffDelete));
+        assert_eq!(proc.line_directives[2].kind, Some(LineKind::DiffAdd));
+    }
+
+    #[test]
+    fn test_preprocess_focus_error_warning() {
+        let code = r#"function setup() {
+    const ok = readFile('./page.md');
+    const bad = readFile();                  // [!code error]
+    const risky = readFileSync('./page.md'); // [!code warning]
+    app.use(docsmith());                     // [!code focus]
+}"#;
+        let proc = preprocess_code(code);
+        assert_eq!(proc.line_directives[2].kind, Some(LineKind::Error));
+        assert_eq!(proc.line_directives[3].kind, Some(LineKind::Warning));
+        assert!(proc.line_directives[4].focus);
+    }
+
+    #[test]
+    fn test_preprocess_word_highlights() {
+        let code = r#"const name = frontmatter.title; // [!code word:name]
+const a = a + a; // [!code word:a:2]"#;
+        let proc = preprocess_code(code);
+        assert_eq!(
+            proc.clean_code,
+            "const name = frontmatter.title;\nconst a = a + a;"
+        );
+        assert_eq!(proc.line_directives[0].word_highlights.len(), 1);
+        assert_eq!(proc.line_directives[0].word_highlights[0].word, "name");
+        assert_eq!(proc.line_directives[0].word_highlights[0].count, None);
+
+        assert_eq!(proc.line_directives[1].word_highlights.len(), 1);
+        assert_eq!(proc.line_directives[1].word_highlights[0].word, "a");
+        assert_eq!(proc.line_directives[1].word_highlights[0].count, Some(2));
+    }
+
+    #[test]
+    fn test_preprocess_dedicated_comment_lines() {
+        let code = r#"// [!code ++]
+const x = 1;
+// [!code focus]
+// [!code --]
+const y = 2;"#;
+        let proc = preprocess_code(code);
+        assert_eq!(proc.clean_code, "const x = 1;\nconst y = 2;");
+        assert_eq!(proc.line_directives.len(), 2);
+        assert_eq!(proc.line_directives[0].kind, Some(LineKind::DiffAdd));
+        assert_eq!(proc.line_directives[1].kind, Some(LineKind::DiffDelete));
+        assert!(proc.line_directives[1].focus);
+    }
+
+    #[test]
+    fn test_preprocess_comment_formats() {
+        let py = "print('hi') # [!code highlight]";
+        let sql = "SELECT * FROM users; -- [!code ++]";
+        let c = "int x = 0; /* [!code error] */";
+        let html = "<div>hello</div> <!-- [!code warning] -->";
+
+        let p_py = preprocess_code(py);
+        assert_eq!(p_py.clean_code, "print('hi')");
+        assert_eq!(p_py.line_directives[0].kind, Some(LineKind::Highlight));
+
+        let p_sql = preprocess_code(sql);
+        assert_eq!(p_sql.clean_code, "SELECT * FROM users;");
+        assert_eq!(p_sql.line_directives[0].kind, Some(LineKind::DiffAdd));
+
+        let p_c = preprocess_code(c);
+        assert_eq!(p_c.clean_code, "int x = 0;");
+        assert_eq!(p_c.line_directives[0].kind, Some(LineKind::Error));
+
+        let p_html = preprocess_code(html);
+        assert_eq!(p_html.clean_code, "<div>hello</div>");
+        assert_eq!(p_html.line_directives[0].kind, Some(LineKind::Warning));
+    }
+
+    #[test]
+    fn test_render_rich_code_with_all_directives() {
+        let font_reg = FontRegistry::new();
+        let mut surface = skia_safe::surfaces::raster_n32_premul((800, 600)).unwrap();
+        let canvas = surface.canvas();
+
+        let code = r#"// [!code focus]
+const config = defineConfig({
+    title: 'My Library' // [!code highlight]
+});
+export default {
+    old: true, // [!code --]
+    new: true, // [!code ++]
+};
+const err = bad(); // [!code error]
+const warn = risk(); // [!code warning]
+const word = "test"; // [!code word:test]"#;
+
+        let attrs = HashMap::new();
+        render_code_node(
+            canvas,
+            Rect::from_xywh(20.0, 20.0, 760.0, 560.0),
+            code,
+            &attrs,
+            None,
+            &font_reg,
+            None,
+            None,
         );
     }
 }

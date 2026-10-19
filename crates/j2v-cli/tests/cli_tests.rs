@@ -99,7 +99,7 @@ fn test_cli_patch_to_output_file() {
 
 #[test]
 fn test_cli_inspect_json_skips_unset_properties() {
-    let example = get_example_path("examples/code-node-demo.json");
+    let example = get_example_path("examples/rich-code-demo.json");
     let output = Command::new(env!("CARGO_BIN_EXE_j2v"))
         .args(&["inspect", example.to_str().unwrap(), "--json"])
         .output()
@@ -127,7 +127,7 @@ fn test_cli_inspect_json_skips_unset_properties() {
 
 #[test]
 fn test_cli_bundle_skips_unset_properties() {
-    let example = get_example_path("examples/code-node-demo.json");
+    let example = get_example_path("examples/rich-code-demo.json");
     let tmp_dir = tempfile::tempdir().expect("create temp dir");
     let out_file = tmp_dir.path().join("bundled.json");
 
@@ -144,7 +144,7 @@ fn test_cli_bundle_skips_unset_properties() {
     assert!(!content.contains("\"variables\": {}"), "Bundled output should not contain phantom empty variables");
 
     let val: serde_json::Value = serde_json::from_str(&content).expect("parse bundled json");
-    assert_eq!(val["meta"]["title"].as_str(), Some("Code node demo - every feature"));
+    assert_eq!(val["meta"]["title"].as_str(), Some("Rich Code node demo - every feature & inline directives"));
     let scenes = val["scenes"].as_array().unwrap();
     assert_eq!(scenes.len(), 9);
 }

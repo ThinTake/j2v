@@ -448,14 +448,14 @@ pub fn evaluate_property_animations(
                     let fallback = style.outline_offset.map(|o| format!("{}px", o)).unwrap_or_else(|| "0px".to_string());
                     let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
                     if let Ok(px) = parse_px_or_float(&val_str) {
-                        style.outline_offset = Some(px);
+                        style.outline_offset = Some(px.into());
                     }
                 }
                 "outlinewidth" => {
                     let fallback = style.outline_width.map(|w| format!("{}px", w)).unwrap_or_else(|| "1px".to_string());
                     let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
                     if let Ok(px) = parse_px_or_float(&val_str) {
-                        style.outline_width = Some(px);
+                        style.outline_width = Some(px.into());
                     }
                 }
                 "outlinecolor" => {
@@ -519,35 +519,35 @@ pub fn evaluate_property_animations(
                     let fallback = style.border_width.map(|w| format!("{}px", w)).unwrap_or_else(|| "1px".to_string());
                     let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
                     if let Ok(px) = parse_px_or_float(&val_str) {
-                        style.border_width = Some(px);
+                        style.border_width = Some(px.into());
                     }
                 }
                 "bordertopwidth" => {
                     let fallback = style.border_top_width.map(|w| format!("{}px", w)).unwrap_or_else(|| "1px".to_string());
                     let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
                     if let Ok(px) = parse_px_or_float(&val_str) {
-                        style.border_top_width = Some(px);
+                        style.border_top_width = Some(px.into());
                     }
                 }
                 "borderrightwidth" => {
                     let fallback = style.border_right_width.map(|w| format!("{}px", w)).unwrap_or_else(|| "1px".to_string());
                     let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
                     if let Ok(px) = parse_px_or_float(&val_str) {
-                        style.border_right_width = Some(px);
+                        style.border_right_width = Some(px.into());
                     }
                 }
                 "borderbottomwidth" => {
                     let fallback = style.border_bottom_width.map(|w| format!("{}px", w)).unwrap_or_else(|| "1px".to_string());
                     let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
                     if let Ok(px) = parse_px_or_float(&val_str) {
-                        style.border_bottom_width = Some(px);
+                        style.border_bottom_width = Some(px.into());
                     }
                 }
                 "borderleftwidth" => {
                     let fallback = style.border_left_width.map(|w| format!("{}px", w)).unwrap_or_else(|| "1px".to_string());
                     let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
                     if let Ok(px) = parse_px_or_float(&val_str) {
-                        style.border_left_width = Some(px);
+                        style.border_left_width = Some(px.into());
                     }
                 }
                 "bordercolor" => {
@@ -599,7 +599,7 @@ pub fn evaluate_property_animations(
                     let fallback = style.line_height.map(|lh| format!("{}", lh)).unwrap_or_else(|| "1.2".to_string());
                     let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
                     if let Ok(v) = val_str.parse::<f32>() {
-                        style.line_height = Some(v);
+                        style.line_height = Some(v.into());
                     }
                 }
                 "width" => {
@@ -758,14 +758,14 @@ pub fn evaluate_property_animations(
                     let fallback = style.letter_spacing.map(|ls| format!("{}px", ls)).unwrap_or_else(|| "0px".to_string());
                     let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
                     if let Ok(px) = parse_px_or_float(&val_str) {
-                        style.letter_spacing = Some(px);
+                        style.letter_spacing = Some(px.into());
                     }
                 }
                 "wordspacing" => {
                     let fallback = style.word_spacing.map(|ws| format!("{}px", ws)).unwrap_or_else(|| "0px".to_string());
                     let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
                     if let Ok(px) = parse_px_or_float(&val_str) {
-                        style.word_spacing = Some(px);
+                        style.word_spacing = Some(px.into());
                     }
                 }
                 "content" => {
@@ -986,7 +986,7 @@ mod tests {
             other => panic!("expected LengthPercentage::Points(24.0), got {:?}", other),
         }
 
-        let lh = style.line_height.expect("lineHeight should be set");
+        let lh = style.line_height.expect("lineHeight should be set").to_px();
         assert!((lh - 1.5).abs() < 1e-3, "lineHeight should be 1.5, got {}", lh);
 
         match style.width {

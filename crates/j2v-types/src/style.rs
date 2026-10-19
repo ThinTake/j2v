@@ -1,6 +1,60 @@
 use serde::{Deserialize, Serialize};
 use crate::values::{BoxEdges, Color, LengthPercentage, LengthPercentageAuto};
 
+pub fn deserialize_f32_opt<'de, D>(deserializer: D) -> Result<Option<f32>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    use serde::de::Error;
+    let v: Option<serde_json::Value> = serde::Deserialize::deserialize(deserializer)?;
+    match v {
+        None | Some(serde_json::Value::Null) => Ok(None),
+        Some(serde_json::Value::Number(n)) => Ok(n.as_f64().map(|v| v as f32)),
+        Some(serde_json::Value::String(s)) => {
+            let trimmed = s.trim();
+            if trimmed.is_empty() {
+                Ok(None)
+            } else {
+                trimmed.parse::<f32>().map(Some).map_err(D::Error::custom)
+            }
+        }
+        _ => Err(D::Error::custom("expected number or numeric string")),
+    }
+}
+
+pub fn deserialize_aspect_ratio_opt<'de, D>(deserializer: D) -> Result<Option<f32>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    use serde::de::Error;
+    let v: Option<serde_json::Value> = serde::Deserialize::deserialize(deserializer)?;
+    match v {
+        None | Some(serde_json::Value::Null) => Ok(None),
+        Some(serde_json::Value::Number(n)) => Ok(n.as_f64().map(|v| v as f32)),
+        Some(serde_json::Value::String(s)) => {
+            let trimmed = s.trim();
+            if trimmed.is_empty() {
+                return Ok(None);
+            }
+            if let Some((w, h)) = trimmed.split_once('/') {
+                let w_val = w.trim().parse::<f32>().map_err(D::Error::custom)?;
+                let h_val = h.trim().parse::<f32>().map_err(D::Error::custom)?;
+                if h_val != 0.0 {
+                    return Ok(Some(w_val / h_val));
+                }
+            } else if let Some((w, h)) = trimmed.split_once(':') {
+                let w_val = w.trim().parse::<f32>().map_err(D::Error::custom)?;
+                let h_val = h.trim().parse::<f32>().map_err(D::Error::custom)?;
+                if h_val != 0.0 {
+                    return Ok(Some(w_val / h_val));
+                }
+            }
+            trimmed.parse::<f32>().map(Some).map_err(D::Error::custom)
+        }
+        _ => Err(D::Error::custom("expected number or aspect ratio string (e.g. 16/9)")),
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Style {
@@ -19,9 +73,9 @@ pub struct Style {
     pub align_self: Option<AlignSelf>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub align_content: Option<AlignContent>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, deserialize_with = "deserialize_f32_opt", skip_serializing_if = "Option::is_none")]
     pub flex_grow: Option<f32>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, deserialize_with = "deserialize_f32_opt", skip_serializing_if = "Option::is_none")]
     pub flex_shrink: Option<f32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub flex_basis: Option<LengthPercentageAuto>,
@@ -51,7 +105,7 @@ pub struct Style {
     pub max_width: Option<LengthPercentageAuto>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_height: Option<LengthPercentageAuto>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, deserialize_with = "deserialize_aspect_ratio_opt", skip_serializing_if = "Option::is_none")]
     pub aspect_ratio: Option<f32>,
 
     // --- Spacing ---
@@ -112,9 +166,9 @@ pub struct Style {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub font_style: Option<FontStyle>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub line_height: Option<f32>,
+    pub line_height: Option<LengthPercentage>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub letter_spacing: Option<f32>,
+    pub letter_spacing: Option<LengthPercentage>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text_align: Option<TextAlign>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -138,12 +192,12 @@ pub struct Style {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub border_bottom_right_radius: Option<LengthPercentage>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub border_width: Option<f32>,
+    pub border_width: Option<LengthPercentage>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub border_color: Option<Color>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub box_shadow: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, deserialize_with = "deserialize_f32_opt", skip_serializing_if = "Option::is_none")]
     pub opacity: Option<f32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub overflow: Option<Overflow>,
@@ -162,13 +216,13 @@ pub struct Style {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub border_left: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub border_top_width: Option<f32>,
+    pub border_top_width: Option<LengthPercentage>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub border_right_width: Option<f32>,
+    pub border_right_width: Option<LengthPercentage>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub border_bottom_width: Option<f32>,
+    pub border_bottom_width: Option<LengthPercentage>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub border_left_width: Option<f32>,
+    pub border_left_width: Option<LengthPercentage>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub border_top_color: Option<Color>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -190,13 +244,13 @@ pub struct Style {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outline: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub outline_width: Option<f32>,
+    pub outline_width: Option<LengthPercentage>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outline_color: Option<Color>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outline_style: Option<BorderStyle>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub outline_offset: Option<f32>,
+    pub outline_offset: Option<LengthPercentage>,
 
     // --- Transforms & Asset Display ---
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -218,7 +272,7 @@ pub struct Style {
     #[serde(default, skip_serializing_if = "Option::is_none", alias = "-webkit-text-stroke", alias = "webkitTextStroke")]
     pub text_stroke: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub text_stroke_width: Option<f32>,
+    pub text_stroke_width: Option<LengthPercentage>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text_stroke_color: Option<Color>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -240,15 +294,15 @@ pub struct Style {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_lines: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub word_spacing: Option<f32>,
+    pub word_spacing: Option<LengthPercentage>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text_decoration_style: Option<TextDecorationStyle>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text_decoration_color: Option<Color>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub text_decoration_thickness: Option<f32>,
+    pub text_decoration_thickness: Option<LengthPercentage>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub baseline_shift: Option<f32>,
+    pub baseline_shift: Option<LengthPercentage>,
 
     // --- Tables (HTML <table> presentation properties) ---
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -304,6 +358,71 @@ pub struct Style {
 impl Style {
     pub fn is_empty(&self) -> bool {
         *self == Self::default()
+    }
+
+    #[inline]
+    pub fn border_width_px(&self) -> Option<f32> {
+        self.border_width.as_ref().map(|w| w.to_px())
+    }
+
+    #[inline]
+    pub fn border_top_width_px(&self) -> Option<f32> {
+        self.border_top_width.as_ref().map(|w| w.to_px())
+    }
+
+    #[inline]
+    pub fn border_right_width_px(&self) -> Option<f32> {
+        self.border_right_width.as_ref().map(|w| w.to_px())
+    }
+
+    #[inline]
+    pub fn border_bottom_width_px(&self) -> Option<f32> {
+        self.border_bottom_width.as_ref().map(|w| w.to_px())
+    }
+
+    #[inline]
+    pub fn border_left_width_px(&self) -> Option<f32> {
+        self.border_left_width.as_ref().map(|w| w.to_px())
+    }
+
+    #[inline]
+    pub fn outline_width_px(&self) -> Option<f32> {
+        self.outline_width.as_ref().map(|w| w.to_px())
+    }
+
+    #[inline]
+    pub fn outline_offset_px(&self) -> Option<f32> {
+        self.outline_offset.as_ref().map(|w| w.to_px())
+    }
+
+    #[inline]
+    pub fn line_height_val(&self) -> Option<f32> {
+        self.line_height.as_ref().map(|lh| lh.to_px())
+    }
+
+    #[inline]
+    pub fn letter_spacing_px(&self) -> Option<f32> {
+        self.letter_spacing.as_ref().map(|ls| ls.to_px())
+    }
+
+    #[inline]
+    pub fn word_spacing_px(&self) -> Option<f32> {
+        self.word_spacing.as_ref().map(|ws| ws.to_px())
+    }
+
+    #[inline]
+    pub fn text_stroke_width_px(&self) -> Option<f32> {
+        self.text_stroke_width.as_ref().map(|w| w.to_px())
+    }
+
+    #[inline]
+    pub fn text_decoration_thickness_px(&self) -> Option<f32> {
+        self.text_decoration_thickness.as_ref().map(|t| t.to_px())
+    }
+
+    #[inline]
+    pub fn baseline_shift_px(&self) -> Option<f32> {
+        self.baseline_shift.as_ref().map(|b| b.to_px())
     }
 }
 

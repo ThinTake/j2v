@@ -17,8 +17,16 @@ pub struct Project {
     pub audio: Option<AudioTracks>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outro: Option<SceneTransition>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tts: Option<TtsConfig>,
     #[serde(default)]
     pub scenes: Vec<Scene>,
+}
+
+impl Project {
+    pub fn get_tts_config(&self) -> Option<&TtsConfig> {
+        self.tts.as_ref().or(self.meta.tts.as_ref())
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -36,6 +44,8 @@ pub struct RawProject {
     pub audio: Option<AudioTracks>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outro: Option<SceneTransition>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tts: Option<TtsConfig>,
     #[serde(default)]
     pub scenes: Vec<SceneItem>,
 }
@@ -57,6 +67,8 @@ pub struct ProjectMeta {
     pub fps: u32,
     #[serde(default = "default_background")]
     pub background: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tts: Option<TtsConfig>,
 }
 
 impl Default for ProjectMeta {
@@ -67,6 +79,7 @@ impl Default for ProjectMeta {
             height: default_height(),
             fps: default_fps(),
             background: default_background(),
+            tts: None,
         }
     }
 }
@@ -172,5 +185,50 @@ pub enum FontDefinition {
         #[serde(default)]
         style: Option<String>,
     },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct TtsConfig {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_service: Option<String>,
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub languages: HashMap<String, String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sarvam: Option<SarvamConfig>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supertonic: Option<SupertonicConfig>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cache_dir: Option<String>,
+    #[serde(default)]
+    pub no_cache: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct SarvamConfig {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub api_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base_url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speaker: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pace: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output_audio_codec: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeout: Option<u64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct SupertonicConfig {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub endpoint: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeout: Option<u64>,
 }
 

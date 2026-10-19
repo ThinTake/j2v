@@ -94,9 +94,36 @@ pub fn render_three_d_node(
 
 /// Builds a 3D scene descriptor JSON string from the node attributes.
 fn build_scene_descriptor_json(node: &ResolvedNode) -> String {
-    // If attrs is non-empty, serialize it directly
+    // If attrs has a "scene" object or string, use it
+    if let Some(scene_val) = node.node.attrs.get("scene") {
+        if scene_val.is_object() {
+            if let Ok(json) = serde_json::to_string(scene_val) {
+                return json;
+            }
+        } else if let Some(s) = scene_val.as_str() {
+            let trimmed = s.trim();
+            if trimmed.starts_with('{') {
+                return trimmed.to_string();
+            } else if trimmed.ends_with(".glb")
+                || trimmed.ends_with(".gltf")
+                || trimmed.ends_with(".obj")
+            {
+                return format!(r#"{{"src": "{}"}}"#, trimmed);
+            }
+        }
+    }
+
+    // If attrs is non-empty, serialize with alias normalization
     if !node.node.attrs.is_empty() {
-        if let Ok(json) = serde_json::to_string(&node.node.attrs) {
+        let mut attrs_obj = node.node.attrs.clone();
+        if !attrs_obj.contains_key("src") {
+            if let Some(gltf) = attrs_obj.get("gltf").cloned() {
+                attrs_obj.insert("src".to_string(), gltf);
+            } else if let Some(model) = attrs_obj.get("model").cloned() {
+                attrs_obj.insert("src".to_string(), model);
+            }
+        }
+        if let Ok(json) = serde_json::to_string(&attrs_obj) {
             return json;
         }
     }

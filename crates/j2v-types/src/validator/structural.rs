@@ -5,6 +5,7 @@ use super::issue::{ValidationError, ValidationReport, ValidationSeverity, Valida
 use super::nodes::validate_node;
 use super::pointer::JsonPointer;
 use super::timeline_refs::validate_scene_timeline_and_refs;
+use crate::{Scene, SceneReference};
 
 const ROOT_KNOWN_FIELDS: &[&str] = &[
     "version",
@@ -13,6 +14,7 @@ const ROOT_KNOWN_FIELDS: &[&str] = &[
     "variables",
     "fonts",
     "audio",
+    "tts",
     "outro",
 ];
 
@@ -53,7 +55,7 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
                 path: format!("/{}", key),
                 message: format!("Unrecognized root property '{}'", key),
                 severity: ValidationSeverity::Warning,
-                suggestion: Some("Standard project root properties are: 'meta', 'scenes', 'variables', 'fonts', 'audio', 'outro', 'version'.".to_string()),
+                suggestion: Some("Standard project root properties are: 'meta', 'scenes', 'variables', 'fonts', 'audio', 'tts', 'outro', 'version'.".to_string()),
                 scene: None,
                 scene_index: None,
                 node_id: None,
@@ -196,6 +198,35 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
                 node_id: None,
                 node_tag: None,
             });
+        }
+
+        // Validate that scene deserializes into typed struct so render / duration won't crash
+        if is_ref {
+            if let Err(e) = serde_json::from_value::<SceneReference>(scene_val.clone()) {
+                issues.push(ValidationError {
+                    path: scene_ptr.to_rfc6902(),
+                    message: format!("Scene reference schema deserialization error: {}", e),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some("Verify that referenced scene parameters match expected types.".to_string()),
+                    scene: scene_id.map(|s| s.to_string()),
+                    scene_index: Some(s_idx),
+                    node_id: None,
+                    node_tag: None,
+                });
+            }
+        } else {
+            if let Err(e) = serde_json::from_value::<Scene>(scene_val.clone()) {
+                issues.push(ValidationError {
+                    path: scene_ptr.to_rfc6902(),
+                    message: format!("Scene schema deserialization error: {}", e),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some("Ensure node attributes, styles, and scene properties strictly match expected types.".to_string()),
+                    scene: scene_id.map(|s| s.to_string()),
+                    scene_index: Some(s_idx),
+                    node_id: None,
+                    node_tag: None,
+                });
+            }
         }
 
         // Validate scene nodes

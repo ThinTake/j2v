@@ -14,18 +14,14 @@ pub fn parse_until_ref_id(duration: &str) -> Option<&str> {
     let pipe_idx = body.find('|').unwrap_or(body.len());
     let target_expr = body[..pipe_idx].trim();
 
-    let mut end_idx = target_expr.len();
-    if let Some(idx) = target_expr.find('@') {
-        end_idx = end_idx.min(idx);
-    }
-    if let Some(idx) = target_expr.find('+') {
-        end_idx = end_idx.min(idx);
-    }
-    if let Some(idx) = target_expr.find('-') {
-        end_idx = end_idx.min(idx);
-    }
+    let id = if let Some(idx) = target_expr.find('@') {
+        target_expr[..idx].trim()
+    } else if let Some(idx) = target_expr.find(" + ").or_else(|| target_expr.find(" - ")) {
+        target_expr[..idx].trim()
+    } else {
+        target_expr.trim()
+    };
 
-    let id = target_expr[..end_idx].trim();
     if id.is_empty() {
         None
     } else {
@@ -192,7 +188,7 @@ pub fn validate_scene_timeline_and_refs(
                 let suggestion = if let Some(best) = find_best_match(preset, super::fuzzy::KNOWN_TRANSITION_PRESETS, 3) {
                     Some(format!("Did you mean '{}'?", best))
                 } else {
-                    Some("Supported transition presets: 'fade', 'wipeLeft', 'slideUp', 'glitch', 'zoomIn', etc.".to_string())
+                    Some("Supported transition presets include: 'fade', 'wipeLeft', 'slideUp', 'diagonalWipe', 'glitch', 'zoomIn', 'paintBrush', 'pageTurn', etc.".to_string())
                 };
 
                 issues.push(ValidationError {
@@ -313,16 +309,27 @@ pub fn validate_scene_timeline_and_refs(
         if let Some(trigger_val) = obj.get("triggerBy") {
             let trigger_ptr = format!("{}/triggerBy", node.path);
             let check_ref = |ref_name: &str, issues: &mut Vec<ValidationError>| {
-                if !defined_ids.contains_key(ref_name) {
-                    let suggestion = if let Some(best) = find_best_match(ref_name, &defined_id_keys, 3) {
+                let target_id = parse_relative_ref_id(ref_name).unwrap_or_else(|| {
+                    let s = ref_name.trim();
+                    if let Some(idx) = s.find('@') {
+                        s[..idx].trim()
+                    } else if let Some(idx) = s.find(" + ").or_else(|| s.find(" - ")) {
+                        s[..idx].trim()
+                    } else {
+                        s
+                    }
+                });
+
+                if !target_id.is_empty() && !defined_ids.contains_key(target_id) {
+                    let suggestion = if let Some(best) = find_best_match(target_id, &defined_id_keys, 3) {
                         Some(format!("Did you mean '{}'? Available IDs in scene: {:?}", best, defined_id_keys))
                     } else {
-                        Some(format!("Referenced node ID '{}' not found in scene '{}'.", ref_name, scene_id))
+                        Some(format!("Referenced node ID '{}' not found in scene '{}'.", target_id, scene_id))
                     };
 
                     issues.push(ValidationError {
                         path: trigger_ptr.clone(),
-                        message: format!("Unknown node ID '{}' in triggerBy", ref_name),
+                        message: format!("Unknown node ID '{}' in triggerBy", target_id),
                         severity: ValidationSeverity::Error,
                         suggestion,
                         scene: Some(scene_id.to_string()),
@@ -354,7 +361,7 @@ pub fn validate_scene_timeline_and_refs(
                         let suggestion = if let Some(best) = find_best_match(preset, KNOWN_ANIMATION_PRESETS, 3) {
                             Some(format!("Did you mean '{}'?", best))
                         } else {
-                            Some("Supported animation presets: 'fadeIn', 'fadeOut', 'slideUp', 'slideDown', 'scale', 'typewriter', etc.".to_string())
+                            Some("Supported animation presets include: 'fadeIn', 'fadeInUp', 'slideInLeft', 'popIn', 'zoomIn', 'rotateIn', 'typewriter', etc.".to_string())
                         };
 
                         issues.push(ValidationError {
@@ -369,11 +376,11 @@ pub fn validate_scene_timeline_and_refs(
                         });
                     }
 
-                    // Check typing preset on non-code tag
-                    if preset == "typing" && node.tag != "code" && node.tag != "shiki" {
+                    // Check typing preset on non-rich-code tag
+                    if preset == "typing" && node.tag != "rich-code" {
                         issues.push(ValidationError {
                             path: format!("{}/preset", anim_ptr),
-                            message: format!("Preset 'typing' is only supported on <code> or <shiki> nodes; on <{}> it is inert", node.tag),
+                            message: format!("Preset 'typing' is only supported on <rich-code> nodes; on <{}> it is inert", node.tag),
                             severity: ValidationSeverity::Warning,
                             suggestion: Some("Use 'typewriter' for text wipe animations on typography nodes.".to_string()),
                             scene: Some(scene_id.to_string()),

@@ -1,0 +1,437 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Rich Code node demo - every feature & inline directives",
+    "width": 1280,
+    "height": 720,
+    "fps": 30
+  },
+  "scenes": [
+    {
+      "id": "s1_directives_diff",
+      "duration": "5s",
+      "background": "#0f172a",
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "inline diff commands: [!code ++] and [!code --]",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "38px",
+            "x": "140px",
+            "y": "20px",
+            "width": "1000px",
+            "height": "56px"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "green additions with '+' gutter marker · red deletions with '-' gutter marker",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "22px",
+            "x": "140px",
+            "y": "76px",
+            "width": "1000px",
+            "height": "34px"
+          }
+        },
+        {
+          "tag": "rich-code",
+          "attrs": {
+            "language": "typescript",
+            "title": "svelte.config.js"
+          },
+          "content": "import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';\nimport { docsmith } from 'docsmith/plugin';\n\nexport default {\n    preprocess: [vitePreprocess()],             // [!code --]\n    preprocess: [vitePreprocess(), docsmith()], // [!code ++]\n    kit: {\n        adapter: adapter(),\n    }\n};\n",
+          "style": {
+            "x": "140px",
+            "y": "130px",
+            "width": "1000px",
+            "height": "500px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2_directives_focus",
+      "duration": "5s",
+      "background": "#0f172a",
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "focus mode: [!code focus]",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "38px",
+            "x": "140px",
+            "y": "20px",
+            "width": "1000px",
+            "height": "56px"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "focused lines stay sharp · non-focused lines smoothly dim to 32% opacity",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "22px",
+            "x": "140px",
+            "y": "76px",
+            "width": "1000px",
+            "height": "34px"
+          }
+        },
+        {
+          "tag": "rich-code",
+          "attrs": {
+            "language": "typescript",
+            "title": "server.ts"
+          },
+          "content": "import { createApp } from 'vue';\nimport { docsmith } from 'docsmith';\n\nfunction setup() {\n    const app = createApp();\n    app.use(docsmith()); // [!code focus]\n    return app;\n}\n\nexport const app = setup();\n",
+          "style": {
+            "x": "140px",
+            "y": "130px",
+            "width": "1000px",
+            "height": "500px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s3_directives_errors_warnings",
+      "duration": "5s",
+      "background": "#0f172a",
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "call-out diagnostics: [!code error] & [!code warning]",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "38px",
+            "x": "140px",
+            "y": "20px",
+            "width": "1000px",
+            "height": "56px"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "red tinted error lines · amber tinted warning lines with accent bars",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "22px",
+            "x": "140px",
+            "y": "76px",
+            "width": "1000px",
+            "height": "34px"
+          }
+        },
+        {
+          "tag": "rich-code",
+          "attrs": {
+            "language": "typescript",
+            "title": "fs-utils.ts"
+          },
+          "content": "import { readFile, readFileSync } from 'fs';\n\nconst ok = readFile('./page.md');\nconst bad = readFile();                  // [!code error]\nconst risky = readFileSync('./page.md'); // [!code warning]\n\nconsole.log({ ok, bad, risky });\n",
+          "style": {
+            "x": "140px",
+            "y": "130px",
+            "width": "1000px",
+            "height": "500px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s4_directives_word_pills",
+      "duration": "5s",
+      "background": "#0f172a",
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "word-level pills: [!code word:<name>[:<count>]]",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "38px",
+            "x": "140px",
+            "y": "20px",
+            "width": "1000px",
+            "height": "56px"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "rounded pill boxes drawn behind exact occurrences of the target identifier",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "22px",
+            "x": "140px",
+            "y": "76px",
+            "width": "1000px",
+            "height": "34px"
+          }
+        },
+        {
+          "tag": "rich-code",
+          "attrs": {
+            "language": "typescript",
+            "title": "metadata.ts"
+          },
+          "content": "interface Page {\n    title: string;\n    author: string;\n}\n\nconst name = frontmatter.title; // [!code word:name]\nconst count = repeat(item, item, item); // [!code word:item:2]\n",
+          "style": {
+            "x": "140px",
+            "y": "130px",
+            "width": "1000px",
+            "height": "500px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s5_highlight_and_wrap",
+      "duration": "5s",
+      "background": "#0f172a",
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "highlight command: [!code highlight] + soft-wrap",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "38px",
+            "x": "140px",
+            "y": "20px",
+            "width": "1000px",
+            "height": "56px"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "cyan accent highlight band · full line wrap with intact line numbers",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "22px",
+            "x": "140px",
+            "y": "76px",
+            "width": "1000px",
+            "height": "34px"
+          }
+        },
+        {
+          "tag": "rich-code",
+          "attrs": {
+            "language": "typescript",
+            "title": "config.ts"
+          },
+          "content": "import { defineConfig } from 'j2v';\n\nconst config = defineConfig({\n    title: 'My Video Library', // [!code highlight]\n    longProperty: someModule::deepHelper(firstArg, secondArg, thirdArg, fourthArg),\n    description: 'A very clean library producing high performance Skia animations without browser overhead'\n});\n",
+          "style": {
+            "x": "140px",
+            "y": "130px",
+            "width": "1000px",
+            "height": "500px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s6_typing",
+      "duration": "6s",
+      "background": "#0f172a",
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "typing preset on <rich-code>",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "38px",
+            "x": "140px",
+            "y": "20px",
+            "width": "1000px",
+            "height": "56px"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "humanized typing jitter · punctuation pauses · clean code reveal",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "22px",
+            "x": "140px",
+            "y": "76px",
+            "width": "1000px",
+            "height": "34px"
+          }
+        },
+        {
+          "tag": "rich-code",
+          "attrs": {
+            "language": "rust",
+            "typing": true,
+            "typingDuration": "4s",
+            "humanize": 0.8
+          },
+          "content": "fn main() {\n    let engine = j2v_render::Renderer::new();\n    println!(\"Engine initialized: {:?}\", engine);\n}\n",
+          "style": {
+            "x": "140px",
+            "y": "130px",
+            "width": "1000px",
+            "height": "500px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s7_morph",
+      "duration": "6s",
+      "background": "#0f172a",
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "codeSteps morph mode",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "38px",
+            "x": "140px",
+            "y": "20px",
+            "width": "1000px",
+            "height": "56px"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "tokens glide · leavers fade · enterers arrive with per-token stagger",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "22px",
+            "x": "140px",
+            "y": "76px",
+            "width": "1000px",
+            "height": "34px"
+          }
+        },
+        {
+          "tag": "rich-code",
+          "attrs": {
+            "language": "rust",
+            "codeSteps": [
+              "fn greet(name: &str) -> String {\n    format!(\"hi, {}!\", name)\n}\n",
+              "fn greet(name: &str, loud: bool) -> String {\n    let msg = format!(\"hi, {}!\", name);\n    if loud { msg.to_uppercase() } else { msg }\n}\n",
+              "fn greet(user: &User) -> String {\n    let msg = format!(\"hi, {}!\", user.name);\n    log::info!(\"greeted {}\", user.id);\n    msg\n}\n"
+            ],
+            "stepFrom": 0,
+            "stepTo": 2,
+            "stepDelay": "1s",
+            "stepDuration": "3s"
+          },
+          "style": {
+            "x": "140px",
+            "y": "130px",
+            "width": "1000px",
+            "height": "500px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s8_scroll",
+      "duration": "8s",
+      "background": "#0f172a",
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "scrollFrom · scrollTo · scrollbar",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "38px",
+            "x": "140px",
+            "y": "20px",
+            "width": "1000px",
+            "height": "56px"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "smooth sub-row scroll · proportional thumb · intact highlighting",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "22px",
+            "x": "140px",
+            "y": "76px",
+            "width": "1000px",
+            "height": "34px"
+          }
+        },
+        {
+          "tag": "rich-code",
+          "attrs": {
+            "language": "rust",
+            "fontSize": 18,
+            "scrollFrom": 1,
+            "scrollTo": 15,
+            "scrollDelay": "1s",
+            "scrollDuration": "5s",
+            "highlightLines": [18, 19]
+          },
+          "content": "use std::collections::HashMap;\n\npub struct Config {\n    pub title: String,\n    pub width: u32,\n    pub height: u32,\n    pub fps: u32,\n    pub values: HashMap<String, String>,\n}\n\nimpl Config {\n    pub fn default_1080p() -> Self {\n        Self {\n            title: String::from(\"J2V Native\"),\n            width: 1920,\n            height: 1080,\n            fps: 60,\n            values: HashMap::new(), // [!code highlight]\n        }\n    }\n\n    pub fn validate(&self) -> bool {\n        self.width > 0 && self.height > 0 && self.fps > 0\n    }\n}\n",
+          "style": {
+            "x": "140px",
+            "y": "130px",
+            "width": "1000px",
+            "height": "500px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s9_morphtype",
+      "duration": "8s",
+      "background": "#0f172a",
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "morph + humanize ripple",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "38px",
+            "x": "140px",
+            "y": "20px",
+            "width": "1000px",
+            "height": "56px"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "per-token stagger · no lockstep · seamless word layout",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "22px",
+            "x": "140px",
+            "y": "76px",
+            "width": "1000px",
+            "height": "34px"
+          }
+        },
+        {
+          "tag": "rich-code",
+          "attrs": {
+            "language": "rust",
+            "codeSteps": [
+              "fn greet(name: &str) -> String {\n    format!(\"hi, {}!\", name)\n}\n",
+              "fn greet(name: &str, loud: bool) -> String {\n    let msg = format!(\"hi, {}!\", name);\n    if loud { msg.to_uppercase() } else { msg }\n}\n"
+            ],
+            "stepFrom": 0,
+            "stepTo": 1,
+            "stepDelay": "0.5s",
+            "stepDuration": "2s",
+            "humanize": 0.9
+          },
+          "style": {
+            "x": "140px",
+            "y": "130px",
+            "width": "1000px",
+            "height": "500px"
+          }
+        }
+      ]
+    }
+  ]
+}

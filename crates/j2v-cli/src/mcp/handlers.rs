@@ -710,7 +710,7 @@ pub fn handle_patch_project(params: PatchProjectParams) -> CallToolResult {
 }
 
 pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
-    let resolved_input = match resolve_project_input(
+    let mut resolved_input = match resolve_project_input(
         params.project.as_ref(),
         params.project_path.as_deref(),
     ) {
@@ -721,6 +721,12 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
     let validation = validate_project_value(&resolved_input.raw_value);
     if !validation.success {
         return tool_validation_error("Project validation failed", &serde_json::to_value(&validation).unwrap());
+    }
+
+    // Synthesize uncached narrator nodes before timeline resolution
+    let tts_manager = j2v_audio::TtsManager::new(&resolved_input.project, &resolved_input.base_dir);
+    if let Err(e) = tts_manager.synthesize_project(&mut resolved_input.project) {
+        eprintln!("[j2v-mcp] Warning: TTS synthesis encountered an issue: {}; proceeding with estimated narrator durations.", e);
     }
 
     let mut resolved = match resolve_project(&resolved_input.project) {
@@ -1054,6 +1060,7 @@ pub fn handle_split_project(params: SplitProjectParams) -> CallToolResult {
         fonts: raw_project.fonts,
         audio: raw_project.audio,
         outro: raw_project.outro,
+        tts: raw_project.tts,
         scenes: new_scenes,
     };
 
@@ -1085,3 +1092,73 @@ pub fn handle_split_project(params: SplitProjectParams) -> CallToolResult {
 
     tool_success(&payload)
 }
+
+pub fn handle_list_voices(params: ListVoicesParams) -> CallToolResult {
+    let tts_config = if let Some(path_str) = params.project_path.as_deref() {
+        let path = PathBuf::from(path_str);
+        if let Ok(proj) = j2v_types::load_project_file(&path) {
+            proj.get_tts_config().cloned()
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+
+    let service = j2v_audio::RoutedTtsService::from_config(tts_config.as_ref());
+    let filter = j2v_audio::TtsVoiceFilter {
+        gender: params.gender,
+        model: params.model,
+        query: params.query,
+    };
+
+    match service.list_voices_for_language(&params.language, &filter) {
+        Ok((provider, voices)) => {
+            let output = serde_json::json!({
+                "language": params.language,
+                "provider": {
+                    "id": provider.id(),
+                    "name": provider.name(),
+                },
+                "voiceCount": voices.len(),
+                "voices": voices,
+            });
+            tool_success(&output)
+        }
+        Err(e) => tool_error(format!("Failed to list voices for language '{}': {}", params.language, e)),
+    }
+}
+
+pub fn handle_list_languages(params: ListLanguagesParams) -> CallToolResult {
+    let tts_config = if let Some(path_str) = params.project_path.as_deref() {
+        let path = PathBuf::from(path_str);
+        if let Ok(proj) = j2v_types::load_project_file(&path) {
+            proj.get_tts_config().cloned()
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+
+    let service = j2v_audio::RoutedTtsService::from_config(tts_config.as_ref());
+    let filter = j2v_audio::TtsLanguageFilter {
+        query: params.query,
+    };
+
+    let langs = service.list_all_languages(&filter);
+    let output = serde_json::json!({
+        "defaultService": service.default_service(),
+        "languageCount": langs.len(),
+        "languages": langs.iter().map(|l| {
+            serde_json::json!({
+                "code": l.code,
+                "name": l.name,
+                "nativeName": l.native_name,
+                "activeService": service.resolve_service_id(&l.code),
+            })
+        }).collect::<Vec<_>>()
+    });
+    tool_success(&output)
+}
+

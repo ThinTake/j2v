@@ -1205,7 +1205,7 @@
               ]
             },
             {
-              "tag": "code",
+              "tag": "rich-code",
               "attrs": {
                 "language": "rust",
                 "title": "crates/j2v-render/src/renderer.rs",

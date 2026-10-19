@@ -129,6 +129,40 @@ impl<'de> Deserialize<'de> for LengthPercentage {
     }
 }
 
+impl LengthPercentage {
+    #[inline]
+    pub fn to_px(&self) -> f32 {
+        match self {
+            LengthPercentage::Points(pts) => *pts,
+            LengthPercentage::Percent(pct) => *pct,
+        }
+    }
+
+    #[inline]
+    pub fn to_points(&self, percent_base: f32) -> f32 {
+        match self {
+            LengthPercentage::Points(pts) => *pts,
+            LengthPercentage::Percent(pct) => *pct * percent_base,
+        }
+    }
+}
+
+impl From<f32> for LengthPercentage {
+    #[inline]
+    fn from(pts: f32) -> Self {
+        LengthPercentage::Points(pts)
+    }
+}
+
+impl fmt::Display for LengthPercentage {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            LengthPercentage::Points(pts) => write!(f, "{}", pts),
+            LengthPercentage::Percent(pct) => write!(f, "{}%", pct * 100.0),
+        }
+    }
+}
+
 /// CSS box shorthand for `padding` / `margin`-like 1-to-4 value lists
 /// (`"8px"`, `"18px 24px"`, `"4px 8px 12px"`, `"1px 2px 3px 4px"`).
 ///

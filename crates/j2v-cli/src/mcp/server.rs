@@ -235,6 +235,51 @@ impl J2vMcpServer {
     ) -> CallToolResult {
         handle_split_project(params)
     }
+
+    // --- Voice Discovery & Speech ---
+    #[tool(
+        name = "list_voices",
+        description = "List available TTS voices for a given language based on the enabled service provider for that project/language. Nodes specify 'lang' and 'voice' attributes without depending on provider names."
+    )]
+    pub async fn list_voices(
+        &self,
+        Parameters(params): Parameters<ListVoicesParams>,
+    ) -> CallToolResult {
+        handle_list_voices(params)
+    }
+
+    #[tool(
+        name = "j2v_list_voices",
+        description = "Alias for list_voices. List available TTS voices for a given language based on the enabled service provider."
+    )]
+    pub async fn j2v_list_voices(
+        &self,
+        Parameters(params): Parameters<ListVoicesParams>,
+    ) -> CallToolResult {
+        handle_list_voices(params)
+    }
+
+    #[tool(
+        name = "list_languages",
+        description = "List all supported TTS languages across enabled providers for the project."
+    )]
+    pub async fn list_languages(
+        &self,
+        Parameters(params): Parameters<ListLanguagesParams>,
+    ) -> CallToolResult {
+        handle_list_languages(params)
+    }
+
+    #[tool(
+        name = "j2v_list_languages",
+        description = "Alias for list_languages. List all supported TTS languages across enabled providers."
+    )]
+    pub async fn j2v_list_languages(
+        &self,
+        Parameters(params): Parameters<ListLanguagesParams>,
+    ) -> CallToolResult {
+        handle_list_languages(params)
+    }
 }
 
 #[tool_handler(name = "j2v", version = "0.1.0", instructions = "Native J2V JSON-to-Video Engine MCP Server")]

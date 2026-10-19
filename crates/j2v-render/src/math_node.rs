@@ -119,7 +119,8 @@ pub fn extract_formula<'a>(node: &'a ResolvedNode) -> &'a str {
     if let Some(val) = node
         .node
         .attrs
-        .get("formula")
+        .get("math")
+        .or_else(|| node.node.attrs.get("formula"))
         .or_else(|| node.node.attrs.get("code"))
     {
         if let Some(s) = val.as_str() {

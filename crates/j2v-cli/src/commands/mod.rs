@@ -2,3 +2,4 @@ pub mod frame;
 pub mod patch;
 pub mod strip;
 pub mod validate;
+pub mod voices;

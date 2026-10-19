@@ -30,11 +30,11 @@ pub fn evaluate_preset_in(
             opacity: eased,
             transform: Mat4::from_translation(Vec3::new(0.0, -d * (1.0 - eased), 0.0)),
         },
-        "slideinleft" => AnimatedTransformState {
+        "slideinleft" | "slideleft" => AnimatedTransformState {
             opacity: eased,
             transform: Mat4::from_translation(Vec3::new(-d * (1.0 - eased), 0.0, 0.0)),
         },
-        "slideinright" => AnimatedTransformState {
+        "slideinright" | "slideright" => AnimatedTransformState {
             opacity: eased,
             transform: Mat4::from_translation(Vec3::new(d * (1.0 - eased), 0.0, 0.0)),
         },
@@ -46,11 +46,11 @@ pub fn evaluate_preset_in(
             opacity: eased,
             transform: Mat4::from_translation(Vec3::new(d * (1.0 - eased), 0.0, 0.0)),
         },
-        "scaleinx" => AnimatedTransformState {
+        "scaleinx" | "flip" | "flipx" => AnimatedTransformState {
             opacity: eased,
             transform: Mat4::from_scale(Vec3::new(eased, 1.0, 1.0)),
         },
-        "scaleiny" => AnimatedTransformState {
+        "scaleiny" | "flipy" => AnimatedTransformState {
             opacity: eased,
             transform: Mat4::from_scale(Vec3::new(1.0, eased, 1.0)),
         },
@@ -62,7 +62,7 @@ pub fn evaluate_preset_in(
                 transform: Mat4::from_translation(Vec3::new(0.0, -100.0 * (1.0 - val), 0.0)),
             }
         },
-        "zoomin" | "scalein" => {
+        "zoomin" | "zoom" | "scalein" | "scale" => {
             let scale = 0.8 + 0.2 * eased;
             AnimatedTransformState {
                 opacity: eased,
@@ -77,7 +77,7 @@ pub fn evaluate_preset_in(
                 transform: Mat4::from_scale(Vec3::new(val, val, 1.0)),
             }
         }
-        "popin" => {
+        "popin" | "pop" => {
             let spring = Easing::Spring { stiffness: 220.0, damping: 10.0, mass: 1.0 };
             let val = spring.evaluate(progress);
             AnimatedTransformState {
@@ -85,7 +85,7 @@ pub fn evaluate_preset_in(
                 transform: Mat4::from_scale(Vec3::new(val, val, 1.0)),
             }
         }
-        "rotatein" => {
+        "rotatein" | "spin" => {
             let angle = (1.0 - eased) * -0.35;
             let scale = 0.7 + 0.3 * eased;
             let rot = Mat4::from_rotation_z(angle);
@@ -95,11 +95,11 @@ pub fn evaluate_preset_in(
                 transform: rot * sc,
             }
         }
-        "slideinup" => AnimatedTransformState {
+        "slideinup" | "slideup" => AnimatedTransformState {
             opacity: eased,
             transform: Mat4::from_translation(Vec3::new(0.0, d * (1.0 - eased), 0.0)),
         },
-        "slideindown" => AnimatedTransformState {
+        "slideindown" | "slidedown" => AnimatedTransformState {
             opacity: eased,
             transform: Mat4::from_translation(Vec3::new(0.0, -d * (1.0 - eased), 0.0)),
         },
@@ -141,19 +141,19 @@ pub fn evaluate_preset_out(
             opacity: 1.0 - eased,
             transform: Mat4::from_translation(Vec3::new(0.0, -d * eased, 0.0)),
         },
-        "slideoutleft" => AnimatedTransformState {
+        "slideoutleft" | "slideleft" => AnimatedTransformState {
             opacity: 1.0 - eased,
             transform: Mat4::from_translation(Vec3::new(-d * eased, 0.0, 0.0)),
         },
-        "slideoutright" => AnimatedTransformState {
+        "slideoutright" | "slideright" => AnimatedTransformState {
             opacity: 1.0 - eased,
             transform: Mat4::from_translation(Vec3::new(d * eased, 0.0, 0.0)),
         },
-        "slideoutup" => AnimatedTransformState {
+        "slideoutup" | "slideup" => AnimatedTransformState {
             opacity: 1.0 - eased,
             transform: Mat4::from_translation(Vec3::new(0.0, -d * eased, 0.0)),
         },
-        "slideoutdown" => AnimatedTransformState {
+        "slideoutdown" | "slidedown" => AnimatedTransformState {
             opacity: 1.0 - eased,
             transform: Mat4::from_translation(Vec3::new(0.0, d * eased, 0.0)),
         },
@@ -165,29 +165,29 @@ pub fn evaluate_preset_out(
             opacity: 1.0 - eased,
             transform: Mat4::from_translation(Vec3::new(d * eased, 0.0, 0.0)),
         },
-        "scaleoutx" => AnimatedTransformState {
+        "scaleoutx" | "flip" | "flipx" => AnimatedTransformState {
             opacity: 1.0 - eased,
             transform: Mat4::from_scale(Vec3::new(1.0 - eased, 1.0, 1.0)),
         },
-        "scaleouty" => AnimatedTransformState {
+        "scaleouty" | "flipy" => AnimatedTransformState {
             opacity: 1.0 - eased,
             transform: Mat4::from_scale(Vec3::new(1.0, 1.0 - eased, 1.0)),
         },
-        "zoomout" | "scaleout" => {
+        "zoomout" | "zoom" | "scaleout" | "scale" => {
             let scale = 1.0 - 0.2 * eased;
             AnimatedTransformState {
                 opacity: 1.0 - eased,
                 transform: Mat4::from_scale(Vec3::new(scale, scale, 1.0)),
             }
         }
-        "popout" => {
+        "popout" | "pop" => {
             let scale = (1.0 - eased).max(0.0);
             AnimatedTransformState {
                 opacity: 1.0 - eased,
                 transform: Mat4::from_scale(Vec3::new(scale, scale, 1.0)),
             }
         }
-        "rotateout" => {
+        "rotateout" | "spin" => {
             let angle = eased * 0.35;
             let scale = 1.0 - 0.3 * eased;
             let rot = Mat4::from_rotation_z(angle);

@@ -100,7 +100,7 @@ fn walk_nodes(
     out: &mut Vec<AudioSegment>,
 ) {
     for n in nodes {
-        if n.tag == "audio" || n.tag == "video" {
+        if n.tag == "audio" || n.tag == "video" || n.tag == "narrator" {
             if let Some(seg) = node_segment(&n.node, n.resolved_start, n.resolved_end, scene_start, fps) {
                 out.push(seg);
             }
@@ -212,6 +212,7 @@ mod tests {
             fonts: vec![],
             audio,
             outro: None,
+            tts: None,
             scenes: vec![Scene {
                 id: "s".to_string(),
                 duration: Some("10s".to_string()),
@@ -441,5 +442,19 @@ mod tests {
         assert_eq!(segs.len(), 2);
         assert_eq!(segs[0].src, "a.wav");
         assert_eq!(segs[1].src, "b.wav");
+    }
+
+    #[test]
+    fn test_narrator_node_contributes_audio_segment() {
+        let mut narrator = node("narrator", &[("src", serde_json::json!("speech.wav")), ("volume", serde_json::json!(0.8))]);
+        narrator.start = Some("2s".to_string());
+        narrator.duration = Some("3.5s".to_string());
+        let (p, r) = project_with(vec![narrator], None);
+        let segs = collect_audio_segments(&p, &r);
+        assert_eq!(segs.len(), 1);
+        assert_eq!(segs[0].src, "speech.wav");
+        assert_eq!(segs[0].global_start, 2.0);
+        assert_eq!(segs[0].global_end, 5.5);
+        assert_eq!(segs[0].volume, 0.8);
     }
 }

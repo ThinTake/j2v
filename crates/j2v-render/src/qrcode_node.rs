@@ -179,10 +179,14 @@ pub fn render_qr_node(
     canvas: &Canvas,
     rect: Rect,
     attrs: &HashMap<String, serde_json::Value>,
+    content: Option<&str>,
     image_cache: &ImageCache,
     qr_cache: &QrMatrixCache,
 ) {
-    let Some(text) = attr_str(attrs, "text") else {
+    let text = attr_str(attrs, "text")
+        .or_else(|| attr_str(attrs, "value"))
+        .or(content);
+    let Some(text) = text else {
         return;
     };
     if text.is_empty() || rect.width() <= 0.0 || rect.height() <= 0.0 {
@@ -538,7 +542,7 @@ mod tests {
         let mut surface = surfaces::raster_n32_premul((size, size)).unwrap();
         let canvas = surface.canvas();
         canvas.clear(skia_safe::Color::TRANSPARENT);
-        render_qr_node(canvas, rect, attrs, images, cache);
+        render_qr_node(canvas, rect, attrs, None, images, cache);
         read_rgba(&mut surface)
     }
 

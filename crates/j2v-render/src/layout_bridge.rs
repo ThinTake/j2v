@@ -357,7 +357,7 @@ fn build_taffy_node(
     ) || (node.content.is_some()
         && !matches!(
             tag_lower.as_str(),
-            "chart" | "code" | "shiki" | "lottie" | "skottie" | "kpi" | "qrcode"
+            "chart" | "rich-code" | "lottie" | "skottie" | "kpi" | "qrcode"
                 | "video" | "img" | "image" | "svg" | "shape" | "camera" | "narrator"
                 | "progress" | "counter" | "ticker" | "math" | "typst"
                 | "3d" | "particles" | "terminal"
@@ -412,9 +412,9 @@ fn build_taffy_node(
             font_weight,
             font_style: style.font_style,
             text_align,
-            line_height: style.line_height,
-            letter_spacing: style.letter_spacing,
-            word_spacing: style.word_spacing,
+            line_height: style.line_height_val(),
+            letter_spacing: style.letter_spacing_px(),
+            word_spacing: style.word_spacing_px(),
             direction: style.direction,
             text_decoration: style.text_decoration,
             font_variant_numeric: style.font_variant_numeric,
@@ -424,7 +424,7 @@ fn build_taffy_node(
             text_wrap: style.text_wrap,
             text_overflow: style.text_overflow,
             line_clamp: style.line_clamp.or(style.max_lines),
-            baseline_shift: style.baseline_shift,
+            baseline_shift: style.baseline_shift_px(),
             intrinsic_size: None,
             table_node: None,
         })

@@ -321,7 +321,7 @@ pub fn paint_node(
         })
     };
 
-    let border_width = style.and_then(|s| s.border_width).unwrap_or(0.0);
+    let border_width = style.and_then(|s| s.border_width_px()).unwrap_or(0.0);
     let border_color = style
         .and_then(|s| s.border_color)
         .map(|c| Color4f::new(c.r, c.g, c.b, c.a));
@@ -421,7 +421,7 @@ pub fn paint_node(
             || ((animated_content.is_some() || node.content.is_some())
                 && !matches!(
                     t,
-                    "chart" | "code" | "shiki" | "lottie" | "skottie" | "kpi" | "qrcode"
+                    "chart" | "rich-code" | "lottie" | "skottie" | "kpi" | "qrcode"
                         | "video" | "img" | "image" | "svg" | "shape" | "camera" | "narrator"
                         | "progress" | "counter" | "ticker"
                         | "callout" | "cursor" | "compare"
@@ -515,7 +515,7 @@ pub fn paint_node(
                 };
 
                 let text_stroke_info = style.and_then(|s| {
-                    if let (Some(w), Some(c)) = (s.text_stroke_width, s.text_stroke_color) {
+                    if let (Some(w), Some(c)) = (s.text_stroke_width_px(), s.text_stroke_color) {
                         Some((w, Color4f::new(c.r, c.g, c.b, c.a)))
                     } else if let Some(stroke_str) = &s.text_stroke {
                         parse_text_stroke(stroke_str).map(|(w, c)| (w, Color4f::new(c.r, c.g, c.b, c.a)))
@@ -532,15 +532,15 @@ pub fn paint_node(
                     font_style: style.and_then(|s| s.font_style),
                     color,
                     text_align,
-                    line_height: style.and_then(|s| s.line_height),
-                    letter_spacing: style.and_then(|s| s.letter_spacing),
-                    word_spacing: style.and_then(|s| s.word_spacing),
+                    line_height: style.and_then(|s| s.line_height_val()),
+                    letter_spacing: style.and_then(|s| s.letter_spacing_px()),
+                    word_spacing: style.and_then(|s| s.word_spacing_px()),
                     typing_progress,
                     direction: style.and_then(|s| s.direction),
                     text_decoration: style.and_then(|s| s.text_decoration),
                     text_decoration_style: style.and_then(|s| s.text_decoration_style),
                     text_decoration_color: style.and_then(|s| s.text_decoration_color).map(|c| Color4f::new(c.r, c.g, c.b, c.a)),
-                    text_decoration_thickness: style.and_then(|s| s.text_decoration_thickness),
+                    text_decoration_thickness: style.and_then(|s| s.text_decoration_thickness_px()),
                     foreground_shader,
                     stroke_paint: None,
                     text_shadow: style.and_then(|s| s.text_shadow.as_deref()),
@@ -551,7 +551,7 @@ pub fn paint_node(
                     text_wrap: style.and_then(|s| s.text_wrap),
                     text_overflow: style.and_then(|s| s.text_overflow),
                     line_clamp: style.and_then(|s| s.line_clamp.or(s.max_lines)),
-                    baseline_shift: style.and_then(|s| s.baseline_shift),
+                    baseline_shift: style.and_then(|s| s.baseline_shift_px()),
                 };
 
                 let node_key = crate::layout_bridge::get_node_key(resolved);
@@ -797,8 +797,12 @@ pub fn paint_node(
             }
         }
 
-        "code" | "shiki" => {
-            let code_content = animated_content.as_deref().or(node.content.as_deref()).unwrap_or("");
+        "rich-code" => {
+            let code_content = animated_content
+                .as_deref()
+                .or(node.content.as_deref())
+                .or_else(|| attrs.get("code").and_then(|v| v.as_str()))
+                .unwrap_or("");
             let is_typing_preset = node
                 .animation_in
                 .as_ref()
@@ -870,7 +874,14 @@ pub fn paint_node(
         }
 
         "qrcode" => {
-            render_qr_node(canvas, local_rect, attrs, image_cache, qr_cache);
+            render_qr_node(
+                canvas,
+                local_rect,
+                attrs,
+                animated_content.as_deref().or(node.content.as_deref()),
+                image_cache,
+                qr_cache,
+            );
         }
 
         "math" | "typst" => {

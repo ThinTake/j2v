@@ -2623,12 +2623,15 @@ version = "0.1.0"
 dependencies = [
  "audioadapter",
  "audioadapter-buffers",
+ "base64 0.22.1",
  "hound",
  "j2v-timeline",
  "j2v-types",
  "reqwest",
  "rubato",
+ "serde",
  "serde_json",
+ "sha2 0.10.9",
  "symphonia",
  "thiserror 2.0.21",
 ]
@@ -3292,7 +3295,7 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
- "sha2",
+ "sha2 0.11.1",
  "streaming-iterator",
  "tempfile",
  "thiserror 2.0.21",
@@ -5368,6 +5371,17 @@ dependencies = [
  "ryu",
  "serde",
  "unsafe-libyaml",
+]
+
+[[package]]
+name = "sha2"
+version = "0.10.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"
+dependencies = [
+ "cfg-if",
+ "cpufeatures 0.2.17",
+ "digest 0.10.7",
 ]
 
 [[package]]

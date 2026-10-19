@@ -186,3 +186,30 @@ pub struct SplitProjectParams {
     #[schemars(description = "Optional destination file path for updated project (defaults to overwriting input project file).")]
     pub output_path: Option<String>,
 }
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ListVoicesParams {
+    #[schemars(description = "Language code or locale (e.g. 'en', 'hi-IN', 'ko', 'ja', 'es'). Queries voices for the enabled provider for that language.")]
+    pub language: String,
+    #[serde(alias = "project_path")]
+    #[schemars(description = "Optional path to a project JSON file to resolve project-specific provider routing.")]
+    pub project_path: Option<String>,
+    #[schemars(description = "Optional filter by gender: 'male' or 'female'.")]
+    pub gender: Option<String>,
+    #[schemars(description = "Optional filter by model (e.g. 'bulbul:v4-flash', 'bulbul:v3', 'supertonic-3').")]
+    pub model: Option<String>,
+    #[schemars(description = "Optional search keyword to match in voice ID, name, description, or use cases.")]
+    pub query: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ListLanguagesParams {
+    #[serde(alias = "project_path")]
+    #[schemars(description = "Optional path to a project JSON file to resolve project-specific provider routing.")]
+    pub project_path: Option<String>,
+    #[schemars(description = "Optional search query to match in language code, name, or native name.")]
+    pub query: Option<String>,
+}
+

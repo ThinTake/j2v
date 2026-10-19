@@ -179,13 +179,14 @@ pub fn validate_node(
             }
         }
         "qrcode" => {
-            let has_value = attrs.and_then(|a| a.get("value")).is_some() || content.is_some();
+            let has_value = attrs.map(|a| a.contains_key("text") || a.contains_key("value")).unwrap_or(false)
+                || content.is_some();
             if !has_value {
                 issues.push(ValidationError {
                     path: ptr.join("attrs"),
-                    message: "Missing required attribute 'value' for <qrcode> node".to_string(),
+                    message: "Missing required attribute 'text' for <qrcode> node".to_string(),
                     severity: ValidationSeverity::Error,
-                    suggestion: Some("Add 'attrs.value' with the text or URL to encode: \"attrs\": {\"value\": \"https://example.com\"}".to_string()),
+                    suggestion: Some("Add 'attrs.text' with the text or URL to encode: \"attrs\": {\"text\": \"https://example.com\"}".to_string()),
                     scene: scene.map(|s| s.to_string()),
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),
@@ -194,15 +195,17 @@ pub fn validate_node(
             }
         }
         "math" | "typst" => {
-            let has_equation = attrs.and_then(|a| a.get("math")).is_some()
-                || content.is_some()
+            let has_equation = attrs.map(|a| {
+                a.contains_key("math") || a.contains_key("formula") || a.contains_key("code")
+            }).unwrap_or(false)
+                || content.map(|s| !s.trim().is_empty()).unwrap_or(false)
                 || children.map(|c| !c.is_empty()).unwrap_or(false);
             if !has_equation {
                 issues.push(ValidationError {
                     path: ptr.to_rfc6902(),
                     message: format!("Missing mathematical equation for <{}> node", tag),
                     severity: ValidationSeverity::Error,
-                    suggestion: Some("Provide equation text via 'attrs.math' or 'content': \"attrs\": {\"math\": \"E = m c^2\"}".to_string()),
+                    suggestion: Some("Provide equation text via 'attrs.math', 'attrs.formula', 'attrs.code', or 'content': \"attrs\": {\"math\": \"E = m c^2\"}".to_string()),
                     scene: scene.map(|s| s.to_string()),
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),
@@ -211,13 +214,20 @@ pub fn validate_node(
             }
         }
         "3d" => {
-            let has_def = attrs.map(|a| a.contains_key("scene") || a.contains_key("objects") || a.contains_key("gltf")).unwrap_or(false);
+            let has_def = attrs.map(|a| {
+                a.contains_key("scene")
+                    || a.contains_key("objects")
+                    || a.contains_key("gltf")
+                    || a.contains_key("src")
+                    || a.contains_key("model")
+                    || a.contains_key("primitive")
+            }).unwrap_or(false) || content.is_some();
             if !has_def {
                 issues.push(ValidationError {
                     path: ptr.join("attrs"),
                     message: "Missing 3D scene definition for <3d> node".to_string(),
                     severity: ValidationSeverity::Warning,
-                    suggestion: Some("Add 'attrs.scene' or 'attrs.objects' with primitive shapes or glTF model reference.".to_string()),
+                    suggestion: Some("Add 'attrs.src' (or 'attrs.gltf'), 'attrs.scene', 'attrs.primitive', or 'attrs.objects' with 3D model or shape parameters.".to_string()),
                     scene: scene.map(|s| s.to_string()),
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),
@@ -225,19 +235,74 @@ pub fn validate_node(
                 });
             }
         }
-        "code" | "shiki" => {
-            let has_code = attrs.and_then(|a| a.get("code")).is_some() || content.is_some();
+        "rich-code" => {
+            let has_code = attrs.and_then(|a| a.get("code")).is_some()
+                || attrs.and_then(|a| a.get("codeSteps")).is_some()
+                || content.is_some();
             if !has_code {
                 issues.push(ValidationError {
                     path: ptr.to_rfc6902(),
                     message: format!("Missing code content for <{}> node", tag),
                     severity: ValidationSeverity::Error,
-                    suggestion: Some("Provide code content via 'attrs.code' or 'content'.".to_string()),
+                    suggestion: Some("Provide code content via 'attrs.code', 'attrs.codeSteps', or 'content'.".to_string()),
                     scene: scene.map(|s| s.to_string()),
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),
                     node_tag: Some(tag.to_string()),
                 });
+            }
+        }
+        "narrator" => {
+            let has_text = attrs
+                .and_then(|a| a.get("text").and_then(|v| v.as_str()))
+                .map(|s| !s.trim().is_empty())
+                .unwrap_or(false)
+                || content.map(|s| !s.trim().is_empty()).unwrap_or(false);
+            let has_src = attrs
+                .and_then(|a| a.get("src").and_then(|v| v.as_str()))
+                .map(|s| !s.trim().is_empty())
+                .unwrap_or(false);
+            if !has_text && !has_src {
+                issues.push(ValidationError {
+                    path: ptr.to_rfc6902(),
+                    message: "Missing text or audio source for <narrator> node".to_string(),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some("Provide 'attrs.text' (or node content) with speech script, or 'attrs.src' with audio file path.".to_string()),
+                    scene: scene.map(|s| s.to_string()),
+                    scene_index,
+                    node_id: node_id.map(|s| s.to_string()),
+                    node_tag: Some(tag.to_string()),
+                });
+            }
+            if let Some(a) = attrs {
+                if let Some(pace) = a.get("pace").and_then(|v| v.as_f64()) {
+                    if pace < 0.1 || pace > 5.0 {
+                        issues.push(ValidationError {
+                            path: format!("{}/attrs/pace", ptr.to_rfc6902()),
+                            message: format!("Narrator pace {} out of range [0.1, 5.0]", pace),
+                            severity: ValidationSeverity::Warning,
+                            suggestion: Some("Keep pace within normal speech range 0.5 to 2.0 (1.0 is normal).".to_string()),
+                            scene: scene.map(|s| s.to_string()),
+                            scene_index,
+                            node_id: node_id.map(|s| s.to_string()),
+                            node_tag: Some(tag.to_string()),
+                        });
+                    }
+                }
+                if let Some(pitch) = a.get("pitch").and_then(|v| v.as_f64()) {
+                    if pitch < -1.0 || pitch > 1.0 {
+                        issues.push(ValidationError {
+                            path: format!("{}/attrs/pitch", ptr.to_rfc6902()),
+                            message: format!("Narrator pitch {} out of recommended range [-1.0, 1.0]", pitch),
+                            severity: ValidationSeverity::Warning,
+                            suggestion: Some("Keep pitch adjustment within [-0.5, 0.5].".to_string()),
+                            scene: scene.map(|s| s.to_string()),
+                            scene_index,
+                            node_id: node_id.map(|s| s.to_string()),
+                            node_tag: Some(tag.to_string()),
+                        });
+                    }
+                }
             }
         }
         "table" => {

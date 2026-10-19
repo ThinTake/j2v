@@ -187,7 +187,7 @@ pub fn resolve_borders(style: Option<&Style>) -> BorderSides {
         .map(parse_border_shorthand)
         .unwrap_or((None, None, None));
 
-    let base_w = sh_w.or(style.and_then(|s| s.border_width)).unwrap_or(0.0);
+    let base_w = sh_w.or(style.and_then(|s| s.border_width_px())).unwrap_or(0.0);
     let base_s = sh_s.or(style.and_then(|s| s.border_style)).unwrap_or(BorderStyle::Solid);
     let base_c = sh_c
         .or_else(|| {
@@ -201,7 +201,7 @@ pub fn resolve_borders(style: Option<&Style>) -> BorderSides {
         .map(parse_border_shorthand)
         .unwrap_or((None, None, None));
     let top = BorderSide {
-        width: t_w.or(style.and_then(|s| s.border_top_width)).unwrap_or(base_w),
+        width: t_w.or(style.and_then(|s| s.border_top_width_px())).unwrap_or(base_w),
         style: t_s.or(style.and_then(|s| s.border_top_style)).unwrap_or(base_s),
         color: t_c
             .or_else(|| {
@@ -218,7 +218,7 @@ pub fn resolve_borders(style: Option<&Style>) -> BorderSides {
         .map(parse_border_shorthand)
         .unwrap_or((None, None, None));
     let right = BorderSide {
-        width: r_w.or(style.and_then(|s| s.border_right_width)).unwrap_or(base_w),
+        width: r_w.or(style.and_then(|s| s.border_right_width_px())).unwrap_or(base_w),
         style: r_s.or(style.and_then(|s| s.border_right_style)).unwrap_or(base_s),
         color: r_c
             .or_else(|| {
@@ -235,7 +235,7 @@ pub fn resolve_borders(style: Option<&Style>) -> BorderSides {
         .map(parse_border_shorthand)
         .unwrap_or((None, None, None));
     let bottom = BorderSide {
-        width: b_w.or(style.and_then(|s| s.border_bottom_width)).unwrap_or(base_w),
+        width: b_w.or(style.and_then(|s| s.border_bottom_width_px())).unwrap_or(base_w),
         style: b_s.or(style.and_then(|s| s.border_bottom_style)).unwrap_or(base_s),
         color: b_c
             .or_else(|| {
@@ -252,7 +252,7 @@ pub fn resolve_borders(style: Option<&Style>) -> BorderSides {
         .map(parse_border_shorthand)
         .unwrap_or((None, None, None));
     let left = BorderSide {
-        width: l_w.or(style.and_then(|s| s.border_left_width)).unwrap_or(base_w),
+        width: l_w.or(style.and_then(|s| s.border_left_width_px())).unwrap_or(base_w),
         style: l_s.or(style.and_then(|s| s.border_left_style)).unwrap_or(base_s),
         color: l_c
             .or_else(|| {
@@ -278,7 +278,7 @@ pub fn resolve_outline(style: Option<&Style>) -> Option<OutlineSpec> {
         .map(parse_border_shorthand)
         .unwrap_or((None, None, None));
 
-    let width = sh_w.or(style.and_then(|s| s.outline_width)).unwrap_or(0.0);
+    let width = sh_w.or(style.and_then(|s| s.outline_width_px())).unwrap_or(0.0);
     let style_val = sh_s.or(style.and_then(|s| s.outline_style)).unwrap_or(BorderStyle::Solid);
     let color = sh_c
         .or_else(|| {
@@ -287,7 +287,7 @@ pub fn resolve_outline(style: Option<&Style>) -> Option<OutlineSpec> {
                 .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
         })
         .unwrap_or_else(|| Color4f::new(1.0, 1.0, 1.0, 1.0));
-    let offset = style.and_then(|s| s.outline_offset).unwrap_or(0.0);
+    let offset = style.and_then(|s| s.outline_offset_px()).unwrap_or(0.0);
 
     let spec = OutlineSpec {
         width,
@@ -531,7 +531,7 @@ mod tests {
         let mut style = Style::default();
         style.border = Some("1px solid #111111".to_string());
         style.border_top = Some("4px dashed #38bdf8".to_string());
-        style.border_bottom_width = Some(8.0);
+        style.border_bottom_width = Some(8.0.into());
 
         let resolved = resolve_borders(Some(&style));
         assert_eq!(resolved.top.width, 4.0);
@@ -547,7 +547,7 @@ mod tests {
     fn test_resolve_outline_spec() {
         let mut style = Style::default();
         style.outline = Some("3px dotted #ec4899".to_string());
-        style.outline_offset = Some(6.0);
+        style.outline_offset = Some(6.0.into());
 
         let outline = resolve_outline(Some(&style)).unwrap();
         assert_eq!(outline.width, 3.0);

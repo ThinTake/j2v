@@ -342,14 +342,14 @@ pub fn text_params<'a>(text: &'a str, style: &'a Style) -> TextRenderParams<'a> 
         font_style: style.font_style,
         color: color_of(style),
         text_align: skia_align(style.text_align.unwrap_or(TextAlign::Left)),
-        line_height: style.line_height,
-        letter_spacing: style.letter_spacing,
-        word_spacing: style.word_spacing,
+        line_height: style.line_height_val(),
+        letter_spacing: style.letter_spacing_px(),
+        word_spacing: style.word_spacing_px(),
         direction: style.direction,
         text_decoration: style.text_decoration,
         text_decoration_style: style.text_decoration_style,
         text_decoration_color: style.text_decoration_color.map(|c| Color4f::new(c.r, c.g, c.b, c.a)),
-        text_decoration_thickness: style.text_decoration_thickness,
+        text_decoration_thickness: style.text_decoration_thickness_px(),
         text_shadow: style.text_shadow.as_deref(),
         font_variant_numeric: style.font_variant_numeric,
         font_feature_settings: style.font_feature_settings.as_deref(),
@@ -358,7 +358,7 @@ pub fn text_params<'a>(text: &'a str, style: &'a Style) -> TextRenderParams<'a> 
         text_wrap: style.text_wrap,
         text_overflow: style.text_overflow,
         line_clamp: style.line_clamp.or(style.max_lines),
-        baseline_shift: style.baseline_shift,
+        baseline_shift: style.baseline_shift_px(),
         ..Default::default()
     }
 }
@@ -397,7 +397,7 @@ pub fn measure_text(text: &str, style: &Style, fonts: &FontRegistry, avail_w: Op
         font_weight_of(style),
         style.font_family.clone().unwrap_or_default(),
         style.text_align.map(|a| a as u8).unwrap_or(0),
-        style.line_height.map(|l| l.to_bits() as u64).unwrap_or(0),
+        style.line_height_val().map(|l| l.to_bits() as u64).unwrap_or(0),
         avail_w.unwrap_or(0.0).round().to_bits(),
         fonts.generation(),
     );
@@ -541,7 +541,7 @@ fn split_on_br(text: &str) -> Vec<&str> {
 pub fn intrinsic_size_for_tag(tag: &str) -> Option<(f32, f32)> {
     match tag.to_ascii_lowercase().as_str() {
         "chart" => Some((500.0, 320.0)),
-        "code" | "shiki" => Some((600.0, 350.0)),
+        "rich-code" => Some((600.0, 350.0)),
         "lottie" | "skottie" => Some((300.0, 300.0)),
         "kpi" => Some((300.0, 180.0)),
         "qrcode" => Some((300.0, 300.0)),
@@ -1547,7 +1547,7 @@ fn box_style_for(style: Option<&Style>) -> BoxStyle {
             })
             .unwrap_or(0.0),
         border_radii: borders::resolve_corner_radii(style),
-        border_width: style.and_then(|s| s.border_width).unwrap_or(0.0),
+        border_width: style.and_then(|s| s.border_width_px()).unwrap_or(0.0),
         border_color: style.and_then(|s| s.border_color).map(|c| Color4f::new(c.r, c.g, c.b, c.a)),
         borders: borders::resolve_borders(style),
         outline: borders::resolve_outline(style),
@@ -2143,7 +2143,7 @@ fn paint_caption(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use j2v_types::values::{Color as J2vColor, LengthPercentageAuto};
+    use j2v_types::values::Color as J2vColor;
     use skia_safe::surfaces;
 
     // -- helpers ------------------------------------------------------------

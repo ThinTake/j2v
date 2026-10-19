@@ -19,6 +19,8 @@ pub async fn run_mcp_stdio() -> Result<(), Box<dyn std::error::Error + Send + Sy
     eprintln!("  - render_video / j2v_render_video");
     eprintln!("  - bundle_project / j2v_bundle_project");
     eprintln!("  - split_project / j2v_split_project");
+    eprintln!("  - list_voices / j2v_list_voices");
+    eprintln!("  - list_languages / j2v_list_languages");
 
     running.waiting().await?;
     eprintln!("[j2v-mcp] MCP server shutting down.");

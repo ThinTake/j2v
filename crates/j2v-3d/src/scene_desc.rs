@@ -16,7 +16,7 @@ pub struct SceneDescriptor {
     pub lights: LightsParam,
 
     // Single model or primitive convenience attributes on root
-    #[serde(default)]
+    #[serde(default, alias = "gltf", alias = "model")]
     pub src: Option<String>,
 
     #[serde(default)]

@@ -678,7 +678,7 @@ mod tests {
         let mut style = Style::default();
         style.border = Some("1px solid rgba(255,255,255,0.1)".to_string());
         style.border_top = Some("3px dashed #38bdf8".to_string());
-        style.border_bottom_width = Some(4.0);
+        style.border_bottom_width = Some(4.0.into());
         style.border_bottom_style = Some(BorderStyle::Solid);
 
         let borders = resolve_borders(Some(&style));
@@ -692,7 +692,7 @@ mod tests {
 
         // 3. Outlines & Floating framing offset
         style.outline = Some("2px dashed #10b981".to_string());
-        style.outline_offset = Some(8.0);
+        style.outline_offset = Some(8.0.into());
         let outline = resolve_outline(Some(&style)).unwrap();
         assert_eq!(outline.width, 2.0);
         assert_eq!(outline.style, BorderStyle::Dashed);

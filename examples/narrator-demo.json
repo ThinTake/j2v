@@ -1,0 +1,200 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Narrator Node & Multi-Provider TTS Demo",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#0b0f19"
+  },
+  "tts": {
+    "defaultService": "supertonic",
+    "languages": {
+      "hi": "sarvam",
+      "hi-IN": "sarvam",
+      "en": "supertonic"
+    },
+    "sarvam": {
+      "model": "bulbul:v4-flash"
+    },
+    "supertonic": {
+      "endpoint": "http://127.0.0.1:7788/v1/tts"
+    }
+  },
+  "scenes": [
+    {
+      "id": "scene-english-narration",
+      "background": "#0b0f19",
+      "nodes": [
+        {
+          "id": "narrator-en",
+          "tag": "narrator",
+          "start": "0.5s",
+          "attrs": {
+            "text": "Welcome to J2V native video engine. This narration is synthesized using high-speed neural speech synthesis.",
+            "lang": "en",
+            "voice": "M1",
+            "pace": 1.0,
+            "volume": 1.0
+          }
+        },
+        {
+          "id": "header-title",
+          "tag": "text",
+          "start": "0s",
+          "duration": "1s",
+          "content": "J2V NARRATOR NODE",
+          "style": {
+            "left": "100px",
+            "top": "120px",
+            "fontSize": "32px",
+            "fontWeight": "bold",
+            "color": "#60a5fa",
+            "letterSpacing": 3
+          }
+        },
+        {
+          "id": "caption-card",
+          "tag": "callout",
+          "triggerBy": "narrator-en@start",
+          "duration": "until:narrator-en@end",
+          "attrs": {
+            "title": "English Narration (Supertonic 3)",
+            "message": "Voice: M1 (Lively & Confident) | Speed: 1.0x | Language: English (en)",
+            "preset": "info",
+            "variant": "glass"
+          },
+          "style": {
+            "left": "100px",
+            "top": "220px",
+            "width": "850px"
+          }
+        },
+        {
+          "id": "script-display",
+          "tag": "rich-code",
+          "triggerBy": "narrator-en@start + 0.3s",
+          "duration": "until:narrator-en@end",
+          "attrs": {
+            "code": "{\n  \"tag\": \"narrator\",\n  \"id\": \"narrator-en\",\n  \"attrs\": {\n    \"text\": \"Welcome to J2V native video engine...\",\n    \"lang\": \"en\",\n    \"voice\": \"M1\"\n  }\n}",
+            "lang": "json",
+            "theme": "tokyo-night"
+          },
+          "style": {
+            "left": "100px",
+            "top": "420px",
+            "width": "850px",
+            "height": "340px",
+            "borderRadius": "12px"
+          }
+        },
+        {
+          "id": "voice-waveform",
+          "tag": "waveform",
+          "triggerBy": "narrator-en@start",
+          "duration": "until:narrator-en@end",
+          "attrs": {
+            "audioId": "narrator-en",
+            "bars": 48,
+            "color": "#38bdf8",
+            "style": "mirror",
+            "glow": true
+          },
+          "style": {
+            "left": "100px",
+            "top": "820px",
+            "width": "850px",
+            "height": "120px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "scene-hindi-narration",
+      "background": "#0b0f19",
+      "nodes": [
+        {
+          "id": "narrator-hi",
+          "tag": "narrator",
+          "start": "0.5s",
+          "attrs": {
+            "text": "नमस्ते दोस्तों, जे2वी वीडियो इंजन में आपका स्वागत है। यह आवाज़ सर्वम एआई द्वारा संचालित है।",
+            "lang": "hi-IN",
+            "voice": "aparna_hi_customer",
+            "pace": 1.0,
+            "volume": 1.0
+          }
+        },
+        {
+          "id": "hi-header-title",
+          "tag": "text",
+          "start": "0s",
+          "duration": "1s",
+          "content": "MULTILINGUAL NARRATION",
+          "style": {
+            "left": "100px",
+            "top": "120px",
+            "fontSize": "32px",
+            "fontWeight": "bold",
+            "color": "#f59e0b",
+            "letterSpacing": 3
+          }
+        },
+        {
+          "id": "hi-caption-card",
+          "tag": "callout",
+          "triggerBy": "narrator-hi@start",
+          "duration": "until:narrator-hi@end",
+          "attrs": {
+            "title": "Hindi Narration (Sarvam AI)",
+            "message": "Voice: Aparna (Customer Care) | Model: Bulbul v4 Flash | Language: Hindi (hi-IN)",
+            "preset": "success",
+            "variant": "glass"
+          },
+          "style": {
+            "left": "100px",
+            "top": "220px",
+            "width": "850px"
+          }
+        },
+        {
+          "id": "hi-script-display",
+          "tag": "rich-code",
+          "triggerBy": "narrator-hi@start + 0.3s",
+          "duration": "until:narrator-hi@end",
+          "attrs": {
+            "code": "{\n  \"tag\": \"narrator\",\n  \"id\": \"narrator-hi\",\n  \"attrs\": {\n    \"text\": \"नमस्ते दोस्तों, जे2वी में आपका स्वागत है...\",\n    \"lang\": \"hi-IN\",\n    \"voice\": \"aparna_hi_customer\"\n  }\n}",
+            "lang": "json",
+            "theme": "tokyo-night"
+          },
+          "style": {
+            "left": "100px",
+            "top": "420px",
+            "width": "850px",
+            "height": "340px",
+            "borderRadius": "12px"
+          }
+        },
+        {
+          "id": "hi-voice-waveform",
+          "tag": "waveform",
+          "triggerBy": "narrator-hi@start",
+          "duration": "until:narrator-hi@end",
+          "attrs": {
+            "audioId": "narrator-hi",
+            "bars": 48,
+            "color": "#f59e0b",
+            "style": "mirror",
+            "glow": true
+          },
+          "style": {
+            "left": "100px",
+            "top": "820px",
+            "width": "850px",
+            "height": "120px"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -182,7 +182,7 @@ pub fn render_ticker_node(
         base_color.b,
         base_color.a * 0.55,
     );
-    let letter_spacing = style.and_then(|s| s.letter_spacing);
+    let letter_spacing = style.and_then(|s| s.letter_spacing_px());
 
     let period = ticker_period(
         &items,

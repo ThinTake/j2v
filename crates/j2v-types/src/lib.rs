@@ -287,6 +287,7 @@ pub fn parse_project_json_with_base_dir(
         fonts: raw_project.fonts,
         audio: raw_project.audio,
         outro: raw_project.outro,
+        tts: raw_project.tts,
         scenes: resolved_scenes,
     })
 }

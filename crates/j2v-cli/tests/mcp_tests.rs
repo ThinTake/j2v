@@ -244,3 +244,71 @@ async fn test_mcp_server_aliases() {
 
     assert_eq!(res2.is_error, Some(false));
 }
+
+#[tokio::test]
+async fn test_mcp_list_voices_and_languages() {
+    let server = J2vMcpServer::new();
+
+    // 1. List languages
+    let res_langs = server
+        .list_languages(rmcp::handler::server::wrapper::Parameters(
+            ListLanguagesParams {
+                project_path: None,
+                query: None,
+            },
+        ))
+        .await;
+
+    assert_eq!(res_langs.is_error, Some(false));
+    let text = match &res_langs.content[0] {
+        rmcp::model::ContentBlock::Text(t) => &t.text,
+        _ => panic!("Expected text content"),
+    };
+    let val: serde_json::Value = serde_json::from_str(text).unwrap();
+    assert!(val["languageCount"].as_u64().unwrap() > 30);
+
+    // 2. List voices for English
+    let res_en = server
+        .list_voices(rmcp::handler::server::wrapper::Parameters(
+            ListVoicesParams {
+                language: "en".to_string(),
+                project_path: None,
+                gender: Some("female".to_string()),
+                model: None,
+                query: None,
+            },
+        ))
+        .await;
+
+    assert_eq!(res_en.is_error, Some(false));
+    let text_en = match &res_en.content[0] {
+        rmcp::model::ContentBlock::Text(t) => &t.text,
+        _ => panic!("Expected text content"),
+    };
+    let val_en: serde_json::Value = serde_json::from_str(text_en).unwrap();
+    assert_eq!(val_en["provider"]["id"], "supertonic");
+    assert_eq!(val_en["voiceCount"], 5);
+
+    // 3. List voices for Hindi (routes to Sarvam)
+    let res_hi = server
+        .j2v_list_voices(rmcp::handler::server::wrapper::Parameters(
+            ListVoicesParams {
+                language: "hi-IN".to_string(),
+                project_path: None,
+                gender: None,
+                model: None,
+                query: None,
+            },
+        ))
+        .await;
+
+    assert_eq!(res_hi.is_error, Some(false));
+    let text_hi = match &res_hi.content[0] {
+        rmcp::model::ContentBlock::Text(t) => &t.text,
+        _ => panic!("Expected text content"),
+    };
+    let val_hi: serde_json::Value = serde_json::from_str(text_hi).unwrap();
+    assert_eq!(val_hi["provider"]["id"], "sarvam");
+    assert!(val_hi["voiceCount"].as_u64().unwrap() > 5);
+}
+

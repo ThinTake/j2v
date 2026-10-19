@@ -15,11 +15,30 @@ pub struct Scene {
     pub nodes: Vec<Node>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum SceneItem {
     Reference(SceneReference),
     Inline(Scene),
+}
+
+impl<'de> Deserialize<'de> for SceneItem {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let val = serde_json::Value::deserialize(deserializer)?;
+        if let Some(obj) = val.as_object() {
+            if obj.contains_key("$ref") || obj.contains_key("src") {
+                return SceneReference::deserialize(val)
+                    .map(SceneItem::Reference)
+                    .map_err(serde::de::Error::custom);
+            }
+        }
+        Scene::deserialize(val)
+            .map(SceneItem::Inline)
+            .map_err(serde::de::Error::custom)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -143,6 +162,7 @@ pub enum TransitionKind {
     WipeUp,
     WipeDown,
     /// Soft-edged diagonal wipe at `angle` degrees.
+    #[serde(alias = "wipeDiagonal")]
     DiagonalWipe,
     ZoomIn,
     ZoomOut,

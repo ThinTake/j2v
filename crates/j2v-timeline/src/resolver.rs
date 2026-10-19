@@ -203,15 +203,36 @@ impl<'a> SceneResolver<'a> {
                 }
             }
         } else if entry.node.tag == "narrator" {
-            let pace = entry
-                .node
-                .attrs
-                .get("pace")
-                .or_else(|| entry.node.attrs.get("speed"))
-                .and_then(|v| v.as_f64())
-                .unwrap_or(1.0);
-            let text = entry.node.content.as_deref().unwrap_or("");
-            let dur = estimate_narrator_duration(text, pace);
+            let dur = if let Some(d_val) = entry.node.attrs.get("_tts_duration").and_then(|v| v.as_f64()) {
+                d_val
+            } else if let Some(d_val) = entry.node.attrs.get("duration") {
+                if let Some(n) = d_val.as_f64() {
+                    n
+                } else if let Some(s) = d_val.as_str() {
+                    match crate::parse_time_value(s) {
+                        Ok(tv) => self.resolve_time_value(&tv)?,
+                        Err(_) => 1.0,
+                    }
+                } else {
+                    1.0
+                }
+            } else {
+                let pace = entry
+                    .node
+                    .attrs
+                    .get("pace")
+                    .or_else(|| entry.node.attrs.get("speed"))
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(1.0);
+                let text = entry
+                    .node
+                    .attrs
+                    .get("text")
+                    .and_then(|v| v.as_str())
+                    .or_else(|| entry.node.content.as_deref())
+                    .unwrap_or("");
+                estimate_narrator_duration(text, pace)
+            };
             start + dur
         } else if let Some(pid) = &entry.parent_id {
             // Child extends with parent
