@@ -266,6 +266,7 @@ Comprehensive guides, API specifications, and code samples are available for all
 | **Media & Audio** | `img`, `video`, `audio`, `waveform`, `captions`, `narrator` | [`docs/media-nodes.md`](docs/media-nodes.md), [`docs/waveform-node.md`](docs/waveform-node.md), [`docs/captions-node.md`](docs/captions-node.md), [`docs/narrator-node.md`](docs/narrator-node.md) |
 | **Interactive & FX** | `camera`, `cursor`, `callout`, `compare` | [`docs/camera-node.md`](docs/camera-node.md), [`docs/cursor-node.md`](docs/cursor-node.md), [`docs/callout-node.md`](docs/callout-node.md), [`docs/compare-node.md`](docs/compare-node.md) |
 | **Scene Transitions** | — | [`docs/scene-transitions.md`](docs/scene-transitions.md) |
+| **Styling & CSS Reference** | `style` block (all 132 CSS properties) | [`docs/css-styles-reference.md`](docs/css-styles-reference.md) |
 
 ---
 

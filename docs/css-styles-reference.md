@@ -1,0 +1,416 @@
+# CSS Styles Reference Guide for J2V Engine
+
+The J2V Rust engine features a high-performance CSS styling pipeline powered by **Taffy** (Flexbox and CSS Grid layout) and **Google Skia** (hardware-accelerated 2D/3D graphics, typography, shaders, blend modes, and filters).
+
+All styles are defined in the node's `"style"` object using **camelCase** naming (with standard kebab-case aliases supported for ease of authoring). The engine supports **132 CSS properties**.
+
+---
+
+## Table of Contents
+
+1. [Layout & Flexbox (11 Properties)](#1-layout--flexbox)
+2. [CSS Grid (4 Properties)](#2-css-grid)
+3. [Box Dimensions & Sizing (7 Properties)](#3-box-dimensions--sizing)
+4. [Spacing & Gaps (13 Properties)](#4-spacing--gaps)
+5. [Positioning & Coordinates (8 Properties)](#5-positioning--coordinates)
+6. [Typography & Text Styling (27 Properties)](#6-typography--text-styling)
+7. [Visual Decoration, Backgrounds & Shapes (16 Properties)](#7-visual-decoration-backgrounds--shapes)
+8. [Borders & Outlines (21 Properties)](#8-borders--outlines)
+9. [Transforms, Pivots & 3D Depth (6 Properties)](#9-transforms-pivots--3d-depth)
+10. [Cinematic FX, Blends, Masks & Clipping (10 Properties)](#10-cinematic-fx-blends-masks--clipping)
+11. [HTML Tables (5 Properties)](#11-html-tables)
+12. [Procedural Background Patterns](#12-procedural-background-patterns)
+
+---
+
+## 1. Layout & Flexbox
+
+Layout containers (`div`, `flex`, `row`) default to Flexbox layout (`display: "flex"`).
+
+| Property | Type | Valid Values / Syntax | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `display` | Enum | `"flex"`, `"grid"`, `"block"`, `"none"` | `"flex"` | Layout formatting context. `"block"` displays as a column flex container. |
+| `flexDirection` | Enum | `"row"`, `"column"`, `"rowReverse"`, `"columnReverse"` | `"row"` (or `"column"` for `block`) | Main-axis direction for child nodes. |
+| `flexWrap` | Enum | `"nowrap"`, `"wrap"`, `"wrapReverse"` | `"nowrap"` | Whether items wrap onto multiple lines. |
+| `justifyContent` | Enum | `"flexStart"`, `"center"`, `"flexEnd"`, `"spaceBetween"`, `"spaceAround"`, `"spaceEvenly"` | `"flexStart"` | Alignment of items along the main axis. |
+| `alignItems` | Enum | `"flexStart"`, `"center"`, `"flexEnd"`, `"baseline"`, `"stretch"` | `"stretch"` | Cross-axis alignment for all items in the container. |
+| `alignSelf` | Enum | `"auto"`, `"flexStart"`, `"center"`, `"flexEnd"`, `"baseline"`, `"stretch"` | `"auto"` | Overrides `alignItems` for an individual child node. |
+| `alignContent` | Enum | `"flexStart"`, `"center"`, `"flexEnd"`, `"spaceBetween"`, `"spaceAround"`, `"stretch"` | `"stretch"` | Alignment of lines in multi-line flex containers. |
+| `flexGrow` | Number | `>= 0.0` (e.g. `1`, `2.5`, `"1"`) | `0.0` | Ability of a flex item to grow if space remains. |
+| `flexShrink` | Number | `>= 0.0` (e.g. `1`, `0`, `"1"`) | `1.0` | Ability of a flex item to shrink if space is insufficient. |
+| `flexBasis` | Length / Auto | `LengthPercentageAuto` (e.g. `200`, `"250px"`, `"40%"`, `"auto"`) | `"auto"` | Initial main size of a flex item before flex grow/shrink. |
+| `flex` | Shorthand | String or Number (`1`, `"1 1 auto"`, `"0 0 300px"`) | — | Shorthand for `flexGrow`, `flexShrink`, and `flexBasis`. |
+
+### Example
+```json
+{
+  "tag": "flex",
+  "style": {
+    "display": "flex",
+    "flexDirection": "row",
+    "justifyContent": "spaceBetween",
+    "alignItems": "center",
+    "flexWrap": "wrap",
+    "gap": "24px"
+  }
+}
+```
+
+---
+
+## 2. CSS Grid
+
+Grid containers (`grid` or `div` with `display: "grid"`) organize child nodes into rows and columns.
+
+| Property | Type | Valid Values / Syntax | Description |
+| :--- | :--- | :--- | :--- |
+| `gridTemplateColumns` | String | Track sizing list: `"1fr 1fr 1fr"`, `"repeat(3, 1fr)"`, `"300px 1fr"`, `"repeat(auto-fit, minmax(200px, 1fr))"` | Defines the columns of the grid. |
+| `gridTemplateRows` | String | Track sizing list: `"auto 1fr"`, `"repeat(2, 200px)"`, `"1fr 2fr"` | Defines the rows of the grid. |
+| `gridColumn` | String | Placement string: `"1 / span 2"`, `"span 2"`, `"2"`, `"1 / 3"` | Column start / span position of a grid item. |
+| `gridRow` | String | Placement string: `"1 / span 2"`, `"2"`, `"span 3"` | Row start / span position of a grid item. |
+
+### Example
+```json
+{
+  "tag": "grid",
+  "style": {
+    "display": "grid",
+    "gridTemplateColumns": "repeat(3, 1fr)",
+    "gridTemplateRows": "auto 1fr",
+    "gap": "20px",
+    "width": "100%",
+    "height": "100%"
+  }
+}
+```
+
+---
+
+## 3. Box Dimensions & Sizing
+
+Properties specifying the width, height, and proportional aspect ratio of the node.
+
+| Property | Type | Valid Values / Units | Description |
+| :--- | :--- | :--- | :--- |
+| `width` | Length / Auto | Pixels (`800`, `"800px"`), percentage (`"100%"`), `"auto"` | Target box width. |
+| `height` | Length / Auto | Pixels (`600`, `"600px"`), percentage (`"100%"`), `"auto"` | Target box height. |
+| `minWidth` | Length / Auto | Pixels (`200`, `"200px"`), percentage (`"20%"`), `"auto"` | Minimum box width constraint. |
+| `minHeight` | Length / Auto | Pixels (`100`, `"100px"`), percentage (`"10%"`), `"auto"` | Minimum box height constraint. |
+| `maxWidth` | Length / Auto | Pixels (`1200`, `"1200px"`), percentage (`"80%"`), `"auto"` | Maximum box width constraint. |
+| `maxHeight` | Length / Auto | Pixels (`800`, `"800px"`), percentage (`"90%"`), `"auto"` | Maximum box height constraint. |
+| `aspectRatio` | Number / Ratio | Ratio string (`"16/9"`, `"16:9"`, `"1/1"`, `"4/3"`) or float (`1.7777778`) | Enforces width-to-height ratio during layout calculation. |
+
+### Example
+```json
+{
+  "tag": "video",
+  "attrs": { "src": "video.mp4" },
+  "style": {
+    "width": "100%",
+    "aspectRatio": "16/9",
+    "maxWidth": "1280px"
+  }
+}
+```
+
+---
+
+## 4. Spacing & Gaps
+
+Controls inner padding, outer margins, and flex/grid gaps.
+
+| Property | Type | Valid Values / Units | Description |
+| :--- | :--- | :--- | :--- |
+| `padding` | Shorthand | Single value (`20`, `"20px"`), 2-values (`"10px 20px"`), or 4-values (`"10px 20px 10px 20px"`) | Inset spacing around content. |
+| `paddingTop`, `paddingRight`, `paddingBottom`, `paddingLeft` | Length / % | Pixels (`24`, `"24px"`), percentage (`"5%"`) | Side-specific inner padding. |
+| `margin` | Shorthand | `"auto"`, `0`, `"0 auto"`, `"20px"`, `"10px 20px"` | Outset spacing around node boundary. `"auto"` centers items. |
+| `marginTop`, `marginRight`, `marginBottom`, `marginLeft` | Length / % / Auto | Pixels (`20`, `"20px"`), percentage (`"5%"`), `"auto"` | Side-specific outer margin. |
+| `gap` | Length / % | Pixels (`16`, `"16px"`), percentage (`"2%"`) | Shorthand for both row and column gap in flex and grid. |
+| `rowGap` | Length / % | Pixels (`12`, `"12px"`), percentage (`"1%"`) | Spacing between rows. |
+| `columnGap` | Length / % | Pixels (`24`, `"24px"`), percentage (`"2%"`) | Spacing between columns. |
+
+---
+
+## 5. Positioning & Coordinates
+
+Controls whether a node flows normally in layout or is positioned absolutely.
+
+| Property | Type | Valid Values | Description |
+| :--- | :--- | :--- | :--- |
+| `position` | Enum | `"relative"`, `"absolute"` | Layout position mode. `"absolute"` removes node from normal flow. |
+| `top`, `bottom` | Length / % / Auto | Pixels (`50`, `"50px"`), percentage (`"10%"`), `"auto"` | Vertical offset from reference container bounds. |
+| `left`, `right` | Length / % / Auto | Pixels (`100`, `"100px"`), percentage (`"5%"`), `"auto"` | Horizontal offset from reference container bounds. |
+| `x`, `y` | Length / % / Auto | Pixels (`100`, `"100px"`), percentage (`"5%"`) | Aliases for `left` and `top`. |
+| `zIndex` | Integer | Any signed integer (e.g. `-1`, `0`, `10`, `999`) | Explicit visual stacking order among siblings. |
+
+### Example: Floating Lower-Third Overlay
+```json
+{
+  "tag": "div",
+  "style": {
+    "position": "absolute",
+    "bottom": "60px",
+    "left": "80px",
+    "zIndex": 50,
+    "padding": "16px 28px",
+    "backgroundColor": "rgba(15, 23, 42, 0.85)",
+    "borderRadius": "12px",
+    "backdropFilter": "blur(16px)"
+  }
+}
+```
+
+---
+
+## 6. Typography & Text Styling
+
+Text rendering is powered by **HarfBuzz** and **SkParagraph**, offering advanced font shaping, OpenType features, bi-directional text, and multi-line kinetic typography.
+
+| Property | Type | Valid Values | Description |
+| :--- | :--- | :--- | :--- |
+| `color` | Color | Hex (`"#ffffff"`, `"#fff"`), RGB/RGBA (`"rgba(255,255,255,0.9)"`), named | Foreground text color. |
+| `fontSize` | Length | Pixels (`32`, `"32px"`), rem/em (`"2rem"`, `"1.5em"`) | Size of the font glyphs. |
+| `fontFamily` | String | Font family name: `"Inter"`, `"JetBrains Mono"`, `"Roboto"` | Font family registered in the engine or system. |
+| `fontWeight` | Weight | Numeric (`100`..`900`) or named (`"normal"`, `"bold"`, `"bolder"`, `"lighter"`) | Typographic weight (400 = regular, 700 = bold). |
+| `fontStyle` | Enum | `"normal"`, `"italic"`, `"oblique"` | Font posture style. |
+| `lineHeight` | Length / Multiplier | Pixels (`"48px"`), unitless multiplier (`1.4`, `"1.5"`) | Distance between text baselines. |
+| `letterSpacing` | Length | Pixels (`"-0.5px"`, `"2px"`, `1.5`) | Kerning / spacing between characters. |
+| `wordSpacing` | Length | Pixels (`"4px"`, `6.0`) | Additional space between words. |
+| `textAlign` | Enum | `"left"`, `"center"`, `"right"`, `"justify"` | Horizontal alignment of text within its box. |
+| `direction` | Enum | `"ltr"`, `"rtl"` | Text direction (Left-to-Right or Right-to-Left). |
+| `textTransform` | Enum | `"none"`, `"uppercase"`, `"lowercase"`, `"capitalize"` | Casing transformation of text content. |
+| `whiteSpace` | Enum | `"normal"`, `"nowrap"`, `"pre"`, `"pre-wrap"`, `"pre-line"` | Whitespace collapse and line-wrapping behavior. |
+| `textWrap` | Enum | `"wrap"`, `"nowrap"`, `"balance"`, `"pretty"` | Text wrapping strategy (`"balance"` equalizes line lengths). |
+| `textOverflow` | Enum | `"clip"`, `"ellipsis"` | Truncation style when text overflows container. |
+| `lineClamp` | Integer | `1`, `2`, `3`, etc. | Maximum visible lines before truncating with ellipsis. |
+| `maxLines` | Integer | `1`, `2`, `3`, etc. | Alias for `lineClamp`. |
+| `baselineShift` | Length | Pixels (`"-4px"`, `"6px"`) | Vertical shift relative to normal baseline (subscript/superscript). |
+| `textDecoration` | Enum | `"none"`, `"underline"`, `"line-through"`, `"overline"` | Typographic line decoration. |
+| `textDecorationStyle` | Enum | `"solid"`, `"double"`, `"dotted"`, `"dashed"`, `"wavy"` | Line style for text decoration. |
+| `textDecorationColor` | Color | Any valid color string | Color of the text decoration line. |
+| `textDecorationThickness`| Length | Pixels (`"2px"`, `3.0`) | Stroke thickness of the text decoration line. |
+| `textStroke` | Shorthand | `"2px #000000"` (alias: `-webkit-text-stroke`) | Shorthand for text stroke width and color. |
+| `textStrokeWidth` | Length | Pixels (`"2px"`, `1.5`) | Outer text stroke outline width. |
+| `textStrokeColor` | Color | Any valid color string | Outer text stroke outline color. |
+| `textShadow` | String | `"0 2px 8px rgba(0,0,0,0.8)"`, multiple supported | Glow or drop shadow projected behind text glyphs. |
+| `fontVariantNumeric` | Enum | `"normal"`, `"tabular-nums"`, `"proportional-nums"`, `"oldstyle-nums"`, `"lining-nums"`, `"diagonal-fractions"`, `"stacked-fractions"`, `"ordinal"`, `"slashed-zero"` | OpenType numeric figures (tabular nums for countdowns/tickers). |
+| `fontFeatureSettings` | String | OpenType tags: `"\"tnum\" 1, \"zero\" 1"`, `"\"ss01\" 1"` | Low-level OpenType feature switch string. |
+
+### Example: High-Impact Video Title
+```json
+{
+  "tag": "h1",
+  "content": "BREAKING REPORT",
+  "style": {
+    "fontFamily": "Inter",
+    "fontSize": "72px",
+    "fontWeight": 900,
+    "letterSpacing": "4px",
+    "textTransform": "uppercase",
+    "color": "#ffffff",
+    "textStroke": "3px #0f172a",
+    "textShadow": "0 8px 24px rgba(0, 0, 0, 0.75)",
+    "fontVariantNumeric": "tabular-nums"
+  }
+}
+```
+
+---
+
+## 7. Visual Decoration, Backgrounds & Shapes
+
+Surfaces, fills, glassmorphism, corner radii, and drop shadows.
+
+| Property | Type | Valid Values | Description |
+| :--- | :--- | :--- | :--- |
+| `backgroundColor` | Color | Any color string (`"#0f172a"`, `"rgba(0,0,0,0.5)"`) | Solid fill color. |
+| `background` | Shorthand | Color, gradient string, procedural pattern, or URL | Unified background fill shorthand. |
+| `backgroundImage` | String | `url(...)`, `linear-gradient(...)`, `radial-gradient(...)`, `conic-gradient(...)`, or procedural pattern | Background texture or gradient. |
+| `backgroundSize` | String | `"cover"`, `"contain"`, `"auto"`, `"100% 100%"`, `"40px 40px"` | Sizing of background image or pattern tiles. |
+| `backgroundPosition` | String | `"center"`, `"top left"`, `"50% 50%"`, `"0 0"` | Coordinate offset of background image. |
+| `backgroundRepeat` | Enum | `"repeat"`, `"no-repeat"`, `"repeat-x"`, `"repeat-y"`, `"round"`, `"space"` | Tiling behavior for background images. |
+| `backgroundBlendMode`| Enum | Blend mode (e.g. `"overlay"`, `"screen"`, `"multiply"`) | Blend mode between background color and image layers. |
+| `backgroundClip` | Enum | `"border-box"`, `"padding-box"`, `"content-box"`, `"text"` | Fills text glyphs with the background gradient/image when set to `"text"`. |
+| `borderRadius` | Length / % | Pixels (`16`, `"16px"`), percentage (`"50%"`) | Uniform radius for all four box corners. |
+| `borderTopLeftRadius` | Length / % | Pixels (`16`, `"16px"`), percentage (`"50%"`) | Top-left corner radius. |
+| `borderTopRightRadius` | Length / % | Pixels (`16`, `"16px"`), percentage (`"50%"`) | Top-right corner radius. |
+| `borderBottomLeftRadius` | Length / % | Pixels (`16`, `"16px"`), percentage (`"50%"`) | Bottom-left corner radius. |
+| `borderBottomRightRadius`| Length / % | Pixels (`16`, `"16px"`), percentage (`"50%"`) | Bottom-right corner radius. |
+| `boxShadow` | String | `"0 8px 32px rgba(0,0,0,0.4)"`, inset shadows (`"inset 0 1px 0 rgba(255,255,255,0.2)"`) | Box drop shadow(s) with blur, spread, and offsets. |
+| `opacity` | Number | Float `0.0` to `1.0` | Overall alpha transparency of the node and its children. |
+| `overflow` | Enum | `"visible"`, `"hidden"`, `"clip"` | When `"hidden"`, clips child content to the rounded box boundaries. |
+
+### Gradient Syntax
+- **Linear**: `linear-gradient(135deg, #3b82f6 0%, #8b5cf6 50%, #ec4899 100%)` or `linear-gradient(to right, #000, #fff)`
+- **Radial**: `radial-gradient(circle at 50% 40%, rgba(59,130,246,0.4), transparent 70%)`
+- **Conic**: `conic-gradient(from 0deg at 50% 50%, #f43f5e, #8b5cf6, #3b82f6, #f43f5e)`
+
+### Example: Glassmorphism Gradient Card
+```json
+{
+  "tag": "div",
+  "style": {
+    "width": "480px",
+    "padding": "32px",
+    "borderRadius": "24px",
+    "background": "linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.03))",
+    "boxShadow": "0 20px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.2)",
+    "backdropFilter": "blur(20px) saturate(180%)",
+    "border": "1px solid rgba(255,255,255,0.15)",
+    "overflow": "hidden"
+  }
+}
+```
+
+---
+
+## 8. Borders & Outlines
+
+Full support for 4-sided independent borders and CSS outlines (which draw outside the box boundary without altering layout geometry).
+
+| Property | Type | Valid Values | Description |
+| :--- | :--- | :--- | :--- |
+| `border` | Shorthand | `"2px solid #3b82f6"`, `"1px dashed rgba(255,255,255,0.3)"` | Uniform border shorthand for all 4 sides. |
+| `borderWidth` | Length | Pixels (`2`, `"2px"`) | Uniform border stroke thickness. |
+| `borderStyle` | Enum | `"solid"`, `"dashed"`, `"dotted"`, `"double"`, `"none"`, `"hidden"` | Uniform stroke pattern style. |
+| `borderColor` | Color | Any valid color string | Uniform border color. |
+| `borderTop`, `borderRight`, `borderBottom`, `borderLeft` | Shorthand | `"2px solid #3b82f6"` | Side-specific border shorthand. |
+| `borderTopWidth`, `borderRightWidth`, `borderBottomWidth`, `borderLeftWidth` | Length | Pixels (`2`, `"2px"`) | Side-specific stroke thickness. |
+| `borderTopStyle`, `borderRightStyle`, `borderBottomStyle`, `borderLeftStyle` | Enum | `"solid"`, `"dashed"`, `"dotted"`, `"double"`, `"none"` | Side-specific border style. |
+| `borderTopColor`, `borderRightColor`, `borderBottomColor`, `borderLeftColor` | Color | Any valid color string | Side-specific border color. |
+| `outline` | Shorthand | `"2px solid #60a5fa"` | Shorthand for outline width, style, and color. |
+| `outlineWidth` | Length | Pixels (`2`, `"2px"`) | Outline stroke thickness. |
+| `outlineStyle` | Enum | `"solid"`, `"dashed"`, `"dotted"`, `"double"`, `"none"` | Outline pattern style. |
+| `outlineColor` | Color | Any valid color string | Outline stroke color. |
+| `outlineOffset` | Length | Pixels (`4`, `"4px"`, `"-2px"`) | Offset distance between box edge and outline ring. |
+
+---
+
+## 9. Transforms, Pivots & 3D Depth
+
+Full 2D and 3D affine matrix transformations with customizable transform origin and true projective perspective depth.
+
+| Property | Type | Valid Values | Description |
+| :--- | :--- | :--- | :--- |
+| `transform` | String | 2D/3D functions: `"translate(100px, 50px) rotate(45deg) scale(1.2)"`, `"rotateX(30deg) rotateY(-20deg) translateZ(100px)"` | CSS transform matrix sequence. |
+| `transformOrigin` | String | `"center center"`, `"top left"`, `"50% 100%"`, `"200px 100px"` | Pivot origin point for rotations, skews, and scales. |
+| `perspective` | Length / Number | Pixels (`800`, `"1000px"`, `"1200"`) | Distance from the viewer to the z=0 plane for 3D perspective depth. |
+| `perspectiveOrigin`| String | `"50% 50%"`, `"center center"`, `"30% 40%"` | Vanishing point position for perspective foreshortening. |
+| `backfaceVisibility`| Enum | `"visible"`, `"hidden"` | When `"hidden"`, face is not drawn when rotated away from the camera. |
+| `transformStyle` | Enum | `"flat"`, `"preserve-3d"` | Preserves 3D spatial depth for nested child nodes. |
+
+### Supported Transform Functions
+- `translate(x, y)`, `translateX(x)`, `translateY(y)`, `translateZ(z)`, `translate3d(x, y, z)`
+- `rotate(angle)`, `rotateX(angle)`, `rotateY(angle)`, `rotateZ(angle)`, `rotate3d(x, y, z, angle)` (supports `deg`, `rad`, `turn`)
+- `scale(x, y)`, `scaleX(x)`, `scaleY(y)`, `scaleZ(z)`, `scale3d(x, y, z)`
+- `skew(x, y)`, `skewX(angle)`, `skewY(angle)`
+- `matrix(a, b, c, d, e, f)`, `matrix3d(...)`
+
+### Example: Isometric 3D Video Card
+```json
+{
+  "tag": "div",
+  "style": {
+    "perspective": 1200,
+    "perspectiveOrigin": "50% 50%",
+    "transform": "rotateX(20deg) rotateY(-25deg) scale(0.95)",
+    "transformOrigin": "center center",
+    "backfaceVisibility": "hidden"
+  }
+}
+```
+
+---
+
+## 10. Cinematic FX, Blends, Masks & Clipping
+
+Professional video effects including Photoshop-grade blend modes, vector clip paths, and alpha/gradient masking.
+
+| Property | Type | Valid Values | Description |
+| :--- | :--- | :--- | :--- |
+| `filter` | String | Filter functions chain (see below) | Direct visual post-processing applied to node rendering. |
+| `backdropFilter` | String | Filter functions chain: `"blur(24px) saturate(160%)"` | Filters pixels behind the element (frosted glassmorphism). |
+| `mixBlendMode` | Enum | `"normal"`, `"multiply"`, `"screen"`, `"overlay"`, `"darken"`, `"lighten"`, `"color-dodge"`, `"color-burn"`, `"hard-light"`, `"soft-light"`, `"difference"`, `"exclusion"`, `"hue"`, `"saturation"`, `"color"`, `"luminosity"`, `"plus-lighter"` | Compositing formula blending the element with underlying video layers. |
+| `objectFit` | Enum | `"fill"`, `"contain"`, `"cover"`, `"none"` | Sizing behavior for `<video>` and `<img>` inside their box. |
+| `clipPath` | String | Shape functions: `circle(...)`, `ellipse(...)`, `inset(...)`, `polygon(...)`, `path(...)` | Restricts drawing area to a vector geometry shape. |
+| `mask` / `maskImage` | String | Gradient (`linear-gradient(...)`), procedural pattern, or `url(mask.png)` | Alpha mask modulating layer transparency. |
+| `maskSize` | String | `"cover"`, `"contain"`, `"100% 100%"`, `"40px 40px"` | Scale of the mask layer. |
+| `maskPosition` | String | `"center"`, `"50% 50%"`, `"top left"` | Offset position of the mask layer. |
+| `maskRepeat` | Enum | `"no-repeat"`, `"repeat"`, `"repeat-x"`, `"repeat-y"` | Tiling behavior for mask images. |
+
+### Supported `filter` Functions
+- `blur(px)`: Gaussian blur (e.g. `blur(12px)`)
+- `brightness(amount)`: Multiplier (e.g. `brightness(1.3)`)
+- `contrast(amount)`: Multiplier (e.g. `contrast(1.2)`)
+- `drop-shadow(dx dy blur color)`: Drop shadow (e.g. `drop-shadow(0 8px 16px rgba(0,0,0,0.6))`)
+- `grayscale(amount)`: `0.0` to `1.0` or percentage (e.g. `grayscale(100%)`)
+- `hue-rotate(deg)`: Degree rotation on color wheel (e.g. `hue-rotate(90deg)`)
+- `invert(amount)`: Color inversion (e.g. `invert(100%)`)
+- `saturate(amount)`: Color saturation multiplier (e.g. `saturate(1.8)`)
+- `sepia(amount)`: Nostalgic sepia tone filter (e.g. `sepia(0.6)`)
+
+### Supported `clipPath` Shapes
+- `circle(50% at 50% 50%)`
+- `ellipse(40% 50% at 50% 50%)`
+- `inset(10px round 12px)`
+- `polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)`
+- `path("M 0 0 L 100 0 L 50 100 Z")`
+
+### Example: Screen Blend Mode Light Leak Overlay
+```json
+{
+  "tag": "div",
+  "style": {
+    "position": "absolute",
+    "top": 0,
+    "left": 0,
+    "width": "100%",
+    "height": "100%",
+    "background": "radial-gradient(circle at 80% 20%, rgba(244,63,94,0.6), transparent 60%)",
+    "mixBlendMode": "screen",
+    "pointerEvents": "none"
+  }
+}
+```
+
+---
+
+## 11. HTML Tables
+
+Dedicated properties for styling `<table>`, `<thead>`, `<tbody>`, `<tr>`, `<th>`, and `<td>` structures.
+
+| Property | Type | Valid Values | Description |
+| :--- | :--- | :--- | :--- |
+| `verticalAlign` | Enum | `"baseline"`, `"top"`, `"middle"`, `"bottom"`, `"sub"`, `"super"`, `"text-top"`, `"text-bottom"` | Vertical alignment of cell content inside `<td>` / `<th>`. |
+| `borderCollapse` | Enum | `"collapse"`, `"separate"` | Whether table cell borders are shared or separated. |
+| `borderSpacing` | Length | Pixels (`8`, `"8px"`, `"12px"`) | Gap spacing between adjacent cells when `borderCollapse: "separate"`. |
+| `tableLayout` | Enum | `"auto"`, `"fixed"` | Algorithm used to lay out table cells and columns. |
+| `captionSide` | Enum | `"top"`, `"bottom"` | Position of the table `<caption>` element. |
+
+---
+
+## 12. Procedural Background Patterns
+
+In addition to image URLs and CSS gradients, J2V has built-in **high-DPI procedural vector patterns** that render instantly with zero network or disk overhead. Use them in `background` or `backgroundImage`:
+
+| Pattern Key | Description | Best Used For |
+| :--- | :--- | :--- |
+| `"pattern:grid"` or `"grid"` | 40×40px crisp white grid lines with center crosshairs | Tech HUDs, financial charts, dashboards |
+| `"pattern:blueprint"` or `"blueprint"` | 50×50px cyan architectural grid with major/minor grid lines | Technical diagrams, engineering specs, architecture showcases |
+| `"pattern:dots"` or `"dots"` | 24×24px dot matrix array | Modern SaaS video cards, minimalist backgrounds |
+| `"pattern:stripes"` or `"stripes"` | 32×32px 45-degree diagonal warning/accent stripes | Danger banners, construction callouts, tech accents |
+| `"pattern:checkerboard"` or `"checkerboard"` | 32×32px transparency checkerboard | Transparency preview, graphic editing demos |
+
+### Example
+```json
+{
+  "tag": "div",
+  "style": {
+    "width": "100%",
+    "height": "100%",
+    "backgroundColor": "#090d16",
+    "backgroundImage": "pattern:blueprint",
+    "backgroundRepeat": "repeat"
+  }
+}
+```
