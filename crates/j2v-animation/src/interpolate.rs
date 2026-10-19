@@ -772,7 +772,41 @@ pub fn evaluate_property_animations(
                     let fallback = "";
                     animated_content = Some(lerp_property(from_val, to_val, fallback, eased_t));
                 }
-                _ => {}
+                _ => {
+                    let fallback = "";
+                    let val_str = lerp_property(from_val, to_val, fallback, eased_t);
+                    let json_val = if let Ok(u) = val_str.parse::<u64>() {
+                        serde_json::json!(u)
+                    } else if let Ok(n) = val_str.parse::<f64>() {
+                        serde_json::json!(n)
+                    } else if let Ok(b) = val_str.parse::<bool>() {
+                        serde_json::json!(b)
+                    } else {
+                        serde_json::json!(val_str)
+                    };
+
+                    let mut camel_name = String::new();
+                    let mut capitalize_next = false;
+                    for c in stripped_style.chars() {
+                        if c == '-' || c == '_' {
+                            capitalize_next = true;
+                        } else if capitalize_next {
+                            camel_name.push(c.to_ascii_uppercase());
+                            capitalize_next = false;
+                        } else {
+                            camel_name.push(c);
+                        }
+                    }
+
+                    if let Ok(mut map) = serde_json::to_value(&*style) {
+                        if let serde_json::Value::Object(ref mut m) = map {
+                            m.insert(camel_name, json_val);
+                            if let Ok(updated) = serde_json::from_value::<Style>(serde_json::Value::Object(m.clone())) {
+                                *style = updated;
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -1010,6 +1044,58 @@ mod tests {
         assert!(tf.contains("scale(1.5)"), "transform should contain scale(1.5), got {}", tf);
         assert!(tf.contains("rotate(45deg)"), "transform should contain rotate(45deg), got {}", tf);
     }
+
+    #[test]
+    fn test_generic_fallback_style_animation() {
+        let mut style = Style::default();
+        let mut attrs = std::collections::HashMap::new();
+
+        let mut props = std::collections::HashMap::new();
+        props.insert(
+            "fontWeight".to_string(),
+            j2v_types::animation::KeyframeProperty {
+                from: Some(serde_json::json!(300)),
+                to: serde_json::json!(800),
+            },
+        );
+        props.insert(
+            "gap".to_string(),
+            j2v_types::animation::KeyframeProperty {
+                from: Some(serde_json::json!("10px")),
+                to: serde_json::json!("50px"),
+            },
+        );
+        props.insert(
+            "flexDirection".to_string(),
+            j2v_types::animation::KeyframeProperty {
+                from: Some(serde_json::json!("row")),
+                to: serde_json::json!("column"),
+            },
+        );
+
+        let anims = vec![PropertyAnimation {
+            trigger: "0s".to_string(),
+            duration: "1s".to_string(),
+            easing: Some("linear".to_string()),
+            properties: props,
+        }];
+
+        // Test at t = 0.5
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+
+        // Gap should interpolate from 10px to 50px -> 30px
+        match style.gap {
+            Some(LengthPercentage::Points(p)) => assert!((p - 30.0).abs() < 1e-3, "gap should be 30px, got {}", p),
+            other => panic!("expected LengthPercentage::Points(30.0), got {:?}", other),
+        }
+
+        // FlexDirection discrete at t = 0.5 should be column
+        assert_eq!(style.flex_direction, Some(j2v_types::style::FlexDirection::Column));
+
+        // FontWeight numeric lerp from 300 to 800 at t = 0.5 -> 550
+        assert_eq!(style.font_weight, Some(j2v_types::style::FontWeight::Numeric(550)));
+    }
 }
+
 
 

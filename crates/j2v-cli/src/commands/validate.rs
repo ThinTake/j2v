@@ -59,7 +59,25 @@ pub fn run_validate_command(project_path: &Path, json: bool) {
         }
     };
 
-    let report = validate_project_value(&val);
+    let base_dir = project_path.parent().unwrap_or_else(|| Path::new("."));
+    let (target_val, bundle_err) = match j2v_types::bundle_project_value(&val, base_dir) {
+        Ok(b) => (b, None),
+        Err(e) => (val.clone(), Some(e)),
+    };
+    let mut report = validate_project_value(&target_val);
+    if let Some(e) = bundle_err {
+        report.errors.push(j2v_types::ValidationError {
+            path: "/scenes".to_string(),
+            message: format!("Modular scene reference error: {}", e),
+            severity: j2v_types::ValidationSeverity::Error,
+            suggestion: Some("Ensure all referenced scene files exist and contain valid JSON.".to_string()),
+            scene: None,
+            scene_index: None,
+            node_id: None,
+            node_tag: None,
+        });
+        report.success = false;
+    }
 
     if json {
         println!("{}", serde_json::to_string_pretty(&report).unwrap());
