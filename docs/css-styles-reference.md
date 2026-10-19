@@ -2,7 +2,7 @@
 
 The J2V Rust engine features a high-performance CSS styling pipeline powered by **Taffy** (Flexbox and CSS Grid layout) and **Google Skia** (hardware-accelerated 2D/3D graphics, typography, shaders, blend modes, and filters).
 
-All styles are defined in the node's `"style"` object using **camelCase** naming (with standard kebab-case aliases supported for ease of authoring). The engine supports **132 CSS properties**.
+All styles are defined in the node's `"style"` object using **camelCase** naming (with standard kebab-case aliases supported for ease of authoring). The engine supports **139 CSS properties**.
 
 ---
 
@@ -10,14 +10,14 @@ All styles are defined in the node's `"style"` object using **camelCase** naming
 
 1. [Layout & Flexbox (11 Properties)](#1-layout--flexbox)
 2. [CSS Grid (4 Properties)](#2-css-grid)
-3. [Box Dimensions & Sizing (7 Properties)](#3-box-dimensions--sizing)
+3. [Box Dimensions & Sizing (8 Properties)](#3-box-dimensions--sizing)
 4. [Spacing & Gaps (13 Properties)](#4-spacing--gaps)
-5. [Positioning & Coordinates (8 Properties)](#5-positioning--coordinates)
-6. [Typography & Text Styling (27 Properties)](#6-typography--text-styling)
+5. [Positioning & Coordinates (9 Properties)](#5-positioning--coordinates)
+6. [Typography & Text Styling (29 Properties)](#6-typography--text-styling)
 7. [Visual Decoration, Backgrounds & Shapes (16 Properties)](#7-visual-decoration-backgrounds--shapes)
 8. [Borders & Outlines (21 Properties)](#8-borders--outlines)
 9. [Transforms, Pivots & 3D Depth (6 Properties)](#9-transforms-pivots--3d-depth)
-10. [Cinematic FX, Blends, Masks & Clipping (10 Properties)](#10-cinematic-fx-blends-masks--clipping)
+10. [Cinematic FX, Blends, Masks & Clipping (13 Properties)](#10-cinematic-fx-blends-masks--clipping)
 11. [HTML Tables (5 Properties)](#11-html-tables)
 12. [Procedural Background Patterns](#12-procedural-background-patterns)
 
@@ -99,6 +99,7 @@ Properties specifying the width, height, and proportional aspect ratio of the no
 | `maxWidth` | Length / Auto | Pixels (`1200`, `"1200px"`), percentage (`"80%"`), `"auto"` | Maximum box width constraint. |
 | `maxHeight` | Length / Auto | Pixels (`800`, `"800px"`), percentage (`"90%"`), `"auto"` | Maximum box height constraint. |
 | `aspectRatio` | Number / Ratio | Ratio string (`"16/9"`, `"16:9"`, `"1/1"`, `"4/3"`) or float (`1.7777778`) | Enforces width-to-height ratio during layout calculation. |
+| `boxSizing` | Enum | `"content-box"`, `"border-box"` | Specifies whether size dimensions include padding and borders (default: `"content-box"`). |
 
 ### Example
 ```json
@@ -142,6 +143,7 @@ Controls whether a node flows normally in layout or is positioned absolutely.
 | `left`, `right` | Length / % / Auto | Pixels (`100`, `"100px"`), percentage (`"5%"`), `"auto"` | Horizontal offset from reference container bounds. |
 | `x`, `y` | Length / % / Auto | Pixels (`100`, `"100px"`), percentage (`"5%"`) | Aliases for `left` and `top`. |
 | `zIndex` | Integer | Any signed integer (e.g. `-1`, `0`, `10`, `999`) | Explicit visual stacking order among siblings. |
+| `visibility` | Enum | `"visible"`, `"hidden"`, `"collapse"` | When `"hidden"`, skips rendering pass while preserving exact computed layout bounds. |
 
 ### Example: Floating Lower-Third Overlay
 ```json
@@ -195,6 +197,8 @@ Text rendering is powered by **HarfBuzz** and **SkParagraph**, offering advanced
 | `textShadow` | String | `"0 2px 8px rgba(0,0,0,0.8)"`, multiple supported | Glow or drop shadow projected behind text glyphs. |
 | `fontVariantNumeric` | Enum | `"normal"`, `"tabular-nums"`, `"proportional-nums"`, `"oldstyle-nums"`, `"lining-nums"`, `"diagonal-fractions"`, `"stacked-fractions"`, `"ordinal"`, `"slashed-zero"` | OpenType numeric figures (tabular nums for countdowns/tickers). |
 | `fontFeatureSettings` | String | OpenType tags: `"\"tnum\" 1, \"zero\" 1"`, `"\"ss01\" 1"` | Low-level OpenType feature switch string. |
+| `wordBreak` | Enum | `"normal"`, `"break-all"`, `"keep-all"`, `"break-word"` | Fine-grained line-break rule across words and characters. |
+| `overflowWrap` | Enum | `"normal"`, `"break-word"`, `"anywhere"` | Injects line-break opportunities into long unbreakable tokens (e.g. URLs). |
 
 ### Example: High-Impact Video Title
 ```json
@@ -331,12 +335,15 @@ Professional video effects including Photoshop-grade blend modes, vector clip pa
 | `filter` | String | Filter functions chain (see below) | Direct visual post-processing applied to node rendering. |
 | `backdropFilter` | String | Filter functions chain: `"blur(24px) saturate(160%)"` | Filters pixels behind the element (frosted glassmorphism). |
 | `mixBlendMode` | Enum | `"normal"`, `"multiply"`, `"screen"`, `"overlay"`, `"darken"`, `"lighten"`, `"color-dodge"`, `"color-burn"`, `"hard-light"`, `"soft-light"`, `"difference"`, `"exclusion"`, `"hue"`, `"saturation"`, `"color"`, `"luminosity"`, `"plus-lighter"` | Compositing formula blending the element with underlying video layers. |
+| `isolation` | Enum | `"auto"`, `"isolate"` | Creates an isolated offscreen stacking context containing `mixBlendMode` passes within parent bounds. |
 | `objectFit` | Enum | `"fill"`, `"contain"`, `"cover"`, `"none"` | Sizing behavior for `<video>` and `<img>` inside their box. |
+| `objectPosition` | String | `"center"`, `"top left"`, `"50% 20%"`, `"bottom right"` | Focal point alignment for cropped images and video frames. |
 | `clipPath` | String | Shape functions: `circle(...)`, `ellipse(...)`, `inset(...)`, `polygon(...)`, `path(...)` | Restricts drawing area to a vector geometry shape. |
-| `mask` / `maskImage` | String | Gradient (`linear-gradient(...)`), procedural pattern, or `url(mask.png)` | Alpha mask modulating layer transparency. |
+| `mask` / `maskImage` | String | Gradient (`linear-gradient(...)`), procedural pattern, or `url(mask.png)` | Mask layer modulating element transparency. |
 | `maskSize` | String | `"cover"`, `"contain"`, `"100% 100%"`, `"40px 40px"` | Scale of the mask layer. |
 | `maskPosition` | String | `"center"`, `"50% 50%"`, `"top left"` | Offset position of the mask layer. |
 | `maskRepeat` | Enum | `"no-repeat"`, `"repeat"`, `"repeat-x"`, `"repeat-y"` | Tiling behavior for mask images. |
+| `maskType` | Enum | `"alpha"`, `"luminance"` | Whether mask uses alpha transparency or Rec. 709 luminance (luma track mattes). |
 
 ### Supported `filter` Functions
 - `blur(px)`: Gaussian blur (e.g. `blur(12px)`)

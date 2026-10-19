@@ -359,6 +359,8 @@ pub fn text_params<'a>(text: &'a str, style: &'a Style) -> TextRenderParams<'a> 
         text_overflow: style.text_overflow,
         line_clamp: style.line_clamp.or(style.max_lines),
         baseline_shift: style.baseline_shift_px(),
+        word_break: style.word_break,
+        overflow_wrap: style.overflow_wrap,
         ..Default::default()
     }
 }

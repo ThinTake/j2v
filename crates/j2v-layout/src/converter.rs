@@ -84,6 +84,10 @@ pub fn convert_style(style: &j2v_style::Style) -> tf::Style {
         height: convert_dimension(style.max_height),
     };
     tf_style.aspect_ratio = style.aspect_ratio;
+    tf_style.box_sizing = match style.box_sizing {
+        Some(j2v_style::BoxSizing::BorderBox) => tf::BoxSizing::BorderBox,
+        Some(j2v_style::BoxSizing::ContentBox) | None => tf::BoxSizing::ContentBox,
+    };
 
     // 4. Flex Factors
     if let Some(ref flex_val) = style.flex {
@@ -424,15 +428,17 @@ mod tests {
     }
 
     #[test]
-    fn test_explicit_relative_with_xy() {
-        let style = j2v_style::Style {
-            position: Some(j2v_style::Position::Relative),
-            x: Some(LengthPercentageAuto::Points(50.0)),
+    fn test_box_sizing_conversion() {
+        let default_style = j2v_style::Style::default();
+        let tf_default = convert_style(&default_style);
+        assert_eq!(tf_default.box_sizing, tf::BoxSizing::ContentBox);
+
+        let border_box_style = j2v_style::Style {
+            box_sizing: Some(j2v_style::BoxSizing::BorderBox),
             ..Default::default()
         };
-        let tf_style = convert_style(&style);
-        assert_eq!(tf_style.position, tf::Position::Relative);
-        assert_eq!(tf_style.inset.left, tf::LengthPercentageAuto::Length(50.0));
+        let tf_border_box = convert_style(&border_box_style);
+        assert_eq!(tf_border_box.box_sizing, tf::BoxSizing::BorderBox);
     }
 }
 

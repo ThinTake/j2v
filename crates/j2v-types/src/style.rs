@@ -107,6 +107,8 @@ pub struct Style {
     pub max_height: Option<LengthPercentageAuto>,
     #[serde(default, deserialize_with = "deserialize_aspect_ratio_opt", skip_serializing_if = "Option::is_none")]
     pub aspect_ratio: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "box-sizing")]
+    pub box_sizing: Option<BoxSizing>,
 
     // --- Spacing ---
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -153,6 +155,8 @@ pub struct Style {
     pub y: Option<LengthPercentageAuto>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub z_index: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub visibility: Option<Visibility>,
 
     // --- Typography ---
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -257,6 +261,8 @@ pub struct Style {
     pub transform: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub object_fit: Option<ObjectFit>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "object-position")]
+    pub object_position: Option<String>,
 
     // --- Phase 1: Cinematic Visual FX ---
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -267,6 +273,8 @@ pub struct Style {
     pub filter: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mix_blend_mode: Option<MixBlendMode>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub isolation: Option<Isolation>,
 
     // --- Phase 2: Kinetic Typography & Subtitles ---
     #[serde(default, skip_serializing_if = "Option::is_none", alias = "-webkit-text-stroke", alias = "webkitTextStroke")]
@@ -295,6 +303,10 @@ pub struct Style {
     pub max_lines: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub word_spacing: Option<LengthPercentage>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "word-break")]
+    pub word_break: Option<WordBreak>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "overflow-wrap")]
+    pub overflow_wrap: Option<OverflowWrap>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text_decoration_style: Option<TextDecorationStyle>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -353,6 +365,8 @@ pub struct Style {
     pub mask_position: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none", alias = "mask-repeat")]
     pub mask_repeat: Option<BackgroundRepeat>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "mask-type")]
+    pub mask_type: Option<MaskType>,
 }
 
 impl Style {
@@ -840,6 +854,65 @@ impl BorderStyle {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum BoxSizing {
+    #[default]
+    #[serde(rename = "content-box", alias = "contentBox")]
+    ContentBox,
+    #[serde(rename = "border-box", alias = "borderBox")]
+    BorderBox,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Visibility {
+    #[default]
+    Visible,
+    Hidden,
+    #[serde(rename = "collapse")]
+    Collapse,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MaskType {
+    #[default]
+    Alpha,
+    Luminance,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Isolation {
+    #[default]
+    Auto,
+    Isolate,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum WordBreak {
+    #[default]
+    #[serde(rename = "normal")]
+    Normal,
+    #[serde(rename = "break-all", alias = "breakAll")]
+    BreakAll,
+    #[serde(rename = "keep-all", alias = "keepAll")]
+    KeepAll,
+    #[serde(rename = "break-word", alias = "breakWord")]
+    BreakWord,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum OverflowWrap {
+    #[default]
+    #[serde(rename = "normal")]
+    Normal,
+    #[serde(rename = "break-word", alias = "breakWord")]
+    BreakWord,
+    #[serde(rename = "anywhere")]
+    Anywhere,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -873,6 +946,48 @@ mod tests {
         assert_eq!(style_kebab.clip_path.as_deref(), Some("polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)"));
         assert_eq!(style_kebab.mask_image.as_deref(), Some("radial-gradient(circle, black, transparent)"));
         assert_eq!(style_kebab.mask_repeat, Some(BackgroundRepeat::RepeatX));
+    }
+
+    #[test]
+    fn test_phase7_styles_deserialization() {
+        let json_camel = r#"{
+            "boxSizing": "border-box",
+            "visibility": "hidden",
+            "objectPosition": "50% 20%",
+            "maskType": "luminance",
+            "isolation": "isolate",
+            "wordBreak": "break-all",
+            "overflowWrap": "break-word"
+        }"#;
+
+        let style: Style = serde_json::from_str(json_camel).unwrap();
+        assert_eq!(style.box_sizing, Some(BoxSizing::BorderBox));
+        assert_eq!(style.visibility, Some(Visibility::Hidden));
+        assert_eq!(style.object_position.as_deref(), Some("50% 20%"));
+        assert_eq!(style.mask_type, Some(MaskType::Luminance));
+        assert_eq!(style.isolation, Some(Isolation::Isolate));
+        assert_eq!(style.word_break, Some(WordBreak::BreakAll));
+        assert_eq!(style.overflow_wrap, Some(OverflowWrap::BreakWord));
+
+        // Test kebab-case aliases
+        let json_kebab = r#"{
+            "box-sizing": "content-box",
+            "visibility": "visible",
+            "object-position": "center top",
+            "mask-type": "alpha",
+            "isolation": "auto",
+            "word-break": "break-word",
+            "overflow-wrap": "anywhere"
+        }"#;
+
+        let style_kebab: Style = serde_json::from_str(json_kebab).unwrap();
+        assert_eq!(style_kebab.box_sizing, Some(BoxSizing::ContentBox));
+        assert_eq!(style_kebab.visibility, Some(Visibility::Visible));
+        assert_eq!(style_kebab.object_position.as_deref(), Some("center top"));
+        assert_eq!(style_kebab.mask_type, Some(MaskType::Alpha));
+        assert_eq!(style_kebab.isolation, Some(Isolation::Auto));
+        assert_eq!(style_kebab.word_break, Some(WordBreak::BreakWord));
+        assert_eq!(style_kebab.overflow_wrap, Some(OverflowWrap::Anywhere));
     }
 }
 

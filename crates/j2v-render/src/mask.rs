@@ -25,9 +25,21 @@ pub fn render_mask(
         _ => return,
     };
 
+    let mask_type = s.mask_type.unwrap_or(j2v_types::style::MaskType::Alpha);
     let mut mask_paint = Paint::default();
     mask_paint.set_anti_alias(true);
     mask_paint.set_blend_mode(BlendMode::DstIn);
+
+    if mask_type == j2v_types::style::MaskType::Luminance {
+        let m = skia_safe::ColorMatrix::new(
+            0.0, 0.0, 0.0, 0.0, 0.0,
+            0.0, 0.0, 0.0, 0.0, 0.0,
+            0.0, 0.0, 0.0, 0.0, 0.0,
+            0.2126, 0.7152, 0.0722, 0.0, 0.0,
+        );
+        let cf = skia_safe::color_filters::matrix(&m, None);
+        mask_paint.set_color_filter(cf);
+    }
 
     // 1. Check if mask is a gradient (linear, radial, or conic)
     if let Some(grad_spec) = parse_gradient(mask_str) {

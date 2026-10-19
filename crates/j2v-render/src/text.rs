@@ -35,6 +35,8 @@ pub struct TextRenderParams<'a> {
     pub text_overflow: Option<j2v_types::style::TextOverflow>,
     pub line_clamp: Option<usize>,
     pub baseline_shift: Option<f32>,
+    pub word_break: Option<j2v_types::style::WordBreak>,
+    pub overflow_wrap: Option<j2v_types::style::OverflowWrap>,
 }
 
 impl<'a> Default for TextRenderParams<'a> {
@@ -67,6 +69,8 @@ impl<'a> Default for TextRenderParams<'a> {
             text_overflow: None,
             line_clamp: None,
             baseline_shift: None,
+            word_break: None,
+            overflow_wrap: None,
         }
     }
 }
@@ -358,6 +362,64 @@ fn apply_base_decoration(
     }
 }
 
+/// Injects invisible break opportunities (`\u{200B}`) for `word-break: break-all` or
+/// `overflow-wrap: break-word` / `anywhere` so HarfBuzz/SkParagraph wraps long tokens cleanly.
+pub fn apply_word_break_strategy(
+    text: &str,
+    word_break: Option<j2v_types::style::WordBreak>,
+    overflow_wrap: Option<j2v_types::style::OverflowWrap>,
+) -> String {
+    let break_all = matches!(word_break, Some(j2v_types::style::WordBreak::BreakAll));
+    let break_unbreakable = break_all
+        || matches!(word_break, Some(j2v_types::style::WordBreak::BreakWord))
+        || matches!(overflow_wrap, Some(j2v_types::style::OverflowWrap::BreakWord) | Some(j2v_types::style::OverflowWrap::Anywhere));
+
+    if !break_unbreakable {
+        return text.to_string();
+    }
+
+    let mut result = String::with_capacity(text.len() * 2);
+    let mut inside_tag = false;
+    let mut current_word_len = 0;
+
+    for ch in text.chars() {
+        if ch == '<' {
+            inside_tag = true;
+            current_word_len = 0;
+            result.push(ch);
+            continue;
+        } else if ch == '>' && inside_tag {
+            inside_tag = false;
+            current_word_len = 0;
+            result.push(ch);
+            continue;
+        }
+
+        if inside_tag {
+            result.push(ch);
+            continue;
+        }
+
+        if ch.is_whitespace() {
+            current_word_len = 0;
+            result.push(ch);
+        } else {
+            current_word_len += 1;
+            if break_all {
+                if current_word_len > 1 {
+                    result.push('\u{200B}');
+                }
+            } else if break_unbreakable && current_word_len > 12 {
+                result.push('\u{200B}');
+                current_word_len = 0;
+            }
+            result.push(ch);
+        }
+    }
+
+    result
+}
+
 pub fn create_rich_paragraph(
     params: &TextRenderParams<'_>,
     font_registry: &FontRegistry,
@@ -532,7 +594,8 @@ pub fn create_rich_paragraph(
         transformed_raw
     };
 
-    let segments = parse_segments(&text_to_format);
+    let text_with_breaks = apply_word_break_strategy(&text_to_format, params.word_break, params.overflow_wrap);
+    let segments = parse_segments(&text_with_breaks);
     let mut builder = ParagraphBuilder::new(&para_style, font_registry.collection.clone());
     let (mono_highlights, runs) = build_rich_content(
         &mut builder,

@@ -356,14 +356,14 @@ fn test_known_css_properties_invariants() {
     use j2v_types::validator::KNOWN_CSS_PROPERTIES;
     use j2v_types::Style;
 
-    assert_eq!(KNOWN_CSS_PROPERTIES.len(), 132);
+    assert_eq!(KNOWN_CSS_PROPERTIES.len(), 139);
 
-    // Assert that the 22 phantom properties are excluded from KNOWN_CSS_PROPERTIES
+    // Assert that the remaining 18 phantom properties are excluded from KNOWN_CSS_PROPERTIES
     let phantoms = [
-        "boxSizing", "gridAutoColumns", "gridAutoFlow", "gridAutoRows", "gridColumnEnd",
+        "gridAutoColumns", "gridAutoFlow", "gridAutoRows", "gridColumnEnd",
         "gridColumnGap", "gridColumnStart", "gridGap", "gridRowEnd", "gridRowGap",
-        "gridRowStart", "gridTemplateAreas", "justifyItems", "justifySelf", "objectPosition",
-        "order", "overflowX", "overflowY", "pointerEvents", "userSelect", "visibility", "wordBreak",
+        "gridRowStart", "gridTemplateAreas", "justifyItems", "justifySelf",
+        "order", "overflowX", "overflowY", "pointerEvents", "userSelect",
     ];
     for p in phantoms {
         assert!(!KNOWN_CSS_PROPERTIES.contains(&p), "Phantom property '{}' should not be in KNOWN_CSS_PROPERTIES", p);
@@ -377,8 +377,15 @@ fn test_known_css_properties_invariants() {
     assert!(KNOWN_CSS_PROPERTIES.contains(&"textStroke"));
     assert!(KNOWN_CSS_PROPERTIES.contains(&"lineClamp"));
     assert!(KNOWN_CSS_PROPERTIES.contains(&"borderCollapse"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"boxSizing"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"visibility"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"objectPosition"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"maskType"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"isolation"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"wordBreak"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"overflowWrap"));
 
-    // Assert that Style struct deserializes all 132 known properties without error
+    // Assert that Style struct deserializes all 139 known properties without error
     let mut map = serde_json::Map::new();
     for &prop in KNOWN_CSS_PROPERTIES {
         map.insert(prop.to_string(), serde_json::Value::Null);

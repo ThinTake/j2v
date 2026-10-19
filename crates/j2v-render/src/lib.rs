@@ -929,6 +929,137 @@ mod tests {
         // Verify non-empty pixels rendered
         assert!(buf.iter().any(|&b| b > 0));
     }
+
+    #[test]
+    fn test_phase7_video_styles_and_luma_mattes() {
+        use j2v_types::style::{BoxSizing, Isolation, MaskType, Visibility, WordBreak, OverflowWrap, Style};
+        use crate::image_node::parse_object_position;
+        use crate::text::apply_word_break_strategy;
+        use crate::painter::paint_node;
+        use kurbo::Rect as KurboRect;
+
+        // 1. Test parse_object_position
+        assert_eq!(parse_object_position(None), (0.5, 0.5));
+        assert_eq!(parse_object_position(Some("top left")), (0.0, 0.0));
+        assert_eq!(parse_object_position(Some("50% 20%")), (0.5, 0.2));
+        assert_eq!(parse_object_position(Some("center bottom")), (0.5, 1.0));
+
+        // 2. Test apply_word_break_strategy
+        let normal_text = "https://verylongdomainname.com/supercalifragilisticexpialidocious/token";
+        let broken = apply_word_break_strategy(normal_text, Some(WordBreak::BreakAll), None);
+        assert!(broken.contains('\u{200B}'));
+
+        let html_text = "<b>https://example.com/unbreakabletoken</b>";
+        let broken_html = apply_word_break_strategy(html_text, None, Some(OverflowWrap::BreakWord));
+        assert!(broken_html.starts_with("<b>"));
+        assert!(broken_html.ends_with("</b>"));
+
+        // 3. Render a scene with Phase 7 styles (isolation, maskType, visibility, boxSizing)
+        let mut ctx = RenderContext::new(400, 300).unwrap();
+        let canvas = ctx.surface.canvas();
+        let font_reg = FontRegistry::new();
+        let image_cache = ImageCache::new();
+        let video_cache = VideoCache::new();
+        let lottie_cache = LottieCache::new();
+        let svg_cache = SvgCache::new();
+        let qr_cache = QrMatrixCache::new();
+
+        // Node with isolation, luma mask, and box-sizing
+        let parent_node = j2v_types::Node {
+            tag: "div".to_string(),
+            style: Some(Style {
+                box_sizing: Some(BoxSizing::BorderBox),
+                isolation: Some(Isolation::Isolate),
+                mask_image: Some("linear-gradient(to bottom, white, black)".to_string()),
+                mask_type: Some(MaskType::Luminance),
+                background_color: Some(j2v_types::values::Color::new(0.2, 0.4, 0.9, 1.0)),
+                ..Default::default()
+            }),
+            children: vec![
+                // Hidden child that should be skipped during painting
+                j2v_types::Node {
+                    tag: "div".to_string(),
+                    style: Some(Style {
+                        visibility: Some(Visibility::Hidden),
+                        background_color: Some(j2v_types::values::Color::new(1.0, 0.0, 0.0, 1.0)),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                },
+                // Visible text child with wordBreak
+                j2v_types::Node {
+                    tag: "p".to_string(),
+                    content: Some("BreakingNewsTitleWithoutSpacesAtAllToTestWordBreak".to_string()),
+                    style: Some(Style {
+                        word_break: Some(WordBreak::BreakAll),
+                        overflow_wrap: Some(OverflowWrap::BreakWord),
+                        color: Some(j2v_types::values::Color::new(1.0, 1.0, 1.0, 1.0)),
+                        font_size: Some(j2v_types::values::LengthPercentage::Points(18.0)),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                }
+            ],
+            ..Default::default()
+        };
+
+        let resolved = j2v_timeline::types::ResolvedNode {
+            id: Some("card".to_string()),
+            tag: "div".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            children: vec![
+                j2v_timeline::types::ResolvedNode {
+                    id: Some("hidden_child".to_string()),
+                    tag: "div".to_string(),
+                    resolved_start: 0.0,
+                    resolved_end: 5.0,
+                    children: Vec::new(),
+                    node: parent_node.children[0].clone(),
+                },
+                j2v_timeline::types::ResolvedNode {
+                    id: Some("text_child".to_string()),
+                    tag: "p".to_string(),
+                    resolved_start: 0.0,
+                    resolved_end: 5.0,
+                    children: Vec::new(),
+                    node: parent_node.children[1].clone(),
+                },
+            ],
+            node: parent_node,
+        };
+
+        let active = ActiveNodeState {
+            node: &resolved,
+            local_time: 1.0,
+            progress: 0.2,
+            enter_progress: 1.0,
+            exit_progress: 0.0,
+        };
+
+        let bounds = KurboRect::new(20.0, 20.0, 380.0, 280.0);
+        paint_node(
+            canvas,
+            &resolved,
+            &active,
+            bounds,
+            None,
+            None,
+            &font_reg,
+            &image_cache,
+            &video_cache,
+            &lottie_cache,
+            &svg_cache,
+            &qr_cache,
+            None,
+            &j2v_audio::AudioCache::new(),
+            &crate::math_node::MathCache::new(),
+        );
+
+        let mut buf = vec![0u8; 400 * 300 * 4];
+        ctx.extract_pixels(&mut buf).expect("extract pixels");
+        assert!(buf.iter().any(|&b| b > 0));
+    }
 }
 
 

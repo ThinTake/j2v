@@ -402,6 +402,7 @@ pub fn render_qr_node(
                 &img,
                 Rect::from_xywh(origin_x + x0, origin_y + x0, px, px),
                 ObjectFit::Contain,
+                None,
             );
         }
     }

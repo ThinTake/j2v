@@ -29,6 +29,8 @@ pub struct LayoutMeasureContext {
     pub text_overflow: Option<j2v_types::style::TextOverflow>,
     pub line_clamp: Option<usize>,
     pub baseline_shift: Option<f32>,
+    pub word_break: Option<j2v_types::style::WordBreak>,
+    pub overflow_wrap: Option<j2v_types::style::OverflowWrap>,
     pub intrinsic_size: Option<(f32, f32)>,
     /// `<table>` subtree: taffy knows nothing about CSS table layout, so the
     /// measure callback runs the real table algorithm to get the box size.
@@ -59,6 +61,8 @@ impl LayoutMeasureContext {
             text_overflow: None,
             line_clamp: None,
             baseline_shift: None,
+            word_break: None,
+            overflow_wrap: None,
             intrinsic_size,
             table_node,
         }
@@ -218,6 +222,8 @@ pub fn compute_scene_layout(
                         text_overflow: context.text_overflow,
                         line_clamp: context.line_clamp,
                         baseline_shift: context.baseline_shift,
+                        word_break: context.word_break,
+                        overflow_wrap: context.overflow_wrap,
                     };
 
                     let dummy_reg = FontRegistry::from_collection(font_collection.clone());
@@ -426,6 +432,8 @@ fn build_taffy_node(
             text_overflow: style.text_overflow,
             line_clamp: style.line_clamp.or(style.max_lines),
             baseline_shift: style.baseline_shift_px(),
+            word_break: style.word_break,
+            overflow_wrap: style.overflow_wrap,
             intrinsic_size: None,
             table_node: None,
         })

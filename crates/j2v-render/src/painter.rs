@@ -181,6 +181,11 @@ pub fn paint_node(
         if s.display == Some(j2v_types::style::Display::None) {
             return;
         }
+        if s.visibility == Some(j2v_types::style::Visibility::Hidden)
+            || s.visibility == Some(j2v_types::style::Visibility::Collapse)
+        {
+            return;
+        }
     }
 
     canvas.save();
@@ -259,7 +264,8 @@ pub fn paint_node(
         .map(filters::to_skia_blend_mode);
 
     let has_mask = style.and_then(|s| s.mask_image.as_deref().or(s.mask.as_deref())).is_some();
-    let has_layer = alpha < 0.999 || filter_opt.is_some() || blend_mode.is_some() || has_mask;
+    let is_isolated = matches!(style.and_then(|s| s.isolation), Some(j2v_types::style::Isolation::Isolate));
+    let has_layer = alpha < 0.999 || filter_opt.is_some() || blend_mode.is_some() || has_mask || is_isolated;
     if has_layer {
         let mut layer_paint = skia_safe::Paint::default();
         layer_paint.set_alpha_f(alpha);
@@ -552,6 +558,8 @@ pub fn paint_node(
                     text_overflow: style.and_then(|s| s.text_overflow),
                     line_clamp: style.and_then(|s| s.line_clamp.or(s.max_lines)),
                     baseline_shift: style.and_then(|s| s.baseline_shift_px()),
+                    word_break: style.and_then(|s| s.word_break),
+                    overflow_wrap: style.and_then(|s| s.overflow_wrap),
                 };
 
                 let node_key = crate::layout_bridge::get_node_key(resolved);
@@ -626,7 +634,8 @@ pub fn paint_node(
                     let fit = style
                         .and_then(|s| s.object_fit)
                         .unwrap_or(j2v_types::style::ObjectFit::Contain);
-                    render_image(canvas, &img, local_rect, fit);
+                    let pos = style.and_then(|s| s.object_position.as_deref());
+                    render_image(canvas, &img, local_rect, fit, pos);
                     canvas.restore();
                 }
             }
@@ -746,8 +755,9 @@ pub fn paint_node(
                     let fit = style
                         .and_then(|s| s.object_fit)
                         .unwrap_or(j2v_types::style::ObjectFit::Cover);
+                    let pos = style.and_then(|s| s.object_position.as_deref());
 
-                    render_image(canvas, &frame_img, local_rect, fit);
+                    render_image(canvas, &frame_img, local_rect, fit, pos);
                     canvas.restore();
                     rendered_video_frame = true;
                 }
