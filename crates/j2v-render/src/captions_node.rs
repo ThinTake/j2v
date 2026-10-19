@@ -16,6 +16,7 @@
 //! with `highlightColor` at weight 800, dims unspoken words to 45% alpha.
 
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 
 use j2v_timeline::query::ActiveNodeState;
 use j2v_types::style::Style;
@@ -516,7 +517,7 @@ fn extension_hint(src: &str) -> &str {
 }
 
 /// Load `.srt`/`.vtt` cues from a local file or remote URL.
-pub fn load_file_cues(src: &str) -> Option<Vec<Cue>> {
+pub fn load_file_cues(src: &str, base_dir: Option<&Path>) -> Option<Vec<Cue>> {
     let s = src.trim();
     if s.is_empty() {
         return None;
@@ -534,15 +535,25 @@ pub fn load_file_cues(src: &str) -> Option<Vec<Cue>> {
             .text()
             .ok()?
     } else {
-        std::fs::read_to_string(s).ok()?
+        let path = if let Some(base) = base_dir {
+            let candidate = base.join(s);
+            if candidate.exists() {
+                candidate
+            } else {
+                PathBuf::from(s)
+            }
+        } else {
+            PathBuf::from(s)
+        };
+        std::fs::read_to_string(&path).ok()?
     };
     Some(parse_captions(&text, Some(extension_hint(s))))
 }
 
 /// Resolve the cue list: file wins when loaded, else inline cues.
-pub fn resolve_cues(attrs: &HashMap<String, serde_json::Value>) -> Vec<Cue> {
+pub fn resolve_cues(attrs: &HashMap<String, serde_json::Value>, base_dir: Option<&Path>) -> Vec<Cue> {
     if let Some(src) = attr_str(attrs, "src").map(|s| s.trim()).filter(|s| !s.is_empty()) {
-        if let Some(cues) = load_file_cues(src) {
+        if let Some(cues) = load_file_cues(src, base_dir) {
             return cues;
         }
         // Unreadable/remote file → empty (TS: empty captions + warning).
@@ -608,6 +619,7 @@ pub fn render_captions_node(
     active_state: &ActiveNodeState<'_>,
     font_registry: &FontRegistry,
     paragraph_cache: Option<&crate::text::ParagraphCache>,
+    base_dir: Option<&Path>,
 ) {
     let w = rect.width();
     let h = rect.height();
@@ -615,7 +627,7 @@ pub fn render_captions_node(
         return;
     }
     let clock = active_state.local_time.max(0.0);
-    let cues = resolve_cues(attrs);
+    let cues = resolve_cues(attrs, base_dir);
     if cues.is_empty() {
         return;
     }
@@ -917,6 +929,7 @@ mod tests {
             &st,
             &fonts,
             None,
+            None,
         );
         read_rgba(&mut surface)
     }
@@ -1091,6 +1104,44 @@ mod tests {
             &st,
             &fonts,
             None,
+            None,
         );
+    }
+
+    struct TempDir(PathBuf);
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn test_load_file_cues_with_base_dir() {
+        let unique_dir = std::env::temp_dir().join(format!(
+            "j2v_captions_test_{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&unique_dir).unwrap();
+        let _guard = TempDir(unique_dir.clone());
+
+        let srt_content = "1\n00:00:01,000 --> 00:00:03,000\nHello from relative srt!\n";
+        let file_path = unique_dir.join("subtitles.srt");
+        std::fs::write(&file_path, srt_content).unwrap();
+
+        // 1. Without base_dir, relative path fails
+        let without_base = load_file_cues("subtitles.srt", None);
+        assert!(without_base.is_none());
+
+        // 2. With base_dir, relative path resolves correctly
+        let with_base = load_file_cues("subtitles.srt", Some(&unique_dir));
+        assert!(with_base.is_some());
+        let cues = with_base.unwrap();
+        assert_eq!(cues.len(), 1);
+        assert_eq!(cues[0].lines, vec!["Hello from relative srt!"]);
+        assert_eq!(cues[0].start, 1.0);
+        assert_eq!(cues[0].end, 3.0);
     }
 }

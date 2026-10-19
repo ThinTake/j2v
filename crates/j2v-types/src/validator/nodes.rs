@@ -129,6 +129,20 @@ pub fn validate_node(
             continue;
         }
 
+        if tag == "col" && key == "span" {
+            issues.push(ValidationError {
+                path: key_ptr,
+                message: "Property 'span' on <col> is inert in the native engine; column spanning should be configured via 'attrs.colspan' on table cells (<th> / <td>)".to_string(),
+                severity: ValidationSeverity::Warning,
+                suggestion: Some("Use 'colspan' on cell elements instead or define individual <col> entries for each column.".to_string()),
+                scene: scene.map(|s| s.to_string()),
+                scene_index,
+                node_id: node_id.map(|s| s.to_string()),
+                node_tag: Some(tag.to_string()),
+            });
+            continue;
+        }
+
         // General unrecognized key
         issues.push(ValidationError {
             path: key_ptr,
@@ -336,6 +350,22 @@ pub fn validate_node(
                             });
                         }
                     }
+                }
+            }
+        }
+        "col" => {
+            if let Some(a) = attrs {
+                if a.contains_key("span") {
+                    issues.push(ValidationError {
+                        path: ptr.join("attrs/span"),
+                        message: "Property 'span' on <col> is inert in the native engine; column spanning should be configured via 'attrs.colspan' on table cells (<th> / <td>)".to_string(),
+                        severity: ValidationSeverity::Warning,
+                        suggestion: Some("Use 'colspan' on cell elements instead or define individual <col> entries for each column.".to_string()),
+                        scene: scene.map(|s| s.to_string()),
+                        scene_index,
+                        node_id: node_id.map(|s| s.to_string()),
+                        node_tag: Some(tag.to_string()),
+                    });
                 }
             }
         }

@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use skia_safe::{
@@ -1057,6 +1058,7 @@ pub fn render_terminal_node(
     _style: Option<&j2v_types::style::Style>,
     element_time: f32,
     border_radius: f32,
+    base_dir: Option<&Path>,
 ) {
     let w = local_rect.width();
     let h = local_rect.height();
@@ -1152,7 +1154,17 @@ pub fn render_terminal_node(
                 .ok()
                 .and_then(|c| c.get(src).send().ok()?.error_for_status().ok()?.text().ok())
         } else {
-            std::fs::read_to_string(src).ok()
+            let path = if let Some(base) = base_dir {
+                let candidate = base.join(src);
+                if candidate.exists() {
+                    candidate
+                } else {
+                    PathBuf::from(src)
+                }
+            } else {
+                PathBuf::from(src)
+            };
+            std::fs::read_to_string(&path).ok()
         };
         if let Some(cast_text) = text {
             let lines: Vec<&str> = cast_text.lines().collect();
@@ -1653,5 +1665,55 @@ mod tests {
         // 6. Overscroll clamping
         let snap_over = vt.get_viewport_with_scroll(Some(999.0));
         assert_eq!(snap_over.scroll_offset, snap_auto.max_scroll);
+    }
+
+    struct TempDir(PathBuf);
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn test_render_terminal_node_with_base_dir() {
+        let unique_dir = std::env::temp_dir().join(format!(
+            "j2v_terminal_test_{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&unique_dir).unwrap();
+        let _guard = TempDir(unique_dir.clone());
+
+        let cast_content = "{\"version\": 2, \"width\": 80, \"height\": 24}\n[0.1, \"o\", \"Hello from relative cast!\"]\n";
+        let file_path = unique_dir.join("session.cast");
+        std::fs::write(&file_path, cast_content).unwrap();
+
+        let mut surface = skia_safe::surfaces::raster_n32_premul((400, 300)).unwrap();
+        let mut attrs = HashMap::new();
+        attrs.insert("src".to_string(), serde_json::Value::String("session.cast".to_string()));
+
+        // Should not crash and resolves file with base_dir
+        render_terminal_node(
+            surface.canvas(),
+            Rect::from_wh(400.0, 300.0),
+            &attrs,
+            None,
+            1.0,
+            8.0,
+            Some(&unique_dir),
+        );
+
+        // Without base_dir, handles non-existent file gracefully without crashing
+        render_terminal_node(
+            surface.canvas(),
+            Rect::from_wh(400.0, 300.0),
+            &attrs,
+            None,
+            1.0,
+            8.0,
+            None,
+        );
     }
 }

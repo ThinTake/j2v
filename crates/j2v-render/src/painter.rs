@@ -921,6 +921,7 @@ pub fn paint_node(
                 style,
                 active_state.local_time as f32,
                 border_radius,
+                image_cache.base_dir(),
             );
         }
 
@@ -1128,6 +1129,7 @@ pub fn paint_node(
                 active_state,
                 font_registry,
                 paragraph_cache,
+                image_cache.base_dir(),
             );
         }
 

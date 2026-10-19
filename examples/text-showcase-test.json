@@ -2355,10 +2355,10 @@
                 },
                 {
                   "tag": "p",
-                  "content": "typing preset · human keystrokes + caret",
+                  "content": "typewriter preset · human keystrokes + caret",
                   "start": "8.0s",
                   "animationIn": {
-                    "preset": "typing",
+                    "preset": "typewriter",
                     "duration": "1.6s"
                   },
                   "style": {

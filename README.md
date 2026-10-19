@@ -243,6 +243,12 @@ j2v render project.json -o output.mp4 --no-audio
 - **Interactive Terminal Emulator (`<terminal>`):**
   - Simulated human typing workflows, asciicast `.cast` replay streams, macOS window chrome with traffic light controls, bundled `Noto Sans Mono` variable typography, and full 16/256/24-bit Truecolor ANSI formatting.
   - See [`docs/terminal-node.md`](docs/terminal-node.md) and [`examples/terminal-demo.json`](examples/terminal-demo.json).
+- **HTML Vocabulary & Block Semantics:**
+  - **Tables (`<table>`)**: Full HTML table model support (`thead`, `tbody`, `tfoot`, `tr`, `th`, `td`, `caption`, `colgroup`, `col`) with auto/fixed column sizing, cell spanning (`colspan`, `rowspan`), borders, and padding. Note: `<col span="...">` is inert in the native engine; column spanning should be specified via `colspan` on cell elements (`<th>` / `<td>`).
+  - **Horizontal Dividers (`<hr>`)**: Paints a full-width divider bar according to border and background styling.
+  - **Lists (`<ul>`, `<ol>`, `<li>`)**: Render as vertical block containers. Automatic bullets and numbering are omitted in the offline renderer; apply custom indentation or explicit prefix text if markers are desired.
+  - **Emphasis Blocks (`<strong>`, `<em>`)**: Render as block text containers without automatic font weight/style overrides (specify `style.fontWeight: 700` or `style.fontStyle: "italic"` on the block, or use inline markup spans `<strong>...</strong>` / `<em>...</em>` inside text content).
+  - **Implement-on-Demand Tags**: Tags outside the supported 54-tag vocabulary (such as `pre`, `blockquote`, `figure`, `figcaption`, `section`, `br`, `void`) intentionally emit validation warnings as part of the deliberate implement-on-demand backlog.
 
 ---
 

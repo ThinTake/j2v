@@ -319,7 +319,8 @@
                   "children": [
                     { "tag": "col", "style": { "width": "120px" } },
                     { "tag": "col", "style": { "width": "180px" } },
-                    { "tag": "col", "span": 2, "style": { "width": "30%" } }
+                    { "tag": "col", "style": { "width": "30%" } },
+                    { "tag": "col", "style": { "width": "30%" } }
                   ]
                 },
                 {
@@ -480,7 +481,8 @@
                       "tag": "td",
                       "style": { "padding": "14px", "verticalAlign": "top", "width": "320px" },
                       "children": [
-                        { "tag": "div", "content": "A nested div inside a cell", "style": { "color": "#38bdf8", "fontSize": "18px" }, "children": [
+                        { "tag": "div", "style": { "color": "#38bdf8", "fontSize": "18px" }, "children": [
+                          { "tag": "div", "content": "A nested div inside a cell" },
                           { "tag": "div", "content": "and a block nested one level deeper", "style": { "color": "#94a3b8", "fontSize": "16px", "paddingTop": "6px" } }
                         ] }
                       ]
