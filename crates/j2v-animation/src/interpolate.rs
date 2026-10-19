@@ -188,8 +188,18 @@ pub fn lerp_css_string(s1: &str, s2: &str, t: f32) -> String {
         }
     }
 
+fn is_transform_string(s: &str) -> bool {
+    let lower = s.to_ascii_lowercase();
+    lower == "none"
+        || lower.contains("translate")
+        || lower.contains("rotate")
+        || lower.contains("scale")
+        || lower.contains("skew")
+        || lower.contains("matrix")
+}
+
     // 3. Transform fallback via DecomposedTransform
-    if (trimmed1.contains('(') || trimmed1 == "none") && (trimmed2.contains('(') || trimmed2 == "none") {
+    if is_transform_string(trimmed1) && is_transform_string(trimmed2) {
         let dt1 = DecomposedTransform::parse_css(trimmed1);
         let dt2 = DecomposedTransform::parse_css(trimmed2);
         let dt = dt1.lerp(&dt2, t);
@@ -770,7 +780,16 @@ pub fn evaluate_property_animations(
                 }
                 "content" => {
                     let fallback = "";
-                    animated_content = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                    let to_str = json_val_to_str(to_val);
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    if let (Ok(n1), Ok(n2)) = (from_str.parse::<f64>(), to_str.parse::<f64>()) {
+                        let v = n1 + (n2 - n1) * eased_t as f64;
+                        animated_content = Some(format_num(v as f32));
+                    } else if eased_t < 0.5 {
+                        animated_content = Some(from_str);
+                    } else {
+                        animated_content = Some(to_str);
+                    }
                 }
                 _ => {
                     let fallback = "";
@@ -1094,6 +1113,43 @@ mod tests {
 
         // FontWeight numeric lerp from 300 to 800 at t = 0.5 -> 550
         assert_eq!(style.font_weight, Some(j2v_types::style::FontWeight::Numeric(550)));
+    }
+
+    #[test]
+    fn test_animated_content_and_parentheses_not_transform() {
+        use j2v_types::style::Style;
+        let mut style = Style::default();
+        let mut attrs = std::collections::HashMap::new();
+
+        let mut props = std::collections::HashMap::new();
+        props.insert(
+            "content".to_string(),
+            j2v_types::animation::KeyframeProperty {
+                from: Some(serde_json::json!("boxShadow: \"0 4px (Subtle)\"")),
+                to: serde_json::json!("boxShadow: \"0 0 45px (Neon Glow)\""),
+            },
+        );
+
+        let anims = vec![PropertyAnimation {
+            trigger: "0s".to_string(),
+            duration: "1s".to_string(),
+            easing: Some("linear".to_string()),
+            properties: props,
+        }];
+
+        // At t = 0.2: should still be from string
+        let content_early = evaluate_property_animations(&mut style, &mut attrs, &anims, 0.2, 30);
+        assert_eq!(content_early, Some("boxShadow: \"0 4px (Subtle)\"".to_string()));
+
+        // At t = 0.8: should be to string (NOT a translate/rotate/scale string!)
+        let content_late = evaluate_property_animations(&mut style, &mut attrs, &anims, 0.8, 30);
+        assert_eq!(content_late, Some("boxShadow: \"0 0 45px (Neon Glow)\"".to_string()));
+
+        // Also test lerp_css_string directly on strings with parentheses that are not transforms
+        let s = lerp_css_string("status: (ok)", "status: (error)", 0.2);
+        assert_eq!(s, "status: (ok)");
+        let s_late = lerp_css_string("status: (ok)", "status: (error)", 0.8);
+        assert_eq!(s_late, "status: (error)");
     }
 }
 

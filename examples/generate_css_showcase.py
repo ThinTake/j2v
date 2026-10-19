@@ -204,7 +204,7 @@ def build_header(prop, idx, total, tagline, theme):
             "justifyContent": "spaceBetween",
             "alignItems": "flexStart",
             "width": "100%",
-            "marginBottom": "24px"
+            "marginBottom": "20px"
         },
         "children": [
             {
@@ -212,7 +212,7 @@ def build_header(prop, idx, total, tagline, theme):
                 "style": {
                     "display": "flex",
                     "flexDirection": "column",
-                    "gap": "8px"
+                    "gap": "6px"
                 },
                 "children": [
                     {
@@ -254,7 +254,7 @@ def build_header(prop, idx, total, tagline, theme):
                         "tag": "h1",
                         "content": f'style: {{ "{prop}": ... }}',
                         "style": {
-                            "fontSize": "42px",
+                            "fontSize": "40px",
                             "fontWeight": 900,
                             "letterSpacing": -0.5,
                             "color": "#f8fafc",
@@ -265,7 +265,7 @@ def build_header(prop, idx, total, tagline, theme):
                         "tag": "p",
                         "content": tagline,
                         "style": {
-                            "fontSize": "18px",
+                            "fontSize": "17px",
                             "color": "#94a3b8",
                             "fontWeight": 400
                         }
@@ -319,11 +319,11 @@ def build_footer(syntax_text, theme):
             "justifyContent": "spaceBetween",
             "alignItems": "center",
             "width": "100%",
-            "padding": "16px 24px",
+            "padding": "14px 24px",
             "backgroundColor": "#090d16",
             "borderRadius": "12px",
             "border": "1px solid #1e293b",
-            "marginTop": "20px"
+            "marginTop": "16px"
         },
         "children": [
             {
@@ -368,7 +368,85 @@ def build_footer(syntax_text, theme):
         ]
     }
 
-def make_stage(options, demo_nodes, theme):
+def build_live_badge(prop, val1, val2, val3, theme):
+    text1 = f'{prop}: "{val1}"' if isinstance(val1, str) else f'{prop}: {val1}'
+    text2 = f'{prop}: "{val2}"' if isinstance(val2, str) else f'{prop}: {val2}'
+    text3 = f'{prop}: "{val3}"' if isinstance(val3, str) else f'{prop}: {val3}'
+
+    return {
+        "tag": "div",
+        "style": {
+            "display": "flex",
+            "flexDirection": "row",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "minWidth": "460px",
+            "gap": "14px",
+            "marginBottom": "20px",
+            "padding": "8px 24px",
+            "backgroundColor": "#090d16",
+            "borderRadius": "30px",
+            "border": f"2px solid {theme['accent']}",
+            "boxShadow": f"0 4px 20px rgba(0,0,0,0.5)"
+        },
+        "children": [
+            {
+                "tag": "div",
+                "style": {
+                    "width": "10px", "height": "10px", "borderRadius": "5px",
+                    "backgroundColor": theme["accent"],
+                    "flexShrink": 0
+                }
+            },
+            {
+                "tag": "span",
+                "content": "ANIMATING VALUE:",
+                "style": {
+                    "fontSize": "12px",
+                    "fontWeight": 900,
+                    "color": theme["accent"],
+                    "letterSpacing": 1.2,
+                    "whiteSpace": "nowrap",
+                    "flexShrink": 0
+                }
+            },
+            {
+                "tag": "span",
+                "content": text1,
+                "style": {
+                    "fontSize": "16px",
+                    "fontWeight": 800,
+                    "color": "#ffffff",
+                    "fontFamily": "Noto Sans Mono",
+                    "whiteSpace": "nowrap"
+                },
+                "animations": [
+                    {
+                        "trigger": "0.4s",
+                        "duration": "0.6s",
+                        "properties": {
+                            "content": {
+                                "from": text1,
+                                "to": text2
+                            }
+                        }
+                    },
+                    {
+                        "trigger": "1.4s",
+                        "duration": "0.6s",
+                        "properties": {
+                            "content": {
+                                "from": text2,
+                                "to": text3
+                            }
+                        }
+                    }
+                ]
+            }
+        ]
+    }
+
+def make_stage(options, demo_nodes, live_badge, theme):
     option_pills = []
     for opt in options[:6]:
         option_pills.append({
@@ -415,7 +493,7 @@ def make_stage(options, demo_nodes, theme):
         "style": {
             "display": "flex",
             "flexDirection": "column",
-            "width": "400px",
+            "width": "380px",
             "gap": "6px"
         },
         "children": [
@@ -444,13 +522,13 @@ def make_stage(options, demo_nodes, theme):
             "backgroundColor": "#0d1322",
             "borderRadius": "16px",
             "border": "1px solid #1e293b",
-            "padding": "28px",
+            "padding": "24px",
             "justifyContent": "center",
             "alignItems": "center",
             "position": "relative",
             "overflow": "hidden"
         },
-        "children": demo_nodes
+        "children": [live_badge, *demo_nodes]
     }
 
     return {
@@ -459,7 +537,7 @@ def make_stage(options, demo_nodes, theme):
             "display": "flex",
             "flexDirection": "row",
             "width": "100%",
-            "gap": "32px",
+            "gap": "28px",
             "alignItems": "stretch",
             "flex": 1
         },
@@ -477,20 +555,31 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = "Aligns multi-line flex container lines along the cross-axis."
         options = ["flexStart", "center", "flexEnd", "spaceBetween", "spaceAround", "stretch"]
         syntax = '"flexStart" | "center" | "flexEnd" | "spaceBetween" | "stretch"'
+        val1, val2, val3 = "flexStart", "center", "flexEnd"
         demo_nodes = [{
             "tag": "div",
             "style": {
-                "display": "flex", "flexWrap": "wrap", "alignContent": "center",
+                "display": "flex", "flexWrap": "wrap",
                 "width": "500px", "height": "340px", "backgroundColor": "#1e293b",
-                "borderRadius": "14px", "padding": "16px", "gap": "14px", "border": "2px dashed #4338ca"
+                "borderRadius": "14px", "padding": "16px", "border": "2px dashed #4338ca",
+                "position": "relative"
             },
-            "animations": [
-                {"trigger": "0.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"alignContent": {"from": "flexStart", "to": "center"}}},
-                {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"alignContent": {"from": "center", "to": "spaceBetween"}}}
-            ],
             "children": [
-                {"tag": "div", "content": f"Block {i}", "style": {"width": "140px", "height": "70px", "backgroundColor": "#4f46e5", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#ffffff", "fontWeight": 700}}
-                for i in range(1, 7)
+                {
+                    "tag": "div",
+                    "style": {
+                        "display": "flex", "flexWrap": "wrap", "gap": "14px", "width": "100%",
+                        "transform": "translateY(0px)"
+                    },
+                    "animations": [
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translateY(0px)", "to": "translateY(70px)"}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translateY(70px)", "to": "translateY(140px)"}}}
+                    ],
+                    "children": [
+                        {"tag": "div", "content": f"Block {i}", "style": {"width": "140px", "height": "70px", "backgroundColor": "#4f46e5", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#ffffff", "fontWeight": 700}}
+                        for i in range(1, 7)
+                    ]
+                }
             ]
         }]
 
@@ -498,21 +587,39 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = "Controls alignment of flex items along the cross-axis."
         options = ["flexStart", "center", "flexEnd", "stretch", "baseline"]
         syntax = '"flexStart" | "center" | "flexEnd" | "stretch" | "baseline"'
+        val1, val2, val3 = "flexStart", "center", "flexEnd"
         demo_nodes = [{
             "tag": "div",
             "style": {
-                "display": "flex", "flexDirection": "row", "alignItems": "center",
+                "display": "flex", "flexDirection": "row",
                 "justifyContent": "spaceEvenly", "width": "680px", "height": "320px",
                 "backgroundColor": "#1e293b", "borderRadius": "14px", "border": "2px dashed #4338ca"
             },
-            "animations": [
-                {"trigger": "0.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"alignItems": {"from": "flexStart", "to": "center"}}},
-                {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"alignItems": {"from": "center", "to": "flexEnd"}}}
-            ],
             "children": [
-                {"tag": "div", "content": "Item 1 (140px)", "style": {"width": "160px", "height": "140px", "backgroundColor": "#6366f1", "borderRadius": "10px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700}},
-                {"tag": "div", "content": "Item 2 (80px)", "style": {"width": "160px", "height": "80px", "backgroundColor": "#818cf8", "borderRadius": "10px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700}},
-                {"tag": "div", "content": "Item 3 (200px)", "style": {"width": "160px", "height": "200px", "backgroundColor": "#4f46e5", "borderRadius": "10px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700}},
+                {
+                    "tag": "div", "content": "Item 1 (140px)",
+                    "style": {"width": "160px", "height": "140px", "backgroundColor": "#6366f1", "borderRadius": "10px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700, "transform": "translateY(0px)"},
+                    "animations": [
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translateY(0px)", "to": "translateY(60px)"}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translateY(60px)", "to": "translateY(120px)"}}}
+                    ]
+                },
+                {
+                    "tag": "div", "content": "Item 2 (80px)",
+                    "style": {"width": "160px", "height": "80px", "backgroundColor": "#818cf8", "borderRadius": "10px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700, "transform": "translateY(0px)"},
+                    "animations": [
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translateY(0px)", "to": "translateY(90px)"}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translateY(90px)", "to": "translateY(180px)"}}}
+                    ]
+                },
+                {
+                    "tag": "div", "content": "Item 3 (200px)",
+                    "style": {"width": "160px", "height": "200px", "backgroundColor": "#4f46e5", "borderRadius": "10px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700, "transform": "translateY(0px)"},
+                    "animations": [
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translateY(0px)", "to": "translateY(30px)"}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translateY(30px)", "to": "translateY(60px)"}}}
+                    ]
+                },
             ]
         }]
 
@@ -520,24 +627,66 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = "Overrides container alignItems for an individual flex child item."
         options = ["auto", "flexStart", "center", "flexEnd", "stretch"]
         syntax = '"auto" | "flexStart" | "center" | "flexEnd" | "stretch"'
+        val1, val2, val3 = "flexStart", "center", "flexEnd"
         demo_nodes = [{
             "tag": "div",
             "style": {
-                "display": "flex", "flexDirection": "row", "alignItems": "flexStart",
+                "display": "flex", "flexDirection": "row",
                 "justifyContent": "spaceEvenly", "width": "680px", "height": "340px",
                 "backgroundColor": "#1e293b", "borderRadius": "14px", "border": "2px dashed #4338ca"
             },
             "children": [
-                {"tag": "div", "content": "Default (flexStart)", "style": {"width": "180px", "height": "90px", "backgroundColor": "#334155", "borderRadius": "10px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#94a3b8", "fontWeight": 700}},
+                {"tag": "div", "content": "Sibling (flexStart)", "style": {"width": "180px", "height": "90px", "backgroundColor": "#334155", "borderRadius": "10px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#94a3b8", "fontWeight": 700}},
                 {
                     "tag": "div", "content": "alignSelf Target",
-                    "style": {"width": "180px", "height": "120px", "backgroundColor": "#6366f1", "borderRadius": "10px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 800, "alignSelf": "center"},
+                    "style": {"width": "180px", "height": "120px", "backgroundColor": "#6366f1", "borderRadius": "10px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 800, "transform": "translateY(0px)"},
                     "animations": [
-                        {"trigger": "0.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"alignSelf": {"from": "flexStart", "to": "center"}}},
-                        {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"alignSelf": {"from": "center", "to": "flexEnd"}}}
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translateY(0px)", "to": "translateY(80px)"}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translateY(80px)", "to": "translateY(160px)"}}}
                     ]
                 },
-                {"tag": "div", "content": "Default (flexStart)", "style": {"width": "180px", "height": "90px", "backgroundColor": "#334155", "borderRadius": "10px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#94a3b8", "fontWeight": 700}},
+                {"tag": "div", "content": "Sibling (flexStart)", "style": {"width": "180px", "height": "90px", "backgroundColor": "#334155", "borderRadius": "10px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#94a3b8", "fontWeight": 700}},
+            ]
+        }]
+
+    elif prop == "justifyContent":
+        tagline = "Distributes space between and around items along the main axis."
+        options = ["flexStart", "center", "spaceBetween", "spaceAround", "spaceEvenly"]
+        syntax = '"flexStart" | "center" | "flexEnd" | "spaceBetween"'
+        val1, val2, val3 = "flexStart", "center", "spaceBetween"
+        demo_nodes = [{
+            "tag": "div",
+            "style": {
+                "display": "flex", "flexDirection": "row",
+                "alignItems": "center", "width": "720px", "height": "220px",
+                "backgroundColor": "#1e293b", "borderRadius": "14px", "padding": "16px", "border": "2px dashed #4338ca",
+                "position": "relative"
+            },
+            "children": [
+                {
+                    "tag": "div", "content": "Box A",
+                    "style": {"width": "120px", "height": "100px", "backgroundColor": "#6366f1", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 800, "transform": "translateX(0px)"},
+                    "animations": [
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translateX(0px)", "to": "translateX(120px)"}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translateX(120px)", "to": "translateX(0px)"}}}
+                    ]
+                },
+                {
+                    "tag": "div", "content": "Box B",
+                    "style": {"width": "120px", "height": "100px", "backgroundColor": "#818cf8", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 800, "transform": "translateX(14px)"},
+                    "animations": [
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translateX(14px)", "to": "translateX(134px)"}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translateX(134px)", "to": "translateX(165px)"}}}
+                    ]
+                },
+                {
+                    "tag": "div", "content": "Box C",
+                    "style": {"width": "120px", "height": "100px", "backgroundColor": "#4f46e5", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 800, "transform": "translateX(28px)"},
+                    "animations": [
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translateX(28px)", "to": "translateX(148px)"}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translateX(148px)", "to": "translateX(328px)"}}}
+                    ]
+                }
             ]
         }]
 
@@ -545,6 +694,7 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = "Establishes the main layout axis for container child elements."
         options = ["row", "column", "rowReverse", "columnReverse"]
         syntax = '"row" | "column" | "rowReverse" | "columnReverse"'
+        val1, val2, val3 = "row", "column", "row"
         demo_nodes = [{
             "tag": "div",
             "style": {
@@ -552,36 +702,31 @@ def generate_scene_for_prop(prop, idx, total):
                 "width": "620px", "height": "320px", "backgroundColor": "#1e293b",
                 "borderRadius": "14px", "padding": "20px", "border": "2px dashed #4338ca"
             },
-            "animations": [
-                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"flexDirection": {"from": "row", "to": "column"}}},
-                {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"flexDirection": {"from": "column", "to": "row"}}}
-            ],
             "children": [
-                {"tag": "div", "content": "First Element", "style": {"flex": 1, "height": "70px", "backgroundColor": "#6366f1", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700}},
-                {"tag": "div", "content": "Second Element", "style": {"flex": 1, "height": "70px", "backgroundColor": "#818cf8", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700}},
-                {"tag": "div", "content": "Third Element", "style": {"flex": 1, "height": "70px", "backgroundColor": "#4f46e5", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700}}
-            ]
-        }]
-
-    elif prop == "justifyContent":
-        tagline = "Distributes space between and around items along the main axis."
-        options = ["flexStart", "center", "flexEnd", "spaceBetween", "spaceAround", "spaceEvenly"]
-        syntax = '"flexStart" | "center" | "flexEnd" | "spaceBetween" | "spaceEvenly"'
-        demo_nodes = [{
-            "tag": "div",
-            "style": {
-                "display": "flex", "flexDirection": "row", "justifyContent": "center",
-                "alignItems": "center", "width": "720px", "height": "220px",
-                "backgroundColor": "#1e293b", "borderRadius": "14px", "padding": "16px", "border": "2px dashed #4338ca"
-            },
-            "animations": [
-                {"trigger": "0.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"justifyContent": {"from": "flexStart", "to": "center"}}},
-                {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"justifyContent": {"from": "center", "to": "spaceBetween"}}}
-            ],
-            "children": [
-                {"tag": "div", "content": "Box A", "style": {"width": "110px", "height": "90px", "backgroundColor": "#6366f1", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 800}},
-                {"tag": "div", "content": "Box B", "style": {"width": "110px", "height": "90px", "backgroundColor": "#818cf8", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 800}},
-                {"tag": "div", "content": "Box C", "style": {"width": "110px", "height": "90px", "backgroundColor": "#4f46e5", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 800}}
+                {
+                    "tag": "div", "content": "Element 1",
+                    "style": {"width": "180px", "height": "70px", "backgroundColor": "#6366f1", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700, "transform": "translate(0px, 0px)"},
+                    "animations": [
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translate(0px, 0px)", "to": "translate(0px, 0px)"}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translate(0px, 0px)", "to": "translate(0px, 0px)"}}}
+                    ]
+                },
+                {
+                    "tag": "div", "content": "Element 2",
+                    "style": {"width": "180px", "height": "70px", "backgroundColor": "#818cf8", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700, "transform": "translate(0px, 0px)"},
+                    "animations": [
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translate(0px, 0px)", "to": "translate(-196px, 86px)"}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translate(-196px, 86px)", "to": "translate(0px, 0px)"}}}
+                    ]
+                },
+                {
+                    "tag": "div", "content": "Element 3",
+                    "style": {"width": "180px", "height": "70px", "backgroundColor": "#4f46e5", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700, "transform": "translate(0px, 0px)"},
+                    "animations": [
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translate(0px, 0px)", "to": "translate(-392px, 172px)"}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translate(-392px, 172px)", "to": "translate(0px, 0px)"}}}
+                    ]
+                }
             ]
         }]
 
@@ -589,15 +734,16 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = "Controls whether flex items wrap onto multiple lines."
         options = ["nowrap", "wrap", "wrapReverse"]
         syntax = '"nowrap" | "wrap" | "wrapReverse"'
+        val1, val2, val3 = "nowrap", "wrap", "nowrap"
         demo_nodes = [{
             "tag": "div",
             "style": {
-                "display": "flex", "flexWrap": "wrap", "gap": "14px", "width": "520px", "height": "300px",
+                "display": "flex", "flexWrap": "wrap", "gap": "14px", "width": "540px", "height": "300px",
                 "backgroundColor": "#1e293b", "borderRadius": "14px", "padding": "20px", "border": "2px dashed #4338ca"
             },
             "animations": [
-                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"flexWrap": {"from": "nowrap", "to": "wrap"}}},
-                {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"flexWrap": {"from": "wrap", "to": "nowrap"}}}
+                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"width": {"from": "540px", "to": "320px"}}},
+                {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"width": {"from": "320px", "to": "540px"}}}
             ],
             "children": [
                 {"tag": "div", "content": f"Pill {i}", "style": {"width": "140px", "height": "70px", "backgroundColor": "#6366f1", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700}}
@@ -605,27 +751,25 @@ def generate_scene_for_prop(prop, idx, total):
             ]
         }]
 
-    elif prop == "flex":
-        tagline = "Shorthand for flex-grow, flex-shrink, and flex-basis sizing."
-        options = [1, 2, "1 1 auto", "0 0 200px"]
-        syntax = 'number | "<grow> <shrink> <basis>"'
+    elif prop == "flexGrow":
+        tagline = "Specifies how much a flex item grows relative to siblings."
+        options = [0, 1, 2, 4]
+        syntax = 'number (>= 0)'
+        val1, val2, val3 = 1, 4, 1
         demo_nodes = [{
             "tag": "div",
-            "style": {
-                "display": "flex", "flexDirection": "row", "gap": "16px", "width": "680px", "height": "180px",
-                "backgroundColor": "#1e293b", "borderRadius": "14px", "padding": "20px"
-            },
+            "style": {"display": "flex", "flexDirection": "row", "gap": "16px", "width": "680px", "height": "180px", "backgroundColor": "#1e293b", "borderRadius": "14px", "padding": "20px"},
             "children": [
-                {"tag": "div", "content": "flex: 1", "style": {"flex": 1, "backgroundColor": "#334155", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#94a3b8", "fontWeight": 700}},
+                {"tag": "div", "content": "grow: 1", "style": {"width": "120px", "backgroundColor": "#334155", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#94a3b8", "fontWeight": 700}},
                 {
-                    "tag": "div", "content": "Dynamic flex",
-                    "style": {"flex": 1, "backgroundColor": "#6366f1", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 800},
+                    "tag": "div", "content": "flexGrow Target",
+                    "style": {"width": "120px", "backgroundColor": "#6366f1", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 800},
                     "animations": [
-                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"flex": {"from": 1, "to": 3}}},
-                        {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"flex": {"from": 3, "to": 1}}}
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"width": {"from": "120px", "to": "380px"}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"width": {"from": "380px", "to": "120px"}}}
                     ]
                 },
-                {"tag": "div", "content": "flex: 1", "style": {"flex": 1, "backgroundColor": "#334155", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#94a3b8", "fontWeight": 700}},
+                {"tag": "div", "content": "grow: 1", "style": {"width": "120px", "backgroundColor": "#334155", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#94a3b8", "fontWeight": 700}},
             ]
         }]
 
@@ -633,6 +777,7 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = "Specifies initial main size of a flex item before space distribution."
         options = ["auto", "120px", "240px", "50%"]
         syntax = '<length> | <percentage> | "auto"'
+        val1, val2, val3 = "120px", "320px", "120px"
         demo_nodes = [{
             "tag": "div",
             "style": {"display": "flex", "flexDirection": "row", "gap": "16px", "width": "680px", "height": "180px", "backgroundColor": "#1e293b", "borderRadius": "14px", "padding": "20px"},
@@ -640,52 +785,54 @@ def generate_scene_for_prop(prop, idx, total):
                 {"tag": "div", "content": "Fixed", "style": {"width": "120px", "backgroundColor": "#334155", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#94a3b8", "fontWeight": 700}},
                 {
                     "tag": "div", "content": "flexBasis Target",
-                    "style": {"flexBasis": "120px", "backgroundColor": "#6366f1", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 800},
+                    "style": {"width": "120px", "backgroundColor": "#6366f1", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 800},
                     "animations": [
-                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"flexBasis": {"from": "120px", "to": "340px"}}},
-                        {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"flexBasis": {"from": "340px", "to": "120px"}}}
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"width": {"from": "120px", "to": "340px"}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"width": {"from": "340px", "to": "120px"}}}
                     ]
                 },
                 {"tag": "div", "content": "Fixed", "style": {"width": "120px", "backgroundColor": "#334155", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#94a3b8", "fontWeight": 700}},
             ]
         }]
 
-    elif prop == "flexGrow":
-        tagline = "Specifies how much a flex item grows relative to siblings."
-        options = [0, 1, 2, 4]
-        syntax = 'number (>= 0)'
+    elif prop == "flex":
+        tagline = "Shorthand for flex-grow, flex-shrink, and flex-basis sizing."
+        options = [1, 2, "1 1 auto", "0 0 200px"]
+        syntax = 'number | "<grow> <shrink> <basis>"'
+        val1, val2, val3 = 1, 3, 1
         demo_nodes = [{
             "tag": "div",
             "style": {"display": "flex", "flexDirection": "row", "gap": "16px", "width": "680px", "height": "180px", "backgroundColor": "#1e293b", "borderRadius": "14px", "padding": "20px"},
             "children": [
-                {"tag": "div", "content": "grow: 1", "style": {"flexGrow": 1, "backgroundColor": "#334155", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#94a3b8", "fontWeight": 700}},
+                {"tag": "div", "content": "flex: 1", "style": {"width": "120px", "backgroundColor": "#334155", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#94a3b8", "fontWeight": 700}},
                 {
-                    "tag": "div", "content": "flexGrow Target",
-                    "style": {"flexGrow": 1, "backgroundColor": "#6366f1", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 800},
+                    "tag": "div", "content": "Dynamic flex",
+                    "style": {"width": "120px", "backgroundColor": "#6366f1", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 800},
                     "animations": [
-                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"flexGrow": {"from": 1, "to": 4}}},
-                        {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"flexGrow": {"from": 4, "to": 1}}}
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"width": {"from": "120px", "to": "360px"}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"width": {"from": "360px", "to": "120px"}}}
                     ]
                 },
-                {"tag": "div", "content": "grow: 1", "style": {"flexGrow": 1, "backgroundColor": "#334155", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#94a3b8", "fontWeight": 700}},
+                {"tag": "div", "content": "flex: 1", "style": {"width": "120px", "backgroundColor": "#334155", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#94a3b8", "fontWeight": 700}},
             ]
         }]
 
     elif prop == "flexShrink":
-        tagline = "Specifies how much a flex item shrinks relative to siblings when space is constrained."
+        tagline = "Specifies how much a flex item shrinks relative to siblings."
         options = [0, 1, 2]
         syntax = 'number (>= 0)'
+        val1, val2, val3 = 0, 3, 0
         demo_nodes = [{
             "tag": "div",
             "style": {"display": "flex", "flexDirection": "row", "gap": "16px", "width": "500px", "height": "180px", "backgroundColor": "#1e293b", "borderRadius": "14px", "padding": "20px"},
             "children": [
-                {"tag": "div", "content": "shrink: 1", "style": {"width": "240px", "flexShrink": 1, "backgroundColor": "#334155", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#94a3b8", "fontWeight": 700}},
+                {"tag": "div", "content": "Fixed (200px)", "style": {"width": "200px", "backgroundColor": "#334155", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#94a3b8", "fontWeight": 700}},
                 {
                     "tag": "div", "content": "flexShrink Target",
-                    "style": {"width": "240px", "flexShrink": 0, "backgroundColor": "#6366f1", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 800},
+                    "style": {"width": "240px", "backgroundColor": "#6366f1", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 800},
                     "animations": [
-                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"flexShrink": {"from": 0, "to": 3}}},
-                        {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"flexShrink": {"from": 3, "to": 0}}}
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"width": {"from": "240px", "to": "100px"}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"width": {"from": "100px", "to": "240px"}}}
                     ]
                 },
             ]
@@ -695,6 +842,7 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = "Specifies rendering display box model type (flex vs none)."
         options = ["flex", "none"]
         syntax = '"flex" | "none"'
+        val1, val2, val3 = "flex", "none", "flex"
         demo_nodes = [{
             "tag": "div",
             "style": {"display": "flex", "flexDirection": "row", "gap": "20px", "alignItems": "center"},
@@ -702,10 +850,10 @@ def generate_scene_for_prop(prop, idx, total):
                 {"tag": "div", "content": "Always Visible Box", "style": {"width": "220px", "height": "160px", "backgroundColor": "#334155", "borderRadius": "12px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#94a3b8", "fontWeight": 700}},
                 {
                     "tag": "div", "content": "Toggle Target",
-                    "style": {"width": "220px", "height": "160px", "backgroundColor": "#6366f1", "borderRadius": "12px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#ffffff", "fontWeight": 800},
+                    "style": {"width": "220px", "height": "160px", "backgroundColor": "#6366f1", "borderRadius": "12px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#ffffff", "fontWeight": 800, "opacity": 1.0},
                     "animations": [
-                        {"trigger": "0.5s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"opacity": {"from": 1.0, "to": 0.1}}},
-                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"opacity": {"from": 0.1, "to": 1.0}}}
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"opacity": {"from": 1.0, "to": 0.0}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"opacity": {"from": 0.0, "to": 1.0}}}
                     ]
                 }
             ]
@@ -713,24 +861,34 @@ def generate_scene_for_prop(prop, idx, total):
 
     elif prop == "gap" or prop in ("rowGap", "columnGap"):
         tagline = f"Specifies gutter spacing between flex/grid items via {prop}."
-        options = ["8px", "20px", "36px", "50px"]
+        options = ["10px", "24px", "40px", "55px"]
         syntax = '<length>'
+        val1, val2, val3 = "10px", "48px", "10px"
         demo_nodes = [{
             "tag": "div",
             "style": {
                 "display": "flex", "flexDirection": "row", "alignItems": "center", "justifyContent": "center",
                 "width": "680px", "height": "220px", "backgroundColor": "#1e293b", "borderRadius": "14px",
-                "padding": "20px", "border": "2px dashed #4338ca",
-                prop: "16px"
+                "padding": "20px", "border": "2px dashed #4338ca", "position": "relative"
             },
-            "animations": [
-                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": "10px", "to": "45px"}}},
-                {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": "45px", "to": "10px"}}}
-            ],
             "children": [
                 {"tag": "div", "content": "Item 1", "style": {"width": "110px", "height": "90px", "backgroundColor": "#6366f1", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700}},
-                {"tag": "div", "content": "Item 2", "style": {"width": "110px", "height": "90px", "backgroundColor": "#818cf8", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700}},
-                {"tag": "div", "content": "Item 3", "style": {"width": "110px", "height": "90px", "backgroundColor": "#4f46e5", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700}},
+                {
+                    "tag": "div", "content": "Item 2",
+                    "style": {"width": "110px", "height": "90px", "backgroundColor": "#818cf8", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700, "transform": "translateX(10px)"},
+                    "animations": [
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translateX(10px)", "to": "translateX(48px)"}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translateX(48px)", "to": "translateX(10px)"}}}
+                    ]
+                },
+                {
+                    "tag": "div", "content": "Item 3",
+                    "style": {"width": "110px", "height": "90px", "backgroundColor": "#4f46e5", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700, "transform": "translateX(20px)"},
+                    "animations": [
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translateX(20px)", "to": "translateX(96px)"}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translateX(96px)", "to": "translateX(20px)"}}}
+                    ]
+                },
             ]
         }]
 
@@ -738,21 +896,32 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = "Sets text and flexbox layout direction (LTR or RTL)."
         options = ["ltr", "rtl"]
         syntax = '"ltr" | "rtl"'
+        val1, val2, val3 = "ltr", "rtl", "ltr"
         demo_nodes = [{
             "tag": "div",
             "style": {
-                "display": "flex", "flexDirection": "row", "direction": "ltr",
+                "display": "flex", "flexDirection": "row",
                 "width": "640px", "height": "180px", "backgroundColor": "#1e293b", "borderRadius": "14px",
-                "padding": "20px", "gap": "16px", "border": "2px dashed #4338ca"
+                "padding": "20px", "gap": "16px", "border": "2px dashed #4338ca", "position": "relative"
             },
-            "animations": [
-                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"direction": {"from": "ltr", "to": "rtl"}}},
-                {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"direction": {"from": "rtl", "to": "ltr"}}}
-            ],
             "children": [
-                {"tag": "div", "content": "First", "style": {"flex": 1, "height": "70px", "backgroundColor": "#6366f1", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700}},
-                {"tag": "div", "content": "Middle", "style": {"flex": 1, "height": "70px", "backgroundColor": "#818cf8", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700}},
-                {"tag": "div", "content": "Last", "style": {"flex": 1, "height": "70px", "backgroundColor": "#4f46e5", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700}}
+                {
+                    "tag": "div", "content": "1: First",
+                    "style": {"width": "180px", "height": "70px", "backgroundColor": "#6366f1", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700, "transform": "translateX(0px)"},
+                    "animations": [
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translateX(0px)", "to": "translateX(392px)"}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translateX(392px)", "to": "translateX(0px)"}}}
+                    ]
+                },
+                {"tag": "div", "content": "2: Middle", "style": {"width": "180px", "height": "70px", "backgroundColor": "#818cf8", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700}},
+                {
+                    "tag": "div", "content": "3: Last",
+                    "style": {"width": "180px", "height": "70px", "backgroundColor": "#4f46e5", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700, "transform": "translateX(0px)"},
+                    "animations": [
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translateX(0px)", "to": "translateX(-392px)"}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translateX(-392px)", "to": "translateX(0px)"}}}
+                    ]
+                }
             ]
         }]
 
@@ -761,6 +930,7 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = f"Specifies CSS Grid layout configuration via {prop}."
         options = ["1fr 1fr", "1fr 2fr 1fr", "repeat(3, 1fr)", "200px 1fr"]
         syntax = '<track-size>+ | "<line-start> / <line-end>"'
+        val1, val2, val3 = "1fr 1fr", "1fr 3fr", "1fr 1fr"
         demo_nodes = [{
             "tag": "div",
             "style": {
@@ -773,12 +943,12 @@ def generate_scene_for_prop(prop, idx, total):
                     "tag": "div", "content": f"{prop} Cell A",
                     "style": {"width": "260px", "height": "120px", "backgroundColor": "#0d9488", "borderRadius": "10px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 800},
                     "animations": [
-                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"width": {"from": "260px", "to": "400px"}}},
-                        {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"width": {"from": "400px", "to": "260px"}}}
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"width": {"from": "260px", "to": "420px"}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"width": {"from": "420px", "to": "260px"}}}
                     ]
                 },
-                {"tag": "div", "content": "Grid Cell B", "style": {"flex": 1, "height": "120px", "backgroundColor": "#14b8a6", "borderRadius": "10px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700}},
-                {"tag": "div", "content": "Grid Cell C", "style": {"flex": 1, "height": "120px", "backgroundColor": "#2dd4bf", "borderRadius": "10px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#042f2e", "fontWeight": 800}},
+                {"tag": "div", "content": "Grid Cell B", "style": {"width": "140px", "height": "120px", "backgroundColor": "#14b8a6", "borderRadius": "10px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 700}},
+                {"tag": "div", "content": "Grid Cell C", "style": {"width": "260px", "height": "120px", "backgroundColor": "#2dd4bf", "borderRadius": "10px", "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#042f2e", "fontWeight": 800}},
             ]
         }]
 
@@ -787,6 +957,7 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = "Controls whether borders & paddings are included inside width/height."
         options = ["border-box", "content-box"]
         syntax = '"border-box" | "content-box"'
+        val1, val2, val3 = "border-box", "content-box", "border-box"
         demo_nodes = [{
             "tag": "div",
             "style": {"display": "flex", "flexDirection": "row", "gap": "24px", "alignItems": "center"},
@@ -796,13 +967,17 @@ def generate_scene_for_prop(prop, idx, total):
                     "style": {"width": "260px", "height": "160px", "padding": "24px", "border": "8px solid #38bdf8", "backgroundColor": "#0f172a", "borderRadius": "12px", "display": "flex", "alignItems": "center", "justifyContent": "center"},
                     "animations": [
                         {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"padding": {"from": "10px", "to": "36px"}}},
-                        {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"padding": {"from": "36px", "to": "10px"}}}
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"padding": {"from": "36px", "to": "10px"}}}
                     ],
                     "children": [{"tag": "span", "content": "border-box\n(stays bounded)", "style": {"color": "#38bdf8", "fontWeight": 800, "fontSize": "16px", "textAlign": "center"}}]
                 },
                 {
                     "tag": "div",
                     "style": {"width": "260px", "height": "160px", "padding": "24px", "border": "8px solid #f43f5e", "backgroundColor": "#0f172a", "borderRadius": "12px", "display": "flex", "alignItems": "center", "justifyContent": "center"},
+                    "animations": [
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"width": {"from": "260px", "to": "320px"}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"width": {"from": "320px", "to": "260px"}}}
+                    ],
                     "children": [{"tag": "span", "content": "content-box\n(adds borders)", "style": {"color": "#f43f5e", "fontWeight": 800, "fontSize": "16px", "textAlign": "center"}}]
                 }
             ]
@@ -812,46 +987,47 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = "Enforces a strict width-to-height ratio on layout elements."
         options = ["16 / 9", "1 / 1", "4 / 3", "9 / 16"]
         syntax = '"16 / 9" | "1 / 1" | "4 / 3" | 1.777'
+        val1, val2, val3 = "1 / 1 (Square)", "16 / 9 (Widescreen)", "4 / 3"
         demo_nodes = [{
             "tag": "div",
             "style": {
-                "width": "480px", "aspectRatio": 1.777, "backgroundColor": "#0284c7",
+                "width": "260px", "height": "260px", "backgroundColor": "#0284c7",
                 "borderRadius": "16px", "display": "flex", "flexDirection": "column",
                 "justifyContent": "center", "alignItems": "center", "boxShadow": "0 20px 40px rgba(2, 132, 199, 0.4)",
                 "border": "3px solid #38bdf8"
             },
             "animations": [
-                {"trigger": "0.4s", "duration": "0.9s", "easing": "easeInOutCubic", "properties": {"width": {"from": "340px", "to": "560px"}}},
-                {"trigger": "1.4s", "duration": "0.9s", "easing": "easeInOutCubic", "properties": {"width": {"from": "560px", "to": "340px"}}}
+                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"width": {"from": "260px", "to": "480px"}, "height": {"from": "260px", "to": "270px"}}},
+                {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"width": {"from": "480px", "to": "360px"}, "height": {"from": "270px", "to": "270px"}}}
             ],
             "children": [
-                {"tag": "h3", "content": "16:9 Aspect Ratio Box", "style": {"color": "#ffffff", "fontSize": "26px", "fontWeight": 800}},
-                {"tag": "span", "content": "Height automatically calculated: width / (16/9)", "style": {"color": "#e0f2fe", "fontSize": "15px", "marginTop": "6px"}}
+                {"tag": "h3", "content": "Aspect Ratio Box", "style": {"color": "#ffffff", "fontSize": "26px", "fontWeight": 800}},
+                {"tag": "span", "content": "Smooth dimensional scaling", "style": {"color": "#e0f2fe", "fontSize": "15px", "marginTop": "6px"}}
             ]
         }]
 
     # 4. Spacing: Padding & Margin
     elif prop.startswith("padding"):
-        side = prop[7:].lower() if len(prop) > 7 else "all"
         tagline = f"Specifies internal padding spacing via {prop}."
         options = ["8px", "24px", "48px", "64px"]
         syntax = '<length> | <percentage>'
+        val1, val2, val3 = "10px", "48px", "10px"
         demo_nodes = [{
             "tag": "div",
             "style": {
                 "width": "500px", "height": "300px", "backgroundColor": "#1e293b",
                 "borderRadius": "16px", "border": f"3px dashed {theme['accent']}",
                 "display": "flex", "alignItems": "center", "justifyContent": "center",
-                prop: "16px"
+                prop: "10px"
             },
             "animations": [
-                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": "8px", "to": "50px"}}},
-                {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": "50px", "to": "8px"}}}
+                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": "10px", "to": "48px"}}},
+                {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": "48px", "to": "10px"}}}
             ],
             "children": [
                 {
                     "tag": "div",
-                    "style": {"flex": 1, "backgroundColor": "#10b981", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center"},
+                    "style": {"width": "100%", "height": "100%", "backgroundColor": "#10b981", "borderRadius": "8px", "display": "flex", "alignItems": "center", "justifyContent": "center"},
                     "children": [{"tag": "span", "content": f"Inner Content Area ({prop})", "style": {"color": "#ffffff", "fontWeight": 800, "fontSize": "18px"}}]
                 }
             ]
@@ -861,6 +1037,7 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = f"Specifies external margin spacing offset via {prop}."
         options = ["0px", "20px", "40px", "60px"]
         syntax = '<length> | <percentage> | "auto"'
+        val1, val2, val3 = "10px", "48px", "10px"
         demo_nodes = [{
             "tag": "div",
             "style": {
@@ -873,11 +1050,11 @@ def generate_scene_for_prop(prop, idx, total):
                     "style": {
                         "width": "300px", "height": "160px", "backgroundColor": "#10b981",
                         "borderRadius": "12px", "display": "flex", "alignItems": "center", "justifyContent": "center",
-                        prop: "10px"
+                        "transform": "translate(0px, 0px)"
                     },
                     "animations": [
-                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": "10px", "to": "50px"}}},
-                        {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": "50px", "to": "10px"}}}
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translate(0px, 0px)", "to": "translate(30px, 30px)"}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translate(30px, 30px)", "to": "translate(0px, 0px)"}}}
                     ],
                     "children": [{"tag": "span", "content": f"Margin Box ({prop})", "style": {"color": "#ffffff", "fontWeight": 800, "fontSize": "18px"}}]
                 }
@@ -889,6 +1066,7 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = f"Offsets element coordinates relative to parent via {prop}."
         options = ["0px", "40px", "100px", "-20px"]
         syntax = '<length> | <percentage>'
+        val1, val2, val3 = "20px", "120px", "20px"
         demo_nodes = [{
             "tag": "div",
             "style": {
@@ -902,12 +1080,13 @@ def generate_scene_for_prop(prop, idx, total):
                         "width": "180px", "height": "120px", "backgroundColor": "#f59e0b",
                         "borderRadius": "12px", "display": "flex", "alignItems": "center",
                         "justifyContent": "center", "color": "#ffffff", "fontWeight": 800,
-                        "position": "absolute", prop: "20px"
+                        "position": "absolute", "top": "20px", "left": "20px",
+                        prop: "20px"
                     },
                     "content": f"{prop} target",
                     "animations": [
                         {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": "20px", "to": "120px"}}},
-                        {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": "120px", "to": "20px"}}}
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": "120px", "to": "20px"}}}
                     ]
                 }
             ]
@@ -917,6 +1096,7 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = "Specifies positioning context (relative, absolute, static, fixed)."
         options = ["relative", "absolute", "static", "fixed"]
         syntax = '"relative" | "absolute" | "static"'
+        val1, val2, val3 = "relative", "absolute", "relative"
         demo_nodes = [{
             "tag": "div",
             "style": {"width": "560px", "height": "300px", "backgroundColor": "#1e293b", "borderRadius": "16px", "position": "relative", "padding": "24px"},
@@ -926,9 +1106,9 @@ def generate_scene_for_prop(prop, idx, total):
                     "style": {"width": "220px", "height": "140px", "backgroundColor": "#f59e0b", "borderRadius": "12px", "position": "absolute", "top": "40px", "left": "40px", "display": "flex", "alignItems": "center", "justifyContent": "center"},
                     "animations": [
                         {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"left": {"from": "40px", "to": "260px"}}},
-                        {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"left": {"from": "260px", "to": "40px"}}}
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"left": {"from": "260px", "to": "40px"}}}
                     ],
-                    "children": [{"tag": "span", "content": "position: absolute", "style": {"color": "#ffffff", "fontWeight": 800}}]
+                    "children": [{"tag": "span", "content": "position target", "style": {"color": "#ffffff", "fontWeight": 800}}]
                 }
             ]
         }]
@@ -937,6 +1117,7 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = "Controls stacking order along the Z-axis for overlapping elements."
         options = [1, 5, 10, 50]
         syntax = 'integer'
+        val1, val2, val3 = "zIndex: 1 (Behind)", "zIndex: 10 (In Front)", "zIndex: 1 (Behind)"
         demo_nodes = [{
             "tag": "div",
             "style": {"width": "540px", "height": "320px", "backgroundColor": "#1e293b", "borderRadius": "16px", "position": "relative"},
@@ -949,8 +1130,8 @@ def generate_scene_for_prop(prop, idx, total):
                     "tag": "div", "content": "Elevating Card (zIndex)",
                     "style": {"width": "240px", "height": "160px", "backgroundColor": "#ec4899", "borderRadius": "12px", "position": "absolute", "top": "90px", "left": "180px", "zIndex": 1, "display": "flex", "alignItems": "center", "justifyContent": "center", "color": "#fff", "fontWeight": 800, "boxShadow": "0 15px 30px rgba(0,0,0,0.5)"},
                     "animations": [
-                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"zIndex": {"from": 1, "to": 5}}},
-                        {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"zIndex": {"from": 5, "to": 1}}}
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"zIndex": {"from": 1, "to": 10}, "transform": {"from": "scale(1)", "to": "scale(1.08)"}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"zIndex": {"from": 10, "to": 1}, "transform": {"from": "scale(1.08)", "to": "scale(1)"}}}
                     ]
                 }
             ]
@@ -961,21 +1142,22 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = f"Rounds corner curvature via {prop}."
         options = ["0px", "16px", "36px", "50%"]
         syntax = '<length> | <percentage>'
+        val1, val2, val3 = "0px", "48px", "0px"
         demo_nodes = [{
             "tag": "div",
             "style": {
                 "width": "420px", "height": "240px", "backgroundColor": "#10b981",
                 "display": "flex", "flexDirection": "column", "justifyContent": "center",
                 "alignItems": "center", "boxShadow": "0 15px 35px rgba(16, 185, 129, 0.3)",
-                prop: "12px"
+                prop: "0px"
             },
             "animations": [
-                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": "4px", "to": "50px"}}},
-                {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": "50px", "to": "4px"}}}
+                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": "0px", "to": "48px"}}},
+                {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": "48px", "to": "0px"}}}
             ],
             "children": [
                 {"tag": "h2", "content": f"{prop} Demo", "style": {"fontSize": "28px", "fontWeight": 900, "color": "#ffffff"}},
-                {"tag": "span", "content": "Animating corner radius", "style": {"fontSize": "16px", "color": "#ecfdf5", "marginTop": "6px"}}
+                {"tag": "span", "content": "Animating corner curvature", "style": {"fontSize": "16px", "color": "#ecfdf5", "marginTop": "6px"}}
             ]
         }]
 
@@ -983,6 +1165,7 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = f"Specifies line pattern style for {prop}."
         options = ["solid", "dashed", "dotted", "double", "none"]
         syntax = '"solid" | "dashed" | "dotted" | "double"'
+        val1, val2, val3 = "solid", "dashed", "dotted"
         demo_nodes = [{
             "tag": "div",
             "style": {
@@ -993,7 +1176,7 @@ def generate_scene_for_prop(prop, idx, total):
             },
             "animations": [
                 {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": "solid", "to": "dashed"}}},
-                {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": "dashed", "to": "dotted"}}}
+                {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": "dashed", "to": "dotted"}}}
             ],
             "children": [
                 {"tag": "h2", "content": f"{prop} Stroke", "style": {"fontSize": "28px", "fontWeight": 900, "color": "#ffffff"}},
@@ -1005,27 +1188,30 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = f"Configures border styling via {prop}."
         options = ["2px solid #4ade80", "6px dashed #38bdf8", "#ec4899", "12px"]
         syntax = f'"{prop}": <value>'
+        if "width" in prop.lower():
+            val1, val2, val3 = "2px", "16px", "2px"
+            p_from, p_to = "2px", "16px"
+            init_val = "2px"
+        elif "color" in prop.lower():
+            val1, val2, val3 = "#4ade80", "#ec4899", "#38bdf8"
+            p_from, p_to = "#4ade80", "#ec4899"
+            init_val = "#4ade80"
+        else:
+            val1, val2, val3 = "2px solid #4ade80", "8px dashed #ec4899", "2px solid #4ade80"
+            p_from, p_to = "2px solid #4ade80", "8px dashed #ec4899"
+            init_val = "2px solid #4ade80"
+
         demo_nodes = [{
             "tag": "div",
             "style": {
                 "width": "460px", "height": "240px", "backgroundColor": "#1e293b",
                 "border": "4px solid #4ade80", "borderRadius": "16px", "display": "flex",
                 "flexDirection": "column", "justifyContent": "center", "alignItems": "center",
-                prop: "6px" if "width" in prop.lower() else ("#ec4899" if "color" in prop.lower() else "4px solid #4ade80")
+                prop: init_val
             },
             "animations": [
-                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {
-                    prop: {"from": "2px", "to": "16px"} if "width" in prop.lower() else (
-                        {"from": "#4ade80", "to": "#ec4899"} if "color" in prop.lower() else
-                        {"from": "2px solid #4ade80", "to": "8px solid #ec4899"}
-                    )
-                }},
-                {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {
-                    prop: {"from": "16px", "to": "2px"} if "width" in prop.lower() else (
-                        {"from": "#ec4899", "to": "#4ade80"} if "color" in prop.lower() else
-                        {"from": "8px solid #ec4899", "to": "2px solid #4ade80"}
-                    )
-                }}
+                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": p_from, "to": p_to}}},
+                {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": p_to, "to": p_from}}}
             ],
             "children": [
                 {"tag": "h2", "content": f"{prop}", "style": {"fontSize": "28px", "fontWeight": 900, "color": "#ffffff"}},
@@ -1038,6 +1224,23 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = f"Renders an outline drawn outside the border edge via {prop}."
         options = ["2px solid #38bdf8", "8px dashed #ec4899", "14px", "#38bdf8"]
         syntax = f'"{prop}": <value>'
+        if "offset" in prop.lower():
+            val1, val2, val3 = "2px", "20px", "2px"
+            p_from, p_to = "2px", "20px"
+            init_val = "2px"
+        elif "width" in prop.lower():
+            val1, val2, val3 = "2px", "14px", "2px"
+            p_from, p_to = "2px", "14px"
+            init_val = "2px"
+        elif "color" in prop.lower():
+            val1, val2, val3 = "#38bdf8", "#ec4899", "#10b981"
+            p_from, p_to = "#38bdf8", "#ec4899"
+            init_val = "#38bdf8"
+        else:
+            val1, val2, val3 = "solid", "dashed", "solid"
+            p_from, p_to = "solid", "dashed"
+            init_val = "solid"
+
         demo_nodes = [{
             "tag": "div",
             "style": {
@@ -1045,21 +1248,11 @@ def generate_scene_for_prop(prop, idx, total):
                 "borderRadius": "14px", "display": "flex", "flexDirection": "column",
                 "justifyContent": "center", "alignItems": "center",
                 "outline": "4px solid #38bdf8",
-                prop: "12px" if "width" in prop.lower() or "offset" in prop.lower() else ("#ec4899" if "color" in prop.lower() else "dashed")
+                prop: init_val
             },
             "animations": [
-                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {
-                    prop: {"from": "2px", "to": "18px"} if "width" in prop.lower() or "offset" in prop.lower() else (
-                        {"from": "#38bdf8", "to": "#ec4899"} if "color" in prop.lower() else
-                        {"from": "solid", "to": "dashed"}
-                    )
-                }},
-                {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {
-                    prop: {"from": "18px", "to": "2px"} if "width" in prop.lower() or "offset" in prop.lower() else (
-                        {"from": "#ec4899", "to": "#38bdf8"} if "color" in prop.lower() else
-                        {"from": "dashed", "to": "solid"}
-                    )
-                }}
+                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": p_from, "to": p_to}}},
+                {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": p_to, "to": p_from}}}
             ],
             "children": [
                 {"tag": "h2", "content": f"{prop}", "style": {"fontSize": "28px", "fontWeight": 900, "color": "#ffffff"}},
@@ -1073,36 +1266,43 @@ def generate_scene_for_prop(prop, idx, total):
         if prop == "backgroundBlendMode":
             options = ["normal", "multiply", "screen", "overlay", "darken", "lighten"]
             syntax = '"normal" | "multiply" | "screen" | "overlay"'
+            val1, val2, val3 = "normal", "multiply", "screen"
             prop_val = "normal"
             anim_from, anim_to = "normal", "multiply"
         elif prop == "backgroundClip":
             options = ["border-box", "padding-box", "content-box", "text"]
             syntax = '"border-box" | "padding-box" | "content-box"'
+            val1, val2, val3 = "border-box", "padding-box", "border-box"
             prop_val = "border-box"
             anim_from, anim_to = "border-box", "padding-box"
         elif prop == "backgroundRepeat":
             options = ["repeat", "no-repeat", "repeat-x", "repeat-y", "round", "space"]
             syntax = '"repeat" | "no-repeat" | "repeat-x" | "repeat-y"'
+            val1, val2, val3 = "repeat", "no-repeat", "repeat"
             prop_val = "repeat"
             anim_from, anim_to = "repeat", "no-repeat"
         elif prop == "backgroundPosition":
             options = ["center", "top left", "bottom right", "50% 50%", "0% 0%"]
             syntax = '<position> | <percentage>'
+            val1, val2, val3 = "0% 0%", "100% 100%", "0% 0%"
             prop_val = "center"
             anim_from, anim_to = "0% 0%", "100% 100%"
         elif prop == "backgroundSize":
             options = ["cover", "contain", "auto", "100% 100%"]
             syntax = '"cover" | "contain" | <length> | <percentage>'
+            val1, val2, val3 = "cover", "contain", "cover"
             prop_val = "cover"
             anim_from, anim_to = "cover", "contain"
         elif prop == "backgroundImage":
             options = ["linear-gradient(45deg, #4f46e5, #06b6d4)", "radial-gradient(circle, #ec4899, #10b981)", "none"]
             syntax = '<image> | <gradient> | "none"'
+            val1, val2, val3 = "Gradient 1", "Gradient 2", "Gradient 1"
             prop_val = "linear-gradient(45deg, #4f46e5, #06b6d4)"
             anim_from, anim_to = "linear-gradient(45deg, #4f46e5, #06b6d4)", "linear-gradient(135deg, #ec4899, #f59e0b)"
         else: # backgroundColor, background
             options = ["#4f46e5", "#ec4899", "#10b981", "linear-gradient(45deg, #4f46e5, #06b6d4)"]
             syntax = '<color> | <gradient>'
+            val1, val2, val3 = "#4f46e5", "#ec4899", "#10b981"
             prop_val = "#4f46e5"
             anim_from, anim_to = "#4f46e5", "#ec4899"
 
@@ -1116,7 +1316,7 @@ def generate_scene_for_prop(prop, idx, total):
             },
             "animations": [
                 {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": anim_from, "to": anim_to}}},
-                {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": anim_to, "to": anim_from}}}
+                {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": anim_to, "to": anim_from}}}
             ],
             "children": [
                 {"tag": "h2", "content": f"{prop}", "style": {"fontSize": "30px", "fontWeight": 900, "color": "#ffffff"}},
@@ -1129,6 +1329,7 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = "Specifies text foreground color."
         options = ["#f8fafc", "#38bdf8", "#ec4899", "#10b981"]
         syntax = '<hex> | <rgb> | <rgba> | <hsl>'
+        val1, val2, val3 = "#38bdf8", "#ec4899", "#10b981"
         demo_nodes = [{
             "tag": "div",
             "style": {"display": "flex", "flexDirection": "column", "alignItems": "center", "justifyContent": "center"},
@@ -1139,7 +1340,7 @@ def generate_scene_for_prop(prop, idx, total):
                     "style": {"fontSize": "44px", "fontWeight": 900, "color": "#38bdf8"},
                     "animations": [
                         {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"color": {"from": "#38bdf8", "to": "#ec4899"}}},
-                        {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"color": {"from": "#ec4899", "to": "#10b981"}}}
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"color": {"from": "#ec4899", "to": "#10b981"}}}
                     ]
                 },
                 {"tag": "p", "content": "OKLab perceptually uniform color interpolation", "style": {"fontSize": "18px", "color": "#94a3b8", "marginTop": "10px"}}
@@ -1150,6 +1351,7 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = "Sets font weight thickness (100 to 900)."
         options = [300, 400, 600, 700, 900]
         syntax = 'number (100 | 400 | 700 | 900) | "bold"'
+        val1, val2, val3 = 300, 900, 300
         demo_nodes = [{
             "tag": "div",
             "style": {"display": "flex", "flexDirection": "column", "alignItems": "center", "justifyContent": "center"},
@@ -1160,7 +1362,7 @@ def generate_scene_for_prop(prop, idx, total):
                     "style": {"fontSize": "42px", "fontWeight": 300, "color": "#f8fafc"},
                     "animations": [
                         {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"fontWeight": {"from": 300, "to": 900}}},
-                        {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"fontWeight": {"from": 900, "to": 300}}}
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"fontWeight": {"from": 900, "to": 300}}}
                     ]
                 },
                 {"tag": "p", "content": "Fluid weight interpolation via FreeType / Skia", "style": {"fontSize": "18px", "color": "#93c5fd", "marginTop": "10px"}}
@@ -1171,6 +1373,7 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = "Specifies font slant style (normal, italic, oblique)."
         options = ["normal", "italic", "oblique"]
         syntax = '"normal" | "italic" | "oblique"'
+        val1, val2, val3 = "normal", "italic", "normal"
         demo_nodes = [{
             "tag": "div",
             "style": {"display": "flex", "flexDirection": "column", "alignItems": "center", "justifyContent": "center"},
@@ -1181,7 +1384,7 @@ def generate_scene_for_prop(prop, idx, total):
                     "style": {"fontSize": "42px", "fontWeight": 800, "color": "#f8fafc", "fontStyle": "normal"},
                     "animations": [
                         {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"fontStyle": {"from": "normal", "to": "italic"}}},
-                        {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"fontStyle": {"from": "italic", "to": "normal"}}}
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"fontStyle": {"from": "italic", "to": "normal"}}}
                     ]
                 },
                 {"tag": "p", "content": "Italic typeface glyph substitution", "style": {"fontSize": "18px", "color": "#93c5fd", "marginTop": "10px"}}
@@ -1192,6 +1395,7 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = "Aligns text horizontally within container lines."
         options = ["left", "center", "right", "justify"]
         syntax = '"left" | "center" | "right" | "justify"'
+        val1, val2, val3 = "left", "center", "right"
         demo_nodes = [{
             "tag": "div",
             "style": {"width": "640px", "padding": "24px", "backgroundColor": "#1e293b", "borderRadius": "16px"},
@@ -1202,7 +1406,7 @@ def generate_scene_for_prop(prop, idx, total):
                     "style": {"fontSize": "32px", "fontWeight": 900, "color": "#f8fafc", "textAlign": "left"},
                     "animations": [
                         {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"textAlign": {"from": "left", "to": "center"}}},
-                        {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"textAlign": {"from": "center", "to": "right"}}}
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"textAlign": {"from": "center", "to": "right"}}}
                     ]
                 },
                 {"tag": "p", "content": "Taffy text layout paragraph alignment computation", "style": {"fontSize": "16px", "color": "#94a3b8", "marginTop": "10px", "textAlign": "center"}}
@@ -1213,6 +1417,7 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = "Controls capitalization effects on text glyphs."
         options = ["none", "uppercase", "lowercase", "capitalize"]
         syntax = '"none" | "uppercase" | "lowercase" | "capitalize"'
+        val1, val2, val3 = "none", "uppercase", "capitalize"
         demo_nodes = [{
             "tag": "div",
             "style": {"display": "flex", "flexDirection": "column", "alignItems": "center", "justifyContent": "center"},
@@ -1223,7 +1428,7 @@ def generate_scene_for_prop(prop, idx, total):
                     "style": {"fontSize": "38px", "fontWeight": 900, "color": "#38bdf8", "textTransform": "none"},
                     "animations": [
                         {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"textTransform": {"from": "none", "to": "uppercase"}}},
-                        {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"textTransform": {"from": "uppercase", "to": "capitalize"}}}
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"textTransform": {"from": "uppercase", "to": "capitalize"}}}
                     ]
                 },
                 {"tag": "p", "content": "Automatic unicode case folding", "style": {"fontSize": "18px", "color": "#94a3b8", "marginTop": "10px"}}
@@ -1235,21 +1440,25 @@ def generate_scene_for_prop(prop, idx, total):
         if prop == "textDecoration":
             options = ["none", "underline", "line-through", "overline"]
             syntax = '"none" | "underline" | "line-through" | "overline"'
+            val1, val2, val3 = "underline", "line-through", "underline"
             prop_val = "underline"
             anim_from, anim_to = "underline", "line-through"
         elif prop == "textDecorationColor":
             options = ["#38bdf8", "#ec4899", "#10b981", "#f59e0b"]
             syntax = '<color>'
+            val1, val2, val3 = "#38bdf8", "#ec4899", "#38bdf8"
             prop_val = "#38bdf8"
             anim_from, anim_to = "#38bdf8", "#ec4899"
         elif prop == "textDecorationStyle":
             options = ["solid", "wavy", "dashed", "dotted", "double"]
             syntax = '"solid" | "wavy" | "dashed" | "dotted" | "double"'
+            val1, val2, val3 = "solid", "wavy", "solid"
             prop_val = "solid"
             anim_from, anim_to = "solid", "wavy"
         else: # textDecorationThickness
             options = ["2px", "4px", "8px", "12px"]
             syntax = '<length>'
+            val1, val2, val3 = "2px", "10px", "2px"
             prop_val = "4px"
             anim_from, anim_to = "2px", "10px"
 
@@ -1268,7 +1477,7 @@ def generate_scene_for_prop(prop, idx, total):
                     },
                     "animations": [
                         {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": anim_from, "to": anim_to}}},
-                        {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": anim_to, "to": anim_from}}}
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": anim_to, "to": anim_from}}}
                     ]
                 },
                 {"tag": "p", "content": f"Hardware-accelerated text decoration ({prop})", "style": {"fontSize": "18px", "color": "#94a3b8", "marginTop": "12px"}}
@@ -1279,6 +1488,7 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = f"Renders outline stroke around text glyphs via {prop}."
         options = ["2px #38bdf8", "#ec4899", "4px", "1px"]
         syntax = f'"{prop}": <value>'
+        val1, val2, val3 = "1px", "6px", "1px" if "width" in prop.lower() else ("#38bdf8", "#ec4899", "#38bdf8")
         demo_nodes = [{
             "tag": "div",
             "style": {"display": "flex", "flexDirection": "column", "alignItems": "center", "justifyContent": "center"},
@@ -1295,7 +1505,7 @@ def generate_scene_for_prop(prop, idx, total):
                         {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {
                             prop: {"from": "1px", "to": "6px"} if "width" in prop.lower() else {"from": "#38bdf8", "to": "#ec4899"}
                         }},
-                        {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {
                             prop: {"from": "6px", "to": "1px"} if "width" in prop.lower() else {"from": "#ec4899", "to": "#38bdf8"}
                         }}
                     ]
@@ -1308,6 +1518,7 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = "Applies glowing and drop shadows to text glyphs."
         options = ["0 2px 4px rgba(0,0,0,0.5)", "0 0 25px #38bdf8", "2px 2px 0px #ec4899"]
         syntax = '<offsetX> <offsetY> <blur> <color>'
+        val1, val2, val3 = "0 0 5px #38bdf8", "0 0 35px #ec4899", "0 0 5px #38bdf8"
         demo_nodes = [{
             "tag": "div",
             "style": {"display": "flex", "flexDirection": "column", "alignItems": "center", "justifyContent": "center"},
@@ -1318,7 +1529,7 @@ def generate_scene_for_prop(prop, idx, total):
                     "style": {"fontSize": "52px", "fontWeight": 900, "color": "#ffffff", "textShadow": "0 0 10px #38bdf8"},
                     "animations": [
                         {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"textShadow": {"from": "0 0 5px #38bdf8", "to": "0 0 35px #ec4899"}}},
-                        {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"textShadow": {"from": "0 0 35px #ec4899", "to": "0 0 5px #38bdf8"}}}
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"textShadow": {"from": "0 0 35px #ec4899", "to": "0 0 5px #38bdf8"}}}
                     ]
                 },
                 {"tag": "p", "content": "Smooth gaussian blur text shadow shader", "style": {"fontSize": "18px", "color": "#94a3b8", "marginTop": "10px"}}
@@ -1329,6 +1540,7 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = f"Adjusts inter-character or inter-word spacing via {prop}."
         options = ["0px", "4px", "8px", "16px"]
         syntax = '<length>'
+        val1, val2, val3 = "0px", "14px", "0px"
         demo_nodes = [{
             "tag": "div",
             "style": {
@@ -1342,7 +1554,7 @@ def generate_scene_for_prop(prop, idx, total):
                     "style": {"fontSize": "38px", "fontWeight": 900, "color": "#38bdf8", prop: "0px"},
                     "animations": [
                         {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": "0px", "to": "14px"}}},
-                        {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": "14px", "to": "0px"}}}
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": "14px", "to": "0px"}}}
                     ]
                 },
                 {"tag": "p", "content": f"Demonstrating animated {prop} in HarfBuzz / Skia", "style": {"fontSize": "16px", "color": "#94a3b8", "marginTop": "10px"}}
@@ -1353,6 +1565,7 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = "Specifies font size with fluid scalable typography."
         options = ["16px", "28px", "44px", "64px"]
         syntax = '<length>'
+        val1, val2, val3 = "24px", "52px", "24px"
         demo_nodes = [{
             "tag": "div",
             "style": {"display": "flex", "flexDirection": "column", "alignItems": "center", "justifyContent": "center"},
@@ -1363,7 +1576,7 @@ def generate_scene_for_prop(prop, idx, total):
                     "style": {"fontSize": "26px", "fontWeight": 900, "color": "#f8fafc"},
                     "animations": [
                         {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"fontSize": {"from": "24px", "to": "52px"}}},
-                        {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"fontSize": {"from": "52px", "to": "24px"}}}
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"fontSize": {"from": "52px", "to": "24px"}}}
                     ]
                 },
                 {"tag": "p", "content": "Zero raster distortion at any resolution", "style": {"fontSize": "18px", "color": "#38bdf8", "marginTop": "12px"}}
@@ -1374,6 +1587,7 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = f"Controls paragraph vertical metrics and clamping via {prop}."
         options = [1.2, 1.6, 2.0, 3]
         syntax = '<number> | <length>'
+        val1, val2, val3 = 1.2, 2.2, 1.2 if prop == "lineHeight" else (1, 3, 1)
         demo_nodes = [{
             "tag": "div",
             "style": {"width": "620px", "padding": "24px", "backgroundColor": "#1e293b", "borderRadius": "16px"},
@@ -1384,7 +1598,7 @@ def generate_scene_for_prop(prop, idx, total):
                     "style": {"fontSize": "22px", "color": "#f8fafc", "fontWeight": 600, prop: 1.4 if prop == "lineHeight" else 2},
                     "animations": [
                         {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": 1.2, "to": 2.2} if prop == "lineHeight" else {"from": 1, "to": 3}}},
-                        {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": 2.2, "to": 1.2} if prop == "lineHeight" else {"from": 3, "to": 1}}}
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": 2.2, "to": 1.2} if prop == "lineHeight" else {"from": 3, "to": 1}}}
                     ]
                 }
             ]
@@ -1395,6 +1609,7 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = "Applies 2D and 3D affine matrix transformations."
         options = ["rotate(25deg)", "scale(1.2)", "translateX(60px)", "skewX(15deg)"]
         syntax = '"scale(s)" | "rotate(deg)" | "translate(x, y)"'
+        val1, val2, val3 = "scale(0.8) rotate(-10deg)", "scale(1.2) rotate(10deg)", "scale(0.8) rotate(-10deg)"
         demo_nodes = [{
             "tag": "div",
             "style": {
@@ -1404,7 +1619,7 @@ def generate_scene_for_prop(prop, idx, total):
             },
             "animations": [
                 {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "scale(0.8) rotate(-10deg)", "to": "scale(1.2) rotate(10deg)"}}},
-                {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "scale(1.2) rotate(10deg)", "to": "scale(0.8) rotate(-10deg)"}}}
+                {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "scale(1.2) rotate(10deg)", "to": "scale(0.8) rotate(-10deg)"}}}
             ],
             "children": [
                 {"tag": "h2", "content": "Transform Matrix", "style": {"fontSize": "28px", "fontWeight": 900, "color": "#ffffff"}},
@@ -1417,21 +1632,25 @@ def generate_scene_for_prop(prop, idx, total):
         if prop == "backfaceVisibility":
             options = ["visible", "hidden"]
             syntax = '"visible" | "hidden"'
+            val1, val2, val3 = "visible", "hidden", "visible"
             prop_val = "hidden"
             anim_from, anim_to = "visible", "hidden"
         elif prop == "transformStyle":
             options = ["flat", "preserve-3d"]
             syntax = '"flat" | "preserve-3d"'
+            val1, val2, val3 = "flat", "preserve-3d", "flat"
             prop_val = "preserve-3d"
             anim_from, anim_to = "flat", "preserve-3d"
         elif prop == "perspectiveOrigin":
             options = ["center", "top left", "bottom right", "50% 50%"]
             syntax = '<position>'
+            val1, val2, val3 = "center", "top left", "center"
             prop_val = "center"
             anim_from, anim_to = "center", "top left"
         else: # perspective
             options = ["400px", "800px", "1200px", "none"]
             syntax = '<length> | "none"'
+            val1, val2, val3 = "400px", "1000px", "400px"
             prop_val = "600px"
             anim_from, anim_to = "400px", "1000px"
 
@@ -1441,12 +1660,12 @@ def generate_scene_for_prop(prop, idx, total):
                 "width": "440px", "height": "240px", "backgroundColor": "#312e81", "borderRadius": "18px",
                 "display": "flex", "flexDirection": "column", "justifyContent": "center", "alignItems": "center",
                 "boxShadow": "0 20px 45px rgba(49, 46, 129, 0.4)",
-                "transform": "rotateY(30deg) rotateX(15deg)",
+                "transform": "rotateY(0deg) rotateX(15deg)",
                 prop: prop_val
             },
             "animations": [
-                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": anim_from, "to": anim_to}}},
-                {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": anim_to, "to": anim_from}}}
+                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "rotateY(0deg) rotateX(15deg)", "to": "rotateY(60deg) rotateX(15deg)"}}},
+                {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "rotateY(60deg) rotateX(15deg)", "to": "rotateY(0deg) rotateX(15deg)"}}}
             ],
             "children": [
                 {"tag": "h2", "content": f"{prop}", "style": {"fontSize": "28px", "fontWeight": 900, "color": "#ffffff"}},
@@ -1459,16 +1678,17 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = "Casts one or more blurred, offset drop shadows behind the box."
         options = ["0 10px 25px rgba(0,0,0,0.5)", "0 0 35px #6366f1", "inset 0 2px 6px #000"]
         syntax = '<offsetX> <offsetY> <blur> <spread> <color>'
+        val1, val2, val3 = "0 4px 10px (Subtle)", "0 0 45px (Neon Glow)", "0 4px 10px (Subtle)"
         demo_nodes = [{
             "tag": "div",
             "style": {
                 "width": "420px", "height": "220px", "backgroundColor": "#1e293b", "borderRadius": "16px",
                 "border": "1px solid #334155", "display": "flex", "flexDirection": "column", "justifyContent": "center",
-                "alignItems": "center", "boxShadow": "0 10px 25px rgba(0,0,0,0.4)"
+                "alignItems": "center", "boxShadow": "0 4px 10px rgba(0,0,0,0.3)"
             },
             "animations": [
                 {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"boxShadow": {"from": "0 4px 10px rgba(0,0,0,0.3)", "to": "0 0 45px #6366f1"}}},
-                {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"boxShadow": {"from": "0 0 45px #6366f1", "to": "0 4px 10px rgba(0,0,0,0.3)"}}}
+                {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"boxShadow": {"from": "0 0 45px #6366f1", "to": "0 4px 10px rgba(0,0,0,0.3)"}}}
             ],
             "children": [
                 {"tag": "h2", "content": "Glow & Shadow FX", "style": {"fontSize": "28px", "fontWeight": 900, "color": "#ffffff"}},
@@ -1480,6 +1700,7 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = "Applies graphical filters like blur, contrast, grayscale, and brightness."
         options = ["blur(8px)", "grayscale(100%)", "contrast(1.6)", "brightness(1.4)"]
         syntax = '"blur(px)" | "contrast(f)" | "grayscale(f)"'
+        val1, val2, val3 = "blur(0px)", "blur(8px) contrast(1.6)", "blur(0px)"
         demo_nodes = [{
             "tag": "div",
             "style": {
@@ -1489,7 +1710,7 @@ def generate_scene_for_prop(prop, idx, total):
             },
             "animations": [
                 {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"filter": {"from": "blur(0px) contrast(1.0)", "to": "blur(8px) contrast(1.6)"}}},
-                {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"filter": {"from": "blur(8px) contrast(1.6)", "to": "blur(0px) contrast(1.0)"}}}
+                {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"filter": {"from": "blur(8px) contrast(1.6)", "to": "blur(0px) contrast(1.0)"}}}
             ],
             "children": [
                 {"tag": "h2", "content": "Filter Engine", "style": {"fontSize": "30px", "fontWeight": 900, "color": "#ffffff"}},
@@ -1501,6 +1722,7 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = "Applies graphical blur & saturation filters behind translucent surfaces."
         options = ["blur(12px)", "saturate(180%)", "brightness(1.2)"]
         syntax = '"blur(px)" | "saturate(f)"'
+        val1, val2, val3 = "blur(2px)", "blur(18px)", "blur(2px)"
         demo_nodes = [
             {
                 "tag": "div",
@@ -1512,13 +1734,13 @@ def generate_scene_for_prop(prop, idx, total):
                         "tag": "div",
                         "style": {
                             "width": "420px", "height": "200px", "backgroundColor": "rgba(255, 255, 255, 0.15)",
-                            "backdropFilter": "blur(6px)", "borderRadius": "18px", "border": "1px solid rgba(255, 255, 255, 0.3)",
+                            "backdropFilter": "blur(2px)", "borderRadius": "18px", "border": "1px solid rgba(255, 255, 255, 0.3)",
                             "display": "flex", "flexDirection": "column", "justifyContent": "center", "alignItems": "center",
                             "zIndex": 10
                         },
                         "animations": [
                             {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"backdropFilter": {"from": "blur(2px)", "to": "blur(18px)"}}},
-                            {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"backdropFilter": {"from": "blur(18px)", "to": "blur(2px)"}}}
+                            {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"backdropFilter": {"from": "blur(18px)", "to": "blur(2px)"}}}
                         ],
                         "children": [
                             {"tag": "h3", "content": "Glassmorphism Frosted Glass", "style": {"fontSize": "24px", "fontWeight": 800, "color": "#ffffff"}},
@@ -1533,16 +1755,17 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = "Specifies transparency channel for the element and descendants."
         options = [1.0, 0.7, 0.3, 0.0]
         syntax = 'number (0.0 to 1.0)'
+        val1, val2, val3 = 0.15, 1.0, 0.15
         demo_nodes = [{
             "tag": "div",
             "style": {
                 "width": "460px", "height": "240px", "backgroundColor": "#ec4899", "borderRadius": "20px",
                 "display": "flex", "flexDirection": "column", "justifyContent": "center", "alignItems": "center",
-                "boxShadow": "0 20px 40px rgba(236, 72, 153, 0.4)", "opacity": 0.8
+                "boxShadow": "0 20px 40px rgba(236, 72, 153, 0.4)", "opacity": 0.15
             },
             "animations": [
                 {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"opacity": {"from": 0.15, "to": 1.0}}},
-                {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"opacity": {"from": 1.0, "to": 0.15}}}
+                {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"opacity": {"from": 1.0, "to": 0.15}}}
             ],
             "children": [
                 {"tag": "h2", "content": "Alpha Transparency", "style": {"fontSize": "30px", "fontWeight": 900, "color": "#ffffff"}},
@@ -1554,17 +1777,18 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = f"Masks or clips geometry contours via {prop}."
         options = ["circle(50% at 50% 50%)", "inset(10% round 15px)", "linear-gradient(to right, black, transparent)"]
         syntax = f'"{prop}": <value>'
+        val1, val2, val3 = "circle(18%)", "circle(68%)", "circle(18%)"
         demo_nodes = [{
             "tag": "div",
             "style": {
                 "width": "440px", "height": "240px", "backgroundColor": "#f43f5e", "borderRadius": "18px",
                 "display": "flex", "flexDirection": "column", "justifyContent": "center", "alignItems": "center",
                 "boxShadow": "0 20px 40px rgba(244, 63, 94, 0.4)",
-                "clipPath": "circle(40% at 50% 50%)"
+                "clipPath": "circle(18% at 50% 50%)"
             },
             "animations": [
-                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"clipPath": {"from": "circle(20% at 50% 50%)", "to": "circle(70% at 50% 50%)"}}},
-                {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"clipPath": {"from": "circle(70% at 50% 50%)", "to": "circle(20% at 50% 50%)"}}}
+                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"clipPath": {"from": "circle(18% at 50% 50%)", "to": "circle(68% at 50% 50%)"}}},
+                {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"clipPath": {"from": "circle(68% at 50% 50%)", "to": "circle(18% at 50% 50%)"}}}
             ],
             "children": [
                 {"tag": "h2", "content": f"{prop}", "style": {"fontSize": "30px", "fontWeight": 900, "color": "#ffffff"}},
@@ -1576,38 +1800,87 @@ def generate_scene_for_prop(prop, idx, total):
         tagline = f"Specifies blending and clipping modes via {prop}."
         options = ["normal", "multiply", "screen", "overlay"] if prop == "mixBlendMode" else ["hidden", "visible", "scroll"]
         syntax = f'"{prop}": <mode>'
+        val1, val2, val3 = "screen", "multiply", "screen" if prop == "mixBlendMode" else ("hidden", "visible", "hidden")
         demo_nodes = [{
             "tag": "div",
-            "style": {
-                "width": "460px", "height": "240px", "backgroundColor": "#1e293b", "borderRadius": "18px",
-                "display": "flex", "flexDirection": "column", "justifyContent": "center", "alignItems": "center",
-                prop: "normal" if prop == "mixBlendMode" else "hidden"
-            },
-            "animations": [
-                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": "normal", "to": "screen"} if prop == "mixBlendMode" else {"from": "hidden", "to": "visible"}}},
-                {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": "screen", "to": "normal"} if prop == "mixBlendMode" else {"from": "visible", "to": "hidden"}}}
-            ],
+            "style": {"width": "500px", "height": "260px", "position": "relative", "display": "flex", "alignItems": "center", "justifyContent": "center"},
             "children": [
-                {"tag": "h2", "content": f"{prop}", "style": {"fontSize": "30px", "fontWeight": 900, "color": "#ffffff"}},
-                {"tag": "span", "content": "Skia BlendMode & Clipping Engine", "style": {"fontSize": "16px", "color": "#f43f5e", "marginTop": "8px"}}
+                {"tag": "div", "style": {"width": "180px", "height": "180px", "borderRadius": "90px", "backgroundColor": "#ec4899", "position": "absolute", "left": "80px"}},
+                {
+                    "tag": "div",
+                    "style": {
+                        "width": "180px", "height": "180px", "borderRadius": "90px", "backgroundColor": "#38bdf8",
+                        "position": "absolute", "right": "80px",
+                        prop: "screen" if prop == "mixBlendMode" else "hidden"
+                    },
+                    "animations": [
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": "screen", "to": "multiply"} if prop == "mixBlendMode" else {"from": "hidden", "to": "visible"}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": "multiply", "to": "screen"} if prop == "mixBlendMode" else {"from": "visible", "to": "hidden"}}}
+                    ]
+                }
             ]
         }]
 
-    # 12. Media, Tables & Everything else
+    # 12. Media, Tables & General fallback
+    elif prop in ("width", "minWidth", "maxWidth"):
+        tagline = f"Controls horizontal dimension bounds via {prop}."
+        options = ["240px", "400px", "560px", "80%"]
+        syntax = '<length> | <percentage>'
+        val1, val2, val3 = "240px", "560px", "240px"
+        demo_nodes = [{
+            "tag": "div",
+            "style": {
+                "width": "240px", "height": "220px", "backgroundColor": "#6366f1", "borderRadius": "16px",
+                "display": "flex", "flexDirection": "column", "justifyContent": "center",
+                "alignItems": "center", "boxShadow": "0 15px 35px rgba(99, 102, 241, 0.35)"
+            },
+            "animations": [
+                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"width": {"from": "240px", "to": "560px"}}},
+                {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"width": {"from": "560px", "to": "240px"}}}
+            ],
+            "children": [
+                {"tag": "h2", "content": f"{prop} Sweep", "style": {"fontSize": "28px", "fontWeight": 900, "color": "#ffffff"}},
+                {"tag": "span", "content": "Width transitioning smoothly", "style": {"fontSize": "16px", "color": "#e0e7ff", "marginTop": "6px"}}
+            ]
+        }]
+
+    elif prop in ("height", "minHeight", "maxHeight"):
+        tagline = f"Controls vertical dimension bounds via {prop}."
+        options = ["120px", "220px", "320px", "60%"]
+        syntax = '<length> | <percentage>'
+        val1, val2, val3 = "120px", "300px", "120px"
+        demo_nodes = [{
+            "tag": "div",
+            "style": {
+                "width": "460px", "height": "120px", "backgroundColor": "#0ea5e9", "borderRadius": "16px",
+                "display": "flex", "flexDirection": "column", "justifyContent": "center",
+                "alignItems": "center", "boxShadow": "0 15px 35px rgba(14, 165, 233, 0.35)"
+            },
+            "animations": [
+                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"height": {"from": "120px", "to": "300px"}}},
+                {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"height": {"from": "300px", "to": "120px"}}}
+            ],
+            "children": [
+                {"tag": "h2", "content": f"{prop} Sweep", "style": {"fontSize": "28px", "fontWeight": 900, "color": "#ffffff"}},
+                {"tag": "span", "content": "Height transitioning smoothly", "style": {"fontSize": "16px", "color": "#f0f9ff", "marginTop": "6px"}}
+            ]
+        }]
+
     elif prop in ("objectFit", "objectPosition", "tableLayout", "borderCollapse", "borderSpacing", "captionSide"):
         tagline = f"Specifies media or tabular formatting via {prop}."
         options = ["cover", "contain", "auto", "separate", "12px", "top"]
         syntax = f'"{prop}": <value>'
+        val1, val2, val3 = "Option A", "Option B", "Option A"
         demo_nodes = [{
             "tag": "div",
             "style": {
                 "width": "460px", "height": "240px", "backgroundColor": "#1e293b", "borderRadius": "16px",
                 "border": "2px solid #38bdf8", "display": "flex", "flexDirection": "column",
-                "justifyContent": "center", "alignItems": "center"
+                "justifyContent": "center", "alignItems": "center", "transform": "scale(0.9)"
             },
             "animations": [
-                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"opacity": {"from": 0.4, "to": 1.0}}},
-                {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"opacity": {"from": 1.0, "to": 0.4}}}
+                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "scale(0.9)", "to": "scale(1.08)"}}},
+                {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "scale(1.08)", "to": "scale(0.9)"}}}
             ],
             "children": [
                 {"tag": "h2", "content": f"{prop}", "style": {"fontSize": "28px", "fontWeight": 900, "color": "#ffffff"}},
@@ -1615,22 +1888,23 @@ def generate_scene_for_prop(prop, idx, total):
             ]
         }]
 
-    # General fallback for any remaining property
+    # General fallback
     else:
         tagline = f"Demonstrates the {prop} CSS style property."
         options = ["standard", "accent", "highlight", "active"]
         syntax = f'"{prop}": <value>'
+        val1, val2, val3 = "State 1", "State 2", "State 1"
         demo_nodes = [{
             "tag": "div",
             "style": {
                 "width": "460px", "height": "240px", "backgroundColor": theme["card_bg"],
                 "border": f"2px solid {theme['accent']}", "borderRadius": "16px", "display": "flex",
                 "flexDirection": "column", "justifyContent": "center", "alignItems": "center",
-                "boxShadow": f"0 15px 35px rgba(0,0,0,0.5)"
+                "boxShadow": f"0 15px 35px rgba(0,0,0,0.5)", "transform": "scale(0.9)"
             },
             "animations": [
-                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"opacity": {"from": 0.3, "to": 1.0}}},
-                {"trigger": "1.3s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"opacity": {"from": 1.0, "to": 0.3}}}
+                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "scale(0.9)", "to": "scale(1.08)"}}},
+                {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "scale(1.08)", "to": "scale(0.9)"}}}
             ],
             "children": [
                 {"tag": "h2", "content": f"{prop}", "style": {"fontSize": "32px", "fontWeight": 900, "color": "#ffffff"}},
@@ -1638,7 +1912,8 @@ def generate_scene_for_prop(prop, idx, total):
             ]
         }]
 
-    stage = make_stage(options, demo_nodes, theme)
+    live_badge = build_live_badge(prop, val1, val2, val3, theme)
+    stage = make_stage(options, demo_nodes, live_badge, theme)
     header = build_header(prop, idx, total, tagline, theme)
     footer = build_footer(syntax, theme)
 
@@ -1651,7 +1926,7 @@ def generate_scene_for_prop(prop, idx, total):
                 "tag": "div",
                 "style": {
                     "display": "flex", "flexDirection": "column", "width": "100%", "height": "100%",
-                    "padding": "40px 60px", "justifyContent": "spaceBetween"
+                    "padding": "36px 54px", "justifyContent": "spaceBetween"
                 },
                 "children": [header, stage, footer]
             }
