@@ -3,7 +3,7 @@
 Deterministic, frame-scrubbing safe 2D particle simulation engine in the Rust (`j2v`) video engine. Powered by a mathematically pure Mulberry32 PRNG matching the JavaScript engine, rendering celebratory bursts, ambient weather effects, floating embers, and magical sparkles.
 
 - **Tag**: `<particles>`
-- **Example project**: [`examples/particles-demo.json`](file:///root/orca/workspaces/j2v-HiC/rust-viability/rust/examples/particles-demo.json)
+- **Example project**: [`examples/particles-demo.json`](../examples/particles-demo.json)
 - **Rendered video**: `/tmp/particles-demo.mp4`
 - **Determinism**: 100% reproducible at any timestamp. Scrubbing or seeking to frame *N* calculates the exact same particle positions, sizes, and colors without simulating preceding frames sequentially.
 

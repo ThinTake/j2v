@@ -1,0 +1,10 @@
+# Shell scripts must stay LF. On Windows, `core.autocrlf=true` rewrites them to
+# CRLF on checkout, and bash inside a Linux container then fails with
+# `$'\r': command not found`.
+*.sh text eol=lf
+
+# Entrypoints / configs consumed by containers or other Unix tooling.
+*.bash text eol=lf
+Dockerfile text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf

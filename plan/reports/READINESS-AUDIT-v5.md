@@ -1,6 +1,6 @@
 # READINESS-AUDIT-v5 — Re-review after the fix batch
 
-**Baseline reviewed:** commit `4e5cb11` + the uncommitted fix batch in the working tree (18 modified files + `rust/scripts/selfcheck.sh`).
+**Baseline reviewed:** commit `4e5cb11` + the uncommitted fix batch in the working tree (18 modified files + `scripts/selfcheck.sh`).
 **Method:** every item from `READINESS-AUDIT-v4.md` was re-verified against the rebuilt binary — source inspection **plus** empirical runtime probes (rendered frames analyzed by pixel census, foreign-CWD path tests, ad-hoc fixture projects).
 
 ## Verdict
@@ -28,7 +28,7 @@ One P1 remains (asset-relative paths for `<captions>`/`<terminal>`), plus a shor
 - **§5.5 3d `catch_unwind`:** present (`j2v-3d/src/abi.rs:57`) ✅
 - **§5.6 `data:` URIs:** handled for images (`assets.rs:41`) **and** audio (`decode.rs:189,245`) ✅
 - **§5.7 chart `attrs.src`:** contract settled by documentation — validator emits a warning *"attrs.src is not supported … provide series inline via attrs.data"* ✅ (consistent, no acceptance/rendering contradiction left)
-- **§7 CI gate:** `rust/scripts/selfcheck.sh` exists and **passes**: build → `cargo test --workspace` → per-example `validate --json` (0 errors) + `duration`. This gate would have caught both v4 P0s. ✅
+- **§7 CI gate:** `scripts/selfcheck.sh` exists and **passes**: build → `cargo test --workspace` → per-example `validate --json` (0 errors) + `duration`. This gate would have caught both v4 P0s. ✅
 - **§5.8 hr/ul/li:** rendered as generic blocks — `hr` paints its box (720 px yellow bar at exact 180×4), `ul>li` paints child text. No bullet/number semantics; acceptable, document (see §4.3 below).
 
 ## 3. Remaining issues (hand-off backlog)
@@ -52,7 +52,7 @@ Fix: join `base_dir` (the pattern is right there in `assets.rs:20` `with_base_di
 
 ### P3 — documentation polish
 
-- `hr`/`ul`/`li` render as plain blocks/text without list semantics (no bullets, no numbering). Fine, but state it in `rust/README.md`.
+- `hr`/`ul`/`li` render as plain blocks/text without list semantics (no bullets, no numbering). Fine, but state it in `README.md`.
 - Still-unlisted `KNOWN_TAGS` tags (`pre`, `blockquote`, `figure`, `figcaption`, `section`, `br`, `void`) intentionally warn as unknown — document this as the deliberate "implement-on-demand" list.
 - `<strong>`/`<em>` block nodes paint plain text (no weight/style change on the block itself; inline `strong` inside table/HTML-rich cells is supported).
 
@@ -64,4 +64,4 @@ Release-build perf comparison (~4× slower than Chrome claim from v3) still **un
 
 - Corpus: **0 errors / 7 warnings** (all triaged above), all `j2v duration` pass.
 - Tests: **369 passed / 0 failed** across 24 test binaries; clean build, 0 warnings.
-- Gate: `bash rust/scripts/selfcheck.sh` → green.
+- Gate: `bash scripts/selfcheck.sh` → green.

@@ -3,7 +3,7 @@
 A high-performance terminal emulator and command-line showcase node in the Rust (`j2v`) video engine. Renders animated scripted typing workflows, asciicast `.cast` replay streams, macOS-style window chrome, and full 16/256/24-bit truecolor ANSI escape sequences with sub-millisecond frame rendering.
 
 - **Tag**: `<terminal>`
-- **Example project**: [`examples/terminal-demo.json`](file:///root/orca/workspaces/j2v-HiC/rust-viability/rust/examples/terminal-demo.json)
+- **Example project**: [`examples/terminal-demo.json`](../examples/terminal-demo.json)
 - **Rendered video**: `/tmp/terminal-demo.mp4`
 - **Monospace Consistency**: Employs bundled `Noto Sans Mono` variable fonts directly inside the Skia render pipeline, guaranteeing identical character grid metrics across Linux, macOS, and Windows without OS font dependencies.
 

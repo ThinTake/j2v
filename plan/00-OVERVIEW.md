@@ -176,7 +176,7 @@ As requested, this plan intentionally bounds the scope to build an uncompromised
 
 ---
 
-## 6. Document Roadmap in `rust-plan/`
+## 6. Document Roadmap in `plan/`
 
 The complete plan is broken down into modular, dedicated specifications:
 

@@ -485,7 +485,7 @@ Compress-Archive -Path "dist\$PKG_NAME\*" -DestinationPath "dist\$PKG_NAME.zip" 
 
 ### Release Optimization Profile (`Cargo.toml`)
 
-To achieve optimal runtime throughput and minimal binary footprint, add a dedicated release profile to [`rust/Cargo.toml`](file:///root/orca/workspaces/j2v-HiC/rust-viability/rust/Cargo.toml):
+To achieve optimal runtime throughput and minimal binary footprint, add a dedicated release profile to [`Cargo.toml`](Cargo.toml):
 
 ```toml
 [profile.release]
@@ -579,6 +579,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact_name }}
-          path: rust/dist/*.${{ matrix.archive_ext }}
+          path: dist/*.${{ matrix.archive_ext }}
 ```
 

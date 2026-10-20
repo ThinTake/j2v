@@ -1,0 +1,71 @@
+# J2V Source-Available License & Community Trust Covenant
+
+**Licensor**: ThinTake (OPC) Private Limited ("ThinTake")  
+**Product**: J2V Native Video Engine ("Software")  
+**Copyright**: (c) 2026 ThinTake (OPC) Private Limited. All rights reserved.
+
+---
+
+### 1. Grant of License (Free Tier: Individuals & Small Teams $\le$ 2 People)
+Subject to the terms and restrictions herein, ThinTake grants a royalty-free, non-exclusive, worldwide license to use, inspect, study, privately modify, compile, and execute the Software locally if you qualify under the **Small Entity Threshold**:
+
+* **Who Qualifies for Free Use**:
+  1. Any **individual natural person** working for themselves.
+  2. Any business, team, agency, startup, or organization that has **no more than two (2) people** (calculating the total count of founders, full-time/part-time employees, and active contractors combined).
+
+---
+
+### 2. Output & Commercial Use (The 2-Person Rule)
+
+#### 2.1 Full Freedom of Generated Output
+* **You own all media you create**: You own all right, title, and interest in and to any videos, animations, images, audio files, or filmstrips exported using the Software ("Generated Output").
+* **Free Commercial Monetization for Qualifying Entities**: If you or your organization qualify under the $\le 2$ person threshold (Section 1), you are **100% free** to commercially monetize your Generated Output without paying royalties or licensing fees. This includes:
+  - Personal channel monetization (YouTube AdSense, TikTok, Instagram Reels, sponsorships);
+  - **Freelance client work and commercial commissions** (e.g., solo freelancers or 2-person agencies creating and delivering videos to paying clients);
+  - Business marketing, ads, product launches, courses, and promotional content.
+
+#### 2.2 When a Paid Commercial License is REQUIRED (Teams of 3+ People)
+A written **Commercial License** from ThinTake is mandatory if:
+1. **Large Teams / Agencies**: Your organization, company, agency, or studio has **three (3) or more people** (including employees and contractors) using or benefiting from the Software; OR
+2. **Enterprise Client Deployments**: You are integrating or deploying J2V into an automated rendering pipeline, backend service, or internal tooling for an organization that has **three (3) or more people**.
+
+---
+
+### 3. Exclusive Commercial Rights for ThinTake (Software & Service Restrictions)
+ThinTake (OPC) Private Limited reserves **all exclusive commercial rights** in the Software itself.
+
+Except as expressly permitted under Section 4 or via a written Commercial Agreement from ThinTake, you may NOT:
+1. Distribute, sell, lease, sublicense, or publicly host pre-compiled binaries of the Software (e.g., `j2v.exe`, container images, or package registry releases on crates.io, Homebrew, winget, npm, etc.).
+2. Use the Software to provide a public commercial cloud rendering service, video-rendering API, or software-as-a-service (SaaS) to third parties.
+3. Incorporate the Software, in whole or in part, into any commercial software product or competing engine.
+
+---
+
+### 4. Contribution Safe Harbor (Public Forking & Pull Requests)
+To encourage community collaboration, bug fixes, and feature improvements:
+1. **GitHub Forking**: You MAY fork this repository publicly on GitHub solely for the purpose of developing, testing, and submitting Pull Requests upstream to the official J2V repository.
+2. **Inbound Rights**: By submitting a Pull Request, issue patch, or contribution to ThinTake, you grant ThinTake a perpetual, irrevocable, worldwide, transferable, royalty-free license to use, modify, distribute, sublicense, and commercialize your contribution under this License and any future commercial offerings.
+
+---
+
+### 5. Community Trust Covenant (Springing GPLv3 Anti-Rug-Pull Guarantee)
+ThinTake commits to keeping the core J2V engine source-available and permanently free for individuals and small teams ($\le 2$ people). To guarantee this commitment:
+
+1. **Trigger Events**: If ThinTake (OPC) Private Limited (or any successor entity):
+   - (a) Makes the source code of the currently available Software modules private, closed-source, or unavailable to the public; OR
+   - (b) Requires a mandatory fee, paywall, or paid subscription for individuals or entities with $\le 2$ people for features that were previously free under Section 1; OR
+   - (c) Ceases development and abandons public distribution of the Software without appointing a successor custodian;
+
+2. **Springing License to GPLv3**: Immediately upon the occurrence of any Trigger Event, **all restrictions in Section 2.2 and Section 3 shall automatically become void**, and this Software (including all versions and commits previously released under this License) shall automatically and irrevocably transition to be licensed under the **GNU General Public License, Version 3.0 (GPLv3)**. From that moment forward, any user may exercise all rights granted by GPLv3.
+
+---
+
+### 6. Commercial Licensing Inquiries
+If your company, studio, or agency has three (3) or more people, or if you wish to run a cloud rendering cluster or embed J2V into commercial software, please contact:  
+**ThinTake (OPC) Private Limited**  
+Email: [contact@thintake.com]
+
+---
+
+### 7. Disclaimer of Warranties
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THINTAKE (OPC) PRIVATE LIMITED OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY.

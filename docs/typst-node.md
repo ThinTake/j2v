@@ -3,7 +3,7 @@
 Scientific, technical, and mathematical notation in the Rust (`j2v`) engine powered by Typst. Renders equations directly into vector paths with Skia using bundled New Computer Modern Math fonts—no browser, no LaTeX installation, and no external font files needed.
 
 - **Tags**: `<math>` or `<typst>` (interchangeable aliases)
-- **Example project**: [`examples/typst-math-demo.json`](file:///root/orca/workspaces/j2v-HiC/rust-viability/rust/examples/typst-math-demo.json)
+- **Example project**: [`examples/typst-math-demo.json`](../examples/typst-math-demo.json)
 - **Rendered demo**: `examples/assets/typst-math-demo.mp4`
 
 ---

@@ -3,7 +3,7 @@
 Real-time 3D animation, declarative geometric primitives, and glTF/GLB model rendering in the Rust (`j2v`) video engine. Powered by an offscreen hardware-accelerated WGPU pipeline and Kiss3d, packaged as an independent dynamic extension (`libj2v_3d.so` / `j2v_3d.dll` / `libj2v_3d.dylib`) loaded at runtime on demand.
 
 - **Tag**: `<3d>`
-- **Example project**: [`examples/3d-demo.json`](file:///root/orca/workspaces/j2v-HiC/rust-viability/rust/examples/3d-demo.json)
+- **Example project**: [`examples/3d-demo.json`](../examples/3d-demo.json)
 - **Transparency**: True alpha channel support—3D objects blend directly over 2D Skia gradients, container cards, and video scenes.
 
 ---

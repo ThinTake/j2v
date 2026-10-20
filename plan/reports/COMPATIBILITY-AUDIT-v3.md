@@ -188,7 +188,7 @@ remaining unsupported CSS properties.
 
 ### 3.2 🔴 Schema validation still absent
 
-Confirmed: no `validate` symbol anywhere in `rust/crates`. The TS side runs `nodeRegistry` plugins
+Confirmed: no `validate` symbol anywhere in `crates`. The TS side runs `nodeRegistry` plugins
 whose `validate()` returns typed `error` / `warning` issues for attr bounds, duplicate ids, media
 overlap, narrator collisions, cue-time absoluteness and z-order boxes.
 
@@ -273,7 +273,7 @@ implemented.
 
 ## 5. Performance
 
-Targets from `rust-plan/08-MULTIPHASE-ROADMAP-AND-EVALUATION.md` §3.2.
+Targets from `plan/08-MULTIPHASE-ROADMAP-AND-EVALUATION.md` §3.2.
 
 ### 5.1 Methodology note
 
@@ -391,9 +391,9 @@ git worktree add /root/opencode-ab 104b22c
 | New animatables verified | probe: `fontSize`, `width`, `height`, `top`, `left`, `borderTopWidth`, `borderTopLeftRadius`, `lineHeight`, `wordSpacing`, `minWidth` all APPLIED |
 | Font mismatch fixed | `layout_bridge.rs:363` now `"Google Sans"` |
 | Tables unchanged | 2×3 table probe, pixel-identical to v2 |
-| Validator absent | no `validate` symbol in `rust/crates` |
+| Validator absent | no `validate` symbol in `crates` |
 | `transformStyle` unwired | `style.rs`, zero references elsewhere |
 | Typing config gap | `AnimationIn` lacks `humanize` / `caretColor` / `seed` |
 | No perf regression | interleaved A/B, 3 rounds each |
-| Perf targets | `rust-plan/08-MULTIPHASE-ROADMAP-AND-EVALUATION.md` §3.2 |
-| v2 baseline | `rust-plan/reports/COMPATIBILITY-AUDIT-v2.md` @ `104b22c` |
+| Perf targets | `plan/08-MULTIPHASE-ROADMAP-AND-EVALUATION.md` §3.2 |
+| v2 baseline | `plan/reports/COMPATIBILITY-AUDIT-v2.md` @ `104b22c` |

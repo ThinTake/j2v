@@ -11,7 +11,7 @@ Final measured state:
 
 | Check | Result |
 |-------|--------|
-| Corpus (26 projects: `rust/examples/*` + `../examples/*/project.json` + `bundled.json`) | **0 errors / 0 warnings**, all `j2v duration` OK |
+| Corpus (26 projects: `examples/*` + `../examples/*/project.json` + `bundled.json`) | **0 errors / 0 warnings**, all `j2v duration` OK |
 | Test suite | **371 passed / 0 failed** (up from 369), clean build, 0 warnings |
 | `bash scripts/selfcheck.sh` (build → tests → validate + duration per example) | **green** |
 | MCP stdio server | initializes correctly (`initialize` handshake → capabilities.tools) |
@@ -41,7 +41,7 @@ A regression test (`test_render_terminal_node_with_base_dir`, `terminal_node.rs:
 
 ### P3 · documentation polish — **DONE**
 
-`rust/README.md` gained an "HTML Vocabulary & Block Semantics" section covering: the full table-tag model with the `<col span>` inertness caveat; `<hr>` as a styled divider; `<ul>/<ol>/<li>` as vertical blocks with the no-auto-bullets caveat; `<strong>/<em>` as plain-text blocks (set `fontWeight`/`fontStyle` or use inline markup); and the deliberate implement-on-demand tag list (`pre`, `blockquote`, `figure`, `figcaption`, `section`, `br`, `void`).
+`README.md` gained an "HTML Vocabulary & Block Semantics" section covering: the full table-tag model with the `<col span>` inertness caveat; `<hr>` as a styled divider; `<ul>/<ol>/<li>` as vertical blocks with the no-auto-bullets caveat; `<strong>/<em>` as plain-text blocks (set `fontWeight`/`fontStyle` or use inline markup); and the deliberate implement-on-demand tag list (`pre`, `blockquote`, `figure`, `figcaption`, `section`, `br`, `void`).
 
 ## Only open item (unchanged, environment-blocked)
 
@@ -49,6 +49,6 @@ A regression test (`test_render_terminal_node_with_base_dir`, `terminal_node.rs:
 
 ## Leave-behind
 
-- `rust/scripts/selfcheck.sh` is the standing regression gate; wire it into CI.
+- `scripts/selfcheck.sh` is the standing regression gate; wire it into CI.
 - The remaining warnings-free corpus + 371 tests + foreign-CWD fixture (`/tmp/opencode/proj/cp.fix.json` + `subs.srt`) make a compact smoke harness if expanded.
 - Recommend committing the uncommitted fix batch (9 files) — it is fully verified and tested.

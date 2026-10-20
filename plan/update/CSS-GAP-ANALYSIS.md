@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-16
 **Baseline:** `a19b391` + in-flight working-tree changes (`table_node.rs`, table styles)
-**Companion:** `rust-plan/reports/COMPATIBILITY-AUDIT-v3.md`
+**Companion:** `plan/reports/COMPATIBILITY-AUDIT-v3.md`
 **Nature:** plan only. No source files were modified in producing this document.
 
 ---
@@ -186,7 +186,7 @@ grep -rhoE "pub [a-z_]+:" $T/src/style/ | sort -u
 #      `order` does NOT (requires child pre-sorting)
 
 # Confirm what converter.rs already maps
-grep -c "inset\|justify_items\|justify_self\|box_sizing" rust/crates/j2v-layout/src/converter.rs
+grep -c "inset\|justify_items\|justify_self\|box_sizing" crates/j2v-layout/src/converter.rs
 
 # Regression suite
 cd rust && cargo test          # 250 passed expected

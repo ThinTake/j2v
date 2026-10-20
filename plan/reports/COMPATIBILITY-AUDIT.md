@@ -1,7 +1,7 @@
 # HTML/CSS & Node Compatibility Audit — `j2v-rs` vs. the TypeScript Engine
 
 **Date:** 2026-10-14
-**Scope:** `rust/crates/*` (9 crates) compared against `packages/core` + `packages/nodes-extended`
+**Scope:** `crates/*` (9 crates) compared against `packages/core` + `packages/nodes-extended`
 **Baseline commit:** `e53aa1f` (`rust: add <qrcode> node via qrcode-generator`)
 **Method:** static analysis + empirical probes against the compiled crates + usage census of 2 099 nodes / 11 234 style declarations across all 72 project files in the repo
 **Nature of this document:** read-only assessment. No source files were modified.
@@ -117,7 +117,7 @@ rely on, and it fails without any signal at all.
 
 ### 3.4 Declared in the `Style` struct but never read anywhere
 
-Verified by repo-wide grep — these appear in `style.rs` and nowhere else in `rust/crates/`:
+Verified by repo-wide grep — these appear in `style.rs` and nowhere else in `crates/`:
 
 | Field | Line | Consequence |
 |---|---|---|
@@ -408,7 +408,7 @@ the product, not just tooling.
 
 ## 6. Performance vs. Plan Targets
 
-Targets are from `rust-plan/08-MULTIPHASE-ROADMAP-AND-EVALUATION.md` §3.2.
+Targets are from `plan/08-MULTIPHASE-ROADMAP-AND-EVALUATION.md` §3.2.
 
 | Metric | Chrome engine | `j2v-rs` CPU target | Measured | Verdict |
 |---|---|---|---|---|
@@ -417,7 +417,7 @@ Targets are from `rust-plan/08-MULTIPHASE-ROADMAP-AND-EVALUATION.md` §3.2.
 | 1080p throughput | 20 – 50 fps | 60 – 100 fps | **6.9 – 12.2 fps** | ❌ ~7× under |
 | Binary size | ~180 MB | ~35 MB | **81 MB** | 🟡 2.3× over |
 
-Measured on `rust/examples/`, 1920×1080:
+Measured on `examples/`, 1920×1080:
 
 | Project | Frames | Throughput |
 |---|---|---|
@@ -517,7 +517,7 @@ the Rust engine stand on their own; the speed argument does not.
 
 ## Appendix A — Reproducing these findings
 
-All probes were run out-of-tree against the compiled crates, leaving `rust/` untouched.
+All probes were run out-of-tree against the compiled crates, leaving the engine untouched.
 
 ```bash
 # CSS property coverage + node census
@@ -558,4 +558,4 @@ cd /tmp/opencode/compat-probe && cargo run --release
 | `shiki` has no Rust counterpart | `painter.rs:710` handles `code` only |
 | Preset rotation dropped | `painter.rs:118-122` |
 | Measure font `sans-serif` vs. paint font `Google Sans` | `layout_bridge.rs` vs. `painter.rs` |
-| Perf targets | `rust-plan/08-MULTIPHASE-ROADMAP-AND-EVALUATION.md` §3.2 |
+| Perf targets | `plan/08-MULTIPHASE-ROADMAP-AND-EVALUATION.md` §3.2 |

@@ -317,7 +317,7 @@ TTS synthesis for `<narrator>` is still not implemented.
 
 ## 5. Performance
 
-Targets from `rust-plan/08-MULTIPHASE-ROADMAP-AND-EVALUATION.md` §3.2.
+Targets from `plan/08-MULTIPHASE-ROADMAP-AND-EVALUATION.md` §3.2.
 
 | Metric | Chrome | CPU target | v1 measured | v2 measured | Verdict |
 |---|---|---|---|---|---|
@@ -375,7 +375,7 @@ highest-leverage remaining item for an LLM-driven pipeline.
 
 ## Appendix A — Reproducing these findings
 
-All probes were run out-of-tree against the compiled crates; `rust/` was never modified.
+All probes were run out-of-tree against the compiled crates; the engine was never modified.
 
 ```bash
 # Build + full test suite
@@ -421,5 +421,5 @@ cd /tmp/opencode/compat-probe && cargo run --release
 | `ParagraphCache` fixed | `text.rs:796-815` |
 | Phase 6 styles | `style.rs` +9 fields; `clip_path.rs`, `mask.rs`; scene 21 render |
 | Validator absent | no `validate` symbol in `j2v-types` / `j2v-cli` |
-| Perf targets | `rust-plan/08-MULTIPHASE-ROADMAP-AND-EVALUATION.md` §3.2 |
-| v1 baseline | `rust-plan/reports/COMPATIBILITY-AUDIT.md` @ `e53aa1f` |
+| Perf targets | `plan/08-MULTIPHASE-ROADMAP-AND-EVALUATION.md` §3.2 |
+| v1 baseline | `plan/reports/COMPATIBILITY-AUDIT.md` @ `e53aa1f` |

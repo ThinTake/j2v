@@ -114,7 +114,7 @@ This document defines the actionable, step-by-step engineering roadmap for build
   - Automated unit tests validating easing values at $\tau \in [0.0, 0.5, 1.0]$.
   - Visual frame sequence verifying smooth motion trajectories without jump artifacts.
   - Per-preset regression tests: cut midpoint blends (differs from both endpoints) and renders byte-identical pixels on repeat; 1080p blend budget < 500ms worst case (measured 5–90ms).
-  - Demo video `rust/examples/transition-demo.mp4` (from `transition-demo.json`) covers every preset and its options.
+  - Demo video `examples/transition-demo.mp4` (from `transition-demo.json`) covers every preset and its options.
 
 ---
 
@@ -167,16 +167,16 @@ This document defines the actionable, step-by-step engineering roadmap for build
 
 ---
 
-## 4. Summary of Plan Artifacts in `rust-plan/`
+## 4. Summary of Plan Artifacts in `plan/`
 
 The complete blueprint is recorded across the following files:
 
-1. **[`00-OVERVIEW.md`](file:///root/orca/workspaces/j2v-HiC/rust-viability/rust-plan/00-OVERVIEW.md)**: System design, crate workspace, comparisons with Takumi and fframes.
-2. **[`01-TIMELINE-AND-NARRATION-SYNC.md`](file:///root/orca/workspaces/j2v-HiC/rust-viability/rust-plan/01-TIMELINE-AND-NARRATION-SYNC.md)**: Grammar, DAG cycle detection, topological solver, speech pace estimation, and frame query engine.
-3. **[`02-DSL-SCHEMA-AND-AST.md`](file:///root/orca/workspaces/j2v-HiC/rust-viability/rust-plan/02-DSL-SCHEMA-AND-AST.md)**: Serde AST, CSS style property models, length/color deserializers, variable interpolation.
-4. **[`03-LAYOUT-ENGINE-TAFFY.md`](file:///root/orca/workspaces/j2v-HiC/rust-viability/rust-plan/03-LAYOUT-ENGINE-TAFFY.md)**: Taffy integration, style mapping, intrinsic text measurement bridge, and layout/paint caching.
-5. **[`04-SKIA-RENDERING-PIPELINE.md`](file:///root/orca/workspaces/j2v-HiC/rust-viability/rust-plan/04-SKIA-RENDERING-PIPELINE.md)**: GPU context (Vulkan/Metal), SkParagraph typography, SVG DOM, Skottie Lottie motion, pixel extraction.
-6. **[`05-ANIMATION-AND-INTERPOLATION.md`](file:///root/orca/workspaces/j2v-HiC/rust-viability/rust-plan/05-ANIMATION-AND-INTERPOLATION.md)**: Cubic-bezier solver, spring physics, preset entrance/exits, transform decomposition, Oklab color lerp.
-7. **[`06-CORE-VISUAL-NODES.md`](file:///root/orca/workspaces/j2v-HiC/rust-viability/rust-plan/06-CORE-VISUAL-NODES.md)**: Complete implementation details for containers, typography, images, SVG, shapes, Lottie, and narrator anchors.
-8. **[`07-VIDEO-ENCODING-AND-CLI.md`](file:///root/orca/workspaces/j2v-HiC/rust-viability/rust-plan/07-VIDEO-ENCODING-AND-CLI.md)**: In-memory FFmpeg video encoding pipeline, standalone CLI suite, agent diagnostics, and compiler-free distribution.
-9. **[`08-MULTIPHASE-ROADMAP-AND-EVALUATION.md`](file:///root/orca/workspaces/j2v-HiC/rust-viability/rust-plan/08-MULTIPHASE-ROADMAP-AND-EVALUATION.md)**: Phased execution plan, verification protocols, and performance benchmark targets.
+1. **[`00-OVERVIEW.md`](00-OVERVIEW.md)**: System design, crate workspace, comparisons with Takumi and fframes.
+2. **[`01-TIMELINE-AND-NARRATION-SYNC.md`](01-TIMELINE-AND-NARRATION-SYNC.md)**: Grammar, DAG cycle detection, topological solver, speech pace estimation, and frame query engine.
+3. **[`02-DSL-SCHEMA-AND-AST.md`](02-DSL-SCHEMA-AND-AST.md)**: Serde AST, CSS style property models, length/color deserializers, variable interpolation.
+4. **[`03-LAYOUT-ENGINE-TAFFY.md`](03-LAYOUT-ENGINE-TAFFY.md)**: Taffy integration, style mapping, intrinsic text measurement bridge, and layout/paint caching.
+5. **[`04-SKIA-RENDERING-PIPELINE.md`](04-SKIA-RENDERING-PIPELINE.md)**: GPU context (Vulkan/Metal), SkParagraph typography, SVG DOM, Skottie Lottie motion, pixel extraction.
+6. **[`05-ANIMATION-AND-INTERPOLATION.md`](05-ANIMATION-AND-INTERPOLATION.md)**: Cubic-bezier solver, spring physics, preset entrance/exits, transform decomposition, Oklab color lerp.
+7. **[`06-CORE-VISUAL-NODES.md`](06-CORE-VISUAL-NODES.md)**: Complete implementation details for containers, typography, images, SVG, shapes, Lottie, and narrator anchors.
+8. **[`07-VIDEO-ENCODING-AND-CLI.md`](07-VIDEO-ENCODING-AND-CLI.md)**: In-memory FFmpeg video encoding pipeline, standalone CLI suite, agent diagnostics, and compiler-free distribution.
+9. **[`08-MULTIPHASE-ROADMAP-AND-EVALUATION.md`](08-MULTIPHASE-ROADMAP-AND-EVALUATION.md)**: Phased execution plan, verification protocols, and performance benchmark targets.

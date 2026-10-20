@@ -23,7 +23,7 @@
 **All P0s from the v3 review are fixed** except two new P0s introduced by the fixes themselves:
 
 - **P0-§2** — `${var}` in any typed field (`Color`, `LengthPercentage`) now hard-fails validation. `examples/showcase-mega.json` — his own flagship project — reports 5 errors. Validates-only failure (render works), but the gate is now closed on exactly the feature the DSL advertises.
-- **P0-§3** — hyphens in node ids break the entire relative-time grammar (`until:`, `triggerBy`, `start`). `rust/examples/narrator-demo.json` — added in this very commit — does not load at all ("Parse error for time expression 'until:narrator-en@end'").
+- **P0-§3** — hyphens in node ids break the entire relative-time grammar (`until:`, `triggerBy`, `start`). `examples/narrator-demo.json` — added in this very commit — does not load at all ("Parse error for time expression 'until:narrator-en@end'").
 
 Everything else in §4–§7 is quality-of-work, not correctness blockers, but §4 is what an author/agent will see on every project.
 
@@ -118,7 +118,7 @@ Full-repro script (each line is one project, run `j2v duration` on each):
 
 ### Blast radius
 
-Hits all three of the primitives the repo treats as load-bearing (`triggerBy`, `start` offsets, `until:<id>@<anchor>` durations). Kebab-case ids are the most natural convention for an agent writing new JSON, so this will be hit immediately. **`rust/examples/narrator-demo.json` (added in `5b2f92f`) does not load at all** — it uses `narrator-en` and dies on `until:narrator-en@end`. It is the only project in the 25-project corpus that fails `duration`.
+Hits all three of the primitives the repo treats as load-bearing (`triggerBy`, `start` offsets, `until:<id>@<anchor>` durations). Kebab-case ids are the most natural convention for an agent writing new JSON, so this will be hit immediately. **`examples/narrator-demo.json` (added in `5b2f92f`) does not load at all** — it uses `narrator-en` and dies on `until:narrator-en@end`. It is the only project in the 25-project corpus that fails `duration`.
 
 ### Fix
 
@@ -180,7 +180,7 @@ Failure mode: `style: {"visibility": "hidden"}` **passes validation** and then r
 2. **Triage the 22 phantom properties explicitly**, per item:
    - *Implementable for free in Taffy* (converter.rs mapper only): `justifyItems`, `justifySelf`, `boxSizing` (Taffy 0.7.x has native `box_sizing` field), `inset` (not in this list but note it).
    - *One early-return each in `painter.rs` / text path:* `visibility`, `overflowX`, `overflowY`, `wordBreak`.
-   - *Real features:* `order` (needs child pre-sort before Taffy — see rust-plan/update/CSS-GAP-ANALYSIS.md Tier 1), `objectPosition`, `gridTemplateAreas`, the `grid*` shorthands.
+   - *Real features:* `order` (needs child pre-sort before Taffy — see plan/update/CSS-GAP-ANALYSIS.md Tier 1), `objectPosition`, `gridTemplateAreas`, the `grid*` shorthands.
    - *Interactive-only, drop:* `pointerEvents`, `userSelect` — remove from the list (they mislead authors).
    Until implemented, each triaged property should move to an explicit "declared but ignored → warning with that exact wording" bucket (not "unknown"), so the failure mode is loud.
 
@@ -241,7 +241,7 @@ If the studio/players ever need the native engine, the options are (a) a WASM ta
 
 ## 7. Pragmatic next step: CI gate (30 min, headline value-per-minute)
 
-A single script gate would have caught every P0 in v3 and v4. Add `rust/scripts/selfcheck.sh` (or an equivalent CI step) and run it per commit:
+A single script gate would have caught every P0 in v3 and v4. Add `scripts/selfcheck.sh` (or an equivalent CI step) and run it per commit:
 
 ```bash
 #!/usr/bin/env bash
