@@ -2,7 +2,7 @@
 
 The container nodes structure scene hierarchies and control spatial geometry in the J2V engine. Layout is computed by the Rust **Taffy** engine (implementing W3C Flexbox and CSS Grid algorithms), and painted onto the Skia canvas with full support for borders, backgrounds, gradients, shadows, and clipping.
 
-- **Implementation**: [`crates/j2v-layout/src/taffy_bridge.rs`](../crates/j2v-layout/src/taffy_bridge.rs), [`crates/j2v-render/src/layout_bridge.rs`](../crates/j2v-render/src/layout_bridge.rs)
+- **Implementation**: [`crates/j2v-layout/src/engine.rs`](../crates/j2v-layout/src/engine.rs), [`crates/j2v-render/src/layout_bridge.rs`](../crates/j2v-render/src/layout_bridge.rs)
 - **Wiring**: [`crates/j2v-render/src/painter.rs`](../crates/j2v-render/src/painter.rs)
 - **Showcase Example**: [`examples/css-styles-showcase.json`](../examples/css-styles-showcase.json)
 

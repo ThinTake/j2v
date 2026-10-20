@@ -5,7 +5,7 @@ The media nodes handle visual and auditory assets across the J2V rendering engin
 - **Implementation**:
   - Images: [`crates/j2v-render/src/image_node.rs`](../crates/j2v-render/src/image_node.rs), [`crates/j2v-render/src/assets.rs`](../crates/j2v-render/src/assets.rs)
   - Videos: [`crates/j2v-render/src/video.rs`](../crates/j2v-render/src/video.rs)
-  - Audio: [`crates/j2v-audio/src/mixer.rs`](../crates/j2v-audio/src/mixer.rs), [`crates/j2v-audio/src/decode.rs`](../crates/j2v-audio/src/decode.rs)
+  - Audio: [`crates/j2v-audio/src/mix.rs`](../crates/j2v-audio/src/mix.rs), [`crates/j2v-audio/src/decode.rs`](../crates/j2v-audio/src/decode.rs)
 - **Wiring**: [`crates/j2v-render/src/painter.rs`](../crates/j2v-render/src/painter.rs) (`"img"`, `"video"`, `"audio"` arms)
 
 ---
