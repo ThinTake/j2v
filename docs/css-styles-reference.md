@@ -288,6 +288,8 @@ Full support for 4-sided independent borders and CSS outlines (which draw outsid
 | `outlineColor` | Color | Any valid color string | Outline stroke color. |
 | `outlineOffset` | Length | Pixels (`4`, `"4px"`, `"-2px"`) | Offset distance between box edge and outline ring. |
 
+Borders are painted **inside** the border box (CSS semantics): each side fills the band between the outer border edge and the padding box, so `border: "8px solid"` never bleeds outside the element. Where two sides meet, the corner is split along the *join line* (outer corner → inner corner), which means side-specific borders follow rounded corners instead of stopping at them: with only `borderBottom` set, the visible edge wraps both bottom corner arcs and tapers where they meet the padding box. A side whose neighbour has no width owns that whole corner arc.
+
 ---
 
 ## 9. Transforms, Pivots & 3D Depth

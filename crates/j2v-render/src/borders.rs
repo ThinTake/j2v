@@ -1,7 +1,8 @@
 use j2v_types::style::{BorderStyle, Style};
 use j2v_types::values::{Color, LengthPercentage};
 use skia_safe::{
-    Canvas, Color4f, Paint, PaintCap, PaintStyle, Point, RRect, Rect,
+    Canvas, ClipOp, Color4f, Paint, PaintCap, PaintStyle, Path, PathBuilder, PathFillType, PathOp,
+    Point, RRect, Rect,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -329,7 +330,210 @@ pub fn apply_border_style_to_paint(paint: &mut Paint, style: BorderStyle, stroke
     }
 }
 
-/// Renders borders (uniform RRect or directional blueprint strokes) onto canvas.
+/// Identifier for one of the four sides of a border box.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BorderEdge {
+    Top,
+    Right,
+    Bottom,
+    Left,
+}
+
+impl BorderEdge {
+    /// Paint order used by [`render_borders`].
+    pub const ALL: [BorderEdge; 4] = [
+        BorderEdge::Top,
+        BorderEdge::Right,
+        BorderEdge::Bottom,
+        BorderEdge::Left,
+    ];
+}
+
+/// Per-side widths as `[top, right, bottom, left]`.
+fn side_widths(borders: &BorderSides) -> [f32; 4] {
+    [
+        borders.top.width,
+        borders.right.width,
+        borders.bottom.width,
+        borders.left.width,
+    ]
+}
+
+/// Clamps per-side widths so opposite sides never overlap: CSS scales the inner
+/// border edge down rather than letting it collapse.
+fn clamp_widths(rect: Rect, widths: [f32; 4]) -> [f32; 4] {
+    let mut w = widths.map(|x| x.max(0.0));
+    let vertical = w[0] + w[2];
+    if vertical > rect.height() && vertical > 0.0 {
+        let scale = rect.height() / vertical;
+        w[0] *= scale;
+        w[2] *= scale;
+    }
+    let horizontal = w[1] + w[3];
+    if horizontal > rect.width() && horizontal > 0.0 {
+        let scale = rect.width() / horizontal;
+        w[1] *= scale;
+        w[3] *= scale;
+    }
+    w
+}
+
+/// Inner border edge (CSS): `rect` inset by `[top, right, bottom, left]`, with
+/// each corner radius shrinking by the inset applied on its own axis. The inner
+/// curve turns elliptical whenever the two sides meeting at a corner differ in
+/// width — exactly what a browser paints.
+fn inset_rrect(rect: Rect, radii: [f32; 4], insets: [f32; 4]) -> Option<RRect> {
+    let inner = Rect::from_ltrb(
+        rect.left + insets[3],
+        rect.top + insets[0],
+        rect.right - insets[1],
+        rect.bottom - insets[2],
+    );
+    if inner.width() <= 0.0 || inner.height() <= 0.0 {
+        return None;
+    }
+    let [tl, tr, br, bl] = radii;
+    let points = [
+        Point::new((tl - insets[3]).max(0.0), (tl - insets[0]).max(0.0)),
+        Point::new((tr - insets[1]).max(0.0), (tr - insets[0]).max(0.0)),
+        Point::new((br - insets[1]).max(0.0), (br - insets[2]).max(0.0)),
+        Point::new((bl - insets[3]).max(0.0), (bl - insets[2]).max(0.0)),
+    ];
+    Some(RRect::new_rect_radii(inner, &points))
+}
+
+/// The area borders may occupy: the outer border edge minus the inner border edge.
+fn ring_path(outer: RRect, inner: RRect) -> Path {
+    let mut builder = PathBuilder::new();
+    builder.set_fill_type(PathFillType::EvenOdd);
+    builder.add_rrect(outer, None, None);
+    builder.add_rrect(inner, None, None);
+    builder.detach()
+}
+
+/// One of the four corners of the border box.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Corner {
+    TopLeft,
+    TopRight,
+    BottomRight,
+    BottomLeft,
+}
+
+impl BorderEdge {
+    /// The two corners bounding this side, in clockwise box order.
+    fn corners(self) -> (Corner, Corner) {
+        match self {
+            BorderEdge::Top => (Corner::TopLeft, Corner::TopRight),
+            BorderEdge::Right => (Corner::TopRight, Corner::BottomRight),
+            BorderEdge::Bottom => (Corner::BottomRight, Corner::BottomLeft),
+            BorderEdge::Left => (Corner::BottomLeft, Corner::TopLeft),
+        }
+    }
+}
+
+/// Outer and inner corner points of the border box at `corner`. The CSS join
+/// line that splits a corner between its two sides runs between these two points.
+fn corner_points(rect: Rect, widths: [f32; 4], corner: Corner) -> (Point, Point) {
+    let [top, right, bottom, left] = widths;
+    match corner {
+        Corner::TopLeft => (
+            Point::new(rect.left, rect.top),
+            Point::new(rect.left + left, rect.top + top),
+        ),
+        Corner::TopRight => (
+            Point::new(rect.right, rect.top),
+            Point::new(rect.right - right, rect.top + top),
+        ),
+        Corner::BottomRight => (
+            Point::new(rect.right, rect.bottom),
+            Point::new(rect.right - right, rect.bottom - bottom),
+        ),
+        Corner::BottomLeft => (
+            Point::new(rect.left, rect.bottom),
+            Point::new(rect.left + left, rect.bottom - bottom),
+        ),
+    }
+}
+
+/// Region owned by one side: the area between its outer edge and the two CSS join
+/// lines, i.e. the ring restricted to the wedge that both joining sides agree on.
+fn side_wedge(rect: Rect, widths: [f32; 4], edge: BorderEdge) -> Option<Path> {
+    let (start, end) = edge.corners();
+    let (p1, inner1) = corner_points(rect, widths, start);
+    let (p2, inner2) = corner_points(rect, widths, end);
+
+    let direction = |from: Point, to: Point| {
+        let dx = to.x - from.x;
+        let dy = to.y - from.y;
+        let len = (dx * dx + dy * dy).sqrt();
+        (len > f32::EPSILON).then(|| Point::new(dx / len, dy / len))
+    };
+    let d1 = direction(p1, inner1)?;
+    let d2 = direction(p2, inner2)?;
+
+    // Follow both join lines inwards, but stop where they cross so the wedge
+    // stays a simple convex polygon.
+    let cross = |a: Point, b: Point| a.x * b.y - a.y * b.x;
+    let bound = rect.width() + rect.height();
+    let mut reach = bound;
+    let denom = cross(d1, d2);
+    if denom.abs() > 1e-6 {
+        let delta = Point::new(p2.x - p1.x, p2.y - p1.y);
+        let t1 = cross(delta, d2) / denom;
+        let t2 = cross(delta, d1) / denom;
+        if t1 > 0.0 && t2 > 0.0 {
+            reach = reach.min(t1.min(t2));
+        }
+    }
+    if reach <= 0.0 {
+        return None;
+    }
+
+    let extend = |p: Point, d: Point| Point::new(p.x + d.x * reach, p.y + d.y * reach);
+    let mut builder = PathBuilder::new();
+    builder.move_to(p1);
+    builder.line_to(p2);
+    builder.line_to(extend(p2, d2));
+    builder.line_to(extend(p1, d1));
+    builder.close();
+    Some(builder.detach())
+}
+
+/// Paints a single side within the band between the outer and inner border
+/// edges: a stroke centred on the middle of the band (`solid` / `dashed` /
+/// `dotted`), or two offset strokes for `double`. The caller has already clipped
+/// the canvas to that side's region.
+fn stroke_side(canvas: &Canvas, rect: Rect, radii: [f32; 4], widths: [f32; 4], side: &BorderSide) {
+    let mut paint = Paint::default();
+    paint.set_style(PaintStyle::Stroke);
+    paint.set_color4f(side.color, None);
+    paint.set_anti_alias(true);
+
+    if side.style == BorderStyle::Double && side.width >= 3.0 {
+        // Two lines of w/3 separated by a w/3 gap (CSS `double`).
+        paint.set_stroke_width(side.width / 3.0);
+        for factor in [1.0 / 6.0, 5.0 / 6.0] {
+            if let Some(contour) = inset_rrect(rect, radii, widths.map(|w| w * factor)) {
+                canvas.draw_rrect(contour, &paint);
+            }
+        }
+        return;
+    }
+
+    paint.set_stroke_width(side.width);
+    apply_border_style_to_paint(&mut paint, side.style, side.width);
+    if let Some(contour) = inset_rrect(rect, radii, widths.map(|w| w * 0.5)) {
+        canvas.draw_rrect(contour, &paint);
+    }
+}
+
+/// Renders borders onto the canvas, entirely *inside* the border box (CSS
+/// semantics). Uniform borders paint as a single ring; directional borders paint
+/// the ring restricted to each side by the CSS join lines, so a corner is always
+/// covered by the two sides meeting there instead of being left blank.
+///
+/// `rrect` must be the outer border edge of `rect` with `radii`.
 pub fn render_borders(
     canvas: &Canvas,
     rect: Rect,
@@ -341,116 +545,69 @@ pub fn render_borders(
         return;
     }
 
+    let widths = clamp_widths(rect, side_widths(borders));
+    let Some(inner) = inset_rrect(rect, radii, widths) else {
+        return;
+    };
+
+    // Uniform borders (same width, colour and style on all four sides) are a
+    // single shape: painting the sides separately would show anti-aliasing seams
+    // along the joins.
     if borders.is_uniform() {
         let side = borders.top;
-        let mut paint = Paint::default();
-        paint.set_style(PaintStyle::Stroke);
-        paint.set_stroke_width(side.width);
-        paint.set_color4f(side.color, None);
-        paint.set_anti_alias(true);
-
-        apply_border_style_to_paint(&mut paint, side.style, side.width);
-
-        if side.style == BorderStyle::Double && side.width >= 3.0 {
-            let sub_w = side.width / 3.0;
-            paint.set_stroke_width(sub_w);
-            canvas.draw_rrect(rrect, &paint);
-            let inner_rrect = rrect.with_inset((sub_w * 2.0, sub_w * 2.0));
-            canvas.draw_rrect(inner_rrect, &paint);
-        } else {
-            canvas.draw_rrect(rrect, &paint);
+        if side.style == BorderStyle::Solid {
+            let mut paint = Paint::default();
+            paint.set_anti_alias(true);
+            paint.set_color4f(side.color, None);
+            canvas.draw_path(&ring_path(rrect, inner), &paint);
+            return;
         }
+        canvas.save();
+        canvas.clip_rrect(rrect, ClipOp::Intersect, true);
+        canvas.clip_rrect(inner, ClipOp::Difference, true);
+        stroke_side(canvas, rect, radii, widths, &side);
+        canvas.restore();
         return;
     }
 
-    // Directional (non-uniform) borders: render individual edge segments
-    let [tl, tr, br, bl] = radii;
+    // Directional borders: the border ring, carved up by the four join lines.
+    // Each corner is shared by both adjoining sides, so no gap can appear.
+    let ring = ring_path(rrect, inner);
 
-    // 1. Top Edge
-    if borders.top.is_visible() {
-        let mut paint = Paint::default();
-        paint.set_style(PaintStyle::Stroke);
-        paint.set_stroke_width(borders.top.width);
-        paint.set_color4f(borders.top.color, None);
-        paint.set_anti_alias(true);
-        apply_border_style_to_paint(&mut paint, borders.top.style, borders.top.width);
-
-        let y = rect.top() + borders.top.width * 0.5;
-        let x0 = rect.left() + tl;
-        let x1 = rect.right() - tr;
-        if borders.top.style == BorderStyle::Double && borders.top.width >= 3.0 {
-            let sub_w = borders.top.width / 3.0;
-            paint.set_stroke_width(sub_w);
-            canvas.draw_line(Point::new(x0, rect.top() + sub_w * 0.5), Point::new(x1, rect.top() + sub_w * 0.5), &paint);
-            canvas.draw_line(Point::new(x0, rect.top() + sub_w * 2.5), Point::new(x1, rect.top() + sub_w * 2.5), &paint);
-        } else {
-            canvas.draw_line(Point::new(x0, y), Point::new(x1, y), &paint);
+    for (edge, side) in BorderEdge::ALL.iter().zip([
+        borders.top,
+        borders.right,
+        borders.bottom,
+        borders.left,
+    ]) {
+        if !side.is_visible() {
+            continue;
         }
-    }
 
-    // 2. Right Edge
-    if borders.right.is_visible() {
-        let mut paint = Paint::default();
-        paint.set_style(PaintStyle::Stroke);
-        paint.set_stroke_width(borders.right.width);
-        paint.set_color4f(borders.right.color, None);
-        paint.set_anti_alias(true);
-        apply_border_style_to_paint(&mut paint, borders.right.style, borders.right.width);
-
-        let x = rect.right() - borders.right.width * 0.5;
-        let y0 = rect.top() + tr;
-        let y1 = rect.bottom() - br;
-        if borders.right.style == BorderStyle::Double && borders.right.width >= 3.0 {
-            let sub_w = borders.right.width / 3.0;
-            paint.set_stroke_width(sub_w);
-            canvas.draw_line(Point::new(rect.right() - sub_w * 0.5, y0), Point::new(rect.right() - sub_w * 0.5, y1), &paint);
-            canvas.draw_line(Point::new(rect.right() - sub_w * 2.5, y0), Point::new(rect.right() - sub_w * 2.5, y1), &paint);
-        } else {
-            canvas.draw_line(Point::new(x, y0), Point::new(x, y1), &paint);
+        let Some(wedge) = side_wedge(rect, widths, *edge) else {
+            continue;
+        };
+        let Some(region) = skia_safe::op(&ring, &wedge, PathOp::Intersect) else {
+            continue;
+        };
+        if region.is_empty() {
+            continue;
         }
-    }
 
-    // 3. Bottom Edge
-    if borders.bottom.is_visible() {
-        let mut paint = Paint::default();
-        paint.set_style(PaintStyle::Stroke);
-        paint.set_stroke_width(borders.bottom.width);
-        paint.set_color4f(borders.bottom.color, None);
-        paint.set_anti_alias(true);
-        apply_border_style_to_paint(&mut paint, borders.bottom.style, borders.bottom.width);
-
-        let y = rect.bottom() - borders.bottom.width * 0.5;
-        let x0 = rect.right() - br;
-        let x1 = rect.left() + bl;
-        if borders.bottom.style == BorderStyle::Double && borders.bottom.width >= 3.0 {
-            let sub_w = borders.bottom.width / 3.0;
-            paint.set_stroke_width(sub_w);
-            canvas.draw_line(Point::new(x1, rect.bottom() - sub_w * 0.5), Point::new(x0, rect.bottom() - sub_w * 0.5), &paint);
-            canvas.draw_line(Point::new(x1, rect.bottom() - sub_w * 2.5), Point::new(x0, rect.bottom() - sub_w * 2.5), &paint);
-        } else {
-            canvas.draw_line(Point::new(x1, y), Point::new(x0, y), &paint);
-        }
-    }
-
-    // 4. Left Edge
-    if borders.left.is_visible() {
-        let mut paint = Paint::default();
-        paint.set_style(PaintStyle::Stroke);
-        paint.set_stroke_width(borders.left.width);
-        paint.set_color4f(borders.left.color, None);
-        paint.set_anti_alias(true);
-        apply_border_style_to_paint(&mut paint, borders.left.style, borders.left.width);
-
-        let x = rect.left() + borders.left.width * 0.5;
-        let y0 = rect.bottom() - bl;
-        let y1 = rect.top() + tl;
-        if borders.left.style == BorderStyle::Double && borders.left.width >= 3.0 {
-            let sub_w = borders.left.width / 3.0;
-            paint.set_stroke_width(sub_w);
-            canvas.draw_line(Point::new(rect.left() + sub_w * 0.5, y1), Point::new(rect.left() + sub_w * 0.5, y0), &paint);
-            canvas.draw_line(Point::new(rect.left() + sub_w * 2.5, y1), Point::new(rect.left() + sub_w * 2.5, y0), &paint);
-        } else {
-            canvas.draw_line(Point::new(x, y1), Point::new(x, y0), &paint);
+        match side.style {
+            BorderStyle::None | BorderStyle::Hidden => {}
+            BorderStyle::Solid => {
+                let mut paint = Paint::default();
+                paint.set_anti_alias(true);
+                paint.set_color4f(side.color, None);
+                canvas.draw_path(&region, &paint);
+            }
+            _ => {
+                canvas.save();
+                canvas.clip_path(&region, ClipOp::Intersect, true);
+                stroke_side(canvas, rect, radii, widths, &side);
+                canvas.restore();
+            }
         }
     }
 }
@@ -554,5 +711,101 @@ mod tests {
         assert_eq!(outline.style, BorderStyle::Dotted);
         assert_eq!(outline.offset, 6.0);
         assert!(outline.is_visible());
+    }
+
+    // --- directional border geometry ---------------------------------------
+
+    /// Box used by the coverage probes below: 300x200 at (20, 20).
+    const PROBE_RECT: (f32, f32, f32, f32) = (20.0, 20.0, 320.0, 220.0);
+
+    fn sides(widths: [f32; 4], style: BorderStyle, color: Color4f) -> BorderSides {
+        let side = |width| BorderSide { width, color, style };
+        BorderSides {
+            top: side(widths[0]),
+            right: side(widths[1]),
+            bottom: side(widths[2]),
+            left: side(widths[3]),
+        }
+    }
+
+    /// Rasterizes `borders` and returns how much of the pixel at `(x, y)` was
+    /// painted (the alpha channel of a transparent N32 surface).
+    fn coverage(borders: &BorderSides, radii: [f32; 4], x: i32, y: i32) -> f32 {
+        use skia_safe::surfaces;
+
+        let mut surface = surfaces::raster_n32_premul((400, 300)).unwrap();
+        let canvas = surface.canvas();
+        let (l, t, r, b) = PROBE_RECT;
+        let rect = Rect::from_ltrb(l, t, r, b);
+        let rrect = RRect::new_rect_radii(rect, &radii.map(|rad| Point::new(rad, rad)));
+        render_borders(canvas, rect, rrect, borders, radii);
+        surface.peek_pixels().unwrap().get_alpha_f((x, y))
+    }
+
+    #[test]
+    fn test_directional_borders_cover_rounded_corners() {
+        let borders = sides([8.0; 4], BorderStyle::Solid, Color4f::new(1.0, 0.5, 0.0, 1.0));
+        let radii = [24.0; 4];
+
+        // Mid-band points at 45° on each corner: these used to be left blank
+        // because the per-side strokes stopped where the corner arcs begin.
+        for (x, y) in [(28, 28), (311, 28), (311, 211), (28, 211)] {
+            let alpha = coverage(&borders, radii, x, y);
+            assert!(alpha > 0.75, "corner pixel ({x}, {y}) not covered (alpha {alpha})");
+        }
+
+        // Still nothing outside the border box.
+        assert_eq!(coverage(&borders, radii, 22, 22), 0.0);
+
+        // And the ring is hollow.
+        assert_eq!(coverage(&borders, radii, 170, 120), 0.0);
+    }
+
+    #[test]
+    fn test_single_side_border_wraps_rounded_corners() {
+        let borders = sides([0.0, 0.0, 6.0, 0.0], BorderStyle::Solid, Color4f::new(1.0, 0.0, 0.0, 1.0));
+        let radii = [24.0; 4];
+
+        // The bottom border follows both bottom corner arcs.
+        assert!(coverage(&borders, radii, 28, 211) > 0.5);
+        assert!(coverage(&borders, radii, 311, 211) > 0.5);
+        // It is at full thickness along the straight part of the edge.
+        assert!(coverage(&borders, radii, 170, 217) > 0.9);
+        // The sides that were not styled stay empty, corners included.
+        assert_eq!(coverage(&borders, radii, 28, 28), 0.0);
+        assert_eq!(coverage(&borders, radii, 311, 28), 0.0);
+        assert_eq!(coverage(&borders, radii, 21, 120), 0.0);
+    }
+
+    #[test]
+    fn test_square_corners_covered_by_adjacent_sides() {
+        let borders = sides([8.0; 4], BorderStyle::Solid, Color4f::new(0.2, 0.9, 1.0, 1.0));
+
+        // With no radius every corner belongs to both adjoining sides.
+        for (x, y) in [(22, 22), (317, 22), (317, 217), (22, 217)] {
+            assert!(coverage(&borders, [0.0; 4], x, y) > 0.9, "corner ({x}, {y}) not covered");
+        }
+    }
+
+    #[test]
+    fn test_uniform_border_paints_inside_the_border_box() {
+        let borders = sides([8.0; 4], BorderStyle::Solid, Color4f::new(1.0, 1.0, 1.0, 1.0));
+
+        // CSS borders live inside the border box: the outer 8px are painted...
+        assert!(coverage(&borders, [0.0; 4], 23, 23) > 0.9);
+        assert!(coverage(&borders, [0.0; 4], 21, 120) > 0.9);
+        // ... and nothing sticks out beyond the box.
+        assert_eq!(coverage(&borders, [0.0; 4], 18, 18), 0.0);
+        assert_eq!(coverage(&borders, [0.0; 4], 170, 120), 0.0);
+    }
+
+    #[test]
+    fn test_double_border_paints_two_bands_inside() {
+        // `double` = two lines of w/3 separated by a w/3 gap, all inside the box.
+        let borders = sides([9.0; 4], BorderStyle::Double, Color4f::new(1.0, 1.0, 1.0, 1.0));
+
+        assert!(coverage(&borders, [0.0; 4], 21, 120) > 0.9, "inner line missing");
+        assert_eq!(coverage(&borders, [0.0; 4], 24, 120), 0.0, "gap should be empty");
+        assert!(coverage(&borders, [0.0; 4], 27, 120) > 0.9, "outer line missing");
     }
 }
