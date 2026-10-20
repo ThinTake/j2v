@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use j2v_types::animation::PropertyAnimation;
 use j2v_types::style::Style;
 use j2v_types::values::{Color, LengthPercentage, LengthPercentageAuto};
@@ -140,21 +142,14 @@ pub fn lerp_css_string(s1: &str, s2: &str, t: f32) -> String {
     let trimmed1 = s1.trim();
     let trimmed2 = s2.trim();
 
-    // 1. Check if both are colors (must have #, rgb, hsl, okl, or standard color name)
-    let is_color_candidate = |s: &str| {
-        s.starts_with('#')
-            || s.starts_with("rgb")
-            || s.starts_with("hsl")
-            || s.starts_with("okl")
-            || s.eq_ignore_ascii_case("transparent")
-            || s.eq_ignore_ascii_case("white")
-            || s.eq_ignore_ascii_case("black")
-            || s.eq_ignore_ascii_case("red")
-            || s.eq_ignore_ascii_case("green")
-            || s.eq_ignore_ascii_case("blue")
-            || s.eq_ignore_ascii_case("yellow")
+    // 1. Color interpolation in Oklab. Let the parser decide for any value
+    // that actually looks like a color; requiring at least one letter (or a
+    // leading `#`) keeps plain numbers such as `300` from being mistaken for
+    // 3-digit hex while still accepting every notation `Color::parse` knows.
+    let is_color_value = |s: &str| {
+        s.starts_with('#') || s.chars().any(|c| c.is_ascii_alphabetic())
     };
-    if is_color_candidate(trimmed1) && is_color_candidate(trimmed2) {
+    if is_color_value(trimmed1) && is_color_value(trimmed2) {
         if let (Some(c1), Some(c2)) = (Color::parse(trimmed1), Color::parse(trimmed2)) {
             let c = lerp_color_oklab(c1, c2, t);
             return c.to_string();
@@ -241,6 +236,18 @@ pub fn lerp_property(
     lerp_css_string(&from_str, &to_str, t)
 }
 
+/// Canonical key used to follow one animated property across multiple
+/// keyframe entries (`color`, `style.color`, and `style-color` are the same
+/// target).
+fn animation_property_key(prop: &str) -> String {
+    let stripped = prop
+        .strip_prefix("style.")
+        .or_else(|| prop.strip_prefix("attrs."))
+        .or_else(|| prop.strip_prefix("attr."))
+        .unwrap_or(prop);
+    stripped.to_lowercase().replace(['-', '_'], "")
+}
+
 /// Evaluates property animations for a node against current local_time,
 /// mutating the node's Style and attrs in-place and returning any animated content override.
 pub fn evaluate_property_animations(
@@ -256,11 +263,25 @@ pub fn evaluate_property_animations(
 
     let mut animated_content = None;
 
-    for anim in animations {
-        let trigger_sec = parse_time_secs(&anim.trigger, fps as f32) as f64;
-        let dur_sec = parse_time_secs(&anim.duration, fps as f32) as f64;
+    // Evaluate animations in trigger order. Before an animation starts it may
+    // only seed its own `from` value; it must never override a property that a
+    // previous (earlier-triggered) animation already owns. Otherwise every
+    // keyframe chain leaks its final `from` state backwards and sequential
+    // color animations look like an instant snap instead of an interpolation.
+    let mut ordered: Vec<(f32, &PropertyAnimation)> = animations
+        .iter()
+        .map(|anim| (parse_time_secs(&anim.trigger, fps as f32), anim))
+        .collect();
+    ordered.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
 
-        let t = if local_time < trigger_sec {
+    let mut seen_properties: HashSet<String> = HashSet::new();
+
+    for (trigger_sec, anim) in ordered {
+        let trigger_sec = trigger_sec as f64;
+        let dur_sec = parse_time_secs(&anim.duration, fps as f32) as f64;
+        let started = local_time >= trigger_sec;
+
+        let t = if !started {
             0.0
         } else if dur_sec <= 0.0001 || local_time >= trigger_sec + dur_sec {
             1.0
@@ -272,6 +293,24 @@ pub fn evaluate_property_animations(
         let eased_t = easing_fn.evaluate(t);
 
         for (prop, kf) in &anim.properties {
+            let prop_key = animation_property_key(prop);
+            if !started {
+                if seen_properties.contains(&prop_key) {
+                    // A previous keyframe owns this property until this
+                    // animation's trigger is reached.
+                    continue;
+                }
+                seen_properties.insert(prop_key);
+                // Without an explicit `from` the node's base style is the
+                // correct pre-trigger state; don't synthesize one from the
+                // property's fallback (e.g. empty content).
+                if kf.from.is_none() {
+                    continue;
+                }
+            } else {
+                seen_properties.insert(prop_key);
+            }
+
             let from_val = kf.from.as_ref();
             let to_val = &kf.to;
 
@@ -876,6 +915,112 @@ mod tests {
         let mid = lerp_css_string(c1, c2, 0.5);
         // Midpoint should be around 50% gray
         assert!(mid.starts_with('#') || mid.starts_with("rgba"));
+    }
+
+    fn color_animation(trigger: &str, duration: &str, from: &str, to: &str) -> PropertyAnimation {
+        let mut props = std::collections::HashMap::new();
+        props.insert(
+            "color".to_string(),
+            j2v_types::animation::KeyframeProperty {
+                from: Some(serde_json::json!(from)),
+                to: serde_json::json!(to),
+            },
+        );
+        PropertyAnimation {
+            trigger: trigger.to_string(),
+            duration: duration.to_string(),
+            easing: Some("linear".to_string()),
+            properties: props,
+        }
+    }
+
+    fn color_components(c: Color) -> [u8; 3] {
+        [
+            (c.r * 255.0).round() as u8,
+            (c.g * 255.0).round() as u8,
+            (c.b * 255.0).round() as u8,
+        ]
+    }
+
+    #[test]
+    fn test_sequential_color_animations_do_not_leak_future_from_values() {
+        let mut style = Style::default();
+        style.color = Color::parse("#ffffff");
+        let mut attrs = std::collections::HashMap::new();
+
+        let anims = vec![
+            color_animation("0.4s", "0.8s", "#38bdf8", "#ec4899"),
+            color_animation("1.4s", "0.8s", "#ec4899", "#10b981"),
+        ];
+
+        // Before the first trigger the earliest `from` seeds the property;
+        // the second animation's `from` must not leak backwards.
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.0, 30);
+        assert_eq!(color_components(style.color.unwrap()), [0x38, 0xbd, 0xf8]);
+
+        // Mid-way through the first animation the color must be interpolated,
+        // not already sitting on either endpoint.
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.8, 30);
+        let mid = color_components(style.color.unwrap());
+        assert_ne!(mid, [0x38, 0xbd, 0xf8]);
+        assert_ne!(mid, [0xec, 0x48, 0x99]);
+
+        // End of the first animation.
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 1.2, 30);
+        assert_eq!(color_components(style.color.unwrap()), [0xec, 0x48, 0x99]);
+
+        // Mid-way through the second animation.
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 1.8, 30);
+        let mid2 = color_components(style.color.unwrap());
+        assert_ne!(mid2, [0xec, 0x48, 0x99]);
+        assert_ne!(mid2, [0x10, 0xb9, 0x81]);
+    }
+
+    #[test]
+    fn test_sequential_content_animation_does_not_show_future_state() {
+        let mut style = Style::default();
+        let mut attrs = std::collections::HashMap::new();
+
+        let mut props_a = std::collections::HashMap::new();
+        props_a.insert(
+            "content".to_string(),
+            j2v_types::animation::KeyframeProperty {
+                from: Some(serde_json::json!("A")),
+                to: serde_json::json!("B"),
+            },
+        );
+        let mut props_b = std::collections::HashMap::new();
+        props_b.insert(
+            "content".to_string(),
+            j2v_types::animation::KeyframeProperty {
+                from: Some(serde_json::json!("C")),
+                to: serde_json::json!("D"),
+            },
+        );
+
+        let anims = vec![
+            PropertyAnimation {
+                trigger: "0.5s".to_string(),
+                duration: "0.5s".to_string(),
+                easing: Some("linear".to_string()),
+                properties: props_a,
+            },
+            PropertyAnimation {
+                trigger: "1.5s".to_string(),
+                duration: "0.5s".to_string(),
+                easing: Some("linear".to_string()),
+                properties: props_b,
+            },
+        ];
+
+        let early = evaluate_property_animations(&mut style, &mut attrs, &anims, 0.0, 30);
+        assert_eq!(early.as_deref(), Some("A"));
+
+        let after_first = evaluate_property_animations(&mut style, &mut attrs, &anims, 1.25, 30);
+        assert_eq!(after_first.as_deref(), Some("B"));
+
+        let start_second = evaluate_property_animations(&mut style, &mut attrs, &anims, 1.5, 30);
+        assert_eq!(start_second.as_deref(), Some("C"));
     }
 
     #[test]

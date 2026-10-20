@@ -521,12 +521,20 @@ pub fn paint_node(
                 };
 
                 let text_stroke_info = style.and_then(|s| {
-                    if let (Some(w), Some(c)) = (s.text_stroke_width_px(), s.text_stroke_color) {
-                        Some((w, Color4f::new(c.r, c.g, c.b, c.a)))
-                    } else if let Some(stroke_str) = &s.text_stroke {
-                        parse_text_stroke(stroke_str).map(|(w, c)| (w, Color4f::new(c.r, c.g, c.b, c.a)))
-                    } else {
-                        None
+                    // Merge the `textStroke` shorthand with its longhands so a
+                    // `textStrokeColor` animation still wins when the width
+                    // comes from the shorthand (and vice versa).
+                    let shorthand = s
+                        .text_stroke
+                        .as_deref()
+                        .and_then(parse_text_stroke)
+                        .map(|(w, c)| (Some(w), Some(c)))
+                        .unwrap_or((None, None));
+                    let width = s.text_stroke_width_px().or(shorthand.0);
+                    let color = s.text_stroke_color.or(shorthand.1);
+                    match (width, color) {
+                        (Some(w), Some(c)) => Some((w, Color4f::new(c.r, c.g, c.b, c.a))),
+                        _ => None,
                     }
                 });
 

@@ -188,12 +188,15 @@ pub fn resolve_borders(style: Option<&Style>) -> BorderSides {
         .map(parse_border_shorthand)
         .unwrap_or((None, None, None));
 
-    let base_w = sh_w.or(style.and_then(|s| s.border_width_px())).unwrap_or(0.0);
-    let base_s = sh_s.or(style.and_then(|s| s.border_style)).unwrap_or(BorderStyle::Solid);
-    let base_c = sh_c
-        .or_else(|| {
-            style.and_then(|s| s.border_color).map(|c| Color4f::new(c.r, c.g, c.b, c.a))
-        })
+    // Longhands are more specific than the `border` shorthand: a JSON style
+    // can carry both (e.g. `border: "4px solid #4ade80"` plus `borderColor`),
+    // and the longhand is what property animations mutate at runtime.
+    let base_w = style.and_then(|s| s.border_width_px()).or(sh_w).unwrap_or(0.0);
+    let base_s = style.and_then(|s| s.border_style).or(sh_s).unwrap_or(BorderStyle::Solid);
+    let base_c = style
+        .and_then(|s| s.border_color)
+        .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+        .or(sh_c)
         .unwrap_or_else(|| Color4f::new(1.0, 1.0, 1.0, 1.0));
 
     // Top
@@ -202,14 +205,18 @@ pub fn resolve_borders(style: Option<&Style>) -> BorderSides {
         .map(parse_border_shorthand)
         .unwrap_or((None, None, None));
     let top = BorderSide {
-        width: t_w.or(style.and_then(|s| s.border_top_width_px())).unwrap_or(base_w),
-        style: t_s.or(style.and_then(|s| s.border_top_style)).unwrap_or(base_s),
-        color: t_c
-            .or_else(|| {
-                style
-                    .and_then(|s| s.border_top_color)
-                    .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
-            })
+        width: style
+            .and_then(|s| s.border_top_width_px())
+            .or(t_w)
+            .unwrap_or(base_w),
+        style: style
+            .and_then(|s| s.border_top_style)
+            .or(t_s)
+            .unwrap_or(base_s),
+        color: style
+            .and_then(|s| s.border_top_color)
+            .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+            .or(t_c)
             .unwrap_or(base_c),
     };
 
@@ -219,14 +226,18 @@ pub fn resolve_borders(style: Option<&Style>) -> BorderSides {
         .map(parse_border_shorthand)
         .unwrap_or((None, None, None));
     let right = BorderSide {
-        width: r_w.or(style.and_then(|s| s.border_right_width_px())).unwrap_or(base_w),
-        style: r_s.or(style.and_then(|s| s.border_right_style)).unwrap_or(base_s),
-        color: r_c
-            .or_else(|| {
-                style
-                    .and_then(|s| s.border_right_color)
-                    .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
-            })
+        width: style
+            .and_then(|s| s.border_right_width_px())
+            .or(r_w)
+            .unwrap_or(base_w),
+        style: style
+            .and_then(|s| s.border_right_style)
+            .or(r_s)
+            .unwrap_or(base_s),
+        color: style
+            .and_then(|s| s.border_right_color)
+            .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+            .or(r_c)
             .unwrap_or(base_c),
     };
 
@@ -236,14 +247,18 @@ pub fn resolve_borders(style: Option<&Style>) -> BorderSides {
         .map(parse_border_shorthand)
         .unwrap_or((None, None, None));
     let bottom = BorderSide {
-        width: b_w.or(style.and_then(|s| s.border_bottom_width_px())).unwrap_or(base_w),
-        style: b_s.or(style.and_then(|s| s.border_bottom_style)).unwrap_or(base_s),
-        color: b_c
-            .or_else(|| {
-                style
-                    .and_then(|s| s.border_bottom_color)
-                    .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
-            })
+        width: style
+            .and_then(|s| s.border_bottom_width_px())
+            .or(b_w)
+            .unwrap_or(base_w),
+        style: style
+            .and_then(|s| s.border_bottom_style)
+            .or(b_s)
+            .unwrap_or(base_s),
+        color: style
+            .and_then(|s| s.border_bottom_color)
+            .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+            .or(b_c)
             .unwrap_or(base_c),
     };
 
@@ -253,14 +268,18 @@ pub fn resolve_borders(style: Option<&Style>) -> BorderSides {
         .map(parse_border_shorthand)
         .unwrap_or((None, None, None));
     let left = BorderSide {
-        width: l_w.or(style.and_then(|s| s.border_left_width_px())).unwrap_or(base_w),
-        style: l_s.or(style.and_then(|s| s.border_left_style)).unwrap_or(base_s),
-        color: l_c
-            .or_else(|| {
-                style
-                    .and_then(|s| s.border_left_color)
-                    .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
-            })
+        width: style
+            .and_then(|s| s.border_left_width_px())
+            .or(l_w)
+            .unwrap_or(base_w),
+        style: style
+            .and_then(|s| s.border_left_style)
+            .or(l_s)
+            .unwrap_or(base_s),
+        color: style
+            .and_then(|s| s.border_left_color)
+            .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+            .or(l_c)
             .unwrap_or(base_c),
     };
 
@@ -279,14 +298,13 @@ pub fn resolve_outline(style: Option<&Style>) -> Option<OutlineSpec> {
         .map(parse_border_shorthand)
         .unwrap_or((None, None, None));
 
-    let width = sh_w.or(style.and_then(|s| s.outline_width_px())).unwrap_or(0.0);
-    let style_val = sh_s.or(style.and_then(|s| s.outline_style)).unwrap_or(BorderStyle::Solid);
-    let color = sh_c
-        .or_else(|| {
-            style
-                .and_then(|s| s.outline_color)
-                .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
-        })
+    // Same cascade rule as borders: longhands override the shorthand.
+    let width = style.and_then(|s| s.outline_width_px()).or(sh_w).unwrap_or(0.0);
+    let style_val = style.and_then(|s| s.outline_style).or(sh_s).unwrap_or(BorderStyle::Solid);
+    let color = style
+        .and_then(|s| s.outline_color)
+        .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+        .or(sh_c)
         .unwrap_or_else(|| Color4f::new(1.0, 1.0, 1.0, 1.0));
     let offset = style.and_then(|s| s.outline_offset_px()).unwrap_or(0.0);
 
@@ -711,6 +729,35 @@ mod tests {
         assert_eq!(outline.style, BorderStyle::Dotted);
         assert_eq!(outline.offset, 6.0);
         assert!(outline.is_visible());
+    }
+
+    #[test]
+    fn test_longhand_colors_override_shorthands() {
+        let mut style = Style::default();
+        style.border = Some("4px solid #4ade80".to_string());
+        style.border_color = Some(Color::parse("#ec4899").unwrap());
+        style.border_top_color = Some(Color::parse("#38bdf8").unwrap());
+
+        let resolved = resolve_borders(Some(&style));
+        // The base longhand wins over the `border` shorthand color...
+        assert_eq!(
+            resolved.right.color,
+            Color4f::new(236.0 / 255.0, 72.0 / 255.0, 153.0 / 255.0, 1.0)
+        );
+        // ...and per-side longhands win as well.
+        assert_eq!(
+            resolved.top.color,
+            Color4f::new(56.0 / 255.0, 189.0 / 255.0, 248.0 / 255.0, 1.0)
+        );
+
+        let mut outline_style = Style::default();
+        outline_style.outline = Some("4px solid #38bdf8".to_string());
+        outline_style.outline_color = Some(Color::parse("#ec4899").unwrap());
+        let outline = resolve_outline(Some(&outline_style)).unwrap();
+        assert_eq!(
+            outline.color,
+            Color4f::new(236.0 / 255.0, 72.0 / 255.0, 153.0 / 255.0, 1.0)
+        );
     }
 
     // --- directional border geometry ---------------------------------------
