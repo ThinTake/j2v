@@ -12,7 +12,8 @@ pub use interpolate::{evaluate_property_animations, lerp_css_string, parse_time_
 pub use presets::{evaluate_preset_in, evaluate_preset_out, AnimatedTransformState};
 pub use transform::{
     apply_transform_origin, create_perspective_matrix, is_backface, parse_angle,
-    parse_px_or_float, parse_transform_mat4, parse_transform_origin, DecomposedTransform,
+    parse_length_percent, parse_px_or_float, parse_transform_mat4, parse_transform_mat4_sized,
+    parse_transform_origin, DecomposedTransform,
 };
 pub use typing::{
     caret_visible_at, hash01, typed_char_count, typing_duration, DEFAULT_HUMANIZE,
@@ -48,5 +49,24 @@ mod tests {
         assert_eq!(t.translation.y, 50.0);
         assert_eq!(t.scale.x, 2.0);
         assert_eq!(t.scale.y, 2.0);
+    }
+
+    #[test]
+    fn test_percentage_translate_uses_element_size() {
+        let cols = parse_transform_mat4_sized("translateX(-50%)", 940.0, 120.0).to_cols_array();
+        assert_eq!(cols[12], -470.0);
+        assert_eq!(cols[13], 0.0);
+
+        let cols = parse_transform_mat4_sized("translate(-50%, -25%)", 200.0, 80.0).to_cols_array();
+        assert_eq!(cols[12], -100.0);
+        assert_eq!(cols[13], -20.0);
+
+        // Mixing percentages with px still works.
+        let cols = parse_transform_mat4_sized("translate(10px, 50%)", 200.0, 80.0).to_cols_array();
+        assert_eq!(cols[12], 10.0);
+        assert_eq!(cols[13], 40.0);
+
+        // Without a reference box the old behaviour is preserved.
+        assert_eq!(parse_transform_mat4("translateX(-50%)").to_cols_array()[12], 0.0);
     }
 }

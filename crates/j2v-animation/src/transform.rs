@@ -149,6 +149,22 @@ pub fn parse_px_or_float(s: &str) -> Result<f32, std::num::ParseFloatError> {
     }
 }
 
+/// Parses a CSS length token, resolving percentages against `reference`.
+///
+/// `translateX(-50%)` is a common centring idiom: the percentage is relative
+/// to the element's own width (height for the vertical axis).
+pub fn parse_length_percent(s: &str, reference: f32) -> Option<f32> {
+    let s = s.trim();
+    if let Some(rest) = s.strip_suffix('%') {
+        rest.trim()
+            .parse::<f32>()
+            .ok()
+            .map(|p| p / 100.0 * reference)
+    } else {
+        parse_px_or_float(s).ok()
+    }
+}
+
 /// Parses full 2D and 3D CSS transform strings into a combined `glam::Mat4`.
 /// Supports:
 /// - `translateX`, `translateY`, `translateZ`, `translate`, `translate3d`
@@ -157,7 +173,12 @@ pub fn parse_px_or_float(s: &str) -> Result<f32, std::num::ParseFloatError> {
 /// - `skewX`, `skewY`, `skew`
 /// - `perspective`
 /// - `matrix`, `matrix3d`
-pub fn parse_transform_mat4(s: &str) -> Mat4 {
+///
+/// Percentages in `translate*` are resolved against `width`/`height`, the
+/// element's border-box size (CSS transform reference box). Use
+/// [`parse_transform_mat4`] when no size is available; percentages then
+/// resolve to zero.
+pub fn parse_transform_mat4_sized(s: &str, width: f32, height: f32) -> Mat4 {
     let mut accumulated = Mat4::IDENTITY;
     let trimmed = s.trim();
 
@@ -199,11 +220,11 @@ pub fn parse_transform_mat4(s: &str) -> Mat4 {
                     }
                 }
                 "translatex" => {
-                    let x = parse_px_or_float(arg).unwrap_or(0.0);
+                    let x = parse_length_percent(arg, width).unwrap_or(0.0);
                     Mat4::from_translation(Vec3::new(x, 0.0, 0.0))
                 }
                 "translatey" => {
-                    let y = parse_px_or_float(arg).unwrap_or(0.0);
+                    let y = parse_length_percent(arg, height).unwrap_or(0.0);
                     Mat4::from_translation(Vec3::new(0.0, y, 0.0))
                 }
                 "translatez" => {
@@ -214,11 +235,11 @@ pub fn parse_transform_mat4(s: &str) -> Mat4 {
                     let parts: Vec<&str> = arg.split(',').map(|p| p.trim()).collect();
                     let x = parts
                         .first()
-                        .and_then(|p| parse_px_or_float(p).ok())
+                        .and_then(|p| parse_length_percent(p, width))
                         .unwrap_or(0.0);
                     let y = parts
                         .get(1)
-                        .and_then(|p| parse_px_or_float(p).ok())
+                        .and_then(|p| parse_length_percent(p, height))
                         .unwrap_or(0.0);
                     Mat4::from_translation(Vec3::new(x, y, 0.0))
                 }
@@ -226,11 +247,11 @@ pub fn parse_transform_mat4(s: &str) -> Mat4 {
                     let parts: Vec<&str> = arg.split(',').map(|p| p.trim()).collect();
                     let x = parts
                         .first()
-                        .and_then(|p| parse_px_or_float(p).ok())
+                        .and_then(|p| parse_length_percent(p, width))
                         .unwrap_or(0.0);
                     let y = parts
                         .get(1)
-                        .and_then(|p| parse_px_or_float(p).ok())
+                        .and_then(|p| parse_length_percent(p, height))
                         .unwrap_or(0.0);
                     let z = parts
                         .get(2)
@@ -349,6 +370,13 @@ pub fn parse_transform_mat4(s: &str) -> Mat4 {
     }
 
     accumulated
+}
+
+/// Parses a CSS transform without a reference box; percentage translations
+/// resolve to zero. Prefer [`parse_transform_mat4_sized`] when the element
+/// size is known.
+pub fn parse_transform_mat4(s: &str) -> Mat4 {
+    parse_transform_mat4_sized(s, 0.0, 0.0)
 }
 
 /// Parses a CSS transform origin coordinate component (horizontal or vertical).

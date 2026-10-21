@@ -637,6 +637,81 @@ mod tests {
     }
 
     #[test]
+    fn test_opacity_layer_does_not_clip_box_shadow() {
+        // A node with opacity < 1 is drawn through a saveLayer. The layer
+        // bounds must include the node's own shadow, otherwise the shadow is
+        // cut off at the border box while the node animates/fades.
+        let json = r##"{
+            "version": "1.0",
+            "meta": {"title": "shadow", "width": 160, "height": 90, "fps": 30, "background": "transparent"},
+            "scenes": [
+                {"id": "a", "duration": "1s", "background": "transparent",
+                 "nodes": [{
+                    "tag": "div",
+                    "style": {
+                        "position": "absolute",
+                        "left": "40px",
+                        "top": "20px",
+                        "width": "40px",
+                        "height": "40px",
+                        "background": "#ffffff",
+                        "opacity": 0.5,
+                        "boxShadow": "0 0 10px rgba(0, 0, 0, 1)"
+                    }
+                 }]}
+            ]
+        }"##;
+        let proj = j2v_types::parse_project_json(json).expect("parse");
+        let resolved = j2v_timeline::resolve_project(&proj).expect("resolve");
+        let mut ctx = RenderContext::new(160, 90).unwrap();
+        let frame = render_at(&resolved, 0.5, &mut ctx);
+
+        // 3 px to the right of the node's right edge (x = 80), on the shadow.
+        let idx = (40 * 160 + 83) * 4;
+        assert!(
+            frame[idx + 3] > 0,
+            "shadow outside the node must survive the opacity layer, got alpha {}",
+            frame[idx + 3]
+        );
+        // Well away from the node there is still nothing.
+        assert_eq!(frame[3], 0, "far corner must stay transparent");
+    }
+
+    #[test]
+    fn test_percentage_translate_centers_element() {
+        // `translateX(-50%)` must resolve against the element's own width.
+        let json = r##"{
+            "version": "1.0",
+            "meta": {"title": "pct", "width": 160, "height": 90, "fps": 30, "background": "transparent"},
+            "scenes": [
+                {"id": "a", "duration": "1s", "background": "transparent",
+                 "nodes": [{
+                    "tag": "div",
+                    "style": {
+                        "position": "absolute",
+                        "left": "50%",
+                        "top": "20px",
+                        "width": "40px",
+                        "height": "40px",
+                        "background": "#ffffff",
+                        "transform": "translateX(-50%)"
+                    }
+                 }]}
+            ]
+        }"##;
+        let proj = j2v_types::parse_project_json(json).expect("parse");
+        let resolved = j2v_timeline::resolve_project(&proj).expect("resolve");
+        let mut ctx = RenderContext::new(160, 90).unwrap();
+        let frame = render_at(&resolved, 0.5, &mut ctx);
+
+        // Centred: the box spans x = 60..100, so x = 59 is empty and x = 80
+        // (the middle) is opaque.
+        assert_eq!(frame[(40 * 160 + 59) * 4 + 3], 0, "left of centred box");
+        assert_eq!(frame[(40 * 160 + 80) * 4 + 3], 255, "middle of centred box");
+        assert_eq!(frame[(40 * 160 + 101) * 4 + 3], 0, "right of centred box");
+    }
+
+    #[test]
     fn test_transparent_project_background_during_entrance() {
         // Entrance blends the first scene with the project background; with
         // a transparent project background the corners must stay clear

@@ -1,7 +1,7 @@
 use glam::Mat4;
 use j2v_animation::{
     apply_transform_origin, create_perspective_matrix, evaluate_preset_in, evaluate_preset_out,
-    is_backface, parse_transform_mat4, parse_transform_origin,
+    is_backface, parse_transform_mat4_sized, parse_transform_origin,
 };
 use j2v_audio::AudioCache;
 use j2v_timeline::query::ActiveNodeState;
@@ -103,7 +103,7 @@ pub fn eval_node_anim(
 
     let css_transform = style
         .and_then(|s| s.transform.as_deref())
-        .map(parse_transform_mat4)
+        .map(|s| parse_transform_mat4_sized(s, w, h))
         .unwrap_or(Mat4::IDENTITY);
     let combined = css_transform * transform;
 
@@ -130,6 +130,134 @@ pub fn eval_node_anim(
     }
 
     (alpha.clamp(0.0, 1.0), final_transform)
+}
+
+/// Extra pixels a node's painting can extend beyond its layout box: outset
+/// shadows, outlines, and blur / drop-shadow filters.
+fn node_overflow_margin(node: &ResolvedNode) -> f32 {
+    let style = node.node.style.as_ref();
+    let mut margin = 0.0f32;
+
+    if let Some(shadows) = style.and_then(|s| s.box_shadow.as_deref()) {
+        for shadow in crate::shapes::parse_box_shadows(shadows) {
+            if shadow.inset {
+                continue;
+            }
+            // Skia's blur sigma is half the CSS radius, and a Gaussian is
+            // effectively zero beyond three sigma.
+            let spread = shadow.blur * 1.5;
+            margin = margin
+                .max(shadow.dx.abs() + spread)
+                .max(shadow.dy.abs() + spread);
+        }
+    }
+    if let Some(outline) = crate::borders::resolve_outline(style) {
+        margin = margin.max(outline.width + outline.offset.abs());
+    }
+    if let Some(filter) = style.and_then(|s| s.filter.as_deref()) {
+        margin = margin.max(crate::filters::filter_overflow_px(filter));
+    }
+
+    margin
+}
+
+/// How far an entrance/exit animation can move a node away from its layout
+/// box. Translating presets default to 40 px; spring presets overshoot.
+fn node_animation_margin(node: &ResolvedNode) -> f32 {
+    let mut margin = 0.0f32;
+    if let Some(anim) = node.node.animation_in.as_ref() {
+        margin = margin.max(anim.distance.unwrap_or(40.0).abs());
+    }
+    if let Some(anim) = node.node.animation_out.as_ref() {
+        margin = margin.max(anim.distance.unwrap_or(40.0).abs());
+    }
+    margin
+}
+
+/// Extra space needed by spring presets, which scale past their target size.
+fn node_scale_margin(node: &ResolvedNode, w: f32, h: f32) -> f32 {
+    let overshoots = node
+        .node
+        .animation_in
+        .as_ref()
+        .map(|a| a.preset.as_str())
+        .into_iter()
+        .chain(node.node.animation_out.as_ref().map(|a| a.preset.as_str()))
+        .any(|preset| {
+            let preset = preset.to_lowercase();
+            preset.contains("bounce") || preset.contains("pop")
+        });
+    if overshoots {
+        w.max(h) * 0.25
+    } else {
+        0.0
+    }
+}
+
+/// Unions the layout boxes of every descendant (and the shadows/outlines they
+/// paint) into `bounds`, in this node's local coordinate space.
+fn accumulate_paint_bounds(
+    node: &ResolvedNode,
+    layout: &crate::layout_bridge::ComputedSceneLayout,
+    offset: (f32, f32),
+    bounds: &mut KurboRect,
+) {
+    for child in &node.children {
+        let key = crate::layout_bridge::get_node_key(child);
+        let Some(rect) = layout.node_bounds.get(&key) else {
+            continue;
+        };
+        let rect = KurboRect::new(
+            offset.0 as f64 + rect.x0,
+            offset.1 as f64 + rect.y0,
+            offset.0 as f64 + rect.x1,
+            offset.1 as f64 + rect.y1,
+        );
+        let margin = node_overflow_margin(child)
+            + node_animation_margin(child)
+            + node_scale_margin(child, rect.width() as f32, rect.height() as f32);
+        *bounds = bounds.union(rect.inflate(margin as f64, margin as f64));
+        accumulate_paint_bounds(child, layout, (rect.x0 as f32, rect.y0 as f32), bounds);
+    }
+}
+
+/// Bounds for a compositing layer.
+///
+/// Skia clips a `saveLayer` to its declared bounds, so passing the node's own
+/// box clips its shadow and any overflowing descendants (the shadow vanishes
+/// while a node fades in). Expand to everything the subtree can paint. Nodes
+/// that clip their content (`overflow: hidden`) keep their children clipped
+/// anyway, so only their own decoration needs the extra room.
+fn layer_paint_bounds(
+    resolved: &ResolvedNode,
+    layout: Option<&crate::layout_bridge::ComputedSceneLayout>,
+    local_rect: Rect,
+    style: Option<&j2v_types::style::Style>,
+) -> Rect {
+    let own_margin = node_overflow_margin(resolved) as f64;
+    let mut bounds = KurboRect::new(
+        local_rect.left as f64,
+        local_rect.top as f64,
+        local_rect.right as f64,
+        local_rect.bottom as f64,
+    )
+    .inflate(own_margin, own_margin);
+
+    let clips = matches!(
+        style.and_then(|s| s.overflow),
+        Some(j2v_types::style::Overflow::Hidden) | Some(j2v_types::style::Overflow::Clip)
+    );
+    if !clips {
+        if let Some(layout) = layout {
+            accumulate_paint_bounds(resolved, layout, (0.0, 0.0), &mut bounds);
+        }
+    }
+    Rect::from_ltrb(
+        bounds.x0 as f32,
+        bounds.y0 as f32,
+        bounds.x1 as f32,
+        bounds.y1 as f32,
+    )
 }
 
 pub fn paint_node(
@@ -275,8 +403,9 @@ pub fn paint_node(
         if let Some(bm) = blend_mode {
             layer_paint.set_blend_mode(bm);
         }
+        let layer_bounds = layer_paint_bounds(resolved, layout, local_rect, style);
         let mut rec = skia_safe::canvas::SaveLayerRec::default();
-        rec = rec.bounds(&local_rect).paint(&layer_paint);
+        rec = rec.bounds(&layer_bounds).paint(&layer_paint);
         canvas.save_layer(&rec);
     }
 

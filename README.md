@@ -224,6 +224,14 @@ in the VP9 colour planes, so `ffprobe` reports `pix_fmt=yuv420p` with
 with `-c:v libvpx-vp9` (or play it in a browser) when checking
 transparency.
 
+WebM alpha is a player feature, not something the file can force on every
+app. Chrome, Edge, Firefox, and editors that support WebM alpha composite
+it correctly. VLC, Windows Media Player, and most desktop players have no
+transparent video surface: they ignore the alpha plane and show the colour
+planes over black, which makes soft shadows and glows look like hard
+bands. Use a browser or an NLE to preview an overlay; the file itself is
+correct.
+
 `j2v frame` and `j2v filmstrip` already preserve alpha in PNG/WebP output,
 and now honour `"background": "transparent"` instead of painting black.
 

@@ -174,6 +174,35 @@ pub fn parse_filter_chain(filter_str: &str) -> Option<ImageFilter> {
     current_filter
 }
 
+/// Largest distance a filter chain can spread pixels beyond its source, in
+/// CSS pixels. Used to size compositing layers so a blurred node does not get
+/// clipped at its layout box.
+pub fn filter_overflow_px(filter_str: &str) -> f32 {
+    let trimmed = filter_str.trim();
+    if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("none") {
+        return 0.0;
+    }
+
+    let mut overflow = 0.0f32;
+    for (name, args) in extract_css_functions(trimmed) {
+        match name.to_lowercase().as_str() {
+            "blur" => {
+                // Gaussian: zero beyond three sigma (sigma = radius / 2).
+                overflow = overflow.max(parse_length_px(&args).unwrap_or(0.0) * 1.5);
+            }
+            "drop-shadow" => {
+                if let Some((ox, oy, blur, _)) = parse_drop_shadow_args(&args) {
+                    overflow = overflow
+                        .max(ox.abs() + blur * 1.5)
+                        .max(oy.abs() + blur * 1.5);
+                }
+            }
+            _ => {}
+        }
+    }
+    overflow
+}
+
 /// Helper to break a string like "blur(10px) brightness(1.2)" into [("blur", "10px"), ("brightness", "1.2")]
 fn extract_css_functions(input: &str) -> Vec<(String, String)> {
     let mut results = Vec::new();
