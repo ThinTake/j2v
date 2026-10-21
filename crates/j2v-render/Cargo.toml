@@ -10,7 +10,6 @@ j2v-timeline.workspace = true
 j2v-layout.workspace = true
 j2v-animation.workspace = true
 j2v-audio.workspace = true
-skia-safe.workspace = true
 image.workspace = true
 reqwest.workspace = true
 thiserror.workspace = true
@@ -25,3 +24,8 @@ regex.workspace = true
 qrcode-generator.workspace = true
 libloading.workspace = true
 
+[target.'cfg(not(windows))'.dependencies]
+skia-safe = { workspace = true, features = ["egl", "wayland", "x11"] }
+
+[target.'cfg(windows)'.dependencies]
+skia-safe = { workspace = true }

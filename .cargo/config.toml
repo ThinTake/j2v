@@ -1,0 +1,5 @@
+# Portable Windows configuration for skia-bindings and bindgen
+# Points to the standard 64-bit installation path used by `winget install LLVM.LLVM`.
+# force = false ensures it can be overridden by any custom environment variable.
+[env]
+LIBCLANG_PATH = { value = "C:\\Program Files\\LLVM\\bin", force = false }

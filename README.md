@@ -334,12 +334,40 @@ Comprehensive guides, API specifications, and code samples are available for all
 | **Linux** (Fedora/RHEL) | `gcc`, `gcc-c++`, `clang`, `pkg-config`, `python3` | `fontconfig-devel`, `openssl-devel`, `mesa-libGL-devel` | `ffmpeg` (`sudo dnf install ffmpeg`) |
 | **Linux** (Arch) | `base-devel`, `clang`, `pkg-config`, `python3` | `fontconfig`, `mesa` | `ffmpeg` (`sudo pacman -S ffmpeg`) |
 | **macOS** | Xcode Command Line Tools (`xcode-select --install`), `python3` | Native Metal / OpenGL / CoreText | `ffmpeg` (`brew install ffmpeg`) |
-| **Windows** | Visual Studio 2022 (with *Desktop development with C++* workload) | Windows 10/11 SDK | `ffmpeg` (`winget install Gyan.FFmpeg`) |
+| **Windows** | Visual Studio 2022 (*Desktop C++* workload), LLVM/Clang, Ninja, Python 3.12 | Windows 10/11 SDK, Long Paths enabled | `ffmpeg` (`winget install Gyan.FFmpeg`) |
 
 Ensure the **Rust toolchain** (1.75+ or latest stable) is installed via [rustup.rs](https://rustup.rs/):
 ```bash
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 ```
+
+#### Windows Setup (Building with Skottie)
+
+Because upstream `rust-skia` does not distribute prebuilt binaries with the **Skottie** (Lottie animation) module for Windows, Skia compiles from source automatically.
+
+1. **Install Build Tools**:
+   Run in PowerShell or Command Prompt:
+   ```powershell
+   winget install LLVM.LLVM
+   winget install Ninja-build.Ninja
+   winget install Python.Python.3.12
+   winget install Git.Git
+   winget install Gyan.FFmpeg
+   ```
+   *Also ensure [Visual Studio 2022](https://visualstudio.microsoft.com/) is installed with the **Desktop development with C++** workload and Windows 10/11 SDK.*
+
+2. **Enable Long Paths** (prevents `MAX_PATH` 260-character errors during compilation):
+   Run once in PowerShell as **Administrator**:
+   ```powershell
+   Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -Value 1
+   ```
+   *(Alternatively, if running without Admin privileges, set `$env:CARGO_TARGET_DIR = "$env:TEMP\cargo-target"` in your terminal before building).*
+
+3. **Build**:
+   Open a **fresh terminal** (so all newly installed tools are present in your `PATH`) and run:
+   ```powershell
+   cargo build -p j2v-cli
+   ```
 
 ### Build Commands
 
