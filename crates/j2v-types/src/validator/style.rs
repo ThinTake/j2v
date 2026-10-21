@@ -64,7 +64,6 @@ const IGNORED_OR_UNSUPPORTED_CSS_PROPERTIES: &[(&str, &str)] = &[
     ("order", "Property 'order' is not currently implemented; order children explicitly in the scene."),
     ("justifyItems", "Property 'justifyItems' is not currently implemented; use 'alignItems' or 'justifyContent'."),
     ("justifySelf", "Property 'justifySelf' is not currently implemented; use 'alignSelf'."),
-    ("objectPosition", "Property 'objectPosition' is not currently implemented."),
     ("gridAutoColumns", "Property 'gridAutoColumns' is not currently implemented."),
     ("gridAutoRows", "Property 'gridAutoRows' is not currently implemented."),
     ("gridAutoFlow", "Property 'gridAutoFlow' is not currently implemented."),
