@@ -7,9 +7,10 @@ use std::time::Instant;
 use image::{imageops::FilterType, ImageBuffer, ImageFormat, Rgba};
 use j2v_audio::{collect_audio_segments, mix_segments, write_stereo_f32_wav, AudioCache};
 use j2v_render::{
-    compose_contact_sheet, default_strip_columns, render_project_frame, FontRegistry, ImageCache,
-    LottieCache, MathCache, QrMatrixCache, RenderContext, StripFrameItem, StripLabelStyle,
-    StripOptions, SvgCache, VideoCache,
+    compose_contact_sheet, default_strip_columns, render_frames_parallel, render_project_frame,
+    FontRegistry, FramePixelFormat, ImageCache, LottieCache, MathCache, ParallelRenderOptions,
+    QrMatrixCache, RenderContext, RenderResources, SharedFontRegistry, StripFrameItem,
+    StripLabelStyle, StripOptions, SvgCache, VideoCache,
 };
 use j2v_timeline::resolve_project;
 use j2v_types::{
@@ -743,6 +744,29 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
     let total_frames = ((resolved.total_duration * resolved.fps as f64).round() as u64).max(1);
     let width = resolved.width;
     let height = resolved.height;
+    let alpha = params.alpha.unwrap_or(false);
+
+    if alpha && (!width.is_multiple_of(2) || !height.is_multiple_of(2)) {
+        return tool_error(format!(
+            "Alpha output requires even frame dimensions; the project is {}x{}.",
+            width, height
+        ));
+    }
+    // Planar 4:2:0 keeps the colour conversion on the render workers and
+    // cuts the pipe payload from 4 to 1.5 bytes per pixel. Odd frame sizes
+    // cannot be expressed in 4:2:0 and fall back to RGBA. The alpha path
+    // needs the format that carries the alpha channel (YUVA).
+    let use_yuv420p = !alpha
+        && width.is_multiple_of(2)
+        && height.is_multiple_of(2)
+        && std::env::var("J2V_PIXEL_FORMAT").as_deref() != Ok("rgba");
+    let input_pix_fmt = if alpha {
+        "yuva420p"
+    } else if use_yuv420p {
+        "yuv420p"
+    } else {
+        "rgba"
+    };
 
     let title = if resolved_input.project.meta.title.is_empty() {
         "output"
@@ -755,7 +779,6 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
         .map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' })
         .collect::<String>();
 
-    let alpha = params.alpha.unwrap_or(false);
     let default_output = PathBuf::from(format!(
         "{}.{}",
         sanitized_title,
@@ -797,7 +820,7 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
         .arg("-f")
         .arg("rawvideo")
         .arg("-pix_fmt")
-        .arg(if alpha { "yuva420p" } else { "rgba" })
+        .arg(input_pix_fmt)
         .arg("-s")
         .arg(format!("{}x{}", width, height))
         .arg("-r")
@@ -921,14 +944,19 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
         Some(pipe) => pipe,
         None => return tool_error("Failed to open FFmpeg stdin pipe"),
     };
+    // A 64 KB pipe makes the encoder and renderer ping-pong in tiny chunks;
+    // a 1080p YUV frame is ~3 MB.
+    crate::enlarge_pipe_buffer(&ffmpeg_stdin, 1024 * 1024);
 
-    let mut ctx = match RenderContext::new(width as i32, height as i32) {
+    let ctx = match RenderContext::new(width as i32, height as i32) {
         Ok(c) => c,
         Err(e) => return tool_error(format!("Failed to initialize render context: {}", e)),
     };
 
     let mut font_reg = FontRegistry::new();
     font_reg.load_project_fonts(&resolved_input.project, base_dir);
+    // Immutable from here on, so the render workers can share it.
+    let shared_fonts = SharedFontRegistry::new(font_reg);
     let image_cache = ImageCache::with_base_dir(base_dir);
     let video_cache = VideoCache::with_base_dir(base_dir);
     let lottie_cache = LottieCache::with_base_dir(base_dir);
@@ -937,42 +965,64 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
     let audio_cache = AudioCache::with_base_dir(base_dir);
     let math_cache = MathCache::new();
 
-    let buffer_size = if alpha {
-        (width as usize * height as usize * 5) / 2
-    } else {
-        (width * height * 4) as usize
-    };
-    let mut frame_buffer = vec![0u8; buffer_size];
     let frame_dur = 1.0 / (resolved.fps as f64);
+    let frame_times: Vec<f64> = (0..total_frames)
+        .map(|frame_idx| frame_idx as f64 * frame_dur)
+        .collect();
 
-    for frame_idx in 0..total_frames {
-        let t = frame_idx as f64 * frame_dur;
-        render_project_frame(
-            &resolved,
-            t,
-            &mut ctx,
-            &font_reg,
-            &image_cache,
-            &video_cache,
-            &lottie_cache,
-            &svg_cache,
-            &qr_cache,
-            &audio_cache,
-            &math_cache,
-        );
-
-        let extracted = if alpha {
-            ctx.extract_yuva420p(&mut frame_buffer)
+    let resources = RenderResources {
+        fonts: &shared_fonts,
+        images: &image_cache,
+        videos: &video_cache,
+        lotties: &lottie_cache,
+        svgs: &svg_cache,
+        qrs: &qr_cache,
+        audios: &audio_cache,
+        maths: &math_cache,
+    };
+    let render_options = ParallelRenderOptions {
+        // Half of the logical CPUs: hyper-threads do not help much for
+        // memory-bound rasterisation, and the encoder needs the rest.
+        // Never spawn more workers than there are frames.
+        threads: std::thread::available_parallelism()
+            .map(|n| (n.get() / 2).max(1))
+            .unwrap_or(1)
+            .min(total_frames as usize),
+        pixel_format: if alpha {
+            FramePixelFormat::Yuva420p
+        } else if use_yuv420p {
+            FramePixelFormat::Yuv420p
         } else {
-            ctx.extract_pixels(&mut frame_buffer)
-        };
-        if let Err(e) = extracted {
-            return tool_error(format!("Failed to extract pixels: {}", e));
-        }
+            FramePixelFormat::Rgba8888
+        },
+        ..Default::default()
+    };
 
-        if let Err(e) = ffmpeg_stdin.write_all(&frame_buffer) {
-            return tool_error(format!("Failed to stream frame {} to FFmpeg: {}", frame_idx, e));
-        }
+    let mut ffmpeg_stdin_c = ffmpeg_stdin;
+    let render_result = render_frames_parallel(
+        &resolved,
+        &frame_times,
+        &resources,
+        width as i32,
+        height as i32,
+        &ctx.layout_cache,
+        &ctx.paragraph_cache,
+        &ctx.background_cache,
+        &render_options,
+        |_index, pixels| {
+            ffmpeg_stdin_c
+                .write_all(pixels)
+                .map_err(|e| format!("Failed to stream frame to FFmpeg: {}", e))
+        },
+    );
+    // Put the writer back so the pipe is closed exactly once.
+    ffmpeg_stdin = ffmpeg_stdin_c;
+
+    if let Err(e) = render_result {
+        drop(ffmpeg_stdin);
+        let _ = ffmpeg.kill();
+        let _ = ffmpeg.wait();
+        return tool_error(format!("Render failed: {}", e));
     }
 
     drop(ffmpeg_stdin);

@@ -1,0 +1,497 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Transparent Subscribe Overlay",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "transparent"
+  },
+  "fonts": [
+    "Google Sans"
+  ],
+  "scenes": [
+    {
+      "id": "subscribe_overlay",
+      "duration": "8s",
+      "background": "transparent",
+      "nodes": [
+        {
+          "tag": "div",
+          "id": "overlay_wrapper",
+          "style": {
+            "position": "absolute",
+            "left": "0px",
+            "bottom": "72px",
+            "width": "100%",
+            "height": "200px",
+            "display": "flex",
+            "justifyContent": "center",
+            "alignItems": "flexEnd"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "id": "overlay_stage",
+              "style": {
+                "position": "relative",
+                "width": "1160px",
+                "height": "180px"
+              },
+              "animationIn": {
+                "preset": "slideInUp",
+                "duration": "0.7s",
+                "easing": "easeOutBack",
+                "distance": 70
+              },
+              "animationOut": {
+                "preset": "fadeOutDown",
+                "duration": "0.6s",
+                "distance": 50
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "id": "card_glow",
+                  "style": {
+                    "position": "absolute",
+                    "left": "50%",
+                    "bottom": "-14px",
+                    "width": "940px",
+                    "height": "120px",
+                    "transform": "translateX(-50%)",
+                    "background": "radial-gradient(ellipse at center, rgba(255, 0, 51, 0.22) 0%, rgba(255, 0, 51, 0) 70%)"
+                  }
+                },
+                {
+                  "tag": "div",
+                  "id": "subscribe_card",
+                  "style": {
+                    "position": "absolute",
+                    "left": "0px",
+                    "bottom": "0px",
+                    "width": "100%",
+                    "height": "136px",
+                    "display": "flex",
+                    "flexDirection": "row",
+                    "alignItems": "center",
+                    "padding": "0px 24px 0px 22px",
+                    "gap": "24px",
+                    "background": "linear-gradient(115deg, rgba(15, 20, 34, 0.94) 0%, rgba(9, 12, 22, 0.9) 60%, rgba(22, 10, 18, 0.9) 100%)",
+                    "borderRadius": "30px",
+                    "borderWidth": 1,
+                    "borderColor": "rgba(255, 255, 255, 0.14)",
+                    "boxShadow": "0 30px 70px rgba(0, 0, 0, 0.55), 0 0 46px rgba(255, 0, 51, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08)",
+                    "overflow": "hidden"
+                  },
+                  "children": [
+                    {
+                      "tag": "div",
+                      "id": "card_sheen",
+                      "style": {
+                        "position": "absolute",
+                        "left": "-260px",
+                        "top": "-80px",
+                        "width": "160px",
+                        "height": "300px",
+                        "background": "linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.13) 50%, rgba(255, 255, 255, 0) 100%)",
+                        "transform": "rotate(18deg)"
+                      },
+                      "animations": [
+                        {
+                          "trigger": "0.9s",
+                          "duration": "1.0s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "left": {
+                              "from": "-260px",
+                              "to": "1260px"
+                            }
+                          }
+                        },
+                        {
+                          "trigger": "4.2s",
+                          "duration": "1.0s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "left": {
+                              "from": "-260px",
+                              "to": "1260px"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "div",
+                      "id": "accent_line",
+                      "style": {
+                        "position": "absolute",
+                        "left": "0px",
+                        "bottom": "0px",
+                        "width": "100%",
+                        "height": "4px",
+                        "background": "linear-gradient(90deg, rgba(255, 0, 51, 0) 0%, #ff0033 30%, #ff4d6d 55%, rgba(255, 0, 51, 0) 100%)"
+                      }
+                    },
+                    {
+                      "tag": "div",
+                      "id": "thumb_badge",
+                      "style": {
+                        "display": "flex",
+                        "justifyContent": "center",
+                        "alignItems": "center",
+                        "width": "78px",
+                        "height": "78px",
+                        "flexShrink": 0,
+                        "borderRadius": "50%",
+                        "background": "linear-gradient(135deg, #ff4d6d 0%, #e11d48 55%, #be123c 100%)",
+                        "boxShadow": "0 12px 30px rgba(225, 29, 72, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.35)"
+                      },
+                      "animationIn": {
+                        "preset": "bounceIn",
+                        "duration": "0.75s",
+                        "delay": "0.15s"
+                      },
+                      "children": [
+                        {
+                          "tag": "svg",
+                          "content": "<svg viewBox='0 0 24 24' fill='none' stroke='#ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M7 10v12'/><path d='M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z'/></svg>",
+                          "style": {
+                            "width": "42px",
+                            "height": "42px"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "div",
+                      "id": "copy_block",
+                      "style": {
+                        "display": "flex",
+                        "flexDirection": "column",
+                        "justifyContent": "center",
+                        "flexGrow": 1,
+                        "gap": "3px"
+                      },
+                      "animationIn": {
+                        "preset": "fadeInUp",
+                        "duration": "0.55s",
+                        "delay": "0.25s",
+                        "distance": 22
+                      },
+                      "children": [
+                        {
+                          "tag": "div",
+                          "content": "ENJOYING THIS VIDEO?",
+                          "style": {
+                            "fontFamily": "Google Sans",
+                            "fontSize": "13px",
+                            "fontWeight": 700,
+                            "letterSpacing": "2.6px",
+                            "color": "#fda4af"
+                          }
+                        },
+                        {
+                          "tag": "div",
+                          "content": "Like & Subscribe for more",
+                          "style": {
+                            "fontFamily": "Google Sans",
+                            "fontSize": "31px",
+                            "fontWeight": 700,
+                            "letterSpacing": "-0.4px",
+                            "lineHeight": 1.1,
+                            "color": "#ffffff"
+                          }
+                        },
+                        {
+                          "tag": "div",
+                          "content": "One tap really helps — and ring the bell so you never miss the next one.",
+                          "style": {
+                            "fontFamily": "Google Sans",
+                            "fontSize": "15px",
+                            "fontWeight": 400,
+                            "color": "#94a3b8"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "div",
+                      "id": "subscribe_button",
+                      "style": {
+                        "position": "relative",
+                        "display": "flex",
+                        "flexDirection": "row",
+                        "justifyContent": "center",
+                        "alignItems": "center",
+                        "gap": "10px",
+                        "width": "252px",
+                        "height": "66px",
+                        "flexShrink": 0,
+                        "borderRadius": "999px",
+                        "background": "linear-gradient(135deg, #ff2d55 0%, #ff0033 55%, #d9002b 100%)",
+                        "boxShadow": "0 10px 30px rgba(255, 0, 51, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.3)",
+                        "transform": "scale(1)"
+                      },
+                      "animationIn": {
+                        "preset": "bounceIn",
+                        "duration": "0.8s",
+                        "delay": "0.35s"
+                      },
+                      "animations": [
+                        {
+                          "trigger": "1.6s",
+                          "duration": "0.35s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "transform": {
+                              "from": "scale(1)",
+                              "to": "scale(1.055)"
+                            }
+                          }
+                        },
+                        {
+                          "trigger": "2.15s",
+                          "duration": "0.35s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "transform": {
+                              "from": "scale(1.055)",
+                              "to": "scale(1)"
+                            }
+                          }
+                        },
+                        {
+                          "trigger": "3.4s",
+                          "duration": "0.35s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "transform": {
+                              "from": "scale(1)",
+                              "to": "scale(1.055)"
+                            }
+                          }
+                        },
+                        {
+                          "trigger": "3.95s",
+                          "duration": "0.35s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "transform": {
+                              "from": "scale(1.055)",
+                              "to": "scale(1)"
+                            }
+                          }
+                        },
+                        {
+                          "trigger": "5.2s",
+                          "duration": "0.35s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "transform": {
+                              "from": "scale(1)",
+                              "to": "scale(1.055)"
+                            }
+                          }
+                        },
+                        {
+                          "trigger": "5.75s",
+                          "duration": "0.35s",
+                          "easing": "easeInOut",
+                          "properties": {
+                            "transform": {
+                              "from": "scale(1.055)",
+                              "to": "scale(1)"
+                            }
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "tag": "svg",
+                          "content": "<svg viewBox='0 0 24 24' fill='none' stroke='#ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'/><path d='M10.3 21a1.94 1.94 0 0 0 3.4 0'/></svg>",
+                          "style": {
+                            "width": "25px",
+                            "height": "25px"
+                          }
+                        },
+                        {
+                          "tag": "span",
+                          "content": "SUBSCRIBE",
+                          "style": {
+                            "fontFamily": "Google Sans",
+                            "fontSize": "19px",
+                            "fontWeight": 700,
+                            "letterSpacing": "1.4px",
+                            "color": "#ffffff"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "shape",
+                  "id": "heart_a",
+                  "attrs": {
+                    "kind": "path",
+                    "d": "M12 21s-6.7-4.35-9.33-8.02C.4 9.6 1.6 5.2 5.2 4.2c2.2-.6 4.4.4 5.6 2.2 1.2-1.8 3.4-2.8 5.6-2.2 3.6 1 4.8 5.4 2.53 8.78C18.7 16.65 12 21 12 21z",
+                    "fill": "#f472b6"
+                  },
+                  "style": {
+                    "position": "absolute",
+                    "left": "34px",
+                    "top": "34px",
+                    "width": "26px",
+                    "height": "26px",
+                    "opacity": 0
+                  },
+                  "animations": [
+                    {
+                      "trigger": "1.5s",
+                      "duration": "1.4s",
+                      "easing": "easeOutCubic",
+                      "properties": {
+                        "transform": {
+                          "from": "translate(0px, 0px) scale(0.5)",
+                          "to": "translate(-26px, -122px) scale(1.15)"
+                        }
+                      }
+                    },
+                    {
+                      "trigger": "1.5s",
+                      "duration": "0.18s",
+                      "easing": "easeOut",
+                      "properties": {
+                        "opacity": {
+                          "from": 0,
+                          "to": 1
+                        }
+                      }
+                    },
+                    {
+                      "trigger": "1.68s",
+                      "duration": "1.22s",
+                      "easing": "easeIn",
+                      "properties": {
+                        "opacity": {
+                          "from": 1,
+                          "to": 0
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "shape",
+                  "id": "heart_b",
+                  "attrs": {
+                    "kind": "path",
+                    "d": "M12 21s-6.7-4.35-9.33-8.02C.4 9.6 1.6 5.2 5.2 4.2c2.2-.6 4.4.4 5.6 2.2 1.2-1.8 3.4-2.8 5.6-2.2 3.6 1 4.8 5.4 2.53 8.78C18.7 16.65 12 21 12 21z",
+                    "fill": "#fb7185"
+                  },
+                  "style": {
+                    "position": "absolute",
+                    "left": "72px",
+                    "top": "24px",
+                    "width": "19px",
+                    "height": "19px",
+                    "opacity": 0
+                  },
+                  "animations": [
+                    {
+                      "trigger": "3.1s",
+                      "duration": "1.4s",
+                      "easing": "easeOutCubic",
+                      "properties": {
+                        "transform": {
+                          "from": "translate(0px, 0px) scale(0.5)",
+                          "to": "translate(16px, -136px) scale(1.0)"
+                        }
+                      }
+                    },
+                    {
+                      "trigger": "3.1s",
+                      "duration": "0.18s",
+                      "easing": "easeOut",
+                      "properties": {
+                        "opacity": {
+                          "from": 0,
+                          "to": 1
+                        }
+                      }
+                    },
+                    {
+                      "trigger": "3.28s",
+                      "duration": "1.22s",
+                      "easing": "easeIn",
+                      "properties": {
+                        "opacity": {
+                          "from": 1,
+                          "to": 0
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "shape",
+                  "id": "heart_c",
+                  "attrs": {
+                    "kind": "path",
+                    "d": "M12 21s-6.7-4.35-9.33-8.02C.4 9.6 1.6 5.2 5.2 4.2c2.2-.6 4.4.4 5.6 2.2 1.2-1.8 3.4-2.8 5.6-2.2 3.6 1 4.8 5.4 2.53 8.78C18.7 16.65 12 21 12 21z",
+                    "fill": "#fda4af"
+                  },
+                  "style": {
+                    "position": "absolute",
+                    "left": "24px",
+                    "top": "18px",
+                    "width": "17px",
+                    "height": "17px",
+                    "opacity": 0
+                  },
+                  "animations": [
+                    {
+                      "trigger": "4.7s",
+                      "duration": "1.4s",
+                      "easing": "easeOutCubic",
+                      "properties": {
+                        "transform": {
+                          "from": "translate(0px, 0px) scale(0.5)",
+                          "to": "translate(-12px, -148px) scale(1.05)"
+                        }
+                      }
+                    },
+                    {
+                      "trigger": "4.7s",
+                      "duration": "0.18s",
+                      "easing": "easeOut",
+                      "properties": {
+                        "opacity": {
+                          "from": 0,
+                          "to": 1
+                        }
+                      }
+                    },
+                    {
+                      "trigger": "4.88s",
+                      "duration": "1.22s",
+                      "easing": "easeIn",
+                      "properties": {
+                        "opacity": {
+                          "from": 1,
+                          "to": 0
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
