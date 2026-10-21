@@ -40,7 +40,7 @@ j2v [COMMAND] [OPTIONS]
 | **`patch`** | RFC 6902 JSON Patch applicator | In-place or new file, `--dry-run`, stdin piping, automatic post-patch validation |
 | **`frame`** | Single frame snapshot extraction | Scene-relative time syntax (`hero@1.5s`), Lanczos3 scaling (`--width`), `png`/`jpeg`/`webp` |
 | **`strip`** | Contact sheet / filmstrip generator | Distinct frame cards with crisp 1px borders & timecode footer bars to prevent background bleed |
-| **`render`** | Stream-render complete MP4 video | Direct in-memory pipe to FFmpeg, multithreaded rendering, sample-accurate audio mix |
+| **`render`** | Stream-render complete MP4 or transparent WebM video | Direct in-memory pipe to FFmpeg, multithreaded rendering, sample-accurate audio mix |
 | **`duration`** | Instant video duration calculator | Resolves DAG, transitions, and audio duration in < 1ms |
 | **`inspect`** | Timeline DAG structure inspector | Dumps resolved scene timelines, node intervals, and transitions |
 
@@ -188,12 +188,44 @@ j2v render project.json -o output.mp4 --preset veryfast --crf 20
 
 # Limit the render workers (default: half of the logical CPUs)
 j2v render project.json -o output.mp4 --threads 4
+
+# Transparent WebM (VP9 + alpha channel)
+j2v render project.json -o output.webm --alpha
 ```
 
 Rendering is frame-parallel: every frame is rasterised on its own core
 and handed to the encoder in timeline order. Set `J2V_PROFILE=1` to print
 a per-stage timing breakdown (raster / read-back / pipe hand-off).
 See [`BENCHMARK_OPTIMIZATION_TIER2.md`](BENCHMARK_OPTIMIZATION_TIER2.md).
+
+#### Transparent output (`--alpha`)
+
+`--alpha` switches the pipeline to VP9 in a WebM container and carries a
+full alpha channel, so the video composites over any background:
+
+- The output **must** end in `.webm` (H.264/MP4 cannot carry alpha), and
+  the encoder is `libvpx-vp9` with `yuva420p`. `--crf` maps to VP9
+  constant quality; `--bitrate` overrides it. `--preset` is x264-only and
+  is ignored.
+- Frames are converted to **YUVA 4:2:0** on the render workers: the colour
+  planes are byte-identical to the opaque path, plus a full-resolution
+  alpha plane. The default opaque render keeps its `yuv420p` path and
+  throughput.
+- The project background must be transparent. Set `meta.background` to
+  `"transparent"` (a scene may also use `"background": "transparent"` or
+  `"none"`); otherwise the alpha channel is uniformly opaque and a warning
+  is printed.
+- WebM cannot carry AAC, so the default audio codec switches from `aac`
+  to `libopus` for alpha renders. Pass `--audio-codec` to override.
+
+The alpha plane is stored in WebM's `alpha_mode` side channel rather than
+in the VP9 colour planes, so `ffprobe` reports `pix_fmt=yuv420p` with
+`TAG:alpha_mode=1`. FFmpeg's native VP9 decoder ignores that plane; decode
+with `-c:v libvpx-vp9` (or play it in a browser) when checking
+transparency.
+
+`j2v frame` and `j2v filmstrip` already preserve alpha in PNG/WebP output,
+and now honour `"background": "transparent"` instead of painting black.
 
 
 ---
@@ -222,7 +254,7 @@ See [`BENCHMARK_OPTIMIZATION_TIER2.md`](BENCHMARK_OPTIMIZATION_TIER2.md).
 - **High-Performance In-Memory Pipeline:**
   - Zero-intermediate-disk-IO MP4 rendering by piping frames directly into FFmpeg stdin.
   - Frame-parallel rasterisation: frames are independent functions of their timestamp, so they render on several cores and are re-ordered for the encoder.
-  - Planar YUV 4:2:0 hand-off: the colour conversion happens on the render workers, so FFmpeg's single input thread only encodes.
+  - Planar YUV 4:2:0 hand-off: the colour conversion happens on the render workers, so FFmpeg's single input thread only encodes. `--alpha` uses YUVA 4:2:0 (the same colour planes plus an alpha plane) for VP9/WebM.
   - Pre-shaded background cache, memoised scene layouts, shaped paragraphs and cached drop-shadow blurs.
   - Sub-millisecond timeline DAG evaluation.
 - **Scene Transitions (one cut, one effect):**

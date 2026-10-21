@@ -141,8 +141,10 @@ pub struct RenderVideoParams {
     #[schemars(description = "Path to a project JSON file on disk. Provide either this or project.")]
     pub project_path: Option<String>,
     #[serde(alias = "output_path")]
-    #[schemars(description = "Path where the rendered MP4 video should be saved (default: ./<title>.mp4).")]
+    #[schemars(description = "Path where the rendered video should be saved (default: ./<title>.mp4, or ./<title>.webm when alpha is true).")]
     pub output_path: Option<String>,
+    #[schemars(description = "Render a transparent WebM (VP9 with an alpha channel) instead of an opaque MP4. The output path must end in .webm and the project background must be transparent for the alpha channel to carry any transparency.")]
+    pub alpha: Option<bool>,
     #[schemars(description = "Target frames per second override (default: project meta.fps or 30).")]
     pub fps: Option<u32>,
     #[serde(alias = "no_audio")]

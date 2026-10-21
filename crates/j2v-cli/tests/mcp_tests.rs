@@ -312,3 +312,28 @@ async fn test_mcp_list_voices_and_languages() {
     assert!(val_hi["voiceCount"].as_u64().unwrap() > 5);
 }
 
+/// Alpha output is WebM-only; the handler must reject an `.mp4` target
+/// before spawning FFmpeg (which would silently drop the alpha channel).
+#[tokio::test]
+async fn test_mcp_render_video_alpha_requires_webm() {
+    let res = handle_render_video(RenderVideoParams {
+        project: Some(create_sample_project()),
+        project_path: None,
+        output_path: Some("/tmp/j2v-alpha-should-not-exist.mp4".to_string()),
+        alpha: Some(true),
+        fps: None,
+        no_audio: Some(true),
+        audio_codec: None,
+        audio_bitrate: None,
+        audio_rate: None,
+    });
+
+    assert_eq!(res.is_error, Some(true));
+    let text = match &res.content[0] {
+        rmcp::model::ContentBlock::Text(t) => &t.text,
+        _ => panic!("Expected text content"),
+    };
+    assert!(text.contains("WebM"), "unexpected error: {}", text);
+    assert!(!std::path::Path::new("/tmp/j2v-alpha-should-not-exist.mp4").exists());
+}
+

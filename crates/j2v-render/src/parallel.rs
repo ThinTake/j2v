@@ -50,6 +50,10 @@ pub enum FramePixelFormat {
     /// Planar YUV 4:2:0 in BT.601 limited range: 1.5 bytes per pixel and
     /// ready for the H.264 encoder.
     Yuv420p,
+    /// Planar YUVA 4:2:0: the same Y/U/V planes followed by a
+    /// full-resolution alpha plane (2.5 bytes per pixel), ready for the
+    /// VP9/WebM encoder when transparent output is requested.
+    Yuva420p,
 }
 
 impl FramePixelFormat {
@@ -59,6 +63,7 @@ impl FramePixelFormat {
         match self {
             FramePixelFormat::Rgba8888 => w * h * 4,
             FramePixelFormat::Yuv420p => w * h * 3 / 2,
+            FramePixelFormat::Yuva420p => w * h * 5 / 2,
         }
     }
 }
@@ -103,6 +108,7 @@ fn read_frame(
     match format {
         FramePixelFormat::Rgba8888 => ctx.extract_pixels(out),
         FramePixelFormat::Yuv420p => ctx.extract_yuv420p(out),
+        FramePixelFormat::Yuva420p => ctx.extract_yuva420p(out),
     }
 }
 

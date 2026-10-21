@@ -755,12 +755,38 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
         .map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' })
         .collect::<String>();
 
-    let default_output = PathBuf::from(format!("{}.mp4", sanitized_title));
+    let alpha = params.alpha.unwrap_or(false);
+    let default_output = PathBuf::from(format!(
+        "{}.{}",
+        sanitized_title,
+        if alpha { "webm" } else { "mp4" }
+    ));
     let final_output = params
         .output_path
         .as_ref()
         .map(PathBuf::from)
         .unwrap_or(default_output);
+
+    if alpha {
+        let is_webm = final_output
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| e.eq_ignore_ascii_case("webm"));
+        if !is_webm {
+            return tool_error(
+                "Alpha output requires a WebM container (H.264/MP4 cannot carry an alpha \
+                 channel). Pass an outputPath ending in .webm.",
+            );
+        }
+    }
+
+    if alpha && j2v_render::background::background_is_opaque(&resolved.background) {
+        eprintln!(
+            "[j2v-mcp] Warning: project background '{}' is opaque; the alpha channel will be \
+             fully opaque. Set meta.background to \"transparent\" for transparent output.",
+            resolved.background
+        );
+    }
 
     let start = Instant::now();
 
@@ -771,7 +797,7 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
         .arg("-f")
         .arg("rawvideo")
         .arg("-pix_fmt")
-        .arg("rgba")
+        .arg(if alpha { "yuva420p" } else { "rgba" })
         .arg("-s")
         .arg(format!("{}x{}", width, height))
         .arg("-r")
@@ -782,6 +808,12 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
     let base_dir = &resolved_input.base_dir;
     let no_audio = params.no_audio.unwrap_or(false);
     let audio_codec = params.audio_codec.as_deref().unwrap_or("aac");
+    // WebM carries Opus/Vorbis, not AAC.
+    let audio_codec = if alpha && audio_codec.eq_ignore_ascii_case("aac") {
+        "libopus"
+    } else {
+        audio_codec
+    };
     let audio_bitrate = params.audio_bitrate.as_deref().unwrap_or("320k");
     let audio_rate = params.audio_rate.unwrap_or(48000);
 
@@ -845,15 +877,35 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
             .arg("2");
     }
 
+    if alpha {
+        // VP9 with an alpha plane; alternate-reference frames are not
+        // compatible with alpha, and constant quality needs `-b:v 0`.
+        ffmpeg_cmd
+            .arg("-c:v")
+            .arg("libvpx-vp9")
+            .arg("-pix_fmt")
+            .arg("yuva420p")
+            .arg("-auto-alt-ref")
+            .arg("0")
+            .arg("-row-mt")
+            .arg("1")
+            .arg("-b:v")
+            .arg("0")
+            .arg("-crf")
+            .arg("18");
+    } else {
+        ffmpeg_cmd
+            .arg("-c:v")
+            .arg("libx264")
+            .arg("-pix_fmt")
+            .arg("yuv420p")
+            .arg("-preset")
+            .arg("fast")
+            .arg("-crf")
+            .arg("18");
+    }
+
     let mut ffmpeg = match ffmpeg_cmd
-        .arg("-c:v")
-        .arg("libx264")
-        .arg("-pix_fmt")
-        .arg("yuv420p")
-        .arg("-preset")
-        .arg("fast")
-        .arg("-crf")
-        .arg("18")
         .arg("-shortest")
         .arg(&final_output)
         .stdin(Stdio::piped())
@@ -885,8 +937,12 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
     let audio_cache = AudioCache::with_base_dir(base_dir);
     let math_cache = MathCache::new();
 
-    let buffer_size = (width * height * 4) as usize;
-    let mut rgba_buffer = vec![0u8; buffer_size];
+    let buffer_size = if alpha {
+        (width as usize * height as usize * 5) / 2
+    } else {
+        (width * height * 4) as usize
+    };
+    let mut frame_buffer = vec![0u8; buffer_size];
     let frame_dur = 1.0 / (resolved.fps as f64);
 
     for frame_idx in 0..total_frames {
@@ -905,11 +961,16 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
             &math_cache,
         );
 
-        if let Err(e) = ctx.extract_pixels(&mut rgba_buffer) {
+        let extracted = if alpha {
+            ctx.extract_yuva420p(&mut frame_buffer)
+        } else {
+            ctx.extract_pixels(&mut frame_buffer)
+        };
+        if let Err(e) = extracted {
             return tool_error(format!("Failed to extract pixels: {}", e));
         }
 
-        if let Err(e) = ffmpeg_stdin.write_all(&rgba_buffer) {
+        if let Err(e) = ffmpeg_stdin.write_all(&frame_buffer) {
             return tool_error(format!("Failed to stream frame {} to FFmpeg: {}", frame_idx, e));
         }
     }

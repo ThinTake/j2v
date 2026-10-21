@@ -56,6 +56,50 @@ pub fn rgba_to_i420(
     }
 }
 
+/// Converts a premultiplied BGRA/RGBA frame to planar YUVA 4:2:0.
+///
+/// `out` must be `width * height * 5 / 2` bytes: the Y, U and V planes
+/// exactly as [`rgba_to_i420`] produces them, followed by a
+/// full-resolution alpha plane. The colour planes are byte-identical to
+/// the opaque conversion, so switching a render to alpha output does not
+/// change its colours.
+///
+/// Alpha is not affected by premultiplication, so the alpha plane is a
+/// straight copy of the source channel. The encoder expects straight
+/// (un-premultiplied) colour next to it, which the YUV conversion already
+/// produces.
+pub fn rgba_to_yuva420p(
+    src: &[u8],
+    width: usize,
+    height: usize,
+    order: SourceOrder,
+    out: &mut [u8],
+) -> bool {
+    if width == 0 || height == 0 || !width.is_multiple_of(2) || !height.is_multiple_of(2) {
+        return false;
+    }
+    let y_size = width * height;
+    let c_size = (width / 2) * (height / 2);
+    let alpha_offset = y_size + 2 * c_size;
+    if src.len() < y_size * 4 || out.len() < alpha_offset + y_size {
+        return false;
+    }
+
+    let (color, alpha) = out.split_at_mut(alpha_offset);
+    let converted = match order {
+        SourceOrder::Bgra => convert::<true>(src, width, height, color),
+        SourceOrder::Rgba => convert::<false>(src, width, height, color),
+    };
+    if !converted {
+        return false;
+    }
+
+    for (dst, px) in alpha.iter_mut().zip(src.chunks_exact(4)) {
+        *dst = px[3];
+    }
+    true
+}
+
 /// Multiplier that un-premultiplies a colour channel: `straight =
 /// (premultiplied * UNPREMUL[a] + 32768) >> 16`. For a fully opaque
 /// pixel the multiplier is exactly 65536, so the value is unchanged.
@@ -255,6 +299,80 @@ mod tests {
         let src = vec![0u8; 15 * 16 * 4];
         let mut out = vec![0u8; 15 * 16 * 3 / 2];
         assert!(!rgba_to_i420(&src, 15, 16, SourceOrder::Bgra, &mut out));
+    }
+
+    /// The colour planes of a YUVA frame must be identical to the opaque
+    /// conversion, so turning alpha on never shifts colours.
+    #[test]
+    fn yuva_colour_planes_match_i420() {
+        let (w, h) = (16usize, 16usize);
+        let mut src = Vec::with_capacity(w * h * 4);
+        for y in 0..h {
+            for x in 0..w {
+                // Premultiplied BGRA with a varying alpha.
+                let a = ((x * 16 + y) % 256) as u8;
+                let r = (x * 16) as u8;
+                let g = (y * 16) as u8;
+                let b = 200u8;
+                src.extend_from_slice(&[
+                    (b as u32 * a as u32 / 255) as u8,
+                    (g as u32 * a as u32 / 255) as u8,
+                    (r as u32 * a as u32 / 255) as u8,
+                    a,
+                ]);
+            }
+        }
+
+        let mut i420 = vec![0u8; w * h * 3 / 2];
+        assert!(rgba_to_i420(&src, w, h, SourceOrder::Bgra, &mut i420));
+
+        let mut yuva = vec![0u8; w * h * 5 / 2];
+        assert!(rgba_to_yuva420p(&src, w, h, SourceOrder::Bgra, &mut yuva));
+
+        let color_len = w * h * 3 / 2;
+        assert_eq!(&yuva[..color_len], &i420[..], "colour planes must match I420");
+
+        // The alpha plane is a straight copy of the source alpha channel.
+        for (i, dst) in yuva[color_len..].iter().enumerate() {
+            assert_eq!(*dst, src[i * 4 + 3], "alpha mismatch at pixel {}", i);
+        }
+    }
+
+    #[test]
+    fn yuva_preserves_translucent_alpha() {
+        let mut src = Vec::new();
+        for _ in 0..16 * 16 {
+            src.extend_from_slice(&[0, 0, 0, 0]); // fully transparent
+        }
+        let mut out = vec![0u8; 16 * 16 * 5 / 2];
+        assert!(rgba_to_yuva420p(&src, 16, 16, SourceOrder::Rgba, &mut out));
+        let color_len = 16 * 16 * 3 / 2;
+        assert!(out[color_len..].iter().all(|a| *a == 0));
+    }
+
+    #[test]
+    fn yuva_rejects_short_buffers_and_odd_dimensions() {
+        let src = vec![0u8; 16 * 16 * 4];
+        let mut short = vec![0u8; 16 * 16 * 3 / 2];
+        assert!(!rgba_to_yuva420p(&src, 16, 16, SourceOrder::Bgra, &mut short));
+
+        let mut out = vec![0u8; 15 * 16 * 5 / 2];
+        assert!(!rgba_to_yuva420p(&src, 15, 16, SourceOrder::Bgra, &mut out));
+    }
+
+    #[test]
+    #[ignore]
+    fn bench_1080p_yuva_conversion() {
+        let (w, h) = (1920usize, 1080usize);
+        let src = vec![0x40u8; w * h * 4];
+        let mut out = vec![0u8; w * h * 5 / 2];
+        let start = std::time::Instant::now();
+        let n = 20;
+        for _ in 0..n {
+            rgba_to_yuva420p(&src, w, h, SourceOrder::Bgra, &mut out);
+        }
+        let per_frame = start.elapsed().as_secs_f64() * 1000.0 / n as f64;
+        println!("1080p RGBA -> YUVA420p: {:.2} ms/frame", per_frame);
     }
 
     #[test]

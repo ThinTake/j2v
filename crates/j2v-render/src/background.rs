@@ -15,8 +15,10 @@ pub fn background_is_opaque(bg: &str) -> bool {
     if let Some(spec) = crate::gradient::parse_gradient(bg) {
         return crate::gradient::gradient_is_opaque(&spec);
     }
-    j2v_types::values::Color::from_hex(bg)
-        .or_else(|| j2v_types::values::Color::from_rgb_str(bg))
+    // `Color::parse` also understands `transparent` and the named colours,
+    // which `from_hex`/`from_rgb_str` alone would reject (and a rejected
+    // background used to be painted opaque black).
+    j2v_types::values::Color::parse(bg)
         .map(|c| c.a >= 1.0)
         .unwrap_or(false)
 }
@@ -610,5 +612,22 @@ mod tests {
         assert!(create_procedural_texture("pattern:blueprint").is_some());
         assert!(create_procedural_texture("pattern:stripes").is_some());
         assert!(create_procedural_texture("unknown").is_none());
+    }
+
+    #[test]
+    fn test_background_opacity_handles_transparent_and_named_colours() {
+        // Transparent backgrounds must not skip the clear: they rely on it.
+        assert!(!background_is_opaque("transparent"));
+        assert!(!background_is_opaque("none"));
+        assert!(!background_is_opaque("#11223300"));
+        assert!(!background_is_opaque("rgba(10, 20, 30, 0)"));
+        // Named colours used to be treated as unparseable (and painted black).
+        assert!(background_is_opaque("red"));
+        assert!(background_is_opaque("white"));
+        assert!(background_is_opaque("#112233"));
+        assert!(background_is_opaque("rgb(1, 2, 3)"));
+        // Gradients depend on their stops.
+        assert!(background_is_opaque("linear-gradient(90deg, #000, #fff)"));
+        assert!(!background_is_opaque("linear-gradient(90deg, #0000, #0000)"));
     }
 }

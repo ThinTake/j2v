@@ -73,8 +73,38 @@ impl RenderContext {
     /// straight into the encoder: a quarter less pipe traffic and no
     /// colour conversion on FFmpeg's single input thread.
     pub fn extract_yuv420p(&mut self, buffer: &mut [u8]) -> Result<(), String> {
+        self.with_surface_pixels(|bytes, w, h, order| {
+            if !crate::yuv::rgba_to_i420(bytes, w, h, order, buffer) {
+                return Err("Failed to convert surface pixels to YUV 4:2:0".to_string());
+            }
+            Ok(())
+        })
+    }
+
+    /// Reads the surface back as planar YUVA 4:2:0 (BT.601, limited range
+    /// plus a full-resolution alpha plane), the format the VP9/WebM
+    /// encoder consumes when transparency is requested.
+    pub fn extract_yuva420p(&mut self, buffer: &mut [u8]) -> Result<(), String> {
+        self.with_surface_pixels(|bytes, w, h, order| {
+            if !crate::yuv::rgba_to_yuva420p(bytes, w, h, order, buffer) {
+                return Err("Failed to convert surface pixels to YUVA 4:2:0".to_string());
+            }
+            Ok(())
+        })
+    }
+
+    /// Peeks at the surface pixels in place and hands them to `f` together
+    /// with the dimensions and the channel order.
+    ///
+    /// Peeking avoids copying the frame into an intermediate RGBA buffer:
+    /// the colour conversion reads the premultiplied surface directly and
+    /// un-premultiplies per pixel.
+    fn with_surface_pixels<R>(
+        &mut self,
+        f: impl FnOnce(&[u8], usize, usize, crate::yuv::SourceOrder) -> Result<R, String>,
+    ) -> Result<R, String> {
         let (w, h) = (self.width as usize, self.height as usize);
-        if w == 0 || h == 0 || w % 2 != 0 || h % 2 != 0 {
+        if w == 0 || h == 0 || !w.is_multiple_of(2) || !h.is_multiple_of(2) {
             return Err("YUV 4:2:0 output needs even frame dimensions".to_string());
         }
         let pixmap = self
@@ -94,10 +124,6 @@ impl RenderContext {
         let bytes = pixmap
             .bytes()
             .ok_or_else(|| "Skia surface has no pixel data".to_string())?;
-        if !crate::yuv::rgba_to_i420(bytes, w, h, order, buffer) {
-            return Err("Failed to convert surface pixels to YUV 4:2:0".to_string());
-        }
-        Ok(())
+        f(bytes, w, h, order)
     }
-
 }

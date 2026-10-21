@@ -170,7 +170,7 @@ impl J2vMcpServer {
     // --- Render Video ---
     #[tool(
         name = "render_video",
-        description = "Render a validated J2V video project to an MP4 video file using native high-performance rendering. Fully supports local and relative file paths."
+        description = "Render a validated J2V video project to an MP4 video file using native high-performance rendering. Set alpha=true to render a transparent WebM (VP9 + alpha) instead; the output path must then end in .webm. Fully supports local and relative file paths."
     )]
     pub async fn render_video(
         &self,

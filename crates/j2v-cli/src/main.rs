@@ -211,6 +211,13 @@ pub enum Commands {
         /// Target bitrate (e.g. 4M). Overrides --crf when set.
         #[arg(long)]
         bitrate: Option<String>,
+
+        /// Render a transparent WebM (VP9 with an alpha channel) instead of
+        /// an opaque MP4. The output must end in `.webm`, and the project
+        /// background must be transparent for the alpha channel to carry
+        /// any transparency. `--preset` is x264-only and is ignored here.
+        #[arg(long, default_value_t = false)]
+        alpha: bool,
     },
 
     /// Calculate total and per-scene durations without rendering pixels
@@ -501,8 +508,25 @@ fn main() {
             preset,
             crf,
             bitrate,
+            alpha,
         } => {
             let start = Instant::now();
+            if alpha {
+                let is_webm = output
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .is_some_and(|e| e.eq_ignore_ascii_case("webm"));
+                if !is_webm {
+                    eprintln!(
+                        "\x1b[1;31m✕ Alpha output requires a WebM container.\x1b[0m\n  \
+                         H.264/MP4 cannot carry an alpha channel.\n  \
+                         Use: j2v render {} -o out.webm --alpha",
+                        project.display()
+                    );
+                    std::process::exit(1);
+                }
+            }
+
             let mut proj = load_project_file(&project)
                 .unwrap_or_else(|e| panic!("Project parsing/loading error: {}", e));
 
@@ -519,9 +543,33 @@ fn main() {
                 resolved.fps = custom_fps;
             }
 
+            // WebM carries Opus/Vorbis, not AAC: switch the default codec
+            // so an alpha render does not fail at the mux step. An explicit
+            // `--audio-codec` is respected.
+            let audio_codec = if alpha && audio_codec.eq_ignore_ascii_case("aac") {
+                "libopus".to_string()
+            } else {
+                audio_codec
+            };
+
+            if alpha && j2v_render::background::background_is_opaque(&resolved.background) {
+                eprintln!(
+                    "Warning: project background '{}' is opaque; the alpha channel will be \
+                     fully opaque. Set meta.background to \"transparent\" for transparent output.",
+                    resolved.background
+                );
+            }
+
             let total_frames = ((resolved.total_duration * resolved.fps as f64).round() as u64).max(1);
             let width = resolved.width;
             let height = resolved.height;
+            if alpha && (!width.is_multiple_of(2) || !height.is_multiple_of(2)) {
+                eprintln!(
+                    "Alpha output requires even frame dimensions; the project is {}x{}.",
+                    width, height
+                );
+                std::process::exit(1);
+            }
 
             if !json {
                 println!(
@@ -537,15 +585,25 @@ fn main() {
             // FFmpeg's single input thread and cuts the pipe payload to
             // 1.5 bytes per pixel. Odd frame sizes cannot be expressed
             // in 4:2:0, so those fall back to RGBA.
-            let use_yuv420p = width.is_multiple_of(2)
+            // Alpha output needs a format that carries the alpha channel
+            // (VP9/WebM), so it uses YUVA 4:2:0 instead of YUV 4:2:0.
+            let use_yuv420p = !alpha
+                && width.is_multiple_of(2)
                 && height.is_multiple_of(2)
                 && std::env::var("J2V_PIXEL_FORMAT").as_deref() != Ok("rgba");
+            let input_pix_fmt = if alpha {
+                "yuva420p"
+            } else if use_yuv420p {
+                "yuv420p"
+            } else {
+                "rgba"
+            };
             ffmpeg_cmd
                 .arg("-y")
                 .arg("-f")
                 .arg("rawvideo")
                 .arg("-pix_fmt")
-                .arg(if use_yuv420p { "yuv420p" } else { "rgba" })
+                .arg(input_pix_fmt)
                 .arg("-s")
                 .arg(format!("{}x{}", width, height))
                 .arg("-r")
@@ -619,19 +677,46 @@ fn main() {
                     .arg("-ac")
                     .arg("2");
             }
-            ffmpeg_cmd
-                .arg("-c:v")
-                .arg("libx264")
-                .arg("-pix_fmt")
-                .arg("yuv420p")
-                .arg("-preset")
-                .arg(preset.as_str());
-            match bitrate.as_deref() {
-                Some(bitrate) => {
-                    ffmpeg_cmd.arg("-b:v").arg(bitrate);
+            if alpha {
+                // VP9 with an alpha plane. Alternate-reference frames are
+                // not compatible with the alpha channel, hence the explicit
+                // `-auto-alt-ref 0`. Constant quality needs `-b:v 0`.
+                ffmpeg_cmd
+                    .arg("-c:v")
+                    .arg("libvpx-vp9")
+                    .arg("-pix_fmt")
+                    .arg("yuva420p")
+                    .arg("-auto-alt-ref")
+                    .arg("0")
+                    .arg("-row-mt")
+                    .arg("1");
+                match bitrate.as_deref() {
+                    Some(bitrate) => {
+                        ffmpeg_cmd.arg("-b:v").arg(bitrate);
+                    }
+                    None => {
+                        ffmpeg_cmd
+                            .arg("-b:v")
+                            .arg("0")
+                            .arg("-crf")
+                            .arg(crf.to_string());
+                    }
                 }
-                None => {
-                    ffmpeg_cmd.arg("-crf").arg(crf.to_string());
+            } else {
+                ffmpeg_cmd
+                    .arg("-c:v")
+                    .arg("libx264")
+                    .arg("-pix_fmt")
+                    .arg("yuv420p")
+                    .arg("-preset")
+                    .arg(preset.as_str());
+                match bitrate.as_deref() {
+                    Some(bitrate) => {
+                        ffmpeg_cmd.arg("-b:v").arg(bitrate);
+                    }
+                    None => {
+                        ffmpeg_cmd.arg("-crf").arg(crf.to_string());
+                    }
                 }
             }
             let mut ffmpeg = ffmpeg_cmd
@@ -719,7 +804,9 @@ fn main() {
                         .map(|n| (n.get() / 2).max(1))
                         .unwrap_or(1)
                 }),
-                pixel_format: if use_yuv420p {
+                pixel_format: if alpha {
+                    FramePixelFormat::Yuva420p
+                } else if use_yuv420p {
                     FramePixelFormat::Yuv420p
                 } else {
                     FramePixelFormat::Rgba8888

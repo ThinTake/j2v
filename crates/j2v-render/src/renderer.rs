@@ -264,10 +264,20 @@ fn paint_scene_background(
         canvas.draw_image(&image, (0.0, 0.0), None);
         return;
     }
-    let bg_color = j2v_types::values::Color::from_hex(bg)
-        .or_else(|| j2v_types::values::Color::from_rgb_str(bg))
-        .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
-        .unwrap_or(Color4f::new(0.0, 0.0, 0.0, 1.0));
+
+    let trimmed = bg.trim();
+    if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("none") {
+        return;
+    }
+    let bg_color = match j2v_types::values::Color::parse(trimmed) {
+        // A fully transparent background must leave the canvas clear, so
+        // that `j2v frame`/`--alpha` keep their alpha channel instead of
+        // getting an opaque black fill.
+        Some(c) if c.a <= 0.0 => return,
+        Some(c) => Color4f::new(c.r, c.g, c.b, c.a),
+        // Unknown value: keep the visible black fallback.
+        None => Color4f::new(0.0, 0.0, 0.0, 1.0),
+    };
 
     canvas.draw_color(bg_color, BlendMode::SrcOver);
 }
@@ -282,8 +292,10 @@ fn bg_to_color(c: Color4f) -> skia_safe::Color {
 }
 
 fn project_background_color(project_bg: &str) -> Color4f {
-    j2v_types::values::Color::from_hex(project_bg)
-        .or_else(|| j2v_types::values::Color::from_rgb_str(project_bg))
+    // `Color::parse` understands `transparent` and named colours, so an
+    // alpha project keeps its transparent edges during entrance/outro
+    // blends instead of fading through opaque black.
+    j2v_types::values::Color::parse(project_bg)
         .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
         .unwrap_or(Color4f::new(0.0, 0.0, 0.0, 1.0))
 }
@@ -598,6 +610,56 @@ mod tests {
         // Since zIndex 99 (red) is higher than zIndex 1 (blue), red must be on top!
         assert!(r > 200, "Expected red pixel on top due to zIndex 99, got r={}", r);
         assert!(b < 50, "Expected low blue value, got b={}", b);
+    }
+
+    #[test]
+    fn test_transparent_background_keeps_alpha() {
+        let json = r##"{
+            "version": "1.0",
+            "meta": {"title": "alpha", "width": 160, "height": 90, "fps": 30, "background": "transparent"},
+            "scenes": [
+                {"id": "a", "duration": "1s", "background": "transparent",
+                 "nodes": [{"tag": "h1", "content": "AAA", "style": {"color": "#ffffff", "fontSize": "24px"}}]}
+            ]
+        }"##;
+        let proj = j2v_types::parse_project_json(json).expect("parse");
+        let resolved = j2v_timeline::resolve_project(&proj).expect("resolve");
+        let mut ctx = RenderContext::new(160, 90).unwrap();
+        let frame = render_at(&resolved, 0.5, &mut ctx);
+
+        // The empty top-left corner must be fully transparent, not black.
+        assert_eq!(&frame[..4], &[0, 0, 0, 0], "background must stay transparent");
+        // The heading itself must be opaque.
+        assert!(
+            frame.chunks_exact(4).any(|px| px[3] == 255),
+            "drawn content must remain opaque"
+        );
+    }
+
+    #[test]
+    fn test_transparent_project_background_during_entrance() {
+        // Entrance blends the first scene with the project background; with
+        // a transparent project background the corners must stay clear
+        // instead of fading through opaque black.
+        let json = r##"{
+            "version": "1.0",
+            "meta": {"title": "alpha", "width": 160, "height": 90, "fps": 30, "background": "transparent"},
+            "scenes": [
+                {"id": "a", "duration": "1s", "background": "#dc2626",
+                 "transition": {"preset": "fade", "duration": "0.5s"},
+                 "nodes": [{"tag": "h1", "content": "AAA", "style": {"color": "#ffffff", "fontSize": "24px"}}]}
+            ]
+        }"##;
+        let proj = j2v_types::parse_project_json(json).expect("parse");
+        let resolved = j2v_timeline::resolve_project(&proj).expect("resolve");
+        let mut ctx = RenderContext::new(160, 90).unwrap();
+        let entrance = render_at(&resolved, 0.05, &mut ctx);
+        let corner_alpha = entrance[3];
+        assert!(
+            corner_alpha < 64,
+            "corner should still be mostly transparent during entrance, got alpha {}",
+            corner_alpha
+        );
     }
 }
 

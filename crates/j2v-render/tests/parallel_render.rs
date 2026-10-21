@@ -135,3 +135,44 @@ fn yuv_frames_have_the_expected_size() {
     assert_eq!(rgba[0].1.len(), 160 * 90 * 4);
     assert_eq!(yuv[0].1.len(), 160 * 90 * 3 / 2);
 }
+
+#[test]
+fn yuva_frames_have_the_expected_size() {
+    let f = fixture();
+    let times = vec![0.0, 0.5];
+    let yuva = render(&f, 2, FramePixelFormat::Yuva420p, &times);
+    assert_eq!(yuva[0].1.len(), 160 * 90 * 5 / 2);
+}
+
+#[test]
+fn yuva_frames_match_between_thread_counts_and_are_deterministic() {
+    let f = fixture();
+    let times: Vec<f64> = (0..6).map(|i| i as f64 / 30.0).collect();
+    let one = render(&f, 1, FramePixelFormat::Yuva420p, &times);
+    let four = render(&f, 4, FramePixelFormat::Yuva420p, &times);
+    let again = render(&f, 4, FramePixelFormat::Yuva420p, &times);
+    for ((a, b), c) in one.iter().zip(four.iter()).zip(again.iter()) {
+        assert_eq!(a.1, b.1, "YUVA frame {} differs between 1 and 4 threads", a.0);
+        assert_eq!(b.1, c.1, "YUVA frame {} is not deterministic", b.0);
+    }
+}
+
+/// The alpha plane must be a straight copy of the RGBA alpha channel: no
+/// premultiplication round-trip, no colour conversion. This is what keeps
+/// translucent edges exact in the WebM output.
+#[test]
+fn yuva_alpha_plane_matches_rgba_alpha() {
+    let f = fixture();
+    let times = vec![0.0, 0.5, 1.5];
+    let rgba = render(&f, 2, FramePixelFormat::Rgba8888, &times);
+    let yuva = render(&f, 2, FramePixelFormat::Yuva420p, &times);
+
+    for ((_, rgba_frame), (_, yuva_frame)) in rgba.iter().zip(yuva.iter()) {
+        let color_len = 160 * 90 * 3 / 2;
+        let alpha = &yuva_frame[color_len..];
+        assert_eq!(alpha.len(), 160 * 90);
+        for (i, a) in alpha.iter().enumerate() {
+            assert_eq!(*a, rgba_frame[i * 4 + 3], "alpha mismatch at pixel {}", i);
+        }
+    }
+}
