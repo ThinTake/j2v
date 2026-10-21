@@ -121,6 +121,44 @@ impl SceneLayoutCache {
         computed
     }
 
+    /// Computes the scene layout at `local_time`.
+    ///
+    /// Property animations can change layout-affecting values (`width`,
+    /// `height`, `top`, `left`, padding, font-size, ...). Those must be
+    /// evaluated before Taffy runs, otherwise painted nodes are positioned and
+    /// sized from the static scene tree while their styles animate, which makes
+    /// layout animations appear frozen in the rendered frames.
+    ///
+    /// Layouts for scenes without layout-affecting animations remain cached
+    /// exactly as before. Animated layouts are computed per frame because their
+    /// result depends on time.
+    pub fn get_or_compute_at(
+        &self,
+        scene_id: &str,
+        scene_nodes: &[&ResolvedNode],
+        width: f32,
+        height: f32,
+        font_registry: &FontRegistry,
+        local_time: f64,
+        fps: u32,
+    ) -> Arc<ComputedSceneLayout> {
+        if scene_nodes
+            .iter()
+            .any(|node| node_has_layout_animations(node))
+        {
+            Arc::new(compute_scene_layout_at(
+                scene_nodes,
+                width,
+                height,
+                font_registry,
+                local_time,
+                fps,
+            ))
+        } else {
+            self.get_or_compute(scene_id, scene_nodes, width, height, font_registry)
+        }
+    }
+
     /// Pre-warms layout computation for all scenes in a project.
     /// Guarantees that every frame—including scene cuts and transitions—is a 100% cache hit.
     pub fn prewarm_project(
@@ -143,11 +181,139 @@ impl SceneLayoutCache {
     }
 }
 
+/// Normalizes an animation property key the same way the animation engine
+/// does (`style.width`, `style-width` and `width` all target `width`).
+fn normalized_animation_property(prop: &str) -> String {
+    prop.strip_prefix("style.")
+        .or_else(|| prop.strip_prefix("attrs."))
+        .or_else(|| prop.strip_prefix("attr."))
+        .unwrap_or(prop)
+        .to_lowercase()
+        .replace(['-', '_'], "")
+}
+
+/// Returns true when animating `prop` can change the box model / text metrics.
+/// Purely visual properties (colour, shadows, transforms, ...) keep using the
+/// cached static layout.
+fn is_layout_affecting_property(prop: &str) -> bool {
+    let prop = normalized_animation_property(prop);
+    !matches!(
+        prop.as_str(),
+        // Paint-only colour / background / border decorations.
+        "color"
+            | "background"
+            | "backgroundcolor"
+            | "backgroundimage"
+            | "backgroundsize"
+            | "backgroundposition"
+            | "backgroundrepeat"
+            | "backgroundblendmode"
+            | "backgroundclip"
+            | "bordercolor"
+            | "bordertopcolor"
+            | "borderrightcolor"
+            | "borderbottomcolor"
+            | "borderleftcolor"
+            | "borderstyle"
+            | "bordertopstyle"
+            | "borderrightstyle"
+            | "borderbottomstyle"
+            | "borderleftstyle"
+            | "borderradius"
+            | "bordertopleftradius"
+            | "bordertoprightradius"
+            | "borderbottomleftradius"
+            | "borderbottomrightradius"
+            | "boxshadow"
+            | "outline"
+            | "outlinewidth"
+            | "outlinecolor"
+            | "outlinestyle"
+            | "outlineoffset"
+            // Compositing / effects.
+            | "opacity"
+            | "transform"
+            | "transformorigin"
+            | "filter"
+            | "backdropfilter"
+            | "mixblendmode"
+            | "isolation"
+            | "clippath"
+            | "mask"
+            | "maskimage"
+            | "masksize"
+            | "maskposition"
+            | "maskrepeat"
+            | "masktype"
+            | "perspective"
+            | "perspectiveorigin"
+            | "backfacevisibility"
+            | "transformstyle"
+            // Text decoration is painted inside the already-measured line box.
+            | "textdecoration"
+            | "textdecorationstyle"
+            | "textdecorationcolor"
+            | "textdecorationthickness"
+            | "textstroke"
+            | "textstrokewidth"
+            | "textstrokecolor"
+            | "textshadow"
+            // Paint-order / visibility / overflow clipping.
+            | "zindex"
+            | "visibility"
+            | "overflow"
+            | "objectfit"
+            | "objectposition"
+    )
+}
+
+fn node_has_layout_animations(node: &ResolvedNode) -> bool {
+    let animated = node
+        .node
+        .animations
+        .iter()
+        .any(|anim| anim.properties.keys().any(|prop| is_layout_affecting_property(prop)));
+
+    animated
+        || node
+            .children
+            .iter()
+            .any(|child| node_has_layout_animations(child))
+}
+
 pub fn compute_scene_layout(
     scene_nodes: &[&ResolvedNode],
     width: f32,
     height: f32,
     font_registry: &FontRegistry,
+) -> ComputedSceneLayout {
+    compute_scene_layout_impl(scene_nodes, width, height, font_registry, None)
+}
+
+/// Computes the layout with property animations evaluated at `local_time`.
+pub fn compute_scene_layout_at(
+    scene_nodes: &[&ResolvedNode],
+    width: f32,
+    height: f32,
+    font_registry: &FontRegistry,
+    local_time: f64,
+    fps: u32,
+) -> ComputedSceneLayout {
+    compute_scene_layout_impl(
+        scene_nodes,
+        width,
+        height,
+        font_registry,
+        Some((local_time, fps)),
+    )
+}
+
+fn compute_scene_layout_impl(
+    scene_nodes: &[&ResolvedNode],
+    width: f32,
+    height: f32,
+    font_registry: &FontRegistry,
+    animated_at: Option<(f64, u32)>,
 ) -> ComputedSceneLayout {
     let mut tree: tf::TaffyTree<LayoutMeasureContext> = tf::TaffyTree::new();
     let mut node_id_to_key = HashMap::new();
@@ -155,7 +321,7 @@ pub fn compute_scene_layout(
     let mut root_children = Vec::new();
 
     for node in scene_nodes {
-        let child_tf = build_taffy_node(&mut tree, node, &mut node_id_to_key);
+        let child_tf = build_taffy_node(&mut tree, node, &mut node_id_to_key, animated_at);
         root_children.push(child_tf);
     }
 
@@ -324,9 +490,35 @@ fn build_taffy_node(
     tree: &mut tf::TaffyTree<LayoutMeasureContext>,
     resolved: &ResolvedNode,
     id_map: &mut HashMap<tf::NodeId, String>,
+    animated_at: Option<(f64, u32)>,
 ) -> tf::NodeId {
     let node = &resolved.node;
-    let style = node.style.clone().unwrap_or_default();
+    let mut style = node.style.clone().unwrap_or_default();
+    let mut content = node.content.clone();
+
+    // Apply property animations before converting to a Taffy style so that
+    // width/height/top/left/font-size/... changes participate in layout.
+    if let Some((scene_local_time, fps)) = animated_at {
+        if !node.animations.is_empty() {
+            // Paint-time animations use the node's own clock (time since the
+            // node became active), not the scene clock. Evaluate layout with
+            // the same clock so bounds and painted styles stay in sync.
+            let node_local_time = scene_local_time - resolved.resolved_start;
+            let mut attrs = node.attrs.clone();
+            if let Some(animated_content) =
+                j2v_animation::interpolate::evaluate_property_animations(
+                    &mut style,
+                    &mut attrs,
+                    &node.animations,
+                    node_local_time,
+                    fps,
+                )
+            {
+                content = Some(animated_content);
+            }
+        }
+    }
+
     let mut tf_style = convert_style(&style);
 
     if node.tag.eq_ignore_ascii_case("camera") || node.tag.eq_ignore_ascii_case("particles") {
@@ -340,6 +532,25 @@ fn build_taffy_node(
 
     let tag_lower = node.tag.to_lowercase();
 
+    // Measurement helpers for special nodes receive the whole node. Feed them
+    // the animated snapshot when there is one, so an animated table/math node
+    // does not fall back to its static intrinsic size.
+    let animated_node = if animated_at.is_some()
+        && !node.animations.is_empty()
+        && matches!(
+            tag_lower.as_str(),
+            "table" | "math" | "typst" | "3d" | "terminal"
+        )
+    {
+        let mut snapshot = resolved.clone();
+        snapshot.node.style = Some(style.clone());
+        snapshot.node.content = content.clone();
+        Some(snapshot)
+    } else {
+        None
+    };
+    let measured_node = animated_node.as_ref().unwrap_or(resolved);
+
     // HTML table internals are positioned by the table algorithm in
     // `table_node`, never by taffy (which would flatten them into flex items).
     if node.tag.eq_ignore_ascii_case("table") {
@@ -347,7 +558,7 @@ fn build_taffy_node(
         let tf_node = tree
             .new_leaf_with_context(
                 tf_style,
-                LayoutMeasureContext::leaf(None, Some(Box::new(resolved.clone()))),
+                LayoutMeasureContext::leaf(None, Some(Box::new(measured_node.clone()))),
             )
             .unwrap();
         id_map.insert(tf_node, get_node_key(resolved));
@@ -360,7 +571,7 @@ fn build_taffy_node(
     let is_text_tag = matches!(
         tag_lower.as_str(),
         "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "text" | "span"
-    ) || (node.content.is_some()
+    ) || (content.is_some()
         && !matches!(
             tag_lower.as_str(),
             "chart" | "rich-code" | "lottie" | "skottie" | "kpi" | "qrcode"
@@ -413,7 +624,7 @@ fn build_taffy_node(
         };
 
         Some(LayoutMeasureContext {
-            text: node.content.clone(),
+            text: content.clone(),
             font_family,
             font_size,
             font_weight,
@@ -438,13 +649,13 @@ fn build_taffy_node(
             table_node: None,
         })
     } else if tag_lower == "math" || tag_lower == "typst" {
-        let (w, h) = crate::math_node::measure_math_node(resolved);
+        let (w, h) = crate::math_node::measure_math_node(measured_node);
         Some(LayoutMeasureContext::leaf(Some((w, h)), None))
     } else if tag_lower == "3d" {
-        let (w, h) = crate::three_d_node::measure_three_d_node(resolved);
+        let (w, h) = crate::three_d_node::measure_three_d_node(measured_node);
         Some(LayoutMeasureContext::leaf(Some((w, h)), None))
     } else if tag_lower == "terminal" {
-        let (w, h) = crate::terminal_node::measure_terminal_node(resolved);
+        let (w, h) = crate::terminal_node::measure_terminal_node(measured_node);
         Some(LayoutMeasureContext::leaf(Some((w, h)), None))
     } else {
         let intrinsic_size = crate::table_node::intrinsic_size_for_tag(&tag_lower);
@@ -455,7 +666,7 @@ fn build_taffy_node(
     let tf_node = if !resolved.children.is_empty() {
         let mut child_ids = Vec::with_capacity(resolved.children.len());
         for c in &resolved.children {
-            let child_id = build_taffy_node(tree, c, id_map);
+            let child_id = build_taffy_node(tree, c, id_map, animated_at);
             child_ids.push(child_id);
         }
         tree.new_with_children(tf_style, &child_ids).unwrap()
