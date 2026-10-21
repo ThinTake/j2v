@@ -456,7 +456,8 @@
                       "style": {
                         "fontSize": "42px",
                         "fontWeight": 300,
-                        "color": "#f8fafc"
+                        "color": "#f8fafc",
+                        "fontFamily": "Inter"
                       },
                       "animations": [
                         {

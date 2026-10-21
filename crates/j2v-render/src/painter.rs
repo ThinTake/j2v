@@ -684,7 +684,6 @@ pub fn paint_node(
                     .map(|w| w.to_u16())
                     .unwrap_or(default_weight);
 
-
                 let font_family = style
                     .and_then(|s| s.font_family.as_deref())
                     .unwrap_or("Google Sans");

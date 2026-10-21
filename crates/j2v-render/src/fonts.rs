@@ -279,30 +279,25 @@ impl GoogleFontLoader {
     ) -> Result<(), String> {
         // 1. Check disk cache
         let cached_files = self.cache.get_cached_family_files(family);
-        if !cached_files.is_empty() {
-            let mut loaded_count = 0;
-            for path in &cached_files {
-                if let Ok(bytes) = fs::read(path) {
-                    if font_registry.load_font(family, &bytes).is_ok() {
-                        loaded_count += 1;
+        let mut cached_weights = HashSet::new();
+        let mut loaded_count = 0;
+
+        for path in &cached_files {
+            if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
+                if let Some(w_str) = stem.rsplit('-').next() {
+                    if let Ok(w) = w_str.parse::<u16>() {
+                        cached_weights.insert(w);
                     }
                 }
             }
-            if loaded_count > 0 {
-                font_registry.loaded_families.insert(family.to_string());
-                println!(
-                    "[j2v-render] Loaded font '{}' from cache ({} face{})",
-                    family,
-                    loaded_count,
-                    if loaded_count == 1 { "" } else { "s" }
-                );
-                return Ok(());
+            if let Ok(bytes) = fs::read(path) {
+                if font_registry.load_font(family, &bytes).is_ok() {
+                    loaded_count += 1;
+                }
             }
         }
 
-        // 2. Fetch from Google Fonts CSS2 API
-        let encoded_family = family.replace(' ', "+");
-        let weights = if requested_weights.is_empty() {
+        let weights_needed: Vec<u16> = if requested_weights.is_empty() {
             vec![300, 400, 600, 700]
         } else {
             let mut w = requested_weights.to_vec();
@@ -312,6 +307,39 @@ impl GoogleFontLoader {
             w.sort_unstable();
             w.dedup();
             w
+        };
+
+        let all_satisfied = !cached_files.is_empty()
+            && loaded_count > 0
+            && weights_needed.iter().all(|w| cached_weights.contains(w));
+
+        if all_satisfied {
+            font_registry.loaded_families.insert(family.to_string());
+            println!(
+                "[j2v-render] Loaded font '{}' from cache ({} face{})",
+                family,
+                loaded_count,
+                if loaded_count == 1 { "" } else { "s" }
+            );
+            return Ok(());
+        }
+
+        let weights_to_fetch: Vec<u16> = weights_needed
+            .into_iter()
+            .filter(|w| !cached_weights.contains(w))
+            .collect();
+
+        if weights_to_fetch.is_empty() && loaded_count > 0 {
+            font_registry.loaded_families.insert(family.to_string());
+            return Ok(());
+        }
+
+        // 2. Fetch from Google Fonts CSS2 API
+        let encoded_family = family.replace(' ', "+");
+        let weights = if weights_to_fetch.is_empty() {
+            vec![300, 400, 600, 700]
+        } else {
+            weights_to_fetch
         };
 
         // Attempt discrete weights query
@@ -373,15 +401,17 @@ impl GoogleFontLoader {
             }
         }
 
-        if saved_count > 0 {
+        if saved_count > 0 || loaded_count > 0 {
             font_registry.loaded_families.insert(family.to_string());
-            println!(
-                "[j2v-render] Downloaded Google Font '{}' -> {} ({} face{})",
-                family,
-                self.cache.cache_dir().display(),
-                saved_count,
-                if saved_count == 1 { "" } else { "s" }
-            );
+            if saved_count > 0 {
+                println!(
+                    "[j2v-render] Downloaded Google Font '{}' -> {} ({} face{})",
+                    family,
+                    self.cache.cache_dir().display(),
+                    saved_count,
+                    if saved_count == 1 { "" } else { "s" }
+                );
+            }
             Ok(())
         } else {
             Err(format!("Failed to download any TTF font faces for '{}'", family))
@@ -463,12 +493,63 @@ fn scan_node_fonts(
                     };
                     entry.2.push(s_str.to_string());
                 }
+
+                for anim in &node.animations {
+                    for (prop, kf) in &anim.properties {
+                        let clean_prop = prop
+                            .strip_prefix("style.")
+                            .unwrap_or(prop)
+                            .to_lowercase()
+                            .replace(['-', '_'], "");
+                        if clean_prop == "fontweight" {
+                            let from_w = kf.from.as_ref().and_then(parse_weight_num);
+                            let to_w = parse_weight_num(&kf.to);
+                            match (from_w, to_w) {
+                                (Some(f), Some(t)) => {
+                                    let (min_w, max_w) = (f.min(t), f.max(t));
+                                    let start = ((min_w / 100) * 100).max(100);
+                                    let end = (((max_w + 99) / 100) * 100).min(900);
+                                    let mut w = start;
+                                    while w <= end {
+                                        entry.1.push(w);
+                                        w += 100;
+                                    }
+                                }
+                                (Some(w), None) | (None, Some(w)) => {
+                                    entry.1.push(w);
+                                }
+                                _ => {}
+                            }
+                        } else if clean_prop == "fontstyle" {
+                            let to_str = kf.to.as_str().unwrap_or("");
+                            if to_str.eq_ignore_ascii_case("italic")
+                                || to_str.eq_ignore_ascii_case("oblique")
+                            {
+                                entry.2.push("italic".to_string());
+                            }
+                        }
+                    }
+                }
             }
         }
     }
 
     for child in &node.children {
         scan_node_fonts(child, map);
+    }
+}
+
+fn parse_weight_num(val: &serde_json::Value) -> Option<u16> {
+    match val {
+        serde_json::Value::Number(n) => n.as_u64().map(|v| v as u16),
+        serde_json::Value::String(s) => match s.trim().to_ascii_lowercase().as_str() {
+            "bold" => Some(700),
+            "normal" => Some(400),
+            "bolder" => Some(900),
+            "lighter" => Some(300),
+            other => other.parse::<u16>().ok(),
+        },
+        _ => None,
     }
 }
 

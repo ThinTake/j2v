@@ -1034,29 +1034,73 @@ def generate_scene_for_prop(prop, idx, total):
         }]
 
     elif prop.startswith("margin"):
-        tagline = f"Specifies external margin spacing offset via {prop}."
-        options = ["0px", "20px", "40px", "60px"]
         syntax = '<length> | <percentage> | "auto"'
-        val1, val2, val3 = "10px", "48px", "10px"
+        if prop == "marginLeft":
+            tagline = "Specifies external left margin spacing, pushing the element rightward."
+            options = ["0px", "40px", "80px", "140px"]
+            val1, val2, val3 = "0px", "140px", "0px"
+            p_flex_dir, p_justify, p_align = "row", "flexStart", "center"
+            box_w, box_h = "260px", "160px"
+            title = "marginLeft Spacing"
+            subtitle = "Horizontal Shift: Left -> Right"
+        elif prop == "marginRight":
+            tagline = "Specifies external right margin spacing, pushing the element leftward."
+            options = ["0px", "40px", "80px", "140px"]
+            val1, val2, val3 = "0px", "140px", "0px"
+            p_flex_dir, p_justify, p_align = "row", "flexEnd", "center"
+            box_w, box_h = "260px", "160px"
+            title = "marginRight Spacing"
+            subtitle = "Horizontal Shift: Right -> Left"
+        elif prop == "marginTop":
+            tagline = "Specifies external top margin spacing, pushing the element downward."
+            options = ["0px", "30px", "60px", "90px"]
+            val1, val2, val3 = "0px", "90px", "0px"
+            p_flex_dir, p_justify, p_align = "column", "flexStart", "center"
+            box_w, box_h = "300px", "130px"
+            title = "marginTop Spacing"
+            subtitle = "Vertical Shift: Top -> Bottom"
+        elif prop == "marginBottom":
+            tagline = "Specifies external bottom margin spacing, pushing the element upward."
+            options = ["0px", "30px", "60px", "90px"]
+            val1, val2, val3 = "0px", "90px", "0px"
+            p_flex_dir, p_justify, p_align = "column", "flexEnd", "center"
+            box_w, box_h = "300px", "130px"
+            title = "marginBottom Spacing"
+            subtitle = "Vertical Shift: Bottom -> Top"
+        else:  # "margin"
+            tagline = "Specifies external margin spacing offset on all four sides."
+            options = ["10px", "25px", "45px", "60px"]
+            val1, val2, val3 = "10px", "60px", "10px"
+            p_flex_dir, p_justify, p_align = "row", "flexStart", "flexStart"
+            box_w, box_h = "280px", "140px"
+            title = "All-Sides Margin"
+            subtitle = "Expanding Spacing On All Edges"
+
         demo_nodes = [{
             "tag": "div",
             "style": {
                 "width": "540px", "height": "320px", "backgroundColor": "#1e293b",
-                "borderRadius": "16px", "border": "2px dashed #475569", "display": "flex", "alignItems": "center", "justifyContent": "center"
+                "borderRadius": "16px", "border": f"2px dashed {theme['accent']}",
+                "display": "flex", "flexDirection": p_flex_dir,
+                "justifyContent": p_justify, "alignItems": p_align
             },
             "children": [
                 {
                     "tag": "div",
                     "style": {
-                        "width": "300px", "height": "160px", "backgroundColor": "#10b981",
-                        "borderRadius": "12px", "display": "flex", "alignItems": "center", "justifyContent": "center",
-                        "transform": "translate(0px, 0px)"
+                        "width": box_w, "height": box_h, "backgroundColor": "#10b981",
+                        "borderRadius": "12px", "display": "flex", "flexDirection": "column",
+                        "alignItems": "center", "justifyContent": "center",
+                        prop: val1
                     },
                     "animations": [
-                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translate(0px, 0px)", "to": "translate(30px, 30px)"}}},
-                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"transform": {"from": "translate(30px, 30px)", "to": "translate(0px, 0px)"}}}
+                        {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": val1, "to": val2}}},
+                        {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": val2, "to": val3}}}
                     ],
-                    "children": [{"tag": "span", "content": f"Margin Box ({prop})", "style": {"color": "#ffffff", "fontWeight": 800, "fontSize": "18px"}}]
+                    "children": [
+                        {"tag": "span", "content": title, "style": {"color": "#ffffff", "fontWeight": 800, "fontSize": "18px"}},
+                        {"tag": "span", "content": subtitle, "style": {"color": "#a7f3d0", "fontWeight": 600, "fontSize": "13px", "marginTop": "6px"}}
+                    ]
                 }
             ]
         }]
@@ -1466,7 +1510,7 @@ def generate_scene_for_prop(prop, idx, total):
                 {
                     "tag": "h1",
                     "content": "Variable Font Weight",
-                    "style": {"fontSize": "42px", "fontWeight": 300, "color": "#f8fafc"},
+                    "style": {"fontSize": "42px", "fontWeight": 300, "color": "#f8fafc", "fontFamily": "Inter"},
                     "animations": [
                         {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"fontWeight": {"from": 300, "to": 900}}},
                         {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"fontWeight": {"from": 900, "to": 300}}}
@@ -1488,7 +1532,7 @@ def generate_scene_for_prop(prop, idx, total):
                 {
                     "tag": "h1",
                     "content": "Kinetic Font Style",
-                    "style": {"fontSize": "42px", "fontWeight": 800, "color": "#f8fafc", "fontStyle": "normal"},
+                    "style": {"fontSize": "42px", "fontWeight": 800, "color": "#f8fafc", "fontStyle": "normal", "fontFamily": "Inter"},
                     "animations": [
                         {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"fontStyle": {"from": "normal", "to": "italic"}}},
                         {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"fontStyle": {"from": "italic", "to": "normal"}}}

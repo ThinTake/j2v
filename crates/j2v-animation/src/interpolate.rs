@@ -1,7 +1,10 @@
 use std::collections::HashSet;
 
 use j2v_types::animation::PropertyAnimation;
-use j2v_types::style::{BackgroundClip, MixBlendMode, ObjectFit, Perspective, Style, TextDecoration};
+use j2v_types::style::{
+    BackgroundClip, FontStyle, FontWeight, MixBlendMode, ObjectFit, Perspective, Style,
+    TextDecoration,
+};
 use j2v_types::values::{BoxEdges, Color, LengthPercentage, LengthPercentageAuto};
 use crate::color::lerp_color_oklab;
 use crate::easing::Easing;
@@ -538,6 +541,28 @@ fn mix_blend_mode_name(m: MixBlendMode) -> &'static str {
     }
 }
 
+fn parse_font_weight_val(val: &serde_json::Value) -> Option<f32> {
+    match val {
+        serde_json::Value::Number(n) => n.as_f64().map(|v| v as f32),
+        serde_json::Value::String(s) => parse_font_weight_str(s),
+        _ => None,
+    }
+}
+
+fn parse_font_weight_str(s: &str) -> Option<f32> {
+    let trimmed = s.trim().to_ascii_lowercase();
+    if let Ok(num) = trimmed.parse::<f32>() {
+        return Some(num);
+    }
+    match trimmed.as_str() {
+        "normal" => Some(400.0),
+        "bold" => Some(700.0),
+        "bolder" => Some(900.0),
+        "lighter" => Some(300.0),
+        _ => None,
+    }
+}
+
 /// Canonical key used to follow one animated property across multiple
 /// keyframe entries (`color`, `style.color`, and `style-color` are the same
 /// target).
@@ -1027,6 +1052,33 @@ pub fn evaluate_property_animations(
                     if let Some(lp) = parse_length_percentage(&val_str) {
                         style.font_size = Some(lp);
                     }
+                }
+                "fontweight" => {
+                    let fallback_num = style
+                        .font_weight
+                        .map(|w| w.to_u16() as f32)
+                        .unwrap_or(400.0);
+                    let from_num = from_val.and_then(parse_font_weight_val).unwrap_or(fallback_num);
+                    let to_num = parse_font_weight_val(to_val).unwrap_or(fallback_num);
+                    let w = from_num + (to_num - from_num) * eased_t;
+                    let rounded = (w.round() as u16).clamp(100, 900);
+                    style.font_weight = Some(FontWeight::Numeric(rounded));
+                }
+                "fontstyle" => {
+                    let to_str = json_val_to_str(to_val);
+                    let fallback = match style.font_style {
+                        Some(FontStyle::Italic) => "italic",
+                        Some(FontStyle::Oblique) => "oblique",
+                        _ => "normal",
+                    };
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    let chosen = if eased_t < 0.5 { from_str } else { to_str };
+                    style.font_style = match chosen.trim().to_ascii_lowercase().as_str() {
+                        "italic" => Some(FontStyle::Italic),
+                        "oblique" => Some(FontStyle::Oblique),
+                        "normal" => Some(FontStyle::Normal),
+                        _ => style.font_style,
+                    };
                 }
                 "lineheight" => {
                     let fallback = style.line_height.map(|lh| format!("{}", lh)).unwrap_or_else(|| "1.2".to_string());
@@ -2113,6 +2165,63 @@ mod tests {
 
         // FontWeight numeric lerp from 300 to 800 at t = 0.5 -> 550
         assert_eq!(style.font_weight, Some(j2v_types::style::FontWeight::Numeric(550)));
+    }
+
+    #[test]
+    fn test_font_weight_and_font_style_continuous_animation() {
+        let mut style = Style::default();
+        let mut attrs = std::collections::HashMap::new();
+
+        let mut props = std::collections::HashMap::new();
+        props.insert(
+            "fontWeight".to_string(),
+            j2v_types::animation::KeyframeProperty {
+                from: Some(serde_json::json!(300)),
+                to: serde_json::json!(900),
+            },
+        );
+        props.insert(
+            "fontStyle".to_string(),
+            j2v_types::animation::KeyframeProperty {
+                from: Some(serde_json::json!("normal")),
+                to: serde_json::json!("italic"),
+            },
+        );
+
+        let anims = vec![PropertyAnimation {
+            trigger: "0s".to_string(),
+            duration: "1s".to_string(),
+            easing: Some("linear".to_string()),
+            properties: props,
+        }];
+
+        // At t = 0.25: fontWeight should be 300 + 600 * 0.25 = 450, fontStyle should be Normal
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.25, 30);
+        assert_eq!(style.font_weight, Some(FontWeight::Numeric(450)));
+        assert_eq!(style.font_style, Some(FontStyle::Normal));
+
+        // At t = 0.75: fontWeight should be 300 + 600 * 0.75 = 750, fontStyle should be Italic
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.75, 30);
+        assert_eq!(style.font_weight, Some(FontWeight::Numeric(750)));
+        assert_eq!(style.font_style, Some(FontStyle::Italic));
+
+        // Also test named weight interpolation "normal" (400) -> "bold" (700) at t = 0.5 -> 550
+        let mut named_props = std::collections::HashMap::new();
+        named_props.insert(
+            "style.fontWeight".to_string(),
+            j2v_types::animation::KeyframeProperty {
+                from: Some(serde_json::json!("normal")),
+                to: serde_json::json!("bold"),
+            },
+        );
+        let named_anims = vec![PropertyAnimation {
+            trigger: "0s".to_string(),
+            duration: "1s".to_string(),
+            easing: Some("linear".to_string()),
+            properties: named_props,
+        }];
+        evaluate_property_animations(&mut style, &mut attrs, &named_anims, 0.5, 30);
+        assert_eq!(style.font_weight, Some(FontWeight::Numeric(550)));
     }
 
     #[test]

@@ -381,7 +381,8 @@
                         "fontSize": "42px",
                         "fontWeight": 800,
                         "color": "#f8fafc",
-                        "fontStyle": "normal"
+                        "fontStyle": "normal",
+                        "fontFamily": "Inter"
                       },
                       "animations": [
                         {

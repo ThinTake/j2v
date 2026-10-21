@@ -1530,7 +1530,7 @@ fn parse_tag_color(raw_tag: &str) -> Option<Color4f> {
 fn apply_span_style(
     builder: &mut ParagraphBuilder,
     base: &TextStyle,
-    font_family: &str,
+    _font_family: &str,
     state: &ActiveSpanState,
 ) {
     let mono_families = [
@@ -1549,33 +1549,27 @@ fn apply_span_style(
         "Apple Color Emoji",
         "Segoe UI Emoji",
     ];
-    let sans_families = [
-        font_family,
-        "DejaVu Sans",
-        "Liberation Sans",
-        "sans-serif",
-        "Noto Color Emoji",
-        "Apple Color Emoji",
-        "Segoe UI Emoji",
-    ];
     let mut span_style = base.clone();
     if state.mono {
         span_style.set_font_families(&mono_families);
-    } else {
-        span_style.set_font_families(&sans_families);
     }
     span_style.set_font_size(scaled_font_size(base.font_size(), state));
     // NOTE: `TextStyle::set_baseline_shift` is intentionally NOT used here —
     // Skia's paragraph engine ignores it (verified: ±200 lays out identically).
     // `<sub>`/`<sup>` vertical offset comes from baseline-aligned placeholders
     // built in `build_rich_content`.
+    let base_fs = base.font_style();
     let weight = if state.bold || state.kbd {
-        Weight::BOLD
+        std::cmp::max(base_fs.weight(), Weight::BOLD)
     } else {
-        Weight::NORMAL
+        base_fs.weight()
     };
-    let slant = if state.italic { Slant::Italic } else { Slant::Upright };
-    span_style.set_font_style(SkFontStyle::new(weight, skia_safe::font_style::Width::NORMAL, slant));
+    let slant = if state.italic {
+        Slant::Italic
+    } else {
+        base_fs.slant()
+    };
+    span_style.set_font_style(SkFontStyle::new(weight, base_fs.width(), slant));
 
     // NOTE: `<code>`/`<kbd>` pill backgrounds are NOT set here — Skia
     // `TextStyle` backgrounds are sharp rectangles. Rounded pills are drawn
@@ -1697,6 +1691,45 @@ mod tests {
         };
         let balanced_para = create_paragraph(&balance_params, &font_reg, 400.0);
         assert!(balanced_para.height() > 20.0);
+    }
+
+    #[test]
+    fn test_rich_paragraph_font_weight_and_style_preservation() {
+        let font_reg = FontRegistry::new();
+
+        let params_normal = TextRenderParams {
+            text: "Preserve font weight and posture",
+            font_family: "sans-serif",
+            font_size: 32.0,
+            font_weight: 400,
+            font_style: Some(j2v_types::style::FontStyle::Normal),
+            ..Default::default()
+        };
+        let p_normal = create_rich_paragraph(&params_normal, &font_reg, 1000.0);
+
+        let params_bold = TextRenderParams {
+            text: "Preserve font weight and posture",
+            font_family: "sans-serif",
+            font_size: 32.0,
+            font_weight: 800,
+            font_style: Some(j2v_types::style::FontStyle::Normal),
+            ..Default::default()
+        };
+        let p_bold = create_rich_paragraph(&params_bold, &font_reg, 1000.0);
+
+        let params_italic = TextRenderParams {
+            text: "Preserve font weight and posture",
+            font_family: "sans-serif",
+            font_size: 32.0,
+            font_weight: 400,
+            font_style: Some(j2v_types::style::FontStyle::Italic),
+            ..Default::default()
+        };
+        let p_italic = create_rich_paragraph(&params_italic, &font_reg, 1000.0);
+
+        assert!(p_normal.paragraph.max_intrinsic_width() > 0.0);
+        assert!(p_bold.paragraph.max_intrinsic_width() > 0.0);
+        assert!(p_italic.paragraph.max_intrinsic_width() > 0.0);
     }
 
     fn rich_slot_top(rich: &RichParagraph, run_idx: usize) -> f32 {

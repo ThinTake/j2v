@@ -81,7 +81,7 @@
                 },
                 {
                   "tag": "p",
-                  "content": "Specifies external margin spacing offset via marginLeft.",
+                  "content": "Specifies external left margin spacing, pushing the element rightward.",
                   "style": {
                     "fontSize": "17px",
                     "color": "#94a3b8",
@@ -212,44 +212,6 @@
                   "children": [
                     {
                       "tag": "span",
-                      "content": "\"20px\"",
-                      "style": {
-                        "fontSize": "14px",
-                        "fontFamily": "Noto Sans Mono",
-                        "fontWeight": 700,
-                        "color": "#f8fafc"
-                      }
-                    },
-                    {
-                      "tag": "div",
-                      "content": "SUPPORTED",
-                      "style": {
-                        "fontSize": "10px",
-                        "fontWeight": 800,
-                        "color": "#10b981",
-                        "backgroundColor": "#065f46",
-                        "padding": "2px 8px",
-                        "borderRadius": "4px"
-                      }
-                    }
-                  ]
-                },
-                {
-                  "tag": "div",
-                  "style": {
-                    "display": "flex",
-                    "flexDirection": "row",
-                    "alignItems": "center",
-                    "justifyContent": "spaceBetween",
-                    "padding": "10px 16px",
-                    "backgroundColor": "#111827",
-                    "borderRadius": "10px",
-                    "border": "1px solid #1f2937",
-                    "marginBottom": "8px"
-                  },
-                  "children": [
-                    {
-                      "tag": "span",
                       "content": "\"40px\"",
                       "style": {
                         "fontSize": "14px",
@@ -288,7 +250,45 @@
                   "children": [
                     {
                       "tag": "span",
-                      "content": "\"60px\"",
+                      "content": "\"80px\"",
+                      "style": {
+                        "fontSize": "14px",
+                        "fontFamily": "Noto Sans Mono",
+                        "fontWeight": 700,
+                        "color": "#f8fafc"
+                      }
+                    },
+                    {
+                      "tag": "div",
+                      "content": "SUPPORTED",
+                      "style": {
+                        "fontSize": "10px",
+                        "fontWeight": 800,
+                        "color": "#10b981",
+                        "backgroundColor": "#065f46",
+                        "padding": "2px 8px",
+                        "borderRadius": "4px"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "row",
+                    "alignItems": "center",
+                    "justifyContent": "spaceBetween",
+                    "padding": "10px 16px",
+                    "backgroundColor": "#111827",
+                    "borderRadius": "10px",
+                    "border": "1px solid #1f2937",
+                    "marginBottom": "8px"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "\"140px\"",
                       "style": {
                         "fontSize": "14px",
                         "fontFamily": "Noto Sans Mono",
@@ -370,7 +370,7 @@
                     },
                     {
                       "tag": "span",
-                      "content": "marginLeft: \"10px\"",
+                      "content": "marginLeft: \"0px\"",
                       "style": {
                         "fontSize": "16px",
                         "fontWeight": 800,
@@ -384,8 +384,8 @@
                           "duration": "0.6s",
                           "properties": {
                             "content": {
-                              "from": "marginLeft: \"10px\"",
-                              "to": "marginLeft: \"48px\""
+                              "from": "marginLeft: \"0px\"",
+                              "to": "marginLeft: \"140px\""
                             }
                           }
                         },
@@ -394,8 +394,8 @@
                           "duration": "0.6s",
                           "properties": {
                             "content": {
-                              "from": "marginLeft: \"48px\"",
-                              "to": "marginLeft: \"10px\""
+                              "from": "marginLeft: \"140px\"",
+                              "to": "marginLeft: \"0px\""
                             }
                           }
                         }
@@ -410,23 +410,25 @@
                     "height": "320px",
                     "backgroundColor": "#1e293b",
                     "borderRadius": "16px",
-                    "border": "2px dashed #475569",
+                    "border": "2px dashed #10b981",
                     "display": "flex",
-                    "alignItems": "center",
-                    "justifyContent": "center"
+                    "flexDirection": "row",
+                    "justifyContent": "flexStart",
+                    "alignItems": "center"
                   },
                   "children": [
                     {
                       "tag": "div",
                       "style": {
-                        "width": "300px",
+                        "width": "260px",
                         "height": "160px",
                         "backgroundColor": "#10b981",
                         "borderRadius": "12px",
                         "display": "flex",
+                        "flexDirection": "column",
                         "alignItems": "center",
                         "justifyContent": "center",
-                        "transform": "translate(0px, 0px)"
+                        "marginLeft": "0px"
                       },
                       "animations": [
                         {
@@ -434,9 +436,9 @@
                           "duration": "0.8s",
                           "easing": "easeInOutCubic",
                           "properties": {
-                            "transform": {
-                              "from": "translate(0px, 0px)",
-                              "to": "translate(30px, 30px)"
+                            "marginLeft": {
+                              "from": "0px",
+                              "to": "140px"
                             }
                           }
                         },
@@ -445,9 +447,9 @@
                           "duration": "0.8s",
                           "easing": "easeInOutCubic",
                           "properties": {
-                            "transform": {
-                              "from": "translate(30px, 30px)",
-                              "to": "translate(0px, 0px)"
+                            "marginLeft": {
+                              "from": "140px",
+                              "to": "0px"
                             }
                           }
                         }
@@ -455,11 +457,21 @@
                       "children": [
                         {
                           "tag": "span",
-                          "content": "Margin Box (marginLeft)",
+                          "content": "marginLeft Spacing",
                           "style": {
                             "color": "#ffffff",
                             "fontWeight": 800,
                             "fontSize": "18px"
+                          }
+                        },
+                        {
+                          "tag": "span",
+                          "content": "Horizontal Shift: Left -> Right",
+                          "style": {
+                            "color": "#a7f3d0",
+                            "fontWeight": 600,
+                            "fontSize": "13px",
+                            "marginTop": "6px"
                           }
                         }
                       ]

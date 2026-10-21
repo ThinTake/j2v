@@ -254,6 +254,61 @@ mod tests {
         assert_eq!(tf_conv.margin.right, tf::LengthPercentageAuto::Length(0.0));
         assert_eq!(tf_conv.margin.top, tf::LengthPercentageAuto::Length(0.0));
         assert_eq!(tf_conv.margin.bottom, tf::LengthPercentageAuto::Length(0.0));
+
+        // 5. Test margin directional behavior with FlexStart / FlexEnd
+        let m_right_box = tree.new_leaf(tf::Style {
+            size: tf::Size { width: tf::Dimension::Length(200.0), height: tf::Dimension::Length(100.0) },
+            margin: tf::Rect {
+                left: tf::LengthPercentageAuto::Length(0.0),
+                right: tf::LengthPercentageAuto::Length(50.0),
+                top: tf::LengthPercentageAuto::Length(0.0),
+                bottom: tf::LengthPercentageAuto::Length(0.0),
+            },
+            ..Default::default()
+        }).unwrap();
+        let root_m_right = tree.new_with_children(
+            tf::Style {
+                size: tf::Size { width: tf::Dimension::Length(500.0), height: tf::Dimension::Length(200.0) },
+                display: tf::Display::Flex,
+                justify_content: Some(tf::JustifyContent::FlexEnd),
+                ..Default::default()
+            },
+            &[m_right_box],
+        ).unwrap();
+        tree.compute_layout(root_m_right, tf::Size {
+            width: tf::AvailableSpace::Definite(500.0),
+            height: tf::AvailableSpace::Definite(200.0),
+        }).unwrap();
+        let l_mr = tree.layout(m_right_box).unwrap();
+        assert_eq!(l_mr.location.x, 250.0);
+
+        // 6. Test marginBottom with column FlexEnd
+        let m_bottom_box = tree.new_leaf(tf::Style {
+            size: tf::Size { width: tf::Dimension::Length(200.0), height: tf::Dimension::Length(60.0) },
+            margin: tf::Rect {
+                left: tf::LengthPercentageAuto::Length(0.0),
+                right: tf::LengthPercentageAuto::Length(0.0),
+                top: tf::LengthPercentageAuto::Length(0.0),
+                bottom: tf::LengthPercentageAuto::Length(40.0),
+            },
+            ..Default::default()
+        }).unwrap();
+        let root_m_bottom = tree.new_with_children(
+            tf::Style {
+                size: tf::Size { width: tf::Dimension::Length(500.0), height: tf::Dimension::Length(200.0) },
+                display: tf::Display::Flex,
+                flex_direction: tf::FlexDirection::Column,
+                justify_content: Some(tf::JustifyContent::FlexEnd),
+                ..Default::default()
+            },
+            &[m_bottom_box],
+        ).unwrap();
+        tree.compute_layout(root_m_bottom, tf::Size {
+            width: tf::AvailableSpace::Definite(500.0),
+            height: tf::AvailableSpace::Definite(200.0),
+        }).unwrap();
+        let l_mb = tree.layout(m_bottom_box).unwrap();
+        assert_eq!(l_mb.location.y, 100.0);
     }
 }
 
