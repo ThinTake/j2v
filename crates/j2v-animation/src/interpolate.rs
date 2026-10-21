@@ -1,8 +1,8 @@
 use std::collections::HashSet;
 
 use j2v_types::animation::PropertyAnimation;
-use j2v_types::style::{Perspective, Style, TextDecoration};
-use j2v_types::values::{Color, LengthPercentage, LengthPercentageAuto};
+use j2v_types::style::{ObjectFit, Perspective, Style, TextDecoration};
+use j2v_types::values::{BoxEdges, Color, LengthPercentage, LengthPercentageAuto};
 use crate::color::lerp_color_oklab;
 use crate::easing::Easing;
 use crate::transform::{parse_px_or_float, DecomposedTransform};
@@ -133,6 +133,49 @@ pub fn format_length_percentage_auto(lpa: LengthPercentageAuto) -> String {
         LengthPercentageAuto::Auto => "auto".to_string(),
         LengthPercentageAuto::Points(p) => format!("{}px", p),
         LengthPercentageAuto::Percent(p) => format!("{}%", p * 100.0),
+    }
+}
+
+/// Formats box edges using the shortest CSS shorthand that preserves them.
+fn format_box_edges(edges: &BoxEdges) -> String {
+    let top = format_length_percentage(edges.top);
+    let right = format_length_percentage(edges.right);
+    let bottom = format_length_percentage(edges.bottom);
+    let left = format_length_percentage(edges.left);
+
+    if edges.is_uniform() {
+        top
+    } else if edges.top == edges.bottom && edges.right == edges.left {
+        format!("{} {}", top, right)
+    } else {
+        format!("{} {} {} {}", top, right, bottom, left)
+    }
+}
+
+/// Parses an aspect ratio from a number, `"W/H"`, or `"W:H"`.
+fn parse_aspect_ratio(s: &str) -> Option<f32> {
+    let trimmed = s.trim();
+    let split = trimmed
+        .split_once('/')
+        .or_else(|| trimmed.split_once(':'));
+    if let Some((w, h)) = split {
+        let w = w.trim().parse::<f32>().ok()?;
+        let h = h.trim().parse::<f32>().ok()?;
+        if h == 0.0 {
+            return None;
+        }
+        Some(w / h)
+    } else {
+        trimmed.parse::<f32>().ok()
+    }
+}
+
+fn object_fit_name(fit: ObjectFit) -> &'static str {
+    match fit {
+        ObjectFit::Fill => "fill",
+        ObjectFit::Contain => "contain",
+        ObjectFit::Cover => "cover",
+        ObjectFit::None => "none",
     }
 }
 
@@ -731,6 +774,226 @@ pub fn evaluate_property_animations(
                     let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
                     if let Ok(v) = val_str.parse::<f32>() {
                         style.line_height = Some(v.into());
+                    }
+                }
+                "gap" | "rowgap" | "columngap" => {
+                    let fallback = match prop_clean.as_str() {
+                        "rowgap" => style.row_gap.or(style.gap).or(style.column_gap),
+                        "columngap" => style.column_gap.or(style.gap).or(style.row_gap),
+                        _ => style.gap.or(style.row_gap).or(style.column_gap),
+                    }
+                    .map(format_length_percentage)
+                    .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lp) = parse_length_percentage(&val_str) {
+                        match prop_clean.as_str() {
+                            "rowgap" => style.row_gap = Some(lp),
+                            "columngap" => style.column_gap = Some(lp),
+                            _ => style.gap = Some(lp),
+                        }
+                    }
+                }
+                "padding" => {
+                    let fallback = style
+                        .padding
+                        .map(|p| format_box_edges(&p))
+                        .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Ok(edges) =
+                        serde_json::from_value::<BoxEdges>(serde_json::json!(val_str))
+                    {
+                        style.padding = Some(edges);
+                    }
+                }
+                "paddingtop" => {
+                    let fallback = style
+                        .padding_top
+                        .or_else(|| style.padding.map(|p| p.top))
+                        .map(format_length_percentage)
+                        .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lp) = parse_length_percentage(&val_str) {
+                        style.padding_top = Some(lp);
+                    }
+                }
+                "paddingright" => {
+                    let fallback = style
+                        .padding_right
+                        .or_else(|| style.padding.map(|p| p.right))
+                        .map(format_length_percentage)
+                        .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lp) = parse_length_percentage(&val_str) {
+                        style.padding_right = Some(lp);
+                    }
+                }
+                "paddingbottom" => {
+                    let fallback = style
+                        .padding_bottom
+                        .or_else(|| style.padding.map(|p| p.bottom))
+                        .map(format_length_percentage)
+                        .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lp) = parse_length_percentage(&val_str) {
+                        style.padding_bottom = Some(lp);
+                    }
+                }
+                "paddingleft" => {
+                    let fallback = style
+                        .padding_left
+                        .or_else(|| style.padding.map(|p| p.left))
+                        .map(format_length_percentage)
+                        .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lp) = parse_length_percentage(&val_str) {
+                        style.padding_left = Some(lp);
+                    }
+                }
+                "margin" => {
+                    let fallback = style
+                        .margin
+                        .map(format_length_percentage_auto)
+                        .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lpa) = parse_length_percentage_auto(&val_str) {
+                        style.margin = Some(lpa);
+                    }
+                }
+                "margintop" => {
+                    let fallback = style
+                        .margin_top
+                        .map(format_length_percentage_auto)
+                        .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lpa) = parse_length_percentage_auto(&val_str) {
+                        style.margin_top = Some(lpa);
+                    }
+                }
+                "marginright" => {
+                    let fallback = style
+                        .margin_right
+                        .map(format_length_percentage_auto)
+                        .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lpa) = parse_length_percentage_auto(&val_str) {
+                        style.margin_right = Some(lpa);
+                    }
+                }
+                "marginbottom" => {
+                    let fallback = style
+                        .margin_bottom
+                        .map(format_length_percentage_auto)
+                        .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lpa) = parse_length_percentage_auto(&val_str) {
+                        style.margin_bottom = Some(lpa);
+                    }
+                }
+                "marginleft" => {
+                    let fallback = style
+                        .margin_left
+                        .map(format_length_percentage_auto)
+                        .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lpa) = parse_length_percentage_auto(&val_str) {
+                        style.margin_left = Some(lpa);
+                    }
+                }
+                "flexgrow" => {
+                    let fallback = style
+                        .flex_grow
+                        .map(|v| format!("{}", v))
+                        .unwrap_or_else(|| "0".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Ok(v) = val_str.parse::<f32>() {
+                        style.flex_grow = Some(v);
+                    }
+                }
+                "flexshrink" => {
+                    let fallback = style
+                        .flex_shrink
+                        .map(|v| format!("{}", v))
+                        .unwrap_or_else(|| "1".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Ok(v) = val_str.parse::<f32>() {
+                        style.flex_shrink = Some(v);
+                    }
+                }
+                "flexbasis" => {
+                    let fallback = style
+                        .flex_basis
+                        .map(format_length_percentage_auto)
+                        .unwrap_or_else(|| "auto".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lpa) = parse_length_percentage_auto(&val_str) {
+                        style.flex_basis = Some(lpa);
+                    }
+                }
+                "aspectratio" => {
+                    let fallback = style
+                        .aspect_ratio
+                        .map(|r| format!("{}", r))
+                        .unwrap_or_else(|| "1".to_string());
+                    let from_str = from_val
+                        .map(json_val_to_str)
+                        .unwrap_or_else(|| fallback.clone());
+                    let to_str = json_val_to_str(to_val);
+                    if let (Some(r1), Some(r2)) =
+                        (parse_aspect_ratio(&from_str), parse_aspect_ratio(&to_str))
+                    {
+                        style.aspect_ratio = Some(r1 + (r2 - r1) * eased_t);
+                    } else {
+                        let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                        if let Some(r) = parse_aspect_ratio(&val_str) {
+                            style.aspect_ratio = Some(r);
+                        }
+                    }
+                }
+                "objectposition" => {
+                    let fallback = style.object_position.as_deref().unwrap_or("50% 50%");
+                    style.object_position =
+                        Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "objectfit" => {
+                    let fallback = style
+                        .object_fit
+                        .map(object_fit_name)
+                        .unwrap_or("fill");
+                    let val_str = lerp_property(from_val, to_val, fallback, eased_t);
+                    style.object_fit = match val_str.trim().to_ascii_lowercase().as_str() {
+                        "fill" => Some(ObjectFit::Fill),
+                        "contain" => Some(ObjectFit::Contain),
+                        "cover" => Some(ObjectFit::Cover),
+                        "none" => Some(ObjectFit::None),
+                        _ => style.object_fit,
+                    };
+                }
+                "lineclamp" | "maxlines" => {
+                    let fallback = if prop_clean == "maxlines" {
+                        style.max_lines.or(style.line_clamp)
+                    } else {
+                        style.line_clamp.or(style.max_lines)
+                    }
+                    .map(|v| v.to_string())
+                    .unwrap_or_else(|| "0".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Ok(v) = val_str.parse::<f32>() {
+                        let clamp = v.max(0.0).round() as usize;
+                        if prop_clean == "maxlines" {
+                            style.max_lines = Some(clamp);
+                        } else {
+                            style.line_clamp = Some(clamp);
+                        }
+                    }
+                }
+                "borderspacing" => {
+                    let fallback = style
+                        .border_spacing
+                        .map(format_length_percentage)
+                        .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lp) = parse_length_percentage(&val_str) {
+                        style.border_spacing = Some(lp);
                     }
                 }
                 "width" => {
@@ -1641,6 +1904,250 @@ mod tests {
         // 1.2 -> 4.8 at t=0.5 is 3.0.
         evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
         assert_eq!(style.z_index, Some(3));
+    }
+
+    fn test_animation(
+        entries: Vec<(&str, Option<serde_json::Value>, serde_json::Value)>,
+    ) -> Vec<PropertyAnimation> {
+        let mut properties = std::collections::HashMap::new();
+        for (name, from, to) in entries {
+            properties.insert(
+                name.to_string(),
+                j2v_types::animation::KeyframeProperty { from, to },
+            );
+        }
+        vec![PropertyAnimation {
+            trigger: "0s".to_string(),
+            duration: "1s".to_string(),
+            easing: Some("linear".to_string()),
+            properties,
+        }]
+    }
+
+    fn assert_points(lp: Option<LengthPercentage>, expected: f32) {
+        match lp {
+            Some(LengthPercentage::Points(p)) => {
+                assert!((p - expected).abs() < 1e-3, "expected {}px, got {}px", expected, p)
+            }
+            other => panic!("expected LengthPercentage::Points({}), got {:?}", expected, other),
+        }
+    }
+
+    fn assert_points_auto(lpa: Option<LengthPercentageAuto>, expected: f32) {
+        match lpa {
+            Some(LengthPercentageAuto::Points(p)) => {
+                assert!((p - expected).abs() < 1e-3, "expected {}px, got {}px", expected, p)
+            }
+            other => panic!(
+                "expected LengthPercentageAuto::Points({}), got {:?}",
+                expected, other
+            ),
+        }
+    }
+
+    #[test]
+    fn test_animates_gap_row_gap_and_column_gap() {
+        let mut style = Style::default();
+        style.gap = Some(LengthPercentage::Points(10.0));
+        style.row_gap = Some(LengthPercentage::Points(20.0));
+        style.column_gap = Some(LengthPercentage::Points(30.0));
+        let mut attrs = std::collections::HashMap::new();
+
+        let anims = test_animation(vec![
+            ("gap", Some(serde_json::json!("10px")), serde_json::json!("50px")),
+            ("rowGap", None, serde_json::json!("60px")),
+            ("columnGap", Some(serde_json::json!("10%")), serde_json::json!("30%")),
+        ]);
+
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+
+        assert_points(style.gap, 30.0);
+        assert_points(style.row_gap, 40.0);
+        assert_eq!(style.column_gap, Some(LengthPercentage::Percent(0.2)));
+    }
+
+    #[test]
+    fn test_animates_padding_shorthand_and_longhands() {
+        // Shorthand with an implicit `from` uses the style's current padding.
+        let mut style = Style::default();
+        style.padding = Some(BoxEdges::default());
+        let mut attrs = std::collections::HashMap::new();
+
+        let anims = test_animation(vec![("padding", None, serde_json::json!("20px"))]);
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+        let padding = style.padding.expect("padding should be interpolated");
+        assert!(padding.is_uniform());
+        assert_eq!(padding.top, LengthPercentage::Points(10.0));
+
+        // Multi-value shorthand keeps each side independent.
+        let mut style = Style::default();
+        let anims = test_animation(vec![(
+            "padding",
+            Some(serde_json::json!("8px 16px")),
+            serde_json::json!("24px 32px"),
+        )]);
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+        let padding = style.padding.expect("padding should be interpolated");
+        assert_eq!(padding.top, LengthPercentage::Points(16.0));
+        assert_eq!(padding.right, LengthPercentage::Points(24.0));
+        assert_eq!(padding.bottom, LengthPercentage::Points(16.0));
+        assert_eq!(padding.left, LengthPercentage::Points(24.0));
+
+        // Longhands fall back to the matching side of the padding shorthand.
+        let mut style = Style::default();
+        style.padding = Some(BoxEdges {
+            top: LengthPercentage::Points(4.0),
+            right: LengthPercentage::Points(8.0),
+            bottom: LengthPercentage::Points(12.0),
+            left: LengthPercentage::Points(16.0),
+        });
+        let anims = test_animation(vec![
+            ("paddingTop", None, serde_json::json!("20px")),
+            ("paddingRight", None, serde_json::json!("16px")),
+            ("paddingBottom", None, serde_json::json!("44px")),
+            ("paddingLeft", None, serde_json::json!("48px")),
+        ]);
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+        assert_points(style.padding_top, 12.0);
+        assert_points(style.padding_right, 12.0);
+        assert_points(style.padding_bottom, 28.0);
+        assert_points(style.padding_left, 32.0);
+    }
+
+    #[test]
+    fn test_animates_margin_shorthand_and_longhands() {
+        let mut style = Style::default();
+        style.margin = Some(LengthPercentageAuto::Points(10.0));
+        style.margin_top = Some(LengthPercentageAuto::Points(4.0));
+        style.margin_right = Some(LengthPercentageAuto::Points(8.0));
+        style.margin_bottom = Some(LengthPercentageAuto::Points(12.0));
+        style.margin_left = Some(LengthPercentageAuto::Points(16.0));
+        let mut attrs = std::collections::HashMap::new();
+
+        let anims = test_animation(vec![
+            ("margin", None, serde_json::json!("30px")),
+            ("marginTop", None, serde_json::json!("20px")),
+            ("marginRight", None, serde_json::json!("16px")),
+            ("marginBottom", None, serde_json::json!("44px")),
+            ("marginLeft", None, serde_json::json!("48px")),
+        ]);
+
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+
+        assert_points_auto(style.margin, 20.0);
+        assert_points_auto(style.margin_top, 12.0);
+        assert_points_auto(style.margin_right, 12.0);
+        assert_points_auto(style.margin_bottom, 28.0);
+        assert_points_auto(style.margin_left, 32.0);
+    }
+
+    #[test]
+    fn test_animates_flex_grow_shrink_and_basis() {
+        let mut style = Style::default();
+        style.flex_grow = Some(0.5);
+        style.flex_shrink = Some(2.0);
+        style.flex_basis = Some(LengthPercentageAuto::Points(100.0));
+        let mut attrs = std::collections::HashMap::new();
+
+        let anims = test_animation(vec![
+            ("flexGrow", None, serde_json::json!(2.5)),
+            ("flexShrink", None, serde_json::json!(4.0)),
+            ("flexBasis", None, serde_json::json!("200px")),
+        ]);
+
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+
+        assert!((style.flex_grow.unwrap() - 1.5).abs() < 1e-3);
+        assert!((style.flex_shrink.unwrap() - 3.0).abs() < 1e-3);
+        assert_points_auto(style.flex_basis, 150.0);
+    }
+
+    #[test]
+    fn test_animates_aspect_ratio_number_and_ratio_strings() {
+        let mut style = Style::default();
+        let mut attrs = std::collections::HashMap::new();
+
+        let anims = test_animation(vec![(
+            "aspectRatio",
+            Some(serde_json::json!("16/9")),
+            serde_json::json!("4/3"),
+        )]);
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+        let expected = (16.0 / 9.0 + 4.0 / 3.0) / 2.0;
+        assert!((style.aspect_ratio.unwrap() - expected).abs() < 1e-3);
+
+        // Colon notation, numeric endpoints, and style fallback.
+        let mut style = Style::default();
+        style.aspect_ratio = Some(2.0);
+        let anims = test_animation(vec![("aspectRatio", None, serde_json::json!("1/2"))]);
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+        assert!((style.aspect_ratio.unwrap() - 1.25).abs() < 1e-3);
+
+        let mut style = Style::default();
+        let anims = test_animation(vec![(
+            "aspectRatio",
+            Some(serde_json::json!("16:9")),
+            serde_json::json!(2.0),
+        )]);
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.25, 30);
+        let expected = (16.0 / 9.0) + (2.0 - 16.0 / 9.0) * 0.25;
+        assert!((style.aspect_ratio.unwrap() - expected).abs() < 1e-3);
+    }
+
+    #[test]
+    fn test_animates_object_position_and_object_fit() {
+        let mut style = Style::default();
+        style.object_position = Some("0% 0%".to_string());
+        style.object_fit = Some(ObjectFit::Cover);
+        let mut attrs = std::collections::HashMap::new();
+
+        let anims = test_animation(vec![
+            ("objectPosition", None, serde_json::json!("100% 100%")),
+            ("objectFit", Some(serde_json::json!("cover")), serde_json::json!("contain")),
+        ]);
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+        assert_eq!(style.object_position.as_deref(), Some("50% 50%"));
+        assert_eq!(style.object_fit, Some(ObjectFit::Contain));
+
+        // Discrete fit values switch at the midpoint of the animation.
+        let mut style = Style::default();
+        let anims = test_animation(vec![(
+            "objectFit",
+            Some(serde_json::json!("cover")),
+            serde_json::json!("fill"),
+        )]);
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.25, 30);
+        assert_eq!(style.object_fit, Some(ObjectFit::Cover));
+
+        // Explicit position endpoints also interpolate numerically.
+        let mut style = Style::default();
+        let anims = test_animation(vec![(
+            "objectPosition",
+            Some(serde_json::json!("10% 20%")),
+            serde_json::json!("30% 60%"),
+        )]);
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+        assert_eq!(style.object_position.as_deref(), Some("20% 40%"));
+    }
+
+    #[test]
+    fn test_animates_line_clamp_max_lines_and_border_spacing() {
+        let mut style = Style::default();
+        style.line_clamp = Some(1);
+        style.max_lines = Some(2);
+        style.border_spacing = Some(LengthPercentage::Points(4.0));
+        let mut attrs = std::collections::HashMap::new();
+
+        let anims = test_animation(vec![
+            ("lineClamp", Some(serde_json::json!(1)), serde_json::json!(4)),
+            ("maxLines", None, serde_json::json!(6)),
+            ("borderSpacing", None, serde_json::json!("20px")),
+        ]);
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+
+        assert_eq!(style.line_clamp, Some(3));
+        assert_eq!(style.max_lines, Some(4));
+        assert_points(style.border_spacing, 12.0);
     }
 }
 
