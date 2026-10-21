@@ -363,7 +363,7 @@ pub fn render_scene_into(
             .collect();
 
     // 3. Paint top-level scene nodes hierarchically sorted by z-index
-    for root_node in crate::painter::get_sorted_children(&scene.nodes) {
+    for root_node in crate::painter::get_sorted_children_at(&scene.nodes, Some(&active_map)) {
         let key = crate::layout_bridge::get_node_key(root_node);
         if let Some(active_state) = active_map.get(&key) {
             if let Some(bounds) = layout.node_bounds.get(&key) {
@@ -614,6 +614,77 @@ mod tests {
         // Since zIndex 99 (red) is higher than zIndex 1 (blue), red must be on top!
         assert!(r > 200, "Expected red pixel on top due to zIndex 99, got r={}", r);
         assert!(b < 50, "Expected low blue value, got b={}", b);
+    }
+
+    #[test]
+    fn test_animated_z_index_updates_stacking_order() {
+        // Two overlapping boxes: blue sits at zIndex 10, red starts at 1 and
+        // animates to 20. Early in the animation blue is on top; late in the
+        // animation red must have overtaken it.
+        let json = r##"{
+            "version": "1.0",
+            "meta": {"title": "animated z-index", "width": 100, "height": 100, "fps": 30},
+            "scenes": [
+                {
+                    "id": "s1",
+                    "duration": "2s",
+                    "nodes": [
+                        {
+                            "tag": "div",
+                            "style": {
+                                "position": "absolute",
+                                "left": "0px",
+                                "top": "0px",
+                                "width": "100px",
+                                "height": "100px",
+                                "zIndex": 10,
+                                "background": "#0000ff"
+                            }
+                        },
+                        {
+                            "tag": "div",
+                            "style": {
+                                "position": "absolute",
+                                "left": "0px",
+                                "top": "0px",
+                                "width": "100px",
+                                "height": "100px",
+                                "zIndex": 1,
+                                "background": "#ff0000"
+                            },
+                            "animations": [{
+                                "trigger": "0s",
+                                "duration": "1s",
+                                "easing": "linear",
+                                "properties": {
+                                    "zIndex": {"from": 1, "to": 20}
+                                }
+                            }]
+                        }
+                    ]
+                }
+            ]
+        }"##;
+        let proj = j2v_types::parse_project_json(json).expect("parse");
+        let resolved = j2v_timeline::resolve_project(&proj).expect("resolve");
+        let mut ctx = RenderContext::new(100, 100).unwrap();
+        let idx = (50 * 100 + 50) * 4;
+
+        let early = render_at(&resolved, 0.1, &mut ctx);
+        assert!(
+            early[idx + 2] > 200 && early[idx] < 50,
+            "blue should be on top early, got r={} b={}",
+            early[idx],
+            early[idx + 2]
+        );
+
+        let late = render_at(&resolved, 0.9, &mut ctx);
+        assert!(
+            late[idx] > 200 && late[idx + 2] < 50,
+            "red should be on top late, got r={} b={}",
+            late[idx],
+            late[idx + 2]
+        );
     }
 
     #[test]

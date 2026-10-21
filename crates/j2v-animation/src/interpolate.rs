@@ -466,6 +466,17 @@ pub fn evaluate_property_animations(
                         style.opacity = Some(v);
                     }
                 }
+                "zindex" => {
+                    // `zIndex` is an integer in the style model, but animation
+                    // keyframes interpolate continuously (and JSON may spell
+                    // the endpoints as floats). Round the interpolated value
+                    // so stacking order updates as the animation progresses.
+                    let fallback = style.z_index.map(|z| z.to_string()).unwrap_or_else(|| "0".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Ok(v) = val_str.parse::<f32>() {
+                        style.z_index = Some(v.round() as i32);
+                    }
+                }
                 "backgroundcolor" | "background" => {
                     let fallback = style
                         .background_color
@@ -1295,6 +1306,66 @@ mod tests {
         assert_eq!(s, "status: (ok)");
         let s_late = lerp_css_string("status: (ok)", "status: (error)", 0.8);
         assert_eq!(s_late, "status: (error)");
+    }
+
+    #[test]
+    fn test_zindex_animation_interpolates_and_rounds() {
+        let mut style = Style::default();
+        style.z_index = Some(1);
+        let mut attrs = std::collections::HashMap::new();
+
+        let mut props = std::collections::HashMap::new();
+        props.insert(
+            "zIndex".to_string(),
+            j2v_types::animation::KeyframeProperty {
+                from: Some(serde_json::json!(1)),
+                to: serde_json::json!(10),
+            },
+        );
+
+        let anims = vec![PropertyAnimation {
+            trigger: "0s".to_string(),
+            duration: "1s".to_string(),
+            easing: Some("linear".to_string()),
+            properties: props,
+        }];
+
+        // Midway between 1 and 10 is 5.5, rounded to the nearest integer.
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+        assert_eq!(style.z_index, Some(6));
+
+        // Endpoints stay exact.
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.0, 30);
+        assert_eq!(style.z_index, Some(1));
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 1.0, 30);
+        assert_eq!(style.z_index, Some(10));
+    }
+
+    #[test]
+    fn test_zindex_animation_accepts_float_endpoints_and_style_prefix() {
+        let mut style = Style::default();
+        style.z_index = Some(0);
+        let mut attrs = std::collections::HashMap::new();
+
+        let mut props = std::collections::HashMap::new();
+        props.insert(
+            "style.z-index".to_string(),
+            j2v_types::animation::KeyframeProperty {
+                from: Some(serde_json::json!(1.2)),
+                to: serde_json::json!(4.8),
+            },
+        );
+
+        let anims = vec![PropertyAnimation {
+            trigger: "0s".to_string(),
+            duration: "1s".to_string(),
+            easing: Some("linear".to_string()),
+            properties: props,
+        }];
+
+        // 1.2 -> 4.8 at t=0.5 is 3.0.
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+        assert_eq!(style.z_index, Some(3));
     }
 }
 

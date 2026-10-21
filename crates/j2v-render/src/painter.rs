@@ -42,13 +42,75 @@ pub fn mat4_to_m44(m: &Mat4) -> skia_safe::M44 {
     m44
 }
 
-pub fn get_sorted_children<'a>(children: &'a [ResolvedNode]) -> Vec<&'a ResolvedNode> {
-    let has_custom_z = children
+/// Canonical property name used to detect a `zIndex` animation, accepting
+/// `zIndex`, `z-index`, `z_index`, and their `style.`-prefixed variants.
+fn is_z_index_property(prop: &str) -> bool {
+    let stripped = prop
+        .strip_prefix("style.")
+        .or_else(|| prop.strip_prefix("attrs."))
+        .or_else(|| prop.strip_prefix("attr."))
+        .unwrap_or(prop);
+    stripped.to_lowercase().replace(['-', '_'], "") == "zindex"
+}
+
+fn animates_z_index(node: &j2v_types::Node) -> bool {
+    node.animations
         .iter()
-        .any(|c| c.node.style.as_ref().and_then(|s| s.z_index).is_some());
+        .any(|anim| anim.properties.keys().any(|prop| is_z_index_property(prop)))
+}
+
+/// Returns the z-index a node should stack with at the current frame. When the
+/// node animates `zIndex`, its property animations are evaluated at the active
+/// state's local time; otherwise the static style is used.
+fn effective_z_index(
+    resolved: &ResolvedNode,
+    active_state: Option<&ActiveNodeState<'_>>,
+) -> Option<i32> {
+    let base = resolved.node.style.as_ref().and_then(|s| s.z_index);
+    match active_state {
+        Some(state) if animates_z_index(&resolved.node) => {
+            let mut style = resolved.node.style.clone().unwrap_or_default();
+            let mut attrs = resolved.node.attrs.clone();
+            j2v_animation::interpolate::evaluate_property_animations(
+                &mut style,
+                &mut attrs,
+                &resolved.node.animations,
+                state.local_time,
+                30,
+            );
+            style.z_index.or(base)
+        }
+        _ => base,
+    }
+}
+
+pub fn get_sorted_children<'a>(children: &'a [ResolvedNode]) -> Vec<&'a ResolvedNode> {
+    get_sorted_children_at(children, None)
+}
+
+/// Sorts siblings by their effective z-index for the frame. Nodes whose
+/// `zIndex` is animated are evaluated at `active_state.local_time` so the
+/// visual stacking order follows the animation. Sorting stays stable, so
+/// equal z-indices (including all-unset lists) keep document order.
+pub fn get_sorted_children_at<'a>(
+    children: &'a [ResolvedNode],
+    active_nodes: Option<&std::collections::HashMap<String, &ActiveNodeState<'_>>>,
+) -> Vec<&'a ResolvedNode> {
+    let z_indexes: Vec<Option<i32>> = children
+        .iter()
+        .map(|child| {
+            let state = active_nodes
+                .and_then(|map| map.get(&crate::layout_bridge::get_node_key(child)).copied());
+            effective_z_index(child, state)
+        })
+        .collect();
+    let has_custom_z = z_indexes.iter().any(|z| z.is_some());
     let mut list: Vec<&'a ResolvedNode> = children.iter().collect();
     if has_custom_z {
-        list.sort_by_key(|c| c.node.style.as_ref().and_then(|s| s.z_index).unwrap_or(0));
+        let mut paired: Vec<(&'a ResolvedNode, Option<i32>)> =
+            list.into_iter().zip(z_indexes).collect();
+        paired.sort_by_key(|(_, z)| z.unwrap_or(0));
+        list = paired.into_iter().map(|(child, _)| child).collect();
     }
     list
 }
@@ -1419,7 +1481,7 @@ pub fn paint_node(
 
             // 6. Paint child nodes hierarchically inside camera space
             if let (Some(layout_ref), Some(active_map_ref)) = (layout, active_nodes) {
-                for child in get_sorted_children(&resolved.children) {
+                for child in get_sorted_children_at(&resolved.children, active_nodes) {
                     let child_key = crate::layout_bridge::get_node_key(child);
                     if let Some(child_active) = active_map_ref.get(&child_key) {
                         if let Some(child_bounds) = layout_ref.node_bounds.get(&child_key) {
@@ -1472,7 +1534,7 @@ pub fn paint_node(
 
     // 7. Paint child nodes hierarchically inside parent's coordinate space & compositing layer
     if let (Some(layout_ref), Some(active_map_ref)) = (layout, active_nodes) {
-        for child in get_sorted_children(&resolved.children) {
+        for child in get_sorted_children_at(&resolved.children, active_nodes) {
             let child_key = crate::layout_bridge::get_node_key(child);
             if let Some(child_active) = active_map_ref.get(&child_key) {
                 if let Some(child_bounds) = layout_ref.node_bounds.get(&child_key) {
