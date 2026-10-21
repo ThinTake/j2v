@@ -30,6 +30,10 @@ serde.workspace = true
 rmcp = { version = "3.5", features = ["server", "transport-io"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-std"] }
 
+# Used to enlarge the FFmpeg pipe buffer (F_SETPIPE_SZ, Linux only).
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
 
 [dev-dependencies]
 tempfile = "3"

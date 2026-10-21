@@ -1,0 +1,334 @@
+//! Frame-parallel rendering.
+//!
+//! A video frame is a pure function of its timestamp: nothing in the
+//! renderer depends on the previously drawn frame. That makes it possible
+//! to render several frames at once on different cores and hand the
+//! finished frames to the encoder in timeline order.
+//!
+//! The workers share the expensive, immutable caches (scene layouts,
+//! shaped paragraphs, pre-shaded backgrounds) and the asset caches
+//! (fonts, images, videos, SVG, QR, math), so switching to parallel
+//! rendering does not duplicate any of that work.
+
+use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::mpsc::{sync_channel, Receiver, SyncSender};
+use std::sync::{Arc, Mutex};
+
+use j2v_timeline::types::ResolvedProject;
+
+use crate::assets::ImageCache;
+use crate::background::BackgroundCache;
+use crate::context::RenderContext;
+use crate::fonts::SharedFontRegistry;
+use crate::layout_bridge::SceneLayoutCache;
+use crate::lottie_node::LottieCache;
+use crate::math_node::MathCache;
+use crate::qrcode_node::QrMatrixCache;
+use crate::renderer::render_project_frame;
+use crate::svg::SvgCache;
+use crate::text::ParagraphCache;
+use crate::video::VideoCache;
+
+/// Shared, read-only resources used by every render worker.
+pub struct RenderResources<'a> {
+    pub fonts: &'a SharedFontRegistry,
+    pub images: &'a ImageCache,
+    pub videos: &'a VideoCache,
+    pub lotties: &'a LottieCache,
+    pub svgs: &'a SvgCache,
+    pub qrs: &'a QrMatrixCache,
+    pub audios: &'a j2v_audio::AudioCache,
+    pub maths: &'a MathCache,
+}
+
+/// The pixel format handed to the encoder.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum FramePixelFormat {
+    /// Straight (un-premultiplied) RGBA, four bytes per pixel.
+    Rgba8888,
+    /// Planar YUV 4:2:0 in BT.601 limited range: 1.5 bytes per pixel and
+    /// ready for the H.264 encoder.
+    Yuv420p,
+}
+
+impl FramePixelFormat {
+    /// Bytes per frame for the given dimensions.
+    pub fn frame_bytes(self, width: i32, height: i32) -> usize {
+        let (w, h) = (width.max(0) as usize, height.max(0) as usize);
+        match self {
+            FramePixelFormat::Rgba8888 => w * h * 4,
+            FramePixelFormat::Yuv420p => w * h * 3 / 2,
+        }
+    }
+}
+
+/// Tuning knobs for the parallel renderer.
+pub struct ParallelRenderOptions {
+    /// Number of worker threads. `1` renders on the calling thread.
+    pub threads: usize,
+    /// How many finished frames may wait for the encoder. Each queued
+    /// frame holds a full frame buffer (8 MB at 1080p in RGBA), so this
+    /// bounds the renderer's memory use.
+    pub queue_depth: usize,
+    /// Pixel format of the frames handed to the encoder.
+    pub pixel_format: FramePixelFormat,
+}
+
+impl Default for ParallelRenderOptions {
+    fn default() -> Self {
+        let threads = std::thread::available_parallelism()
+            .map(|n| (n.get() / 2).max(1))
+            .unwrap_or(1);
+        Self {
+            threads,
+            queue_depth: (threads * 2).max(4),
+            pixel_format: FramePixelFormat::Rgba8888,
+        }
+    }
+}
+
+/// A finished frame: its index in the output plus the RGBA pixels.
+struct RenderedFrame {
+    index: usize,
+    pixels: Vec<u8>,
+}
+
+/// Reads the rendered surface back in the requested pixel format.
+fn read_frame(
+    ctx: &mut RenderContext,
+    format: FramePixelFormat,
+    out: &mut [u8],
+) -> Result<(), String> {
+    match format {
+        FramePixelFormat::Rgba8888 => ctx.extract_pixels(out),
+        FramePixelFormat::Yuv420p => ctx.extract_yuv420p(out),
+    }
+}
+
+/// Timing breakdown of a parallel render (all values summed over workers).
+#[derive(Debug, Default, Clone, Copy)]
+pub struct ParallelRenderStats {
+    /// Time spent rasterising frames (summed over all workers).
+    pub render_nanos: u64,
+    /// Time spent reading pixels back out of the surfaces.
+    pub extract_nanos: u64,
+    /// Wall-clock time of the whole render.
+    pub wall_nanos: u64,
+}
+
+/// Pool of pixel buffers recycled between workers and the writer, so a
+/// 1080p frame does not allocate (and page-fault) a fresh 8 MB buffer
+/// every time.
+type BufferPool = Arc<Mutex<Vec<Vec<u8>>>>;
+
+fn take_buffer(pool: &BufferPool, size: usize) -> Vec<u8> {
+    if let Ok(mut pool) = pool.lock() {
+        if let Some(buf) = pool.pop() {
+            if buf.len() == size {
+                return buf;
+            }
+        }
+    }
+    vec![0u8; size]
+}
+
+fn recycle_buffer(pool: &BufferPool, buf: Vec<u8>) {
+    if let Ok(mut pool) = pool.lock() {
+        if pool.len() < 32 {
+            pool.push(buf);
+        }
+    }
+}
+
+/// Renders `frame_times` (timestamps in seconds) and hands every frame to
+/// `on_frame` in timeline order.
+///
+/// `on_frame` is called from a dedicated writer thread so the encoder can
+/// consume frames while the workers are already rendering the next ones.
+#[allow(clippy::too_many_arguments)]
+pub fn render_frames_parallel<F>(
+    project: &ResolvedProject,
+    frame_times: &[f64],
+    resources: &RenderResources<'_>,
+    width: i32,
+    height: i32,
+    layout_cache: &SceneLayoutCache,
+    paragraph_cache: &ParagraphCache,
+    background_cache: &BackgroundCache,
+    options: &ParallelRenderOptions,
+    mut on_frame: F,
+) -> Result<ParallelRenderStats, String>
+where
+    F: FnMut(usize, &[u8]) -> Result<(), String> + Send,
+{
+    let started = std::time::Instant::now();
+    if frame_times.is_empty() {
+        return Ok(ParallelRenderStats::default());
+    }
+
+    // Pre-compute the layout of every scene once, before the workers
+    // start: the workers would otherwise all race for the layout cache
+    // on the first frame of each scene.
+    layout_cache.prewarm_project(project, resources.fonts);
+
+    let frame_bytes = options.pixel_format.frame_bytes(width, height);
+    let expected = frame_times.len();
+
+    if options.threads <= 1 {
+        // Sequential path: no worker threads, no copies.
+        let mut ctx = RenderContext::new(width, height)?;
+        ctx.layout_cache = layout_cache.clone();
+        ctx.paragraph_cache = paragraph_cache.clone();
+        ctx.background_cache = background_cache.clone();
+        let mut pixels = vec![0u8; frame_bytes];
+        let mut stats = ParallelRenderStats::default();
+        for (index, t) in frame_times.iter().enumerate() {
+            let t0 = std::time::Instant::now();
+            render_project_frame(
+                project,
+                *t,
+                &mut ctx,
+                resources.fonts,
+                resources.images,
+                resources.videos,
+                resources.lotties,
+                resources.svgs,
+                resources.qrs,
+                resources.audios,
+                resources.maths,
+            );
+            let t1 = std::time::Instant::now();
+            read_frame(&mut ctx, options.pixel_format, &mut pixels)?;
+            let t2 = std::time::Instant::now();
+            stats.render_nanos += (t1 - t0).as_nanos() as u64;
+            stats.extract_nanos += (t2 - t1).as_nanos() as u64;
+            on_frame(index, &pixels)?;
+        }
+        stats.wall_nanos = started.elapsed().as_nanos() as u64;
+        return Ok(stats);
+    }
+
+    let pool: BufferPool = Arc::new(Mutex::new(Vec::new()));
+    let next_frame = Arc::new(AtomicUsize::new(0));
+    let render_nanos = Arc::new(std::sync::atomic::AtomicU64::new(0));
+    let extract_nanos = Arc::new(std::sync::atomic::AtomicU64::new(0));
+    let (tx, rx): (SyncSender<RenderedFrame>, Receiver<RenderedFrame>) =
+        sync_channel(options.queue_depth);
+
+    // `thread::scope` lets the workers borrow the project, the frame times
+    // and the shared caches instead of requiring 'static data.
+    let (worker_error, writer_result) = std::thread::scope(
+        |scope| -> Result<(Option<String>, Result<(), String>), String> {
+            let mut workers = Vec::new();
+            for _ in 0..options.threads {
+                let layout_cache = layout_cache.clone();
+                let paragraph_cache = paragraph_cache.clone();
+                let background_cache = background_cache.clone();
+                let pool = Arc::clone(&pool);
+                let next_frame = Arc::clone(&next_frame);
+                let render_nanos = Arc::clone(&render_nanos);
+                let extract_nanos = Arc::clone(&extract_nanos);
+                let pixel_format = options.pixel_format;
+                let tx = tx.clone();
+
+                workers.push(scope.spawn(move || -> Result<(), String> {
+                    let mut ctx = RenderContext::new(width, height)?;
+                    ctx.layout_cache = layout_cache;
+                    ctx.paragraph_cache = paragraph_cache;
+                    ctx.background_cache = background_cache;
+                    let mut pixels = take_buffer(&pool, frame_bytes);
+                    loop {
+                        let index = next_frame.fetch_add(1, Ordering::Relaxed);
+                        if index >= frame_times.len() {
+                            break;
+                        }
+                        let t = frame_times[index];
+                        let t0 = std::time::Instant::now();
+                        render_project_frame(
+                            project,
+                            t,
+                            &mut ctx,
+                            resources.fonts,
+                            resources.images,
+                            resources.videos,
+                            resources.lotties,
+                            resources.svgs,
+                            resources.qrs,
+                            resources.audios,
+                            resources.maths,
+                        );
+                        let t1 = std::time::Instant::now();
+                        read_frame(&mut ctx, pixel_format, &mut pixels)?;
+                        let t2 = std::time::Instant::now();
+                        render_nanos.fetch_add((t1 - t0).as_nanos() as u64, Ordering::Relaxed);
+                        extract_nanos.fetch_add((t2 - t1).as_nanos() as u64, Ordering::Relaxed);
+                        // Hand the filled buffer to the writer and pick up
+                        // a recycled one for the next frame.
+                        let filled =
+                            std::mem::replace(&mut pixels, take_buffer(&pool, frame_bytes));
+                        if tx.send(RenderedFrame { index, pixels: filled }).is_err() {
+                            // The writer is gone: nothing left to do.
+                            break;
+                        }
+                    }
+                    recycle_buffer(&pool, pixels);
+                    Ok(())
+                }));
+            }
+            // The writer owns the original sender; drop ours so the channel
+            // closes once every worker has finished.
+            drop(tx);
+
+            // Writer thread: restore timeline order and hand the frames over.
+            let pool = Arc::clone(&pool);
+            let writer = scope.spawn(move || -> Result<(), String> {
+                let mut pending: BTreeMap<usize, Vec<u8>> = BTreeMap::new();
+                let mut next_index = 0usize;
+                for frame in rx {
+                    pending.insert(frame.index, frame.pixels);
+                    while let Some(pixels) = pending.remove(&next_index) {
+                        on_frame(next_index, &pixels)?;
+                        next_index += 1;
+                        // Hand the buffer back so the workers can reuse it
+                        // instead of allocating a fresh multi-megabyte one
+                        // for every frame.
+                        recycle_buffer(&pool, pixels);
+                    }
+                }
+                if next_index != expected {
+                    return Err(format!(
+                        "Render stopped after {} of {} frames",
+                        next_index, expected
+                    ));
+                }
+                Ok(())
+            });
+
+            // Join the workers, then the writer.
+            let mut worker_error: Option<String> = None;
+            for handle in workers {
+                match handle.join() {
+                    Ok(Ok(())) => {}
+                    Ok(Err(e)) => worker_error = Some(e),
+                    Err(_) => worker_error = Some("Render worker panicked".to_string()),
+                }
+            }
+            let writer_result = writer
+                .join()
+                .map_err(|_| "Frame writer panicked".to_string())?;
+            Ok((worker_error, writer_result))
+        },
+    )?;
+
+    if let Some(e) = worker_error {
+        return Err(e);
+    }
+    writer_result?;
+
+    Ok(ParallelRenderStats {
+        render_nanos: render_nanos.load(Ordering::Relaxed),
+        extract_nanos: extract_nanos.load(Ordering::Relaxed),
+        wall_nanos: started.elapsed().as_nanos() as u64,
+    })
+}

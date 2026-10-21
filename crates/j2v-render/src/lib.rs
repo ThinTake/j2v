@@ -24,6 +24,7 @@ pub mod mask;
 pub mod math_node;
 pub mod math_plugin;
 pub mod painter;
+pub mod parallel;
 pub mod particles_node;
 pub mod progress_node;
 pub mod qrcode_node;
@@ -39,6 +40,7 @@ pub mod ticker_node;
 pub mod transition_blend;
 pub mod video;
 pub mod waveform_node;
+pub mod yuv;
 
 pub use assets::ImageCache;
 pub use callout_node::{callout_geometry, render_callout_node};
@@ -59,11 +61,15 @@ pub use waveform_node::{
 pub use cursor_node::{cursor_hotspot, cursor_svg_source, evaluate_cursor, recolor_cursor_svg, render_cursor_node, EvaluatedCursor};
 pub use filmstrip::{compose_contact_sheet, default_strip_columns, StripFrameItem, StripLabelStyle, StripOptions};
 pub use fonts::FontRegistry;
+pub use fonts::SharedFontRegistry;
 pub use layout_bridge::SceneLayoutCache;
 pub use lottie_node::{render_lottie_node, LottieCache};
 pub use mask::render_mask;
 pub use math_node::{render_math_node, MathCache};
 pub use math_plugin::{get_math_plugin, is_math_plugin_available, MathPlugin};
+pub use parallel::{
+    render_frames_parallel, FramePixelFormat, ParallelRenderOptions, RenderResources,
+};
 pub use particles_node::{
     compute_particles, render_particles_node, Mulberry32, Particle, ParticleEmission, ParticleShape,
     ResolvedParticlesOpts,

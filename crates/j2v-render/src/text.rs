@@ -266,7 +266,39 @@ pub fn create_paragraph(
     font_registry: &FontRegistry,
     max_width: f32,
 ) -> Paragraph {
-    create_rich_paragraph(params, font_registry, max_width).paragraph
+    create_rich_paragraph(params, font_registry, max_width)
+        .paragraph
+        .into_inner()
+}
+
+/// A shaped paragraph that may be moved between render threads.
+///
+/// skia-safe deliberately does not mark `Paragraph` as `Send`/`Sync`. A
+/// laid-out paragraph is immutable and is only drawn while the paragraph
+/// cache lock is held, so handing it between threads is safe: the lock
+/// guarantees that only one thread touches a cached paragraph at a time.
+pub struct SharedParagraph(Paragraph);
+
+// SAFETY: see the type-level documentation above. The paragraph is only
+// accessed while the paragraph-cache lock is held, so it is never used by
+// two threads at the same time.
+unsafe impl Send for SharedParagraph {}
+
+impl SharedParagraph {
+    pub fn new(paragraph: Paragraph) -> Self {
+        SharedParagraph(paragraph)
+    }
+
+    pub fn into_inner(self) -> Paragraph {
+        self.0
+    }
+}
+
+impl std::ops::Deref for SharedParagraph {
+    type Target = Paragraph;
+    fn deref(&self) -> &Paragraph {
+        &self.0
+    }
 }
 
 /// A shaped paragraph plus its `<sub>`/`<sup>` run paragraphs.
@@ -279,7 +311,7 @@ pub fn create_paragraph(
 /// placeholder's position. Line breaking, BiDi order and alignment all come
 /// from the base paragraph, so wrapping and mixed-direction text behave.
 pub struct RichParagraph {
-    pub paragraph: Paragraph,
+    pub paragraph: SharedParagraph,
     pub mono_highlights: Vec<MonoHighlight>,
     pub pill_font_size: f32,
     pub runs: Vec<ShiftedRun>,
@@ -289,7 +321,7 @@ pub struct RichParagraph {
 /// One `<sub>`/`<sup>` run: its own shaped paragraph plus the placeholder
 /// slot it occupies in the base paragraph's text.
 pub struct ShiftedRun {
-    pub paragraph: Paragraph,
+    pub paragraph: SharedParagraph,
     pub highlights: Vec<MonoHighlight>,
     pub font_size: f32,
     /// UTF-16 offset of the placeholder char in the base paragraph text.
@@ -425,6 +457,8 @@ pub fn create_rich_paragraph(
     font_registry: &FontRegistry,
     max_width: f32,
 ) -> RichParagraph {
+    // Serialise access to Skia's font system (see `fonts::font_lock`).
+    let _guard = crate::fonts::font_lock();
     let mut para_style = ParagraphStyle::new();
     para_style.set_text_align(params.text_align);
 
@@ -643,7 +677,7 @@ pub fn create_rich_paragraph(
     }
 
     RichParagraph {
-        paragraph,
+        paragraph: SharedParagraph::new(paragraph),
         mono_highlights,
         pill_font_size: params.font_size,
         runs,
@@ -916,6 +950,9 @@ impl ParagraphCache {
 
     /// Rich variant: also provides `<code>`/`<kbd>` pill ranges and the base
     /// font size pills scale from. Highlights are cached alongside the paragraph.
+    ///
+    /// The cache lock is held while the paragraph is drawn, so a cached
+    /// paragraph is only ever touched by one thread at a time.
     pub fn with_cached_rich_or_create<R>(
         &self,
         key: u64,
@@ -927,6 +964,10 @@ impl ParagraphCache {
         if let Ok(mut map) = self.paragraphs.lock() {
             if let Some(entry) = map.get_mut(&key) {
                 entry.last_used = self.next_tick();
+                // The paragraph is drawn while the lock is held: the
+                // paragraph is only ever touched by one thread at a time,
+                // and holding the lock turns out to be faster than
+                // sharing the cache entries between the workers.
                 return action(&entry.rich);
             }
         }
@@ -1429,7 +1470,7 @@ fn build_rich_content(
             );
             builder.add_placeholder(&placeholder);
             runs.push(ShiftedRun {
-                paragraph: run_para,
+                paragraph: SharedParagraph::new(run_para),
                 highlights: run_tracker.finish(run_pos),
                 font_size: run_fs,
                 placeholder_start: base_pos,

@@ -3,6 +3,120 @@ use skia_safe::{
     surfaces, Canvas, Color4f, Image, Paint, PaintStyle, Point, RRect, Rect,
 };
 use crate::filters::to_skia_blend_mode;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+
+/// True when the background paints every pixel of the canvas opaquely.
+///
+/// An opaque background makes a preceding `clear()` redundant: the fill
+/// overwrites the whole canvas anyway. That saves a full-frame memset
+/// (~8 MB at 1080p) on every frame.
+pub fn background_is_opaque(bg: &str) -> bool {
+    if let Some(spec) = crate::gradient::parse_gradient(bg) {
+        return crate::gradient::gradient_is_opaque(&spec);
+    }
+    j2v_types::values::Color::from_hex(bg)
+        .or_else(|| j2v_types::values::Color::from_rgb_str(bg))
+        .map(|c| c.a >= 1.0)
+        .unwrap_or(false)
+}
+
+/// Cache of pre-shaded static backgrounds (gradients).
+///
+/// Shading a 1080p gradient evaluates every pixel through the raster
+/// pipeline (~20 ms/frame at 1920x1080). A scene background is constant
+/// for the whole scene, so the shaded result is rendered once into a
+/// raster image and blitted afterwards (~2 ms/frame).
+///
+/// Entries are keyed by `background string + surface size` and evicted in
+/// least-recently-used order so a long project never grows the cache
+/// without bound (each 1080p entry costs ~8 MB).
+#[derive(Clone, Default)]
+pub struct BackgroundCache {
+    entries: Arc<Mutex<BackgroundCacheInner>>,
+}
+
+#[derive(Default)]
+struct BackgroundCacheInner {
+    /// Insertion-ordered LRU list: index 0 is the most recently used.
+    order: Vec<String>,
+    images: HashMap<String, Image>,
+}
+
+impl BackgroundCache {
+    /// Number of shaded backgrounds kept alive at once. Render workers may
+    /// be on different scenes at the same time, so the cache holds a few
+    /// more entries than there are workers.
+    pub const CAPACITY: usize = 8;
+
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Returns the shaded background image for `bg` at `width`x`height`,
+    /// rendering (and caching) it on first use. Returns `None` when the
+    /// background is not a gradient, in which case the caller paints it
+    /// directly (solid colors are a cheap fill).
+    pub fn get_or_shaded(&self, bg: &str, width: i32, height: i32) -> Option<Image> {
+        if width <= 0 || height <= 0 {
+            return None;
+        }
+        let spec = crate::gradient::parse_gradient(bg)?;
+        let key = format!("{}|{}x{}", bg, width, height);
+
+        if let Ok(mut inner) = self.entries.lock() {
+            if let Some(img) = inner.images.get(&key).cloned() {
+                inner.touch(&key);
+                return Some(img);
+            }
+        }
+
+        let rect = Rect::from_wh(width as f32, height as f32);
+        let shader = crate::gradient::create_gradient_shader(&spec, rect)?;
+        let mut surface = surfaces::raster_n32_premul((width, height))?;
+        {
+            let canvas = surface.canvas();
+            let mut paint = Paint::default();
+            paint.set_shader(shader);
+            paint.set_dither(true);
+            paint.set_anti_alias(true);
+            canvas.draw_rect(rect, &paint);
+        }
+        let image = surface.image_snapshot();
+
+        if let Ok(mut inner) = self.entries.lock() {
+            inner.insert(key, image.clone());
+        }
+        Some(image)
+    }
+
+    /// Drops every cached background (e.g. after a font or project change).
+    pub fn clear(&self) {
+        if let Ok(mut inner) = self.entries.lock() {
+            inner.order.clear();
+            inner.images.clear();
+        }
+    }
+}
+
+impl BackgroundCacheInner {
+    fn touch(&mut self, key: &str) {
+        if let Some(pos) = self.order.iter().position(|k| k == key) {
+            self.order.remove(pos);
+        }
+        self.order.insert(0, key.to_string());
+    }
+
+    fn insert(&mut self, key: String, image: Image) {
+        self.touch(&key);
+        self.images.insert(key.clone(), image);
+        while self.order.len() > BackgroundCache::CAPACITY {
+            if let Some(evicted) = self.order.pop() {
+                self.images.remove(&evicted);
+            }
+        }
+    }
+}
 
 /// Extracts an image path or URL from `background-image` or `background` properties.
 /// Handles `url("...")`, `url('...')`, `url(...)`, and raw paths.

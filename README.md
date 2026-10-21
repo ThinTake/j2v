@@ -182,7 +182,18 @@ j2v render project.json -o output.mp4 --fps 60 --audio-bitrate 320k
 
 # Mute audio during render
 j2v render project.json -o output.mp4 --no-audio
+
+# Speed/quality trade-off: x264 preset and quality factor
+j2v render project.json -o output.mp4 --preset veryfast --crf 20
+
+# Limit the render workers (default: half of the logical CPUs)
+j2v render project.json -o output.mp4 --threads 4
 ```
+
+Rendering is frame-parallel: every frame is rasterised on its own core
+and handed to the encoder in timeline order. Set `J2V_PROFILE=1` to print
+a per-stage timing breakdown (raster / read-back / pipe hand-off).
+See [`BENCHMARK_OPTIMIZATION_TIER2.md`](BENCHMARK_OPTIMIZATION_TIER2.md).
 
 
 ---
@@ -209,7 +220,10 @@ j2v render project.json -o output.mp4 --no-audio
   - `errorCorrection` accepts `L` / `M` / `Q` / `H` (default `M`). Encoded symbols are memoized in a `QrMatrixCache` keyed by payload + level, so repeated frames cost nothing.
   - Symbol output is byte-for-byte parity with the TypeScript `<qrcode>` node. See `examples/qrcode-node-demo.json` (6 scenes, 47 codes, every option labeled on screen) — regenerate with `python3 examples/generate_qrcode_demo.py`.
 - **High-Performance In-Memory Pipeline:**
-  - Zero-intermediate-disk-IO MP4 rendering by piping raw RGBA buffers directly into FFmpeg stdin.
+  - Zero-intermediate-disk-IO MP4 rendering by piping frames directly into FFmpeg stdin.
+  - Frame-parallel rasterisation: frames are independent functions of their timestamp, so they render on several cores and are re-ordered for the encoder.
+  - Planar YUV 4:2:0 hand-off: the colour conversion happens on the render workers, so FFmpeg's single input thread only encodes.
+  - Pre-shaded background cache, memoised scene layouts, shaped paragraphs and cached drop-shadow blurs.
   - Sub-millisecond timeline DAG evaluation.
 - **Scene Transitions (one cut, one effect):**
   - `scene.transition = {"preset", "duration", "easing"?, params?}` governs the cut from the previous scene into this one (first scene arrives from the project background); optional project-level `outro` fades the video end into the background. Cut time is shared (overlap), clamped to half of the shorter adjacent scene; `cut` is a hard cut with no overlap.

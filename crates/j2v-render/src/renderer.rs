@@ -1,5 +1,5 @@
 use j2v_timeline::types::{ResolvedProject, ResolvedScene};
-use skia_safe::{BlendMode, Canvas, Color4f, Paint};
+use skia_safe::{BlendMode, Canvas, Color4f};
 
 use crate::assets::ImageCache;
 use crate::context::RenderContext;
@@ -23,6 +23,7 @@ pub struct SceneCaches<'a> {
     pub maths: &'a MathCache,
     pub layouts: crate::layout_bridge::SceneLayoutCache,
     pub paragraphs: crate::text::ParagraphCache,
+    pub backgrounds: crate::background::BackgroundCache,
 }
 
 pub fn render_project_frame(
@@ -49,8 +50,12 @@ pub fn render_project_frame(
         maths: math_cache,
         layouts: ctx.layout_cache.clone(),
         paragraphs: ctx.paragraph_cache.clone(),
+        backgrounds: ctx.background_cache.clone(),
     };
-    caches.layouts.prewarm_project(project, caches.fonts);
+    // The scene layouts are memoised in `caches.layouts`; they are
+    // computed on demand for the scenes that are actually drawn. The
+    // parallel renderer pre-warms the whole project once, before its
+    // workers start, so that no frame pays the layout cost.
     let frame_state = project.get_frame_state(time);
     let w = project.width as f32;
     let h = project.height as f32;
@@ -149,7 +154,17 @@ pub fn render_project_frame(
 
     // 4. Steady state: direct render of every active scene.
     let canvas = ctx.surface.canvas();
-    canvas.clear(skia_safe::Color::TRANSPARENT);
+    // An opaque scene background overwrites the whole canvas, so the
+    // clear before it would be pure overhead (a full-frame memset).
+    let first_scene_opaque = frame_state
+        .active_scenes
+        .first()
+        .and_then(|s| s.scene.background.as_deref())
+        .map(crate::background::background_is_opaque)
+        .unwrap_or(false);
+    if !first_scene_opaque {
+        canvas.clear(skia_safe::Color::TRANSPARENT);
+    }
     for active_scene in &frame_state.active_scenes {
         render_scene_into(
             canvas,
@@ -183,7 +198,7 @@ fn blend_edge_from_bg(
     // outros dissolve into it.
     match ctx.scratch_pair() {
         Ok((surf_a, surf_b)) => {
-            draw_project_background(surf_a.canvas(), &project.background, w, h);
+            draw_project_background(surf_a.canvas(), &project.background, w, h, &caches.backgrounds);
             render_scene_into(surf_b.canvas(), project, scene, local_time, caches, None);
             let img_bg = surf_a.image_snapshot();
             let img_scene = surf_b.image_snapshot();
@@ -206,26 +221,55 @@ fn blend_edge_from_bg(
         Err(_) => {
             // Fallback: plain alpha fade without snapshots.
             let canvas = ctx.surface.canvas();
-            draw_project_background(canvas, &project.background, w, h);
+            draw_project_background(canvas, &project.background, w, h, &caches.backgrounds);
             render_scene_into(canvas, project, scene, local_time, caches, None);
         }
     }
 }
 
-fn draw_project_background(canvas: &Canvas, project_bg: &str, w: f32, h: f32) {
-    let rect = skia_safe::Rect::from_wh(w, h);
-    if let Some(grad) = crate::gradient::parse_gradient(project_bg) {
-        if let Some(shader) = crate::gradient::create_gradient_shader(&grad, rect) {
-            let mut bg_paint = Paint::default();
-            bg_paint.set_shader(shader);
-            bg_paint.set_dither(true);
-            bg_paint.set_anti_alias(true);
-            canvas.draw_rect(rect, &bg_paint);
-            return;
+fn draw_project_background(
+    canvas: &Canvas,
+    project_bg: &str,
+    w: f32,
+    h: f32,
+    backgrounds: &crate::background::BackgroundCache,
+) {
+    if let Some(image) = backgrounds.get_or_shaded(project_bg, w as i32, h as i32) {
+        if !crate::background::background_is_opaque(project_bg) {
+            // A translucent gradient would let stale scratch pixels show
+            // through, so start from a clean surface.
+            canvas.clear(skia_safe::Color::TRANSPARENT);
         }
+        // Identity transform: Skia takes the fast 1:1 blit path.
+        canvas.draw_image(&image, (0.0, 0.0), None);
+        return;
     }
     let bg = project_background_color(project_bg);
     canvas.clear(bg_to_color(bg));
+}
+
+/// Paints a full-canvas scene background.
+///
+/// Gradients are shaded once into a cached raster image and blitted on
+/// every later frame: shading 1920x1080 costs ~20 ms/frame, the blit ~2 ms.
+fn paint_scene_background(
+    canvas: &Canvas,
+    bg: &str,
+    w: f32,
+    h: f32,
+    backgrounds: &crate::background::BackgroundCache,
+) {
+    if let Some(image) = backgrounds.get_or_shaded(bg, w as i32, h as i32) {
+        // Identity transform: Skia takes the fast 1:1 blit path.
+        canvas.draw_image(&image, (0.0, 0.0), None);
+        return;
+    }
+    let bg_color = j2v_types::values::Color::from_hex(bg)
+        .or_else(|| j2v_types::values::Color::from_rgb_str(bg))
+        .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+        .unwrap_or(Color4f::new(0.0, 0.0, 0.0, 1.0));
+
+    canvas.draw_color(bg_color, BlendMode::SrcOver);
 }
 
 fn bg_to_color(c: Color4f) -> skia_safe::Color {
@@ -256,28 +300,26 @@ pub fn render_scene_into(
     // Only clear when targeting a scratch surface; the steady-state path
     // clears once up front. Scratches are fully overwritten below, but a
     // clear guards against scenes with no background showing stale pixels.
-    canvas.clear(skia_safe::Color::TRANSPARENT);
-
-    let scene_rect = skia_safe::Rect::from_wh(project.width as f32, project.height as f32);
+    // An opaque scene background covers the whole canvas, so the clear
+    // would be redundant.
+    let bg_opaque = scene
+        .background
+        .as_deref()
+        .map(crate::background::background_is_opaque)
+        .unwrap_or(false);
+    if !bg_opaque {
+        canvas.clear(skia_safe::Color::TRANSPARENT);
+    }
 
     // 1. Draw scene background if declared
     if let Some(ref bg_str) = scene.background {
-        if let Some(grad) = crate::gradient::parse_gradient(bg_str) {
-            if let Some(shader) = crate::gradient::create_gradient_shader(&grad, scene_rect) {
-                let mut bg_paint = Paint::default();
-                bg_paint.set_shader(shader);
-                bg_paint.set_dither(true);
-                bg_paint.set_anti_alias(true);
-                canvas.draw_rect(scene_rect, &bg_paint);
-            }
-        } else {
-            let bg_color = j2v_types::values::Color::from_hex(bg_str)
-                .or_else(|| j2v_types::values::Color::from_rgb_str(bg_str))
-                .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
-                .unwrap_or(Color4f::new(0.0, 0.0, 0.0, 1.0));
-
-            canvas.draw_color(bg_color, BlendMode::SrcOver);
-        }
+        paint_scene_background(
+            canvas,
+            bg_str,
+            project.width as f32,
+            project.height as f32,
+            &caches.backgrounds,
+        );
     }
 
     // 2. Compute scene layout via Taffy and text measurement bridge (memoized)

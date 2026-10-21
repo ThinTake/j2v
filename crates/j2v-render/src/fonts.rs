@@ -481,6 +481,55 @@ pub struct FontRegistry {
     generation: std::sync::Arc<std::sync::atomic::AtomicU64>,
 }
 
+/// A `FontRegistry` that can be shared by several render threads.
+///
+/// Skia's font collection and typeface provider are immutable once the
+/// project fonts have been registered and are internally reference counted,
+/// so a single registry can serve every worker. skia-safe does not mark
+/// them `Send`/`Sync`, so this wrapper opts in.
+pub struct SharedFontRegistry {
+    inner: FontRegistry,
+}
+
+// SAFETY: the wrapped font manager is only mutated during project setup
+// (single-threaded) and is read-only afterwards.
+unsafe impl Send for SharedFontRegistry {}
+// SAFETY: see above.
+unsafe impl Sync for SharedFontRegistry {}
+
+/// Serialises access to Skia's font system.
+///
+/// Shaping a paragraph asks the font manager for the matching typefaces,
+/// and on Linux that ends up in fontconfig, which is not safe to use from
+/// several threads at once: two concurrent lookups can corrupt the heap.
+/// Every paragraph is therefore shaped while this lock is held.
+///
+/// The lock is only taken while a paragraph is *created*. Shaped
+/// paragraphs are memoised in the paragraph cache, so a static text pays
+/// the cost once; only text that changes every frame (typing effects)
+/// shapes on every frame.
+pub fn font_lock() -> std::sync::MutexGuard<'static, ()> {
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+impl SharedFontRegistry {
+    pub fn new(inner: FontRegistry) -> Self {
+        SharedFontRegistry { inner }
+    }
+
+    pub fn inner(&self) -> &FontRegistry {
+        &self.inner
+    }
+}
+
+impl std::ops::Deref for SharedFontRegistry {
+    type Target = FontRegistry;
+    fn deref(&self) -> &FontRegistry {
+        &self.inner
+    }
+}
+
 impl Default for FontRegistry {
     fn default() -> Self {
         Self::new()

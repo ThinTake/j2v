@@ -2651,6 +2651,7 @@ dependencies = [
  "j2v-timeline",
  "j2v-types",
  "json-patch",
+ "libc",
  "rmcp",
  "serde",
  "serde_json",

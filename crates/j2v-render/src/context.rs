@@ -13,6 +13,8 @@ pub struct RenderContext {
     scratch_b: Option<Surface>,
     pub layout_cache: crate::layout_bridge::SceneLayoutCache,
     pub paragraph_cache: crate::text::ParagraphCache,
+    /// Pre-shaded static backgrounds (gradients), reused across frames.
+    pub background_cache: crate::background::BackgroundCache,
 }
 
 impl RenderContext {
@@ -29,6 +31,7 @@ impl RenderContext {
             scratch_b: None,
             layout_cache: crate::layout_bridge::SceneLayoutCache::new(),
             paragraph_cache: crate::text::ParagraphCache::new(),
+            background_cache: crate::background::BackgroundCache::new(),
         })
     }
 
@@ -59,6 +62,40 @@ impl RenderContext {
         let success = self.surface.read_pixels(&info, buffer, row_bytes, (0, 0));
         if !success {
             return Err("Failed to read pixels from Skia surface".to_string());
+        }
+        Ok(())
+    }
+
+    /// Reads the surface back as planar YUV 4:2:0 (BT.601, limited range)
+    /// without an intermediate RGBA copy.
+    ///
+    /// This is the format the H.264 encoder consumes, so the frame can go
+    /// straight into the encoder: a quarter less pipe traffic and no
+    /// colour conversion on FFmpeg's single input thread.
+    pub fn extract_yuv420p(&mut self, buffer: &mut [u8]) -> Result<(), String> {
+        let (w, h) = (self.width as usize, self.height as usize);
+        if w == 0 || h == 0 || w % 2 != 0 || h % 2 != 0 {
+            return Err("YUV 4:2:0 output needs even frame dimensions".to_string());
+        }
+        let pixmap = self
+            .surface
+            .peek_pixels()
+            .ok_or_else(|| "Failed to peek at Skia surface pixels".to_string())?;
+        let order = match pixmap.info().color_type() {
+            skia_safe::ColorType::BGRA8888 => crate::yuv::SourceOrder::Bgra,
+            skia_safe::ColorType::RGBA8888 => crate::yuv::SourceOrder::Rgba,
+            other => {
+                return Err(format!(
+                    "Unsupported surface colour type for YUV conversion: {:?}",
+                    other
+                ))
+            }
+        };
+        let bytes = pixmap
+            .bytes()
+            .ok_or_else(|| "Skia surface has no pixel data".to_string())?;
+        if !crate::yuv::rgba_to_i420(bytes, w, h, order, buffer) {
+            return Err("Failed to convert surface pixels to YUV 4:2:0".to_string());
         }
         Ok(())
     }

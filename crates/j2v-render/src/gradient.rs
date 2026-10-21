@@ -307,6 +307,16 @@ pub fn create_linear_gradient_shader(
     create_gradient_shader(spec, rect)
 }
 
+/// True when every stop of the gradient is fully opaque, which makes the
+/// shaded result opaque as well.
+pub fn gradient_is_opaque(spec: &GradientSpec) -> bool {
+    match spec {
+        GradientSpec::Linear { stops, .. }
+        | GradientSpec::Radial { stops, .. }
+        | GradientSpec::Conic { stops, .. } => stops.iter().all(|(c, _)| c.a >= 1.0),
+    }
+}
+
 pub fn create_gradient_shader(
     spec: &GradientSpec,
     rect: Rect,

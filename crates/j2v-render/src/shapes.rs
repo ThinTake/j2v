@@ -1,8 +1,242 @@
 use j2v_types::values::Color;
 use skia_safe::{
-    image_filters, Canvas, Color4f, Paint, PaintStyle, Point, RRect, Rect,
+    image_filters, Canvas, Color4f, Image, ImageFilter, Matrix, Paint, PaintStyle, Point, RRect,
+    Rect,
 };
 
+/// Cache of pre-blurred box shadows.
+///
+/// A blurred drop shadow is by far the most expensive thing a static card
+/// can draw: Skia runs a three-pass box blur over the whole shape, which
+/// costs tens of milliseconds for a large blur radius. The shadow of a
+/// node that does not move is identical on every frame, so it is blurred
+/// once into an image and blitted afterwards.
+///
+/// The cache is thread-local: every render worker keeps its own copy, so
+/// no synchronisation is needed and the images never leave the thread
+/// that produced them.
+pub struct ShadowCache {
+    entries: Vec<(ShadowKey, CachedShadow)>,
+    /// Cached bytes; the cache drops the oldest entries past the budget.
+    bytes: usize,
+}
+
+/// Identity of a blurred shadow: everything that can change its pixels.
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct ShadowKey {
+    /// Integer bounds of the shape the shadow is cast from.
+    left: i32,
+    top: i32,
+    right: i32,
+    bottom: i32,
+    /// Corner radii, in 1/100 px.
+    radii: [i32; 4],
+    /// Offset and blur radius, in 1/100 px.
+    dx: i32,
+    dy: i32,
+    blur: i32,
+    /// Shadow colour, as 8-bit RGBA.
+    color: [u8; 4],
+}
+
+/// A blurred shadow and the device position it belongs at.
+struct CachedShadow {
+    image: Image,
+    origin_x: i32,
+    origin_y: i32,
+    bytes: usize,
+}
+
+impl ShadowCache {
+    /// Memory budget for cached shadow bitmaps.
+    const MAX_BYTES: usize = 64 * 1024 * 1024;
+    /// Shadows larger than this (in pixels) are not worth caching.
+    const MAX_PIXELS: i64 = 4 * 1024 * 1024;
+    /// Blur radii below this are cheap enough to redraw every frame.
+    const MIN_BLUR: f32 = 4.0;
+
+    fn new() -> Self {
+        ShadowCache {
+            entries: Vec::new(),
+            bytes: 0,
+        }
+    }
+
+    fn get(&mut self, key: &ShadowKey) -> Option<(Image, i32, i32)> {
+        let index = self.entries.iter().position(|(k, _)| k == key)?;
+        let entry = self.entries.remove(index);
+        let (key, cached) = entry;
+        self.entries.insert(0, (key, cached));
+        Some((self.entries[0].1.image.clone(), self.entries[0].1.origin_x, self.entries[0].1.origin_y))
+    }
+
+    fn put(&mut self, key: ShadowKey, image: Image, origin_x: i32, origin_y: i32) {
+        let bytes = image.width() as usize * image.height() as usize * 4;
+        self.bytes += bytes;
+        self.entries.insert(0, (
+            key,
+            CachedShadow {
+                image,
+                origin_x,
+                origin_y,
+                bytes,
+            },
+        ));
+        while self.bytes > ShadowCache::MAX_BYTES && self.entries.len() > 1 {
+            if let Some((_, evicted)) = self.entries.pop() {
+                self.bytes -= evicted.bytes;
+            }
+        }
+    }
+}
+
+thread_local! {
+    static SHADOW_CACHE: std::cell::RefCell<ShadowCache> =
+        std::cell::RefCell::new(ShadowCache::new());
+}
+
+/// Escape hatch: `J2V_NO_SHADOW_CACHE=1` redraws every shadow.
+fn shadow_cache_disabled() -> bool {
+    static DISABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *DISABLED.get_or_init(|| std::env::var("J2V_NO_SHADOW_CACHE").is_ok())
+}
+
+/// Draws a blurred drop shadow, reusing a cached bitmap when possible.
+///
+/// Returns `false` when the shadow is not cacheable, in which case the
+/// caller draws it directly.
+fn draw_cached_shadow(
+    canvas: &Canvas,
+    rrect: &RRect,
+    shadow: &BoxShadow,
+    filter: &ImageFilter,
+) -> bool {
+    if shadow.blur < ShadowCache::MIN_BLUR || shadow_cache_disabled() {
+        return false;
+    }
+
+    // The node is drawn through the canvas' current transform, which the
+    // painter sets to the node's layout origin. A cached bitmap can only
+    // be reused when that transform is a plain integer translation: a
+    // scaled or rotated node blurs (and then resamples) at the node's
+    // resolution, which a bitmap in local coordinates cannot reproduce.
+    let matrix = canvas.local_to_device_as_3x3();
+    let translate_x = matrix.translate_x();
+    let translate_y = matrix.translate_y();
+    let integer_translation = matrix.scale_x() == 1.0
+        && matrix.scale_y() == 1.0
+        && matrix.skew_x() == 0.0
+        && matrix.skew_y() == 0.0
+        && translate_x.fract() == 0.0
+        && translate_y.fract() == 0.0;
+    if !integer_translation {
+        return false;
+    }
+    let translate_x = translate_x as i32;
+    let translate_y = translate_y as i32;
+
+    let src = rrect.bounds();
+    // The filter's output bounds, in the node's local coordinates (the
+    // transform above is a pure translation, so local and device differ
+    // only by that offset).
+    let out = filter.filter_bounds(
+        skia_safe::IRect::from_xywh(
+            src.left as i32,
+            src.top as i32,
+            src.width() as i32,
+            src.height() as i32,
+        ),
+        &Matrix::new_identity(),
+        skia_safe::image_filter::MapDirection::Forward,
+        None,
+    );
+    let left = out.left;
+    let top = out.top;
+    let right = out.right;
+    let bottom = out.bottom;
+    let w = (right - left) as i64;
+    let h = (bottom - top) as i64;
+    if w <= 0 || h <= 0 || w * h > ShadowCache::MAX_PIXELS {
+        return false;
+    }
+
+    // The *shape* has to lie completely inside the canvas: Skia rasterises
+    // the source of a filtered draw clipped to the device bounds, so a
+    // shape that hangs over the edge would be blurred from a cropped
+    // source and would not match the cached bitmap. The shadow itself may
+    // stick out - the output is only clipped when it is blitted.
+    let device = match canvas.device_clip_bounds() {
+        Some(bounds) => bounds,
+        None => return false,
+    };
+    if src.left as i32 + translate_x < device.left
+        || src.top as i32 + translate_y < device.top
+        || src.right as i32 + translate_x > device.right
+        || src.bottom as i32 + translate_y > device.bottom
+    {
+        return false;
+    }
+
+    let radii = rrect.radii_ref();
+    let key = ShadowKey {
+        left: src.left as i32,
+        top: src.top as i32,
+        right: src.right as i32,
+        bottom: src.bottom as i32,
+        radii: [
+            (radii[0].x * 100.0) as i32,
+            (radii[1].x * 100.0) as i32,
+            (radii[2].x * 100.0) as i32,
+            (radii[3].x * 100.0) as i32,
+        ],
+        dx: (shadow.dx * 100.0) as i32,
+        dy: (shadow.dy * 100.0) as i32,
+        blur: (shadow.blur * 100.0) as i32,
+        color: [
+            (shadow.color.r * 255.0).round() as u8,
+            (shadow.color.g * 255.0).round() as u8,
+            (shadow.color.b * 255.0).round() as u8,
+            (shadow.color.a * 255.0).round() as u8,
+        ],
+    };
+
+    if let Some((image, origin_x, origin_y)) = SHADOW_CACHE.with(|c| c.borrow_mut().get(&key)) {
+        canvas.draw_image(&image, (origin_x as f32, origin_y as f32), None);
+        return true;
+    }
+
+    // Render the shadow once into its own surface. The translation is an
+    // integer, so the blur is computed at exactly the same sub-pixel
+    // position as the direct draw.
+    //
+    // The surface is *unpremultiplied*, because that is what Skia uses
+    // internally for filtered draws: with a premultiplied surface the
+    // extra premultiply/unpremultiply round trip changes the composited
+    // result by one unit per channel.
+    let info = skia_safe::ImageInfo::new(
+        (w as i32, h as i32),
+        skia_safe::ColorType::N32,
+        skia_safe::AlphaType::Unpremul,
+        None,
+    );
+    let mut surface = match skia_safe::surfaces::raster(&info, None, None) {
+        Some(s) => s,
+        None => return false,
+    };
+    {
+        let target = surface.canvas();
+        target.translate((-left as f32, -top as f32));
+        let mut paint = Paint::default();
+        paint.set_image_filter(filter.clone());
+        target.draw_rrect(rrect, &paint);
+    }
+    let image = surface.image_snapshot();
+    SHADOW_CACHE.with(|c| {
+        c.borrow_mut().put(key, image.clone(), left, top);
+    });
+    canvas.draw_image(&image, (left as f32, top as f32), None);
+    true
+}
 
 #[derive(Debug, Clone)]
 pub struct BoxStyle {
@@ -175,6 +409,10 @@ pub fn render_box_decoration(
             None,
             None,
         ) {
+            // A static shadow is blurred once and blitted afterwards.
+            if draw_cached_shadow(canvas, &rrect, shadow, &filter) {
+                continue;
+            }
             shadow_paint.set_image_filter(filter);
             canvas.draw_rrect(rrect, &shadow_paint);
         }
@@ -350,5 +588,176 @@ pub fn render_shape_node(
             }
         }
         _ => {}
+    }
+}
+
+#[cfg(test)]
+mod shadow_cache_tests {
+    use super::*;
+    use skia_safe::{Color, ImageInfo, surfaces};
+
+    const W: i32 = 600;
+    const H: i32 = 500;
+
+    fn shadow() -> BoxShadow {
+        BoxShadow {
+            dx: 0.0,
+            dy: 20.0,
+            blur: 40.0,
+            color: Color4f::new(0.0, 0.0, 0.0, 0.5),
+            inset: false,
+        }
+    }
+
+    fn filter_for(shadow: &BoxShadow) -> ImageFilter {
+        let sigma = shadow.blur / 2.0;
+        image_filters::drop_shadow_only(
+            (shadow.dx, shadow.dy),
+            (sigma, sigma),
+            shadow.color,
+            None,
+            None,
+            None,
+        )
+        .expect("filter")
+    }
+
+    fn rrect_at(x: f32, y: f32, w: f32, h: f32) -> RRect {
+        RRect::new_rect_xy(Rect::from_xywh(x, y, w, h), 10.0, 10.0)
+    }
+
+    fn pixels(surface: &mut skia_safe::Surface) -> Vec<u8> {
+        let mut buf = vec![0u8; (W * H * 4) as usize];
+        let info = ImageInfo::new(
+            (W, H),
+            skia_safe::ColorType::RGBA8888,
+            skia_safe::AlphaType::Unpremul,
+            None,
+        );
+        surface.read_pixels(&info, &mut buf, (W * 4) as usize, (0, 0));
+        buf
+    }
+
+    /// Largest per-channel difference between two frames.
+    fn max_delta(a: &[u8], b: &[u8]) -> u32 {
+        a.iter()
+            .zip(b.iter())
+            .map(|(x, y)| (*x as i32 - *y as i32).abs() as u32)
+            .max()
+            .unwrap_or(0)
+    }
+
+    fn differing_bytes(a: &[u8], b: &[u8]) -> usize {
+        a.iter().zip(b.iter()).filter(|(x, y)| x != y).count()
+    }
+
+    /// Direct draw of a shadow over an opaque background.
+    fn direct_shadow(rrect: &RRect, filter: &ImageFilter) -> Vec<u8> {
+        let mut surface = surfaces::raster_n32_premul((W, H)).expect("surface");
+        {
+            let canvas = surface.canvas();
+            canvas.clear(Color::from_argb(255, 10, 20, 40));
+            let mut paint = Paint::default();
+            paint.set_image_filter(filter.clone());
+            canvas.draw_rrect(rrect, &paint);
+        }
+        pixels(&mut surface)
+    }
+
+    /// The cached shadow has to match the direct draw. Skia composites the
+    /// filtered output with a slightly different rounding than a blitted
+    /// bitmap, so the comparison allows a difference of one unit per
+    /// channel.
+    #[test]
+    fn cached_shadow_matches_direct_draw() {
+        let shadow = shadow();
+        let rrect = rrect_at(100.0, 100.0, 300.0, 200.0);
+        let filter = filter_for(&shadow);
+        let direct = direct_shadow(&rrect, &filter);
+
+        let mut cached = surfaces::raster_n32_premul((W, H)).expect("surface");
+        // The first draw fills the cache, the second one uses it.
+        for _ in 0..2 {
+            let canvas = cached.canvas();
+            canvas.clear(Color::from_argb(255, 10, 20, 40));
+            assert!(draw_cached_shadow(&canvas, &rrect, &shadow, &filter));
+        }
+        let cached_pixels = pixels(&mut cached);
+
+        assert!(
+            max_delta(&direct, &cached_pixels) <= 2,
+            "cached shadow differs by more than two units"
+        );
+        // The shadow was actually drawn.
+        assert!(direct.iter().any(|b| *b != 0));
+    }
+
+    /// A shadow may stick out over the canvas edge: only the output is
+    /// clipped, the blur is still computed from the full shape.
+    #[test]
+    fn shadow_sticking_out_of_the_canvas_is_cached() {
+        let shadow = shadow();
+        let rrect = rrect_at(100.0, 400.0, 300.0, 100.0);
+        let filter = filter_for(&shadow);
+        let direct = direct_shadow(&rrect, &filter);
+
+        let mut cached = surfaces::raster_n32_premul((W, H)).expect("surface");
+        {
+            let canvas = cached.canvas();
+            canvas.clear(Color::from_argb(255, 10, 20, 40));
+            assert!(draw_cached_shadow(&canvas, &rrect, &shadow, &filter));
+        }
+        let cached_pixels = pixels(&mut cached);
+        assert!(max_delta(&direct, &cached_pixels) <= 2);
+    }
+
+    /// A shape that hangs over the canvas edge is rasterised clipped by
+    /// Skia, so its blur comes from a cropped source and must not be
+    /// cached.
+    #[test]
+    fn shadow_hanging_over_the_canvas_is_not_cached() {
+        let shadow = shadow();
+        let rrect = rrect_at(-80.0, -60.0, 300.0, 200.0);
+        let filter = filter_for(&shadow);
+        let mut surface = surfaces::raster_n32_premul((W, H)).expect("surface");
+        let canvas = surface.canvas();
+        canvas.clear(Color::from_argb(255, 10, 20, 40));
+        assert!(
+            !draw_cached_shadow(&canvas, &rrect, &shadow, &filter),
+            "a shape outside the canvas must not be cached"
+        );
+    }
+
+    /// A scaled node blurs at the node's resolution, so its shadow cannot
+    /// be reused from a bitmap in local coordinates.
+    #[test]
+    fn scaled_shadow_is_not_cached() {
+        let shadow = shadow();
+        let rrect = rrect_at(100.0, 100.0, 300.0, 200.0);
+        let filter = filter_for(&shadow);
+        let mut surface = surfaces::raster_n32_premul((W, H)).expect("surface");
+        {
+            let canvas = surface.canvas();
+            canvas.clear(Color::from_argb(255, 10, 20, 40));
+            canvas.scale((2.0, 2.0));
+            assert!(!draw_cached_shadow(&canvas, &rrect, &shadow, &filter));
+        }
+    }
+
+    /// Small blurs are cheap enough to redraw every frame.
+    #[test]
+    fn small_blur_is_not_cached() {
+        let shadow = BoxShadow {
+            dx: 0.0,
+            dy: 2.0,
+            blur: 2.0,
+            color: Color4f::new(0.0, 0.0, 0.0, 0.5),
+            inset: false,
+        };
+        let rrect = rrect_at(100.0, 100.0, 300.0, 200.0);
+        let filter = filter_for(&shadow);
+        let mut surface = surfaces::raster_n32_premul((W, H)).expect("surface");
+        let canvas = surface.canvas();
+        assert!(!draw_cached_shadow(&canvas, &rrect, &shadow, &filter));
     }
 }

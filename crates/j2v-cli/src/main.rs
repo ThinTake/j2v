@@ -4,12 +4,14 @@ use std::fs;
 use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
+use std::sync::Arc;
 use std::time::Instant;
 
 use j2v_audio::{collect_audio_segments, mix_segments, write_stereo_f32_wav, AudioCache};
 use j2v_render::{
-    render_project_frame, FontRegistry, ImageCache, LottieCache, MathCache, QrMatrixCache,
-    RenderContext, SvgCache, VideoCache,
+    render_frames_parallel, FontRegistry, FramePixelFormat, ImageCache, LottieCache, MathCache,
+    ParallelRenderOptions, QrMatrixCache, RenderContext, RenderResources, SharedFontRegistry,
+    SvgCache, VideoCache,
 };
 use j2v_timeline::resolve_project;
 use j2v_types::{
@@ -189,6 +191,26 @@ pub enum Commands {
         /// are resampled once to this rate with a high-quality FFT resampler.
         #[arg(long, default_value_t = 48000)]
         audio_rate: u32,
+
+        /// Number of render worker threads (default: half of the available
+        /// CPUs, leaving room for the encoder). Set to 1 to render
+        /// single-threaded.
+        #[arg(long)]
+        threads: Option<usize>,
+
+        /// x264 speed preset: ultrafast, superfast, veryfast, faster, fast,
+        /// medium, slow, slower, or veryslow. Faster presets encode quicker
+        /// at the cost of a larger file.
+        #[arg(long, default_value = "fast")]
+        preset: String,
+
+        /// x264 constant-quality factor (0-51, lower is better quality).
+        #[arg(long, default_value_t = 18)]
+        crf: u8,
+
+        /// Target bitrate (e.g. 4M). Overrides --crf when set.
+        #[arg(long)]
+        bitrate: Option<String>,
     },
 
     /// Calculate total and per-scene durations without rendering pixels
@@ -264,6 +286,26 @@ pub enum Commands {
         json: bool,
     },
 }
+
+/// Grows a pipe's kernel buffer to `bytes` (Linux `F_SETPIPE_SZ`).
+///
+/// The default 64 KB buffer makes every frame copy pay a huge number of
+/// small reads and writes. The kernel silently keeps the old size when the
+/// request exceeds the system limit, so failures are ignored.
+///
+/// `F_SETPIPE_SZ` is a Linux-specific `fcntl`; on other platforms the
+/// default buffer size is kept.
+#[cfg(target_os = "linux")]
+fn enlarge_pipe_buffer(pipe: &impl std::os::unix::io::AsRawFd, bytes: usize) {
+    const F_SETPIPE_SZ: libc::c_int = 1031;
+    // SAFETY: `pipe` owns a valid file descriptor for the whole call.
+    unsafe {
+        libc::fcntl(pipe.as_raw_fd(), F_SETPIPE_SZ, bytes as libc::c_int);
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn enlarge_pipe_buffer<P>(_pipe: &P, _bytes: usize) {}
 
 fn main() {
     let cli = Cli::parse();
@@ -455,6 +497,10 @@ fn main() {
             audio_codec,
             audio_bitrate,
             audio_rate,
+            threads,
+            preset,
+            crf,
+            bitrate,
         } => {
             let start = Instant::now();
             let mut proj = load_project_file(&project)
@@ -486,12 +532,20 @@ fn main() {
 
             // Spawn FFmpeg streaming rawvideo via stdin
             let mut ffmpeg_cmd = Command::new("ffmpeg");
+            // Planar YUV 4:2:0 is the encoder's native format: converting
+            // in the render workers keeps the colour conversion off
+            // FFmpeg's single input thread and cuts the pipe payload to
+            // 1.5 bytes per pixel. Odd frame sizes cannot be expressed
+            // in 4:2:0, so those fall back to RGBA.
+            let use_yuv420p = width.is_multiple_of(2)
+                && height.is_multiple_of(2)
+                && std::env::var("J2V_PIXEL_FORMAT").as_deref() != Ok("rgba");
             ffmpeg_cmd
                 .arg("-y")
                 .arg("-f")
                 .arg("rawvideo")
                 .arg("-pix_fmt")
-                .arg("rgba")
+                .arg(if use_yuv420p { "yuv420p" } else { "rgba" })
                 .arg("-s")
                 .arg(format!("{}x{}", width, height))
                 .arg("-r")
@@ -565,15 +619,22 @@ fn main() {
                     .arg("-ac")
                     .arg("2");
             }
-            let mut ffmpeg = ffmpeg_cmd
+            ffmpeg_cmd
                 .arg("-c:v")
                 .arg("libx264")
                 .arg("-pix_fmt")
                 .arg("yuv420p")
                 .arg("-preset")
-                .arg("fast")
-                .arg("-crf")
-                .arg("18")
+                .arg(preset.as_str());
+            match bitrate.as_deref() {
+                Some(bitrate) => {
+                    ffmpeg_cmd.arg("-b:v").arg(bitrate);
+                }
+                None => {
+                    ffmpeg_cmd.arg("-crf").arg(crf.to_string());
+                }
+            }
+            let mut ffmpeg = ffmpeg_cmd
                 .arg("-shortest")
                 .arg(&output)
                 .stdin(Stdio::piped())
@@ -587,11 +648,21 @@ fn main() {
                 .take()
                 .expect("Failed to open FFmpeg stdin pipe");
 
-            let mut ctx = RenderContext::new(width as i32, height as i32)
+            // The default 64 KB pipe buffer forces the encoder and the
+            // renderer to ping-pong in tiny chunks: a 1080p RGBA frame
+            // (~8 MB) then costs more than 10 ms of pipe traffic. Growing
+            // the buffer to the system maximum roughly quadruples the
+            // throughput.
+            enlarge_pipe_buffer(&ffmpeg_stdin, 1024 * 1024);
+
+            let ctx = RenderContext::new(width as i32, height as i32)
                 .unwrap_or_else(|e| panic!("Failed to initialize render context: {}", e));
             let base_dir = project.parent().unwrap_or_else(|| std::path::Path::new("."));
             let mut font_reg = FontRegistry::new();
             font_reg.load_project_fonts(&proj, base_dir);
+            // The font registry is immutable from here on, so the render
+            // workers can share it.
+            let shared_fonts = SharedFontRegistry::new(font_reg);
             let image_cache = ImageCache::with_base_dir(base_dir);
             let video_cache = VideoCache::with_base_dir(base_dir);
             let lottie_cache = LottieCache::with_base_dir(base_dir);
@@ -599,9 +670,6 @@ fn main() {
             let qr_cache = QrMatrixCache::new();
             let audio_cache = AudioCache::with_base_dir(base_dir);
             let math_cache = MathCache::new();
-
-            let buffer_size = (width * height * 4) as usize;
-            let mut rgba_buffer = vec![0u8; buffer_size];
 
             let pb = if !json {
                 let bar = ProgressBar::new(total_frames);
@@ -618,20 +686,108 @@ fn main() {
                 None
             };
 
+            let profile = std::env::var("J2V_PROFILE").is_ok();
+            let prof_write = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
+            // Debug aid: dump the raw frames the encoder receives.
+            let raw_dump = std::env::var("J2V_RAW_DUMP").ok();
+            let mut raw_dump_file: Option<std::fs::File> = raw_dump
+                .as_ref()
+                .map(|p| std::fs::File::create(p).expect("Failed to create raw dump file"));
+
             let frame_dur = 1.0 / (resolved.fps as f64);
-            for frame_idx in 0..total_frames {
-                let t = frame_idx as f64 * frame_dur;
-                render_project_frame(&resolved, t, &mut ctx, &font_reg, &image_cache, &video_cache, &lottie_cache, &svg_cache, &qr_cache, &audio_cache, &math_cache);
-                ctx.extract_pixels(&mut rgba_buffer)
-                    .unwrap_or_else(|e| panic!("Failed to extract pixels: {}", e));
+            let frame_times: Vec<f64> = (0..total_frames)
+                .map(|frame_idx| frame_idx as f64 * frame_dur)
+                .collect();
 
-                ffmpeg_stdin
-                    .write_all(&rgba_buffer)
-                    .unwrap_or_else(|e| panic!("Failed to write frame to FFmpeg: {}", e));
+            let resources = RenderResources {
+                fonts: &shared_fonts,
+                images: &image_cache,
+                videos: &video_cache,
+                lotties: &lottie_cache,
+                svgs: &svg_cache,
+                qrs: &qr_cache,
+                audios: &audio_cache,
+                maths: &math_cache,
+            };
+            let render_options = ParallelRenderOptions {
+                threads: threads.unwrap_or_else(|| {
+                    // The encoder (x264) needs the rest of the machine, and
+                    // hyper-threads do not help much for memory-bound
+                    // rasterisation, so half of the logical CPUs is the
+                    // sweet spot.
+                    std::thread::available_parallelism()
+                        .map(|n| (n.get() / 2).max(1))
+                        .unwrap_or(1)
+                }),
+                pixel_format: if use_yuv420p {
+                    FramePixelFormat::Yuv420p
+                } else {
+                    FramePixelFormat::Rgba8888
+                },
+                ..Default::default()
+            };
 
-                if let Some(ref bar) = pb {
-                    bar.inc(1);
+            let prof_write_c = Arc::clone(&prof_write);
+            let pb_c = pb.clone();
+            let mut ffmpeg_stdin_c = ffmpeg_stdin;
+            let mut raw_dump_c = raw_dump_file.take();
+
+            let render_result = render_frames_parallel(
+                &resolved,
+                &frame_times,
+                &resources,
+                width as i32,
+                height as i32,
+                &ctx.layout_cache,
+                &ctx.paragraph_cache,
+                &ctx.background_cache,
+                &render_options,
+                |_index, pixels| {
+                    let p0 = Instant::now();
+                    ffmpeg_stdin_c
+                        .write_all(pixels)
+                        .map_err(|e| format!("Failed to write frame to FFmpeg: {}", e))?;
+                    let p1 = Instant::now();
+                    prof_write_c.fetch_add(
+                        (p1 - p0).as_nanos() as u64,
+                        std::sync::atomic::Ordering::Relaxed,
+                    );
+                    if let Some(file) = raw_dump_c.as_mut() {
+                        use std::io::Write as _;
+                        file.write_all(pixels)
+                            .map_err(|e| format!("Failed to write raw dump: {}", e))?;
+                    }
+                    if let Some(ref bar) = pb_c {
+                        bar.inc(1);
+                    }
+                    Ok(())
+                },
+            );
+            let stats = match render_result {
+                Ok(s) => s,
+                Err(e) => {
+                    eprintln!("Render failed: {}", e);
+                    std::process::exit(1);
                 }
+            };
+            // Put the writer back so the pipe is closed exactly once.
+            ffmpeg_stdin = ffmpeg_stdin_c;
+            drop(raw_dump_c);
+
+            if profile {
+                let ms = |nanos: u64| nanos as f64 / 1_000_000.0;
+                let write_ns = prof_write.load(std::sync::atomic::Ordering::Relaxed);
+                eprintln!(
+                    "[j2v-profile] threads={} | raster {:.2}s ({:.1} ms/frame cpu) | readback {:.2}s ({:.1} ms/frame cpu) | pipe {:.2}s ({:.1} ms/frame) | render wall {:.2}s",
+                    render_options.threads,
+                    ms(stats.render_nanos) / 1000.0,
+                    ms(stats.render_nanos) / total_frames as f64,
+                    ms(stats.extract_nanos) / 1000.0,
+                    ms(stats.extract_nanos) / total_frames as f64,
+                    ms(write_ns) / 1000.0,
+                    ms(write_ns) / total_frames as f64,
+                    ms(stats.wall_nanos) / 1000.0,
+                );
             }
 
             drop(ffmpeg_stdin); // Close stdin so FFmpeg finalizes the container
@@ -660,6 +816,7 @@ fn main() {
                     "elapsedSeconds": total_elapsed,
                     "renderFps": render_fps,
                     "hasAudio": had_audio,
+                    "threads": render_options.threads,
                 });
                 println!("{}", serde_json::to_string_pretty(&out).unwrap());
             } else {
