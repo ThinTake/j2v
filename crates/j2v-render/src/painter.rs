@@ -724,8 +724,16 @@ pub fn paint_node(
                     let width = s.text_stroke_width_px().or(shorthand.0);
                     let color = s.text_stroke_color.or(shorthand.1);
                     match (width, color) {
-                        (Some(w), Some(c)) => Some((w, Color4f::new(c.r, c.g, c.b, c.a))),
-                        _ => None,
+                        (None, None) => None,
+                        (width, color) => {
+                            // A lone width or color is still a valid outline:
+                            // fill the missing half with the CSS defaults.
+                            let width = width.unwrap_or(1.0);
+                            let color = color
+                                .or(s.color)
+                                .unwrap_or(j2v_types::values::Color::WHITE);
+                            Some((width, Color4f::new(color.r, color.g, color.b, color.a)))
+                        }
                     }
                 });
 

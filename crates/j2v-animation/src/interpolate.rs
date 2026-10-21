@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use j2v_types::animation::PropertyAnimation;
-use j2v_types::style::Style;
+use j2v_types::style::{Perspective, Style, TextDecoration};
 use j2v_types::values::{Color, LengthPercentage, LengthPercentageAuto};
 use crate::color::lerp_color_oklab;
 use crate::easing::Easing;
@@ -459,6 +459,27 @@ pub fn evaluate_property_animations(
                     let fallback = style.transform_origin.as_deref().unwrap_or("center");
                     style.transform_origin = Some(lerp_property(from_val, to_val, fallback, eased_t));
                 }
+                "perspective" => {
+                    let fallback = style
+                        .perspective
+                        .as_ref()
+                        .map(|p| match p {
+                            Perspective::Number(n) => format!("{}px", n),
+                            Perspective::Length(s) => s.clone(),
+                        })
+                        .unwrap_or_else(|| "none".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if val_str.trim().eq_ignore_ascii_case("none") {
+                        style.perspective = None;
+                    } else if let Ok(px) = parse_px_or_float(&val_str) {
+                        style.perspective = Some(Perspective::Number(px));
+                    }
+                }
+                "perspectiveorigin" => {
+                    let fallback = style.perspective_origin.as_deref().unwrap_or("50% 50%");
+                    style.perspective_origin =
+                        Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
                 "opacity" => {
                     let fallback = style.opacity.map(|o| format!("{}", o)).unwrap_or_else(|| "1".to_string());
                     let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
@@ -489,6 +510,16 @@ pub fn evaluate_property_animations(
                     }
                     style.background = Some(val_str);
                 }
+                "backgroundsize" => {
+                    let fallback = style.background_size.as_deref().unwrap_or("auto");
+                    style.background_size =
+                        Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "backgroundposition" => {
+                    let fallback = style.background_position.as_deref().unwrap_or("0% 0%");
+                    style.background_position =
+                        Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
                 "color" => {
                     let fallback = style.color.map(|c| c.to_string()).unwrap_or_else(|| "#ffffff".to_string());
                     let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
@@ -503,6 +534,10 @@ pub fn evaluate_property_animations(
                 "backdropfilter" => {
                     let fallback = style.backdrop_filter.as_deref().unwrap_or("none");
                     style.backdrop_filter = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "outline" => {
+                    let fallback = style.outline.as_deref().unwrap_or("none");
+                    style.outline = Some(lerp_property(from_val, to_val, fallback, eased_t));
                 }
                 "outlineoffset" => {
                     let fallback = style.outline_offset.map(|o| format!("{}px", o)).unwrap_or_else(|| "0px".to_string());
@@ -574,6 +609,42 @@ pub fn evaluate_property_animations(
                     if let Some(lp) = parse_length_percentage(&val_str) {
                         style.border_bottom_right_radius = Some(lp);
                     }
+                }
+                "border" => {
+                    let fallback = style.border.as_deref().unwrap_or("none");
+                    style.border = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "bordertop" => {
+                    let fallback = style
+                        .border_top
+                        .as_deref()
+                        .or(style.border.as_deref())
+                        .unwrap_or("none");
+                    style.border_top = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "borderright" => {
+                    let fallback = style
+                        .border_right
+                        .as_deref()
+                        .or(style.border.as_deref())
+                        .unwrap_or("none");
+                    style.border_right = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "borderbottom" => {
+                    let fallback = style
+                        .border_bottom
+                        .as_deref()
+                        .or(style.border.as_deref())
+                        .unwrap_or("none");
+                    style.border_bottom = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "borderleft" => {
+                    let fallback = style
+                        .border_left
+                        .as_deref()
+                        .or(style.border.as_deref())
+                        .unwrap_or("none");
+                    style.border_left = Some(lerp_property(from_val, to_val, fallback, eased_t));
                 }
                 "borderwidth" => {
                     let fallback = style.border_width.map(|w| format!("{}px", w)).unwrap_or_else(|| "1px".to_string());
@@ -814,6 +885,14 @@ pub fn evaluate_property_animations(
                     let fallback = style.mask_image.as_deref().or(style.mask.as_deref()).unwrap_or("none");
                     style.mask_image = Some(lerp_property(from_val, to_val, fallback, eased_t));
                 }
+                "masksize" => {
+                    let fallback = style.mask_size.as_deref().unwrap_or("auto");
+                    style.mask_size = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "maskposition" => {
+                    let fallback = style.mask_position.as_deref().unwrap_or("0% 0%");
+                    style.mask_position = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
                 "letterspacing" => {
                     let fallback = style.letter_spacing.map(|ls| format!("{}px", ls)).unwrap_or_else(|| "0px".to_string());
                     let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
@@ -826,6 +905,85 @@ pub fn evaluate_property_animations(
                     let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
                     if let Ok(px) = parse_px_or_float(&val_str) {
                         style.word_spacing = Some(px.into());
+                    }
+                }
+                "textshadow" => {
+                    let fallback = style.text_shadow.as_deref().unwrap_or("none");
+                    style.text_shadow = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "textstrokewidth" => {
+                    let fallback = style
+                        .text_stroke_width
+                        .map(format_length_percentage)
+                        .unwrap_or_else(|| "1px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lp) = parse_length_percentage(&val_str) {
+                        style.text_stroke_width = Some(lp);
+                    }
+                }
+                "textstrokecolor" => {
+                    let fallback = style
+                        .text_stroke_color
+                        .map(|c| c.to_string())
+                        .unwrap_or_else(|| "#ffffff".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(c) = Color::parse(&val_str) {
+                        style.text_stroke_color = Some(c);
+                    }
+                }
+                "textstroke" => {
+                    let fallback = style.text_stroke.as_deref().unwrap_or("1px #ffffff");
+                    style.text_stroke = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "textdecorationcolor" => {
+                    let fallback = style
+                        .text_decoration_color
+                        .map(|c| c.to_string())
+                        .unwrap_or_else(|| "#ffffff".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(c) = Color::parse(&val_str) {
+                        style.text_decoration_color = Some(c);
+                    }
+                }
+                "textdecorationthickness" => {
+                    let fallback = style
+                        .text_decoration_thickness
+                        .map(format_length_percentage)
+                        .unwrap_or_else(|| "1px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lp) = parse_length_percentage(&val_str) {
+                        style.text_decoration_thickness = Some(lp);
+                    }
+                }
+                "textdecoration" => {
+                    let fallback = match style.text_decoration {
+                        Some(TextDecoration::Underline) => "underline",
+                        Some(TextDecoration::LineThrough) => "line-through",
+                        Some(TextDecoration::Overline) => "overline",
+                        Some(TextDecoration::None) | None => "none",
+                    };
+                    let val_str = lerp_property(from_val, to_val, fallback, eased_t);
+                    style.text_decoration = match val_str
+                        .trim()
+                        .to_ascii_lowercase()
+                        .replace('_', "-")
+                        .as_str()
+                    {
+                        "none" => Some(TextDecoration::None),
+                        "underline" => Some(TextDecoration::Underline),
+                        "line-through" | "linethrough" => Some(TextDecoration::LineThrough),
+                        "overline" => Some(TextDecoration::Overline),
+                        _ => style.text_decoration,
+                    };
+                }
+                "baselineshift" => {
+                    let fallback = style
+                        .baseline_shift
+                        .map(format_length_percentage)
+                        .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lp) = parse_length_percentage(&val_str) {
+                        style.baseline_shift = Some(lp);
                     }
                 }
                 "content" => {
@@ -1218,6 +1376,123 @@ mod tests {
         let tf = style.transform.expect("transform should have scale and rotate");
         assert!(tf.contains("scale(1.5)"), "transform should contain scale(1.5), got {}", tf);
         assert!(tf.contains("rotate(45deg)"), "transform should contain rotate(45deg), got {}", tf);
+    }
+
+    #[test]
+    fn test_animated_visual_and_typography_styles() {
+        let mut style = Style::default();
+        style.text_shadow = Some("none".to_string());
+        style.text_stroke = Some("1px #000000".to_string());
+        style.border = Some("1px solid #000000".to_string());
+        style.outline = Some("1px solid #000000".to_string());
+        let mut attrs = std::collections::HashMap::new();
+
+        let mut props = std::collections::HashMap::new();
+        let mut add = |name: &str, from: serde_json::Value, to: serde_json::Value| {
+            props.insert(
+                name.to_string(),
+                j2v_types::animation::KeyframeProperty { from: Some(from), to },
+            );
+        };
+
+        add(
+            "textShadow",
+            serde_json::json!("0 0 0px rgba(0,0,0,0)"),
+            serde_json::json!("0 0 20px rgba(0,0,0,0.8)"),
+        );
+        add("textStrokeWidth", serde_json::json!("1px"), serde_json::json!("5px"));
+        add("textStrokeColor", serde_json::json!("#000000"), serde_json::json!("#ffffff"));
+        add("textStroke", serde_json::json!("1px #000000"), serde_json::json!("5px #ffffff"));
+        add("textDecorationColor", serde_json::json!("#000000"), serde_json::json!("#ffffff"));
+        add("textDecorationThickness", serde_json::json!("1px"), serde_json::json!("5px"));
+        add("textDecoration", serde_json::json!("none"), serde_json::json!("underline"));
+        add("baselineShift", serde_json::json!("0px"), serde_json::json!("20px"));
+        add("perspective", serde_json::json!("400px"), serde_json::json!("800px"));
+        add(
+            "perspectiveOrigin",
+            serde_json::json!("0% 0%"),
+            serde_json::json!("100% 100%"),
+        );
+        add(
+            "backgroundSize",
+            serde_json::json!("10px 10px"),
+            serde_json::json!("50px 50px"),
+        );
+        add(
+            "backgroundPosition",
+            serde_json::json!("0% 0%"),
+            serde_json::json!("100% 100%"),
+        );
+        add(
+            "maskSize",
+            serde_json::json!("10px 10px"),
+            serde_json::json!("50px 50px"),
+        );
+        add(
+            "maskPosition",
+            serde_json::json!("0% 0%"),
+            serde_json::json!("100% 100%"),
+        );
+        add(
+            "border",
+            serde_json::json!("2px solid red"),
+            serde_json::json!("6px solid red"),
+        );
+        add(
+            "borderTop",
+            serde_json::json!("2px solid red"),
+            serde_json::json!("6px solid red"),
+        );
+        add(
+            "borderRight",
+            serde_json::json!("2px solid red"),
+            serde_json::json!("6px solid red"),
+        );
+        add(
+            "borderBottom",
+            serde_json::json!("2px solid red"),
+            serde_json::json!("6px solid red"),
+        );
+        add(
+            "borderLeft",
+            serde_json::json!("2px solid red"),
+            serde_json::json!("6px solid red"),
+        );
+        add(
+            "outline",
+            serde_json::json!("1px solid red"),
+            serde_json::json!("3px solid red"),
+        );
+
+        let anims = vec![PropertyAnimation {
+            trigger: "0s".to_string(),
+            duration: "1s".to_string(),
+            easing: Some("linear".to_string()),
+            properties: props,
+        }];
+
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+
+        assert_eq!(style.text_shadow.as_deref(), Some("0 0 10px rgba(0,0,0,0.4)"));
+        assert_eq!(style.text_stroke_width_px(), Some(3.0));
+        assert!(style.text_stroke_color.is_some());
+        assert_eq!(style.text_stroke.as_deref(), Some("5px #ffffff"));
+        assert!(style.text_decoration_color.is_some());
+        assert_eq!(style.text_decoration_thickness_px(), Some(3.0));
+        assert_eq!(style.text_decoration, Some(TextDecoration::Underline));
+        assert_eq!(style.baseline_shift_px(), Some(10.0));
+        assert_eq!(style.perspective.as_ref().and_then(|p| p.to_px()), Some(600.0));
+        assert_eq!(style.perspective_origin.as_deref(), Some("50% 50%"));
+        assert_eq!(style.background_size.as_deref(), Some("30px 30px"));
+        assert_eq!(style.background_position.as_deref(), Some("50% 50%"));
+        assert_eq!(style.mask_size.as_deref(), Some("30px 30px"));
+        assert_eq!(style.mask_position.as_deref(), Some("50% 50%"));
+        assert_eq!(style.border.as_deref(), Some("4px solid red"));
+        assert_eq!(style.border_top.as_deref(), Some("4px solid red"));
+        assert_eq!(style.border_right.as_deref(), Some("4px solid red"));
+        assert_eq!(style.border_bottom.as_deref(), Some("4px solid red"));
+        assert_eq!(style.border_left.as_deref(), Some("4px solid red"));
+        assert_eq!(style.outline.as_deref(), Some("2px solid red"));
     }
 
     #[test]

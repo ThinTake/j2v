@@ -81,7 +81,7 @@ pub fn parse_text_stroke(s: &str) -> Option<(f32, j2v_types::values::Color)> {
         return None;
     }
     let parts: Vec<&str> = s.split_whitespace().collect();
-    if parts.len() < 2 {
+    if parts.is_empty() {
         return None;
     }
     let mut width = None;
@@ -99,8 +99,14 @@ pub fn parse_text_stroke(s: &str) -> Option<(f32, j2v_types::values::Color)> {
         }
         color_str.push_str(part);
     }
-    let width = width?;
-    let color = j2v_types::values::Color::parse(&color_str)?;
+    // Single-token shorthands are valid: a lone color uses the CSS default
+    // 1px width, while a lone width keeps the default white outline.
+    let width = width.unwrap_or(1.0);
+    let color = if color_str.trim().is_empty() {
+        j2v_types::values::Color::WHITE
+    } else {
+        j2v_types::values::Color::parse(&color_str)?
+    };
     Some((width, color))
 }
 
@@ -1611,6 +1617,16 @@ mod tests {
         let (w3, c3) = parse_text_stroke("rgba(0,0,0,0.8) 4px").unwrap();
         assert_eq!(w3, 4.0);
         assert_eq!(c3.a, 0.8);
+
+        // A lone color defaults the width to 1px.
+        let (w4, c4) = parse_text_stroke("#38bdf8").unwrap();
+        assert_eq!(w4, 1.0);
+        assert_eq!(c4, j2v_types::values::Color::from_hex("#38bdf8").unwrap());
+
+        // A lone width defaults the color to white.
+        let (w5, c5) = parse_text_stroke("4px").unwrap();
+        assert_eq!(w5, 4.0);
+        assert_eq!(c5, j2v_types::values::Color::WHITE);
     }
 
     #[test]
