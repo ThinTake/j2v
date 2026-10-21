@@ -1267,62 +1267,169 @@ def generate_scene_for_prop(prop, idx, total):
             options = ["normal", "multiply", "screen", "overlay", "darken", "lighten"]
             syntax = '"normal" | "multiply" | "screen" | "overlay"'
             val1, val2, val3 = "normal", "multiply", "screen"
-            prop_val = "normal"
-            anim_from, anim_to = "normal", "multiply"
+            demo_nodes = [{
+                "tag": "div",
+                "style": {
+                    "width": "480px", "height": "260px", "borderRadius": "18px",
+                    "border": "2px solid #f472b6", "display": "flex", "flexDirection": "column",
+                    "justifyContent": "center", "alignItems": "center", "boxShadow": "0 20px 40px rgba(0,0,0,0.5)",
+                    "backgroundColor": "#e11d48",
+                    "backgroundImage": "pattern:stripes",
+                    "backgroundSize": "36px 36px",
+                    "backgroundRepeat": "repeat",
+                    "backgroundBlendMode": "normal"
+                },
+                "animations": [
+                    {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"backgroundBlendMode": {"from": "normal", "to": "multiply"}}},
+                    {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"backgroundBlendMode": {"from": "multiply", "to": "screen"}}}
+                ],
+                "children": [
+                    {"tag": "h2", "content": "backgroundBlendMode", "style": {"fontSize": "30px", "fontWeight": 900, "color": "#ffffff"}},
+                    {"tag": "span", "content": "Texture & Fill Compositing", "style": {"fontSize": "16px", "color": "#fdf2f8", "marginTop": "8px"}}
+                ]
+            }]
         elif prop == "backgroundClip":
             options = ["border-box", "padding-box", "content-box", "text"]
             syntax = '"border-box" | "padding-box" | "content-box"'
-            val1, val2, val3 = "border-box", "padding-box", "border-box"
-            prop_val = "border-box"
-            anim_from, anim_to = "border-box", "padding-box"
+            val1, val2, val3 = "border-box", "padding-box", "content-box"
+            demo_nodes = [{
+                "tag": "div",
+                "style": {
+                    "width": "480px", "height": "260px", "borderRadius": "24px",
+                    "border": "14px dashed rgba(255, 255, 255, 0.45)",
+                    "padding": "32px",
+                    "display": "flex", "flexDirection": "column",
+                    "justifyContent": "center", "alignItems": "center", "boxShadow": "0 20px 40px rgba(0,0,0,0.5)",
+                    "backgroundColor": "#be185d",
+                    "backgroundImage": "linear-gradient(135deg, #ec4899, #8b5cf6)",
+                    "backgroundClip": "border-box"
+                },
+                "animations": [
+                    {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"backgroundClip": {"from": "border-box", "to": "padding-box"}}},
+                    {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"backgroundClip": {"from": "padding-box", "to": "content-box"}}}
+                ],
+                "children": [
+                    {"tag": "h2", "content": "backgroundClip", "style": {"fontSize": "30px", "fontWeight": 900, "color": "#ffffff"}},
+                    {"tag": "span", "content": "Clipping to border, padding & content", "style": {"fontSize": "16px", "color": "#fdf2f8", "marginTop": "8px"}}
+                ]
+            }]
         elif prop == "backgroundRepeat":
             options = ["repeat", "no-repeat", "repeat-x", "repeat-y", "round", "space"]
             syntax = '"repeat" | "no-repeat" | "repeat-x" | "repeat-y"'
             val1, val2, val3 = "repeat", "no-repeat", "repeat"
-            prop_val = "repeat"
-            anim_from, anim_to = "repeat", "no-repeat"
+            demo_nodes = [{
+                "tag": "div",
+                "style": {
+                    "width": "480px", "height": "260px", "borderRadius": "18px",
+                    "border": "2px solid #f472b6", "display": "flex", "flexDirection": "column",
+                    "justifyContent": "center", "alignItems": "center", "boxShadow": "0 20px 40px rgba(0,0,0,0.5)",
+                    "backgroundColor": "#1e1b4b",
+                    "backgroundImage": "pattern:dots",
+                    "backgroundSize": "30px 30px",
+                    "backgroundRepeat": "repeat"
+                },
+                "animations": [
+                    {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"backgroundRepeat": {"from": "repeat", "to": "no-repeat"}}},
+                    {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"backgroundRepeat": {"from": "no-repeat", "to": "repeat"}}}
+                ],
+                "children": [
+                    {"tag": "h2", "content": "backgroundRepeat", "style": {"fontSize": "30px", "fontWeight": 900, "color": "#ffffff"}},
+                    {"tag": "span", "content": "Pattern Tiling Control", "style": {"fontSize": "16px", "color": "#fdf2f8", "marginTop": "8px"}}
+                ]
+            }]
         elif prop == "backgroundPosition":
             options = ["center", "top left", "bottom right", "50% 50%", "0% 0%"]
             syntax = '<position> | <percentage>'
             val1, val2, val3 = "0% 0%", "100% 100%", "0% 0%"
-            prop_val = "center"
-            anim_from, anim_to = "0% 0%", "100% 100%"
+            demo_nodes = [{
+                "tag": "div",
+                "style": {
+                    "width": "480px", "height": "260px", "borderRadius": "18px",
+                    "border": "2px solid #f472b6", "display": "flex", "flexDirection": "column",
+                    "justifyContent": "center", "alignItems": "center", "boxShadow": "0 20px 40px rgba(0,0,0,0.5)",
+                    "backgroundColor": "#1e1b4b",
+                    "backgroundImage": "pattern:stripes",
+                    "backgroundSize": "40px 40px",
+                    "backgroundRepeat": "repeat",
+                    "backgroundPosition": "0% 0%"
+                },
+                "animations": [
+                    {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"backgroundPosition": {"from": "0% 0%", "to": "100% 100%"}}},
+                    {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"backgroundPosition": {"from": "100% 100%", "to": "0% 0%"}}}
+                ],
+                "children": [
+                    {"tag": "h2", "content": "backgroundPosition", "style": {"fontSize": "30px", "fontWeight": 900, "color": "#ffffff"}},
+                    {"tag": "span", "content": "Texture Offset & Alignment", "style": {"fontSize": "16px", "color": "#fdf2f8", "marginTop": "8px"}}
+                ]
+            }]
         elif prop == "backgroundSize":
             options = ["cover", "contain", "auto", "100% 100%"]
             syntax = '"cover" | "contain" | <length> | <percentage>'
             val1, val2, val3 = "cover", "contain", "cover"
-            prop_val = "cover"
-            anim_from, anim_to = "cover", "contain"
+            demo_nodes = [{
+                "tag": "div",
+                "style": {
+                    "width": "480px", "height": "260px", "borderRadius": "18px",
+                    "border": "2px solid #f472b6", "display": "flex", "flexDirection": "column",
+                    "justifyContent": "center", "alignItems": "center", "boxShadow": "0 20px 40px rgba(0,0,0,0.5)",
+                    "backgroundColor": "#1e1b4b",
+                    "backgroundImage": "pattern:grid",
+                    "backgroundRepeat": "repeat",
+                    "backgroundSize": "cover"
+                },
+                "animations": [
+                    {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"backgroundSize": {"from": "cover", "to": "contain"}}},
+                    {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"backgroundSize": {"from": "contain", "to": "cover"}}}
+                ],
+                "children": [
+                    {"tag": "h2", "content": "backgroundSize", "style": {"fontSize": "30px", "fontWeight": 900, "color": "#ffffff"}},
+                    {"tag": "span", "content": "Scale & Dimensioning", "style": {"fontSize": "16px", "color": "#fdf2f8", "marginTop": "8px"}}
+                ]
+            }]
         elif prop == "backgroundImage":
             options = ["linear-gradient(45deg, #4f46e5, #06b6d4)", "radial-gradient(circle, #ec4899, #10b981)", "none"]
             syntax = '<image> | <gradient> | "none"'
             val1, val2, val3 = "Gradient 1", "Gradient 2", "Gradient 1"
-            prop_val = "linear-gradient(45deg, #4f46e5, #06b6d4)"
-            anim_from, anim_to = "linear-gradient(45deg, #4f46e5, #06b6d4)", "linear-gradient(135deg, #ec4899, #f59e0b)"
+            demo_nodes = [{
+                "tag": "div",
+                "style": {
+                    "width": "480px", "height": "260px", "borderRadius": "18px",
+                    "border": "2px solid #f472b6", "display": "flex", "flexDirection": "column",
+                    "justifyContent": "center", "alignItems": "center", "boxShadow": "0 20px 40px rgba(0,0,0,0.5)",
+                    "backgroundImage": "linear-gradient(45deg, #4f46e5, #06b6d4)"
+                },
+                "animations": [
+                    {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"backgroundImage": {"from": "linear-gradient(45deg, #4f46e5, #06b6d4)", "to": "linear-gradient(135deg, #ec4899, #f59e0b)"}}},
+                    {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {"backgroundImage": {"from": "linear-gradient(135deg, #ec4899, #f59e0b)", "to": "linear-gradient(45deg, #4f46e5, #06b6d4)"}}}
+                ],
+                "children": [
+                    {"tag": "h2", "content": "backgroundImage", "style": {"fontSize": "30px", "fontWeight": 900, "color": "#ffffff"}},
+                    {"tag": "span", "content": "Shader & Gradient Generation", "style": {"fontSize": "16px", "color": "#fdf2f8", "marginTop": "8px"}}
+                ]
+            }]
         else: # backgroundColor, background
             options = ["#4f46e5", "#ec4899", "#10b981", "linear-gradient(45deg, #4f46e5, #06b6d4)"]
             syntax = '<color> | <gradient>'
             val1, val2, val3 = "#4f46e5", "#ec4899", "#10b981"
             prop_val = "#4f46e5"
             anim_from, anim_to = "#4f46e5", "#ec4899"
-
-        demo_nodes = [{
-            "tag": "div",
-            "style": {
-                "width": "480px", "height": "260px", "borderRadius": "18px",
-                "border": "2px solid #f472b6", "display": "flex", "flexDirection": "column",
-                "justifyContent": "center", "alignItems": "center", "boxShadow": "0 20px 40px rgba(0,0,0,0.5)",
-                prop: prop_val
-            },
-            "animations": [
-                {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": anim_from, "to": anim_to}}},
-                {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": anim_to, "to": anim_from}}}
-            ],
-            "children": [
-                {"tag": "h2", "content": f"{prop}", "style": {"fontSize": "30px", "fontWeight": 900, "color": "#ffffff"}},
-                {"tag": "span", "content": "Skia Shader Paint Pipeline", "style": {"fontSize": "16px", "color": "#fdf2f8", "marginTop": "8px"}}
-            ]
-        }]
+            demo_nodes = [{
+                "tag": "div",
+                "style": {
+                    "width": "480px", "height": "260px", "borderRadius": "18px",
+                    "border": "2px solid #f472b6", "display": "flex", "flexDirection": "column",
+                    "justifyContent": "center", "alignItems": "center", "boxShadow": "0 20px 40px rgba(0,0,0,0.5)",
+                    prop: prop_val
+                },
+                "animations": [
+                    {"trigger": "0.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": anim_from, "to": anim_to}}},
+                    {"trigger": "1.4s", "duration": "0.8s", "easing": "easeInOutCubic", "properties": {prop: {"from": anim_to, "to": anim_from}}}
+                ],
+                "children": [
+                    {"tag": "h2", "content": f"{prop}", "style": {"fontSize": "30px", "fontWeight": 900, "color": "#ffffff"}},
+                    {"tag": "span", "content": "Skia Shader Paint Pipeline", "style": {"fontSize": "16px", "color": "#fdf2f8", "marginTop": "8px"}}
+                ]
+            }]
 
     # 9. Typography & Text properties
     elif prop == "color":

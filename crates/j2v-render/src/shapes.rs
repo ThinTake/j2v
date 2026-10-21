@@ -254,6 +254,8 @@ pub struct BoxStyle {
     pub bg_position: Option<String>,
     pub bg_repeat: Option<j2v_types::style::BackgroundRepeat>,
     pub bg_blend_mode: Option<j2v_types::style::MixBlendMode>,
+    pub bg_clip: Option<j2v_types::style::BackgroundClip>,
+    pub padding: [f32; 4],
 }
 
 impl Default for BoxStyle {
@@ -273,6 +275,8 @@ impl Default for BoxStyle {
             bg_position: None,
             bg_repeat: None,
             bg_blend_mode: None,
+            bg_clip: None,
+            padding: [0.0; 4],
         }
     }
 }
@@ -283,6 +287,7 @@ pub struct BoxShadow {
     pub dx: f32,
     pub dy: f32,
     pub blur: f32,
+    pub spread: f32,
     pub color: Color4f,
     pub inset: bool,
 }
@@ -317,64 +322,102 @@ pub fn parse_box_shadows(s: &str) -> Vec<BoxShadow> {
 }
 
 fn parse_single_box_shadow(s: &str) -> Option<BoxShadow> {
-    if s.is_empty() || s.eq_ignore_ascii_case("none") {
+    let trimmed = s.trim();
+    if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("none") {
         return None;
     }
 
-    let mut parts: Vec<&str> = s.split_whitespace().collect();
+    let mut tokens: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    let mut depth = 0;
+    for ch in trimmed.chars() {
+        if ch == '(' {
+            depth += 1;
+            cur.push(ch);
+        } else if ch == ')' {
+            depth -= 1;
+            cur.push(ch);
+        } else if ch.is_whitespace() && depth == 0 {
+            if !cur.trim().is_empty() {
+                tokens.push(cur.trim().to_string());
+                cur.clear();
+            }
+        } else {
+            cur.push(ch);
+        }
+    }
+    if !cur.trim().is_empty() {
+        tokens.push(cur.trim().to_string());
+    }
+
     let mut inset = false;
+    let mut lengths: Vec<f32> = Vec::new();
+    let mut color = None;
 
-    if let Some(pos) = parts.iter().position(|p| p.eq_ignore_ascii_case("inset")) {
-        inset = true;
-        parts.remove(pos);
+    for tok in tokens {
+        if tok.eq_ignore_ascii_case("inset") {
+            inset = true;
+            continue;
+        }
+        let clean = tok.trim_end_matches("px");
+        if let Ok(v) = clean.parse::<f32>() {
+            lengths.push(v);
+        } else if let Some(c) = Color::parse(&tok) {
+            color = Some(c);
+        }
     }
 
-    if parts.len() < 2 {
+    if lengths.len() < 2 {
         return None;
     }
 
-    let parse_px = |p: &str| -> f32 {
-        p.trim_end_matches("px").parse::<f32>().unwrap_or(0.0)
-    };
-
-    let dx = parse_px(parts[0]);
-    let dy = parse_px(parts[1]);
-
-    let blur = if parts.len() >= 3 && (parts[2].ends_with("px") || parts[2].parse::<f32>().is_ok()) {
-        parse_px(parts[2])
-    } else {
-        0.0
-    };
-
-    let color_start_idx = if parts.len() >= 4 && (parts[3].ends_with("px") || parts[3].parse::<f32>().is_ok()) {
-        4
-    } else if blur > 0.0 || parts.len() >= 3 && (parts[2].ends_with("px") || parts[2].parse::<f32>().is_ok()) {
-        3
-    } else {
-        2
-    };
-
-    let color_str = if color_start_idx < parts.len() {
-        parts[color_start_idx..].join(" ")
-    } else {
-        "rgba(0,0,0,0.5)".to_string()
-    };
-
-    let color = Color::from_hex(&color_str)
-        .or_else(|| Color::from_rgb_str(&color_str))
-        .unwrap_or(Color::new(0.0, 0.0, 0.0, 0.5));
+    let dx = lengths[0];
+    let dy = lengths[1];
+    let blur = lengths.get(2).copied().unwrap_or(0.0);
+    let spread = lengths.get(3).copied().unwrap_or(0.0);
+    let c = color.unwrap_or(Color::new(0.0, 0.0, 0.0, 0.5));
 
     Some(BoxShadow {
         dx,
         dy,
         blur,
-        color: Color4f::new(color.r, color.g, color.b, color.a),
+        spread,
+        color: Color4f::new(c.r, c.g, c.b, c.a),
         inset,
     })
 }
 
 pub fn parse_box_shadow(s: &str) -> Option<BoxShadow> {
     parse_box_shadows(s).into_iter().next()
+}
+
+pub fn compute_inset_rrect(rect: Rect, radii: [f32; 4], insets: [f32; 4]) -> RRect {
+    let [it, ir, ib, il] = insets;
+    let left = (rect.left() + il).min(rect.right());
+    let top = (rect.top() + it).min(rect.bottom());
+    let right = (rect.right() - ir).max(left);
+    let bottom = (rect.bottom() - ib).max(top);
+    let inset_rect = Rect::from_ltrb(left, top, right, bottom);
+
+    let [tl, tr, br, bl] = radii;
+    let r_tl = (tl - il.max(it)).max(0.0);
+    let r_tr = (tr - ir.max(it)).max(0.0);
+    let r_br = (br - ir.max(ib)).max(0.0);
+    let r_bl = (bl - il.max(ib)).max(0.0);
+
+    if r_tl == r_tr && r_tr == r_br && r_br == r_bl {
+        RRect::new_rect_xy(inset_rect, r_tl, r_tl)
+    } else {
+        RRect::new_rect_radii(
+            inset_rect,
+            &[
+                Point::new(r_tl, r_tl),
+                Point::new(r_tr, r_tr),
+                Point::new(r_br, r_br),
+                Point::new(r_bl, r_bl),
+            ],
+        )
+    }
 }
 
 pub fn render_box_decoration(
@@ -399,6 +442,16 @@ pub fn render_box_decoration(
 
     // 1. Outset box shadows (glows and ambient drop shadows)
     for shadow in style.shadows.iter().filter(|s| !s.inset) {
+        let shadow_rrect = if shadow.spread != 0.0 {
+            let [tl, tr, br, bl] = style.border_radii;
+            compute_inset_rrect(
+                rect,
+                [tl, tr, br, bl],
+                [-shadow.spread, -shadow.spread, -shadow.spread, -shadow.spread],
+            )
+        } else {
+            rrect
+        };
         let mut shadow_paint = Paint::default();
         let sigma = shadow.blur / 2.0;
         if let Some(filter) = image_filters::drop_shadow_only(
@@ -410,15 +463,43 @@ pub fn render_box_decoration(
             None,
         ) {
             // A static shadow is blurred once and blitted afterwards.
-            if draw_cached_shadow(canvas, &rrect, shadow, &filter) {
+            if draw_cached_shadow(canvas, &shadow_rrect, shadow, &filter) {
                 continue;
             }
             shadow_paint.set_image_filter(filter);
-            canvas.draw_rrect(rrect, &shadow_paint);
+            canvas.draw_rrect(shadow_rrect, &shadow_paint);
         }
     }
 
-    // 2. Background fill
+    // Determine the clipped bounds for background painting based on `background-clip`
+    let bg_rrect = match style.bg_clip.unwrap_or(j2v_types::style::BackgroundClip::BorderBox) {
+        j2v_types::style::BackgroundClip::BorderBox | j2v_types::style::BackgroundClip::Text => rrect,
+        j2v_types::style::BackgroundClip::PaddingBox => {
+            let bt = if style.borders.top.width > 0.0 { style.borders.top.width } else { style.border_width };
+            let br = if style.borders.right.width > 0.0 { style.borders.right.width } else { style.border_width };
+            let bb = if style.borders.bottom.width > 0.0 { style.borders.bottom.width } else { style.border_width };
+            let bl = if style.borders.left.width > 0.0 { style.borders.left.width } else { style.border_width };
+            compute_inset_rrect(rect, style.border_radii, [bt, br, bb, bl])
+        }
+        j2v_types::style::BackgroundClip::ContentBox => {
+            let bt = (if style.borders.top.width > 0.0 { style.borders.top.width } else { style.border_width }) + style.padding[0];
+            let br = (if style.borders.right.width > 0.0 { style.borders.right.width } else { style.border_width }) + style.padding[1];
+            let bb = (if style.borders.bottom.width > 0.0 { style.borders.bottom.width } else { style.border_width }) + style.padding[2];
+            let bl = (if style.borders.left.width > 0.0 { style.borders.left.width } else { style.border_width }) + style.padding[3];
+            compute_inset_rrect(rect, style.border_radii, [bt, br, bb, bl])
+        }
+    };
+
+    // 2a. Background fill (color)
+    if let Some(bg) = style.bg_color {
+        let mut bg_paint = Paint::default();
+        bg_paint.set_style(PaintStyle::Fill);
+        bg_paint.set_color4f(bg, None);
+        bg_paint.set_anti_alias(true);
+        canvas.draw_rrect(bg_rrect, &bg_paint);
+    }
+
+    // 2b. Background gradient (blended on top of background color if present)
     if let Some(ref grad) = style.bg_gradient {
         if let Some(shader) = crate::gradient::create_gradient_shader(grad, rect) {
             let mut bg_paint = Paint::default();
@@ -426,22 +507,21 @@ pub fn render_box_decoration(
             bg_paint.set_shader(shader);
             bg_paint.set_dither(true);
             bg_paint.set_anti_alias(true);
-            canvas.draw_rrect(rrect, &bg_paint);
+            if style.bg_color.is_some() {
+                if let Some(mode) = style.bg_blend_mode {
+                    bg_paint.set_blend_mode(crate::filters::to_skia_blend_mode(mode));
+                }
+            }
+            canvas.draw_rrect(bg_rrect, &bg_paint);
         }
-    } else if let Some(bg) = style.bg_color {
-        let mut bg_paint = Paint::default();
-        bg_paint.set_style(PaintStyle::Fill);
-        bg_paint.set_color4f(bg, None);
-        bg_paint.set_anti_alias(true);
-        canvas.draw_rrect(rrect, &bg_paint);
     }
 
-    // 2b. Phase 4: Background Image & Texture Patterns
+    // 2c. Phase 4: Background Image & Texture Patterns
     if let Some(ref img) = style.bg_image {
         crate::background::render_background_texture(
             canvas,
             rect,
-            rrect,
+            bg_rrect,
             img,
             style.bg_size.as_deref(),
             style.bg_position.as_deref(),
@@ -455,12 +535,23 @@ pub fn render_box_decoration(
         canvas.save();
         canvas.clip_rrect(rrect, skia_safe::ClipOp::Intersect, true);
 
+        let inset_rrect = if shadow.spread != 0.0 {
+            let [tl, tr, br, bl] = style.border_radii;
+            compute_inset_rrect(
+                rect,
+                [tl, tr, br, bl],
+                [shadow.spread, shadow.spread, shadow.spread, shadow.spread],
+            )
+        } else {
+            rrect
+        };
+
         let pad = shadow.blur * 2.0 + 40.0;
         let big_rect = rect.with_outset((pad, pad));
         let mut builder = skia_safe::PathBuilder::new();
         builder.set_fill_type(skia_safe::PathFillType::EvenOdd);
         builder.add_rect(big_rect, None, None);
-        builder.add_rrect(rrect, None, None);
+        builder.add_rrect(inset_rrect, None, None);
         let path = builder.detach();
 
         let sigma = shadow.blur / 2.0;
@@ -604,6 +695,7 @@ mod shadow_cache_tests {
             dx: 0.0,
             dy: 20.0,
             blur: 40.0,
+            spread: 0.0,
             color: Color4f::new(0.0, 0.0, 0.0, 0.5),
             inset: false,
         }
@@ -647,6 +739,7 @@ mod shadow_cache_tests {
             .unwrap_or(0)
     }
 
+    #[allow(dead_code)]
     fn differing_bytes(a: &[u8], b: &[u8]) -> usize {
         a.iter().zip(b.iter()).filter(|(x, y)| x != y).count()
     }
@@ -751,6 +844,7 @@ mod shadow_cache_tests {
             dx: 0.0,
             dy: 2.0,
             blur: 2.0,
+            spread: 0.0,
             color: Color4f::new(0.0, 0.0, 0.0, 0.5),
             inset: false,
         };

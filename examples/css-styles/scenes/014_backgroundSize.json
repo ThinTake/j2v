@@ -415,6 +415,9 @@
                     "justifyContent": "center",
                     "alignItems": "center",
                     "boxShadow": "0 20px 40px rgba(0,0,0,0.5)",
+                    "backgroundColor": "#1e1b4b",
+                    "backgroundImage": "pattern:grid",
+                    "backgroundRepeat": "repeat",
                     "backgroundSize": "cover"
                   },
                   "animations": [
@@ -453,7 +456,7 @@
                     },
                     {
                       "tag": "span",
-                      "content": "Skia Shader Paint Pipeline",
+                      "content": "Scale & Dimensioning",
                       "style": {
                         "fontSize": "16px",
                         "color": "#fdf2f8",

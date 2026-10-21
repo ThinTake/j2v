@@ -325,6 +325,54 @@ mod tests {
     }
 
     #[test]
+    fn test_background_clip_blend_mode_and_box_shadow_spread() {
+        use crate::shapes::{compute_inset_rrect, parse_box_shadows, render_box_decoration, BoxStyle};
+        use j2v_types::style::{BackgroundClip, MixBlendMode};
+
+        // 1. Box shadow spread parsing
+        let shadows = parse_box_shadows("0 10px 20px 5px rgba(0,0,0,0.5), inset 0 0 10px 2px #ff0000");
+        assert_eq!(shadows.len(), 2);
+        assert_eq!(shadows[0].spread, 5.0);
+        assert_eq!(shadows[0].blur, 20.0);
+        assert_eq!(shadows[0].dy, 10.0);
+        assert!(!shadows[0].inset);
+        assert_eq!(shadows[1].spread, 2.0);
+        assert!(shadows[1].inset);
+
+        // 2. Inset rrect computation for padding-box and content-box
+        let rect = Rect::from_xywh(10.0, 20.0, 200.0, 100.0);
+        let border_radii = [16.0; 4];
+        let borders = [4.0, 4.0, 4.0, 4.0];
+        let padding_rrect = compute_inset_rrect(rect, border_radii, borders);
+        assert_eq!(padding_rrect.rect().left, 14.0);
+        assert_eq!(padding_rrect.rect().top, 24.0);
+        assert_eq!(padding_rrect.rect().right, 206.0);
+        assert_eq!(padding_rrect.rect().bottom, 116.0);
+
+        let content_insets = [20.0, 20.0, 20.0, 20.0];
+        let content_rrect = compute_inset_rrect(rect, border_radii, content_insets);
+        assert_eq!(content_rrect.rect().left, 30.0);
+        assert_eq!(content_rrect.rect().top, 40.0);
+
+        // 3. Render box decoration with clip and blend mode
+        let mut ctx = RenderContext::new(300, 300).unwrap();
+        let canvas = ctx.surface.canvas();
+        let grad = crate::gradient::parse_linear_gradient("linear-gradient(90deg, #6366f1, #ec4899)");
+        let box_style = BoxStyle {
+            bg_color: Some(skia_safe::Color4f::new(1.0, 0.0, 0.0, 1.0)),
+            bg_gradient: grad,
+            bg_blend_mode: Some(MixBlendMode::Multiply),
+            bg_clip: Some(BackgroundClip::PaddingBox),
+            padding: [16.0, 16.0, 16.0, 16.0],
+            border_width: 8.0,
+            border_color: Some(skia_safe::Color4f::new(1.0, 1.0, 1.0, 0.5)),
+            shadows,
+            ..Default::default()
+        };
+        render_box_decoration(canvas, rect, &box_style);
+    }
+
+    #[test]
     fn test_phase3_transforms_and_3d_depth() {
         use crate::painter::{mat4_to_m44, paint_node};
         use crate::{ImageCache, VideoCache};

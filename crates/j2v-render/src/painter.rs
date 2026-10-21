@@ -207,10 +207,10 @@ fn node_overflow_margin(node: &ResolvedNode) -> f32 {
             }
             // Skia's blur sigma is half the CSS radius, and a Gaussian is
             // effectively zero beyond three sigma.
-            let spread = shadow.blur * 1.5;
+            let blur_extent = shadow.blur * 1.5 + shadow.spread.max(0.0);
             margin = margin
-                .max(shadow.dx.abs() + spread)
-                .max(shadow.dy.abs() + spread);
+                .max(shadow.dx.abs() + blur_extent)
+                .max(shadow.dy.abs() + blur_extent);
         }
     }
     if let Some(outline) = crate::borders::resolve_outline(style) {
@@ -221,6 +221,23 @@ fn node_overflow_margin(node: &ResolvedNode) -> f32 {
     }
 
     margin
+}
+
+pub fn resolve_padding_px(style: Option<&j2v_types::style::Style>, width: f32, height: f32) -> [f32; 4] {
+    let Some(s) = style else { return [0.0; 4]; };
+    let p_all = s.padding.unwrap_or_default();
+    let resolve_side = |lp_opt: Option<j2v_types::values::LengthPercentage>, fallback: j2v_types::values::LengthPercentage, basis: f32| -> f32 {
+        let lp = lp_opt.unwrap_or(fallback);
+        match lp {
+            j2v_types::values::LengthPercentage::Points(pts) => pts,
+            j2v_types::values::LengthPercentage::Percent(pct) => pct * basis,
+        }
+    };
+    let top = resolve_side(s.padding_top, p_all.top, height);
+    let right = resolve_side(s.padding_right, p_all.right, width);
+    let bottom = resolve_side(s.padding_bottom, p_all.bottom, height);
+    let left = resolve_side(s.padding_left, p_all.left, width);
+    [top, right, bottom, left]
 }
 
 /// How far an entrance/exit animation can move a node away from its layout
@@ -503,20 +520,20 @@ pub fn paint_node(
             .and_then(crate::gradient::parse_gradient)
     });
 
-    let bg_color = if bg_gradient.is_some() {
-        None
-    } else {
-        style.and_then(|s| {
-            s.background_color.map(|c| Color4f::new(c.r, c.g, c.b, c.a))
-                .or_else(|| {
+    let bg_color = style.and_then(|s| {
+        s.background_color.map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+            .or_else(|| {
+                if bg_gradient.is_none() {
                     s.background.as_ref().and_then(|b| {
                         j2v_types::values::Color::from_hex(b)
                             .or_else(|| j2v_types::values::Color::from_rgb_str(b))
                             .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
                     })
-                })
-        })
-    };
+                } else {
+                    None
+                }
+            })
+    });
 
     let border_width = style.and_then(|s| s.border_width_px()).unwrap_or(0.0);
     let border_color = style
@@ -575,6 +592,8 @@ pub fn paint_node(
         bg_position: style.and_then(|s| s.background_position.clone()),
         bg_repeat,
         bg_blend_mode: style.and_then(|s| s.background_blend_mode),
+        bg_clip: style.and_then(|s| s.background_clip),
+        padding: resolve_padding_px(style, local_rect.width(), local_rect.height()),
     };
 
     // `<table>` paints its own box in the "table" arm: the grid height depends

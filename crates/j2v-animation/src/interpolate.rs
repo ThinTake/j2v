@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use j2v_types::animation::PropertyAnimation;
-use j2v_types::style::{ObjectFit, Perspective, Style, TextDecoration};
+use j2v_types::style::{BackgroundClip, MixBlendMode, ObjectFit, Perspective, Style, TextDecoration};
 use j2v_types::values::{BoxEdges, Color, LengthPercentage, LengthPercentageAuto};
 use crate::color::lerp_color_oklab;
 use crate::easing::Easing;
@@ -277,6 +277,265 @@ pub fn lerp_property(
     let to_str = json_val_to_str(to);
     let from_str = from.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
     lerp_css_string(&from_str, &to_str, t)
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ParsedShadow {
+    pub inset: bool,
+    pub dx: f32,
+    pub dy: f32,
+    pub blur: f32,
+    pub spread: f32,
+    pub has_spread: bool,
+    pub color: Color,
+}
+
+pub fn parse_shadow_list(s: &str) -> Vec<ParsedShadow> {
+    let trimmed = s.trim();
+    if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("none") {
+        return Vec::new();
+    }
+    let mut shadows = Vec::new();
+    let mut current = String::new();
+    let mut depth = 0;
+    for ch in trimmed.chars() {
+        if ch == '(' {
+            depth += 1;
+            current.push(ch);
+        } else if ch == ')' {
+            depth -= 1;
+            current.push(ch);
+        } else if ch == ',' && depth == 0 {
+            if let Some(sh) = parse_shadow_item(current.trim()) {
+                shadows.push(sh);
+            }
+            current.clear();
+        } else {
+            current.push(ch);
+        }
+    }
+    if let Some(sh) = parse_shadow_item(current.trim()) {
+        shadows.push(sh);
+    }
+    shadows
+}
+
+fn parse_shadow_item(s: &str) -> Option<ParsedShadow> {
+    let trimmed = s.trim();
+    if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("none") {
+        return None;
+    }
+    let mut tokens: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    let mut depth = 0;
+    for ch in trimmed.chars() {
+        if ch == '(' {
+            depth += 1;
+            cur.push(ch);
+        } else if ch == ')' {
+            depth -= 1;
+            cur.push(ch);
+        } else if ch.is_whitespace() && depth == 0 {
+            if !cur.trim().is_empty() {
+                tokens.push(cur.trim().to_string());
+                cur.clear();
+            }
+        } else {
+            cur.push(ch);
+        }
+    }
+    if !cur.trim().is_empty() {
+        tokens.push(cur.trim().to_string());
+    }
+
+    let mut inset = false;
+    let mut lengths: Vec<f32> = Vec::new();
+    let mut color = None;
+
+    for tok in tokens {
+        if tok.eq_ignore_ascii_case("inset") {
+            inset = true;
+            continue;
+        }
+        let clean = tok.trim_end_matches("px");
+        if let Ok(v) = clean.parse::<f32>() {
+            lengths.push(v);
+        } else if let Some(c) = Color::parse(&tok) {
+            color = Some(c);
+        }
+    }
+
+    if lengths.len() < 2 {
+        return None;
+    }
+
+    let dx = lengths[0];
+    let dy = lengths[1];
+    let blur = lengths.get(2).copied().unwrap_or(0.0);
+    let has_spread = lengths.len() >= 4;
+    let spread = lengths.get(3).copied().unwrap_or(0.0);
+    let color = color.unwrap_or(Color::BLACK);
+
+    Some(ParsedShadow {
+        inset,
+        dx,
+        dy,
+        blur,
+        spread,
+        has_spread,
+        color,
+    })
+}
+
+pub fn lerp_box_shadow(from_str: &str, to_str: &str, t: f32) -> String {
+    let t = t.clamp(0.0, 1.0);
+    let s1 = from_str.trim();
+    let s2 = to_str.trim();
+    let is_none1 = s1.is_empty() || s1.eq_ignore_ascii_case("none");
+    let is_none2 = s2.is_empty() || s2.eq_ignore_ascii_case("none");
+
+    if is_none1 && is_none2 {
+        return "none".to_string();
+    }
+    if t <= 0.0001 && is_none1 {
+        return "none".to_string();
+    }
+    if t >= 0.9999 && is_none2 {
+        return "none".to_string();
+    }
+
+    // If tokenize_css can cleanly interpolate matching structures, preserve exact formatting
+    let toks1 = tokenize_css(s1);
+    let toks2 = tokenize_css(s2);
+    if toks1.len() == toks2.len() && !toks1.is_empty() {
+        let texts_match = toks1.iter().zip(toks2.iter()).all(|(a, b)| match (a, b) {
+            (Token::Text(t1), Token::Text(t2)) => t1.eq_ignore_ascii_case(t2),
+            (Token::Num(_), Token::Num(_)) => true,
+            _ => false,
+        });
+        if texts_match {
+            return lerp_css_string(s1, s2, t);
+        }
+    }
+
+    let mut list1 = if is_none1 { Vec::new() } else { parse_shadow_list(s1) };
+    let mut list2 = if is_none2 { Vec::new() } else { parse_shadow_list(s2) };
+
+    if (!is_none1 && list1.is_empty()) || (!is_none2 && list2.is_empty()) {
+        return lerp_css_string(s1, s2, t);
+    }
+
+    if list1.is_empty() {
+        list1 = list2
+            .iter()
+            .map(|s| ParsedShadow {
+                color: Color::new(s.color.r, s.color.g, s.color.b, 0.0),
+                ..*s
+            })
+            .collect();
+    } else if list2.is_empty() {
+        list2 = list1
+            .iter()
+            .map(|s| ParsedShadow {
+                color: Color::new(s.color.r, s.color.g, s.color.b, 0.0),
+                ..*s
+            })
+            .collect();
+    }
+
+    let max_len = list1.len().max(list2.len());
+    while list1.len() < max_len {
+        let last = list1.last().cloned().unwrap();
+        list1.push(ParsedShadow {
+            color: Color::new(last.color.r, last.color.g, last.color.b, 0.0),
+            ..last
+        });
+    }
+    while list2.len() < max_len {
+        let last = list2.last().cloned().unwrap();
+        list2.push(ParsedShadow {
+            color: Color::new(last.color.r, last.color.g, last.color.b, 0.0),
+            ..last
+        });
+    }
+
+    let results: Vec<String> = list1
+        .iter()
+        .zip(list2.iter())
+        .map(|(s1, s2)| {
+            let inset = if t < 0.5 { s1.inset } else { s2.inset };
+            let dx = s1.dx + (s2.dx - s1.dx) * t;
+            let dy = s1.dy + (s2.dy - s1.dy) * t;
+            let blur = (s1.blur + (s2.blur - s1.blur) * t).max(0.0);
+            let spread = s1.spread + (s2.spread - s1.spread) * t;
+            let has_spread = s1.has_spread || s2.has_spread;
+            let color = lerp_color_oklab(s1.color, s2.color, t);
+
+            let mut out = String::new();
+            if inset {
+                out.push_str("inset ");
+            }
+            out.push_str(&format!(
+                "{}px {}px {}px",
+                format_num(dx),
+                format_num(dy),
+                format_num(blur)
+            ));
+            if has_spread {
+                out.push_str(&format!(" {}px", format_num(spread)));
+            }
+            out.push(' ');
+            out.push_str(&color.to_string());
+            out
+        })
+        .collect();
+
+    results.join(", ")
+}
+
+fn parse_mix_blend_mode(s: &str) -> Option<MixBlendMode> {
+    match s.trim().to_ascii_lowercase().replace(['_', '-'], "").as_str() {
+        "normal" => Some(MixBlendMode::Normal),
+        "multiply" => Some(MixBlendMode::Multiply),
+        "screen" => Some(MixBlendMode::Screen),
+        "overlay" => Some(MixBlendMode::Overlay),
+        "darken" => Some(MixBlendMode::Darken),
+        "lighten" => Some(MixBlendMode::Lighten),
+        "colordodge" => Some(MixBlendMode::ColorDodge),
+        "colorburn" => Some(MixBlendMode::ColorBurn),
+        "hardlight" => Some(MixBlendMode::HardLight),
+        "softlight" => Some(MixBlendMode::SoftLight),
+        "difference" => Some(MixBlendMode::Difference),
+        "exclusion" => Some(MixBlendMode::Exclusion),
+        "hue" => Some(MixBlendMode::Hue),
+        "saturation" => Some(MixBlendMode::Saturation),
+        "color" => Some(MixBlendMode::Color),
+        "luminosity" => Some(MixBlendMode::Luminosity),
+        "pluslighter" => Some(MixBlendMode::PlusLighter),
+        _ => None,
+    }
+}
+
+fn mix_blend_mode_name(m: MixBlendMode) -> &'static str {
+    match m {
+        MixBlendMode::Normal => "normal",
+        MixBlendMode::Multiply => "multiply",
+        MixBlendMode::Screen => "screen",
+        MixBlendMode::Overlay => "overlay",
+        MixBlendMode::Darken => "darken",
+        MixBlendMode::Lighten => "lighten",
+        MixBlendMode::ColorDodge => "color-dodge",
+        MixBlendMode::ColorBurn => "color-burn",
+        MixBlendMode::HardLight => "hard-light",
+        MixBlendMode::SoftLight => "soft-light",
+        MixBlendMode::Difference => "difference",
+        MixBlendMode::Exclusion => "exclusion",
+        MixBlendMode::Hue => "hue",
+        MixBlendMode::Saturation => "saturation",
+        MixBlendMode::Color => "color",
+        MixBlendMode::Luminosity => "luminosity",
+        MixBlendMode::PlusLighter => "plus-lighter",
+    }
 }
 
 /// Canonical key used to follow one animated property across multiple
@@ -1138,7 +1397,52 @@ pub fn evaluate_property_animations(
                 }
                 "boxshadow" => {
                     let fallback = style.box_shadow.as_deref().unwrap_or("none");
-                    style.box_shadow = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                    let to_str = json_val_to_str(to_val);
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    style.box_shadow = Some(lerp_box_shadow(&from_str, &to_str, eased_t));
+                }
+                "backgroundclip" => {
+                    let fallback = match style.background_clip {
+                        Some(BackgroundClip::BorderBox) => "border-box",
+                        Some(BackgroundClip::PaddingBox) => "padding-box",
+                        Some(BackgroundClip::ContentBox) => "content-box",
+                        Some(BackgroundClip::Text) => "text",
+                        None => "border-box",
+                    };
+                    let to_str = json_val_to_str(to_val);
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    let val_str = if eased_t < 0.5 { from_str } else { to_str };
+                    style.background_clip = match val_str.trim().to_ascii_lowercase().as_str() {
+                        "border-box" | "borderbox" => Some(BackgroundClip::BorderBox),
+                        "padding-box" | "paddingbox" => Some(BackgroundClip::PaddingBox),
+                        "content-box" | "contentbox" => Some(BackgroundClip::ContentBox),
+                        "text" => Some(BackgroundClip::Text),
+                        _ => style.background_clip,
+                    };
+                }
+                "backgroundblendmode" => {
+                    let fallback = style
+                        .background_blend_mode
+                        .map(mix_blend_mode_name)
+                        .unwrap_or("normal");
+                    let to_str = json_val_to_str(to_val);
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    let val_str = if eased_t < 0.5 { from_str } else { to_str };
+                    if let Some(m) = parse_mix_blend_mode(&val_str) {
+                        style.background_blend_mode = Some(m);
+                    }
+                }
+                "mixblendmode" => {
+                    let fallback = style
+                        .mix_blend_mode
+                        .map(mix_blend_mode_name)
+                        .unwrap_or("normal");
+                    let to_str = json_val_to_str(to_val);
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    let val_str = if eased_t < 0.5 { from_str } else { to_str };
+                    if let Some(m) = parse_mix_blend_mode(&val_str) {
+                        style.mix_blend_mode = Some(m);
+                    }
                 }
                 "clippath" => {
                     let fallback = style.clip_path.as_deref().unwrap_or("none");
@@ -1172,7 +1476,9 @@ pub fn evaluate_property_animations(
                 }
                 "textshadow" => {
                     let fallback = style.text_shadow.as_deref().unwrap_or("none");
-                    style.text_shadow = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                    let to_str = json_val_to_str(to_val);
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    style.text_shadow = Some(lerp_box_shadow(&from_str, &to_str, eased_t));
                 }
                 "textstrokewidth" => {
                     let fallback = style
@@ -2148,6 +2454,51 @@ mod tests {
         assert_eq!(style.line_clamp, Some(3));
         assert_eq!(style.max_lines, Some(4));
         assert_points(style.border_spacing, 12.0);
+    }
+
+    #[test]
+    fn test_box_shadow_continuous_interpolation() {
+        let from = "0 4px 10px rgba(0,0,0,0.3)";
+        let to = "0 0 45px #6366f1";
+
+        let mid = lerp_box_shadow(from, to, 0.5);
+        let parsed = parse_shadow_list(&mid);
+        assert_eq!(parsed.len(), 1);
+        let sh = &parsed[0];
+        assert_eq!(sh.dx, 0.0);
+        assert!((sh.dy - 2.0).abs() < 0.1);
+        assert!((sh.blur - 27.5).abs() < 0.1);
+        assert!(sh.color.a > 0.6 && sh.color.a < 0.7);
+        assert!(sh.color.b > 0.08);
+
+        // Test none to shadow (geometry preserved, alpha transitions according to CSS spec)
+        let fade_in = lerp_box_shadow("none", "0 10px 20px #ff0000", 0.5);
+        let parsed_fade = parse_shadow_list(&fade_in);
+        assert_eq!(parsed_fade.len(), 1);
+        assert_eq!(parsed_fade[0].dy, 10.0);
+        assert_eq!(parsed_fade[0].blur, 20.0);
+        assert!((parsed_fade[0].color.a - 0.5).abs() < 0.1);
+    }
+
+    #[test]
+    fn test_background_clip_and_blend_mode_animation() {
+        let mut style = Style::default();
+        style.background_clip = Some(BackgroundClip::BorderBox);
+        style.background_blend_mode = Some(MixBlendMode::Normal);
+        let mut attrs = std::collections::HashMap::new();
+
+        let anims = test_animation(vec![
+            ("backgroundClip", Some(serde_json::json!("border-box")), serde_json::json!("padding-box")),
+            ("backgroundBlendMode", Some(serde_json::json!("normal")), serde_json::json!("multiply")),
+        ]);
+
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.25, 30);
+        assert_eq!(style.background_clip, Some(BackgroundClip::BorderBox));
+        assert_eq!(style.background_blend_mode, Some(MixBlendMode::Normal));
+
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.75, 30);
+        assert_eq!(style.background_clip, Some(BackgroundClip::PaddingBox));
+        assert_eq!(style.background_blend_mode, Some(MixBlendMode::Multiply));
     }
 }
 
