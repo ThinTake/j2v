@@ -1528,7 +1528,7 @@ fn natural_table_width(table_style: Option<&Style>, layout: &TableGrid<'_>) -> f
 // Painting
 // ---------------------------------------------------------------------------
 
-fn box_style_for(style: Option<&Style>) -> BoxStyle {
+fn box_style_for(style: Option<&Style>, width: f32, height: f32) -> BoxStyle {
     let bg_gradient = style
         .and_then(|s| s.background_image.as_deref().or(s.background.as_deref()))
         .and_then(crate::gradient::parse_gradient);
@@ -1550,13 +1550,9 @@ fn box_style_for(style: Option<&Style>) -> BoxStyle {
         bg_gradient,
         border_radius: style
             .and_then(|s| s.border_radius)
-            .map(|r| match r {
-                LengthPercentage::Points(p) => p,
-                LengthPercentage::Percent(_) => 0.0,
-                LengthPercentage::Relative(_) => 0.0,
-            })
+            .map(|r| borders::resolve_radius(r, width, height))
             .unwrap_or(0.0),
-        border_radii: borders::resolve_corner_radii(style),
+        border_radii: borders::resolve_corner_radii_for_size(style, width, height),
         border_width: style.and_then(|s| s.border_width_px()).unwrap_or(0.0),
         border_color: style.and_then(|s| s.border_color).map(|c| Color4f::new(c.r, c.g, c.b, c.a)),
         borders: borders::resolve_borders(style),
@@ -1571,9 +1567,9 @@ fn box_style_for(style: Option<&Style>) -> BoxStyle {
 
 /// The table's own box decoration. `paint_node` skips its generic pass for
 /// `<table>` (see the "table" arm) so the box can hug the visible grid.
-fn table_box_style(style: Option<&Style>) -> Option<BoxStyle> {
+fn table_box_style(style: Option<&Style>, width: f32, height: f32) -> Option<BoxStyle> {
     let s = style?;
-    let table_box = box_style_for(Some(s));
+    let table_box = box_style_for(Some(s), width, height);
     let has_bg = table_box.bg_color.is_some()
         || table_box.bg_gradient.is_some()
         || table_box.bg_image.is_some();
@@ -1684,16 +1680,16 @@ pub fn render_table_node(
     //    grid height depends on which rows exist at this timestamp: a table
     //    whose rows arrive one by one must not paint an empty bordered box
     //    around rows that have not started yet.
-    if let Some(table_box) = table_box_style(style) {
-        // Caption on top sits above the grid; on bottom it already extends
-        // past it — take whichever reaches further down.
-        let grid_bottom = layout.grid_y + layout.grid_h;
-        let box_h = layout
-            .caption
-            .as_ref()
-            .map(|c| c.rect.bottom().max(grid_bottom))
-            .unwrap_or(grid_bottom)
-            .max(0.0);
+    // Caption on top sits above the grid; on bottom it already extends past
+    // it — take whichever reaches further down.
+    let grid_bottom = layout.grid_y + layout.grid_h;
+    let box_h = layout
+        .caption
+        .as_ref()
+        .map(|c| c.rect.bottom().max(grid_bottom))
+        .unwrap_or(grid_bottom)
+        .max(0.0);
+    if let Some(table_box) = table_box_style(style, w, box_h) {
         let content_rect = Rect::from_xywh(0.0, 0.0, w, box_h);
         render_box_decoration(canvas, content_rect, &table_box);
         if style.and_then(|s| s.overflow).is_some() {
@@ -1761,7 +1757,11 @@ pub fn render_table_node(
         {
             continue;
         }
-        render_box_decoration(canvas, rect, &box_style_for(Some(style)));
+        render_box_decoration(
+            canvas,
+            rect,
+            &box_style_for(Some(style), rect.width(), rect.height()),
+        );
     }
 
     for row in active_rows.iter().map(|r| r.row) {
@@ -1777,7 +1777,11 @@ pub fn render_table_node(
             continue;
         }
         // Row borders/background span the full grid width, like a browser row box.
-        render_box_decoration(canvas, row.rect, &box_style_for(Some(row_style)));
+        render_box_decoration(
+            canvas,
+            row.rect,
+            &box_style_for(Some(row_style), row.rect.width(), row.rect.height()),
+        );
     }
 
     // 3. Cells, row by row: a `tr`'s own opacity/transform wraps the cells it
@@ -1882,7 +1886,7 @@ fn paint_cell(
 
     let local = Rect::from_wh(w, h);
     let own = cell.own_style;
-    let box_style = box_style_for(own);
+    let box_style = box_style_for(own, w, h);
     if box_style.bg_color.is_some() || box_style.borders.has_border() {
         render_box_decoration(canvas, local, &box_style);
     }
@@ -2127,7 +2131,7 @@ fn paint_caption(
         rec = rec.bounds(&layer_rect).paint(&layer);
         canvas.save_layer(&rec);
     }
-    let box_style = box_style_for(caption.node.node.style.as_ref());
+    let box_style = box_style_for(caption.node.node.style.as_ref(), w, h);
     if box_style.bg_color.is_some() || box_style.borders.has_border() {
         render_box_decoration(canvas, Rect::from_wh(w, h), &box_style);
     }
@@ -3271,6 +3275,15 @@ mod tests {
         }));
         let g = layout_table(&table, style_of(&table), 400.0, 0.0, &fonts(), None);
         assert_eq!(g.cells[0].text.as_deref(), Some("hi"));
+    }
+
+    #[test]
+    fn test_table_percentage_radius_uses_box_size() {
+        let mut style = Style::default();
+        style.border_radius = Some(LengthPercentage::Percent(0.5));
+        let box_style = box_style_for(Some(&style), 200.0, 80.0);
+        assert_eq!(box_style.border_radius, 40.0);
+        assert_eq!(box_style.border_radii, [40.0, 40.0, 40.0, 40.0]);
     }
 
     #[test]
