@@ -10,7 +10,9 @@ use regex::Regex;
 
 use crate::animation::PropertyAnimation;
 use crate::node::Node;
-use crate::style::{Perspective, Style};
+use crate::style::{
+    default_font_size_for_tag, Perspective, Style, DEFAULT_TEXT_FONT_SIZE,
+};
 use crate::values::{
     parse_length_token, BoxEdges, LengthPercentage, LengthPercentageAuto, RelativeLength,
     RelativeUnit,
@@ -160,7 +162,7 @@ pub fn compute_node_styles(nodes: &mut [Node], ctx: &StyleContext) {
 fn compute_one_node(node: &mut Node, ctx: &StyleContext, parent_font_size: f32) {
     let own_font_size = match node.style.as_ref().and_then(|s| s.font_size) {
         Some(font_size) => ctx.resolve_font_size(font_size, parent_font_size),
-        None => parent_font_size,
+        None => default_font_size_for_node(node, parent_font_size),
     };
 
     if let Some(style) = node.style.as_mut() {
@@ -175,6 +177,77 @@ fn compute_one_node(node: &mut Node, ctx: &StyleContext, parent_font_size: f32) 
     for child in &mut node.children {
         compute_one_node(child, ctx, own_font_size);
     }
+}
+
+/// The effective font size used for `em` when no explicit `fontSize` exists.
+///
+/// Tag-based text defaults (`h1` = 72px, `p` = 24px, generic = 20px) are what
+/// the renderer actually paints, so they must also be the `em` base. Container
+/// nodes without text inherit the parent size. Table internals inherit the
+/// table's computed size, which itself defaults to the generic 20px.
+fn default_font_size_for_node(node: &Node, parent_font_size: f32) -> f32 {
+    let tag = node.tag.to_ascii_lowercase();
+
+    if tag == "table" {
+        return DEFAULT_TEXT_FONT_SIZE;
+    }
+    if is_table_internal_tag(&tag) {
+        return parent_font_size;
+    }
+    if is_default_text_tag(&tag)
+        || (node.content.is_some() && !is_non_text_tag(&tag))
+    {
+        return default_font_size_for_tag(&tag);
+    }
+    parent_font_size
+}
+
+fn is_default_text_tag(tag: &str) -> bool {
+    matches!(
+        tag,
+        "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "text" | "span"
+    )
+}
+
+fn is_table_internal_tag(tag: &str) -> bool {
+    matches!(
+        tag,
+        "thead" | "tbody" | "tfoot" | "tr" | "td" | "th" | "caption" | "colgroup" | "col"
+    )
+}
+
+/// Tags whose `content` is not painted as ordinary text, matching the renderer.
+fn is_non_text_tag(tag: &str) -> bool {
+    matches!(
+        tag,
+        "chart"
+            | "rich-code"
+            | "lottie"
+            | "skottie"
+            | "kpi"
+            | "qrcode"
+            | "video"
+            | "img"
+            | "image"
+            | "svg"
+            | "shape"
+            | "camera"
+            | "narrator"
+            | "progress"
+            | "counter"
+            | "ticker"
+            | "callout"
+            | "cursor"
+            | "compare"
+            | "waveform"
+            | "captions"
+            | "table"
+            | "math"
+            | "typst"
+            | "3d"
+            | "particles"
+            | "terminal"
+    )
 }
 
 fn map_lp<F>(slot: &mut Option<LengthPercentage>, f: F)
@@ -592,7 +665,99 @@ mod tests {
         );
         assert_eq!(
             nodes[0].children[0].style.as_ref().unwrap().padding_top,
-            Some(LengthPercentage::Points(16.0))
+            Some(LengthPercentage::Points(12.0)),
+            "p without fontSize uses its 24px tag default, so 0.5em is 12px"
+        );
+    }
+
+    #[test]
+    fn uses_tag_default_font_size_for_em() {
+        let mut heading = node(Style {
+            padding_top: Some(LengthPercentage::Relative(RelativeLength::new(
+                1.0,
+                RelativeUnit::Em,
+            ))),
+            ..Default::default()
+        });
+        heading.tag = "h1".to_string();
+
+        let mut paragraph = node(Style {
+            padding_top: Some(LengthPercentage::Relative(RelativeLength::new(
+                1.0,
+                RelativeUnit::Em,
+            ))),
+            ..Default::default()
+        });
+        paragraph.tag = "p".to_string();
+        paragraph.content = Some("Paragraph".to_string());
+
+        let mut generic_text = node(Style {
+            padding_top: Some(LengthPercentage::Relative(RelativeLength::new(
+                1.0,
+                RelativeUnit::Em,
+            ))),
+            ..Default::default()
+        });
+        generic_text.content = Some("Generic text".to_string());
+
+        let container = node(Style {
+            padding_top: Some(LengthPercentage::Relative(RelativeLength::new(
+                1.0,
+                RelativeUnit::Em,
+            ))),
+            ..Default::default()
+        });
+
+        let mut nodes = vec![heading, paragraph, generic_text, container];
+        compute_node_styles(&mut nodes, &ctx());
+
+        assert_eq!(
+            nodes[0].style.as_ref().unwrap().padding_top,
+            Some(LengthPercentage::Points(72.0)),
+            "h1 should use the 72px tag default"
+        );
+        assert_eq!(
+            nodes[1].style.as_ref().unwrap().padding_top,
+            Some(LengthPercentage::Points(24.0)),
+            "p should use the 24px tag default"
+        );
+        assert_eq!(
+            nodes[2].style.as_ref().unwrap().padding_top,
+            Some(LengthPercentage::Points(20.0)),
+            "generic text should use the 20px default"
+        );
+        assert_eq!(
+            nodes[3].style.as_ref().unwrap().padding_top,
+            Some(LengthPercentage::Points(16.0)),
+            "a container without text should inherit the root size"
+        );
+    }
+
+    #[test]
+    fn table_cells_inherit_the_table_font_size_for_em() {
+        let mut table = node(Style {
+            font_size: Some(LengthPercentage::Points(26.0)),
+            ..Default::default()
+        });
+        table.tag = "table".to_string();
+
+        let mut cell = node(Style {
+            padding_top: Some(LengthPercentage::Relative(RelativeLength::new(
+                1.0,
+                RelativeUnit::Em,
+            ))),
+            ..Default::default()
+        });
+        cell.tag = "td".to_string();
+        table.children.push(cell);
+
+        let mut nodes = vec![table];
+        compute_node_styles(&mut nodes, &ctx());
+
+        assert_eq!(
+            nodes[0].children[0].style.as_ref().unwrap().padding_top,
+            Some(LengthPercentage::Points(26.0)),
+            "td should inherit the table's computed font size"
         );
     }
 

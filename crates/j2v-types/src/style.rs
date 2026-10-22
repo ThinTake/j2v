@@ -55,6 +55,25 @@ where
     }
 }
 
+/// Engine default font size for generic text nodes.
+pub const DEFAULT_TEXT_FONT_SIZE: f32 = 20.0;
+
+/// UA-sheet default font size for a tag. This is the size the painter and
+/// layout engine use when a node has no explicit `fontSize`, and therefore the
+/// base `em` must resolve against.
+pub fn default_font_size_for_tag(tag: &str) -> f32 {
+    match tag.to_ascii_lowercase().as_str() {
+        "h1" => 72.0,
+        "h2" => 54.0,
+        "h3" => 42.0,
+        "h4" => 34.0,
+        "h5" => 28.0,
+        "h6" => 22.0,
+        "p" => 24.0,
+        _ => DEFAULT_TEXT_FONT_SIZE,
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Style {

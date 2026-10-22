@@ -14,7 +14,7 @@ Every length-valued property accepts:
 | :--- | :--- | :--- |
 | Pixels | `24`, `"24px"` | Used as-is. A bare number is treated as pixels. |
 | Percentage | `"50%"` | The containing block for layout lengths. `fontSize` uses the parent font size; `lineHeight` becomes a multiplier (`"120%"` → `1.2`). |
-| `em` | `"1.5em"` | The element's own computed `fontSize`. `fontSize: "1.5em"` uses the **parent's** computed font size. |
+| `em` | `"1.5em"` | The element's own computed `fontSize`. When a text node omits `fontSize`, this is its tag default (`h1` 72, `p` 24, generic 20). `fontSize: "1.5em"` uses the **parent's** computed font size. |
 | `rem` | `"2rem"` | `meta.rootFontSize` (default **16px**). |
 | `vh` / `vw` | `"50vh"`, `"50vw"` | `meta.height` / `meta.width`. |
 | `vmin` / `vmax` | `"10vmin"` | The smaller / larger of `meta.width` and `meta.height`. |
@@ -234,7 +234,7 @@ Text rendering is powered by **HarfBuzz** and **SkParagraph**, offering advanced
 | Property | Type | Valid Values | Description |
 | :--- | :--- | :--- | :--- |
 | `color` | Color | Hex (`"#ffffff"`, `"#fff"`), RGB/RGBA (`"rgba(255,255,255,0.9)"`), named | Foreground text color. |
-| `fontSize` | Length | Pixels (`32`, `"32px"`), percentage (`"150%"`), relative (`"2rem"`, `"1.5em"`, `"4vh"`) | Size of the font glyphs. `em`/`%` are relative to the parent font size. |
+| `fontSize` | Length | Pixels (`32`, `"32px"`), percentage (`"150%"`), relative (`"2rem"`, `"1.5em"`, `"4vh"`) | Size of the font glyphs. `em`/`%` inside `fontSize` are relative to the parent font size. When omitted, the tag default applies (see [Text](text-node.md)). |
 | `fontFamily` | String | Font family name: `"Inter"`, `"JetBrains Mono"`, `"Roboto"` | Font family registered in the engine or system. |
 | `fontWeight` | Weight | Numeric (`100`..`900`) or named (`"normal"`, `"bold"`, `"bolder"`, `"lighter"`) | Typographic weight (400 = regular, 700 = bold). |
 | `fontStyle` | Enum | `"normal"`, `"italic"`, `"oblique"` | Font posture style. |

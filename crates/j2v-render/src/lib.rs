@@ -1179,6 +1179,47 @@ mod tests {
         let center = (250 * 1000 + 500) * 4;
         assert!(buf[center + 1] > 100, "expected the green relative-unit box to render");
     }
+
+    #[test]
+    fn test_tag_default_font_size_drives_relative_lengths() {
+        use j2v_types::parse_project_json;
+        use j2v_timeline::resolve_project;
+
+        let project_json = r##"{
+            "meta": { "width": 800, "height": 600, "fps": 30 },
+            "scenes": [{
+                "id": "defaults",
+                "duration": "1s",
+                "nodes": [
+                    {
+                        "tag": "h1",
+                        "id": "heading",
+                        "content": "Heading",
+                        "style": { "width": "200px", "height": "1em", "paddingTop": "1em" }
+                    },
+                    {
+                        "tag": "p",
+                        "id": "body",
+                        "content": "Body",
+                        "style": { "width": "200px", "height": "1em", "paddingTop": "1em" }
+                    }
+                ]
+            }]
+        }"##;
+
+        let project = parse_project_json(project_json).expect("parse project JSON");
+        let resolved = resolve_project(&project).expect("resolve project");
+        let font_reg = FontRegistry::new();
+        let nodes: Vec<&j2v_timeline::types::ResolvedNode> =
+            resolved.scenes[0].nodes.iter().collect();
+        let layout = crate::layout_bridge::compute_scene_layout(&nodes, 800.0, 600.0, &font_reg);
+
+        // h1: 72px height + 72px padding; p: 24px height + 24px padding.
+        let heading = layout.node_bounds.get("heading").expect("heading layout");
+        let body = layout.node_bounds.get("body").expect("body layout");
+        assert!((heading.height() - 144.0).abs() < 1.0, "{heading:?}");
+        assert!((body.height() - 48.0).abs() < 1.0, "{body:?}");
+    }
 }
 
 

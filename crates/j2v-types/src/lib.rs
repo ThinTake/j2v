@@ -13,7 +13,10 @@ pub use computed::{compute_node_styles, StyleContext, DEFAULT_ROOT_FONT_SIZE};
 pub use node::{Node, TriggerBy};
 pub use project::{AudioTracks, FontDefinition, Project, ProjectAudioTrack, ProjectMeta, RawProject};
 pub use scene::{Scene, SceneItem, SceneReference, SceneTransition, TransitionKind};
-pub use style::{BackfaceVisibility, BackgroundRepeat, BorderStyle, Perspective, Style, TransformStyle};
+pub use style::{
+    default_font_size_for_tag, BackfaceVisibility, BackgroundRepeat, BorderStyle, Perspective,
+    Style, TransformStyle, DEFAULT_TEXT_FONT_SIZE,
+};
 pub use validator::{
     validate_project_file, validate_project_value, JsonPointer, ValidationError, ValidationReport,
     ValidationSeverity, ValidationSummary,

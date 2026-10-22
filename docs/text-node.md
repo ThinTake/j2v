@@ -93,7 +93,7 @@ Rules that explain almost everything:
 | `em` | 20px | 400 | Standalone em (use `<em>` inline instead) |
 | `code` | 20px | 400 | Standalone code (use `<code>` inline instead; the `code` *node* with highlighting is a different node — see `code-node.md`) |
 
-`th` defaults to 700 (see `table-node.md`). `fontSize` accepts px (`"28px"` or `28`), percentages, and relative units; `%`/`em` resolve against the parent font size. `fontWeight` accepts 100–900 or `bold`/`normal`.
+`th` defaults to 700 (see `table-node.md`). `fontSize` accepts px (`"28px"` or `28`), percentages, and relative units; `%`/`em` inside `fontSize` resolve against the parent font size. When `fontSize` is omitted, the tag default above is both the rendered size and the `em` base for other properties (for example, `paddingTop: "1em"` on an `h1` is 72px). `fontWeight` accepts 100–900 or `bold`/`normal`.
 
 ## 4. Inline tags reference
 
@@ -189,7 +189,7 @@ Notes:
 Lengths accept **px** (`"28px"` or `28`), **percentages**, and **relative units** (`em`, `rem`, `vh`, `vw`, `vmin`, `vmax`). Relative units resolve once in the computed-style pass:
 
 - `fontSize` resolves `em` and `%` against the **parent** font size.
-- Other `em` lengths use the node's own computed `fontSize`.
+- Other `em` lengths use the node's own computed `fontSize`. For text nodes without an explicit `fontSize`, that is the tag default from §3 (`h1` 72px, `p` 24px, generic 20px); containers without text inherit the parent size.
 - `rem` uses `meta.rootFontSize` (default **16px**).
 - Viewport units use `meta.width` / `meta.height`, with `vmin`/`vmax` choosing the smaller/larger.
 

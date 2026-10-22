@@ -666,16 +666,7 @@ fn build_taffy_node_inner(
         ));
 
     let context = if is_text_tag {
-        let default_size = match tag_lower.as_str() {
-            "h1" => 72.0,
-            "h2" => 54.0,
-            "h3" => 42.0,
-            "h4" => 34.0,
-            "h5" => 28.0,
-            "h6" => 22.0,
-            "p" => 24.0,
-            _ => 20.0,
-        };
+        let default_size = j2v_types::style::default_font_size_for_tag(&tag_lower);
 
         let font_size = style
             .font_size
