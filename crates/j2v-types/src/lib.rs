@@ -1,4 +1,5 @@
 pub mod animation;
+pub mod computed;
 pub mod node;
 pub mod project;
 pub mod scene;
@@ -8,6 +9,7 @@ pub mod values;
 pub mod variables;
 
 pub use animation::{AnimationIn, AnimationOut, KeyframeProperty, PropertyAnimation};
+pub use computed::{compute_node_styles, StyleContext, DEFAULT_ROOT_FONT_SIZE};
 pub use node::{Node, TriggerBy};
 pub use project::{AudioTracks, FontDefinition, Project, ProjectAudioTrack, ProjectMeta, RawProject};
 pub use scene::{Scene, SceneItem, SceneReference, SceneTransition, TransitionKind};
@@ -16,7 +18,9 @@ pub use validator::{
     validate_project_file, validate_project_value, JsonPointer, ValidationError, ValidationReport,
     ValidationSeverity, ValidationSummary,
 };
-pub use values::{Color, LengthPercentage, LengthPercentageAuto};
+pub use values::{
+    Color, LengthPercentage, LengthPercentageAuto, RelativeLength, RelativeUnit,
+};
 pub use variables::substitute_variables;
 
 use thiserror::Error;
@@ -142,8 +146,8 @@ pub fn bundle_project_file(
 /// CSS units the engine cannot resolve. Values are only flagged when they are
 /// *purely* a number plus one of these units, so free-form strings
 /// (`transform`, `background`, `boxShadow`, `fontFamily`, …) are untouched.
-const UNSUPPORTED_UNITS: [&str; 11] = [
-    "em", "rem", "ex", "ch", "vh", "vw", "vmin", "vmax", "pt", "pc", "cm",
+const UNSUPPORTED_UNITS: [&str; 7] = [
+    "ch", "ex", "pt", "pc", "cm", "mm", "in",
 ];
 
 fn value_has_unsupported_unit(value: &str) -> Option<&'static str> {
@@ -175,7 +179,7 @@ fn find_unsupported_unit(value: &serde_json::Value, path: &str) -> Option<String
                 if let serde_json::Value::String(s) = child {
                     if let Some(unit) = value_has_unsupported_unit(s) {
                         return Some(format!(
-                            "{}: \"{}\" uses \"{}\", which the engine cannot resolve — use px, %, or a plain number",
+                            "{}: \"{}\" uses \"{}\", which the engine cannot resolve — use px, %, em, rem, vh, vw, vmin, vmax, or a plain number",
                             child_path, s, unit
                         ));
                     }
@@ -576,11 +580,12 @@ mod style_unit_tests {
 
     #[test]
     fn rejects_unsupported_units_with_a_path() {
-        let err = parse_project_json(&project_with_style(serde_json::json!({ "padding": "1em" })).to_string())
-            .expect_err("em must be rejected");
+        let err = parse_project_json(&project_with_style(serde_json::json!({ "padding": "1ch" })).to_string())
+            .expect_err("ch must be rejected");
         let msg = err.to_string();
         assert!(msg.contains("scenes[0].nodes[0].style.padding"), "{msg}");
         assert!(msg.contains("px, %"), "{msg}");
+        assert!(msg.contains("ch"), "{msg}");
     }
 
     #[test]
@@ -589,6 +594,12 @@ mod style_unit_tests {
             serde_json::json!({ "padding": "18px 24px" }),
             serde_json::json!({ "width": "50%" }),
             serde_json::json!({ "padding": 12 }),
+            serde_json::json!({ "padding": "1em" }),
+            serde_json::json!({ "padding": "2rem" }),
+            serde_json::json!({ "width": "10vh" }),
+            serde_json::json!({ "width": "10vw" }),
+            serde_json::json!({ "width": "10vmin" }),
+            serde_json::json!({ "width": "10vmax" }),
             serde_json::json!({ "transform": "translateX(10em) scale(2)" }),
             serde_json::json!({ "boxShadow": "0 4px 12px rgba(0,0,0,0.5)" }),
             serde_json::json!({ "fontFamily": "Inter" }),

@@ -1,6 +1,8 @@
 use std::collections::{HashMap, HashSet};
 use thiserror::Error;
 
+use j2v_types::{compute_node_styles, StyleContext, DEFAULT_ROOT_FONT_SIZE};
+
 use crate::narrator::estimate_narrator_duration;
 use crate::parser::{parse_duration_value, parse_time_value};
 use crate::types::{
@@ -338,12 +340,24 @@ fn seed_for_scene(id: &str) -> u64 {
 
 pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, TimelineError> {
     let fps = project.meta.fps;
+    let style_context = StyleContext::new(
+        project.meta.width as f32,
+        project.meta.height as f32,
+        project.meta
+            .root_font_size
+            .unwrap_or(DEFAULT_ROOT_FONT_SIZE),
+    );
     let mut resolved_scenes = Vec::new();
     let mut current_global_time = 0.0;
 
     for (scene_idx, scene) in project.scenes.iter().enumerate() {
+        // Computed-style pass: resolve relative units once, before the node
+        // tree reaches layout or rendering.
+        let mut scene_nodes = scene.nodes.clone();
+        compute_node_styles(&mut scene_nodes, &style_context);
+
         let mut resolver = SceneResolver::new(&scene.id, fps);
-        resolver.index_nodes(&scene.nodes, None)?;
+        resolver.index_nodes(&scene_nodes, None)?;
 
         // Compute end for all nodes to find natural scene duration
         let node_ids: Vec<String> = resolver.nodes.keys().cloned().collect();
@@ -406,7 +420,7 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
         }
 
         let start_time = current_global_time;
-        let resolved_nodes = resolver.build_resolved_nodes(&scene.nodes, None, scene_duration)?;
+        let resolved_nodes = resolver.build_resolved_nodes(&scene_nodes, None, scene_duration)?;
 
         resolved_scenes.push(ResolvedScene {
 

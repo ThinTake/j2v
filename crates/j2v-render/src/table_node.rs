@@ -184,6 +184,7 @@ fn len_px(lp: Option<LengthPercentage>, base: f32) -> Option<f32> {
     match lp {
         Some(LengthPercentage::Points(p)) => Some(p),
         Some(LengthPercentage::Percent(p)) => Some(p * base),
+        Some(LengthPercentage::Relative(_)) => Some(0.0),
         None => None,
     }
 }
@@ -193,6 +194,7 @@ fn len_auto_px(lp: Option<LengthPercentageAuto>, base: f32) -> Option<f32> {
         Some(LengthPercentageAuto::Points(p)) => Some(p),
         Some(LengthPercentageAuto::Percent(p)) => Some(p * base),
         Some(LengthPercentageAuto::Auto) | None => None,
+        Some(LengthPercentageAuto::Relative(_)) => None,
     }
 }
 
@@ -208,6 +210,7 @@ pub fn resolve_padding(style: Option<&Style>, default_px: f32, base_w: f32) -> [
             .map(|lp| match lp {
                 LengthPercentage::Points(p) => p,
                 LengthPercentage::Percent(p) => p * base_w,
+                LengthPercentage::Relative(_) => 0.0,
             })
             .unwrap_or(fallback)
     };
@@ -1459,6 +1462,7 @@ fn fixed_columns(
             LengthPercentageAuto::Points(p) => Some(p),
             LengthPercentageAuto::Percent(p) => Some(p * content_avail),
             LengthPercentageAuto::Auto => None,
+            LengthPercentageAuto::Relative(_) => None,
         });
         if let Some(w) = w.filter(|w| *w > 0.0) {
             for c in cell.col..(cell.col + cell.col_span).min(col_count) {
@@ -1546,6 +1550,7 @@ fn box_style_for(style: Option<&Style>) -> BoxStyle {
             .map(|r| match r {
                 LengthPercentage::Points(p) => p,
                 LengthPercentage::Percent(_) => 0.0,
+                LengthPercentage::Relative(_) => 0.0,
             })
             .unwrap_or(0.0),
         border_radii: borders::resolve_corner_radii(style),

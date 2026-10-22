@@ -30,6 +30,7 @@ mod tests {
                 height: 1080,
                 fps: 30,
                 background: "#000".to_string(),
+                root_font_size: None,
                 tts: None,
             },
             variables: Default::default(),
@@ -307,5 +308,74 @@ mod tests {
             assert!((o.progress - 0.5).abs() < 1e-6);
         }
         assert!(r.get_frame_state(6.0).outro.is_none());
+    }
+
+    #[test]
+    fn test_resolve_project_computes_relative_units() {
+        use j2v_types::values::{LengthPercentage, LengthPercentageAuto};
+
+        let project = j2v_types::parse_project_json(
+            r#"{
+                "meta": { "width": 1000, "height": 500, "fps": 30, "rootFontSize": "20px" },
+                "scenes": [{
+                    "id": "s",
+                    "duration": "1s",
+                    "nodes": [{
+                        "tag": "div",
+                        "id": "root",
+                        "style": {
+                            "fontSize": "2rem",
+                            "padding": "1em",
+                            "width": "50vw",
+                            "height": "50vh"
+                        },
+                        "children": [{
+                            "tag": "p",
+                            "id": "child",
+                            "style": {
+                                "fontSize": "1.5em",
+                                "paddingTop": "0.5em",
+                                "marginLeft": "10vmax"
+                            }
+                        }]
+                    }]
+                }]
+            }"#,
+        )
+        .expect("project should parse");
+
+        let resolved = resolve_project(&project).expect("project should resolve");
+        let root = &resolved.scenes[0].nodes[0];
+        let root_style = root.node.style.as_ref().unwrap();
+        assert_eq!(
+            root_style.font_size,
+            Some(LengthPercentage::Points(40.0)),
+            "fontSize: 2rem should use meta.rootFontSize"
+        );
+        assert_eq!(
+            root_style.padding.unwrap().top,
+            LengthPercentage::Points(40.0),
+            "padding: 1em should use the node's computed font size"
+        );
+        assert_eq!(root_style.width, Some(LengthPercentageAuto::Points(500.0)));
+        assert_eq!(root_style.height, Some(LengthPercentageAuto::Points(250.0)));
+
+        let child = &root.children[0];
+        let child_style = child.node.style.as_ref().unwrap();
+        assert_eq!(
+            child_style.font_size,
+            Some(LengthPercentage::Points(60.0)),
+            "child fontSize: 1.5em should use the parent's computed 40px"
+        );
+        assert_eq!(
+            child_style.padding_top,
+            Some(LengthPercentage::Points(30.0)),
+            "child paddingTop: 0.5em should use its own computed 60px"
+        );
+        assert_eq!(
+            child_style.margin_left,
+            Some(LengthPercentageAuto::Points(100.0)),
+            "10vmax should use the larger viewport dimension"
+        );
     }
 }

@@ -206,14 +206,23 @@ A cell may also hold **another `<table>`**. The nested grid runs the same algori
 
 ### Units
 
-Every length in this engine is **`px`**, a **percentage**, or a **bare number** (treated as px). `"18px"`, `"50%"` and `18` are all fine.
+Every length accepts **pixels** (`"18px"` or `18`), a **percentage** (`"50%"` on properties that document length/percent), or a **relative unit**:
 
-`em`, `rem`, `vh`, `vw`, `pt` and friends are **not** supported — the engine has no font/viewport context to resolve them, and silently guessing produces cramped tables. Writing one fails fast with the exact property path:
+| Unit | Resolves against |
+| :--- | :--- |
+| `em` | The cell's computed `fontSize` |
+| `rem` | `meta.rootFontSize`, default **16px** |
+| `vh` / `vw` | Project canvas height / width |
+| `vmin` / `vmax` | The smaller / larger canvas dimension |
+
+Relative units are resolved before table layout, so column sizing and cell padding see pixels. `ch`, `ex`, `pt`, `pc`, `cm`, `mm`, and `in` are **not** supported and fail fast with the exact property path:
 
 ```
 Project parsing error: Validation error: scenes[0].nodes[0].children[1].style.padding:
-  "1em" uses "em", which the engine cannot resolve — use px, %, or a plain number
+  "1ch" uses "ch", which the engine cannot resolve — use px, %, em, rem, vh, vw, vmin, vmax, or a plain number
 ```
+
+Set `meta.rootFontSize` (number or pixel string) when your design uses a root size other than 16px.
 
 ### On `<table>`
 
@@ -359,7 +368,7 @@ Deliberate differences:
 
 | Symptom | Cause / fix |
 |---|---|
-| Project won't load: "data did not match any variant of untagged enum" | A style value the engine cannot parse. Modern messages name the path and the offending unit (see §6 Units); older builds pointed nowhere — check `em`/`rem`/`vh`/`pt` values. |
+| Project won't load: "data did not match any variant of untagged enum" | A style value the engine cannot parse. Modern messages name the path and the offending unit (see §6 Units); older builds pointed nowhere — check `ch`/`ex`/`pt`/`cm` values. |
 | Table invisible / zero height | No `width` **and** nothing measurable to size it. Give it a `width`, or text/sized children in the cells. |
 | Everything crammed against the borders | Cells have the 1px UA padding — set `padding` per cell. |
 | 2px gaps you did not want | That is `border-collapse: separate`, the HTML default. Set `"borderCollapse": "collapse"`. |

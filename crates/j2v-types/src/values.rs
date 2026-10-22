@@ -1,12 +1,115 @@
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::fmt;
 
-/// CSS Length that can be points (px), percentage, or auto.
+/// A CSS relative unit that must be resolved against a computed-style context
+/// before layout or rendering.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RelativeUnit {
+    Em,
+    Rem,
+    Vh,
+    Vw,
+    Vmin,
+    Vmax,
+}
+
+impl RelativeUnit {
+    pub fn suffix(self) -> &'static str {
+        match self {
+            RelativeUnit::Em => "em",
+            RelativeUnit::Rem => "rem",
+            RelativeUnit::Vh => "vh",
+            RelativeUnit::Vw => "vw",
+            RelativeUnit::Vmin => "vmin",
+            RelativeUnit::Vmax => "vmax",
+        }
+    }
+}
+
+/// A numeric value paired with an unresolved relative unit.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RelativeLength {
+    pub value: f32,
+    pub unit: RelativeUnit,
+}
+
+impl RelativeLength {
+    pub fn new(value: f32, unit: RelativeUnit) -> Self {
+        Self { value, unit }
+    }
+}
+
+impl fmt::Display for RelativeLength {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}{}", self.value, self.unit.suffix())
+    }
+}
+
+/// Parses one CSS length token. Percentages are returned as a fraction
+/// (0.5 for `"50%"`); relative units are retained until the computed-style
+/// pass resolves them.
+pub fn parse_length_token(token: &str) -> Result<LengthPercentage, String> {
+    let token = token.trim();
+    if token.is_empty() {
+        return Err("empty length value".to_string());
+    }
+    if token.starts_with("${") || (token.starts_with('$') && token.len() > 1) {
+        return Ok(LengthPercentage::Points(0.0));
+    }
+    if let Some(number) = token.strip_suffix('%') {
+        let pct = number
+            .trim()
+            .parse::<f32>()
+            .map_err(|_| format!("Invalid percentage: '{}'", token))?
+            / 100.0;
+        return Ok(LengthPercentage::Percent(pct));
+    }
+
+    let lower = token.to_ascii_lowercase();
+    // Check longer/more specific suffixes first: `rem` ends with `em`.
+    const RELATIVE_UNITS: [(RelativeUnit, &str); 6] = [
+        (RelativeUnit::Rem, "rem"),
+        (RelativeUnit::Vmin, "vmin"),
+        (RelativeUnit::Vmax, "vmax"),
+        (RelativeUnit::Em, "em"),
+        (RelativeUnit::Vh, "vh"),
+        (RelativeUnit::Vw, "vw"),
+    ];
+    for (unit, suffix) in RELATIVE_UNITS {
+        if let Some(number) = lower.strip_suffix(suffix) {
+            let value = token[..number.len()]
+                .trim()
+                .parse::<f32>()
+                .map_err(|_| format!("Invalid length: '{}'", token))?;
+            return Ok(LengthPercentage::Relative(RelativeLength::new(value, unit)));
+        }
+    }
+
+    if let Some(number) = lower.strip_suffix("px") {
+        let pts = token[..number.len()]
+            .trim()
+            .parse::<f32>()
+            .map_err(|_| format!("Invalid length: '{}'", token))?;
+        return Ok(LengthPercentage::Points(pts));
+    }
+    if let Ok(pts) = token.parse::<f32>() {
+        return Ok(LengthPercentage::Points(pts));
+    }
+
+    Err(format!(
+        "Invalid length: '{}' — use px, %, em, rem, vh, vw, vmin, vmax, or a plain number (ch/ex/pt/pc/cm/mm/in are not supported)",
+        token
+    ))
+}
+
+/// CSS Length that can be points (px), percentage, an unresolved relative
+/// unit, or auto.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum LengthPercentageAuto {
     Auto,
     Points(f32),
     Percent(f32), // 0.0 to 1.0 (e.g. 50% = 0.5)
+    Relative(RelativeLength),
 }
 
 impl Serialize for LengthPercentageAuto {
@@ -19,6 +122,9 @@ impl Serialize for LengthPercentageAuto {
             LengthPercentageAuto::Points(pts) => serializer.serialize_f32(*pts),
             LengthPercentageAuto::Percent(pct) => {
                 serializer.serialize_str(&format!("{}%", pct * 100.0))
+            }
+            LengthPercentageAuto::Relative(rel) => {
+                serializer.serialize_str(&rel.to_string())
             }
         }
     }
@@ -38,42 +144,29 @@ impl<'de> Deserialize<'de> for LengthPercentageAuto {
             serde_json::Value::String(s) => {
                 let trimmed = s.trim();
                 let token = trimmed.split_whitespace().next().unwrap_or(trimmed);
-                if token.starts_with("${") || (token.starts_with('$') && token.len() > 1) {
-                    Ok(LengthPercentageAuto::Points(0.0))
-                } else if token.eq_ignore_ascii_case("auto") {
-                    Ok(LengthPercentageAuto::Auto)
-                } else if token.ends_with('%') {
-                    let pct = token[..token.len() - 1]
-                        .trim()
-                        .parse::<f32>()
-                        .map_err(D::Error::custom)?
-                        / 100.0;
-                    Ok(LengthPercentageAuto::Percent(pct))
-                } else if token.ends_with("px") {
-                    let pts = token[..token.len() - 2]
-                        .trim()
-                        .parse::<f32>()
-                        .map_err(D::Error::custom)?;
-                    Ok(LengthPercentageAuto::Points(pts))
-                } else if let Ok(pts) = token.parse::<f32>() {
-                    Ok(LengthPercentageAuto::Points(pts))
-                } else {
-                    Err(D::Error::custom(format!(
-                        "Invalid length: '{}' — use px, %, or a plain number (em/rem/vh are not supported)",
-                        s
-                    )))
+                if token.eq_ignore_ascii_case("auto") {
+                    return Ok(LengthPercentageAuto::Auto);
                 }
+                parse_length_token(token)
+                    .map(|lp| match lp {
+                        LengthPercentage::Points(pts) => LengthPercentageAuto::Points(pts),
+                        LengthPercentage::Percent(pct) => LengthPercentageAuto::Percent(pct),
+                        LengthPercentage::Relative(rel) => LengthPercentageAuto::Relative(rel),
+                    })
+                    .map_err(D::Error::custom)
             }
             _ => Err(D::Error::custom("Expected number or string for length")),
         }
     }
 }
 
-/// CSS Length that can be points (px) or percentage.
+/// CSS Length that can be points (px), percentage, or an unresolved relative
+/// unit.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum LengthPercentage {
     Points(f32),
     Percent(f32), // 0.0 to 1.0
+    Relative(RelativeLength),
 }
 
 impl Serialize for LengthPercentage {
@@ -85,6 +178,9 @@ impl Serialize for LengthPercentage {
             LengthPercentage::Points(pts) => serializer.serialize_f32(*pts),
             LengthPercentage::Percent(pct) => {
                 serializer.serialize_str(&format!("{}%", pct * 100.0))
+            }
+            LengthPercentage::Relative(rel) => {
+                serializer.serialize_str(&rel.to_string())
             }
         }
     }
@@ -104,29 +200,7 @@ impl<'de> Deserialize<'de> for LengthPercentage {
             serde_json::Value::String(s) => {
                 let trimmed = s.trim();
                 let token = trimmed.split_whitespace().next().unwrap_or(trimmed);
-                if token.starts_with("${") || (token.starts_with('$') && token.len() > 1) {
-                    Ok(LengthPercentage::Points(0.0))
-                } else if token.ends_with('%') {
-                    let pct = token[..token.len() - 1]
-                        .trim()
-                        .parse::<f32>()
-                        .map_err(D::Error::custom)?
-                        / 100.0;
-                    Ok(LengthPercentage::Percent(pct))
-                } else if token.ends_with("px") {
-                    let pts = token[..token.len() - 2]
-                        .trim()
-                        .parse::<f32>()
-                        .map_err(D::Error::custom)?;
-                    Ok(LengthPercentage::Points(pts))
-                } else if let Ok(pts) = token.parse::<f32>() {
-                    Ok(LengthPercentage::Points(pts))
-                } else {
-                    Err(D::Error::custom(format!(
-                        "Invalid length: '{}' — use px, %, or a plain number (em/rem/vh are not supported)",
-                        s
-                    )))
-                }
+                parse_length_token(token).map_err(D::Error::custom)
             }
             _ => Err(D::Error::custom("Expected number or string for length")),
         }
@@ -134,11 +208,18 @@ impl<'de> Deserialize<'de> for LengthPercentage {
 }
 
 impl LengthPercentage {
+    /// Returns the numeric value for already-computed lengths. Relative units
+    /// must be resolved by the computed-style pass first; they fall back to
+    /// zero (with a debug assertion) if they leak through.
     #[inline]
     pub fn to_px(&self) -> f32 {
         match self {
             LengthPercentage::Points(pts) => *pts,
             LengthPercentage::Percent(pct) => *pct,
+            LengthPercentage::Relative(rel) => {
+                debug_assert!(false, "unresolved relative length: {}", rel);
+                0.0
+            }
         }
     }
 
@@ -147,6 +228,10 @@ impl LengthPercentage {
         match self {
             LengthPercentage::Points(pts) => *pts,
             LengthPercentage::Percent(pct) => *pct * percent_base,
+            LengthPercentage::Relative(rel) => {
+                debug_assert!(false, "unresolved relative length: {}", rel);
+                0.0
+            }
         }
     }
 }
@@ -163,6 +248,7 @@ impl fmt::Display for LengthPercentage {
         match self {
             LengthPercentage::Points(pts) => write!(f, "{}", pts),
             LengthPercentage::Percent(pct) => write!(f, "{}%", pct * 100.0),
+            LengthPercentage::Relative(rel) => write!(f, "{}", rel),
         }
     }
 }
@@ -197,6 +283,10 @@ impl BoxEdges {
         let f = |lp: LengthPercentage| match lp {
             LengthPercentage::Points(p) => p,
             LengthPercentage::Percent(p) => p * percent_base,
+            LengthPercentage::Relative(rel) => {
+                debug_assert!(false, "unresolved relative length: {}", rel);
+                0.0
+            }
         };
         [f(self.top), f(self.right), f(self.bottom), f(self.left)]
     }
@@ -423,5 +513,103 @@ impl fmt::Display for Color {
             (self.b * 255.0).round() as u8,
             self.a
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_every_supported_length_form() {
+        let cases = [
+            ("12", LengthPercentage::Points(12.0)),
+            ("12px", LengthPercentage::Points(12.0)),
+            ("-2.5px", LengthPercentage::Points(-2.5)),
+            ("50%", LengthPercentage::Percent(0.5)),
+            (
+                "1.5em",
+                LengthPercentage::Relative(RelativeLength::new(1.5, RelativeUnit::Em)),
+            ),
+            (
+                "2rem",
+                LengthPercentage::Relative(RelativeLength::new(2.0, RelativeUnit::Rem)),
+            ),
+            (
+                "10vh",
+                LengthPercentage::Relative(RelativeLength::new(10.0, RelativeUnit::Vh)),
+            ),
+            (
+                "20vw",
+                LengthPercentage::Relative(RelativeLength::new(20.0, RelativeUnit::Vw)),
+            ),
+            (
+                "30vmin",
+                LengthPercentage::Relative(RelativeLength::new(30.0, RelativeUnit::Vmin)),
+            ),
+            (
+                "40vmax",
+                LengthPercentage::Relative(RelativeLength::new(40.0, RelativeUnit::Vmax)),
+            ),
+            (
+                "1REM",
+                LengthPercentage::Relative(RelativeLength::new(1.0, RelativeUnit::Rem)),
+            ),
+        ];
+        for (token, expected) in cases {
+            assert_eq!(parse_length_token(token).unwrap(), expected, "{token}");
+        }
+    }
+
+    #[test]
+    fn serializes_relative_units_and_percentages() {
+        let relative = LengthPercentage::Relative(RelativeLength::new(1.5, RelativeUnit::Em));
+        let json = serde_json::to_string(&relative).unwrap();
+        assert_eq!(json, "\"1.5em\"");
+        assert_eq!(
+            serde_json::from_str::<LengthPercentage>(&json).unwrap(),
+            relative
+        );
+
+        let percent = LengthPercentage::Percent(0.5);
+        let json = serde_json::to_string(&percent).unwrap();
+        assert_eq!(json, "\"50%\"");
+        assert_eq!(
+            serde_json::from_str::<LengthPercentage>(&json).unwrap(),
+            percent
+        );
+
+        let auto = LengthPercentageAuto::Auto;
+        let json = serde_json::to_string(&auto).unwrap();
+        assert_eq!(json, "\"auto\"");
+        assert_eq!(
+            serde_json::from_str::<LengthPercentageAuto>(&json).unwrap(),
+            auto
+        );
+    }
+
+    #[test]
+    fn rejects_unsupported_units() {
+        for unit in ["ch", "ex", "pt", "pc", "cm", "mm", "in"] {
+            let token = format!("1{unit}");
+            assert!(
+                parse_length_token(&token).is_err(),
+                "{token} should be rejected"
+            );
+        }
+    }
+
+    #[test]
+    fn box_edges_accept_relative_units() {
+        let edges: BoxEdges = serde_json::from_str("\"1em 2rem 3vh 4vw\"").unwrap();
+        assert_eq!(
+            edges,
+            BoxEdges {
+                top: LengthPercentage::Relative(RelativeLength::new(1.0, RelativeUnit::Em)),
+                right: LengthPercentage::Relative(RelativeLength::new(2.0, RelativeUnit::Rem)),
+                bottom: LengthPercentage::Relative(RelativeLength::new(3.0, RelativeUnit::Vh)),
+                left: LengthPercentage::Relative(RelativeLength::new(4.0, RelativeUnit::Vw)),
+            }
+        );
     }
 }

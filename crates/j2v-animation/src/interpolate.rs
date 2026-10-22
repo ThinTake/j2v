@@ -94,34 +94,19 @@ pub fn parse_time_secs(s: &str, fps: f32) -> f32 {
 }
 
 pub fn parse_length_percentage(s: &str) -> Option<LengthPercentage> {
-    let trimmed = s.trim();
-    if trimmed.ends_with('%') {
-        let pct = trimmed[..trimmed.len() - 1].trim().parse::<f32>().ok()? / 100.0;
-        Some(LengthPercentage::Percent(pct))
-    } else if trimmed.ends_with("px") {
-        let pts = trimmed[..trimmed.len() - 2].trim().parse::<f32>().ok()?;
-        Some(LengthPercentage::Points(pts))
-    } else if let Ok(pts) = trimmed.parse::<f32>() {
-        Some(LengthPercentage::Points(pts))
-    } else {
-        None
-    }
+    j2v_types::values::parse_length_token(s.trim()).ok()
 }
 
 pub fn parse_length_percentage_auto(s: &str) -> Option<LengthPercentageAuto> {
     let trimmed = s.trim();
     if trimmed.eq_ignore_ascii_case("auto") {
         Some(LengthPercentageAuto::Auto)
-    } else if trimmed.ends_with('%') {
-        let pct = trimmed[..trimmed.len() - 1].trim().parse::<f32>().ok()? / 100.0;
-        Some(LengthPercentageAuto::Percent(pct))
-    } else if trimmed.ends_with("px") {
-        let pts = trimmed[..trimmed.len() - 2].trim().parse::<f32>().ok()?;
-        Some(LengthPercentageAuto::Points(pts))
-    } else if let Ok(pts) = trimmed.parse::<f32>() {
-        Some(LengthPercentageAuto::Points(pts))
     } else {
-        None
+        parse_length_percentage(trimmed).map(|lp| match lp {
+            LengthPercentage::Points(p) => LengthPercentageAuto::Points(p),
+            LengthPercentage::Percent(p) => LengthPercentageAuto::Percent(p),
+            LengthPercentage::Relative(rel) => LengthPercentageAuto::Relative(rel),
+        })
     }
 }
 
@@ -129,6 +114,7 @@ pub fn format_length_percentage(lp: LengthPercentage) -> String {
     match lp {
         LengthPercentage::Points(p) => format!("{}px", p),
         LengthPercentage::Percent(p) => format!("{}%", p * 100.0),
+        LengthPercentage::Relative(rel) => rel.to_string(),
     }
 }
 
@@ -137,6 +123,7 @@ pub fn format_length_percentage_auto(lpa: LengthPercentageAuto) -> String {
         LengthPercentageAuto::Auto => "auto".to_string(),
         LengthPercentageAuto::Points(p) => format!("{}px", p),
         LengthPercentageAuto::Percent(p) => format!("{}%", p * 100.0),
+        LengthPercentageAuto::Relative(rel) => rel.to_string(),
     }
 }
 

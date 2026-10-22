@@ -5,7 +5,7 @@ use super::issue::{ValidationError, ValidationSeverity};
 use super::pointer::JsonPointer;
 
 const UNSUPPORTED_UNITS: &[&str] = &[
-    "em", "rem", "ex", "ch", "vh", "vw", "vmin", "vmax", "pt", "pc", "cm", "mm", "in",
+    "ch", "ex", "pt", "pc", "cm", "mm", "in",
 ];
 
 pub fn validate_style_object(
@@ -114,7 +114,7 @@ const IGNORED_OR_UNSUPPORTED_CSS_PROPERTIES: &[(&str, &str)] = &[
                             path: prop_ptr.clone(),
                             message: format!("Unsupported CSS unit '{}' in value \"{}\"", unit, s),
                             severity: ValidationSeverity::Error,
-                            suggestion: Some(format!("Unit '{}' cannot be resolved by the layout engine. Use px (e.g. \"32px\" or 32) or percentage (e.g. \"50%\").", unit)),
+                            suggestion: Some(format!("Unit '{}' cannot be resolved by the layout engine. Use px (e.g. \"32px\" or 32), percentage (e.g. \"50%\"), or a supported relative unit (em, rem, vh, vw, vmin, vmax).", unit)),
                             scene: scene.map(|s| s.to_string()),
                             scene_index,
                             node_id: node_id.map(|s| s.to_string()),

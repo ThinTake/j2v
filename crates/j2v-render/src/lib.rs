@@ -1114,6 +1114,71 @@ mod tests {
         ctx.extract_pixels(&mut buf).expect("extract pixels");
         assert!(buf.iter().any(|&b| b > 0));
     }
+
+    #[test]
+    fn test_relative_units_flow_through_layout_and_render() {
+        use crate::render_project_frame;
+        use j2v_types::parse_project_json;
+        use j2v_timeline::resolve_project;
+
+        let project_json = r##"{
+            "meta": { "width": 1000, "height": 500, "fps": 30, "rootFontSize": "20px" },
+            "scenes": [{
+                "id": "relative",
+                "duration": "1s",
+                "background": "#000000",
+                "nodes": [{
+                    "tag": "div",
+                    "id": "box",
+                    "style": {
+                        "width": "50vw",
+                        "height": "50vh",
+                        "padding": "1em",
+                        "fontSize": "2rem",
+                        "backgroundColor": "#22cc88"
+                    }
+                }]
+            }]
+        }"##;
+
+        let project = parse_project_json(project_json).expect("parse project JSON");
+        let resolved = resolve_project(&project).expect("resolve project");
+        let font_reg = FontRegistry::new();
+        let nodes: Vec<&j2v_timeline::types::ResolvedNode> =
+            resolved.scenes[0].nodes.iter().collect();
+        let layout = crate::layout_bridge::compute_scene_layout(&nodes, 1000.0, 500.0, &font_reg);
+        let rect = layout.node_bounds.get("box").expect("box layout");
+        // 50vw = 500 content px + 1em (40px) horizontal padding on each side.
+        assert!((rect.width() - 580.0).abs() < 1.0, "{rect:?}");
+        // 50vh = 250 content px + 40px vertical padding on each side.
+        assert!((rect.height() - 330.0).abs() < 1.0, "{rect:?}");
+
+        let mut ctx = RenderContext::new(1000, 500).unwrap();
+        let image_cache = ImageCache::new();
+        let video_cache = VideoCache::new();
+        let lottie_cache = LottieCache::new();
+        let svg_cache = SvgCache::new();
+        let qr_cache = QrMatrixCache::new();
+        let math_cache = crate::math_node::MathCache::new();
+        render_project_frame(
+            &resolved,
+            0.5,
+            &mut ctx,
+            &font_reg,
+            &image_cache,
+            &video_cache,
+            &lottie_cache,
+            &svg_cache,
+            &qr_cache,
+            &j2v_audio::AudioCache::new(),
+            &math_cache,
+        );
+
+        let mut buf = vec![0u8; 1000 * 500 * 4];
+        ctx.extract_pixels(&mut buf).expect("extract pixels");
+        let center = (250 * 1000 + 500) * 4;
+        assert!(buf[center + 1] > 100, "expected the green relative-unit box to render");
+    }
 }
 
 

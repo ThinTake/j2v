@@ -105,7 +105,7 @@ fn test_unsupported_css_unit() {
                     {
                         "tag": "p",
                         "style": {
-                            "fontSize": "2rem"
+                            "fontSize": "2ch"
                         }
                     }
                 ]
@@ -117,7 +117,37 @@ fn test_unsupported_css_unit() {
     assert!(!report.success);
     let unit_err = report.errors.iter().find(|e| e.path == "/scenes/0/nodes/0/style/fontSize");
     assert!(unit_err.is_some());
-    assert!(unit_err.unwrap().message.contains("Unsupported CSS unit 'rem'"));
+    assert!(unit_err.unwrap().message.contains("Unsupported CSS unit 'ch'"));
+}
+
+#[test]
+fn test_supported_relative_css_units() {
+    let project = json!({
+        "scenes": [
+            {
+                "id": "scene-1",
+                "nodes": [
+                    {
+                        "tag": "p",
+                        "style": {
+                            "fontSize": "2rem",
+                            "padding": "1em 2vh 3vw 4vmin",
+                            "width": "50%",
+                            "height": "10vmax"
+                        }
+                    }
+                ]
+            }
+        ]
+    });
+
+    let report = validate_project_value(&project);
+    let unit_errors: Vec<_> = report
+        .errors
+        .iter()
+        .filter(|e| e.message.contains("Unsupported CSS unit"))
+        .collect();
+    assert!(unit_errors.is_empty(), "{unit_errors:?}");
 }
 
 #[test]

@@ -93,7 +93,7 @@ Rules that explain almost everything:
 | `em` | 20px | 400 | Standalone em (use `<em>` inline instead) |
 | `code` | 20px | 400 | Standalone code (use `<code>` inline instead; the `code` *node* with highlighting is a different node — see `code-node.md`) |
 
-`th` defaults to 700 (see `table-node.md`). `fontSize` accepts px (`"28px"` or `28`); percentages fall back to the tag default. `fontWeight` accepts 100–900 or `bold`/`normal`.
+`th` defaults to 700 (see `table-node.md`). `fontSize` accepts px (`"28px"` or `28`), percentages, and relative units; `%`/`em` resolve against the parent font size. `fontWeight` accepts 100–900 or `bold`/`normal`.
 
 ## 4. Inline tags reference
 
@@ -133,7 +133,7 @@ Notes:
 | Style | Values | Effect |
 |---|---|---|
 | `fontFamily` | string | First-choice family; falls back through Google Sans → sans-serif → emoji → CJK → DejaVu/Liberation. `"monospace"`/`"ui-monospace"`/`"Noto Sans Mono"` select the mono stack. |
-| `fontSize` | px number/string | Point size. Percentages fall back to the tag default. |
+| `fontSize` | length | Point size. Accepts px (`"28px"` or `28`), percentage, `em`, `rem`, and viewport units. `em`/`%` resolve against the parent font size. |
 | `fontWeight` | 100–900, `bold`, `normal` | Mapped to Skia weights; then `bolder`→900, `lighter`→300. |
 | `fontStyle` | `italic` \| `oblique` \| `normal` | Slant. Italic and oblique render the same slant. |
 | `color` | color string | Base text color. Default white. |
@@ -186,7 +186,14 @@ Notes:
 
 ### Units
 
-Every length is **`px`**, a **percentage** (font-size % falls back to default), or a **bare number** (px). `em`/`rem`/`vh`/`pt` are rejected at load with the exact property path — see `table-node.md` §6.
+Lengths accept **px** (`"28px"` or `28`), **percentages**, and **relative units** (`em`, `rem`, `vh`, `vw`, `vmin`, `vmax`). Relative units resolve once in the computed-style pass:
+
+- `fontSize` resolves `em` and `%` against the **parent** font size.
+- Other `em` lengths use the node's own computed `fontSize`.
+- `rem` uses `meta.rootFontSize` (default **16px**).
+- Viewport units use `meta.width` / `meta.height`, with `vmin`/`vmax` choosing the smaller/larger.
+
+`ch`, `ex`, `pt`, `pc`, `cm`, `mm`, and `in` are rejected at load with the exact property path — see `table-node.md` §6.
 
 ## 6. Subscript and superscript
 

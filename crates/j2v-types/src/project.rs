@@ -67,8 +67,62 @@ pub struct ProjectMeta {
     pub fps: u32,
     #[serde(default = "default_background")]
     pub background: String,
+    /// Base font size used to resolve `rem` (and the root `em` context).
+    /// Accepts a number or a pixel string such as `"18px"`; defaults to 16px.
+    #[serde(
+        default,
+        deserialize_with = "deserialize_root_font_size_opt",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub root_font_size: Option<f32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tts: Option<TtsConfig>,
+}
+
+fn deserialize_root_font_size_opt<'de, D>(deserializer: D) -> Result<Option<f32>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    use serde::de::Error;
+    let v: Option<serde_json::Value> = serde::Deserialize::deserialize(deserializer)?;
+    match v {
+        None | Some(serde_json::Value::Null) => Ok(None),
+        Some(serde_json::Value::Number(n)) => {
+            let value = n
+                .as_f64()
+                .ok_or_else(|| D::Error::custom("Invalid rootFontSize number"))?
+                as f32;
+            if value.is_finite() && value > 0.0 {
+                Ok(Some(value))
+            } else {
+                Err(D::Error::custom("rootFontSize must be a positive number"))
+            }
+        }
+        Some(serde_json::Value::String(s)) => {
+            let trimmed = s.trim();
+            if trimmed.is_empty() {
+                return Ok(None);
+            }
+            let lower = trimmed.to_ascii_lowercase();
+            let number = lower.strip_suffix("px").map(str::trim).unwrap_or(&lower);
+            let value = number.parse::<f32>().map_err(|_| {
+                D::Error::custom(format!(
+                    "Invalid rootFontSize '{}' — use a number or a pixel value such as \"16px\"",
+                    s
+                ))
+            })?;
+            if value.is_finite() && value > 0.0 {
+                Ok(Some(value))
+            } else {
+                Err(D::Error::custom(
+                    "rootFontSize must be a positive number",
+                ))
+            }
+        }
+        _ => Err(D::Error::custom(
+            "expected number or pixel string for rootFontSize",
+        )),
+    }
 }
 
 impl Default for ProjectMeta {
@@ -79,6 +133,7 @@ impl Default for ProjectMeta {
             height: default_height(),
             fps: default_fps(),
             background: default_background(),
+            root_font_size: None,
             tts: None,
         }
     }
@@ -232,3 +287,42 @@ pub struct SupertonicConfig {
     pub timeout: Option<u64>,
 }
 
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn root_font_size_accepts_number_and_px_string() {
+        let meta: ProjectMeta = serde_json::from_value(serde_json::json!({ "rootFontSize": 18 }))
+            .expect("number should parse");
+        assert_eq!(meta.root_font_size, Some(18.0));
+
+        let meta: ProjectMeta =
+            serde_json::from_value(serde_json::json!({ "rootFontSize": "18px" }))
+                .expect("pixel string should parse");
+        assert_eq!(meta.root_font_size, Some(18.0));
+
+        let meta: ProjectMeta =
+            serde_json::from_value(serde_json::json!({ "rootFontSize": "18PX" }))
+                .expect("pixel unit should be case-insensitive");
+        assert_eq!(meta.root_font_size, Some(18.0));
+    }
+
+    #[test]
+    fn root_font_size_rejects_invalid_values() {
+        for value in [
+            serde_json::json!("1rem"),
+            serde_json::json!("50%"),
+            serde_json::json!("0"),
+            serde_json::json!("-2px"),
+            serde_json::json!(0),
+            serde_json::json!(-1),
+        ] {
+            let result = serde_json::from_value::<ProjectMeta>(
+                serde_json::json!({ "rootFontSize": value }),
+            );
+            assert!(result.is_err(), "rootFontSize {value} should be rejected");
+        }
+    }
+}

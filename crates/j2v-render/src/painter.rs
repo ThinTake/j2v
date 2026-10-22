@@ -264,6 +264,7 @@ pub fn resolve_padding_px(style: Option<&j2v_types::style::Style>, width: f32, h
         match lp {
             j2v_types::values::LengthPercentage::Points(pts) => pts,
             j2v_types::values::LengthPercentage::Percent(pct) => pct * basis,
+            j2v_types::values::LengthPercentage::Relative(_) => 0.0,
         }
     };
     let top = resolve_side(s.padding_top, p_all.top, height);

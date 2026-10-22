@@ -67,7 +67,7 @@ j2v validate project.json --json
 - **Actionable Fix Suggestions**: Automatically diagnoses common mistakes and proposes concrete fixes:
   - Misplaced attributes (e.g. `src` at node root instead of inside `attrs`)
   - CSS positioning errors (e.g. `x`/`y` in styles instead of `left`/`top` with absolute positioning or `transform: translate(...)`)
-  - Unsupported CSS units (flags `rem`, `vh`, `vw`, `em` and suggests converting to fixed pixels `px`)
+  - Unsupported CSS units (flags `ch`, `ex`, `pt`, `pc`, `cm`, `mm`, `in` and suggests `px`, `%`, or a supported relative unit)
   - CSS transforms shorthand (flags transform objects like `{"x": 100}` and suggests unified string syntax `"translateX(100px)"`)
 - **Fuzzy Typo Matching**: Levenshtein-distance matching suggests closest valid names for:
   - CSS properties (converts kebab-case like `font-size` to camelCase `fontSize`, or catches typos like `colr` -&gt; `color`)

@@ -646,6 +646,7 @@ pub fn render_captions_node(
         .map(|s| match s {
             j2v_types::values::LengthPercentage::Points(p) => p,
             j2v_types::values::LengthPercentage::Percent(p) => (h * p).max(8.0),
+            j2v_types::values::LengthPercentage::Relative(_) => 0.0,
         })
         .unwrap_or(24.0)
         .max(1.0);

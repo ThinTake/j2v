@@ -149,6 +149,7 @@ pub fn render_callout_node(
         .map(|s| match s {
             j2v_types::values::LengthPercentage::Points(p) => p,
             j2v_types::values::LengthPercentage::Percent(p) => p.max(8.0),
+            j2v_types::values::LengthPercentage::Relative(_) => 0.0,
         })
         .unwrap_or_else(|| attr_f64(attrs, "fontSize").map(|v| v as f32).unwrap_or(20.0).max(1.0));
     let font_family = style

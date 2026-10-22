@@ -358,11 +358,19 @@ fn parse_single_placement(token: &str) -> tf::GridPlacement {
     }
 }
 
+fn debug_unresolved_relative(rel: j2v_types::values::RelativeLength) {
+    debug_assert!(false, "unresolved relative length reached layout: {}", rel);
+}
+
 fn convert_dimension(dim: Option<LengthPercentageAuto>) -> tf::Dimension {
     match dim {
         Some(LengthPercentageAuto::Points(pts)) => tf::Dimension::Length(pts),
         Some(LengthPercentageAuto::Percent(pct)) => tf::Dimension::Percent(pct),
         Some(LengthPercentageAuto::Auto) | None => tf::Dimension::Auto,
+        Some(LengthPercentageAuto::Relative(rel)) => {
+            debug_unresolved_relative(rel);
+            tf::Dimension::Length(0.0)
+        }
     }
 }
 
@@ -370,6 +378,10 @@ fn convert_length(len: Option<j2v_types::values::LengthPercentage>) -> tf::Lengt
     match len {
         Some(j2v_types::values::LengthPercentage::Points(pts)) => tf::LengthPercentage::Length(pts),
         Some(j2v_types::values::LengthPercentage::Percent(pct)) => tf::LengthPercentage::Percent(pct),
+        Some(j2v_types::values::LengthPercentage::Relative(rel)) => {
+            debug_unresolved_relative(rel);
+            tf::LengthPercentage::Length(0.0)
+        }
         None => tf::LengthPercentage::Length(0.0),
     }
 }
@@ -379,6 +391,10 @@ fn convert_margin(len: Option<LengthPercentageAuto>) -> tf::LengthPercentageAuto
         Some(LengthPercentageAuto::Points(pts)) => tf::LengthPercentageAuto::Length(pts),
         Some(LengthPercentageAuto::Percent(pct)) => tf::LengthPercentageAuto::Percent(pct),
         Some(LengthPercentageAuto::Auto) => tf::LengthPercentageAuto::Auto,
+        Some(LengthPercentageAuto::Relative(rel)) => {
+            debug_unresolved_relative(rel);
+            tf::LengthPercentageAuto::Length(0.0)
+        }
         None => tf::LengthPercentageAuto::Length(0.0),
     }
 }
@@ -388,6 +404,10 @@ fn convert_inset(len: Option<LengthPercentageAuto>) -> tf::LengthPercentageAuto 
         Some(LengthPercentageAuto::Points(pts)) => tf::LengthPercentageAuto::Length(pts),
         Some(LengthPercentageAuto::Percent(pct)) => tf::LengthPercentageAuto::Percent(pct),
         Some(LengthPercentageAuto::Auto) | None => tf::LengthPercentageAuto::Auto,
+        Some(LengthPercentageAuto::Relative(rel)) => {
+            debug_unresolved_relative(rel);
+            tf::LengthPercentageAuto::Auto
+        }
     }
 }
 
