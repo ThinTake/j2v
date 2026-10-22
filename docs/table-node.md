@@ -148,9 +148,9 @@ Reproduced exactly, so a project looks the same here as in the JS (browser) rend
 | `th, td` padding | `1px` | Set `padding` per cell for anything readable. |
 | `border-collapse` | `separate` | ⇒ `border-spacing: 2px`: half a gap outside the grid, a full gap between cells. |
 | `th` font-weight | `700` (bold) | Overridden by an explicit `fontWeight` on the cell. |
-| `th` text-align | `center` | **Headers center by default** while `td` cells follow the table's `text-align` (left). Set `textAlign` on the `th` to match your data. |
+| `th` text-align | `center` | **Headers center by default** while `td` cells follow the inherited `text-align` (left, or the table/ancestor's value). Set `textAlign` on the `th` to match your data. |
 | `vertical-align` | `middle` | Cell content is centered in its row. |
-| font size / color | engine defaults (20px, white) | Inherited down `table → section → row → cell`. |
+| font size / color / weight | inherited | Inherited from the nearest ancestor: `table → section → row → cell`. The root is 16px / 400 / white (or `meta.rootColor`). A table is a cascade boundary: it inherits from its parent and then passes its computed text style down to its cells. |
 
 ## 4. Structure rules
 
@@ -210,7 +210,7 @@ Every length accepts **pixels** (`"18px"` or `18`), a **percentage** (`"50%"` on
 
 | Unit | Resolves against |
 | :--- | :--- |
-| `em` | The cell's computed `fontSize` |
+| `em` | The cell's computed `fontSize` (inherited from the table unless overridden) |
 | `rem` | `meta.rootFontSize`, default **16px** |
 | `vh` / `vw` | Project canvas height / width |
 | `vmin` / `vmax` | The smaller / larger canvas dimension |
@@ -222,7 +222,7 @@ Project parsing error: Validation error: scenes[0].nodes[0].children[1].style.pa
   "1ch" uses "ch", which the engine cannot resolve — use px, %, em, rem, vh, vw, vmin, vmax, or a plain number
 ```
 
-Set `meta.rootFontSize` (number or pixel string) when your design uses a root size other than 16px.
+Set `meta.rootFontSize` (number or pixel string) when your design uses a root size other than 16px, and `meta.rootColor` to change the inherited base text color (default white).
 
 ### On `<table>`
 

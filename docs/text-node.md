@@ -52,9 +52,9 @@ Three things in that snippet are doing most of the work:
 
 | Snippet | Why |
 |---|---|
-| `"tag": "h1"` vs `"tag": "p"` | The tag picks size/weight defaults (§3). Override everything with `style`. |
+| `"tag": "h1"` vs `"tag": "p"` | The tag picks browser UA size/weight defaults (§3). Override everything with `style`. |
 | `content` with `<code>`, `<sup>`, `<span color>` | Inline HTML (§4). Only allowlisted tags render; the rest shows literally. |
-| `"textAlign": "center"` | Alignment is per node (§5). The default is `left`. |
+| `"textAlign": "center"` | Alignment is inherited; set it on a container and descendants follow (§5). The default is `left`. |
 
 ## 2. The mental model (30 seconds)
 
@@ -64,7 +64,7 @@ A text node is a **shaped paragraph**:
 { tag, content, style }  →  transform → inline spans → shape → layout → paint
 ```
 
-1. **Tag** chooses the defaults (h1 is 72px/800, p is 24px/400).
+1. **Tag** applies the browser UA declarations (h1 is `2em`/700, p inherits, root is 16px/400).
 2. **`content`** is the text. Inline `<tags>` inside it change spans mid-line.
 3. **`style`** controls the whole paragraph (size, color, spacing, alignment, effects).
 4. The engine shapes with HarfBuzz (ligatures, BiDi, emoji/CJK fallback), lays out at the node's box width (wrapping, clamp, balance), caches the result, and paints pills, decorations, shadows and shifted runs.
@@ -78,22 +78,32 @@ Rules that explain almost everything:
 
 ## 3. Node tags and defaults
 
-| Tag | Default size | Default weight | Notes |
+| Tag | UA `font-size` | UA `font-weight` | Notes |
 |---|---|---|---|
-| `h1` | 72px | 800 | Page hero |
-| `h2` | 54px | 750 | Section title |
-| `h3` | 42px | 700 | Card title |
-| `h4` | 34px | 650 | |
-| `h5` | 28px | 600 | |
-| `h6` | 22px | 600 | Eyebrow-adjacent |
-| `p` | 24px | 400 | Body copy |
-| `text`, `span`, `div` | 20px | 400 | Generic runs (any other non-special tag with `content` also renders as text) |
-| `li` | 20px | 400 | List item (no bullets drawn — add your own `• `) |
-| `strong` | 20px | 400 | Standalone strong (use `<strong>` inline instead) |
-| `em` | 20px | 400 | Standalone em (use `<em>` inline instead) |
-| `code` | 20px | 400 | Standalone code (use `<code>` inline instead; the `code` *node* with highlighting is a different node — see `code-node.md`) |
+| `h1` | `2em` (32px at root 16) | 700 | Page hero |
+| `h2` | `1.5em` (24px) | 700 | Section title |
+| `h3` | `1.17em` (18.72px) | 700 | Card title |
+| `h4` | `1em` (16px) | 700 | |
+| `h5` | `0.83em` (13.28px) | 700 | |
+| `h6` | `0.67em` (10.72px) | 700 | Eyebrow-adjacent |
+| `p` | inherit | inherit | Body copy |
+| `text`, `span`, `div` | inherit | inherit | Generic runs (any other non-special tag with `content` also renders as text) |
+| `li` | inherit | inherit | List item (no bullets drawn — add your own `• `) |
+| `strong`, `b` | inherit | 700 | Standalone strong (use `<strong>` inline instead) |
+| `em`, `i` | inherit | inherit | Italic slant; standalone em (use `<em>` inline instead) |
+| `code` | inherit | inherit | Standalone code (use `<code>` inline instead; the `code` *node* with highlighting is a different node — see `code-node.md`) |
 
-`th` defaults to 700 (see `table-node.md`). `fontSize` accepts px (`"28px"` or `28`), percentages, and relative units; `%`/`em` inside `fontSize` resolve against the parent font size. When `fontSize` is omitted, the tag default above is both the rendered size and the `em` base for other properties (for example, `paddingTop: "1em"` on an `h1` is 72px). `fontWeight` accepts 100–900 or `bold`/`normal`.
+These are **UA stylesheet declarations**, applied by the same cascade as everything else:
+
+```
+own style  >  UA tag declaration  >  inherited value  >  root default (16px / 400 / meta.rootColor or white)
+```
+
+Heading sizes are relative to the **parent's computed size**, exactly like the browser: inside a `fontSize: "40px"` container, `h1` is 80px and `h2` is 60px. `p`, `div`, `span`, `text`, and `li` inherit the parent's size and weight. `th` defaults to weight 700 (see `table-node.md`).
+
+`fontSize` accepts px (`"28px"` or `28`), percentages, and relative units; `%`/`em` inside `fontSize` resolve against the parent font size. When `fontSize` is omitted the computed size is inherited (headings multiply it by the ratios above), and that computed size is the `em` base for other properties — for example, `paddingTop: "1em"` on an `h1` at the root is 32px. `fontWeight` accepts 100–900 or `bold`/`normal`.
+
+Text properties inherit: `color`, `fontFamily`, `fontSize`, `fontWeight`, `fontStyle`, `lineHeight`, `letterSpacing`, `wordSpacing`, `textAlign`, `direction`, `textTransform`, `fontVariantNumeric`, `fontFeatureSettings`, `textShadow`, `whiteSpace`, `wordBreak`, `overflowWrap`, and `visibility`. Set them on a container once instead of repeating them on every child.
 
 ## 4. Inline tags reference
 
@@ -133,10 +143,10 @@ Notes:
 | Style | Values | Effect |
 |---|---|---|
 | `fontFamily` | string | First-choice family; falls back through Google Sans → sans-serif → emoji → CJK → DejaVu/Liberation. `"monospace"`/`"ui-monospace"`/`"Noto Sans Mono"` select the mono stack. |
-| `fontSize` | length | Point size. Accepts px (`"28px"` or `28`), percentage, `em`, `rem`, and viewport units. `em`/`%` resolve against the parent font size. |
-| `fontWeight` | 100–900, `bold`, `normal` | Mapped to Skia weights; then `bolder`→900, `lighter`→300. |
-| `fontStyle` | `italic` \| `oblique` \| `normal` | Slant. Italic and oblique render the same slant. |
-| `color` | color string | Base text color. Default white. |
+| `fontSize` | length | Point size. Accepts px (`"28px"` or `28`), percentage, `em`, `rem`, and viewport units. `em`/`%` resolve against the parent font size; omit it to inherit. |
+| `fontWeight` | 100–900, `bold`, `normal` | Mapped to Skia weights; then `bolder`→900, `lighter`→300. Inherited when omitted. |
+| `fontStyle` | `italic` \| `oblique` \| `normal` | Slant. Italic and oblique render the same slant. Inherited. |
+| `color` | color string | Base text color. Inherited; root defaults to white or `meta.rootColor`. |
 | `opacity` | 0–1 | Whole-node fade (composited layer). |
 
 ### Spacing and case
@@ -155,8 +165,8 @@ Notes:
 
 | Style | Values | Effect |
 |---|---|---|
-| `textAlign` | `left` \| `center` \| `right` \| `justify` | Paragraph alignment. Default `left`. |
-| `direction` | `rtl` \| `ltr` | Base direction for BiDi (Arabic/Hebrew + `textAlign: right`). |
+| `textAlign` | `left` \| `center` \| `right` \| `justify` | Paragraph alignment. Inherited; default `left`. |
+| `direction` | `rtl` \| `ltr` | Base direction for BiDi (Arabic/Hebrew + `textAlign: right`). Inherited; default `ltr`. |
 
 ### Decoration, shadow, outline
 
@@ -189,7 +199,7 @@ Notes:
 Lengths accept **px** (`"28px"` or `28`), **percentages**, and **relative units** (`em`, `rem`, `vh`, `vw`, `vmin`, `vmax`). Relative units resolve once in the computed-style pass:
 
 - `fontSize` resolves `em` and `%` against the **parent** font size.
-- Other `em` lengths use the node's own computed `fontSize`. For text nodes without an explicit `fontSize`, that is the tag default from §3 (`h1` 72px, `p` 24px, generic 20px); containers without text inherit the parent size.
+- Other `em` lengths use the node's own computed `fontSize`. When `fontSize` is omitted, the computed size is inherited (headings multiply the parent size by the UA ratios in §3); at the root that is 16px.
 - `rem` uses `meta.rootFontSize` (default **16px**).
 - Viewport units use `meta.width` / `meta.height`, with `vmin`/`vmax` choosing the smaller/larger.
 
@@ -309,7 +319,7 @@ Determinism: shaping + layout are memoized per scene and paragraph cache is cont
 
 ## 11. Parity with the JS renderer
 
-Matches the browser/JS behavior for: the tag set and defaults, the inline allowlist semantics (unknown tags literal, unclosed extend), nesting, BiDi/RTL, emoji/CJK fallback, wrapping, balance/pretty, clamp/ellipsis, transforms, shadows, strokes, gradient fills, tabular figures, entrance presets, `typewriter` wipe and `typing` reveal.
+Matches browser CSS behavior for: the tag set and defaults, the inline allowlist semantics (unknown tags literal, unclosed extend), nesting, BiDi/RTL, emoji/CJK fallback, wrapping, balance/pretty, clamp/ellipsis, transforms, shadows, strokes, gradient fills, tabular figures, entrance presets, `typewriter` wipe and `typing` reveal.
 
 Deliberate differences and engine gaps found while building the showcase:
 
@@ -322,7 +332,7 @@ Deliberate differences and engine gaps found while building the showcase:
 | Italic vs oblique | Same synthesized slant (no true-italic cut in the bundled face). |
 | Extreme font weights | 100 vs 900 may look identical if the face lacks those cuts — prefer 400 vs 700 for visible contrast. |
 | `textDecoration: none` | Clears even `<u>` spans (spans inherit-OR from base). |
-| Font sizes | Engine default 20px vs browser 16px — set `fontSize` explicitly. |
+| CSS cascade | Inherited properties are computed once (static): animating an inherited property on a container does not re-cascade to children. Animate the text node itself. |
 
 ## 12. Troubleshooting
 
@@ -342,7 +352,7 @@ Deliberate differences and engine gaps found while building the showcase:
 
 | Term | Meaning |
 |---|---|
-| **UA default** | Browser value when unset (here: tag sizes/weights in §3). |
+| **UA default** | Browser stylesheet declaration when unset (here: tag sizes/weights in §3). |
 | **Inline tag** | Markup inside `content` restyling part of a line (§4). |
 | **Run** | Maximal same-style slice of a line; sub/sup runs get their own shaped paragraph. |
 | **Pill** | Rounded highlight behind `code`/`kbd` runs, drawn post-layout. |

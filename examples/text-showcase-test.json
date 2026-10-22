@@ -1187,7 +1187,7 @@
                   "children": [
                     {
                       "tag": "h3",
-                      "content": "The h1–h6 ladder (default sizes)",
+                      "content": "The h1–h6 ladder (UA defaults)",
                       "style": {
                         "color": "#fde68a",
                         "fontSize": "25px",
@@ -1197,42 +1197,42 @@
                     },
                     {
                       "tag": "h1",
-                      "content": "h1 · 72px / 800",
+                      "content": "h1 · 2em / 700",
                       "style": {
                         "color": "#ffffff"
                       }
                     },
                     {
                       "tag": "h2",
-                      "content": "h2 · 54px / 750",
+                      "content": "h2 · 1.5em / 700",
                       "style": {
                         "color": "#f3f4f6"
                       }
                     },
                     {
                       "tag": "h3",
-                      "content": "h3 · 42px / 700",
+                      "content": "h3 · 1.17em / 700",
                       "style": {
                         "color": "#e5e7eb"
                       }
                     },
                     {
                       "tag": "h4",
-                      "content": "h4 · 34px / 650",
+                      "content": "h4 · 1em / 700",
                       "style": {
                         "color": "#d1d5db"
                       }
                     },
                     {
                       "tag": "h5",
-                      "content": "h5 · 28px / 600",
+                      "content": "h5 · 0.83em / 700",
                       "style": {
                         "color": "#9ca3af"
                       }
                     },
                     {
                       "tag": "h6",
-                      "content": "h6 · 22px / 600",
+                      "content": "h6 · 0.67em / 700",
                       "style": {
                         "color": "#6b7280"
                       }

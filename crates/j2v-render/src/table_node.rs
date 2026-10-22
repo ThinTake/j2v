@@ -99,7 +99,7 @@ pub const UA_CELL_PADDING: f32 = 1.0;
 /// HTML UA sheet: `table { border-collapse: separate; border-spacing: 2px }`.
 pub const UA_BORDER_SPACING: f32 = 2.0;
 /// Engine default text size (matches the generic text node default).
-pub const UA_FONT_SIZE: f32 = 20.0;
+pub const UA_FONT_SIZE: f32 = j2v_types::style::DEFAULT_TEXT_FONT_SIZE;
 
 /// Inline tags kept by `sanitizeContent` (`table.ts` `SAFE_INLINE_TAGS`).
 pub const SAFE_INLINE_TAGS: [&str; 12] = [
@@ -265,6 +265,9 @@ pub fn inherit_style(base: &Style, child: Option<&Style>) -> Style {
         text_decoration_thickness,
         text_shadow,
         baseline_shift,
+        visibility,
+        word_break,
+        overflow_wrap,
     );
     out
 }

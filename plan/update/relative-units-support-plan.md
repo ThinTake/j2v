@@ -1,5 +1,7 @@
 Here's the implementation plan I'd recommend, incorporating your choices.
 
+> **Update (CSS text cascade):** the computed pass now also performs the CSS text cascade (inheritance, UA heading sizes/weights, `meta.rootColor`). See `.opencode/plan/css-text-inheritance.md`. `ch`/`ex` remain unsupported.
+
 ## 1. Length representation (`crates/j2v-types/src/values.rs`)
 
 Add a unit-preserving representation so parsing doesn't lose information before the computed pass:

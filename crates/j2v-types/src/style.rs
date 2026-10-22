@@ -55,23 +55,75 @@ where
     }
 }
 
-/// Engine default font size for generic text nodes.
-pub const DEFAULT_TEXT_FONT_SIZE: f32 = 20.0;
+/// Root/body font size used when neither `meta.rootFontSize` nor an ancestor
+/// declares a size. Matches the browser's default `16px`.
+pub const DEFAULT_TEXT_FONT_SIZE: f32 = 16.0;
 
-/// UA-sheet default font size for a tag. This is the size the painter and
-/// layout engine use when a node has no explicit `fontSize`, and therefore the
-/// base `em` must resolve against.
-pub fn default_font_size_for_tag(tag: &str) -> f32 {
-    match tag.to_ascii_lowercase().as_str() {
-        "h1" => 72.0,
-        "h2" => 54.0,
-        "h3" => 42.0,
-        "h4" => 34.0,
-        "h5" => 28.0,
-        "h6" => 22.0,
-        "p" => 24.0,
-        _ => DEFAULT_TEXT_FONT_SIZE,
+/// How a tag's UA stylesheet declares `font-size`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum UaFontSize {
+    /// No declaration: the computed font size is inherited from the parent.
+    Inherit,
+    /// Declared in `em`, relative to the parent's computed font size.
+    Em(f32),
+}
+
+/// The UA-sheet text declarations for a tag.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct UaTextDefaults {
+    pub font_size: UaFontSize,
+    /// `None` = inherit the parent's weight.
+    pub font_weight: Option<u16>,
+    /// `None` = inherit the parent's style.
+    pub font_style: Option<FontStyle>,
+    /// `None` = inherit the parent's alignment.
+    pub text_align: Option<TextAlign>,
+}
+
+/// Browser UA stylesheet for text tags, restricted to the properties j2v
+/// supports. Heading sizes are parent-relative `em` values, exactly like the
+/// HTML rendering spec; `p`/`div`/`span`/`text`/`li` inherit everything.
+pub fn ua_text_defaults(tag: &str) -> UaTextDefaults {
+    let (font_size, font_weight, font_style, text_align) = match tag.to_ascii_lowercase().as_str() {
+        "h1" => (UaFontSize::Em(2.0), Some(700), None, None),
+        "h2" => (UaFontSize::Em(1.5), Some(700), None, None),
+        "h3" => (UaFontSize::Em(1.17), Some(700), None, None),
+        "h4" => (UaFontSize::Em(1.0), Some(700), None, None),
+        "h5" => (UaFontSize::Em(0.83), Some(700), None, None),
+        "h6" => (UaFontSize::Em(0.67), Some(700), None, None),
+        "th" => (UaFontSize::Inherit, Some(700), None, Some(TextAlign::Center)),
+        "caption" => (UaFontSize::Inherit, None, None, Some(TextAlign::Center)),
+        "strong" | "b" => (UaFontSize::Inherit, Some(700), None, None),
+        "em" | "i" => (UaFontSize::Inherit, None, Some(FontStyle::Italic), None),
+        _ => (UaFontSize::Inherit, None, None, None),
+    };
+    UaTextDefaults {
+        font_size,
+        font_weight,
+        font_style,
+        text_align,
     }
+}
+
+/// Resolves a tag's UA `font-size` against the parent size. `None` means the
+/// tag inherits the parent's computed size.
+pub fn ua_font_size_for_tag(tag: &str, parent_font_size: f32) -> Option<f32> {
+    match ua_text_defaults(tag).font_size {
+        UaFontSize::Inherit => None,
+        UaFontSize::Em(ratio) => Some(parent_font_size * ratio),
+    }
+}
+
+/// UA-sheet default font size for a tag evaluated at the root size. Used as a
+/// defensive renderer fallback when a node tree did not go through the computed
+/// pass; normal rendering reads the computed `fontSize` instead.
+pub fn default_font_size_for_tag(tag: &str) -> f32 {
+    ua_font_size_for_tag(tag, DEFAULT_TEXT_FONT_SIZE).unwrap_or(DEFAULT_TEXT_FONT_SIZE)
+}
+
+/// UA-sheet default font weight for a tag (h1–h6/th/strong are bold).
+pub fn default_font_weight_for_tag(tag: &str) -> u16 {
+    ua_text_defaults(tag).font_weight.unwrap_or(400)
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -1189,6 +1241,36 @@ mod tests {
         assert_eq!(style_kebab.grid_column_gap, Some(LengthPercentage::Points(10.0)));
         assert_eq!(style_kebab.grid_area.as_deref(), Some("head"));
         assert_eq!(style_kebab.grid_template_areas.as_ref().unwrap().to_rows(), vec!["head head", "nav body"]);
+    }
+
+    #[test]
+    fn ua_text_defaults_match_the_browser_sheet() {
+        let cases = [
+            ("h1", 2.0, 700),
+            ("h2", 1.5, 700),
+            ("h3", 1.17, 700),
+            ("h4", 1.0, 700),
+            ("h5", 0.83, 700),
+            ("h6", 0.67, 700),
+        ];
+        for (tag, ratio, weight) in cases {
+            assert_eq!(ua_font_size_for_tag(tag, 16.0), Some(16.0 * ratio));
+            assert_eq!(default_font_weight_for_tag(tag), weight);
+        }
+
+        for tag in ["p", "text", "div", "span", "li"] {
+            assert_eq!(ua_font_size_for_tag(tag, 20.0), None);
+            assert_eq!(default_font_weight_for_tag(tag), 400);
+        }
+
+        assert_eq!(ua_font_size_for_tag("th", 20.0), None);
+        assert_eq!(default_font_weight_for_tag("th"), 700);
+        assert_eq!(ua_text_defaults("th").text_align, Some(TextAlign::Center));
+        assert_eq!(ua_text_defaults("caption").text_align, Some(TextAlign::Center));
+        assert_eq!(ua_text_defaults("em").font_style, Some(FontStyle::Italic));
+
+        assert_eq!(default_font_size_for_tag("h1"), 32.0);
+        assert_eq!(default_font_size_for_tag("p"), 16.0);
     }
 }
 

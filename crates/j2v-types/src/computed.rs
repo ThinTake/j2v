@@ -11,15 +11,17 @@ use regex::Regex;
 use crate::animation::PropertyAnimation;
 use crate::node::Node;
 use crate::style::{
-    default_font_size_for_tag, Perspective, Style, DEFAULT_TEXT_FONT_SIZE,
+    ua_font_size_for_tag, ua_text_defaults, Direction, FontStyle, FontVariantNumeric, FontWeight,
+    OverflowWrap, Perspective, Style, TextAlign, TextTransform, Visibility, WhiteSpace, WordBreak,
+    DEFAULT_TEXT_FONT_SIZE,
 };
 use crate::values::{
-    parse_length_token, BoxEdges, LengthPercentage, LengthPercentageAuto, RelativeLength,
+    parse_length_token, BoxEdges, Color, LengthPercentage, LengthPercentageAuto, RelativeLength,
     RelativeUnit,
 };
 
 /// Root font size used when `meta.rootFontSize` is absent.
-pub const DEFAULT_ROOT_FONT_SIZE: f32 = 16.0;
+pub const DEFAULT_ROOT_FONT_SIZE: f32 = DEFAULT_TEXT_FONT_SIZE;
 
 /// Viewport and root-font context used to resolve relative units.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -27,6 +29,8 @@ pub struct StyleContext {
     pub viewport_width: f32,
     pub viewport_height: f32,
     pub root_font_size: f32,
+    /// Computed `color` of the root element. `meta.rootColor`, else white.
+    pub root_color: Color,
 }
 
 impl StyleContext {
@@ -40,7 +44,14 @@ impl StyleContext {
             viewport_width,
             viewport_height,
             root_font_size,
+            root_color: Color::WHITE,
         }
+    }
+
+    /// Sets the root computed color used by the cascade (`meta.rootColor`).
+    pub fn with_root_color(mut self, color: Color) -> Self {
+        self.root_color = color;
+        self
     }
 
     fn viewport_base(&self, unit: RelativeUnit) -> f32 {
@@ -152,72 +163,71 @@ impl StyleContext {
     }
 }
 
-/// Resolves relative units for a tree of nodes in place.
-pub fn compute_node_styles(nodes: &mut [Node], ctx: &StyleContext) {
-    for node in nodes {
-        compute_one_node(node, ctx, ctx.root_font_size);
-    }
+/// Computed text properties inherited down the tree (the CSS cascade).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ComputedTextStyle {
+    pub font_size: f32,
+    pub font_family: String,
+    pub font_weight: u16,
+    pub font_style: Option<FontStyle>,
+    pub color: Color,
+    pub line_height: Option<LengthPercentage>,
+    pub letter_spacing: Option<LengthPercentage>,
+    pub word_spacing: Option<LengthPercentage>,
+    pub text_align: Option<TextAlign>,
+    pub direction: Option<Direction>,
+    pub text_transform: Option<TextTransform>,
+    pub font_variant_numeric: Option<FontVariantNumeric>,
+    pub font_feature_settings: Option<String>,
+    pub text_shadow: Option<String>,
+    pub white_space: Option<WhiteSpace>,
+    pub word_break: Option<WordBreak>,
+    pub overflow_wrap: Option<OverflowWrap>,
+    pub visibility: Option<Visibility>,
 }
 
-fn compute_one_node(node: &mut Node, ctx: &StyleContext, parent_font_size: f32) {
-    let own_font_size = match node.style.as_ref().and_then(|s| s.font_size) {
-        Some(font_size) => ctx.resolve_font_size(font_size, parent_font_size),
-        None => default_font_size_for_node(node, parent_font_size),
-    };
-
-    if let Some(style) = node.style.as_mut() {
-        if style.font_size.is_some() {
-            style.font_size = Some(LengthPercentage::Points(own_font_size));
+impl ComputedTextStyle {
+    fn root(ctx: &StyleContext) -> Self {
+        Self {
+            font_size: ctx.root_font_size,
+            font_family: "Google Sans".to_string(),
+            font_weight: 400,
+            font_style: None,
+            color: ctx.root_color,
+            line_height: None,
+            letter_spacing: None,
+            word_spacing: None,
+            text_align: None,
+            direction: None,
+            text_transform: None,
+            font_variant_numeric: None,
+            font_feature_settings: None,
+            text_shadow: None,
+            white_space: None,
+            word_break: None,
+            overflow_wrap: None,
+            visibility: None,
         }
-        resolve_style_lengths(style, ctx, own_font_size);
-    }
-
-    resolve_animation_lengths(&mut node.animations, ctx, own_font_size, parent_font_size);
-
-    for child in &mut node.children {
-        compute_one_node(child, ctx, own_font_size);
     }
 }
 
-/// The effective font size used for `em` when no explicit `fontSize` exists.
+/// Resolves relative units and computes inherited text styles for a tree of
+/// nodes in place.
+pub fn compute_node_styles(nodes: &mut [Node], ctx: &StyleContext) {
+    let root = ComputedTextStyle::root(ctx);
+    for node in nodes {
+        compute_one_node(node, ctx, &root, true);
+    }
+}
+
+/// Tags that paint their own content rather than plain text, and therefore
+/// define their own default typography (ticker 24, counter 32/700, math 32, …).
+/// Inherited `fontSize`/`fontWeight` are not materialized for them so those
+/// defaults survive; an explicit `fontSize`/`fontWeight` still wins.
 ///
-/// Tag-based text defaults (`h1` = 72px, `p` = 24px, generic = 20px) are what
-/// the renderer actually paints, so they must also be the `em` base. Container
-/// nodes without text inherit the parent size. Table internals inherit the
-/// table's computed size, which itself defaults to the generic 20px.
-fn default_font_size_for_node(node: &Node, parent_font_size: f32) -> f32 {
-    let tag = node.tag.to_ascii_lowercase();
-
-    if tag == "table" {
-        return DEFAULT_TEXT_FONT_SIZE;
-    }
-    if is_table_internal_tag(&tag) {
-        return parent_font_size;
-    }
-    if is_default_text_tag(&tag)
-        || (node.content.is_some() && !is_non_text_tag(&tag))
-    {
-        return default_font_size_for_tag(&tag);
-    }
-    parent_font_size
-}
-
-fn is_default_text_tag(tag: &str) -> bool {
-    matches!(
-        tag,
-        "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "text" | "span"
-    )
-}
-
-fn is_table_internal_tag(tag: &str) -> bool {
-    matches!(
-        tag,
-        "thead" | "tbody" | "tfoot" | "tr" | "td" | "th" | "caption" | "colgroup" | "col"
-    )
-}
-
-/// Tags whose `content` is not painted as ordinary text, matching the renderer.
-fn is_non_text_tag(tag: &str) -> bool {
+/// `<table>` is deliberately absent: it inherits metrics so `table_node` can
+/// cascade them to its cells.
+fn is_special_node_tag(tag: &str) -> bool {
     matches!(
         tag,
         "chart"
@@ -241,13 +251,153 @@ fn is_non_text_tag(tag: &str) -> bool {
             | "compare"
             | "waveform"
             | "captions"
-            | "table"
             | "math"
             | "typst"
             | "3d"
             | "particles"
             | "terminal"
     )
+}
+
+/// `inherit_text` is false inside `<table>` subtrees: cell-level inheritance is
+/// owned by `table_node` (which keeps the UA `th`/`caption` defaults), so we
+/// resolve units there but do not inject the outer cascade.
+fn compute_one_node(
+    node: &mut Node,
+    ctx: &StyleContext,
+    parent: &ComputedTextStyle,
+    inherit_text: bool,
+) {
+    let tag = node.tag.to_ascii_lowercase();
+    let ua = ua_text_defaults(&tag);
+    let is_special_node = is_special_node_tag(&tag);
+
+    // CSS font-size cascade: own value > UA declaration > inherited > root.
+    let own_font_size = match node.style.as_ref().and_then(|s| s.font_size) {
+        Some(font_size) => ctx.resolve_font_size(font_size, parent.font_size),
+        None => ua_font_size_for_tag(&tag, parent.font_size).unwrap_or(parent.font_size),
+    };
+    let had_own_font_size = node.style.as_ref().and_then(|s| s.font_size).is_some();
+
+    if let Some(style) = node.style.as_mut() {
+        resolve_style_lengths(style, ctx, own_font_size);
+    }
+
+    resolve_animation_lengths(&mut node.animations, ctx, own_font_size, parent.font_size);
+
+    let mut next = parent.clone();
+    next.font_size = own_font_size;
+
+    if inherit_text {
+        let style = node.style.get_or_insert_with(Style::default);
+
+        let own_weight = style.font_weight;
+        let font_weight = own_weight
+            .map(|w| w.to_u16())
+            .or(ua.font_weight)
+            .unwrap_or(parent.font_weight);
+
+        // Engine nodes (ticker, captions, counter, math, …) own their internal
+        // typography. Only an explicit size/weight overrides it; inherited
+        // metrics would otherwise replace their designed defaults.
+        if !is_special_node || had_own_font_size {
+            style.font_size = Some(LengthPercentage::Points(own_font_size));
+        }
+        if !is_special_node {
+            style.font_weight = Some(FontWeight::Numeric(font_weight));
+        }
+
+        let color = style.color.unwrap_or(parent.color);
+        style.color = Some(color);
+
+        if style.font_family.is_none() {
+            style.font_family = Some(parent.font_family.clone());
+        }
+        let font_style = style
+            .font_style
+            .or(ua.font_style)
+            .or(parent.font_style);
+        if style.font_style.is_none() {
+            style.font_style = font_style;
+        }
+        if style.line_height.is_none() {
+            style.line_height = parent.line_height;
+        }
+        if style.letter_spacing.is_none() {
+            style.letter_spacing = parent.letter_spacing;
+        }
+        if style.word_spacing.is_none() {
+            style.word_spacing = parent.word_spacing;
+        }
+        if style.text_align.is_none() {
+            style.text_align = ua.text_align.or(parent.text_align);
+        }
+        if style.direction.is_none() {
+            style.direction = parent.direction;
+        }
+        if style.text_transform.is_none() {
+            style.text_transform = parent.text_transform;
+        }
+        if style.font_variant_numeric.is_none() {
+            style.font_variant_numeric = parent.font_variant_numeric;
+        }
+        if style.font_feature_settings.is_none() {
+            style.font_feature_settings = parent.font_feature_settings.clone();
+        }
+        if style.text_shadow.is_none() {
+            style.text_shadow = parent.text_shadow.clone();
+        }
+        if style.white_space.is_none() {
+            style.white_space = parent.white_space;
+        }
+        if style.word_break.is_none() {
+            style.word_break = parent.word_break;
+        }
+        if style.overflow_wrap.is_none() {
+            style.overflow_wrap = parent.overflow_wrap;
+        }
+        if style.visibility.is_none() {
+            style.visibility = parent.visibility;
+        }
+
+        next.font_family = style
+            .font_family
+            .clone()
+            .unwrap_or_else(|| parent.font_family.clone());
+        next.font_weight = if is_special_node && own_weight.is_none() {
+            parent.font_weight
+        } else {
+            font_weight
+        };
+        next.font_style = style.font_style;
+        next.color = color;
+        next.line_height = style.line_height;
+        next.letter_spacing = style.letter_spacing;
+        next.word_spacing = style.word_spacing;
+        next.text_align = style.text_align;
+        next.direction = style.direction;
+        next.text_transform = style.text_transform;
+        next.font_variant_numeric = style.font_variant_numeric;
+        next.font_feature_settings = style.font_feature_settings.clone();
+        next.text_shadow = style.text_shadow.clone();
+        next.white_space = style.white_space;
+        next.word_break = style.word_break;
+        next.overflow_wrap = style.overflow_wrap;
+        next.visibility = style.visibility;
+    } else if had_own_font_size {
+        // Table internals keep their own explicit size, but inherit the rest
+        // through `table_node`'s cascade.
+        if let Some(style) = node.style.as_mut() {
+            style.font_size = Some(LengthPercentage::Points(own_font_size));
+        }
+    }
+
+    // `<table>` is a cascade boundary: the table itself inherits, but its
+    // internals keep table_node's own th/caption cascade.
+    let child_inherit = inherit_text && tag != "table";
+    for child in &mut node.children {
+        compute_one_node(child, ctx, &next, child_inherit);
+    }
 }
 
 fn map_lp<F>(slot: &mut Option<LengthPercentage>, f: F)
@@ -665,13 +815,13 @@ mod tests {
         );
         assert_eq!(
             nodes[0].children[0].style.as_ref().unwrap().padding_top,
-            Some(LengthPercentage::Points(12.0)),
-            "p without fontSize uses its 24px tag default, so 0.5em is 12px"
+            Some(LengthPercentage::Points(16.0)),
+            "p inherits the 32px parent, so 0.5em is 16px"
         );
     }
 
     #[test]
-    fn uses_tag_default_font_size_for_em() {
+    fn uses_css_ua_font_sizes_for_em() {
         let mut heading = node(Style {
             padding_top: Some(LengthPercentage::Relative(RelativeLength::new(
                 1.0,
@@ -713,18 +863,18 @@ mod tests {
 
         assert_eq!(
             nodes[0].style.as_ref().unwrap().padding_top,
-            Some(LengthPercentage::Points(72.0)),
-            "h1 should use the 72px tag default"
+            Some(LengthPercentage::Points(32.0)),
+            "h1 is 2em of the 16px root"
         );
         assert_eq!(
             nodes[1].style.as_ref().unwrap().padding_top,
-            Some(LengthPercentage::Points(24.0)),
-            "p should use the 24px tag default"
+            Some(LengthPercentage::Points(16.0)),
+            "p inherits the 16px root"
         );
         assert_eq!(
             nodes[2].style.as_ref().unwrap().padding_top,
-            Some(LengthPercentage::Points(20.0)),
-            "generic text should use the 20px default"
+            Some(LengthPercentage::Points(16.0)),
+            "generic text inherits the 16px root"
         );
         assert_eq!(
             nodes[3].style.as_ref().unwrap().padding_top,
@@ -751,6 +901,20 @@ mod tests {
         cell.tag = "td".to_string();
         table.children.push(cell);
 
+        let mut sized_cell = node(Style {
+            font_size: Some(LengthPercentage::Relative(RelativeLength::new(
+                1.5,
+                RelativeUnit::Em,
+            ))),
+            padding_top: Some(LengthPercentage::Relative(RelativeLength::new(
+                1.0,
+                RelativeUnit::Em,
+            ))),
+            ..Default::default()
+        });
+        sized_cell.tag = "td".to_string();
+        table.children.push(sized_cell);
+
         let mut nodes = vec![table];
         compute_node_styles(&mut nodes, &ctx());
 
@@ -758,6 +922,17 @@ mod tests {
             nodes[0].children[0].style.as_ref().unwrap().padding_top,
             Some(LengthPercentage::Points(26.0)),
             "td should inherit the table's computed font size"
+        );
+        let sized = nodes[0].children[1].style.as_ref().unwrap();
+        assert_eq!(
+            sized.font_size,
+            Some(LengthPercentage::Points(39.0)),
+            "an explicit td fontSize should still resolve against the table"
+        );
+        assert_eq!(
+            sized.padding_top,
+            Some(LengthPercentage::Points(39.0)),
+            "the em base follows the td's explicit size"
         );
     }
 
@@ -871,6 +1046,84 @@ mod tests {
     }
 
     #[test]
+    fn ua_em_is_italic() {
+        let mut nodes = vec![child("em", None), child("i", None)];
+        compute_node_styles(&mut nodes, &ctx());
+        for node in &nodes {
+            assert_eq!(
+                node.style.as_ref().unwrap().font_style,
+                Some(crate::style::FontStyle::Italic),
+                "{} should be italic",
+                node.tag
+            );
+        }
+    }
+
+    #[test]
+    fn special_nodes_keep_their_default_metrics() {
+        let mut parent = child(
+            "div",
+            Some(Style {
+                font_size: Some(LengthPercentage::Points(40.0)),
+                font_weight: Some(crate::style::FontWeight::Numeric(300)),
+                color: Some(Color::from_hex("#ff0000").unwrap()),
+                ..Default::default()
+            }),
+        );
+        parent.children.push(child("ticker", None));
+        parent.children.push(child("counter", None));
+
+        let mut nodes = vec![parent];
+        compute_node_styles(&mut nodes, &ctx());
+
+        for node in &nodes[0].children {
+            let style = node.style.as_ref().unwrap();
+            assert_eq!(style.font_size, None, "{} keeps its own size", node.tag);
+            assert_eq!(
+                style.font_weight, None,
+                "{} keeps its own weight",
+                node.tag
+            );
+            // Non-metric inherited text still applies.
+            assert_eq!(style.color, Some(Color::from_hex("#ff0000").unwrap()));
+        }
+    }
+
+    #[test]
+    fn special_nodes_honor_explicit_metrics() {
+        let mut ticker = child(
+            "ticker",
+            Some(Style {
+                font_size: Some(LengthPercentage::Relative(RelativeLength::new(
+                    2.0,
+                    RelativeUnit::Em,
+                ))),
+                font_weight: Some(crate::style::FontWeight::Numeric(700)),
+                ..Default::default()
+            }),
+        );
+        ticker.children.clear();
+        let mut parent = child(
+            "div",
+            Some(Style {
+                font_size: Some(LengthPercentage::Points(40.0)),
+                ..Default::default()
+            }),
+        );
+        parent.children.push(ticker);
+
+        let mut nodes = vec![parent];
+        compute_node_styles(&mut nodes, &ctx());
+
+        let style = nodes[0].children[0].style.as_ref().unwrap();
+        assert_eq!(style.font_size, Some(LengthPercentage::Points(80.0)));
+        assert_eq!(
+            style.font_weight,
+            Some(crate::style::FontWeight::Numeric(700))
+        );
+    }
+
+    #[test]
     fn pass_is_idempotent() {
         let mut nodes = vec![node(Style {
             font_size: Some(LengthPercentage::Relative(RelativeLength::new(2.0, RelativeUnit::Rem))),
@@ -881,5 +1134,231 @@ mod tests {
         let once = nodes[0].style.clone();
         compute_node_styles(&mut nodes, &ctx());
         assert_eq!(nodes[0].style, once);
+    }
+
+    fn points(value: Option<LengthPercentage>) -> f32 {
+        match value {
+            Some(LengthPercentage::Points(p)) => p,
+            other => panic!("expected points, got {other:?}"),
+        }
+    }
+
+    fn child(tag: &str, style: Option<Style>) -> Node {
+        Node {
+            tag: tag.to_string(),
+            style,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn css_heading_sizes_and_weights_follow_ua_sheet() {
+        let mut parent = child(
+            "div",
+            Some(Style {
+                font_size: Some(LengthPercentage::Points(40.0)),
+                ..Default::default()
+            }),
+        );
+        for tag in ["h1", "h2", "h3", "h4", "h5", "h6"] {
+            parent.children.push(child(tag, None));
+        }
+
+        let mut nodes = vec![parent];
+        compute_node_styles(&mut nodes, &ctx());
+
+        let expected = [80.0, 60.0, 46.8, 40.0, 33.2, 26.8];
+        for (node, size) in nodes[0].children.iter().zip(expected) {
+            let style = node.style.as_ref().unwrap();
+            assert!(
+                (points(style.font_size) - size).abs() < 0.01,
+                "{} should be {size}px, got {:?}",
+                node.tag,
+                style.font_size
+            );
+            assert_eq!(
+                style.font_weight,
+                Some(crate::style::FontWeight::Numeric(700)),
+                "{} should be bold",
+                node.tag
+            );
+        }
+    }
+
+    #[test]
+    fn paragraph_inherits_parent_size_and_weight() {
+        let mut parent = child(
+            "div",
+            Some(Style {
+                font_size: Some(LengthPercentage::Points(40.0)),
+                font_weight: Some(crate::style::FontWeight::Numeric(300)),
+                ..Default::default()
+            }),
+        );
+        parent.children.push(child("p", None));
+        parent.children.push(child(
+            "p",
+            Some(Style {
+                font_size: Some(LengthPercentage::Relative(RelativeLength::new(
+                    1.5,
+                    RelativeUnit::Em,
+                ))),
+                font_weight: Some(crate::style::FontWeight::Numeric(700)),
+                ..Default::default()
+            }),
+        ));
+
+        let mut nodes = vec![parent];
+        compute_node_styles(&mut nodes, &ctx());
+
+        let inherited = nodes[0].children[0].style.as_ref().unwrap();
+        assert_eq!(points(inherited.font_size), 40.0);
+        assert_eq!(
+            inherited.font_weight,
+            Some(crate::style::FontWeight::Numeric(300))
+        );
+
+        let explicit = nodes[0].children[1].style.as_ref().unwrap();
+        assert_eq!(points(explicit.font_size), 60.0);
+        assert_eq!(
+            explicit.font_weight,
+            Some(crate::style::FontWeight::Numeric(700))
+        );
+    }
+
+    #[test]
+    fn inherits_all_supported_text_properties() {
+        use crate::style::{
+            Direction, FontStyle, FontVariantNumeric, OverflowWrap, TextAlign, TextTransform,
+            Visibility, WhiteSpace, WordBreak,
+        };
+
+        let parent = child(
+            "div",
+            Some(Style {
+                font_size: Some(LengthPercentage::Points(40.0)),
+                font_weight: Some(crate::style::FontWeight::Numeric(300)),
+                font_style: Some(FontStyle::Italic),
+                font_family: Some("Inter".to_string()),
+                color: Some(Color::from_hex("#ff0000").unwrap()),
+                line_height: Some(LengthPercentage::Points(1.5)),
+                letter_spacing: Some(LengthPercentage::Relative(RelativeLength::new(
+                    0.1,
+                    RelativeUnit::Em,
+                ))),
+                word_spacing: Some(LengthPercentage::Relative(RelativeLength::new(
+                    0.25,
+                    RelativeUnit::Em,
+                ))),
+                text_align: Some(TextAlign::Center),
+                direction: Some(Direction::Rtl),
+                text_transform: Some(TextTransform::Uppercase),
+                font_variant_numeric: Some(FontVariantNumeric::TabularNums),
+                font_feature_settings: Some("'kern'".to_string()),
+                text_shadow: Some("0 0 1px #000".to_string()),
+                white_space: Some(WhiteSpace::Pre),
+                word_break: Some(WordBreak::BreakAll),
+                overflow_wrap: Some(OverflowWrap::Anywhere),
+                visibility: Some(Visibility::Hidden),
+                ..Default::default()
+            }),
+        )
+        .with_child(child("p", None));
+
+        let mut nodes = vec![parent];
+        compute_node_styles(&mut nodes, &ctx());
+
+        let style = nodes[0].children[0].style.as_ref().unwrap();
+        assert_eq!(points(style.font_size), 40.0);
+        assert_eq!(
+            style.font_weight,
+            Some(crate::style::FontWeight::Numeric(300))
+        );
+        assert_eq!(style.font_style, Some(FontStyle::Italic));
+        assert_eq!(style.font_family.as_deref(), Some("Inter"));
+        assert_eq!(style.color, Some(Color::from_hex("#ff0000").unwrap()));
+        assert_eq!(style.line_height, Some(LengthPercentage::Points(1.5)));
+        assert_eq!(style.letter_spacing, Some(LengthPercentage::Points(4.0)));
+        assert_eq!(style.word_spacing, Some(LengthPercentage::Points(10.0)));
+        assert_eq!(style.text_align, Some(TextAlign::Center));
+        assert_eq!(style.direction, Some(Direction::Rtl));
+        assert_eq!(style.text_transform, Some(TextTransform::Uppercase));
+        assert_eq!(
+            style.font_variant_numeric,
+            Some(FontVariantNumeric::TabularNums)
+        );
+        assert_eq!(style.font_feature_settings.as_deref(), Some("'kern'"));
+        assert_eq!(style.text_shadow.as_deref(), Some("0 0 1px #000"));
+        assert_eq!(style.white_space, Some(WhiteSpace::Pre));
+        assert_eq!(style.word_break, Some(WordBreak::BreakAll));
+        assert_eq!(style.overflow_wrap, Some(OverflowWrap::Anywhere));
+        assert_eq!(style.visibility, Some(Visibility::Hidden));
+    }
+
+    #[test]
+    fn root_defaults_and_root_color() {
+        let mut nodes = vec![child("div", None)];
+        compute_node_styles(
+            &mut nodes,
+            &ctx().with_root_color(Color::from_hex("#00ff00").unwrap()),
+        );
+
+        let style = nodes[0].style.as_ref().unwrap();
+        assert_eq!(points(style.font_size), 16.0);
+        assert_eq!(
+            style.font_weight,
+            Some(crate::style::FontWeight::Numeric(400))
+        );
+        assert_eq!(style.font_family.as_deref(), Some("Google Sans"));
+        assert_eq!(style.color, Some(Color::from_hex("#00ff00").unwrap()));
+        assert_eq!(style.text_align, None);
+    }
+
+    #[test]
+    fn table_is_a_cascade_boundary() {
+        use crate::style::TextAlign;
+
+        let table = child(
+            "table",
+            None,
+        )
+        .with_child(
+            child("tbody", None)
+                .with_child(child("tr", None).with_child(child("td", None))),
+        );
+        let parent = child(
+            "div",
+            Some(Style {
+                font_size: Some(LengthPercentage::Points(40.0)),
+                font_weight: Some(crate::style::FontWeight::Numeric(300)),
+                color: Some(Color::from_hex("#ff0000").unwrap()),
+                text_align: Some(TextAlign::Right),
+                ..Default::default()
+            }),
+        )
+        .with_child(table);
+
+        let mut nodes = vec![parent];
+        compute_node_styles(&mut nodes, &ctx());
+
+        let table_style = nodes[0].children[0].style.as_ref().unwrap();
+        assert_eq!(points(table_style.font_size), 40.0);
+        assert_eq!(table_style.color, Some(Color::from_hex("#ff0000").unwrap()));
+        assert_eq!(table_style.text_align, Some(TextAlign::Right));
+
+        let td = &nodes[0].children[0].children[0].children[0].children[0];
+        assert_eq!(td.tag, "td");
+        assert!(
+            td.style.is_none(),
+            "table internals are left to table_node: {:?}",
+            td.style
+        );
+    }
+
+    impl Node {
+        fn with_child(mut self, child: Node) -> Node {
+            self.children.push(child);
+            self
+        }
     }
 }

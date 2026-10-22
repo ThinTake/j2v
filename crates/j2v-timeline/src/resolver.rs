@@ -346,6 +346,12 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
         project.meta
             .root_font_size
             .unwrap_or(DEFAULT_ROOT_FONT_SIZE),
+    )
+    .with_root_color(
+        project
+            .meta
+            .root_color
+            .unwrap_or(j2v_types::values::Color::WHITE),
     );
     let mut resolved_scenes = Vec::new();
     let mut current_global_time = 0.0;

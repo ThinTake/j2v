@@ -1214,11 +1214,62 @@ mod tests {
             resolved.scenes[0].nodes.iter().collect();
         let layout = crate::layout_bridge::compute_scene_layout(&nodes, 800.0, 600.0, &font_reg);
 
-        // h1: 72px height + 72px padding; p: 24px height + 24px padding.
+        // CSS UA sheet: h1 = 2em of root 16px = 32px; p inherits 16px.
+        // h1: 32px height + 32px padding; p: 16px height + 16px padding.
         let heading = layout.node_bounds.get("heading").expect("heading layout");
         let body = layout.node_bounds.get("body").expect("body layout");
-        assert!((heading.height() - 144.0).abs() < 1.0, "{heading:?}");
-        assert!((body.height() - 48.0).abs() < 1.0, "{body:?}");
+        assert!((heading.height() - 64.0).abs() < 1.0, "{heading:?}");
+        assert!((body.height() - 32.0).abs() < 1.0, "{body:?}");
+    }
+
+    #[test]
+    fn test_inherited_font_size_drives_layout() {
+        use j2v_types::parse_project_json;
+        use j2v_timeline::resolve_project;
+
+        let project_json = r##"{
+            "meta": { "width": 800, "height": 600, "fps": 30 },
+            "scenes": [{
+                "id": "inheritance",
+                "duration": "1s",
+                "nodes": [{
+                    "tag": "div",
+                    "style": { "fontSize": "40px", "flexDirection": "column",
+                               "alignItems": "flexStart" },
+                    "children": [
+                        {
+                            "tag": "p",
+                            "id": "body",
+                            "content": "Body",
+                            "style": { "width": "200px", "height": "1em",
+                                       "paddingTop": "1em" }
+                        },
+                        {
+                            "tag": "h1",
+                            "id": "heading",
+                            "content": "Heading",
+                            "style": { "width": "200px", "height": "1em",
+                                       "paddingTop": "1em" }
+                        }
+                    ]
+                }]
+            }]
+        }"##;
+
+        let project = parse_project_json(project_json).expect("parse project JSON");
+        let resolved = resolve_project(&project).expect("resolve project");
+        let font_reg = FontRegistry::new();
+        let nodes: Vec<&j2v_timeline::types::ResolvedNode> =
+            resolved.scenes[0].nodes.iter().collect();
+        let layout = crate::layout_bridge::compute_scene_layout(&nodes, 800.0, 600.0, &font_reg);
+
+        // p inherits 40px: 40px height + 40px padding.
+        let body = layout.node_bounds.get("body").expect("body layout");
+        assert!((body.height() - 80.0).abs() < 1.0, "{body:?}");
+
+        // h1 is 2em of the inherited 40px: 80px height + 80px padding.
+        let heading = layout.node_bounds.get("heading").expect("heading layout");
+        assert!((heading.height() - 160.0).abs() < 1.0, "{heading:?}");
     }
 }
 

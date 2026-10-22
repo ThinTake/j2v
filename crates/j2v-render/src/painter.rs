@@ -700,7 +700,7 @@ pub fn paint_node(
         {
             let text_opt = animated_content.as_ref().or(node.content.as_ref());
             if let Some(text) = text_opt {
-                let default_size = j2v_types::style::default_font_size_for_tag(&t);
+                let default_size = j2v_types::style::default_font_size_for_tag(t);
 
                 let font_size = style
                     .and_then(|s| s.font_size)
@@ -710,16 +710,7 @@ pub fn paint_node(
                     })
                     .unwrap_or(default_size);
 
-                let default_weight = match t {
-                    "h1" => 800,
-                    "h2" => 750,
-                    "h3" => 700,
-                    "h4" => 650,
-                    "h5" => 600,
-                    "h6" => 600,
-                    "th" => 700,
-                    _ => 400,
-                };
+                let default_weight = j2v_types::style::default_font_weight_for_tag(t);
 
                 let font_weight = style
                     .and_then(|s| s.font_weight)

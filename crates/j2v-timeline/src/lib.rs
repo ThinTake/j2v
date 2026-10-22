@@ -31,6 +31,7 @@ mod tests {
                 fps: 30,
                 background: "#000".to_string(),
                 root_font_size: None,
+                root_color: None,
                 tts: None,
             },
             variables: Default::default(),
@@ -377,5 +378,67 @@ mod tests {
             Some(LengthPercentageAuto::Points(100.0)),
             "10vmax should use the larger viewport dimension"
         );
+    }
+
+    #[test]
+    fn test_resolve_project_inherits_text_and_root_color() {
+        use j2v_types::style::{FontWeight, TextAlign};
+        use j2v_types::values::Color;
+
+        let project = j2v_types::parse_project_json(
+            r##"{
+                "meta": {
+                    "width": 800,
+                    "height": 600,
+                    "fps": 30,
+                    "rootColor": "#ff8800"
+                },
+                "scenes": [{
+                    "id": "s",
+                    "duration": "1s",
+                    "nodes": [
+                        {
+                            "tag": "div",
+                            "id": "plain"
+                        },
+                        {
+                            "tag": "div",
+                            "id": "wrapper",
+                            "style": {
+                                "fontSize": "40px",
+                                "color": "#00ff00",
+                                "textAlign": "center"
+                            },
+                            "children": [
+                                { "tag": "p", "id": "body", "content": "Body" },
+                                { "tag": "h1", "id": "heading", "content": "Heading" }
+                            ]
+                        }
+                    ]
+                }]
+            }"##,
+        )
+        .expect("project should parse");
+
+        let resolved = resolve_project(&project).expect("project should resolve");
+        let nodes = &resolved.scenes[0].nodes;
+
+        let plain = nodes[0].node.style.as_ref().unwrap();
+        assert_eq!(plain.color, Some(Color::from_hex("#ff8800").unwrap()));
+
+        let wrapper = nodes[1].node.style.as_ref().unwrap();
+        assert_eq!(wrapper.color, Some(Color::from_hex("#00ff00").unwrap()));
+        assert_eq!(wrapper.text_align, Some(TextAlign::Center));
+
+        let body = nodes[1].children[0].node.style.as_ref().unwrap();
+        assert_eq!(body.font_size.map(|v| v.to_px()), Some(40.0));
+        assert_eq!(body.color, Some(Color::from_hex("#00ff00").unwrap()));
+        assert_eq!(body.text_align, Some(TextAlign::Center));
+
+        let heading = nodes[1].children[1].node.style.as_ref().unwrap();
+        assert_eq!(heading.font_size.map(|v| v.to_px()), Some(80.0));
+        assert_eq!(heading.font_weight, Some(FontWeight::Numeric(700)));
+        assert_eq!(heading.color, Some(Color::from_hex("#00ff00").unwrap()));
+        assert_eq!(heading.text_align, Some(TextAlign::Center));
     }
 }

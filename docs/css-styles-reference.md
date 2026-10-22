@@ -14,7 +14,7 @@ Every length-valued property accepts:
 | :--- | :--- | :--- |
 | Pixels | `24`, `"24px"` | Used as-is. A bare number is treated as pixels. |
 | Percentage | `"50%"` | The containing block for layout lengths. `fontSize` uses the parent font size; `lineHeight` becomes a multiplier (`"120%"` → `1.2`). |
-| `em` | `"1.5em"` | The element's own computed `fontSize`. When a text node omits `fontSize`, this is its tag default (`h1` 72, `p` 24, generic 20). `fontSize: "1.5em"` uses the **parent's** computed font size. |
+| `em` | `"1.5em"` | The element's own computed `fontSize`. When a node omits `fontSize`, the value is inherited (headings apply the UA ratios: `h1` 2em, `h2` 1.5em, …); `fontSize: "1.5em"` uses the **parent's** computed font size. |
 | `rem` | `"2rem"` | `meta.rootFontSize` (default **16px**). |
 | `vh` / `vw` | `"50vh"`, `"50vw"` | `meta.height` / `meta.width`. |
 | `vmin` / `vmax` | `"10vmin"` | The smaller / larger of `meta.width` and `meta.height`. |
@@ -40,6 +40,20 @@ Set the root font size when your design is based on something other than 16px:
 ```
 
 `rootFontSize` accepts a positive number (`18`) or a pixel string (`"18px"`). Percentages and relative units are not accepted.
+
+The root **text color** defaults to white. Set `meta.rootColor` to change the inherited base color without repeating `color` on every text node:
+
+```json
+{
+  "meta": {
+    "width": 1920,
+    "height": 1080,
+    "rootColor": "#f8fafc"
+  }
+}
+```
+
+`rootColor` accepts any color string (`"#fff"`, `"rgba(...)"`, a named color). It is inherited by all text nodes that do not set their own `color`; the default is white.
 
 ---
 
@@ -231,18 +245,22 @@ Controls whether a node flows normally in layout or is positioned absolutely.
 
 Text rendering is powered by **HarfBuzz** and **SkParagraph**, offering advanced font shaping, OpenType features, bi-directional text, and multi-line kinetic typography.
 
+Text properties follow the CSS cascade: `own style > UA tag declaration > inherited from parent > root default`. The inherited set is `color`, `fontFamily`, `fontSize`, `fontWeight`, `fontStyle`, `lineHeight`, `letterSpacing`, `wordSpacing`, `textAlign`, `direction`, `textTransform`, `fontVariantNumeric`, `fontFeatureSettings`, `textShadow`, `whiteSpace`, `wordBreak`, `overflowWrap`, and `visibility`.
+
+Engine-rendered nodes (`ticker`, `captions`, `counter`, `callout`, `math`, `chart`, `rich-code`, `terminal`, …) keep their own default font size and weight (e.g. ticker/captions 24px, counter 32px/700, math 32px). Inherited metrics do not override those defaults; set `fontSize`/`fontWeight` on the node explicitly to override them. Other inherited text properties (color, family, alignment, …) still apply.
+
 | Property | Type | Valid Values | Description |
 | :--- | :--- | :--- | :--- |
-| `color` | Color | Hex (`"#ffffff"`, `"#fff"`), RGB/RGBA (`"rgba(255,255,255,0.9)"`), named | Foreground text color. |
-| `fontSize` | Length | Pixels (`32`, `"32px"`), percentage (`"150%"`), relative (`"2rem"`, `"1.5em"`, `"4vh"`) | Size of the font glyphs. `em`/`%` inside `fontSize` are relative to the parent font size. When omitted, the tag default applies (see [Text](text-node.md)). |
-| `fontFamily` | String | Font family name: `"Inter"`, `"JetBrains Mono"`, `"Roboto"` | Font family registered in the engine or system. |
-| `fontWeight` | Weight | Numeric (`100`..`900`) or named (`"normal"`, `"bold"`, `"bolder"`, `"lighter"`) | Typographic weight (400 = regular, 700 = bold). |
-| `fontStyle` | Enum | `"normal"`, `"italic"`, `"oblique"` | Font posture style. |
-| `lineHeight` | Length / Multiplier | Pixels (`"48px"`), unitless multiplier (`1.4`, `"1.5"`), percentage or relative units (`"120%"`, `"1.4em"`) converted to a multiplier | Distance between text baselines. |
-| `letterSpacing` | Length | Pixels (`"-0.5px"`, `"2px"`, `1.5`) or relative units (`"0.05em"`) | Kerning / spacing between characters. |
-| `wordSpacing` | Length | Pixels (`"4px"`, `6.0`) or relative units (`"0.25em"`) | Additional space between words. |
-| `textAlign` | Enum | `"left"`, `"center"`, `"right"`, `"justify"` | Horizontal alignment of text within its box. |
-| `direction` | Enum | `"ltr"`, `"rtl"` | Text direction (Left-to-Right or Right-to-Left). |
+| `color` | Color | Hex (`"#ffffff"`, `"#fff"`), RGB/RGBA (`"rgba(255,255,255,0.9)"`), named | Foreground text color. Inherited; root defaults to white or `meta.rootColor`. |
+| `fontSize` | Length | Pixels (`32`, `"32px"`), percentage (`"150%"`), relative (`"2rem"`, `"1.5em"`, `"4vh"`) | Size of the font glyphs. `em`/`%` inside `fontSize` are relative to the parent font size. When omitted, the computed size is inherited; headings apply UA ratios (see [Text](text-node.md)). |
+| `fontFamily` | String | Font family name: `"Inter"`, `"JetBrains Mono"`, `"Roboto"` | Font family registered in the engine or system. Inherited. |
+| `fontWeight` | Weight | Numeric (`100`..`900`) or named (`"normal"`, `"bold"`, `"bolder"`, `"lighter"`) | Typographic weight (400 = regular, 700 = bold). Inherited; `h1`–`h6` default to 700. |
+| `fontStyle` | Enum | `"normal"`, `"italic"`, `"oblique"` | Font posture style. Inherited. |
+| `lineHeight` | Length / Multiplier | Pixels (`"48px"`), unitless multiplier (`1.4`, `"1.5"`), percentage or relative units (`"120%"`, `"1.4em"`) converted to a multiplier | Distance between text baselines. Inherited. |
+| `letterSpacing` | Length | Pixels (`"-0.5px"`, `"2px"`, `1.5`) or relative units (`"0.05em"`) | Kerning / spacing between characters. Inherited. |
+| `wordSpacing` | Length | Pixels (`"4px"`, `6.0`) or relative units (`"0.25em"`) | Additional space between words. Inherited. |
+| `textAlign` | Enum | `"left"`, `"center"`, `"right"`, `"justify"` | Horizontal alignment of text within its box. Inherited; default `left`. |
+| `direction` | Enum | `"ltr"`, `"rtl"` | Text direction (Left-to-Right or Right-to-Left). Inherited; default `ltr`. |
 | `textTransform` | Enum | `"none"`, `"uppercase"`, `"lowercase"`, `"capitalize"` | Casing transformation of text content. |
 | `whiteSpace` | Enum | `"normal"`, `"nowrap"`, `"pre"`, `"pre-wrap"`, `"pre-line"` | Whitespace collapse and line-wrapping behavior. |
 | `textWrap` | Enum | `"wrap"`, `"nowrap"`, `"balance"`, `"pretty"` | Text wrapping strategy (`"balance"` equalizes line lengths). |

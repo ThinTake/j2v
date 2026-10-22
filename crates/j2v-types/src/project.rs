@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use crate::scene::{Scene, SceneItem, SceneTransition};
+use crate::values::Color;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -75,6 +76,10 @@ pub struct ProjectMeta {
         skip_serializing_if = "Option::is_none"
     )]
     pub root_font_size: Option<f32>,
+    /// Root computed text color. Inherited by every text node that does not set
+    /// its own `color`. Defaults to white (the video-first engine default).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub root_color: Option<Color>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tts: Option<TtsConfig>,
 }
@@ -134,6 +139,7 @@ impl Default for ProjectMeta {
             fps: default_fps(),
             background: default_background(),
             root_font_size: None,
+            root_color: None,
             tts: None,
         }
     }
@@ -324,5 +330,20 @@ mod tests {
             );
             assert!(result.is_err(), "rootFontSize {value} should be rejected");
         }
+    }
+
+    #[test]
+    fn root_color_parses_and_defaults_to_none() {
+        let meta: ProjectMeta = serde_json::from_value(serde_json::json!({
+            "rootColor": "#ff0000"
+        }))
+        .expect("rootColor should parse");
+        let color = meta.root_color.expect("rootColor should be set");
+        assert_eq!((color.r, color.g, color.b, color.a), (1.0, 0.0, 0.0, 1.0));
+
+        let meta: ProjectMeta =
+            serde_json::from_value(serde_json::json!({})).expect("empty meta should parse");
+        assert_eq!(meta.root_color, None);
+        assert_eq!(ProjectMeta::default().root_color, None);
     }
 }
