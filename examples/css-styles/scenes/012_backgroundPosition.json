@@ -453,7 +453,11 @@
                     "justifyContent": "center",
                     "alignItems": "center",
                     "boxShadow": "0 20px 40px rgba(0,0,0,0.5)",
-                    "backgroundPosition": "center"
+                    "backgroundColor": "#1e1b4b",
+                    "backgroundImage": "pattern:stripes",
+                    "backgroundSize": "40px 40px",
+                    "backgroundRepeat": "repeat",
+                    "backgroundPosition": "0% 0%"
                   },
                   "animations": [
                     {
@@ -491,7 +495,7 @@
                     },
                     {
                       "tag": "span",
-                      "content": "Skia Shader Paint Pipeline",
+                      "content": "Texture Offset & Alignment",
                       "style": {
                         "fontSize": "16px",
                         "color": "#fdf2f8",

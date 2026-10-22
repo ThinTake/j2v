@@ -334,14 +334,18 @@ pub fn render_scene_into(
         );
     }
 
-    // 2. Compute scene layout via Taffy and text measurement bridge (memoized)
+    // 2. Compute scene layout via Taffy and text measurement bridge.
+    // Property animations that affect layout are evaluated at this frame's
+    // local time; scenes without such animations keep their cached layout.
     let scene_nodes: Vec<&_> = scene.nodes.iter().collect();
-    let layout = caches.layouts.get_or_compute(
+    let layout = caches.layouts.get_or_compute_at(
         &scene.id,
         &scene_nodes,
         project.width as f32,
         project.height as f32,
         caches.fonts,
+        local_time,
+        project.fps,
     );
 
     let fallback_nodes;
@@ -359,7 +363,7 @@ pub fn render_scene_into(
             .collect();
 
     // 3. Paint top-level scene nodes hierarchically sorted by z-index
-    for root_node in crate::painter::get_sorted_children(&scene.nodes) {
+    for root_node in crate::painter::get_sorted_children_at(&scene.nodes, Some(&active_map)) {
         let key = crate::layout_bridge::get_node_key(root_node);
         if let Some(active_state) = active_map.get(&key) {
             if let Some(bounds) = layout.node_bounds.get(&key) {
@@ -613,6 +617,77 @@ mod tests {
     }
 
     #[test]
+    fn test_animated_z_index_updates_stacking_order() {
+        // Two overlapping boxes: blue sits at zIndex 10, red starts at 1 and
+        // animates to 20. Early in the animation blue is on top; late in the
+        // animation red must have overtaken it.
+        let json = r##"{
+            "version": "1.0",
+            "meta": {"title": "animated z-index", "width": 100, "height": 100, "fps": 30},
+            "scenes": [
+                {
+                    "id": "s1",
+                    "duration": "2s",
+                    "nodes": [
+                        {
+                            "tag": "div",
+                            "style": {
+                                "position": "absolute",
+                                "left": "0px",
+                                "top": "0px",
+                                "width": "100px",
+                                "height": "100px",
+                                "zIndex": 10,
+                                "background": "#0000ff"
+                            }
+                        },
+                        {
+                            "tag": "div",
+                            "style": {
+                                "position": "absolute",
+                                "left": "0px",
+                                "top": "0px",
+                                "width": "100px",
+                                "height": "100px",
+                                "zIndex": 1,
+                                "background": "#ff0000"
+                            },
+                            "animations": [{
+                                "trigger": "0s",
+                                "duration": "1s",
+                                "easing": "linear",
+                                "properties": {
+                                    "zIndex": {"from": 1, "to": 20}
+                                }
+                            }]
+                        }
+                    ]
+                }
+            ]
+        }"##;
+        let proj = j2v_types::parse_project_json(json).expect("parse");
+        let resolved = j2v_timeline::resolve_project(&proj).expect("resolve");
+        let mut ctx = RenderContext::new(100, 100).unwrap();
+        let idx = (50 * 100 + 50) * 4;
+
+        let early = render_at(&resolved, 0.1, &mut ctx);
+        assert!(
+            early[idx + 2] > 200 && early[idx] < 50,
+            "blue should be on top early, got r={} b={}",
+            early[idx],
+            early[idx + 2]
+        );
+
+        let late = render_at(&resolved, 0.9, &mut ctx);
+        assert!(
+            late[idx] > 200 && late[idx + 2] < 50,
+            "red should be on top late, got r={} b={}",
+            late[idx],
+            late[idx + 2]
+        );
+    }
+
+    #[test]
     fn test_transparent_background_keeps_alpha() {
         let json = r##"{
             "version": "1.0",
@@ -709,6 +784,56 @@ mod tests {
         assert_eq!(frame[(40 * 160 + 59) * 4 + 3], 0, "left of centred box");
         assert_eq!(frame[(40 * 160 + 80) * 4 + 3], 255, "middle of centred box");
         assert_eq!(frame[(40 * 160 + 101) * 4 + 3], 0, "right of centred box");
+    }
+
+    #[test]
+    fn test_layout_property_animations_resize_and_move_node() {
+        // width/height/top are layout properties: the Taffy layout (and thus
+        // the painted bounds) must be recomputed at the frame's local time.
+        // Before the fix the layout came from the static scene tree, so every
+        // frame painted the same 20x20 box at top=10.
+        let json = r##"{
+            "version": "1.0",
+            "meta": {"title": "layout anim", "width": 160, "height": 90, "fps": 30, "background": "transparent"},
+            "scenes": [
+                {"id": "a", "duration": "2s", "background": "transparent",
+                 "nodes": [{
+                    "tag": "div",
+                    "id": "box",
+                    "style": {
+                        "position": "absolute",
+                        "left": "0px",
+                        "top": "10px",
+                        "width": "20px",
+                        "height": "20px",
+                        "background": "#ffffff"
+                    },
+                    "animations": [{
+                        "trigger": "0s",
+                        "duration": "1s",
+                        "easing": "linear",
+                        "properties": {
+                            "width": {"from": "20px", "to": "80px"},
+                            "height": {"from": "20px", "to": "40px"},
+                            "top": {"from": "10px", "to": "60px"}
+                        }
+                    }]
+                 }]}
+            ]
+        }"##;
+        let proj = j2v_types::parse_project_json(json).expect("parse");
+        let resolved = j2v_timeline::resolve_project(&proj).expect("resolve");
+        let mut ctx = RenderContext::new(160, 90).unwrap();
+        let early = render_at(&resolved, 0.1, &mut ctx);
+        let late = render_at(&resolved, 0.9, &mut ctx);
+
+        // Early: box spans x=0..22, y=10..32.
+        assert_eq!(early[(20 * 160 + 10) * 4 + 3], 255, "early box is visible");
+        assert_eq!(early[(55 * 160 + 60) * 4 + 3], 0, "early box is still small");
+
+        // Late: box spans x=0..74, y=~58..94 (clipped at the canvas bottom).
+        assert_eq!(late[(65 * 160 + 60) * 4 + 3], 255, "late box grew and moved down");
+        assert_eq!(late[(20 * 160 + 10) * 4 + 3], 0, "late box moved away from the top");
     }
 
     #[test]

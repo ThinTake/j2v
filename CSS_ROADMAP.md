@@ -1,17 +1,17 @@
 # J2V Native Rust — CSS Styles Support Matrix & Roadmap
 
 > **Status Overview**  
-> Total CSS Properties Cataloged: **139**  
-> Currently Supported: **139** (All Marked `[x]` Done)  
+> Total CSS Properties Cataloged: **156**  
+> Currently Supported: **156** (All Marked `[x]` Done)  
 > Core Engines: **Taffy 0.7** (Flexbox/Grid layout) + **Google Skia (skia-safe 0.153.3)** (2D GPU/CPU & M44 3D projective rasterization) + **HarfBuzz / SkParagraph** (Advanced Typography)
 
 ---
 
-## 1. Supported CSS Styles (`139 / 139 Done`)
+## 1. Supported CSS Styles (`156 / 156 Done`)
 
-All 139 properties below are fully implemented, parsed, and rendered in the native Rust engine.
+All 156 properties below are fully implemented, parsed, and rendered in the native Rust engine.
 
-### 1.1 Flexbox & Flow Layout (11 properties)
+### 1.1 Flexbox & Flow Layout (12 properties)
 - [x] **`display`**: `flex`, `grid`, `block`, `none`
 - [x] **`flexDirection`**: `row`, `column`, `row-reverse` (`rowReverse`), `column-reverse` (`columnReverse`)
 - [x] **`flexWrap`**: `nowrap`, `wrap`, `wrap-reverse` (`wrapReverse`)
@@ -23,12 +23,24 @@ All 139 properties below are fully implemented, parsed, and rendered in the nati
 - [x] **`flexShrink`**: Floating point shrinkage factor (`f32`, e.g. `0.0`, `1.0`)
 - [x] **`flexBasis`**: Length or percentage (`px`, `%`, `auto`)
 - [x] **`flex`**: Shorthand string or number (`"1"`, `"1 1 auto"`, `"0 0 300px"`)
+- [x] **`order`**: Visual display and layout child order sequence (`i32`, continuous interpolation rounded to integer)
 
-### 1.2 CSS Grid Engine (4 properties)
-- [x] **`gridTemplateColumns`**: Track templates with `fr`, `px`, `%`, `repeat()` (e.g. `"1fr 1fr 1fr"`, `"250px 1fr"`)
-- [x] **`gridTemplateRows`**: Track templates with `fr`, `px`, `%` (e.g. `"repeat(2, 1fr)"`)
-- [x] **`gridColumn`**: Item placement and span syntax (e.g. `"span 2"`, `"1 / 3"`)
-- [x] **`gridRow`**: Item placement and span syntax (e.g. `"span 2"`)
+### 1.2 CSS Grid Engine (15 properties)
+- [x] **`gridTemplateColumns`**: Track templates with `fr`, `px`, `%`, `repeat()`, `minmax()` (e.g. `"1fr 1fr 1fr"`, `"250px 1fr"`)
+- [x] **`gridTemplateRows`**: Track templates with `fr`, `px`, `%`, `repeat()`, `minmax()` (e.g. `"repeat(2, 1fr)"`)
+- [x] **`gridTemplateAreas`**: Named grid areas ASCII matrix (`"\"header header\" \"sidebar content\""`) or row array (`["header header", "sidebar content"]`)
+- [x] **`gridArea`**: Child placement to named template area (`"header"`) or 4-line coordinate span (`"1 / 1 / 3 / 3"`)
+- [x] **`gridColumn`**: Item placement and span shorthand (`"span 2"`, `"1 / 3"`)
+- [x] **`gridRow`**: Item placement and span shorthand (`"span 2"`, `"1 / 2"`)
+- [x] **`gridColumnStart`**: Explicit column start line or span (`"1"`, `2`, `"span 2"`, animatable)
+- [x] **`gridColumnEnd`**: Explicit column end line or span (`"3"`, `4`, `"span 1"`, animatable)
+- [x] **`gridRowStart`**: Explicit row start line or span (`"1"`, `2`, `"span 2"`, animatable)
+- [x] **`gridRowEnd`**: Explicit row end line or span (`"2"`, `3`, `"span 1"`, animatable)
+- [x] **`gridAutoColumns`**: Automatic track sizing for implicit grid columns (`"auto"`, `"1fr"`, `"200px"`, animatable)
+- [x] **`gridAutoRows`**: Automatic track sizing for implicit grid rows (`"auto"`, `"1fr"`, `"150px"`, animatable)
+- [x] **`gridAutoFlow`**: Auto-placement algorithm (`row`, `column`, `rowDense`, `columnDense`)
+- [x] **`justifyItems`**: Inline row-axis alignment for all items in the grid (`start`, `center`, `end`, `stretch`, `baseline`)
+- [x] **`justifySelf`**: Inline row-axis alignment override for an individual child (`start`, `center`, `end`, `stretch`, `baseline`)
 
 ### 1.3 Box Dimensions, Sizing & Aspect Ratio (8 properties)
 - [x] **`width`**: Length or percentage (`px`, `%`, `auto`)
@@ -40,7 +52,7 @@ All 139 properties below are fully implemented, parsed, and rendered in the nati
 - [x] **`aspectRatio`**: Float ratio multiplier or ratio string (e.g. `"16/9"`, `"16:9"`, `1.777`)
 - [x] **`boxSizing`**: `content-box`, `border-box` mapped to Taffy `BoxSizing`
 
-### 1.4 Spacing: Padding, Margin & Gap (13 properties)
+### 1.4 Spacing: Padding, Margin & Gap (16 properties)
 - [x] **`padding`**: Shorthand uniform length (`px`, `%`, multi-value `"10px 20px"`)
 - [x] **`paddingTop`**: Directional padding (`px`, `%`)
 - [x] **`paddingRight`**: Directional padding (`px`, `%`)
@@ -54,6 +66,9 @@ All 139 properties below are fully implemented, parsed, and rendered in the nati
 - [x] **`gap`**: Shorthand uniform gap (`px`, `%`)
 - [x] **`rowGap`**: Row separation (`px`, `%`)
 - [x] **`columnGap`**: Column separation (`px`, `%`)
+- [x] **`gridGap`**: Grid-specific alias for uniform gap (`px`, `%`, animatable)
+- [x] **`gridRowGap`**: Grid-specific alias for row separation (`px`, `%`, animatable)
+- [x] **`gridColumnGap`**: Grid-specific alias for column separation (`px`, `%`, animatable)
 
 ### 1.5 Positioning & Stacking (9 properties)
 - [x] **`position`**: `relative`, `absolute`
@@ -78,7 +93,7 @@ All 139 properties below are fully implemented, parsed, and rendered in the nati
 - [x] **`direction`**: Text flow direction (`ltr`, `rtl` via HarfBuzz BiDi)
 - [x] **`textDecoration`**: `none`, `underline`, `line-through`, `overline`
 
-### 1.7 Visual Decoration & Box Styling (10 properties)
+### 1.7 Visual Decoration & Box Styling (12 properties)
 - [x] **`backgroundColor`**: Solid fill color
 - [x] **`background`**: Solid colors, linear/radial/conic gradients, procedural patterns, or image URLs
 - [x] **`borderRadius`**: Uniform rounded corner radius (`px`, `%`)
@@ -90,7 +105,9 @@ All 139 properties below are fully implemented, parsed, and rendered in the nati
 - [x] **`borderColor`**: Stroke border color (Hex, `rgb(...)`, `rgba(...)`)
 - [x] **`boxShadow`**: CSS box-shadow with multiple comma-separated halos and `inset` vignette shadows
 - [x] **`opacity`**: Layer transparency (`0.0` to `1.0`)
-- [x] **`overflow`**: Box clipping (`visible`, `hidden`, `clip`)
+- [x] **`overflow`**: Box clipping (`visible`, `hidden`, `clip`, `scroll`, `auto`)
+- [x] **`overflowX`**: Independent horizontal clipping (`visible`, `hidden`, `clip`, `scroll`, `auto`)
+- [x] **`overflowY`**: Independent vertical clipping (`visible`, `hidden`, `clip`, `scroll`, `auto`)
 
 ### 1.8 Phase 1: Cinematic Visual FX (6 properties — DONE)
 - [x] **`backdropFilter`**: Real frosted glassmorphism blurring underlying scene layers (`blur(px)`, `saturate()`, etc.) via Skia `SaveLayerRec::backdrop` with rounded corner clipping
@@ -160,6 +177,19 @@ All 139 properties below are fully implemented, parsed, and rendered in the nati
 - [x] **`maskRepeat`**: Tiling repeat for mask layer
 - [x] **`maskType`**: `alpha`, `luminance` (Rec. 709 grayscale luma matte conversion for video composition)
 
+### 1.15 Phase 8: CSS Grid Completeness, Flow & Axis Clipping (17 properties — DONE)
+- [x] **`order`**: Flex and grid visual display sequence with continuous lerp interpolation rounded to `i32`
+- [x] **`overflowX` & `overflowY`**: Independent horizontal and vertical clipping rectangles in painter pass
+- [x] **`gridTemplateAreas`**: Named 2D cell grid matrix mapping rectangular areas to layout lines
+- [x] **`gridArea`**: Named area assignment desugaring or 4-line coordinate span shorthand
+- [x] **`gridColumnStart` & `gridColumnEnd`**: Explicit line boundaries and spans on column axis (animatable)
+- [x] **`gridRowStart` & `gridRowEnd`**: Explicit line boundaries and spans on row axis (animatable)
+- [x] **`gridAutoColumns` & `gridAutoRows`**: Automatic track sizing for auto-placed overflow items (animatable)
+- [x] **`gridAutoFlow`**: Automatic track placement algorithm (`row`, `column`, `rowDense`, `columnDense`)
+- [x] **`gridGap`, `gridRowGap`, `gridColumnGap`**: Direct CSS Grid aliases for gap spacing with continuous interpolation
+- [x] **`justifyItems`**: Inline item alignment for entire grid container (`start`, `center`, `end`, `stretch`, `baseline`)
+- [x] **`justifySelf`**: Item-level inline alignment override in grid container (`start`, `center`, `end`, `stretch`, `baseline`)
+
 ---
 
 ## 2. Phase 7: Video Framing, Luma Mattes & Layout Stability (`COMPLETED`)
@@ -173,3 +203,17 @@ All 139 properties below are fully implemented, parsed, and rendered in the nati
 | **Blend Isolation** | `isolation` | `auto`, `isolate` | Skia `save_layer` | Contains `mixBlendMode` compositing passes within parent card |
 | **Token Break** | `wordBreak` | `normal`, `break-all`, `break-word` | Text pre-pass / HarfBuzz | Prevents long identifiers/URLs from overflowing lower-thirds |
 | **Wrap Opportunity** | `overflowWrap` | `normal`, `break-word`, `anywhere` | Text pre-pass / HarfBuzz | Allows wrapping inside unbreakable strings when bounds are exceeded |
+
+---
+
+## 3. Phase 8: CSS Grid Completeness, Flow & Axis Clipping (`COMPLETED`)
+
+| Feature | Property | Values | Target Engine | Purpose & Animation |
+| :--- | :--- | :--- | :--- | :--- |
+| **Reordering** | `order` | Signed integer (`-2`, `0`, `1`, `10`) | Child pre-sorting / Taffy & Skia Painter | Reorders visual rendering and layout flow without altering DOM hierarchy. Animatable via continuous lerp rounded to integer. |
+| **Axis Clipping** | `overflowX`, `overflowY` | `visible`, `hidden`, `clip`, `scroll`, `auto` | Taffy `Overflow` & Skia Canvas Clip | Allows horizontal-only banners/tickers or vertical-only feed clipping without unintended double-axis constraints. |
+| **Named Grid Areas** | `gridTemplateAreas`, `gridArea` | String matrix / Row arrays / Area name | Layout Bridge & Taffy | Enables complex responsive video layouts (e.g. `header sidebar content footer`) desugared into clean grid lines. |
+| **Grid Line Bounds** | `gridColumnStart`, `gridColumnEnd`, `gridRowStart`, `gridRowEnd` | Integer, span (`"span 2"`), `"auto"` | Taffy `Line<GridPlacement>` | Precise cell boundaries and spanning. Animatable line bounds. |
+| **Implicit Tracks** | `gridAutoColumns`, `gridAutoRows`, `gridAutoFlow` | Track sizing list, `row`/`column`/`rowDense` | Taffy `GridAutoTracks` & `GridAutoFlow` | Clean handling and auto-packing of dynamically generated video items. Animatable track dimensions. |
+| **Grid Gap Aliases** | `gridGap`, `gridRowGap`, `gridColumnGap` | Length (`px`), Percentage (`%`) | Taffy `Style.gap` | Familiar CSS Grid gap syntax. Animatable continuous lerp. |
+| **Inline Grid Alignment** | `justifyItems`, `justifySelf` | `start`, `center`, `end`, `stretch`, `baseline` | Taffy `AlignItems` | Controls row-axis cell alignment for UI cards and badges within grid cells. |

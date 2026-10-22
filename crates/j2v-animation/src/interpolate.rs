@@ -1,8 +1,12 @@
 use std::collections::HashSet;
 
 use j2v_types::animation::PropertyAnimation;
-use j2v_types::style::Style;
-use j2v_types::values::{Color, LengthPercentage, LengthPercentageAuto};
+use j2v_types::style::{
+    AlignItems, AlignSelf, BackgroundClip, BoxSizing, FontStyle, FontWeight, GridAutoFlow,
+    GridPlacementValue, GridTemplateAreasValue, MixBlendMode, ObjectFit, Overflow, Perspective,
+    Style, TextDecoration, Visibility, WordBreak,
+};
+use j2v_types::values::{BoxEdges, Color, LengthPercentage, LengthPercentageAuto};
 use crate::color::lerp_color_oklab;
 use crate::easing::Easing;
 use crate::transform::{parse_px_or_float, DecomposedTransform};
@@ -136,6 +140,49 @@ pub fn format_length_percentage_auto(lpa: LengthPercentageAuto) -> String {
     }
 }
 
+/// Formats box edges using the shortest CSS shorthand that preserves them.
+fn format_box_edges(edges: &BoxEdges) -> String {
+    let top = format_length_percentage(edges.top);
+    let right = format_length_percentage(edges.right);
+    let bottom = format_length_percentage(edges.bottom);
+    let left = format_length_percentage(edges.left);
+
+    if edges.is_uniform() {
+        top
+    } else if edges.top == edges.bottom && edges.right == edges.left {
+        format!("{} {}", top, right)
+    } else {
+        format!("{} {} {} {}", top, right, bottom, left)
+    }
+}
+
+/// Parses an aspect ratio from a number, `"W/H"`, or `"W:H"`.
+fn parse_aspect_ratio(s: &str) -> Option<f32> {
+    let trimmed = s.trim();
+    let split = trimmed
+        .split_once('/')
+        .or_else(|| trimmed.split_once(':'));
+    if let Some((w, h)) = split {
+        let w = w.trim().parse::<f32>().ok()?;
+        let h = h.trim().parse::<f32>().ok()?;
+        if h == 0.0 {
+            return None;
+        }
+        Some(w / h)
+    } else {
+        trimmed.parse::<f32>().ok()
+    }
+}
+
+fn object_fit_name(fit: ObjectFit) -> &'static str {
+    match fit {
+        ObjectFit::Fill => "fill",
+        ObjectFit::Contain => "contain",
+        ObjectFit::Cover => "cover",
+        ObjectFit::None => "none",
+    }
+}
+
 /// Interpolates two CSS string representations (colors, transforms, lengths, etc.).
 pub fn lerp_css_string(s1: &str, s2: &str, t: f32) -> String {
     let t = t.clamp(0.0, 1.0);
@@ -234,6 +281,287 @@ pub fn lerp_property(
     let to_str = json_val_to_str(to);
     let from_str = from.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
     lerp_css_string(&from_str, &to_str, t)
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ParsedShadow {
+    pub inset: bool,
+    pub dx: f32,
+    pub dy: f32,
+    pub blur: f32,
+    pub spread: f32,
+    pub has_spread: bool,
+    pub color: Color,
+}
+
+pub fn parse_shadow_list(s: &str) -> Vec<ParsedShadow> {
+    let trimmed = s.trim();
+    if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("none") {
+        return Vec::new();
+    }
+    let mut shadows = Vec::new();
+    let mut current = String::new();
+    let mut depth = 0;
+    for ch in trimmed.chars() {
+        if ch == '(' {
+            depth += 1;
+            current.push(ch);
+        } else if ch == ')' {
+            depth -= 1;
+            current.push(ch);
+        } else if ch == ',' && depth == 0 {
+            if let Some(sh) = parse_shadow_item(current.trim()) {
+                shadows.push(sh);
+            }
+            current.clear();
+        } else {
+            current.push(ch);
+        }
+    }
+    if let Some(sh) = parse_shadow_item(current.trim()) {
+        shadows.push(sh);
+    }
+    shadows
+}
+
+fn parse_shadow_item(s: &str) -> Option<ParsedShadow> {
+    let trimmed = s.trim();
+    if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("none") {
+        return None;
+    }
+    let mut tokens: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    let mut depth = 0;
+    for ch in trimmed.chars() {
+        if ch == '(' {
+            depth += 1;
+            cur.push(ch);
+        } else if ch == ')' {
+            depth -= 1;
+            cur.push(ch);
+        } else if ch.is_whitespace() && depth == 0 {
+            if !cur.trim().is_empty() {
+                tokens.push(cur.trim().to_string());
+                cur.clear();
+            }
+        } else {
+            cur.push(ch);
+        }
+    }
+    if !cur.trim().is_empty() {
+        tokens.push(cur.trim().to_string());
+    }
+
+    let mut inset = false;
+    let mut lengths: Vec<f32> = Vec::new();
+    let mut color = None;
+
+    for tok in tokens {
+        if tok.eq_ignore_ascii_case("inset") {
+            inset = true;
+            continue;
+        }
+        let clean = tok.trim_end_matches("px");
+        if let Ok(v) = clean.parse::<f32>() {
+            lengths.push(v);
+        } else if let Some(c) = Color::parse(&tok) {
+            color = Some(c);
+        }
+    }
+
+    if lengths.len() < 2 {
+        return None;
+    }
+
+    let dx = lengths[0];
+    let dy = lengths[1];
+    let blur = lengths.get(2).copied().unwrap_or(0.0);
+    let has_spread = lengths.len() >= 4;
+    let spread = lengths.get(3).copied().unwrap_or(0.0);
+    let color = color.unwrap_or(Color::BLACK);
+
+    Some(ParsedShadow {
+        inset,
+        dx,
+        dy,
+        blur,
+        spread,
+        has_spread,
+        color,
+    })
+}
+
+pub fn lerp_box_shadow(from_str: &str, to_str: &str, t: f32) -> String {
+    let t = t.clamp(0.0, 1.0);
+    let s1 = from_str.trim();
+    let s2 = to_str.trim();
+    let is_none1 = s1.is_empty() || s1.eq_ignore_ascii_case("none");
+    let is_none2 = s2.is_empty() || s2.eq_ignore_ascii_case("none");
+
+    if is_none1 && is_none2 {
+        return "none".to_string();
+    }
+    if t <= 0.0001 && is_none1 {
+        return "none".to_string();
+    }
+    if t >= 0.9999 && is_none2 {
+        return "none".to_string();
+    }
+
+    // If tokenize_css can cleanly interpolate matching structures, preserve exact formatting
+    let toks1 = tokenize_css(s1);
+    let toks2 = tokenize_css(s2);
+    if toks1.len() == toks2.len() && !toks1.is_empty() {
+        let texts_match = toks1.iter().zip(toks2.iter()).all(|(a, b)| match (a, b) {
+            (Token::Text(t1), Token::Text(t2)) => t1.eq_ignore_ascii_case(t2),
+            (Token::Num(_), Token::Num(_)) => true,
+            _ => false,
+        });
+        if texts_match {
+            return lerp_css_string(s1, s2, t);
+        }
+    }
+
+    let mut list1 = if is_none1 { Vec::new() } else { parse_shadow_list(s1) };
+    let mut list2 = if is_none2 { Vec::new() } else { parse_shadow_list(s2) };
+
+    if (!is_none1 && list1.is_empty()) || (!is_none2 && list2.is_empty()) {
+        return lerp_css_string(s1, s2, t);
+    }
+
+    if list1.is_empty() {
+        list1 = list2
+            .iter()
+            .map(|s| ParsedShadow {
+                color: Color::new(s.color.r, s.color.g, s.color.b, 0.0),
+                ..*s
+            })
+            .collect();
+    } else if list2.is_empty() {
+        list2 = list1
+            .iter()
+            .map(|s| ParsedShadow {
+                color: Color::new(s.color.r, s.color.g, s.color.b, 0.0),
+                ..*s
+            })
+            .collect();
+    }
+
+    let max_len = list1.len().max(list2.len());
+    while list1.len() < max_len {
+        let last = list1.last().cloned().unwrap();
+        list1.push(ParsedShadow {
+            color: Color::new(last.color.r, last.color.g, last.color.b, 0.0),
+            ..last
+        });
+    }
+    while list2.len() < max_len {
+        let last = list2.last().cloned().unwrap();
+        list2.push(ParsedShadow {
+            color: Color::new(last.color.r, last.color.g, last.color.b, 0.0),
+            ..last
+        });
+    }
+
+    let results: Vec<String> = list1
+        .iter()
+        .zip(list2.iter())
+        .map(|(s1, s2)| {
+            let inset = if t < 0.5 { s1.inset } else { s2.inset };
+            let dx = s1.dx + (s2.dx - s1.dx) * t;
+            let dy = s1.dy + (s2.dy - s1.dy) * t;
+            let blur = (s1.blur + (s2.blur - s1.blur) * t).max(0.0);
+            let spread = s1.spread + (s2.spread - s1.spread) * t;
+            let has_spread = s1.has_spread || s2.has_spread;
+            let color = lerp_color_oklab(s1.color, s2.color, t);
+
+            let mut out = String::new();
+            if inset {
+                out.push_str("inset ");
+            }
+            out.push_str(&format!(
+                "{}px {}px {}px",
+                format_num(dx),
+                format_num(dy),
+                format_num(blur)
+            ));
+            if has_spread {
+                out.push_str(&format!(" {}px", format_num(spread)));
+            }
+            out.push(' ');
+            out.push_str(&color.to_string());
+            out
+        })
+        .collect();
+
+    results.join(", ")
+}
+
+fn parse_mix_blend_mode(s: &str) -> Option<MixBlendMode> {
+    match s.trim().to_ascii_lowercase().replace(['_', '-'], "").as_str() {
+        "normal" => Some(MixBlendMode::Normal),
+        "multiply" => Some(MixBlendMode::Multiply),
+        "screen" => Some(MixBlendMode::Screen),
+        "overlay" => Some(MixBlendMode::Overlay),
+        "darken" => Some(MixBlendMode::Darken),
+        "lighten" => Some(MixBlendMode::Lighten),
+        "colordodge" => Some(MixBlendMode::ColorDodge),
+        "colorburn" => Some(MixBlendMode::ColorBurn),
+        "hardlight" => Some(MixBlendMode::HardLight),
+        "softlight" => Some(MixBlendMode::SoftLight),
+        "difference" => Some(MixBlendMode::Difference),
+        "exclusion" => Some(MixBlendMode::Exclusion),
+        "hue" => Some(MixBlendMode::Hue),
+        "saturation" => Some(MixBlendMode::Saturation),
+        "color" => Some(MixBlendMode::Color),
+        "luminosity" => Some(MixBlendMode::Luminosity),
+        "pluslighter" => Some(MixBlendMode::PlusLighter),
+        _ => None,
+    }
+}
+
+fn mix_blend_mode_name(m: MixBlendMode) -> &'static str {
+    match m {
+        MixBlendMode::Normal => "normal",
+        MixBlendMode::Multiply => "multiply",
+        MixBlendMode::Screen => "screen",
+        MixBlendMode::Overlay => "overlay",
+        MixBlendMode::Darken => "darken",
+        MixBlendMode::Lighten => "lighten",
+        MixBlendMode::ColorDodge => "color-dodge",
+        MixBlendMode::ColorBurn => "color-burn",
+        MixBlendMode::HardLight => "hard-light",
+        MixBlendMode::SoftLight => "soft-light",
+        MixBlendMode::Difference => "difference",
+        MixBlendMode::Exclusion => "exclusion",
+        MixBlendMode::Hue => "hue",
+        MixBlendMode::Saturation => "saturation",
+        MixBlendMode::Color => "color",
+        MixBlendMode::Luminosity => "luminosity",
+        MixBlendMode::PlusLighter => "plus-lighter",
+    }
+}
+
+fn parse_font_weight_val(val: &serde_json::Value) -> Option<f32> {
+    match val {
+        serde_json::Value::Number(n) => n.as_f64().map(|v| v as f32),
+        serde_json::Value::String(s) => parse_font_weight_str(s),
+        _ => None,
+    }
+}
+
+fn parse_font_weight_str(s: &str) -> Option<f32> {
+    let trimmed = s.trim().to_ascii_lowercase();
+    if let Ok(num) = trimmed.parse::<f32>() {
+        return Some(num);
+    }
+    match trimmed.as_str() {
+        "normal" => Some(400.0),
+        "bold" => Some(700.0),
+        "bolder" => Some(900.0),
+        "lighter" => Some(300.0),
+        _ => None,
+    }
 }
 
 /// Canonical key used to follow one animated property across multiple
@@ -459,11 +787,74 @@ pub fn evaluate_property_animations(
                     let fallback = style.transform_origin.as_deref().unwrap_or("center");
                     style.transform_origin = Some(lerp_property(from_val, to_val, fallback, eased_t));
                 }
+                "perspective" => {
+                    let fallback = style
+                        .perspective
+                        .as_ref()
+                        .map(|p| match p {
+                            Perspective::Number(n) => format!("{}px", n),
+                            Perspective::Length(s) => s.clone(),
+                        })
+                        .unwrap_or_else(|| "none".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if val_str.trim().eq_ignore_ascii_case("none") {
+                        style.perspective = None;
+                    } else if let Ok(px) = parse_px_or_float(&val_str) {
+                        style.perspective = Some(Perspective::Number(px));
+                    }
+                }
+                "perspectiveorigin" => {
+                    let fallback = style.perspective_origin.as_deref().unwrap_or("50% 50%");
+                    style.perspective_origin =
+                        Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
                 "opacity" => {
                     let fallback = style.opacity.map(|o| format!("{}", o)).unwrap_or_else(|| "1".to_string());
                     let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
                     if let Ok(v) = val_str.parse::<f32>() {
                         style.opacity = Some(v);
+                    }
+                }
+                "visibility" => {
+                    let fallback = match style.visibility {
+                        Some(Visibility::Hidden) => "hidden",
+                        Some(Visibility::Collapse) => "collapse",
+                        Some(Visibility::Visible) | None => "visible",
+                    };
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    let to_str = json_val_to_str(to_val);
+                    let val_str = if to_str.trim().eq_ignore_ascii_case("visible") {
+                        if eased_t > 0.0 { "visible" } else { from_str.as_str() }
+                    } else if from_str.trim().eq_ignore_ascii_case("visible") {
+                        if eased_t < 1.0 { "visible" } else { to_str.as_str() }
+                    } else if eased_t < 0.5 {
+                        from_str.as_str()
+                    } else {
+                        to_str.as_str()
+                    };
+                    style.visibility = match val_str.trim().to_ascii_lowercase().as_str() {
+                        "visible" => Some(Visibility::Visible),
+                        "hidden" => Some(Visibility::Hidden),
+                        "collapse" => Some(Visibility::Collapse),
+                        _ => style.visibility,
+                    };
+                }
+                "zindex" => {
+                    // `zIndex` is an integer in the style model, but animation
+                    // keyframes interpolate continuously (and JSON may spell
+                    // the endpoints as floats). Round the interpolated value
+                    // so stacking order updates as the animation progresses.
+                    let fallback = style.z_index.map(|z| z.to_string()).unwrap_or_else(|| "0".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Ok(v) = val_str.parse::<f32>() {
+                        style.z_index = Some(v.round() as i32);
+                    }
+                }
+                "order" => {
+                    let fallback = style.order.map(|o| o.to_string()).unwrap_or_else(|| "0".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Ok(v) = val_str.parse::<f32>() {
+                        style.order = Some(v.round() as i32);
                     }
                 }
                 "backgroundcolor" | "background" => {
@@ -477,6 +868,16 @@ pub fn evaluate_property_animations(
                         style.background_color = Some(c);
                     }
                     style.background = Some(val_str);
+                }
+                "backgroundsize" => {
+                    let fallback = style.background_size.as_deref().unwrap_or("auto");
+                    style.background_size =
+                        Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "backgroundposition" => {
+                    let fallback = style.background_position.as_deref().unwrap_or("0% 0%");
+                    style.background_position =
+                        Some(lerp_property(from_val, to_val, fallback, eased_t));
                 }
                 "color" => {
                     let fallback = style.color.map(|c| c.to_string()).unwrap_or_else(|| "#ffffff".to_string());
@@ -492,6 +893,10 @@ pub fn evaluate_property_animations(
                 "backdropfilter" => {
                     let fallback = style.backdrop_filter.as_deref().unwrap_or("none");
                     style.backdrop_filter = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "outline" => {
+                    let fallback = style.outline.as_deref().unwrap_or("none");
+                    style.outline = Some(lerp_property(from_val, to_val, fallback, eased_t));
                 }
                 "outlineoffset" => {
                     let fallback = style.outline_offset.map(|o| format!("{}px", o)).unwrap_or_else(|| "0px".to_string());
@@ -563,6 +968,42 @@ pub fn evaluate_property_animations(
                     if let Some(lp) = parse_length_percentage(&val_str) {
                         style.border_bottom_right_radius = Some(lp);
                     }
+                }
+                "border" => {
+                    let fallback = style.border.as_deref().unwrap_or("none");
+                    style.border = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "bordertop" => {
+                    let fallback = style
+                        .border_top
+                        .as_deref()
+                        .or(style.border.as_deref())
+                        .unwrap_or("none");
+                    style.border_top = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "borderright" => {
+                    let fallback = style
+                        .border_right
+                        .as_deref()
+                        .or(style.border.as_deref())
+                        .unwrap_or("none");
+                    style.border_right = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "borderbottom" => {
+                    let fallback = style
+                        .border_bottom
+                        .as_deref()
+                        .or(style.border.as_deref())
+                        .unwrap_or("none");
+                    style.border_bottom = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "borderleft" => {
+                    let fallback = style
+                        .border_left
+                        .as_deref()
+                        .or(style.border.as_deref())
+                        .unwrap_or("none");
+                    style.border_left = Some(lerp_property(from_val, to_val, fallback, eased_t));
                 }
                 "borderwidth" => {
                     let fallback = style.border_width.map(|w| format!("{}px", w)).unwrap_or_else(|| "1px".to_string());
@@ -644,11 +1085,261 @@ pub fn evaluate_property_animations(
                         style.font_size = Some(lp);
                     }
                 }
+                "fontweight" => {
+                    let fallback_num = style
+                        .font_weight
+                        .map(|w| w.to_u16() as f32)
+                        .unwrap_or(400.0);
+                    let from_num = from_val.and_then(parse_font_weight_val).unwrap_or(fallback_num);
+                    let to_num = parse_font_weight_val(to_val).unwrap_or(fallback_num);
+                    let w = from_num + (to_num - from_num) * eased_t;
+                    let rounded = (w.round() as u16).clamp(100, 900);
+                    style.font_weight = Some(FontWeight::Numeric(rounded));
+                }
+                "fontstyle" => {
+                    let to_str = json_val_to_str(to_val);
+                    let fallback = match style.font_style {
+                        Some(FontStyle::Italic) => "italic",
+                        Some(FontStyle::Oblique) => "oblique",
+                        _ => "normal",
+                    };
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    let chosen = if eased_t < 0.5 { from_str } else { to_str };
+                    style.font_style = match chosen.trim().to_ascii_lowercase().as_str() {
+                        "italic" => Some(FontStyle::Italic),
+                        "oblique" => Some(FontStyle::Oblique),
+                        "normal" => Some(FontStyle::Normal),
+                        _ => style.font_style,
+                    };
+                }
                 "lineheight" => {
                     let fallback = style.line_height.map(|lh| format!("{}", lh)).unwrap_or_else(|| "1.2".to_string());
                     let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
                     if let Ok(v) = val_str.parse::<f32>() {
                         style.line_height = Some(v.into());
+                    }
+                }
+                "gap" | "rowgap" | "columngap" | "gridgap" | "gridrowgap" | "gridcolumngap" => {
+                    let fallback = match prop_clean.as_str() {
+                        "rowgap" | "gridrowgap" => style.row_gap.or(style.grid_row_gap).or(style.gap).or(style.grid_gap),
+                        "columngap" | "gridcolumngap" => style.column_gap.or(style.grid_column_gap).or(style.gap).or(style.grid_gap),
+                        _ => style.gap.or(style.grid_gap).or(style.row_gap).or(style.column_gap),
+                    }
+                    .map(format_length_percentage)
+                    .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lp) = parse_length_percentage(&val_str) {
+                        match prop_clean.as_str() {
+                            "rowgap" => style.row_gap = Some(lp),
+                            "gridrowgap" => style.grid_row_gap = Some(lp),
+                            "columngap" => style.column_gap = Some(lp),
+                            "gridcolumngap" => style.grid_column_gap = Some(lp),
+                            "gridgap" => style.grid_gap = Some(lp),
+                            _ => style.gap = Some(lp),
+                        }
+                    }
+                }
+                "padding" => {
+                    let fallback = style
+                        .padding
+                        .map(|p| format_box_edges(&p))
+                        .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Ok(edges) =
+                        serde_json::from_value::<BoxEdges>(serde_json::json!(val_str))
+                    {
+                        style.padding = Some(edges);
+                    }
+                }
+                "paddingtop" => {
+                    let fallback = style
+                        .padding_top
+                        .or_else(|| style.padding.map(|p| p.top))
+                        .map(format_length_percentage)
+                        .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lp) = parse_length_percentage(&val_str) {
+                        style.padding_top = Some(lp);
+                    }
+                }
+                "paddingright" => {
+                    let fallback = style
+                        .padding_right
+                        .or_else(|| style.padding.map(|p| p.right))
+                        .map(format_length_percentage)
+                        .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lp) = parse_length_percentage(&val_str) {
+                        style.padding_right = Some(lp);
+                    }
+                }
+                "paddingbottom" => {
+                    let fallback = style
+                        .padding_bottom
+                        .or_else(|| style.padding.map(|p| p.bottom))
+                        .map(format_length_percentage)
+                        .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lp) = parse_length_percentage(&val_str) {
+                        style.padding_bottom = Some(lp);
+                    }
+                }
+                "paddingleft" => {
+                    let fallback = style
+                        .padding_left
+                        .or_else(|| style.padding.map(|p| p.left))
+                        .map(format_length_percentage)
+                        .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lp) = parse_length_percentage(&val_str) {
+                        style.padding_left = Some(lp);
+                    }
+                }
+                "margin" => {
+                    let fallback = style
+                        .margin
+                        .map(format_length_percentage_auto)
+                        .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lpa) = parse_length_percentage_auto(&val_str) {
+                        style.margin = Some(lpa);
+                    }
+                }
+                "margintop" => {
+                    let fallback = style
+                        .margin_top
+                        .map(format_length_percentage_auto)
+                        .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lpa) = parse_length_percentage_auto(&val_str) {
+                        style.margin_top = Some(lpa);
+                    }
+                }
+                "marginright" => {
+                    let fallback = style
+                        .margin_right
+                        .map(format_length_percentage_auto)
+                        .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lpa) = parse_length_percentage_auto(&val_str) {
+                        style.margin_right = Some(lpa);
+                    }
+                }
+                "marginbottom" => {
+                    let fallback = style
+                        .margin_bottom
+                        .map(format_length_percentage_auto)
+                        .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lpa) = parse_length_percentage_auto(&val_str) {
+                        style.margin_bottom = Some(lpa);
+                    }
+                }
+                "marginleft" => {
+                    let fallback = style
+                        .margin_left
+                        .map(format_length_percentage_auto)
+                        .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lpa) = parse_length_percentage_auto(&val_str) {
+                        style.margin_left = Some(lpa);
+                    }
+                }
+                "flexgrow" => {
+                    let fallback = style
+                        .flex_grow
+                        .map(|v| format!("{}", v))
+                        .unwrap_or_else(|| "0".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Ok(v) = val_str.parse::<f32>() {
+                        style.flex_grow = Some(v);
+                    }
+                }
+                "flexshrink" => {
+                    let fallback = style
+                        .flex_shrink
+                        .map(|v| format!("{}", v))
+                        .unwrap_or_else(|| "1".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Ok(v) = val_str.parse::<f32>() {
+                        style.flex_shrink = Some(v);
+                    }
+                }
+                "flexbasis" => {
+                    let fallback = style
+                        .flex_basis
+                        .map(format_length_percentage_auto)
+                        .unwrap_or_else(|| "auto".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lpa) = parse_length_percentage_auto(&val_str) {
+                        style.flex_basis = Some(lpa);
+                    }
+                }
+                "aspectratio" => {
+                    let fallback = style
+                        .aspect_ratio
+                        .map(|r| format!("{}", r))
+                        .unwrap_or_else(|| "1".to_string());
+                    let from_str = from_val
+                        .map(json_val_to_str)
+                        .unwrap_or_else(|| fallback.clone());
+                    let to_str = json_val_to_str(to_val);
+                    if let (Some(r1), Some(r2)) =
+                        (parse_aspect_ratio(&from_str), parse_aspect_ratio(&to_str))
+                    {
+                        style.aspect_ratio = Some(r1 + (r2 - r1) * eased_t);
+                    } else {
+                        let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                        if let Some(r) = parse_aspect_ratio(&val_str) {
+                            style.aspect_ratio = Some(r);
+                        }
+                    }
+                }
+                "objectposition" => {
+                    let fallback = style.object_position.as_deref().unwrap_or("50% 50%");
+                    style.object_position =
+                        Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "objectfit" => {
+                    let fallback = style
+                        .object_fit
+                        .map(object_fit_name)
+                        .unwrap_or("fill");
+                    let val_str = lerp_property(from_val, to_val, fallback, eased_t);
+                    style.object_fit = match val_str.trim().to_ascii_lowercase().as_str() {
+                        "fill" => Some(ObjectFit::Fill),
+                        "contain" => Some(ObjectFit::Contain),
+                        "cover" => Some(ObjectFit::Cover),
+                        "none" => Some(ObjectFit::None),
+                        _ => style.object_fit,
+                    };
+                }
+                "lineclamp" | "maxlines" => {
+                    let fallback = if prop_clean == "maxlines" {
+                        style.max_lines.or(style.line_clamp)
+                    } else {
+                        style.line_clamp.or(style.max_lines)
+                    }
+                    .map(|v| v.to_string())
+                    .unwrap_or_else(|| "0".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Ok(v) = val_str.parse::<f32>() {
+                        let clamp = v.max(0.0).round() as usize;
+                        if prop_clean == "maxlines" {
+                            style.max_lines = Some(clamp);
+                        } else {
+                            style.line_clamp = Some(clamp);
+                        }
+                    }
+                }
+                "borderspacing" => {
+                    let fallback = style
+                        .border_spacing
+                        .map(format_length_percentage)
+                        .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lp) = parse_length_percentage(&val_str) {
+                        style.border_spacing = Some(lp);
                     }
                 }
                 "width" => {
@@ -793,7 +1484,52 @@ pub fn evaluate_property_animations(
                 }
                 "boxshadow" => {
                     let fallback = style.box_shadow.as_deref().unwrap_or("none");
-                    style.box_shadow = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                    let to_str = json_val_to_str(to_val);
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    style.box_shadow = Some(lerp_box_shadow(&from_str, &to_str, eased_t));
+                }
+                "backgroundclip" => {
+                    let fallback = match style.background_clip {
+                        Some(BackgroundClip::BorderBox) => "border-box",
+                        Some(BackgroundClip::PaddingBox) => "padding-box",
+                        Some(BackgroundClip::ContentBox) => "content-box",
+                        Some(BackgroundClip::Text) => "text",
+                        None => "border-box",
+                    };
+                    let to_str = json_val_to_str(to_val);
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    let val_str = if eased_t < 0.5 { from_str } else { to_str };
+                    style.background_clip = match val_str.trim().to_ascii_lowercase().as_str() {
+                        "border-box" | "borderbox" => Some(BackgroundClip::BorderBox),
+                        "padding-box" | "paddingbox" => Some(BackgroundClip::PaddingBox),
+                        "content-box" | "contentbox" => Some(BackgroundClip::ContentBox),
+                        "text" => Some(BackgroundClip::Text),
+                        _ => style.background_clip,
+                    };
+                }
+                "backgroundblendmode" => {
+                    let fallback = style
+                        .background_blend_mode
+                        .map(mix_blend_mode_name)
+                        .unwrap_or("normal");
+                    let to_str = json_val_to_str(to_val);
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    let val_str = if eased_t < 0.5 { from_str } else { to_str };
+                    if let Some(m) = parse_mix_blend_mode(&val_str) {
+                        style.background_blend_mode = Some(m);
+                    }
+                }
+                "mixblendmode" => {
+                    let fallback = style
+                        .mix_blend_mode
+                        .map(mix_blend_mode_name)
+                        .unwrap_or("normal");
+                    let to_str = json_val_to_str(to_val);
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    let val_str = if eased_t < 0.5 { from_str } else { to_str };
+                    if let Some(m) = parse_mix_blend_mode(&val_str) {
+                        style.mix_blend_mode = Some(m);
+                    }
                 }
                 "clippath" => {
                     let fallback = style.clip_path.as_deref().unwrap_or("none");
@@ -802,6 +1538,14 @@ pub fn evaluate_property_animations(
                 "mask" | "maskimage" => {
                     let fallback = style.mask_image.as_deref().or(style.mask.as_deref()).unwrap_or("none");
                     style.mask_image = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "masksize" => {
+                    let fallback = style.mask_size.as_deref().unwrap_or("auto");
+                    style.mask_size = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "maskposition" => {
+                    let fallback = style.mask_position.as_deref().unwrap_or("0% 0%");
+                    style.mask_position = Some(lerp_property(from_val, to_val, fallback, eased_t));
                 }
                 "letterspacing" => {
                     let fallback = style.letter_spacing.map(|ls| format!("{}px", ls)).unwrap_or_else(|| "0px".to_string());
@@ -816,6 +1560,259 @@ pub fn evaluate_property_animations(
                     if let Ok(px) = parse_px_or_float(&val_str) {
                         style.word_spacing = Some(px.into());
                     }
+                }
+                "textshadow" => {
+                    let fallback = style.text_shadow.as_deref().unwrap_or("none");
+                    let to_str = json_val_to_str(to_val);
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    style.text_shadow = Some(lerp_box_shadow(&from_str, &to_str, eased_t));
+                }
+                "textstrokewidth" => {
+                    let fallback = style
+                        .text_stroke_width
+                        .map(format_length_percentage)
+                        .unwrap_or_else(|| "1px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lp) = parse_length_percentage(&val_str) {
+                        style.text_stroke_width = Some(lp);
+                    }
+                }
+                "textstrokecolor" => {
+                    let fallback = style
+                        .text_stroke_color
+                        .map(|c| c.to_string())
+                        .unwrap_or_else(|| "#ffffff".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(c) = Color::parse(&val_str) {
+                        style.text_stroke_color = Some(c);
+                    }
+                }
+                "textstroke" => {
+                    let fallback = style.text_stroke.as_deref().unwrap_or("1px #ffffff");
+                    style.text_stroke = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "textdecorationcolor" => {
+                    let fallback = style
+                        .text_decoration_color
+                        .map(|c| c.to_string())
+                        .unwrap_or_else(|| "#ffffff".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(c) = Color::parse(&val_str) {
+                        style.text_decoration_color = Some(c);
+                    }
+                }
+                "textdecorationthickness" => {
+                    let fallback = style
+                        .text_decoration_thickness
+                        .map(format_length_percentage)
+                        .unwrap_or_else(|| "1px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lp) = parse_length_percentage(&val_str) {
+                        style.text_decoration_thickness = Some(lp);
+                    }
+                }
+                "textdecoration" => {
+                    let fallback = match style.text_decoration {
+                        Some(TextDecoration::Underline) => "underline",
+                        Some(TextDecoration::LineThrough) => "line-through",
+                        Some(TextDecoration::Overline) => "overline",
+                        Some(TextDecoration::None) | None => "none",
+                    };
+                    let val_str = lerp_property(from_val, to_val, fallback, eased_t);
+                    style.text_decoration = match val_str
+                        .trim()
+                        .to_ascii_lowercase()
+                        .replace('_', "-")
+                        .as_str()
+                    {
+                        "none" => Some(TextDecoration::None),
+                        "underline" => Some(TextDecoration::Underline),
+                        "line-through" | "linethrough" => Some(TextDecoration::LineThrough),
+                        "overline" => Some(TextDecoration::Overline),
+                        _ => style.text_decoration,
+                    };
+                }
+                "baselineshift" => {
+                    let fallback = style
+                        .baseline_shift
+                        .map(format_length_percentage)
+                        .unwrap_or_else(|| "0px".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Some(lp) = parse_length_percentage(&val_str) {
+                        style.baseline_shift = Some(lp);
+                    }
+                }
+                "boxsizing" => {
+                    let fallback = match style.box_sizing {
+                        Some(BoxSizing::BorderBox) => "border-box",
+                        Some(BoxSizing::ContentBox) | None => "content-box",
+                    };
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    let to_str = json_val_to_str(to_val);
+                    let val_str = if eased_t < 0.5 { from_str } else { to_str };
+                    style.box_sizing = match val_str.trim().to_ascii_lowercase().replace('_', "-").as_str() {
+                        "border-box" | "borderbox" => Some(BoxSizing::BorderBox),
+                        "content-box" | "contentbox" => Some(BoxSizing::ContentBox),
+                        _ => style.box_sizing,
+                    };
+                }
+                "wordbreak" => {
+                    let fallback = match style.word_break {
+                        Some(WordBreak::BreakAll) => "break-all",
+                        Some(WordBreak::KeepAll) => "keep-all",
+                        Some(WordBreak::BreakWord) => "break-word",
+                        Some(WordBreak::Normal) | None => "normal",
+                    };
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    let to_str = json_val_to_str(to_val);
+                    let val_str = if eased_t < 0.5 { from_str } else { to_str };
+                    style.word_break = match val_str.trim().to_ascii_lowercase().replace('_', "-").as_str() {
+                        "break-all" | "breakall" => Some(WordBreak::BreakAll),
+                        "keep-all" | "keepall" => Some(WordBreak::KeepAll),
+                        "break-word" | "breakword" => Some(WordBreak::BreakWord),
+                        "normal" => Some(WordBreak::Normal),
+                        _ => style.word_break,
+                    };
+                }
+                "overflowx" | "overflowy" => {
+                    let fallback = match prop_clean.as_str() {
+                        "overflowx" => style.overflow_x.or(style.overflow),
+                        _ => style.overflow_y.or(style.overflow),
+                    }
+                    .map(|o| match o {
+                        Overflow::Visible => "visible",
+                        Overflow::Hidden => "hidden",
+                        Overflow::Clip => "clip",
+                        Overflow::Scroll => "scroll",
+                        Overflow::Auto => "auto",
+                    })
+                    .unwrap_or("visible");
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    let to_str = json_val_to_str(to_val);
+                    let val_str = if eased_t < 0.5 { from_str } else { to_str };
+                    let parsed = match val_str.trim().to_ascii_lowercase().as_str() {
+                        "visible" => Some(Overflow::Visible),
+                        "hidden" => Some(Overflow::Hidden),
+                        "clip" => Some(Overflow::Clip),
+                        "scroll" => Some(Overflow::Scroll),
+                        "auto" => Some(Overflow::Auto),
+                        _ => None,
+                    };
+                    if prop_clean == "overflowx" {
+                        style.overflow_x = parsed;
+                    } else {
+                        style.overflow_y = parsed;
+                    }
+                }
+                "justifyitems" => {
+                    let fallback = match style.justify_items {
+                        Some(AlignItems::FlexStart) => "start",
+                        Some(AlignItems::FlexEnd) => "end",
+                        Some(AlignItems::Center) => "center",
+                        Some(AlignItems::Baseline) => "baseline",
+                        Some(AlignItems::Stretch) => "stretch",
+                        None => "stretch",
+                    };
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    let to_str = json_val_to_str(to_val);
+                    let val_str = if eased_t < 0.5 { from_str } else { to_str };
+                    style.justify_items = match val_str.trim().to_ascii_lowercase().replace('_', "-").as_str() {
+                        "start" | "flex-start" => Some(AlignItems::FlexStart),
+                        "end" | "flex-end" => Some(AlignItems::FlexEnd),
+                        "center" => Some(AlignItems::Center),
+                        "baseline" => Some(AlignItems::Baseline),
+                        "stretch" => Some(AlignItems::Stretch),
+                        _ => style.justify_items,
+                    };
+                }
+                "justifyself" => {
+                    let fallback = match style.justify_self {
+                        Some(AlignSelf::FlexStart) => "start",
+                        Some(AlignSelf::FlexEnd) => "end",
+                        Some(AlignSelf::Center) => "center",
+                        Some(AlignSelf::Baseline) => "baseline",
+                        Some(AlignSelf::Stretch) => "stretch",
+                        Some(AlignSelf::Auto) | None => "auto",
+                    };
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    let to_str = json_val_to_str(to_val);
+                    let val_str = if eased_t < 0.5 { from_str } else { to_str };
+                    style.justify_self = match val_str.trim().to_ascii_lowercase().replace('_', "-").as_str() {
+                        "start" | "flex-start" => Some(AlignSelf::FlexStart),
+                        "end" | "flex-end" => Some(AlignSelf::FlexEnd),
+                        "center" => Some(AlignSelf::Center),
+                        "baseline" => Some(AlignSelf::Baseline),
+                        "stretch" => Some(AlignSelf::Stretch),
+                        "auto" => Some(AlignSelf::Auto),
+                        _ => style.justify_self,
+                    };
+                }
+                "gridautocolumns" => {
+                    let fallback = style.grid_auto_columns.as_deref().unwrap_or("auto");
+                    style.grid_auto_columns = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "gridautorows" => {
+                    let fallback = style.grid_auto_rows.as_deref().unwrap_or("auto");
+                    style.grid_auto_rows = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "gridautoflow" => {
+                    let fallback = match style.grid_auto_flow {
+                        Some(GridAutoFlow::Row) => "row",
+                        Some(GridAutoFlow::Column) => "column",
+                        Some(GridAutoFlow::RowDense) => "row dense",
+                        Some(GridAutoFlow::ColumnDense) => "column dense",
+                        None => "row",
+                    };
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    let to_str = json_val_to_str(to_val);
+                    let val_str = if eased_t < 0.5 { from_str } else { to_str };
+                    style.grid_auto_flow = match val_str.trim().to_ascii_lowercase().replace(['-', '_'], " ").as_str() {
+                        "column" => Some(GridAutoFlow::Column),
+                        "row dense" | "rowdense" => Some(GridAutoFlow::RowDense),
+                        "column dense" | "columndense" => Some(GridAutoFlow::ColumnDense),
+                        _ => Some(GridAutoFlow::Row),
+                    };
+                }
+                "gridcolumnstart" | "gridcolumnend" | "gridrowstart" | "gridrowend" => {
+                    let fallback = match prop_clean.as_str() {
+                        "gridcolumnstart" => style.grid_column_start.as_ref().map(|p| p.as_str().into_owned()),
+                        "gridcolumnend" => style.grid_column_end.as_ref().map(|p| p.as_str().into_owned()),
+                        "gridrowstart" => style.grid_row_start.as_ref().map(|p| p.as_str().into_owned()),
+                        _ => style.grid_row_end.as_ref().map(|p| p.as_str().into_owned()),
+                    }
+                    .unwrap_or_else(|| "auto".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let placement = if let Ok(n) = val_str.trim().parse::<i16>() {
+                        GridPlacementValue::Index(n)
+                    } else if let Ok(f) = val_str.trim().parse::<f32>() {
+                        GridPlacementValue::Index(f.round() as i16)
+                    } else {
+                        GridPlacementValue::Custom(val_str.trim().to_string())
+                    };
+                    match prop_clean.as_str() {
+                        "gridcolumnstart" => style.grid_column_start = Some(placement),
+                        "gridcolumnend" => style.grid_column_end = Some(placement),
+                        "gridrowstart" => style.grid_row_start = Some(placement),
+                        _ => style.grid_row_end = Some(placement),
+                    }
+                }
+                "gridtemplateareas" => {
+                    let fallback = style
+                        .grid_template_areas
+                        .as_ref()
+                        .map(|a| a.to_rows().join("; "))
+                        .unwrap_or_default();
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.clone());
+                    let to_str = json_val_to_str(to_val);
+                    let val_str = if eased_t < 0.5 { from_str } else { to_str };
+                    style.grid_template_areas = Some(GridTemplateAreasValue::Single(val_str));
+                }
+                "gridarea" => {
+                    let fallback = style.grid_area.as_deref().unwrap_or("");
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    let to_str = json_val_to_str(to_val);
+                    let val_str = if eased_t < 0.5 { from_str } else { to_str };
+                    style.grid_area = Some(val_str);
                 }
                 "content" => {
                     let fallback = "";
@@ -1210,6 +2207,123 @@ mod tests {
     }
 
     #[test]
+    fn test_animated_visual_and_typography_styles() {
+        let mut style = Style::default();
+        style.text_shadow = Some("none".to_string());
+        style.text_stroke = Some("1px #000000".to_string());
+        style.border = Some("1px solid #000000".to_string());
+        style.outline = Some("1px solid #000000".to_string());
+        let mut attrs = std::collections::HashMap::new();
+
+        let mut props = std::collections::HashMap::new();
+        let mut add = |name: &str, from: serde_json::Value, to: serde_json::Value| {
+            props.insert(
+                name.to_string(),
+                j2v_types::animation::KeyframeProperty { from: Some(from), to },
+            );
+        };
+
+        add(
+            "textShadow",
+            serde_json::json!("0 0 0px rgba(0,0,0,0)"),
+            serde_json::json!("0 0 20px rgba(0,0,0,0.8)"),
+        );
+        add("textStrokeWidth", serde_json::json!("1px"), serde_json::json!("5px"));
+        add("textStrokeColor", serde_json::json!("#000000"), serde_json::json!("#ffffff"));
+        add("textStroke", serde_json::json!("1px #000000"), serde_json::json!("5px #ffffff"));
+        add("textDecorationColor", serde_json::json!("#000000"), serde_json::json!("#ffffff"));
+        add("textDecorationThickness", serde_json::json!("1px"), serde_json::json!("5px"));
+        add("textDecoration", serde_json::json!("none"), serde_json::json!("underline"));
+        add("baselineShift", serde_json::json!("0px"), serde_json::json!("20px"));
+        add("perspective", serde_json::json!("400px"), serde_json::json!("800px"));
+        add(
+            "perspectiveOrigin",
+            serde_json::json!("0% 0%"),
+            serde_json::json!("100% 100%"),
+        );
+        add(
+            "backgroundSize",
+            serde_json::json!("10px 10px"),
+            serde_json::json!("50px 50px"),
+        );
+        add(
+            "backgroundPosition",
+            serde_json::json!("0% 0%"),
+            serde_json::json!("100% 100%"),
+        );
+        add(
+            "maskSize",
+            serde_json::json!("10px 10px"),
+            serde_json::json!("50px 50px"),
+        );
+        add(
+            "maskPosition",
+            serde_json::json!("0% 0%"),
+            serde_json::json!("100% 100%"),
+        );
+        add(
+            "border",
+            serde_json::json!("2px solid red"),
+            serde_json::json!("6px solid red"),
+        );
+        add(
+            "borderTop",
+            serde_json::json!("2px solid red"),
+            serde_json::json!("6px solid red"),
+        );
+        add(
+            "borderRight",
+            serde_json::json!("2px solid red"),
+            serde_json::json!("6px solid red"),
+        );
+        add(
+            "borderBottom",
+            serde_json::json!("2px solid red"),
+            serde_json::json!("6px solid red"),
+        );
+        add(
+            "borderLeft",
+            serde_json::json!("2px solid red"),
+            serde_json::json!("6px solid red"),
+        );
+        add(
+            "outline",
+            serde_json::json!("1px solid red"),
+            serde_json::json!("3px solid red"),
+        );
+
+        let anims = vec![PropertyAnimation {
+            trigger: "0s".to_string(),
+            duration: "1s".to_string(),
+            easing: Some("linear".to_string()),
+            properties: props,
+        }];
+
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+
+        assert_eq!(style.text_shadow.as_deref(), Some("0 0 10px rgba(0,0,0,0.4)"));
+        assert_eq!(style.text_stroke_width_px(), Some(3.0));
+        assert!(style.text_stroke_color.is_some());
+        assert_eq!(style.text_stroke.as_deref(), Some("5px #ffffff"));
+        assert!(style.text_decoration_color.is_some());
+        assert_eq!(style.text_decoration_thickness_px(), Some(3.0));
+        assert_eq!(style.text_decoration, Some(TextDecoration::Underline));
+        assert_eq!(style.baseline_shift_px(), Some(10.0));
+        assert_eq!(style.perspective.as_ref().and_then(|p| p.to_px()), Some(600.0));
+        assert_eq!(style.perspective_origin.as_deref(), Some("50% 50%"));
+        assert_eq!(style.background_size.as_deref(), Some("30px 30px"));
+        assert_eq!(style.background_position.as_deref(), Some("50% 50%"));
+        assert_eq!(style.mask_size.as_deref(), Some("30px 30px"));
+        assert_eq!(style.mask_position.as_deref(), Some("50% 50%"));
+        assert_eq!(style.border.as_deref(), Some("4px solid red"));
+        assert_eq!(style.border_top.as_deref(), Some("4px solid red"));
+        assert_eq!(style.border_right.as_deref(), Some("4px solid red"));
+        assert_eq!(style.border_bottom.as_deref(), Some("4px solid red"));
+        assert_eq!(style.border_left.as_deref(), Some("4px solid red"));
+        assert_eq!(style.outline.as_deref(), Some("2px solid red"));
+    }
+
+    #[test]
     fn test_generic_fallback_style_animation() {
         let mut style = Style::default();
         let mut attrs = std::collections::HashMap::new();
@@ -1261,6 +2375,63 @@ mod tests {
     }
 
     #[test]
+    fn test_font_weight_and_font_style_continuous_animation() {
+        let mut style = Style::default();
+        let mut attrs = std::collections::HashMap::new();
+
+        let mut props = std::collections::HashMap::new();
+        props.insert(
+            "fontWeight".to_string(),
+            j2v_types::animation::KeyframeProperty {
+                from: Some(serde_json::json!(300)),
+                to: serde_json::json!(900),
+            },
+        );
+        props.insert(
+            "fontStyle".to_string(),
+            j2v_types::animation::KeyframeProperty {
+                from: Some(serde_json::json!("normal")),
+                to: serde_json::json!("italic"),
+            },
+        );
+
+        let anims = vec![PropertyAnimation {
+            trigger: "0s".to_string(),
+            duration: "1s".to_string(),
+            easing: Some("linear".to_string()),
+            properties: props,
+        }];
+
+        // At t = 0.25: fontWeight should be 300 + 600 * 0.25 = 450, fontStyle should be Normal
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.25, 30);
+        assert_eq!(style.font_weight, Some(FontWeight::Numeric(450)));
+        assert_eq!(style.font_style, Some(FontStyle::Normal));
+
+        // At t = 0.75: fontWeight should be 300 + 600 * 0.75 = 750, fontStyle should be Italic
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.75, 30);
+        assert_eq!(style.font_weight, Some(FontWeight::Numeric(750)));
+        assert_eq!(style.font_style, Some(FontStyle::Italic));
+
+        // Also test named weight interpolation "normal" (400) -> "bold" (700) at t = 0.5 -> 550
+        let mut named_props = std::collections::HashMap::new();
+        named_props.insert(
+            "style.fontWeight".to_string(),
+            j2v_types::animation::KeyframeProperty {
+                from: Some(serde_json::json!("normal")),
+                to: serde_json::json!("bold"),
+            },
+        );
+        let named_anims = vec![PropertyAnimation {
+            trigger: "0s".to_string(),
+            duration: "1s".to_string(),
+            easing: Some("linear".to_string()),
+            properties: named_props,
+        }];
+        evaluate_property_animations(&mut style, &mut attrs, &named_anims, 0.5, 30);
+        assert_eq!(style.font_weight, Some(FontWeight::Numeric(550)));
+    }
+
+    #[test]
     fn test_animated_content_and_parentheses_not_transform() {
         use j2v_types::style::Style;
         let mut style = Style::default();
@@ -1295,6 +2466,457 @@ mod tests {
         assert_eq!(s, "status: (ok)");
         let s_late = lerp_css_string("status: (ok)", "status: (error)", 0.8);
         assert_eq!(s_late, "status: (error)");
+    }
+
+    #[test]
+    fn test_zindex_animation_interpolates_and_rounds() {
+        let mut style = Style::default();
+        style.z_index = Some(1);
+        let mut attrs = std::collections::HashMap::new();
+
+        let mut props = std::collections::HashMap::new();
+        props.insert(
+            "zIndex".to_string(),
+            j2v_types::animation::KeyframeProperty {
+                from: Some(serde_json::json!(1)),
+                to: serde_json::json!(10),
+            },
+        );
+
+        let anims = vec![PropertyAnimation {
+            trigger: "0s".to_string(),
+            duration: "1s".to_string(),
+            easing: Some("linear".to_string()),
+            properties: props,
+        }];
+
+        // Midway between 1 and 10 is 5.5, rounded to the nearest integer.
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+        assert_eq!(style.z_index, Some(6));
+
+        // Endpoints stay exact.
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.0, 30);
+        assert_eq!(style.z_index, Some(1));
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 1.0, 30);
+        assert_eq!(style.z_index, Some(10));
+    }
+
+    #[test]
+    fn test_zindex_animation_accepts_float_endpoints_and_style_prefix() {
+        let mut style = Style::default();
+        style.z_index = Some(0);
+        let mut attrs = std::collections::HashMap::new();
+
+        let mut props = std::collections::HashMap::new();
+        props.insert(
+            "style.z-index".to_string(),
+            j2v_types::animation::KeyframeProperty {
+                from: Some(serde_json::json!(1.2)),
+                to: serde_json::json!(4.8),
+            },
+        );
+
+        let anims = vec![PropertyAnimation {
+            trigger: "0s".to_string(),
+            duration: "1s".to_string(),
+            easing: Some("linear".to_string()),
+            properties: props,
+        }];
+
+        // 1.2 -> 4.8 at t=0.5 is 3.0.
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+        assert_eq!(style.z_index, Some(3));
+    }
+
+    fn test_animation(
+        entries: Vec<(&str, Option<serde_json::Value>, serde_json::Value)>,
+    ) -> Vec<PropertyAnimation> {
+        let mut properties = std::collections::HashMap::new();
+        for (name, from, to) in entries {
+            properties.insert(
+                name.to_string(),
+                j2v_types::animation::KeyframeProperty { from, to },
+            );
+        }
+        vec![PropertyAnimation {
+            trigger: "0s".to_string(),
+            duration: "1s".to_string(),
+            easing: Some("linear".to_string()),
+            properties,
+        }]
+    }
+
+    fn assert_points(lp: Option<LengthPercentage>, expected: f32) {
+        match lp {
+            Some(LengthPercentage::Points(p)) => {
+                assert!((p - expected).abs() < 1e-3, "expected {}px, got {}px", expected, p)
+            }
+            other => panic!("expected LengthPercentage::Points({}), got {:?}", expected, other),
+        }
+    }
+
+    fn assert_points_auto(lpa: Option<LengthPercentageAuto>, expected: f32) {
+        match lpa {
+            Some(LengthPercentageAuto::Points(p)) => {
+                assert!((p - expected).abs() < 1e-3, "expected {}px, got {}px", expected, p)
+            }
+            other => panic!(
+                "expected LengthPercentageAuto::Points({}), got {:?}",
+                expected, other
+            ),
+        }
+    }
+
+    #[test]
+    fn test_animates_gap_row_gap_and_column_gap() {
+        let mut style = Style::default();
+        style.gap = Some(LengthPercentage::Points(10.0));
+        style.row_gap = Some(LengthPercentage::Points(20.0));
+        style.column_gap = Some(LengthPercentage::Points(30.0));
+        let mut attrs = std::collections::HashMap::new();
+
+        let anims = test_animation(vec![
+            ("gap", Some(serde_json::json!("10px")), serde_json::json!("50px")),
+            ("rowGap", None, serde_json::json!("60px")),
+            ("columnGap", Some(serde_json::json!("10%")), serde_json::json!("30%")),
+        ]);
+
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+
+        assert_points(style.gap, 30.0);
+        assert_points(style.row_gap, 40.0);
+        assert_eq!(style.column_gap, Some(LengthPercentage::Percent(0.2)));
+    }
+
+    #[test]
+    fn test_animates_padding_shorthand_and_longhands() {
+        // Shorthand with an implicit `from` uses the style's current padding.
+        let mut style = Style::default();
+        style.padding = Some(BoxEdges::default());
+        let mut attrs = std::collections::HashMap::new();
+
+        let anims = test_animation(vec![("padding", None, serde_json::json!("20px"))]);
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+        let padding = style.padding.expect("padding should be interpolated");
+        assert!(padding.is_uniform());
+        assert_eq!(padding.top, LengthPercentage::Points(10.0));
+
+        // Multi-value shorthand keeps each side independent.
+        let mut style = Style::default();
+        let anims = test_animation(vec![(
+            "padding",
+            Some(serde_json::json!("8px 16px")),
+            serde_json::json!("24px 32px"),
+        )]);
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+        let padding = style.padding.expect("padding should be interpolated");
+        assert_eq!(padding.top, LengthPercentage::Points(16.0));
+        assert_eq!(padding.right, LengthPercentage::Points(24.0));
+        assert_eq!(padding.bottom, LengthPercentage::Points(16.0));
+        assert_eq!(padding.left, LengthPercentage::Points(24.0));
+
+        // Longhands fall back to the matching side of the padding shorthand.
+        let mut style = Style::default();
+        style.padding = Some(BoxEdges {
+            top: LengthPercentage::Points(4.0),
+            right: LengthPercentage::Points(8.0),
+            bottom: LengthPercentage::Points(12.0),
+            left: LengthPercentage::Points(16.0),
+        });
+        let anims = test_animation(vec![
+            ("paddingTop", None, serde_json::json!("20px")),
+            ("paddingRight", None, serde_json::json!("16px")),
+            ("paddingBottom", None, serde_json::json!("44px")),
+            ("paddingLeft", None, serde_json::json!("48px")),
+        ]);
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+        assert_points(style.padding_top, 12.0);
+        assert_points(style.padding_right, 12.0);
+        assert_points(style.padding_bottom, 28.0);
+        assert_points(style.padding_left, 32.0);
+    }
+
+    #[test]
+    fn test_animates_margin_shorthand_and_longhands() {
+        let mut style = Style::default();
+        style.margin = Some(LengthPercentageAuto::Points(10.0));
+        style.margin_top = Some(LengthPercentageAuto::Points(4.0));
+        style.margin_right = Some(LengthPercentageAuto::Points(8.0));
+        style.margin_bottom = Some(LengthPercentageAuto::Points(12.0));
+        style.margin_left = Some(LengthPercentageAuto::Points(16.0));
+        let mut attrs = std::collections::HashMap::new();
+
+        let anims = test_animation(vec![
+            ("margin", None, serde_json::json!("30px")),
+            ("marginTop", None, serde_json::json!("20px")),
+            ("marginRight", None, serde_json::json!("16px")),
+            ("marginBottom", None, serde_json::json!("44px")),
+            ("marginLeft", None, serde_json::json!("48px")),
+        ]);
+
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+
+        assert_points_auto(style.margin, 20.0);
+        assert_points_auto(style.margin_top, 12.0);
+        assert_points_auto(style.margin_right, 12.0);
+        assert_points_auto(style.margin_bottom, 28.0);
+        assert_points_auto(style.margin_left, 32.0);
+    }
+
+    #[test]
+    fn test_animates_flex_grow_shrink_and_basis() {
+        let mut style = Style::default();
+        style.flex_grow = Some(0.5);
+        style.flex_shrink = Some(2.0);
+        style.flex_basis = Some(LengthPercentageAuto::Points(100.0));
+        let mut attrs = std::collections::HashMap::new();
+
+        let anims = test_animation(vec![
+            ("flexGrow", None, serde_json::json!(2.5)),
+            ("flexShrink", None, serde_json::json!(4.0)),
+            ("flexBasis", None, serde_json::json!("200px")),
+        ]);
+
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+
+        assert!((style.flex_grow.unwrap() - 1.5).abs() < 1e-3);
+        assert!((style.flex_shrink.unwrap() - 3.0).abs() < 1e-3);
+        assert_points_auto(style.flex_basis, 150.0);
+    }
+
+    #[test]
+    fn test_animates_aspect_ratio_number_and_ratio_strings() {
+        let mut style = Style::default();
+        let mut attrs = std::collections::HashMap::new();
+
+        let anims = test_animation(vec![(
+            "aspectRatio",
+            Some(serde_json::json!("16/9")),
+            serde_json::json!("4/3"),
+        )]);
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+        let expected = (16.0 / 9.0 + 4.0 / 3.0) / 2.0;
+        assert!((style.aspect_ratio.unwrap() - expected).abs() < 1e-3);
+
+        // Colon notation, numeric endpoints, and style fallback.
+        let mut style = Style::default();
+        style.aspect_ratio = Some(2.0);
+        let anims = test_animation(vec![("aspectRatio", None, serde_json::json!("1/2"))]);
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+        assert!((style.aspect_ratio.unwrap() - 1.25).abs() < 1e-3);
+
+        let mut style = Style::default();
+        let anims = test_animation(vec![(
+            "aspectRatio",
+            Some(serde_json::json!("16:9")),
+            serde_json::json!(2.0),
+        )]);
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.25, 30);
+        let expected = (16.0 / 9.0) + (2.0 - 16.0 / 9.0) * 0.25;
+        assert!((style.aspect_ratio.unwrap() - expected).abs() < 1e-3);
+    }
+
+    #[test]
+    fn test_animates_object_position_and_object_fit() {
+        let mut style = Style::default();
+        style.object_position = Some("0% 0%".to_string());
+        style.object_fit = Some(ObjectFit::Cover);
+        let mut attrs = std::collections::HashMap::new();
+
+        let anims = test_animation(vec![
+            ("objectPosition", None, serde_json::json!("100% 100%")),
+            ("objectFit", Some(serde_json::json!("cover")), serde_json::json!("contain")),
+        ]);
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+        assert_eq!(style.object_position.as_deref(), Some("50% 50%"));
+        assert_eq!(style.object_fit, Some(ObjectFit::Contain));
+
+        // Discrete fit values switch at the midpoint of the animation.
+        let mut style = Style::default();
+        let anims = test_animation(vec![(
+            "objectFit",
+            Some(serde_json::json!("cover")),
+            serde_json::json!("fill"),
+        )]);
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.25, 30);
+        assert_eq!(style.object_fit, Some(ObjectFit::Cover));
+
+        // Explicit position endpoints also interpolate numerically.
+        let mut style = Style::default();
+        let anims = test_animation(vec![(
+            "objectPosition",
+            Some(serde_json::json!("10% 20%")),
+            serde_json::json!("30% 60%"),
+        )]);
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+        assert_eq!(style.object_position.as_deref(), Some("20% 40%"));
+    }
+
+    #[test]
+    fn test_animates_line_clamp_max_lines_and_border_spacing() {
+        let mut style = Style::default();
+        style.line_clamp = Some(1);
+        style.max_lines = Some(2);
+        style.border_spacing = Some(LengthPercentage::Points(4.0));
+        let mut attrs = std::collections::HashMap::new();
+
+        let anims = test_animation(vec![
+            ("lineClamp", Some(serde_json::json!(1)), serde_json::json!(4)),
+            ("maxLines", None, serde_json::json!(6)),
+            ("borderSpacing", None, serde_json::json!("20px")),
+        ]);
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.5, 30);
+
+        assert_eq!(style.line_clamp, Some(3));
+        assert_eq!(style.max_lines, Some(4));
+        assert_points(style.border_spacing, 12.0);
+    }
+
+    #[test]
+    fn test_box_shadow_continuous_interpolation() {
+        let from = "0 4px 10px rgba(0,0,0,0.3)";
+        let to = "0 0 45px #6366f1";
+
+        let mid = lerp_box_shadow(from, to, 0.5);
+        let parsed = parse_shadow_list(&mid);
+        assert_eq!(parsed.len(), 1);
+        let sh = &parsed[0];
+        assert_eq!(sh.dx, 0.0);
+        assert!((sh.dy - 2.0).abs() < 0.1);
+        assert!((sh.blur - 27.5).abs() < 0.1);
+        assert!(sh.color.a > 0.6 && sh.color.a < 0.7);
+        assert!(sh.color.b > 0.08);
+
+        // Test none to shadow (geometry preserved, alpha transitions according to CSS spec)
+        let fade_in = lerp_box_shadow("none", "0 10px 20px #ff0000", 0.5);
+        let parsed_fade = parse_shadow_list(&fade_in);
+        assert_eq!(parsed_fade.len(), 1);
+        assert_eq!(parsed_fade[0].dy, 10.0);
+        assert_eq!(parsed_fade[0].blur, 20.0);
+        assert!((parsed_fade[0].color.a - 0.5).abs() < 0.1);
+    }
+
+    #[test]
+    fn test_background_clip_and_blend_mode_animation() {
+        let mut style = Style::default();
+        style.background_clip = Some(BackgroundClip::BorderBox);
+        style.background_blend_mode = Some(MixBlendMode::Normal);
+        let mut attrs = std::collections::HashMap::new();
+
+        let anims = test_animation(vec![
+            ("backgroundClip", Some(serde_json::json!("border-box")), serde_json::json!("padding-box")),
+            ("backgroundBlendMode", Some(serde_json::json!("normal")), serde_json::json!("multiply")),
+        ]);
+
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.25, 30);
+        assert_eq!(style.background_clip, Some(BackgroundClip::BorderBox));
+        assert_eq!(style.background_blend_mode, Some(MixBlendMode::Normal));
+
+        evaluate_property_animations(&mut style, &mut attrs, &anims, 0.75, 30);
+        assert_eq!(style.background_clip, Some(BackgroundClip::PaddingBox));
+        assert_eq!(style.background_blend_mode, Some(MixBlendMode::Multiply));
+    }
+
+    #[test]
+    fn test_animates_visibility_step_transition() {
+        let mut attrs = std::collections::HashMap::new();
+
+        // 1. Transition from hidden to visible (CSS: becomes visible as soon as t > 0)
+        let mut style = Style::default();
+        style.visibility = Some(Visibility::Hidden);
+        let anim_in = test_animation(vec![
+            ("visibility", Some(serde_json::json!("hidden")), serde_json::json!("visible")),
+        ]);
+        evaluate_property_animations(&mut style, &mut attrs, &anim_in, 0.0, 30);
+        assert_eq!(style.visibility, Some(Visibility::Hidden));
+
+        evaluate_property_animations(&mut style, &mut attrs, &anim_in, 0.1, 30);
+        assert_eq!(style.visibility, Some(Visibility::Visible));
+
+        evaluate_property_animations(&mut style, &mut attrs, &anim_in, 1.0, 30);
+        assert_eq!(style.visibility, Some(Visibility::Visible));
+
+        // 2. Transition from visible to hidden (CSS: remains visible until t = 1.0)
+        let mut style = Style::default();
+        style.visibility = Some(Visibility::Visible);
+        let anim_out = test_animation(vec![
+            ("visibility", Some(serde_json::json!("visible")), serde_json::json!("hidden")),
+        ]);
+        evaluate_property_animations(&mut style, &mut attrs, &anim_out, 0.5, 30);
+        assert_eq!(style.visibility, Some(Visibility::Visible));
+
+        evaluate_property_animations(&mut style, &mut attrs, &anim_out, 0.99, 30);
+        assert_eq!(style.visibility, Some(Visibility::Visible));
+
+        evaluate_property_animations(&mut style, &mut attrs, &anim_out, 1.0, 30);
+        assert_eq!(style.visibility, Some(Visibility::Hidden));
+    }
+
+    #[test]
+    fn test_animates_order_and_grid_styles() {
+        let mut attrs = std::collections::HashMap::new();
+
+        // Test order interpolation and rounding
+        let mut style = Style::default();
+        style.order = Some(0);
+        let anim_order = test_animation(vec![
+            ("order", Some(serde_json::json!(0)), serde_json::json!(10)),
+        ]);
+        evaluate_property_animations(&mut style, &mut attrs, &anim_order, 0.2, 30);
+        assert_eq!(style.order, Some(2));
+        evaluate_property_animations(&mut style, &mut attrs, &anim_order, 0.55, 30);
+        assert_eq!(style.order, Some(6));
+
+        // Test gridGap alias interpolation
+        let mut style = Style::default();
+        let anim_gap = test_animation(vec![
+            ("gridGap", Some(serde_json::json!("10px")), serde_json::json!("50px")),
+            ("gridColumnGap", Some(serde_json::json!("20px")), serde_json::json!("40px")),
+        ]);
+        evaluate_property_animations(&mut style, &mut attrs, &anim_gap, 0.5, 30);
+        assert_points(style.grid_gap, 30.0);
+        assert_points(style.grid_column_gap, 30.0);
+
+        // Test gridAutoColumns track interpolation
+        let mut style = Style::default();
+        let anim_auto = test_animation(vec![
+            ("gridAutoColumns", Some(serde_json::json!("100px 1fr")), serde_json::json!("200px 3fr")),
+        ]);
+        evaluate_property_animations(&mut style, &mut attrs, &anim_auto, 0.5, 30);
+        assert_eq!(style.grid_auto_columns.as_deref(), Some("150px 2fr"));
+
+        // Test grid placement coordinates
+        let mut style = Style::default();
+        let anim_place = test_animation(vec![
+            ("gridColumnStart", Some(serde_json::json!(1)), serde_json::json!(5)),
+            ("gridRowEnd", Some(serde_json::json!("span 1")), serde_json::json!("span 4")),
+        ]);
+        evaluate_property_animations(&mut style, &mut attrs, &anim_place, 0.5, 30);
+        assert_eq!(style.grid_column_start, Some(GridPlacementValue::Index(3)));
+        assert_eq!(style.grid_row_end, Some(GridPlacementValue::Custom("span 2.5".to_string())));
+
+        // Test discrete style toggles (overflowX, boxSizing, justifyItems, wordBreak)
+        let mut style = Style::default();
+        let anim_discrete = test_animation(vec![
+            ("overflowX", Some(serde_json::json!("visible")), serde_json::json!("hidden")),
+            ("boxSizing", Some(serde_json::json!("content-box")), serde_json::json!("border-box")),
+            ("justifyItems", Some(serde_json::json!("start")), serde_json::json!("center")),
+            ("wordBreak", Some(serde_json::json!("normal")), serde_json::json!("break-all")),
+            ("gridArea", Some(serde_json::json!("sidebar")), serde_json::json!("main")),
+        ]);
+        evaluate_property_animations(&mut style, &mut attrs, &anim_discrete, 0.25, 30);
+        assert_eq!(style.overflow_x, Some(Overflow::Visible));
+        assert_eq!(style.box_sizing, Some(BoxSizing::ContentBox));
+        assert_eq!(style.justify_items, Some(AlignItems::FlexStart));
+        assert_eq!(style.word_break, Some(WordBreak::Normal));
+        assert_eq!(style.grid_area.as_deref(), Some("sidebar"));
+
+        evaluate_property_animations(&mut style, &mut attrs, &anim_discrete, 0.75, 30);
+        assert_eq!(style.overflow_x, Some(Overflow::Hidden));
+        assert_eq!(style.box_sizing, Some(BoxSizing::BorderBox));
+        assert_eq!(style.justify_items, Some(AlignItems::Center));
+        assert_eq!(style.word_break, Some(WordBreak::BreakAll));
+        assert_eq!(style.grid_area.as_deref(), Some("main"));
     }
 }
 

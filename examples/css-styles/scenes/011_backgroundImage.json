@@ -415,7 +415,7 @@
                     },
                     {
                       "tag": "span",
-                      "content": "Skia Shader Paint Pipeline",
+                      "content": "Shader & Gradient Generation",
                       "style": {
                         "fontSize": "16px",
                         "color": "#fdf2f8",

@@ -395,7 +395,7 @@
                           "properties": {
                             "content": {
                               "from": "backgroundClip: \"padding-box\"",
-                              "to": "backgroundClip: \"border-box\""
+                              "to": "backgroundClip: \"content-box\""
                             }
                           }
                         }
@@ -408,13 +408,16 @@
                   "style": {
                     "width": "480px",
                     "height": "260px",
-                    "borderRadius": "18px",
-                    "border": "2px solid #f472b6",
+                    "borderRadius": "24px",
+                    "border": "14px dashed rgba(255, 255, 255, 0.45)",
+                    "padding": "32px",
                     "display": "flex",
                     "flexDirection": "column",
                     "justifyContent": "center",
                     "alignItems": "center",
                     "boxShadow": "0 20px 40px rgba(0,0,0,0.5)",
+                    "backgroundColor": "#be185d",
+                    "backgroundImage": "linear-gradient(135deg, #ec4899, #8b5cf6)",
                     "backgroundClip": "border-box"
                   },
                   "animations": [
@@ -436,7 +439,7 @@
                       "properties": {
                         "backgroundClip": {
                           "from": "padding-box",
-                          "to": "border-box"
+                          "to": "content-box"
                         }
                       }
                     }
@@ -453,7 +456,7 @@
                     },
                     {
                       "tag": "span",
-                      "content": "Skia Shader Paint Pipeline",
+                      "content": "Clipping to border, padding & content",
                       "style": {
                         "fontSize": "16px",
                         "color": "#fdf2f8",

@@ -356,15 +356,10 @@ fn test_known_css_properties_invariants() {
     use j2v_types::validator::KNOWN_CSS_PROPERTIES;
     use j2v_types::Style;
 
-    assert_eq!(KNOWN_CSS_PROPERTIES.len(), 139);
+    assert_eq!(KNOWN_CSS_PROPERTIES.len(), 156);
 
-    // Assert that the remaining 18 phantom properties are excluded from KNOWN_CSS_PROPERTIES
-    let phantoms = [
-        "gridAutoColumns", "gridAutoFlow", "gridAutoRows", "gridColumnEnd",
-        "gridColumnGap", "gridColumnStart", "gridGap", "gridRowEnd", "gridRowGap",
-        "gridRowStart", "gridTemplateAreas", "justifyItems", "justifySelf",
-        "order", "overflowX", "overflowY", "pointerEvents", "userSelect",
-    ];
+    // Assert that the remaining non-visual properties are excluded from KNOWN_CSS_PROPERTIES
+    let phantoms = ["pointerEvents", "userSelect"];
     for p in phantoms {
         assert!(!KNOWN_CSS_PROPERTIES.contains(&p), "Phantom property '{}' should not be in KNOWN_CSS_PROPERTIES", p);
     }
@@ -384,8 +379,25 @@ fn test_known_css_properties_invariants() {
     assert!(KNOWN_CSS_PROPERTIES.contains(&"isolation"));
     assert!(KNOWN_CSS_PROPERTIES.contains(&"wordBreak"));
     assert!(KNOWN_CSS_PROPERTIES.contains(&"overflowWrap"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"order"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"overflowX"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"overflowY"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"justifyItems"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"justifySelf"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"gridAutoColumns"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"gridAutoRows"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"gridAutoFlow"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"gridColumnStart"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"gridColumnEnd"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"gridRowStart"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"gridRowEnd"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"gridGap"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"gridColumnGap"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"gridRowGap"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"gridTemplateAreas"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"gridArea"));
 
-    // Assert that Style struct deserializes all 139 known properties without error
+    // Assert that Style struct deserializes all 156 known properties without error
     let mut map = serde_json::Map::new();
     for &prop in KNOWN_CSS_PROPERTIES {
         map.insert(prop.to_string(), serde_json::Value::Null);
@@ -404,7 +416,7 @@ fn test_unsupported_css_property_warning() {
                     {
                         "tag": "div",
                         "style": {
-                            "visibility": "hidden"
+                            "pointerEvents": "none"
                         }
                     }
                 ]
@@ -412,9 +424,9 @@ fn test_unsupported_css_property_warning() {
         ]
     });
     let report = validate_project_value(&project);
-    let warn = report.warnings.iter().find(|w| w.message.contains("'visibility'"));
-    assert!(warn.is_some(), "Expected warning for unsupported property 'visibility', got: {:?}", report.warnings);
-    assert!(warn.unwrap().suggestion.as_ref().unwrap().contains("opacity: 0"));
+    let warn = report.warnings.iter().find(|w| w.message.contains("'pointerEvents'"));
+    assert!(warn.is_some(), "Expected warning for unsupported property 'pointerEvents', got: {:?}", report.warnings);
+    assert!(warn.unwrap().suggestion.as_ref().unwrap().contains("Interactive property 'pointerEvents' is ignored"));
 }
 
 #[test]

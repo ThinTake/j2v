@@ -42,13 +42,108 @@ pub fn mat4_to_m44(m: &Mat4) -> skia_safe::M44 {
     m44
 }
 
-pub fn get_sorted_children<'a>(children: &'a [ResolvedNode]) -> Vec<&'a ResolvedNode> {
-    let has_custom_z = children
+/// Canonical property name used to detect a `zIndex` animation, accepting
+/// `zIndex`, `z-index`, `z_index`, and their `style.`-prefixed variants.
+fn is_z_index_property(prop: &str) -> bool {
+    let stripped = prop
+        .strip_prefix("style.")
+        .or_else(|| prop.strip_prefix("attrs."))
+        .or_else(|| prop.strip_prefix("attr."))
+        .unwrap_or(prop);
+    stripped.to_lowercase().replace(['-', '_'], "") == "zindex"
+}
+
+fn animates_z_index(node: &j2v_types::Node) -> bool {
+    node.animations
         .iter()
-        .any(|c| c.node.style.as_ref().and_then(|s| s.z_index).is_some());
+        .any(|anim| anim.properties.keys().any(|prop| is_z_index_property(prop)))
+}
+
+/// Returns the z-index a node should stack with at the current frame. When the
+/// node animates `zIndex`, its property animations are evaluated at the active
+/// state's local time; otherwise the static style is used.
+fn effective_z_index(
+    resolved: &ResolvedNode,
+    active_state: Option<&ActiveNodeState<'_>>,
+) -> Option<i32> {
+    let base = resolved.node.style.as_ref().and_then(|s| s.z_index);
+    match active_state {
+        Some(state) if animates_z_index(&resolved.node) => {
+            let mut style = resolved.node.style.clone().unwrap_or_default();
+            let mut attrs = resolved.node.attrs.clone();
+            j2v_animation::interpolate::evaluate_property_animations(
+                &mut style,
+                &mut attrs,
+                &resolved.node.animations,
+                state.local_time,
+                30,
+            );
+            style.z_index.or(base)
+        }
+        _ => base,
+    }
+}
+
+fn effective_order(
+    resolved: &ResolvedNode,
+    active_state: Option<&ActiveNodeState<'_>>,
+) -> Option<i32> {
+    let base = resolved.node.style.as_ref().and_then(|s| s.order);
+    match active_state {
+        Some(state) if !resolved.node.animations.is_empty() => {
+            let mut style = resolved.node.style.clone().unwrap_or_default();
+            let mut attrs = resolved.node.attrs.clone();
+            j2v_animation::interpolate::evaluate_property_animations(
+                &mut style,
+                &mut attrs,
+                &resolved.node.animations,
+                state.local_time,
+                30,
+            );
+            style.order.or(base)
+        }
+        _ => base,
+    }
+}
+
+pub fn get_sorted_children<'a>(children: &'a [ResolvedNode]) -> Vec<&'a ResolvedNode> {
+    get_sorted_children_at(children, None)
+}
+
+/// Sorts siblings by their effective z-index and order for the frame. Nodes whose
+/// `zIndex` or `order` is animated are evaluated at `active_state.local_time` so the
+/// visual stacking order follows the animation. Sorting stays stable, so
+/// equal sorting keys keep document order.
+pub fn get_sorted_children_at<'a>(
+    children: &'a [ResolvedNode],
+    active_nodes: Option<&std::collections::HashMap<String, &ActiveNodeState<'_>>>,
+) -> Vec<&'a ResolvedNode> {
+    let z_indexes: Vec<Option<i32>> = children
+        .iter()
+        .map(|child| {
+            let state = active_nodes
+                .and_then(|map| map.get(&crate::layout_bridge::get_node_key(child)).copied());
+            effective_z_index(child, state)
+        })
+        .collect();
+    let orders: Vec<Option<i32>> = children
+        .iter()
+        .map(|child| {
+            let state = active_nodes
+                .and_then(|map| map.get(&crate::layout_bridge::get_node_key(child)).copied());
+            effective_order(child, state)
+        })
+        .collect();
+    let has_custom_sort = z_indexes.iter().any(|z| z.is_some()) || orders.iter().any(|o| o.is_some());
     let mut list: Vec<&'a ResolvedNode> = children.iter().collect();
-    if has_custom_z {
-        list.sort_by_key(|c| c.node.style.as_ref().and_then(|s| s.z_index).unwrap_or(0));
+    if has_custom_sort {
+        let mut paired: Vec<(&'a ResolvedNode, (i32, i32))> = list
+            .into_iter()
+            .zip(z_indexes.into_iter().zip(orders))
+            .map(|(child, (z, o))| (child, (z.unwrap_or(0), o.unwrap_or(0))))
+            .collect();
+        paired.sort_by_key(|(_, (z, o))| (*z, *o));
+        list = paired.into_iter().map(|(child, _)| child).collect();
     }
     list
 }
@@ -145,10 +240,10 @@ fn node_overflow_margin(node: &ResolvedNode) -> f32 {
             }
             // Skia's blur sigma is half the CSS radius, and a Gaussian is
             // effectively zero beyond three sigma.
-            let spread = shadow.blur * 1.5;
+            let blur_extent = shadow.blur * 1.5 + shadow.spread.max(0.0);
             margin = margin
-                .max(shadow.dx.abs() + spread)
-                .max(shadow.dy.abs() + spread);
+                .max(shadow.dx.abs() + blur_extent)
+                .max(shadow.dy.abs() + blur_extent);
         }
     }
     if let Some(outline) = crate::borders::resolve_outline(style) {
@@ -159,6 +254,23 @@ fn node_overflow_margin(node: &ResolvedNode) -> f32 {
     }
 
     margin
+}
+
+pub fn resolve_padding_px(style: Option<&j2v_types::style::Style>, width: f32, height: f32) -> [f32; 4] {
+    let Some(s) = style else { return [0.0; 4]; };
+    let p_all = s.padding.unwrap_or_default();
+    let resolve_side = |lp_opt: Option<j2v_types::values::LengthPercentage>, fallback: j2v_types::values::LengthPercentage, basis: f32| -> f32 {
+        let lp = lp_opt.unwrap_or(fallback);
+        match lp {
+            j2v_types::values::LengthPercentage::Points(pts) => pts,
+            j2v_types::values::LengthPercentage::Percent(pct) => pct * basis,
+        }
+    };
+    let top = resolve_side(s.padding_top, p_all.top, height);
+    let right = resolve_side(s.padding_right, p_all.right, width);
+    let bottom = resolve_side(s.padding_bottom, p_all.bottom, height);
+    let left = resolve_side(s.padding_left, p_all.left, width);
+    [top, right, bottom, left]
 }
 
 /// How far an entrance/exit animation can move a node away from its layout
@@ -244,7 +356,7 @@ fn layer_paint_bounds(
     .inflate(own_margin, own_margin);
 
     let clips = matches!(
-        style.and_then(|s| s.overflow),
+        style.and_then(|s| s.overflow_x.or(s.overflow_y).or(s.overflow)),
         Some(j2v_types::style::Overflow::Hidden) | Some(j2v_types::style::Overflow::Clip)
     );
     if !clips {
@@ -441,20 +553,20 @@ pub fn paint_node(
             .and_then(crate::gradient::parse_gradient)
     });
 
-    let bg_color = if bg_gradient.is_some() {
-        None
-    } else {
-        style.and_then(|s| {
-            s.background_color.map(|c| Color4f::new(c.r, c.g, c.b, c.a))
-                .or_else(|| {
+    let bg_color = style.and_then(|s| {
+        s.background_color.map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+            .or_else(|| {
+                if bg_gradient.is_none() {
                     s.background.as_ref().and_then(|b| {
                         j2v_types::values::Color::from_hex(b)
                             .or_else(|| j2v_types::values::Color::from_rgb_str(b))
                             .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
                     })
-                })
-        })
-    };
+                } else {
+                    None
+                }
+            })
+    });
 
     let border_width = style.and_then(|s| s.border_width_px()).unwrap_or(0.0);
     let border_color = style
@@ -513,6 +625,8 @@ pub fn paint_node(
         bg_position: style.and_then(|s| s.background_position.clone()),
         bg_repeat,
         bg_blend_mode: style.and_then(|s| s.background_blend_mode),
+        bg_clip: style.and_then(|s| s.background_clip),
+        padding: resolve_padding_px(style, local_rect.width(), local_rect.height()),
     };
 
     // `<table>` paints its own box in the "table" arm: the grid height depends
@@ -531,7 +645,18 @@ pub fn paint_node(
     }
 
     // 5. Overflow hidden clipping
-    if matches!(style.and_then(|s| s.overflow), Some(j2v_types::style::Overflow::Hidden)) {
+    let eff_ox = style.and_then(|s| s.overflow_x.or(s.overflow));
+    let eff_oy = style.and_then(|s| s.overflow_y.or(s.overflow));
+    let clip_x = matches!(
+        eff_ox,
+        Some(j2v_types::style::Overflow::Hidden) | Some(j2v_types::style::Overflow::Clip)
+    );
+    let clip_y = matches!(
+        eff_oy,
+        Some(j2v_types::style::Overflow::Hidden) | Some(j2v_types::style::Overflow::Clip)
+    );
+
+    if clip_x && clip_y {
         let [tl, tr, br, bl] = border_radii;
         let rrect = if tl == tr && tr == br && br == bl {
             skia_safe::RRect::new_rect_xy(local_rect, tl, tl)
@@ -547,6 +672,12 @@ pub fn paint_node(
             )
         };
         canvas.clip_rrect(rrect, skia_safe::ClipOp::Intersect, true);
+    } else if clip_x {
+        let clip_rect = skia_safe::Rect::from_ltrb(local_rect.left, -1e6, local_rect.right, 1e6);
+        canvas.clip_rect(clip_rect, skia_safe::ClipOp::Intersect, true);
+    } else if clip_y {
+        let clip_rect = skia_safe::Rect::from_ltrb(-1e6, local_rect.top, 1e6, local_rect.bottom);
+        canvas.clip_rect(clip_rect, skia_safe::ClipOp::Intersect, true);
     }
 
     // 6. Content rendering based on tag
@@ -602,7 +733,6 @@ pub fn paint_node(
                     .and_then(|s| s.font_weight)
                     .map(|w| w.to_u16())
                     .unwrap_or(default_weight);
-
 
                 let font_family = style
                     .and_then(|s| s.font_family.as_deref())
@@ -662,8 +792,16 @@ pub fn paint_node(
                     let width = s.text_stroke_width_px().or(shorthand.0);
                     let color = s.text_stroke_color.or(shorthand.1);
                     match (width, color) {
-                        (Some(w), Some(c)) => Some((w, Color4f::new(c.r, c.g, c.b, c.a))),
-                        _ => None,
+                        (None, None) => None,
+                        (width, color) => {
+                            // A lone width or color is still a valid outline:
+                            // fill the missing half with the CSS defaults.
+                            let width = width.unwrap_or(1.0);
+                            let color = color
+                                .or(s.color)
+                                .unwrap_or(j2v_types::values::Color::WHITE);
+                            Some((width, Color4f::new(color.r, color.g, color.b, color.a)))
+                        }
                     }
                 });
 
@@ -1419,7 +1557,7 @@ pub fn paint_node(
 
             // 6. Paint child nodes hierarchically inside camera space
             if let (Some(layout_ref), Some(active_map_ref)) = (layout, active_nodes) {
-                for child in get_sorted_children(&resolved.children) {
+                for child in get_sorted_children_at(&resolved.children, active_nodes) {
                     let child_key = crate::layout_bridge::get_node_key(child);
                     if let Some(child_active) = active_map_ref.get(&child_key) {
                         if let Some(child_bounds) = layout_ref.node_bounds.get(&child_key) {
@@ -1472,7 +1610,7 @@ pub fn paint_node(
 
     // 7. Paint child nodes hierarchically inside parent's coordinate space & compositing layer
     if let (Some(layout_ref), Some(active_map_ref)) = (layout, active_nodes) {
-        for child in get_sorted_children(&resolved.children) {
+        for child in get_sorted_children_at(&resolved.children, active_nodes) {
             let child_key = crate::layout_bridge::get_node_key(child);
             if let Some(child_active) = active_map_ref.get(&child_key) {
                 if let Some(child_bounds) = layout_ref.node_bounds.get(&child_key) {

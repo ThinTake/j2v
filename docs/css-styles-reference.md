@@ -2,20 +2,20 @@
 
 The J2V Rust engine features a high-performance CSS styling pipeline powered by **Taffy** (Flexbox and CSS Grid layout) and **Google Skia** (hardware-accelerated 2D/3D graphics, typography, shaders, blend modes, and filters).
 
-All styles are defined in the node's `"style"` object using **camelCase** naming (with standard kebab-case aliases supported for ease of authoring). The engine supports **139 CSS properties**.
+All styles are defined in the node's `"style"` object using **camelCase** naming (with standard kebab-case aliases supported for ease of authoring). The engine supports **156 CSS properties**.
 
 ---
 
 ## Table of Contents
 
-1. [Layout & Flexbox (11 Properties)](#1-layout--flexbox)
-2. [CSS Grid (4 Properties)](#2-css-grid)
+1. [Layout & Flexbox (12 Properties)](#1-layout--flexbox)
+2. [CSS Grid (15 Properties)](#2-css-grid)
 3. [Box Dimensions & Sizing (8 Properties)](#3-box-dimensions--sizing)
-4. [Spacing & Gaps (13 Properties)](#4-spacing--gaps)
+4. [Spacing & Gaps (16 Properties)](#4-spacing--gaps)
 5. [Positioning & Coordinates (9 Properties)](#5-positioning--coordinates)
 6. [Typography & Text Styling (29 Properties)](#6-typography--text-styling)
-7. [Visual Decoration, Backgrounds & Shapes (16 Properties)](#7-visual-decoration-backgrounds--shapes)
-8. [Borders & Outlines (21 Properties)](#8-borders--outlines)
+7. [Visual Decoration, Backgrounds & Shapes (18 Properties)](#7-visual-decoration-backgrounds--shapes)
+8. [Borders & Outlines (25 Properties)](#8-borders--outlines)
 9. [Transforms, Pivots & 3D Depth (6 Properties)](#9-transforms-pivots--3d-depth)
 10. [Cinematic FX, Blends, Masks & Clipping (13 Properties)](#10-cinematic-fx-blends-masks--clipping)
 11. [HTML Tables (5 Properties)](#11-html-tables)
@@ -40,6 +40,7 @@ Layout containers (`div`, `flex`, `row`) default to Flexbox layout (`display: "f
 | `flexShrink` | Number | `>= 0.0` (e.g. `1`, `0`, `"1"`) | `1.0` | Ability of a flex item to shrink if space is insufficient. |
 | `flexBasis` | Length / Auto | `LengthPercentageAuto` (e.g. `200`, `"250px"`, `"40%"`, `"auto"`) | `"auto"` | Initial main size of a flex item before flex grow/shrink. |
 | `flex` | Shorthand | String or Number (`1`, `"1 1 auto"`, `"0 0 300px"`) | — | Shorthand for `flexGrow`, `flexShrink`, and `flexBasis`. |
+| `order` | Integer | Signed integer (`-2`, `0`, `1`, `10`) | `0` | Controls visual display and flex/grid layout placement sequence without modifying node hierarchy. Fully animatable. |
 
 ### Example
 ```json
@@ -64,10 +65,21 @@ Grid containers (`grid` or `div` with `display: "grid"`) organize child nodes in
 
 | Property | Type | Valid Values / Syntax | Description |
 | :--- | :--- | :--- | :--- |
-| `gridTemplateColumns` | String | Track sizing list: `"1fr 1fr 1fr"`, `"repeat(3, 1fr)"`, `"300px 1fr"`, `"repeat(auto-fit, minmax(200px, 1fr))"` | Defines the columns of the grid. |
-| `gridTemplateRows` | String | Track sizing list: `"auto 1fr"`, `"repeat(2, 200px)"`, `"1fr 2fr"` | Defines the rows of the grid. |
-| `gridColumn` | String | Placement string: `"1 / span 2"`, `"span 2"`, `"2"`, `"1 / 3"` | Column start / span position of a grid item. |
-| `gridRow` | String | Placement string: `"1 / span 2"`, `"2"`, `"span 3"` | Row start / span position of a grid item. |
+| `gridTemplateColumns` | String | Track sizing list: `"1fr 1fr 1fr"`, `"repeat(3, 1fr)"`, `"300px 1fr"`, `"repeat(auto-fit, minmax(200px, 1fr))"` | Defines column track sizing of the explicit grid. |
+| `gridTemplateRows` | String | Track sizing list: `"auto 1fr"`, `"repeat(2, 200px)"`, `"1fr 2fr"` | Defines row track sizing of the explicit grid. |
+| `gridTemplateAreas` | String / Array | String (`"\"header header\" \"sidebar content\" \"footer footer\""`) or row array (`["header header", "sidebar content", "footer footer"]`) | Defines named grid areas mapping rectangular cell zones. |
+| `gridArea` | String | Area name (`"header"`, `"sidebar"`) or 4-line shorthand (`"1 / 1 / 3 / 3"`) | Assigns grid item to a named area or coordinate box. |
+| `gridColumn` | String | Placement string: `"1 / span 2"`, `"span 2"`, `"2"`, `"1 / 3"` | Shorthand for column start and span / end position. |
+| `gridRow` | String | Placement string: `"1 / span 2"`, `"2"`, `"span 3"` | Shorthand for row start and span / end position. |
+| `gridColumnStart` | String / Integer | Line number (`1`, `"1"`), span (`"span 2"`), line name, or `"auto"` | Grid column starting boundary line. Animatable. |
+| `gridColumnEnd` | String / Integer | Line number (`3`, `"3"`), span (`"span 1"`), line name, or `"auto"` | Grid column ending boundary line. Animatable. |
+| `gridRowStart` | String / Integer | Line number (`1`, `"1"`), span (`"span 2"`), line name, or `"auto"` | Grid row starting boundary line. Animatable. |
+| `gridRowEnd` | String / Integer | Line number (`2`, `"2"`), span (`"span 1"`), line name, or `"auto"` | Grid row ending boundary line. Animatable. |
+| `gridAutoColumns` | String | Track sizing list: `"auto"`, `"1fr"`, `"minmax(100px, auto)"`, `"200px"` | Track size of implicit columns created by items placed outside explicit grid. Animatable. |
+| `gridAutoRows` | String | Track sizing list: `"auto"`, `"1fr"`, `"minmax(80px, auto)"`, `"150px"` | Track size of implicit rows created by items placed outside explicit grid. Animatable. |
+| `gridAutoFlow` | Enum | `"row"`, `"column"`, `"rowDense"` (`"row dense"`), `"columnDense"` (`"column dense"`) | Controls how auto-placed items flow into implicit tracks. |
+| `justifyItems` | Enum | `"start"`, `"center"`, `"end"`, `"stretch"`, `"baseline"` | Inline (row-axis) alignment for all children within their grid cells. |
+| `justifySelf` | Enum | `"auto"`, `"start"`, `"center"`, `"end"`, `"stretch"`, `"baseline"` | Overrides inline alignment for an individual child item. |
 
 ### Example
 ```json
@@ -75,12 +87,23 @@ Grid containers (`grid` or `div` with `display: "grid"`) organize child nodes in
   "tag": "grid",
   "style": {
     "display": "grid",
-    "gridTemplateColumns": "repeat(3, 1fr)",
-    "gridTemplateRows": "auto 1fr",
+    "gridTemplateColumns": "240px 1fr",
+    "gridTemplateRows": "80px 1fr 60px",
+    "gridTemplateAreas": [
+      "header  header",
+      "sidebar content",
+      "footer  footer"
+    ],
     "gap": "20px",
     "width": "100%",
     "height": "100%"
-  }
+  },
+  "children": [
+    { "tag": "div", "style": { "gridArea": "header", "backgroundColor": "#1e293b" } },
+    { "tag": "div", "style": { "gridArea": "sidebar", "backgroundColor": "#334155" } },
+    { "tag": "div", "style": { "gridArea": "content", "backgroundColor": "#0f172a", "justifyItems": "center" } },
+    { "tag": "div", "style": { "gridArea": "footer", "backgroundColor": "#1e293b" } }
+  ]
 }
 ```
 
@@ -129,6 +152,9 @@ Controls inner padding, outer margins, and flex/grid gaps.
 | `gap` | Length / % | Pixels (`16`, `"16px"`), percentage (`"2%"`) | Shorthand for both row and column gap in flex and grid. |
 | `rowGap` | Length / % | Pixels (`12`, `"12px"`), percentage (`"1%"`) | Spacing between rows. |
 | `columnGap` | Length / % | Pixels (`24`, `"24px"`), percentage (`"2%"`) | Spacing between columns. |
+| `gridGap` | Length / % | Pixels (`16`, `"16px"`), percentage (`"2%"`) | Grid-specific alias for `gap`. Animatable. |
+| `gridRowGap` | Length / % | Pixels (`12`, `"12px"`), percentage (`"1%"`) | Grid-specific alias for `rowGap`. Animatable. |
+| `gridColumnGap` | Length / % | Pixels (`24`, `"24px"`), percentage (`"2%"`) | Grid-specific alias for `columnGap`. Animatable. |
 
 ---
 
@@ -242,7 +268,9 @@ Surfaces, fills, glassmorphism, corner radii, and drop shadows.
 | `borderBottomRightRadius`| Length / % | Pixels (`16`, `"16px"`), percentage (`"50%"`) | Bottom-right corner radius. |
 | `boxShadow` | String | `"0 8px 32px rgba(0,0,0,0.4)"`, inset shadows (`"inset 0 1px 0 rgba(255,255,255,0.2)"`) | Box drop shadow(s) with blur, spread, and offsets. |
 | `opacity` | Number | Float `0.0` to `1.0` | Overall alpha transparency of the node and its children. |
-| `overflow` | Enum | `"visible"`, `"hidden"`, `"clip"` | When `"hidden"`, clips child content to the rounded box boundaries. |
+| `overflow` | Enum | `"visible"`, `"hidden"`, `"clip"`, `"scroll"`, `"auto"` | Shorthand controlling clipping of child content exceeding box bounds. |
+| `overflowX` | Enum | `"visible"`, `"hidden"`, `"clip"`, `"scroll"`, `"auto"` | Horizontal clipping behavior independent from vertical axis. |
+| `overflowY` | Enum | `"visible"`, `"hidden"`, `"clip"`, `"scroll"`, `"auto"` | Vertical clipping behavior independent from horizontal axis. |
 
 ### Gradient Syntax
 - **Linear**: `linear-gradient(135deg, #3b82f6 0%, #8b5cf6 50%, #ec4899 100%)` or `linear-gradient(to right, #000, #fff)`
@@ -376,8 +404,7 @@ Professional video effects including Photoshop-grade blend modes, vector clip pa
     "width": "100%",
     "height": "100%",
     "background": "radial-gradient(circle at 80% 20%, rgba(244,63,94,0.6), transparent 60%)",
-    "mixBlendMode": "screen",
-    "pointerEvents": "none"
+    "mixBlendMode": "screen"
   }
 }
 ```

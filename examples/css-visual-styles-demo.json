@@ -1,0 +1,231 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Visual CSS Styles & Animation Verification",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#0b0f19"
+  },
+  "scenes": [
+    {
+      "id": "scene-grid-and-areas",
+      "duration": "5s",
+      "background": "#07090e",
+      "nodes": [
+        {
+          "tag": "div",
+          "id": "container",
+          "style": {
+            "display": "grid",
+            "gridTemplateAreas": "\"header header\" \"sidebar main\" \"footer footer\"",
+            "gridTemplateColumns": "350px 1fr",
+            "gridTemplateRows": "120px 1fr 100px",
+            "gridGap": "20px",
+            "gridRowGap": "24px",
+            "gridColumnGap": "20px",
+            "justifyItems": "stretch",
+            "width": "1800px",
+            "height": "980px",
+            "position": "absolute",
+            "left": "60px",
+            "top": "50px",
+            "boxSizing": "border-box"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "id": "header",
+              "style": {
+                "gridArea": "header",
+                "backgroundColor": "#1e293b",
+                "borderRadius": "16px",
+                "display": "flex",
+                "alignItems": "center",
+                "justifyContent": "center",
+                "border": "2px solid #38bdf8"
+              },
+              "children": [
+                {
+                  "tag": "h1",
+                  "content": "CSS Grid Template Areas & Visual Layout",
+                  "style": { "color": "#f8fafc", "fontSize": "36px", "fontWeight": 700 }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "id": "sidebar",
+              "style": {
+                "gridArea": "sidebar",
+                "backgroundColor": "#1e1b4b",
+                "borderRadius": "16px",
+                "padding": "24px",
+                "border": "2px solid #818cf8",
+                "display": "flex",
+                "flexDirection": "column",
+                "gap": "16px"
+              },
+              "children": [
+                {
+                  "tag": "h2",
+                  "content": "Leaderboard (order)",
+                  "style": { "color": "#c7d2fe", "fontSize": "24px", "fontWeight": 600 }
+                },
+                {
+                  "tag": "div",
+                  "id": "rank-alpha",
+                  "style": {
+                    "backgroundColor": "#312e81",
+                    "padding": "12px",
+                    "borderRadius": "8px",
+                    "order": 1
+                  },
+                  "animations": [
+                    {
+                      "trigger": "1.5s",
+                      "duration": "1s",
+                      "easing": "easeInOut",
+                      "properties": {
+                        "order": { "from": 1, "to": 3 }
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "#1 Rank Alpha -> #3",
+                      "style": { "color": "#ffffff", "fontSize": "18px" }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "id": "rank-beta",
+                  "style": {
+                    "backgroundColor": "#4338ca",
+                    "padding": "12px",
+                    "borderRadius": "8px",
+                    "order": 2
+                  },
+                  "animations": [
+                    {
+                      "trigger": "1.5s",
+                      "duration": "1s",
+                      "easing": "easeInOut",
+                      "properties": {
+                        "order": { "from": 2, "to": 1 }
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "#2 Rank Beta -> #1",
+                      "style": { "color": "#ffffff", "fontSize": "18px" }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "id": "main",
+              "style": {
+                "gridArea": "main",
+                "backgroundColor": "#0f172a",
+                "borderRadius": "16px",
+                "padding": "32px",
+                "border": "2px solid #334155",
+                "display": "flex",
+                "flexDirection": "column",
+                "gap": "20px"
+              },
+              "children": [
+                {
+                  "tag": "h2",
+                  "content": "Independent Clipping & Word Break",
+                  "style": { "color": "#38bdf8", "fontSize": "28px" }
+                },
+                {
+                  "tag": "div",
+                  "id": "marquee-box",
+                  "style": {
+                    "width": "400px",
+                    "height": "80px",
+                    "backgroundColor": "#1e293b",
+                    "overflowX": "hidden",
+                    "overflowY": "visible",
+                    "borderRadius": "12px",
+                    "border": "1px solid #475569",
+                    "display": "flex",
+                    "alignItems": "center",
+                    "padding": "16px"
+                  },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "This_is_a_very_long_unbroken_token_overflowing_horizontally_across_the_card",
+                      "style": {
+                        "color": "#fbbf24",
+                        "fontSize": "20px",
+                        "wordBreak": "break-all"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "id": "animated-visibility",
+                  "style": {
+                    "visibility": "visible",
+                    "backgroundColor": "#065f46",
+                    "padding": "16px",
+                    "borderRadius": "12px",
+                    "justifySelf": "start"
+                  },
+                  "animations": [
+                    {
+                      "trigger": "2s",
+                      "duration": "0.5s",
+                      "properties": {
+                        "visibility": { "from": "visible", "to": "hidden" }
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "Visibility hidden at 2s (retains layout slot)",
+                      "style": { "color": "#6ee7b7", "fontSize": "18px" }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "id": "footer",
+              "style": {
+                "gridArea": "footer",
+                "backgroundColor": "#111827",
+                "borderRadius": "16px",
+                "display": "flex",
+                "alignItems": "center",
+                "justifyContent": "center",
+                "border": "2px solid #1f2937"
+              },
+              "children": [
+                {
+                  "tag": "p",
+                  "content": "Footer Status Bar — justifySelf: center",
+                  "style": { "color": "#94a3b8", "fontSize": "18px", "justifySelf": "center" }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

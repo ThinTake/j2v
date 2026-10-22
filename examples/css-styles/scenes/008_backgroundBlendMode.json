@@ -491,6 +491,10 @@
                     "justifyContent": "center",
                     "alignItems": "center",
                     "boxShadow": "0 20px 40px rgba(0,0,0,0.5)",
+                    "backgroundColor": "#e11d48",
+                    "backgroundImage": "pattern:stripes",
+                    "backgroundSize": "36px 36px",
+                    "backgroundRepeat": "repeat",
                     "backgroundBlendMode": "normal"
                   },
                   "animations": [
@@ -512,7 +516,7 @@
                       "properties": {
                         "backgroundBlendMode": {
                           "from": "multiply",
-                          "to": "normal"
+                          "to": "screen"
                         }
                       }
                     }
@@ -529,7 +533,7 @@
                     },
                     {
                       "tag": "span",
-                      "content": "Skia Shader Paint Pipeline",
+                      "content": "Texture & Fill Compositing",
                       "style": {
                         "fontSize": "16px",
                         "color": "#fdf2f8",
