@@ -81,6 +81,8 @@ pub struct Style {
     pub flex_basis: Option<LengthPercentageAuto>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub flex: Option<serde_json::Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub order: Option<i32>,
 
     // --- Grid Layout ---
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -91,6 +93,28 @@ pub struct Style {
     pub grid_column: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grid_row: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "grid-column-start")]
+    pub grid_column_start: Option<GridPlacementValue>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "grid-column-end")]
+    pub grid_column_end: Option<GridPlacementValue>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "grid-row-start")]
+    pub grid_row_start: Option<GridPlacementValue>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "grid-row-end")]
+    pub grid_row_end: Option<GridPlacementValue>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "grid-auto-columns")]
+    pub grid_auto_columns: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "grid-auto-rows")]
+    pub grid_auto_rows: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "grid-auto-flow")]
+    pub grid_auto_flow: Option<GridAutoFlow>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "justify-items")]
+    pub justify_items: Option<AlignItems>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "justify-self")]
+    pub justify_self: Option<AlignSelf>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "grid-template-areas")]
+    pub grid_template_areas: Option<GridTemplateAreasValue>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "grid-area")]
+    pub grid_area: Option<String>,
 
     // --- Box Dimensions ---
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -137,6 +161,12 @@ pub struct Style {
     pub row_gap: Option<LengthPercentage>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub column_gap: Option<LengthPercentage>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "grid-gap")]
+    pub grid_gap: Option<LengthPercentage>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "grid-row-gap")]
+    pub grid_row_gap: Option<LengthPercentage>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "grid-column-gap")]
+    pub grid_column_gap: Option<LengthPercentage>,
 
     // --- Positioning ---
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -205,6 +235,10 @@ pub struct Style {
     pub opacity: Option<f32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub overflow: Option<Overflow>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "overflow-x")]
+    pub overflow_x: Option<Overflow>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "overflow-y")]
+    pub overflow_y: Option<Overflow>,
 
     // --- Phase 5: Borders & Blueprint Strokes ---
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -566,6 +600,80 @@ pub enum Overflow {
     Visible,
     Hidden,
     Clip,
+    Scroll,
+    Auto,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum GridAutoFlow {
+    Row,
+    Column,
+    #[serde(alias = "row dense", alias = "rowDense")]
+    RowDense,
+    #[serde(alias = "column dense", alias = "columnDense")]
+    ColumnDense,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum GridPlacementValue {
+    Index(i16),
+    Custom(String),
+}
+
+impl GridPlacementValue {
+    pub fn as_str(&self) -> std::borrow::Cow<'_, str> {
+        match self {
+            GridPlacementValue::Index(i) => std::borrow::Cow::Owned(i.to_string()),
+            GridPlacementValue::Custom(s) => std::borrow::Cow::Borrowed(s.as_str()),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum GridTemplateAreasValue {
+    Single(String),
+    Multiple(Vec<String>),
+}
+
+impl GridTemplateAreasValue {
+    pub fn to_rows(&self) -> Vec<String> {
+        match self {
+            GridTemplateAreasValue::Multiple(v) => v.clone(),
+            GridTemplateAreasValue::Single(s) => {
+                let trimmed = s.trim();
+                if trimmed.contains('"') || trimmed.contains('\'') {
+                    let mut rows = Vec::new();
+                    let mut in_quote = false;
+                    let mut current = String::new();
+                    let mut quote_char = '"';
+                    for c in trimmed.chars() {
+                        if !in_quote && (c == '"' || c == '\'') {
+                            in_quote = true;
+                            quote_char = c;
+                            current.clear();
+                        } else if in_quote && c == quote_char {
+                            in_quote = false;
+                            rows.push(current.trim().to_string());
+                            current.clear();
+                        } else if in_quote {
+                            current.push(c);
+                        }
+                    }
+                    if !rows.is_empty() {
+                        return rows;
+                    }
+                }
+                trimmed
+                    .split(|c| c == '\n' || c == ';')
+                    .map(|r| r.trim().to_string())
+                    .filter(|r| !r.is_empty())
+                    .collect()
+            }
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -988,6 +1096,80 @@ mod tests {
         assert_eq!(style_kebab.isolation, Some(Isolation::Auto));
         assert_eq!(style_kebab.word_break, Some(WordBreak::BreakWord));
         assert_eq!(style_kebab.overflow_wrap, Some(OverflowWrap::Anywhere));
+    }
+
+    #[test]
+    fn test_phase8_styles_deserialization() {
+        let json_camel = r#"{
+            "order": 2,
+            "overflowX": "hidden",
+            "overflowY": "visible",
+            "justifyItems": "center",
+            "justifySelf": "end",
+            "gridAutoColumns": "100px 1fr",
+            "gridAutoRows": "minmax(50px, auto)",
+            "gridAutoFlow": "row dense",
+            "gridColumnStart": 1,
+            "gridColumnEnd": "span 2",
+            "gridRowStart": 2,
+            "gridRowEnd": 4,
+            "gridGap": "16px",
+            "gridRowGap": "20px",
+            "gridColumnGap": "12px",
+            "gridTemplateAreas": "\"header header\" \"sidebar main\"",
+            "gridArea": "sidebar"
+        }"#;
+
+        let style: Style = serde_json::from_str(json_camel).unwrap();
+        assert_eq!(style.order, Some(2));
+        assert_eq!(style.overflow_x, Some(Overflow::Hidden));
+        assert_eq!(style.overflow_y, Some(Overflow::Visible));
+        assert_eq!(style.justify_items, Some(AlignItems::Center));
+        assert_eq!(style.justify_self, Some(AlignSelf::FlexEnd));
+        assert_eq!(style.grid_auto_columns.as_deref(), Some("100px 1fr"));
+        assert_eq!(style.grid_auto_rows.as_deref(), Some("minmax(50px, auto)"));
+        assert_eq!(style.grid_auto_flow, Some(GridAutoFlow::RowDense));
+        assert_eq!(style.grid_column_start, Some(GridPlacementValue::Index(1)));
+        assert_eq!(style.grid_column_end, Some(GridPlacementValue::Custom("span 2".to_string())));
+        assert_eq!(style.grid_row_start, Some(GridPlacementValue::Index(2)));
+        assert_eq!(style.grid_row_end, Some(GridPlacementValue::Index(4)));
+        assert_eq!(style.grid_gap, Some(LengthPercentage::Points(16.0)));
+        assert_eq!(style.grid_row_gap, Some(LengthPercentage::Points(20.0)));
+        assert_eq!(style.grid_column_gap, Some(LengthPercentage::Points(12.0)));
+        assert_eq!(style.grid_area.as_deref(), Some("sidebar"));
+
+        let rows = style.grid_template_areas.as_ref().unwrap().to_rows();
+        assert_eq!(rows, vec!["header header", "sidebar main"]);
+
+        // Test kebab-case aliases
+        let json_kebab = r#"{
+            "overflow-x": "scroll",
+            "overflow-y": "clip",
+            "justify-items": "start",
+            "justify-self": "stretch",
+            "grid-auto-flow": "column-dense",
+            "grid-column-start": "span 3",
+            "grid-row-end": 5,
+            "grid-gap": "24px",
+            "grid-row-gap": "8px",
+            "grid-column-gap": "10px",
+            "grid-template-areas": ["head head", "nav body"],
+            "grid-area": "head"
+        }"#;
+
+        let style_kebab: Style = serde_json::from_str(json_kebab).unwrap();
+        assert_eq!(style_kebab.overflow_x, Some(Overflow::Scroll));
+        assert_eq!(style_kebab.overflow_y, Some(Overflow::Clip));
+        assert_eq!(style_kebab.justify_items, Some(AlignItems::FlexStart));
+        assert_eq!(style_kebab.justify_self, Some(AlignSelf::Stretch));
+        assert_eq!(style_kebab.grid_auto_flow, Some(GridAutoFlow::ColumnDense));
+        assert_eq!(style_kebab.grid_column_start, Some(GridPlacementValue::Custom("span 3".to_string())));
+        assert_eq!(style_kebab.grid_row_end, Some(GridPlacementValue::Index(5)));
+        assert_eq!(style_kebab.grid_gap, Some(LengthPercentage::Points(24.0)));
+        assert_eq!(style_kebab.grid_row_gap, Some(LengthPercentage::Points(8.0)));
+        assert_eq!(style_kebab.grid_column_gap, Some(LengthPercentage::Points(10.0)));
+        assert_eq!(style_kebab.grid_area.as_deref(), Some("head"));
+        assert_eq!(style_kebab.grid_template_areas.as_ref().unwrap().to_rows(), vec!["head head", "nav body"]);
     }
 }
 

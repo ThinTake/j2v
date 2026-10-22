@@ -1,6 +1,8 @@
 use j2v_types::style as j2v_style;
 use j2v_types::values::LengthPercentageAuto;
 use taffy::prelude as tf;
+use taffy::style::Overflow as TaffyOverflow;
+use taffy::geometry::Point as TaffyPoint;
 
 pub fn convert_style(style: &j2v_style::Style) -> tf::Style {
     let mut tf_style = tf::Style::default();
@@ -61,6 +63,23 @@ pub fn convert_style(style: &j2v_style::Style) -> tf::Style {
         j2v_style::AlignSelf::Stretch => Some(tf::AlignSelf::Stretch),
     });
 
+    tf_style.justify_items = style.justify_items.map(|a| match a {
+        j2v_style::AlignItems::FlexStart => tf::AlignItems::FlexStart,
+        j2v_style::AlignItems::FlexEnd => tf::AlignItems::FlexEnd,
+        j2v_style::AlignItems::Center => tf::AlignItems::Center,
+        j2v_style::AlignItems::Baseline => tf::AlignItems::Baseline,
+        j2v_style::AlignItems::Stretch => tf::AlignItems::Stretch,
+    });
+
+    tf_style.justify_self = style.justify_self.and_then(|a| match a {
+        j2v_style::AlignSelf::Auto => None,
+        j2v_style::AlignSelf::FlexStart => Some(tf::AlignSelf::FlexStart),
+        j2v_style::AlignSelf::FlexEnd => Some(tf::AlignSelf::FlexEnd),
+        j2v_style::AlignSelf::Center => Some(tf::AlignSelf::Center),
+        j2v_style::AlignSelf::Baseline => Some(tf::AlignSelf::Baseline),
+        j2v_style::AlignSelf::Stretch => Some(tf::AlignSelf::Stretch),
+    });
+
     tf_style.align_content = style.align_content.map(|a| match a {
         j2v_style::AlignContent::FlexStart => tf::AlignContent::FlexStart,
         j2v_style::AlignContent::FlexEnd => tf::AlignContent::FlexEnd,
@@ -89,6 +108,13 @@ pub fn convert_style(style: &j2v_style::Style) -> tf::Style {
         Some(j2v_style::BoxSizing::ContentBox) | None => tf::BoxSizing::ContentBox,
     };
 
+    let ox = style.overflow_x.or(style.overflow).unwrap_or(j2v_style::Overflow::Visible);
+    let oy = style.overflow_y.or(style.overflow).unwrap_or(j2v_style::Overflow::Visible);
+    tf_style.overflow = TaffyPoint {
+        x: convert_overflow(ox),
+        y: convert_overflow(oy),
+    };
+
     // 4. Flex Factors
     if let Some(ref flex_val) = style.flex {
         let (grow, shrink, basis) = parse_flex_shorthand(flex_val);
@@ -113,10 +139,12 @@ pub fn convert_style(style: &j2v_style::Style) -> tf::Style {
     }
 
     // 5. Gap
-    let gap_val = convert_length(style.gap);
+    let gap_val = convert_length(style.gap.or(style.grid_gap));
+    let col_gap = style.column_gap.or(style.grid_column_gap);
+    let row_gap = style.row_gap.or(style.grid_row_gap);
     tf_style.gap = tf::Size {
-        width: style.column_gap.map(|cg| convert_length(Some(cg))).unwrap_or(gap_val),
-        height: style.row_gap.map(|rg| convert_length(Some(rg))).unwrap_or(gap_val),
+        width: col_gap.map(|cg| convert_length(Some(cg))).unwrap_or(gap_val),
+        height: row_gap.map(|rg| convert_length(Some(rg))).unwrap_or(gap_val),
     };
 
     // 6. Padding
@@ -172,14 +200,90 @@ pub fn convert_style(style: &j2v_style::Style) -> tf::Style {
     if let Some(ref rows) = style.grid_template_rows {
         tf_style.grid_template_rows = parse_grid_template(rows);
     }
-    if let Some(ref gc) = style.grid_column {
-        tf_style.grid_column = parse_grid_placement(gc);
+    if let Some(ref gac) = style.grid_auto_columns {
+        tf_style.grid_auto_columns = parse_auto_tracks(gac);
     }
-    if let Some(ref gr) = style.grid_row {
-        tf_style.grid_row = parse_grid_placement(gr);
+    if let Some(ref gar) = style.grid_auto_rows {
+        tf_style.grid_auto_rows = parse_auto_tracks(gar);
+    }
+    if let Some(flow) = style.grid_auto_flow {
+        tf_style.grid_auto_flow = match flow {
+            j2v_style::GridAutoFlow::Row => tf::GridAutoFlow::Row,
+            j2v_style::GridAutoFlow::Column => tf::GridAutoFlow::Column,
+            j2v_style::GridAutoFlow::RowDense => tf::GridAutoFlow::RowDense,
+            j2v_style::GridAutoFlow::ColumnDense => tf::GridAutoFlow::ColumnDense,
+        };
+    }
+
+    let mut gc_line = style.grid_column.as_deref().map(parse_grid_placement).unwrap_or(tf::Line {
+        start: tf::GridPlacement::Auto,
+        end: tf::GridPlacement::Auto,
+    });
+    if let Some(ref start) = style.grid_column_start {
+        gc_line.start = parse_single_placement_val(start);
+    }
+    if let Some(ref end) = style.grid_column_end {
+        gc_line.end = parse_single_placement_val(end);
+    }
+    if style.grid_column.is_some() || style.grid_column_start.is_some() || style.grid_column_end.is_some() {
+        tf_style.grid_column = gc_line;
+    }
+
+    let mut gr_line = style.grid_row.as_deref().map(parse_grid_placement).unwrap_or(tf::Line {
+        start: tf::GridPlacement::Auto,
+        end: tf::GridPlacement::Auto,
+    });
+    if let Some(ref start) = style.grid_row_start {
+        gr_line.start = parse_single_placement_val(start);
+    }
+    if let Some(ref end) = style.grid_row_end {
+        gr_line.end = parse_single_placement_val(end);
+    }
+    if style.grid_row.is_some() || style.grid_row_start.is_some() || style.grid_row_end.is_some() {
+        tf_style.grid_row = gr_line;
     }
 
     tf_style
+}
+
+fn convert_overflow(o: j2v_style::Overflow) -> TaffyOverflow {
+    match o {
+        j2v_style::Overflow::Visible => TaffyOverflow::Visible,
+        j2v_style::Overflow::Clip => TaffyOverflow::Clip,
+        j2v_style::Overflow::Hidden => TaffyOverflow::Hidden,
+        j2v_style::Overflow::Scroll | j2v_style::Overflow::Auto => TaffyOverflow::Scroll,
+    }
+}
+
+fn parse_non_repeated_track(token: &str) -> tf::NonRepeatedTrackSizingFunction {
+    let t = token.trim();
+    if t.eq_ignore_ascii_case("auto") {
+        tf::auto()
+    } else if t.ends_with("fr") {
+        let val = t.trim_end_matches("fr").parse::<f32>().unwrap_or(1.0);
+        tf::fr(val)
+    } else if t.ends_with('%') {
+        let pct = t.trim_end_matches('%').parse::<f32>().unwrap_or(0.0) / 100.0;
+        tf::percent(pct)
+    } else if t.ends_with("px") {
+        let px = t.trim_end_matches("px").parse::<f32>().unwrap_or(0.0);
+        tf::length(px)
+    } else if let Ok(num) = t.parse::<f32>() {
+        tf::length(num)
+    } else {
+        tf::fr(1.0f32)
+    }
+}
+
+fn parse_auto_tracks(s: &str) -> Vec<tf::NonRepeatedTrackSizingFunction> {
+    s.split_whitespace().map(parse_non_repeated_track).collect()
+}
+
+fn parse_single_placement_val(val: &j2v_style::GridPlacementValue) -> tf::GridPlacement {
+    match val {
+        j2v_style::GridPlacementValue::Index(i) => tf::line(*i),
+        j2v_style::GridPlacementValue::Custom(s) => parse_single_placement(s),
+    }
 }
 
 fn parse_grid_template(s: &str) -> Vec<tf::TrackSizingFunction> {
@@ -439,6 +543,42 @@ mod tests {
         };
         let tf_border_box = convert_style(&border_box_style);
         assert_eq!(tf_border_box.box_sizing, tf::BoxSizing::BorderBox);
+    }
+
+    #[test]
+    fn test_grid_and_overflow_styles() {
+        let style = j2v_style::Style {
+            overflow_x: Some(j2v_style::Overflow::Hidden),
+            overflow_y: Some(j2v_style::Overflow::Scroll),
+            justify_items: Some(j2v_style::AlignItems::Center),
+            justify_self: Some(j2v_style::AlignSelf::FlexEnd),
+            grid_gap: Some(j2v_types::values::LengthPercentage::Points(20.0)),
+            grid_row_gap: Some(j2v_types::values::LengthPercentage::Points(30.0)),
+            grid_column_gap: Some(j2v_types::values::LengthPercentage::Points(15.0)),
+            grid_auto_flow: Some(j2v_style::GridAutoFlow::RowDense),
+            grid_auto_columns: Some("100px 1fr".to_string()),
+            grid_auto_rows: Some("50px".to_string()),
+            grid_column_start: Some(j2v_style::GridPlacementValue::Index(1)),
+            grid_column_end: Some(j2v_style::GridPlacementValue::Custom("span 2".to_string())),
+            grid_row_start: Some(j2v_style::GridPlacementValue::Index(3)),
+            grid_row_end: Some(j2v_style::GridPlacementValue::Index(4)),
+            ..Default::default()
+        };
+        let tf_style = convert_style(&style);
+
+        assert_eq!(tf_style.overflow.x, TaffyOverflow::Hidden);
+        assert_eq!(tf_style.overflow.y, TaffyOverflow::Scroll);
+        assert_eq!(tf_style.justify_items, Some(tf::AlignItems::Center));
+        assert_eq!(tf_style.justify_self, Some(tf::AlignSelf::FlexEnd));
+        assert_eq!(tf_style.gap.width, tf::LengthPercentage::Length(15.0));
+        assert_eq!(tf_style.gap.height, tf::LengthPercentage::Length(30.0));
+        assert_eq!(tf_style.grid_auto_flow, tf::GridAutoFlow::RowDense);
+        assert_eq!(tf_style.grid_auto_columns.len(), 2);
+        assert_eq!(tf_style.grid_auto_rows.len(), 1);
+        assert_eq!(tf_style.grid_column.start, tf::line(1));
+        assert_eq!(tf_style.grid_column.end, tf::span(2));
+        assert_eq!(tf_style.grid_row.start, tf::line(3));
+        assert_eq!(tf_style.grid_row.end, tf::line(4));
     }
 }
 

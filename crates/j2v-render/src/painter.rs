@@ -84,14 +84,36 @@ fn effective_z_index(
     }
 }
 
+fn effective_order(
+    resolved: &ResolvedNode,
+    active_state: Option<&ActiveNodeState<'_>>,
+) -> Option<i32> {
+    let base = resolved.node.style.as_ref().and_then(|s| s.order);
+    match active_state {
+        Some(state) if !resolved.node.animations.is_empty() => {
+            let mut style = resolved.node.style.clone().unwrap_or_default();
+            let mut attrs = resolved.node.attrs.clone();
+            j2v_animation::interpolate::evaluate_property_animations(
+                &mut style,
+                &mut attrs,
+                &resolved.node.animations,
+                state.local_time,
+                30,
+            );
+            style.order.or(base)
+        }
+        _ => base,
+    }
+}
+
 pub fn get_sorted_children<'a>(children: &'a [ResolvedNode]) -> Vec<&'a ResolvedNode> {
     get_sorted_children_at(children, None)
 }
 
-/// Sorts siblings by their effective z-index for the frame. Nodes whose
-/// `zIndex` is animated are evaluated at `active_state.local_time` so the
+/// Sorts siblings by their effective z-index and order for the frame. Nodes whose
+/// `zIndex` or `order` is animated are evaluated at `active_state.local_time` so the
 /// visual stacking order follows the animation. Sorting stays stable, so
-/// equal z-indices (including all-unset lists) keep document order.
+/// equal sorting keys keep document order.
 pub fn get_sorted_children_at<'a>(
     children: &'a [ResolvedNode],
     active_nodes: Option<&std::collections::HashMap<String, &ActiveNodeState<'_>>>,
@@ -104,12 +126,23 @@ pub fn get_sorted_children_at<'a>(
             effective_z_index(child, state)
         })
         .collect();
-    let has_custom_z = z_indexes.iter().any(|z| z.is_some());
+    let orders: Vec<Option<i32>> = children
+        .iter()
+        .map(|child| {
+            let state = active_nodes
+                .and_then(|map| map.get(&crate::layout_bridge::get_node_key(child)).copied());
+            effective_order(child, state)
+        })
+        .collect();
+    let has_custom_sort = z_indexes.iter().any(|z| z.is_some()) || orders.iter().any(|o| o.is_some());
     let mut list: Vec<&'a ResolvedNode> = children.iter().collect();
-    if has_custom_z {
-        let mut paired: Vec<(&'a ResolvedNode, Option<i32>)> =
-            list.into_iter().zip(z_indexes).collect();
-        paired.sort_by_key(|(_, z)| z.unwrap_or(0));
+    if has_custom_sort {
+        let mut paired: Vec<(&'a ResolvedNode, (i32, i32))> = list
+            .into_iter()
+            .zip(z_indexes.into_iter().zip(orders))
+            .map(|(child, (z, o))| (child, (z.unwrap_or(0), o.unwrap_or(0))))
+            .collect();
+        paired.sort_by_key(|(_, (z, o))| (*z, *o));
         list = paired.into_iter().map(|(child, _)| child).collect();
     }
     list
@@ -323,7 +356,7 @@ fn layer_paint_bounds(
     .inflate(own_margin, own_margin);
 
     let clips = matches!(
-        style.and_then(|s| s.overflow),
+        style.and_then(|s| s.overflow_x.or(s.overflow_y).or(s.overflow)),
         Some(j2v_types::style::Overflow::Hidden) | Some(j2v_types::style::Overflow::Clip)
     );
     if !clips {
@@ -612,7 +645,18 @@ pub fn paint_node(
     }
 
     // 5. Overflow hidden clipping
-    if matches!(style.and_then(|s| s.overflow), Some(j2v_types::style::Overflow::Hidden)) {
+    let eff_ox = style.and_then(|s| s.overflow_x.or(s.overflow));
+    let eff_oy = style.and_then(|s| s.overflow_y.or(s.overflow));
+    let clip_x = matches!(
+        eff_ox,
+        Some(j2v_types::style::Overflow::Hidden) | Some(j2v_types::style::Overflow::Clip)
+    );
+    let clip_y = matches!(
+        eff_oy,
+        Some(j2v_types::style::Overflow::Hidden) | Some(j2v_types::style::Overflow::Clip)
+    );
+
+    if clip_x && clip_y {
         let [tl, tr, br, bl] = border_radii;
         let rrect = if tl == tr && tr == br && br == bl {
             skia_safe::RRect::new_rect_xy(local_rect, tl, tl)
@@ -628,6 +672,12 @@ pub fn paint_node(
             )
         };
         canvas.clip_rrect(rrect, skia_safe::ClipOp::Intersect, true);
+    } else if clip_x {
+        let clip_rect = skia_safe::Rect::from_ltrb(local_rect.left, -1e6, local_rect.right, 1e6);
+        canvas.clip_rect(clip_rect, skia_safe::ClipOp::Intersect, true);
+    } else if clip_y {
+        let clip_rect = skia_safe::Rect::from_ltrb(-1e6, local_rect.top, 1e6, local_rect.bottom);
+        canvas.clip_rect(clip_rect, skia_safe::ClipOp::Intersect, true);
     }
 
     // 6. Content rendering based on tag

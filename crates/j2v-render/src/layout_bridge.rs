@@ -486,11 +486,84 @@ fn compute_scene_layout_impl(
     }
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct AreaLineBounds {
+    pub col_start: i16,
+    pub col_end: i16,
+    pub row_start: i16,
+    pub row_end: i16,
+}
+
+pub fn parse_template_areas(areas_val: &j2v_types::style::GridTemplateAreasValue) -> HashMap<String, AreaLineBounds> {
+    let rows = areas_val.to_rows();
+    let mut area_spans: HashMap<String, (i16, i16, i16, i16)> = HashMap::new();
+
+    for (r_idx, row_str) in rows.iter().enumerate() {
+        let r = (r_idx + 1) as i16;
+        let tokens: Vec<&str> = row_str.split_whitespace().collect();
+        for (c_idx, &token) in tokens.iter().enumerate() {
+            let c = (c_idx + 1) as i16;
+            if token == "." {
+                continue;
+            }
+            let entry = area_spans.entry(token.to_string()).or_insert((r, r, c, c));
+            entry.0 = entry.0.min(r);
+            entry.1 = entry.1.max(r);
+            entry.2 = entry.2.min(c);
+            entry.3 = entry.3.max(c);
+        }
+    }
+
+    let mut map = HashMap::new();
+    for (name, (min_r, max_r, min_c, max_c)) in area_spans {
+        map.insert(name, AreaLineBounds {
+            row_start: min_r,
+            row_end: max_r + 1,
+            col_start: min_c,
+            col_end: max_c + 1,
+        });
+    }
+    map
+}
+
+fn effective_child_order(
+    resolved: &ResolvedNode,
+    animated_at: Option<(f64, u32)>,
+) -> i32 {
+    let base = resolved.node.style.as_ref().and_then(|s| s.order).unwrap_or(0);
+    if let Some((scene_local_time, fps)) = animated_at {
+        if !resolved.node.animations.is_empty() {
+            let node_local_time = scene_local_time - resolved.resolved_start;
+            let mut style = resolved.node.style.clone().unwrap_or_default();
+            let mut attrs = resolved.node.attrs.clone();
+            j2v_animation::interpolate::evaluate_property_animations(
+                &mut style,
+                &mut attrs,
+                &resolved.node.animations,
+                node_local_time,
+                fps,
+            );
+            return style.order.unwrap_or(base);
+        }
+    }
+    base
+}
+
 fn build_taffy_node(
     tree: &mut tf::TaffyTree<LayoutMeasureContext>,
     resolved: &ResolvedNode,
     id_map: &mut HashMap<tf::NodeId, String>,
     animated_at: Option<(f64, u32)>,
+) -> tf::NodeId {
+    build_taffy_node_inner(tree, resolved, id_map, animated_at, None)
+}
+
+fn build_taffy_node_inner(
+    tree: &mut tf::TaffyTree<LayoutMeasureContext>,
+    resolved: &ResolvedNode,
+    id_map: &mut HashMap<tf::NodeId, String>,
+    animated_at: Option<(f64, u32)>,
+    area_override: Option<AreaLineBounds>,
 ) -> tf::NodeId {
     let node = &resolved.node;
     let mut style = node.style.clone().unwrap_or_default();
@@ -520,6 +593,17 @@ fn build_taffy_node(
     }
 
     let mut tf_style = convert_style(&style);
+
+    if let Some(bounds) = area_override {
+        tf_style.grid_column = tf::Line {
+            start: tf::line(bounds.col_start),
+            end: tf::line(bounds.col_end),
+        };
+        tf_style.grid_row = tf::Line {
+            start: tf::line(bounds.row_start),
+            end: tf::line(bounds.row_end),
+        };
+    }
 
     if node.tag.eq_ignore_ascii_case("camera") || node.tag.eq_ignore_ascii_case("particles") {
         if matches!(tf_style.size.width, tf::Dimension::Auto) {
@@ -664,9 +748,32 @@ fn build_taffy_node(
     };
 
     let tf_node = if !resolved.children.is_empty() {
-        let mut child_ids = Vec::with_capacity(resolved.children.len());
-        for c in &resolved.children {
-            let child_id = build_taffy_node(tree, c, id_map, animated_at);
+        let area_map = style.grid_template_areas.as_ref().map(parse_template_areas);
+        if let Some(ref map) = area_map {
+            if tf_style.grid_template_columns.is_empty() {
+                let max_col = map.values().map(|b| b.col_end - 1).max().unwrap_or(1);
+                tf_style.grid_template_columns = vec![tf::fr(1.0f32); max_col as usize];
+            }
+            if tf_style.grid_template_rows.is_empty() {
+                let max_row = map.values().map(|b| b.row_end - 1).max().unwrap_or(1);
+                tf_style.grid_template_rows = vec![tf::fr(1.0f32); max_row as usize];
+            }
+        }
+
+        let mut ordered_children: Vec<&ResolvedNode> = resolved.children.iter().collect();
+        let has_custom_order = ordered_children.iter().any(|c| {
+            c.node.style.as_ref().and_then(|s| s.order).is_some() || !c.node.animations.is_empty()
+        });
+        if has_custom_order {
+            ordered_children.sort_by_key(|c| effective_child_order(c, animated_at));
+        }
+
+        let mut child_ids = Vec::with_capacity(ordered_children.len());
+        for c in ordered_children {
+            let child_area = c.node.style.as_ref().and_then(|s| s.grid_area.as_deref())
+                .or_else(|| c.node.style.as_ref().and_then(|s| s.grid_column.as_deref()));
+            let child_override = child_area.and_then(|name| area_map.as_ref().and_then(|m| m.get(name).copied()));
+            let child_id = build_taffy_node_inner(tree, c, id_map, animated_at, child_override);
             child_ids.push(child_id);
         }
         tree.new_with_children(tf_style, &child_ids).unwrap()

@@ -2,8 +2,9 @@ use std::collections::HashSet;
 
 use j2v_types::animation::PropertyAnimation;
 use j2v_types::style::{
-    BackgroundClip, FontStyle, FontWeight, MixBlendMode, ObjectFit, Perspective, Style,
-    TextDecoration,
+    AlignItems, AlignSelf, BackgroundClip, BoxSizing, FontStyle, FontWeight, GridAutoFlow,
+    GridPlacementValue, GridTemplateAreasValue, MixBlendMode, ObjectFit, Overflow, Perspective,
+    Style, TextDecoration, Visibility, WordBreak,
 };
 use j2v_types::values::{BoxEdges, Color, LengthPercentage, LengthPercentageAuto};
 use crate::color::lerp_color_oklab;
@@ -814,6 +815,30 @@ pub fn evaluate_property_animations(
                         style.opacity = Some(v);
                     }
                 }
+                "visibility" => {
+                    let fallback = match style.visibility {
+                        Some(Visibility::Hidden) => "hidden",
+                        Some(Visibility::Collapse) => "collapse",
+                        Some(Visibility::Visible) | None => "visible",
+                    };
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    let to_str = json_val_to_str(to_val);
+                    let val_str = if to_str.trim().eq_ignore_ascii_case("visible") {
+                        if eased_t > 0.0 { "visible" } else { from_str.as_str() }
+                    } else if from_str.trim().eq_ignore_ascii_case("visible") {
+                        if eased_t < 1.0 { "visible" } else { to_str.as_str() }
+                    } else if eased_t < 0.5 {
+                        from_str.as_str()
+                    } else {
+                        to_str.as_str()
+                    };
+                    style.visibility = match val_str.trim().to_ascii_lowercase().as_str() {
+                        "visible" => Some(Visibility::Visible),
+                        "hidden" => Some(Visibility::Hidden),
+                        "collapse" => Some(Visibility::Collapse),
+                        _ => style.visibility,
+                    };
+                }
                 "zindex" => {
                     // `zIndex` is an integer in the style model, but animation
                     // keyframes interpolate continuously (and JSON may spell
@@ -823,6 +848,13 @@ pub fn evaluate_property_animations(
                     let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
                     if let Ok(v) = val_str.parse::<f32>() {
                         style.z_index = Some(v.round() as i32);
+                    }
+                }
+                "order" => {
+                    let fallback = style.order.map(|o| o.to_string()).unwrap_or_else(|| "0".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    if let Ok(v) = val_str.parse::<f32>() {
+                        style.order = Some(v.round() as i32);
                     }
                 }
                 "backgroundcolor" | "background" => {
@@ -1087,11 +1119,11 @@ pub fn evaluate_property_animations(
                         style.line_height = Some(v.into());
                     }
                 }
-                "gap" | "rowgap" | "columngap" => {
+                "gap" | "rowgap" | "columngap" | "gridgap" | "gridrowgap" | "gridcolumngap" => {
                     let fallback = match prop_clean.as_str() {
-                        "rowgap" => style.row_gap.or(style.gap).or(style.column_gap),
-                        "columngap" => style.column_gap.or(style.gap).or(style.row_gap),
-                        _ => style.gap.or(style.row_gap).or(style.column_gap),
+                        "rowgap" | "gridrowgap" => style.row_gap.or(style.grid_row_gap).or(style.gap).or(style.grid_gap),
+                        "columngap" | "gridcolumngap" => style.column_gap.or(style.grid_column_gap).or(style.gap).or(style.grid_gap),
+                        _ => style.gap.or(style.grid_gap).or(style.row_gap).or(style.column_gap),
                     }
                     .map(format_length_percentage)
                     .unwrap_or_else(|| "0px".to_string());
@@ -1099,7 +1131,10 @@ pub fn evaluate_property_animations(
                     if let Some(lp) = parse_length_percentage(&val_str) {
                         match prop_clean.as_str() {
                             "rowgap" => style.row_gap = Some(lp),
+                            "gridrowgap" => style.grid_row_gap = Some(lp),
                             "columngap" => style.column_gap = Some(lp),
+                            "gridcolumngap" => style.grid_column_gap = Some(lp),
+                            "gridgap" => style.grid_gap = Some(lp),
                             _ => style.gap = Some(lp),
                         }
                     }
@@ -1606,6 +1641,178 @@ pub fn evaluate_property_animations(
                     if let Some(lp) = parse_length_percentage(&val_str) {
                         style.baseline_shift = Some(lp);
                     }
+                }
+                "boxsizing" => {
+                    let fallback = match style.box_sizing {
+                        Some(BoxSizing::BorderBox) => "border-box",
+                        Some(BoxSizing::ContentBox) | None => "content-box",
+                    };
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    let to_str = json_val_to_str(to_val);
+                    let val_str = if eased_t < 0.5 { from_str } else { to_str };
+                    style.box_sizing = match val_str.trim().to_ascii_lowercase().replace('_', "-").as_str() {
+                        "border-box" | "borderbox" => Some(BoxSizing::BorderBox),
+                        "content-box" | "contentbox" => Some(BoxSizing::ContentBox),
+                        _ => style.box_sizing,
+                    };
+                }
+                "wordbreak" => {
+                    let fallback = match style.word_break {
+                        Some(WordBreak::BreakAll) => "break-all",
+                        Some(WordBreak::KeepAll) => "keep-all",
+                        Some(WordBreak::BreakWord) => "break-word",
+                        Some(WordBreak::Normal) | None => "normal",
+                    };
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    let to_str = json_val_to_str(to_val);
+                    let val_str = if eased_t < 0.5 { from_str } else { to_str };
+                    style.word_break = match val_str.trim().to_ascii_lowercase().replace('_', "-").as_str() {
+                        "break-all" | "breakall" => Some(WordBreak::BreakAll),
+                        "keep-all" | "keepall" => Some(WordBreak::KeepAll),
+                        "break-word" | "breakword" => Some(WordBreak::BreakWord),
+                        "normal" => Some(WordBreak::Normal),
+                        _ => style.word_break,
+                    };
+                }
+                "overflowx" | "overflowy" => {
+                    let fallback = match prop_clean.as_str() {
+                        "overflowx" => style.overflow_x.or(style.overflow),
+                        _ => style.overflow_y.or(style.overflow),
+                    }
+                    .map(|o| match o {
+                        Overflow::Visible => "visible",
+                        Overflow::Hidden => "hidden",
+                        Overflow::Clip => "clip",
+                        Overflow::Scroll => "scroll",
+                        Overflow::Auto => "auto",
+                    })
+                    .unwrap_or("visible");
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    let to_str = json_val_to_str(to_val);
+                    let val_str = if eased_t < 0.5 { from_str } else { to_str };
+                    let parsed = match val_str.trim().to_ascii_lowercase().as_str() {
+                        "visible" => Some(Overflow::Visible),
+                        "hidden" => Some(Overflow::Hidden),
+                        "clip" => Some(Overflow::Clip),
+                        "scroll" => Some(Overflow::Scroll),
+                        "auto" => Some(Overflow::Auto),
+                        _ => None,
+                    };
+                    if prop_clean == "overflowx" {
+                        style.overflow_x = parsed;
+                    } else {
+                        style.overflow_y = parsed;
+                    }
+                }
+                "justifyitems" => {
+                    let fallback = match style.justify_items {
+                        Some(AlignItems::FlexStart) => "start",
+                        Some(AlignItems::FlexEnd) => "end",
+                        Some(AlignItems::Center) => "center",
+                        Some(AlignItems::Baseline) => "baseline",
+                        Some(AlignItems::Stretch) => "stretch",
+                        None => "stretch",
+                    };
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    let to_str = json_val_to_str(to_val);
+                    let val_str = if eased_t < 0.5 { from_str } else { to_str };
+                    style.justify_items = match val_str.trim().to_ascii_lowercase().replace('_', "-").as_str() {
+                        "start" | "flex-start" => Some(AlignItems::FlexStart),
+                        "end" | "flex-end" => Some(AlignItems::FlexEnd),
+                        "center" => Some(AlignItems::Center),
+                        "baseline" => Some(AlignItems::Baseline),
+                        "stretch" => Some(AlignItems::Stretch),
+                        _ => style.justify_items,
+                    };
+                }
+                "justifyself" => {
+                    let fallback = match style.justify_self {
+                        Some(AlignSelf::FlexStart) => "start",
+                        Some(AlignSelf::FlexEnd) => "end",
+                        Some(AlignSelf::Center) => "center",
+                        Some(AlignSelf::Baseline) => "baseline",
+                        Some(AlignSelf::Stretch) => "stretch",
+                        Some(AlignSelf::Auto) | None => "auto",
+                    };
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    let to_str = json_val_to_str(to_val);
+                    let val_str = if eased_t < 0.5 { from_str } else { to_str };
+                    style.justify_self = match val_str.trim().to_ascii_lowercase().replace('_', "-").as_str() {
+                        "start" | "flex-start" => Some(AlignSelf::FlexStart),
+                        "end" | "flex-end" => Some(AlignSelf::FlexEnd),
+                        "center" => Some(AlignSelf::Center),
+                        "baseline" => Some(AlignSelf::Baseline),
+                        "stretch" => Some(AlignSelf::Stretch),
+                        "auto" => Some(AlignSelf::Auto),
+                        _ => style.justify_self,
+                    };
+                }
+                "gridautocolumns" => {
+                    let fallback = style.grid_auto_columns.as_deref().unwrap_or("auto");
+                    style.grid_auto_columns = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "gridautorows" => {
+                    let fallback = style.grid_auto_rows.as_deref().unwrap_or("auto");
+                    style.grid_auto_rows = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                }
+                "gridautoflow" => {
+                    let fallback = match style.grid_auto_flow {
+                        Some(GridAutoFlow::Row) => "row",
+                        Some(GridAutoFlow::Column) => "column",
+                        Some(GridAutoFlow::RowDense) => "row dense",
+                        Some(GridAutoFlow::ColumnDense) => "column dense",
+                        None => "row",
+                    };
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    let to_str = json_val_to_str(to_val);
+                    let val_str = if eased_t < 0.5 { from_str } else { to_str };
+                    style.grid_auto_flow = match val_str.trim().to_ascii_lowercase().replace(['-', '_'], " ").as_str() {
+                        "column" => Some(GridAutoFlow::Column),
+                        "row dense" | "rowdense" => Some(GridAutoFlow::RowDense),
+                        "column dense" | "columndense" => Some(GridAutoFlow::ColumnDense),
+                        _ => Some(GridAutoFlow::Row),
+                    };
+                }
+                "gridcolumnstart" | "gridcolumnend" | "gridrowstart" | "gridrowend" => {
+                    let fallback = match prop_clean.as_str() {
+                        "gridcolumnstart" => style.grid_column_start.as_ref().map(|p| p.as_str().into_owned()),
+                        "gridcolumnend" => style.grid_column_end.as_ref().map(|p| p.as_str().into_owned()),
+                        "gridrowstart" => style.grid_row_start.as_ref().map(|p| p.as_str().into_owned()),
+                        _ => style.grid_row_end.as_ref().map(|p| p.as_str().into_owned()),
+                    }
+                    .unwrap_or_else(|| "auto".to_string());
+                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let placement = if let Ok(n) = val_str.trim().parse::<i16>() {
+                        GridPlacementValue::Index(n)
+                    } else if let Ok(f) = val_str.trim().parse::<f32>() {
+                        GridPlacementValue::Index(f.round() as i16)
+                    } else {
+                        GridPlacementValue::Custom(val_str.trim().to_string())
+                    };
+                    match prop_clean.as_str() {
+                        "gridcolumnstart" => style.grid_column_start = Some(placement),
+                        "gridcolumnend" => style.grid_column_end = Some(placement),
+                        "gridrowstart" => style.grid_row_start = Some(placement),
+                        _ => style.grid_row_end = Some(placement),
+                    }
+                }
+                "gridtemplateareas" => {
+                    let fallback = style
+                        .grid_template_areas
+                        .as_ref()
+                        .map(|a| a.to_rows().join("; "))
+                        .unwrap_or_default();
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.clone());
+                    let to_str = json_val_to_str(to_val);
+                    let val_str = if eased_t < 0.5 { from_str } else { to_str };
+                    style.grid_template_areas = Some(GridTemplateAreasValue::Single(val_str));
+                }
+                "gridarea" => {
+                    let fallback = style.grid_area.as_deref().unwrap_or("");
+                    let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
+                    let to_str = json_val_to_str(to_val);
+                    let val_str = if eased_t < 0.5 { from_str } else { to_str };
+                    style.grid_area = Some(val_str);
                 }
                 "content" => {
                     let fallback = "";
@@ -2608,6 +2815,108 @@ mod tests {
         evaluate_property_animations(&mut style, &mut attrs, &anims, 0.75, 30);
         assert_eq!(style.background_clip, Some(BackgroundClip::PaddingBox));
         assert_eq!(style.background_blend_mode, Some(MixBlendMode::Multiply));
+    }
+
+    #[test]
+    fn test_animates_visibility_step_transition() {
+        let mut attrs = std::collections::HashMap::new();
+
+        // 1. Transition from hidden to visible (CSS: becomes visible as soon as t > 0)
+        let mut style = Style::default();
+        style.visibility = Some(Visibility::Hidden);
+        let anim_in = test_animation(vec![
+            ("visibility", Some(serde_json::json!("hidden")), serde_json::json!("visible")),
+        ]);
+        evaluate_property_animations(&mut style, &mut attrs, &anim_in, 0.0, 30);
+        assert_eq!(style.visibility, Some(Visibility::Hidden));
+
+        evaluate_property_animations(&mut style, &mut attrs, &anim_in, 0.1, 30);
+        assert_eq!(style.visibility, Some(Visibility::Visible));
+
+        evaluate_property_animations(&mut style, &mut attrs, &anim_in, 1.0, 30);
+        assert_eq!(style.visibility, Some(Visibility::Visible));
+
+        // 2. Transition from visible to hidden (CSS: remains visible until t = 1.0)
+        let mut style = Style::default();
+        style.visibility = Some(Visibility::Visible);
+        let anim_out = test_animation(vec![
+            ("visibility", Some(serde_json::json!("visible")), serde_json::json!("hidden")),
+        ]);
+        evaluate_property_animations(&mut style, &mut attrs, &anim_out, 0.5, 30);
+        assert_eq!(style.visibility, Some(Visibility::Visible));
+
+        evaluate_property_animations(&mut style, &mut attrs, &anim_out, 0.99, 30);
+        assert_eq!(style.visibility, Some(Visibility::Visible));
+
+        evaluate_property_animations(&mut style, &mut attrs, &anim_out, 1.0, 30);
+        assert_eq!(style.visibility, Some(Visibility::Hidden));
+    }
+
+    #[test]
+    fn test_animates_order_and_grid_styles() {
+        let mut attrs = std::collections::HashMap::new();
+
+        // Test order interpolation and rounding
+        let mut style = Style::default();
+        style.order = Some(0);
+        let anim_order = test_animation(vec![
+            ("order", Some(serde_json::json!(0)), serde_json::json!(10)),
+        ]);
+        evaluate_property_animations(&mut style, &mut attrs, &anim_order, 0.2, 30);
+        assert_eq!(style.order, Some(2));
+        evaluate_property_animations(&mut style, &mut attrs, &anim_order, 0.55, 30);
+        assert_eq!(style.order, Some(6));
+
+        // Test gridGap alias interpolation
+        let mut style = Style::default();
+        let anim_gap = test_animation(vec![
+            ("gridGap", Some(serde_json::json!("10px")), serde_json::json!("50px")),
+            ("gridColumnGap", Some(serde_json::json!("20px")), serde_json::json!("40px")),
+        ]);
+        evaluate_property_animations(&mut style, &mut attrs, &anim_gap, 0.5, 30);
+        assert_points(style.grid_gap, 30.0);
+        assert_points(style.grid_column_gap, 30.0);
+
+        // Test gridAutoColumns track interpolation
+        let mut style = Style::default();
+        let anim_auto = test_animation(vec![
+            ("gridAutoColumns", Some(serde_json::json!("100px 1fr")), serde_json::json!("200px 3fr")),
+        ]);
+        evaluate_property_animations(&mut style, &mut attrs, &anim_auto, 0.5, 30);
+        assert_eq!(style.grid_auto_columns.as_deref(), Some("150px 2fr"));
+
+        // Test grid placement coordinates
+        let mut style = Style::default();
+        let anim_place = test_animation(vec![
+            ("gridColumnStart", Some(serde_json::json!(1)), serde_json::json!(5)),
+            ("gridRowEnd", Some(serde_json::json!("span 1")), serde_json::json!("span 4")),
+        ]);
+        evaluate_property_animations(&mut style, &mut attrs, &anim_place, 0.5, 30);
+        assert_eq!(style.grid_column_start, Some(GridPlacementValue::Index(3)));
+        assert_eq!(style.grid_row_end, Some(GridPlacementValue::Custom("span 2.5".to_string())));
+
+        // Test discrete style toggles (overflowX, boxSizing, justifyItems, wordBreak)
+        let mut style = Style::default();
+        let anim_discrete = test_animation(vec![
+            ("overflowX", Some(serde_json::json!("visible")), serde_json::json!("hidden")),
+            ("boxSizing", Some(serde_json::json!("content-box")), serde_json::json!("border-box")),
+            ("justifyItems", Some(serde_json::json!("start")), serde_json::json!("center")),
+            ("wordBreak", Some(serde_json::json!("normal")), serde_json::json!("break-all")),
+            ("gridArea", Some(serde_json::json!("sidebar")), serde_json::json!("main")),
+        ]);
+        evaluate_property_animations(&mut style, &mut attrs, &anim_discrete, 0.25, 30);
+        assert_eq!(style.overflow_x, Some(Overflow::Visible));
+        assert_eq!(style.box_sizing, Some(BoxSizing::ContentBox));
+        assert_eq!(style.justify_items, Some(AlignItems::FlexStart));
+        assert_eq!(style.word_break, Some(WordBreak::Normal));
+        assert_eq!(style.grid_area.as_deref(), Some("sidebar"));
+
+        evaluate_property_animations(&mut style, &mut attrs, &anim_discrete, 0.75, 30);
+        assert_eq!(style.overflow_x, Some(Overflow::Hidden));
+        assert_eq!(style.box_sizing, Some(BoxSizing::BorderBox));
+        assert_eq!(style.justify_items, Some(AlignItems::Center));
+        assert_eq!(style.word_break, Some(WordBreak::BreakAll));
+        assert_eq!(style.grid_area.as_deref(), Some("main"));
     }
 }
 
