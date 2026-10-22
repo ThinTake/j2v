@@ -40,6 +40,14 @@ pub struct AnimationOut {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PropertyAnimation {
+    /// Optional reference expression; when set it wins over `trigger`, matching
+    /// the TS resolver. Can be a single string or an array of strings.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trigger_by: Option<crate::node::TriggerBy>,
+    /// Node-local trigger (e.g. `"1.5s"`) or a reference expression (the TS
+    /// engine accepts both here). Empty means "auto-sequence after the
+    /// previous animation".
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub trigger: String, // e.g. "1.5s", "step1@end + 0.2s"
     #[serde(default = "default_animation_duration")]
     pub duration: String,

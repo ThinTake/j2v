@@ -148,21 +148,41 @@ pub fn parse_border_shorthand(s: &str) -> (Option<f32>, Option<BorderStyle>, Opt
     (width, style, color)
 }
 
-/// Resolves the 4-corner radii `[top-left, top-right, bottom-right, bottom-left]` from style.
+/// Resolves a single border-radius token against the box size.
+///
+/// CSS percentages for `border-radius` are relative to the box dimensions.
+/// The renderer uses a single radius per corner (`RRect` circular corners), so
+/// percentages resolve against the shorter side. This keeps `999px` and `50%`
+/// pills visually equivalent without turning a radius into zero.
+#[inline]
+pub fn resolve_radius(lp: LengthPercentage, width: f32, height: f32) -> f32 {
+    match lp {
+        LengthPercentage::Points(p) => p,
+        LengthPercentage::Percent(pct) => pct * width.min(height).max(0.0),
+        LengthPercentage::Relative(_) => 0.0,
+    }
+}
+
+/// Resolves the 4-corner radii `[top-left, top-right, bottom-right, bottom-left]`
+/// from style without box dimensions. Percentage radii resolve to `0` here;
+/// callers that know the box size should use [`resolve_corner_radii_for_size`].
 pub fn resolve_corner_radii(style: Option<&Style>) -> [f32; 4] {
+    resolve_corner_radii_for_size(style, 0.0, 0.0)
+}
+
+/// Resolves the 4-corner radii against the node's border-box size.
+pub fn resolve_corner_radii_for_size(
+    style: Option<&Style>,
+    width: f32,
+    height: f32,
+) -> [f32; 4] {
     let base_r = style
         .and_then(|s| s.border_radius)
-        .map(|r| match r {
-            LengthPercentage::Points(p) => p,
-            _ => 0.0,
-        })
+        .map(|r| resolve_radius(r, width, height))
         .unwrap_or(0.0);
 
     let extract_radius = |lp: Option<LengthPercentage>| -> Option<f32> {
-        lp.map(|r| match r {
-            LengthPercentage::Points(p) => p,
-            _ => 0.0,
-        })
+        lp.map(|r| resolve_radius(r, width, height))
     };
 
     let tl = style
@@ -681,6 +701,19 @@ pub fn render_outline(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_percentage_border_radii_use_shorter_side() {
+        let mut style = Style::default();
+        style.border_radius = Some(LengthPercentage::Percent(0.5));
+        let radii = resolve_corner_radii_for_size(Some(&style), 200.0, 80.0);
+        assert_eq!(radii, [40.0, 40.0, 40.0, 40.0]);
+
+        style.border_top_left_radius = Some(LengthPercentage::Percent(0.25));
+        let radii = resolve_corner_radii_for_size(Some(&style), 200.0, 80.0);
+        assert_eq!(radii[0], 20.0);
+        assert_eq!(radii[1], 40.0);
+    }
 
     #[test]
     fn test_parse_border_shorthand() {

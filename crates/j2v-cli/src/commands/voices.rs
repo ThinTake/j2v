@@ -1,5 +1,5 @@
 use std::path::PathBuf;
-use j2v_audio::{RoutedTtsService, TtsLanguageFilter, TtsVoiceFilter};
+use j2v_audio::{load_dotenv_dir, RoutedTtsService, TtsLanguageFilter, TtsVoiceFilter};
 use j2v_types::load_project_file;
 use serde_json::json;
 
@@ -12,6 +12,14 @@ pub fn run_voices(
     list_languages: bool,
     json: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
+    if let Some(p) = &project {
+        let dir = p
+            .parent()
+            .filter(|d| !d.as_os_str().is_empty())
+            .unwrap_or_else(|| std::path::Path::new("."));
+        load_dotenv_dir(dir);
+    }
+
     // 1. Resolve project configuration if project path given
     let proj = if let Some(p) = &project {
         match load_project_file(p) {

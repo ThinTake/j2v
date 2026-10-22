@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use j2v_animation::{parse_time_secs, Easing};
 use j2v_timeline::query::ActiveNodeState;
 use j2v_types::style::Style;
 use j2v_types::values::Color as J2vColor;
@@ -64,32 +65,180 @@ fn parse_color(val: Option<&serde_json::Value>, fallback: Color4f) -> Color4f {
 }
 
 fn parse_data_items(attrs: &HashMap<String, serde_json::Value>) -> Vec<DataItem> {
+    attrs
+        .get("data")
+        .map(parse_data_array)
+        .unwrap_or_default()
+}
+
+fn parse_data_array(value: &serde_json::Value) -> Vec<DataItem> {
     let mut items = Vec::new();
-    if let Some(data_arr) = attrs.get("data").and_then(|v| v.as_array()) {
-        for (i, v) in data_arr.iter().enumerate() {
-            let label = v
-                .get("label")
-                .and_then(|l| l.as_str())
-                .map(|s| s.to_string())
-                .unwrap_or_else(|| format!("Item {}", i + 1));
+    let Some(data_arr) = value.as_array() else {
+        return items;
+    };
 
-            let val = v.get("value").and_then(|val| val.as_f64()).unwrap_or(0.0);
+    for (i, v) in data_arr.iter().enumerate() {
+        let label = v
+            .get("label")
+            .and_then(|l| l.as_str())
+            .map(|s| s.to_string())
+            .unwrap_or_else(|| format!("Item {}", i + 1));
 
-            let color = v.get("color").and_then(|c| c.as_str()).and_then(|s| {
-                J2vColor::from_hex(s)
-                    .or_else(|| J2vColor::from_rgb_str(s))
-                    .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
-            });
+        let val = v.get("value").and_then(|val| val.as_f64()).unwrap_or(0.0);
 
-            items.push(DataItem {
-                label,
-                value: val,
-                color,
-            });
-        }
+        let color = v.get("color").and_then(|c| c.as_str()).and_then(|s| {
+            J2vColor::from_hex(s)
+                .or_else(|| J2vColor::from_rgb_str(s))
+                .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+        });
+
+        items.push(DataItem {
+            label,
+            value: val,
+            color,
+        });
     }
     items
 }
+
+/// Resolves chart data at a node-local time, including keyframe morphing.
+/// Mirrors `evaluateChartData` in the TS chart node: before the first
+/// keyframe data is held, between keyframes values interpolate by label using
+/// the arriving keyframe's easing, and after the last keyframe it is held.
+fn evaluate_chart_data(
+    attrs: &HashMap<String, serde_json::Value>,
+    local_time: f64,
+) -> Vec<DataItem> {
+    if let Some(keyframes) = attrs.get("keyframes").and_then(|v| v.as_array()) {
+        if !keyframes.is_empty() {
+            let mut sorted: Vec<(f64, Vec<DataItem>, Option<String>)> = keyframes
+                .iter()
+                .map(|key| {
+                    let time = key
+                        .get("time")
+                        .and_then(|v| v.as_str())
+                        .map(|s| parse_time_secs(s, 30.0) as f64)
+                        .unwrap_or(0.0);
+                    let data = key
+                        .get("data")
+                        .map(parse_data_array)
+                        .unwrap_or_default();
+                    let easing = key
+                        .get("easing")
+                        .and_then(|v| v.as_str())
+                        .map(|s| s.to_string());
+                    (time, data, easing)
+                })
+                .collect();
+            sorted.sort_by(|a, b| a.0.total_cmp(&b.0));
+
+            if local_time <= sorted[0].0 {
+                return sorted[0].1.clone();
+            }
+            let last = sorted.last().expect("non-empty keyframes");
+            if local_time >= last.0 {
+                return last.1.clone();
+            }
+
+            for pair in sorted.windows(2) {
+                let (t0, data0, _) = &pair[0];
+                let (t1, data1, easing) = &pair[1];
+                if local_time >= *t0 && local_time <= *t1 {
+                    let span = *t1 - *t0;
+                    let segment_t = if span > 0.0 {
+                        ((local_time - *t0) / span) as f32
+                    } else {
+                        1.0
+                    };
+                    let ease_name = easing
+                        .as_deref()
+                        .or_else(|| attrs.get("easing").and_then(|v| v.as_str()))
+                        .unwrap_or("easeInOutCubic");
+                    let eased = Easing::parse(ease_name).evaluate(segment_t);
+
+                    let mut labels: Vec<String> = Vec::new();
+                    for item in data0.iter().chain(data1.iter()) {
+                        if !labels.iter().any(|l| l == &item.label) {
+                            labels.push(item.label.clone());
+                        }
+                    }
+
+                    return labels
+                        .into_iter()
+                        .map(|label| {
+                            let d0 = data0.iter().find(|d| d.label == label);
+                            let d1 = data1.iter().find(|d| d.label == label);
+                            let v0 = d0.map(|d| d.value).unwrap_or(0.0);
+                            let v1 = d1.map(|d| d.value).unwrap_or(0.0);
+                            let value = v0 + (v1 - v0) * eased as f64;
+                            let color = d1.and_then(|d| d.color).or_else(|| d0.and_then(|d| d.color));
+                            DataItem {
+                                label,
+                                value: (value * 100.0).round() / 100.0,
+                                color,
+                            }
+                        })
+                        .collect();
+                }
+            }
+
+            return last.1.clone();
+        }
+    }
+
+    let items = parse_data_items(attrs);
+    if !items.is_empty() {
+        return items;
+    }
+
+    ["A", "B", "C", "D"]
+        .iter()
+        .zip([30.0, 60.0, 45.0, 80.0])
+        .map(|(label, value)| DataItem {
+            label: label.to_string(),
+            value,
+            color: None,
+        })
+        .collect()
+}
+
+fn chart_seconds(attrs: &HashMap<String, serde_json::Value>, key: &str, default: f64) -> f64 {
+    attrs
+        .get(key)
+        .and_then(|v| {
+            v.as_str()
+                .map(|s| parse_time_secs(s, 30.0) as f64)
+                .or_else(|| v.as_f64())
+        })
+        .unwrap_or(default)
+}
+
+fn chart_easing(attrs: &HashMap<String, serde_json::Value>, default: &str) -> Easing {
+    Easing::parse(
+        attrs
+            .get("easing")
+            .and_then(|v| v.as_str())
+            .unwrap_or(default),
+    )
+}
+
+fn parse_gradient_colors(attrs: &HashMap<String, serde_json::Value>) -> Vec<Color4f> {
+    attrs
+        .get("gradient")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|v| v.as_str())
+                .filter_map(|s| {
+                    J2vColor::from_hex(s)
+                        .or_else(|| J2vColor::from_rgb_str(s))
+                        .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 
 // ==========================================
 // 1. BAR CHART
@@ -102,7 +251,7 @@ fn render_bar_chart(
     font_registry: &FontRegistry,
     paragraph_cache: Option<&crate::text::ParagraphCache>,
 ) {
-    let items = parse_data_items(attrs);
+    let items = evaluate_chart_data(attrs, active_state.local_time);
     if items.is_empty() {
         return;
     }
@@ -110,8 +259,22 @@ fn render_bar_chart(
     let show_grid = attrs.get("showGrid").and_then(|v| v.as_bool()).unwrap_or(true);
     let show_labels = attrs.get("showLabels").and_then(|v| v.as_bool()).unwrap_or(true);
     let show_values = attrs.get("showValues").and_then(|v| v.as_bool()).unwrap_or(true);
-    let bar_radius = attrs.get("radius").and_then(|v| v.as_f64()).unwrap_or(8.0) as f32;
+    let bar_radius = attrs.get("radius").and_then(|v| v.as_f64()).unwrap_or(6.0) as f32;
     let custom_gap = attrs.get("gap").and_then(|v| v.as_f64()).map(|g| g as f32);
+
+    let delay = chart_seconds(attrs, "delay", 0.0);
+    let anim_duration = chart_seconds(attrs, "duration", 2.0).max(0.0001);
+    let stagger = attrs
+        .get("stagger")
+        .map(|v| {
+            v.as_str()
+                .map(|s| parse_time_secs(s, 30.0) as f64)
+                .or_else(|| v.as_f64())
+                .unwrap_or(0.08)
+        })
+        .unwrap_or(0.08);
+    let ease = chart_easing(attrs, "easeOutCubic");
+    let gradient_colors = parse_gradient_colors(attrs);
 
     let text_color = parse_color(attrs.get("textColor"), Color4f::new(0.58, 0.64, 0.72, 1.0));
     let val_color = parse_color(attrs.get("valueColor"), Color4f::new(0.97, 0.98, 0.99, 1.0));
@@ -148,19 +311,16 @@ fn render_bar_chart(
     let total_gaps = (n - 1.0).max(0.0) * gap;
     let bar_w = ((rect.width() - total_gaps) / n).max(8.0);
 
-    // Eased build-up animation
-    let anim_progress = (active_state.local_time / 1.5).clamp(0.0, 1.0) as f32;
-    let eased = 1.0 - (1.0 - anim_progress).powi(3); // Cubic ease out
-
+    // Staggered build-up animation, driven by `delay` / `duration` / `stagger`
+    // and `easing` (defaults match the TS chart node).
     let mut cur_x = rect.left();
     for (i, item) in items.iter().enumerate() {
-        // Optional staggered animation per bar
-        let stagger_delay = (i as f32) * 0.08;
-        let item_prog = ((active_state.local_time as f32 - stagger_delay) / 1.0).clamp(0.0, 1.0);
-        let item_eased = 1.0 - (1.0 - item_prog).powi(3);
+        let bar_start = delay + i as f64 * stagger;
+        let item_prog = ((active_state.local_time - bar_start) / anim_duration).clamp(0.0, 1.0);
+        let item_eased = ease.evaluate(item_prog as f32);
 
         let final_h = ((item.value / max_val) as f32) * chart_h;
-        let current_h = final_h * item_eased * eased;
+        let current_h = (final_h * item_eased).max(0.0);
 
         let bar_top = chart_bottom - current_h;
         let bar_rect = Rect::from_xywh(cur_x, bar_top, bar_w, current_h);
@@ -192,9 +352,13 @@ fn render_bar_chart(
             bar_color.a,
         );
 
-        let colors = [lighter, bar_color];
+        let gradient_stops: Vec<Color4f> = if gradient_colors.len() >= 2 {
+            gradient_colors.clone()
+        } else {
+            vec![lighter, bar_color]
+        };
         let colors_spec = Colors::new_evenly_spaced(
-            &colors,
+            &gradient_stops,
             TileMode::Clamp,
             Some(skia_safe::ColorSpace::new_srgb()),
         );
@@ -206,15 +370,18 @@ fn render_bar_chart(
             bar_paint.set_color4f(bar_color, None);
         }
 
-        let rrect = RRect::new_rect_xy(bar_rect, bar_radius, bar_radius);
-        canvas.draw_rrect(rrect, &bar_paint);
+        if current_h > 0.01 {
+            let rrect = RRect::new_rect_xy(bar_rect, bar_radius, bar_radius);
+            canvas.draw_rrect(rrect, &bar_paint);
+        }
 
         // 3. Draw value text above bar
-        if show_values && item_eased > 0.4 {
-            let val_text = if item.value.fract() == 0.0 {
-                format!("{}", item.value as i64)
+        if show_values && item_prog > 0.3 {
+            let shown_value = item.value * item_eased as f64;
+            let val_text = if shown_value.fract().abs() < 0.01 {
+                format!("{}", shown_value.round() as i64)
             } else {
-                format!("{:.1}", item.value)
+                format!("{:.1}", shown_value)
             };
 
             let val_params = TextRenderParams {
@@ -276,15 +443,31 @@ fn render_line_area_chart(
     font_registry: &FontRegistry,
     paragraph_cache: Option<&crate::text::ParagraphCache>,
 ) {
-    let items = parse_data_items(attrs);
+    let items = evaluate_chart_data(attrs, active_state.local_time);
     if items.len() < 2 {
         return;
     }
 
     let is_area = attrs.get("type").and_then(|v| v.as_str()).unwrap_or("area") == "area";
     let show_grid = attrs.get("showGrid").and_then(|v| v.as_bool()).unwrap_or(true);
-    let line_w = attrs.get("lineWidth").and_then(|v| v.as_f64()).unwrap_or(4.0) as f32;
-    let dot_size = attrs.get("dotSize").and_then(|v| v.as_f64()).unwrap_or(6.0) as f32;
+    let show_labels = attrs.get("showLabels").and_then(|v| v.as_bool()).unwrap_or(true);
+    let show_values = attrs.get("showValues").and_then(|v| v.as_bool()).unwrap_or(false);
+    let smooth = attrs.get("smooth").and_then(|v| v.as_bool()).unwrap_or(true);
+    let line_w = attrs.get("lineWidth").and_then(|v| v.as_f64()).unwrap_or(3.0) as f32;
+    let dot_size = attrs.get("dotSize").and_then(|v| v.as_f64()).unwrap_or(5.0) as f32;
+
+    let delay = chart_seconds(attrs, "delay", 0.0);
+    let anim_duration = chart_seconds(attrs, "duration", 2.0);
+    let ease = chart_easing(attrs, "easeOutCubic");
+    let progress = if anim_duration > 0.0 {
+        ((active_state.local_time - delay) / anim_duration).clamp(0.0, 1.0)
+    } else if active_state.local_time >= delay {
+        1.0
+    } else {
+        0.0
+    };
+    let eased = ease.evaluate(progress as f32);
+    let gradient_colors = parse_gradient_colors(attrs);
 
     let line_color = parse_color(attrs.get("color"), Color4f::new(0.22, 0.74, 0.97, 1.0));
     let text_color = parse_color(attrs.get("textColor"), Color4f::new(0.58, 0.64, 0.72, 1.0));
@@ -331,19 +514,25 @@ fn render_line_area_chart(
         })
         .collect();
 
-    // Animation progress along X-axis
-    let anim_progress = (active_state.local_time / 1.8).clamp(0.0, 1.0) as f32;
-    let eased = 1.0 - (1.0 - anim_progress).powi(3);
-
-    // Build smooth cubic bezier curve
+    // Build the curve (Catmull-Rom cubic spline) or a straight polyline.
     let mut line_builder = PathBuilder::new();
     line_builder.move_to(points[0]);
 
-    for i in 0..points.len() - 1 {
-        let p0 = points[i];
-        let p1 = points[i + 1];
-        let cpx = (p0.x + p1.x) * 0.5;
-        line_builder.cubic_to(Point::new(cpx, p0.y), Point::new(cpx, p1.y), p1);
+    if !smooth || points.len() <= 2 {
+        for point in points.iter().skip(1) {
+            line_builder.line_to(*point);
+        }
+    } else {
+        for i in 0..points.len() - 1 {
+            let p0 = points[i.saturating_sub(1)];
+            let p1 = points[i];
+            let p2 = points[i + 1];
+            let p3 = points[(i + 2).min(points.len() - 1)];
+
+            let cp1 = Point::new(p1.x + (p2.x - p0.x) / 6.0, p1.y + (p2.y - p0.y) / 6.0);
+            let cp2 = Point::new(p2.x - (p3.x - p1.x) / 6.0, p2.y - (p3.y - p1.y) / 6.0);
+            line_builder.cubic_to(cp1, cp2, p2);
+        }
     }
     let line_path = line_builder.snapshot();
 
@@ -391,11 +580,25 @@ fn render_line_area_chart(
     stroke_paint.set_stroke_width(line_w);
     stroke_paint.set_color4f(line_color, None);
     stroke_paint.set_anti_alias(true);
+    if gradient_colors.len() >= 2 {
+        let colors_spec = Colors::new_evenly_spaced(
+            &gradient_colors,
+            TileMode::Clamp,
+            Some(skia_safe::ColorSpace::new_srgb()),
+        );
+        let grad = Gradient::new(colors_spec, Interpolation::from_flags(1));
+        let start = Point::new(chart_left, chart_bottom);
+        let end = Point::new(chart_left + chart_w, chart_bottom);
+        if let Some(shader) = gradient::shaders::linear_gradient((start, end), &grad, None) {
+            stroke_paint.set_shader(shader);
+        }
+    }
     canvas.draw_path(&line_path, &stroke_paint);
 
     // 3. Draw dots and labels
-    for p in &points {
-        if p.x <= clip_rect.right() {
+    for (i, p) in points.iter().enumerate() {
+        let pt_threshold = (i as f64 / (points.len().max(2) - 1) as f64) * 0.85;
+        if progress >= pt_threshold && p.x <= clip_rect.right() {
             let mut dot_bg = Paint::default();
             dot_bg.set_style(PaintStyle::Fill);
             dot_bg.set_color4f(Color4f::new(0.08, 0.11, 0.18, 1.0), None);
@@ -407,32 +610,56 @@ fn render_line_area_chart(
             dot_fg.set_color4f(line_color, None);
             dot_fg.set_anti_alias(true);
             canvas.draw_circle(*p, dot_size, &dot_fg);
+
+            if show_values {
+                let value_text = format!("{}", items[i].value);
+                let value_params = TextRenderParams {
+                    text: &value_text,
+                    font_family: "Google Sans",
+                    font_size: 11.0,
+                    font_weight: 700,
+                    color: Color4f::new(0.97, 0.98, 0.99, 1.0),
+                    text_align: skia_safe::textlayout::TextAlign::Center,
+                    ..Default::default()
+                };
+                render_cached_paragraph_or_create(
+                    canvas,
+                    Point::new(p.x - 40.0, p.y - 28.0),
+                    &format!("lval_{}", i),
+                    &value_params,
+                    font_registry,
+                    80.0,
+                    paragraph_cache,
+                );
+            }
         }
     }
 
     canvas.restore();
 
     // 4. X-axis category labels below
-    for (i, p) in points.iter().enumerate() {
-        let label_params = TextRenderParams {
-            text: &items[i].label,
-            font_family: "Google Sans",
-            font_size: 13.0,
-            font_weight: 500,
-            color: text_color,
-            text_align: skia_safe::textlayout::TextAlign::Center,
-            ..Default::default()
-        };
-        let label_origin = Point::new(p.x - step_x * 0.75, chart_bottom + 10.0);
-        render_cached_paragraph_or_create(
-            canvas,
-            label_origin,
-            &format!("llbl_{}", i),
-            &label_params,
-            font_registry,
-            step_x * 1.5,
-            paragraph_cache,
-        );
+    if show_labels {
+        for (i, p) in points.iter().enumerate() {
+            let label_params = TextRenderParams {
+                text: &items[i].label,
+                font_family: "Google Sans",
+                font_size: 13.0,
+                font_weight: 500,
+                color: text_color,
+                text_align: skia_safe::textlayout::TextAlign::Center,
+                ..Default::default()
+            };
+            let label_origin = Point::new(p.x - step_x * 0.75, chart_bottom + 10.0);
+            render_cached_paragraph_or_create(
+                canvas,
+                label_origin,
+                &format!("llbl_{}", i),
+                &label_params,
+                font_registry,
+                step_x * 1.5,
+                paragraph_cache,
+            );
+        }
     }
 }
 
@@ -447,7 +674,7 @@ fn render_donut_chart(
     font_registry: &FontRegistry,
     paragraph_cache: Option<&crate::text::ParagraphCache>,
 ) {
-    let items = parse_data_items(attrs);
+    let items = evaluate_chart_data(attrs, active_state.local_time);
     if items.is_empty() {
         return;
     }
@@ -456,6 +683,18 @@ fn render_donut_chart(
     if total <= 0.0 {
         return;
     }
+
+    let delay = chart_seconds(attrs, "delay", 0.0);
+    let anim_duration = chart_seconds(attrs, "duration", 2.0);
+    let ease = chart_easing(attrs, "easeOutCubic");
+    let anim_progress = if anim_duration > 0.0 {
+        ((active_state.local_time - delay) / anim_duration).clamp(0.0, 1.0)
+    } else if active_state.local_time >= delay {
+        1.0
+    } else {
+        0.0
+    };
+    let eased = ease.evaluate(anim_progress as f32);
 
     let cx = rect.left() + rect.width() * 0.5;
     let cy = rect.top() + rect.height() * 0.5;
@@ -468,9 +707,6 @@ fn render_donut_chart(
 
     let stroke_thickness = (outer_r - inner_r).max(4.0);
     let mid_r = inner_r + stroke_thickness * 0.5;
-
-    let anim_progress = (active_state.local_time / 1.6).clamp(0.0, 1.0) as f32;
-    let eased = 1.0 - (1.0 - anim_progress).powi(3);
 
     let max_sweep = 360.0 * eased;
     let mut start_angle = -90.0f32; // 12 o'clock
@@ -556,8 +792,17 @@ fn render_kpi_card(
     let trend_str = attrs.get("trend").and_then(|v| v.as_str()).unwrap_or("+24.8%");
     let is_up = attrs.get("trendDirection").and_then(|v| v.as_str()).unwrap_or("up") == "up";
 
-    let anim_prog = (active_state.local_time / 1.2).clamp(0.0, 1.0) as f32;
-    let eased = 1.0 - (1.0 - anim_prog).powi(3);
+    let delay = chart_seconds(attrs, "delay", 0.0);
+    let anim_duration = chart_seconds(attrs, "duration", 1.2);
+    let ease = chart_easing(attrs, "easeOutCubic");
+    let anim_prog = if anim_duration > 0.0 {
+        ((active_state.local_time - delay) / anim_duration).clamp(0.0, 1.0)
+    } else if active_state.local_time >= delay {
+        1.0
+    } else {
+        0.0
+    };
+    let eased = ease.evaluate(anim_prog as f32);
 
     let start_y = rect.top() + rect.height() * 0.15;
 
@@ -650,4 +895,61 @@ fn render_kpi_card(
         110.0,
         paragraph_cache,
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn attrs(value: serde_json::Value) -> HashMap<String, serde_json::Value> {
+        serde_json::from_value(value).unwrap()
+    }
+
+    #[test]
+    fn chart_keyframes_interpolate_by_label() {
+        let attrs = attrs(json!({
+            "easing": "linear",
+            "keyframes": [
+                {
+                    "time": "0s",
+                    "data": [
+                        { "label": "A", "value": 0 },
+                        { "label": "B", "value": 10 }
+                    ]
+                },
+                {
+                    "time": "10s",
+                    "data": [
+                        { "label": "A", "value": 20 },
+                        { "label": "B", "value": 30 }
+                    ]
+                }
+            ]
+        }));
+
+        let start = evaluate_chart_data(&attrs, 0.0);
+        assert_eq!(start[0].value, 0.0);
+        let middle = evaluate_chart_data(&attrs, 5.0);
+        assert_eq!(middle[0].value, 10.0);
+        assert_eq!(middle[1].value, 20.0);
+        let end = evaluate_chart_data(&attrs, 99.0);
+        assert_eq!(end[0].value, 20.0);
+    }
+
+    #[test]
+    fn chart_timing_gradient_and_smooth_attrs_are_read() {
+        let attrs = attrs(json!({
+            "duration": "1.25s",
+            "delay": "250ms",
+            "stagger": "0.05s",
+            "smooth": false,
+            "gradient": ["#38bdf8", "#a78bfa"]
+        }));
+        assert!((chart_seconds(&attrs, "duration", 2.0) - 1.25).abs() < 1e-5);
+        assert!((chart_seconds(&attrs, "delay", 0.0) - 0.25).abs() < 1e-5);
+        assert!((chart_seconds(&attrs, "stagger", 0.08) - 0.05).abs() < 1e-5);
+        assert_eq!(attrs.get("smooth").and_then(|v| v.as_bool()), Some(false));
+        assert_eq!(parse_gradient_colors(&attrs).len(), 2);
+    }
 }

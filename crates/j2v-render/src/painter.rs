@@ -274,6 +274,125 @@ pub fn resolve_padding_px(style: Option<&j2v_types::style::Style>, width: f32, h
     [top, right, bottom, left]
 }
 
+/// Computes where a node's own `content` sits inside its border box.
+///
+/// The engine lays every node out as a flex container (Taffy's default), so a
+/// node's own text behaves like a single anonymous flex item. Previously the
+/// text was painted at `(0, 0)` of the border box, which ignored padding,
+/// borders and `justifyContent` / `alignItems`.
+fn own_text_placement(rect: skia_safe::Rect, style: Option<&j2v_types::style::Style>) -> crate::text::TextBoxPlacement {
+    use j2v_types::style::{AlignItems, Display, FlexDirection, JustifyContent};
+
+    let padding = resolve_padding_px(style, rect.width(), rect.height());
+    let borders = crate::borders::resolve_borders(style);
+    let border_inset = |side: crate::borders::BorderSide| {
+        if side.is_visible() {
+            side.width.max(0.0)
+        } else {
+            0.0
+        }
+    };
+
+    let left = border_inset(borders.left) + padding[3];
+    let top = border_inset(borders.top) + padding[0];
+    let right = border_inset(borders.right) + padding[1];
+    let bottom = border_inset(borders.bottom) + padding[2];
+    let content = skia_safe::Rect::from_ltrb(
+        rect.left() + left,
+        rect.top() + top,
+        (rect.right() - right).max(rect.left() + left),
+        (rect.bottom() - bottom).max(rect.top() + top),
+    );
+
+    let display = style.and_then(|s| s.display);
+    // Own content behaves like a block unless the author explicitly makes the
+    // node a flex container. Treating an omitted `display` as flex would let
+    // the anonymous item's flex-start alignment cancel `textAlign: center`.
+    if !matches!(display, Some(Display::Flex)) {
+        return crate::text::TextBoxPlacement::top_left(content);
+    }
+
+    let direction = style
+        .and_then(|s| s.flex_direction)
+        .unwrap_or(FlexDirection::Row);
+    let justify = style
+        .and_then(|s| s.justify_content)
+        .unwrap_or(JustifyContent::FlexStart);
+    let align = style
+        .and_then(|s| s.align_items)
+        .unwrap_or(AlignItems::Stretch);
+
+    let main_start = justify_main_align(justify, matches!(direction, FlexDirection::RowReverse | FlexDirection::ColumnReverse));
+    let cross = match align {
+        AlignItems::FlexStart | AlignItems::Baseline => crate::text::BoxAlignX::Start,
+        AlignItems::FlexEnd => crate::text::BoxAlignX::End,
+        AlignItems::Center => crate::text::BoxAlignX::Center,
+        AlignItems::Stretch => crate::text::BoxAlignX::Stretch,
+    };
+    let cross_y = match align {
+        AlignItems::FlexStart | AlignItems::Baseline => crate::text::BoxAlignY::Start,
+        AlignItems::FlexEnd => crate::text::BoxAlignY::End,
+        AlignItems::Center => crate::text::BoxAlignY::Center,
+        // A stretched anonymous text item fills the cross axis, but its line box
+        // still starts at the top (row) / its text starts at the left (column).
+        AlignItems::Stretch => crate::text::BoxAlignY::Start,
+    };
+
+    let (align_x, align_y) = match direction {
+        FlexDirection::Row | FlexDirection::RowReverse => (main_start, cross_y),
+        FlexDirection::Column | FlexDirection::ColumnReverse => (cross, main_start_y(justify, matches!(direction, FlexDirection::ColumnReverse))),
+    };
+
+    crate::text::TextBoxPlacement {
+        rect: content,
+        align_x,
+        align_y,
+    }
+}
+
+fn justify_main_align(
+    justify: j2v_types::style::JustifyContent,
+    reverse: bool,
+) -> crate::text::BoxAlignX {
+    use j2v_types::style::JustifyContent;
+    match justify {
+        JustifyContent::FlexStart => {
+            if reverse { crate::text::BoxAlignX::End } else { crate::text::BoxAlignX::Start }
+        }
+        JustifyContent::FlexEnd => {
+            if reverse { crate::text::BoxAlignX::Start } else { crate::text::BoxAlignX::End }
+        }
+        JustifyContent::Center | JustifyContent::SpaceAround | JustifyContent::SpaceEvenly => {
+            crate::text::BoxAlignX::Center
+        }
+        JustifyContent::SpaceBetween => {
+            if reverse { crate::text::BoxAlignX::End } else { crate::text::BoxAlignX::Start }
+        }
+    }
+}
+
+fn main_start_y(
+    justify: j2v_types::style::JustifyContent,
+    reverse: bool,
+) -> crate::text::BoxAlignY {
+    use crate::text::BoxAlignY;
+    use j2v_types::style::JustifyContent;
+    match justify {
+        JustifyContent::FlexStart => {
+            if reverse { BoxAlignY::End } else { BoxAlignY::Start }
+        }
+        JustifyContent::FlexEnd => {
+            if reverse { BoxAlignY::Start } else { BoxAlignY::End }
+        }
+        JustifyContent::Center | JustifyContent::SpaceAround | JustifyContent::SpaceEvenly => {
+            BoxAlignY::Center
+        }
+        JustifyContent::SpaceBetween => {
+            if reverse { BoxAlignY::End } else { BoxAlignY::Start }
+        }
+    }
+}
+
 /// How far an entrance/exit animation can move a node away from its layout
 /// box. Translating presets default to 40 px; spring presets overshoot.
 fn node_animation_margin(node: &ResolvedNode) -> f32 {
@@ -525,10 +644,7 @@ pub fn paint_node(
     // 4. Box styling (background, border, shadow, radius, backdrop-filter)
     let border_radius = style
         .and_then(|s| s.border_radius)
-        .map(|r| match r {
-            j2v_types::values::LengthPercentage::Points(p) => p,
-            _ => 0.0,
-        })
+        .map(|r| crate::borders::resolve_radius(r, w, h))
         .unwrap_or(0.0);
 
     // 4a. Backdrop Filter (Frosted Glassmorphism)
@@ -607,7 +723,7 @@ pub fn paint_node(
         )
     });
 
-    let border_radii = crate::borders::resolve_corner_radii(style);
+    let border_radii = crate::borders::resolve_corner_radii_for_size(style, w, h);
     let borders = crate::borders::resolve_borders(style);
     let outline = crate::borders::resolve_outline(style);
 
@@ -821,6 +937,8 @@ pub fn paint_node(
                 };
 
                 let node_key = crate::layout_bridge::get_node_key(resolved);
+                let placement = own_text_placement(local_rect, style);
+                let text_width = placement.rect.width().max(1.0);
 
                 // Dual-pass text rendering: if stroke is configured, draw outline pass first
                 if let Some((stroke_w, stroke_col)) = text_stroke_info {
@@ -836,24 +954,24 @@ pub fn paint_node(
                     stroke_params.foreground_shader = None;
                     stroke_params.stroke_paint = Some(stroke_paint);
                     let stroke_key = format!("{}_stroke", node_key);
-                    crate::text::render_cached_paragraph_or_create(
+                    crate::text::render_cached_paragraph_in_box(
                         canvas,
-                        Point::new(0.0, 0.0),
                         &stroke_key,
                         &stroke_params,
                         font_registry,
-                        w.max(1.0),
+                        text_width,
+                        placement,
                         paragraph_cache,
                     );
                 }
 
-                crate::text::render_cached_paragraph_or_create(
+                crate::text::render_cached_paragraph_in_box(
                     canvas,
-                    Point::new(0.0, 0.0),
                     &node_key,
                     &params,
                     font_registry,
-                    w.max(1.0),
+                    text_width,
+                    placement,
                     paragraph_cache,
                 );
             }

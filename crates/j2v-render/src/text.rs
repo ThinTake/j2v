@@ -6,6 +6,42 @@ use skia_safe::textlayout::{
 use skia_safe::{Canvas, Color4f, FontStyle as SkFontStyle, Point};
 use crate::fonts::FontRegistry;
 
+/// Horizontal placement of a paragraph inside a layout box.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BoxAlignX {
+    Start,
+    Center,
+    End,
+    /// Fill the box width; `textAlign` positions lines inside it.
+    Stretch,
+}
+
+/// Vertical placement of a paragraph inside a layout box.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BoxAlignY {
+    Start,
+    Center,
+    End,
+}
+
+/// A content box and the alignment to use for a node's own text content.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TextBoxPlacement {
+    pub rect: skia_safe::Rect,
+    pub align_x: BoxAlignX,
+    pub align_y: BoxAlignY,
+}
+
+impl TextBoxPlacement {
+    pub fn top_left(rect: skia_safe::Rect) -> Self {
+        Self {
+            rect,
+            align_x: BoxAlignX::Stretch,
+            align_y: BoxAlignY::Start,
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct TextRenderParams<'a> {
     pub text: &'a str,
@@ -1080,16 +1116,101 @@ pub fn render_cached_paragraph_or_create(
     layout_width: f32,
     paragraph_cache: Option<&ParagraphCache>,
 ) {
+    render_cached_paragraph_internal(
+        canvas,
+        Some(origin),
+        None,
+        node_key,
+        params,
+        font_registry,
+        layout_width,
+        paragraph_cache,
+    );
+}
+
+/// Paints a cached paragraph positioned inside a content box. This implements
+/// the layout half of CSS text-in-flex: the paragraph is the anonymous flex
+/// item, aligned by `justifyContent` / `alignItems` along the container axes.
+pub fn render_cached_paragraph_in_box(
+    canvas: &Canvas,
+    node_key: &str,
+    params: &TextRenderParams<'_>,
+    font_registry: &FontRegistry,
+    layout_width: f32,
+    placement: TextBoxPlacement,
+    paragraph_cache: Option<&ParagraphCache>,
+) {
+    render_cached_paragraph_internal(
+        canvas,
+        None,
+        Some(placement),
+        node_key,
+        params,
+        font_registry,
+        layout_width,
+        paragraph_cache,
+    );
+}
+
+fn text_box_origin(
+    paragraph: &Paragraph,
+    placement: TextBoxPlacement,
+    params: &TextRenderParams<'_>,
+) -> Point {
+    let box_w = placement.rect.width().max(0.0);
+    let box_h = placement.rect.height().max(0.0);
+    let text_w = paragraph.longest_line().max(0.0);
+    let text_h = paragraph.height().max(0.0);
+
+    // Where `paragraph.paint` would put the line for the current textAlign.
+    let align_offset_x = match params.text_align {
+        TextAlign::Center => (box_w - text_w) * 0.5,
+        TextAlign::Right => box_w - text_w,
+        _ => 0.0,
+    };
+
+    let x = match placement.align_x {
+        BoxAlignX::Stretch => 0.0,
+        BoxAlignX::Start => -align_offset_x,
+        BoxAlignX::Center => (box_w - text_w) * 0.5 - align_offset_x,
+        BoxAlignX::End => box_w - text_w - align_offset_x,
+    };
+    let y = match placement.align_y {
+        BoxAlignY::Start => 0.0,
+        BoxAlignY::Center => (box_h - text_h) * 0.5,
+        BoxAlignY::End => box_h - text_h,
+    };
+    Point::new(placement.rect.left() + x, placement.rect.top() + y)
+}
+
+fn render_cached_paragraph_internal(
+    canvas: &Canvas,
+    fixed_origin: Option<Point>,
+    placement: Option<TextBoxPlacement>,
+    node_key: &str,
+    params: &TextRenderParams<'_>,
+    font_registry: &FontRegistry,
+    layout_width: f32,
+    paragraph_cache: Option<&ParagraphCache>,
+) {
     let is_typing = params.typing_progress.is_some();
     let can_cache = paragraph_cache.is_some() && !is_typing && params.foreground_shader.is_none();
 
-    // `baselineShift` on a whole node shifts the laid-out text as a block.
-    // (Skia ignores `TextStyle` baseline shift, so this is paint-time; the
-    // laid-out box is unchanged. Positive values raise the text.)
-    let origin = if let Some(bs) = params.baseline_shift {
-        Point::new(origin.x, origin.y - bs)
-    } else {
-        origin
+    let resolve_origin = |paragraph: &Paragraph| -> Point {
+        let origin = match fixed_origin {
+            Some(o) => o,
+            None => placement
+                .map(|p| text_box_origin(paragraph, p, params))
+                .unwrap_or_else(|| Point::new(0.0, 0.0)),
+        };
+        // `baselineShift` on a whole node shifts the laid-out text as a block.
+        // (Skia ignores `TextStyle` baseline shift, so this is paint-time; the
+        // laid-out box is unchanged. Positive values raise the text.)
+        if let Some(bs) = params.baseline_shift {
+            Point::new(origin.x, origin.y - bs)
+        } else {
+            origin
+        }
     };
 
     if can_cache {
@@ -1101,6 +1222,7 @@ pub fn render_cached_paragraph_or_create(
             font_registry,
             layout_width,
             |rich| {
+                let origin = resolve_origin(&rich.paragraph);
                 render_rich_paragraph(
                     canvas,
                     &rich.paragraph,
@@ -1114,6 +1236,7 @@ pub fn render_cached_paragraph_or_create(
         );
     } else {
         let rich = create_rich_paragraph(params, font_registry, layout_width);
+        let origin = resolve_origin(&rich.paragraph);
         render_rich_paragraph(
             canvas,
             &rich.paragraph,
@@ -1181,6 +1304,291 @@ struct Seg {
     state: ActiveSpanState,
 }
 
+/// Decodes HTML character references (`&#8250;`, `&#x2197;`, `&ntilde;`, ...)
+/// the way the browser's `innerHTML` parser does for text content.
+///
+/// Unknown or malformed references are preserved verbatim.
+pub fn decode_html_entities(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let bytes = input.as_bytes();
+    let mut i = 0usize;
+
+    while i < bytes.len() {
+        if bytes[i] == b'&' {
+            // Character references are short; don't scan the rest of the
+            // string if there is no nearby terminating semicolon.
+            let tail = &input[i + 1..];
+            if let Some(rel_semi) = tail.find(';') {
+                if rel_semi <= 48 {
+                    let semi = i + 1 + rel_semi;
+                    let body = &input[i + 1..semi];
+                    if let Some(decoded) = decode_html_entity(body) {
+                        out.push_str(&decoded);
+                        i = semi + 1;
+                        continue;
+                    }
+                }
+            }
+        }
+
+        let ch = input[i..].chars().next().unwrap();
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+
+    out
+}
+
+fn decode_html_entity(body: &str) -> Option<String> {
+    if let Some(num) = body.strip_prefix('#') {
+        let (radix, digits) = if let Some(hex) = num.strip_prefix('x').or_else(|| num.strip_prefix('X')) {
+            (16, hex)
+        } else {
+            (10, num)
+        };
+        if digits.is_empty() {
+            return None;
+        }
+        let code = u32::from_str_radix(digits, radix).ok()?;
+        // Reject NUL, surrogates, and out-of-range values. Browsers would
+        // substitute U+FFFD; preserving the source is friendlier in a video
+        // authoring tool than silently inserting a replacement character.
+        if code == 0 || (0xD800..=0xDFFF).contains(&code) {
+            return None;
+        }
+        return char::from_u32(code).map(|c| c.to_string());
+    }
+
+    let ch = match body {
+        "amp" => '&',
+        "lt" => '<',
+        "gt" => '>',
+        "quot" => '"',
+        "apos" => '\'',
+        "nbsp" => '\u{A0}',
+        "iexcl" => '¡',
+        "cent" => '¢',
+        "pound" => '£',
+        "curren" => '¤',
+        "yen" => '¥',
+        "brvbar" => '¦',
+        "sect" => '§',
+        "uml" => '¨',
+        "copy" => '©',
+        "ordf" => 'ª',
+        "laquo" => '«',
+        "not" => '¬',
+        "shy" => '\u{AD}',
+        "reg" => '®',
+        "macr" => '¯',
+        "deg" => '°',
+        "plusmn" => '±',
+        "sup2" => '²',
+        "sup3" => '³',
+        "acute" => '´',
+        "micro" => 'µ',
+        "para" => '¶',
+        "middot" => '·',
+        "cedil" => '¸',
+        "sup1" => '¹',
+        "ordm" => 'º',
+        "raquo" => '»',
+        "frac14" => '¼',
+        "frac12" => '½',
+        "frac34" => '¾',
+        "iquest" => '¿',
+        "Agrave" => 'À',
+        "Aacute" => 'Á',
+        "Acirc" => 'Â',
+        "Atilde" => 'Ã',
+        "Auml" => 'Ä',
+        "Aring" => 'Å',
+        "AElig" => 'Æ',
+        "Ccedil" => 'Ç',
+        "Egrave" => 'È',
+        "Eacute" => 'É',
+        "Ecirc" => 'Ê',
+        "Euml" => 'Ë',
+        "Igrave" => 'Ì',
+        "Iacute" => 'Í',
+        "Icirc" => 'Î',
+        "Iuml" => 'Ï',
+        "ETH" => 'Ð',
+        "Ntilde" => 'Ñ',
+        "Ograve" => 'Ò',
+        "Oacute" => 'Ó',
+        "Ocirc" => 'Ô',
+        "Otilde" => 'Õ',
+        "Ouml" => 'Ö',
+        "times" => '×',
+        "Oslash" => 'Ø',
+        "Ugrave" => 'Ù',
+        "Uacute" => 'Ú',
+        "Ucirc" => 'Û',
+        "Uuml" => 'Ü',
+        "Yacute" => 'Ý',
+        "THORN" => 'Þ',
+        "szlig" => 'ß',
+        "agrave" => 'à',
+        "aacute" => 'á',
+        "acirc" => 'â',
+        "atilde" => 'ã',
+        "auml" => 'ä',
+        "aring" => 'å',
+        "aelig" => 'æ',
+        "ccedil" => 'ç',
+        "egrave" => 'è',
+        "eacute" => 'é',
+        "ecirc" => 'ê',
+        "euml" => 'ë',
+        "igrave" => 'ì',
+        "iacute" => 'í',
+        "icirc" => 'î',
+        "iuml" => 'ï',
+        "eth" => 'ð',
+        "ntilde" => 'ñ',
+        "ograve" => 'ò',
+        "oacute" => 'ó',
+        "ocirc" => 'ô',
+        "otilde" => 'õ',
+        "ouml" => 'ö',
+        "divide" => '÷',
+        "oslash" => 'ø',
+        "ugrave" => 'ù',
+        "uacute" => 'ú',
+        "ucirc" => 'û',
+        "uuml" => 'ü',
+        "yacute" => 'ý',
+        "thorn" => 'þ',
+        "yuml" => 'ÿ',
+        "fnof" => 'ƒ',
+        "circ" => 'ˆ',
+        "tilde" => '˜',
+        "ensp" => '\u{2002}',
+        "emsp" => '\u{2003}',
+        "thinsp" => '\u{2009}',
+        "zwnj" => '\u{200C}',
+        "zwj" => '\u{200D}',
+        "lrm" => '\u{200E}',
+        "rlm" => '\u{200F}',
+        "ndash" => '–',
+        "mdash" => '—',
+        "lsquo" => '‘',
+        "rsquo" => '’',
+        "sbquo" => '‚',
+        "ldquo" => '“',
+        "rdquo" => '”',
+        "bdquo" => '„',
+        "dagger" => '†',
+        "Dagger" => '‡',
+        "bull" => '•',
+        "hellip" => '…',
+        "permil" => '‰',
+        "prime" => '′',
+        "Prime" => '″',
+        "lsaquo" => '‹',
+        "rsaquo" => '›',
+        "oline" => '‾',
+        "frasl" => '⁄',
+        "euro" => '€',
+        "trade" => '™',
+        "larr" => '←',
+        "uarr" => '↑',
+        "rarr" => '→',
+        "darr" => '↓',
+        "harr" => '↔',
+        "crarr" => '↵',
+        "lArr" => '⇐',
+        "uArr" => '⇑',
+        "rArr" => '⇒',
+        "dArr" => '⇓',
+        "hArr" => '⇔',
+        "forall" => '∀',
+        "part" => '∂',
+        "exist" => '∃',
+        "empty" => '∅',
+        "nabla" => '∇',
+        "isin" => '∈',
+        "notin" => '∉',
+        "ni" => '∋',
+        "prod" => '∏',
+        "sum" => '∑',
+        "minus" => '−',
+        "lowast" => '∗',
+        "radic" => '√',
+        "prop" => '∝',
+        "infin" => '∞',
+        "ang" => '∠',
+        "and" => '∧',
+        "or" => '∨',
+        "cap" => '∩',
+        "cup" => '∪',
+        "int" => '∫',
+        "there4" => '∴',
+        "sim" => '∼',
+        "cong" => '≅',
+        "asymp" => '≈',
+        "ne" | "neq" => '≠',
+        "equiv" => '≡',
+        "le" | "leq" => '≤',
+        "ge" | "geq" => '≥',
+        "sub" => '⊂',
+        "sup" => '⊃',
+        "nsub" => '⊄',
+        "sube" => '⊆',
+        "supe" => '⊇',
+        "oplus" => '⊕',
+        "otimes" => '⊗',
+        "perp" => '⊥',
+        "sdot" => '⋅',
+        "lceil" => '⌈',
+        "rceil" => '⌉',
+        "lfloor" => '⌊',
+        "rfloor" => '⌋',
+        "lang" => '⟨',
+        "rang" => '⟩',
+        "loz" => '◊',
+        "spades" => '♠',
+        "clubs" => '♣',
+        "hearts" => '♥',
+        "diams" => '♦',
+        "check" | "checkmark" => '✓',
+        "cross" => '✗',
+        "star" | "starf" => '★',
+        "phone" => '☎',
+        "female" => '♀',
+        "male" => '♂',
+        "sung" => '♪',
+        "flat" => '♭',
+        "natural" => '♮',
+        "sharp" => '♯',
+        "alpha" => 'α',
+        "beta" => 'β',
+        "gamma" => 'γ',
+        "delta" => 'δ',
+        "epsilon" => 'ε',
+        "zeta" => 'ζ',
+        "eta" => 'η',
+        "theta" => 'θ',
+        "lambda" => 'λ',
+        "mu" => 'μ',
+        "pi" => 'π',
+        "rho" => 'ρ',
+        "sigma" => 'σ',
+        "tau" => 'τ',
+        "phi" => 'φ',
+        "chi" => 'χ',
+        "psi" => 'ψ',
+        "omega" => 'ω',
+        "Delta" => 'Δ',
+        "Omega" => 'Ω',
+        "Sigma" => 'Σ',
+        "Pi" => 'Π',
+        _ => return None,
+    };
+    Some(ch.to_string())
+}
+
 /// Parses inline HTML into clean-text segments. Unknown tags round-trip as
 /// literal text; unclosed tags extend to end of input. Pill ranges are NOT
 /// computed here — see [`PillTracker`].
@@ -1201,7 +1609,11 @@ fn parse_segments(raw_content: &str) -> Vec<Seg> {
     let mut current_slice = String::new();
     let flush = |segments: &mut Vec<Seg>, slice: &mut String, state: &ActiveSpanState| {
         if !slice.is_empty() {
-            segments.push(Seg { text: std::mem::take(slice), state: state.clone() });
+            segments.push(Seg {
+                text: decode_html_entities(slice),
+                state: state.clone(),
+            });
+            slice.clear();
         }
     };
 
@@ -1597,6 +2009,20 @@ fn apply_span_style(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_html_entities_decode() {
+        assert_eq!(decode_html_entities("A &#8250; B"), "A › B");
+        assert_eq!(decode_html_entities("&#8599;"), "↗");
+        assert_eq!(decode_html_entities("Pe&ntilde;a &#10003;"), "Peña ✓");
+        assert_eq!(decode_html_entities("&amp;lt;"), "&lt;");
+        assert_eq!(decode_html_entities("&#x2192;"), "→");
+        // Unknown/malformed references stay literal.
+        assert_eq!(decode_html_entities("&bogus; &#xZZ;"), "&bogus; &#xZZ;");
+        // The bounded scan must not split a multi-byte character.
+        let long = format!("&{}", "é".repeat(30));
+        assert_eq!(decode_html_entities(&long), long);
+    }
 
     #[test]
     fn test_parse_text_stroke() {

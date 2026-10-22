@@ -1911,6 +1911,7 @@ mod tests {
             },
         );
         PropertyAnimation {
+            trigger_by: None,
             trigger: trigger.to_string(),
             duration: duration.to_string(),
             easing: Some("linear".to_string()),
@@ -1984,12 +1985,14 @@ mod tests {
 
         let anims = vec![
             PropertyAnimation {
+                trigger_by: None,
                 trigger: "0.5s".to_string(),
                 duration: "0.5s".to_string(),
                 easing: Some("linear".to_string()),
                 properties: props_a,
             },
             PropertyAnimation {
+                trigger_by: None,
                 trigger: "1.5s".to_string(),
                 duration: "0.5s".to_string(),
                 easing: Some("linear".to_string()),
@@ -2031,6 +2034,7 @@ mod tests {
         );
 
         let anims = vec![PropertyAnimation {
+            trigger_by: None,
             trigger: "0s".to_string(),
             duration: "2s".to_string(),
             easing: Some("linear".to_string()),
@@ -2079,6 +2083,7 @@ mod tests {
         );
 
         let anims = vec![PropertyAnimation {
+            trigger_by: None,
             trigger: "0s".to_string(),
             duration: "1s".to_string(),
             easing: Some("linear".to_string()),
@@ -2155,6 +2160,7 @@ mod tests {
         );
 
         let anims = vec![PropertyAnimation {
+            trigger_by: None,
             trigger: "0s".to_string(),
             duration: "1s".to_string(),
             easing: Some("linear".to_string()),
@@ -2280,6 +2286,7 @@ mod tests {
         );
 
         let anims = vec![PropertyAnimation {
+            trigger_by: None,
             trigger: "0s".to_string(),
             duration: "1s".to_string(),
             easing: Some("linear".to_string()),
@@ -2339,6 +2346,7 @@ mod tests {
         );
 
         let anims = vec![PropertyAnimation {
+            trigger_by: None,
             trigger: "0s".to_string(),
             duration: "1s".to_string(),
             easing: Some("linear".to_string()),
@@ -2383,6 +2391,7 @@ mod tests {
         );
 
         let anims = vec![PropertyAnimation {
+            trigger_by: None,
             trigger: "0s".to_string(),
             duration: "1s".to_string(),
             easing: Some("linear".to_string()),
@@ -2409,6 +2418,7 @@ mod tests {
             },
         );
         let named_anims = vec![PropertyAnimation {
+            trigger_by: None,
             trigger: "0s".to_string(),
             duration: "1s".to_string(),
             easing: Some("linear".to_string()),
@@ -2434,6 +2444,7 @@ mod tests {
         );
 
         let anims = vec![PropertyAnimation {
+            trigger_by: None,
             trigger: "0s".to_string(),
             duration: "1s".to_string(),
             easing: Some("linear".to_string()),
@@ -2471,6 +2482,7 @@ mod tests {
         );
 
         let anims = vec![PropertyAnimation {
+            trigger_by: None,
             trigger: "0s".to_string(),
             duration: "1s".to_string(),
             easing: Some("linear".to_string()),
@@ -2504,6 +2516,7 @@ mod tests {
         );
 
         let anims = vec![PropertyAnimation {
+            trigger_by: None,
             trigger: "0s".to_string(),
             duration: "1s".to_string(),
             easing: Some("linear".to_string()),
@@ -2526,6 +2539,7 @@ mod tests {
             );
         }
         vec![PropertyAnimation {
+            trigger_by: None,
             trigger: "0s".to_string(),
             duration: "1s".to_string(),
             easing: Some("linear".to_string()),

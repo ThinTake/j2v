@@ -1,4 +1,5 @@
 pub mod cache;
+pub mod dotenv;
 pub mod manager;
 pub mod routed;
 pub mod sarvam;
@@ -6,6 +7,7 @@ pub mod supertonic;
 pub mod types;
 
 pub use cache::TtsCache;
+pub use dotenv::{load_dotenv_cwd, load_dotenv_dir};
 pub use manager::{read_wav_duration, read_wav_file_duration, TtsManager};
 pub use routed::{base_language, normalize_language_tag, RoutedTtsService};
 pub use sarvam::SarvamTtsProvider;

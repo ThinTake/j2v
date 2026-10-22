@@ -441,4 +441,66 @@ mod tests {
         assert_eq!(heading.color, Some(Color::from_hex("#00ff00").unwrap()));
         assert_eq!(heading.text_align, Some(TextAlign::Center));
     }
+
+    #[test]
+    fn test_animation_triggers_resolve_to_node_local_seconds() {
+        use j2v_types::{PropertyAnimation, TriggerBy};
+
+        let anim = |trigger_by: Option<TriggerBy>, trigger: &str, duration: &str| PropertyAnimation {
+            trigger_by,
+            trigger: trigger.to_string(),
+            duration: duration.to_string(),
+            easing: Some("linear".to_string()),
+            properties: Default::default(),
+        };
+
+        let project = Project {
+            version: "1.0".to_string(),
+            meta: ProjectMeta::default(),
+            variables: Default::default(),
+            fonts: vec![],
+            audio: None,
+            outro: None,
+            tts: None,
+            scenes: vec![Scene {
+                id: "anim_scene".to_string(),
+                duration: Some("3s".to_string()),
+                background: None,
+                transition: None,
+                nodes: vec![
+                    Node {
+                        tag: "narrator".to_string(),
+                        id: Some("speech".to_string()),
+                        content: Some("One two three four five".to_string()),
+                        ..Default::default()
+                    },
+                    Node {
+                        tag: "div".to_string(),
+                        id: Some("card".to_string()),
+                        start: Some("0.5s".to_string()),
+                        duration: Some("2s".to_string()),
+                        animations: vec![
+                            anim(Some(TriggerBy::Single("speech@50%".to_string())), "", "1s"),
+                            anim(None, "", "0.5s"),
+                            anim(None, "speech@end + 0.5s", "0.5s"),
+                        ],
+                        ..Default::default()
+                    },
+                ],
+            }],
+        };
+
+        let resolved = resolve_project(&project).expect("project should resolve");
+        let card = resolved.scenes[0]
+            .nodes
+            .iter()
+            .find(|n| n.id.as_deref() == Some("card"))
+            .unwrap();
+        assert_eq!(card.resolved_start, 0.5);
+        assert_eq!(card.node.animations[0].trigger, "0.5s");
+        // Empty trigger auto-sequences after the previous animation's end.
+        assert_eq!(card.node.animations[1].trigger, "1.5s");
+        // References are absolute scene time, then rebased to node start.
+        assert_eq!(card.node.animations[2].trigger, "2s");
+    }
 }

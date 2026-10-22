@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use j2v_types::project::TtsConfig;
 
+use super::dotenv::load_dotenv_cwd;
 use super::sarvam::SarvamTtsProvider;
 use super::supertonic::SupertonicTtsProvider;
 use super::types::{TtsError, TtsLanguage, TtsLanguageFilter, TtsProvider, TtsRequest, TtsVoice, TtsVoiceFilter};
@@ -50,6 +51,9 @@ impl RoutedTtsService {
     }
 
     pub fn from_config(config: Option<&TtsConfig>) -> Self {
+        // Commands without a project directory can still pick up a `.env` from
+        // the current directory. Existing process variables are authoritative.
+        load_dotenv_cwd();
         let default_svc = config
             .and_then(|c| c.default_service.as_deref())
             .unwrap_or("supertonic")

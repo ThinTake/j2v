@@ -1030,6 +1030,7 @@ mod tests {
             ..Default::default()
         })];
         nodes[0].animations.push(PropertyAnimation {
+            trigger_by: None,
             trigger: "0s".to_string(),
             duration: "1s".to_string(),
             easing: None,

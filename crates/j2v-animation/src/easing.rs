@@ -5,14 +5,33 @@ pub enum Easing {
     EaseIn,    // cubic-bezier(0.42, 0.0, 1.0, 1.0)
     EaseOut,   // cubic-bezier(0.0, 0.0, 0.58, 1.0)
     EaseInOut, // cubic-bezier(0.42, 0.0, 0.58, 1.0)
+    EaseInSine,
+    EaseOutSine,
+    EaseInOutSine,
+    EaseInQuad,
+    EaseOutQuad,
+    EaseInOutQuad,
     EaseInCubic,
     EaseOutCubic,
     EaseInOutCubic,
+    EaseInQuart,
+    EaseOutQuart,
+    EaseInOutQuart,
+    EaseInQuint,
+    EaseOutQuint,
+    EaseInOutQuint,
+    EaseInExpo,
+    EaseOutExpo,
+    EaseInOutExpo,
+    EaseInCirc,
+    EaseOutCirc,
+    EaseInOutCirc,
     EaseInBack,
     EaseOutBack,
     EaseInOutBack,
     EaseInElastic,
     EaseOutElastic,
+    EaseInOutElastic,
     EaseInBounce,
     EaseOutBounce,
     EaseInOutBounce,
@@ -32,14 +51,33 @@ impl Easing {
             "easein" => Easing::EaseIn,
             "easeout" => Easing::EaseOut,
             "easeinout" => Easing::EaseInOut,
+            "easeinsine" => Easing::EaseInSine,
+            "easeoutsine" => Easing::EaseOutSine,
+            "easeinoutsine" => Easing::EaseInOutSine,
+            "easeinquad" => Easing::EaseInQuad,
+            "easeoutquad" => Easing::EaseOutQuad,
+            "easeinoutquad" => Easing::EaseInOutQuad,
             "easeincubic" => Easing::EaseInCubic,
             "easeoutcubic" => Easing::EaseOutCubic,
             "easeinoutcubic" => Easing::EaseInOutCubic,
+            "easeinquart" => Easing::EaseInQuart,
+            "easeoutquart" => Easing::EaseOutQuart,
+            "easeinoutquart" => Easing::EaseInOutQuart,
+            "easeinquint" => Easing::EaseInQuint,
+            "easeoutquint" => Easing::EaseOutQuint,
+            "easeinoutquint" => Easing::EaseInOutQuint,
+            "easeinexpo" => Easing::EaseInExpo,
+            "easeoutexpo" => Easing::EaseOutExpo,
+            "easeinoutexpo" => Easing::EaseInOutExpo,
+            "easeincirc" => Easing::EaseInCirc,
+            "easeoutcirc" => Easing::EaseOutCirc,
+            "easeinoutcirc" => Easing::EaseInOutCirc,
             "easeinback" => Easing::EaseInBack,
             "easeoutback" => Easing::EaseOutBack,
             "easeinoutback" => Easing::EaseInOutBack,
             "easeinelastic" => Easing::EaseInElastic,
             "easeoutelastic" => Easing::EaseOutElastic,
+            "easeinoutelastic" => Easing::EaseInOutElastic,
             "easeinbounce" => Easing::EaseInBounce,
             "easeoutbounce" => Easing::EaseOutBounce,
             "easeinoutbounce" => Easing::EaseInOutBounce,
@@ -88,6 +126,18 @@ impl Easing {
                     -1.0 + (4.0 - 2.0 * t) * t
                 }
             }
+            Easing::EaseInSine => 1.0 - (t * std::f32::consts::FRAC_PI_2).cos(),
+            Easing::EaseOutSine => (t * std::f32::consts::FRAC_PI_2).sin(),
+            Easing::EaseInOutSine => (1.0 - (std::f32::consts::PI * t).cos()) * 0.5,
+            Easing::EaseInQuad => t * t,
+            Easing::EaseOutQuad => 1.0 - (1.0 - t) * (1.0 - t),
+            Easing::EaseInOutQuad => {
+                if t < 0.5 {
+                    2.0 * t * t
+                } else {
+                    1.0 - (-2.0 * t + 2.0).powi(2) * 0.5
+                }
+            }
             Easing::EaseInCubic => t * t * t,
             Easing::EaseOutCubic => {
                 let t1 = t - 1.0;
@@ -98,6 +148,58 @@ impl Easing {
                     4.0 * t * t * t
                 } else {
                     (t - 1.0) * (2.0 * t - 2.0) * (2.0 * t - 2.0) + 1.0
+                }
+            }
+            Easing::EaseInQuart => t * t * t * t,
+            Easing::EaseOutQuart => 1.0 - (1.0 - t).powi(4),
+            Easing::EaseInOutQuart => {
+                if t < 0.5 {
+                    8.0 * t * t * t * t
+                } else {
+                    1.0 - (-2.0 * t + 2.0).powi(4) * 0.5
+                }
+            }
+            Easing::EaseInQuint => t.powi(5),
+            Easing::EaseOutQuint => 1.0 - (1.0 - t).powi(5),
+            Easing::EaseInOutQuint => {
+                if t < 0.5 {
+                    16.0 * t.powi(5)
+                } else {
+                    1.0 - (-2.0 * t + 2.0).powi(5) * 0.5
+                }
+            }
+            Easing::EaseInExpo => {
+                if t <= 0.0 {
+                    0.0
+                } else {
+                    2.0f32.powf(10.0 * t - 10.0)
+                }
+            }
+            Easing::EaseOutExpo => {
+                if t >= 1.0 {
+                    1.0
+                } else {
+                    1.0 - 2.0f32.powf(-10.0 * t)
+                }
+            }
+            Easing::EaseInOutExpo => {
+                if t <= 0.0 {
+                    0.0
+                } else if t >= 1.0 {
+                    1.0
+                } else if t < 0.5 {
+                    2.0f32.powf(20.0 * t - 10.0) * 0.5
+                } else {
+                    (2.0 - 2.0f32.powf(-20.0 * t + 10.0)) * 0.5
+                }
+            }
+            Easing::EaseInCirc => 1.0 - (1.0 - t * t).sqrt(),
+            Easing::EaseOutCirc => (1.0 - (t - 1.0) * (t - 1.0)).sqrt(),
+            Easing::EaseInOutCirc => {
+                if t < 0.5 {
+                    (1.0 - (1.0 - (2.0 * t).powi(2)).sqrt()) * 0.5
+                } else {
+                    ((1.0 - (-2.0 * t + 2.0).powi(2)).sqrt() + 1.0) * 0.5
                 }
             }
             Easing::EaseInBack => {
@@ -137,6 +239,25 @@ impl Easing {
                 } else {
                     let p = t - 0.075;
                     2.0f32.powf(-10.0 * t) * ((p * 2.0 * std::f32::consts::PI / 0.3).sin()) + 1.0
+                }
+            }
+            Easing::EaseInOutElastic => {
+                if t <= 0.0 {
+                    0.0
+                } else if t >= 1.0 {
+                    1.0
+                } else {
+                    let c = (2.0 * std::f32::consts::PI) / 0.45;
+                    if t < 0.5 {
+                        -(2.0f32.powf(20.0 * t - 10.0)
+                            * ((20.0 * t - 11.125) * c).sin())
+                            * 0.5
+                    } else {
+                        (2.0f32.powf(-20.0 * t + 10.0)
+                            * ((20.0 * t - 11.125) * c).sin())
+                            * 0.5
+                            + 1.0
+                    }
                 }
             }
             Easing::EaseInBounce => 1.0 - bounce_out(1.0 - t),
@@ -228,6 +349,43 @@ fn solve_spring(stiffness: f32, damping: f32, mass: f32, t: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_polynomial_easing_families() {
+        assert_eq!(Easing::parse("easeInOutSine"), Easing::EaseInOutSine);
+        assert_eq!(Easing::parse("ease-in-out-sine"), Easing::EaseInOutSine);
+        assert_eq!(Easing::parse("easeOutQuad"), Easing::EaseOutQuad);
+        assert_eq!(Easing::parse("easeInOutQuart"), Easing::EaseInOutQuart);
+        assert_eq!(Easing::parse("easeOutQuint"), Easing::EaseOutQuint);
+        assert_eq!(Easing::parse("easeInExpo"), Easing::EaseInExpo);
+        assert_eq!(Easing::parse("easeInOutCirc"), Easing::EaseInOutCirc);
+        assert_eq!(Easing::parse("easeInOutElastic"), Easing::EaseInOutElastic);
+
+        for easing in [
+            Easing::EaseInSine,
+            Easing::EaseOutSine,
+            Easing::EaseInOutSine,
+            Easing::EaseInQuad,
+            Easing::EaseOutQuad,
+            Easing::EaseInOutQuad,
+            Easing::EaseInQuart,
+            Easing::EaseOutQuart,
+            Easing::EaseInOutQuart,
+            Easing::EaseInQuint,
+            Easing::EaseOutQuint,
+            Easing::EaseInOutQuint,
+            Easing::EaseInExpo,
+            Easing::EaseOutExpo,
+            Easing::EaseInOutExpo,
+            Easing::EaseInCirc,
+            Easing::EaseOutCirc,
+            Easing::EaseInOutCirc,
+            Easing::EaseInOutElastic,
+        ] {
+            assert!((easing.evaluate(0.0) - 0.0).abs() < 1e-4, "{easing:?} at 0");
+            assert!((easing.evaluate(1.0) - 1.0).abs() < 1e-4, "{easing:?} at 1");
+        }
+    }
 
     #[test]
     fn test_easings_bit_identical_to_ts() {

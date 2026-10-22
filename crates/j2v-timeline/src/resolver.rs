@@ -260,6 +260,75 @@ impl<'a> SceneResolver<'a> {
         }
     }
 
+    /// Rewrites every animation trigger on `node` to an absolute node-local
+    /// number of seconds.
+    ///
+    /// `PropertyAnimation` uses the same trigger grammar as nodes
+    /// (`triggerBy` references, `"0.5s"`, `"n1@end"`), but the evaluator works
+    /// against node-local time. Resolving here keeps the animation crate free
+    /// of scene-graph lookups. Empty triggers auto-sequence after the previous
+    /// animation, matching the TS resolver.
+    fn resolve_animation_triggers(
+        &mut self,
+        node: &mut j2v_types::Node,
+        node_start: f64,
+    ) -> Result<(), TimelineError> {
+        let mut prev_end = 0.0f64;
+
+        for anim in &mut node.animations {
+            let trigger_by = anim
+                .trigger_by
+                .as_ref()
+                .map(|t| t.to_vec())
+                .unwrap_or_default();
+
+            let local_start = if !trigger_by.is_empty() {
+                let mut max_abs = 0.0f64;
+                for ref_str in &trigger_by {
+                    let tv = parse_time_value(ref_str).map_err(|reason| TimelineError::ParseError {
+                        value: ref_str.clone(),
+                        reason,
+                    })?;
+                    max_abs = max_abs.max(self.resolve_time_value(&tv)?);
+                }
+                (max_abs - node_start).max(0.0)
+            } else if !anim.trigger.trim().is_empty() {
+                match parse_time_value(&anim.trigger) {
+                    Ok(tv) => {
+                        let resolved = self.resolve_time_value(&tv)?;
+                        match tv {
+                            TimeValue::Absolute { .. } => resolved,
+                            TimeValue::Relative { .. } => (resolved - node_start).max(0.0),
+                        }
+                    }
+                    Err(_) => anim.trigger.trim().parse::<f64>().unwrap_or(0.0),
+                }
+            } else {
+                // First animation defaults to 0s; later ones follow the
+                // previous animation's resolved end.
+                prev_end
+            };
+
+            let local_start = (local_start.max(0.0) * 1e6).round() / 1e6;
+            anim.trigger = format_seconds(local_start);
+
+            prev_end = local_start + self.resolve_animation_duration(&anim.duration);
+        }
+
+        Ok(())
+    }
+
+    fn resolve_animation_duration(&mut self, duration: &str) -> f64 {
+        if let Ok(tv) = parse_time_value(duration) {
+            match &tv {
+                TimeValue::Absolute { value, unit } => unit.to_seconds(*value, self.fps),
+                TimeValue::Relative { .. } => self.resolve_time_value(&tv).unwrap_or(0.0),
+            }
+        } else {
+            duration.trim().parse::<f64>().unwrap_or(0.0)
+        }
+    }
+
     fn resolve_anchor(&mut self, id: &str, anchor: &TimeAnchor) -> Result<f64, TimelineError> {
         match anchor {
             TimeAnchor::Start => self.resolve_start(id),
@@ -296,8 +365,18 @@ impl<'a> SceneResolver<'a> {
                 end = end.max(scene_duration);
             }
 
-            let children = if !node.children.is_empty() {
-                self.build_resolved_nodes(&node.children, Some(&id), end)?
+            if scene_duration > 0.0 && start >= scene_duration - 1e-9 && node.tag != "narrator" {
+                eprintln!(
+                    "[j2v] warning: scene '{}' node '{}' starts at {:.3}s, at/after the scene end ({:.3}s); it will not be visible",
+                    self.scene_id, id, start, scene_duration
+                );
+            }
+
+            let mut resolved_node = node.clone();
+            self.resolve_animation_triggers(&mut resolved_node, start)?;
+
+            let children = if !resolved_node.children.is_empty() {
+                self.build_resolved_nodes(&resolved_node.children, Some(&id), end)?
             } else {
                 Vec::new()
             };
@@ -307,13 +386,25 @@ impl<'a> SceneResolver<'a> {
                 tag: node.tag.clone(),
                 resolved_start: start,
                 resolved_end: end,
-                node: node.clone(),
+                node: resolved_node,
                 children,
             });
         }
         Ok(result)
     }
 
+}
+
+fn format_seconds(value: f64) -> String {
+    let mut s = format!("{:.6}", value.max(0.0));
+    while s.ends_with('0') {
+        s.pop();
+    }
+    if s.ends_with('.') {
+        s.pop();
+    }
+    s.push('s');
+    s
 }
 
 /// Parses a transition duration string to seconds. Relative references are
