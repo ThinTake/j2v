@@ -8,23 +8,24 @@ High-performance native JSON-to-Video renderer implemented in pure Rust, elimina
 
 The native engine is structured into modular workspace crates:
 
-| Crate | Responsibility |
-| :--- | :--- |
-| **`j2v-types`** | Serde AST data model (`Project`, `Scene`, `Node`, `Style`), CSS camelCase deserializers, length/color parsers, variable substitution (`${var}`). |
-| **`j2v-timeline`** | Nom-based grammar parser, topological DAG solver, cycle detection, narration word-count pace estimator, frame query engine (`get_frame_state`). |
+
+| Crate               | Responsibility                                                                                                                                                                                                                                              |
+| :------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`j2v-types`**     | Serde AST data model (`Project`, `Scene`, `Node`, `Style`), CSS camelCase deserializers, length/color parsers, variable substitution (`${var}`).                                                                                                            |
+| **`j2v-timeline`**  | Nom-based grammar parser, topological DAG solver, cycle detection, narration word-count pace estimator, frame query engine (`get_frame_state`).                                                                                                             |
 | **`j2v-animation`** | Cubic-bezier and spring easing curves, entrance/exit presets (`fadeIn`, `fadeInUp`, `slideIn`, `zoomIn`, `bounceIn`), CSS transform decomposition, Oklab color interpolation, scene-cut math (eased progress, deterministic procedural masks/slices/drops). |
-| **`j2v-layout`** | Style-to-Taffy converter, Flexbox/Grid computation, bounding box flattening into world coordinates. |
-| **`j2v-render`** | Google Skia surface context (`RenderContext`), SkParagraph HarfBuzz/ICU typography, inline styled text (`<b>`, `<i>`), typewriter effect, image decoder with `object-fit`, shapes, drop shadows, borders. |
-| **`j2v-math`** | Independent dynamic library extension (`cdylib`) providing Typst mathematical notation and formula rendering with bundled vector fonts. |
-| **`j2v-3d`** | Independent dynamic library extension (`cdylib`) providing hardware-accelerated 3D rendering, geometric primitives, glTF/GLB models, and timeline math animations via WGPU & Kiss3d. |
-| **`j2v-encoder`** | In-memory RGBA to PNG image encoder, contact-sheet filmstrip generator (`create_filmstrip`). |
-| **`j2v-audio`** | Symphonia decode-once cache, rubato single-resample to 48 kHz, equal-power-pan offline mixer (`audio` nodes, `video` audio, project `audio[]` tracks). |
-| **`j2v-cli`** | Standalone unified CLI (`j2v`) with commands for timeline inspection, single-frame PNG rendering, filmstrip generation, and streaming MP4 video rendering. |
+| **`j2v-layout`**    | Style-to-Taffy converter, Flexbox/Grid computation, bounding box flattening into world coordinates.                                                                                                                                                         |
+| **`j2v-render`**    | Google Skia surface context (`RenderContext`), SkParagraph HarfBuzz/ICU typography, inline styled text (`<b>`, `<i>`), typewriter effect, image decoder with `object-fit`, shapes, drop shadows, borders.                                                   |
+| **`j2v-math`**      | Independent dynamic library extension (`cdylib`) providing Typst mathematical notation and formula rendering with bundled vector fonts.                                                                                                                     |
+| **`j2v-3d`**        | Independent dynamic library extension (`cdylib`) providing hardware-accelerated 3D rendering, geometric primitives, glTF/GLB models, and timeline math animations via WGPU &amp; Kiss3d.                                                                    |
+| **`j2v-encoder`**   | In-memory RGBA to PNG image encoder, contact-sheet filmstrip generator (`create_filmstrip`).                                                                                                                                                                |
+| **`j2v-audio`**     | Symphonia decode-once cache, rubato single-resample to 48 kHz, equal-power-pan offline mixer (`audio` nodes, `video` audio, project `audio[]` tracks).                                                                                                      |
+| **`j2v-cli`**       | Standalone unified CLI (`j2v`) with commands for timeline inspection, single-frame PNG rendering, filmstrip generation, and streaming MP4 video rendering.                                                                                                  |
 
 
 ---
 
-## 2. CLI Tools & Usage
+## 2. CLI Tools &amp; Usage
 
 The engine compiles to a single high-performance standalone executable: `j2v`.
 
@@ -34,15 +35,17 @@ j2v [COMMAND] [OPTIONS]
 
 ### Commands Overview
 
-| Command | Purpose | Parity & Capabilities |
-| :--- | :--- | :--- |
-| **`validate`** | Full structural, semantic, and timeline diagnostic | RFC 6902 JSON pointer paths, actionable fix suggestions, fuzzy typo matcher |
-| **`patch`** | RFC 6902 JSON Patch applicator | In-place or new file, `--dry-run`, stdin piping, automatic post-patch validation |
-| **`frame`** | Single frame snapshot extraction | Scene-relative time syntax (`hero@1.5s`), Lanczos3 scaling (`--width`), `png`/`jpeg`/`webp` |
-| **`strip`** | Contact sheet / filmstrip generator | Distinct frame cards with crisp 1px borders & timecode footer bars to prevent background bleed |
-| **`render`** | Stream-render complete MP4 or transparent WebM video | Direct in-memory pipe to FFmpeg, multithreaded rendering, sample-accurate audio mix |
-| **`duration`** | Instant video duration calculator | Resolves DAG, transitions, and audio duration in < 1ms |
-| **`inspect`** | Timeline DAG structure inspector | Dumps resolved scene timelines, node intervals, and transitions |
+
+| Command        | Purpose                                              | Parity &amp; Capabilities                                                                          |
+| :-------------- | :---------------------------------------------------- | :-------------------------------------------------------------------------------------------------- |
+| **`validate`** | Full structural, semantic, and timeline diagnostic   | RFC 6902 JSON pointer paths, actionable fix suggestions, fuzzy typo matcher                        |
+| **`patch`**    | RFC 6902 JSON Patch applicator                       | In-place or new file, `--dry-run`, stdin piping, automatic post-patch validation                   |
+| **`frame`**    | Single frame snapshot extraction                     | Scene-relative time syntax (`hero@1.5s`), Lanczos3 scaling (`--width`), `png`/`jpeg`/`webp`        |
+| **`strip`**    | Contact sheet / filmstrip generator                  | Distinct frame cards with crisp 1px borders &amp; timecode footer bars to prevent background bleed |
+| **`render`**   | Stream-render complete MP4 or transparent WebM video | Direct in-memory pipe to FFmpeg, multithreaded rendering, sample-accurate audio mix                |
+| **`duration`** | Instant video duration calculator                    | Resolves DAG, transitions, and audio duration in &lt; 1ms                                          |
+| **`inspect`**  | Timeline DAG structure inspector                     | Dumps resolved scene timelines, node intervals, and transitions                                    |
+
 
 ---
 
@@ -59,6 +62,7 @@ j2v validate project.json --json
 ```
 
 **Key Capabilities:**
+
 - **RFC 6902 JSON Pointers**: Every error and warning includes an exact RFC 6901/6902 pointer path (e.g. `/scenes/0/nodes/1/attrs/src` or `/scenes/1/nodes/2/style/x`).
 - **Actionable Fix Suggestions**: Automatically diagnoses common mistakes and proposes concrete fixes:
   - Misplaced attributes (e.g. `src` at node root instead of inside `attrs`)
@@ -66,10 +70,10 @@ j2v validate project.json --json
   - Unsupported CSS units (flags `rem`, `vh`, `vw`, `em` and suggests converting to fixed pixels `px`)
   - CSS transforms shorthand (flags transform objects like `{"x": 100}` and suggests unified string syntax `"translateX(100px)"`)
 - **Fuzzy Typo Matching**: Levenshtein-distance matching suggests closest valid names for:
-  - CSS properties (converts kebab-case like `font-size` to camelCase `fontSize`, or catches typos like `colr` -> `color`)
-  - Animation presets (e.g. `fadein` -> `fadeIn`, `slideup` -> `slideInUp`)
-  - Easing functions (e.g. `easeInOut` -> `ease-in-out`)
-  - Node tags (e.g. `heding` -> `h1`)
+  - CSS properties (converts kebab-case like `font-size` to camelCase `fontSize`, or catches typos like `colr` -&gt; `color`)
+  - Animation presets (e.g. `fadein` -&gt; `fadeIn`, `slideup` -&gt; `slideInUp`)
+  - Easing functions (e.g. `easeInOut` -&gt; `ease-in-out`)
+  - Node tags (e.g. `heding` -&gt; `h1`)
 - **Semantic Validation**:
   - Mutual exclusivity of `content` and `children` on container nodes
   - Tag-specific constraints (`video` requires `attrs.src`, `qrcode` requires `content`, `table` requires `tr` rows)
@@ -97,6 +101,7 @@ echo '[{"op": "add", "path": "/scenes/0/nodes/-", "value": {"tag": "h1", "conten
 ```
 
 **Options:**
+
 - `-p, --patch <string>`: Inline RFC 6902 JSON patch array or `-` for stdin.
 - `-o, --output <path>`: Write patched JSON to target file instead of modifying in-place.
 - `--dry-run`: Performs patch application and post-patch validation in memory without touching disk.
@@ -126,6 +131,7 @@ j2v frame project.json -t "01:23.5" --json
 ```
 
 **Time Selector Syntax:**
+
 - Absolute seconds: `1.5s`, `2s`, `0.75`
 - Milliseconds: `500ms`, `1500ms`
 - Frame numbers: `f45`, `45f` (evaluated using project FPS)
@@ -136,7 +142,7 @@ j2v frame project.json -t "01:23.5" --json
 
 ---
 
-### 4. `j2v strip` — Filmstrip & Contact Sheet Generator
+### 4. `j2v strip` — Filmstrip &amp; Contact Sheet Generator
 
 Generates a visual contact sheet of sampled frames arranged in a clean grid. Solves the **identical background ambiguity problem** (where adjacent frames with matching backgrounds visually blend together) by rendering frames inside styled card containers with crisp borders and timecode metadata.
 
@@ -159,6 +165,7 @@ j2v strip project.json -n 6 --thumb-width 480 --label badge -o strip_badges.png
 ```
 
 **Key Visual Features:**
+
 - **Distinct Card Containers**: Renders on a modern dark matte canvas (`#0b0f19`) with customizable padding and spacing (`--gap`, `--pad`).
 - **1px Crisp Outline Border**: Every frame boundary features a 1px border (`rgba(255, 255, 255, 0.22)`), ensuring consecutive frames with identical background colors never bleed into each other.
 - **Metadata Labels (`--label footer | badge | none`)**:
@@ -204,19 +211,19 @@ See [`BENCHMARK_OPTIMIZATION_TIER2.md`](BENCHMARK_OPTIMIZATION_TIER2.md).
 full alpha channel, so the video composites over any background:
 
 - The output **must** end in `.webm` (H.264/MP4 cannot carry alpha), and
-  the encoder is `libvpx-vp9` with `yuva420p`. `--crf` maps to VP9
-  constant quality; `--bitrate` overrides it. `--preset` is x264-only and
-  is ignored.
+the encoder is `libvpx-vp9` with `yuva420p`. `--crf` maps to VP9
+constant quality; `--bitrate` overrides it. `--preset` is x264-only and
+is ignored.
 - Frames are converted to **YUVA 4:2:0** on the render workers: the colour
-  planes are byte-identical to the opaque path, plus a full-resolution
-  alpha plane. The default opaque render keeps its `yuv420p` path and
-  throughput.
+planes are byte-identical to the opaque path, plus a full-resolution
+alpha plane. The default opaque render keeps its `yuv420p` path and
+throughput.
 - The project background must be transparent. Set `meta.background` to
-  `"transparent"` (a scene may also use `"background": "transparent"` or
-  `"none"`); otherwise the alpha channel is uniformly opaque and a warning
-  is printed.
+`"transparent"` (a scene may also use `"background": "transparent"` or
+`"none"`); otherwise the alpha channel is uniformly opaque and a warning
+is printed.
 - WebM cannot carry AAC, so the default audio codec switches from `aac`
-  to `libopus` for alpha renders. Pass `--audio-codec` to override.
+to `libopus` for alpha renders. Pass `--audio-codec` to override.
 
 The alpha plane is stored in WebM's `alpha_mode` side channel rather than
 in the VP9 colour planes, so `ffprobe` reports `pix_fmt=yuv420p` with
@@ -234,7 +241,6 @@ correct.
 
 `j2v frame` and `j2v filmstrip` already preserve alpha in PNG/WebP output,
 and now honour `"background": "transparent"` instead of painting black.
-
 
 ---
 
@@ -282,22 +288,22 @@ and now honour `"background": "transparent"` instead of painting black.
   - Supports scaling modes (`attrs.fit`: `"contain"`, `"cover"`, `"fill"`, `"none"`), CSS styling (`color`, `fontSize`, `backgroundColor`, `borderRadius`, `padding`, `border`), and intrinsic Taffy layout measurements.
   - Resilient fallback: renders a stylized card if the dynamic extension is not installed or if an equation contains syntax errors.
   - See [`docs/typst-node.md`](docs/typst-node.md) and [`examples/typst-math-demo.json`](examples/typst-math-demo.json).
-- **3D Animation & Models (`<3d>`):**
+- **3D Animation &amp; Models (`<3d>`):**
   - Hardware-accelerated offscreen 3D rendering pipeline powered by WGPU and Kiss3d.
   - Packaged as an independent dynamic extension (`libj2v_3d.so` / `j2v_3d.dll` / `libj2v_3d.dylib`) loaded at runtime on demand. The core `j2v` binary has **zero** static or dynamic link-time dependencies on Kiss3d or WGPU.
   - **True Alpha Transparency**: Headless offscreen render targets preserve alpha channels, seamlessly blending 3D objects over Skia 2D gradient backdrops, frosted glassmorphism cards, and text layers.
   - **Procedural Timeline Math Animations**: Evaluates dynamic mathematical expressions in rotation and position (`sin(time * N)`, `cos(time * N)`, `time * 60`) per frame.
-  - **Declarative Primitives & glTF/GLB Models**: Supports cubes, spheres, cylinders, cones, custom triangle meshes, and external `.glb`/`.gltf` model files with skeletal animation timeline synchronization.
+  - **Declarative Primitives &amp; glTF/GLB Models**: Supports cubes, spheres, cylinders, cones, custom triangle meshes, and external `.glb`/`.gltf` model files with skeletal animation timeline synchronization.
   - Resilient fallback: renders an isometric 3D wireframe preview card if the extension is missing or unaccelerated.
   - See [`docs/3d-node.md`](docs/3d-node.md) and [`examples/3d-demo.json`](examples/3d-demo.json).
 - **Deterministic 2D Particles (`<particles>`):**
   - Pure Mulberry32 PRNG mathematical simulation strictly mirroring the JavaScript engine for 100% frame-scrubbing repeatability.
-  - 5 built-in presets (`confetti`, `sparkles`, `snow`, `embers`, `bubbles`), burst & continuous emission, directional physics (angle, spread, gravity, wind, sway), and custom shapes (`rect`, `circle`).
+  - 5 built-in presets (`confetti`, `sparkles`, `snow`, `embers`, `bubbles`), burst &amp; continuous emission, directional physics (angle, spread, gravity, wind, sway), and custom shapes (`rect`, `circle`).
   - See [`docs/particles-node.md`](docs/particles-node.md) and [`examples/particles-demo.json`](examples/particles-demo.json).
 - **Interactive Terminal Emulator (`<terminal>`):**
   - Simulated human typing workflows, asciicast `.cast` replay streams, macOS window chrome with traffic light controls, bundled `Noto Sans Mono` variable typography, and full 16/256/24-bit Truecolor ANSI formatting.
   - See [`docs/terminal-node.md`](docs/terminal-node.md) and [`examples/terminal-demo.json`](examples/terminal-demo.json).
-- **HTML Vocabulary & Block Semantics:**
+- **HTML Vocabulary &amp; Block Semantics:**
   - **Tables (`<table>`)**: Full HTML table model support (`thead`, `tbody`, `tfoot`, `tr`, `th`, `td`, `caption`, `colgroup`, `col`) with auto/fixed column sizing, cell spanning (`colspan`, `rowspan`), borders, and padding. Note: `<col span="...">` is inert in the native engine; column spanning should be specified via `colspan` on cell elements (`<th>` / `<td>`).
   - **Horizontal Dividers (`<hr>`)**: Paints a full-width divider bar according to border and background styling.
   - **Lists (`<ul>`, `<ol>`, `<li>`)**: Render as vertical block containers. Automatic bullets and numbering are omitted in the offline renderer; apply custom indentation or explicit prefix text if markers are desired.
@@ -308,19 +314,21 @@ and now honour `"background": "transparent"` instead of painting black.
 
 Comprehensive guides, API specifications, and code samples are available for all engine nodes:
 
-| Node Family | Tags | Documentation Guide |
-| :--- | :--- | :--- |
-| **Typography** | `h1`–`h6`, `p`, `span`, `text`, `strong`, `em` | [`docs/text-node.md`](docs/text-node.md) |
-| **Containers & Layout** | `div`, `flex`, `row`, `grid`, `hr`, `ul`, `ol`, `li` | [`docs/layout-containers.md`](docs/layout-containers.md) |
-| **Tables** | `table`, `thead`, `tbody`, `tfoot`, `caption`, `colgroup`, `col`, `tr`, `th`, `td` | [`docs/table-node.md`](docs/table-node.md) |
-| **Code & CLI** | `rich-code`, `terminal` | [`docs/rich-code-node.md`](docs/rich-code-node.md), [`docs/terminal-node.md`](docs/terminal-node.md) |
-| **Data & Metrics** | `chart`, `kpi`, `counter`, `progress`, `ticker` | [`docs/chart-node.md`](docs/chart-node.md), [`docs/counter-node.md`](docs/counter-node.md), [`docs/progress-node.md`](docs/progress-node.md), [`docs/ticker-node.md`](docs/ticker-node.md) |
-| **Vector & Graphics** | `qrcode`, `svg`, `shape`, `lottie`, `particles` | [`docs/qrcode-node.md`](docs/qrcode-node.md), [`docs/svg-shape-node.md`](docs/svg-shape-node.md), [`docs/lottie-node.md`](docs/lottie-node.md), [`docs/particles-node.md`](docs/particles-node.md) |
-| **Math & 3D** | `math`, `typst`, `3d` | [`docs/typst-node.md`](docs/typst-node.md), [`docs/3d-node.md`](docs/3d-node.md) |
-| **Media & Audio** | `img`, `video`, `audio`, `waveform`, `captions`, `narrator` | [`docs/media-nodes.md`](docs/media-nodes.md), [`docs/waveform-node.md`](docs/waveform-node.md), [`docs/captions-node.md`](docs/captions-node.md), [`docs/narrator-node.md`](docs/narrator-node.md) |
-| **Interactive & FX** | `camera`, `cursor`, `callout`, `compare` | [`docs/camera-node.md`](docs/camera-node.md), [`docs/cursor-node.md`](docs/cursor-node.md), [`docs/callout-node.md`](docs/callout-node.md), [`docs/compare-node.md`](docs/compare-node.md) |
-| **Scene Transitions** | — | [`docs/scene-transitions.md`](docs/scene-transitions.md) |
-| **Styling & CSS Reference** | `style` block (all 132 CSS properties) | [`docs/css-styles-reference.md`](docs/css-styles-reference.md) |
+
+| Node Family                     | Tags                                                                               | Documentation Guide                                                                                                                                                                                |
+| :------------------------------- | :---------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Typography**                  | `h1`–`h6`, `p`, `span`, `text`, `strong`, `em`                                     | [`docs/text-node.md`](docs/text-node.md)                                                                                                                                                           |
+| **Containers &amp; Layout**     | `div`, `flex`, `row`, `grid`, `hr`, `ul`, `ol`, `li`                               | [`docs/layout-containers.md`](docs/layout-containers.md)                                                                                                                                           |
+| **Tables**                      | `table`, `thead`, `tbody`, `tfoot`, `caption`, `colgroup`, `col`, `tr`, `th`, `td` | [`docs/table-node.md`](docs/table-node.md)                                                                                                                                                         |
+| **Code &amp; CLI**              | `rich-code`, `terminal`                                                            | [`docs/rich-code-node.md`](docs/rich-code-node.md), [`docs/terminal-node.md`](docs/terminal-node.md)                                                                                               |
+| **Data &amp; Metrics**          | `chart`, `kpi`, `counter`, `progress`, `ticker`                                    | [`docs/chart-node.md`](docs/chart-node.md), [`docs/counter-node.md`](docs/counter-node.md), [`docs/progress-node.md`](docs/progress-node.md), [`docs/ticker-node.md`](docs/ticker-node.md)         |
+| **Vector &amp; Graphics**       | `qrcode`, `svg`, `shape`, `lottie`, `particles`                                    | [`docs/qrcode-node.md`](docs/qrcode-node.md), [`docs/svg-shape-node.md`](docs/svg-shape-node.md), [`docs/lottie-node.md`](docs/lottie-node.md), [`docs/particles-node.md`](docs/particles-node.md) |
+| **Math &amp; 3D**               | `math`, `typst`, `3d`                                                              | [`docs/typst-node.md`](docs/typst-node.md), [`docs/3d-node.md`](docs/3d-node.md)                                                                                                                   |
+| **Media &amp; Audio**           | `img`, `video`, `audio`, `waveform`, `captions`, `narrator`                        | [`docs/media-nodes.md`](docs/media-nodes.md), [`docs/waveform-node.md`](docs/waveform-node.md), [`docs/captions-node.md`](docs/captions-node.md), [`docs/narrator-node.md`](docs/narrator-node.md) |
+| **Interactive &amp; FX**        | `camera`, `cursor`, `callout`, `compare`                                           | [`docs/camera-node.md`](docs/camera-node.md), [`docs/cursor-node.md`](docs/cursor-node.md), [`docs/callout-node.md`](docs/callout-node.md), [`docs/compare-node.md`](docs/compare-node.md)         |
+| **Scene Transitions**           | —                                                                                  | [`docs/scene-transitions.md`](docs/scene-transitions.md)                                                                                                                                           |
+| **Styling &amp; CSS Reference** | `style` block (all 132 CSS properties)                                             | [`docs/css-styles-reference.md`](docs/css-styles-reference.md)                                                                                                                                     |
+
 
 ---
 
@@ -328,15 +336,18 @@ Comprehensive guides, API specifications, and code samples are available for all
 
 ### Prerequisites
 
-| Platform | C/C++ Compiler & Build Tools | Graphics & System Dependencies | Media Encoder |
-| :--- | :--- | :--- | :--- |
-| **Linux** (Debian/Ubuntu) | `build-essential`, `clang`, `pkg-config`, `python3` | `libfontconfig1-dev`, `libssl-dev`, `libgl1-mesa-dev` | `ffmpeg` (`sudo apt install ffmpeg`) |
-| **Linux** (Fedora/RHEL) | `gcc`, `gcc-c++`, `clang`, `pkg-config`, `python3` | `fontconfig-devel`, `openssl-devel`, `mesa-libGL-devel` | `ffmpeg` (`sudo dnf install ffmpeg`) |
-| **Linux** (Arch) | `base-devel`, `clang`, `pkg-config`, `python3` | `fontconfig`, `mesa` | `ffmpeg` (`sudo pacman -S ffmpeg`) |
-| **macOS** | Xcode Command Line Tools (`xcode-select --install`), `python3` | Native Metal / OpenGL / CoreText | `ffmpeg` (`brew install ffmpeg`) |
-| **Windows** | Visual Studio 2022 (*Desktop C++* workload), LLVM/Clang, Ninja, Python 3.12 | Windows 10/11 SDK, Long Paths enabled | `ffmpeg` (`winget install Gyan.FFmpeg`) |
+
+| Platform                  | C/C++ Compiler &amp; Build Tools                                            | Graphics &amp; System Dependencies                      | Media Encoder                           |
+| :------------------------- | :--------------------------------------------------------------------------- | :------------------------------------------------------- | :--------------------------------------- |
+| **Linux** (Debian/Ubuntu) | `build-essential`, `clang`, `pkg-config`, `python3`                         | `libfontconfig1-dev`, `libssl-dev`, `libgl1-mesa-dev`   | `ffmpeg` (`sudo apt install ffmpeg`)    |
+| **Linux** (Fedora/RHEL)   | `gcc`, `gcc-c++`, `clang`, `pkg-config`, `python3`                          | `fontconfig-devel`, `openssl-devel`, `mesa-libGL-devel` | `ffmpeg` (`sudo dnf install ffmpeg`)    |
+| **Linux** (Arch)          | `base-devel`, `clang`, `pkg-config`, `python3`                              | `fontconfig`, `mesa`                                    | `ffmpeg` (`sudo pacman -S ffmpeg`)      |
+| **macOS**                 | Xcode Command Line Tools (`xcode-select --install`), `python3`              | Native Metal / OpenGL / CoreText                        | `ffmpeg` (`brew install ffmpeg`)        |
+| **Windows**               | Visual Studio 2022 (*Desktop C++* workload), LLVM/Clang, Ninja, Python 3.12 | Windows 10/11 SDK, Long Paths enabled                   | `ffmpeg` (`winget install Gyan.FFmpeg`) |
+
 
 Ensure the **Rust toolchain** (1.75+ or latest stable) is installed via [rustup.rs](https://rustup.rs/):
+
 ```bash
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 ```
@@ -346,27 +357,35 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 Because upstream `rust-skia` does not distribute prebuilt binaries with the **Skottie** (Lottie animation) module for Windows, Skia compiles from source automatically.
 
 1. **Install Build Tools**:
-   Run in PowerShell or Command Prompt:
+Run in PowerShell or Command Prompt:
    ```powershell
-   winget install LLVM.LLVM
-   winget install Ninja-build.Ninja
-   winget install Python.Python.3.12
-   winget install Git.Git
-   winget install Gyan.FFmpeg
+     winget install LLVM.LLVM
+     winget install Ninja-build.Ninja
+     winget install Python.Python.3.12
+     winget install Git.Git
+     winget install Gyan.FFmpeg
    ```
-   *Also ensure [Visual Studio 2022](https://visualstudio.microsoft.com/) is installed with the **Desktop development with C++** workload and Windows 10/11 SDK.*
 
+     *Also ensure [Visual Studio 2022](https://visualstudio.microsoft.com/) is installed with the **Desktop development with C++** workload and Windows 10/11 SDK.*
 2. **Enable Long Paths** (prevents `MAX_PATH` 260-character errors during compilation):
-   Run once in PowerShell as **Administrator**:
+Run once in PowerShell as **Administrator**:
    ```powershell
-   Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -Value 1
+     Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -Value 1
    ```
-   *(Alternatively, if running without Admin privileges, set `$env:CARGO_TARGET_DIR = "$env:TEMP\cargo-target"` in your terminal before building).*
 
-3. **Build**:
-   Open a **fresh terminal** (so all newly installed tools are present in your `PATH`) and run:
+     *(Alternatively, if running without Admin privileges, set `$env:CARGO_TARGET_DIR = "$env:TEMP\cargo-target"` in your terminal before building).*  
+    *OR* :
    ```powershell
-   cargo build -p j2v-cli
+   # Shorten Cargo's registry/cache path
+   $env:CARGO_HOME = "C:\cargo_home"
+   
+   # Shorten the build output path
+   $env:CARGO_TARGET_DIR = "C:\t"
+   ```
+3. **Build**:
+Open a **fresh terminal** (so all newly installed tools are present in your `PATH`) and run:
+   ```powershell
+     cargo build -p j2v-cli
    ```
 
 ### Build Commands
@@ -389,6 +408,7 @@ cargo build --release -p j2v-3d         # Release cdylib (target/release/libj2v_
 ```
 
 The resulting binaries are generated at:
+
 - **Core CLI**:
   - Linux / macOS: `target/release/j2v`
   - Windows: `target/release/j2v.exe`
@@ -404,6 +424,7 @@ The resulting binaries are generated at:
 ### Dynamic Extension Discovery
 
 When encountering extension nodes (`<math>`, `<typst>`, `<3d>`), `j2v` searches for the respective dynamic library at runtime in the following locations:
+
 1. Environment variables (`J2V_MATH_PLUGIN`, `J2V_3D_PLUGIN`) for explicit override paths.
 2. Directly next to the `j2v` executable (`<exe_dir>/libj2v_math.so`, `<exe_dir>/libj2v_3d.so`).
 3. An `extensions/` or `plugins/` directory next to the executable (`<exe_dir>/extensions/`).
@@ -413,7 +434,7 @@ If an extension is not found, `j2v` renders a styled fallback card without crash
 
 ---
 
-## 5. Packaging & Distribution Guide
+## 5. Packaging &amp; Distribution Guide
 
 ### Distribution Package Anatomy
 
@@ -442,10 +463,11 @@ j2v-<version>-<platform>-<arch>/
 ```
 
 > **Zero-Copy Memory-Mapped Font Loading**:
-> Font files are loaded via Skia's zero-copy memory mapping (`mmap`). Only the glyph tables actively used by the project are mapped into physical RAM (e.g. standard Latin videos consume < 15 MB RAM for fonts; CJK and Emoji tables are paged on demand).
+> Font files are loaded via Skia's zero-copy memory mapping (`mmap`). Only the glyph tables actively used by the project are mapped into physical RAM (e.g. standard Latin videos consume &lt; 15 MB RAM for fonts; CJK and Emoji tables are paged on demand).
 >
 > **Asset Resolution Priority**:
 > The `j2v` binary automatically discovers its fonts at runtime via:
+>
 > 1. Environment variables: `J2V_FONTS_DIR` or `J2V_ASSETS_DIR`
 > 2. Relative to executable: `<exe_dir>/assets/fonts` or `<exe_dir>/fonts`
 > 3. Standard user data directory:
@@ -456,7 +478,7 @@ j2v-<version>-<platform>-<arch>/
 
 ### Platform-Specific Packaging Instructions
 
-#### 1. Linux (`x86_64` & `aarch64`)
+#### 1. Linux (`x86_64` &amp; `aarch64`)
 
 ```bash
 # 1. Build optimized release binaries
@@ -481,6 +503,7 @@ tar -czvf dist/${PKG_NAME}.tar.gz -C dist ${PKG_NAME}
 ```
 
 *For ARM64 Linux (e.g. AWS Graviton, Raspberry Pi 4/5):*
+
 ```bash
 rustup target add aarch64-unknown-linux-gnu
 cargo build --release -p j2v-cli -p j2v-math --target aarch64-unknown-linux-gnu
@@ -488,7 +511,7 @@ cargo build --release -p j2v-cli -p j2v-math --target aarch64-unknown-linux-gnu
 
 ---
 
-#### 2. macOS (Apple Silicon, Intel & Universal Binary)
+#### 2. macOS (Apple Silicon, Intel &amp; Universal Binary)
 
 On macOS, you can build native slices for Apple Silicon (`aarch64-apple-darwin`) and Intel (`x86_64-apple-darwin`), or package a single **Universal Binary** (`fat` binary) that runs natively on all Macs.
 
@@ -579,6 +602,7 @@ strip = true         # Automatically strip symbols from binary output
 ```
 
 With this profile:
+
 - Compilation performs inter-procedural dead-code elimination.
 - Stripped executable size drops to **~18–24 MB**.
 
