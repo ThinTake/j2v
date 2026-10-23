@@ -52,7 +52,7 @@ impl Context {
         adapter: wgpu::Adapter,
         surface_format: wgpu::TextureFormat,
     ) {
-        CONTEXT_SINGLETON.with(|cell| {
+        let _ = CONTEXT_SINGLETON.try_with(|cell| {
             *cell.borrow_mut() = Some(Context {
                 instance: Arc::new(instance),
                 device: Arc::new(device),
@@ -89,7 +89,7 @@ impl Context {
     /// After calling this, `is_initialized()` will return `false` and
     /// `get()` will panic until `init()` is called again.
     pub fn reset() {
-        CONTEXT_SINGLETON.with(|cell| {
+        let _ = CONTEXT_SINGLETON.try_with(|cell| {
             // Explicitly destroy the device before dropping the context.
             // This ensures WebGPU resources are released immediately rather than
             // waiting for garbage collection, which is important for browsers

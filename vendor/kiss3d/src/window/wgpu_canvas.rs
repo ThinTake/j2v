@@ -70,6 +70,28 @@ fn experimental_features(required: wgpu::Features) -> ExperimentalFeatures {
     ExperimentalFeatures::disabled()
 }
 
+/// Chooses the preferred WGPU backend, defaulting to DX12 on Windows to avoid
+/// buggy vendor Vulkan ICD drivers (e.g. Intel Iris Xe igvk64.dll crashes).
+fn preferred_backends() -> wgpu::Backends {
+    let default_backends = if cfg!(target_os = "windows") {
+        wgpu::Backends::DX12
+    } else {
+        wgpu::Backends::all()
+    };
+    if let Ok(val) = std::env::var("WGPU_BACKEND") {
+        match val.to_lowercase().as_str() {
+            "dx12" | "d3d12" => wgpu::Backends::DX12,
+            "vulkan" | "vk" => wgpu::Backends::VULKAN,
+            "metal" => wgpu::Backends::METAL,
+            "gl" | "gles" => wgpu::Backends::GL,
+            "all" => wgpu::Backends::all(),
+            _ => default_backends,
+        }
+    } else {
+        default_backends
+    }
+}
+
 /// Combines the features kiss3d always wants with the consumer-requested extras from
 /// [`CanvasSetup::required_features`], dropping any the adapter doesn't support so
 /// `request_device` never fails on an unavailable feature.
@@ -509,7 +531,7 @@ impl WgpuCanvas {
                 None => request(wgpu::Backends::GL).await,
             };
             #[cfg(not(target_os = "android"))]
-            let picked = request(wgpu::Backends::all()).await;
+            let picked = request(preferred_backends()).await;
 
             let (instance, surface, adapter) =
                 picked.expect("Failed to create a surface and find an adapter for it");
@@ -944,7 +966,7 @@ impl WgpuCanvas {
             Context::get().surface_format
         } else {
             let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
-                backends: wgpu::Backends::all(),
+                backends: preferred_backends(),
                 ..wgpu::InstanceDescriptor::new_without_display_handle()
             });
 

@@ -8,7 +8,24 @@ use kiss3d::camera::FirstPersonCamera3d;
 use kiss3d::light::Light;
 use kiss3d::prelude::*;
 use kiss3d::window::OffscreenSurface;
+use std::cell::RefCell;
+use std::mem::ManuallyDrop;
 use std::path::Path;
+
+thread_local! {
+    static THREAD_SURFACE: RefCell<Option<ManuallyDrop<OffscreenSurface>>> = const { RefCell::new(None) };
+}
+
+/// Explicitly drops the thread-local cached surface and its GPU resources.
+pub fn clear_thread_surface() {
+    THREAD_SURFACE.with(|cell| {
+        if let Some(mut surf) = cell.borrow_mut().take() {
+            unsafe {
+                ManuallyDrop::drop(&mut surf);
+            }
+        }
+    });
+}
 
 /// Renders a 3D scene descriptor at a specific timestamp into an RGBA8 buffer.
 pub fn render_scene_frame(
@@ -31,7 +48,17 @@ pub fn render_scene_frame(
         ));
     }
 
-    let mut surface = pollster::block_on(OffscreenSurface::new(width, height));
+    THREAD_SURFACE.with(|cell| {
+        let mut cell_borrow = cell.borrow_mut();
+        let surface = if let Some(ref mut surf) = *cell_borrow {
+            if surf.width() != width || surf.height() != height {
+                surf.resize(width, height);
+            }
+            surf
+        } else {
+            *cell_borrow = Some(ManuallyDrop::new(pollster::block_on(OffscreenSurface::new(width, height))));
+            cell_borrow.as_mut().unwrap()
+        };
 
     // 2. Clear color / background
     let bg = desc
@@ -141,6 +168,8 @@ pub fn render_scene_frame(
     out_rgba[..expected_len].copy_from_slice(&raw[..expected_len]);
 
     Ok(())
+    })
+
 }
 
 fn add_default_lights(scene: &mut SceneNode3d) {

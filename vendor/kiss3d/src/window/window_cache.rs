@@ -40,7 +40,7 @@ impl WindowCache {
     /// This should be called before thread-local storage destruction begins
     /// to avoid TLS access order issues with wgpu internals.
     pub fn reset() {
-        WINDOW_CACHE.with(|cache| {
+        let _ = WINDOW_CACHE.try_with(|cache| {
             let mut cache = cache.borrow_mut();
             cache.mesh_manager = None;
             cache.texture_manager = None;

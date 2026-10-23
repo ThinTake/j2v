@@ -5,7 +5,7 @@ pub mod renderer;
 pub mod scene_desc;
 
 pub use abi::{j2v_3d_render_frame, j2v_3d_version, J2V_3D_ABI_VERSION};
-pub use renderer::render_scene_frame;
+pub use renderer::{clear_thread_surface, render_scene_frame};
 pub use scene_desc::SceneDescriptor;
 
 #[cfg(test)]
@@ -56,6 +56,7 @@ mod tests {
         let center_idx = ((height / 2 * width + width / 2) * 4) as usize;
         let alpha_center = pixels[center_idx + 3];
         assert_eq!(alpha_center, 255, "Center pixel on cube must be opaque");
+        clear_thread_surface();
     }
 
     #[test]
@@ -96,5 +97,6 @@ mod tests {
         );
 
         assert_eq!(res, 0, "Render frame with animated objects must succeed");
+        clear_thread_surface();
     }
 }

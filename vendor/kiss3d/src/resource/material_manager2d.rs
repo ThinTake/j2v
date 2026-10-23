@@ -95,7 +95,7 @@ impl MaterialManager2d {
     /// This should be called before thread-local storage destruction begins
     /// to avoid TLS access order issues with wgpu internals.
     pub fn reset_global_manager() {
-        KEY_MATERIAL_MANAGER.with(|manager| {
+        let _ = KEY_MATERIAL_MANAGER.try_with(|manager| {
             let mut manager = manager.borrow_mut();
             manager.materials.clear();
             // Recreate default material to satisfy type requirements

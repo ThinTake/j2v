@@ -700,6 +700,12 @@ fn main() {
                     }
                 }
             }
+            if let Some(parent) = output.parent() {
+                if !parent.as_os_str().is_empty() {
+                    let _ = fs::create_dir_all(parent);
+                }
+            }
+
             let mut ffmpeg = ffmpeg_cmd
                 .arg("-shortest")
                 .arg(&output)

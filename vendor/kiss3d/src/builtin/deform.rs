@@ -166,7 +166,7 @@ fn with_globals<R>(f: impl FnOnce(&DeformGlobals) -> R) -> R {
 
 /// Resets the cached deform bind group layout and dummy buffers.
 pub fn reset() {
-    GLOBALS.with(|cell| {
+    let _ = GLOBALS.try_with(|cell| {
         *cell.borrow_mut() = None;
     });
 }
