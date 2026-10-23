@@ -8,23 +8,68 @@ use kiss3d::camera::FirstPersonCamera3d;
 use kiss3d::light::Light;
 use kiss3d::prelude::*;
 use kiss3d::window::OffscreenSurface;
-use std::cell::RefCell;
-use std::mem::ManuallyDrop;
 use std::path::Path;
+use std::sync::mpsc::{channel, Sender};
+use std::sync::OnceLock;
 
-thread_local! {
-    static THREAD_SURFACE: RefCell<Option<ManuallyDrop<OffscreenSurface>>> = const { RefCell::new(None) };
+enum WorkerCommand {
+    Render(RenderJob),
+    Clear,
 }
 
-/// Explicitly drops the thread-local cached surface and its GPU resources.
+struct RenderJob {
+    desc: SceneDescriptor,
+    time_seconds: f64,
+    width: u32,
+    height: u32,
+    reply: Sender<Result<Vec<u8>, String>>,
+}
+
+static WORKER_TX: OnceLock<Sender<WorkerCommand>> = OnceLock::new();
+
+fn get_worker() -> &'static Sender<WorkerCommand> {
+    WORKER_TX.get_or_init(|| {
+        let (tx, rx) = channel::<WorkerCommand>();
+        std::thread::Builder::new()
+            .name("j2v-3d-gpu-worker".to_string())
+            .spawn(move || {
+                let mut cached_surface: Option<OffscreenSurface> = None;
+                while let Ok(cmd) = rx.recv() {
+                    match cmd {
+                        WorkerCommand::Render(job) => {
+                            let surf = match cached_surface.as_mut() {
+                                Some(s) => {
+                                    if s.width() != job.width || s.height() != job.height {
+                                        s.resize(job.width, job.height);
+                                    }
+                                    s
+                                }
+                                None => {
+                                    let s = pollster::block_on(OffscreenSurface::new(job.width, job.height));
+                                    cached_surface = Some(s);
+                                    cached_surface.as_mut().unwrap()
+                                }
+                            };
+
+                            let res = render_on_surface(surf, &job.desc, job.time_seconds, job.width, job.height);
+                            let _ = job.reply.send(res);
+                        }
+                        WorkerCommand::Clear => {
+                            cached_surface = None;
+                        }
+                    }
+                }
+            })
+            .expect("Failed to spawn 3d worker thread");
+        tx
+    })
+}
+
+/// Explicitly drops the cached surface and its GPU resources on the worker thread.
 pub fn clear_thread_surface() {
-    THREAD_SURFACE.with(|cell| {
-        if let Some(mut surf) = cell.borrow_mut().take() {
-            unsafe {
-                ManuallyDrop::drop(&mut surf);
-            }
-        }
-    });
+    if let Some(tx) = WORKER_TX.get() {
+        let _ = tx.send(WorkerCommand::Clear);
+    }
 }
 
 /// Renders a 3D scene descriptor at a specific timestamp into an RGBA8 buffer.
@@ -48,17 +93,35 @@ pub fn render_scene_frame(
         ));
     }
 
-    THREAD_SURFACE.with(|cell| {
-        let mut cell_borrow = cell.borrow_mut();
-        let surface = if let Some(ref mut surf) = *cell_borrow {
-            if surf.width() != width || surf.height() != height {
-                surf.resize(width, height);
-            }
-            surf
-        } else {
-            *cell_borrow = Some(ManuallyDrop::new(pollster::block_on(OffscreenSurface::new(width, height))));
-            cell_borrow.as_mut().unwrap()
-        };
+    let (reply_tx, reply_rx) = channel();
+    let worker = get_worker();
+    worker
+        .send(WorkerCommand::Render(RenderJob {
+            desc: desc.clone(),
+            time_seconds,
+            width,
+            height,
+            reply: reply_tx,
+        }))
+        .map_err(|e| format!("3D worker send error: {}", e))?;
+
+    let pixels = reply_rx
+        .recv()
+        .map_err(|e| format!("3D worker recv error: {}", e))??;
+
+    out_rgba[..expected_len].copy_from_slice(&pixels[..expected_len]);
+
+    Ok(())
+}
+
+fn render_on_surface(
+    surface: &mut OffscreenSurface,
+    desc: &SceneDescriptor,
+    time_seconds: f64,
+    width: u32,
+    height: u32,
+) -> Result<Vec<u8>, String> {
+    let expected_len = (width as usize) * (height as usize) * 4;
 
     // 2. Clear color / background
     let bg = desc
@@ -165,11 +228,10 @@ pub fn render_scene_frame(
     // 8. Capture RGBA pixels
     let img = surface.snap_image_rgba();
     let raw = img.as_raw();
-    out_rgba[..expected_len].copy_from_slice(&raw[..expected_len]);
+    let mut out = vec![0u8; expected_len];
+    out.copy_from_slice(&raw[..expected_len]);
 
-    Ok(())
-    })
-
+    Ok(out)
 }
 
 fn add_default_lights(scene: &mut SceneNode3d) {
