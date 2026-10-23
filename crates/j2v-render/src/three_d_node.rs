@@ -56,7 +56,7 @@ pub fn render_three_d_node(
             let info = ImageInfo::new(
                 ISize::new(w as i32, h as i32),
                 ColorType::RGBA8888,
-                AlphaType::Unpremul,
+                AlphaType::Premul,
                 None,
             );
 

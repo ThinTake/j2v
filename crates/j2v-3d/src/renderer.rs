@@ -8,6 +8,7 @@ use kiss3d::camera::FirstPersonCamera3d;
 use kiss3d::light::Light;
 use kiss3d::prelude::*;
 use kiss3d::window::OffscreenSurface;
+use std::collections::HashMap;
 use std::path::Path;
 use std::sync::mpsc::{channel, Sender};
 use std::sync::OnceLock;
@@ -33,21 +34,15 @@ fn get_worker() -> &'static Sender<WorkerCommand> {
         std::thread::Builder::new()
             .name("j2v-3d-gpu-worker".to_string())
             .spawn(move || {
-                let mut cached_surface: Option<OffscreenSurface> = None;
+                let mut cached_surfaces: HashMap<(u32, u32), OffscreenSurface> = HashMap::new();
                 while let Ok(cmd) = rx.recv() {
                     match cmd {
                         WorkerCommand::Render(job) => {
-                            let surf = match cached_surface.as_mut() {
-                                Some(s) => {
-                                    if s.width() != job.width || s.height() != job.height {
-                                        s.resize(job.width, job.height);
-                                    }
-                                    s
-                                }
-                                None => {
+                            let surf = match cached_surfaces.entry((job.width, job.height)) {
+                                std::collections::hash_map::Entry::Occupied(e) => e.into_mut(),
+                                std::collections::hash_map::Entry::Vacant(e) => {
                                     let s = pollster::block_on(OffscreenSurface::new(job.width, job.height));
-                                    cached_surface = Some(s);
-                                    cached_surface.as_mut().unwrap()
+                                    e.insert(s)
                                 }
                             };
 
@@ -55,7 +50,7 @@ fn get_worker() -> &'static Sender<WorkerCommand> {
                             let _ = job.reply.send(res);
                         }
                         WorkerCommand::Clear => {
-                            cached_surface = None;
+                            cached_surfaces.clear();
                         }
                     }
                 }
