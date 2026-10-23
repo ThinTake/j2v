@@ -327,6 +327,13 @@ Surfaces, fills, glassmorphism, corner radii, and drop shadows.
 | `overflowX` | Enum | `"visible"`, `"hidden"`, `"clip"`, `"scroll"`, `"auto"` | Horizontal clipping behavior independent from vertical axis. |
 | `overflowY` | Enum | `"visible"`, `"hidden"`, `"clip"`, `"scroll"`, `"auto"` | Vertical clipping behavior independent from horizontal axis. |
 
+### Image URLs & Data URIs
+`url(...)` accepts local paths relative to the project root, `http://` / `https://` URLs, and RFC 2397 `data:` URIs (base64 or percent-encoded). The same rules apply to `mask` / `maskImage`. SVG backgrounds and masks are not supported: use an `<img>` or `<svg>` node for vector assets.
+
+```json
+"backgroundImage": "url(\"data:image/png;base64,iVBORw0KGgo...\")"
+```
+
 ### Gradient Syntax
 - **Linear**: `linear-gradient(135deg, #3b82f6 0%, #8b5cf6 50%, #ec4899 100%)` or `linear-gradient(to right, #000, #fff)`
 - **Radial**: `radial-gradient(circle at 50% 40%, rgba(59,130,246,0.4), transparent 70%)`

@@ -12,7 +12,7 @@ The media nodes handle visual and auditory assets across the J2V rendering engin
 
 ## 1. Image Node (`<img>` or `<image>`)
 
-Renders raster image assets (PNG, JPEG, WebP, GIF) with full CSS `object-fit` scaling, rounded corners, borders, shadows, and opacity.
+Renders image assets (PNG, JPEG, WebP, GIF, and SVG) with full CSS `object-fit` / `object-position` scaling, rounded corners, borders, shadows, and opacity. SVG sources are parsed as vectors by `SvgCache`, so they stay sharp at any scale.
 
 ### A. Minimal Usage
 ```json
@@ -34,11 +34,46 @@ Renders raster image assets (PNG, JPEG, WebP, GIF) with full CSS `object-fit` sc
 
 | Property | Target | Type | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `src` / `content` | `attrs` / node | string | `null` | Local file path (relative to project root), remote HTTP/HTTPS URL, or `data:image/...;base64,...` URI. |
+| `src` / `content` | `attrs` / node | string | `null` | Local file path (relative to project root), remote HTTP/HTTPS URL, inline SVG markup/`.svg` path, or a `data:` URI (base64 or percent-encoded, RFC 2397). |
 | `objectFit` | `style` | string | `"contain"` | Scaling mode within bounds: `"contain"`, `"cover"`, `"fill"`, `"none"`. |
+| `objectPosition` | `style` | string | `"center"` | CSS `object-position` for `"contain"`, `"cover"`, and `"none"`: keywords (`left`, `center`, `right`, `top`, `bottom`) or percentages (`"25% 75%"`). Ignored by `"fill"`. |
 | `borderRadius` | `style` | length | `0` | Corner rounding radius in pixels or percentage. Clamped clipping avoids bleeding. |
 | `opacity` | `style` | number | `1.0` | Node transparency from `0.0` (invisible) to `1.0` (fully opaque). |
 | `boxShadow` | `style` | string | `null` | Outer drop shadow (e.g. `"0 20px 40px rgba(0,0,0,0.5)"`). |
+
+### C. SVG Images and Data URIs
+
+The same `<img>` node accepts SVG files and data URIs; detection is case-insensitive and ignores query strings/fragments (`.svg`, `.SVG?v=2`), accepts `image/svg+xml` data URIs, and also treats any data URI whose raw payload begins with `<` as SVG.
+
+```json
+{
+  "tag": "img",
+  "attrs": { "src": "assets/icon.svg" },
+  "style": {
+    "width": "160px",
+    "height": "160px",
+    "objectFit": "contain",
+    "objectPosition": "left center"
+  }
+}
+```
+
+```json
+{
+  "tag": "img",
+  "attrs": {
+    "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l3 7h7l-6 5 2 7-6-4-6 4 2-7-6-5h7z' fill='%2338bdf8'/%3E%3C/svg%3E"
+  },
+  "style": { "width": "120px", "height": "120px", "objectFit": "cover" }
+}
+```
+
+Raster data URIs work in both base64 and percent-encoded form:
+
+```json
+{ "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUg..." }
+{ "src": "data:image/png,%89PNG%0D%0A%1A%0A..." }
+```
 
 ---
 
@@ -98,7 +133,7 @@ Controls background music, voiceover tracks, and sound effects within the timeli
 
 | Attribute | Type | Default | Range | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `src` | string | `null` | Local path or URL | Path to audio file (`.mp3`, `.wav`, `.aac`, `.flac`, `.ogg`, `.m4a`). |
+| `src` | string | `null` | Local path, URL, or data URI | Path to audio file (`.mp3`, `.wav`, `.aac`, `.flac`, `.ogg`, `.m4a`), remote URL, or a `data:` URI (base64 or percent-encoded, RFC 2397). |
 | `volume` | number | `1.0` | `0.0` – `2.0+` | Gain multiplier (`0.0` = silent, `1.0` = 100%, `1.5` = +3.5 dB boost). |
 | `pan` | number | `0.0` | `-1.0` – `1.0` | Stereo panning (`-1.0` = full left, `0.0` = center, `1.0` = full right) using equal-power curve. |
 | `playbackRate` | number | `1.0` | `0.25` – `4.0` | Pitch and speed playback rate multiplier. |
@@ -110,6 +145,6 @@ Controls background music, voiceover tracks, and sound effects within the timeli
 
 ## 4. High-Performance Media Pipeline
 
-- **Images**: Loaded and cached via `ImageCache`. Supports base64 Data URIs directly with zero disk roundtrips.
+- **Images**: Loaded and cached via `ImageCache`. Supports base64 and percent-encoded Data URIs directly with zero disk roundtrips. SVG sources are routed to `SvgCache` and rendered as vectors.
 - **Videos**: Decoded frame-by-frame on demand. Frames are scaled directly to the target canvas using Skia's Lanczos3 / Bilinear filtering with zero intermediate files.
-- **Audio**: Decoded once via Symphonia, resampled via Rubato to 48 kHz, and mixed into a 32-bit floating point audio bus before single-pass AAC encoding into the final MP4 container.
+- **Audio**: Decoded once via Symphonia, resampled via Rubato to 48 kHz, and mixed into a 32-bit floating point audio bus before single-pass AAC encoding into the final MP4 container. Data URI sources are decoded in memory by the shared RFC 2397 parser.

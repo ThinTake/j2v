@@ -1,3 +1,4 @@
+use j2v_types::data_uri;
 use j2v_types::style::ObjectFit;
 use skia_safe::{
     canvas::SaveLayerRec, gradient::{self, Colors, Gradient, Interpolation}, BlendMode, Canvas,
@@ -51,27 +52,17 @@ impl SvgCache {
     }
 
     pub fn get_or_load(&self, src: &str) -> Result<Arc<usvg::Tree>, String> {
+        let src = src.trim();
         let mut map = self.cache.lock().map_err(|e| e.to_string())?;
         if let Some(tree) = map.get(src) {
             return Ok(tree.clone());
         }
 
-        let bytes = if src.starts_with("data:image/svg+xml") {
-            let data_part = if let Some(idx) = src.find(',') {
-                &src[idx + 1..]
-            } else {
-                src
-            };
-            if src.contains(";base64,") {
-                use base64::Engine;
-                base64::engine::general_purpose::STANDARD
-                    .decode(data_part)
-                    .map_err(|e| format!("Base64 decode error: {}", e))?
-            } else {
-                data_part.as_bytes().to_vec()
-            }
-        } else if src.trim_start().starts_with('<') {
-            src.as_bytes().to_vec()
+        let inline = src.trim_start_matches('\u{feff}').trim_start();
+        let bytes = if data_uri::is_data_uri(src) {
+            data_uri::decode(src).map_err(|e| format!("Failed to decode SVG data URI: {}", e))?
+        } else if inline.starts_with('<') {
+            inline.as_bytes().to_vec()
         } else if src.starts_with("http://") || src.starts_with("https://") {
             reqwest::blocking::get(src)
                 .map_err(|e| format!("Failed to fetch SVG '{}': {}", src, e))?
@@ -101,6 +92,35 @@ impl SvgCache {
     }
 }
 
+/// Detects SVG sources for `<img>`/`<image>` and `<svg>`:
+///
+/// - `data:` URIs with an `image/svg+xml` MIME type or a raw payload that starts
+///   with `<`
+/// - inline markup (`<svg`, `<?xml ...?><svg`, comments)
+/// - paths/URLs whose extension is `.svg`, ignoring query strings/fragments and
+///   letter case
+pub fn is_svg_source(src: &str) -> bool {
+    let src = src.trim();
+    let src = src.strip_prefix('\u{feff}').unwrap_or(src).trim();
+    if src.is_empty() {
+        return false;
+    }
+
+    if data_uri::is_data_uri(src) {
+        return match data_uri::DataUri::parse(src) {
+            Ok(uri) => uri.mime_eq("image/svg+xml") || uri.payload.trim_start().starts_with('<'),
+            Err(_) => false,
+        };
+    }
+
+    if src.starts_with('<') {
+        return true;
+    }
+
+    let cut = src.find(|c| c == '?' || c == '#').unwrap_or(src.len());
+    src[..cut].to_ascii_lowercase().ends_with(".svg")
+}
+
 /// Parses raw SVG byte data into a normalized `usvg::Tree`.
 pub fn parse_svg(svg_data: &[u8]) -> Result<usvg::Tree, String> {
     let mut opt = usvg::Options::default();
@@ -124,6 +144,21 @@ pub fn render_usvg_tree(
     dest_rect: Rect,
     object_fit: ObjectFit,
 ) {
+    render_usvg_tree_in_box(canvas, tree, dest_rect, object_fit, None);
+}
+
+/// Renders a `usvg::Tree` inside `dest_rect`, honoring CSS `object-position`
+/// exactly like the raster image path does.
+///
+/// `Contain` and `None` letterbox inside the box; `Cover` overflows and is
+/// clipped to the box. `Fill` stretches to the full box and ignores position.
+pub fn render_usvg_tree_in_box(
+    canvas: &Canvas,
+    tree: &usvg::Tree,
+    dest_rect: Rect,
+    object_fit: ObjectFit,
+    object_position: Option<&str>,
+) {
     let svg_w = tree.size().width();
     let svg_h = tree.size().height();
 
@@ -133,48 +168,41 @@ pub fn render_usvg_tree(
 
     let box_w = dest_rect.width();
     let box_h = dest_rect.height();
+    let (pos_x, pos_y) = crate::image_node::parse_object_position(object_position);
 
-    let (scale_x, scale_y, offset_x, offset_y) = match object_fit {
-        ObjectFit::Fill => (
-            box_w / svg_w,
-            box_h / svg_h,
-            dest_rect.left(),
-            dest_rect.top(),
-        ),
+    let (scale_x, scale_y, drawn_w, drawn_h, clip) = match object_fit {
+        ObjectFit::Fill => (box_w / svg_w, box_h / svg_h, box_w, box_h, false),
         ObjectFit::Contain => {
             let scale = (box_w / svg_w).min(box_h / svg_h);
-            let w = svg_w * scale;
-            let h = svg_h * scale;
-            (
-                scale,
-                scale,
-                dest_rect.left() + (box_w - w) * 0.5,
-                dest_rect.top() + (box_h - h) * 0.5,
-            )
+            (scale, scale, svg_w * scale, svg_h * scale, false)
         }
         ObjectFit::Cover => {
             let scale = (box_w / svg_w).max(box_h / svg_h);
-            let w = svg_w * scale;
-            let h = svg_h * scale;
-            (
-                scale,
-                scale,
-                dest_rect.left() + (box_w - w) * 0.5,
-                dest_rect.top() + (box_h - h) * 0.5,
-            )
+            (scale, scale, svg_w * scale, svg_h * scale, true)
         }
         ObjectFit::None => (
             1.0,
             1.0,
-            dest_rect.left() + (box_w - svg_w) * 0.5,
-            dest_rect.top() + (box_h - svg_h) * 0.5,
+            svg_w,
+            svg_h,
+            svg_w > box_w + 0.01 || svg_h > box_h + 0.01,
         ),
+    };
+
+    let offset_x = if matches!(object_fit, ObjectFit::Fill) {
+        dest_rect.left()
+    } else {
+        dest_rect.left() + (box_w - drawn_w) * pos_x
+    };
+    let offset_y = if matches!(object_fit, ObjectFit::Fill) {
+        dest_rect.top()
+    } else {
+        dest_rect.top() + (box_h - drawn_h) * pos_y
     };
 
     canvas.save();
 
-    // Clip to destination rectangle if Cover mode overflows
-    if matches!(object_fit, ObjectFit::Cover) {
+    if clip {
         canvas.clip_rect(dest_rect, skia_safe::ClipOp::Intersect, true);
     }
 
@@ -541,5 +569,92 @@ mod tests {
         let mut surface = surfaces::raster_n32_premul((300, 150)).expect("surface");
         let dest = Rect::from_wh(300.0, 150.0);
         render_usvg_tree(surface.canvas(), &tree, dest, ObjectFit::Fill);
+    }
+
+    fn percent_encode(bytes: &[u8]) -> String {
+        let mut out = String::new();
+        for byte in bytes {
+            out.push_str(&format!("%{:02X}", byte));
+        }
+        out
+    }
+
+    fn svg_rect() -> &'static str {
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="#ff0000"/></svg>"##
+    }
+
+    #[test]
+    fn test_svg_cache_accepts_data_uris() {
+        use base64::Engine;
+
+        let svg = svg_rect();
+        let cache = SvgCache::new();
+
+        let b64 = base64::engine::general_purpose::STANDARD.encode(svg);
+        let tree = cache
+            .get_or_load(&format!("data:image/svg+xml;base64,{}", b64))
+            .expect("base64 SVG data URI");
+        assert_eq!(tree.size().width(), 40.0);
+
+        let encoded = percent_encode(svg.as_bytes());
+        let tree = cache
+            .get_or_load(&format!("data:image/svg+xml,{}", encoded))
+            .expect("percent-encoded SVG data URI");
+        assert_eq!(tree.size().height(), 40.0);
+
+        let tree = cache
+            .get_or_load(&format!("DATA:IMAGE/SVG+XML,{}", encoded))
+            .expect("uppercase SVG data URI");
+        assert_eq!(tree.size().width(), 40.0);
+    }
+
+    #[test]
+    fn test_is_svg_source() {
+        assert!(is_svg_source("icon.svg"));
+        assert!(is_svg_source("ICON.SVG"));
+        assert!(is_svg_source("icon.svg?v=1"));
+        assert!(is_svg_source("icon.svg#frag"));
+        assert!(is_svg_source("C:\\assets\\icon.SVG"));
+        assert!(is_svg_source("<svg/>"));
+        assert!(is_svg_source("<?xml version=\"1.0\"?><svg/>"));
+        assert!(is_svg_source("data:image/svg+xml;base64,PHN2Zy8+"));
+        assert!(is_svg_source("data:text/plain,<svg/>"));
+
+        assert!(!is_svg_source("photo.png"));
+        assert!(!is_svg_source("photo.svg.png"));
+        assert!(!is_svg_source("data:text/plain,%3Csvg%2F%3E"));
+        assert!(!is_svg_source(""));
+        assert!(!is_svg_source("   "));
+    }
+
+    fn render_at_position(pos: &str, probe_x: i32) -> bool {
+        let tree = parse_svg_str(svg_rect()).unwrap();
+        let mut surface = surfaces::raster_n32_premul((200, 100)).expect("surface");
+        surface.canvas().clear(skia_safe::Color::TRANSPARENT);
+        render_usvg_tree_in_box(
+            surface.canvas(),
+            &tree,
+            Rect::from_wh(200.0, 100.0),
+            ObjectFit::Contain,
+            Some(pos),
+        );
+        let color = surface
+            .peek_pixels()
+            .expect("pixels")
+            .get_color((probe_x, 50));
+        color.a() > 0 && color.r() > 200
+    }
+
+    #[test]
+    fn test_svg_object_position_offsets() {
+        assert!(render_at_position("left center", 25));
+        assert!(!render_at_position("left center", 125));
+
+        assert!(render_at_position("center", 75));
+        assert!(render_at_position("center", 125));
+        assert!(!render_at_position("center", 25));
+
+        assert!(render_at_position("right center", 125));
+        assert!(!render_at_position("right center", 25));
     }
 }

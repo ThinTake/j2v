@@ -40,15 +40,35 @@ Renders full SVG 1.1 / 2.0 documents with complete support for gradients, group 
 }
 ```
 
+#### From a Data URI
+
+```json
+{
+  "tag": "svg",
+  "attrs": {
+    "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0MCIgZmlsbD0iIzM4YmRmOCIvPjwvc3ZnPg=="
+  },
+  "style": {
+    "width": "200px",
+    "height": "200px",
+    "objectFit": "contain",
+    "objectPosition": "right center"
+  }
+}
+```
+
+Percent-encoded SVG data URIs work too (`data:image/svg+xml,%3Csvg...`). The shared parser accepts base64 or percent-encoded payloads, uppercase scheme/MIME types, and MIME parameters such as `charset=utf-8`.
+
 ---
 
 ### 2. SVG Attribute & Style Reference
 
 | Property | Target | Type | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `src` | `attrs` | string | `null` | File path relative to project root, remote URL (`http://`/`https://`), or `data:image/svg+xml;base64,...` URI. |
+| `src` | `attrs` | string | `null` | File path relative to project root, remote URL (`http://`/`https://`), inline SVG markup, or a `data:image/svg+xml` URI (base64 or percent-encoded). A data URI whose raw payload starts with `<` is also treated as SVG. |
 | `content` | node | string | `null` | Raw inline SVG markup string (alternative to `attrs.src`). |
 | `objectFit` | `style` | string | `"contain"` | How the SVG `viewBox` maps into the node box: `"contain"`, `"cover"`, `"fill"`, `"none"`. |
+| `objectPosition` | `style` | string | `"center"` | CSS `object-position` for `"contain"`, `"cover"`, and `"none"`: keywords or percentages. Ignored by `"fill"`. |
 | `width` / `height` | `style` | length | `auto` | Bounding dimensions for layout and scaling. |
 
 ---

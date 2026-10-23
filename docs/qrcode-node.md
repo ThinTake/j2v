@@ -56,7 +56,7 @@ The payload can also be passed via `content`:
 | `dotsColor` | color string | `"#000000"` | Hex, RGB, or RGBA | Color applied to the body data modules. |
 | `cornersColor` | color string | `dotsColor` | Hex, RGB, or RGBA | Color applied to the outer rings and inner dots of the 3 finder patterns. |
 | `backgroundColor` | color string | `"#ffffff"` | Hex, RGB, RGBA, or `"transparent"` | Background fill color. If omitted or `"transparent"`, background is transparent. |
-| `logo` | string | `null` | File path, URL, or `data:` URI | Center image overlay (§5). Local files resolve relative to project root. |
+| `logo` | string | `null` | File path, URL, or `data:` URI | Center image overlay (§5). Local files resolve relative to project root. Both base64 and percent-encoded data URIs are decoded through the shared `ImageCache` loader. |
 | `logoSize` | number | `0.2` | `0.05` – `0.5` | Fractional scale of the logo relative to the total QR symbol width. |
 | `logoMargin` | number | `0.02` | `0.0` – `0.2` | Padding between the logo and surrounding QR modules (protects readability). |
 

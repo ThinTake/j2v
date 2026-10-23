@@ -76,6 +76,7 @@
           "triggerBy": "narrator-en@start + 0.3s",
           "duration": "until:narrator-en@end",
           "attrs": {
+            "showFrame": true,
             "code": "{\n  \"tag\": \"narrator\",\n  \"id\": \"narrator-en\",\n  \"attrs\": {\n    \"text\": \"Welcome to J2V native video engine...\",\n    \"lang\": \"en\",\n    \"voice\": \"M1\"\n  }\n}",
             "lang": "json",
             "theme": "tokyo-night"
@@ -163,6 +164,7 @@
           "triggerBy": "narrator-hi@start + 0.3s",
           "duration": "until:narrator-hi@end",
           "attrs": {
+            "showFrame": true,
             "code": "{\n  \"tag\": \"narrator\",\n  \"id\": \"narrator-hi\",\n  \"attrs\": {\n    \"text\": \"नमस्ते दोस्तों, जे2वी में आपका स्वागत है...\",\n    \"lang\": \"hi-IN\",\n    \"voice\": \"aparna_hi_customer\"\n  }\n}",
             "lang": "json",
             "theme": "tokyo-night"

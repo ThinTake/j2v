@@ -1,3 +1,4 @@
+use j2v_types::data_uri;
 use skia_safe::{Data, Image};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -33,22 +34,14 @@ impl ImageCache {
     }
 
     pub fn get_or_load(&self, src: &str) -> Result<Image, String> {
+        let src = src.trim();
         let mut map = self.cache.lock().map_err(|e| e.to_string())?;
         if let Some(img) = map.get(src) {
             return Ok(img.clone());
         }
 
-        let bytes = if let Some(rest) = src.strip_prefix("data:") {
-            if let Some((_, b64)) = rest.split_once(";base64,") {
-                use base64::Engine;
-                base64::engine::general_purpose::STANDARD
-                    .decode(b64.trim())
-                    .map_err(|e| format!("Failed to decode base64 data URI: {}", e))?
-            } else if let Some((_, raw)) = rest.split_once(',') {
-                raw.as_bytes().to_vec()
-            } else {
-                return Err("Invalid data URI format".to_string());
-            }
+        let bytes = if data_uri::is_data_uri(src) {
+            data_uri::decode(src).map_err(|e| format!("Failed to decode data URI: {}", e))?
         } else if src.starts_with("http://") || src.starts_with("https://") {
             let client = reqwest::blocking::Client::builder()
                 .timeout(std::time::Duration::from_secs(15))
@@ -80,10 +73,70 @@ impl ImageCache {
         };
 
         let data = Data::new_copy(&bytes);
-        let image = Image::from_encoded(data)
-            .ok_or_else(|| format!("Failed to decode image data from '{}'", src))?;
+        let image = Image::from_encoded(data).ok_or_else(|| {
+            if data_uri::is_data_uri(src) {
+                "Failed to decode image data from data URI".to_string()
+            } else {
+                format!("Failed to decode image data from '{}'", src)
+            }
+        })?;
 
         map.insert(src.to_string(), image.clone());
         Ok(image)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TINY_PNG_B64: &str =
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+
+    fn tiny_png_bytes() -> Vec<u8> {
+        use base64::Engine;
+        base64::engine::general_purpose::STANDARD
+            .decode(TINY_PNG_B64)
+            .unwrap()
+    }
+
+    #[test]
+    fn decodes_base64_png_data_uri() {
+        let cache = ImageCache::new();
+        let src = format!("data:image/png;base64,{}", TINY_PNG_B64);
+        let image = cache.get_or_load(&src).expect("base64 PNG");
+        assert_eq!((image.width(), image.height()), (1, 1));
+    }
+
+    #[test]
+    fn decodes_percent_encoded_png_data_uri() {
+        let mut encoded = String::from("data:image/png,");
+        for byte in tiny_png_bytes() {
+            encoded.push_str(&format!("%{:02X}", byte));
+        }
+        let cache = ImageCache::new();
+        let image = cache.get_or_load(&encoded).expect("percent-encoded PNG");
+        assert_eq!((image.width(), image.height()), (1, 1));
+    }
+
+    #[test]
+    fn trims_and_caches_sources() {
+        let cache = ImageCache::new();
+        let src = format!("data:image/png;base64,{}", TINY_PNG_B64);
+        let padded = format!("  {}  ", src);
+        let first = cache.get_or_load(&padded).expect("first load");
+        let second = cache.get_or_load(&src).expect("cache hit");
+        assert_eq!(first.width(), second.width());
+        assert_eq!(first.height(), second.height());
+    }
+
+    #[test]
+    fn sanitizes_data_uri_errors() {
+        let cache = ImageCache::new();
+        let payload = "A".repeat(2048);
+        let src = format!("data:image/png;base64,{}", payload);
+        let err = cache.get_or_load(&src).unwrap_err();
+        assert!(!err.contains(&payload), "error leaked the payload: {}", err);
+        assert!(err.contains("data URI"));
     }
 }

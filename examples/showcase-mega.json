@@ -1207,6 +1207,7 @@
             {
               "tag": "rich-code",
               "attrs": {
+                "showFrame": true,
                 "language": "rust",
                 "title": "crates/j2v-render/src/renderer.rs",
                 "showLineNumbers": true,

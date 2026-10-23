@@ -24,7 +24,7 @@ use crate::lottie_node::{render_lottie_node, LottieCache};
 use crate::progress_node::render_progress_node;
 use crate::qrcode_node::{render_qr_node, QrMatrixCache};
 use crate::shapes::{parse_box_shadows, render_box_decoration, render_shape_node, BoxStyle};
-use crate::svg::{render_usvg_tree, SvgCache};
+use crate::svg::{is_svg_source, render_usvg_tree_in_box, SvgCache};
 use crate::text::{parse_text_stroke, TextRenderParams};
 use crate::ticker_node::render_ticker_node;
 use crate::video::VideoCache;
@@ -982,13 +982,8 @@ pub fn paint_node(
                 .and_then(|v| v.as_str())
                 .or(node.content.as_deref());
 
-            if let Some(src) = src {
-                let is_svg = src.ends_with(".svg")
-                    || src.contains(".svg?")
-                    || src.starts_with("data:image/svg+xml")
-                    || src.trim_start().starts_with("<svg");
-
-                if is_svg {
+            if let Some(src) = src.map(str::trim).filter(|s| !s.is_empty()) {
+                if is_svg_source(src) {
                     if let Ok(tree) = svg_cache.get_or_load(src) {
                         canvas.save();
                         if border_radius > 0.0 {
@@ -998,7 +993,8 @@ pub fn paint_node(
                         let fit = style
                             .and_then(|s| s.object_fit)
                             .unwrap_or(j2v_types::style::ObjectFit::Contain);
-                        render_usvg_tree(canvas, &tree, local_rect, fit);
+                        let pos = style.and_then(|s| s.object_position.as_deref());
+                        render_usvg_tree_in_box(canvas, &tree, local_rect, fit, pos);
                         canvas.restore();
                     }
                 } else if let Ok(img) = image_cache.get_or_load(src) {
@@ -1019,7 +1015,9 @@ pub fn paint_node(
         "svg" => {
             let src = attrs
                 .get("src")
-                .and_then(|v| v.as_str());
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty());
 
             let tree_res = if let Some(src) = src {
                 svg_cache.get_or_load(src)
@@ -1039,7 +1037,8 @@ pub fn paint_node(
                 let fit = style
                     .and_then(|s| s.object_fit)
                     .unwrap_or(j2v_types::style::ObjectFit::Contain);
-                render_usvg_tree(canvas, &tree, local_rect, fit);
+                let pos = style.and_then(|s| s.object_position.as_deref());
+                render_usvg_tree_in_box(canvas, &tree, local_rect, fit, pos);
                 canvas.restore();
             }
         }
