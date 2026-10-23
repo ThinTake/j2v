@@ -702,7 +702,14 @@ fn main() {
             }
             if let Some(parent) = output.parent() {
                 if !parent.as_os_str().is_empty() {
-                    let _ = fs::create_dir_all(parent);
+                    if let Err(e) = fs::create_dir_all(parent) {
+                        eprintln!(
+                            "Error: Failed to create output directory '{}': {}",
+                            parent.display(),
+                            e
+                        );
+                        std::process::exit(1);
+                    }
                 }
             }
 
@@ -713,7 +720,10 @@ fn main() {
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
                 .spawn()
-                .unwrap_or_else(|e| panic!("Failed to spawn ffmpeg: {}", e));
+                .unwrap_or_else(|e| {
+                    eprintln!("Error: Failed to spawn FFmpeg: {}", e);
+                    std::process::exit(1);
+                });
 
             let mut ffmpeg_stdin = ffmpeg
                 .stdin
@@ -845,6 +855,7 @@ fn main() {
                 }
             };
             // Put the writer back so the pipe is closed exactly once.
+            j2v_render::clear_three_d_cache();
             ffmpeg_stdin = ffmpeg_stdin_c;
             drop(raw_dump_c);
 

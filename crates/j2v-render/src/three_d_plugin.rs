@@ -10,12 +10,14 @@ use std::sync::OnceLock;
 type VersionFn = unsafe extern "C" fn() -> u32;
 type RenderFrameFn =
     unsafe extern "C" fn(*const c_char, f64, u32, u32, *mut u8, usize) -> i32;
+type ClearCacheFn = unsafe extern "C" fn() -> i32;
 
 /// Loaded dynamic extension handle for 3D rendering.
 pub struct ThreeDPlugin {
     _lib: libloading::Library,
     version_fn: VersionFn,
     render_frame_fn: RenderFrameFn,
+    clear_cache_fn: Option<ClearCacheFn>,
 }
 
 unsafe impl Send for ThreeDPlugin {}
@@ -84,10 +86,13 @@ impl ThreeDPlugin {
             .map_err(|e| format!("Missing symbol j2v_3d_render_frame: {}", e))?;
         let render_frame_fn = *render_sym;
 
+        let clear_cache_fn = lib.get(b"j2v_3d_clear_cache\0").ok().map(|sym| *sym);
+
         Ok(Self {
             _lib: lib,
             version_fn,
             render_frame_fn,
+            clear_cache_fn,
         })
     }
 
@@ -128,6 +133,20 @@ impl ThreeDPlugin {
             code => Err(format!("Unknown error code from 3D plugin: {}", code)),
         }
     }
+
+    /// Explicitly clears all cached offscreen GPU surfaces and Kiss3d resource caches.
+    pub fn clear_cache(&self) -> Result<(), String> {
+        if let Some(f) = self.clear_cache_fn {
+            let res = unsafe { f() };
+            if res == 0 {
+                Ok(())
+            } else {
+                Err(format!("3D extension clear_cache failed with code {}", res))
+            }
+        } else {
+            Ok(())
+        }
+    }
 }
 
 /// Global lazy singleton for the 3D dynamic plugin.
@@ -139,6 +158,13 @@ pub fn get_three_d_plugin() -> Result<&'static ThreeDPlugin, &'static str> {
         .get_or_init(ThreeDPlugin::load)
         .as_ref()
         .map_err(|s| s.as_str())
+}
+
+/// Explicitly clears the global 3D plugin cache (surfaces and Kiss3d WindowCache).
+pub fn clear_three_d_cache() {
+    if let Ok(plugin) = get_three_d_plugin() {
+        let _ = plugin.clear_cache();
+    }
 }
 
 /// Resolve candidate file paths where the 3D dynamic library might reside.

@@ -470,6 +470,7 @@ pub fn handle_capture_frame(params: CaptureFrameParams) -> CallToolResult {
         "bytes": file_size,
     });
 
+    j2v_render::clear_three_d_cache();
     tool_success(&payload)
 }
 
@@ -640,6 +641,7 @@ pub fn handle_capture_strip(params: CaptureStripParams) -> CallToolResult {
         "renderTimeMs": elapsed,
     });
 
+    j2v_render::clear_three_d_cache();
     tool_success(&payload)
 }
 
@@ -1049,6 +1051,7 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
         "hasAudio": had_audio,
     });
 
+    j2v_render::clear_three_d_cache();
     if status.success() {
         tool_success(&payload)
     } else {

@@ -66,8 +66,31 @@ pub extern "C" fn j2v_3d_render_frame(
             -4
         }
         Err(payload) => {
-            eprintln!("j2v-3d: Panic caught during 3D frame rendering: {:?}", payload);
+            eprintln!(
+                "j2v-3d: Panic caught during 3D frame rendering: {:?}",
+                payload
+            );
             -4
+        }
+    }
+}
+
+/// Explicitly clears all cached offscreen GPU surfaces and resource caches.
+///
+/// # Return values
+/// - `0`: Success
+/// - `-1`: Internal error during cache clear
+#[no_mangle]
+pub extern "C" fn j2v_3d_clear_cache() -> i32 {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(crate::renderer::clear_cache)) {
+        Ok(Ok(())) => 0,
+        Ok(Err(err)) => {
+            eprintln!("j2v-3d: clear_cache error: {}", err);
+            -1
+        }
+        Err(payload) => {
+            eprintln!("j2v-3d: Panic caught during clear_cache: {:?}", payload);
+            -1
         }
     }
 }

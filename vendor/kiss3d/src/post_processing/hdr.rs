@@ -956,8 +956,8 @@ impl HdrPipeline {
                         // to 0 on the background and made the canvas transparent →
                         // white page on browsers that composite canvas alpha (Firefox).
                         alpha: wgpu::BlendComponent {
-                            src_factor: wgpu::BlendFactor::Zero,
-                            dst_factor: wgpu::BlendFactor::One,
+                            src_factor: wgpu::BlendFactor::One,
+                            dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
                             operation: wgpu::BlendOperation::Add,
                         },
                     }),

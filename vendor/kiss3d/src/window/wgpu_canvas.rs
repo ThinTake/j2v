@@ -70,25 +70,22 @@ fn experimental_features(required: wgpu::Features) -> ExperimentalFeatures {
     ExperimentalFeatures::disabled()
 }
 
-/// Chooses the preferred WGPU backend, defaulting to DX12 on Windows to avoid
-/// buggy vendor Vulkan ICD drivers (e.g. Intel Iris Xe igvk64.dll crashes).
-fn preferred_backends() -> wgpu::Backends {
-    let default_backends = if cfg!(target_os = "windows") {
+/// Chooses the preferred WGPU backend.
+///
+/// If `WGPU_BACKEND` is set, parses it using standard wgpu comma-separated syntax
+/// (e.g. `dx12,vulkan`, `gl`, `vulkan`, `metal`).
+///
+/// Otherwise, defaults to DX12 on Windows to avoid buggy vendor Vulkan ICD drivers
+/// (e.g. Intel Iris Xe igvk64.dll crashes), falling back to all backends if DX12
+/// is unavailable. On non-Windows platforms, defaults to `wgpu::Backends::all()`.
+#[allow(dead_code)]
+pub fn preferred_backends() -> wgpu::Backends {
+    if let Some(backends) = wgpu::Backends::from_env() {
+        backends
+    } else if cfg!(target_os = "windows") {
         wgpu::Backends::DX12
     } else {
         wgpu::Backends::all()
-    };
-    if let Ok(val) = std::env::var("WGPU_BACKEND") {
-        match val.to_lowercase().as_str() {
-            "dx12" | "d3d12" => wgpu::Backends::DX12,
-            "vulkan" | "vk" => wgpu::Backends::VULKAN,
-            "metal" => wgpu::Backends::METAL,
-            "gl" | "gles" => wgpu::Backends::GL,
-            "all" => wgpu::Backends::all(),
-            _ => default_backends,
-        }
-    } else {
-        default_backends
     }
 }
 
@@ -525,13 +522,24 @@ impl WgpuCanvas {
                 }
             };
 
-            #[cfg(target_os = "android")]
-            let picked = match request(wgpu::Backends::VULKAN).await {
-                Some(picked) => Some(picked),
-                None => request(wgpu::Backends::GL).await,
+            let picked = if let Some(env_backends) = wgpu::Backends::from_env() {
+                request(env_backends).await
+            } else {
+                #[cfg(target_os = "android")]
+                let res = match request(wgpu::Backends::VULKAN).await {
+                    Some(picked) => Some(picked),
+                    None => request(wgpu::Backends::GL).await,
+                };
+                #[cfg(target_os = "windows")]
+                let res = match request(wgpu::Backends::DX12).await {
+                    Some(picked) => Some(picked),
+                    None => request(wgpu::Backends::all()).await,
+                };
+                #[cfg(not(any(target_os = "android", target_os = "windows")))]
+                let res = request(wgpu::Backends::all()).await;
+
+                res
             };
-            #[cfg(not(target_os = "android"))]
-            let picked = request(preferred_backends()).await;
 
             let (instance, surface, adapter) =
                 picked.expect("Failed to create a surface and find an adapter for it");
@@ -965,20 +973,68 @@ impl WgpuCanvas {
         let surface_format = if Context::is_initialized() {
             Context::get().surface_format
         } else {
-            let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
-                backends: preferred_backends(),
-                ..wgpu::InstanceDescriptor::new_without_display_handle()
-            });
-
-            let adapter = instance
-                .request_adapter(&wgpu::RequestAdapterOptions {
-                    power_preference: wgpu::PowerPreference::default(),
-                    compatible_surface: None,
-                    force_fallback_adapter: false,
-                    apply_limit_buckets: false,
-                })
-                .await
-                .expect("Failed to find an appropriate adapter");
+            let (instance, adapter) = if let Some(env_backends) = wgpu::Backends::from_env() {
+                let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+                    backends: env_backends,
+                    ..wgpu::InstanceDescriptor::new_without_display_handle()
+                });
+                let adapter = instance
+                    .request_adapter(&wgpu::RequestAdapterOptions {
+                        power_preference: wgpu::PowerPreference::default(),
+                        compatible_surface: None,
+                        force_fallback_adapter: false,
+                        apply_limit_buckets: false,
+                    })
+                    .await
+                    .expect("Failed to find an appropriate adapter for WGPU_BACKEND");
+                (instance, adapter)
+            } else if cfg!(target_os = "windows") {
+                let instance_dx12 = wgpu::Instance::new(wgpu::InstanceDescriptor {
+                    backends: wgpu::Backends::DX12,
+                    ..wgpu::InstanceDescriptor::new_without_display_handle()
+                });
+                let adapter_opt = instance_dx12
+                    .request_adapter(&wgpu::RequestAdapterOptions {
+                        power_preference: wgpu::PowerPreference::default(),
+                        compatible_surface: None,
+                        force_fallback_adapter: false,
+                        apply_limit_buckets: false,
+                    })
+                    .await;
+                if let Ok(adapter) = adapter_opt {
+                    (instance_dx12, adapter)
+                } else {
+                    let instance_fallback = wgpu::Instance::new(wgpu::InstanceDescriptor {
+                        backends: wgpu::Backends::all(),
+                        ..wgpu::InstanceDescriptor::new_without_display_handle()
+                    });
+                    let adapter = instance_fallback
+                        .request_adapter(&wgpu::RequestAdapterOptions {
+                            power_preference: wgpu::PowerPreference::default(),
+                            compatible_surface: None,
+                            force_fallback_adapter: false,
+                            apply_limit_buckets: false,
+                        })
+                        .await
+                        .expect("Failed to find an appropriate adapter");
+                    (instance_fallback, adapter)
+                }
+            } else {
+                let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+                    backends: wgpu::Backends::all(),
+                    ..wgpu::InstanceDescriptor::new_without_display_handle()
+                });
+                let adapter = instance
+                    .request_adapter(&wgpu::RequestAdapterOptions {
+                        power_preference: wgpu::PowerPreference::default(),
+                        compatible_surface: None,
+                        force_fallback_adapter: false,
+                        apply_limit_buckets: false,
+                    })
+                    .await
+                    .expect("Failed to find an appropriate adapter");
+                (instance, adapter)
+            };
 
             let required_features = device_features(&adapter, canvas_setup.required_features);
             let (device, queue) = adapter

@@ -53,6 +53,12 @@ pub fn render_three_d_node(
     let mut buffer = vec![0u8; (w * h * 4) as usize];
     match plugin.render_frame(&descriptor_json, time, w, h, &mut buffer) {
         Ok(()) => {
+            // Use Premul because kiss3d renders offscreen against transparent black (0,0,0,0)
+            // with SrcAlpha/OneMinusSrcAlpha blending, producing inherently premultiplied RGB.
+            // Marking as Unpremul would cause Skia to multiply RGB by alpha a second time when
+            // compositing into the N32 canvas, causing dark pixel fringes around 3D silhouettes.
+            // Note: Kiss3d's tonemap pass applies an HDR tonemapping curve to the RGB channels
+            // so partially transparent pixels are approximately premultiplied.
             let info = ImageInfo::new(
                 ISize::new(w as i32, h as i32),
                 ColorType::RGBA8888,
@@ -82,10 +88,13 @@ pub fn render_three_d_node(
             }
         }
         Err(err) => {
-            static WARNED: std::sync::atomic::AtomicBool =
-                std::sync::atomic::AtomicBool::new(false);
-            if !WARNED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+            static WARN_COUNT: std::sync::atomic::AtomicUsize =
+                std::sync::atomic::AtomicUsize::new(0);
+            let count = WARN_COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            if count < 5 {
                 eprintln!("3D frame rendering error: {}", err);
+            } else if count == 5 {
+                eprintln!("3D frame rendering error: {} (suppressing further 3D error logs)", err);
             }
             render_fallback_card(canvas, node, local_rect, border_radius);
         }

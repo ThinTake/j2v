@@ -1,70 +1,176 @@
 //! Offscreen 3D rendering pipeline using kiss3d and WGPU.
 
-use crate::scene_desc::{
-    LightDescriptor, LightsParam, ObjectDescriptor, SceneDescriptor,
-};
+use crate::scene_desc::{LightDescriptor, LightsParam, ObjectDescriptor, SceneDescriptor};
 use glamx::{EulerRot, Quat, Vec3};
 use kiss3d::camera::FirstPersonCamera3d;
 use kiss3d::light::Light;
 use kiss3d::prelude::*;
 use kiss3d::window::OffscreenSurface;
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::path::Path;
 use std::sync::mpsc::{channel, Sender};
-use std::sync::OnceLock;
+use std::sync::{Arc, Mutex};
+
+/// Maximum number of active `OffscreenSurface` instances to retain in the pool.
+const MAX_CACHED_SURFACES: usize = 4;
+
+struct SurfacePool {
+    surfaces: HashMap<(u32, u32), OffscreenSurface>,
+    order: VecDeque<(u32, u32)>,
+    max_count: usize,
+}
+
+impl SurfacePool {
+    fn new(max_count: usize) -> Self {
+        Self {
+            surfaces: HashMap::new(),
+            order: VecDeque::new(),
+            max_count,
+        }
+    }
+
+    fn get_or_create(&mut self, width: u32, height: u32) -> Result<&mut OffscreenSurface, String> {
+        let key = (width, height);
+        if self.surfaces.contains_key(&key) {
+            if let Some(pos) = self.order.iter().position(|k| *k == key) {
+                self.order.remove(pos);
+            }
+            self.order.push_back(key);
+            return Ok(self.surfaces.get_mut(&key).unwrap());
+        }
+
+        while self.surfaces.len() >= self.max_count && !self.order.is_empty() {
+            if let Some(oldest) = self.order.pop_front() {
+                self.surfaces.remove(&oldest);
+            }
+        }
+
+        let surface = pollster::block_on(OffscreenSurface::new(width, height));
+        self.surfaces.insert(key, surface);
+        self.order.push_back(key);
+        Ok(self.surfaces.get_mut(&key).unwrap())
+    }
+
+    fn clear(&mut self) {
+        self.order.clear();
+        self.surfaces.clear();
+    }
+}
 
 enum WorkerCommand {
     Render(RenderJob),
-    Clear,
+    Clear(Sender<()>),
 }
 
 struct RenderJob {
-    desc: SceneDescriptor,
+    desc: Arc<SceneDescriptor>,
     time_seconds: f64,
     width: u32,
     height: u32,
     reply: Sender<Result<Vec<u8>, String>>,
 }
 
-static WORKER_TX: OnceLock<Sender<WorkerCommand>> = OnceLock::new();
+static WORKER_HANDLE: Mutex<Option<Sender<WorkerCommand>>> = Mutex::new(None);
 
-fn get_worker() -> &'static Sender<WorkerCommand> {
-    WORKER_TX.get_or_init(|| {
-        let (tx, rx) = channel::<WorkerCommand>();
-        std::thread::Builder::new()
-            .name("j2v-3d-gpu-worker".to_string())
-            .spawn(move || {
-                let mut cached_surfaces: HashMap<(u32, u32), OffscreenSurface> = HashMap::new();
-                while let Ok(cmd) = rx.recv() {
-                    match cmd {
-                        WorkerCommand::Render(job) => {
-                            let surf = match cached_surfaces.entry((job.width, job.height)) {
-                                std::collections::hash_map::Entry::Occupied(e) => e.into_mut(),
-                                std::collections::hash_map::Entry::Vacant(e) => {
-                                    let s = pollster::block_on(OffscreenSurface::new(job.width, job.height));
-                                    e.insert(s)
-                                }
-                            };
+fn spawn_worker_thread() -> Sender<WorkerCommand> {
+    let (tx, rx) = channel::<WorkerCommand>();
+    std::thread::Builder::new()
+        .name("j2v-3d-gpu-worker".to_string())
+        .spawn(move || {
+            let mut pool = SurfacePool::new(MAX_CACHED_SURFACES);
+            while let Ok(cmd) = rx.recv() {
+                match cmd {
+                    WorkerCommand::Render(job) => {
+                        let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                            let surf = pool.get_or_create(job.width, job.height)?;
+                            render_on_surface(
+                                surf,
+                                &job.desc,
+                                job.time_seconds,
+                                job.width,
+                                job.height,
+                            )
+                        }));
 
-                            let res = render_on_surface(surf, &job.desc, job.time_seconds, job.width, job.height);
-                            let _ = job.reply.send(res);
-                        }
-                        WorkerCommand::Clear => {
-                            cached_surfaces.clear();
+                        match res {
+                            Ok(render_res) => {
+                                let _ = job.reply.send(render_res);
+                            }
+                            Err(panic_payload) => {
+                                let msg =
+                                    if let Some(s) = panic_payload.downcast_ref::<&'static str>() {
+                                        s.to_string()
+                                    } else if let Some(s) = panic_payload.downcast_ref::<String>() {
+                                        s.clone()
+                                    } else {
+                                        "unknown panic in 3D worker".to_string()
+                                    };
+                                eprintln!("3D render worker caught panic: {}", msg);
+                                pool.clear();
+                                let _ = job.reply.send(Err(format!("3D worker panicked: {}", msg)));
+                            }
                         }
                     }
+                    WorkerCommand::Clear(reply) => {
+                        pool.clear();
+                        let _ = reply.send(());
+                    }
                 }
-            })
-            .expect("Failed to spawn 3d worker thread");
-        tx
-    })
+            }
+        })
+        .expect("Failed to spawn 3d worker thread");
+    tx
 }
 
-/// Explicitly drops the cached surface and its GPU resources on the worker thread.
-pub fn clear_thread_surface() {
-    if let Some(tx) = WORKER_TX.get() {
-        let _ = tx.send(WorkerCommand::Clear);
+fn get_or_spawn_worker() -> Sender<WorkerCommand> {
+    let mut lock = WORKER_HANDLE.lock().unwrap();
+    if let Some(ref sender) = *lock {
+        sender.clone()
+    } else {
+        let sender = spawn_worker_thread();
+        *lock = Some(sender.clone());
+        sender
     }
+}
+
+fn invalidate_worker() {
+    let mut lock = WORKER_HANDLE.lock().unwrap();
+    *lock = None;
+}
+
+/// Explicitly clears all cached offscreen GPU surfaces and their associated GPU resources.
+///
+/// This synchronous call drops all active `OffscreenSurface` instances on the worker thread,
+/// which in turn resets Kiss3d's shared `WindowCache` (textures, meshes) and WGPU device context.
+///
+/// Returns `Ok(())` once the worker has completed cache teardown, or immediately if the worker
+/// has not yet been spawned.
+pub fn clear_cache() -> Result<(), String> {
+    let worker_opt = {
+        let lock = WORKER_HANDLE.lock().unwrap();
+        lock.as_ref().cloned()
+    };
+
+    if let Some(worker) = worker_opt {
+        let (reply_tx, reply_rx) = channel();
+        match worker.send(WorkerCommand::Clear(reply_tx)) {
+            Ok(()) => {
+                let _ = reply_rx.recv();
+                Ok(())
+            }
+            Err(_) => {
+                invalidate_worker();
+                Ok(())
+            }
+        }
+    } else {
+        Ok(())
+    }
+}
+
+/// Compatibility alias for [`clear_cache`].
+pub fn clear_thread_surface() {
+    let _ = clear_cache();
 }
 
 /// Renders a 3D scene descriptor at a specific timestamp into an RGBA8 buffer.
@@ -88,25 +194,64 @@ pub fn render_scene_frame(
         ));
     }
 
-    let (reply_tx, reply_rx) = channel();
-    let worker = get_worker();
-    worker
-        .send(WorkerCommand::Render(RenderJob {
-            desc: desc.clone(),
+    let desc_arc = Arc::new(desc.clone());
+    let mut retries = 0;
+
+    loop {
+        let (reply_tx, reply_rx) = channel();
+        let worker = get_or_spawn_worker();
+        let send_res = worker.send(WorkerCommand::Render(RenderJob {
+            desc: Arc::clone(&desc_arc),
             time_seconds,
             width,
             height,
             reply: reply_tx,
-        }))
-        .map_err(|e| format!("3D worker send error: {}", e))?;
+        }));
 
-    let pixels = reply_rx
-        .recv()
-        .map_err(|e| format!("3D worker recv error: {}", e))??;
-
-    out_rgba[..expected_len].copy_from_slice(&pixels[..expected_len]);
-
-    Ok(())
+        match send_res {
+            Ok(()) => match reply_rx.recv() {
+                Ok(render_res) => {
+                    let pixels = render_res?;
+                    let px_slice = pixels.get(..expected_len).ok_or_else(|| {
+                        format!(
+                            "Rendered pixel buffer size {} is smaller than expected {}",
+                            pixels.len(),
+                            expected_len
+                        )
+                    })?;
+                    let out_len = out_rgba.len();
+                    let out_slice = out_rgba.get_mut(..expected_len).ok_or_else(|| {
+                        format!(
+                            "Output buffer size {} is smaller than expected {}",
+                            out_len, expected_len
+                        )
+                    })?;
+                    out_slice.copy_from_slice(px_slice);
+                    return Ok(());
+                }
+                Err(_) => {
+                    invalidate_worker();
+                    if retries < 1 {
+                        retries += 1;
+                        eprintln!(
+                            "3D worker thread disconnected. Respawning worker and retrying..."
+                        );
+                        continue;
+                    }
+                    return Err("3D render worker disconnected unexpectedly".to_string());
+                }
+            },
+            Err(_) => {
+                invalidate_worker();
+                if retries < 1 {
+                    retries += 1;
+                    eprintln!("3D worker channel broken. Respawning worker and retrying...");
+                    continue;
+                }
+                return Err("Failed to communicate with 3D render worker".to_string());
+            }
+        }
+    }
 }
 
 fn render_on_surface(
@@ -147,23 +292,21 @@ fn render_on_surface(
 
     // 5. Lighting
     match &desc.lights {
-        LightsParam::Preset(preset) => {
-            match preset.to_lowercase().as_str() {
-                "stick_to_camera" => {
-                    let mut light_node = scene.add_light(Light::point(100.0).with_intensity(3.0));
-                    light_node.set_position(eye);
-                }
-                "ambient" => {
-                    let light = Light::directional(Vec3::new(0.0, -1.0, 0.0))
-                        .with_color(kiss3d::color::WHITE)
-                        .with_intensity(2.0);
-                    scene.add_light(light);
-                }
-                _ => {
-                    add_default_lights(&mut scene);
-                }
+        LightsParam::Preset(preset) => match preset.to_lowercase().as_str() {
+            "stick_to_camera" => {
+                let mut light_node = scene.add_light(Light::point(100.0).with_intensity(3.0));
+                light_node.set_position(eye);
             }
-        }
+            "ambient" => {
+                let light = Light::directional(Vec3::new(0.0, -1.0, 0.0))
+                    .with_color(kiss3d::color::WHITE)
+                    .with_intensity(2.0);
+                scene.add_light(light);
+            }
+            _ => {
+                add_default_lights(&mut scene);
+            }
+        },
         LightsParam::Single(l) => {
             add_light_to_scene(&mut scene, l);
         }
@@ -222,11 +365,19 @@ fn render_on_surface(
 
     // 8. Capture RGBA pixels
     let img = surface.snap_image_rgba();
-    let raw = img.as_raw();
-    let mut out = vec![0u8; expected_len];
-    out.copy_from_slice(&raw[..expected_len]);
+    let mut raw = img.into_raw();
+    if raw.len() < expected_len {
+        return Err(format!(
+            "Rendered buffer size {} is smaller than required {}",
+            raw.len(),
+            expected_len
+        ));
+    }
+    if raw.len() > expected_len {
+        raw.truncate(expected_len);
+    }
 
-    Ok(out)
+    Ok(raw)
 }
 
 fn add_default_lights(scene: &mut SceneNode3d) {
