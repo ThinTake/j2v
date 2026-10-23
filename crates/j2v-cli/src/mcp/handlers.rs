@@ -860,10 +860,12 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
             None
         } else {
             for seg in &segments {
-                if !audio_cache.has_audio(&seg.src) {
+                // A video with no audio track is normal and stays silent;
+                // only real load/decode failures warn.
+                if let Err(e) = audio_cache.probe_audio(&seg.src) {
                     eprintln!(
-                        "Warning: audio source '{}' could not be decoded; skipping at {:.2}s.",
-                        seg.src, seg.global_start
+                        "Warning: audio source '{}' could not be decoded ({}); skipping at {:.2}s.",
+                        seg.src, e, seg.global_start
                     );
                 }
             }

@@ -113,7 +113,7 @@ fn walk_nodes(
 
 /// Collect every audible segment: project-level `audio[]` tracks plus all
 /// `audio` nodes and `video` nodes' audio streams (video segments whose file
-/// has no audio track are skipped later by the mixer via `has_audio`).
+/// has no audio track are skipped silently by the mixer).
 pub fn collect_audio_segments(
     project: &Project,
     resolved: &j2v_timeline::ResolvedProject,

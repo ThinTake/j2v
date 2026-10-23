@@ -180,10 +180,24 @@ impl AudioCache {
     /// Video files without an audio track report `false` so the mixer can
     /// skip their segments silently.
     pub fn has_audio(&self, src: &str) -> bool {
-        match self.get_native(src) {
-            Ok(clip) => !clip.is_empty(),
-            Err(_) => false,
-        }
+        self.probe_audio(src).unwrap_or(false)
+    }
+
+    /// Like [`Self::has_audio`], but keeps a missing audio track distinct
+    /// from a real load/decode failure: `Ok(false)` means the container was
+    /// read successfully but carries no audio (normal for video-only assets),
+    /// while `Err` means the source is missing or undecodable.
+    pub fn probe_audio(&self, src: &str) -> Result<bool, AudioError> {
+        classify_audio(self.get_native(src))
+    }
+}
+
+fn classify_audio(result: Result<AudioClip, AudioError>) -> Result<bool, AudioError> {
+    match result {
+        Ok(clip) => Ok(!clip.is_empty()),
+        // Expected for video-only sources: not a warning, just no segment.
+        Err(AudioError::NoAudioStream(_)) => Ok(false),
+        Err(e) => Err(e),
     }
 }
 
@@ -512,5 +526,42 @@ mod tests {
         // A bogus container decodes to an error -> has_audio false, mixer skips.
         let cache = AudioCache::new();
         assert!(!cache.has_audio("/nonexistent/nope.wav"));
+    }
+
+    #[test]
+    fn test_probe_audio_wav_is_present() {
+        let dir = std::env::temp_dir().join("j2v_audio_probe");
+        let _ = std::fs::create_dir_all(&dir);
+        let path = dir.join("tone.wav");
+        write_wav(&path, 48000, &[0.0f32; 16]);
+
+        let cache = AudioCache::new();
+        assert!(matches!(
+            cache.probe_audio(&path.to_string_lossy()),
+            Ok(true)
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_probe_audio_distinguishes_no_track_from_failure() {
+        // Video-only sources probe to `NoAudioStream`: callers must treat
+        // them as silent, not as a decode failure.
+        assert!(matches!(
+            classify_audio(Err(AudioError::NoAudioStream("clip.mp4".into()))),
+            Ok(false)
+        ));
+        // Missing files / undecodable data stay errors so the CLI can warn.
+        assert!(matches!(
+            classify_audio(Err(AudioError::Io(std::io::Error::other("missing")))),
+            Err(AudioError::Io(_))
+        ));
+        assert!(matches!(
+            classify_audio(Err(AudioError::Decode {
+                src: "bad.mp3".into(),
+                reason: "probe failed".into(),
+            })),
+            Err(AudioError::Decode { .. })
+        ));
     }
 }
