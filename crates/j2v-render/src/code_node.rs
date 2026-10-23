@@ -28,6 +28,14 @@ const CURSOR_FG: Color4f = Color4f::new(0.89, 0.91, 0.94, 1.0);
 const DEFAULT_TYPING_SPEED: f64 = 40.0;
 /// Default animated-scroll duration (seconds).
 const DEFAULT_SCROLL_DURATION: f64 = 3.0;
+/// Height of the editor title bar when `showFrame` is enabled.
+const CODE_HEADER_HEIGHT: f32 = 44.0;
+/// Padding between the body top (header bottom, if framed) and the first line.
+const CODE_BODY_PAD_TOP: f32 = 16.0;
+/// Padding below the last visible line before the node bottom.
+const CODE_BODY_PAD_BOTTOM: f32 = 10.0;
+/// Corner radius of the framed editor background.
+const CODE_CORNER_RADIUS: f32 = 16.0;
 
 static DEFAULT_THEME: OnceLock<Theme> = OnceLock::new();
 
@@ -687,6 +695,7 @@ fn render_steps_mode(
     show_line_numbers: bool,
     wrap: bool,
     show_scrollbar: bool,
+    header_h: f32,
     paragraph_cache: Option<&ParagraphCache>,
 ) {
     let steps: Vec<String> = attrs
@@ -751,9 +760,8 @@ fn render_steps_mode(
     let code_x = rect.left() + gutter_w + gutter_pad;
     let code_width = (rect.width() - gutter_w - gutter_pad - 16.0).max(40.0);
     let max_w = if wrap { code_width } else { 100_000.0 };
-    let header_h = 44.0;
-    let start_y = rect.top() + header_h + 16.0;
-    let avail_bottom = rect.bottom() - 10.0;
+    let start_y = rect.top() + header_h + CODE_BODY_PAD_TOP;
+    let avail_bottom = rect.bottom() - CODE_BODY_PAD_BOTTOM;
     let avail_h = (avail_bottom - start_y).max(line_height);
 
     // Measure + lay out both sides.
@@ -1015,16 +1023,13 @@ pub fn render_code_node(
     // typing fully revealed, animated scrolls settled.
     let local_time = active_state.map(|s| s.local_time).unwrap_or(f64::INFINITY);
 
-    let title = attrs
-        .get("title")
-        .or_else(|| attrs.get("filename"))
-        .and_then(|v| v.as_str())
-        .map(|s| s.to_string())
-        .unwrap_or_else(|| default_title_for_lang(&lang_key).to_string());
-
     let show_line_numbers = attr_bool(attrs, "showLineNumbers", true);
     let wrap = attr_bool(attrs, "wrap", true);
     let show_scrollbar = attr_bool(attrs, "showScrollbar", true);
+    // The editor chrome (background, border, title bar) is opt-in. When it is
+    // off, the node only paints code, so CSS backgrounds can supply a backdrop.
+    let show_frame = attr_bool(attrs, "showFrame", false);
+    let header_h = if show_frame { CODE_HEADER_HEIGHT } else { 0.0 };
 
     let font_size = attrs
         .get("fontSize")
@@ -1042,84 +1047,98 @@ pub fn render_code_node(
         })
         .unwrap_or_default();
 
-    // 1. Draw outer code editor window
-    let radius = 16.0;
+    // 1. Draw outer code editor window (only when `showFrame` is enabled).
+    let radius = CODE_CORNER_RADIUS;
     let rrect = RRect::new_rect_xy(rect, radius, radius);
 
-    // Dark editor background
-    let mut bg_paint = Paint::default();
-    bg_paint.set_style(PaintStyle::Fill);
-    bg_paint.set_color4f(Color4f::new(0.07, 0.09, 0.14, 0.95), None);
-    bg_paint.set_anti_alias(true);
-    canvas.draw_rrect(rrect, &bg_paint);
+    if show_frame {
+        // Dark editor background
+        let mut bg_paint = Paint::default();
+        bg_paint.set_style(PaintStyle::Fill);
+        bg_paint.set_color4f(Color4f::new(0.07, 0.09, 0.14, 0.95), None);
+        bg_paint.set_anti_alias(true);
+        canvas.draw_rrect(rrect, &bg_paint);
 
-    // Subtle border
-    let mut border_paint = Paint::default();
-    border_paint.set_style(PaintStyle::Stroke);
-    border_paint.set_stroke_width(1.2);
-    border_paint.set_color4f(Color4f::new(0.2, 0.25, 0.35, 0.6), None);
-    border_paint.set_anti_alias(true);
-    canvas.draw_rrect(rrect, &border_paint);
-
-    // 2. Draw window title bar
-    let header_h = 44.0;
-    let header_rect = Rect::from_xywh(rect.left(), rect.top(), rect.width(), header_h);
-    let mut header_paint = Paint::default();
-    header_paint.set_style(PaintStyle::Fill);
-    header_paint.set_color4f(Color4f::new(0.05, 0.06, 0.10, 0.98), None);
-
-    canvas.save();
-    canvas.clip_rrect(rrect, skia_safe::ClipOp::Intersect, true);
-    canvas.draw_rect(header_rect, &header_paint);
-
-    // Header divider line
-    let mut line_paint = Paint::default();
-    line_paint.set_color4f(Color4f::new(0.2, 0.25, 0.35, 0.4), None);
-    line_paint.set_stroke_width(1.0);
-    canvas.draw_line(
-        Point::new(rect.left(), rect.top() + header_h),
-        Point::new(rect.right(), rect.top() + header_h),
-        &line_paint,
-    );
-
-    // Window control buttons (Red, Yellow, Green traffic lights)
-    let dot_y = rect.top() + header_h * 0.5;
-    let mut dot_x = rect.left() + 20.0;
-    let dot_radius = 6.0;
-    let colors = [
-        Color4f::new(1.0, 0.37, 0.34, 1.0), // Red
-        Color4f::new(1.0, 0.74, 0.18, 1.0), // Yellow
-        Color4f::new(0.15, 0.79, 0.25, 1.0), // Green
-    ];
-
-    for c in colors {
-        let mut dot_paint = Paint::default();
-        dot_paint.set_style(PaintStyle::Fill);
-        dot_paint.set_color4f(c, None);
-        dot_paint.set_anti_alias(true);
-        canvas.draw_circle(Point::new(dot_x, dot_y), dot_radius, &dot_paint);
-        dot_x += 18.0;
+        // Subtle border
+        let mut border_paint = Paint::default();
+        border_paint.set_style(PaintStyle::Stroke);
+        border_paint.set_stroke_width(1.2);
+        border_paint.set_color4f(Color4f::new(0.2, 0.25, 0.35, 0.6), None);
+        border_paint.set_anti_alias(true);
+        canvas.draw_rrect(rrect, &border_paint);
     }
 
-    // Window title text
-    let title_params = TextRenderParams {
-        text: &title,
-        font_family: DEFAULT_SANS,
-        font_size: 15.0,
-        font_weight: 600,
-        color: Color4f::new(0.6, 0.65, 0.75, 1.0),
-        text_align: skia_safe::textlayout::TextAlign::Left,
-        ..Default::default()
-    };
-    render_cached_paragraph_or_create(
-        canvas,
-        Point::new(rect.left() + 90.0, rect.top() + 12.0),
-        "code_title",
-        &title_params,
-        font_registry,
-        400.0,
-        paragraph_cache,
-    );
+    canvas.save();
+    if show_frame {
+        canvas.clip_rrect(rrect, skia_safe::ClipOp::Intersect, true);
+    } else {
+        canvas.clip_rect(rect, skia_safe::ClipOp::Intersect, true);
+    }
+
+    if show_frame {
+        // 2. Draw window title bar
+        let header_rect = Rect::from_xywh(rect.left(), rect.top(), rect.width(), header_h);
+        let mut header_paint = Paint::default();
+        header_paint.set_style(PaintStyle::Fill);
+        header_paint.set_color4f(Color4f::new(0.05, 0.06, 0.10, 0.98), None);
+        canvas.draw_rect(header_rect, &header_paint);
+
+        // Header divider line
+        let mut line_paint = Paint::default();
+        line_paint.set_color4f(Color4f::new(0.2, 0.25, 0.35, 0.4), None);
+        line_paint.set_stroke_width(1.0);
+        canvas.draw_line(
+            Point::new(rect.left(), rect.top() + header_h),
+            Point::new(rect.right(), rect.top() + header_h),
+            &line_paint,
+        );
+
+        // Window control buttons (Red, Yellow, Green traffic lights)
+        let dot_y = rect.top() + header_h * 0.5;
+        let mut dot_x = rect.left() + 20.0;
+        let dot_radius = 6.0;
+        let colors = [
+            Color4f::new(1.0, 0.37, 0.34, 1.0),  // Red
+            Color4f::new(1.0, 0.74, 0.18, 1.0),  // Yellow
+            Color4f::new(0.15, 0.79, 0.25, 1.0), // Green
+        ];
+
+        for c in colors {
+            let mut dot_paint = Paint::default();
+            dot_paint.set_style(PaintStyle::Fill);
+            dot_paint.set_color4f(c, None);
+            dot_paint.set_anti_alias(true);
+            canvas.draw_circle(Point::new(dot_x, dot_y), dot_radius, &dot_paint);
+            dot_x += 18.0;
+        }
+
+        // Window title text. `title`/`filename` is intentionally ignored when
+        // the frame is hidden, so authors can keep one set of attrs either way.
+        let title = attrs
+            .get("title")
+            .or_else(|| attrs.get("filename"))
+            .and_then(|v| v.as_str())
+            .map(|s| s.to_string())
+            .unwrap_or_else(|| default_title_for_lang(&lang_key).to_string());
+        let title_params = TextRenderParams {
+            text: &title,
+            font_family: DEFAULT_SANS,
+            font_size: 15.0,
+            font_weight: 600,
+            color: Color4f::new(0.6, 0.65, 0.75, 1.0),
+            text_align: skia_safe::textlayout::TextAlign::Left,
+            ..Default::default()
+        };
+        render_cached_paragraph_or_create(
+            canvas,
+            Point::new(rect.left() + 90.0, rect.top() + 12.0),
+            "code_title",
+            &title_params,
+            font_registry,
+            400.0,
+            paragraph_cache,
+        );
+    }
 
     // Steps mode (`codeSteps` morph) branches here, inside the window clip.
     let has_steps = attrs
@@ -1141,6 +1160,7 @@ pub fn render_code_node(
             show_line_numbers,
             wrap,
             show_scrollbar,
+            header_h,
             paragraph_cache,
         );
         canvas.restore();
@@ -1199,8 +1219,8 @@ pub fn render_code_node(
     let code_x = rect.left() + gutter_w + gutter_pad;
     let code_width = (rect.width() - gutter_w - gutter_pad - 16.0).max(40.0);
     let layout_width = if wrap { code_width } else { 100_000.0 };
-    let start_y = rect.top() + header_h + 16.0;
-    let avail_bottom = rect.bottom() - 10.0;
+    let start_y = rect.top() + header_h + CODE_BODY_PAD_TOP;
+    let avail_bottom = rect.bottom() - CODE_BODY_PAD_BOTTOM;
     let avail_h = (avail_bottom - start_y).max(line_height);
 
     // 5. Lay out every line (one paragraph each) for heights + scrollbar math.
@@ -1945,6 +1965,142 @@ const word = "test"; // [!code word:test]"#;
             &font_reg,
             None,
             None,
+        );
+    }
+
+    fn render_code_sample(
+        attrs: &HashMap<String, serde_json::Value>,
+        code: &str,
+        rect: Rect,
+    ) -> skia_safe::Surface {
+        let font_reg = FontRegistry::new();
+        let mut surface =
+            skia_safe::surfaces::raster_n32_premul((rect.width() as i32, rect.height() as i32))
+                .expect("surface");
+        surface.canvas().clear(skia_safe::Color::TRANSPARENT);
+        render_code_node(
+            surface.canvas(),
+            rect,
+            code,
+            attrs,
+            None,
+            &font_reg,
+            None,
+            None,
+        );
+        surface
+    }
+
+    fn pixel_alpha(surface: &mut skia_safe::Surface, x: i32, y: i32) -> u8 {
+        surface.peek_pixels().expect("pixels").get_color((x, y)).a()
+    }
+
+    fn first_bright_row(surface: &mut skia_safe::Surface, x_start: i32) -> i32 {
+        let pixels = surface.peek_pixels().expect("pixels");
+        for y in 0..pixels.height() {
+            for x in x_start..pixels.width() {
+                let color = pixels.get_color((x, y));
+                // Code glyphs use bright theme foregrounds; chrome colors
+                // (header, divider, traffic lights, gutter numbers) stay dark.
+                if color.a() > 200 {
+                    let sum = color.r() as u32 + color.g() as u32 + color.b() as u32;
+                    if sum > 400 {
+                        return y;
+                    }
+                }
+            }
+        }
+        -1
+    }
+
+    #[test]
+    fn test_show_frame_defaults_to_frameless() {
+        let rect = Rect::from_wh(400.0, 240.0);
+        let mut surface = render_code_sample(&HashMap::new(), "fn main() {}", rect);
+        assert_eq!(
+            pixel_alpha(&mut surface, 200, 5),
+            0,
+            "the default rich-code node must not paint editor chrome"
+        );
+    }
+
+    #[test]
+    fn test_show_frame_true_paints_chrome() {
+        let mut attrs = HashMap::new();
+        attrs.insert("showFrame".to_string(), serde_json::json!(true));
+        attrs.insert("title".to_string(), serde_json::json!("main.rs"));
+        let mut surface = render_code_sample(&attrs, "fn main() {}", Rect::from_wh(400.0, 240.0));
+        assert!(
+            pixel_alpha(&mut surface, 200, 5) > 0,
+            "showFrame:true must paint the title bar"
+        );
+    }
+
+    #[test]
+    fn test_show_frame_false_is_inert_for_title() {
+        let mut attrs = HashMap::new();
+        attrs.insert("showFrame".to_string(), serde_json::json!(false));
+        attrs.insert("title".to_string(), serde_json::json!("main.rs"));
+        let mut surface = render_code_sample(&attrs, "fn main() {}", Rect::from_wh(400.0, 240.0));
+        assert_eq!(
+            pixel_alpha(&mut surface, 200, 5),
+            0,
+            "title/filename must not draw without a frame"
+        );
+    }
+
+    #[test]
+    fn test_show_frame_controls_body_top() {
+        let rect = Rect::from_wh(400.0, 240.0);
+        let code = "let message = \"frameless\";";
+        let mut frameless = render_code_sample(&HashMap::new(), code, rect);
+
+        let mut attrs = HashMap::new();
+        attrs.insert("showFrame".to_string(), serde_json::json!(true));
+        // Empty title keeps header text out of the bright-pixel scan.
+        attrs.insert("title".to_string(), serde_json::json!(""));
+        let mut framed = render_code_sample(&attrs, code, rect);
+
+        let frameless_top = first_bright_row(&mut frameless, 100);
+        let framed_top = first_bright_row(&mut framed, 100);
+
+        assert!(
+            (CODE_BODY_PAD_TOP as i32..CODE_HEADER_HEIGHT as i32).contains(&frameless_top),
+            "frameless body should start right after the top padding, got {frameless_top}"
+        );
+        assert!(
+            framed_top >= (CODE_HEADER_HEIGHT + CODE_BODY_PAD_TOP) as i32,
+            "framed body should start below the header, got {framed_top}"
+        );
+    }
+
+    #[test]
+    fn test_steps_mode_respects_show_frame() {
+        let rect = Rect::from_wh(400.0, 240.0);
+        let mut attrs = HashMap::new();
+        attrs.insert(
+            "codeSteps".to_string(),
+            serde_json::json!([
+                "let step_value = compute(1);",
+                "let step_value = compute(2);"
+            ]),
+        );
+        attrs.insert("title".to_string(), serde_json::json!(""));
+
+        let mut frameless = render_code_sample(&attrs, "", rect);
+        let frameless_top = first_bright_row(&mut frameless, 100);
+        assert_eq!(pixel_alpha(&mut frameless, 200, 5), 0);
+        assert!(
+            frameless_top < CODE_HEADER_HEIGHT as i32,
+            "steps content should start in the body when frameless, got {frameless_top}"
+        );
+
+        attrs.insert("showFrame".to_string(), serde_json::json!(true));
+        let mut framed = render_code_sample(&attrs, "", rect);
+        assert!(pixel_alpha(&mut framed, 200, 5) > 0);
+        assert!(
+            first_bright_row(&mut framed, 100) >= (CODE_HEADER_HEIGHT + CODE_BODY_PAD_TOP) as i32,
+            "steps content should start below the header when framed"
         );
     }
 }

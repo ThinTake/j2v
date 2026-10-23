@@ -77,7 +77,9 @@ pub use particles_node::{
 pub use progress_node::{evaluate_progress_ratio, render_progress_node};
 pub use qrcode_node::{render_qr_node, QrMatrix, QrMatrixCache};
 pub use renderer::render_project_frame;
-pub use svg::{parse_svg, parse_svg_str, render_usvg_tree, SvgCache};
+pub use svg::{
+    is_svg_source, parse_svg, parse_svg_str, render_usvg_tree, render_usvg_tree_in_box, SvgCache,
+};
 pub use shapes::parse_box_shadows;
 pub use table_node::{
     is_table_internal_tag, is_table_tag, layout_table, measure_table, render_table_node,

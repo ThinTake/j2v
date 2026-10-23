@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use j2v_timeline::query::ActiveNodeState;
+use j2v_types::data_uri;
 use j2v_types::style::{ObjectFit, Style};
 use skia_safe::{
     skottie::Animation, Canvas, Color4f, Paint, PaintStyle, PathBuilder, Point, Rect,
@@ -28,13 +29,20 @@ impl LottieCache {
     }
 
     pub fn get_or_load_animation(&self, src: &str) -> Result<Arc<Animation>, String> {
+        let src = src.trim();
         let mut cache = self.animations.lock().unwrap();
         if let Some(anim) = cache.get(src) {
             return Ok(Arc::clone(anim));
         }
 
-        let anim = if src.trim_start().starts_with('{') {
-            Animation::from_str(src)
+        let inline = src.trim_start_matches('\u{feff}').trim_start();
+        let anim = if data_uri::is_data_uri(src) {
+            let json_str = data_uri::decode_string(src)
+                .map_err(|e| format!("Failed to decode Lottie data URI: {}", e))?;
+            Animation::from_str(&json_str)
+                .ok_or_else(|| "Failed to parse Lottie JSON from data URI".to_string())?
+        } else if inline.starts_with('{') {
+            Animation::from_str(inline)
                 .ok_or_else(|| "Failed to parse inline Lottie JSON".to_string())?
         } else if src.starts_with("http://") || src.starts_with("https://") {
             let json_str = reqwest::blocking::get(src)
@@ -133,7 +141,15 @@ pub fn render_lottie_node(
                 rendered = true;
             }
             Err(e) => {
-                eprintln!("[LOTTIE ERROR] Failed to load Lottie from '{}': {}", src_str, e);
+                let label = if data_uri::is_data_uri(src_str) {
+                    "<data URI>"
+                } else {
+                    src_str
+                };
+                eprintln!(
+                    "[LOTTIE ERROR] Failed to load Lottie from '{}': {}",
+                    label, e
+                );
             }
         }
     }
@@ -191,4 +207,60 @@ fn compute_object_fit_rect(src_w: f32, src_h: f32, bounds: Rect, fit: ObjectFit)
     let x = bounds.left() + (bw - target_w) / 2.0;
     let y = bounds.top() + (bh - target_h) / 2.0;
     (Rect::from_xywh(x, y, target_w, target_h), need_clip)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn minimal_lottie() -> &'static str {
+        r##"{
+            "v":"5.5.7","fr":30,"ip":0,"op":30,"w":100,"h":100,"nm":"test","ddd":0,"assets":[],
+            "layers":[{
+                "ddd":0,"ind":1,"ty":4,"nm":"shape","sr":1,
+                "ks":{
+                    "o":{"a":0,"k":100},"r":{"a":0,"k":0},"p":{"a":0,"k":[50,50,0]},
+                    "a":{"a":0,"k":[0,0,0]},"s":{"a":0,"k":[100,100,100]}
+                },
+                "ao":0,
+                "shapes":[{"ty":"gr","it":[
+                    {"ty":"rc","d":1,"s":{"a":0,"k":[50,50]},"p":{"a":0,"k":[0,0]},"r":{"a":0,"k":0}},
+                    {"ty":"fl","c":{"a":0,"k":[1,0,0,1]},"o":{"a":0,"k":100},"r":1}
+                ],"nm":"rect"}],
+                "ip":0,"op":30,"st":0,"bm":0
+            }]
+        }"##
+    }
+
+    fn percent_encode(bytes: &[u8]) -> String {
+        let mut out = String::new();
+        for byte in bytes {
+            out.push_str(&format!("%{:02X}", byte));
+        }
+        out
+    }
+
+    #[test]
+    fn test_lottie_data_uri_sources() {
+        use base64::Engine;
+
+        let cache = LottieCache::new();
+        let json = minimal_lottie();
+
+        let b64 = base64::engine::general_purpose::STANDARD.encode(json);
+        let anim = cache
+            .get_or_load_animation(&format!("data:application/json;base64,{}", b64))
+            .expect("base64 Lottie");
+        assert!(anim.out_point() > anim.in_point());
+
+        let encoded = percent_encode(json.as_bytes());
+        let anim = cache
+            .get_or_load_animation(&format!("data:application/lottie+json,{}", encoded))
+            .expect("percent-encoded Lottie");
+        assert!(anim.out_point() > anim.in_point());
+
+        assert!(cache
+            .get_or_load_animation("data:application/json;base64,%%%%")
+            .is_err());
+    }
 }

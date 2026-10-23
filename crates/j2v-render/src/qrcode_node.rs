@@ -15,7 +15,7 @@ use std::sync::{Arc, Mutex};
 
 use qrcode_generator::qr::{Encoder, ErrorCorrection};
 use skia_safe::{
-    Canvas, Color4f, Data, Image, Paint, PaintStyle, PathBuilder, PathFillType, Point, Rect,
+    Canvas, Color4f, Image, Paint, PaintStyle, PathBuilder, PathFillType, Point, Rect,
 };
 
 use j2v_types::style::ObjectFit;
@@ -484,21 +484,9 @@ fn append_rounded_ring(path: &mut PathBuilder, x: f32, y: f32, size: f32, r: f32
     );
 }
 
-/// Loads the `logo` attr. `ImageCache` handles http(s)/file paths; data URIs
-/// (very common for inline logos) are decoded here.
+/// Loads the `logo` attr. `ImageCache` handles data URIs, http(s), and file
+/// paths, so inline logos share the same percent/base64 decoder as `<img>`.
 fn load_logo_image(src: &str, image_cache: &ImageCache) -> Option<Image> {
-    if let Some(rest) = src.strip_prefix("data:") {
-        let (meta, payload) = rest.split_once(',')?;
-        let bytes = if meta.ends_with(";base64") {
-            use base64::Engine;
-            base64::engine::general_purpose::STANDARD
-                .decode(payload)
-                .ok()?
-        } else {
-            payload.as_bytes().to_vec()
-        };
-        return Image::from_encoded(Data::new_copy(&bytes));
-    }
     image_cache.get_or_load(src).ok()
 }
 

@@ -39,6 +39,7 @@
         {
           "tag": "rich-code",
           "attrs": {
+            "showFrame": true,
             "language": "typescript",
             "title": "svelte.config.js"
           },
@@ -84,6 +85,7 @@
         {
           "tag": "rich-code",
           "attrs": {
+            "showFrame": true,
             "language": "typescript",
             "title": "server.ts"
           },
@@ -129,6 +131,7 @@
         {
           "tag": "rich-code",
           "attrs": {
+            "showFrame": true,
             "language": "typescript",
             "title": "fs-utils.ts"
           },
@@ -174,6 +177,7 @@
         {
           "tag": "rich-code",
           "attrs": {
+            "showFrame": true,
             "language": "typescript",
             "title": "metadata.ts"
           },
@@ -219,6 +223,7 @@
         {
           "tag": "rich-code",
           "attrs": {
+            "showFrame": true,
             "language": "typescript",
             "title": "config.ts"
           },
@@ -264,6 +269,7 @@
         {
           "tag": "rich-code",
           "attrs": {
+            "showFrame": true,
             "language": "rust",
             "typing": true,
             "typingDuration": "4s",
@@ -311,6 +317,7 @@
         {
           "tag": "rich-code",
           "attrs": {
+            "showFrame": true,
             "language": "rust",
             "codeSteps": [
               "fn greet(name: &str) -> String {\n    format!(\"hi, {}!\", name)\n}\n",
@@ -363,6 +370,7 @@
         {
           "tag": "rich-code",
           "attrs": {
+            "showFrame": true,
             "language": "rust",
             "fontSize": 18,
             "scrollFrom": 1,
@@ -413,6 +421,7 @@
         {
           "tag": "rich-code",
           "attrs": {
+            "showFrame": true,
             "language": "rust",
             "codeSteps": [
               "fn greet(name: &str) -> String {\n    format!(\"hi, {}!\", name)\n}\n",
@@ -429,6 +438,55 @@
             "y": "130px",
             "width": "1000px",
             "height": "500px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s10_frameless",
+      "duration": "6s",
+      "background": "#0f172a",
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "frameless (default): showFrame omitted",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "38px",
+            "x": "140px",
+            "y": "20px",
+            "width": "1000px",
+            "height": "56px"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "no editor chrome · 16px top padding · CSS background supplies the backdrop · title is inert",
+          "style": {
+            "color": "#94a3b8",
+            "fontSize": "22px",
+            "x": "140px",
+            "y": "76px",
+            "width": "1000px",
+            "height": "34px"
+          }
+        },
+        {
+          "tag": "rich-code",
+          "attrs": {
+            "language": "typescript",
+            "title": "styles.ts",
+            "fontSize": 18,
+            "highlightLines": [3]
+          },
+          "content": "const theme = {\n    backdrop: 'linear-gradient(135deg, #1e293b, #0b1220)',\n    accent: '#38bdf8', // [!code focus]\n    frame: false,\n};\n\nexport default theme;\n",
+          "style": {
+            "x": "140px",
+            "y": "130px",
+            "width": "1000px",
+            "height": "500px",
+            "borderRadius": "16px",
+            "background": "linear-gradient(135deg, #1e293b 0%, #0b1220 100%)"
           }
         }
       ]

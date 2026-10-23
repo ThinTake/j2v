@@ -146,5 +146,5 @@ fn test_cli_bundle_skips_unset_properties() {
     let val: serde_json::Value = serde_json::from_str(&content).expect("parse bundled json");
     assert_eq!(val["meta"]["title"].as_str(), Some("Rich Code node demo - every feature & inline directives"));
     let scenes = val["scenes"].as_array().unwrap();
-    assert_eq!(scenes.len(), 9);
+    assert_eq!(scenes.len(), 10);
 }

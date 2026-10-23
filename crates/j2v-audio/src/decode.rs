@@ -11,6 +11,8 @@ use symphonia::core::io::MediaSourceStream;
 use symphonia::core::meta::MetadataOptions;
 use thiserror::Error;
 
+use j2v_types::data_uri::{self, DataUri};
+
 use audioadapter_buffers::direct::SequentialSliceOfVecs;
 use rubato::{Fft, FixedSync, Resampler};
 
@@ -186,23 +188,11 @@ impl AudioCache {
 }
 
 fn read_source_bytes(path: &str) -> Result<Vec<u8>, AudioError> {
-    if let Some(rest) = path.strip_prefix("data:") {
-        if let Some((_, b64)) = rest.split_once(";base64,") {
-            use base64::Engine;
-            base64::engine::general_purpose::STANDARD
-                .decode(b64.trim())
-                .map_err(|e| AudioError::Decode {
-                    src: "data:...".to_string(),
-                    reason: format!("Base64 decode failed: {}", e),
-                })
-        } else if let Some((_, raw)) = rest.split_once(',') {
-            Ok(raw.as_bytes().to_vec())
-        } else {
-            Err(AudioError::Decode {
-                src: "data:...".to_string(),
-                reason: "Invalid data URI format".to_string(),
-            })
-        }
+    if data_uri::is_data_uri(path) {
+        data_uri::decode(path).map_err(|e| AudioError::Decode {
+            src: "data:...".to_string(),
+            reason: e.to_string(),
+        })
     } else if path.starts_with("http://") || path.starts_with("https://") {
         let client = reqwest::blocking::Client::builder()
             .timeout(std::time::Duration::from_secs(15))
@@ -242,8 +232,8 @@ fn decode_source(path: &str) -> Result<AudioClip, AudioError> {
     let mss = MediaSourceStream::new(cursor, Default::default());
 
     let mut hint = Hint::new();
-    if let Some(rest) = path.strip_prefix("data:") {
-        if let Some((mime, _)) = rest.split_once(';') {
+    if let Ok(uri) = DataUri::parse(path) {
+        if let Some(mime) = uri.media_type {
             let m = mime.to_lowercase();
             if m.contains("wav") {
                 hint.with_extension("wav");
@@ -447,6 +437,37 @@ mod tests {
             assert!((a - b).abs() < 1e-6, "sample mismatch {} vs {}", a, b);
         }
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_decode_wav_data_uri_base64_and_percent_encoded() {
+        let dir = std::env::temp_dir().join("j2v_audio_data_uri");
+        let _ = std::fs::create_dir_all(&dir);
+        let path = dir.join("sine.wav");
+        let sr = 44100u32;
+        let clip = AudioClip::sine(sr, 1, 0.05, 440.0);
+        write_wav(&path, sr, &clip.frames[0]);
+        let bytes = std::fs::read(&path).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+
+        use base64::Engine;
+        let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+        let cache = AudioCache::new();
+        let decoded = cache
+            .get_native(&format!("data:audio/wav;base64,{}", b64))
+            .expect("base64 WAV data URI");
+        assert_eq!(decoded.sample_rate, sr);
+        assert_eq!(decoded.frames[0].len(), clip.frames[0].len());
+
+        let mut percent = String::from("data:audio/wav,");
+        for byte in &bytes {
+            percent.push_str(&format!("%{:02X}", byte));
+        }
+        let decoded = cache
+            .get_native(&percent)
+            .expect("percent-encoded WAV data URI");
+        assert_eq!(decoded.sample_rate, sr);
+        assert_eq!(decoded.frames[0].len(), clip.frames[0].len());
     }
 
     #[test]

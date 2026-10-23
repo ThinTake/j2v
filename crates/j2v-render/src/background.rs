@@ -150,16 +150,33 @@ pub fn extract_image_url(bg_image: Option<&str>, bg: Option<&str>) -> Option<Str
 
 fn parse_url_token(s: &str) -> Option<String> {
     let trimmed = s.trim();
-    if let Some(open) = trimmed.find("url(") {
-        let rest = &trimmed[open + 4..];
-        if let Some(close) = rest.find(')') {
-            let inner = rest[..close].trim().trim_matches(|c| c == '\'' || c == '"');
+    let bytes = trimmed.as_bytes();
+    let open = (0..bytes.len().saturating_sub(3)).find(|&i| {
+        bytes[i].eq_ignore_ascii_case(&b'u')
+            && bytes[i + 1].eq_ignore_ascii_case(&b'r')
+            && bytes[i + 2].eq_ignore_ascii_case(&b'l')
+            && bytes[i + 3] == b'('
+    })?;
+
+    let rest = trimmed[open + 4..].trim_start();
+    if let Some(quote) = rest.chars().next().filter(|c| *c == '\'' || *c == '"') {
+        let after = &rest[quote.len_utf8()..];
+        if let Some(end) = after.find(quote) {
+            let inner = after[..end].trim();
             if !inner.is_empty() {
                 return Some(inner.to_string());
             }
         }
+        return None;
     }
-    None
+
+    let close = rest.find(')')?;
+    let inner = rest[..close].trim();
+    if !inner.is_empty() {
+        Some(inner.to_string())
+    } else {
+        None
+    }
 }
 
 /// Parses or falls back to background-repeat.
@@ -560,6 +577,25 @@ mod tests {
         assert_eq!(
             extract_image_url(None, Some("url('pattern.png') no-repeat center")),
             Some("pattern.png".to_string())
+        );
+        assert_eq!(
+            extract_image_url(Some("URL(\"data:image/png;base64,AA==\")"), None),
+            Some("data:image/png;base64,AA==".to_string())
+        );
+    }
+
+    #[test]
+    fn test_quoted_url_with_parentheses_is_not_truncated() {
+        assert_eq!(
+            extract_image_url(
+                Some("url(\"data:image/svg+xml,%3Csvg%20viewBox%3D'0)%3E%3C/svg%3E\")"),
+                None
+            ),
+            Some("data:image/svg+xml,%3Csvg%20viewBox%3D'0)%3E%3C/svg%3E".to_string())
+        );
+        assert_eq!(
+            extract_image_url(Some("url('a)b.png')"), None),
+            Some("a)b.png".to_string())
         );
     }
 

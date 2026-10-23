@@ -2730,6 +2730,7 @@ dependencies = [
 name = "j2v-types"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "glam 0.29.3",
  "regex",
  "serde",

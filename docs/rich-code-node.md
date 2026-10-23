@@ -1,6 +1,6 @@
 # Rich Code Node (`<rich-code>`)
 
-Syntax-highlighted code editor window in the Rust (`j2v`) engine with support for inline control directives, tree-sitter highlighting via `lumis`, soft wrapping, humanized typewriter animation, animated vertical scrolling, and token-level code morphs. Bundled with Noto Sans Mono — zero browser overhead, zero network fonts.
+Syntax-highlighted code editor with support for inline control directives, tree-sitter highlighting via `lumis`, soft wrapping, humanized typewriter animation, animated vertical scrolling, and token-level code morphs. The editor frame is optional: by default the node renders code only, so a CSS background can supply the backdrop. Bundled with Noto Sans Mono — zero browser overhead, zero network fonts.
 
 - Example project: `examples/rich-code-demo.json`
 - Implementation: `crates/j2v-render/src/code_node.rs` (window, inline directives, single mode), `crates/j2v-render/src/code_morph.rs` (steps morph), `crates/j2v-animation/src/typing.rs` (human-typing cost model)
@@ -20,7 +20,25 @@ Syntax-highlighted code editor window in the Rust (`j2v`) engine with support fo
 
 The code source lives in `content` or `attrs.code` (animated `content` is preferred when present). Position and size come from `style`: `x`, `y`, `width`, `height`. Tabs expand to 4 spaces, `\r\n` normalizes to `\n`.
 
-The window chrome includes: 16px rounded rect (`#121624f2` fill, subtle border), 44px header (`#0d0f1afa`) with macOS traffic lights, divider line, and a title (see §4). Body text is rendered in Noto Sans Mono 500 at `fontSize` (default `20`), line height 1.55×. Line numbers are Noto Sans Mono at 0.85× size.
+By default the node is frameless (`showFrame: false`): it paints no editor background, border, header, traffic lights, or title. The code body starts 16px below the node's top edge. This lets a CSS `background`, `borderRadius`, or a surrounding container own the look:
+
+```json
+{
+    "tag": "rich-code",
+    "attrs": { "language": "typescript" },
+    "content": "export const answer = 42;\n",
+    "style": {
+        "x": "140px",
+        "y": "130px",
+        "width": "1000px",
+        "height": "500px",
+        "borderRadius": "16px",
+        "background": "linear-gradient(135deg, #1e293b 0%, #0b1220 100%)"
+    }
+}
+```
+
+Set `"showFrame": true` to draw the built-in editor chrome: 16px rounded rect (`#121624f2` fill, subtle border), 44px header (`#0d0f1afa`) with macOS traffic lights, divider line, and a title (see §4). Body text starts below the header plus 16px padding. Body text is Noto Sans Mono 500 at `fontSize` (default `20`), line height 1.55×. Line numbers are Noto Sans Mono at 0.85× size.
 
 ---
 
@@ -94,7 +112,8 @@ Directives are recognized across all standard comment styles:
 |---|---|---|---|---|
 | `language` / `lang` | string | `"rust"` | both | Highlight language; names, aliases, extensions (`rs`, `ts`, `tsx`, `jsx`, `sh`, `yml`, `md`, `.rs`). Unknown → `PlainText`, no error (§5). |
 | `theme` | string | `"onedark"` | both | lumis theme name (`themes::get`). 120+ bundled Neovim themes. Unknown → `onedark` (§6). |
-| `title` / `filename` | string | per language (§4) | both | Header title text. |
+| `showFrame` | bool | `false` | both | Draw the editor background, border, header, traffic lights, and title. `false` = code only; CSS can supply the backdrop. |
+| `title` / `filename` | string | per language (§4) | both | Header title text. Silently ignored when `showFrame` is `false`. |
 | `fontSize` | number | `20` | both | Code point size. Line height = `fontSize × 1.55`. |
 | `showLineNumbers` | bool | `true` | both | Gutter with true source numbers. `false` leaves a 20px pad. |
 | `highlightLines` | int[] | `[]` | both | 1-based source lines with a highlight band + accent bar. |
@@ -123,10 +142,12 @@ Directives are recognized across all standard comment styles:
 
 ## 4. Title
 
+Only rendered when `showFrame` is `true`; with the default frameless node `title`/`filename` is silently inert (no validator warning), so the same attrs can be reused in both modes.
+
 Explicit `title` (or `filename`) wins. Otherwise a per-language default:
 
 ```json
-{ "tag": "rich-code", "attrs": { "language": "python" }, "content": "..." }
+{ "tag": "rich-code", "attrs": { "showFrame": true, "language": "python" }, "content": "..." }
 ```
 
 renders the header as `app.py`. Other defaults: `main.rs`, `index.ts`, `script.js`, `Cargo.toml`, `config.yaml`, `run.sh`, `index.html`, `style.css`, `App.svelte`, `App.vue`, `main.go`, `query.sql`, `README.md`, `main.c`, `main.cpp`, `Main.java`, `main.swift`, `Main.kt`, `main.zig`, `app.rb`, `index.php`, `main.lua`, `data.xml`, `Dockerfile` — anything else gets `code`.

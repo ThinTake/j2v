@@ -102,7 +102,7 @@
                     {
                       "tag": "img",
                       "attrs": {
-                        "src": "data:image/svg+xml,<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><defs><radialGradient id=\"rgrad\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#f43f5e\"/><stop offset=\"100%\" stop-color=\"#881337\"/></radialGradient></defs><rect x=\"20\" y=\"20\" width=\"160\" height=\"160\" rx=\"36\" fill=\"url(#rgrad)\" stroke=\"#fb7185\" stroke-width=\"6\"/><polygon points=\"100,45 116,80 155,85 126,113 133,152 100,133 67,152 74,113 45,85 84,80\" fill=\"#ffffff\"/></svg>"
+                        "src": "data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMjAwIDIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZGVmcz48cmFkaWFsR3JhZGllbnQgaWQ9InJncmFkIiBjeD0iNTAlIiBjeT0iNTAlIiByPSI1MCUiPjxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNmNDNmNWUiLz48c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiM4ODEzMzciLz48L3JhZGlhbEdyYWRpZW50PjwvZGVmcz48cmVjdCB4PSIyMCIgeT0iMjAiIHdpZHRoPSIxNjAiIGhlaWdodD0iMTYwIiByeD0iMzYiIGZpbGw9InVybCgjcmdyYWQpIiBzdHJva2U9IiNmYjcxODUiIHN0cm9rZS13aWR0aD0iNiIvPjxwb2x5Z29uIHBvaW50cz0iMTAwLDQ1IDExNiw4MCAxNTUsODUgMTI2LDExMyAxMzMsMTUyIDEwMCwxMzMgNjcsMTUyIDc0LDExMyA0NSw4NSA4NCw4MCIgZmlsbD0iI2ZmZmZmZiIvPjwvc3ZnPg=="
                       },
                       "style": {
                         "width": "320px",
@@ -111,9 +111,46 @@
                     },
                     {
                       "tag": "p",
-                      "content": "<img src=\"data:image/svg+xml,...\"> (Radial Gradient + Polygons)",
+                      "content": "<img> base64 SVG data URI (Radial Gradient + Polygons)",
                       "style": {
                         "color": "#fb7185",
+                        "fontSize": "18px",
+                        "fontWeight": 600
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "gap": "16px",
+                    "padding": "28px",
+                    "backgroundColor": "#1e293b",
+                    "borderRadius": "24px",
+                    "border": "1px solid #334155"
+                  },
+                  "children": [
+                    {
+                      "tag": "img",
+                      "attrs": {
+                        "src": "assets/svg-portrait.svg"
+                      },
+                      "style": {
+                        "width": "320px",
+                        "height": "320px",
+                        "objectFit": "contain",
+                        "objectPosition": "right center",
+                        "borderRadius": "16px"
+                      }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "<img> .svg file · objectPosition: right",
+                      "style": {
+                        "color": "#38bdf8",
                         "fontSize": "18px",
                         "fontWeight": 600
                       }

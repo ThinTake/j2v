@@ -31,7 +31,7 @@ Pass a local JSON asset path relative to the project directory:
 
 | Attribute | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `src` / `content` | string | `null` | The Lottie animation source: local file path, remote HTTP/HTTPS URL, or inline JSON string (§3). |
+| `src` / `content` | string | `null` | The Lottie animation source: local file path, remote HTTP/HTTPS URL, inline JSON string, or a `data:` URI (§3). |
 | `speed` | number | `1.0` | Playback speed multiplier. `2.0` plays twice as fast; `0.5` plays in half-speed slow motion. |
 | `loop` | boolean | `true` | When `true`, loops continuously across the node's duration. When `false`, plays once and holds the final frame. |
 
@@ -47,7 +47,7 @@ Pass a local JSON asset path relative to the project directory:
 
 ## 3. Supported Asset Sources
 
-The `<lottie>` node accepts three distinct source formats:
+The `<lottie>` node accepts four distinct source formats:
 
 ### A. Local Files (Relative to Project Root)
 ```json
@@ -77,6 +77,17 @@ The `<lottie>` node accepts three distinct source formats:
 }
 ```
 *Raw JSON strings are parsed directly in memory without disk I/O.*
+
+### D. Data URI
+```json
+{
+  "tag": "lottie",
+  "attrs": {
+    "src": "data:application/lottie+json,%7B%22v%22%3A%225.5.7%22%2C%22fr%22%3A60%2C...%7D"
+  }
+}
+```
+*Both base64 (`;base64,`) and percent-encoded payloads are decoded by the shared RFC 2397 parser. MIME type is not required; any data URI whose payload decodes to animation JSON works. A leading UTF-8 BOM is tolerated.*
 
 ---
 
