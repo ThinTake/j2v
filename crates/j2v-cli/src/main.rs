@@ -442,6 +442,7 @@ fn main() {
                 quality,
                 json,
             });
+            j2v_render::clear_three_d_cache();
         }
         Commands::Strip {
             project,
@@ -475,6 +476,7 @@ fn main() {
                 output_path: output.as_ref(),
                 json,
             });
+            j2v_render::clear_three_d_cache();
         }
         Commands::Render {
             project,

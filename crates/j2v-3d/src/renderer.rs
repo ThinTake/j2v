@@ -154,13 +154,20 @@ pub fn clear_cache() -> Result<(), String> {
     if let Some(worker) = worker_opt {
         let (reply_tx, reply_rx) = channel();
         match worker.send(WorkerCommand::Clear(reply_tx)) {
-            Ok(()) => {
-                let _ = reply_rx.recv();
-                Ok(())
-            }
+            Ok(()) => match reply_rx.recv_timeout(std::time::Duration::from_secs(3)) {
+                Ok(()) => Ok(()),
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                    invalidate_worker();
+                    Err("Timed out waiting for 3D worker cache teardown".to_string())
+                }
+                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                    invalidate_worker();
+                    Err("3D worker disconnected during cache teardown".to_string())
+                }
+            },
             Err(_) => {
                 invalidate_worker();
-                Ok(())
+                Err("Failed to send clear command to 3D worker".to_string())
             }
         }
     } else {
@@ -171,6 +178,11 @@ pub fn clear_cache() -> Result<(), String> {
 /// Compatibility alias for [`clear_cache`].
 pub fn clear_thread_surface() {
     let _ = clear_cache();
+}
+
+#[cfg(test)]
+pub fn test_invalidate_worker() {
+    invalidate_worker();
 }
 
 /// Renders a 3D scene descriptor at a specific timestamp into an RGBA8 buffer.
@@ -264,11 +276,16 @@ fn render_on_surface(
     let expected_len = (width as usize) * (height as usize) * 4;
 
     // 2. Clear color / background
-    let bg = desc
+    let mut bg = desc
         .background
         .as_ref()
         .map(|c| c.to_color())
         .unwrap_or(kiss3d::color::TRANSPARENT);
+    if bg.a > 0.0 && bg.a < 1.0 {
+        bg.r *= bg.a;
+        bg.g *= bg.a;
+        bg.b *= bg.a;
+    }
     surface.set_background_color(bg);
 
     // 3. Camera setup
@@ -470,6 +487,11 @@ fn add_object_to_scene(
         .or(obj.primitive.as_deref())
         .unwrap_or("cube")
         .to_lowercase();
+
+    #[cfg(test)]
+    if prim_type == "test_panic" {
+        panic!("simulated 3D render panic for testing");
+    }
 
     let mut node = match prim_type.as_str() {
         "cube" | "box" => {

@@ -161,8 +161,11 @@ pub fn get_three_d_plugin() -> Result<&'static ThreeDPlugin, &'static str> {
 }
 
 /// Explicitly clears the global 3D plugin cache (surfaces and Kiss3d WindowCache).
+///
+/// If the 3D dynamic extension was never loaded (e.g. project contains no 3D nodes),
+/// this is an immediate no-op and does NOT attempt to search for or load the library.
 pub fn clear_three_d_cache() {
-    if let Ok(plugin) = get_three_d_plugin() {
+    if let Some(Ok(plugin)) = GLOBAL_3D_PLUGIN.get() {
         let _ = plugin.clear_cache();
     }
 }
@@ -209,4 +212,15 @@ fn resolve_candidate_paths() -> Vec<PathBuf> {
     }
 
     candidates
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_clear_without_load_is_noop() {
+        // Calling clear when plugin hasn't been loaded should not panic or fail
+        clear_three_d_cache();
+    }
 }

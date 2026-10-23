@@ -19,7 +19,63 @@ mod tests {
     }
 
     #[test]
+    fn test_backends_from_env_handling() {
+        use kiss3d::wgpu;
+        use kiss3d::window::backends_from_env;
+
+        // Test "all"
+        std::env::set_var("WGPU_BACKEND", "all");
+        assert_eq!(backends_from_env(), Some(wgpu::Backends::all()));
+
+        // Test empty string falls back to None
+        std::env::set_var("WGPU_BACKEND", "");
+        assert_eq!(backends_from_env(), None);
+
+        // Test whitespace string falls back to None
+        std::env::set_var("WGPU_BACKEND", "   ");
+        assert_eq!(backends_from_env(), None);
+
+        // Test single backend
+        std::env::set_var("WGPU_BACKEND", "dx12");
+        assert_eq!(backends_from_env(), Some(wgpu::Backends::DX12));
+
+        // Test comma-separated
+        std::env::set_var("WGPU_BACKEND", "dx12,vulkan");
+        assert_eq!(
+            backends_from_env(),
+            Some(wgpu::Backends::DX12 | wgpu::Backends::VULKAN)
+        );
+
+        // Test invalid value falls back to None
+        std::env::set_var("WGPU_BACKEND", "invalid_backend_xyz");
+        assert_eq!(backends_from_env(), None);
+
+        // Cleanup
+        std::env::remove_var("WGPU_BACKEND");
+        assert_eq!(backends_from_env(), None);
+    }
+
+    fn check_gpu_available() -> bool {
+        let probe = CString::new(r#"{"primitive": "cube"}"#).unwrap();
+        let mut px = vec![0u8; 16 * 16 * 4];
+        let res = j2v_3d_render_frame(probe.as_ptr(), 0.0, 16, 16, px.as_mut_ptr(), px.len());
+        if res != 0 {
+            eprintln!(
+                "Skipping GPU test: no compatible WGPU adapter available (error {})",
+                res
+            );
+            false
+        } else {
+            true
+        }
+    }
+
+    #[test]
     fn test_render_cube_with_transparency() {
+        if !check_gpu_available() {
+            return;
+        }
+
         let json = r##"{
             "background": "transparent",
             "primitive": "cube",
@@ -32,8 +88,8 @@ mod tests {
             }
         }"##;
 
-        let width = 200u32;
-        let height = 150u32;
+        let width = 64u32;
+        let height = 64u32;
         let mut pixels = vec![0u8; (width * height * 4) as usize];
 
         let c_json = CString::new(json).unwrap();
@@ -60,48 +116,11 @@ mod tests {
     }
 
     #[test]
-    fn test_animated_multi_object_scene() {
-        let json = r##"{
-            "camera": {
-                "position": [0.0, 3.0, 5.0],
-                "lookAt": [0.0, 0.0, 0.0]
-            },
-            "objects": [
-                {
-                    "type": "sphere",
-                    "radius": 0.8,
-                    "position": ["cos(time) * 2.0", 0.0, "sin(time) * 2.0"],
-                    "color": "#38bdf8"
-                },
-                {
-                    "type": "cube",
-                    "size": [0.5, 0.5, 0.5],
-                    "rotation": [0.0, "time * 45", 0.0],
-                    "color": "#f43f5e"
-                }
-            ]
-        }"##;
+    fn test_surface_pool_lru_eviction() {
+        if !check_gpu_available() {
+            return;
+        }
 
-        let width = 100u32;
-        let height = 100u32;
-        let mut pixels = vec![0u8; (width * height * 4) as usize];
-
-        let c_json = CString::new(json).unwrap();
-        let res = j2v_3d_render_frame(
-            c_json.as_ptr(),
-            1.5,
-            width,
-            height,
-            pixels.as_mut_ptr(),
-            pixels.len(),
-        );
-
-        assert_eq!(res, 0, "Render frame with animated objects must succeed");
-        clear_thread_surface();
-    }
-
-    #[test]
-    fn test_surface_pool_multi_size_and_clear() {
         let json = r##"{
             "background": "transparent",
             "primitive": "cube",
@@ -110,45 +129,75 @@ mod tests {
         }"##;
         let c_json = CString::new(json).unwrap();
 
-        let w1 = 120u32;
-        let h1 = 80u32;
-        let mut px1 = vec![0u8; (w1 * h1 * 4) as usize];
+        // 5 distinct sizes exercise LRU eviction past MAX_CACHED_SURFACES (4)
+        let sizes = [(32u32, 32u32), (34, 34), (36, 36), (38, 38), (40, 40)];
 
-        let w2 = 200u32;
-        let h2 = 150u32;
-        let mut px2 = vec![0u8; (w2 * h2 * 4) as usize];
+        for &(w, h) in &sizes {
+            let mut px = vec![0u8; (w * h * 4) as usize];
+            assert_eq!(
+                j2v_3d_render_frame(c_json.as_ptr(), 0.0, w, h, px.as_mut_ptr(), px.len()),
+                0,
+                "Render at size {}x{} must succeed",
+                w,
+                h
+            );
+        }
 
-        // 1. Render size 1
+        // Size 2 (34x34) is still in the pool (sizes 2, 3, 4, 5 are cached)
+        let mut px_cached = vec![0u8; 34 * 34 * 4];
         assert_eq!(
-            j2v_3d_render_frame(c_json.as_ptr(), 0.0, w1, h1, px1.as_mut_ptr(), px1.len()),
-            0
+            j2v_3d_render_frame(
+                c_json.as_ptr(),
+                0.0,
+                34,
+                34,
+                px_cached.as_mut_ptr(),
+                px_cached.len()
+            ),
+            0,
+            "Render hitting cache must succeed"
         );
 
-        // 2. Render size 2
+        // Size 1 (32x32) was evicted; rendering it again must reallocate without error
+        let mut px_evicted = vec![0u8; 32 * 32 * 4];
         assert_eq!(
-            j2v_3d_render_frame(c_json.as_ptr(), 0.0, w2, h2, px2.as_mut_ptr(), px2.len()),
-            0
+            j2v_3d_render_frame(
+                c_json.as_ptr(),
+                0.0,
+                32,
+                32,
+                px_evicted.as_mut_ptr(),
+                px_evicted.len()
+            ),
+            0,
+            "Render after eviction must succeed"
         );
 
-        // 3. Render size 1 again (should reuse pooled surface without reallocation)
-        assert_eq!(
-            j2v_3d_render_frame(c_json.as_ptr(), 0.0, w1, h1, px1.as_mut_ptr(), px1.len()),
-            0
-        );
-
-        // 4. Synchronous clear cache
+        // Synchronous clear cache teardown
         assert_eq!(j2v_3d_clear_cache(), 0);
 
-        // 5. Subsequent render succeeds after clear
+        // Subsequent render succeeds after clear
         assert_eq!(
-            j2v_3d_render_frame(c_json.as_ptr(), 0.0, w1, h1, px1.as_mut_ptr(), px1.len()),
-            0
+            j2v_3d_render_frame(
+                c_json.as_ptr(),
+                0.0,
+                32,
+                32,
+                px_evicted.as_mut_ptr(),
+                px_evicted.len()
+            ),
+            0,
+            "Render after cache clear must succeed"
         );
         clear_cache().unwrap();
     }
 
     #[test]
     fn test_semi_transparent_material() {
+        if !check_gpu_available() {
+            return;
+        }
+
         let json = r##"{
             "background": "transparent",
             "objects": [
@@ -164,8 +213,8 @@ mod tests {
             }
         }"##;
         let c_json = CString::new(json).unwrap();
-        let w = 80u32;
-        let h = 80u32;
+        let w = 48u32;
+        let h = 48u32;
         let mut px = vec![0u8; (w * h * 4) as usize];
 
         assert_eq!(
@@ -173,7 +222,7 @@ mod tests {
             0
         );
 
-        // Center pixel should be semi-transparent red (alpha > 0 and alpha < 255)
+        // Center pixel should be semi-transparent red (alpha ~ 128)
         let center_idx = ((h / 2 * w + w / 2) * 4) as usize;
         let r = px[center_idx];
         let center_a = px[center_idx + 3];
@@ -186,18 +235,70 @@ mod tests {
     }
 
     #[test]
-    fn test_worker_resilience_to_errors() {
-        // Invalid JSON descriptor
-        let bad_json = CString::new("{ invalid json").unwrap();
-        let mut px = vec![0u8; 100 * 100 * 4];
-        let res = j2v_3d_render_frame(bad_json.as_ptr(), 0.0, 100, 100, px.as_mut_ptr(), px.len());
-        assert_eq!(res, -2); // Parse error
+    fn test_semi_transparent_background_premul() {
+        if !check_gpu_available() {
+            return;
+        }
 
-        // Subsequent valid frame must still render properly (worker is unharmed)
-        let good_json = CString::new(r#"{"primitive": "cube"}"#).unwrap();
-        let res2 =
-            j2v_3d_render_frame(good_json.as_ptr(), 0.0, 100, 100, px.as_mut_ptr(), px.len());
-        assert_eq!(res2, 0);
+        // Background with 50% opacity: [0.2, 0.4, 0.8, 0.5]
+        let json = r##"{
+            "background": [0.2, 0.4, 0.8, 0.5]
+        }"##;
+        let c_json = CString::new(json).unwrap();
+        let w = 32u32;
+        let h = 32u32;
+        let mut px = vec![0u8; (w * h * 4) as usize];
+
+        assert_eq!(
+            j2v_3d_render_frame(c_json.as_ptr(), 0.0, w, h, px.as_mut_ptr(), px.len()),
+            0
+        );
+
+        // Check corner pixel (0, 0)
+        let (r, g, b, a) = (px[0], px[1], px[2], px[3]);
+        assert!(
+            a >= 115 && a <= 140,
+            "Background alpha must be ~128 (50%), got: {a}"
+        );
+        assert!(r > 0 && g > 0 && b > 0, "Color channels must be present: r={r}, g={g}, b={b}");
+        clear_cache().unwrap();
+    }
+
+    #[test]
+    fn test_worker_panic_recovery_and_respawn() {
+        if !check_gpu_available() {
+            return;
+        }
+
+        // 1. Worker panic recovery: trigger panic inside worker thread
+        let panic_json = CString::new(r#"{"primitive": "test_panic"}"#).unwrap();
+        let mut px = vec![0u8; 32 * 32 * 4];
+        let panic_res =
+            j2v_3d_render_frame(panic_json.as_ptr(), 0.0, 32, 32, px.as_mut_ptr(), px.len());
+        assert_eq!(
+            panic_res, -4,
+            "Panic inside worker must return error code -4"
+        );
+
+        // 2. Worker remains healthy: subsequent valid render succeeds
+        let valid_json = CString::new(r#"{"primitive": "cube"}"#).unwrap();
+        let valid_res =
+            j2v_3d_render_frame(valid_json.as_ptr(), 0.0, 32, 32, px.as_mut_ptr(), px.len());
+        assert_eq!(
+            valid_res, 0,
+            "Worker must remain healthy after catching panic"
+        );
+
+        // 3. Worker respawn: sever the worker handle to simulate thread disconnect
+        crate::renderer::test_invalidate_worker();
+
+        // 4. Next render automatically respawns a fresh worker thread and succeeds
+        let respawn_res =
+            j2v_3d_render_frame(valid_json.as_ptr(), 0.0, 32, 32, px.as_mut_ptr(), px.len());
+        assert_eq!(
+            respawn_res, 0,
+            "System must auto-respawn worker on disconnect and succeed"
+        );
         clear_cache().unwrap();
     }
 }

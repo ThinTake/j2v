@@ -70,17 +70,35 @@ fn experimental_features(required: wgpu::Features) -> ExperimentalFeatures {
     ExperimentalFeatures::disabled()
 }
 
+/// Returns the backends explicitly requested via `WGPU_BACKEND`, or `None` if
+/// the variable is unset, empty, or unparseable.
+///
+/// Handles explicit `"all"` (which `wgpu::Backends::from_env` does not recognize),
+/// and filters out `Backends::empty()` so that invalid or empty values trigger the
+/// platform default instead of creating a backend-less instance that panics.
+pub fn backends_from_env() -> Option<wgpu::Backends> {
+    if let Ok(val) = std::env::var("WGPU_BACKEND") {
+        let trimmed = val.trim();
+        if trimmed.is_empty() {
+            return None;
+        }
+        if trimmed.eq_ignore_ascii_case("all") {
+            return Some(wgpu::Backends::all());
+        }
+    }
+    wgpu::Backends::from_env().filter(|b| !b.is_empty())
+}
+
 /// Chooses the preferred WGPU backend.
 ///
-/// If `WGPU_BACKEND` is set, parses it using standard wgpu comma-separated syntax
-/// (e.g. `dx12,vulkan`, `gl`, `vulkan`, `metal`).
+/// If `WGPU_BACKEND` is set and valid, parses it (supporting comma-separated
+/// backend lists and "all").
 ///
 /// Otherwise, defaults to DX12 on Windows to avoid buggy vendor Vulkan ICD drivers
 /// (e.g. Intel Iris Xe igvk64.dll crashes), falling back to all backends if DX12
 /// is unavailable. On non-Windows platforms, defaults to `wgpu::Backends::all()`.
-#[allow(dead_code)]
 pub fn preferred_backends() -> wgpu::Backends {
-    if let Some(backends) = wgpu::Backends::from_env() {
+    if let Some(backends) = backends_from_env() {
         backends
     } else if cfg!(target_os = "windows") {
         wgpu::Backends::DX12
@@ -522,7 +540,7 @@ impl WgpuCanvas {
                 }
             };
 
-            let picked = if let Some(env_backends) = wgpu::Backends::from_env() {
+            let picked = if let Some(env_backends) = backends_from_env() {
                 request(env_backends).await
             } else {
                 #[cfg(target_os = "android")]
@@ -973,7 +991,7 @@ impl WgpuCanvas {
         let surface_format = if Context::is_initialized() {
             Context::get().surface_format
         } else {
-            let (instance, adapter) = if let Some(env_backends) = wgpu::Backends::from_env() {
+            let (instance, adapter) = if let Some(env_backends) = backends_from_env() {
                 let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
                     backends: env_backends,
                     ..wgpu::InstanceDescriptor::new_without_display_handle()
@@ -2522,3 +2540,4 @@ mod tests {
         assert_eq!(char_events(&press), vec!['z']);
     }
 }
+

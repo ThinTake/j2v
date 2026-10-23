@@ -18,16 +18,19 @@ This document records the custom patches applied to `vendor/kiss3d` in this repo
 ### 2. Windows WGPU Backend Fallback & Environment Override
 * **Files**:
   * `vendor/kiss3d/src/window/wgpu_canvas.rs`
+  * `vendor/kiss3d/src/window/mod.rs`
+  * `vendor/kiss3d/src/lib.rs`
 * **Purpose**:
   1. Default to DirectX 12 on Windows to avoid vendor Vulkan ICD crashes (e.g. Intel Iris Xe `igvk64.dll`).
   2. If DX12 adapter initialization fails (e.g. CI environments, VMs, or older Windows), transparently fall back to all backends (`wgpu::Backends::all()`).
-  3. Respect `WGPU_BACKEND` using `wgpu::Backends::from_env()` supporting standard comma-separated syntax (`dx12,vulkan`, `gl`, `metal`).
+  3. Robustly parse `WGPU_BACKEND` via `backends_from_env()`: explicit handling for `"all"`, whitespace trimming, and empty-backend filtering (`filter(|b| !b.is_empty())`) so empty or invalid values gracefully trigger the platform fallback instead of creating an empty backend instance and crashing adapter request.
 
 ---
 
 ### 3. OIT Transparent Pass Alpha Blend
 * **Files**:
   * `vendor/kiss3d/src/post_processing/hdr.rs`
+  * `vendor/kiss3d/src/builtin/hdr_oit.wgsl`
 * **Purpose**: In the Weighted-Blended Order-Independent Transparency (OIT) composite pass, the alpha blend component uses:
   ```rust
   alpha: wgpu::BlendComponent {
@@ -36,4 +39,4 @@ This document records the custom patches applied to `vendor/kiss3d` in this repo
       operation: wgpu::BlendOperation::Add,
   }
   ```
-  This preserves the semi-transparent coverage (`1 - reveal`) when rendering over transparent offscreen render targets (`dst.a = 0`), while preserving `1.0` on opaque targets (`dst.a = 1.0`).
+  This computes `coverage + dst.a * (1 - coverage)` (`out.a = (1.0 - reveal) + dst.a * reveal`), accurately preserving semi-transparent coverage when rendering over transparent offscreen render targets (`dst.a = 0`), while preserving `1.0` on opaque targets (`dst.a = 1.0`). Inline comments in `hdr.rs` and `hdr_oit.wgsl` document this blending behavior.

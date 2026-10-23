@@ -950,11 +950,10 @@ impl HdrPipeline {
                             dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
                             operation: wgpu::BlendOperation::Add,
                         },
-                        // Keep the destination alpha (out.a = dst.a). The opaque
-                        // scene's alpha is forwarded to the surface by the tonemap;
-                        // overwriting it with the OIT coverage (1 - reveal) drove it
-                        // to 0 on the background and made the canvas transparent →
-                        // white page on browsers that composite canvas alpha (Firefox).
+                        // Blend destination alpha with OIT coverage:
+                        // out.a = 1.0 * src.a + (1.0 - src.a) * dst.a = coverage + dst.a * (1.0 - coverage).
+                        // This preserves transparent coverage (1 - reveal) when rendering over a
+                        // transparent offscreen buffer (dst.a = 0.0), while retaining 1.0 on opaque surfaces (dst.a = 1.0).
                         alpha: wgpu::BlendComponent {
                             src_factor: wgpu::BlendFactor::One,
                             dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,

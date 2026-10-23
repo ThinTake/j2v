@@ -166,3 +166,5 @@ pub mod prelude {
     pub use std::cell::RefCell;
     pub use std::rc::Rc;
 }
+
+pub use wgpu;
