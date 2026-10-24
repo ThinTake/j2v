@@ -23,3 +23,5 @@ rustc-ice-*.txt
 
 # J2V Cache
 .j2v/
+
+docs-old/
