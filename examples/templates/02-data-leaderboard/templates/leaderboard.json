@@ -1,0 +1,44 @@
+{
+  "name": "leaderboard",
+  "description": "Data-driven ranked list: Rhai loop + fragments, filtering, staggered entrances.",
+  "props": {
+    "rows": { "type": "array", "required": true },
+    "stagger": { "type": "number", "default": 0.12 }
+  },
+  "inlineScript": "fn render_rows(rows, stagger) { let out = []; let rank = 0; for (row, idx) in rows { if get(row, \"score\", 0) > 0 { rank += 1; out.push(fragment(\"row_item\", #{ row: row, idx: idx, rank: rank, delay: `${idx * stagger}s` })); } } out }",
+  "root": {
+    "tag": "div",
+    "id": "board",
+    "style": { "display": "flex", "flexDirection": "column", "gap": "12px", "width": "800px" },
+    "children": ["{{ render_rows(props.rows, props.stagger) }}"]
+  },
+  "fragments": {
+    "row_item": {
+      "tag": "div",
+      "id": "row_{{ idx }}",
+      "style": {
+        "display": "flex",
+        "flexDirection": "row",
+        "alignItems": "center",
+        "justifyContent": "space-between",
+        "padding": "16px 24px",
+        "borderRadius": "12px",
+        "backgroundColor": "{{ if idx == 0 { \"#1e293b\" } else { \"#0f172a\" } }}",
+        "border": "{{ if get(row, \"highlight\", false) { \"2px solid #38bdf8\" } else { \"1px solid #334155\" } }}"
+      },
+      "animationIn": { "preset": "slideInLeft", "duration": "0.5s", "delay": "{{ delay }}" },
+      "children": [
+        {
+          "tag": "span",
+          "content": "#{{ rank }} {{ row.name }}",
+          "style": { "fontWeight": 700, "fontSize": "24px", "color": "#f8fafc" }
+        },
+        {
+          "tag": "span",
+          "content": "{{ format_compact(row.score, 1) }}",
+          "style": { "color": "#38bdf8", "fontSize": "24px", "fontVariantNumeric": "tabular-nums" }
+        }
+      ]
+    }
+  }
+}

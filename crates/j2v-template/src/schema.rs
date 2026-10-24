@@ -23,8 +23,7 @@ use crate::error::{TemplateError, TemplateResult};
 
 /// Declared type of a template prop (used for validation + diagnostics).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PropType {
-    String,
+pub enum PropType {    String,
     Number,
     Bool,
     Color,

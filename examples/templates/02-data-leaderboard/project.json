@@ -1,0 +1,55 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Template 02 - Data Leaderboard",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#080c14"
+  },
+  "templates": {
+    "leaderboard": "templates/leaderboard.json"
+  },
+  "scenes": [
+    {
+      "id": "board",
+      "duration": "5s",
+      "background": "#080c14",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "gap": "28px",
+            "width": "1920px",
+            "height": "1080px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Sprint Velocity",
+              "style": { "color": "#f8fafc", "fontSize": "54px", "fontWeight": 800 }
+            },
+            {
+              "tag": "leaderboard",
+              "id": "velocity",
+              "attrs": {
+                "stagger": 0.15,
+                "rows": [
+                  { "name": "nova", "score": 48210, "highlight": true },
+                  { "name": "pulse", "score": 31150 },
+                  { "name": "ember", "score": 27890 },
+                  { "name": "ghost", "score": 0 },
+                  { "name": "flux", "score": 15230 }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

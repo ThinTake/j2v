@@ -18,6 +18,7 @@ use crate::error::{best_match, TemplateError, TemplateResult};
 use crate::schema::TemplateDefinition;
 
 /// One loaded template: definition + compiled Rhai helper script (if any).
+#[derive(Clone, Debug)]
 pub struct LoadedTemplate {
     pub def: TemplateDefinition,
     /// Combined compiled Rhai source (`inlineScript` + companion script).
@@ -30,7 +31,7 @@ pub struct LoadedTemplate {
 }
 
 /// Registry of all templates available to a project load.
-#[derive(Default)]
+#[derive(Clone, Debug, Default)]
 pub struct TemplateRegistry {
     pub templates: HashMap<String, LoadedTemplate>,
 }

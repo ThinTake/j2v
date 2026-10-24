@@ -1,0 +1,70 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Template 04 - Nested Dashboard",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#080c14"
+  },
+  "templates": {
+    "dashboard": "templates/dashboard.json",
+    "metric-card": "templates/metric-card.json",
+    "stat-badge": "templates/stat-badge.json"
+  },
+  "scenes": [
+    {
+      "id": "dash",
+      "duration": "5s",
+      "background": "#080c14",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "1920px",
+            "height": "1080px"
+          },
+          "children": [
+            {
+              "tag": "dashboard",
+              "id": "main",
+              "attrs": { "heading": "Growth Overview" },
+              "children": [
+                {
+                  "slot": "cards",
+                  "tag": "metric-card",
+                  "id": "rev",
+                  "start": "0.2s",
+                  "animationIn": { "preset": "fadeInUp", "duration": "0.5s" },
+                  "attrs": {
+                    "title": "Revenue",
+                    "value": "$1.2M",
+                    "tone": "#10b981",
+                    "note": "up 18% vs last quarter"
+                  }
+                },
+                {
+                  "slot": "cards",
+                  "tag": "metric-card",
+                  "id": "churn",
+                  "start": "0.5s",
+                  "animationIn": { "preset": "fadeInUp", "duration": "0.5s" },
+                  "attrs": {
+                    "title": "Churn",
+                    "value": "2.1%",
+                    "tone": "#f43f5e",
+                    "note": "down 0.4 pts vs last quarter"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

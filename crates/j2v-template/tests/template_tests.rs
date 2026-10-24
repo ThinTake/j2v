@@ -607,7 +607,7 @@ fn showcase_project_loads_resolves_and_bakes() {
     let path = std::path::PathBuf::from(root);
     assert!(path.is_file(), "showcase missing: {}", path.display());
     let (project, stats) = load_project_with_templates(&path).unwrap();
-    assert_eq!(stats.templates_loaded, 3);
+    assert_eq!(stats.templates_loaded, 4, "ui-card, stat-badge, leaderboard, spring-counter");
     assert!(stats.templates_expanded >= 4, "{:?}", stats);
     assert_eq!(project.scenes.len(), 3);
 
@@ -703,14 +703,27 @@ fn all_shipped_examples_expand() {
         .join("../../examples");
     let engine = create_engine();
     let mut checked = 0;
-    let mut entries: Vec<_> = std::fs::read_dir(&examples)
+    // Flat examples/*.json plus every folder project (templates/*,
+    // plugins/*, ...).
+    let mut projects: Vec<std::path::PathBuf> = std::fs::read_dir(&examples)
         .unwrap()
         .filter_map(|e| e.ok().map(|x| x.path()))
         .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("json"))
         .collect();
-    entries.sort();
-    assert!(!entries.is_empty(), "no examples found in {}", examples.display());
-    for path in entries {
+    for group in ["templates", "plugins"] {
+        let dir = examples.join(group);
+        if let Ok(cases) = std::fs::read_dir(&dir) {
+            for case in cases.filter_map(|e| e.ok().map(|x| x.path())).filter(|p| p.is_dir()) {
+                let proj = case.join("project.json");
+                if proj.is_file() {
+                    projects.push(proj);
+                }
+            }
+        }
+    }
+    projects.sort();
+    assert!(!projects.is_empty(), "no examples found in {}", examples.display());
+    for path in projects {
         let raw = std::fs::read_to_string(&path).unwrap();
         let val: Value = serde_json::from_str(&raw).unwrap();
         let base = path.parent().unwrap();
@@ -733,7 +746,7 @@ fn all_shipped_examples_expand() {
             .unwrap_or_else(|e| panic!("typed parse failed for {}: {}", path.display(), e));
         checked += 1;
     }
-    assert!(checked > 10, "expected a real corpus, got {}", checked);
+    assert!(checked > 20, "expected a real corpus, got {}", checked);
 }
 
 // ---------------------------------------------------------------------------

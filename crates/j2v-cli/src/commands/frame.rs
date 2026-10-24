@@ -51,7 +51,17 @@ pub fn run_frame_command(args: FrameArgs) {
     };
 
     if let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw_str) {
-        let report = validate_project_value(&val);
+        // Template-aware pre-validation on the expanded tree (custom tags
+        // expanded, `={{ }}` hoisted), so plain `frame` runs agree with
+        // `j2v validate`.
+        let tree = crate::project_load::prepare_validation_tree_from_value(
+            &val,
+            args.project_path.parent().unwrap_or_else(|| Path::new(".")),
+        );
+        let report = crate::project_load::merge_validation_report(
+            validate_project_value(&tree.target),
+            &tree,
+        );
         if !report.success {
             if args.json {
                 println!(

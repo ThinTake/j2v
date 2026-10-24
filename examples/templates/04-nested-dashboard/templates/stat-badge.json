@@ -1,0 +1,35 @@
+{
+  "name": "stat-badge",
+  "description": "Small labeled stat pill with an emphasized value.",
+  "props": {
+    "label": { "type": "string", "required": true },
+    "value": { "type": "string", "required": true },
+    "tone": { "type": "color", "default": "#38bdf8" }
+  },
+  "root": {
+    "tag": "div",
+    "id": "badge",
+    "style": {
+      "display": "flex",
+      "flexDirection": "row",
+      "alignItems": "baseline",
+      "gap": "10px",
+      "padding": "12px 22px",
+      "backgroundColor": "#0b1220",
+      "borderRadius": "999px",
+      "border": "1px solid {{ props.tone }}"
+    },
+    "children": [
+      {
+        "tag": "span",
+        "content": "{{ props.value }}",
+        "style": { "color": "{{ props.tone }}", "fontSize": "24px", "fontWeight": 800, "fontVariantNumeric": "tabular-nums" }
+      },
+      {
+        "tag": "span",
+        "content": "{{ props.label }}",
+        "style": { "color": "#94a3b8", "fontSize": "16px", "fontWeight": 600 }
+      }
+    ]
+  }
+}

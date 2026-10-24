@@ -1,0 +1,78 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Plugin 03 - Sine Motion",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#080c14"
+  },
+  "scenes": [
+    {
+      "id": "waves",
+      "duration": "5s",
+      "background": "#080c14",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "row",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "gap": "36px",
+            "width": "1920px",
+            "height": "1080px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "attrs": { "phase": 0, "speed": 2.2, "amp": 46 },
+              "style": {
+                "width": "44px", "height": "44px", "backgroundColor": "#38bdf8", "borderRadius": "999px",
+                "transform": "={{ `translateY(${round(sin(t * props.speed + props.phase * 0.9) * props.amp, 2)}px)` }}",
+                "opacity": "={{ 0.45 + 0.55 * (0.5 + 0.5 * sin(t * props.speed + props.phase)) }}"
+              }
+            },
+            {
+              "tag": "div",
+              "attrs": { "phase": 1, "speed": 2.6, "amp": 60 },
+              "style": {
+                "width": "44px", "height": "44px", "backgroundColor": "#818cf8", "borderRadius": "999px",
+                "transform": "={{ `translateY(${round(sin(t * props.speed + props.phase * 0.9) * props.amp, 2)}px)` }}",
+                "opacity": "={{ 0.45 + 0.55 * (0.5 + 0.5 * sin(t * props.speed + props.phase)) }}"
+              }
+            },
+            {
+              "tag": "div",
+              "attrs": { "phase": 2, "speed": 3.0, "amp": 74 },
+              "style": {
+                "width": "44px", "height": "44px", "backgroundColor": "#a78bfa", "borderRadius": "999px",
+                "transform": "={{ `translateY(${round(sin(t * props.speed + props.phase * 0.9) * props.amp, 2)}px)` }}",
+                "opacity": "={{ 0.45 + 0.55 * (0.5 + 0.5 * sin(t * props.speed + props.phase)) }}"
+              }
+            },
+            {
+              "tag": "div",
+              "attrs": { "phase": 3, "speed": 2.6, "amp": 60 },
+              "style": {
+                "width": "44px", "height": "44px", "backgroundColor": "#e879f9", "borderRadius": "999px",
+                "transform": "={{ `translateY(${round(sin(t * props.speed + props.phase * 0.9) * props.amp, 2)}px)` }}",
+                "opacity": "={{ 0.45 + 0.55 * (0.5 + 0.5 * sin(t * props.speed + props.phase)) }}"
+              }
+            },
+            {
+              "tag": "div",
+              "attrs": { "phase": 4, "speed": 2.2, "amp": 46 },
+              "style": {
+                "width": "44px", "height": "44px", "backgroundColor": "#f43f5e", "borderRadius": "999px",
+                "transform": "={{ `translateY(${round(sin(t * props.speed + props.phase * 0.9) * props.amp, 2)}px)` }}",
+                "opacity": "={{ 0.45 + 0.55 * (0.5 + 0.5 * sin(t * props.speed + props.phase)) }}"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

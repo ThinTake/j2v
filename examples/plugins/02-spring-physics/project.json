@@ -1,0 +1,51 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Plugin 02 - Spring Physics",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#080c14"
+  },
+  "scenes": [
+    {
+      "id": "spring",
+      "duration": "4s",
+      "background": "#080c14",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "row",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "gap": "80px",
+            "width": "1920px",
+            "height": "1080px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "id": "soft",
+              "onFrame": "if !state.contains(\"x\") { state.x = 0.0; state.v = 0.0; } let target = 120.0; let force = (target - state.x) * 40.0; state.v = (state.v + force * dt) * 0.94; state.x += state.v * dt; #{ style: #{ transform: `translateY(${round(state.x, 2)}px)` } }",
+              "style": { "width": "120px", "height": "120px", "backgroundColor": "#38bdf8", "borderRadius": "28px" }
+            },
+            {
+              "tag": "div",
+              "id": "stiff",
+              "onFrame": "if !state.contains(\"x\") { state.x = 0.0; state.v = 0.0; } let target = 120.0; let force = (target - state.x) * 220.0; state.v = (state.v + force * dt) * 0.86; state.x += state.v * dt; #{ style: #{ transform: `translateY(${round(state.x, 2)}px)` } }",
+              "style": { "width": "120px", "height": "120px", "backgroundColor": "#f43f5e", "borderRadius": "999px" }
+            },
+            {
+              "tag": "div",
+              "id": "wobble",
+              "onFrame": "if !state.contains(\"a\") { state.a = 0.0; } state.a += dt; #{ style: #{ transform: `translateY(${round(sin(state.a * 5.0) * 40.0, 2)}px) rotate(${round(sin(state.a * 2.5) * 12.0, 2)}deg)` } }",
+              "style": { "width": "120px", "height": "120px", "backgroundColor": "#10b981", "borderRadius": "28px" }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

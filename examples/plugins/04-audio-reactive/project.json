@@ -1,0 +1,102 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Plugin 04 - Audio Reactive",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#080c14"
+  },
+  "scenes": [
+    {
+      "id": "groove",
+      "duration": "6s",
+      "background": "#080c14",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "gap": "36px",
+            "width": "1920px",
+            "height": "1080px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "id": "pulse",
+              "attrs": { "audioSrc": "../../assets/waveform-groove.wav" },
+              "onFrame": "#{ style: #{ transform: `scale(${1.0 + audio.rms * 0.35})`, opacity: `${0.75 + audio.peak * 0.25}` } }",
+              "style": {
+                "width": "120px",
+                "height": "120px",
+                "backgroundColor": "#a78bfa",
+                "borderRadius": "999px"
+              }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "alignItems": "flex-end",
+                "gap": "14px",
+                "height": "220px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": { "audioSrc": "../../assets/waveform-groove.wav", "band": 0 },
+                  "style": { "width": "48px", "height": "200px", "backgroundColor": "#38bdf8", "borderRadius": "12px", "transformOrigin": "center bottom", "transform": "={{ `scaleY(${clamp(0.12 + audio.bands[props.band] * 1.1, 0.12, 1.2)})` }}" }
+                },
+                {
+                  "tag": "div",
+                  "attrs": { "audioSrc": "../../assets/waveform-groove.wav", "band": 1 },
+                  "style": { "width": "48px", "height": "200px", "backgroundColor": "#38bdf8", "borderRadius": "12px", "transformOrigin": "center bottom", "transform": "={{ `scaleY(${clamp(0.12 + audio.bands[props.band] * 1.1, 0.12, 1.2)})` }}" }
+                },
+                {
+                  "tag": "div",
+                  "attrs": { "audioSrc": "../../assets/waveform-groove.wav", "band": 2 },
+                  "style": { "width": "48px", "height": "200px", "backgroundColor": "#818cf8", "borderRadius": "12px", "transformOrigin": "center bottom", "transform": "={{ `scaleY(${clamp(0.12 + audio.bands[props.band] * 1.1, 0.12, 1.2)})` }}" }
+                },
+                {
+                  "tag": "div",
+                  "attrs": { "audioSrc": "../../assets/waveform-groove.wav", "band": 3 },
+                  "style": { "width": "48px", "height": "200px", "backgroundColor": "#818cf8", "borderRadius": "12px", "transformOrigin": "center bottom", "transform": "={{ `scaleY(${clamp(0.12 + audio.bands[props.band] * 1.1, 0.12, 1.2)})` }}" }
+                },
+                {
+                  "tag": "div",
+                  "attrs": { "audioSrc": "../../assets/waveform-groove.wav", "band": 4 },
+                  "style": { "width": "48px", "height": "200px", "backgroundColor": "#a78bfa", "borderRadius": "12px", "transformOrigin": "center bottom", "transform": "={{ `scaleY(${clamp(0.12 + audio.bands[props.band] * 1.1, 0.12, 1.2)})` }}" }
+                },
+                {
+                  "tag": "div",
+                  "attrs": { "audioSrc": "../../assets/waveform-groove.wav", "band": 5 },
+                  "style": { "width": "48px", "height": "200px", "backgroundColor": "#a78bfa", "borderRadius": "12px", "transformOrigin": "center bottom", "transform": "={{ `scaleY(${clamp(0.12 + audio.bands[props.band] * 1.1, 0.12, 1.2)})` }}" }
+                },
+                {
+                  "tag": "div",
+                  "attrs": { "audioSrc": "../../assets/waveform-groove.wav", "band": 6 },
+                  "style": { "width": "48px", "height": "200px", "backgroundColor": "#e879f9", "borderRadius": "12px", "transformOrigin": "center bottom", "transform": "={{ `scaleY(${clamp(0.12 + audio.bands[props.band] * 1.1, 0.12, 1.2)})` }}" }
+                },
+                {
+                  "tag": "div",
+                  "attrs": { "audioSrc": "../../assets/waveform-groove.wav", "band": 7 },
+                  "style": { "width": "48px", "height": "200px", "backgroundColor": "#e879f9", "borderRadius": "12px", "transformOrigin": "center bottom", "transform": "={{ `scaleY(${clamp(0.12 + audio.bands[props.band] * 1.1, 0.12, 1.2)})` }}" }
+                }
+              ]
+            },
+            {
+              "tag": "span",
+              "content": "AUDIO REACTIVE  •  RMS PULSE + 8-BAND SPECTRUM",
+              "style": { "color": "#64748b", "fontSize": "20px", "fontWeight": 600 }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

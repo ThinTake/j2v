@@ -1,0 +1,68 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Template 03 - Badge Row",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#080c14"
+  },
+  "templates": {
+    "stat-badge": "templates/stat-badge.json"
+  },
+  "scenes": [
+    {
+      "id": "badges",
+      "duration": "3s",
+      "background": "#080c14",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "gap": "24px",
+            "width": "1920px",
+            "height": "1080px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Release v2.4",
+              "style": { "color": "#f8fafc", "fontSize": "54px", "fontWeight": 800 }
+            },
+            {
+              "tag": "div",
+              "style": { "display": "flex", "flexDirection": "row", "gap": "16px" },
+              "children": [
+                {
+                  "tag": "stat-badge",
+                  "id": "b1",
+                  "start": "0.2s",
+                  "animationIn": { "preset": "fadeIn", "duration": "0.5s" },
+                  "attrs": { "label": "tests passing", "value": "248", "tone": "#10b981" }
+                },
+                {
+                  "tag": "stat-badge",
+                  "id": "b2",
+                  "start": "0.4s",
+                  "animationIn": { "preset": "fadeIn", "duration": "0.5s" },
+                  "attrs": { "label": "coverage", "value": "92%", "tone": "#38bdf8" }
+                },
+                {
+                  "tag": "stat-badge",
+                  "id": "b3",
+                  "start": "0.6s",
+                  "animationIn": { "preset": "fadeIn", "duration": "0.5s" },
+                  "attrs": { "label": "open issues", "value": "3" }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

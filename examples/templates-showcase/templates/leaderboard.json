@@ -5,7 +5,7 @@
     "rows": { "type": "array", "required": true },
     "stagger": { "type": "number", "default": 0.12 }
   },
-  "inlineScript": "fn render_rows(rows, stagger) { let out = []; let rank = 0; for (row, idx) in rows { if row.score > 0 { rank += 1; out.push(fragment(\"row_item\", #{ row: row, idx: idx, rank: rank, delay: `${idx * stagger}s` })); } } out }",
+  "inlineScript": "fn render_rows(rows, stagger) { let out = []; let rank = 0; for (row, idx) in rows { if get(row, \"score\", 0) > 0 { rank += 1; out.push(fragment(\"row_item\", #{ row: row, idx: idx, rank: rank, delay: `${idx * stagger}s` })); } } out }",
   "root": {
     "tag": "div",
     "id": "board",

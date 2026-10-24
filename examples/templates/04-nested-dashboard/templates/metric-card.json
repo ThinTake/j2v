@@ -1,0 +1,44 @@
+{
+  "name": "metric-card",
+  "description": "Metric card composing a stat-badge plus a delayed footnote (relative timeline refs are namespaced per instance).",
+  "props": {
+    "title": { "type": "string", "required": true },
+    "value": { "type": "string", "required": true },
+    "tone": { "type": "color", "default": "#38bdf8" },
+    "note": { "type": "string", "default": "" }
+  },
+  "root": {
+    "tag": "div",
+    "id": "card",
+    "style": {
+      "display": "flex",
+      "flexDirection": "column",
+      "gap": "14px",
+      "padding": "28px",
+      "backgroundColor": "#0f172a",
+      "borderRadius": "20px",
+      "border": "1px solid #1e293b",
+      "width": "560px"
+    },
+    "children": [
+      {
+        "tag": "h2",
+        "content": "{{ props.title }}",
+        "style": { "color": "#f8fafc", "fontSize": "28px", "fontWeight": 700 }
+      },
+      {
+        "tag": "stat-badge",
+        "id": "badge",
+        "animationIn": { "preset": "fadeIn", "duration": "0.4s" },
+        "attrs": { "label": "current", "value": "{{ props.value }}", "tone": "{{ props.tone }}" }
+      },
+      {
+        "tag": "span",
+        "id": "note",
+        "start": "badge@end + 0.3s",
+        "content": "{{ props.note }}",
+        "style": { "color": "#64748b", "fontSize": "16px" }
+      }
+    ]
+  }
+}

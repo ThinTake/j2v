@@ -60,123 +60,18 @@ pub fn run_validate_command(project_path: &Path, json: bool) {
     };
 
     let base_dir = project_path.parent().unwrap_or_else(|| Path::new("."));
-    let (target_val, bundle_err) = match j2v_types::bundle_project_value(&val, base_dir) {
-        Ok(b) => (b, None),
-        Err(e) => (val.clone(), Some(e)),
+    let bundle_err = match j2v_types::bundle_project_value(&val, base_dir) {
+        Ok(_) => None,
+        Err(e) => Some(e),
     };
 
     // ---- template-aware checks (usage + expansion) ----
-    let mut template_issues: Vec<j2v_types::ValidationError> = Vec::new();
-    let mut expanded_val: Option<serde_json::Value> = None;
-    let registry;
-    let registry_ok;
-    {
-        let engine = j2v_template::create_engine();
-        let explicit: std::collections::HashMap<String, j2v_types::TemplateSource> =
-            match target_val.get("templates") {
-                None => Default::default(),
-                Some(t) => match serde_json::from_value::<
-                    std::collections::HashMap<String, j2v_types::TemplateSource>,
-                >(t.clone())
-                {
-                    Ok(m) => m,
-                    Err(e) => {
-                        template_issues.push(j2v_types::ValidationError {
-                            path: "/templates".to_string(),
-                            message: format!("Invalid 'templates' map: {}", e),
-                            severity: j2v_types::ValidationSeverity::Error,
-                            suggestion: Some(
-                                "Use \"tag\": \"path/to/template.json\" or \"tag\": {\"src\": ..., \"script\": ...}."
-                                    .to_string(),
-                            ),
-                            scene: None,
-                            scene_index: None,
-                            node_id: None,
-                            node_tag: None,
-                        });
-                        Default::default()
-                    }
-                },
-            };
-        (registry, registry_ok) = match j2v_template::TemplateRegistry::load(&engine, &explicit, base_dir) {
-            Ok(r) => (r, true),
-            Err(e) => {
-                template_issues.push(e.to_validation_error());
-                (j2v_template::TemplateRegistry::default(), false)
-            }
-        };
-
-        // Usage checks against the raw (bundled, unexpanded) tree.
-        // Skipped when the registry itself failed to load (the load error
-        // already explains the cause; anything else would be noise).
-        if registry_ok {
-            template_issues.extend(j2v_template::check_template_usage(&target_val, &registry));
-        }
-
-        // Always expand (even with zero templates): `={{ }}` / `onFrame`
-        // hoisting must run so typed fields keep parsing. Custom tags with
-        // an empty registry produce actionable template errors here.
-        // Skipped when the registry failed to load (error already reported).
-        if registry_ok {
-            let mut to_expand = target_val.clone();
-            match j2v_template::expander::expand_project_value(
-                &mut to_expand,
-                &registry,
-                &engine,
-                &Default::default(),
-            ) {
-                Ok(stats) => {
-                    for w in stats.warnings {
-                        template_issues.push(j2v_types::ValidationError {
-                            path: w.at,
-                            message: w.message,
-                            severity: j2v_types::ValidationSeverity::Warning,
-                            suggestion: w.suggestion,
-                            scene: None,
-                            scene_index: None,
-                            node_id: None,
-                            node_tag: None,
-                        });
-                    }
-                    expanded_val = Some(to_expand);
-                }
-                Err(e) => {
-                    // Prop/slot usage errors are already reported with better
-                    // paths by the usage check above — only surface expansion
-                    // problems it cannot see (Rhai syntax, recursion, ...).
-                    let owned = matches!(
-                        e.code(),
-                        "template-missing-prop"
-                            | "template-prop-type"
-                            | "template-unknown-prop"
-                            | "template-unknown-slot"
-                    );
-                    if !owned {
-                        template_issues.push(e.to_validation_error());
-                    }
-                }
-            }
-        }
-    }
-
-    // Validate the expanded tree when available (custom tags are gone, so
-    // core validation sees pure primitives); otherwise validate raw.
-    let mut report = validate_project_value(expanded_val.as_ref().unwrap_or(&target_val));
-    if expanded_val.is_none() && registry_ok && !registry.is_empty() {
-        // Expansion failed: the raw tree still carries custom tags. Core
-        // validation would misleadingly flag registered templates as unknown
-        // tags, so drop exactly those warnings (genuinely unknown tags like
-        // typos are still reported, with template suggestions).
-        report.warnings.retain(|w| {
-            if !w.message.starts_with("Unknown node tag") {
-                return true;
-            }
-            match &w.node_tag {
-                Some(t) => registry.get(t).is_none(),
-                None => true,
-            }
-        });
-    }
+    // `prepare_validation_tree_from_value` bundles, checks template usage,
+    // and expands; core validation then runs on the expanded tree (custom
+    // tags gone, pure primitives), with template diagnostics merged in.
+    let tree = crate::project_load::prepare_validation_tree_from_value(&val, base_dir);
+    let mut report = validate_project_value(&tree.target);
+    report = crate::project_load::merge_validation_report(report, &tree);
     if let Some(e) = bundle_err {
         report.errors.push(j2v_types::ValidationError {
             path: "/scenes".to_string(),
@@ -189,16 +84,6 @@ pub fn run_validate_command(project_path: &Path, json: bool) {
             node_tag: None,
         });
         report.success = false;
-    }
-    // Merge template issues (usage + expansion) into the report.
-    for issue in template_issues {
-        match issue.severity {
-            j2v_types::ValidationSeverity::Error => {
-                report.errors.push(issue);
-                report.success = false;
-            }
-            j2v_types::ValidationSeverity::Warning => report.warnings.push(issue),
-        }
     }
 
     if json {

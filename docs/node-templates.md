@@ -264,7 +264,30 @@ Optional data: `get(obj, key, default)` — a missing key (or `()`) yields
 (`if get(row, "highlight", false) { ... }`). Plain `== true` / `== ""`
 comparisons against possibly-missing fields are equally safe.
 
-## 7. CLI integration
+## 7. Examples
+
+Reusable-template examples (one scene each) live in `examples/templates/`:
+
+| Example | Shows |
+| ------- | ----- |
+| `01-slotted-card` | props + defaults, named slots with fallback content, caller style merging, staggered `animationIn` |
+| `02-data-leaderboard` | Rhai `for` loop + `fragment()`, `if` filtering, running ranks, `format_compact`, per-row stagger delays |
+| `03-badge-row` | tiny reusable component, default prop values, multiple timed instances |
+| `04-nested-dashboard` | templates composing templates, scope chaining, per-instance ID namespacing with relative timeline refs |
+
+Rhai plugin / frame-dynamics examples (one scene each) live in `examples/plugins/`:
+
+| Example | Shows |
+| ------- | ----- |
+| `01-reactive-counter` | `={{ }}` content + style expressions, easing + formatting stdlib, no `onFrame` needed |
+| `02-spring-physics` | stateful `onFrame` spring integrators (soft/stiff) + sine wobble |
+| `03-sine-motion` | math-driven motion from per-node params (`t`, `sin`, phase offsets, opacity pulses) |
+| `04-audio-reactive` | `audioSrc` RMS pulse + 8-band spectrum bars from `examples/assets/waveform-groove.wav` |
+
+Validate any of them with `j2v validate <dir>/project.json` and preview
+with `j2v frame <dir>/project.json --time 2s -o out.png`.
+
+## 8. CLI integration
 
 - `j2v render/frame/strip/duration/inspect` all load templates and
   pre-bake automatically (warnings print to stderr; `--json` stays clean).
