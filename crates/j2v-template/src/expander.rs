@@ -874,13 +874,45 @@ fn is_unresolved_expression(v: &Value) -> bool {
     }
 }
 
+/// Inlines a single object's `onFrame` file reference if present.
+fn resolve_onframe_node(
+    obj: &mut serde_json::Map<String, Value>,
+    base_dir: &Path,
+    at: &str,
+) -> TemplateResult<()> {
+    if let Some(hook) = obj.get("onFrame").and_then(|v| v.as_str()) {
+        if let Some(rel) = hook.strip_prefix("file:") {
+            let rel = rel.trim();
+            let path = crate::registry::join_contained(base_dir, rel).ok_or_else(|| {
+                TemplateError::InvalidDefinition {
+                    path: base_dir.display().to_string(),
+                    reason: format!(
+                        "onFrame file '{}' escapes its directory at {}",
+                        rel, at
+                    ),
+                }
+            })?;
+            let src = std::fs::read_to_string(&path).map_err(|e| TemplateError::Io {
+                path: path.display().to_string(),
+                reason: e.to_string(),
+            })?;
+            obj.insert("onFrame".to_string(), Value::String(src));
+        }
+    }
+    Ok(())
+}
+
 /// Inlines `onFrame` file references so frame hooks can live in standalone
 /// `.rhai` files: `"onFrame": "file:scripts/pulse.rhai"` loads the file
 /// (relative to `base_dir`) and uses its full content as the hook body.
 /// Helpers can live in the same file (re-defined per frame, cheap) or in
-/// the template's `script`/`inlineScript`. Subtrees rooted at registered
-/// template tags are skipped when `registry` is given — they resolve
-/// against their own template directory during their own expansion.
+/// the template's `script`/`inlineScript`.
+///
+/// Any `onFrame` on the node itself is inlined first (so caller-provided
+/// `file:` hooks overriding template roots resolve against `base_dir`).
+/// Child subtrees rooted at registered template tags are skipped when
+/// `registry` is given — they resolve against their own template directory
+/// during their own expansion.
 /// Idempotent: already-inlined hooks are plain Rhai source.
 fn resolve_onframe_files(
     value: &mut Value,
@@ -888,31 +920,13 @@ fn resolve_onframe_files(
     registry: Option<&TemplateRegistry>,
     at: &str,
 ) -> TemplateResult<()> {
+    if let Some(obj) = value.as_object_mut() {
+        resolve_onframe_node(obj, base_dir, at)?;
+    }
     if let Some(tag) = value.get("tag").and_then(|v| v.as_str()) {
         if let Some(reg) = registry {
             if reg.get(tag).is_some() {
                 return Ok(());
-            }
-        }
-    }
-    if let Some(obj) = value.as_object_mut() {
-        if let Some(hook) = obj.get("onFrame").and_then(|v| v.as_str()) {
-            if let Some(rel) = hook.strip_prefix("file:") {
-                let rel = rel.trim();
-                let path = crate::registry::join_contained(base_dir, rel).ok_or_else(|| {
-                    TemplateError::InvalidDefinition {
-                        path: base_dir.display().to_string(),
-                        reason: format!(
-                            "onFrame file '{}' escapes its directory at {}",
-                            rel, at
-                        ),
-                    }
-                })?;
-                let src = std::fs::read_to_string(&path).map_err(|e| TemplateError::Io {
-                    path: path.display().to_string(),
-                    reason: e.to_string(),
-                })?;
-                obj.insert("onFrame".to_string(), Value::String(src));
             }
         }
     }
@@ -1416,31 +1430,11 @@ impl<'a> ExpanderLite<'a> {
                 // `onFrame` file refs inside fragments resolve vs the
                 // template directory (kept raw here would fail typed parse
                 // downstream, since only `file:` strings are schema-valid).
-                if let Some(hook) = map.get("onFrame").and_then(|v| v.as_str()) {
-                    if let Some(rel) = hook.strip_prefix("file:") {
-                        let base = std::path::PathBuf::from(def_path)
-                            .parent()
-                            .map(|p| p.to_path_buf())
-                            .unwrap_or_else(|| std::path::PathBuf::from("."));
-                        let rel = rel.trim();
-                        let path = crate::registry::join_contained(&base, rel).ok_or_else(|| {
-                            TemplateError::InvalidDefinition {
-                                path: base.display().to_string(),
-                                reason: format!(
-                                    "onFrame file '{}' escapes its directory at {}",
-                                    rel, at
-                                ),
-                            }
-                        })?;
-                        let src = std::fs::read_to_string(&path).map_err(|e| {
-                            TemplateError::Io {
-                                path: path.display().to_string(),
-                                reason: e.to_string(),
-                            }
-                        })?;
-                        map.insert("onFrame".to_string(), Value::String(src));
-                    }
-                }
+                let base = std::path::PathBuf::from(def_path)
+                    .parent()
+                    .map(|p| p.to_path_buf())
+                    .unwrap_or_else(|| std::path::PathBuf::from("."));
+                resolve_onframe_node(map, &base, at)?;
                 // Children first with splice semantics, then other fields.
                 if let Some(children) = map.get_mut("children").and_then(|v| v.as_array_mut()) {
                     let mut spliced: Vec<Value> = Vec::with_capacity(children.len());

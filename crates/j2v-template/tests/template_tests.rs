@@ -829,6 +829,84 @@ fn onframe_file_inside_template_uses_template_dir() {
     assert!(root.on_frame.as_deref().unwrap().contains("from-file"));
 }
 
+#[test]
+fn onframe_file_on_template_instance_resolves_vs_project_dir() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(dir.path().join("hooks")).unwrap();
+    std::fs::write(
+        dir.path().join("hooks").join("override.rhai"),
+        "#{ content: `caller-${props.title}` }",
+    )
+    .unwrap();
+    write_template(
+        dir.path(),
+        "card",
+        r#"{
+            "props": { "title": { "type": "string", "default": "default" } },
+            "root": { "tag": "div", "content": "base" }
+        }"#,
+    );
+    let raw = json!({
+        "version": "1.0",
+        "meta": { "title": "t", "width": 640, "height": 480, "fps": 30 },
+        "scenes": [{ "id": "s", "duration": "1s", "nodes": [
+            { "tag": "card", "attrs": { "title": "custom" }, "onFrame": "file:hooks/override.rhai" }
+        ]}]
+    })
+    .to_string();
+    let (project, _) = parse_project_with_templates(&raw, dir.path()).unwrap();
+    let root = &project.scenes[0].nodes[0];
+    assert!(!root.on_frame.as_deref().unwrap().starts_with("file:"));
+    assert!(root.on_frame.as_deref().unwrap().contains("caller-"));
+    let mut resolved = j2v_timeline::resolve_project(&project).unwrap();
+    bake_resolved_project(&mut resolved, &j2v_audio::AudioCache::new()).unwrap();
+    let baked = resolved.scenes[0].nodes[0].node.baked_frames.as_ref().unwrap();
+    assert_eq!(baked.frames[0].content.as_deref().unwrap(), "caller-custom");
+}
+
+#[test]
+fn onframe_file_in_fragment_loop_uses_template_dir() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(dir.path().join("templates")).unwrap();
+    std::fs::write(
+        dir.path().join("templates").join("frag_hook.rhai"),
+        "#{ content: `item-${props.idx}` }",
+    )
+    .unwrap();
+    let template_json = r##"{
+        "props": { "count": { "type": "number", "default": 2 } },
+        "inlineScript": "fn make_items(n) {\n  let out = [];\n  for i in 0..n {\n    out.push(fragment(\"row\", #{ idx: i }));\n  }\n  out\n}",
+        "root": {
+            "tag": "div",
+            "children": ["{{ make_items(props.count) }}"]
+        },
+        "fragments": {
+            "row": {
+                "tag": "span",
+                "attrs": { "idx": "{{ idx }}" },
+                "onFrame": "file:frag_hook.rhai"
+            }
+        }
+    }"##;
+    write_template(dir.path(), "list", &template_json);
+    let raw = json!({
+        "version": "1.0",
+        "meta": { "title": "t", "width": 640, "height": 480, "fps": 30 },
+        "scenes": [{ "id": "s", "duration": "1s", "nodes": [{ "tag": "list" }] }]
+    })
+    .to_string();
+    let (project, _) = parse_project_with_templates(&raw, dir.path()).unwrap();
+    let list_root = &project.scenes[0].nodes[0];
+    assert_eq!(list_root.children.len(), 2);
+    let child0 = &list_root.children[0];
+    assert!(!child0.on_frame.as_deref().unwrap().starts_with("file:"));
+    assert!(child0.on_frame.as_deref().unwrap().contains("item-"));
+    let mut resolved = j2v_timeline::resolve_project(&project).unwrap();
+    bake_resolved_project(&mut resolved, &j2v_audio::AudioCache::new()).unwrap();
+    let baked = resolved.scenes[0].nodes[0].children[0].node.baked_frames.as_ref().unwrap();
+    assert_eq!(baked.frames[0].content.as_deref().unwrap(), "item-0");
+}
+
 // ---------------------------------------------------------------------------
 // Loader
 // ---------------------------------------------------------------------------
