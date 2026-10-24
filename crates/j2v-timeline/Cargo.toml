@@ -6,6 +6,7 @@ license.workspace = true
 
 [dependencies]
 j2v-types.workspace = true
+j2v-css.workspace = true
 nom.workspace = true
 thiserror.workspace = true
 serde.workspace = true

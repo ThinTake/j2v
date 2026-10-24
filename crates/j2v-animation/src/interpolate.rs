@@ -7,7 +7,7 @@ use j2v_types::style::{
     Style, TextDecoration, Visibility, WordBreak,
 };
 use j2v_types::values::{BoxEdges, Color, LengthPercentage, LengthPercentageAuto};
-use crate::color::lerp_color_oklab;
+use crate::color::{lerp_color, ColorLerpOpts, ColorSpace, HueInterp};
 use crate::easing::Easing;
 use crate::transform::{parse_px_or_float, DecomposedTransform};
 
@@ -172,6 +172,16 @@ fn object_fit_name(fit: ObjectFit) -> &'static str {
 
 /// Interpolates two CSS string representations (colors, transforms, lengths, etc.).
 pub fn lerp_css_string(s1: &str, s2: &str, t: f32) -> String {
+    lerp_css_string_with_opts(s1, s2, t, ColorLerpOpts::default())
+}
+
+/// Same as [`lerp_css_string`] with explicit perceptual color options.
+pub fn lerp_css_string_with_opts(
+    s1: &str,
+    s2: &str,
+    t: f32,
+    opts: ColorLerpOpts,
+) -> String {
     let t = t.clamp(0.0, 1.0);
     let trimmed1 = s1.trim();
     let trimmed2 = s2.trim();
@@ -185,7 +195,7 @@ pub fn lerp_css_string(s1: &str, s2: &str, t: f32) -> String {
     };
     if is_color_value(trimmed1) && is_color_value(trimmed2) {
         if let (Some(c1), Some(c2)) = (Color::parse(trimmed1), Color::parse(trimmed2)) {
-            let c = lerp_color_oklab(c1, c2, t);
+            let c = lerp_color(c1, c2, t, opts);
             return c.to_string();
         }
     }
@@ -265,9 +275,19 @@ pub fn lerp_property(
     fallback: &str,
     t: f32,
 ) -> String {
+    lerp_property_with_opts(from, to, fallback, t, ColorLerpOpts::default())
+}
+
+pub fn lerp_property_with_opts(
+    from: Option<&serde_json::Value>,
+    to: &serde_json::Value,
+    fallback: &str,
+    t: f32,
+    opts: ColorLerpOpts,
+) -> String {
     let to_str = json_val_to_str(to);
     let from_str = from.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
-    lerp_css_string(&from_str, &to_str, t)
+    lerp_css_string_with_opts(&from_str, &to_str, t, opts)
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -379,6 +399,15 @@ fn parse_shadow_item(s: &str) -> Option<ParsedShadow> {
 }
 
 pub fn lerp_box_shadow(from_str: &str, to_str: &str, t: f32) -> String {
+    lerp_box_shadow_with_opts(from_str, to_str, t, ColorLerpOpts::default())
+}
+
+pub fn lerp_box_shadow_with_opts(
+    from_str: &str,
+    to_str: &str,
+    t: f32,
+    opts: ColorLerpOpts,
+) -> String {
     let t = t.clamp(0.0, 1.0);
     let s1 = from_str.trim();
     let s2 = to_str.trim();
@@ -405,7 +434,7 @@ pub fn lerp_box_shadow(from_str: &str, to_str: &str, t: f32) -> String {
             _ => false,
         });
         if texts_match {
-            return lerp_css_string(s1, s2, t);
+            return lerp_css_string_with_opts(s1, s2, t, opts);
         }
     }
 
@@ -413,7 +442,7 @@ pub fn lerp_box_shadow(from_str: &str, to_str: &str, t: f32) -> String {
     let mut list2 = if is_none2 { Vec::new() } else { parse_shadow_list(s2) };
 
     if (!is_none1 && list1.is_empty()) || (!is_none2 && list2.is_empty()) {
-        return lerp_css_string(s1, s2, t);
+        return lerp_css_string_with_opts(s1, s2, t, opts);
     }
 
     if list1.is_empty() {
@@ -460,7 +489,7 @@ pub fn lerp_box_shadow(from_str: &str, to_str: &str, t: f32) -> String {
             let blur = (s1.blur + (s2.blur - s1.blur) * t).max(0.0);
             let spread = s1.spread + (s2.spread - s1.spread) * t;
             let has_spread = s1.has_spread || s2.has_spread;
-            let color = lerp_color_oklab(s1.color, s2.color, t);
+            let color = lerp_color(s1.color, s2.color, t, opts);
 
             let mut out = String::new();
             if inset {
@@ -606,6 +635,15 @@ pub fn evaluate_property_animations(
 
         let easing_fn = anim.easing.as_deref().map(Easing::parse).unwrap_or(Easing::EaseInOut);
         let eased_t = easing_fn.evaluate(t);
+        let color_opts = ColorLerpOpts {
+            space: anim
+                .color_space
+                .as_deref()
+                .map(ColorSpace::parse)
+                .unwrap_or_default(),
+            hue: anim.hue.as_deref().map(HueInterp::parse).unwrap_or_default(),
+            premultiply_alpha: true,
+        };
 
         for (prop, kf) in &anim.properties {
             let prop_key = animation_property_key(prop);
@@ -709,7 +747,7 @@ pub fn evaluate_property_animations(
                     let from_b = from_val.and_then(|v| v.as_bool()).unwrap_or(false);
                     serde_json::json!(if eased_t >= 0.5 { to_b } else { from_b })
                 } else {
-                    let lerped_str = lerp_property(from_val, to_val, &fallback_str, eased_t);
+                    let lerped_str = lerp_property_with_opts(from_val, to_val, &fallback_str, eased_t, color_opts);
                     serde_json::json!(lerped_str)
                 };
 
@@ -768,11 +806,11 @@ pub fn evaluate_property_animations(
             match prop_clean.as_str() {
                 "transform" => {
                     let fallback = style.transform.as_deref().unwrap_or("none");
-                    style.transform = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                    style.transform = Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
                 }
                 "transformorigin" => {
                     let fallback = style.transform_origin.as_deref().unwrap_or("center");
-                    style.transform_origin = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                    style.transform_origin = Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
                 }
                 "perspective" => {
                     let fallback = style
@@ -783,7 +821,7 @@ pub fn evaluate_property_animations(
                             Perspective::Length(s) => s.clone(),
                         })
                         .unwrap_or_else(|| "none".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if val_str.trim().eq_ignore_ascii_case("none") {
                         style.perspective = None;
                     } else if let Ok(px) = parse_px_or_float(&val_str) {
@@ -793,11 +831,11 @@ pub fn evaluate_property_animations(
                 "perspectiveorigin" => {
                     let fallback = style.perspective_origin.as_deref().unwrap_or("50% 50%");
                     style.perspective_origin =
-                        Some(lerp_property(from_val, to_val, fallback, eased_t));
+                        Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
                 }
                 "opacity" => {
                     let fallback = style.opacity.map(|o| format!("{}", o)).unwrap_or_else(|| "1".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Ok(v) = val_str.parse::<f32>() {
                         style.opacity = Some(v);
                     }
@@ -832,14 +870,14 @@ pub fn evaluate_property_animations(
                     // the endpoints as floats). Round the interpolated value
                     // so stacking order updates as the animation progresses.
                     let fallback = style.z_index.map(|z| z.to_string()).unwrap_or_else(|| "0".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Ok(v) = val_str.parse::<f32>() {
                         style.z_index = Some(v.round() as i32);
                     }
                 }
                 "order" => {
                     let fallback = style.order.map(|o| o.to_string()).unwrap_or_else(|| "0".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Ok(v) = val_str.parse::<f32>() {
                         style.order = Some(v.round() as i32);
                     }
@@ -850,7 +888,7 @@ pub fn evaluate_property_animations(
                         .map(|c| c.to_string())
                         .or_else(|| style.background.clone())
                         .unwrap_or_else(|| "#000000".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(c) = Color::parse(&val_str) {
                         style.background_color = Some(c);
                     }
@@ -859,49 +897,49 @@ pub fn evaluate_property_animations(
                 "backgroundsize" => {
                     let fallback = style.background_size.as_deref().unwrap_or("auto");
                     style.background_size =
-                        Some(lerp_property(from_val, to_val, fallback, eased_t));
+                        Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
                 }
                 "backgroundposition" => {
                     let fallback = style.background_position.as_deref().unwrap_or("0% 0%");
                     style.background_position =
-                        Some(lerp_property(from_val, to_val, fallback, eased_t));
+                        Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
                 }
                 "color" => {
                     let fallback = style.color.map(|c| c.to_string()).unwrap_or_else(|| "#ffffff".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(c) = Color::parse(&val_str) {
                         style.color = Some(c);
                     }
                 }
                 "filter" => {
                     let fallback = style.filter.as_deref().unwrap_or("none");
-                    style.filter = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                    style.filter = Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
                 }
                 "backdropfilter" => {
                     let fallback = style.backdrop_filter.as_deref().unwrap_or("none");
-                    style.backdrop_filter = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                    style.backdrop_filter = Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
                 }
                 "outline" => {
                     let fallback = style.outline.as_deref().unwrap_or("none");
-                    style.outline = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                    style.outline = Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
                 }
                 "outlineoffset" => {
                     let fallback = style.outline_offset.map(|o| format!("{}px", o)).unwrap_or_else(|| "0px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Ok(px) = parse_px_or_float(&val_str) {
                         style.outline_offset = Some(px.into());
                     }
                 }
                 "outlinewidth" => {
                     let fallback = style.outline_width.map(|w| format!("{}px", w)).unwrap_or_else(|| "1px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Ok(px) = parse_px_or_float(&val_str) {
                         style.outline_width = Some(px.into());
                     }
                 }
                 "outlinecolor" => {
                     let fallback = style.outline_color.map(|c| c.to_string()).unwrap_or_else(|| "#ffffff".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(c) = Color::parse(&val_str) {
                         style.outline_color = Some(c);
                     }
@@ -911,7 +949,7 @@ pub fn evaluate_property_animations(
                         .border_radius
                         .map(format_length_percentage)
                         .unwrap_or_else(|| "0px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lp) = parse_length_percentage(&val_str) {
                         style.border_radius = Some(lp);
                     }
@@ -921,7 +959,7 @@ pub fn evaluate_property_animations(
                         .border_top_left_radius
                         .map(format_length_percentage)
                         .unwrap_or_else(|| "0px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lp) = parse_length_percentage(&val_str) {
                         style.border_top_left_radius = Some(lp);
                     }
@@ -931,7 +969,7 @@ pub fn evaluate_property_animations(
                         .border_top_right_radius
                         .map(format_length_percentage)
                         .unwrap_or_else(|| "0px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lp) = parse_length_percentage(&val_str) {
                         style.border_top_right_radius = Some(lp);
                     }
@@ -941,7 +979,7 @@ pub fn evaluate_property_animations(
                         .border_bottom_left_radius
                         .map(format_length_percentage)
                         .unwrap_or_else(|| "0px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lp) = parse_length_percentage(&val_str) {
                         style.border_bottom_left_radius = Some(lp);
                     }
@@ -951,14 +989,14 @@ pub fn evaluate_property_animations(
                         .border_bottom_right_radius
                         .map(format_length_percentage)
                         .unwrap_or_else(|| "0px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lp) = parse_length_percentage(&val_str) {
                         style.border_bottom_right_radius = Some(lp);
                     }
                 }
                 "border" => {
                     let fallback = style.border.as_deref().unwrap_or("none");
-                    style.border = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                    style.border = Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
                 }
                 "bordertop" => {
                     let fallback = style
@@ -966,7 +1004,7 @@ pub fn evaluate_property_animations(
                         .as_deref()
                         .or(style.border.as_deref())
                         .unwrap_or("none");
-                    style.border_top = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                    style.border_top = Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
                 }
                 "borderright" => {
                     let fallback = style
@@ -974,7 +1012,7 @@ pub fn evaluate_property_animations(
                         .as_deref()
                         .or(style.border.as_deref())
                         .unwrap_or("none");
-                    style.border_right = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                    style.border_right = Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
                 }
                 "borderbottom" => {
                     let fallback = style
@@ -982,7 +1020,7 @@ pub fn evaluate_property_animations(
                         .as_deref()
                         .or(style.border.as_deref())
                         .unwrap_or("none");
-                    style.border_bottom = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                    style.border_bottom = Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
                 }
                 "borderleft" => {
                     let fallback = style
@@ -990,74 +1028,74 @@ pub fn evaluate_property_animations(
                         .as_deref()
                         .or(style.border.as_deref())
                         .unwrap_or("none");
-                    style.border_left = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                    style.border_left = Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
                 }
                 "borderwidth" => {
                     let fallback = style.border_width.map(|w| format!("{}px", w)).unwrap_or_else(|| "1px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Ok(px) = parse_px_or_float(&val_str) {
                         style.border_width = Some(px.into());
                     }
                 }
                 "bordertopwidth" => {
                     let fallback = style.border_top_width.map(|w| format!("{}px", w)).unwrap_or_else(|| "1px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Ok(px) = parse_px_or_float(&val_str) {
                         style.border_top_width = Some(px.into());
                     }
                 }
                 "borderrightwidth" => {
                     let fallback = style.border_right_width.map(|w| format!("{}px", w)).unwrap_or_else(|| "1px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Ok(px) = parse_px_or_float(&val_str) {
                         style.border_right_width = Some(px.into());
                     }
                 }
                 "borderbottomwidth" => {
                     let fallback = style.border_bottom_width.map(|w| format!("{}px", w)).unwrap_or_else(|| "1px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Ok(px) = parse_px_or_float(&val_str) {
                         style.border_bottom_width = Some(px.into());
                     }
                 }
                 "borderleftwidth" => {
                     let fallback = style.border_left_width.map(|w| format!("{}px", w)).unwrap_or_else(|| "1px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Ok(px) = parse_px_or_float(&val_str) {
                         style.border_left_width = Some(px.into());
                     }
                 }
                 "bordercolor" => {
                     let fallback = style.border_color.map(|c| c.to_string()).unwrap_or_else(|| "#ffffff".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(c) = Color::parse(&val_str) {
                         style.border_color = Some(c);
                     }
                 }
                 "bordertopcolor" => {
                     let fallback = style.border_top_color.map(|c| c.to_string()).unwrap_or_else(|| "#ffffff".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(c) = Color::parse(&val_str) {
                         style.border_top_color = Some(c);
                     }
                 }
                 "borderrightcolor" => {
                     let fallback = style.border_right_color.map(|c| c.to_string()).unwrap_or_else(|| "#ffffff".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(c) = Color::parse(&val_str) {
                         style.border_right_color = Some(c);
                     }
                 }
                 "borderbottomcolor" => {
                     let fallback = style.border_bottom_color.map(|c| c.to_string()).unwrap_or_else(|| "#ffffff".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(c) = Color::parse(&val_str) {
                         style.border_bottom_color = Some(c);
                     }
                 }
                 "borderleftcolor" => {
                     let fallback = style.border_left_color.map(|c| c.to_string()).unwrap_or_else(|| "#ffffff".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(c) = Color::parse(&val_str) {
                         style.border_left_color = Some(c);
                     }
@@ -1067,7 +1105,7 @@ pub fn evaluate_property_animations(
                         .font_size
                         .map(format_length_percentage)
                         .unwrap_or_else(|| "20px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lp) = parse_length_percentage(&val_str) {
                         style.font_size = Some(lp);
                     }
@@ -1101,7 +1139,7 @@ pub fn evaluate_property_animations(
                 }
                 "lineheight" => {
                     let fallback = style.line_height.map(|lh| format!("{}", lh)).unwrap_or_else(|| "1.2".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Ok(v) = val_str.parse::<f32>() {
                         style.line_height = Some(v.into());
                     }
@@ -1114,7 +1152,7 @@ pub fn evaluate_property_animations(
                     }
                     .map(format_length_percentage)
                     .unwrap_or_else(|| "0px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lp) = parse_length_percentage(&val_str) {
                         match prop_clean.as_str() {
                             "rowgap" => style.row_gap = Some(lp),
@@ -1131,7 +1169,7 @@ pub fn evaluate_property_animations(
                         .padding
                         .map(|p| format_box_edges(&p))
                         .unwrap_or_else(|| "0px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Ok(edges) =
                         serde_json::from_value::<BoxEdges>(serde_json::json!(val_str))
                     {
@@ -1144,7 +1182,7 @@ pub fn evaluate_property_animations(
                         .or_else(|| style.padding.map(|p| p.top))
                         .map(format_length_percentage)
                         .unwrap_or_else(|| "0px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lp) = parse_length_percentage(&val_str) {
                         style.padding_top = Some(lp);
                     }
@@ -1155,7 +1193,7 @@ pub fn evaluate_property_animations(
                         .or_else(|| style.padding.map(|p| p.right))
                         .map(format_length_percentage)
                         .unwrap_or_else(|| "0px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lp) = parse_length_percentage(&val_str) {
                         style.padding_right = Some(lp);
                     }
@@ -1166,7 +1204,7 @@ pub fn evaluate_property_animations(
                         .or_else(|| style.padding.map(|p| p.bottom))
                         .map(format_length_percentage)
                         .unwrap_or_else(|| "0px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lp) = parse_length_percentage(&val_str) {
                         style.padding_bottom = Some(lp);
                     }
@@ -1177,7 +1215,7 @@ pub fn evaluate_property_animations(
                         .or_else(|| style.padding.map(|p| p.left))
                         .map(format_length_percentage)
                         .unwrap_or_else(|| "0px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lp) = parse_length_percentage(&val_str) {
                         style.padding_left = Some(lp);
                     }
@@ -1187,7 +1225,7 @@ pub fn evaluate_property_animations(
                         .margin
                         .map(format_length_percentage_auto)
                         .unwrap_or_else(|| "0px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lpa) = parse_length_percentage_auto(&val_str) {
                         style.margin = Some(lpa);
                     }
@@ -1197,7 +1235,7 @@ pub fn evaluate_property_animations(
                         .margin_top
                         .map(format_length_percentage_auto)
                         .unwrap_or_else(|| "0px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lpa) = parse_length_percentage_auto(&val_str) {
                         style.margin_top = Some(lpa);
                     }
@@ -1207,7 +1245,7 @@ pub fn evaluate_property_animations(
                         .margin_right
                         .map(format_length_percentage_auto)
                         .unwrap_or_else(|| "0px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lpa) = parse_length_percentage_auto(&val_str) {
                         style.margin_right = Some(lpa);
                     }
@@ -1217,7 +1255,7 @@ pub fn evaluate_property_animations(
                         .margin_bottom
                         .map(format_length_percentage_auto)
                         .unwrap_or_else(|| "0px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lpa) = parse_length_percentage_auto(&val_str) {
                         style.margin_bottom = Some(lpa);
                     }
@@ -1227,7 +1265,7 @@ pub fn evaluate_property_animations(
                         .margin_left
                         .map(format_length_percentage_auto)
                         .unwrap_or_else(|| "0px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lpa) = parse_length_percentage_auto(&val_str) {
                         style.margin_left = Some(lpa);
                     }
@@ -1237,7 +1275,7 @@ pub fn evaluate_property_animations(
                         .flex_grow
                         .map(|v| format!("{}", v))
                         .unwrap_or_else(|| "0".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Ok(v) = val_str.parse::<f32>() {
                         style.flex_grow = Some(v);
                     }
@@ -1247,7 +1285,7 @@ pub fn evaluate_property_animations(
                         .flex_shrink
                         .map(|v| format!("{}", v))
                         .unwrap_or_else(|| "1".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Ok(v) = val_str.parse::<f32>() {
                         style.flex_shrink = Some(v);
                     }
@@ -1257,7 +1295,7 @@ pub fn evaluate_property_animations(
                         .flex_basis
                         .map(format_length_percentage_auto)
                         .unwrap_or_else(|| "auto".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lpa) = parse_length_percentage_auto(&val_str) {
                         style.flex_basis = Some(lpa);
                     }
@@ -1276,7 +1314,7 @@ pub fn evaluate_property_animations(
                     {
                         style.aspect_ratio = Some(r1 + (r2 - r1) * eased_t);
                     } else {
-                        let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                        let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                         if let Some(r) = parse_aspect_ratio(&val_str) {
                             style.aspect_ratio = Some(r);
                         }
@@ -1285,14 +1323,14 @@ pub fn evaluate_property_animations(
                 "objectposition" => {
                     let fallback = style.object_position.as_deref().unwrap_or("50% 50%");
                     style.object_position =
-                        Some(lerp_property(from_val, to_val, fallback, eased_t));
+                        Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
                 }
                 "objectfit" => {
                     let fallback = style
                         .object_fit
                         .map(object_fit_name)
                         .unwrap_or("fill");
-                    let val_str = lerp_property(from_val, to_val, fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts);
                     style.object_fit = match val_str.trim().to_ascii_lowercase().as_str() {
                         "fill" => Some(ObjectFit::Fill),
                         "contain" => Some(ObjectFit::Contain),
@@ -1309,7 +1347,7 @@ pub fn evaluate_property_animations(
                     }
                     .map(|v| v.to_string())
                     .unwrap_or_else(|| "0".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Ok(v) = val_str.parse::<f32>() {
                         let clamp = v.max(0.0).round() as usize;
                         if prop_clean == "maxlines" {
@@ -1324,7 +1362,7 @@ pub fn evaluate_property_animations(
                         .border_spacing
                         .map(format_length_percentage)
                         .unwrap_or_else(|| "0px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lp) = parse_length_percentage(&val_str) {
                         style.border_spacing = Some(lp);
                     }
@@ -1334,7 +1372,7 @@ pub fn evaluate_property_animations(
                         .width
                         .map(format_length_percentage_auto)
                         .unwrap_or_else(|| "auto".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lpa) = parse_length_percentage_auto(&val_str) {
                         style.width = Some(lpa);
                     }
@@ -1344,7 +1382,7 @@ pub fn evaluate_property_animations(
                         .height
                         .map(format_length_percentage_auto)
                         .unwrap_or_else(|| "auto".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lpa) = parse_length_percentage_auto(&val_str) {
                         style.height = Some(lpa);
                     }
@@ -1354,7 +1392,7 @@ pub fn evaluate_property_animations(
                         .min_width
                         .map(format_length_percentage_auto)
                         .unwrap_or_else(|| "auto".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lpa) = parse_length_percentage_auto(&val_str) {
                         style.min_width = Some(lpa);
                     }
@@ -1364,7 +1402,7 @@ pub fn evaluate_property_animations(
                         .min_height
                         .map(format_length_percentage_auto)
                         .unwrap_or_else(|| "auto".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lpa) = parse_length_percentage_auto(&val_str) {
                         style.min_height = Some(lpa);
                     }
@@ -1374,7 +1412,7 @@ pub fn evaluate_property_animations(
                         .max_width
                         .map(format_length_percentage_auto)
                         .unwrap_or_else(|| "auto".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lpa) = parse_length_percentage_auto(&val_str) {
                         style.max_width = Some(lpa);
                     }
@@ -1384,7 +1422,7 @@ pub fn evaluate_property_animations(
                         .max_height
                         .map(format_length_percentage_auto)
                         .unwrap_or_else(|| "auto".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lpa) = parse_length_percentage_auto(&val_str) {
                         style.max_height = Some(lpa);
                     }
@@ -1394,7 +1432,7 @@ pub fn evaluate_property_animations(
                         .top
                         .map(format_length_percentage_auto)
                         .unwrap_or_else(|| "auto".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lpa) = parse_length_percentage_auto(&val_str) {
                         style.top = Some(lpa);
                     }
@@ -1404,7 +1442,7 @@ pub fn evaluate_property_animations(
                         .bottom
                         .map(format_length_percentage_auto)
                         .unwrap_or_else(|| "auto".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lpa) = parse_length_percentage_auto(&val_str) {
                         style.bottom = Some(lpa);
                     }
@@ -1414,7 +1452,7 @@ pub fn evaluate_property_animations(
                         .left
                         .map(format_length_percentage_auto)
                         .unwrap_or_else(|| "auto".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lpa) = parse_length_percentage_auto(&val_str) {
                         style.left = Some(lpa);
                     }
@@ -1424,7 +1462,7 @@ pub fn evaluate_property_animations(
                         .right
                         .map(format_length_percentage_auto)
                         .unwrap_or_else(|| "auto".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lpa) = parse_length_percentage_auto(&val_str) {
                         style.right = Some(lpa);
                     }
@@ -1434,7 +1472,7 @@ pub fn evaluate_property_animations(
                         .x
                         .map(format_length_percentage_auto)
                         .unwrap_or_else(|| "auto".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lpa) = parse_length_percentage_auto(&val_str) {
                         style.x = Some(lpa);
                     }
@@ -1444,14 +1482,14 @@ pub fn evaluate_property_animations(
                         .y
                         .map(format_length_percentage_auto)
                         .unwrap_or_else(|| "auto".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lpa) = parse_length_percentage_auto(&val_str) {
                         style.y = Some(lpa);
                     }
                 }
                 "scale" => {
                     let fallback = "1";
-                    let val_str = lerp_property(from_val, to_val, fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts);
                     let cur_tf = style.transform.as_deref().unwrap_or("").trim();
                     if cur_tf.is_empty() || cur_tf == "none" {
                         style.transform = Some(format!("scale({})", val_str));
@@ -1461,7 +1499,7 @@ pub fn evaluate_property_animations(
                 }
                 "rotate" => {
                     let fallback = "0deg";
-                    let val_str = lerp_property(from_val, to_val, fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts);
                     let cur_tf = style.transform.as_deref().unwrap_or("").trim();
                     if cur_tf.is_empty() || cur_tf == "none" {
                         style.transform = Some(format!("rotate({})", val_str));
@@ -1473,7 +1511,7 @@ pub fn evaluate_property_animations(
                     let fallback = style.box_shadow.as_deref().unwrap_or("none");
                     let to_str = json_val_to_str(to_val);
                     let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
-                    style.box_shadow = Some(lerp_box_shadow(&from_str, &to_str, eased_t));
+                    style.box_shadow = Some(lerp_box_shadow_with_opts(&from_str, &to_str, eased_t, color_opts));
                 }
                 "backgroundclip" => {
                     let fallback = match style.background_clip {
@@ -1520,30 +1558,30 @@ pub fn evaluate_property_animations(
                 }
                 "clippath" => {
                     let fallback = style.clip_path.as_deref().unwrap_or("none");
-                    style.clip_path = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                    style.clip_path = Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
                 }
                 "mask" | "maskimage" => {
                     let fallback = style.mask_image.as_deref().or(style.mask.as_deref()).unwrap_or("none");
-                    style.mask_image = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                    style.mask_image = Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
                 }
                 "masksize" => {
                     let fallback = style.mask_size.as_deref().unwrap_or("auto");
-                    style.mask_size = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                    style.mask_size = Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
                 }
                 "maskposition" => {
                     let fallback = style.mask_position.as_deref().unwrap_or("0% 0%");
-                    style.mask_position = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                    style.mask_position = Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
                 }
                 "letterspacing" => {
                     let fallback = style.letter_spacing.map(|ls| format!("{}px", ls)).unwrap_or_else(|| "0px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Ok(px) = parse_px_or_float(&val_str) {
                         style.letter_spacing = Some(px.into());
                     }
                 }
                 "wordspacing" => {
                     let fallback = style.word_spacing.map(|ws| format!("{}px", ws)).unwrap_or_else(|| "0px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Ok(px) = parse_px_or_float(&val_str) {
                         style.word_spacing = Some(px.into());
                     }
@@ -1552,14 +1590,14 @@ pub fn evaluate_property_animations(
                     let fallback = style.text_shadow.as_deref().unwrap_or("none");
                     let to_str = json_val_to_str(to_val);
                     let from_str = from_val.map(json_val_to_str).unwrap_or_else(|| fallback.to_string());
-                    style.text_shadow = Some(lerp_box_shadow(&from_str, &to_str, eased_t));
+                    style.text_shadow = Some(lerp_box_shadow_with_opts(&from_str, &to_str, eased_t, color_opts));
                 }
                 "textstrokewidth" => {
                     let fallback = style
                         .text_stroke_width
                         .map(format_length_percentage)
                         .unwrap_or_else(|| "1px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lp) = parse_length_percentage(&val_str) {
                         style.text_stroke_width = Some(lp);
                     }
@@ -1569,21 +1607,21 @@ pub fn evaluate_property_animations(
                         .text_stroke_color
                         .map(|c| c.to_string())
                         .unwrap_or_else(|| "#ffffff".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(c) = Color::parse(&val_str) {
                         style.text_stroke_color = Some(c);
                     }
                 }
                 "textstroke" => {
                     let fallback = style.text_stroke.as_deref().unwrap_or("1px #ffffff");
-                    style.text_stroke = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                    style.text_stroke = Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
                 }
                 "textdecorationcolor" => {
                     let fallback = style
                         .text_decoration_color
                         .map(|c| c.to_string())
                         .unwrap_or_else(|| "#ffffff".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(c) = Color::parse(&val_str) {
                         style.text_decoration_color = Some(c);
                     }
@@ -1593,7 +1631,7 @@ pub fn evaluate_property_animations(
                         .text_decoration_thickness
                         .map(format_length_percentage)
                         .unwrap_or_else(|| "1px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lp) = parse_length_percentage(&val_str) {
                         style.text_decoration_thickness = Some(lp);
                     }
@@ -1605,7 +1643,7 @@ pub fn evaluate_property_animations(
                         Some(TextDecoration::Overline) => "overline",
                         Some(TextDecoration::None) | None => "none",
                     };
-                    let val_str = lerp_property(from_val, to_val, fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts);
                     style.text_decoration = match val_str
                         .trim()
                         .to_ascii_lowercase()
@@ -1624,7 +1662,7 @@ pub fn evaluate_property_animations(
                         .baseline_shift
                         .map(format_length_percentage)
                         .unwrap_or_else(|| "0px".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     if let Some(lp) = parse_length_percentage(&val_str) {
                         style.baseline_shift = Some(lp);
                     }
@@ -1736,11 +1774,11 @@ pub fn evaluate_property_animations(
                 }
                 "gridautocolumns" => {
                     let fallback = style.grid_auto_columns.as_deref().unwrap_or("auto");
-                    style.grid_auto_columns = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                    style.grid_auto_columns = Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
                 }
                 "gridautorows" => {
                     let fallback = style.grid_auto_rows.as_deref().unwrap_or("auto");
-                    style.grid_auto_rows = Some(lerp_property(from_val, to_val, fallback, eased_t));
+                    style.grid_auto_rows = Some(lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts));
                 }
                 "gridautoflow" => {
                     let fallback = match style.grid_auto_flow {
@@ -1768,7 +1806,7 @@ pub fn evaluate_property_animations(
                         _ => style.grid_row_end.as_ref().map(|p| p.as_str().into_owned()),
                     }
                     .unwrap_or_else(|| "auto".to_string());
-                    let val_str = lerp_property(from_val, to_val, &fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, &fallback, eased_t, color_opts);
                     let placement = if let Ok(n) = val_str.trim().parse::<i16>() {
                         GridPlacementValue::Index(n)
                     } else if let Ok(f) = val_str.trim().parse::<f32>() {
@@ -1816,7 +1854,7 @@ pub fn evaluate_property_animations(
                 }
                 _ => {
                     let fallback = "";
-                    let val_str = lerp_property(from_val, to_val, fallback, eased_t);
+                    let val_str = lerp_property_with_opts(from_val, to_val, fallback, eased_t, color_opts);
                     let json_val = if let Ok(u) = val_str.parse::<u64>() {
                         serde_json::json!(u)
                     } else if let Ok(n) = val_str.parse::<f64>() {
@@ -1915,6 +1953,8 @@ mod tests {
             trigger: trigger.to_string(),
             duration: duration.to_string(),
             easing: Some("linear".to_string()),
+            color_space: None,
+            hue: None,
             properties: props,
         }
     }
@@ -1989,6 +2029,8 @@ mod tests {
                 trigger: "0.5s".to_string(),
                 duration: "0.5s".to_string(),
                 easing: Some("linear".to_string()),
+                color_space: None,
+                hue: None,
                 properties: props_a,
             },
             PropertyAnimation {
@@ -1996,6 +2038,8 @@ mod tests {
                 trigger: "1.5s".to_string(),
                 duration: "0.5s".to_string(),
                 easing: Some("linear".to_string()),
+                color_space: None,
+                hue: None,
                 properties: props_b,
             },
         ];
@@ -2038,6 +2082,8 @@ mod tests {
             trigger: "0s".to_string(),
             duration: "2s".to_string(),
             easing: Some("linear".to_string()),
+            color_space: None,
+            hue: None,
             properties: props,
         }];
 
@@ -2087,6 +2133,8 @@ mod tests {
             trigger: "0s".to_string(),
             duration: "1s".to_string(),
             easing: Some("linear".to_string()),
+            color_space: None,
+            hue: None,
             properties: props,
         }];
 
@@ -2164,6 +2212,8 @@ mod tests {
             trigger: "0s".to_string(),
             duration: "1s".to_string(),
             easing: Some("linear".to_string()),
+            color_space: None,
+            hue: None,
             properties: props,
         }];
 
@@ -2290,6 +2340,8 @@ mod tests {
             trigger: "0s".to_string(),
             duration: "1s".to_string(),
             easing: Some("linear".to_string()),
+            color_space: None,
+            hue: None,
             properties: props,
         }];
 
@@ -2350,6 +2402,8 @@ mod tests {
             trigger: "0s".to_string(),
             duration: "1s".to_string(),
             easing: Some("linear".to_string()),
+            color_space: None,
+            hue: None,
             properties: props,
         }];
 
@@ -2395,6 +2449,8 @@ mod tests {
             trigger: "0s".to_string(),
             duration: "1s".to_string(),
             easing: Some("linear".to_string()),
+            color_space: None,
+            hue: None,
             properties: props,
         }];
 
@@ -2422,6 +2478,8 @@ mod tests {
             trigger: "0s".to_string(),
             duration: "1s".to_string(),
             easing: Some("linear".to_string()),
+            color_space: None,
+            hue: None,
             properties: named_props,
         }];
         evaluate_property_animations(&mut style, &mut attrs, &named_anims, 0.5, 30);
@@ -2448,6 +2506,8 @@ mod tests {
             trigger: "0s".to_string(),
             duration: "1s".to_string(),
             easing: Some("linear".to_string()),
+            color_space: None,
+            hue: None,
             properties: props,
         }];
 
@@ -2486,6 +2546,8 @@ mod tests {
             trigger: "0s".to_string(),
             duration: "1s".to_string(),
             easing: Some("linear".to_string()),
+            color_space: None,
+            hue: None,
             properties: props,
         }];
 
@@ -2520,6 +2582,8 @@ mod tests {
             trigger: "0s".to_string(),
             duration: "1s".to_string(),
             easing: Some("linear".to_string()),
+            color_space: None,
+            hue: None,
             properties: props,
         }];
 
@@ -2543,6 +2607,8 @@ mod tests {
             trigger: "0s".to_string(),
             duration: "1s".to_string(),
             easing: Some("linear".to_string()),
+            color_space: None,
+            hue: None,
             properties,
         }]
     }

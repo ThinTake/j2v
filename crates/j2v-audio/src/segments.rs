@@ -226,6 +226,7 @@ mod tests {
                 nodes,
             }],
             templates: Default::default(),
+            styles: vec![],
         };
         let resolved = j2v_timeline::resolve_project(&project).unwrap();
         (project, resolved)

@@ -447,10 +447,20 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
     let mut resolved_scenes = Vec::new();
     let mut current_global_time = 0.0;
 
+    // Compile stylesheets once per project (load-time only).
+    let compiled_sheets = if project.styles.is_empty() {
+        None
+    } else {
+        Some(j2v_css::compile_stylesheets(&project.styles))
+    };
+
     for (scene_idx, scene) in project.scenes.iter().enumerate() {
-        // Computed-style pass: resolve relative units once, before the node
-        // tree reaches layout or rendering.
+        // Phase 1 load-time CSS: apply cascade, then resolve
+        // relative units. Never runs per-frame.
         let mut scene_nodes = scene.nodes.clone();
+        if let Some(compiled) = &compiled_sheets {
+            j2v_css::apply_sheets_to_nodes(&mut scene_nodes, compiled);
+        }
         compute_node_styles(&mut scene_nodes, &style_context);
 
         let mut resolver = SceneResolver::new(&scene.id, fps);

@@ -27,6 +27,16 @@ pub struct Project {
     /// Templates are expanded at load time into primitive nodes.
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub templates: HashMap<String, TemplateSource>,
+    /// Project-level stylesheets. Each entry is a full CSS stylesheet source
+    /// (e.g. `".card { color: red; }"`). Rules are compiled once at load time
+    /// via `j2v-css` and cascaded into node styles before timeline evaluation.
+    /// Never evaluated per-frame.
+    #[serde(
+        default,
+        deserialize_with = "deserialize_styles",
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    pub styles: Vec<String>,
 }
 
 impl Project {
@@ -57,10 +67,47 @@ pub struct RawProject {
     /// Reusable node template registrations (`tag -> file path`).
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub templates: HashMap<String, TemplateSource>,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_styles",
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    pub styles: Vec<String>,
 }
 
 fn default_version() -> String {
     "1.0".to_string()
+}
+
+fn deserialize_styles<'de, D>(deserializer: D) -> Result<Vec<String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    use serde::de::Error;
+    let v: Option<serde_json::Value> = serde::Deserialize::deserialize(deserializer)?;
+    match v {
+        None | Some(serde_json::Value::Null) => Ok(Vec::new()),
+        Some(serde_json::Value::String(s)) => Ok(vec![s]),
+        Some(serde_json::Value::Array(items)) => {
+            let mut out = Vec::with_capacity(items.len());
+            for item in items {
+                match item {
+                    serde_json::Value::String(s) => out.push(s),
+                    other => {
+                        return Err(D::Error::custom(format!(
+                            "project.styles must be strings, got {}",
+                            other
+                        )))
+                    }
+                }
+            }
+            Ok(out)
+        }
+        Some(other) => Err(D::Error::custom(format!(
+            "project.styles must be a string or array of strings, got {}",
+            other
+        ))),
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

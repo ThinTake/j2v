@@ -2,7 +2,7 @@
 
 The J2V rendering engine features a native, high-throughput CSS styling pipeline powered by **Taffy** (Flexbox and CSS Grid layout calculation) and **Google Skia** (hardware-accelerated 2D/3D graphics, typography, shaders, blend modes, and visual filters).
 
-Styles are declared on any node via the optional `"style"` object. All property names use **`camelCase`** identifiers matching Rust serde definitions (standard `kebab-case` aliases are also accepted at parse time). The engine supports **156 CSS properties**.
+Styles are declared on any node via `"style"` as either a JSON object or a standard CSS declaration string. All property names use **`camelCase`** identifiers matching Rust serde definitions (standard `kebab-case` aliases are also accepted at parse time, including inside declaration strings). The engine supports **156 CSS properties**.
 
 ---
 
@@ -28,7 +28,7 @@ The computed style pass (`crates/j2v-types/src/computed.rs`) resolves all relati
 
 ### Free-Form String Normalization
 
-Relative units used within complex string properties—such as `transform`, `boxShadow`, `border`, `filter`, `background`, and CSS Grid track definitions—are parsed and normalized into pixel values via regex prior to rendering:
+Relative units used within complex string properties—such as `transform`, `boxShadow`, `border`, `filter`, `background`, and CSS Grid track definitions—are parsed and normalized into pixel values via a structured tokenizer (AST-based, not regex) prior to rendering:
 
 ```json
 {
@@ -67,7 +67,36 @@ Configure root typography and color baselines in `meta`:
 
 Text styling properties cascade down the node tree according to standard CSS inheritance rules:
 
-$$\text{Explicit Node Style} > \text{Tag User-Agent Defaults} > \text{Inherited Parent Style} > \text{Root Default}$$
+$$\text{Inline Node Style} > \text{Stylesheets (specificity, source order)} > \text{Tag User-Agent Defaults} > \text{Inherited Parent Style} > \text{Root Default}$$
+
+### Dual Inline Style Format
+
+```json
+{ "tag": "div", "style": { "display": "flex", "gap": 16, "color": "#fff" } }
+{ "tag": "div", "style": "display: flex; gap: 16px; color: #fff;" }
+{ "tag": "div", "style": "color: oklch(0.7 0.15 250); border: 2px solid color-mix(in oklch, red 50%, blue)" }
+```
+
+Declaration strings are parsed at load time (lightningcss) into the same typed `Style`. `={{ ... }}` reactive values are hoisted to `frameExprs` and never block parsing.
+
+### Global Stylesheets (`project.styles`)
+
+```json
+{ "styles": [".card { background-color: oklab(0.6 0.1 0.05); color: #fff; }", "h1 { color: oklch(0.75 0.15 250); }"] }
+```
+
+Supported selectors: `*`, `tag`, `.class`, `#id`, `tag.class`, `.a.b`, descendant (`".card h1"`) and child (`".card > h1"`), comma groups. Class source: `attrs.class` / `attrs.className`. Specificity `(id, class, tag)` then source order; inline styles always win. Pseudo-classes, attributes, and sibling combinators are skipped with validator warnings.
+
+### Advanced Color (CSS Color 4 via linebender/color)
+
+Supported: hex, legacy + modern `rgb(r g b / a)`, `hsl()`, `oklab()`, `oklch()`, `color(display-p3 ...)`, `color-mix(in oklch, ...)`, all 148 named colors (incl. `rebeccapurple`). Wide-gamut values are gamut-mapped to sRGB for Skia. Example keyframe animation:
+
+```json
+{ "trigger": "0s", "duration": "2s", "colorSpace": "oklch", "hue": "shorter",
+  "properties": { "color": { "from": "oklch(0.7 0.15 20)", "to": "oklch(0.7 0.15 280)" } } }
+```
+
+`colorSpace`: `"oklab"` (default), `"oklch"`, `"hsl"`. `hue`: `"shorter"` (default), `"longer"`, `"increasing"`, `"decreasing"`. Interpolation is gamma-accurate with premultiplied alpha (no dark fringing).
 
 ### Inherited Properties
 

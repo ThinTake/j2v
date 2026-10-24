@@ -4,10 +4,6 @@
 //! etc.). This module resolves them to pixels once, at the resolved-project
 //! boundary, so layout and rendering only ever see `Points`/`Percent`.
 
-use std::sync::OnceLock;
-
-use regex::Regex;
-
 use crate::animation::PropertyAnimation;
 use crate::node::Node;
 use crate::style::{
@@ -66,7 +62,7 @@ impl StyleContext {
 
     /// Resolves a relative length against an `em` base. `rem` also ignores the
     /// `em` base and uses the root font size.
-    fn resolve_relative(&self, rel: RelativeLength, em_base: f32) -> f32 {
+    pub(crate) fn resolve_relative(&self, rel: RelativeLength, em_base: f32) -> f32 {
         let value = match rel.unit {
             RelativeUnit::Em => em_base * rel.value,
             RelativeUnit::Rem => self.root_font_size * rel.value,
@@ -717,36 +713,131 @@ fn normalize_animation_value(
     None
 }
 
-fn relative_unit_regex() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r"(?i)-?(?:\d+(?:\.\d*)?|\.\d+)(?:rem|vmin|vmax|em|vh|vw)\b").unwrap()
-    })
+/// Rewrites relative-unit tokens inside a free-form CSS string using a
+/// structured tokenizer (not regex). Percentages and absolute lengths pass
+/// through. `url(...)` spans and quoted strings are preserved verbatim so
+/// data URIs are never altered. Only `em|rem|vh|vw|vmin|vmax` dimensions
+/// become `px`.
+fn normalize_relative_units(raw: &str, ctx: &StyleContext, em_base: f32) -> String {
+    if raw.is_empty() {
+        return raw.to_string();
+    }
+    let lower = raw.to_ascii_lowercase();
+    if !["em", "rem", "vh", "vw", "vmin", "vmax"]
+        .iter()
+        .any(|m| lower.contains(m))
+    {
+        return raw.to_string();
+    }
+    let chars: Vec<char> = raw.chars().collect();
+    let mut out = String::with_capacity(raw.len());
+    let mut i = 0;
+    while i < chars.len() {
+        if matches_url_at(&chars, i) {
+            let start = i;
+            i += 4;
+            let mut depth = 1;
+            while i < chars.len() && depth > 0 {
+                if chars[i] == '(' {
+                    depth += 1;
+                } else if chars[i] == ')' {
+                    depth -= 1;
+                }
+                i += 1;
+            }
+            out.push_str(&chars[start..i].iter().collect::<String>());
+            continue;
+        }
+        if chars[i] == '\'' || chars[i] == '"' {
+            let q = chars[i];
+            out.push(q);
+            i += 1;
+            while i < chars.len() {
+                out.push(chars[i]);
+                if chars[i] == q {
+                    i += 1;
+                    break;
+                }
+                i += 1;
+            }
+            continue;
+        }
+        if let Some((next, value, unit)) = parse_number_unit(&chars, i) {
+            if let Some(px) = resolve_unit_token(value, &unit, ctx, em_base) {
+                out.push_str(&format_px(px));
+                i = next;
+                continue;
+            }
+        }
+        out.push(chars[i]);
+        i += 1;
+    }
+    out
 }
 
-/// Rewrites relative-unit tokens inside a free-form CSS string. Percentages
-/// and absolute lengths are left untouched. Strings containing `url(...)` are
-/// skipped so data URIs can never be altered.
-fn normalize_relative_units(raw: &str, ctx: &StyleContext, em_base: f32) -> String {
-    let lower = raw.to_ascii_lowercase();
-    if lower.contains("url(") {
-        return raw.to_string();
+fn matches_url_at(chars: &[char], i: usize) -> bool {
+    if i + 4 > chars.len() {
+        return false;
     }
-    const UNIT_MARKERS: [&str; 6] = ["em", "rem", "vh", "vw", "vmin", "vmax"];
-    if !UNIT_MARKERS.iter().any(|marker| lower.contains(marker)) {
-        return raw.to_string();
+    chars[i..i + 4].iter().collect::<String>().eq_ignore_ascii_case("url(")
+}
+
+fn parse_number_unit(chars: &[char], start: usize) -> Option<(usize, f32, String)> {
+    let mut i = start;
+    if i < chars.len() && (chars[i] == '-' || chars[i] == '+') {
+        if i + 1 >= chars.len() || !(chars[i + 1].is_ascii_digit() || chars[i + 1] == '.') {
+            return None;
+        }
+        i += 1;
     }
-    relative_unit_regex()
-        .replace_all(raw, |caps: &regex::Captures<'_>| {
-            let token = caps.get(0).map(|m| m.as_str()).unwrap_or("");
-            match parse_length_token(token) {
-                Ok(LengthPercentage::Relative(rel)) => {
-                    format_px(ctx.resolve_relative(rel, em_base))
-                }
-                _ => token.to_string(),
-            }
-        })
-        .into_owned()
+    let mut seen_digit = false;
+    let mut seen_dot = false;
+    while i < chars.len() {
+        if chars[i].is_ascii_digit() {
+            seen_digit = true;
+            i += 1;
+        } else if chars[i] == '.' && !seen_dot {
+            seen_dot = true;
+            i += 1;
+        } else {
+            break;
+        }
+    }
+    if !seen_digit {
+        return None;
+    }
+    let num_str: String = chars[start..i].iter().collect();
+    let value: f32 = num_str.parse().ok()?;
+    let u_start = i;
+    while i < chars.len() && (chars[i].is_ascii_alphabetic() || chars[i] == '%') {
+        i += 1;
+    }
+    if u_start == i {
+        return None;
+    }
+    let unit: String = chars[u_start..i].iter().collect();
+    let lower = unit.to_ascii_lowercase();
+    if !["em", "rem", "vh", "vw", "vmin", "vmax"].contains(&lower.as_str()) {
+        return None;
+    }
+    if i < chars.len() && chars[i].is_ascii_alphabetic() {
+        return None;
+    }
+    Some((i, value, lower))
+}
+
+fn resolve_unit_token(value: f32, unit: &str, ctx: &StyleContext, em_base: f32) -> Option<f32> {
+    use crate::values::{RelativeLength, RelativeUnit};
+    let rel_unit = match unit {
+        "em" => RelativeUnit::Em,
+        "rem" => RelativeUnit::Rem,
+        "vh" => RelativeUnit::Vh,
+        "vw" => RelativeUnit::Vw,
+        "vmin" => RelativeUnit::Vmin,
+        "vmax" => RelativeUnit::Vmax,
+        _ => return None,
+    };
+    Some(ctx.resolve_relative(RelativeLength::new(value, rel_unit), em_base))
 }
 
 fn format_number(value: f32) -> String {
@@ -1034,6 +1125,8 @@ mod tests {
             trigger: "0s".to_string(),
             duration: "1s".to_string(),
             easing: None,
+            color_space: None,
+            hue: None,
             properties,
         });
         compute_node_styles(&mut nodes, &ctx());

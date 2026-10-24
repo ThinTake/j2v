@@ -6,9 +6,15 @@ pub mod transform;
 pub mod transition;
 pub mod typing;
 
-pub use color::lerp_color_oklab;
+pub use color::{
+    lerp_color, lerp_color_hsl, lerp_color_oklab, lerp_color_oklch, ColorLerpOpts, ColorSpace,
+    HueInterp,
+};
 pub use easing::Easing;
-pub use interpolate::{evaluate_property_animations, lerp_css_string, parse_time_secs};
+pub use interpolate::{
+    evaluate_property_animations, lerp_box_shadow, lerp_box_shadow_with_opts, lerp_css_string,
+    lerp_css_string_with_opts, lerp_property, lerp_property_with_opts, parse_time_secs,
+};
 pub use presets::{evaluate_preset_in, evaluate_preset_out, AnimatedTransformState};
 pub use transform::{
     apply_transform_origin, create_perspective_matrix, is_backface, parse_angle,

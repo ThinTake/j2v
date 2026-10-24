@@ -50,24 +50,44 @@ fn hoist_own(node: &mut Value) -> TemplateResult<()> {
     }
 
     // style.<prop> (one level; style values are scalars)
-    if let Some(style) = obj.get_mut("style").and_then(|v| v.as_object_mut()) {
-        let mut hoisted: Vec<(String, String)> = Vec::new();
-        let mut unescaped: Vec<(String, String)> = Vec::new();
-        for (k, v) in style.iter() {
-            if let Some(s) = v.as_str() {
-                if is_frame_expr(s) {
-                    hoisted.push((k.clone(), frame_inner(s).to_string()));
-                } else if let Some(lit) = unescape_frame(s) {
-                    unescaped.push((k.clone(), lit));
+    if let Some(style_val) = obj.get_mut("style") {
+        if let Some(style) = style_val.as_object_mut() {
+            let mut hoisted: Vec<(String, String)> = Vec::new();
+            let mut unescaped: Vec<(String, String)> = Vec::new();
+            for (k, v) in style.iter() {
+                if let Some(s) = v.as_str() {
+                    if is_frame_expr(s) {
+                        hoisted.push((k.clone(), frame_inner(s).to_string()));
+                    } else if let Some(lit) = unescape_frame(s) {
+                        unescaped.push((k.clone(), lit));
+                    }
                 }
             }
-        }
-        for (k, expr) in hoisted {
-            style.remove(&k);
-            exprs.insert(format!("style.{}", k), Value::String(expr));
-        }
-        for (k, lit) in unescaped {
-            style.insert(k, Value::String(lit));
+            for (k, expr) in hoisted {
+                style.remove(&k);
+                exprs.insert(format!("style.{}", k), Value::String(expr));
+            }
+            for (k, lit) in unescaped {
+                style.insert(k, Value::String(lit));
+            }
+        } else if let Some(s) = style_val.as_str().map(|s| s.to_string()) {
+            // Dual inline format: `"style": "color: ={{ x }}; width: 10px"`.
+            // Hoist reactive declarations, keep the static remainder as a string.
+            if s.contains("={{") || s.contains("\\={{") {
+                let (kept, hoisted) = split_style_string_frame_exprs(&s);
+                for (k, expr) in hoisted {
+                    exprs.insert(format!("style.{}", k), Value::String(expr));
+                }
+                for (k, lit) in unescape_style_string(&kept) {
+                    let _ = (k, lit);
+                }
+                let kept = apply_style_string_unescapes(&kept);
+                if kept.trim().is_empty() {
+                    obj.remove("style");
+                } else {
+                    *style_val = Value::String(kept);
+                }
+            }
         }
     }
 
@@ -131,6 +151,87 @@ fn frame_inner(s: &str) -> &str {
     let t = t.strip_prefix("={{").unwrap_or(t);
     let t = t.strip_suffix("}}").unwrap_or(t);
     t.trim()
+}
+
+fn split_style_string_frame_exprs(s: &str) -> (String, Vec<(String, String)>) {
+    // Split `prop: value;` declarations respecting parens/quotes, hoist any
+    // value starting with `={{`, keep the rest.
+    let mut kept: Vec<String> = Vec::new();
+    let mut hoisted: Vec<(String, String)> = Vec::new();
+    for decl in split_css_declarations(s) {
+        let decl = decl.trim();
+        if decl.is_empty() {
+            continue;
+        }
+        if let Some((name, value)) = split_css_declaration(decl) {
+            let v = value.trim();
+            if is_frame_expr(v) {
+                hoisted.push((name.trim().to_string(), frame_inner(v).to_string()));
+            } else if v.contains("={{") {
+                // Mixed value (e.g. `translateX(={{ x }}px)`): hoist whole decl.
+                hoisted.push((name.trim().to_string(), v.to_string()));
+            } else {
+                kept.push(decl.to_string());
+            }
+        }
+    }
+    (kept.join("; "), hoisted)
+}
+
+fn unescape_style_string(_s: &str) -> Vec<(String, String)> {
+    Vec::new()
+}
+
+fn apply_style_string_unescapes(s: &str) -> String {
+    s.replace("\\={{", "={{")
+}
+
+fn split_css_declarations(s: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut depth = 0i32;
+    let mut in_s = false;
+    let mut in_d = false;
+    let mut start = 0usize;
+    for (i, c) in s.char_indices() {
+        if c == '\'' && !in_d {
+            in_s = !in_s;
+        } else if c == '"' && !in_s {
+            in_d = !in_d;
+        } else if !in_s && !in_d {
+            if c == '(' {
+                depth += 1;
+            } else if c == ')' && depth > 0 {
+                depth -= 1;
+            } else if c == ';' && depth == 0 {
+                out.push(&s[start..i]);
+                start = i + 1;
+            }
+        }
+    }
+    out.push(&s[start..]);
+    out
+}
+
+fn split_css_declaration(decl: &str) -> Option<(&str, &str)> {
+    let mut depth = 0i32;
+    let mut in_s = false;
+    let mut in_d = false;
+    for (i, c) in decl.char_indices() {
+        if c == '\'' && !in_d {
+            in_s = !in_s;
+        } else if c == '"' && !in_s {
+            in_d = !in_d;
+        } else if !in_s && !in_d {
+            if c == '(' {
+                depth += 1;
+            } else if c == ')' && depth > 0 {
+                depth -= 1;
+            } else if c == ':' && depth == 0 {
+                return Some((&decl[..i], &decl[i + 1..]));
+            }
+        }
+    }
+    None
 }
 
 fn contains_frame_expr(v: &Value) -> bool {

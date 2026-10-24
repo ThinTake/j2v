@@ -47,6 +47,10 @@ The root of every `.json` file passed to J2V represents a `Project`.
       "hi-IN": "sarvam"
     }
   },
+  "styles": [
+    ".card { background-color: oklab(0.6 0.1 0.05); color: #fff; }",
+    "h1 { color: oklch(0.75 0.15 250); }"
+  ],
   "scenes": [
     {
       "id": "scene_intro",

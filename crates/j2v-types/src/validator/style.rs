@@ -20,11 +20,33 @@ pub fn validate_style_object(
     let map = match style_val.as_object() {
         Some(m) => m,
         None => {
+            // Dual inline format: string declarations are parsed by
+            // `style_string`; validate lightly here (full diagnostics come
+            // from `j2v-css` at load time).
+            if let Some(s) = style_val.as_str() {
+                if s.contains("{{") || s.contains("${") {
+                    return;
+                }
+                // Basic sanity: must contain at least one ':'.
+                if !s.contains(':') && !s.trim().is_empty() {
+                    issues.push(ValidationError {
+                        path: ptr.to_rfc6902(),
+                        message: format!("Style string '{s}' has no declarations (expected 'prop: value; ...')"),
+                        severity: ValidationSeverity::Error,
+                        suggestion: Some("Provide style as an object or CSS string: {\"style\": \"color: #fff; fontSize: 24px\"}".to_string()),
+                        scene: scene.map(|s| s.to_string()),
+                        scene_index,
+                        node_id: node_id.map(|s| s.to_string()),
+                        node_tag: node_tag.map(|s| s.to_string()),
+                    });
+                }
+                return;
+            }
             issues.push(ValidationError {
                 path: ptr.to_rfc6902(),
-                message: "Expected 'style' to be a JSON object of CSS properties".to_string(),
+                message: "Expected 'style' to be a JSON object of CSS properties or a CSS declaration string".to_string(),
                 severity: ValidationSeverity::Error,
-                suggestion: Some("Provide style as an object: {\"style\": {\"fontSize\": 24, \"color\": \"#ffffff\"}}".to_string()),
+                suggestion: Some("Provide style as an object: {\"style\": {\"fontSize\": 24, \"color\": \"#ffffff\"}} or string: {\"style\": \"font-size: 24px; color: #fff\"}".to_string()),
                 scene: scene.map(|s| s.to_string()),
                 scene_index,
                 node_id: node_id.map(|s| s.to_string()),

@@ -837,6 +837,7 @@ mod tests {
                 }],
             }],
             templates: Default::default(),
+            styles: vec![],
         };
 
         let collected = collect_project_fonts(&proj);

@@ -1,0 +1,438 @@
+use crate::style::Style;
+use crate::values::{parse_length_token, BoxEdges, Color, LengthPercentage, LengthPercentageAuto};
+
+pub fn deserialize_style_opt<'de, D>(deserializer: D) -> Result<Option<Style>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    use serde::de::Error;
+    let v: Option<serde_json::Value> = serde::Deserialize::deserialize(deserializer)?;
+    match v {
+        None | Some(serde_json::Value::Null) => Ok(None),
+        Some(serde_json::Value::Object(map)) => {
+            let style: Style =
+                serde_json::from_value(serde_json::Value::Object(map)).map_err(D::Error::custom)?;
+            if style.is_empty() {
+                Ok(None)
+            } else {
+                Ok(Some(style))
+            }
+        }
+        Some(serde_json::Value::String(s)) => {
+            let trimmed = s.trim();
+            if trimmed.is_empty() {
+                return Ok(None);
+            }
+            // Reactive / template placeholders are hoisted by j2v-template;
+            // never fail typed parsing on them.
+            if trimmed.contains("={{") || trimmed.contains("${") {
+                // If the whole string is a single placeholder, keep it empty;
+                // per-declaration placeholders are skipped inside the parser.
+                if trimmed.starts_with("={{") || trimmed.starts_with("${") {
+                    return Ok(None);
+                }
+            }
+            let style = parse_inline_style_str(trimmed).map_err(D::Error::custom)?;
+            if style.is_empty() {
+                Ok(None)
+            } else {
+                Ok(Some(style))
+            }
+        }
+        Some(other) => Err(D::Error::custom(format!(
+            "style must be an object or CSS declaration string, got {}",
+            other
+        ))),
+    }
+}
+
+/// Parse a CSS declaration string (`"display: flex; gap: 16px; color: #fff"`)
+/// into a typed [`Style`]. Used for dual inline style format.
+///
+/// - Property names accept kebab-case (`font-size`), camelCase (`fontSize`),
+///   and snake_case.
+/// - Unknown properties are ignored (stylesheet/validator surfaces them).
+/// - `={{ ... }}`, `${...}`, `var(--...)` values are skipped (hoisted elsewhere).
+/// - Spec-compliant shorthand decomposition for `border`/`outline`/`box-shadow`/
+///   `background` is refined later by `j2v-css`; this parser covers the common
+///   single-value + `width style color` forms so `j2v-types` stays lean.
+pub fn parse_inline_style_str(s: &str) -> Result<Style, String> {
+    let mut style = Style::default();
+    for decl in split_declarations(s) {
+        let decl = decl.trim();
+        if decl.is_empty() {
+            continue;
+        }
+        let (name, value) = match split_declaration(decl) {
+            Some(v) => v,
+            None => continue,
+        };
+        let name = name.trim();
+        let value = value.trim();
+        if name.is_empty() || value.is_empty() {
+            continue;
+        }
+        // Skip reactive / template / CSS-var placeholders.
+        if value.contains("={{") || value.contains("${") || value.contains("var(--") {
+            continue;
+        }
+        apply_declaration(&mut style, name, value);
+    }
+    Ok(style)
+}
+
+fn split_declarations(s: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut depth = 0i32;
+    let mut in_single = false;
+    let mut in_double = false;
+    let mut start = 0usize;
+    let bytes = s.as_bytes();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let c = bytes[i] as char;
+        if c == '\'' && !in_double {
+            in_single = !in_single;
+        } else if c == '"' && !in_single {
+            in_double = !in_double;
+        } else if !in_single && !in_double {
+            if c == '(' {
+                depth += 1;
+            } else if c == ')' && depth > 0 {
+                depth -= 1;
+            } else if c == ';' && depth == 0 {
+                out.push(&s[start..i]);
+                start = i + 1;
+            }
+        }
+        i += 1;
+    }
+    if start < s.len() {
+        out.push(&s[start..]);
+    }
+    out
+}
+
+fn split_declaration(decl: &str) -> Option<(&str, &str)> {
+    let mut depth = 0i32;
+    let mut in_single = false;
+    let mut in_double = false;
+    for (idx, c) in decl.char_indices() {
+        if c == '\'' && !in_double {
+            in_single = !in_single;
+        } else if c == '"' && !in_single {
+            in_double = !in_double;
+        } else if !in_single && !in_double {
+            if c == '(' {
+                depth += 1;
+            } else if c == ')' && depth > 0 {
+                depth -= 1;
+            } else if c == ':' && depth == 0 {
+                return Some((&decl[..idx], &decl[idx + 1..]));
+            }
+        }
+    }
+    None
+}
+
+fn norm_key(name: &str) -> String {
+    name.trim().to_lowercase().replace(['-', '_'], "")
+}
+
+fn parse_lp(value: &str) -> Option<LengthPercentage> {
+    // Take first token for shorthands like "10px 20px" when a single length expected.
+    let token = value.split_whitespace().next().unwrap_or(value);
+    parse_length_token(token).ok()
+}
+
+fn parse_lpa(value: &str) -> Option<LengthPercentageAuto> {
+    let t = value.trim();
+    if t.eq_ignore_ascii_case("auto") {
+        return Some(LengthPercentageAuto::Auto);
+    }
+    parse_lp(t).map(|lp| match lp {
+        LengthPercentage::Points(p) => LengthPercentageAuto::Points(p),
+        LengthPercentage::Percent(p) => LengthPercentageAuto::Percent(p),
+        LengthPercentage::Relative(r) => LengthPercentageAuto::Relative(r),
+    })
+}
+
+pub fn apply_declaration(style: &mut Style, name: &str, value: &str) {
+    let key = norm_key(name);
+    match key.as_str() {
+        "display" => {
+            style.display = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "flexdirection" => {
+            style.flex_direction = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "flexwrap" => {
+            style.flex_wrap = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "justifycontent" => {
+            style.justify_content = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "alignitems" => {
+            style.align_items = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "alignself" => {
+            style.align_self = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "aligncontent" => {
+            style.align_content = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "flexgrow" => {
+            style.flex_grow = value.parse::<f32>().ok();
+        }
+        "flexshrink" => {
+            style.flex_shrink = value.parse::<f32>().ok();
+        }
+        "flexbasis" => {
+            style.flex_basis = parse_lpa(value);
+        }
+        "flex" => {
+            style.flex = Some(serde_json::Value::String(value.to_string()));
+        }
+        "order" => {
+            style.order = value.parse::<i32>().ok();
+        }
+        "width" => style.width = parse_lpa(value),
+        "height" => style.height = parse_lpa(value),
+        "minwidth" => style.min_width = parse_lpa(value),
+        "minheight" => style.min_height = parse_lpa(value),
+        "maxwidth" => style.max_width = parse_lpa(value),
+        "maxheight" => style.max_height = parse_lpa(value),
+        "aspectratio" => {
+            let t = value.trim();
+            if let Some((w, h)) = t.split_once('/').or_else(|| t.split_once(':')) {
+                if let (Ok(w), Ok(h)) = (w.trim().parse::<f32>(), h.trim().parse::<f32>()) {
+                    if h != 0.0 {
+                        style.aspect_ratio = Some(w / h);
+                    }
+                }
+            } else if let Ok(v) = t.parse::<f32>() {
+                style.aspect_ratio = Some(v);
+            }
+        }
+        "boxsizing" => {
+            style.box_sizing = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "padding" => {
+            if let Ok(e) = serde_json::from_value::<BoxEdges>(serde_json::json!(value)) {
+                style.padding = Some(e);
+            }
+        }
+        "paddingtop" => style.padding_top = parse_lp(value),
+        "paddingright" => style.padding_right = parse_lp(value),
+        "paddingbottom" => style.padding_bottom = parse_lp(value),
+        "paddingleft" => style.padding_left = parse_lp(value),
+        "margin" => style.margin = parse_lpa(value),
+        "margintop" => style.margin_top = parse_lpa(value),
+        "marginright" => style.margin_right = parse_lpa(value),
+        "marginbottom" => style.margin_bottom = parse_lpa(value),
+        "marginleft" => style.margin_left = parse_lpa(value),
+        "gap" => style.gap = parse_lp(value),
+        "rowgap" => style.row_gap = parse_lp(value),
+        "columngap" => style.column_gap = parse_lp(value),
+        "gridgap" => style.grid_gap = parse_lp(value),
+        "gridrowgap" => style.grid_row_gap = parse_lp(value),
+        "gridcolumngap" => style.grid_column_gap = parse_lp(value),
+        "position" => {
+            style.position = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "top" => style.top = parse_lpa(value),
+        "right" => style.right = parse_lpa(value),
+        "bottom" => style.bottom = parse_lpa(value),
+        "left" => style.left = parse_lpa(value),
+        "x" => style.x = parse_lpa(value),
+        "y" => style.y = parse_lpa(value),
+        "zindex" => {
+            style.z_index = value.parse::<i32>().ok();
+        }
+        "visibility" => {
+            style.visibility = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "color" => {
+            if let Some(c) = Color::parse(value) {
+                style.color = Some(c);
+            }
+        }
+        "fontsize" => {
+            // Reuse LengthPercentage deserialization (handles px, %, em, rem, vw...).
+            if let Ok(lp) = serde_json::from_value::<LengthPercentage>(serde_json::json!(value)) {
+                style.font_size = Some(lp);
+            }
+        }
+        "fontfamily" => {
+            style.font_family = Some(value.trim_matches(|c| c == '"' || c == '\'').to_string());
+        }
+        "fontweight" => {
+            style.font_weight = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "fontstyle" => {
+            style.font_style = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "lineheight" => {
+            if let Ok(lp) = serde_json::from_value::<LengthPercentage>(serde_json::json!(value)) {
+                style.line_height = Some(lp);
+            } else if let Ok(n) = value.parse::<f32>() {
+                style.line_height = Some(LengthPercentage::Points(n));
+            }
+        }
+        "letterspacing" => style.letter_spacing = parse_lp(value),
+        "wordspacing" => style.word_spacing = parse_lp(value),
+        "textalign" => {
+            style.text_align = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "direction" => {
+            style.direction = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "textdecoration" => {
+            style.text_decoration = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "backgroundcolor" => {
+            if let Some(c) = Color::parse(value) {
+                style.background_color = Some(c);
+            }
+        }
+        "background" => style.background = Some(value.to_string()),
+        "backgroundimage" => style.background_image = Some(value.to_string()),
+        "backgroundsize" => style.background_size = Some(value.to_string()),
+        "backgroundposition" => style.background_position = Some(value.to_string()),
+        "backgroundrepeat" => {
+            style.background_repeat = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "backgroundblendmode" => {
+            style.background_blend_mode = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "borderradius" => style.border_radius = parse_lp(value),
+        "bordertopleftradius" => style.border_top_left_radius = parse_lp(value),
+        "bordertoprightradius" => style.border_top_right_radius = parse_lp(value),
+        "borderbottomleftradius" => style.border_bottom_left_radius = parse_lp(value),
+        "borderbottomrightradius" => style.border_bottom_right_radius = parse_lp(value),
+        "borderwidth" => style.border_width = parse_lp(value),
+        "bordercolor" => {
+            if let Some(c) = Color::parse(value) {
+                style.border_color = Some(c);
+            }
+        }
+        "borderstyle" => {
+            style.border_style = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "border" => style.border = Some(value.to_string()),
+        "bordertop" => style.border_top = Some(value.to_string()),
+        "borderright" => style.border_right = Some(value.to_string()),
+        "borderbottom" => style.border_bottom = Some(value.to_string()),
+        "borderleft" => style.border_left = Some(value.to_string()),
+        "bordertopwidth" => style.border_top_width = parse_lp(value),
+        "borderrightwidth" => style.border_right_width = parse_lp(value),
+        "borderbottomwidth" => style.border_bottom_width = parse_lp(value),
+        "borderleftwidth" => style.border_left_width = parse_lp(value),
+        "bordertopcolor" => {
+            if let Some(c) = Color::parse(value) {
+                style.border_top_color = Some(c);
+            }
+        }
+        "borderrightcolor" => {
+            if let Some(c) = Color::parse(value) {
+                style.border_right_color = Some(c);
+            }
+        }
+        "borderbottomcolor" => {
+            if let Some(c) = Color::parse(value) {
+                style.border_bottom_color = Some(c);
+            }
+        }
+        "borderleftcolor" => {
+            if let Some(c) = Color::parse(value) {
+                style.border_left_color = Some(c);
+            }
+        }
+        "outline" => style.outline = Some(value.to_string()),
+        "outlinewidth" => style.outline_width = parse_lp(value),
+        "outlinecolor" => {
+            if let Some(c) = Color::parse(value) {
+                style.outline_color = Some(c);
+            }
+        }
+        "outlinestyle" => {
+            style.outline_style = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "outlineoffset" => style.outline_offset = parse_lp(value),
+        "boxshadow" => style.box_shadow = Some(value.to_string()),
+        "opacity" => {
+            style.opacity = value.parse::<f32>().ok();
+        }
+        "overflow" => {
+            style.overflow = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "overflowx" => {
+            style.overflow_x = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "overflowy" => {
+            style.overflow_y = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "transform" => style.transform = Some(value.to_string()),
+        "transformorigin" => style.transform_origin = Some(value.to_string()),
+        "objectfit" => {
+            style.object_fit = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "objectposition" => style.object_position = Some(value.to_string()),
+        "filter" => style.filter = Some(value.to_string()),
+        "backdropfilter" => style.backdrop_filter = Some(value.to_string()),
+        "backgroundclip" => {
+            style.background_clip = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "mixblendmode" => {
+            style.mix_blend_mode = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "isolation" => {
+            style.isolation = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "textstroke" => style.text_stroke = Some(value.to_string()),
+        "textstrokewidth" => style.text_stroke_width = parse_lp(value),
+        "textstrokecolor" => {
+            if let Some(c) = Color::parse(value) {
+                style.text_stroke_color = Some(c);
+            }
+        }
+        "textshadow" => style.text_shadow = Some(value.to_string()),
+        "clippath" => style.clip_path = Some(value.to_string()),
+        "mask" => style.mask = Some(value.to_string()),
+        "maskimage" => style.mask_image = Some(value.to_string()),
+        "masksize" => style.mask_size = Some(value.to_string()),
+        "maskposition" => style.mask_position = Some(value.to_string()),
+        _ => {
+            // Unknown / future CSS properties are ignored here; the
+            // stylesheet engine + validator surface them with context.
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_kebab_and_camel_case() {
+        let s = parse_inline_style_str("display: flex; gap: 16px; color: #fff; fontSize: 24px").unwrap();
+        assert_eq!(s.gap, Some(LengthPercentage::Points(16.0)));
+        assert_eq!(s.color, Color::parse("#fff"));
+        assert_eq!(s.font_size, Some(LengthPercentage::Points(24.0)));
+    }
+
+    #[test]
+    fn parses_modern_color_syntax() {
+        let s = parse_inline_style_str("color: rgb(255 0 0 / 0.5)").unwrap();
+        let c = s.color.unwrap();
+        assert!((c.r - 1.0).abs() < 0.01);
+        assert!((c.a - 0.5).abs() < 0.01);
+    }
+
+    #[test]
+    fn skips_reactive_placeholders() {
+        let s = parse_inline_style_str("color: ={{ myColor }}; width: 100px").unwrap();
+        assert_eq!(s.color, None);
+        assert_eq!(s.width, Some(LengthPercentageAuto::Points(100.0)));
+    }
+}

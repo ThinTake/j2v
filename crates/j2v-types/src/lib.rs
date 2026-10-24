@@ -6,6 +6,7 @@ pub mod node;
 pub mod project;
 pub mod scene;
 pub mod style;
+pub mod style_string;
 pub mod validator;
 pub mod values;
 pub mod variables;
@@ -26,6 +27,7 @@ pub use validator::{
     validate_project_file, validate_project_value, JsonPointer, ValidationError, ValidationReport,
     ValidationSeverity, ValidationSummary,
 };
+pub use style_string::{apply_declaration, parse_inline_style_str};
 pub use values::{
     Color, LengthPercentage, LengthPercentageAuto, RelativeLength, RelativeUnit,
 };
@@ -310,6 +312,7 @@ pub fn parse_project_json_with_base_dir(
         tts: raw_project.tts,
         scenes: resolved_scenes,
         templates: raw_project.templates,
+        styles: raw_project.styles,
     })
 }
 

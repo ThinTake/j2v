@@ -17,6 +17,7 @@ const ROOT_KNOWN_FIELDS: &[&str] = &[
     "tts",
     "outro",
     "templates",
+    "styles",
 ];
 
 pub fn validate_project_structure(root: &Value) -> ValidationReport {
@@ -56,7 +57,7 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
                 path: format!("/{}", key),
                 message: format!("Unrecognized root property '{}'", key),
                 severity: ValidationSeverity::Warning,
-                suggestion: Some("Standard project root properties are: 'meta', 'scenes', 'variables', 'fonts', 'audio', 'tts', 'outro', 'version'.".to_string()),
+                suggestion: Some("Standard project root properties are: 'meta', 'scenes', 'variables', 'fonts', 'audio', 'tts', 'outro', 'version', 'templates', 'styles'.".to_string()),
                 scene: None,
                 scene_index: None,
                 node_id: None,
@@ -121,6 +122,41 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
         Some(Value::Object(_)) => 1,
         _ => 0,
     };
+
+    // 3b. Validate project.styles (global stylesheets).
+    if let Some(styles_val) = root_obj.get("styles") {
+        match styles_val {
+            Value::Array(items) => {
+                for (i, item) in items.iter().enumerate() {
+                    if item.as_str().is_none() {
+                        issues.push(ValidationError {
+                            path: format!("/styles/{i}"),
+                            message: "Each entry in 'styles' must be a CSS stylesheet string".to_string(),
+                            severity: ValidationSeverity::Error,
+                            suggestion: Some("Use [\".card { color: red; }\"]".to_string()),
+                            scene: None,
+                            scene_index: None,
+                            node_id: None,
+                            node_tag: None,
+                        });
+                    }
+                }
+            }
+            Value::String(_) => {}
+            _ => {
+                issues.push(ValidationError {
+                    path: "/styles".to_string(),
+                    message: "'styles' must be a string or array of CSS stylesheet strings".to_string(),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some("Use [\".card { color: red; }\"]".to_string()),
+                    scene: None,
+                    scene_index: None,
+                    node_id: None,
+                    node_tag: None,
+                });
+            }
+        }
+    }
 
     // 4. Validate scenes array
     let scenes_arr = match root_obj.get("scenes").and_then(|v| v.as_array()) {

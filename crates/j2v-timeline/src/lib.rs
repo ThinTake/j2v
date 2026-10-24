@@ -39,6 +39,8 @@ mod tests {
             audio: None,
             outro: None,
             tts: None,
+            templates: Default::default(),
+            styles: vec![],
             scenes: vec![Scene {
                 id: "scene_1".to_string(),
                 duration: None, // Auto-computed!
@@ -107,7 +109,6 @@ mod tests {
                     },
                 ],
             }],
-            templates: Default::default(),
         };
 
         let resolved = resolve_project(&project).expect("Failed to resolve project timeline");
@@ -143,6 +144,8 @@ mod tests {
             audio: None,
             outro: None,
             tts: None,
+            templates: Default::default(),
+            styles: vec![],
             scenes: vec![Scene {
                 id: "cycle_scene".to_string(),
                 duration: None,
@@ -191,7 +194,6 @@ mod tests {
                     },
                 ],
             }],
-            templates: Default::default(),
         };
 
         let err = resolve_project(&project).unwrap_err();
@@ -229,6 +231,7 @@ mod tests {
             tts: None,
             scenes,
             templates: Default::default(),
+            styles: vec![],
         }
     }
 
@@ -479,6 +482,8 @@ mod tests {
             trigger: trigger.to_string(),
             duration: duration.to_string(),
             easing: Some("linear".to_string()),
+            color_space: None,
+            hue: None,
             properties: Default::default(),
         };
 
@@ -490,6 +495,8 @@ mod tests {
             audio: None,
             outro: None,
             tts: None,
+            templates: Default::default(),
+            styles: vec![],
             scenes: vec![Scene {
                 id: "anim_scene".to_string(),
                 duration: Some("3s".to_string()),
@@ -516,7 +523,6 @@ mod tests {
                     },
                 ],
             }],
-            templates: Default::default(),
         };
 
         let resolved = resolve_project(&project).expect("project should resolve");

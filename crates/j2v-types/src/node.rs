@@ -112,7 +112,11 @@ pub struct Node {
     pub content: Option<String>,
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub attrs: HashMap<String, serde_json::Value>,
-    #[serde(default, skip_serializing_if = "is_none_or_empty_style")]
+    #[serde(
+        default,
+        deserialize_with = "crate::style_string::deserialize_style_opt",
+        skip_serializing_if = "is_none_or_empty_style"
+    )]
     pub style: Option<Style>,
 
     // Animations

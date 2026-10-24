@@ -71,25 +71,16 @@ impl OutlineSpec {
 
 /// Parses a CSS color string supporting hex, rgb/rgba, and common named colors.
 pub fn parse_css_color(s: &str) -> Option<Color4f> {
-    let trimmed = s.trim();
-    if let Some(c) = Color::from_hex(trimmed).or_else(|| Color::from_rgb_str(trimmed)) {
+    // Canonical path: `Color::parse` now uses linebender CSS Color 4
+    // (148 names, space-separated rgb/hsl, oklab/oklch, color-mix, P3).
+    if let Some(c) = Color::parse(s) {
         return Some(Color4f::new(c.r, c.g, c.b, c.a));
     }
-
-    match trimmed.to_lowercase().as_str() {
-        "transparent" => Some(Color4f::new(0.0, 0.0, 0.0, 0.0)),
-        "white" => Some(Color4f::new(1.0, 1.0, 1.0, 1.0)),
-        "black" => Some(Color4f::new(0.0, 0.0, 0.0, 1.0)),
-        "red" => Some(Color4f::new(1.0, 0.0, 0.0, 1.0)),
-        "green" => Some(Color4f::new(0.0, 0.5, 0.0, 1.0)),
-        "lime" => Some(Color4f::new(0.0, 1.0, 0.0, 1.0)),
-        "blue" => Some(Color4f::new(0.0, 0.0, 1.0, 1.0)),
-        "cyan" => Some(Color4f::new(0.0, 1.0, 1.0, 1.0)),
-        "magenta" => Some(Color4f::new(1.0, 0.0, 1.0, 1.0)),
-        "yellow" => Some(Color4f::new(1.0, 1.0, 0.0, 1.0)),
-        "gray" | "grey" => Some(Color4f::new(0.5, 0.5, 0.5, 1.0)),
+    // Legacy extras not in CSS spec but used by fixtures.
+    match s.trim().to_lowercase().as_str() {
         "lightgray" | "lightgrey" => Some(Color4f::new(0.83, 0.83, 0.83, 1.0)),
         "darkgray" | "darkgrey" => Some(Color4f::new(0.33, 0.33, 0.33, 1.0)),
+        "lime" => Some(Color4f::new(0.0, 1.0, 0.0, 1.0)),
         _ => None,
     }
 }

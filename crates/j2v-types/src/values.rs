@@ -1,6 +1,49 @@
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::fmt;
 
+fn split_top_level_commas(s: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut depth = 0i32;
+    let mut start = 0usize;
+    for (i, c) in s.char_indices() {
+        if c == '(' {
+            depth += 1;
+        } else if c == ')' && depth > 0 {
+            depth -= 1;
+        } else if c == ',' && depth == 0 {
+            out.push(&s[start..i]);
+            start = i + 1;
+        }
+    }
+    out.push(&s[start..]);
+    out
+}
+
+fn split_color_weight(s: &str) -> (&str, Option<f32>) {
+    // Trailing `50%` weight; colors like `rgb(255, 0, 0)` contain commas but
+    // no trailing weight, so only split on last space outside parens.
+    let mut depth = 0i32;
+    let mut last_space: Option<usize> = None;
+    for (i, c) in s.char_indices() {
+        if c == '(' {
+            depth += 1;
+        } else if c == ')' && depth > 0 {
+            depth -= 1;
+        } else if c.is_whitespace() && depth == 0 {
+            last_space = Some(i);
+        }
+    }
+    if let Some(idx) = last_space {
+        let (head, tail) = (&s[..idx], s[idx..].trim());
+        if let Some(pct) = tail.strip_suffix('%') {
+            if let Ok(v) = pct.trim().parse::<f32>() {
+                return (head.trim(), Some((v / 100.0).clamp(0.0, 1.0)));
+            }
+        }
+    }
+    (s, None)
+}
+
 /// A CSS relative unit that must be resolved against a computed-style context
 /// before layout or rendering.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -381,6 +424,115 @@ impl Color {
         Self { r, g, b, a }
     }
 
+    #[inline]
+    pub fn to_array(self) -> [f32; 4] {
+        [self.r, self.g, self.b, self.a]
+    }
+
+    #[inline]
+    pub fn from_array(v: [f32; 4]) -> Self {
+        Self::new(v[0], v[1], v[2], v[3])
+    }
+
+    pub fn to_dynamic(self) -> color::DynamicColor {
+        color::DynamicColor::from_alpha_color(color::AlphaColor::<color::Srgb>::new([
+            self.r, self.g, self.b, self.a,
+        ]))
+    }
+
+    pub fn from_dynamic(d: color::DynamicColor) -> Self {
+        let s = d.convert(color::ColorSpaceTag::Srgb);
+        let c = s.components;
+        Self::new(c[0], c[1], c[2], c[3])
+    }
+
+    pub fn parse_color4(s: &str) -> Option<Self> {
+        let t = s.trim();
+        if t.is_empty() {
+            return None;
+        }
+        if let Ok(d) = t.parse::<color::DynamicColor>() {
+            let mut c = Self::from_dynamic(d);
+            c.r = c.r.clamp(0.0, 1.0);
+            c.g = c.g.clamp(0.0, 1.0);
+            c.b = c.b.clamp(0.0, 1.0);
+            c.a = c.a.clamp(0.0, 1.0);
+            return Some(c);
+        }
+        // CSS Color 5 `color-mix()` is not parsed by linebender 0.3; resolve
+        // it here via perceptual interpolation in the requested space.
+        if t.to_ascii_lowercase().starts_with("color-mix(") {
+            return Self::parse_color_mix(t);
+        }
+        None
+    }
+
+    fn parse_color_mix(s: &str) -> Option<Self> {
+        // `color-mix(in <space>, C1 [p1], C2 [p2])`
+        let inner = s.trim();
+        let inner = inner
+            .strip_prefix("color-mix(")
+            .or_else(|| inner.strip_prefix("COLOR-MIX("))
+            .or_else(|| {
+                let l = inner.to_ascii_lowercase();
+                l.strip_prefix("color-mix(").map(|_| &inner["color-mix(".len()..])
+            })?;
+        let inner = inner.trim_end().strip_suffix(')')?;
+        let parts = split_top_level_commas(inner);
+        if parts.len() != 3 {
+            return None;
+        }
+        let space_part = parts[0].trim().to_ascii_lowercase();
+        let space_tag = if space_part.contains("oklch") {
+            color::ColorSpaceTag::Oklch
+        } else if space_part.contains("oklab") {
+            color::ColorSpaceTag::Oklab
+        } else if space_part.contains("display-p3") || space_part.contains("display_p3") {
+            color::ColorSpaceTag::DisplayP3
+        } else if space_part.contains("hsl") {
+            color::ColorSpaceTag::Hsl
+        } else if space_part.contains("srgb") {
+            color::ColorSpaceTag::Srgb
+        } else if space_part.contains("lab") {
+            color::ColorSpaceTag::Lab
+        } else {
+            color::ColorSpaceTag::Oklch
+        };
+        let (c1_str, w1) = split_color_weight(parts[1].trim());
+        let (c2_str, w2) = split_color_weight(parts[2].trim());
+        // Recursive parse without color-mix to avoid infinite loops.
+        let c1 = c1_str.parse::<color::DynamicColor>().ok().map(Self::from_dynamic)?;
+        let c2 = c2_str.parse::<color::DynamicColor>().ok().map(Self::from_dynamic)?;
+        let (w1, w2) = match (w1, w2) {
+            (Some(a), Some(b)) => {
+                let sum = a + b;
+                if sum <= 0.0 {
+                    (0.5, 0.5)
+                } else {
+                    (a / sum, b / sum)
+                }
+            }
+            (Some(a), None) => (a, 1.0 - a),
+            (None, Some(b)) => (1.0 - b, b),
+            (None, None) => (0.5, 0.5),
+        };
+        let t = (w2 / (w1 + w2).max(1e-6)).clamp(0.0, 1.0);
+        let d1 = c1.to_dynamic().convert(space_tag);
+        let d2 = c2.to_dynamic().convert(space_tag);
+        let interp = d1.interpolate(d2, space_tag, color::HueDirection::Shorter);
+        let evaled = interp.eval(t);
+        let mut out = Self::from_dynamic(color::DynamicColor {
+            cs: space_tag,
+            flags: evaled.flags,
+            components: evaled.components,
+        });
+        out.r = out.r.clamp(0.0, 1.0);
+        out.g = out.g.clamp(0.0, 1.0);
+        out.b = out.b.clamp(0.0, 1.0);
+        out.a = out.a.clamp(0.0, 1.0);
+        Some(out)
+    }
+
     pub fn from_hex(hex: &str) -> Option<Self> {
         let hex = hex.trim().strip_prefix('#').unwrap_or(hex.trim());
         match hex.len() {
@@ -440,6 +592,12 @@ impl Color {
     }
     pub fn parse(s: &str) -> Option<Self> {
         let trimmed = s.trim();
+        if trimmed.is_empty() {
+            return None;
+        }
+        if let Some(c) = Self::parse_color4(trimmed) {
+            return Some(c);
+        }
         if let Some(c) = Self::from_hex(trimmed) {
             return Some(c);
         }
@@ -611,5 +769,23 @@ mod tests {
                 left: LengthPercentage::Relative(RelativeLength::new(4.0, RelativeUnit::Vw)),
             }
         );
+    }
+
+    #[test]
+    fn parses_css_color_4_syntax() {
+        // Space-separated modern syntax.
+        let c = Color::parse("rgb(255 0 0 / 0.5)").unwrap();
+        assert!((c.r - 1.0).abs() < 0.01 && (c.a - 0.5).abs() < 0.01);
+        // Oklab / Oklch.
+        assert!(Color::parse("oklab(0.6 0.1 0.05)").is_some());
+        assert!(Color::parse("oklch(0.7 0.15 250)").is_some());
+        // Display P3 (gamut-mapped to sRGB).
+        let p3 = Color::parse("color(display-p3 0.2 0.6 1)").unwrap();
+        assert!(p3.g > 0.3 && p3.b > 0.5);
+        // Full named palette incl. rebeccapurple.
+        assert!(Color::parse("rebeccapurple").is_some());
+        // color-mix resolves to a midpoint.
+        let mixed = Color::parse("color-mix(in oklch, red 50%, blue)").unwrap();
+        assert!(mixed.r > 0.2 && mixed.b > 0.2, "mixed={mixed:?}");
     }
 }

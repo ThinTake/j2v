@@ -1,9 +1,20 @@
 # J2V Native Rust — CSS Styles Support Matrix & Roadmap
 
-> **Status Overview**  
-> Total CSS Properties Cataloged: **156**  
-> Currently Supported: **156** (All Marked `[x]` Done)  
+> **Status Overview**
+> Total CSS Properties Cataloged: **156**
+> Currently Supported: **156** (All Marked `[x]` Done)
 > Core Engines: **Taffy 0.7** (Flexbox/Grid layout) + **Google Skia (skia-safe 0.153.3)** (2D GPU/CPU & M44 3D projective rasterization) + **HarfBuzz / SkParagraph** (Advanced Typography)
+> Styling Ingestion: **lightningcss** (load-time parsing, shorthand decomposition, selector matching) + **linebender/color** (CSS Color 4, Oklab/Oklch/HSL morphing)
+
+## 0. Spec-Compliant CSS & Color Morphing (NEW)
+
+- [x] **Dual inline style format**: `"style": { ... }` object or `"style": "display: flex; gap: 16px; color: #fff;"` declaration string (kebab/camelCase, `={{...}}` hoisted).
+- [x] **Global stylesheets**: `project.styles: [".card { ... }", "h1 { ... }"]` with `*`/`tag`/`.class`/`#id`, descendant/child combinators, comma groups; specificity + source order; inline wins.
+- [x] **Shorthand decomposition**: `border`/`border-top/...`/`outline`/`box-shadow`/`background` via lightningcss → canonical longhands.
+- [x] **CSS Color 4**: `rgb(r g b / a)`, `hsl()`, `oklab()`, `oklch()`, `color(display-p3 ...)`, `color-mix(in oklch, ...)`, 148 named colors; P3 gamut-mapped to sRGB.
+- [x] **Perceptual morphing**: gamma-accurate Oklab default, Oklch/HSL with `shorter|longer|increasing|decreasing` hue (`colorSpace`/`hue` per `animations[]`), premultiplied alpha (no dark fringe).
+- [x] **AST unit normalization**: tokenizer-based `em|rem|vh|vw|vmin|vmax` → `px` in free-form strings (`url()`/quotes preserved); zero regex; load-time only, zero per-frame alloc.
+- [x] Example: `examples/css-color-morph.json`.
 
 ---
 

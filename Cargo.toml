@@ -12,6 +12,7 @@ members = [
     "crates/j2v-math",
     "crates/j2v-3d",
     "crates/j2v-template",
+    "crates/j2v-css",
 ]
 
 [workspace.package]
@@ -66,6 +67,9 @@ lumis = { version = "0.17.1", default-features = false, features = [
 ] }
 usvg = "0.48"
 base64 = "0.22"
+color = "0.3.3"
+lightningcss = { version = "1.0.0-alpha.72", default-features = false }
+cssparser = "0.33.0"
 symphonia = { version = "0.6", features = ["all"] }
 rubato = { version = "5.0" }
 hound = { version = "3.5" }
@@ -74,6 +78,7 @@ audioadapter-buffers = { version = "5.2" }
 
 # Internal workspace crates
 j2v-types = { path = "crates/j2v-types" }
+j2v-css = { path = "crates/j2v-css" }
 j2v-timeline = { path = "crates/j2v-timeline" }
 j2v-layout = { path = "crates/j2v-layout" }
 j2v-animation = { path = "crates/j2v-animation" }

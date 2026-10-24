@@ -53,6 +53,16 @@ pub struct PropertyAnimation {
     pub duration: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub easing: Option<String>,
+    /// Perceptual color interpolation space for color properties in this
+    /// animation (`"oklab"` default, `"oklch"`, `"hsl"`). Only affects color
+    /// values; numeric strings use the generic token lerp.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color_space: Option<String>,
+    /// Hue interpolation mode for cylindrical spaces (`"shorter"` default,
+    /// `"longer"`, `"increasing"`, `"decreasing"`). Maps to
+    /// `linebender/color` `HueDirection`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hue: Option<String>,
     pub properties: HashMap<String, KeyframeProperty>,
 }
 
