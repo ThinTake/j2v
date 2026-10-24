@@ -270,4 +270,14 @@ impl Canvas {
     pub fn finish_read_pixels_rgba(&self, out: &mut Vec<u8>) -> Option<(u32, u32)> {
         self.canvas.finish_read_pixels_rgba(out)
     }
+
+    /// Completes a readback started by [`Self::begin_read_pixels`], writing
+    /// full RGBA data directly into `out`.
+    pub fn finish_read_pixels_rgba_into(
+        &self,
+        out: &mut [u8],
+        flip_vertical: bool,
+    ) -> Option<(u32, u32)> {
+        self.canvas.finish_read_pixels_rgba_into(out, flip_vertical)
+    }
 }

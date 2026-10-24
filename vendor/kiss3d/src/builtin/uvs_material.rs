@@ -140,16 +140,19 @@ impl UvsMaterial {
             immediate_size: 0,
         });
 
-        // Load shader
-        let shader =
-            ctxt.create_shader_module(Some("uvs_material_shader"), include_str!("uvs.wgsl"));
-
         // Shared pipeline builder, parameterized by cull mode and MSAA sample count.
         // Wrapped in `Rc` so the cull and no-cull `PipelineCache`s can share it; each
         // builds its pipeline lazily on first use for a given sample count.
+        let shader_cell: std::cell::OnceCell<wgpu::ShaderModule> = std::cell::OnceCell::new();
         let build = std::rc::Rc::new(
             move |cull_mode: Option<wgpu::Face>, label: &'static str, sample_count: u32| {
                 let ctxt = Context::get();
+                let shader = shader_cell.get_or_init(|| {
+                    ctxt.create_shader_module(
+                        Some("uvs_material_shader"),
+                        include_str!("uvs.wgsl"),
+                    )
+                });
                 // Vertex buffer layouts
                 let vertex_buffer_layouts = [
                     // Vertex positions

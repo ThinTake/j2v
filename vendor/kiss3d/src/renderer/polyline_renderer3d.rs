@@ -149,16 +149,14 @@ impl PolylineRenderer3d {
             immediate_size: 0,
         });
 
-        // Load shader
-        let shader = ctxt.create_shader_module(
-            Some("polyline_shader"),
-            include_str!("../builtin/polyline3d.wgsl"),
-        );
-
         // Pipeline is built lazily per MSAA sample count (see `PipelineCache`):
         // polylines render into the (optionally multisampled) HDR film.
         let pipeline = PipelineCache::new(move |sample_count| {
             let ctxt = Context::get();
+            let shader = ctxt.create_shader_module(
+                Some("polyline_shader"),
+                include_str!("../builtin/polyline3d.wgsl"),
+            );
             // Vertex buffer layout - each instance is a line segment with material data
             let vertex_buffer_layout = wgpu::VertexBufferLayout {
                 array_stride: std::mem::size_of::<LineSegment>() as wgpu::BufferAddress,

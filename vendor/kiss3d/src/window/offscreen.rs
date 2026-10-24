@@ -203,6 +203,25 @@ impl OffscreenSurface {
         self.window.snap_image_rgba()
     }
 
+    /// Starts a non-blocking capture of the last rendered frame.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn snap_begin(&self) {
+        self.window.snap_begin()
+    }
+
+    /// Captures the last rendered frame directly into a caller-provided RGBA8 buffer
+    /// (top-left origin, `width * height * 4` bytes) with no intermediate allocations.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn snap_rgba_into(&self, out: &mut [u8]) -> bool {
+        self.window.snap_rgba_into(out)
+    }
+
+    /// Completes a capture started by [`Self::snap_begin`], writing RGBA8 pixels into `out`.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn snap_finish_rgba_into(&self, out: &mut [u8], flip_vertical: bool) -> bool {
+        self.window.snap_finish_rgba_into(out, flip_vertical)
+    }
+
     // === GPU-resident output (no read-back; works on the web) ===
 
     /// The texture view holding this surface's final rendered image (the LDR,

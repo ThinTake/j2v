@@ -1,10 +1,36 @@
 //! 3D scene node layout and Skia canvas rasterization.
 
-use crate::three_d_plugin::get_three_d_plugin;
+use crate::three_d_plugin::{get_three_d_plugin, three_d_cache_generation};
 use j2v_timeline::types::ResolvedNode;
 use skia_safe::{
     AlphaType, Canvas, Color4f, ColorType, Data, ImageInfo, ISize, Paint, PaintStyle, Point, Rect,
 };
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+thread_local! {
+    static THREE_D_SCRATCH_RGBA: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+    static THREE_D_DESC_CACHE: RefCell<(u64, HashMap<usize, String>)> =
+        RefCell::new((0, HashMap::new()));
+}
+
+fn get_cached_scene_descriptor_json(node: &ResolvedNode) -> String {
+    let gen = three_d_cache_generation();
+    let ptr = &node.node as *const j2v_types::Node as usize;
+    THREE_D_DESC_CACHE.with(|cell| {
+        let mut cache = cell.borrow_mut();
+        if cache.0 != gen {
+            cache.0 = gen;
+            cache.1.clear();
+        }
+        if let Some(existing) = cache.1.get(&ptr) {
+            return existing.clone();
+        }
+        let built = build_scene_descriptor_json(node);
+        cache.1.insert(ptr, built.clone());
+        built
+    })
+}
 
 /// Measures intrinsic dimensions for a 3D node if not explicitly sized in style.
 pub fn measure_three_d_node(node: &ResolvedNode) -> (f32, f32) {
@@ -34,8 +60,8 @@ pub fn render_three_d_node(
     let w = local_rect.width().round().max(1.0) as u32;
     let h = local_rect.height().round().max(1.0) as u32;
 
-    // Convert node attributes into 3D scene descriptor JSON
-    let descriptor_json = build_scene_descriptor_json(node);
+    // Convert node attributes into 3D scene descriptor JSON (cached per node across frames)
+    let descriptor_json = get_cached_scene_descriptor_json(node);
 
     let plugin = match get_three_d_plugin() {
         Ok(p) => p,
@@ -50,9 +76,20 @@ pub fn render_three_d_node(
         }
     };
 
-    let mut buffer = vec![0u8; (w * h * 4) as usize];
-    match plugin.render_frame(&descriptor_json, time, w, h, &mut buffer) {
-        Ok(()) => {
+    let required_len = (w * h * 4) as usize;
+    let render_res = THREE_D_SCRATCH_RGBA.with(|scratch_cell| {
+        let mut buffer = scratch_cell.borrow_mut();
+        if buffer.len() < required_len {
+            buffer.resize(required_len, 0);
+        }
+        let slice = &mut buffer[..required_len];
+        plugin
+            .render_frame(&descriptor_json, time, w, h, slice)
+            .map(|()| Data::new_copy(slice))
+    });
+
+    match render_res {
+        Ok(skia_data) => {
             // Use Premul because kiss3d renders offscreen against transparent black (0,0,0,0)
             // with SrcAlpha/OneMinusSrcAlpha blending, producing inherently premultiplied RGB.
             // Marking as Unpremul would cause Skia to multiply RGB by alpha a second time when
@@ -67,7 +104,7 @@ pub fn render_three_d_node(
             );
 
             if let Some(image) =
-                skia_safe::images::raster_from_data(&info, Data::new_copy(&buffer), (w * 4) as usize)
+                skia_safe::images::raster_from_data(&info, skia_data, (w * 4) as usize)
             {
                 canvas.save();
                 if border_radius > 0.0 {

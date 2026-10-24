@@ -4,22 +4,37 @@ pub mod abi;
 pub mod renderer;
 pub mod scene_desc;
 
-pub use abi::{j2v_3d_clear_cache, j2v_3d_render_frame, j2v_3d_version, J2V_3D_ABI_VERSION};
-pub use renderer::{clear_cache, clear_thread_surface, render_scene_frame};
+pub use abi::{
+    j2v_3d_clear_cache, j2v_3d_render_frame, j2v_3d_scene_create, j2v_3d_scene_destroy,
+    j2v_3d_scene_render, j2v_3d_version, J2V_3D_ABI_VERSION,
+};
+pub use renderer::{
+    clear_cache, clear_thread_surface, create_scene_from_json, destroy_scene, render_scene_frame,
+    render_scene_id_frame,
+};
 pub use scene_desc::SceneDescriptor;
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::ffi::CString;
+    use std::sync::{Mutex, MutexGuard};
+
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    fn lock_test() -> MutexGuard<'static, ()> {
+        TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+    }
 
     #[test]
     fn test_version() {
         assert_eq!(j2v_3d_version(), J2V_3D_ABI_VERSION);
+        assert_eq!(J2V_3D_ABI_VERSION, 2);
     }
 
     #[test]
     fn test_backends_from_env_handling() {
+        let _guard = lock_test();
         use kiss3d::wgpu;
         use kiss3d::window::backends_from_env;
 
@@ -35,28 +50,27 @@ mod tests {
         std::env::set_var("WGPU_BACKEND", "   ");
         assert_eq!(backends_from_env(), None);
 
-        // Test single backend
+        // Test single valid backend
         std::env::set_var("WGPU_BACKEND", "dx12");
         assert_eq!(backends_from_env(), Some(wgpu::Backends::DX12));
 
-        // Test comma-separated
+        // Test comma-separated list
         std::env::set_var("WGPU_BACKEND", "dx12,vulkan");
         assert_eq!(
             backends_from_env(),
             Some(wgpu::Backends::DX12 | wgpu::Backends::VULKAN)
         );
 
-        // Test invalid value falls back to None
+        // Test invalid backend falls back to None
         std::env::set_var("WGPU_BACKEND", "invalid_backend_xyz");
         assert_eq!(backends_from_env(), None);
 
-        // Cleanup
+        // Clean up
         std::env::remove_var("WGPU_BACKEND");
-        assert_eq!(backends_from_env(), None);
     }
 
     fn check_gpu_available() -> bool {
-        let probe = CString::new(r#"{"primitive": "cube"}"#).unwrap();
+        let probe = CString::new(r#"{"background": "transparent"}"#).unwrap();
         let mut px = vec![0u8; 16 * 16 * 4];
         let res = j2v_3d_render_frame(probe.as_ptr(), 0.0, 16, 16, px.as_mut_ptr(), px.len());
         if res != 0 {
@@ -72,6 +86,7 @@ mod tests {
 
     #[test]
     fn test_render_cube_with_transparency() {
+        let _guard = lock_test();
         if !check_gpu_available() {
             return;
         }
@@ -112,11 +127,74 @@ mod tests {
         let center_idx = ((height / 2 * width + width / 2) * 4) as usize;
         let alpha_center = pixels[center_idx + 3];
         assert_eq!(alpha_center, 255, "Center pixel on cube must be opaque");
-        clear_thread_surface();
+    }
+
+    #[test]
+    fn test_abi_v2_scene_lifecycle_and_animation() {
+        let _guard = lock_test();
+        if !check_gpu_available() {
+            return;
+        }
+
+        let json = r##"{
+            "background": "transparent",
+            "objects": [
+                {
+                    "type": "cube",
+                    "size": [1.2, 1.2, 1.2],
+                    "color": "#00aaff",
+                    "position": ["time * 1.5", 0.0, 0.0],
+                    "rotation": ["time * 45.0", "time * 90.0", 0.0]
+                }
+            ],
+            "camera": {
+                "position": [0.0, 1.0, 4.0],
+                "lookAt": [0.0, 0.0, 0.0]
+            }
+        }"##;
+        let c_json = CString::new(json).unwrap();
+        let id = j2v_3d_scene_create(c_json.as_ptr());
+        assert!(id > 0, "Scene create must return non-zero handle");
+
+        let w = 48u32;
+        let h = 48u32;
+        let mut px_t0_a = vec![0u8; (w * h * 4) as usize];
+        let mut px_t0_b = vec![0u8; (w * h * 4) as usize];
+        let mut px_t1 = vec![0u8; (w * h * 4) as usize];
+
+        assert_eq!(
+            j2v_3d_scene_render(id, 0.0, w, h, px_t0_a.as_mut_ptr(), px_t0_a.len()),
+            0
+        );
+        assert_eq!(
+            j2v_3d_scene_render(id, 1.0, w, h, px_t1.as_mut_ptr(), px_t1.len()),
+            0
+        );
+        assert_eq!(
+            j2v_3d_scene_render(id, 0.0, w, h, px_t0_b.as_mut_ptr(), px_t0_b.len()),
+            0
+        );
+
+        assert_eq!(
+            px_t0_a, px_t0_b,
+            "Cached scene re-rendered at t=0.0 must be pixel-identical"
+        );
+        assert_ne!(
+            px_t0_a, px_t1,
+            "Animated transform at t=1.0 must produce different pixels than t=0.0"
+        );
+
+        assert_eq!(j2v_3d_scene_destroy(id), 0);
+        // Rendering a destroyed scene must return -5 (unknown scene id)
+        assert_eq!(
+            j2v_3d_scene_render(id, 0.0, w, h, px_t0_a.as_mut_ptr(), px_t0_a.len()),
+            -5
+        );
     }
 
     #[test]
     fn test_surface_pool_lru_eviction() {
+        let _guard = lock_test();
         if !check_gpu_available() {
             return;
         }
@@ -129,7 +207,6 @@ mod tests {
         }"##;
         let c_json = CString::new(json).unwrap();
 
-        // 5 distinct sizes exercise LRU eviction past MAX_CACHED_SURFACES (4)
         let sizes = [(32u32, 32u32), (34, 34), (36, 36), (38, 38), (40, 40)];
 
         for &(w, h) in &sizes {
@@ -143,7 +220,6 @@ mod tests {
             );
         }
 
-        // Size 2 (34x34) is still in the pool (sizes 2, 3, 4, 5 are cached)
         let mut px_cached = vec![0u8; 34 * 34 * 4];
         assert_eq!(
             j2v_3d_render_frame(
@@ -158,7 +234,6 @@ mod tests {
             "Render hitting cache must succeed"
         );
 
-        // Size 1 (32x32) was evicted; rendering it again must reallocate without error
         let mut px_evicted = vec![0u8; 32 * 32 * 4];
         assert_eq!(
             j2v_3d_render_frame(
@@ -170,7 +245,7 @@ mod tests {
                 px_evicted.len()
             ),
             0,
-            "Render after eviction must succeed"
+            "Render after resize must succeed"
         );
 
         // Synchronous clear cache teardown
@@ -189,11 +264,11 @@ mod tests {
             0,
             "Render after cache clear must succeed"
         );
-        clear_cache().unwrap();
     }
 
     #[test]
     fn test_semi_transparent_material() {
+        let _guard = lock_test();
         if !check_gpu_available() {
             return;
         }
@@ -231,11 +306,11 @@ mod tests {
             "Alpha must be semi-transparent (~128), got: {center_a}"
         );
         assert!(r > 0, "Red channel must be present: r={r}");
-        clear_cache().unwrap();
     }
 
     #[test]
     fn test_semi_transparent_background_premul() {
+        let _guard = lock_test();
         if !check_gpu_available() {
             return;
         }
@@ -260,12 +335,15 @@ mod tests {
             a >= 115 && a <= 140,
             "Background alpha must be ~128 (50%), got: {a}"
         );
-        assert!(r > 0 && g > 0 && b > 0, "Color channels must be present: r={r}, g={g}, b={b}");
-        clear_cache().unwrap();
+        assert!(
+            r > 0 && g > 0 && b > 0,
+            "Color channels must be present: r={r}, g={g}, b={b}"
+        );
     }
 
     #[test]
     fn test_worker_panic_recovery_and_respawn() {
+        let _guard = lock_test();
         if !check_gpu_available() {
             return;
         }
@@ -299,6 +377,5 @@ mod tests {
             respawn_res, 0,
             "System must auto-respawn worker on disconnect and succeed"
         );
-        clear_cache().unwrap();
     }
 }

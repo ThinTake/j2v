@@ -1879,6 +1879,93 @@ impl WgpuCanvas {
         Some((width as u32, height as u32))
     }
 
+    /// Completes a readback started by [`Self::begin_read_pixels`], writing
+    /// full RGBA8 pixels directly into `out` (`width * height * 4` bytes).
+    /// When `flip_vertical` is `false`, rows are written top-to-bottom.
+    pub fn finish_read_pixels_rgba_into(
+        &self,
+        out: &mut [u8],
+        flip_vertical: bool,
+    ) -> Option<(u32, u32)> {
+        let PendingSnap {
+            buffer: staging_buffer,
+            rx,
+            submission,
+            width,
+            height,
+            padded_bytes_per_row,
+        } = self.snap_pending.borrow_mut().take()?;
+        let ctxt = Context::get();
+
+        let _ = ctxt.device.poll(wgpu::PollType::Wait {
+            submission_index: Some(submission),
+            timeout: None,
+        });
+        rx.recv().ok()?.ok()?;
+
+        let bytes_per_pixel = 4;
+        let unpadded_bytes_per_row = width * bytes_per_pixel;
+        let rgba_size = unpadded_bytes_per_row * height;
+        if out.len() < rgba_size {
+            staging_buffer.unmap();
+            *self.screenshot_staging.borrow_mut() = Some(staging_buffer);
+            return None;
+        }
+
+        let buffer_slice = staging_buffer.slice(..);
+        let data = buffer_slice
+            .get_mapped_range()
+            .expect("staging buffer is mapped");
+
+        let is_bgra = matches!(
+            self.surface_config.format,
+            wgpu::TextureFormat::Bgra8Unorm | wgpu::TextureFormat::Bgra8UnormSrgb
+        );
+
+        if !is_bgra && !flip_vertical && padded_bytes_per_row == unpadded_bytes_per_row {
+            out[..rgba_size].copy_from_slice(&data[..rgba_size]);
+        } else if !is_bgra {
+            for src_row in 0..height {
+                let dst_row = if flip_vertical {
+                    height - 1 - src_row
+                } else {
+                    src_row
+                };
+                let src_start = src_row * padded_bytes_per_row;
+                let dst_start = dst_row * unpadded_bytes_per_row;
+                out[dst_start..dst_start + unpadded_bytes_per_row]
+                    .copy_from_slice(&data[src_start..src_start + unpadded_bytes_per_row]);
+            }
+        } else {
+            let mut row_buf = vec![0u8; unpadded_bytes_per_row];
+            for src_row in 0..height {
+                let dst_row = if flip_vertical {
+                    height - 1 - src_row
+                } else {
+                    src_row
+                };
+                let src_start = src_row * padded_bytes_per_row;
+                let dst_start = dst_row * unpadded_bytes_per_row;
+                row_buf.copy_from_slice(&data[src_start..src_start + unpadded_bytes_per_row]);
+                let dst_slice = &mut out[dst_start..dst_start + unpadded_bytes_per_row];
+                for (dst_px, src_px) in dst_slice
+                    .chunks_exact_mut(bytes_per_pixel)
+                    .zip(row_buf.chunks_exact(bytes_per_pixel))
+                {
+                    dst_px[0] = src_px[2];
+                    dst_px[1] = src_px[1];
+                    dst_px[2] = src_px[0];
+                    dst_px[3] = src_px[3];
+                }
+            }
+        }
+
+        drop(data);
+        staging_buffer.unmap();
+        *self.screenshot_staging.borrow_mut() = Some(staging_buffer);
+        Some((width as u32, height as u32))
+    }
+
     /// Gets the depth texture view for rendering.
     pub fn depth_view(&self) -> &wgpu::TextureView {
         &self.depth_view

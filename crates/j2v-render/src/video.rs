@@ -6,6 +6,131 @@ use std::sync::{Arc, Mutex};
 
 use skia_safe::{AlphaType, ColorType, Data, Image, ImageInfo, ISize};
 
+/// Hardware decode acceleration mode for `<video>` sources.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum HwAccelMode {
+    /// Software decoding (default).
+    #[default]
+    None,
+    /// Let FFmpeg select an available hardware decoder (`-hwaccel auto`).
+    Auto,
+    /// Windows Direct3D 11 Video Acceleration (`-hwaccel d3d11va`).
+    D3d11va,
+    /// Linux VAAPI (`-hwaccel vaapi`).
+    Vaapi,
+    /// Apple VideoToolbox (`-hwaccel videotoolbox`).
+    VideoToolbox,
+    /// NVIDIA CUDA/NVDEC (`-hwaccel cuda`).
+    Cuda,
+}
+
+impl HwAccelMode {
+    /// Parses a CLI/MCP/env hardware decode string.
+    pub fn parse(s: &str) -> Result<Self, String> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "none" | "software" | "sw" | "off" | "false" => Ok(Self::None),
+            "auto" => Ok(Self::Auto),
+            "d3d11va" | "d3d11" => Ok(Self::D3d11va),
+            "vaapi" => Ok(Self::Vaapi),
+            "videotoolbox" | "vt" => Ok(Self::VideoToolbox),
+            "cuda" | "nvdec" => Ok(Self::Cuda),
+            other => Err(format!(
+                "Unknown hwaccel mode '{}'. Expected one of: none, auto, d3d11va, vaapi, videotoolbox, cuda",
+                other
+            )),
+        }
+    }
+
+    /// Resolves hardware decode mode with precedence: explicit argument > `J2V_HWACCEL` > `None`.
+    pub fn resolve(explicit: Option<&str>) -> Result<Self, String> {
+        if let Some(val) = explicit.map(str::trim).filter(|s| !s.is_empty()) {
+            return Self::parse(val);
+        }
+        if let Ok(env_val) = std::env::var("J2V_HWACCEL") {
+            let trimmed = env_val.trim();
+            if !trimmed.is_empty() {
+                return Self::parse(trimmed);
+            }
+        }
+        Ok(Self::None)
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Auto => "auto",
+            Self::D3d11va => "d3d11va",
+            Self::Vaapi => "vaapi",
+            Self::VideoToolbox => "videotoolbox",
+            Self::Cuda => "cuda",
+        }
+    }
+
+    pub fn ffmpeg_arg(self) -> Option<&'static str> {
+        match self {
+            Self::None => None,
+            Self::Auto => Some("auto"),
+            Self::D3d11va => Some("d3d11va"),
+            Self::Vaapi => Some("vaapi"),
+            Self::VideoToolbox => Some("videotoolbox"),
+            Self::Cuda => Some("cuda"),
+        }
+    }
+}
+
+/// Process-level options for `<video>` frame decoding.
+#[derive(Debug, Clone, Default)]
+pub struct VideoDecodeOptions {
+    pub hwaccel: HwAccelMode,
+    pub vaapi_device: Option<String>,
+}
+
+impl VideoDecodeOptions {
+    pub fn from_hwaccel(hwaccel: HwAccelMode) -> Self {
+        let vaapi_device = std::env::var("J2V_VAAPI_DEVICE")
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
+        Self {
+            hwaccel,
+            vaapi_device,
+        }
+    }
+
+    pub fn software(&self) -> Self {
+        Self {
+            hwaccel: HwAccelMode::None,
+            vaapi_device: None,
+        }
+    }
+}
+
+/// Builds the FFmpeg prefix arguments that must appear before `-ss` / `-i`.
+pub fn build_decode_prefix_args(opts: &VideoDecodeOptions) -> Vec<String> {
+    let mut args = Vec::new();
+    if let Some(hw) = opts.hwaccel.ffmpeg_arg() {
+        args.push("-hwaccel".to_string());
+        args.push(hw.to_string());
+        if opts.hwaccel == HwAccelMode::Vaapi {
+            let dev = opts
+                .vaapi_device
+                .as_deref()
+                .unwrap_or("/dev/dri/renderD128");
+            args.push("-vaapi_device".to_string());
+            args.push(dev.to_string());
+        }
+    }
+    args
+}
+
+/// Summary of `<video>` hardware decode usage and any fallback that occurred.
+#[derive(Debug, Clone)]
+pub struct VideoDecodeStats {
+    pub requested: HwAccelMode,
+    pub used: &'static str,
+    pub fallback_reason: Option<String>,
+}
+
 #[derive(Debug, Clone)]
 pub struct VideoMetadata {
     pub width: u32,
@@ -20,6 +145,7 @@ pub struct ActiveStream {
     current_time: f64,
     frame_dur: f64,
     frame_bytes: usize,
+    prefetched: Option<Vec<u8>>,
     _width: u32,
     _height: u32,
 }
@@ -32,14 +158,29 @@ impl Drop for ActiveStream {
 }
 
 impl ActiveStream {
-    pub fn read_next_frame(&mut self) -> Result<Vec<u8>, String> {
+    fn read_raw_frame(&mut self) -> Result<Vec<u8>, String> {
         let mut buf = vec![0u8; self.frame_bytes];
         self.stdout
             .read_exact(&mut buf)
             .map_err(|e| format!("Failed to read frame bytes from ffmpeg: {}", e))?;
+        Ok(buf)
+    }
+
+    pub fn read_next_frame(&mut self) -> Result<Vec<u8>, String> {
+        let buf = if let Some(first) = self.prefetched.take() {
+            first
+        } else {
+            self.read_raw_frame()?
+        };
         self.current_time += self.frame_dur;
         Ok(buf)
     }
+}
+
+#[derive(Default)]
+struct DecodeTracker {
+    hw_succeeded: bool,
+    fallback_reason: Option<String>,
 }
 
 #[derive(Clone, Default)]
@@ -48,6 +189,8 @@ pub struct VideoCache {
     metadata_cache: Arc<Mutex<HashMap<String, VideoMetadata>>>,
     active_streams: Arc<Mutex<HashMap<String, ActiveStream>>>,
     frame_cache: Arc<Mutex<HashMap<String, Image>>>,
+    decode_options: VideoDecodeOptions,
+    decode_tracker: Arc<Mutex<DecodeTracker>>,
 }
 
 impl VideoCache {
@@ -62,8 +205,74 @@ impl VideoCache {
         }
     }
 
+    pub fn with_decode_options(
+        base_dir: impl AsRef<Path>,
+        decode_options: VideoDecodeOptions,
+    ) -> Self {
+        Self {
+            base_dir: Some(base_dir.as_ref().to_path_buf()),
+            decode_options,
+            ..Default::default()
+        }
+    }
+
     pub fn set_base_dir(&mut self, base_dir: impl AsRef<Path>) {
         self.base_dir = Some(base_dir.as_ref().to_path_buf());
+    }
+
+    pub fn set_decode_options(&mut self, decode_options: VideoDecodeOptions) {
+        self.decode_options = decode_options;
+    }
+
+    pub fn decode_stats(&self) -> VideoDecodeStats {
+        let requested = self.decode_options.hwaccel;
+        if requested == HwAccelMode::None {
+            return VideoDecodeStats {
+                requested,
+                used: "software",
+                fallback_reason: None,
+            };
+        }
+
+        if let Ok(tracker) = self.decode_tracker.lock() {
+            if tracker.fallback_reason.is_some() && !tracker.hw_succeeded {
+                return VideoDecodeStats {
+                    requested,
+                    used: "software",
+                    fallback_reason: tracker.fallback_reason.clone(),
+                };
+            }
+            return VideoDecodeStats {
+                requested,
+                used: requested.as_str(),
+                fallback_reason: tracker.fallback_reason.clone(),
+            };
+        }
+
+        VideoDecodeStats {
+            requested,
+            used: requested.as_str(),
+            fallback_reason: None,
+        }
+    }
+
+    fn record_hw_success(&self) {
+        if let Ok(mut tracker) = self.decode_tracker.lock() {
+            tracker.hw_succeeded = true;
+        }
+    }
+
+    fn record_fallback(&self, reason: String) {
+        if let Ok(mut tracker) = self.decode_tracker.lock() {
+            if tracker.fallback_reason.is_none() {
+                eprintln!(
+                    "Warning: video hardware decode ({}) failed ({}); falling back to software.",
+                    self.decode_options.hwaccel.as_str(),
+                    reason
+                );
+                tracker.fallback_reason = Some(reason);
+            }
+        }
     }
 
     pub fn resolve_path(&self, src: &str) -> String {
@@ -131,7 +340,14 @@ impl VideoCache {
         // If active stream wasn't available or was out of sync, restart stream or extract
         if rgba_bytes.is_none() {
             streams.remove(&path);
-            if let Ok(mut new_stream) = spawn_stream(&path, target_time, meta.width, meta.height, meta.fps) {
+            if let Ok(mut new_stream) = spawn_stream_with_fallback(
+                self,
+                &path,
+                target_time,
+                meta.width,
+                meta.height,
+                meta.fps,
+            ) {
                 if let Ok(bytes) = new_stream.read_next_frame() {
                     rgba_bytes = Some(bytes);
                     streams.insert(path.clone(), new_stream);
@@ -141,7 +357,13 @@ impl VideoCache {
 
         let bytes = match rgba_bytes {
             Some(b) => b,
-            None => extract_single_frame(&path, target_time, meta.width, meta.height)?,
+            None => extract_single_frame_with_fallback(
+                self,
+                &path,
+                target_time,
+                meta.width,
+                meta.height,
+            )?,
         };
 
         let image = make_image_from_rgba(meta.width, meta.height, &bytes)
@@ -214,7 +436,10 @@ fn probe_metadata(path: &str) -> Result<VideoMetadata, String> {
         .unwrap_or(30.0);
 
     if width == 0 || height == 0 {
-        return Err(format!("Invalid video dimensions for '{}': {}x{}", path, width, height));
+        return Err(format!(
+            "Invalid video dimensions for '{}': {}x{}",
+            path, width, height
+        ));
     }
 
     Ok(VideoMetadata {
@@ -225,18 +450,28 @@ fn probe_metadata(path: &str) -> Result<VideoMetadata, String> {
     })
 }
 
-fn spawn_stream(
+fn spawn_stream_once(
     path: &str,
     start_time: f64,
     width: u32,
     height: u32,
     fps: f64,
+    opts: &VideoDecodeOptions,
 ) -> Result<ActiveStream, String> {
-    let mut child = Command::new("ffmpeg")
-        .arg("-ss")
+    let mut cmd = Command::new("ffmpeg");
+    for arg in build_decode_prefix_args(opts) {
+        cmd.arg(arg);
+    }
+    cmd.arg("-ss")
         .arg(format!("{:.4}", start_time.max(0.0)))
         .arg("-i")
-        .arg(path)
+        .arg(path);
+    if opts.hwaccel != HwAccelMode::None {
+        // Normalize NV12 hardware output to planar YUV420P before swscale -> RGBA
+        // so chroma interpolation matches software decoding bit-for-bit.
+        cmd.arg("-vf").arg("format=yuv420p");
+    }
+    let mut child = cmd
         .arg("-f")
         .arg("rawvideo")
         .arg("-pix_fmt")
@@ -248,7 +483,10 @@ fn spawn_stream(
         .spawn()
         .map_err(|e| format!("Failed to spawn ffmpeg: {}", e))?;
 
-    let stdout = child.stdout.take().ok_or_else(|| "Failed to capture ffmpeg stdout".to_string())?;
+    let stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| "Failed to capture ffmpeg stdout".to_string())?;
     let reader = BufReader::new(stdout);
     let frame_dur = if fps > 0.0 { 1.0 / fps } else { 1.0 / 30.0 };
     let frame_bytes = (width * height * 4) as usize;
@@ -259,24 +497,71 @@ fn spawn_stream(
         current_time: start_time,
         frame_dur,
         frame_bytes,
+        prefetched: None,
         _width: width,
         _height: height,
     })
 }
 
-fn extract_single_frame(
+fn spawn_stream_with_fallback(
+    cache: &VideoCache,
+    path: &str,
+    start_time: f64,
+    width: u32,
+    height: u32,
+    fps: f64,
+) -> Result<ActiveStream, String> {
+    if cache.decode_options.hwaccel != HwAccelMode::None {
+        match spawn_stream_once(path, start_time, width, height, fps, &cache.decode_options) {
+            Ok(mut s) => match s.read_raw_frame() {
+                Ok(first_frame) => {
+                    s.prefetched = Some(first_frame);
+                    cache.record_hw_success();
+                    return Ok(s);
+                }
+                Err(e) => {
+                    let _ = s.child.kill();
+                    let _ = s.child.wait();
+                    cache.record_fallback(e);
+                }
+            },
+            Err(e) => {
+                cache.record_fallback(e);
+            }
+        }
+    }
+
+    spawn_stream_once(
+        path,
+        start_time,
+        width,
+        height,
+        fps,
+        &cache.decode_options.software(),
+    )
+}
+
+fn extract_single_frame_once(
     path: &str,
     time: f64,
     width: u32,
     height: u32,
+    opts: &VideoDecodeOptions,
 ) -> Result<Vec<u8>, String> {
-    let output = Command::new("ffmpeg")
-        .arg("-ss")
+    let mut cmd = Command::new("ffmpeg");
+    for arg in build_decode_prefix_args(opts) {
+        cmd.arg(arg);
+    }
+    cmd.arg("-ss")
         .arg(format!("{:.4}", time.max(0.0)))
         .arg("-i")
         .arg(path)
         .arg("-vframes")
-        .arg("1")
+        .arg("1");
+    if opts.hwaccel != HwAccelMode::None {
+        cmd.arg("-vf").arg("format=yuv420p");
+    }
+    let output = cmd
         .arg("-f")
         .arg("rawvideo")
         .arg("-pix_fmt")
@@ -289,7 +574,7 @@ fn extract_single_frame(
         .map_err(|e| format!("Failed to run ffmpeg: {}", e))?;
 
     let expected = (width * height * 4) as usize;
-    if output.stdout.len() >= expected {
+    if output.status.success() && output.stdout.len() >= expected {
         Ok(output.stdout[..expected].to_vec())
     } else {
         Err(format!(
@@ -298,6 +583,34 @@ fn extract_single_frame(
             output.stdout.len()
         ))
     }
+}
+
+fn extract_single_frame_with_fallback(
+    cache: &VideoCache,
+    path: &str,
+    time: f64,
+    width: u32,
+    height: u32,
+) -> Result<Vec<u8>, String> {
+    if cache.decode_options.hwaccel != HwAccelMode::None {
+        match extract_single_frame_once(path, time, width, height, &cache.decode_options) {
+            Ok(bytes) => {
+                cache.record_hw_success();
+                return Ok(bytes);
+            }
+            Err(e) => {
+                cache.record_fallback(e);
+            }
+        }
+    }
+
+    extract_single_frame_once(
+        path,
+        time,
+        width,
+        height,
+        &cache.decode_options.software(),
+    )
 }
 
 fn make_image_from_rgba(width: u32, height: u32, rgba: &[u8]) -> Option<Image> {
@@ -309,4 +622,140 @@ fn make_image_from_rgba(width: u32, height: u32, rgba: &[u8]) -> Option<Image> {
     );
     let data = Data::new_copy(rgba);
     skia_safe::images::raster_from_data(&info, data, (width * 4) as usize)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_hwaccel_mode_parsing() {
+        assert_eq!(HwAccelMode::parse("none").unwrap(), HwAccelMode::None);
+        assert_eq!(HwAccelMode::parse("software").unwrap(), HwAccelMode::None);
+        assert_eq!(HwAccelMode::parse("auto").unwrap(), HwAccelMode::Auto);
+        assert_eq!(HwAccelMode::parse("D3D11VA").unwrap(), HwAccelMode::D3d11va);
+        assert_eq!(HwAccelMode::parse("vaapi").unwrap(), HwAccelMode::Vaapi);
+        assert_eq!(
+            HwAccelMode::parse("videotoolbox").unwrap(),
+            HwAccelMode::VideoToolbox
+        );
+        assert_eq!(HwAccelMode::parse("cuda").unwrap(), HwAccelMode::Cuda);
+        assert!(HwAccelMode::parse("invalid_xyz").is_err());
+    }
+
+    #[test]
+    fn test_decode_prefix_args_builder() {
+        let none_opts = VideoDecodeOptions::default();
+        assert!(build_decode_prefix_args(&none_opts).is_empty());
+
+        let auto_opts = VideoDecodeOptions {
+            hwaccel: HwAccelMode::Auto,
+            vaapi_device: None,
+        };
+        assert_eq!(
+            build_decode_prefix_args(&auto_opts),
+            vec!["-hwaccel", "auto"]
+        );
+
+        let vaapi_opts = VideoDecodeOptions {
+            hwaccel: HwAccelMode::Vaapi,
+            vaapi_device: Some("/dev/dri/renderD129".to_string()),
+        };
+        assert_eq!(
+            build_decode_prefix_args(&vaapi_opts),
+            vec![
+                "-hwaccel",
+                "vaapi",
+                "-vaapi_device",
+                "/dev/dri/renderD129"
+            ]
+        );
+    }
+
+    #[test]
+    fn test_hardware_decode_parity_and_fallback_when_enabled() {
+        if std::env::var("J2V_TEST_HW_DECODE").is_err() {
+            return;
+        }
+        let tmp = std::env::temp_dir().join(format!("j2v_hwdec_test_{}.mp4", std::process::id()));
+        let gen_status = Command::new("ffmpeg")
+            .args([
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "testsrc2=size=160x120:rate=30:duration=1",
+                "-pix_fmt",
+                "yuv420p",
+                "-c:v",
+                "libx264",
+                "-preset",
+                "ultrafast",
+                "-crf",
+                "18",
+            ])
+            .arg(&tmp)
+            .status();
+
+        let Ok(status) = gen_status else {
+            return;
+        };
+        if !status.success() {
+            return;
+        }
+
+        let path_str = tmp.to_string_lossy().to_string();
+        let sw_bytes = extract_single_frame_once(
+            &path_str,
+            0.2,
+            160,
+            120,
+            &VideoDecodeOptions::default(),
+        )
+        .expect("software decode must succeed");
+
+        let cache = VideoCache::with_decode_options(
+            std::env::temp_dir(),
+            VideoDecodeOptions::from_hwaccel(HwAccelMode::Auto),
+        );
+        let auto_bytes =
+            extract_single_frame_with_fallback(&cache, &path_str, 0.2, 160, 120)
+                .expect("auto decode with fallback must succeed");
+
+        assert_eq!(sw_bytes.len(), auto_bytes.len());
+        let mse: f64 = sw_bytes
+            .iter()
+            .zip(auto_bytes.iter())
+            .map(|(&a, &b)| {
+                let d = a as f64 - b as f64;
+                d * d
+            })
+            .sum::<f64>()
+            / sw_bytes.len() as f64;
+        if mse > 0.0 {
+            let psnr = 10.0 * ((255.0 * 255.0) / mse).log10();
+            assert!(psnr >= 45.0, "Decode PSNR must be >= 45 dB, got {:.2}", psnr);
+        }
+
+        // Verify fallback when an unavailable hwaccel/device is requested
+        let fallback_cache = VideoCache::with_decode_options(
+            std::env::temp_dir(),
+            VideoDecodeOptions {
+                hwaccel: HwAccelMode::Vaapi,
+                vaapi_device: Some("/dev/dri/nonexistent_j2v_device".to_string()),
+            },
+        );
+        let fallback_bytes =
+            extract_single_frame_with_fallback(&fallback_cache, &path_str, 0.2, 160, 120)
+                .expect("invalid hwaccel must fall back to software");
+        assert_eq!(sw_bytes, fallback_bytes);
+        let stats = fallback_cache.decode_stats();
+        assert_eq!(stats.used, "software");
+        assert!(stats.fallback_reason.is_some());
+
+        let _ = std::fs::remove_file(&tmp);
+    }
 }

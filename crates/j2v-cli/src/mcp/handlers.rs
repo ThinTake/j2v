@@ -6,11 +6,12 @@ use std::time::Instant;
 
 use image::{imageops::FilterType, ImageBuffer, ImageFormat, Rgba};
 use j2v_audio::{collect_audio_segments, mix_segments, write_stereo_f32_wav, AudioCache};
+use j2v_encoder::{plan_video_encoder, VideoEncodeRequest, VideoEncoderKind};
 use j2v_render::{
     compose_contact_sheet, default_strip_columns, render_frames_parallel, render_project_frame,
-    FontRegistry, FramePixelFormat, ImageCache, LottieCache, MathCache, ParallelRenderOptions,
-    QrMatrixCache, RenderContext, RenderResources, SharedFontRegistry, StripFrameItem,
-    StripLabelStyle, StripOptions, SvgCache, VideoCache,
+    FontRegistry, FramePixelFormat, HwAccelMode, ImageCache, LottieCache, MathCache,
+    ParallelRenderOptions, QrMatrixCache, RenderContext, RenderResources, SharedFontRegistry,
+    StripFrameItem, StripLabelStyle, StripOptions, SvgCache, VideoCache, VideoDecodeOptions,
 };
 use j2v_timeline::resolve_project;
 use j2v_types::{
@@ -824,10 +825,40 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
 
     let start = Instant::now();
 
+    let requested_encoder_kind = match VideoEncoderKind::resolve(params.encoder.as_deref()) {
+        Ok(k) => k,
+        Err(e) => return tool_error(e),
+    };
+    let requested_hwaccel = match HwAccelMode::resolve(params.hwaccel.as_deref()) {
+        Ok(m) => m,
+        Err(e) => return tool_error(e),
+    };
+    let preset = params
+        .preset
+        .clone()
+        .unwrap_or_else(|| "fast".to_string());
+    let crf = params.crf.unwrap_or(18);
+    let bitrate = params.bitrate.clone();
+
+    let encoder_plan = match plan_video_encoder(&VideoEncodeRequest {
+        kind: requested_encoder_kind,
+        preset: preset.clone(),
+        encoder_preset: params.encoder_preset.clone(),
+        crf,
+        bitrate: bitrate.clone(),
+        alpha,
+        width,
+        height,
+    }) {
+        Ok(p) => p,
+        Err(e) => return tool_error(e),
+    };
+
     // Spawn FFmpeg streaming rawvideo via stdin
     let mut ffmpeg_cmd = Command::new("ffmpeg");
+    ffmpeg_cmd.arg("-y");
+    encoder_plan.apply_prefix_args(&mut ffmpeg_cmd);
     ffmpeg_cmd
-        .arg("-y")
         .arg("-f")
         .arg("rawvideo")
         .arg("-pix_fmt")
@@ -913,33 +944,7 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
             .arg("2");
     }
 
-    if alpha {
-        // VP9 with an alpha plane; alternate-reference frames are not
-        // compatible with alpha, and constant quality needs `-b:v 0`.
-        ffmpeg_cmd
-            .arg("-c:v")
-            .arg("libvpx-vp9")
-            .arg("-pix_fmt")
-            .arg("yuva420p")
-            .arg("-auto-alt-ref")
-            .arg("0")
-            .arg("-row-mt")
-            .arg("1")
-            .arg("-b:v")
-            .arg("0")
-            .arg("-crf")
-            .arg("18");
-    } else {
-        ffmpeg_cmd
-            .arg("-c:v")
-            .arg("libx264")
-            .arg("-pix_fmt")
-            .arg("yuv420p")
-            .arg("-preset")
-            .arg("fast")
-            .arg("-crf")
-            .arg("18");
-    }
+    encoder_plan.apply_codec_args(&mut ffmpeg_cmd);
 
     let mut ffmpeg = match ffmpeg_cmd
         .arg("-shortest")
@@ -971,7 +976,10 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
     // Immutable from here on, so the render workers can share it.
     let shared_fonts = SharedFontRegistry::new(font_reg);
     let image_cache = ImageCache::with_base_dir(base_dir);
-    let video_cache = VideoCache::with_base_dir(base_dir);
+    let video_cache = VideoCache::with_decode_options(
+        base_dir,
+        VideoDecodeOptions::from_hwaccel(requested_hwaccel),
+    );
     let lottie_cache = LottieCache::with_base_dir(base_dir);
     let svg_cache = SvgCache::with_base_dir(base_dir);
     let qr_cache = QrMatrixCache::new();
@@ -997,9 +1005,14 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
         // Half of the logical CPUs: hyper-threads do not help much for
         // memory-bound rasterisation, and the encoder needs the rest.
         // Never spawn more workers than there are frames.
-        threads: std::thread::available_parallelism()
-            .map(|n| (n.get() / 2).max(1))
-            .unwrap_or(1)
+        threads: params
+            .threads
+            .unwrap_or_else(|| {
+                std::thread::available_parallelism()
+                    .map(|n| (n.get() / 2).max(1))
+                    .unwrap_or(1)
+            })
+            .max(1)
             .min(total_frames as usize),
         pixel_format: if alpha {
             FramePixelFormat::Yuva420p
@@ -1052,6 +1065,7 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
         let _ = std::fs::remove_file(&wav);
     }
 
+    let decode_stats = video_cache.decode_stats();
     let payload = serde_json::json!({
         "success": status.success(),
         "output": final_output.to_string_lossy(),
@@ -1060,6 +1074,17 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
         "elapsedSeconds": total_elapsed,
         "renderFps": render_fps,
         "hasAudio": had_audio,
+        "threads": render_options.threads,
+        "encoderRequested": encoder_plan.requested.as_str(),
+        "encoderUsed": encoder_plan.ffmpeg_name,
+        "encoderFallbackReason": encoder_plan.fallback_reason,
+        "qualityMode": encoder_plan.quality_mode.as_str(),
+        "preset": encoder_plan.effective_preset,
+        "crf": crf,
+        "bitrate": bitrate,
+        "decodeHwaccelRequested": decode_stats.requested.as_str(),
+        "decodeHwaccelUsed": decode_stats.used,
+        "decodeFallbackReason": decode_stats.fallback_reason,
     });
 
     if status.success() {

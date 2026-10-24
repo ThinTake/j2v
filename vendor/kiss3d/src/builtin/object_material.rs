@@ -1492,13 +1492,6 @@ impl ObjectMaterial {
             None
         };
 
-        // Create wireframe shader and pipelines for lines/points
-        // Note: _wireframe_shader, _wireframe_pipeline_layout, and _wireframe_vertex_buffer_layouts
-        // were previously used for the old PointList pipeline but are now replaced by the new
-        // wireframe_points.wgsl shader. Keeping them here in case they're needed for 1px fallback.
-        let _wireframe_shader =
-            ctxt.create_shader_module(Some("wireframe_shader"), include_str!("wireframe.wgsl"));
-
         // Pipeline layout for wireframe (only needs frame and object uniforms, no texture)
         let _wireframe_pipeline_layout =
             ctxt.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -1624,16 +1617,14 @@ impl ObjectMaterial {
                 immediate_size: 0,
             });
 
-        // Load wireframe polyline shader
-        let wireframe_polyline_shader = ctxt.create_shader_module(
-            Some("wireframe_polyline_shader"),
-            include_str!("wireframe_polyline3d.wgsl"),
-        );
-
         // Wireframe pipeline, built lazily per MSAA sample count (lines render into
         // the optionally-multisampled HDR film alongside surfaces).
         let wireframe_pipeline = PipelineCache::new(move |sample_count| {
             let ctxt = Context::get();
+            let wireframe_polyline_shader = ctxt.create_shader_module(
+                Some("wireframe_polyline_shader"),
+                include_str!("wireframe_polyline3d.wgsl"),
+            );
             // Instance vertex buffer layouts for wireframe (matching InstancesBuffer)
             let wireframe_instance_buffer_layouts = [
                 // Buffer 0: positions (Point3<f32>)
@@ -1799,16 +1790,14 @@ impl ObjectMaterial {
             immediate_size: 0,
         });
 
-        // Load points shader
-        let points_shader = ctxt.create_shader_module(
-            Some("wireframe_points_shader"),
-            include_str!("wireframe_points3d.wgsl"),
-        );
-
         // Points pipeline, built lazily per MSAA sample count (points render into
         // the optionally-multisampled HDR film alongside surfaces).
         let points_pipeline = PipelineCache::new(move |sample_count| {
             let ctxt = Context::get();
+            let points_shader = ctxt.create_shader_module(
+                Some("wireframe_points_shader"),
+                include_str!("wireframe_points3d.wgsl"),
+            );
             // Instance vertex buffer layouts for points (similar to wireframe but with points_colors/sizes)
             let points_instance_buffer_layouts = [
                 // Buffer 0: positions (Point3<f32>)

@@ -218,8 +218,20 @@ struct ShadowView {
     view_proj: Mat4,
 }
 
+thread_local! {
+    static SHARED_SHADOW_MAPPER: std::cell::RefCell<Option<ShadowMapper>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+pub(crate) fn reset_shared_shadow_mapper() {
+    let _ = SHARED_SHADOW_MAPPER.try_with(|slot| {
+        *slot.borrow_mut() = None;
+    });
+}
+
 /// Renders the scene depth from each shadow-casting light into a shared atlas
 /// and provides the resources the lighting shader binds as group 4.
+#[derive(Clone)]
 pub struct ShadowMapper {
     /// Whether shadow mapping is enabled globally.
     enabled: bool,
@@ -263,7 +275,7 @@ pub struct ShadowMapper {
     /// Filtering sampler for the transmittance atlas (bilinear).
     transmittance_sampler: wgpu::Sampler,
     /// Pipeline that rasterizes translucent casters into the transmittance atlas.
-    transmittance_pipeline: wgpu::RenderPipeline,
+    transmittance_pipeline: std::cell::OnceCell<wgpu::RenderPipeline>,
     /// Layout for the per-object albedo-texture bind group sampled by the
     /// transmittance pass (so colored shadows follow the occluder's texture).
     transmittance_tex_bgl: wgpu::BindGroupLayout,
@@ -275,13 +287,12 @@ pub struct ShadowMapper {
     bind_group: wgpu::BindGroup,
     /// Depth-only pipeline used by the pre-pass.
     depth_pipeline: wgpu::RenderPipeline,
-    /// Deformed depth pipeline (GPU skinning + morph). `None` on web (and any adapter
-    /// without a free bind group), where deformable casters fall back to the rest
-    /// shape.
-    deform_depth_pipeline: Option<wgpu::RenderPipeline>,
-    /// Deformed colored-transmittance pipeline (translucent deformable casters).
-    /// `None` on web, where they fall back to the rest shape.
-    deform_transmittance_pipeline: Option<wgpu::RenderPipeline>,
+    /// Deformed depth pipeline (GPU skinning + morph), built lazily when a
+    /// deformable shadow caster is present.
+    deform_depth_pipeline: std::cell::OnceCell<Option<wgpu::RenderPipeline>>,
+    /// Deformed colored-transmittance pipeline (translucent deformable casters),
+    /// built lazily when a translucent deformable caster is present.
+    deform_transmittance_pipeline: std::cell::OnceCell<Option<wgpu::RenderPipeline>>,
     /// Layout for the per-view bind group (group 0 of the depth pipeline).
     view_bind_group_layout: wgpu::BindGroupLayout,
     /// Dynamic per-view uniform buffer (one entry per scheduled view).
@@ -306,10 +317,23 @@ pub struct ShadowMapper {
 }
 
 impl ShadowMapper {
+    pub(crate) fn reset_shared() {
+        reset_shared_shadow_mapper();
+    }
+
     /// Creates a shadow mapper with the given per-layer resolution.
     pub fn new(resolution: u32) -> Self {
-        let ctxt = Context::get();
         let resolution = resolution.max(1);
+        if let Some(existing) = SHARED_SHADOW_MAPPER.with(|slot| {
+            slot.borrow()
+                .as_ref()
+                .filter(|m| m.resolution == resolution)
+                .cloned()
+        }) {
+            return existing;
+        }
+
+        let ctxt = Context::get();
         let atlas_layers = MAX_SHADOW_VIEWS as u32;
 
         let (atlas, layer_views, array_view) = Self::create_atlas(&ctxt, resolution, atlas_layers);
@@ -426,44 +450,9 @@ impl ShadowMapper {
 
         let depth_pipeline =
             Self::create_depth_pipeline(&ctxt, &view_bind_group_layout, &model_bind_group_layout);
-        let transmittance_pipeline = Self::create_transmittance_pipeline(
-            &ctxt,
-            &view_bind_group_layout,
-            &model_bind_group_layout,
-            &transmittance_tex_bgl,
-        );
-
-        // Deformed depth/transmittance pipelines: the deform data is bound as a 3rd
-        // bind group (4th for transmittance, which also needs the albedo texture), so
-        // these stay within WebGPU's 4-bind-group cap and run on every target where
-        // deform runs at all — including WebGPU browsers, where the color pass
-        // deforms skinned/morphed meshes. Gating these off where the color pass
-        // deforms would leave the shadow map in the rest pose while the lit geometry
-        // is animated, self-shadowing the moved surfaces (acne). The deform
-        // bind-group layout is the shared one from `builtin::deform`, so each
-        // object's deform bind group works in both the color and shadow passes.
-        // Where the device cannot bind the deform group (WebGL2, Android GLES; see
-        // `Context::supports_deform`) the color pass draws rest poses too, so a
-        // rest-pose shadow map is consistent rather than acne-prone.
-        let (deform_depth_pipeline, deform_transmittance_pipeline) = if ctxt.supports_deform() {
-            let deform_layout = crate::builtin::deform::deform_bind_group_layout();
-            let depth = Self::create_depth_pipeline_deform(
-                &ctxt,
-                &view_bind_group_layout,
-                &model_bind_group_layout,
-                &deform_layout,
-            );
-            let transmittance = Self::create_transmittance_pipeline_deform(
-                &ctxt,
-                &view_bind_group_layout,
-                &model_bind_group_layout,
-                &deform_layout,
-                &transmittance_tex_bgl,
-            );
-            (Some(depth), Some(transmittance))
-        } else {
-            (None, None)
-        };
+        let transmittance_pipeline = std::cell::OnceCell::new();
+        let deform_depth_pipeline = std::cell::OnceCell::new();
+        let deform_transmittance_pipeline = std::cell::OnceCell::new();
 
         let view_capacity = MAX_SHADOW_VIEWS as u64;
         let view_uniform_buffer = ctxt.create_buffer(&wgpu::BufferDescriptor {
@@ -511,7 +500,7 @@ impl ShadowMapper {
             }],
         });
 
-        Self {
+        let mapper = Self {
             enabled: true,
             resolution,
             atlas_layers,
@@ -545,7 +534,11 @@ impl ShadowMapper {
             model_capacity,
             model_bind_group,
             last_shadow_slots: Vec::new(),
-        }
+        };
+        SHARED_SHADOW_MAPPER.with(|slot| {
+            *slot.borrow_mut() = Some(mapper.clone());
+        });
+        mapper
     }
 
     /// Per-collected-light shadow-metadata slots from the last [`render`](Self::render).
@@ -1588,10 +1581,12 @@ impl ShadowMapper {
         // buffer writes can't be interleaved with an active pass.
         let mut models: Vec<ShadowModelUniforms> = Vec::new();
         let mut has_transparent = false;
+        let mut has_deform = false;
         scene
             .data()
-            .collect_shadow_models(&mut |transform, scale, color| {
+            .collect_shadow_models(&mut |transform, scale, color, is_deform| {
                 has_transparent |= color.a < OPAQUE_ALPHA_THRESHOLD;
+                has_deform |= is_deform;
                 let scale_mat = glamx::Mat3::from_diagonal(scale).to_cols_array_2d();
                 models.push(ShadowModelUniforms {
                     transform: transform.to_mat4().to_cols_array_2d(),
@@ -1609,6 +1604,48 @@ impl ShadowMapper {
             uniforms.shadows_enabled = 0.0;
             ctxt.write_buffer(&self.uniform_buffer, 0, bytemuck::bytes_of(&uniforms));
             return;
+        }
+
+        if has_deform {
+            let view_bgl = &self.view_bind_group_layout;
+            let model_bgl = &self.model_bind_group_layout;
+            let _ = self.deform_depth_pipeline.get_or_init(|| {
+                if ctxt.supports_deform() {
+                    let deform_layout = crate::builtin::deform::deform_bind_group_layout();
+                    Some(Self::create_depth_pipeline_deform(
+                        &ctxt,
+                        view_bgl,
+                        model_bgl,
+                        &deform_layout,
+                    ))
+                } else {
+                    None
+                }
+            });
+        }
+        if has_transparent {
+            let view_bgl = &self.view_bind_group_layout;
+            let model_bgl = &self.model_bind_group_layout;
+            let tex_bgl = &self.transmittance_tex_bgl;
+            let _ = self.transmittance_pipeline.get_or_init(|| {
+                Self::create_transmittance_pipeline(&ctxt, view_bgl, model_bgl, tex_bgl)
+            });
+            if has_deform {
+                let _ = self.deform_transmittance_pipeline.get_or_init(|| {
+                    if ctxt.supports_deform() {
+                        let deform_layout = crate::builtin::deform::deform_bind_group_layout();
+                        Some(Self::create_transmittance_pipeline_deform(
+                            &ctxt,
+                            view_bgl,
+                            model_bgl,
+                            &deform_layout,
+                            tex_bgl,
+                        ))
+                    } else {
+                        None
+                    }
+                });
+            }
         }
 
         // Upload per-view matrices into the dynamic buffer (one aligned slot each).
@@ -1663,7 +1700,10 @@ impl ShadowMapper {
 
                 // Deformable casters use the deformed depth pipeline so their shadow
                 // tracks the animated/morphed pose (on every target, web included).
-                let deform = self.deform_depth_pipeline.as_ref();
+                let deform = self
+                    .deform_depth_pipeline
+                    .get()
+                    .and_then(|opt| opt.as_ref());
 
                 // Re-traverse in collection order, binding each object's slot.
                 let mut object_index = 0u32;
@@ -1685,6 +1725,10 @@ impl ShadowMapper {
             // entirely when nothing translucent casts, leaving the all-opaque path
             // untouched.
             if has_transparent {
+                let transmittance_pipeline = self
+                    .transmittance_pipeline
+                    .get()
+                    .expect("transmittance_pipeline initialized above");
                 let transmittance_view = &self.transmittance_layer_views[view.layer as usize];
                 let transmittance_ts = gpu.render_scope("shadows");
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -1713,17 +1757,20 @@ impl ShadowMapper {
                     multiview_mask: None,
                 });
 
-                pass.set_pipeline(&self.transmittance_pipeline);
+                pass.set_pipeline(transmittance_pipeline);
                 pass.set_bind_group(0, &self.view_bind_group, &[offset]);
 
                 // Deformable translucent casters use the deformed transmittance
                 // pipeline so their tinted shadow tracks the pose (web included).
-                let deform = self.deform_transmittance_pipeline.as_ref();
+                let deform = self
+                    .deform_transmittance_pipeline
+                    .get()
+                    .and_then(|opt| opt.as_ref());
 
                 let mut object_index = 0u32;
                 scene.data_mut().render_shadow_casters(
                     &mut pass,
-                    &self.transmittance_pipeline,
+                    transmittance_pipeline,
                     deform,
                     Some(&self.transmittance_tex_bgl), // tints the shadow by the albedo texture
                     &self.model_bind_group,

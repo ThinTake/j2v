@@ -99,21 +99,39 @@ impl Window {
     /// Captures the current framebuffer as a full RGBA image, preserving the alpha channel.
     pub fn snap_image_rgba(&self) -> ImageBuffer<Rgba<u8>, Vec<u8>> {
         let (width, height) = self.canvas.size();
-        let mut buf = Vec::new();
+        let mut buf = vec![0u8; (width as usize) * (height as usize) * 4];
         self.canvas.begin_read_pixels(0, 0, width as usize, height as usize);
-        self.canvas.finish_read_pixels_rgba(&mut buf);
-        let img_opt = ImageBuffer::from_vec(width, height, buf);
-        let img = img_opt.expect("Buffer created from window was not big enough for image.");
-        imageops::flip_vertical(&img)
+        self.canvas.finish_read_pixels_rgba_into(&mut buf, false);
+        ImageBuffer::from_vec(width, height, buf)
+            .expect("Buffer created from window was not big enough for image.")
+    }
+
+    /// Captures the current framebuffer directly into a caller-provided RGBA8 slice
+    /// (top-to-bottom row order, `width * height * 4` bytes) without intermediate
+    /// buffer allocations or vertical flips.
+    pub fn snap_rgba_into(&self, out: &mut [u8]) -> bool {
+        let (width, height) = self.canvas.size();
+        self.canvas.begin_read_pixels(0, 0, width as usize, height as usize);
+        self.canvas.finish_read_pixels_rgba_into(out, false).is_some()
+    }
+
+    /// Completes a capture started by [`Self::snap_begin`], writing RGBA8 pixels
+    /// directly into `out`.
+    pub fn snap_finish_rgba_into(&self, out: &mut [u8], flip_vertical: bool) -> bool {
+        self.canvas
+            .finish_read_pixels_rgba_into(out, flip_vertical)
+            .is_some()
     }
 
     /// Completes a capture started by [`Self::snap_begin`], returning the frame as an RGBA image.
     pub fn snap_finish_rgba(&self) -> Option<ImageBuffer<Rgba<u8>, Vec<u8>>> {
-        let mut buf = Vec::new();
-        let (width, height) = self.canvas.finish_read_pixels_rgba(&mut buf)?;
-        let img = ImageBuffer::from_vec(width, height, buf)
-            .expect("readback buffer was not big enough for image");
-        Some(imageops::flip_vertical(&img))
+        let (width, height) = self.canvas.size();
+        let mut buf = vec![0u8; (width as usize) * (height as usize) * 4];
+        let (w, h) = self.canvas.finish_read_pixels_rgba_into(&mut buf, false)?;
+        Some(
+            ImageBuffer::from_vec(w, h, buf)
+                .expect("readback buffer was not big enough for image"),
+        )
     }
 }
 

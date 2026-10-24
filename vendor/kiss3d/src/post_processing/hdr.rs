@@ -265,9 +265,8 @@ pub struct HdrPipeline {
 
     // Bloom pipelines (prefilter / downsample / upsample) and tonemap pipeline.
     bloom_layout: wgpu::BindGroupLayout,
-    prefilter_pipeline: wgpu::RenderPipeline,
-    downsample_pipeline: wgpu::RenderPipeline,
-    upsample_pipeline: wgpu::RenderPipeline,
+    bloom_pipelines:
+        std::cell::OnceCell<(wgpu::RenderPipeline, wgpu::RenderPipeline, wgpu::RenderPipeline)>,
     tonemap_layout: wgpu::BindGroupLayout,
     tonemap_pipeline: wgpu::RenderPipeline,
 
@@ -290,15 +289,54 @@ pub struct HdrPipeline {
     // Index of the texture written this frame (the other holds the previous value).
     exposure_index: usize,
     meter_layout: wgpu::BindGroupLayout,
-    meter_pipeline: wgpu::RenderPipeline,
     adapt_layout: wgpu::BindGroupLayout,
-    adapt_pipeline: wgpu::RenderPipeline,
+    auto_exposure_pipelines: std::cell::OnceCell<(wgpu::RenderPipeline, wgpu::RenderPipeline)>,
     adapt_uniform: wgpu::Buffer,
     // Wall-clock of the previous adaptation, for the dt-based smoothing.
     last_adapt_time: Option<web_time::Instant>,
 }
 
+#[derive(Clone)]
+struct SharedHdrResources {
+    output_format: wgpu::TextureFormat,
+    sample_count: u32,
+    oit_layout: wgpu::BindGroupLayout,
+    oit_composite_pipeline: wgpu::RenderPipeline,
+    sampler: wgpu::Sampler,
+    bloom_layout: wgpu::BindGroupLayout,
+    tonemap_layout: wgpu::BindGroupLayout,
+    tonemap_pipeline: wgpu::RenderPipeline,
+    tony_lut_texture: wgpu::Texture,
+    tony_lut_view: wgpu::TextureView,
+    tony_sampler: wgpu::Sampler,
+    vertex_buffer: wgpu::Buffer,
+    bloom_uniform: wgpu::Buffer,
+    tonemap_uniform: wgpu::Buffer,
+    meter_texture: wgpu::Texture,
+    meter_view: wgpu::TextureView,
+    exposure_texs: [wgpu::Texture; 2],
+    exposure_views: [wgpu::TextureView; 2],
+    meter_layout: wgpu::BindGroupLayout,
+    adapt_layout: wgpu::BindGroupLayout,
+    adapt_uniform: wgpu::Buffer,
+}
+
+thread_local! {
+    static SHARED_HDR_RESOURCES: std::cell::RefCell<Option<SharedHdrResources>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+pub(crate) fn reset_shared_hdr_resources() {
+    let _ = SHARED_HDR_RESOURCES.try_with(|slot| {
+        *slot.borrow_mut() = None;
+    });
+}
+
 impl HdrPipeline {
+    pub(crate) fn reset_shared() {
+        reset_shared_hdr_resources();
+    }
+
     /// Creates the HDR pipeline for the given size, sample count and output
     /// (LDR) format.
     pub fn new(
@@ -307,6 +345,58 @@ impl HdrPipeline {
         sample_count: u32,
         output_format: wgpu::TextureFormat,
     ) -> Self {
+        let sample_count = sample_count.max(1);
+        if let Some(shared) = SHARED_HDR_RESOURCES.with(|slot| {
+            slot.borrow()
+                .as_ref()
+                .filter(|s| s.output_format == output_format && s.sample_count == sample_count)
+                .cloned()
+        }) {
+            let targets = Self::create_targets(width, height, sample_count);
+            return HdrPipeline {
+                settings: HdrSettings::default(),
+                width,
+                height,
+                sample_count,
+                _scene_texture: targets.scene_texture,
+                scene_view: targets.scene_view,
+                _scene_msaa_texture: targets.scene_msaa_texture,
+                scene_msaa_view: targets.scene_msaa_view,
+                bloom_mips: targets.bloom_mips,
+                _oit_accum_texture: targets.oit_accum_texture,
+                oit_accum_view: targets.oit_accum_view,
+                _oit_reveal_texture: targets.oit_reveal_texture,
+                oit_reveal_view: targets.oit_reveal_view,
+                _oit_accum_msaa_texture: targets.oit_accum_msaa_texture,
+                oit_accum_msaa_view: targets.oit_accum_msaa_view,
+                _oit_reveal_msaa_texture: targets.oit_reveal_msaa_texture,
+                oit_reveal_msaa_view: targets.oit_reveal_msaa_view,
+                oit_layout: shared.oit_layout,
+                oit_composite_pipeline: shared.oit_composite_pipeline,
+                sampler: shared.sampler,
+                bloom_layout: shared.bloom_layout,
+                bloom_pipelines: std::cell::OnceCell::new(),
+                tonemap_layout: shared.tonemap_layout,
+                tonemap_pipeline: shared.tonemap_pipeline,
+                _tony_lut_texture: shared.tony_lut_texture,
+                tony_lut_view: shared.tony_lut_view,
+                tony_sampler: shared.tony_sampler,
+                vertex_buffer: shared.vertex_buffer,
+                bloom_uniform: shared.bloom_uniform,
+                tonemap_uniform: shared.tonemap_uniform,
+                _meter_texture: shared.meter_texture,
+                meter_view: shared.meter_view,
+                _exposure_texs: shared.exposure_texs,
+                exposure_views: shared.exposure_views,
+                exposure_index: 0,
+                meter_layout: shared.meter_layout,
+                adapt_layout: shared.adapt_layout,
+                auto_exposure_pipelines: std::cell::OnceCell::new(),
+                adapt_uniform: shared.adapt_uniform,
+                last_adapt_time: None,
+            };
+        }
+
         let ctxt = Context::get();
 
         let sampler = ctxt.create_sampler(&wgpu::SamplerDescriptor {
@@ -353,14 +443,6 @@ impl HdrPipeline {
             ],
         });
 
-        let bloom_shader = ctxt.create_shader_module(
-            Some("hdr_bloom_shader"),
-            &crate::builtin::compile_shader_with_common(
-                "package::hdr_bloom",
-                include_str!("../builtin/hdr_bloom.wgsl"),
-            ),
-        );
-
         let vertex_layout = Some(wgpu::VertexBufferLayout {
             array_stride: std::mem::size_of::<QuadVertex>() as wgpu::BufferAddress,
             step_mode: wgpu::VertexStepMode::Vertex,
@@ -371,68 +453,7 @@ impl HdrPipeline {
             }],
         });
 
-        let bloom_pipeline_layout = ctxt.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("hdr_bloom_pipeline_layout"),
-            bind_group_layouts: &[Some(&bloom_layout)],
-            immediate_size: 0,
-        });
-
-        let make_bloom_pipeline = |label: &str, fs_entry: &str, blend: Option<wgpu::BlendState>| {
-            ctxt.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-                label: Some(label),
-                layout: Some(&bloom_pipeline_layout),
-                vertex: wgpu::VertexState {
-                    module: &bloom_shader,
-                    entry_point: Some("vs_main"),
-                    buffers: std::slice::from_ref(&vertex_layout),
-                    compilation_options: Default::default(),
-                },
-                fragment: Some(wgpu::FragmentState {
-                    module: &bloom_shader,
-                    entry_point: Some(fs_entry),
-                    targets: &[Some(wgpu::ColorTargetState {
-                        format: HDR_FORMAT,
-                        blend,
-                        write_mask: wgpu::ColorWrites::ALL,
-                    })],
-                    compilation_options: Default::default(),
-                }),
-                primitive: wgpu::PrimitiveState {
-                    topology: wgpu::PrimitiveTopology::TriangleStrip,
-                    strip_index_format: None,
-                    front_face: wgpu::FrontFace::Ccw,
-                    cull_mode: None,
-                    polygon_mode: wgpu::PolygonMode::Fill,
-                    unclipped_depth: false,
-                    conservative: false,
-                },
-                depth_stencil: None,
-                multisample: wgpu::MultisampleState {
-                    count: 1,
-                    mask: !0,
-                    alpha_to_coverage_enabled: false,
-                },
-                multiview_mask: None,
-                cache: None,
-            })
-        };
-
-        let prefilter_pipeline = make_bloom_pipeline("hdr_bloom_prefilter", "fs_prefilter", None);
-        let downsample_pipeline =
-            make_bloom_pipeline("hdr_bloom_downsample", "fs_downsample", None);
-        // The upsample pass additively blends into the larger mip.
-        let upsample_pipeline = make_bloom_pipeline(
-            "hdr_bloom_upsample",
-            "fs_upsample",
-            Some(wgpu::BlendState {
-                color: wgpu::BlendComponent {
-                    src_factor: wgpu::BlendFactor::One,
-                    dst_factor: wgpu::BlendFactor::One,
-                    operation: wgpu::BlendOperation::Add,
-                },
-                alpha: wgpu::BlendComponent::REPLACE,
-            }),
-        );
+        let bloom_pipelines = std::cell::OnceCell::new();
 
         // Tonemap bind group: scene texture + sampler, bloom texture + sampler, uniforms.
         let tonemap_layout = ctxt.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -699,61 +720,6 @@ impl HdrPipeline {
                 },
             ],
         });
-        let meter_shader = ctxt.create_shader_module(
-            Some("hdr_autoexposure_meter"),
-            &crate::builtin::compile_shader_with_common(
-                "package::auto_exposure_meter",
-                include_str!("../builtin/auto_exposure_meter.wgsl"),
-            ),
-        );
-        let make_1x1_pipeline =
-            |label: &str, layout: &wgpu::BindGroupLayout, shader: &wgpu::ShaderModule| {
-                let pl = ctxt.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-                    label: Some(label),
-                    bind_group_layouts: &[Some(layout)],
-                    immediate_size: 0,
-                });
-                ctxt.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-                    label: Some(label),
-                    layout: Some(&pl),
-                    vertex: wgpu::VertexState {
-                        module: shader,
-                        entry_point: Some("vs_main"),
-                        buffers: &[],
-                        compilation_options: Default::default(),
-                    },
-                    fragment: Some(wgpu::FragmentState {
-                        module: shader,
-                        entry_point: Some("fs_main"),
-                        targets: &[Some(wgpu::ColorTargetState {
-                            format: wgpu::TextureFormat::R16Float,
-                            blend: None,
-                            write_mask: wgpu::ColorWrites::ALL,
-                        })],
-                        compilation_options: Default::default(),
-                    }),
-                    primitive: wgpu::PrimitiveState {
-                        topology: wgpu::PrimitiveTopology::TriangleList,
-                        strip_index_format: None,
-                        front_face: wgpu::FrontFace::Ccw,
-                        cull_mode: None,
-                        polygon_mode: wgpu::PolygonMode::Fill,
-                        unclipped_depth: false,
-                        conservative: false,
-                    },
-                    depth_stencil: None,
-                    multisample: wgpu::MultisampleState {
-                        count: 1,
-                        mask: !0,
-                        alpha_to_coverage_enabled: false,
-                    },
-                    multiview_mask: None,
-                    cache: None,
-                })
-            };
-        let meter_pipeline =
-            make_1x1_pipeline("hdr_autoexposure_meter", &meter_layout, &meter_shader);
-
         // Adaptation pipeline: meter + prev exposure + sampler + uniforms -> new exposure.
         let adapt_layout = ctxt.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("hdr_autoexposure_adapt_layout"),
@@ -796,15 +762,7 @@ impl HdrPipeline {
                 },
             ],
         });
-        let adapt_shader = ctxt.create_shader_module(
-            Some("hdr_autoexposure_adapt"),
-            &crate::builtin::compile_shader_with_common(
-                "package::auto_exposure_adapt",
-                include_str!("../builtin/auto_exposure_adapt.wgsl"),
-            ),
-        );
-        let adapt_pipeline =
-            make_1x1_pipeline("hdr_autoexposure_adapt", &adapt_layout, &adapt_shader);
+        let auto_exposure_pipelines = std::cell::OnceCell::new();
         let adapt_uniform = ctxt.create_buffer_simple(
             Some("hdr_autoexposure_adapt_uniform"),
             std::mem::size_of::<AdaptUniforms>() as u64,
@@ -812,6 +770,32 @@ impl HdrPipeline {
         );
 
         let targets = Self::create_targets(width, height, sample_count);
+
+        SHARED_HDR_RESOURCES.with(|slot| {
+            *slot.borrow_mut() = Some(SharedHdrResources {
+                output_format,
+                sample_count,
+                oit_layout: oit_layout.clone(),
+                oit_composite_pipeline: oit_composite_pipeline.clone(),
+                sampler: sampler.clone(),
+                bloom_layout: bloom_layout.clone(),
+                tonemap_layout: tonemap_layout.clone(),
+                tonemap_pipeline: tonemap_pipeline.clone(),
+                tony_lut_texture: tony_lut.clone(),
+                tony_lut_view: tony_lut_view.clone(),
+                tony_sampler: tony_sampler.clone(),
+                vertex_buffer: vertex_buffer.clone(),
+                bloom_uniform: bloom_uniform.clone(),
+                tonemap_uniform: tonemap_uniform.clone(),
+                meter_texture: meter_texture.clone(),
+                meter_view: meter_view.clone(),
+                exposure_texs: [exposure_tex0.clone(), exposure_tex1.clone()],
+                exposure_views: [exposure_view0.clone(), exposure_view1.clone()],
+                meter_layout: meter_layout.clone(),
+                adapt_layout: adapt_layout.clone(),
+                adapt_uniform: adapt_uniform.clone(),
+            });
+        });
 
         HdrPipeline {
             settings: HdrSettings::default(),
@@ -835,9 +819,7 @@ impl HdrPipeline {
             oit_composite_pipeline,
             sampler,
             bloom_layout,
-            prefilter_pipeline,
-            downsample_pipeline,
-            upsample_pipeline,
+            bloom_pipelines,
             tonemap_layout,
             tonemap_pipeline,
             _tony_lut_texture: tony_lut,
@@ -852,9 +834,8 @@ impl HdrPipeline {
             exposure_views: [exposure_view0, exposure_view1],
             exposure_index: 0,
             meter_layout,
-            meter_pipeline,
             adapt_layout,
-            adapt_pipeline,
+            auto_exposure_pipelines,
             adapt_uniform,
             last_adapt_time: None,
         }
@@ -1318,6 +1299,88 @@ impl HdrPipeline {
         gpu: &mut crate::renderer::timings::GpuTimer,
     ) {
         let ctxt = Context::get();
+        let bloom_layout = &self.bloom_layout;
+        let (prefilter_pipeline, downsample_pipeline, upsample_pipeline) =
+            self.bloom_pipelines.get_or_init(|| {
+                let bloom_shader = ctxt.create_shader_module(
+                    Some("hdr_bloom_shader"),
+                    &crate::builtin::compile_shader_with_common(
+                        "package::hdr_bloom",
+                        include_str!("../builtin/hdr_bloom.wgsl"),
+                    ),
+                );
+                let vertex_layout = Some(wgpu::VertexBufferLayout {
+                    array_stride: std::mem::size_of::<QuadVertex>() as wgpu::BufferAddress,
+                    step_mode: wgpu::VertexStepMode::Vertex,
+                    attributes: &[wgpu::VertexAttribute {
+                        offset: 0,
+                        shader_location: 0,
+                        format: wgpu::VertexFormat::Float32x2,
+                    }],
+                });
+                let bloom_pipeline_layout =
+                    ctxt.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                        label: Some("hdr_bloom_pipeline_layout"),
+                        bind_group_layouts: &[Some(bloom_layout)],
+                        immediate_size: 0,
+                    });
+                let make_bloom_pipeline =
+                    |label: &str, fs_entry: &str, blend: Option<wgpu::BlendState>| {
+                        ctxt.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                            label: Some(label),
+                            layout: Some(&bloom_pipeline_layout),
+                            vertex: wgpu::VertexState {
+                                module: &bloom_shader,
+                                entry_point: Some("vs_main"),
+                                buffers: std::slice::from_ref(&vertex_layout),
+                                compilation_options: Default::default(),
+                            },
+                            fragment: Some(wgpu::FragmentState {
+                                module: &bloom_shader,
+                                entry_point: Some(fs_entry),
+                                targets: &[Some(wgpu::ColorTargetState {
+                                    format: HDR_FORMAT,
+                                    blend,
+                                    write_mask: wgpu::ColorWrites::ALL,
+                                })],
+                                compilation_options: Default::default(),
+                            }),
+                            primitive: wgpu::PrimitiveState {
+                                topology: wgpu::PrimitiveTopology::TriangleStrip,
+                                strip_index_format: None,
+                                front_face: wgpu::FrontFace::Ccw,
+                                cull_mode: None,
+                                polygon_mode: wgpu::PolygonMode::Fill,
+                                unclipped_depth: false,
+                                conservative: false,
+                            },
+                            depth_stencil: None,
+                            multisample: wgpu::MultisampleState {
+                                count: 1,
+                                mask: !0,
+                                alpha_to_coverage_enabled: false,
+                            },
+                            multiview_mask: None,
+                            cache: None,
+                        })
+                    };
+                let prefilter = make_bloom_pipeline("hdr_bloom_prefilter", "fs_prefilter", None);
+                let downsample =
+                    make_bloom_pipeline("hdr_bloom_downsample", "fs_downsample", None);
+                let upsample = make_bloom_pipeline(
+                    "hdr_bloom_upsample",
+                    "fs_upsample",
+                    Some(wgpu::BlendState {
+                        color: wgpu::BlendComponent {
+                            src_factor: wgpu::BlendFactor::One,
+                            dst_factor: wgpu::BlendFactor::One,
+                            operation: wgpu::BlendOperation::Add,
+                        },
+                        alpha: wgpu::BlendComponent::REPLACE,
+                    }),
+                );
+                (prefilter, downsample, upsample)
+            });
 
         // Prefilter the full-res scene into the first (half-res) mip.
         {
@@ -1339,7 +1402,7 @@ impl HdrPipeline {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            pass.set_pipeline(&self.prefilter_pipeline);
+            pass.set_pipeline(prefilter_pipeline);
             pass.set_bind_group(0, &bg, &[]);
             pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
             pass.draw(0..4, 0..1);
@@ -1367,7 +1430,7 @@ impl HdrPipeline {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            pass.set_pipeline(&self.downsample_pipeline);
+            pass.set_pipeline(downsample_pipeline);
             pass.set_bind_group(0, &bg, &[]);
             pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
             pass.draw(0..4, 0..1);
@@ -1396,7 +1459,7 @@ impl HdrPipeline {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            pass.set_pipeline(&self.upsample_pipeline);
+            pass.set_pipeline(upsample_pipeline);
             pass.set_bind_group(0, &bg, &[]);
             pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
             pass.draw(0..4, 0..1);
@@ -1442,6 +1505,73 @@ impl HdrPipeline {
             }),
         );
 
+        let meter_layout = &self.meter_layout;
+        let adapt_layout = &self.adapt_layout;
+        let (meter_pipeline, adapt_pipeline) = self.auto_exposure_pipelines.get_or_init(|| {
+            let meter_shader = ctxt.create_shader_module(
+                Some("hdr_autoexposure_meter"),
+                &crate::builtin::compile_shader_with_common(
+                    "package::auto_exposure_meter",
+                    include_str!("../builtin/auto_exposure_meter.wgsl"),
+                ),
+            );
+            let make_1x1_pipeline =
+                |label: &str, layout: &wgpu::BindGroupLayout, shader: &wgpu::ShaderModule| {
+                    let pl = ctxt.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                        label: Some(label),
+                        bind_group_layouts: &[Some(layout)],
+                        immediate_size: 0,
+                    });
+                    ctxt.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                        label: Some(label),
+                        layout: Some(&pl),
+                        vertex: wgpu::VertexState {
+                            module: shader,
+                            entry_point: Some("vs_main"),
+                            buffers: &[],
+                            compilation_options: Default::default(),
+                        },
+                        fragment: Some(wgpu::FragmentState {
+                            module: shader,
+                            entry_point: Some("fs_main"),
+                            targets: &[Some(wgpu::ColorTargetState {
+                                format: wgpu::TextureFormat::R16Float,
+                                blend: None,
+                                write_mask: wgpu::ColorWrites::ALL,
+                            })],
+                            compilation_options: Default::default(),
+                        }),
+                        primitive: wgpu::PrimitiveState {
+                            topology: wgpu::PrimitiveTopology::TriangleList,
+                            strip_index_format: None,
+                            front_face: wgpu::FrontFace::Ccw,
+                            cull_mode: None,
+                            polygon_mode: wgpu::PolygonMode::Fill,
+                            unclipped_depth: false,
+                            conservative: false,
+                        },
+                        depth_stencil: None,
+                        multisample: wgpu::MultisampleState {
+                            count: 1,
+                            mask: !0,
+                            alpha_to_coverage_enabled: false,
+                        },
+                        multiview_mask: None,
+                        cache: None,
+                    })
+                };
+            let meter = make_1x1_pipeline("hdr_autoexposure_meter", meter_layout, &meter_shader);
+            let adapt_shader = ctxt.create_shader_module(
+                Some("hdr_autoexposure_adapt"),
+                &crate::builtin::compile_shader_with_common(
+                    "package::auto_exposure_adapt",
+                    include_str!("../builtin/auto_exposure_adapt.wgsl"),
+                ),
+            );
+            let adapt = make_1x1_pipeline("hdr_autoexposure_adapt", adapt_layout, &adapt_shader);
+            (meter, adapt)
+        });
+
         // Metering pass: scene -> 1x1 average luminance.
         let meter_bg = ctxt.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("hdr_autoexposure_meter_bg"),
@@ -1475,7 +1605,7 @@ impl HdrPipeline {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            pass.set_pipeline(&self.meter_pipeline);
+            pass.set_pipeline(meter_pipeline);
             pass.set_bind_group(0, &meter_bg, &[]);
             pass.draw(0..3, 0..1);
         }
@@ -1521,7 +1651,7 @@ impl HdrPipeline {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            pass.set_pipeline(&self.adapt_pipeline);
+            pass.set_pipeline(adapt_pipeline);
             pass.set_bind_group(0, &adapt_bg, &[]);
             pass.draw(0..3, 0..1);
         }

@@ -326,6 +326,13 @@ async fn test_mcp_render_video_alpha_requires_webm() {
         audio_codec: None,
         audio_bitrate: None,
         audio_rate: None,
+        threads: None,
+        preset: None,
+        crf: None,
+        bitrate: None,
+        encoder: None,
+        encoder_preset: None,
+        hwaccel: None,
     });
 
     assert_eq!(res.is_error, Some(true));
@@ -335,5 +342,63 @@ async fn test_mcp_render_video_alpha_requires_webm() {
     };
     assert!(text.contains("WebM"), "unexpected error: {}", text);
     assert!(!std::path::Path::new("/tmp/j2v-alpha-should-not-exist.mp4").exists());
+}
+
+#[tokio::test]
+async fn test_mcp_render_video_encoder_and_metadata() {
+    let tmp_dir = tempfile::tempdir().unwrap();
+    let out_file = tmp_dir.path().join("mcp_render_test.mp4");
+    let proj = json!({
+        "version": "1.0",
+        "meta": {
+            "title": "MCP Render Encoder Test",
+            "width": 160,
+            "height": 120,
+            "fps": 10
+        },
+        "scenes": [
+            {
+                "id": "s1",
+                "duration": "0.5s",
+                "background": "#112233",
+                "nodes": []
+            }
+        ]
+    });
+
+    let res = handle_render_video(RenderVideoParams {
+        project: Some(proj),
+        project_path: None,
+        output_path: Some(out_file.to_string_lossy().to_string()),
+        alpha: Some(false),
+        fps: Some(10),
+        no_audio: Some(true),
+        audio_codec: None,
+        audio_bitrate: None,
+        audio_rate: None,
+        threads: Some(2),
+        preset: Some("ultrafast".to_string()),
+        crf: Some(23),
+        bitrate: None,
+        encoder: Some("software".to_string()),
+        encoder_preset: None,
+        hwaccel: Some("none".to_string()),
+    });
+
+    assert_eq!(res.is_error, Some(false));
+    let text = match &res.content[0] {
+        rmcp::model::ContentBlock::Text(t) => &t.text,
+        _ => panic!("Expected text content"),
+    };
+    let val: serde_json::Value = serde_json::from_str(text).unwrap();
+    assert_eq!(val["success"], true);
+    assert_eq!(val["encoderRequested"], "software");
+    assert_eq!(val["encoderUsed"], "libx264");
+    assert_eq!(val["qualityMode"], "crf");
+    assert_eq!(val["preset"], "ultrafast");
+    assert_eq!(val["crf"], 23);
+    assert_eq!(val["decodeHwaccelRequested"], "none");
+    assert_eq!(val["decodeHwaccelUsed"], "software");
+    assert!(out_file.exists());
 }
 

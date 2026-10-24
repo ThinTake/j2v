@@ -146,5 +146,5 @@ Controls background music, voiceover tracks, and sound effects within the timeli
 ## 4. High-Performance Media Pipeline
 
 - **Images**: Loaded and cached via `ImageCache`. Supports base64 and percent-encoded Data URIs directly with zero disk roundtrips. SVG sources are routed to `SvgCache` and rendered as vectors.
-- **Videos**: Decoded frame-by-frame on demand. Frames are scaled directly to the target canvas using Skia's Lanczos3 / Bilinear filtering with zero intermediate files.
+- **Videos**: Decoded frame-by-frame on demand. Frames are scaled directly to the target canvas using Skia's Lanczos3 / Bilinear filtering with zero intermediate files. Pass `--hwaccel auto` (or `d3d11va`, `vaapi`, `videotoolbox`, `cuda`, or set `J2V_HWACCEL`) to enable optional FFmpeg hardware decoding with automatic fallback to software decoding and planar `yuv420p` chroma normalization for bit-exact color parity.
 - **Audio**: Decoded once via Symphonia, resampled via Rubato to 48 kHz, and mixed into a 32-bit floating point audio bus before single-pass AAC encoding into the final MP4 container. Data URI sources are decoded in memory by the shared RFC 2397 parser.

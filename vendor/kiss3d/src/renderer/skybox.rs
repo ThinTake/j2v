@@ -89,23 +89,21 @@ impl Skybox {
             immediate_size: 0,
         });
 
-        // `skybox` imports the shared equirect mapping from the `pbr_env` module.
-        let shader = ctxt.create_shader_module(
-            Some("skybox_shader"),
-            &crate::builtin::compile_wesl(
-                &[
-                    ("package::skybox", include_str!("../builtin/skybox.wgsl")),
-                    ("package::pbr_env", crate::builtin::PBR_ENV_WESL),
-                    ("package::common", crate::builtin::COMMON_WESL),
-                ],
-                "package::skybox",
-                &[],
-            ),
-        );
-
         // Built lazily per MSAA sample count to match the HDR scene attachment.
         let pipeline = PipelineCache::new(move |sample_count| {
             let ctxt = Context::get();
+            let shader = ctxt.create_shader_module(
+                Some("skybox_shader"),
+                &crate::builtin::compile_wesl(
+                    &[
+                        ("package::skybox", include_str!("../builtin/skybox.wgsl")),
+                        ("package::pbr_env", crate::builtin::PBR_ENV_WESL),
+                        ("package::common", crate::builtin::COMMON_WESL),
+                    ],
+                    "package::skybox",
+                    &[],
+                ),
+            );
             ctxt.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some("skybox_pipeline"),
                 layout: Some(&pipeline_layout),

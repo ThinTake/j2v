@@ -159,6 +159,21 @@ pub struct RenderVideoParams {
     #[serde(alias = "audio_rate")]
     #[schemars(description = "Master mix sample rate in Hz (default: 48000).")]
     pub audio_rate: Option<u32>,
+    #[schemars(description = "Number of render worker threads (default: half of available logical CPUs).")]
+    pub threads: Option<usize>,
+    #[schemars(description = "x264 speed preset: ultrafast, superfast, veryfast, faster, fast, medium, slow, slower, or veryslow (default: 'fast').")]
+    pub preset: Option<String>,
+    #[schemars(description = "Constant-quality factor 0-51, lower is better quality (default: 18).")]
+    pub crf: Option<u8>,
+    #[schemars(description = "Target video bitrate, e.g. '4M'. Overrides crf when set.")]
+    pub bitrate: Option<String>,
+    #[schemars(description = "Video encoder: 'software' (default), 'auto', 'qsv', 'nvenc', 'amf', 'videotoolbox', or 'vaapi'. Note: alpha output always uses 'libvpx-vp9'. Explicit hardware encoders fail if unavailable.")]
+    pub encoder: Option<String>,
+    #[serde(alias = "encoder_preset")]
+    #[schemars(description = "Optional vendor-specific encoder preset override (e.g. NVENC p1..p7, QSV veryfast..slow, AMF speed/balanced/quality).")]
+    pub encoder_preset: Option<String>,
+    #[schemars(description = "Hardware decoding for <video> sources: 'none' (default), 'auto', 'd3d11va', 'vaapi', 'videotoolbox', or 'cuda'. Falls back to software on failure.")]
+    pub hwaccel: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]

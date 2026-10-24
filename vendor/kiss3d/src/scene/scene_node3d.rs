@@ -286,11 +286,16 @@ impl SceneNodeData3d {
     ///
     /// [`render_depth_only`]: Self::render_depth_only
     #[doc(hidden)]
-    pub fn collect_shadow_models(&self, f: &mut dyn FnMut(Pose3, Vec3, Color)) {
+    pub fn collect_shadow_models(&self, f: &mut dyn FnMut(Pose3, Vec3, Color, bool)) {
         if self.visible {
             if let Some(ref o) = self.object {
                 if o.casts_shadows() {
-                    f(self.world_transform, self.world_scale, o.data().color());
+                    f(
+                        self.world_transform,
+                        self.world_scale,
+                        o.data().color(),
+                        o.data().deform_bind_group().is_some(),
+                    );
                 }
             }
             for c in self.children.iter() {

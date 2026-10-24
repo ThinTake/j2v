@@ -9,10 +9,11 @@ use std::time::Instant;
 
 use j2v_audio::{collect_audio_segments, mix_segments, write_stereo_f32_wav, AudioCache};
 use j2v_cli::enlarge_pipe_buffer;
+use j2v_encoder::{plan_video_encoder, VideoEncodeRequest, VideoEncoderKind};
 use j2v_render::{
-    render_frames_parallel, FontRegistry, FramePixelFormat, ImageCache, LottieCache, MathCache,
-    ParallelRenderOptions, QrMatrixCache, RenderContext, RenderResources, SharedFontRegistry,
-    SvgCache, VideoCache,
+    render_frames_parallel, FontRegistry, FramePixelFormat, HwAccelMode, ImageCache, LottieCache,
+    MathCache, ParallelRenderOptions, QrMatrixCache, RenderContext, RenderResources,
+    SharedFontRegistry, SvgCache, VideoCache, VideoDecodeOptions,
 };
 use j2v_timeline::resolve_project;
 use j2v_types::{
@@ -212,6 +213,21 @@ pub enum Commands {
         /// Target bitrate (e.g. 4M). Overrides --crf when set.
         #[arg(long)]
         bitrate: Option<String>,
+
+        /// Video encoder: software (default), auto, qsv, nvenc, amf, videotoolbox, or vaapi.
+        /// `auto` probes hardware encoders and falls back to software libx264.
+        #[arg(long, default_value = "software")]
+        encoder: String,
+
+        /// Vendor-specific encoder preset override (e.g. NVENC p1..p7, QSV veryfast..slow,
+        /// AMF speed/balanced/quality). When omitted, `--preset` is mapped automatically.
+        #[arg(long)]
+        encoder_preset: Option<String>,
+
+        /// Hardware decoding for <video> sources: none (default), auto, d3d11va,
+        /// vaapi, videotoolbox, or cuda. Falls back to software on failure.
+        #[arg(long, default_value = "none")]
+        hwaccel: String,
 
         /// Render a transparent WebM (VP9 with an alpha channel) instead of
         /// an opaque MP4. The output must end in `.webm`, and the project
@@ -491,6 +507,9 @@ fn main() {
             preset,
             crf,
             bitrate,
+            encoder,
+            encoder_preset,
+            hwaccel,
             alpha,
         } => {
             let start = Instant::now();
@@ -554,6 +573,56 @@ fn main() {
                 std::process::exit(1);
             }
 
+            let explicit_encoder = if encoder.eq_ignore_ascii_case("software") {
+                None
+            } else {
+                Some(encoder.as_str())
+            };
+            let requested_encoder_kind = match VideoEncoderKind::resolve(explicit_encoder) {
+                Ok(k) => k,
+                Err(e) => {
+                    eprintln!("Error: {}", e);
+                    std::process::exit(1);
+                }
+            };
+            let explicit_hwaccel = if hwaccel.eq_ignore_ascii_case("none") {
+                None
+            } else {
+                Some(hwaccel.as_str())
+            };
+            let requested_hwaccel = match HwAccelMode::resolve(explicit_hwaccel) {
+                Ok(m) => m,
+                Err(e) => {
+                    eprintln!("Error: {}", e);
+                    std::process::exit(1);
+                }
+            };
+
+            let encoder_plan = match plan_video_encoder(&VideoEncodeRequest {
+                kind: requested_encoder_kind,
+                preset: preset.clone(),
+                encoder_preset: encoder_preset.clone(),
+                crf,
+                bitrate: bitrate.clone(),
+                alpha,
+                width,
+                height,
+            }) {
+                Ok(p) => p,
+                Err(e) => {
+                    eprintln!("Error: {}", e);
+                    std::process::exit(1);
+                }
+            };
+            if let Some(ref reason) = encoder_plan.fallback_reason {
+                eprintln!(
+                    "Warning: encoder '{}' fell back to '{}' ({}).",
+                    encoder_plan.requested.as_str(),
+                    encoder_plan.ffmpeg_name,
+                    reason
+                );
+            }
+
             if !json {
                 println!(
                     "Rendering {:?} ({}x{} @ {} fps, {} frames, {:.2}s)...",
@@ -581,8 +650,9 @@ fn main() {
             } else {
                 "rgba"
             };
+            ffmpeg_cmd.arg("-y");
+            encoder_plan.apply_prefix_args(&mut ffmpeg_cmd);
             ffmpeg_cmd
-                .arg("-y")
                 .arg("-f")
                 .arg("rawvideo")
                 .arg("-pix_fmt")
@@ -662,48 +732,7 @@ fn main() {
                     .arg("-ac")
                     .arg("2");
             }
-            if alpha {
-                // VP9 with an alpha plane. Alternate-reference frames are
-                // not compatible with the alpha channel, hence the explicit
-                // `-auto-alt-ref 0`. Constant quality needs `-b:v 0`.
-                ffmpeg_cmd
-                    .arg("-c:v")
-                    .arg("libvpx-vp9")
-                    .arg("-pix_fmt")
-                    .arg("yuva420p")
-                    .arg("-auto-alt-ref")
-                    .arg("0")
-                    .arg("-row-mt")
-                    .arg("1");
-                match bitrate.as_deref() {
-                    Some(bitrate) => {
-                        ffmpeg_cmd.arg("-b:v").arg(bitrate);
-                    }
-                    None => {
-                        ffmpeg_cmd
-                            .arg("-b:v")
-                            .arg("0")
-                            .arg("-crf")
-                            .arg(crf.to_string());
-                    }
-                }
-            } else {
-                ffmpeg_cmd
-                    .arg("-c:v")
-                    .arg("libx264")
-                    .arg("-pix_fmt")
-                    .arg("yuv420p")
-                    .arg("-preset")
-                    .arg(preset.as_str());
-                match bitrate.as_deref() {
-                    Some(bitrate) => {
-                        ffmpeg_cmd.arg("-b:v").arg(bitrate);
-                    }
-                    None => {
-                        ffmpeg_cmd.arg("-crf").arg(crf.to_string());
-                    }
-                }
-            }
+            encoder_plan.apply_codec_args(&mut ffmpeg_cmd);
             if let Some(parent) = output.parent() {
                 if !parent.as_os_str().is_empty() {
                     if let Err(e) = fs::create_dir_all(parent) {
@@ -750,12 +779,16 @@ fn main() {
             // workers can share it.
             let shared_fonts = SharedFontRegistry::new(font_reg);
             let image_cache = ImageCache::with_base_dir(base_dir);
-            let video_cache = VideoCache::with_base_dir(base_dir);
+            let video_cache = VideoCache::with_decode_options(
+                base_dir,
+                VideoDecodeOptions::from_hwaccel(requested_hwaccel),
+            );
             let lottie_cache = LottieCache::with_base_dir(base_dir);
             let svg_cache = SvgCache::with_base_dir(base_dir);
             let qr_cache = QrMatrixCache::new();
             let audio_cache = AudioCache::with_base_dir(base_dir);
             let math_cache = MathCache::new();
+            let _ = j2v_render::take_three_d_render_nanos();
 
             let pb = if !json {
                 let bar = ProgressBar::new(total_frames);
@@ -859,6 +892,8 @@ fn main() {
                 }
             };
             // Put the writer back so the pipe is closed exactly once.
+            let three_d_ns = j2v_render::take_three_d_render_nanos();
+            let decode_stats = video_cache.decode_stats();
             j2v_render::clear_three_d_cache();
             ffmpeg_stdin = ffmpeg_stdin_c;
             drop(raw_dump_c);
@@ -867,10 +902,13 @@ fn main() {
                 let ms = |nanos: u64| nanos as f64 / 1_000_000.0;
                 let write_ns = prof_write.load(std::sync::atomic::Ordering::Relaxed);
                 eprintln!(
-                    "[j2v-profile] threads={} | raster {:.2}s ({:.1} ms/frame cpu) | readback {:.2}s ({:.1} ms/frame cpu) | pipe {:.2}s ({:.1} ms/frame) | render wall {:.2}s",
+                    "[j2v-profile] threads={} | encoder={} | decode={} | raster {:.2}s ({:.1} ms/frame cpu) | 3d {:.2}s | readback {:.2}s ({:.1} ms/frame cpu) | pipe {:.2}s ({:.1} ms/frame) | render wall {:.2}s",
                     render_options.threads,
+                    encoder_plan.ffmpeg_name,
+                    decode_stats.used,
                     ms(stats.render_nanos) / 1000.0,
                     ms(stats.render_nanos) / total_frames as f64,
+                    ms(three_d_ns) / 1000.0,
                     ms(stats.extract_nanos) / 1000.0,
                     ms(stats.extract_nanos) / total_frames as f64,
                     ms(write_ns) / 1000.0,
@@ -906,6 +944,16 @@ fn main() {
                     "renderFps": render_fps,
                     "hasAudio": had_audio,
                     "threads": render_options.threads,
+                    "encoderRequested": encoder_plan.requested.as_str(),
+                    "encoderUsed": encoder_plan.ffmpeg_name,
+                    "encoderFallbackReason": encoder_plan.fallback_reason,
+                    "qualityMode": encoder_plan.quality_mode.as_str(),
+                    "preset": encoder_plan.effective_preset,
+                    "crf": crf,
+                    "bitrate": bitrate,
+                    "decodeHwaccelRequested": decode_stats.requested.as_str(),
+                    "decodeHwaccelUsed": decode_stats.used,
+                    "decodeFallbackReason": decode_stats.fallback_reason,
                 });
                 println!("{}", serde_json::to_string_pretty(&out).unwrap());
             } else {

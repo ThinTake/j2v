@@ -291,5 +291,10 @@ When a `<3d>` node is encountered, `j2v` searches for `libj2v_3d.so` (Linux), `j
 3. `extensions/` or `plugins/` subdirectory beside the executable.
 4. Current working directory or project root.
 
+### Scene Caching & ABI v2 Performance
+- **ABI v2 Scene Handles (`j2v_3d_scene_create` / `j2v_3d_scene_render` / `j2v_3d_scene_destroy`)**: Each `<3d>` node's JSON descriptor is parsed once and cached as a persistent `SceneNode3d` graph on the GPU worker thread. Per-frame rendering updates only object transforms (`position`, `rotation`, `scale`, `color`) and glTF animation clip seek positions (`player.seek(t * playbackRate)`) without rebuilding meshes or reloading `.glb`/`.gltf` files from disk.
+- **Shared GPU Resources & Zero-Flip Readback**: Offscreen surfaces share compiled shadow/HDR pipelines across viewport dimensions and read RGBA8 pixels directly into the caller buffer without intermediate allocations or CPU vertical flips.
+- **Diagnostics & Rollback**: Set `J2V_3D_PROFILE=1` to print worker-side build/update/render/readback timings on cache teardown. Set `J2V_3D_ABI=1` to force the legacy v1 per-frame rebuild path.
+
 ### Graceful Fallback
 If the dynamic extension is not installed or hardware acceleration is unavailable, `j2v` automatically renders an isometric 3D wireframe preview card displaying the node's label and bounds—ensuring zero panics and uninterrupted video rendering.

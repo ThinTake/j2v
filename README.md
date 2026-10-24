@@ -196,14 +196,32 @@ j2v render project.json -o output.mp4 --preset veryfast --crf 20
 # Limit the render workers (default: half of the logical CPUs)
 j2v render project.json -o output.mp4 --threads 4
 
+# Hardware video encoding (auto-probe with fallback, or explicit QSV/NVENC/AMF/VideoToolbox/VAAPI)
+j2v render project.json -o output.mp4 --encoder auto
+j2v render project.json -o output.mp4 --encoder nvenc --encoder-preset p5 --crf 18
+
+# Optional hardware decoding for <video> sources (auto, d3d11va, vaapi, videotoolbox, cuda)
+j2v render project.json -o output.mp4 --hwaccel auto
+
 # Transparent WebM (VP9 + alpha channel)
 j2v render project.json -o output.webm --alpha
 ```
 
 Rendering is frame-parallel: every frame is rasterised on its own core
 and handed to the encoder in timeline order. Set `J2V_PROFILE=1` to print
-a per-stage timing breakdown (raster / read-back / pipe hand-off).
+a per-stage timing breakdown (`threads`, `encoder`, `decode`, `raster`, `3d`, `readback`, `pipe`).
 See [`BENCHMARK_OPTIMIZATION_TIER2.md`](BENCHMARK_OPTIMIZATION_TIER2.md).
+
+#### Hardware Encoding & Decoding (`--encoder`, `--hwaccel`)
+
+- **`--encoder`** (`software` default, `auto`, `qsv`, `nvenc`, `amf`, `videotoolbox`, `vaapi`; or `J2V_ENCODER` env var):
+  - `software` uses CPU `libx264` and remains the default for deterministic quality and throughput.
+  - `auto` probes hardware encoders with a real 2-frame test encode in platform-preferred order (`nvenc -> qsv -> amf` on Windows, `videotoolbox` on macOS, `nvenc -> vaapi -> qsv` on Linux) and falls back to `libx264` if none succeed.
+  - Explicit hardware encoders (`qsv`, `nvenc`, `amf`, `videotoolbox`, `vaapi`) fail fast with a diagnostic message if the hardware encoder is unavailable.
+  - `--crf` (0–51) and `--preset` are automatically mapped to each vendor's rate-control and preset parameters (`-global_quality` for QSV, `-cq` + `p1..p7` for NVENC, `-qp_i/-qp_p` + `speed/balanced/quality` for AMF, `-q:v` for VideoToolbox, `-qp` for VAAPI). Use `--encoder-preset` to override the vendor preset directly.
+  - `--alpha` always uses software `libvpx-vp9` (`yuva420p`) because hardware VP9 encoders do not carry an alpha plane.
+- **`--hwaccel`** (`none` default, `auto`, `d3d11va`, `vaapi`, `videotoolbox`, `cuda`; or `J2V_HWACCEL` env var):
+  - Enables FFmpeg hardware decoding for `<video>` nodes and automatically falls back to software decoding if hardware initialization or frame extraction fails.
 
 #### Transparent output (`--alpha`)
 

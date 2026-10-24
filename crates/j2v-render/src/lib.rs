@@ -91,9 +91,13 @@ pub use terminal_node::{
 };
 pub use text::ParagraphCache;
 pub use three_d_node::{measure_three_d_node, render_three_d_node};
-pub use three_d_plugin::{clear_three_d_cache, get_three_d_plugin, ThreeDPlugin};
+pub use three_d_plugin::{
+    clear_three_d_cache, get_three_d_plugin, take_three_d_render_nanos, ThreeDPlugin,
+};
 pub use ticker_node::{render_ticker_node, ticker_items, ticker_offset, ticker_period};
-pub use video::VideoCache;
+pub use video::{
+    build_decode_prefix_args, HwAccelMode, VideoCache, VideoDecodeOptions, VideoDecodeStats,
+};
 
 #[cfg(test)]
 mod tests {

@@ -84,17 +84,15 @@ impl PointRenderer3d {
             immediate_size: 0,
         });
 
-        // Load shader
-        let shader = ctxt.create_shader_module(
-            Some("point_renderer_shader"),
-            include_str!("../builtin/points3d.wgsl"),
-        );
-
         // No vertex buffers - using storage buffer and vertex_index. Built lazily
         // per MSAA sample count: points render into the (optionally multisampled)
         // HDR film.
         let pipeline = PipelineCache::new(move |sample_count| {
             let ctxt = Context::get();
+            let shader = ctxt.create_shader_module(
+                Some("point_renderer_shader"),
+                include_str!("../builtin/points3d.wgsl"),
+            );
             ctxt.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some("point_renderer_pipeline"),
                 layout: Some(&pipeline_layout),

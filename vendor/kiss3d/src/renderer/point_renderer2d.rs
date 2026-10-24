@@ -85,20 +85,18 @@ impl PointRenderer2d {
             immediate_size: 0,
         });
 
-        // Load shader
-        let shader = ctxt.create_shader_module(
-            Some("planar_point_renderer_shader"),
-            &crate::builtin::compile_shader_with_common(
-                "package::points2d",
-                include_str!("../builtin/points2d.wgsl"),
-            ),
-        );
-
         // No vertex buffers - using storage buffer and vertex_index. Built lazily per
         // MSAA sample count: 2D points render into the (optionally multisampled) HDR
         // film.
         let pipeline = PipelineCache::new(move |sample_count| {
             let ctxt = Context::get();
+            let shader = ctxt.create_shader_module(
+                Some("planar_point_renderer_shader"),
+                &crate::builtin::compile_shader_with_common(
+                    "package::points2d",
+                    include_str!("../builtin/points2d.wgsl"),
+                ),
+            );
             ctxt.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some("planar_point_renderer_pipeline"),
                 layout: Some(&pipeline_layout),
