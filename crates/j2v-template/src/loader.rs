@@ -11,8 +11,8 @@
 //! 5. Expand all custom tags into primitive nodes (slots, `{{ }}`).
 //! 6. Substitute variables once more (post-expansion) + parse typed.
 //!
-//! Projects without any templates take the fast path: when the registry is
-//! empty and the raw tree contains no custom tags, expansion is skipped.
+//! Expansion always runs (even when the template registry is empty) so that
+//! `={{ }}` reactive frame expressions are hoisted out of typed style fields.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -63,59 +63,7 @@ pub fn parse_project_with_templates(
         }
     })?;
 
-    // 2. Extract + substitute ${variables} (pre-expansion: caller attrs).
-    let mut vars = extract_variables(&val);
-    if !vars.is_empty() {
-        j2v_types::substitute_variables(&mut val, &vars);
-    }
-
-    // 3. Load template registry (the shared engine already carries the
-    // J2V stdlib + fragment() helper).
-    let engine = create_engine();
-    let explicit = parse_explicit_templates(&val)?;
-    let mut registry = TemplateRegistry::load(&engine, &explicit, base_dir)?;
-
-    let mut stats = TemplateLoadStats::default();
-    stats.templates_loaded = registry.len();
-
-    if !registry.is_empty() {
-        // 4. Substitute project variables into template definitions.
-        vars = extract_variables(&val);
-        for loaded in registry.templates.values_mut() {
-            if !vars.is_empty() {
-                j2v_types::substitute_variables(&mut loaded.def.root, &vars);
-                for frag in loaded.def.fragments.values_mut() {
-                    j2v_types::substitute_variables(frag, &vars);
-                }
-            }
-        }
-    }
-
-    // 5. Expand custom tags + hoist `={{ }}` frame expressions. Always
-    // runs (even with zero templates): plain projects may still use
-    // `={{ }}` / `onFrame`, which must be hoisted out of typed fields.
-    let expand_stats = expand_project_value(&mut val, &registry, &engine, &vars)
-        .map_err(lower_expansion_error)?;
-    stats.templates_expanded = expand_stats.templates_expanded;
-    stats.nodes_generated = expand_stats.nodes_generated;
-    stats.warnings = expand_stats
-        .warnings
-        .into_iter()
-        .map(|w| {
-            format!(
-                "[{}] {} at {}{}",
-                w.code,
-                w.message,
-                w.at,
-                w.suggestion.map(|s| format!(" {}", s)).unwrap_or_default()
-            )
-        })
-        .collect();
-
-    // 6. Post-expansion variable pass (catches ${} emitted by templates).
-    if !vars.is_empty() {
-        j2v_types::substitute_variables(&mut val, &vars);
-    }
+    let (val, stats) = expand_project_value_full(val, base_dir)?;
 
     // 7. Typed parse (reuses the standard pipeline incl. computed styles).
     let expanded = serde_json::to_string(&val).map_err(|e| TemplateError::InvalidJson {
@@ -168,7 +116,64 @@ fn parse_explicit_templates(
     }
 }
 
-/// Attaches the template tag to expansion errors that lack one.
-fn lower_expansion_error(e: TemplateError) -> TemplateError {
-    e
+/// Expands custom tags, substitutes `${variables}` (pre- and post-expansion),
+/// and hoists `={{ }}` frame expressions on an already bundled project value.
+pub fn expand_project_value_full(
+    mut val: serde_json::Value,
+    base_dir: &Path,
+) -> TemplateResult<(serde_json::Value, TemplateLoadStats)> {
+    // 2. Extract + substitute ${variables} (pre-expansion: caller attrs).
+    let mut vars = extract_variables(&val);
+    if !vars.is_empty() {
+        j2v_types::substitute_variables(&mut val, &vars);
+    }
+
+    // 3. Load template registry (the shared engine already carries the
+    // J2V stdlib + fragment() helper).
+    let engine = create_engine();
+    let explicit = parse_explicit_templates(&val)?;
+    let mut registry = TemplateRegistry::load(&engine, &explicit, base_dir)?;
+
+    let mut stats = TemplateLoadStats::default();
+    stats.templates_loaded = registry.len();
+
+    if !registry.is_empty() {
+        // 4. Substitute project variables into template definitions.
+        vars = extract_variables(&val);
+        for loaded in registry.templates.values_mut() {
+            if !vars.is_empty() {
+                j2v_types::substitute_variables(&mut loaded.def.root, &vars);
+                for frag in loaded.def.fragments.values_mut() {
+                    j2v_types::substitute_variables(frag, &vars);
+                }
+            }
+        }
+    }
+
+    // 5. Expand custom tags + hoist `={{ }}` frame expressions. Always
+    // runs (even with zero templates): plain projects may still use
+    // `={{ }}` / `onFrame`, which must be hoisted out of typed fields.
+    let expand_stats = expand_project_value(&mut val, &registry, &engine, &vars)?;
+    stats.templates_expanded = expand_stats.templates_expanded;
+    stats.nodes_generated = expand_stats.nodes_generated;
+    stats.warnings = expand_stats
+        .warnings
+        .into_iter()
+        .map(|w| {
+            format!(
+                "[{}] {} at {}{}",
+                w.code,
+                w.message,
+                w.at,
+                w.suggestion.map(|s| format!(" {}", s)).unwrap_or_default()
+            )
+        })
+        .collect();
+
+    // 6. Post-expansion variable pass (catches ${} emitted by templates).
+    if !vars.is_empty() {
+        j2v_types::substitute_variables(&mut val, &vars);
+    }
+
+    Ok((val, stats))
 }

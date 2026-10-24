@@ -779,3 +779,189 @@ fn loader_expands_project_with_templates_dir() {
     assert_eq!(project.scenes[0].nodes[0].tag, "span");
     assert_eq!(project.scenes[0].nodes[0].content.as_deref(), Some("v=42"));
 }
+
+#[test]
+fn frame_scripts_see_prop_defaults_and_props_alias() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join("templates")).unwrap();
+    std::fs::write(
+        dir.path().join("templates").join("greet.json"),
+        r#"{
+            "props": { "name": { "type": "string", "default": "World" } },
+            "root": { "tag": "div", "content": "={{ `Hi ` + props.name }}" }
+        }"#,
+    )
+    .unwrap();
+
+    let project_json = json!({
+        "version": "1.0",
+        "meta": { "title": "t", "width": 640, "height": 480, "fps": 30 },
+        "scenes": [{ "id": "s", "duration": "1s", "nodes": [
+            { "tag": "greet", "id": "g1" },
+            { "tag": "greet", "id": "g2", "props": { "name": "Ada" } }
+        ]}]
+    })
+    .to_string();
+
+    let (project, _) = parse_project_with_templates(&project_json, dir.path()).unwrap();
+    let mut resolved = j2v_timeline::resolve_project(&project).unwrap();
+    let audio = j2v_audio::AudioCache::new();
+    bake_resolved_project(&mut resolved, &audio).unwrap();
+
+    let g1 = &resolved.scenes[0].nodes[0];
+    let g2 = &resolved.scenes[0].nodes[1];
+    let g1_baked = g1.node.baked_frames.as_ref().unwrap();
+    let g2_baked = g2.node.baked_frames.as_ref().unwrap();
+
+    assert_eq!(g1_baked.frames[0].content.as_deref(), Some("Hi World"));
+    assert_eq!(g2_baked.frames[0].content.as_deref(), Some("Hi Ada"));
+}
+
+#[test]
+fn slotted_caller_children_keep_ids_and_external_refs() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join("templates")).unwrap();
+    std::fs::write(
+        dir.path().join("templates").join("ui-card.json"),
+        r#"{
+            "root": {
+                "tag": "div",
+                "children": [
+                    { "tag": "slot", "attrs": { "name": "body" } }
+                ]
+            }
+        }"#,
+    )
+    .unwrap();
+
+    let project_json = json!({
+        "version": "1.0",
+        "meta": { "title": "t", "width": 640, "height": 480, "fps": 30 },
+        "scenes": [{ "id": "s", "duration": "5s", "nodes": [
+            {
+                "tag": "ui-card",
+                "id": "rev",
+                "children": [
+                    { "tag": "div", "id": "note", "slot": "body", "duration": "2s", "content": "slotted note" }
+                ]
+            },
+            {
+                "tag": "div",
+                "id": "after_note",
+                "start": "note@end + 1s",
+                "duration": "1s",
+                "content": "external reference"
+            }
+        ]}]
+    })
+    .to_string();
+
+    let (project, _) = parse_project_with_templates(&project_json, dir.path()).unwrap();
+    // Check expanded tree has note with id 'note' (not 'rev__note')
+    let card = &project.scenes[0].nodes[0];
+    assert_eq!(card.children[0].id.as_deref(), Some("note"));
+
+    // DAG resolution must resolve note@end correctly without Unknown node reference
+    let resolved = j2v_timeline::resolve_project(&project).unwrap();
+    let after_node = &resolved.scenes[0].nodes[1];
+    assert!((after_node.resolved_start - 3.0).abs() < 1e-4, "note@end (2s) + 1s = 3s");
+}
+
+#[test]
+fn global_frame_in_multi_scene_baking() {
+    let dir = tempfile::tempdir().unwrap();
+    let project_json = json!({
+        "version": "1.0",
+        "meta": { "title": "t", "width": 640, "height": 480, "fps": 30 },
+        "scenes": [
+            { "id": "s1", "duration": "2s", "nodes": [] },
+            { "id": "s2", "duration": "1s", "nodes": [
+                {
+                    "tag": "div",
+                    "id": "dyn",
+                    "duration": "1s",
+                    "onFrame": "state.f = global_frame; state.t = global_time; #{ content: `${global_frame}` }"
+                }
+            ]}
+        ]
+    })
+    .to_string();
+
+    let (project, _) = parse_project_with_templates(&project_json, dir.path()).unwrap();
+    let mut resolved = j2v_timeline::resolve_project(&project).unwrap();
+    let audio = j2v_audio::AudioCache::new();
+    bake_resolved_project(&mut resolved, &audio).unwrap();
+
+    let dyn_node = &resolved.scenes[1].nodes[0];
+    let baked = dyn_node.node.baked_frames.as_ref().unwrap();
+    // Scene 2 starts at t=2.0s, fps=30 -> global_frame = 60
+    assert_eq!(baked.frames[0].content.as_deref(), Some("60"));
+}
+
+#[test]
+fn template_helper_script_available_during_baking() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join("templates")).unwrap();
+    std::fs::write(
+        dir.path().join("templates").join("wobbler.rhai"),
+        "fn wobble_calc(t) { (t * 10.0).to_int() }",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.path().join("templates").join("wobbler.json"),
+        r#"{
+            "script": "wobbler.rhai",
+            "root": {
+                "tag": "div",
+                "onFrame": "let o = wobble_calc(t); #{ content: `wobble:${o}` }"
+            }
+        }"#,
+    )
+    .unwrap();
+
+    let project_json = json!({
+        "version": "1.0",
+        "meta": { "title": "t", "width": 640, "height": 480, "fps": 30 },
+        "scenes": [{ "id": "s", "duration": "1s", "nodes": [
+            { "tag": "wobbler", "id": "w1" }
+        ]}]
+    })
+    .to_string();
+
+    let (project, _) = parse_project_with_templates(&project_json, dir.path()).unwrap();
+    let mut resolved = j2v_timeline::resolve_project(&project).unwrap();
+    let audio = j2v_audio::AudioCache::new();
+    bake_resolved_project(&mut resolved, &audio).unwrap();
+
+    let baked = resolved.scenes[0].nodes[0].node.baked_frames.as_ref().unwrap();
+    assert_eq!(baked.frames[0].content.as_deref(), Some("wobble:0"));
+}
+
+#[test]
+fn escaped_braces_in_template_stay_literal() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join("templates")).unwrap();
+    std::fs::write(
+        dir.path().join("templates").join("snippet.json"),
+        r#"{
+            "root": {
+                "tag": "div",
+                "content": "\\{{ props.literal_text }}"
+            }
+        }"#,
+    )
+    .unwrap();
+
+    let project_json = json!({
+        "version": "1.0",
+        "meta": { "title": "t", "width": 640, "height": 480, "fps": 30 },
+        "scenes": [{ "id": "s", "duration": "1s", "nodes": [
+            { "tag": "snippet", "id": "s1" }
+        ]}]
+    })
+    .to_string();
+
+    let (project, stats) = parse_project_with_templates(&project_json, dir.path()).unwrap();
+    assert_eq!(project.scenes[0].nodes[0].content.as_deref(), Some("{{ props.literal_text }}"));
+    assert!(stats.warnings.is_empty(), "spurious warnings: {:?}", stats.warnings);
+}

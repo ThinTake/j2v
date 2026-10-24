@@ -159,20 +159,18 @@ pub struct LoadedProject {
     pub warnings: Vec<String>,
 }
 
-/// Loads `path` with template expansion, resolves the timeline, and
-/// pre-bakes frame dynamics. `fps_override` mirrors `render --fps`.
-/// On template warnings, messages are collected (not printed) when `json`
-/// is true; otherwise they are printed to stderr immediately.
-pub fn load_resolve_and_bake(
+/// Loads `path` with template expansion and resolves the timeline without
+/// frame pre-baking. Used by metadata commands (`duration`, `inspect`) that
+/// do not need baked frames and should not decode audio.
+pub fn load_and_resolve(
     path: &Path,
     fps_override: Option<u32>,
     json: bool,
 ) -> Result<LoadedProject, String> {
-    let base_dir = path.parent().unwrap_or_else(|| Path::new("."));
     let (project, template_stats) = j2v_template::load_project_with_templates(path)
         .map_err(|e| format_template_error(&e))?;
 
-    let mut warnings: Vec<String> = template_stats.warnings.clone();
+    let warnings: Vec<String> = template_stats.warnings.clone();
     if !json {
         for w in &warnings {
             eprintln!("\x1b[1;33m⚠ template: {}\x1b[0m", w);
@@ -193,25 +191,39 @@ pub fn load_resolve_and_bake(
         resolved.fps = fps.max(1);
     }
 
+    Ok(LoadedProject {
+        project,
+        template_stats,
+        resolved,
+        bake_stats: j2v_template::BakeStats::default(),
+        warnings,
+    })
+}
+
+/// Loads `path` with template expansion, resolves the timeline, and
+/// pre-bakes frame dynamics. `fps_override` mirrors `render --fps`.
+/// On template warnings, messages are collected (not printed) when `json`
+/// is true; otherwise they are printed to stderr immediately.
+pub fn load_resolve_and_bake(
+    path: &Path,
+    fps_override: Option<u32>,
+    json: bool,
+) -> Result<LoadedProject, String> {
+    let base_dir = path.parent().unwrap_or_else(|| Path::new("."));
+    let mut loaded = load_and_resolve(path, fps_override, json)?;
+
     let audio_cache = AudioCache::with_base_dir(base_dir);
-    let bake_stats = j2v_template::bake_resolved_project(&mut resolved, &audio_cache)
+    let bake_stats = j2v_template::bake_resolved_project(&mut loaded.resolved, &audio_cache)
         .map_err(|e| format_template_error(&e))?;
     if !json && bake_stats.nodes_baked > 0 {
         eprintln!(
             "\x1b[90m[templates] pre-baked {} dynamic node(s) across {} frame(s)\x1b[0m",
             bake_stats.nodes_baked, bake_stats.frames_baked
         );
-        // Surface the warnings alongside bake info (dedup not needed).
-        let _ = &mut warnings;
     }
+    loaded.bake_stats = bake_stats;
 
-    Ok(LoadedProject {
-        project,
-        template_stats,
-        resolved,
-        bake_stats,
-        warnings,
-    })
+    Ok(loaded)
 }
 
 /// Renders a [`j2v_template::TemplateError`] as a one-line actionable message.

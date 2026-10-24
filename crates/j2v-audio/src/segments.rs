@@ -204,6 +204,7 @@ mod tests {
             slot: None,
             on_frame: None,
             frame_exprs: Default::default(),
+            script: None,
             baked_frames: None,
         }
     }

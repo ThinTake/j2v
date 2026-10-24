@@ -138,26 +138,8 @@ fn expand_value_with_templates(
     bundled: &serde_json::Value,
     base_dir: &std::path::Path,
 ) -> Result<String, String> {
-    let engine = j2v_template::create_engine();
-    let explicit: std::collections::HashMap<String, j2v_types::TemplateSource> = bundled
-        .get("templates")
-        .map(|t| serde_json::from_value(t.clone()).map_err(|e| format!("Invalid 'templates' map: {}", e)))
-        .transpose()?
-        .unwrap_or_default();
-    let registry = j2v_template::TemplateRegistry::load(&engine, &explicit, base_dir)
+    let (expanded, _stats) = j2v_template::expand_project_value_full(bundled.clone(), base_dir)
         .map_err(|e| e.to_string())?;
-    if registry.is_empty() {
-        return serde_json::to_string(bundled)
-            .map_err(|e| format!("Failed to serialize project value: {}", e));
-    }
-    let mut expanded = bundled.clone();
-    j2v_template::expander::expand_project_value(
-        &mut expanded,
-        &registry,
-        &engine,
-        &Default::default(),
-    )
-    .map_err(|e| e.to_string())?;
     serde_json::to_string(&expanded)
         .map_err(|e| format!("Failed to serialize expanded project: {}", e))
 }
@@ -1230,6 +1212,15 @@ pub fn handle_bundle_project(params: BundleProjectParams) -> CallToolResult {
         Ok(v) => v,
         Err(e) => return tool_error(format!("Failed to bundle project: {}", e)),
     };
+
+    let (mut expanded_bundled, _stats) = match j2v_template::expand_project_value_full(bundled_val, &base_dir) {
+        Ok(res) => res,
+        Err(e) => return tool_error(format!("Failed to expand bundled project: {}", e)),
+    };
+    if let Some(obj) = expanded_bundled.as_object_mut() {
+        obj.remove("templates");
+    }
+    let bundled_val = expanded_bundled;
 
     let default_output = PathBuf::from("bundled.json");
     let target_output = params

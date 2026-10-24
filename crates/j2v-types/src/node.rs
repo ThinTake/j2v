@@ -145,6 +145,11 @@ pub struct Node {
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub frame_exprs: HashMap<String, String>,
 
+    /// Template helper script (functions) attached by template expansion,
+    /// available during frame pre-baking.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub script: Option<String>,
+
     /// Pre-baked per-frame overrides (populated by `j2v-template`).
     /// Never serialized: derivable by re-baking, and huge for long nodes
     /// (keeps `j2v inspect --json` readable).

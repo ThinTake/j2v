@@ -30,6 +30,25 @@ pub struct LoadedTemplate {
     pub source: String,
 }
 
+impl LoadedTemplate {
+    pub fn combined_script(&self) -> Option<String> {
+        let mut combined = String::new();
+        if let Some(inline) = &self.def.inline_script {
+            combined.push_str(inline);
+            combined.push('\n');
+        }
+        if let Some(src) = &self.def.script_source {
+            combined.push_str(src);
+            combined.push('\n');
+        }
+        if combined.trim().is_empty() {
+            None
+        } else {
+            Some(combined)
+        }
+    }
+}
+
 /// Registry of all templates available to a project load.
 #[derive(Clone, Debug, Default)]
 pub struct TemplateRegistry {

@@ -210,9 +210,15 @@ impl<'a> Expander<'a> {
         // The current scope chains in as the parent scope.
         let expanded = self.expand_template_call(node, scope, at)?;
         for sub in expanded {
-            let mut tmp = vec![sub];
-            self.expand_node_list(&mut tmp, scope, frag, at)?;
-            out.extend(tmp);
+            let sub_tag = sub.get("tag").and_then(|t| t.as_str()).unwrap_or("");
+            if self.registry.get(sub_tag).is_some() {
+                let mut tmp = vec![sub];
+                self.expand_node_list(&mut tmp, scope, frag, at)?;
+                out.extend(tmp);
+            } else {
+                self.bump_nodes(1, at)?;
+                out.push(sub);
+            }
         }
         Ok(())
     }
@@ -311,7 +317,9 @@ impl<'a> Expander<'a> {
                     if k == "slot" {
                         continue;
                     }
-                    props_map.insert(k.clone(), v.clone());
+                    let mut val = v.clone();
+                    self.interpolate_value(&mut val, parent_scope, None, at)?;
+                    props_map.insert(k.clone(), val);
                 }
             }
         }
@@ -368,6 +376,9 @@ impl<'a> Expander<'a> {
             .and_then(|v| v.as_str())
             .map(|s| s.to_string());
         let mut root = loaded.def.root.clone();
+        if let Some(script_str) = loaded.combined_script() {
+            attach_template_script(&mut root, &script_str);
+        }
         let instance_id = obj
             .get("id")
             .and_then(|v| v.as_str())
@@ -376,7 +387,7 @@ impl<'a> Expander<'a> {
                 self.instance_seq += 1;
                 format!("_tpl_{}", self.instance_seq)
             });
-        merge_caller_overrides(&mut root, caller, &instance_id);
+        merge_caller_overrides(&mut root, caller, &instance_id, &props_map);
 
         self.stack.push(tag.clone());
         self.depth += 1;
@@ -417,10 +428,9 @@ impl<'a> Expander<'a> {
             // evaluations into the expansion diagnostics.
             self.stats.warnings.extend(frag_ctx.warnings.borrow().iter().cloned());
             let assignment_expanded = SlotAssignment { slots: provided };
-            splice_slots(&mut root, &assignment_expanded);
-            // Namespace internal ids + rewrite timeline refs. The root
-            // keeps the instance id; the template's old root id (if any)
-            // is aliased to it.
+            // Namespace internal ids + rewrite timeline refs BEFORE splicing slots,
+            // so slotted caller children keep their author-given ids and external
+            // timeline references to them remain valid.
             namespace_instance(&mut root, &instance_id, old_root_id.as_deref(), &instance_id)
                 .map_err(|e| match e {
                 TemplateError::Namespace { at: _, reason } => TemplateError::Namespace {
@@ -429,6 +439,7 @@ impl<'a> Expander<'a> {
                 },
                 other => other,
             })?;
+            splice_slots(&mut root, &assignment_expanded);
             // Syntax-check frame hooks inside the expanded root.
             // (Node counting happens in the generic recursion so every
             // final node is counted exactly once.)
@@ -844,7 +855,7 @@ fn is_unresolved_expression(v: &Value) -> bool {
 /// Applies caller timing/lifecycle/style/animation overrides onto the
 /// template root (caller wins over template defaults). The root id always
 /// becomes the instance id (caller `id` or generated `_tpl_<n>`).
-fn merge_caller_overrides(root: &mut Value, caller: &Value, instance_id: &str) {
+fn merge_caller_overrides(root: &mut Value, caller: &Value, instance_id: &str, props_map: &serde_json::Map<String, Value>) {
     let root_obj = match root.as_object_mut() {
         Some(o) => o,
         None => return,
@@ -890,17 +901,17 @@ fn merge_caller_overrides(root: &mut Value, caller: &Value, instance_id: &str) {
         merged.extend(caller_anims.iter().cloned());
         root_obj.insert("animations".to_string(), Value::Array(merged));
     }
-    // Caller attrs (= template props) merge into root attrs (caller wins,
+    // Caller attrs + props + spec defaults merge into root attrs (caller wins,
     // `slot` excluded) so `props.*` remain available to `onFrame` / `={{ }}`
     // frame scripts at bake time.
-    if let Some(caller_attrs) = caller_obj.get("attrs").and_then(|v| v.as_object()) {
+    if !props_map.is_empty() {
         let base = root_obj
             .get("attrs")
             .and_then(|v| v.as_object())
             .cloned()
             .unwrap_or_default();
         let mut merged = base;
-        for (k, v) in caller_attrs {
+        for (k, v) in props_map {
             if k == "slot" {
                 continue;
             }
@@ -924,6 +935,27 @@ fn merge_caller_overrides(root: &mut Value, caller: &Value, instance_id: &str) {
             merged.insert(k.clone(), v.clone());
         }
         root_obj.insert("frameExprs".to_string(), Value::Object(merged));
+    }
+}
+
+fn attach_template_script(value: &mut Value, script: &str) {
+    match value {
+        Value::Object(map) => {
+            if !map.contains_key("script") {
+                map.insert("script".to_string(), Value::String(script.to_string()));
+            }
+            if let Some(children) = map.get_mut("children").and_then(|c| c.as_array_mut()) {
+                for child in children {
+                    attach_template_script(child, script);
+                }
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                attach_template_script(item, script);
+            }
+        }
+        _ => {}
     }
 }
 

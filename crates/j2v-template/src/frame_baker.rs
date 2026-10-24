@@ -168,6 +168,17 @@ fn bake_one_node(
             ),
         });
     }
+    let script_ast: Option<AST> = match node.node.script.as_deref() {
+        Some(src) if !src.trim().is_empty() => Some(engine.compile(src).map_err(|e| {
+            TemplateError::Bake {
+                node: node_label(node),
+                at: String::new(),
+                reason: format!("cannot compile template helper script: {}", e),
+            }
+        })?),
+        _ => None,
+    };
+
     let mut sites: Vec<ReactiveSite> = Vec::new();
     for (path, expr) in &node.node.frame_exprs {
         let target = if path == "content" {
@@ -186,22 +197,25 @@ fn bake_one_node(
                 ),
             });
         };
-        let ast = engine.compile(expr).map_err(|e| TemplateError::Bake {
+        let expr_ast = engine.compile(expr).map_err(|e| TemplateError::Bake {
             node: node_label(node),
             at: path.clone(),
             reason: format!("cannot parse frame expression: {}", e),
         })?;
+        let ast = script_ast.as_ref().map(|s| s.merge(&expr_ast)).unwrap_or(expr_ast);
         sites.push(ReactiveSite { target, ast });
     }
 
     let hook_ast: Option<AST> = match node.node.on_frame.as_deref() {
-        Some(src) if !src.trim().is_empty() => Some(engine.compile(src).map_err(|e| {
-            TemplateError::Bake {
+        Some(src) if !src.trim().is_empty() => {
+            let parsed_ast = engine.compile(src).map_err(|e| TemplateError::Bake {
                 node: node_label(node),
                 at: String::new(),
                 reason: format!("cannot parse onFrame hook: {}", e),
-            }
-        })?),
+            })?;
+            let ast = script_ast.as_ref().map(|s| s.merge(&parsed_ast)).unwrap_or(parsed_ast);
+            Some(ast)
+        }
         _ => None,
     };
 
@@ -285,9 +299,10 @@ fn bake_one_node(
         scope.push("dt", dt);
         scope.push("progress", progress);
         scope.push("duration", lifespan);
+        let scene_start_frame = (scene_start * fps_f).round() as u64;
         scope.push("frame", i as i64);
         scope.push("global_time", global_time);
-        scope.push("global_frame", (start_frame + i as u64) as i64);
+        scope.push("global_frame", (scene_start_frame + start_frame + i as u64) as i64);
         scope.push("fps", fps_f);
         scope.push(
             "enter_progress",
@@ -336,9 +351,17 @@ fn bake_one_node(
                     if j2v_types::is_layout_affecting_style_prop(key) {
                         affects_layout = true;
                     }
+                    if let Err(e) = serde_json::from_value::<j2v_types::style::Style>(serde_json::json!({ key: &json })) {
+                        return Err(TemplateError::Bake {
+                            node: node_label(node),
+                            at: format!("style.{}", key),
+                            reason: format!("invalid style value {:?}: {}", json, e),
+                        });
+                    }
                     style_patches.insert(key.clone(), json);
                 }
                 SiteTarget::Attrs(key) => {
+                    affects_layout = true;
                     attr_patches.insert(key.clone(), json);
                 }
             }
@@ -427,6 +450,13 @@ fn apply_hook_map(
                         if j2v_types::is_layout_affecting_style_prop(&sk) {
                             *affects_layout = true;
                         }
+                        if let Err(e) = serde_json::from_value::<j2v_types::style::Style>(serde_json::json!({ &sk: &sv })) {
+                            return Err(TemplateError::Bake {
+                                node: at.to_string(),
+                                at: format!("style.{}", sk),
+                                reason: format!("invalid style property {:?} in onFrame hook: {}", sk, e),
+                            });
+                        }
                         style_patches.insert(sk, sv);
                     }
                 }
@@ -443,6 +473,7 @@ fn apply_hook_map(
                     }
                 })?;
                 if let Value::Object(m) = obj {
+                    *affects_layout = true;
                     for (ak, av) in m {
                         attr_patches.insert(ak, av);
                     }

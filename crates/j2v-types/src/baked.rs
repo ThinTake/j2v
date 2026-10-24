@@ -26,18 +26,18 @@ pub fn apply_frame_override(
         attrs.insert(k.clone(), v.clone());
     }
     if !ov.style_patches.is_empty() {
-        let mut val = serde_json::to_value(&*style).unwrap_or(serde_json::Value::Null);
-        if let serde_json::Value::Object(map) = &mut val {
+        let base_val = serde_json::to_value(&*style).unwrap_or(serde_json::Value::Null);
+        if let serde_json::Value::Object(base_map) = base_val {
+            let mut current_map = base_map;
             for (k, v) in &ov.style_patches {
-                map.insert(k.clone(), v.clone());
+                let mut candidate = current_map.clone();
+                candidate.insert(k.clone(), v.clone());
+                if let Ok(restored) = serde_json::from_value::<Style>(serde_json::Value::Object(candidate.clone())) {
+                    *style = restored;
+                    current_map = candidate;
+                }
             }
         }
-        if let Ok(restored) = serde_json::from_value::<Style>(val) {
-            *style = restored;
-        }
-        // If a patched value ever fails to deserialize (should be impossible:
-        // patches are produced from valid style strings), keep the old style
-        // rather than dropping the node.
     }
 }
 
@@ -124,8 +124,11 @@ pub fn is_layout_affecting_style_prop(prop: &str) -> bool {
             | "texttransform"
             | "tablelayout"
             | "borderspacing"
-            | "captionSide"
             | "captionside"
+            | "gridtemplateareas"
+            | "fontvariantnumeric"
+            | "fontfeaturesettings"
+            | "direction"
             | "lineclamp"
             | "maxlines"
     )
@@ -150,6 +153,10 @@ mod tests {
             "display",
             "position",
             "flexDirection",
+            "gridTemplateAreas",
+            "fontVariantNumeric",
+            "fontFeatureSettings",
+            "direction",
         ] {
             assert!(is_layout_affecting_style_prop(prop), "{} should affect layout", prop);
         }
@@ -183,6 +190,23 @@ mod tests {
         assert_eq!(content.as_deref(), Some("new"));
         assert_eq!(style.opacity, Some(0.5));
         assert_eq!(attrs["target"], serde_json::json!(200));
+    }
+
+    #[test]
+    fn bad_style_patch_does_not_discard_valid_patches() {
+        let mut style = Style::default();
+        let mut attrs = HashMap::new();
+        let mut content = None;
+        let ov = FrameOverride {
+            content: None,
+            style_patches: HashMap::from([
+                ("opacity".to_string(), serde_json::json!(0.7)),
+                ("transform".to_string(), serde_json::json!(12345)), // Invalid: number instead of transform string
+            ]),
+            attr_patches: HashMap::new(),
+        };
+        apply_frame_override(&mut style, &mut attrs, &mut content, &ov);
+        assert_eq!(style.opacity, Some(0.7), "valid opacity patch must survive bad transform patch");
     }
 
     #[test]

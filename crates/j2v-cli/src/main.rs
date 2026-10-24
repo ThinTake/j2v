@@ -343,7 +343,7 @@ fn main() {
         Commands::Mcp => unreachable!(),
         Commands::Duration { project, json } => {
             let start = Instant::now();
-            let loaded = match j2v_cli::project_load::load_resolve_and_bake(&project, None, json) {
+            let loaded = match j2v_cli::project_load::load_and_resolve(&project, None, json) {
                 Ok(l) => l,
                 Err(e) => {
                     eprintln!("Failed to read/resolve project file '{:?}': {}", project, e);
@@ -404,7 +404,7 @@ fn main() {
             }
         }
         Commands::Inspect { project, json } => {
-            let loaded = j2v_cli::project_load::load_resolve_and_bake(&project, None, json)
+            let loaded = j2v_cli::project_load::load_and_resolve(&project, None, json)
                 .unwrap_or_else(|e| panic!("Failed to load project: {}", e));
             let resolved = loaded.resolved;
 
@@ -1006,49 +1006,24 @@ fn main() {
                 .unwrap_or_else(|e| panic!("Invalid JSON in '{:?}': {}", project, e));
             let mut bundled_val = j2v_types::bundle_project_value(&raw_val, base_dir)
                 .unwrap_or_else(|e| panic!("Failed to bundle project '{:?}': {}", project, e));
-            let mut expanded_templates = 0usize;
-            {
-                let engine = j2v_template::create_engine();
-                let explicit: std::collections::HashMap<String, j2v_types::TemplateSource> =
-                    bundled_val
-                        .get("templates")
-                        .map(|t| {
-                            serde_json::from_value(t.clone()).unwrap_or_else(|e| {
-                                panic!("Invalid 'templates' map in '{:?}': {}", project, e)
-                            })
-                        })
-                        .unwrap_or_default();
-                let registry = j2v_template::TemplateRegistry::load(&engine, &explicit, base_dir)
-                    .unwrap_or_else(|e| {
-                        panic!(
-                            "Failed to load templates for '{:?}': {}",
-                            project,
-                            j2v_cli::project_load::format_template_error(&e)
-                        )
-                    });
-                if !registry.is_empty() {
-                    match j2v_template::expander::expand_project_value(
-                        &mut bundled_val,
-                        &registry,
-                        &engine,
-                        &Default::default(),
-                    ) {
-                        Ok(stats) => {
-                            expanded_templates = stats.templates_expanded;
-                            for w in &stats.warnings {
-                                eprintln!("\x1b[1;33m⚠ template: {}\x1b[0m", w.message);
-                            }
-                        }
-                        Err(e) => {
-                            eprintln!(
-                                "\x1b[1;31m✕ Template expansion failed: {}\x1b[0m",
-                                j2v_cli::project_load::format_template_error(&e)
-                            );
-                            std::process::exit(1);
-                        }
-                    }
+            let (mut expanded_bundled, stats) = match j2v_template::expand_project_value_full(bundled_val, base_dir) {
+                Ok(res) => res,
+                Err(e) => {
+                    eprintln!(
+                        "\x1b[1;31m✕ Template expansion failed: {}\x1b[0m",
+                        j2v_cli::project_load::format_template_error(&e)
+                    );
+                    std::process::exit(1);
                 }
+            };
+            let expanded_templates = stats.templates_expanded;
+            for w in &stats.warnings {
+                eprintln!("\x1b[1;33m⚠ template: {}\x1b[0m", w);
             }
+            if let Some(obj) = expanded_bundled.as_object_mut() {
+                obj.remove("templates");
+            }
+            bundled_val = expanded_bundled;
             if let Some(parent) = output.parent() {
                 if !parent.as_os_str().is_empty() {
                     let _ = fs::create_dir_all(parent);
