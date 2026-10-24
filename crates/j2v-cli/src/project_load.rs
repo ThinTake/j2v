@@ -66,6 +66,7 @@ pub fn prepare_validation_tree_from_value(
             &registry,
             &engine,
             &Default::default(),
+            base_dir,
         ) {
             Ok(stats) => {
                 for w in stats.warnings {

@@ -153,7 +153,7 @@ pub fn expand_project_value_full(
     // 5. Expand custom tags + hoist `={{ }}` frame expressions. Always
     // runs (even with zero templates): plain projects may still use
     // `={{ }}` / `onFrame`, which must be hoisted out of typed fields.
-    let expand_stats = expand_project_value(&mut val, &registry, &engine, &vars)?;
+    let expand_stats = expand_project_value(&mut val, &registry, &engine, &vars, base_dir)?;
     stats.templates_expanded = expand_stats.templates_expanded;
     stats.nodes_generated = expand_stats.nodes_generated;
     stats.warnings = expand_stats

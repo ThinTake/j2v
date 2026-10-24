@@ -58,6 +58,7 @@ fn expand_nodes(dir: &Path, templates: &[(&str, &str)], nodes: Value) -> Value {
         &registry,
         &engine(),
         &Default::default(),
+        dir,
     )
     .unwrap();
     project["scenes"][0]["nodes"].clone()
@@ -259,7 +260,7 @@ fn missing_required_prop_is_friendly_error() {
     project["scenes"][0]["nodes"] = json!([{ "tag": "ui-card", "attrs": {} }]);
     let registry = TemplateRegistry::load(&engine(), &HashMap::new(), dir.path()).unwrap();
     let err = crate::expander::expand_project_value(
-        &mut project, &registry, &engine(), &Default::default(),
+        &mut project, &registry, &engine(), &Default::default(), dir.path(),
     )
     .unwrap_err();
     let msg = err.to_string();
@@ -552,6 +553,7 @@ fn escaped_braces_stay_literal() {
         &registry,
         &engine(),
         &Default::default(),
+        dir.path(),
     )
     .unwrap();
     let nodes = project["scenes"][0]["nodes"].as_array().unwrap();
@@ -737,7 +739,7 @@ fn all_shipped_examples_expand() {
             .unwrap_or_default();
         let registry = TemplateRegistry::load(&engine, &explicit, base).unwrap();
         let mut expanded = bundled.clone();
-        crate::expander::expand_project_value(&mut expanded, &registry, &engine, &Default::default())
+        crate::expander::expand_project_value(&mut expanded, &registry, &engine, &Default::default(), base)
             .unwrap_or_else(|e| panic!("expansion failed for {}: {}", path.display(), e));
         // Expanded tree must still parse with the stock typed schema.
         let s = serde_json::to_string(&expanded).unwrap();
@@ -747,6 +749,84 @@ fn all_shipped_examples_expand() {
         checked += 1;
     }
     assert!(checked > 20, "expected a real corpus, got {}", checked);
+}
+
+// ---------------------------------------------------------------------------
+// onFrame from .rhai files (plugin system)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn onframe_file_hooks_load_and_bake() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join("hooks")).unwrap();
+    std::fs::write(
+        dir.path().join("hooks").join("pulse.rhai"),
+        "state.n = if state.contains(\"n\") { state.n + 1 } else { 0 }; #{ style: #{ opacity: `${clamp(state.n / 10.0, 0.0, 1.0)}` } }",
+    )
+    .unwrap();
+    // Scene-level file ref (relative to the project dir).
+    let raw = json!({
+        "version": "1.0",
+        "meta": { "title": "t", "width": 640, "height": 480, "fps": 30 },
+        "scenes": [{ "id": "s", "duration": "2s", "nodes": [
+            { "tag": "div", "id": "a", "onFrame": "file:hooks/pulse.rhai" },
+            { "tag": "div", "id": "b", "onFrame": "file:hooks/pulse.rhai" }
+        ]}]
+    })
+    .to_string();
+    let (project, _) = parse_project_with_templates(&raw, dir.path()).unwrap();
+    // Both hooks inlined (no `file:` left) and independent `state` works.
+    assert!(!project.scenes[0].nodes[0].on_frame.as_deref().unwrap().starts_with("file:"));
+    let mut resolved = j2v_timeline::resolve_project(&project).unwrap();
+    bake_resolved_project(&mut resolved, &j2v_audio::AudioCache::new()).unwrap();
+    for node in &resolved.scenes[0].nodes {
+        let baked = node.node.baked_frames.as_ref().unwrap();
+        assert_eq!(baked.frames.len(), 60);
+        let first: f32 = baked.frames[0].style_patches["opacity"].as_str().unwrap().parse().unwrap();
+        let mid: f32 = baked.frames[30].style_patches["opacity"].as_str().unwrap().parse().unwrap();
+        assert!((first - 0.0).abs() < 1e-6, "got {}", first);
+        assert!((mid - 1.0).abs() < 1e-6, "got {}", mid);
+    }
+}
+
+#[test]
+fn onframe_file_missing_is_friendly() {
+    let dir = tempfile::tempdir().unwrap();
+    let raw = json!({
+        "version": "1.0",
+        "meta": { "title": "t", "width": 640, "height": 480, "fps": 30 },
+        "scenes": [{ "id": "s", "duration": "1s", "nodes": [
+            { "tag": "div", "onFrame": "file:hooks/nope.rhai" }
+        ]}]
+    })
+    .to_string();
+    let err = parse_project_with_templates(&raw, dir.path()).unwrap_err();
+    assert!(err.to_string().contains("nope.rhai"), "got: {}", err);
+}
+
+#[test]
+fn onframe_file_inside_template_uses_template_dir() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(dir.path().join("templates")).unwrap();
+    std::fs::write(
+        dir.path().join("templates").join("bob.rhai"),
+        "#{ content: \"from-file\" }",
+    )
+    .unwrap();
+    write_template(
+        dir.path(),
+        "bob",
+        r#"{"root": {"tag": "span", "onFrame": "file:bob.rhai"}}"#,
+    );
+    let raw = json!({
+        "version": "1.0",
+        "meta": { "title": "t", "width": 640, "height": 480, "fps": 30 },
+        "scenes": [{ "id": "s", "duration": "1s", "nodes": [{ "tag": "bob" }] }]
+    })
+    .to_string();
+    let (project, _) = parse_project_with_templates(&raw, dir.path()).unwrap();
+    let root = &project.scenes[0].nodes[0];
+    assert!(root.on_frame.as_deref().unwrap().contains("from-file"));
 }
 
 // ---------------------------------------------------------------------------

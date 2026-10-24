@@ -1,0 +1,52 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Plugin 05 - File Hooks",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#080c14"
+  },
+  "scenes": [
+    {
+      "id": "hooks",
+      "duration": "4s",
+      "background": "#080c14",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "row",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "gap": "60px",
+            "width": "1920px",
+            "height": "1080px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "id": "heart_a",
+              "onFrame": "file:hooks/pulse.rhai",
+              "style": { "width": "110px", "height": "110px", "backgroundColor": "#f43f5e", "borderRadius": "999px" }
+            },
+            {
+              "tag": "div",
+              "id": "heart_b",
+              "attrs": { "phase_offset": 2.4 },
+              "onFrame": "file:hooks/pulse.rhai",
+              "style": { "width": "110px", "height": "110px", "backgroundColor": "#fb7185", "borderRadius": "999px" }
+            },
+            {
+              "tag": "span",
+              "attrs": { "target": 100 },
+              "content": "={{ `${round(lerp(0, props.target, ease_out_cubic(progress)), 1)}% synced` }}",
+              "style": { "color": "#f8fafc", "fontSize": "44px", "fontWeight": 800 }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

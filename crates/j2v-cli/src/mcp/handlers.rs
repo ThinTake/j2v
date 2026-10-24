@@ -179,6 +179,7 @@ pub fn handle_validate_project(params: ValidateProjectParams) -> CallToolResult 
                     &registry,
                     &engine,
                     &Default::default(),
+                    &base_dir,
                 ) {
                     Ok(stats) => {
                         for w in stats.warnings {

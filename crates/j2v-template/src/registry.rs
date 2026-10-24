@@ -280,7 +280,7 @@ fn load_template_file(
 /// Joins `rel` onto `base`, rejecting absolute paths and `..` escapes.
 /// Returns the joined path (not necessarily canonicalized — callers
 /// canonicalize when the file must exist).
-pub fn join_contained(base: &Path, rel: &str) -> Option<PathBuf> {
+pub(crate) fn join_contained(base: &Path, rel: &str) -> Option<PathBuf> {
     let rel_path = Path::new(rel);
     if rel_path.is_absolute() {
         return None;
