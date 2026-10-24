@@ -18,12 +18,13 @@ A human-like pointer in the Rust (`j2v`) engine: waypoint-driven motion with cur
             { "time": "0s", "x": 140, "y": 580, "easing": "easeInOut" },
             { "time": "1.5s", "x": 500, "y": 360, "curve": 0.4 }
         ]
-    },
-    "style": { "width": "100px", "height": "100px" }
+    }
 }
 ```
 
-Waypoint `x`/`y` are **scene px** (same origin-subtraction mapping as `callout` — the node's own box only needs to be non-zero). **Crucially, waypoints denote the cursor's click point (hotspot), not its top-left corner**: the glyph is drawn so its tip lands exactly on `(x, y)` (§4), and the click ripple is centered there too.
+No `style` is needed: when `width`/`height` are omitted the node defaults to 100% of the parent, which makes the scene-px mapping 1:1 by construction. An explicit `style.width`/`height` still wins when set.
+
+Waypoint `x`/`y` are **scene px** (same origin-subtraction mapping as `callout`). **Crucially, waypoints denote the cursor's click point (hotspot), not its top-left corner**: the glyph is drawn so its tip lands exactly on `(x, y)` (§4), and the click ripple is centered there too.
 
 ## 2. Attr reference
 

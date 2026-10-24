@@ -12,13 +12,14 @@ Before/after wipe in the Rust (`j2v`) engine: two children composited as full-bl
 {
     "tag": "compare",
     "attrs": { "position": 0.5, "beforeLabel": "BEFORE", "afterLabel": "AFTER" },
-    "style": { "width": "1120px", "height": "560px" },
     "children": [
         { "tag": "div", "style": { "width": "100%", "height": "100%", "backgroundColor": "#7f1d1d" } },
         { "tag": "div", "style": { "width": "100%", "height": "100%", "backgroundColor": "#1d4ed8" } }
     ]
 }
 ```
+
+No `style` is needed: when `width`/`height` are omitted the node defaults to 100% of the parent. An explicit `style.width`/`height` still wins when set.
 
 Exactly two children: `[before, after]`. Anything else (0, 1, 3+) paints only what exists — the TS schema *requires* exactly 2, so treat other counts as authoring errors. `content` is not supported.
 

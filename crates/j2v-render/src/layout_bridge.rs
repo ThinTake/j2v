@@ -9,6 +9,18 @@ use crate::fonts::FontRegistry;
 use crate::text::{create_paragraph, TextRenderParams};
 
 #[derive(Clone)]
+pub enum DynamicMeasure {
+    RichCode(Box<ResolvedNode>),
+    Counter(Box<ResolvedNode>),
+    Progress(Box<ResolvedNode>),
+    Ticker(Box<ResolvedNode>),
+    Waveform(Box<ResolvedNode>),
+    Captions(Box<ResolvedNode>),
+    Svg(Box<ResolvedNode>),
+    Shape(Box<ResolvedNode>),
+}
+
+#[derive(Clone)]
 pub struct LayoutMeasureContext {
     pub text: Option<String>,
     pub font_family: String,
@@ -35,6 +47,10 @@ pub struct LayoutMeasureContext {
     /// `<table>` subtree: taffy knows nothing about CSS table layout, so the
     /// measure callback runs the real table algorithm to get the box size.
     pub table_node: Option<Box<ResolvedNode>>,
+    /// Content-driven leaf (rich-code, counter, progress, ...). The measure
+    /// callback dispatches to `auto_size` so these nodes get a natural size
+    /// when the author omits width/height instead of collapsing to zero.
+    pub dynamic_node: Option<DynamicMeasure>,
 }
 
 impl LayoutMeasureContext {
@@ -65,6 +81,37 @@ impl LayoutMeasureContext {
             overflow_wrap: None,
             intrinsic_size,
             table_node,
+            dynamic_node: None,
+        }
+    }
+
+    /// Content-driven leaf measured by `auto_size` during layout.
+    fn dynamic(dynamic_node: DynamicMeasure) -> Self {
+        Self {
+            text: None,
+            font_family: "Google Sans".to_string(),
+            font_size: 20.0,
+            font_weight: 400,
+            font_style: None,
+            text_align: skia_safe::textlayout::TextAlign::Left,
+            line_height: None,
+            letter_spacing: None,
+            word_spacing: None,
+            direction: None,
+            text_decoration: None,
+            font_variant_numeric: None,
+            font_feature_settings: None,
+            text_transform: None,
+            white_space: None,
+            text_wrap: None,
+            text_overflow: None,
+            line_clamp: None,
+            baseline_shift: None,
+            word_break: None,
+            overflow_wrap: None,
+            intrinsic_size: None,
+            table_node: None,
+            dynamic_node: Some(dynamic_node),
         }
     }
 }
@@ -416,6 +463,71 @@ fn compute_scene_layout_impl(
                     };
                 }
 
+                if let Some(ref dynamic) = context.dynamic_node {
+                    let dummy_reg = FontRegistry::from_collection(font_collection.clone());
+                    let avail_w = match available_space.width {
+                        tf::AvailableSpace::Definite(w) => Some(w),
+                        tf::AvailableSpace::MinContent => None,
+                        tf::AvailableSpace::MaxContent => None,
+                    };
+                    let avail_h = match available_space.height {
+                        tf::AvailableSpace::Definite(w) => Some(w),
+                        tf::AvailableSpace::MinContent => None,
+                        tf::AvailableSpace::MaxContent => None,
+                    };
+                    let (w, h) = match dynamic {
+                        DynamicMeasure::RichCode(n) => crate::auto_size::measure_rich_code(
+                            n,
+                            known_dims.width,
+                            known_dims.height,
+                            avail_w,
+                            avail_h,
+                        ),
+                        DynamicMeasure::Counter(n) => crate::auto_size::measure_counter(
+                            n,
+                            known_dims.width,
+                            known_dims.height,
+                            &dummy_reg,
+                        ),
+                        DynamicMeasure::Progress(n) => crate::auto_size::measure_progress(
+                            n,
+                            known_dims.width,
+                            known_dims.height,
+                            avail_w,
+                            avail_h,
+                        ),
+                        DynamicMeasure::Ticker(n) => crate::auto_size::measure_ticker(
+                            n,
+                            known_dims.width,
+                            known_dims.height,
+                            avail_w,
+                        ),
+                        DynamicMeasure::Waveform(_) => crate::auto_size::measure_waveform(
+                            known_dims.width,
+                            known_dims.height,
+                            avail_w,
+                        ),
+                        DynamicMeasure::Captions(n) => crate::auto_size::measure_captions(
+                            n,
+                            known_dims.width,
+                            known_dims.height,
+                            avail_w,
+                        ),
+                        DynamicMeasure::Svg(n) => crate::auto_size::measure_svg(
+                            n,
+                            known_dims.width,
+                            known_dims.height,
+                            avail_w,
+                            avail_h,
+                        ),
+                        DynamicMeasure::Shape(_) => crate::auto_size::measure_shape(
+                            known_dims.width,
+                            known_dims.height,
+                        ),
+                    };
+                    return tf::Size { width: w, height: h };
+                }
+
                 if let Some((w, h)) = context.intrinsic_size {
                     let measured_w = match known_dims.width {
                         Some(w) => w,
@@ -568,6 +680,7 @@ fn build_taffy_node_inner(
     let node = &resolved.node;
     let mut style = node.style.clone().unwrap_or_default();
     let mut content = node.content.clone();
+    let mut animated_attrs: Option<HashMap<String, serde_json::Value>> = None;
 
     // Apply property animations before converting to a Taffy style so that
     // width/height/top/left/font-size/... changes participate in layout.
@@ -589,6 +702,7 @@ fn build_taffy_node_inner(
             {
                 content = Some(animated_content);
             }
+            animated_attrs = Some(attrs);
         }
     }
 
@@ -605,7 +719,12 @@ fn build_taffy_node_inner(
         };
     }
 
-    if node.tag.eq_ignore_ascii_case("camera") || node.tag.eq_ignore_ascii_case("particles") {
+    if node.tag.eq_ignore_ascii_case("camera")
+        || node.tag.eq_ignore_ascii_case("particles")
+        || node.tag.eq_ignore_ascii_case("callout")
+        || node.tag.eq_ignore_ascii_case("cursor")
+        || node.tag.eq_ignore_ascii_case("compare")
+    {
         if matches!(tf_style.size.width, tf::Dimension::Auto) {
             tf_style.size.width = tf::Dimension::Percent(1.0);
         }
@@ -623,12 +742,16 @@ fn build_taffy_node_inner(
         && !node.animations.is_empty()
         && matches!(
             tag_lower.as_str(),
-            "table" | "math" | "typst" | "3d" | "terminal"
+            "table" | "math" | "typst" | "3d" | "terminal" | "rich-code" | "counter"
+                | "progress" | "ticker" | "waveform" | "captions" | "svg" | "shape"
         )
     {
         let mut snapshot = resolved.clone();
         snapshot.node.style = Some(style.clone());
         snapshot.node.content = content.clone();
+        if let Some(ref a) = animated_attrs {
+            snapshot.node.attrs = a.clone();
+        }
         Some(snapshot)
     } else {
         None
@@ -713,6 +836,7 @@ fn build_taffy_node_inner(
             overflow_wrap: style.overflow_wrap,
             intrinsic_size: None,
             table_node: None,
+            dynamic_node: None,
         })
     } else if tag_lower == "math" || tag_lower == "typst" {
         let (w, h) = crate::math_node::measure_math_node(measured_node);
@@ -723,6 +847,38 @@ fn build_taffy_node_inner(
     } else if tag_lower == "terminal" {
         let (w, h) = crate::terminal_node::measure_terminal_node(measured_node);
         Some(LayoutMeasureContext::leaf(Some((w, h)), None))
+    } else if tag_lower == "rich-code" {
+        Some(LayoutMeasureContext::dynamic(DynamicMeasure::RichCode(
+            Box::new(measured_node.clone()),
+        )))
+    } else if tag_lower == "counter" {
+        Some(LayoutMeasureContext::dynamic(DynamicMeasure::Counter(
+            Box::new(measured_node.clone()),
+        )))
+    } else if tag_lower == "progress" {
+        Some(LayoutMeasureContext::dynamic(DynamicMeasure::Progress(
+            Box::new(measured_node.clone()),
+        )))
+    } else if tag_lower == "ticker" {
+        Some(LayoutMeasureContext::dynamic(DynamicMeasure::Ticker(
+            Box::new(measured_node.clone()),
+        )))
+    } else if tag_lower == "waveform" {
+        Some(LayoutMeasureContext::dynamic(DynamicMeasure::Waveform(
+            Box::new(measured_node.clone()),
+        )))
+    } else if tag_lower == "captions" {
+        Some(LayoutMeasureContext::dynamic(DynamicMeasure::Captions(
+            Box::new(measured_node.clone()),
+        )))
+    } else if tag_lower == "svg" {
+        Some(LayoutMeasureContext::dynamic(DynamicMeasure::Svg(
+            Box::new(measured_node.clone()),
+        )))
+    } else if tag_lower == "shape" {
+        Some(LayoutMeasureContext::dynamic(DynamicMeasure::Shape(
+            Box::new(measured_node.clone()),
+        )))
     } else {
         let intrinsic_size = crate::table_node::intrinsic_size_for_tag(&tag_lower);
 

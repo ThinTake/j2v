@@ -18,7 +18,7 @@ Syntax-highlighted code editor with support for inline control directives, tree-
 }
 ```
 
-The code source lives in `content` or `attrs.code` (animated `content` is preferred when present). Position and size come from `style`: `x`, `y`, `width`, `height`. Tabs expand to 4 spaces, `\r\n` normalizes to `\n`.
+The code source lives in `content` or `attrs.code` (animated `content` is preferred when present). Position comes from `style` (`x`, `y`); `width`/`height` are optional. When omitted the engine auto-sizes the box from the code itself: width shrink-to-fits the widest line (gutter + mono advance, clamped to the parent when `wrap` is on) and height fits every line plus frame/body chrome (clamped to the parent so long files scroll instead of overflowing). Explicit `width`/`height` always win when set. Tabs expand to 4 spaces, `\r\n` normalizes to `\n`.
 
 By default the node is frameless (`showFrame: false`): it paints no editor background, border, header, traffic lights, or title. The code body starts 16px below the node's top edge. This lets a CSS `background`, `borderRadius`, or a surrounding container own the look:
 

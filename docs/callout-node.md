@@ -11,12 +11,13 @@ Target annotation in the Rust (`j2v`) engine: a dot + halo on a scene point, a l
 ```json
 {
     "tag": "callout",
-    "attrs": { "text": "Revenue peak", "x": 900, "y": 420 },
-    "style": { "width": "100px", "height": "100px" }
+    "attrs": { "text": "Revenue peak", "x": 900, "y": 420 }
 }
 ```
 
-`x`/`y` are **scene px**, not local to the node's box: like the TS node (which subtracts its own `offsetLeft`/`offsetTop`), the renderer subtracts the node's scene-absolute origin, so the dot lands at scene `(x, y)` no matter where the node sits in layout. For exact scene-px authoring, the box itself barely matters — any non-zero `style.width`/`height` works (a zero-size node is skipped). A full-scene box makes the mapping 1:1 by construction.
+No `style` is needed: when `width`/`height` are omitted the node defaults to 100% of the parent, which makes the scene-px mapping 1:1 by construction. An explicit `style.width`/`height` still wins when set (a zero-size node is skipped).
+
+`x`/`y` are **scene px**, not local to the node's box: like the TS node (which subtracts its own `offsetLeft`/`offsetTop`), the renderer subtracts the node's scene-absolute origin, so the dot lands at scene `(x, y)` no matter where the node sits in layout.
 
 ## 2. Attr reference
 

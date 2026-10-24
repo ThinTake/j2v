@@ -16,7 +16,7 @@ Animated numbers in the Rust (`j2v`) engine: count-ups, count-downs, and multi-s
 }
 ```
 
-The value is computed from node-local time every frame — there is no `content`. Typography comes from `style` (`fontFamily`, `fontSize`, `fontWeight`, `color`, `textAlign`, spacing); the node itself contributes only the number string. Like `progress`, the counter has **no intrinsic size**: always give an explicit `width`/`height` or it collapses to zero.
+The value is computed from node-local time every frame — there is no `content`. Typography comes from `style` (`fontFamily`, `fontSize`, `fontWeight`, `color`, `textAlign`, spacing); the node itself contributes only the number string. When `style.width`/`height` are omitted the engine auto-sizes the box to the widest formatted value across `from`, `to` (and any `keyframes`), including prefix/suffix and a digit-variance probe, so the box never clips mid-count. Explicit `width`/`height` always win when set.
 
 ## 2. Attr reference
 

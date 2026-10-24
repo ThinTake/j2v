@@ -629,6 +629,10 @@ pub fn layout_block_children(
         } else if child.tag.eq_ignore_ascii_case("table") {
             // Nested table: run the same grid algorithm inside the cell.
             nested_table_height(child, content_w, fonts)
+        } else if let Some((nw, nh)) = crate::auto_size::table_natural_size(child, fonts) {
+            // Content-driven leaf (rich-code, counter, ...): keep aspect when
+            // the cell forces a narrower width.
+            if content_w < nw && nw > 0.0 { nh * (content_w / nw) } else { nh }
         } else if let Some((iw, ih)) = intrinsic_size_for_tag(&child.tag) {
             // Media keeps its aspect ratio when the cell forces a narrower width.
             if content_w < iw { ih * (content_w / iw) } else { ih }
@@ -1321,7 +1325,10 @@ fn measure_block_min_width(node: &ResolvedNode, inherited: &Style, fonts: &FontR
                 Some(text) if is_text_bearing(&child.tag, &child.node) => {
                     measure_text(&sanitize_content(text), &effective, fonts, None).max_w
                 }
-                _ => intrinsic_size_for_tag(&child.tag).map(|(w, _)| w).unwrap_or(0.0),
+                _ => crate::auto_size::table_natural_size(child, fonts)
+                    .map(|(w, _)| w)
+                    .or_else(|| intrinsic_size_for_tag(&child.tag).map(|(w, _)| w))
+                    .unwrap_or(0.0),
             }
         };
         widest = widest.max(w);

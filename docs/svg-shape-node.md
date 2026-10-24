@@ -69,7 +69,7 @@ Percent-encoded SVG data URIs work too (`data:image/svg+xml,%3Csvg...`). The sha
 | `content` | node | string | `null` | Raw inline SVG markup string (alternative to `attrs.src`). |
 | `objectFit` | `style` | string | `"contain"` | How the SVG `viewBox` maps into the node box: `"contain"`, `"cover"`, `"fill"`, `"none"`. |
 | `objectPosition` | `style` | string | `"center"` | CSS `object-position` for `"contain"`, `"cover"`, and `"none"`: keywords or percentages. Ignored by `"fill"`. |
-| `width` / `height` | `style` | length | `auto` | Bounding dimensions for layout and scaling. |
+| `width` / `height` | `style` | length | `auto` | Bounding dimensions for layout and scaling. When omitted, the node uses the SVG's intrinsic `width`/`height`/`viewBox` size (shrunk to fit the parent, aspect preserved); explicit values still win, with one dimension derived from the other via the aspect ratio. |
 
 ---
 
@@ -100,6 +100,8 @@ The `<shape>` node draws geometric primitives and SVG path strings without the p
 ---
 
 ### 2. Supported Shapes & Examples
+
+When `style.width`/`height` are omitted, shapes default to 100×100 (explicit dimensions always win).
 
 #### A. Circle / Ellipse (`kind: "circle"` or `kind: "ellipse"`)
 ```json

@@ -1,5 +1,6 @@
 pub mod asset_fonts;
 pub mod assets;
+pub mod auto_size;
 pub mod background;
 pub mod borders;
 pub mod callout_node;

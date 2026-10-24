@@ -21,7 +21,7 @@ Audio-reactive visuals in the Rust (`j2v`) engine: spectrum bars, a smooth wave 
 }
 ```
 
-The signal comes from attrs — never `content` or `children`. The node has **no intrinsic size**: always give an explicit `width`/`height`, otherwise it collapses to zero. The `<audio>` node doubles as the soundtrack: the CLI mixer muxes the same file into the rendered mp4, so what you see is what you hear.
+The signal comes from attrs — never `content` or `children`. When `style.width`/`height` are omitted the node fills the offered parent width (600px fallback) at 120px height. Explicit `width`/`height` always win. The `<audio>` node doubles as the soundtrack: the CLI mixer muxes the same file into the rendered mp4, so what you see is what you hear.
 
 ## 2. Attr reference
 

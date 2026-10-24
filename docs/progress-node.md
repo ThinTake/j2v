@@ -16,7 +16,7 @@ Animated progress indicator in the Rust (`j2v`) engine: linear bars, circular/ra
 }
 ```
 
-Position and size come from `style` like every other node. The three modes have **no intrinsic size** — always give an explicit `width`/`height`, otherwise the node collapses to zero (there is nothing to measure: no `content`, no children). A static gauge is one attr away:
+Position and size come from `style` like every other node. When `style.width`/`height` are omitted the engine supplies defaults instead of collapsing to zero: `linear`/`segmented` bars fill the offered parent width (300px fallback) with `attrs.thickness` (20px default) as height; `circular`/`radial` rings default to 120×120. Explicit `width`/`height` always win when set. A static gauge is one attr away:
 
 ```json
 {

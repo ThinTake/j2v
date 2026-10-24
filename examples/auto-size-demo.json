@@ -1,0 +1,533 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Auto width/height showcase - every content-driven node",
+    "width": 1280,
+    "height": 720,
+    "fps": 30,
+    "background": "#0b0f19"
+  },
+  "scenes": [
+    {
+      "id": "auto-rich-code-short",
+      "duration": "4s",
+      "background": "radial-gradient(circle at 50% 30%, #1e1b4b 0%, #07090e 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "padding": "60px",
+            "gap": "28px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "rich-code: 3 lines shrink to fit (no width/height)",
+              "style": { "color": "#ffffff", "fontSize": "36px", "fontWeight": 800 }
+            },
+            {
+              "tag": "rich-code",
+              "attrs": { "language": "rust", "showFrame": true },
+              "content": "fn main() {\n    println!(\"auto sized!\");\n}\n"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-rich-code-tall",
+      "duration": "4s",
+      "background": "radial-gradient(circle at 50% 30%, #1e1b4b 0%, #07090e 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "padding": "40px",
+            "gap": "20px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "rich-code: 15 lines grow the box (no width/height)",
+              "style": { "color": "#ffffff", "fontSize": "32px", "fontWeight": 800 }
+            },
+            {
+              "tag": "rich-code",
+              "attrs": { "language": "rust" },
+              "content": "fn fib(n: u64) -> u64 {\n    match n {\n        0 => 0,\n        1 => 1,\n        _ => fib(n - 1) + fib(n - 2),\n    }\n}\n\nfn main() {\n    for i in 0..10 {\n        println!(\"fib({}) = {}\", i, fib(i));\n    }\n}\n"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-counter",
+      "duration": "4s",
+      "background": "radial-gradient(circle at 50% 30%, #052e2b 0%, #07090e 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "padding": "60px",
+            "gap": "28px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "counter: box fits the widest value (no width/height)",
+              "style": { "color": "#ffffff", "fontSize": "34px", "fontWeight": 800 }
+            },
+            {
+              "tag": "counter",
+              "attrs": { "from": 0, "to": 142500.5, "duration": "3s", "format": "currency" },
+              "style": { "color": "#5eead4", "fontSize": "72px", "fontWeight": 800 }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-progress-linear",
+      "duration": "4s",
+      "background": "radial-gradient(circle at 50% 30%, #1e1b4b 0%, #07090e 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "padding": "60px",
+            "gap": "28px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "progress linear: fills parent width (no width/height)",
+              "style": { "color": "#ffffff", "fontSize": "34px", "fontWeight": 800 }
+            },
+            {
+              "tag": "progress",
+              "attrs": {
+                "mode": "linear",
+                "from": 0,
+                "to": 100,
+                "duration": "3s",
+                "easing": "linear",
+                "gradient": ["#38bdf8", "#6366f1"],
+                "trackColor": "#1e293b",
+                "showValue": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-progress-ring",
+      "duration": "4s",
+      "background": "radial-gradient(circle at 50% 30%, #1e1b4b 0%, #07090e 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "padding": "60px",
+            "gap": "28px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "progress ring: 120x120 default (no width/height)",
+              "style": { "color": "#ffffff", "fontSize": "34px", "fontWeight": 800 }
+            },
+            {
+              "tag": "progress",
+              "attrs": {
+                "mode": "circular",
+                "from": 0,
+                "to": 100,
+                "duration": "3s",
+                "easing": "linear",
+                "color": "#f59e0b",
+                "trackColor": "#1e293b",
+                "thickness": 16,
+                "showValue": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-ticker",
+      "duration": "5s",
+      "background": "#0b1220",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "padding": "60px",
+            "gap": "28px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "ticker: full-bleed belt (no width/height)",
+              "style": { "color": "#ffffff", "fontSize": "34px", "fontWeight": 800 }
+            },
+            {
+              "tag": "ticker",
+              "attrs": {
+                "items": ["AUTO WIDTH", "SKIA POWERED", "SEAMLESS LOOP"],
+                "speed": 160,
+                "separator": "///"
+              },
+              "style": { "color": "#38bdf8", "fontSize": "40px", "fontWeight": 800 }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-waveform",
+      "duration": "4s",
+      "background": "#101418",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "padding": "60px",
+            "gap": "28px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "waveform: fills width x 120px (no width/height)",
+              "style": { "color": "#ffffff", "fontSize": "34px", "fontWeight": 800 }
+            },
+            {
+              "tag": "waveform",
+              "attrs": {
+                "mode": "bars",
+                "synthetic": true,
+                "bars": 48,
+                "gap": 5,
+                "radius": 5,
+                "mirror": true,
+                "gradient": ["#38bdf8", "#818cf8", "#c084fc"]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-captions",
+      "duration": "6s",
+      "background": "#0b1220",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "padding": "60px",
+            "gap": "28px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "captions: pills size themselves (no width/height)",
+              "style": { "color": "#ffffff", "fontSize": "34px", "fontWeight": 800 }
+            },
+            {
+              "tag": "captions",
+              "attrs": {
+                "cues": [
+                  { "start": "0.5s", "end": "2.5s", "text": "Welcome to the auto-size demo" },
+                  { "start": "2.5s", "end": "4.5s", "text": "No explicit width or height needed" }
+                ]
+              },
+              "style": { "fontSize": "30px" }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-svg",
+      "duration": "4s",
+      "background": "#0b0f19",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "padding": "60px",
+            "gap": "28px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "svg: intrinsic viewBox size (no width/height)",
+              "style": { "color": "#ffffff", "fontSize": "34px", "fontWeight": 800 }
+            },
+            {
+              "tag": "svg",
+              "content": "<svg viewBox='0 0 200 100' xmlns='http://www.w3.org/2000/svg'><rect x='4' y='4' width='192' height='92' rx='16' fill='#1e293b' stroke='#38bdf8' stroke-width='4'/><circle cx='100' cy='50' r='28' fill='#38bdf8'/></svg>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-shape",
+      "duration": "4s",
+      "background": "#0b0f19",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "padding": "60px",
+            "gap": "28px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "shape: 100x100 default (no width/height)",
+              "style": { "color": "#ffffff", "fontSize": "34px", "fontWeight": 800 }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "gap": "32px"
+              },
+              "children": [
+                {
+                  "tag": "shape",
+                  "attrs": { "kind": "circle", "fill": "#38bdf8" }
+                },
+                {
+                  "tag": "shape",
+                  "attrs": { "kind": "rect", "fill": "#10b981", "stroke": "#ffffff", "strokeWidth": 3 }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-callout",
+      "duration": "4s",
+      "background": "radial-gradient(circle at 50% 30%, #1e1b4b 0%, #07090e 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "padding": "60px",
+            "gap": "24px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "callout: no style at all (full-scene mapping)",
+              "style": { "color": "#ffffff", "fontSize": "34px", "fontWeight": 800 }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "width": "800px",
+                "height": "200px",
+                "backgroundColor": "#16213b",
+                "borderRadius": "16px"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "callout",
+          "attrs": {
+            "text": "Auto sized",
+            "x": 900,
+            "y": 420,
+            "color": "#38bdf8",
+            "lineWidth": 3,
+            "dotRadius": 7,
+            "fontSize": 22
+          }
+        }
+      ]
+    },
+    {
+      "id": "auto-cursor",
+      "duration": "5s",
+      "background": "radial-gradient(circle at 50% 30%, #1e1b4b 0%, #07090e 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "padding": "60px",
+            "gap": "24px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "cursor: no style at all (full-scene mapping)",
+              "style": { "color": "#ffffff", "fontSize": "34px", "fontWeight": 800 }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "width": "800px",
+                "height": "200px",
+                "backgroundColor": "#16213b",
+                "borderRadius": "16px"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "cursor",
+          "attrs": {
+            "size": 44,
+            "waypoints": [
+              { "time": "0s", "x": 240, "y": 480, "easing": "easeInOut" },
+              { "time": "2s", "x": 640, "y": 360, "curve": 0.4 },
+              { "time": "4s", "x": 1040, "y": 480, "easing": "easeInOut" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "auto-compare",
+      "duration": "5s",
+      "background": "#0b0f19",
+      "nodes": [
+        {
+          "tag": "compare",
+          "attrs": { "position": 0.5, "beforeLabel": "BEFORE", "afterLabel": "AFTER" },
+          "animations": [
+            {
+              "trigger": "0.5s",
+              "duration": "3.5s",
+              "easing": "linear",
+              "properties": { "attrs.position": { "from": 0.08, "to": 0.92 } }
+            }
+          ],
+          "children": [
+            { "tag": "div", "style": { "width": "100%", "height": "100%", "backgroundColor": "#7f1d1d" } },
+            { "tag": "div", "style": { "width": "100%", "height": "100%", "backgroundColor": "#1d4ed8" } }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "explicit-still-wins",
+      "duration": "4s",
+      "background": "radial-gradient(circle at 50% 30%, #1e1b4b 0%, #07090e 90%)",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "padding": "60px",
+            "gap": "28px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "explicit width/height still wins",
+              "style": { "color": "#ffffff", "fontSize": "34px", "fontWeight": 800 }
+            },
+            {
+              "tag": "rich-code",
+              "attrs": { "language": "rust", "showFrame": true },
+              "content": "fn tiny() -> u8 {\n    42\n}\n",
+              "style": { "width": "1000px", "height": "400px" }
+            },
+            {
+              "tag": "counter",
+              "attrs": { "from": 0, "to": 500, "duration": "3s", "prefix": "$" },
+              "style": { "color": "#ffffff", "fontSize": "48px", "fontWeight": 800, "width": "900px", "height": "100px" }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

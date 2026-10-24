@@ -16,7 +16,7 @@ Seamless scrolling text belt in the Rust (`j2v`) engine: news crawls, announceme
 }
 ```
 
-The belt content comes from `attrs.items` — never `content` or `children` (the TS node rejects those, and the Rust port ignores them for layout and paint alike). Typography comes from `style` (`fontFamily`, `fontSize`, `fontWeight`, `color`, `letterSpacing`). The node has **no intrinsic size**: always give an explicit `width`/`height` or it collapses to zero. Full-bleed crawls use the project width (`"width": "1280px"` on a 1280-wide project).
+The belt content comes from `attrs.items` — never `content` or `children` (the TS node rejects those, and the Rust port ignores them for layout and paint alike). Typography comes from `style` (`fontFamily`, `fontSize`, `fontWeight`, `color`, `letterSpacing`). When `style.width`/`height` are omitted the belt fills the offered parent width (800px fallback) with height `fontSize × 1.5`. Explicit `width`/`height` always win. Full-bleed crawls use the project width (`"width": "1280px"` on a 1280-wide project).
 
 ## 2. Attr reference
 

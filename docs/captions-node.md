@@ -21,7 +21,7 @@ Timed subtitle pills in the Rust (`j2v`) engine: cue windows from inline cues or
 }
 ```
 
-Cues come from attrs — never `content` or `children` (the TS node rejects those). Typography comes from `style` (`fontFamily`, `fontSize`, `fontWeight`, `color`); the node box is the overlay area the pills stack inside — size it to the region the subtitles should live in (a bottom card, or the full scene).
+Cues come from attrs — never `content` or `children` (the TS node rejects those). Typography comes from `style` (`fontFamily`, `fontSize`, `fontWeight`, `color`); when `style.width`/`height` are omitted the box fills the offered parent width with height for `maxLines` pill rows. Set an explicit box to reserve a larger overlay region (a bottom card, or the full scene).
 
 ## 2. Attr reference
 
