@@ -11,6 +11,7 @@ members = [
     "crates/j2v-cli",
     "crates/j2v-math",
     "crates/j2v-3d",
+    "crates/j2v-template",
 ]
 
 [workspace.package]
@@ -22,6 +23,7 @@ license = "MIT"
 [workspace.dependencies]
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+rhai = { version = "1", features = ["sync", "serde"] }
 thiserror = "2.0"
 nom = "7.1"
 regex = "1.10"
@@ -78,6 +80,7 @@ j2v-animation = { path = "crates/j2v-animation" }
 j2v-render = { path = "crates/j2v-render" }
 j2v-encoder = { path = "crates/j2v-encoder" }
 j2v-audio = { path = "crates/j2v-audio" }
+j2v-template = { path = "crates/j2v-template" }
 
 [profile.dev]
 debug = 1

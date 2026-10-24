@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use crate::node::TemplateSource;
 use crate::scene::{Scene, SceneItem, SceneTransition};
 use crate::values::Color;
 
@@ -22,6 +23,10 @@ pub struct Project {
     pub tts: Option<TtsConfig>,
     #[serde(default)]
     pub scenes: Vec<Scene>,
+    /// Reusable node template registrations (`tag -> file path`).
+    /// Templates are expanded at load time into primitive nodes.
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub templates: HashMap<String, TemplateSource>,
 }
 
 impl Project {
@@ -49,6 +54,9 @@ pub struct RawProject {
     pub tts: Option<TtsConfig>,
     #[serde(default)]
     pub scenes: Vec<SceneItem>,
+    /// Reusable node template registrations (`tag -> file path`).
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub templates: HashMap<String, TemplateSource>,
 }
 
 fn default_version() -> String {

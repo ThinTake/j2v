@@ -1634,6 +1634,41 @@ pub fn render_table_node(
     if w <= 0.0 || h <= 0.0 {
         return;
     }
+    // Table-level baked frame scripts (`={{ ... }}` / `onFrame`): O(1)
+    // lookup by node progress. `style` already carries baked style patches
+    // (applied by `paint_node`); content/attrs are materialized here since
+    // this renderer reads the node directly. Cell internals (`tr`/`td`/...)
+    // cannot carry frame scripts (rejected at bake time with guidance).
+    let mut baked_attrs: Option<HashMap<String, serde_json::Value>> = None;
+    let mut baked_content: Option<String> = None;
+    if let Some(baked) = table.node.baked_frames.as_ref() {
+        if let Some(ov) =
+            baked.for_progress(active_state.progress as f64)
+        {
+            if ov.content.is_some() || !ov.attr_patches.is_empty() {
+                let mut a = table.node.attrs.clone();
+                let mut c = table.node.content.clone();
+                let mut style_tmp = style.cloned().unwrap_or_default();
+                j2v_types::apply_frame_override(&mut style_tmp, &mut a, &mut c, ov);
+                baked_attrs = Some(a);
+                baked_content = c;
+            }
+        }
+    }
+    let table_attrs: &HashMap<String, serde_json::Value> =
+        baked_attrs.as_ref().unwrap_or(&table.node.attrs);
+    let table_content: Option<&String> = baked_content.as_ref().or(table.node.content.as_ref());
+    // Patched node for layout: legacy `attrs.width`/`height` participate in
+    // the grid algorithm, so feed it the baked attrs when present.
+    let patched_table: Option<ResolvedNode> = baked_attrs.as_ref().map(|a| {
+        let mut patched = table.clone();
+        patched.node.attrs = a.clone();
+        if let Some(c) = &baked_content {
+            patched.node.content = Some(c.clone());
+        }
+        patched
+    });
+    let layout_source: &ResolvedNode = patched_table.as_ref().unwrap_or(table);
     // Rows that are not active at this timestamp do not exist yet, so they
     // take no grid slot (and the table shrinks to its visible rows, like a
     // DOM whose rows are appended one by one).
@@ -1645,14 +1680,14 @@ pub fn render_table_node(
     // stretch; otherwise the box height taffy measured is just the "all rows
     // active" maximum and the grid must hug the rows that exist right now.
     let definite_h = if style.and_then(|s| s.height).is_some()
-        || attr_value(&table.node.attrs, "height").is_some()
+        || attr_value(table_attrs, "height").is_some()
     {
         h
     } else {
         0.0
     };
     let layout = layout_table(
-        table,
+        layout_source,
         style,
         w,
         definite_h,
@@ -1661,7 +1696,7 @@ pub fn render_table_node(
     );
     if layout.cells.is_empty() {
         // JS parity: `content` on a childless `<table>` becomes its innerHTML.
-        if let Some(content) = table.node.content.as_deref() {
+        if let Some(content) = table_content {
             let text = sanitize_content(content);
             if !text.trim().is_empty() {
                 let effective = inherit_style(&Style::default(), style);

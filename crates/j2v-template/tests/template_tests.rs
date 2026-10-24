@@ -1,0 +1,768 @@
+//! End-to-end tests for the Node Template & Plugin System.
+//!
+//! Covers: stdlib helpers, sandbox limits, template schema/registry,
+//! expansion (props, slots, fragments, loops, namespacing), frame
+//! pre-baking (active-window only, state persistence, audio opt-in),
+//! and the template-aware project loader.
+
+use std::collections::HashMap;
+use std::path::Path;
+
+use serde_json::{json, Value};
+
+use j2v_template::*;
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+fn engine() -> rhai::Engine {
+    create_engine()
+}
+
+fn eval_stdlib(expr: &str) -> rhai::Dynamic {
+    let e = engine();
+    e.eval::<rhai::Dynamic>(expr)
+        .unwrap_or_else(|err| panic!("stdlib expr '{}' failed: {}", expr, err))
+}
+
+fn write_template(dir: &Path, name: &str, content: &str) {
+    let templates = dir.join("templates");
+    std::fs::create_dir_all(&templates).unwrap();
+    std::fs::write(templates.join(format!("{}.json", name)), content).unwrap();
+}
+
+fn test_project_body() -> Value {
+    json!({
+        "version": "1.0",
+        "meta": { "title": "t", "width": 800, "height": 600, "fps": 30 },
+        "scenes": [
+            { "id": "s1", "duration": "4s", "nodes": [] }
+        ]
+    })
+}
+
+/// Builds a registry from `templates/*.json` under `dir`, expanding `nodes`
+/// into scene s1, and returns the expanded node list.
+fn expand_nodes(dir: &Path, templates: &[(&str, &str)], nodes: Value) -> Value {
+    for (name, content) in templates {
+        write_template(dir, name, content);
+    }
+    let mut project = test_project_body();
+    project["scenes"][0]["nodes"] = nodes;
+    let explicit = HashMap::new();
+    let registry = TemplateRegistry::load(&engine(), &explicit, dir).unwrap();
+    assert!(!registry.is_empty(), "registry should have picked up templates");
+    crate::expander::expand_project_value(
+        &mut project,
+        &registry,
+        &engine(),
+        &Default::default(),
+    )
+    .unwrap();
+    project["scenes"][0]["nodes"].clone()
+}
+
+// ---------------------------------------------------------------------------
+// Stdlib
+// ---------------------------------------------------------------------------
+
+#[test]
+fn stdlib_formatting() {
+    assert_eq!(eval_stdlib(r#"format_number(1234567.89, 2)"#).to_string(), "1,234,567.89");
+    assert_eq!(eval_stdlib(r#"format_currency(142500.5, "$", 2)"#).to_string(), "$142,500.50");
+    assert_eq!(eval_stdlib(r#"format_compact(1250.0, 1)"#).to_string(), "1.3k");
+    assert_eq!(eval_stdlib(r#"format_compact(45200000.0, 1)"#).to_string(), "45.2M");
+    assert_eq!(eval_stdlib(r#"format_percent(84.2, 1)"#).to_string(), "84.2%");
+    assert_eq!(eval_stdlib(r#"format_timer(75.0)"#).to_string(), "01:15");
+    assert_eq!(eval_stdlib(r#"format_timer(3665.0)"#).to_string(), "01:01:05");
+    assert_eq!(eval_stdlib(r#"pad_start("42", 5, "0")"#).to_string(), "00042");
+}
+
+#[test]
+fn stdlib_math_and_easing() {
+    assert_eq!(eval_stdlib("lerp(0.0, 100.0, 0.25)").as_float().unwrap(), 25.0);
+    assert_eq!(eval_stdlib("clamp(9.0, 0.0, 5.0)").as_float().unwrap(), 5.0);
+    assert_eq!(eval_stdlib("remap(0.5, 0.0, 1.0, 0.0, 100.0)").as_float().unwrap(), 50.0);
+    assert_eq!(eval_stdlib("ease_out_cubic(0.5)").as_float().unwrap(), 0.875);
+    assert_eq!(eval_stdlib("ease_in_out(0.0)").as_float().unwrap(), 0.0);
+    assert_eq!(eval_stdlib("ease_in_out(1.0)").as_float().unwrap(), 1.0);
+    // Spring settles at 1.0.
+    let s = eval_stdlib("spring(1.0, 180.0, 14.0, 1.0)").as_float().unwrap();
+    assert!((s - 1.0).abs() < 0.01, "spring(1.0) = {}", s);
+    // Noise is deterministic.
+    let a = eval_stdlib("noise1d(3.7, 42)").as_float().unwrap();
+    let b = eval_stdlib("noise1d(3.7, 42)").as_float().unwrap();
+    assert_eq!(a, b);
+    let c = eval_stdlib("noise1d(3.7, 43)").as_float().unwrap();
+    assert_ne!(a, c);
+    assert_eq!(eval_stdlib("rand01(7, 3)").as_float().unwrap(), eval_stdlib("rand01(7, 3)").as_float().unwrap());
+}
+
+#[test]
+fn stdlib_colors() {
+    assert_eq!(eval_stdlib(r##"rgba("#38bdf8", 0.5)"##).to_string(), "rgba(56, 189, 248, 0.5)");
+    assert_eq!(eval_stdlib(r##"mix_color("#000000", "#ffffff", 0.5)"##).to_string(), "#808080");
+    assert_eq!(eval_stdlib(r##"lighten("#000000", 1.0)"##).to_string(), "#ffffff");
+    assert_eq!(eval_stdlib(r##"darken("#ffffff", 1.0)"##).to_string(), "#000000");
+}
+
+#[test]
+fn stdlib_map_get_with_defaults() {
+    assert_eq!(eval_stdlib(r#"get(#{ a: 1 }, "a", 99)"#).as_int().unwrap(), 1);
+    assert_eq!(eval_stdlib(r#"get(#{ a: 1 }, "b", 99)"#).as_int().unwrap(), 99);
+    assert_eq!(eval_stdlib(r#"get(#{ a: 1 }, "b", "n/a")"#).to_string(), "n/a");
+    assert!(eval_stdlib(r#"if get(#{}, "x", false) { true } else { false }"#).as_bool().unwrap() == false);
+}
+
+#[test]
+fn sandbox_blocks_infinite_loops_and_recursion() {
+    let e = engine();
+    let loop_err = e.eval::<()>("while true {}").unwrap_err();
+    assert!(loop_err.to_string().contains("operations") || loop_err.to_string().contains("limit"),
+        "unexpected: {}", loop_err);
+    let rec_err = e.eval::<()>("fn f(n) { f(n + 1) } f(0);").unwrap_err();
+    assert!(!rec_err.to_string().is_empty());
+    // eval() is disabled.
+    assert!(e.eval::<()>(r#"eval("40 + 2")"#).is_err());
+}
+
+// ---------------------------------------------------------------------------
+// Schema / registry
+// ---------------------------------------------------------------------------
+
+#[test]
+fn template_schema_parses_props_and_slots() {
+    let def = TemplateDefinition::parse(
+        &json!({
+            "name": "ui-card",
+            "props": {
+                "title": { "type": "string", "required": true },
+                "accent": { "type": "color", "default": "#38bdf8" }
+            },
+            "root": {
+                "tag": "div",
+                "children": [
+                    { "tag": "slot", "attrs": { "name": "header" } },
+                    { "tag": "slot" }
+                ]
+            }
+        }),
+        "ui-card",
+        "ui-card.json",
+    )
+    .unwrap();
+    assert_eq!(def.name, "ui-card");
+    assert!(def.props["title"].required);
+    assert_eq!(def.declared_slots(), vec!["default".to_string(), "header".to_string()]);
+}
+
+#[test]
+fn template_schema_rejects_bad_definitions() {
+    assert!(TemplateDefinition::parse(&json!({}), "x", "x.json").is_err());
+    assert!(TemplateDefinition::parse(&json!({ "root": { "children": [] } }), "x", "x.json").is_err());
+    assert!(TemplateDefinition::parse(
+        &json!({ "props": { "a": { "type": "wat" } }, "root": { "tag": "div" } }),
+        "x", "x.json"
+    ).is_err());
+}
+
+#[test]
+fn registry_discovers_and_prefers_explicit() {
+    let dir = tempfile::tempdir().unwrap();
+    write_template(dir.path(), "auto-card", r#"{"root": {"tag": "div"}}"#);
+    write_template(dir.path(), "conflict", r#"{"root": {"tag": "div", "content": "auto"}}"#);
+    // Explicit registration of another file under the same tag wins.
+    let other = dir.path().join("other.json");
+    std::fs::write(&other, r#"{"root": {"tag": "div", "content": "explicit"}}"#).unwrap();
+    let mut explicit = HashMap::new();
+    explicit.insert(
+        "conflict".to_string(),
+        j2v_types::TemplateSource::Path("other.json".to_string()),
+    );
+    let registry = TemplateRegistry::load(&engine(), &explicit, dir.path()).unwrap();
+    assert!(registry.get("auto-card").is_some());
+    let conflict = registry.get("conflict").unwrap();
+    assert_eq!(conflict.def.root["content"], Value::String("explicit".to_string()));
+    // Path traversal is rejected.
+    let mut evil = HashMap::new();
+    evil.insert("evil".to_string(), j2v_types::TemplateSource::Path("../evil.json".to_string()));
+    assert!(TemplateRegistry::load(&engine(), &evil, dir.path()).is_err());
+}
+
+// ---------------------------------------------------------------------------
+// Expansion: props, defaults, conditionals
+// ---------------------------------------------------------------------------
+
+const CARD: &str = r##"{
+    "name": "ui-card",
+    "props": {
+        "title": { "type": "string", "required": true },
+        "accent": { "type": "color", "default": "#38bdf8" },
+        "elevated": { "type": "bool", "default": true }
+    },
+    "root": {
+        "tag": "div",
+        "id": "card_root",
+        "style": {
+            "padding": "28px",
+            "border": "1px solid {{ props.accent }}",
+            "boxShadow": "{{ if props.elevated { \"0 20px 40px #000\" } else { \"none\" } }}"
+        },
+        "children": [
+            { "tag": "h2", "content": "{{ props.title }}" },
+            { "tag": "slot", "attrs": { "name": "body" }, "children": [
+                { "tag": "p", "content": "fallback" }
+            ]}
+        ]
+    }
+}"##;
+
+#[test]
+fn expands_props_slots_and_fallbacks() {
+    let dir = tempfile::tempdir().unwrap();
+    let nodes = expand_nodes(
+        dir.path(),
+        &[("ui-card", CARD)],
+        json!([
+            { "tag": "ui-card", "id": "revenue", "attrs": { "title": "MRR" },
+              "children": [
+                { "tag": "span", "slot": "body", "content": "custom body" }
+              ] },
+            { "tag": "ui-card", "id": "plain", "attrs": { "title": "T", "elevated": false } }
+        ]),
+    );
+    let arr = nodes.as_array().unwrap();
+    assert_eq!(arr.len(), 2);
+    // Instance 1: props interpolated, slot filled, root keeps instance id.
+    let root = &arr[0];
+    assert_eq!(root["tag"], "div");
+    assert_eq!(root["id"], "revenue");
+    assert_eq!(root["style"]["border"], "1px solid #38bdf8");
+    assert_eq!(root["style"]["boxShadow"], "0 20px 40px #000");
+    assert_eq!(root["children"][0]["content"], "MRR");
+    assert_eq!(root["children"][1]["tag"], "span");
+    assert_eq!(root["children"][1]["content"], "custom body");
+    // Instance 2: default accent, no shadow, fallback slot content.
+    // Root keeps the caller instance id.
+    let root2 = &arr[1];
+    assert_eq!(root2["id"], "plain");
+    assert_eq!(root2["style"]["boxShadow"], "none");
+    assert_eq!(root2["children"][1]["content"], "fallback");
+}
+
+#[test]
+fn missing_required_prop_is_friendly_error() {
+    let dir = tempfile::tempdir().unwrap();
+    write_template(dir.path(), "ui-card", CARD);
+    let mut project = test_project_body();
+    project["scenes"][0]["nodes"] = json!([{ "tag": "ui-card", "attrs": {} }]);
+    let registry = TemplateRegistry::load(&engine(), &HashMap::new(), dir.path()).unwrap();
+    let err = crate::expander::expand_project_value(
+        &mut project, &registry, &engine(), &Default::default(),
+    )
+    .unwrap_err();
+    let msg = err.to_string();
+    assert!(msg.contains("ui-card") && msg.contains("title"), "got: {}", msg);
+}
+
+// ---------------------------------------------------------------------------
+// Expansion: fragments + Rhai loops (replaces $for) and filtering ($if)
+// ---------------------------------------------------------------------------
+
+const LEADERBOARD: &str = r##"{
+    "name": "leaderboard",
+    "props": { "rows": { "type": "array", "required": true } },
+    "inlineScript": "fn render_rows(rows) {\n  let out = [];\n  for (row, idx) in rows {\n    if row.score > 0 {\n      out.push(fragment(\"row_item\", #{ row: row, idx: idx }));\n    }\n  }\n  out\n}",
+    "root": {
+        "tag": "div",
+        "id": "board",
+        "children": [ "{{ render_rows(props.rows) }}" ]
+    },
+    "fragments": {
+        "row_item": {
+            "tag": "div",
+            "id": "row_{{ idx }}",
+            "children": [
+                { "tag": "span", "content": "#{{ idx + 1 }} {{ row.name }}" },
+                { "tag": "span", "content": "{{ format_currency(row.score, \"$\", 0) }}" }
+            ]
+        }
+    }
+}"##;
+
+#[test]
+fn expands_fragment_loop_with_filtering() {
+    let dir = tempfile::tempdir().unwrap();
+    let nodes = expand_nodes(
+        dir.path(),
+        &[("leaderboard", LEADERBOARD)],
+        json!([
+            { "tag": "leaderboard", "id": "lb", "attrs": { "rows": [
+                { "name": "amy", "score": 1200 },
+                { "name": "bob", "score": 0 },
+                { "name": "cid", "score": 300 }
+            ] } }
+        ]),
+    );
+    let board = &nodes.as_array().unwrap()[0];
+    // Root keeps the caller instance id; internal ids are namespaced.
+    assert_eq!(board["id"], "lb");
+    let rows = board["children"].as_array().unwrap();
+    // bob filtered out (score 0).
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0]["id"], "lb__row_0");
+    assert_eq!(rows[0]["children"][0]["content"], "#1 amy");
+    assert_eq!(rows[0]["children"][1]["content"], "$1,200");
+    assert_eq!(rows[1]["id"], "lb__row_2");
+    assert_eq!(rows[1]["children"][0]["content"], "#3 cid");
+}
+
+#[test]
+fn nested_templates_chain_scopes() {
+    let dir = tempfile::tempdir().unwrap();
+    write_template(
+        dir.path(),
+        "inner-badge",
+        r##"{
+            "props": { "text": { "type": "string", "required": true } },
+            "root": { "tag": "span", "content": "[{{ props.text }}]" }
+        }"##,
+    );
+    write_template(
+        dir.path(),
+        "outer-card",
+        r##"{
+            "props": { "accent": { "type": "string", "default": "#fff" } },
+            "root": {
+                "tag": "div",
+                "children": [
+                    { "tag": "inner-badge", "id": "b", "attrs": { "text": "{{ props.accent }}" } }
+                ]
+            }
+        }"##,
+    );
+    // Inner caller param `{{ props.accent }}` is written in the outer
+    // template, so it resolves against the OUTER props.
+    let nodes = expand_nodes(
+        dir.path(),
+        &[],
+        json!([{ "tag": "outer-card", "id": "o", "attrs": { "accent": "gold" } }]),
+    );
+    let root = &nodes.as_array().unwrap()[0];
+    assert_eq!(root["id"], "o");
+    assert_eq!(root["children"][0]["content"], "[gold]");
+    assert_eq!(root["children"][0]["id"], "o__b");
+}
+
+#[test]
+fn template_timeline_refs_are_namespaced() {
+    let dir = tempfile::tempdir().unwrap();
+    write_template(
+        dir.path(),
+        "sequenced",
+        r#"{
+            "root": {
+                "tag": "div",
+                "id": "wrap",
+                "children": [
+                    { "tag": "span", "id": "a", "content": "A" },
+                    { "tag": "span", "id": "b", "content": "B", "start": "a@end + 0.2s" }
+                ]
+            }
+        }"#,
+    );
+    let nodes = expand_nodes(
+        dir.path(),
+        &[],
+        json!([
+            { "tag": "sequenced", "id": "one" },
+            { "tag": "sequenced", "id": "two" }
+        ]),
+    );
+    // (templates written directly, registry picks them up)
+    let arr = nodes.as_array().unwrap();
+    assert_eq!(arr[0]["children"][1]["start"], "one__a@end + 0.2s");
+    assert_eq!(arr[1]["children"][1]["start"], "two__a@end + 0.2s");
+    assert_eq!(arr[0]["children"][1]["id"], "one__b");
+}
+
+// ---------------------------------------------------------------------------
+// Frame pre-baking
+// ---------------------------------------------------------------------------
+
+fn resolved_project_with_dynamic(node_json: Value) -> j2v_timeline::ResolvedProject {
+    let dir = tempfile::tempdir().unwrap();
+    let raw = json!({
+        "version": "1.0",
+        "meta": { "title": "t", "width": 640, "height": 480, "fps": 30 },
+        "scenes": [{ "id": "s", "duration": "4s", "nodes": [node_json] }]
+    })
+    .to_string();
+    // Route through the template-aware loader so `={{ }}` sites are hoisted
+    // out of typed fields into `frameExprs` before typed parsing.
+    let (project, _) = parse_project_with_templates(&raw, dir.path()).unwrap();
+    j2v_timeline::resolve_project(&project).unwrap()
+}
+
+#[test]
+fn bakes_only_active_frames_with_state() {
+    let mut resolved = resolved_project_with_dynamic(json!({
+        "tag": "div",
+        "id": "pulse",
+        "start": "1s",
+        "duration": "2s",
+        "onFrame": "
+            if !state.contains(\"pos\") { state.pos = 0.0; state.vel = 0.0; }
+            let force = (10.0 - state.pos) * 60.0;
+            state.vel = (state.vel + force * dt) * 0.9;
+            state.pos += state.vel * dt;
+            #{ style: #{ transform: `translateX(${round(state.pos, 2)}px)` } }
+        "
+    }));
+    let audio = j2v_audio::AudioCache::new();
+    let stats = bake_resolved_project(&mut resolved, &audio).unwrap();
+    assert_eq!(stats.nodes_baked, 1);
+    // Active window [1s, 3s) at 30fps -> 60 frames (NOT the whole 4s video).
+    assert_eq!(stats.frames_baked, 60);
+    let baked = resolved.scenes[0].nodes[0].node.baked_frames.as_ref().unwrap();
+    assert_eq!(baked.frames.len(), 60);
+    assert_eq!(baked.start_frame, 30);
+    // transform-only motion is paint-only: layout cache stays valid.
+    assert!(!baked.affects_layout);
+    // Stateful spring converges toward 10px.
+    let last = &baked.frames[59];
+    let tx = last.style_patches["transform"].as_str().unwrap();
+    assert!(tx.starts_with("translateX("), "got {}", tx);
+    let first = &baked.frames[0];
+    assert_ne!(first.style_patches["transform"], last.style_patches["transform"]);
+}
+
+#[test]
+fn bakes_reactive_expressions_and_content() {
+    let mut resolved = resolved_project_with_dynamic(json!({
+        "tag": "span",
+        "id": "count",
+        "start": "0s",
+        "duration": "1s",
+        "content": "={{ format_currency(lerp(0, props.target, ease_out_cubic(progress)), \"$\", 0) }}",
+        "attrs": { "target": 50000 },
+        "style": { "opacity": "={{ clamp(progress * 2.0, 0.0, 1.0) }}" }
+    }));
+    let audio = j2v_audio::AudioCache::new();
+    bake_resolved_project(&mut resolved, &audio).unwrap();
+    let baked = resolved.scenes[0].nodes[0].node.baked_frames.as_ref().unwrap();
+    assert_eq!(baked.frames.len(), 30);
+    assert!(!baked.affects_layout, "opacity+content must be paint-only");
+    assert_eq!(baked.frames[0].content.as_deref(), Some("$0"));
+    // Last active frame is at local t=29/30s (ease_out_cubic(29/30)*50000).
+    assert_eq!(baked.frames[29].content.as_deref(), Some("$49,998"));
+    // Frame i sits at local t=i/30s: opacity = clamp(2t).
+    let mid_opacity = baked.frames[7].style_patches["opacity"].as_f64().unwrap();
+    assert!((mid_opacity - 7.0 / 30.0 * 2.0).abs() < 1e-12);
+}
+
+#[test]
+fn bake_is_deterministic_and_parallel_safe() {
+    let mk = || {
+        let mut r = resolved_project_with_dynamic(json!({
+            "tag": "div", "id": "w", "duration": "1s",
+            "onFrame": "
+                if !state.contains(\"x\") { state.x = 0.0; }
+                state.x += 1.0;
+                #{ style: #{ transform: `translateX(${state.x}px)`, opacity: `${clamp(progress, 0.0, 1.0)}` } }
+            "
+        }));
+        bake_resolved_project(&mut r, &j2v_audio::AudioCache::new()).unwrap();
+        r
+    };
+    let a = mk();
+    let b = mk();
+    assert_eq!(
+        a.scenes[0].nodes[0].node.baked_frames,
+        b.scenes[0].nodes[0].node.baked_frames
+    );
+}
+
+#[test]
+fn bake_uses_scene_relative_time_in_late_scenes() {
+    // Dynamic node in the SECOND scene (scene_start = 2s): baking must use
+    // scene-relative clocks, not clamp everything to the first frame.
+    let dir = tempfile::tempdir().unwrap();
+    let raw = json!({
+        "version": "1.0",
+        "meta": { "title": "t", "width": 640, "height": 480, "fps": 30 },
+        "scenes": [
+            { "id": "intro", "duration": "2s", "nodes": [{ "tag": "span", "content": "hi" }] },
+            { "id": "main", "duration": "2s", "nodes": [{
+                "tag": "span",
+                "id": "late",
+                "attrs": { "target": 100 },
+                "content": "={{ lerp(0, props.target, progress) }}"
+            }] }
+        ]
+    })
+    .to_string();
+    let (project, _) = parse_project_with_templates(&raw, dir.path()).unwrap();
+    let mut resolved = j2v_timeline::resolve_project(&project).unwrap();
+    assert_eq!(resolved.scenes[1].start_time, 2.0);
+    bake_resolved_project(&mut resolved, &j2v_audio::AudioCache::new()).unwrap();
+    let node = &resolved.scenes[1].nodes[0];
+    assert_eq!(node.resolved_start, 0.0);
+    let baked = node.node.baked_frames.as_ref().unwrap();
+    assert_eq!(baked.frames.len(), 60);
+    assert_eq!(baked.frames[0].content.as_deref(), Some("0"));
+    // Mid-node progress must advance (not stuck at the first frame).
+    let mid = baked.frames[30].content.as_deref().unwrap();
+    let mid_val: f64 = mid.parse().unwrap();
+    assert!((mid_val - 50.0).abs() < 1.0, "got {}", mid);
+    // Last active frame sits at local t=59/30 (progress 59/60).
+    let last = baked.frames[59].content.as_deref().unwrap();
+    let last_val: f64 = last.parse().unwrap();
+    assert!((last_val - 98.3333).abs() < 0.01, "got {}", last);
+}
+
+#[test]
+fn bake_rejects_bad_audio_source() {
+    let mut resolved = resolved_project_with_dynamic(json!({
+        "tag": "div", "id": "ar", "duration": "1s",
+        "attrs": { "audioSrc": "missing-audio-file.mp3" },
+        "onFrame": "#{ style: #{ transform: `scale(${1.0 + audio.rms * 0.2})` } }"
+    }));
+    let err = bake_resolved_project(&mut resolved, &j2v_audio::AudioCache::new()).unwrap_err();
+    assert!(err.to_string().contains("missing-audio-file.mp3"), "got: {}", err);
+}
+
+// ---------------------------------------------------------------------------
+// Escapes: literal {{ }} survive expansion
+// ---------------------------------------------------------------------------
+
+#[test]
+fn escaped_braces_stay_literal() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut project = test_project_body();
+    // No templates needed: plain projects still flow through expansion.
+    project["scenes"][0]["nodes"] = json!([
+        { "tag": "text", "content": "run \\{{ .Names }} to list" },
+        { "tag": "text", "attrs": { "cmd": "docker ps --format '\\{{.Names}}'" }, "content": "t" }
+    ]);
+    let registry = TemplateRegistry::load(&engine(), &HashMap::new(), dir.path()).unwrap();
+    crate::expander::expand_project_value(
+        &mut project,
+        &registry,
+        &engine(),
+        &Default::default(),
+    )
+    .unwrap();
+    let nodes = project["scenes"][0]["nodes"].as_array().unwrap();
+    assert_eq!(nodes[0]["content"], "run {{ .Names }} to list");
+    assert_eq!(nodes[1]["attrs"]["cmd"], "docker ps --format '{{.Names}}'");
+}
+
+// ---------------------------------------------------------------------------
+// Template-aware validation
+// ---------------------------------------------------------------------------
+
+#[test]
+fn template_usage_validation_reports_actionable_issues() {
+    let dir = tempfile::tempdir().unwrap();
+    write_template(
+        dir.path(),
+        "badge",
+        r#"{"props": {"label": {"type": "string", "required": true}, "tone": {"type": "string", "default": "info"}}, "root": {"tag": "span"}}"#,
+    );
+    let registry = TemplateRegistry::load(&engine(), &HashMap::new(), dir.path()).unwrap();
+    let raw = json!({
+        "version": "1.0",
+        "meta": { "title": "t" },
+        "scenes": [{ "id": "s", "nodes": [
+            { "tag": "badge", "id": "b1", "attrs": { "tone": "info", "tnoe": "x" } },
+            { "tag": "badg", "id": "b2" },
+            { "tag": "div", "id": "ok", "children": [
+                { "tag": "badge", "attrs": { "label": "Hi", "slot": "weird" } }
+            ]}
+        ]}]
+    });
+    let issues = check_template_usage(&raw, &registry);
+    let errors: Vec<_> = issues.iter().filter(|i| i.severity == j2v_types::ValidationSeverity::Error).collect();
+    let warnings: Vec<_> = issues.iter().filter(|i| i.severity == j2v_types::ValidationSeverity::Warning).collect();
+    // Missing required 'label' on b1.
+    assert!(errors.iter().any(|e| e.message.contains("badge") && e.message.contains("label")), "{:?}", errors);
+    // Unknown prop 'tnoe' suggests 'tone'; unknown tag 'badg' suggests 'badge'; unknown slot warns.
+    assert!(warnings.iter().any(|w| w.message.contains("tnoe")), "{:?}", warnings);
+    assert!(warnings.iter().any(|w| w.message.contains("badg")), "{:?}", warnings);
+    assert!(warnings.iter().any(|w| w.message.contains("weird")), "{:?}", warnings);
+}
+
+// ---------------------------------------------------------------------------
+// End-to-end: showcase project (loader -> resolve -> bake)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn showcase_project_loads_resolves_and_bakes() {
+    let root = format!(
+        "{}/../../examples/templates-showcase/project.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let path = std::path::PathBuf::from(root);
+    assert!(path.is_file(), "showcase missing: {}", path.display());
+    let (project, stats) = load_project_with_templates(&path).unwrap();
+    assert_eq!(stats.templates_loaded, 3);
+    assert!(stats.templates_expanded >= 4, "{:?}", stats);
+    assert_eq!(project.scenes.len(), 3);
+
+    // Scene 1: two ui-card instances expanded to primitive divs.
+    let s1 = &project.scenes[0];
+    assert_eq!(s1.nodes.len(), 1);
+    assert_eq!(s1.nodes[0].tag, "div");
+
+    // Scene 2: leaderboard rows generated (4 of 5: dan filtered).
+    let resolved = j2v_timeline::resolve_project(&project).unwrap();
+    assert_eq!(resolved.scenes.len(), 3);
+
+    let mut baked = resolved;
+    let audio = j2v_audio::AudioCache::new();
+    let bake_stats = bake_resolved_project(&mut baked, &audio).unwrap();
+    // spring-counter root (onFrame) + value span (={{ }}).
+    assert!(bake_stats.nodes_baked >= 2, "{:?}", bake_stats.nodes_baked);
+    assert!(bake_stats.frames_baked > 0);
+}
+
+// ---------------------------------------------------------------------------
+// Audio-reactive baking (synthetic WAV envelope)
+// ---------------------------------------------------------------------------
+
+/// Writes a 2s mono 48kHz 440Hz sine WAV (PCM16) and returns its path.
+fn write_sine_wav(dir: &Path) -> String {
+    let rate: u32 = 48_000;
+    let n = (rate * 2) as usize;
+    let mut data = Vec::with_capacity(44 + n * 2);
+    data.extend_from_slice(b"RIFF");
+    data.extend_from_slice(&((36 + n * 2) as u32).to_le_bytes());
+    data.extend_from_slice(b"WAVEfmt ");
+    data.extend_from_slice(&16u32.to_le_bytes());
+    data.extend_from_slice(&1u16.to_le_bytes());
+    data.extend_from_slice(&1u16.to_le_bytes());
+    data.extend_from_slice(&rate.to_le_bytes());
+    data.extend_from_slice(&(rate * 2).to_le_bytes());
+    data.extend_from_slice(&2u16.to_le_bytes());
+    data.extend_from_slice(&16u16.to_le_bytes());
+    data.extend_from_slice(b"data");
+    data.extend_from_slice(&((n * 2) as u32).to_le_bytes());
+    for i in 0..n {
+        let t = i as f32 / rate as f32;
+        let s = (2.0 * std::f32::consts::PI * 440.0 * t).sin() * 0.5;
+        data.extend_from_slice(&((s * 32767.0) as i16).to_le_bytes());
+    }
+    let path = dir.join("sine.wav");
+    std::fs::write(&path, &data).unwrap();
+    path.to_string_lossy().to_string()
+}
+
+#[test]
+fn bake_audio_reactive_scaling() {
+    let dir = tempfile::tempdir().unwrap();
+    let wav = write_sine_wav(dir.path());
+    for (label, attrs) in [
+        ("src", json!({ "audioSrc": wav })),
+        ("id", json!({ "audioId": "bgm" })),
+    ] {
+        let mut nodes = vec![json!({
+            "tag": "div", "id": "ar", "duration": "2s",
+            "attrs": attrs,
+            "onFrame": "#{ style: #{ transform: `scale(${1.0 + audio.rms * 0.5})` } }"
+        })];
+        if label == "id" {
+            nodes.push(json!({ "tag": "audio", "id": "bgm", "attrs": { "src": wav } }));
+        }
+        let raw = json!({
+            "version": "1.0",
+            "meta": { "title": "t", "width": 640, "height": 480, "fps": 30 },
+            "scenes": [{ "id": "s", "duration": "2s", "nodes": nodes }]
+        })
+        .to_string();
+        let (project, _) = parse_project_with_templates(&raw, dir.path()).unwrap();
+        let mut resolved = j2v_timeline::resolve_project(&project).unwrap();
+        bake_resolved_project(&mut resolved, &j2v_audio::AudioCache::new()).unwrap();
+        let baked = resolved.scenes[0].nodes[0].node.baked_frames.as_ref().unwrap();
+        assert_eq!(baked.frames.len(), 60);
+        // 440Hz sine at 0.5 amplitude: RMS envelope saturates near 1.0.
+        let mid = baked.frames[30].style_patches["transform"].as_str().unwrap();
+        assert!(mid.starts_with("scale(1."), "via {}: got {}", label, mid);
+        assert!(!baked.affects_layout, "transform-only must stay paint-only");
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Corpus regression: every shipped example must still expand cleanly
+// ---------------------------------------------------------------------------
+
+#[test]
+fn all_shipped_examples_expand() {
+    let examples = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples");
+    let engine = create_engine();
+    let mut checked = 0;
+    let mut entries: Vec<_> = std::fs::read_dir(&examples)
+        .unwrap()
+        .filter_map(|e| e.ok().map(|x| x.path()))
+        .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("json"))
+        .collect();
+    entries.sort();
+    assert!(!entries.is_empty(), "no examples found in {}", examples.display());
+    for path in entries {
+        let raw = std::fs::read_to_string(&path).unwrap();
+        let val: Value = serde_json::from_str(&raw).unwrap();
+        let base = path.parent().unwrap();
+        // Bundle $refs where present, then expand (hoist-only for plain
+        // projects). Literal `{{` in content (e.g. terminal-demo's
+        // `docker ps --format '{{.Names}}'`) must survive via `\{{`/raw.
+        let bundled = j2v_types::bundle_project_value(&val, base).unwrap_or(val);
+        let explicit = bundled
+            .get("templates")
+            .and_then(|t| serde_json::from_value(t.clone()).ok())
+            .unwrap_or_default();
+        let registry = TemplateRegistry::load(&engine, &explicit, base).unwrap();
+        let mut expanded = bundled.clone();
+        crate::expander::expand_project_value(&mut expanded, &registry, &engine, &Default::default())
+            .unwrap_or_else(|e| panic!("expansion failed for {}: {}", path.display(), e));
+        // Expanded tree must still parse with the stock typed schema.
+        let s = serde_json::to_string(&expanded).unwrap();
+        let base2 = std::path::PathBuf::from(".");
+        j2v_types::parse_project_json_with_base_dir(&s, &base2)
+            .unwrap_or_else(|e| panic!("typed parse failed for {}: {}", path.display(), e));
+        checked += 1;
+    }
+    assert!(checked > 10, "expected a real corpus, got {}", checked);
+}
+
+// ---------------------------------------------------------------------------
+// Loader
+// ---------------------------------------------------------------------------
+
+#[test]
+fn loader_expands_project_with_templates_dir() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join("templates")).unwrap();
+    std::fs::write(
+        dir.path().join("templates").join("stat-badge.json"),
+        r#"{
+            "props": { "value": { "type": "string", "required": true } },
+            "root": { "tag": "span", "content": "v={{ props.value }}" }
+        }"#,
+    )
+    .unwrap();
+    let project_json = json!({
+        "version": "1.0",
+        "meta": { "title": "t", "width": 640, "height": 480, "fps": 30 },
+        "scenes": [{ "id": "s", "duration": "2s", "nodes": [
+            { "tag": "stat-badge", "id": "b1", "attrs": { "value": "42" } }
+        ]}]
+    })
+    .to_string();
+    let (project, stats) =
+        parse_project_with_templates(&project_json, dir.path()).unwrap();
+    assert_eq!(stats.templates_expanded, 1);
+    assert_eq!(project.scenes[0].nodes[0].tag, "span");
+    assert_eq!(project.scenes[0].nodes[0].content.as_deref(), Some("v=42"));
+}

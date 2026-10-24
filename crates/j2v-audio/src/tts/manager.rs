@@ -296,6 +296,7 @@ mod tests {
                 ..Default::default()
             }),
             scenes: vec![],
+            templates: Default::default(),
         };
         TtsManager::new(&project, &std::env::temp_dir())
     }

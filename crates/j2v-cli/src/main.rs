@@ -17,11 +17,12 @@ use j2v_render::{
 };
 use j2v_timeline::resolve_project;
 use j2v_types::{
-    load_project_file, load_raw_project_file, RawProject, SceneItem, SceneReference,
+    load_raw_project_file, RawProject, SceneItem, SceneReference,
 };
 
 pub mod commands;
 pub mod mcp;
+pub mod project_load;
 pub mod time_selector;
 
 #[derive(Parser)]
@@ -342,21 +343,14 @@ fn main() {
         Commands::Mcp => unreachable!(),
         Commands::Duration { project, json } => {
             let start = Instant::now();
-            let proj = match load_project_file(&project) {
-                Ok(p) => p,
+            let loaded = match j2v_cli::project_load::load_resolve_and_bake(&project, None, json) {
+                Ok(l) => l,
                 Err(e) => {
                     eprintln!("Failed to read/resolve project file '{:?}': {}", project, e);
                     std::process::exit(1);
                 }
             };
-
-            let resolved = match resolve_project(&proj) {
-                Ok(r) => r,
-                Err(e) => {
-                    eprintln!("Timeline resolution error: {}", e);
-                    std::process::exit(1);
-                }
-            };
+            let resolved = loaded.resolved;
 
             let elapsed = start.elapsed().as_secs_f64() * 1000.0;
 
@@ -410,8 +404,9 @@ fn main() {
             }
         }
         Commands::Inspect { project, json } => {
-            let proj = load_project_file(&project).unwrap_or_else(|e| panic!("Failed to load project: {}", e));
-            let resolved = resolve_project(&proj).expect("Timeline error");
+            let loaded = j2v_cli::project_load::load_resolve_and_bake(&project, None, json)
+                .unwrap_or_else(|e| panic!("Failed to load project: {}", e));
+            let resolved = loaded.resolved;
 
             if json {
                 let out = serde_json::to_string_pretty(&resolved).unwrap();
@@ -531,8 +526,27 @@ fn main() {
                 }
             }
 
-            let mut proj = load_project_file(&project)
-                .unwrap_or_else(|e| panic!("Project parsing/loading error: {}", e));
+            let (mut proj, template_stats) =
+                j2v_template::load_project_with_templates(&project).unwrap_or_else(|e| {
+                    eprintln!(
+                        "\x1b[1;31m✕ Project template error: {}\x1b[0m\n",
+                        j2v_cli::project_load::format_template_error(&e)
+                    );
+                    std::process::exit(1);
+                });
+            if !json {
+                for w in &template_stats.warnings {
+                    eprintln!("\x1b[1;33m⚠ template: {}\x1b[0m", w);
+                }
+                if template_stats.templates_expanded > 0 {
+                    eprintln!(
+                        "\x1b[90m[templates] {} loaded, {} expanded, {} nodes generated\x1b[0m",
+                        template_stats.templates_loaded,
+                        template_stats.templates_expanded,
+                        template_stats.nodes_generated
+                    );
+                }
+            }
 
             let base_dir = project.parent().unwrap_or_else(|| std::path::Path::new("."));
             let tts_manager = j2v_audio::TtsManager::new(&proj, base_dir);
@@ -545,6 +559,30 @@ fn main() {
 
             if let Some(custom_fps) = fps {
                 resolved.fps = custom_fps;
+            }
+
+            // Pre-bake node-scoped frame dynamics (`={{ ... }}` / `onFrame`)
+            // for exactly the frames each dynamic node is active in — after
+            // the `--fps` override, before any Skia rendering.
+            {
+                let audio_cache = j2v_audio::AudioCache::with_base_dir(base_dir);
+                match j2v_template::bake_resolved_project(&mut resolved, &audio_cache) {
+                    Ok(bake_stats) => {
+                        if !json && bake_stats.nodes_baked > 0 {
+                            eprintln!(
+                                "\x1b[90m[templates] pre-baked {} dynamic node(s) across {} frame(s)\x1b[0m",
+                                bake_stats.nodes_baked, bake_stats.frames_baked
+                            );
+                        }
+                    }
+                    Err(e) => {
+                        eprintln!(
+                            "\x1b[1;31m✕ Template frame pre-bake error: {}\x1b[0m\n",
+                            j2v_cli::project_load::format_template_error(&e)
+                        );
+                        std::process::exit(1);
+                    }
+                }
             }
 
             // WebM carries Opus/Vorbis, not AAC: switch the default codec
@@ -958,8 +996,67 @@ fn main() {
         }
         Commands::Bundle { project, output } => {
             let start = Instant::now();
-            let bundled_val = j2v_types::bundle_project_file(&project, &output)
+            // Bundle $refs first, then expand templates so the output is a
+            // fully self-contained primitive project (no custom tags left).
+            let in_path = project.clone();
+            let base_dir = in_path.parent().unwrap_or_else(|| std::path::Path::new("."));
+            let raw = fs::read_to_string(&in_path)
+                .unwrap_or_else(|e| panic!("Failed to read project '{:?}': {}", project, e));
+            let raw_val: serde_json::Value = serde_json::from_str(&raw)
+                .unwrap_or_else(|e| panic!("Invalid JSON in '{:?}': {}", project, e));
+            let mut bundled_val = j2v_types::bundle_project_value(&raw_val, base_dir)
                 .unwrap_or_else(|e| panic!("Failed to bundle project '{:?}': {}", project, e));
+            let mut expanded_templates = 0usize;
+            {
+                let engine = j2v_template::create_engine();
+                let explicit: std::collections::HashMap<String, j2v_types::TemplateSource> =
+                    bundled_val
+                        .get("templates")
+                        .map(|t| {
+                            serde_json::from_value(t.clone()).unwrap_or_else(|e| {
+                                panic!("Invalid 'templates' map in '{:?}': {}", project, e)
+                            })
+                        })
+                        .unwrap_or_default();
+                let registry = j2v_template::TemplateRegistry::load(&engine, &explicit, base_dir)
+                    .unwrap_or_else(|e| {
+                        panic!(
+                            "Failed to load templates for '{:?}': {}",
+                            project,
+                            j2v_cli::project_load::format_template_error(&e)
+                        )
+                    });
+                if !registry.is_empty() {
+                    match j2v_template::expander::expand_project_value(
+                        &mut bundled_val,
+                        &registry,
+                        &engine,
+                        &Default::default(),
+                    ) {
+                        Ok(stats) => {
+                            expanded_templates = stats.templates_expanded;
+                            for w in &stats.warnings {
+                                eprintln!("\x1b[1;33m⚠ template: {}\x1b[0m", w.message);
+                            }
+                        }
+                        Err(e) => {
+                            eprintln!(
+                                "\x1b[1;31m✕ Template expansion failed: {}\x1b[0m",
+                                j2v_cli::project_load::format_template_error(&e)
+                            );
+                            std::process::exit(1);
+                        }
+                    }
+                }
+            }
+            if let Some(parent) = output.parent() {
+                if !parent.as_os_str().is_empty() {
+                    let _ = fs::create_dir_all(parent);
+                }
+            }
+            let json_str = serde_json::to_string_pretty(&bundled_val).unwrap();
+            fs::write(&output, json_str)
+                .unwrap_or_else(|e| panic!("Failed to write bundled project to '{:?}': {}", output, e));
             let scene_count = bundled_val
                 .get("scenes")
                 .and_then(|s| s.as_array())
@@ -967,9 +1064,14 @@ fn main() {
                 .unwrap_or(0);
             let elapsed = start.elapsed().as_secs_f64() * 1000.0;
             println!(
-                "Successfully bundled {:?} ({} scenes) -> {:?} in {:.2}ms",
+                "Successfully bundled {:?} ({} scenes{}) -> {:?} in {:.2}ms",
                 project,
                 scene_count,
+                if expanded_templates > 0 {
+                    format!(", {} templates expanded", expanded_templates)
+                } else {
+                    String::new()
+                },
                 output,
                 elapsed
             );
@@ -1026,6 +1128,7 @@ fn main() {
                 outro: raw_project.outro,
                 tts: raw_project.tts,
                 scenes: new_scenes,
+                templates: raw_project.templates,
             };
 
             let target_output = output.unwrap_or_else(|| project.clone());

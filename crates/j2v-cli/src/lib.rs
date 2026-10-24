@@ -1,5 +1,6 @@
 pub mod commands;
 pub mod mcp;
+pub mod project_load;
 pub mod time_selector;
 
 /// Grows a pipe's kernel buffer to `bytes` (Linux `F_SETPIPE_SZ`).

@@ -100,15 +100,28 @@ pub fn resolve_raw_value_and_dir(
     Err("Provide either 'project' (inline JSON) or 'project_path' (file path)".to_string())
 }
 
-/// Helper to resolve full parsed Project structure
+/// Resolves the timeline and pre-bakes template frame dynamics.
+fn resolve_and_bake(input: &ResolvedProjectInput) -> Result<j2v_timeline::ResolvedProject, String> {
+    let mut resolved =
+        resolve_project(&input.project).map_err(|e| format!("Timeline resolution error: {}", e))?;
+    let audio_cache = AudioCache::with_base_dir(&input.base_dir);
+    j2v_template::bake_resolved_project(&mut resolved, &audio_cache)
+        .map_err(|e| e.to_string())?;
+    Ok(resolved)
+}
+
+/// Helper to resolve full parsed Project structure (template-aware:
+/// custom tags are expanded before typed parsing).
 pub fn resolve_project_input(
     project: Option<&serde_json::Value>,
     project_path: Option<&str>,
 ) -> Result<ResolvedProjectInput, String> {
     let (raw_value, base_dir, source_file) = resolve_raw_value_and_dir(project, project_path)?;
-    let raw_str = serde_json::to_string(&raw_value)
-        .map_err(|e| format!("Failed to serialize project value: {}", e))?;
-    let parsed_project = parse_project_json_with_base_dir(&raw_str, &base_dir)
+    // Bundle external scene refs, then expand reusable node templates.
+    let bundled = j2v_types::bundle_project_value(&raw_value, &base_dir)
+        .map_err(|e| format!("Project bundling error: {}", e))?;
+    let expanded_str = expand_value_with_templates(&bundled, &base_dir)?;
+    let parsed_project = parse_project_json_with_base_dir(&expanded_str, &base_dir)
         .map_err(|e| format!("Project resolution error: {}", e))?;
 
     Ok(ResolvedProjectInput {
@@ -119,12 +132,42 @@ pub fn resolve_project_input(
     })
 }
 
+/// Expands template tags in a bundled project value, returning the expanded
+/// JSON string. Passes values without templates through unchanged.
+fn expand_value_with_templates(
+    bundled: &serde_json::Value,
+    base_dir: &std::path::Path,
+) -> Result<String, String> {
+    let engine = j2v_template::create_engine();
+    let explicit: std::collections::HashMap<String, j2v_types::TemplateSource> = bundled
+        .get("templates")
+        .map(|t| serde_json::from_value(t.clone()).map_err(|e| format!("Invalid 'templates' map: {}", e)))
+        .transpose()?
+        .unwrap_or_default();
+    let registry = j2v_template::TemplateRegistry::load(&engine, &explicit, base_dir)
+        .map_err(|e| e.to_string())?;
+    if registry.is_empty() {
+        return serde_json::to_string(bundled)
+            .map_err(|e| format!("Failed to serialize project value: {}", e));
+    }
+    let mut expanded = bundled.clone();
+    j2v_template::expander::expand_project_value(
+        &mut expanded,
+        &registry,
+        &engine,
+        &Default::default(),
+    )
+    .map_err(|e| e.to_string())?;
+    serde_json::to_string(&expanded)
+        .map_err(|e| format!("Failed to serialize expanded project: {}", e))
+}
+
 // ---------------------------------------------------------------------------
 // Tool Handlers
 // ---------------------------------------------------------------------------
 
 pub fn handle_validate_project(params: ValidateProjectParams) -> CallToolResult {
-    let (val, _base_dir, _source_file) = match resolve_raw_value_and_dir(
+    let (val, base_dir, _source_file) = match resolve_raw_value_and_dir(
         params.project.as_ref(),
         params.project_path.as_deref(),
     ) {
@@ -132,7 +175,84 @@ pub fn handle_validate_project(params: ValidateProjectParams) -> CallToolResult 
         Err(e) => return tool_error(e),
     };
 
-    let report = validate_project_value(&val);
+    // Template-aware path: bundle, check usage, expand, then validate.
+    let engine = j2v_template::create_engine();
+    let mut template_issues = Vec::new();
+    let mut target = val.clone();
+    let mut expanded_ok = false;
+    let mut registry_tags: Vec<String> = Vec::new();
+    if let Ok(bundled) = j2v_types::bundle_project_value(&val, &base_dir) {
+        target = bundled;
+        let explicit: std::collections::HashMap<String, j2v_types::TemplateSource> = target
+            .get("templates")
+            .and_then(|t| serde_json::from_value(t.clone()).ok())
+            .unwrap_or_default();
+        match j2v_template::TemplateRegistry::load(&engine, &explicit, &base_dir) {
+            Ok(registry) => {
+                registry_tags = registry.tags();
+                template_issues.extend(j2v_template::check_template_usage(&target, &registry));
+                let mut expanded = target.clone();
+                match j2v_template::expander::expand_project_value(
+                    &mut expanded,
+                    &registry,
+                    &engine,
+                    &Default::default(),
+                ) {
+                    Ok(stats) => {
+                        for w in stats.warnings {
+                            template_issues.push(j2v_types::ValidationError {
+                                path: w.at,
+                                message: w.message,
+                                severity: j2v_types::ValidationSeverity::Warning,
+                                suggestion: w.suggestion,
+                                scene: None,
+                                scene_index: None,
+                                node_id: None,
+                                node_tag: None,
+                            });
+                        }
+                        target = expanded;
+                        expanded_ok = true;
+                    }
+                    Err(e) => {
+                        let owned = matches!(
+                            e.code(),
+                            "template-missing-prop"
+                                | "template-prop-type"
+                                | "template-unknown-prop"
+                                | "template-unknown-slot"
+                        );
+                        if !owned {
+                            template_issues.push(e.to_validation_error());
+                        }
+                    }
+                }
+            }
+            Err(e) => template_issues.push(e.to_validation_error()),
+        }
+    }
+
+    let mut report = validate_project_value(&target);
+    if !expanded_ok && !registry_tags.is_empty() {
+        report.warnings.retain(|w| {
+            if !w.message.starts_with("Unknown node tag") {
+                return true;
+            }
+            match &w.node_tag {
+                Some(t) => !registry_tags.iter().any(|k| k == t),
+                None => true,
+            }
+        });
+    }
+    for issue in template_issues {
+        match issue.severity {
+            j2v_types::ValidationSeverity::Error => {
+                report.errors.push(issue);
+                report.success = false;
+            }
+            j2v_types::ValidationSeverity::Warning => report.warnings.push(issue),
+        }
+    }
     let val_json = serde_json::to_value(&report).unwrap();
     if report.success {
         tool_success(&val_json)
@@ -165,9 +285,9 @@ pub fn handle_inspect_timeline(params: InspectTimelineParams) -> CallToolResult 
         Err(e) => return tool_error(e),
     };
 
-    let resolved = match resolve_project(&resolved_input.project) {
+    let resolved = match resolve_and_bake(&resolved_input) {
         Ok(r) => r,
-        Err(e) => return tool_error(format!("Timeline resolution error: {}", e)),
+        Err(e) => return tool_error(e),
     };
 
     let show_frames = params.frames.unwrap_or(true);
@@ -267,9 +387,9 @@ pub fn handle_get_duration(params: GetDurationParams) -> CallToolResult {
         Err(e) => return tool_error(e),
     };
 
-    let resolved = match resolve_project(&resolved_input.project) {
+    let resolved = match resolve_and_bake(&resolved_input) {
         Ok(r) => r,
-        Err(e) => return tool_error(format!("Timeline resolution error: {}", e)),
+        Err(e) => return tool_error(e),
     };
 
     let fps = params.fps.unwrap_or(resolved.fps);
@@ -354,9 +474,9 @@ pub fn handle_capture_frame(params: CaptureFrameParams) -> CallToolResult {
         return tool_validation_error("Project validation failed", &serde_json::to_value(&validation).unwrap());
     }
 
-    let resolved = match resolve_project(&resolved_input.project) {
+    let resolved = match resolve_and_bake(&resolved_input) {
         Ok(r) => r,
-        Err(e) => return tool_error(format!("Timeline resolution error: {}", e)),
+        Err(e) => return tool_error(e),
     };
 
     let time_str = params.time.as_deref().unwrap_or("0s");
@@ -498,9 +618,9 @@ pub fn handle_capture_strip(params: CaptureStripParams) -> CallToolResult {
         return tool_validation_error("Project validation failed", &serde_json::to_value(&validation).unwrap());
     }
 
-    let resolved = match resolve_project(&resolved_input.project) {
+    let resolved = match resolve_and_bake(&resolved_input) {
         Ok(r) => r,
-        Err(e) => return tool_error(format!("Timeline resolution error: {}", e)),
+        Err(e) => return tool_error(e),
     };
 
     let times_str_holder: Option<String> = match params.times {
@@ -744,9 +864,9 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
         eprintln!("[j2v-mcp] Warning: TTS synthesis encountered an issue: {}; proceeding with estimated narrator durations.", e);
     }
 
-    let mut resolved = match resolve_project(&resolved_input.project) {
+    let mut resolved = match resolve_and_bake(&resolved_input) {
         Ok(r) => r,
-        Err(e) => return tool_error(format!("Timeline resolution error: {}", e)),
+        Err(e) => return tool_error(e),
     };
 
     if let Some(custom_fps) = params.fps {
@@ -1213,6 +1333,7 @@ pub fn handle_split_project(params: SplitProjectParams) -> CallToolResult {
         outro: raw_project.outro,
         tts: raw_project.tts,
         scenes: new_scenes,
+        templates: raw_project.templates,
     };
 
     let target_output = params
@@ -1247,7 +1368,7 @@ pub fn handle_split_project(params: SplitProjectParams) -> CallToolResult {
 pub fn handle_list_voices(params: ListVoicesParams) -> CallToolResult {
     let tts_config = if let Some(path_str) = params.project_path.as_deref() {
         let path = PathBuf::from(path_str);
-        if let Ok(proj) = j2v_types::load_project_file(&path) {
+        if let Ok((proj, _)) = j2v_template::load_project_with_templates(&path) {
             proj.get_tts_config().cloned()
         } else {
             None
@@ -1283,7 +1404,7 @@ pub fn handle_list_voices(params: ListVoicesParams) -> CallToolResult {
 pub fn handle_list_languages(params: ListLanguagesParams) -> CallToolResult {
     let tts_config = if let Some(path_str) = params.project_path.as_deref() {
         let path = PathBuf::from(path_str);
-        if let Ok(proj) = j2v_types::load_project_file(&path) {
+        if let Ok((proj, _)) = j2v_template::load_project_with_templates(&path) {
             proj.get_tts_config().cloned()
         } else {
             None

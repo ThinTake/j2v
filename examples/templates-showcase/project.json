@@ -1,0 +1,165 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Node Template & Plugin Showcase",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#080c14"
+  },
+  "templates": {
+    "ui-card": "templates/ui-card.json",
+    "stat-badge": "templates/stat-badge.json",
+    "leaderboard": "templates/leaderboard.json",
+    "spring-counter": "templates/spring-counter.json"
+  },
+  "scenes": [
+    {
+      "id": "cards",
+      "duration": "4s",
+      "background": "#080c14",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "row",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "gap": "40px",
+            "width": "1920px",
+            "height": "1080px"
+          },
+          "children": [
+            {
+              "tag": "ui-card",
+              "id": "revenue",
+              "start": "0.2s",
+              "duration": "3.8s",
+              "animationIn": { "preset": "fadeInUp", "duration": "0.6s" },
+              "attrs": {
+                "title": "Monthly Recurring Revenue",
+                "subtitle": "Q4 2026 Performance",
+                "accent": "#10b981"
+              },
+              "children": [
+                {
+                  "slot": "body",
+                  "tag": "counter",
+                  "attrs": { "from": 0, "to": 142500, "format": "currency", "duration": "2.5s" },
+                  "style": { "color": "#10b981", "fontSize": "64px", "fontWeight": 800 }
+                }
+              ]
+            },
+            {
+              "tag": "ui-card",
+              "id": "users",
+              "start": "0.5s",
+              "duration": "3.5s",
+              "animationIn": { "preset": "fadeInUp", "duration": "0.6s" },
+              "attrs": { "title": "Active Users", "accent": "#38bdf8", "elevated": false },
+              "children": [
+                {
+                  "slot": "header",
+                  "tag": "span",
+                  "content": "LIVE",
+                  "style": { "color": "#38bdf8", "fontSize": "18px", "fontWeight": 800 }
+                },
+                {
+                  "slot": "body",
+                  "tag": "counter",
+                  "attrs": { "from": 0, "to": 48210, "format": "compact", "decimals": 1, "duration": "2.5s" },
+                  "style": { "color": "#f8fafc", "fontSize": "64px", "fontWeight": 800 }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "board",
+      "duration": "5s",
+      "background": "#080c14",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "gap": "32px",
+            "width": "1920px",
+            "height": "1080px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Top Contributors",
+              "style": { "color": "#f8fafc", "fontSize": "56px", "fontWeight": 800 }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "gap": "16px",
+                "marginBottom": "8px"
+              },
+              "children": [
+                {
+                  "tag": "stat-badge",
+                  "attrs": { "label": "participants", "value": "4", "tone": "#38bdf8" }
+                },
+                {
+                  "tag": "stat-badge",
+                  "attrs": { "label": "total score", "value": "132.3k", "tone": "#10b981" }
+                }
+              ]
+            },
+            {
+              "tag": "leaderboard",
+              "id": "lb1",
+              "attrs": {
+                "stagger": 0.15,
+                "rows": [
+                  { "name": "amy", "score": 48210, "highlight": true },
+                  { "name": "cid", "score": 31150 },
+                  { "name": "bea", "score": 27890 },
+                  { "name": "dan", "score": 0 },
+                  { "name": "eli", "score": 15230 }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spring",
+      "duration": "4s",
+      "background": "#080c14",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "1920px",
+            "height": "1080px"
+          },
+          "children": [
+            {
+              "tag": "spring-counter",
+              "id": "rev",
+              "attrs": { "target": 250000, "prefix": "$", "label": "TOTAL RAISED" }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

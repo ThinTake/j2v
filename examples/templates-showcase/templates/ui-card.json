@@ -1,0 +1,55 @@
+{
+  "name": "ui-card",
+  "description": "Glassmorphic metric card with header and body slots.",
+  "props": {
+    "title": { "type": "string", "required": true },
+    "subtitle": { "type": "string", "default": "" },
+    "accent": { "type": "color", "default": "#38bdf8" },
+    "elevated": { "type": "bool", "default": true },
+    "padding": { "type": "string", "default": "28px" }
+  },
+  "script": "ui-card.rhai",
+  "root": {
+    "tag": "div",
+    "id": "card_root",
+    "style": {
+      "display": "flex",
+      "flexDirection": "column",
+      "width": "640px",
+      "padding": "{{ props.padding }}",
+      "backgroundColor": "#0f172a",
+      "borderRadius": "20px",
+      "border": "1px solid {{ props.accent }}",
+      "boxShadow": "{{ card_shadow(props.elevated) }}"
+    },
+    "children": [
+      {
+        "tag": "div",
+        "id": "header_row",
+        "style": {
+          "display": "flex",
+          "flexDirection": "row",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "marginBottom": "12px"
+        },
+        "children": [
+          {
+            "tag": "h2",
+            "content": "{{ props.title }}",
+            "style": { "color": "#f8fafc", "fontSize": "30px", "fontWeight": 700 }
+          },
+          { "tag": "slot", "attrs": { "name": "header" } }
+        ]
+      },
+      "{{ subtitle_block(props.subtitle) }}",
+      {
+        "tag": "slot",
+        "attrs": { "name": "body" },
+        "children": [
+          { "tag": "p", "content": "No content provided", "style": { "color": "#64748b", "fontSize": "18px" } }
+        ]
+      }
+    ]
+  }
+}

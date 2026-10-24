@@ -861,5 +861,54 @@ mod tests {
             corner_alpha
         );
     }
+
+    /// Baked frame dynamics (`={{ }}` / `onFrame`) render through layout +
+    /// paint deterministically: same timestamp twice (fresh contexts) is
+    /// byte-identical, reactive content differs across the node lifespan,
+    /// and a stateful spring converges instead of freezing.
+    #[test]
+    fn test_baked_frame_dynamics_render_and_repeat() {
+        let dir = tempfile::tempdir().unwrap();
+        let raw = r##"{
+            "version": "1.0",
+            "meta": {"title": "t", "width": 160, "height": 90, "fps": 30, "background": "#000000"},
+            "scenes": [
+                {"id": "a", "duration": "2s", "background": "#101418",
+                 "nodes": [
+                    {"tag": "span",
+                     "id": "count",
+                     "attrs": {"target": 1000},
+                     "content": "={{ format_number(lerp(0, props.target, ease_out_cubic(progress)), 0) }}",
+                     "style": {"color": "#ffffff", "fontSize": "24px"}},
+                    {"tag": "div",
+                     "id": "pulse",
+                     "start": "0.5s", "duration": "1s",
+                     "onFrame": "if !state.contains(\"x\") { state.x = 0.0; } state.x += 1.0; #{ style: #{ transform: `translateX(${round(state.x, 1)}px)` } }",
+                     "style": {"position": "absolute", "left": "10px", "top": "10px", "width": "20px", "height": "20px", "background": "#38bdf8"}}
+                 ]}
+            ]
+        }"##;
+        let (project, _) =
+            j2v_template::parse_project_with_templates(raw, dir.path()).expect("template load");
+        let mut resolved = j2v_timeline::resolve_project(&project).expect("resolve");
+        j2v_template::bake_resolved_project(&mut resolved, &j2v_audio::AudioCache::new())
+            .expect("bake");
+
+        // Content animates across the lifespan.
+        let mut ctx = RenderContext::new(160, 90).unwrap();
+        let early = render_at(&resolved, 0.1, &mut ctx);
+        let late = render_at(&resolved, 1.9, &mut ctx);
+        assert_ne!(early, late, "baked counter text must change over time");
+
+        // Determinism: fresh contexts, same timestamp -> identical pixels.
+        let mut ctx2 = RenderContext::new(160, 90).unwrap();
+        let again = render_at(&resolved, 1.9, &mut ctx2);
+        assert_eq!(late, again, "baked frames must be deterministic");
+
+        // The pulse div visibly moved by t=1.4s (state.x ~ 27px right).
+        let mut ctx3 = RenderContext::new(160, 90).unwrap();
+        let moved = render_at(&resolved, 1.4, &mut ctx3);
+        assert_ne!(early, moved, "stateful spring motion must paint");
+    }
 }
 

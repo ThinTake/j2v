@@ -201,6 +201,10 @@ mod tests {
             animation_out: None,
             animations: vec![],
             children: vec![],
+            slot: None,
+            on_frame: None,
+            frame_exprs: Default::default(),
+            baked_frames: None,
         }
     }
 
@@ -220,6 +224,7 @@ mod tests {
                 transition: None,
                 nodes,
             }],
+            templates: Default::default(),
         };
         let resolved = j2v_timeline::resolve_project(&project).unwrap();
         (project, resolved)

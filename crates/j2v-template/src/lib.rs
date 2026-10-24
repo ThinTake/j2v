@@ -1,0 +1,30 @@
+//! Reusable Node Templates & Rhai Plugin System for J2V.
+//!
+//! Load-time template expansion (custom tags -> primitive nodes with slots,
+//! `{{ }}` expressions, Rhai loops via `fragment()`) plus node-scoped
+//! frame pre-baking (`={{ }}` / `onFrame` -> per-frame override tables).
+//!
+//! The parallel Skia render loop never executes scripts: it performs an O(1)
+//! lookup into [`j2v_types::BakedNodeFrames`] stored on each dynamic node.
+
+pub mod engine;
+pub mod error;
+pub mod expander;
+pub mod frame_baker;
+pub mod hoist;
+pub mod loader;
+pub mod namespace;
+pub mod registry;
+pub mod schema;
+pub mod slots;
+pub mod stdlib;
+pub mod validate;
+
+pub use engine::{create_engine, create_frame_engine};
+pub use error::{TemplateError, TemplateResult};
+pub use expander::{ExpandStats, TemplateWarning};
+pub use frame_baker::{bake_resolved_project, BakeStats};
+pub use loader::{load_project_with_templates, parse_project_with_templates, TemplateLoadStats};
+pub use registry::{LoadedTemplate, TemplateRegistry};
+pub use schema::{PropSpec, PropType, TemplateDefinition};
+pub use validate::check_template_usage;

@@ -537,6 +537,34 @@ pub fn paint_node(
         None => &node.attrs,
     };
 
+    // Pre-baked frame scripts (`={{ ... }}` / `onFrame`): O(1) lookup by
+    // node progress — zero scripting in the paint path. Materializes owned
+    // style/attrs only for dynamic nodes (the fast path above is untouched).
+    let mut baked_style_storage: Option<j2v_types::style::Style> = None;
+    let mut baked_attrs_storage: Option<std::collections::HashMap<String, serde_json::Value>> = None;
+    let mut baked_content_storage: Option<String> = None;
+    if let Some(baked) = node.baked_frames.as_ref() {
+        if let Some(ov) = baked.for_progress(active_state.progress as f64) {
+            if ov.content.is_some()
+                || !ov.style_patches.is_empty()
+                || !ov.attr_patches.is_empty()
+            {
+                let mut s = style.cloned().unwrap_or_default();
+                let mut a = attrs.clone();
+                let mut c = animated_content.clone().or_else(|| node.content.clone());
+                j2v_types::apply_frame_override(&mut s, &mut a, &mut c, ov);
+                baked_style_storage = Some(s);
+                baked_attrs_storage = Some(a);
+                baked_content_storage = c;
+            }
+        }
+    }
+    let style: Option<&j2v_types::style::Style> =
+        baked_style_storage.as_ref().or(style);
+    let attrs: &std::collections::HashMap<String, serde_json::Value> =
+        baked_attrs_storage.as_ref().unwrap_or(attrs);
+    let animated_content: Option<String> = baked_content_storage.or(animated_content);
+
     if let Some(s) = style {
         if s.display == Some(j2v_types::style::Display::None) {
             return;

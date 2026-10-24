@@ -3,6 +3,93 @@ use std::collections::HashMap;
 use crate::animation::{AnimationIn, AnimationOut, PropertyAnimation};
 use crate::style::Style;
 
+/// Where a reusable node template definition comes from.
+///
+/// ```json
+/// "templates": {
+///   "ui-card": "components/ui-card.json",
+///   "leaderboard": { "src": "components/leaderboard.json", "script": "components/leaderboard.rhai" }
+/// }
+/// ```
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum TemplateSource {
+    /// Shorthand path to a template JSON file (relative to the project file).
+    /// A sibling `<stem>.rhai` file is auto-loaded when present.
+    Path(String),
+    /// Explicit template file + optional companion Rhai script.
+    Detailed {
+        #[serde(rename = "src")]
+        src: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        script: Option<String>,
+    },
+}
+
+/// Per-frame pre-computed override for a node carrying `onFrame` or
+/// `={{ ... }}` reactive expressions.
+///
+/// Produced once after timeline resolution (only for the frames the node is
+/// active in) and consumed in O(1) by the parallel Skia render loop —
+/// workers never touch the Rhai VM.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FrameOverride {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content: Option<String>,
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub style_patches: HashMap<String, serde_json::Value>,
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub attr_patches: HashMap<String, serde_json::Value>,
+}
+
+/// Pre-baked frame overrides for one dynamic node instance.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BakedNodeFrames {
+    /// Scene-frame index of `frames[0]` (i.e. `(resolved_start * fps).floor()`).
+    pub start_frame: u64,
+    /// One override per active frame (`frames.len() == active frame count`).
+    #[serde(default)]
+    pub frames: Vec<FrameOverride>,
+    /// True when any baked patch touches a layout-affecting property
+    /// (`width`, `height`, `top`, `left`, `padding`, `fontSize`, ...).
+    /// Paint-only nodes keep the Taffy `SceneLayoutCache` fully cached.
+    #[serde(default)]
+    pub affects_layout: bool,
+}
+
+impl BakedNodeFrames {
+    pub fn is_empty(&self) -> bool {
+        self.frames.is_empty()
+    }
+
+    /// Override for `local_time` seconds into the node, clamped to the
+    /// baked range. Returns `None` when nothing was baked.
+    pub fn for_local_time(&self, local_time: f64, fps: u32) -> Option<&FrameOverride> {
+        if self.frames.is_empty() || fps == 0 {
+            return None;
+        }
+        let idx = (local_time * fps as f64).round() as usize;
+        let idx = idx.min(self.frames.len().saturating_sub(1));
+        self.frames.get(idx)
+    }
+
+    /// Override for normalized node `progress` (`0.0..1.0`), clamped.
+    /// Fps-independent: the render loop derives progress from the active
+    /// node state, so baked lookups stay in sync without threading fps
+    /// through every paint call (frame-quantized at bake time, so lookups
+    /// agree up to sub-frame rounding — deterministic either way).
+    pub fn for_progress(&self, progress: f64) -> Option<&FrameOverride> {
+        if self.frames.is_empty() {
+            return None;
+        }
+        let len = self.frames.len();
+        let idx = (progress.clamp(0.0, 1.0) * (len.saturating_sub(1) as f64)).round() as usize;
+        self.frames.get(idx.min(len.saturating_sub(1)))
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Node {
@@ -39,6 +126,30 @@ pub struct Node {
     // Child nodes
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Node>,
+
+    /// Targets a named `<slot>` inside a template (`"header"`, `"body"`).
+    /// Equivalent to `"attrs": { "slot": "header" }`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slot: Option<String>,
+
+    /// Node-level Rhai frame hook (multi-property / stateful updates).
+    /// Compiled at load time, pre-baked per active frame after timeline
+    /// resolution. Never evaluated inside Skia draw calls.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub on_frame: Option<String>,
+
+    /// Hoisted frame-time reactive expressions (`content`, `style.<prop>`,
+    /// `attrs.<prop>` -> Rhai source). Populated by template expansion from
+    /// inline `={{ ... }}` strings so typed style fields keep parsing;
+    /// consumed by frame pre-baking.
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub frame_exprs: HashMap<String, String>,
+
+    /// Pre-baked per-frame overrides (populated by `j2v-template`).
+    /// Never serialized: derivable by re-baking, and huge for long nodes
+    /// (keeps `j2v inspect --json` readable).
+    #[serde(default, skip_serializing)]
+    pub baked_frames: Option<BakedNodeFrames>,
 }
 
 fn is_none_or_empty_style(style: &Option<Style>) -> bool {

@@ -355,6 +355,7 @@ Comprehensive guides, API specifications, and code samples are available for all
 | **Interactive &amp; FX**        | `camera`, `cursor`, `callout`, `compare`                                           | [`docs/camera-node.md`](docs/camera-node.md), [`docs/cursor-node.md`](docs/cursor-node.md), [`docs/callout-node.md`](docs/callout-node.md), [`docs/compare-node.md`](docs/compare-node.md)         |
 | **Scene Transitions**           | —                                                                                  | [`docs/scene-transitions.md`](docs/scene-transitions.md)                                                                                                                                           |
 | **Styling &amp; CSS Reference** | `style` block (all 132 CSS properties)                                             | [`docs/css-styles-reference.md`](docs/css-styles-reference.md)                                                                                                                                     |
+| **Node Templates &amp; Plugins** | reusable `<ui-card>`-style components, slots, Rhai scripting, `onFrame` pre-baking | [`docs/node-templates.md`](docs/node-templates.md)                                                                                                                                                 |
 
 
 ---

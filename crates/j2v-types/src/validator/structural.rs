@@ -16,6 +16,7 @@ const ROOT_KNOWN_FIELDS: &[&str] = &[
     "audio",
     "tts",
     "outro",
+    "templates",
 ];
 
 pub fn validate_project_structure(root: &Value) -> ValidationReport {

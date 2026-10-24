@@ -29,3 +29,7 @@ skia-safe = { workspace = true, features = ["egl", "wayland", "x11"] }
 
 [target.'cfg(windows)'.dependencies]
 skia-safe = { workspace = true }
+
+[dev-dependencies]
+j2v-template.workspace = true
+tempfile = "3"

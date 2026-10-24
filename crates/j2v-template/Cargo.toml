@@ -1,0 +1,17 @@
+[package]
+name = "j2v-template"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+j2v-types.workspace = true
+j2v-timeline.workspace = true
+j2v-audio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rhai.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

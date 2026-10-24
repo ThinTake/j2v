@@ -20,6 +20,10 @@ const STANDARD_NODE_FIELDS: &[&str] = &[
     "animations",
     "children",
     "transition",
+    "slot",
+    "onFrame",
+    "frameExprs",
+    "bakedFrames",
 ];
 
 const COMMON_MISPLACED_ATTRS: &[&str] = &[

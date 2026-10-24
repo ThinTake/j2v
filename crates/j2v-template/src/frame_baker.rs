@@ -1,0 +1,636 @@
+//! Node-scoped frame pre-baking.
+//!
+//! Runs once after DAG timeline resolution, strictly for the frames each
+//! dynamic node is active in (`[resolved_start, resolved_end)`). Each node
+//! carrying `={{ ... }}` reactive expressions or an `onFrame` hook gets a
+//! [`BakedNodeFrames`](j2v_types::BakedNodeFrames) lookup table stored on
+//! the node itself, so the parallel Skia render loop performs an O(1) array
+//! index per frame with zero Rhai VM involvement.
+//!
+//! Per-frame script scope (node-local only — scripts never see the scene
+//! tree):
+//! - `t`: seconds since this node became active.
+//! - `dt`: frame delta (`1 / fps`).
+//! - `progress`: normalized `0..1` node lifespan progress.
+//! - `duration`: resolved node lifespan in seconds.
+//! - `frame`: local frame index (`0, 1, ...`).
+//! - `global_time` / `global_frame`: video-wide clock.
+//! - `fps`, `enter_progress`, `exit_progress`.
+//! - `props`: this node's attributes (template params included).
+//! - `state`: mutable map persisted across this node's frames (enables
+//!   stateful spring physics — baking runs frames sequentially in timeline
+//!   order, so multi-threaded rendering later stays deterministic).
+//! - `audio`: `{rms, peak, bands}` — only when the node opts in via
+//!   `attrs.audioId` (references an `<audio>`/`<narrator>` node id) or
+//!   `attrs.audioSrc` (audio file path). Decoded once via `AudioCache`.
+
+use std::collections::HashMap;
+
+use j2v_audio::AudioCache;
+use j2v_timeline::types::{ResolvedNode, ResolvedProject};
+use rhai::{Dynamic, Engine, ImmutableString, Map, Scope, AST};
+use serde_json::Value;
+
+use crate::engine::map_eval_error;
+use crate::error::{TemplateError, TemplateResult};
+
+#[derive(Debug, Default)]
+pub struct BakeStats {
+    pub nodes_baked: usize,
+    pub frames_baked: u64,
+}
+
+/// One reactive `={{ ... }}` site inside a node.
+struct ReactiveSite {
+    /// `Content`, `Style(key)`, or `Attrs(key)`.
+    target: SiteTarget,
+    ast: AST,
+}
+
+#[derive(Clone)]
+enum SiteTarget {
+    Content,
+    Style(String),
+    Attrs(String),
+}
+
+pub fn bake_resolved_project(
+    project: &mut ResolvedProject,
+    audio: &AudioCache,
+) -> TemplateResult<BakeStats> {
+    let engine = crate::engine::create_frame_engine();
+    let mut stats = BakeStats::default();
+    // id -> audio src for `audioId` references.
+    let mut audio_sources: HashMap<String, String> = HashMap::new();
+    for scene in &project.scenes {
+        collect_audio_sources(&scene.nodes, &mut audio_sources);
+    }
+    let fps = project.fps.max(1);
+    // Decoded clips cached per src across all nodes/scenes.
+    let mut clips: HashMap<String, j2v_audio::AudioClip> = HashMap::new();
+
+    for scene in &mut project.scenes {
+        let scene_start = scene.start_time;
+        bake_node_list(
+            &mut scene.nodes,
+            scene_start,
+            fps,
+            &engine,
+            audio,
+            &audio_sources,
+            &mut clips,
+            &mut stats,
+        )?;
+    }
+    Ok(stats)
+}
+
+fn collect_audio_sources(nodes: &[ResolvedNode], out: &mut HashMap<String, String>) {
+    for n in nodes {
+        let id = n.id.clone().or_else(|| n.node.id.clone());
+        if let Some(id) = id {
+            let src = n.node.attrs.get("src").and_then(|v| v.as_str());
+            if let Some(src) = src {
+                match n.node.tag.as_str() {
+                    "audio" | "narrator" | "video" => {
+                        out.entry(id).or_insert_with(|| src.to_string());
+                    }
+                    _ => {}
+                }
+            }
+        }
+        collect_audio_sources(&n.children, out);
+    }
+}
+
+/// Table-internal tags paint through the custom CSS table algorithm —
+/// per-cell frame scripts are not supported (cells measure statically).
+/// Authors should use load-time `{{ }}`/fragments for cell content, or put
+/// dynamics on the `<table>` node itself / surrounding containers.
+const TABLE_INTERNAL_TAGS: &[&str] = &[
+    "tr", "th", "td", "thead", "tbody", "tfoot", "caption", "colgroup", "col",
+];
+
+#[allow(clippy::too_many_arguments)]
+fn bake_node_list(
+    nodes: &mut [ResolvedNode],
+    scene_start: f64,
+    fps: u32,
+    engine: &Engine,
+    audio: &AudioCache,
+    audio_sources: &HashMap<String, String>,
+    clips: &mut HashMap<String, j2v_audio::AudioClip>,
+    stats: &mut BakeStats,
+) -> TemplateResult<()> {
+    for node in nodes.iter_mut() {
+        bake_one_node(node, scene_start, fps, engine, audio, audio_sources, clips, stats)?;
+        bake_node_list(
+            &mut node.children,
+            scene_start,
+            fps,
+            engine,
+            audio,
+            audio_sources,
+            clips,
+            stats,
+        )?;
+    }
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn bake_one_node(
+    node: &mut ResolvedNode,
+    scene_start: f64,
+    fps: u32,
+    engine: &Engine,
+    audio: &AudioCache,
+    audio_sources: &HashMap<String, String>,
+    clips: &mut HashMap<String, j2v_audio::AudioClip>,
+    stats: &mut BakeStats,
+) -> TemplateResult<()> {
+    // Collect reactive sites from the hoisted `frameExprs` map
+    // (`content` | `style.<prop>` | `attrs.<prop>` -> Rhai source).
+    let has_frame_scripts =
+        !node.node.frame_exprs.is_empty() || node.node.on_frame.as_ref().map(|s| !s.trim().is_empty()).unwrap_or(false);
+    // Table internals cannot carry frame scripts (custom table algorithm
+    // measures cells statically) — fail fast with guidance instead of
+    // rendering stale pixels.
+    if has_frame_scripts
+        && TABLE_INTERNAL_TAGS.contains(&node.node.tag.to_ascii_lowercase().as_str())
+    {
+        return Err(TemplateError::Bake {
+            node: node_label(node),
+            at: String::new(),
+            reason: format!(
+                "frame scripts (frameExprs/onFrame) are not supported on table-internal <{}> nodes. Use load-time {{{{ ... }}}}/fragment() for cell content, or put dynamics on the <table> node or surrounding containers.",
+                node.node.tag
+            ),
+        });
+    }
+    let mut sites: Vec<ReactiveSite> = Vec::new();
+    for (path, expr) in &node.node.frame_exprs {
+        let target = if path == "content" {
+            SiteTarget::Content
+        } else if let Some(key) = path.strip_prefix("style.") {
+            SiteTarget::Style(key.to_string())
+        } else if let Some(key) = path.strip_prefix("attrs.") {
+            SiteTarget::Attrs(key.to_string())
+        } else {
+            return Err(TemplateError::Bake {
+                node: node_label(node),
+                at: path.clone(),
+                reason: format!(
+                    "unsupported frameExprs path '{}' (use content, style.<prop>, attrs.<prop>)",
+                    path
+                ),
+            });
+        };
+        let ast = engine.compile(expr).map_err(|e| TemplateError::Bake {
+            node: node_label(node),
+            at: path.clone(),
+            reason: format!("cannot parse frame expression: {}", e),
+        })?;
+        sites.push(ReactiveSite { target, ast });
+    }
+
+    let hook_ast: Option<AST> = match node.node.on_frame.as_deref() {
+        Some(src) if !src.trim().is_empty() => Some(engine.compile(src).map_err(|e| {
+            TemplateError::Bake {
+                node: node_label(node),
+                at: String::new(),
+                reason: format!("cannot parse onFrame hook: {}", e),
+            }
+        })?),
+        _ => None,
+    };
+
+    if sites.is_empty() && hook_ast.is_none() {
+        return Ok(());
+    }
+
+    // ---- active frame window (ONLY frames this node is visible in) ----
+    let lifespan = (node.resolved_end - node.resolved_start).max(0.0);
+    let start_frame = (node.resolved_start * fps as f64).floor().max(0.0) as u64;
+    let end_frame = (node.resolved_end * fps as f64).ceil().max(0.0) as u64;
+    let count = end_frame.saturating_sub(start_frame) as usize;
+    if count == 0 {
+        return Ok(());
+    }
+
+    // ---- audio envelope (opt-in only) ----
+    let audio_src: Option<String> = node
+        .node
+        .attrs
+        .get("audioSrc")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string())
+        .or_else(|| {
+            node.node
+                .attrs
+                .get("audioId")
+                .and_then(|v| v.as_str())
+                .and_then(|id| audio_sources.get(id).cloned())
+        });
+    let clip: Option<j2v_audio::AudioClip> = match audio_src {
+        Some(src) => {
+            if let Some(c) = clips.get(&src) {
+                Some(c.clone())
+            } else {
+                match audio.get_stereo(&src, 48_000) {
+                    Ok(c) => {
+                        clips.insert(src.clone(), c.clone());
+                        Some(c)
+                    }
+                    Err(e) => {
+                        return Err(TemplateError::Bake {
+                            node: node_label(node),
+                            at: String::new(),
+                            reason: format!(
+                                "audio source '{}' could not be decoded: {}",
+                                src, e
+                            ),
+                        });
+                    }
+                }
+            }
+        }
+        None => None,
+    };
+
+    // ---- static scope parts ----
+    let props_dyn = rhai::serde::to_dynamic(&node.node.attrs).unwrap_or(Dynamic::UNIT);
+    let props_map = props_dyn.try_cast::<Map>().unwrap_or_default();
+
+    let mut state = Map::new();
+    let mut frames = Vec::with_capacity(count);
+    let mut affects_layout = false;
+    let fps_f = fps as f64;
+
+    for i in 0..count {
+        // `scene_time` and node starts are scene-relative; only `global_time`
+        // (used for audio envelopes) adds the scene offset.
+        let scene_time = (start_frame + i as u64) as f64 / fps_f;
+        let local_time = (scene_time - node.resolved_start).max(0.0);
+        let global_time = scene_start + scene_time;
+        let progress = if lifespan > 0.0 {
+            (local_time / lifespan).clamp(0.0, 1.0)
+        } else {
+            1.0
+        };
+        let dt = 1.0 / fps_f;
+
+        let mut scope = Scope::new();
+        scope.push("t", local_time);
+        scope.push("dt", dt);
+        scope.push("progress", progress);
+        scope.push("duration", lifespan);
+        scope.push("frame", i as i64);
+        scope.push("global_time", global_time);
+        scope.push("global_frame", (start_frame + i as u64) as i64);
+        scope.push("fps", fps_f);
+        scope.push(
+            "enter_progress",
+            enter_exit_progress(&node.node, local_time, lifespan, fps, true),
+        );
+        scope.push(
+            "exit_progress",
+            enter_exit_progress(&node.node, local_time, lifespan, fps, false),
+        );
+        scope.push_dynamic("props", Dynamic::from_map(props_map.clone()));
+        for (k, v) in props_map.iter() {
+            if k != "props" && is_plain_ident(k) && !is_frame_keyword(k) {
+                scope.push_dynamic(k.clone(), v.clone());
+            }
+        }
+        scope.push_dynamic("state", Dynamic::from_map(state.clone()));
+        // Audio scope (zeros when no source — keeps scripts total).
+        let (rms, peak, bands) = audio_levels(clip.as_ref(), global_time);
+        let mut audio_map = Map::new();
+        audio_map.insert("rms".into(), Dynamic::from(rms as f64));
+        audio_map.insert("peak".into(), Dynamic::from(peak as f64));
+        let mut band_arr = rhai::Array::new();
+        for b in bands {
+            band_arr.push(Dynamic::from(b as f64));
+        }
+        audio_map.insert("bands".into(), Dynamic::from_array(band_arr));
+        // Scripts index `audio.bands[i]` for spectrum-driven motion.
+        scope.push_dynamic("audio", Dynamic::from_map(audio_map));
+
+        let mut style_patches: HashMap<String, Value> = HashMap::new();
+        let mut attr_patches: HashMap<String, Value> = HashMap::new();
+        let mut content: Option<String> = None;
+
+        // 1. Per-property reactive expressions.
+        for site in &sites {
+            let at = format!("node '{}'", node_label(node));
+            let value = engine
+                .eval_ast_with_scope::<Dynamic>(&mut scope, &site.ast)
+                .map_err(|e| map_eval_error(e, "<frame-expr>", &at))?;
+            let json = dynamic_to_json(&value, &at)?;
+            match &site.target {
+                SiteTarget::Content => {
+                    content = Some(dynamic_to_display(&value));
+                }
+                SiteTarget::Style(key) => {
+                    if j2v_types::is_layout_affecting_style_prop(key) {
+                        affects_layout = true;
+                    }
+                    style_patches.insert(key.clone(), json);
+                }
+                SiteTarget::Attrs(key) => {
+                    attr_patches.insert(key.clone(), json);
+                }
+            }
+        }
+
+        // 2. onFrame hook (runs after, may override site patches).
+        if let Some(hook) = &hook_ast {
+            let at = format!("node '{}'", node_label(node));
+            let out = engine
+                .eval_ast_with_scope::<Dynamic>(&mut scope, hook)
+                .map_err(|e| map_eval_error(e, "<onFrame>", &at))?;
+            if !out.is_unit() {
+                if out.is_string() {
+                    content = Some(
+                        out.try_cast::<ImmutableString>()
+                            .map(|s| s.to_string())
+                            .unwrap_or_default(),
+                    );
+                } else if out.is_map() {
+                    let map = out.try_cast::<Map>().ok_or_else(|| TemplateError::Bake {
+                        node: node_label(node),
+                        at: at.clone(),
+                        reason: "onFrame map could not be read".to_string(),
+                    })?;
+                    apply_hook_map(&map, &mut content, &mut style_patches, &mut attr_patches, &mut affects_layout, &at)?;
+                } else {
+                    return Err(TemplateError::Bake {
+                        node: node_label(node),
+                        at,
+                        reason: "onFrame must return a map (#{content, style, attrs}), a string (content), or ()".to_string(),
+                    });
+                }
+            }
+        }
+
+        // 3. Persist mutated `state` for the next frame.
+        if let Some(s) = scope.get("state").and_then(|d| d.clone().try_cast::<Map>()) {
+            state = s;
+        }
+
+        frames.push(j2v_types::FrameOverride {
+            content,
+            style_patches,
+            attr_patches,
+        });
+    }
+
+    node.node.baked_frames = Some(j2v_types::BakedNodeFrames {
+        start_frame,
+        frames,
+        affects_layout,
+    });
+    stats.nodes_baked += 1;
+    stats.frames_baked += count as u64;
+    Ok(())
+}
+
+fn apply_hook_map(
+    map: &Map,
+    content: &mut Option<String>,
+    style_patches: &mut HashMap<String, Value>,
+    attr_patches: &mut HashMap<String, Value>,
+    affects_layout: &mut bool,
+    at: &str,
+) -> TemplateResult<()> {
+    for (k, v) in map.iter() {
+        match k.as_str() {
+            "content" => {
+                if !v.is_unit() {
+                    *content = Some(dynamic_to_display(v));
+                }
+            }
+            "style" => {
+                if v.is_unit() {
+                    continue;
+                }
+                let obj: Value = rhai::serde::from_dynamic(v).map_err(|e| {
+                    TemplateError::Bake {
+                        node: at.to_string(),
+                        at: at.to_string(),
+                        reason: format!("onFrame 'style' must be a map of style properties: {}", e),
+                    }
+                })?;
+                if let Value::Object(m) = obj {
+                    for (sk, sv) in m {
+                        if j2v_types::is_layout_affecting_style_prop(&sk) {
+                            *affects_layout = true;
+                        }
+                        style_patches.insert(sk, sv);
+                    }
+                }
+            }
+            "attrs" => {
+                if v.is_unit() {
+                    continue;
+                }
+                let obj: Value = rhai::serde::from_dynamic(v).map_err(|e| {
+                    TemplateError::Bake {
+                        node: at.to_string(),
+                        at: at.to_string(),
+                        reason: format!("onFrame 'attrs' must be a map: {}", e),
+                    }
+                })?;
+                if let Value::Object(m) = obj {
+                    for (ak, av) in m {
+                        attr_patches.insert(ak, av);
+                    }
+                }
+            }
+            other => {
+                return Err(TemplateError::Bake {
+                    node: at.to_string(),
+                    at: at.to_string(),
+                    reason: format!("onFrame returned unknown key '{}' (use content, style, attrs)", other),
+                });
+            }
+        }
+    }
+    Ok(())
+}
+
+fn node_label(node: &ResolvedNode) -> String {
+    node.id
+        .clone()
+        .or_else(|| node.node.id.clone())
+        .unwrap_or_else(|| node.tag.clone())
+}
+
+fn dynamic_to_json(value: &Dynamic, at: &str) -> TemplateResult<Value> {
+    if value.is_unit() {
+        return Ok(Value::Null);
+    }
+    rhai::serde::from_dynamic(value).map_err(|e| TemplateError::Bake {
+        node: at.to_string(),
+        at: at.to_string(),
+        reason: format!("frame expression returned a non-JSON value: {}", e),
+    })
+}
+
+fn dynamic_to_display(value: &Dynamic) -> String {
+    if value.is_unit() {
+        return String::new();
+    }
+    if value.is_string() {
+        return value
+            .clone()
+            .try_cast::<ImmutableString>()
+            .map(|s| s.to_string())
+            .unwrap_or_default();
+    }
+    if let Ok(i) = value.as_int() {
+        return i.to_string();
+    }
+    if let Ok(f) = value.as_float() {
+        if (f.fract()).abs() < 1e-9 {
+            return format!("{}", f.round() as i64);
+        }
+        let s = format!("{:.4}", f);
+        return s.trim_end_matches('0').trim_end_matches('.').to_string();
+    }
+    if let Ok(b) = value.as_bool() {
+        return b.to_string();
+    }
+    if let Ok(v) = rhai::serde::from_dynamic::<Value>(value) {
+        return match v {
+            Value::String(s) => s,
+            Value::Null => String::new(),
+            other => serde_json::to_string(&other).unwrap_or_default(),
+        };
+    }
+    value.to_string()
+}
+
+/// RMS + peak + 8 bands at `time` using the same 50ms window, silence gate,
+/// and `(rms * 4.2) ^ 0.75` scaling as `<waveform>`'s PCM branch.
+fn audio_levels(clip: Option<&j2v_audio::AudioClip>, time: f64) -> (f32, f32, Vec<f32>) {
+    let zeros = vec![0.0f32; 8];
+    let clip = match clip {
+        Some(c) => c,
+        None => return (0.0, 0.0, zeros),
+    };
+    let ch = match clip.frames.first() {
+        Some(c) if !c.is_empty() => c,
+        _ => return (0.0, 0.0, zeros),
+    };
+    let sample_rate = clip.sample_rate as f64;
+    if sample_rate <= 0.0 || time < 0.0 || time > clip.duration {
+        return (0.0, 0.0, zeros);
+    }
+    let center = (time * sample_rate).floor() as isize;
+    let window = (0.05 * sample_rate).floor() as isize;
+    let start = (center - window / 2).max(0) as usize;
+    let end = (start as isize + window).min(ch.len() as isize) as usize;
+    let span = end.saturating_sub(start);
+    if span == 0 {
+        return (0.0, 0.0, zeros);
+    }
+    let step = (span / 8).max(1);
+    let mut bands = Vec::with_capacity(8);
+    let mut peak = 0.0f64;
+    for i in 0..8 {
+        let idx = start + i * step;
+        let mut sum = 0.0f64;
+        let mut count = 0usize;
+        for j in 0..step {
+            if let Some(&s) = ch.get(idx + j) {
+                sum += (s as f64) * (s as f64);
+                peak = peak.max((s as f64).abs());
+                count += 1;
+            }
+        }
+        let rms = if count > 0 { (sum / count as f64).sqrt() } else { 0.0 };
+        bands.push(scale_rms(rms));
+    }
+    let rms = bands.iter().sum::<f32>() / 8.0;
+    (rms, scale_rms(peak) as f32, bands)
+}
+
+fn scale_rms(rms: f64) -> f32 {
+    if rms < 0.005 {
+        0.0
+    } else {
+        ((rms * 4.2).powf(0.75).clamp(0.0, 1.0) * 1000.0).round() as f32 / 1000.0
+    }
+}
+
+/// Enter/exit progress parity with `collect_active_nodes` (absolute time
+/// strings only; relative anchors fall back to full weight).
+fn enter_exit_progress(
+    node: &j2v_types::Node,
+    local_time: f64,
+    lifespan: f64,
+    fps: u32,
+    is_enter: bool,
+) -> f32 {
+    let (dur_str, delay_str, present) = if is_enter {
+        match node.animation_in.as_ref() {
+            Some(a) => (a.duration.clone(), a.delay.clone().unwrap_or_default(), true),
+            None => (String::new(), String::new(), false),
+        }
+    } else {
+        match node.animation_out.as_ref() {
+            Some(a) => (a.duration.clone(), String::new(), true),
+            None => (String::new(), String::new(), false),
+        }
+    };
+    if !present {
+        return if is_enter { 1.0 } else { 0.0 };
+    }
+    let secs = |s: &str| {
+        j2v_timeline::parse_time_value(s)
+            .ok()
+            .map(|tv| match tv {
+                j2v_timeline::TimeValue::Absolute { value, unit } => {
+                    unit.to_seconds(value, fps)
+                }
+                _ => 0.0,
+            })
+            .unwrap_or(0.0)
+    };
+    let dur = secs(&dur_str);
+    if dur <= 0.0 {
+        return if is_enter { 1.0 } else { 0.0 };
+    }
+    if is_enter {
+        let delay = if delay_str.is_empty() { 0.0 } else { secs(&delay_str) };
+        if local_time < delay {
+            0.0
+        } else {
+            ((local_time - delay) / dur).clamp(0.0, 1.0) as f32
+        }
+    } else {
+        let until_end = lifespan - local_time;
+        (1.0 - (until_end / dur)).clamp(0.0, 1.0) as f32
+    }
+}
+
+fn is_plain_ident(s: &str) -> bool {
+    let mut chars = s.chars();
+    match chars.next() {
+        Some(c) if c.is_ascii_alphabetic() || c == '_' => {}
+        _ => return false,
+    }
+    chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+fn is_frame_keyword(s: &str) -> bool {
+    matches!(
+        s,
+        "t" | "dt" | "progress" | "duration" | "frame" | "global_time" | "global_frame"
+            | "fps" | "enter_progress" | "exit_progress" | "props" | "state" | "audio"
+            | "let" | "const" | "if" | "else" | "for" | "while" | "loop" | "in" | "fn"
+            | "return" | "break" | "continue" | "true" | "false" | "this"
+    )
+}

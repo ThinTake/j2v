@@ -321,7 +321,20 @@ fn node_has_layout_animations(node: &ResolvedNode) -> bool {
         .iter()
         .any(|anim| anim.properties.keys().any(|prop| is_layout_affecting_property(prop)));
 
+    // Pre-baked frame scripts (`={{ ... }}` / `onFrame`) participate in
+    // layout exactly when they touch the box model/text metrics — or when
+    // they rewrite `content` (which changes intrinsic text measurement).
+    // Paint-only dynamics (transform, opacity, colors) keep the cached
+    // static layout.
+    let baked_dynamic = node
+        .node
+        .baked_frames
+        .as_ref()
+        .map(|b| b.affects_layout || b.frames.iter().any(|f| f.content.is_some()))
+        .unwrap_or(false);
+
     animated
+        || baked_dynamic
         || node
             .children
             .iter()
@@ -704,6 +717,20 @@ fn build_taffy_node_inner(
             }
             animated_attrs = Some(attrs);
         }
+        // Pre-baked frame scripts (`={{ ... }}` / `onFrame`): O(1) lookup by
+        // node progress — zero scripting in the layout path. Content rewrites
+        // feed intrinsic text measurement; layout-affecting style patches
+        // flow into `convert_style` below.
+        if let Some(baked) = node.baked_frames.as_ref() {
+            let lifespan = (resolved.resolved_end - resolved.resolved_start).max(0.001);
+            let progress =
+                ((scene_local_time - resolved.resolved_start) / lifespan).clamp(0.0, 1.0);
+            if let Some(ov) = baked.for_progress(progress) {
+                let mut attrs = animated_attrs.take().unwrap_or_else(|| node.attrs.clone());
+                j2v_types::apply_frame_override(&mut style, &mut attrs, &mut content, ov);
+                animated_attrs = Some(attrs);
+            }
+        }
     }
 
     let mut tf_style = convert_style(&style);
@@ -737,9 +764,16 @@ fn build_taffy_node_inner(
 
     // Measurement helpers for special nodes receive the whole node. Feed them
     // the animated snapshot when there is one, so an animated table/math node
-    // does not fall back to its static intrinsic size.
+    // does not fall back to its static intrinsic size. Pre-baked frame
+    // scripts count as animation here (content/attrs already carry the baked
+    // override from above).
+    let has_baked = node
+        .baked_frames
+        .as_ref()
+        .map(|b| !b.is_empty())
+        .unwrap_or(false);
     let animated_node = if animated_at.is_some()
-        && !node.animations.is_empty()
+        && (!node.animations.is_empty() || has_baked)
         && matches!(
             tag_lower.as_str(),
             "table" | "math" | "typst" | "3d" | "terminal" | "rich-code" | "counter"

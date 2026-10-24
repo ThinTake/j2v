@@ -59,6 +59,10 @@ mod tests {
                         animation_out: None,
                         animations: vec![],
                         children: vec![],
+                        slot: None,
+                        on_frame: None,
+                        frame_exprs: Default::default(),
+                        baked_frames: None,
                     },
                     Node {
                         tag: "div".to_string(),
@@ -74,6 +78,10 @@ mod tests {
                         animation_out: None,
                         animations: vec![],
                         children: vec![],
+                        slot: None,
+                        on_frame: None,
+                        frame_exprs: Default::default(),
+                        baked_frames: None,
                     },
                     Node {
                         tag: "h1".to_string(),
@@ -89,9 +97,14 @@ mod tests {
                         animation_out: None,
                         animations: vec![],
                         children: vec![],
+                        slot: None,
+                        on_frame: None,
+                        frame_exprs: Default::default(),
+                        baked_frames: None,
                     },
                 ],
             }],
+            templates: Default::default(),
         };
 
         let resolved = resolve_project(&project).expect("Failed to resolve project timeline");
@@ -147,6 +160,10 @@ mod tests {
                         animation_out: None,
                         animations: vec![],
                         children: vec![],
+                        slot: None,
+                        on_frame: None,
+                        frame_exprs: Default::default(),
+                        baked_frames: None,
                     },
                     Node {
                         tag: "div".to_string(),
@@ -162,9 +179,14 @@ mod tests {
                         animation_out: None,
                         animations: vec![],
                         children: vec![],
+                        slot: None,
+                        on_frame: None,
+                        frame_exprs: Default::default(),
+                        baked_frames: None,
                     },
                 ],
             }],
+            templates: Default::default(),
         };
 
         let err = resolve_project(&project).unwrap_err();
@@ -201,6 +223,7 @@ mod tests {
             outro,
             tts: None,
             scenes,
+            templates: Default::default(),
         }
     }
 
@@ -488,6 +511,7 @@ mod tests {
                     },
                 ],
             }],
+            templates: Default::default(),
         };
 
         let resolved = resolve_project(&project).expect("project should resolve");

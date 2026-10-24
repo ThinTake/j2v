@@ -836,6 +836,7 @@ mod tests {
                     ..Default::default()
                 }],
             }],
+            templates: Default::default(),
         };
 
         let collected = collect_project_fonts(&proj);

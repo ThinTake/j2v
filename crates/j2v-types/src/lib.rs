@@ -1,4 +1,5 @@
 pub mod animation;
+pub mod baked;
 pub mod computed;
 pub mod data_uri;
 pub mod node;
@@ -10,9 +11,10 @@ pub mod values;
 pub mod variables;
 
 pub use animation::{AnimationIn, AnimationOut, KeyframeProperty, PropertyAnimation};
+pub use baked::{apply_frame_override, is_layout_affecting_style_prop};
 pub use computed::{compute_node_styles, StyleContext, DEFAULT_ROOT_FONT_SIZE};
 pub use data_uri::{DataUri, DataUriError};
-pub use node::{Node, TriggerBy};
+pub use node::{BakedNodeFrames, FrameOverride, Node, TemplateSource, TriggerBy};
 pub use project::{AudioTracks, FontDefinition, Project, ProjectAudioTrack, ProjectMeta, RawProject};
 pub use scene::{Scene, SceneItem, SceneReference, SceneTransition, TransitionKind};
 pub use style::{
@@ -307,6 +309,7 @@ pub fn parse_project_json_with_base_dir(
         outro: raw_project.outro,
         tts: raw_project.tts,
         scenes: resolved_scenes,
+        templates: raw_project.templates,
     })
 }
 

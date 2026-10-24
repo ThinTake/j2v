@@ -8,8 +8,7 @@ use j2v_render::{
     render_project_frame, FontRegistry, ImageCache, LottieCache, MathCache, QrMatrixCache,
     RenderContext, SvgCache, VideoCache,
 };
-use j2v_timeline::resolve_project;
-use j2v_types::{load_project_file, validate_project_value};
+use j2v_types::validate_project_value;
 
 use crate::time_selector::parse_time_selector;
 
@@ -74,21 +73,18 @@ pub fn run_frame_command(args: FrameArgs) {
         }
     }
 
-    let proj = match load_project_file(args.project_path) {
-        Ok(p) => p,
+    let loaded = match crate::project_load::load_resolve_and_bake(
+        args.project_path,
+        None,
+        args.json,
+    ) {
+        Ok(l) => l,
         Err(e) => {
-            eprintln!("Project parsing error: {}", e);
+            eprintln!("Project loading error: {}", e);
             std::process::exit(1);
         }
     };
-
-    let resolved = match resolve_project(&proj) {
-        Ok(r) => r,
-        Err(e) => {
-            eprintln!("Timeline resolution error: {}", e);
-            std::process::exit(1);
-        }
-    };
+    let resolved = loaded.resolved;
 
     // Resolve time selector
     let resolved_time = match parse_time_selector(args.time, &resolved, args.scene) {
@@ -130,7 +126,7 @@ pub fn run_frame_command(args: FrameArgs) {
 
     let base_dir = args.project_path.parent().unwrap_or_else(|| Path::new("."));
     let mut font_reg = FontRegistry::new();
-    font_reg.load_project_fonts(&proj, base_dir);
+    font_reg.load_project_fonts(&loaded.project, base_dir);
     let image_cache = ImageCache::with_base_dir(base_dir);
     let video_cache = VideoCache::with_base_dir(base_dir);
     let lottie_cache = LottieCache::with_base_dir(base_dir);
