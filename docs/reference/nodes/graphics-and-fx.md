@@ -1,0 +1,318 @@
+# Graphics & FX Nodes Reference
+
+This reference covers vector graphic generation, geometric primitives, Lottie animation playback, and particle simulations in J2V: `<qrcode>`, `<svg>`, `<shape>`, `<lottie>`, and `<particles>`.
+
+---
+
+## 1. Architecture Overview
+
+Graphics and FX nodes composite vector artwork and dynamic simulations into Skia raster surfaces:
+- **Vector Independence**: QR codes, SVG paths, and Lottie animations are rendered as scalable vectors without raster pixelation.
+- **Thread-Safe Memoization**: `QrMatrixCache` and `SvgCache` compile matrices and abstract syntax trees once, eliminating redundant per-frame parsing across parallel worker threads.
+- **Pure PRNG Determinism**: Particle simulations rely on a stateless Mulberry32 pseudo-random number generator, guaranteeing frame-scrubbing parity.
+
+---
+
+## 2. `<qrcode>` Node
+
+The `<qrcode>` node generates scannable QR codes (ISO/IEC 18004 standard) with customizable module shapes, independent finder patterns, color styling, and center logo overlays.
+
+### A. Minimal Example
+
+```json
+{
+  "tag": "qrcode",
+  "attrs": {
+    "text": "https://j2v.dev",
+    "dotsType": "rounded",
+    "cornersSquareType": "extra-rounded",
+    "cornersDotType": "dots",
+    "dotsColor": "#38bdf8",
+    "cornersColor": "#818cf8",
+    "backgroundColor": "transparent"
+  },
+  "style": {
+    "width": "320px",
+    "height": "320px"
+  }
+}
+```
+
+### B. Attribute Reference
+
+| Attribute | Type | Default | Allowed Values | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `text` | `string` | *(required)* | Non-empty string | The URL, text string, or payload encoded into the QR matrix. (Alias: `value`, or node `content`). |
+| `errorCorrection` | `string` | `"M"` | `"L"`, `"M"`, `"Q"`, `"H"` | Reed-Solomon error correction level (§C). Promoted automatically to `"H"` when `logo` is set. |
+| `margin` | `number` | `4` | `0` – `16` | Quiet zone padding in module grid units around the symbol. |
+| `dotsType` | `string` | `"square"` | 6 shapes (§D) | Visual geometry of internal data body modules. |
+| `cornersSquareType` | `string` | `"square"` | 4 shapes (§D) | Visual shape of the 3 outer finder ring patterns (7×7 module corners). |
+| `cornersDotType` | `string` | `"square"` | 4 shapes (§D) | Visual shape of the 3 inner finder center dots (3×3 module core). |
+| `dotsColor` | `string` | `"#000000"` | Hex, RGB, RGBA | Fill color for the body data modules. |
+| `cornersColor` | `string` | `dotsColor` | Hex, RGB, RGBA | Fill color for outer finder rings and inner finder dots. |
+| `backgroundColor` | `string` | `"#ffffff"` | Hex, RGB, `"transparent"` | Background fill color. If omitted or `"transparent"`, background is transparent. |
+| `logo` | `string` | `null` | Path, URL, Data URI | Central image overlay. Files resolve relative to project root. |
+| `logoSize` | `number` | `0.2` | `0.05` – `0.5` | Size ratio of the logo relative to the total QR symbol width. |
+| `logoMargin` | `number` | `0.02` | `0.0` – `0.2` | Padding margin between the logo and surrounding modules. |
+
+### C. Error Correction Levels & Auto-Boost
+
+QR codes use Reed-Solomon error correction:
+- `"L"`: ~7% recovery capacity (dense data, clean displays).
+- `"M"`: ~15% recovery capacity (**default**).
+- `"Q"`: ~25% recovery capacity (moderate obstruction).
+- `"H"`: ~30% recovery capacity (highest redundancy).
+
+> [!IMPORTANT]
+> When `attrs.logo` is specified, the engine automatically elevates `"L"` and `"M"` levels to `"H"`. This guarantees scanning reliability when a central logo covers up to 25% of the symbol's surface area.
+
+### D. Shape Variants
+
+#### Body Modules (`dotsType`)
+- `"square"`: Standard sharp rectangular modules.
+- `"dots"`: Circular dots (radius 0.42 module units).
+- `"rounded"`: Soft-cornered rectangles (`rx = 0.3`).
+- `"extra-rounded"`: Organic continuous pill shapes (`rx = 0.5`).
+- `"classy"`: Compact refined squares with micro-rounded corners.
+- `"classy-rounded"`: Stylized circular nodules.
+
+#### Finder Outer Rings (`cornersSquareType`)
+- `"square"`: Strict ISO 7×7 square ring.
+- `"dots"`: Ring formed by individual perimeter dots.
+- `"rounded"`: Smoothly rounded outer ring corners.
+- `"extra-rounded"`: Continuous pill-shaped ring.
+
+#### Finder Inner Dots (`cornersDotType`)
+- `"square"`: Solid 3×3 square core.
+- `"dots"`: Circular focal dot.
+- `"rounded"`: Soft-cornered core.
+- `"extra-rounded"`: Circular pupil matching `"dots"`.
+
+---
+
+## 3. `<svg>` Node
+
+Renders full SVG 1.1 / 2.0 vector documents with linear/radial gradients, clipping paths, nested transforms, and stroke styling.
+
+### A. Minimal Examples
+
+#### From Local Asset
+```json
+{
+  "tag": "svg",
+  "attrs": {
+    "src": "assets/illustration.svg"
+  },
+  "style": {
+    "width": "400px",
+    "height": "400px",
+    "objectFit": "contain"
+  }
+}
+```
+
+#### From Inline SVG Markup
+```json
+{
+  "tag": "svg",
+  "content": "<svg viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='#38bdf8'/></svg>",
+  "style": {
+    "width": "200px",
+    "height": "200px"
+  }
+}
+```
+
+#### From Data URI (RFC 2397)
+```json
+{
+  "tag": "svg",
+  "attrs": {
+    "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0MCIgZmlsbD0iIzM4YmRmOCIvPjwvc3ZnPg=="
+  },
+  "style": {
+    "width": "160px",
+    "height": "160px"
+  }
+}
+```
+
+### B. Attribute & Style Reference
+
+| Property | Placement | Type | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `src` | `attrs` | `string` | `null` | Local file path, remote URL, or `data:image/svg+xml` URI. |
+| `content` | node | `string` | `null` | Raw inline XML markup string (alternative to `src`). |
+| `objectFit` | `style` | `string` | `"contain"` | How the SVG `viewBox` maps into the node box: `"contain"`, `"cover"`, `"fill"`, `"none"`. |
+| `objectPosition` | `style` | `string` | `"center"` | CSS alignment position (e.g. `"center"`, `"left top"`). |
+| `width` / `height` | `style` | `length` | `auto` | Layout dimensions. When omitted, derives from SVG intrinsic dimensions. |
+
+---
+
+## 4. `<shape>` Node
+
+The `<shape>` node draws lightweight vector primitives directly in the layout without XML document overhead.
+
+### A. Minimal Examples
+
+#### Rounded Rectangle
+```json
+{
+  "tag": "shape",
+  "attrs": {
+    "kind": "rect",
+    "fill": "#1e293b",
+    "stroke": "#38bdf8",
+    "strokeWidth": 2.0
+  },
+  "style": {
+    "width": "240px",
+    "height": "120px",
+    "borderRadius": "12px"
+  }
+}
+```
+
+#### Vector Path (`<path d="...">`)
+```json
+{
+  "tag": "shape",
+  "attrs": {
+    "kind": "path",
+    "d": "M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5",
+    "fill": "transparent",
+    "stroke": "#a855f7",
+    "strokeWidth": 3.0
+  },
+  "style": {
+    "width": "80px",
+    "height": "80px"
+  }
+}
+```
+
+### B. Attribute Reference
+
+| Attribute | Type | Default | Allowed Values | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `kind` | `string` | `"rect"` | `"rect"`, `"circle"`, `"ellipse"`, `"line"`, `"path"` | Geometric primitive type to render. |
+| `fill` | `string` | `null` | Hex, RGB, RGBA | Interior fill color. |
+| `stroke` | `string` | `null` | Hex, RGB, RGBA | Border stroke color. |
+| `strokeWidth` | `number` | `0.0` | Positive number (px) | Outline stroke thickness. |
+| `d` | `string` | `null` | SVG path commands | Standard SVG path data (e.g. `"M10 10 L90 90 Z"`). Required when `kind: "path"`. |
+
+> [!NOTE]
+> When `kind: "line"` is selected, the node draws a vector line from the top-left coordinate `(0, 0)` to the bottom-right `(width, height)` of the bounding box.
+
+---
+
+## 5. `<lottie>` Node
+
+The `<lottie>` node plays Adobe After Effects Bodymovin/Lottie vector animations via Google Skia's built-in **Skottie** engine with sub-millisecond frame scrubbing. The tag `<skottie>` is an interchangeable alias.
+
+### A. Minimal Example
+
+```json
+{
+  "tag": "lottie",
+  "attrs": {
+    "src": "assets/celebration.json",
+    "speed": 1.2,
+    "loop": true
+  },
+  "style": {
+    "width": "400px",
+    "height": "400px",
+    "objectFit": "contain"
+  }
+}
+```
+
+### B. Attribute & Style Reference
+
+| Attribute | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `src` | `string` | *(required)* | Local file path, remote HTTP/HTTPS URL, raw inline JSON string, or `data:` URI. (Alias: node `content`). |
+| `speed` | `number` | `1.0` | Playback speed multiplier (`2.0` = 2× fast forward, `0.5` = slow motion). |
+| `loop` | `boolean` | `true` | When `true`, loops continuously across the node's duration. When `false`, freezes on the final frame. |
+| `objectFit` | `style` | `"contain"` | Scaling mode: `"contain"`, `"cover"`, `"fill"`, `"none"`. |
+| `opacity` | `style` | `1.0` | Node transparency. |
+| `transform`| `style` | `null` | Standard CSS transforms (`scale`, `rotate`, `translate`). |
+
+### C. Timeline Frame Scrubbing & Math
+
+The Skottie animation playhead is synchronized with the node's local timeline:
+
+$$\text{elapsed} = \text{local\_time} \times |\text{speed}|$$
+
+- **Looping (`loop: true`)**:
+  $$\text{frame} = \text{in\_point} + (\text{elapsed} \pmod{\text{duration}}) \times \text{fps}$$
+- **One-Shot (`loop: false`)**:
+  $$\text{frame} = \min\left(\text{in\_point} + \text{elapsed} \times \text{fps},\, \text{out\_point} - 0.001\right)$$
+
+---
+
+## 6. `<particles>` Node
+
+The `<particles>` node simulates 2D physics particles for celebrations, weather effects, sparks, and ambient dust.
+
+### A. Minimal Example
+
+```json
+{
+  "tag": "particles",
+  "attrs": {
+    "preset": "confetti",
+    "count": 180,
+    "origin": [0.5, 0.4],
+    "speed": 400,
+    "gravity": 650,
+    "life": 3.0,
+    "loop": true
+  },
+  "style": {
+    "position": "absolute",
+    "top": "0px",
+    "left": "0px",
+    "width": "1920px",
+    "height": "1080px"
+  }
+}
+```
+
+### B. Attribute Reference
+
+| Attribute | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `preset` | `string` | `"confetti"` | Built-in configuration: `"confetti"`, `"sparkles"`, `"snow"`, `"embers"`, `"bubbles"`. |
+| `emission` | `string` | *per preset* | `"burst"` (one-shot from an origin) or `"continuous"` (ambient volume field). |
+| `count` | `number` | `150` | Maximum concurrent particles (1 to 2000). |
+| `origin` | `[x, y]` | `[0.5, 0.35]` | Normalized emitter origin coordinates (`[0.0, 0.0]` is top-left, `[1.0, 1.0]` is bottom-right). |
+| `angle` | `number` | `-90` | Directional ejection angle in degrees (`-90` is up, `0` is right, `90` is down, `180` is left). |
+| `spread` | `number` | `55` | Ejection cone angular spread in degrees (`0` to `360`). `360` creates an omnidirectional blast. |
+| `speed` | `number` | *per preset* | Initial ejection velocity in pixels per second. |
+| `gravity` | `number` | *per preset* | Downward vertical acceleration in px/s². Negative values cause particles to float upward. |
+| `wind` | `number` | `0` | Constant horizontal acceleration in px/s² (positive pushes right, negative left). |
+| `sway` | `number` | *per preset* | Lateral sinusoidal flutter oscillation amplitude in pixels. |
+| `shapes` | `string[]` | *per preset* | Array of geometry shapes to sample: `["rect"]`, `["circle"]`, or `["rect", "circle"]`. |
+| `colors` | `string[]` | *per preset* | Palette of hex or RGB color strings cycled among particles. |
+| `size` | `number` \| `[min, max]` | *per preset* | Particle size in pixels. Either a fixed float or a random range. |
+| `life` | `number` | `3.0` | Lifespan in seconds for burst mode. |
+| `loop` | `boolean` | `false` | When `true`, loops the burst simulation every `life` seconds. (Continuous mode always loops). |
+| `twinkle` | `boolean` | `false` | Enables procedural opacity pulsing over time. |
+| `fadeIn` | `number` | `0.08` | Fade-in duration as a fraction of lifespan (0.0 to 1.0). |
+| `fadeOut` | `number` | `0.35` | Fade-out duration as a fraction of lifespan (0.0 to 1.0). |
+| `seed` | `number` | `7` | 32-bit integer seed for the Mulberry32 PRNG. |
+
+### C. Presets Breakdown
+
+| Preset | Default Emission | Default Shapes | Gravity (px/s²) | Speed (px/s) | Sway (px) | Size (px) | Twinkle |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **`confetti`** | `burst` | `["rect"]` | `600` (down) | `360` | `40` | `[5, 11]` | `false` |
+| **`sparkles`** | `continuous` | `["circle"]` | `0` (float) | `26` | `12` | `[1.5, 4]` | `true` |
+| **`snow`** | `continuous` | `["circle"]` | `0` (down) | `65` | `34` | `[2, 5]` | `false` |
+| **`embers`** | `continuous` | `["circle"]` | `-75` (rise) | `85` | `18` | `[2, 6]` | `true` |
+| **`bubbles`** | `continuous` | `["circle"]` | `-40` (rise) | `48` | `24` | `[4, 12]` | `false` |
+
+> [!NOTE]
+> `<particles>` is a pure canvas simulation node. Specifying `content` or `children` on `<particles>` is invalid and will be flagged as an error by `j2v validate`.

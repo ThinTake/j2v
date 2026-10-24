@@ -1,0 +1,311 @@
+# Timeline Grammar & DAG Solver Reference
+
+This document specifies the timeline grammar, expression syntax, Directed Acyclic Graph (DAG) resolution rules, and speech synchronization mechanisms of the J2V engine.
+
+J2V eliminates manual absolute timestamp calculations by providing a declarative, relative timeline system. Visual elements, animations, and sound effects can anchor dynamically to narration milestones and neighboring nodes.
+
+---
+
+## 1. Time Units & Formats
+
+J2V supports both absolute time formats and relative time expressions. All timeline parsers in `j2v-timeline` resolve values into fractional seconds (`f64`).
+
+### Supported Units
+
+| Unit | Suffix | Example | Seconds Conversion | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| **Seconds** | `s` | `"2.5s"`, `"0.3s"` | `value` | Standard SI seconds. |
+| **Milliseconds** | `ms` | `"500ms"`, `"150ms"` | `value / 1000.0` | Milliseconds. |
+| **Frames** | `f` | `"30f"`, `"90f"` | `value / fps` | Frame count, resolved against project `meta.fps`. At 30 fps, `30f = 1.0s`. |
+| **Minutes** | `m` | `"1m"`, `"1.5m"` | `value * 60.0` | Minutes. |
+| **Bare Number** | *(none)* | `0`, `2.5` | `value` | Implicitly treated as seconds. |
+| **SMPTE Timecode**| `:` | `"01:23.45"`, `"00:05.15"` | `mm * 60 + ss + (ff / fps)` | Minutes, seconds, and frame/subsecond timecodes. |
+
+---
+
+## 2. Relative Time Grammar
+
+Relative time expressions anchor a node's start time, end time, or animation triggers to the lifecycle of another node within the same scene.
+
+### Grammar Specification (EBNF)
+
+```ebnf
+RelativeExpr     ::= TargetId [ "@" Anchor ] [ OffsetExpr ]
+TargetId         ::= [a-zA-Z0-9_\-]+
+Anchor           ::= "start" | "end" | Percentage
+Percentage       ::= [0-9]+ ( "." [0-9]+ )? "%"
+OffsetExpr       ::= ( "+" | "-" ) Duration
+Duration         ::= Number TimeUnit
+TimeUnit         ::= "s" | "ms" | "f" | "m"
+```
+
+### Reference Anchors (`@`)
+
+If the `@<anchor>` modifier is omitted, the reference **defaults to `@end`** with zero offset (`+ 0s`).
+
+| Anchor Expression | Meaning | Evaluation Formula |
+| :--- | :--- | :--- |
+| `node_id@start` | Start of target node | `target.start` |
+| `node_id@end` | End of target node | `target.end` |
+| `node_id@50%` | Halfway point of target node | `target.start + (target.end - target.start) * 0.5` |
+| `node_id@25%` | Milestone at 25% duration | `target.start + (target.end - target.start) * 0.25` |
+| `node_id` | Shorthand for `@end` | `target.end` |
+
+### Offset Expressions (`+` / `-`)
+
+Offsets allow padding or leading triggers relative to an anchor:
+
+```json
+"start": "hero_title@start + 0.3s"
+```
+
+```json
+"start": "voiceover@end - 200ms"
+```
+
+```json
+"start": "chart_anim@50% + 15f"
+```
+
+> [!NOTE]
+> **Hyphenated IDs**: The J2V Nom time grammar parses hyphenated node IDs (such as `card-1`, `hero-title`, `narrator-en`) safely. The parser splits offsets from right to left, preventing hyphens within node names from colliding with minus operators.
+
+---
+
+## 3. Triggers & Dependency Chains (`triggerBy`)
+
+The `triggerBy` property specifies when a node begins rendering. It accepts either a single relative reference or an array of references:
+
+### Single Trigger
+
+```json
+{
+  "id": "feature_card",
+  "tag": "callout",
+  "triggerBy": "narrator@start + 0.2s"
+}
+```
+
+### Multiple Triggers (Synchronizing Parallel Branches)
+
+When multiple triggers are provided, J2V calculates the **maximum** timestamp across all satisfied dependencies (`max(trigger_1, trigger_2, ...)`). The node waits until all prerequisite events have completed:
+
+```json
+{
+  "id": "summary_card",
+  "tag": "ui-card",
+  "triggerBy": [
+    "narrator_part1@end",
+    "chart_animation@end + 0.5s",
+    "network_call_simulation@end"
+  ]
+}
+```
+
+### In-Node Animation Triggers
+
+`animations[].trigger` and `animations[].triggerBy` follow the exact same grammar. When resolved, the engine automatically rebases the absolute scene timestamp to a **node-local timestamp** (`local_time = target_time - node.start`).
+
+If an animation's `trigger` is omitted, it automatically sequences after the previous keyframed animation's end time.
+
+---
+
+## 4. Dynamic Duration Bounds (`until:`)
+
+The `until:` expression dynamically binds a node's duration so it stays on screen until another node arrives or concludes.
+
+### Grammar
+
+```ebnf
+UntilExpr        ::= "until:" TargetId [ "@" Anchor ] [ OffsetExpr ] [ "|" MinDuration ]
+MinDuration      ::= Number TimeUnit | Number
+```
+
+### Clamping Formula
+```
+target_timestamp = resolve(TargetId, Anchor) + offset
+node.end = node.start + max(target_timestamp - node.start, min_duration)
+```
+
+### Usage Examples
+
+#### 1. Hold Until Target Starts
+Remains visible until the next node starts rendering:
+```json
+{
+  "id": "step_one_card",
+  "start": "0s",
+  "duration": "until:step_two_card@start"
+}
+```
+
+#### 2. Synchronize to Narration Lifespan
+Matches the exact duration of a narration track:
+```json
+{
+  "id": "active_speaker_indicator",
+  "triggerBy": "narrator@start",
+  "duration": "until:narrator@end"
+}
+```
+
+#### 3. Fallback Minimum Duration (`|minDuration`)
+If the downstream target begins prematurely or speech finishes faster than expected, the fallback clamp ensures the element stays on screen for a readable duration:
+```json
+{
+  "id": "warning_badge",
+  "triggerBy": "auth_error@start",
+  "duration": "until:retry_button@start|2.5s"
+}
+```
+*Even if `retry_button` appears after 0.5s, `warning_badge` remains visible for at least 2.5 seconds.*
+
+---
+
+## 5. Topological DAG Solver & Cycle Detection
+
+The `j2v-timeline` crate evaluates the scene hierarchy as a Directed Acyclic Graph (DAG) using `SceneResolver`.
+
+### Resolution Pipeline
+
+```mermaid
+flowchart TD
+    RawNodes["Scene Nodes & Children"] --> Indexer["Index Nodes (Assign fallback IDs)"]
+    Indexer --> TopoStart["Resolve Starts (triggerBy / start)"]
+    TopoStart --> TopoEnd["Resolve Ends (until: / duration / narrator)"]
+    TopoEnd --> AnimRebase["Rebase In-Node Animation Triggers"]
+    AnimRebase --> SceneClamp["Compute Scene Duration & Overlap"]
+    SceneClamp --> FrameQuery["Ready for FrameState Queries"]
+```
+
+### Cycle Detection Algorithm
+
+Recursive timeline evaluation tracks active nodes in a recursion set `computing`:
+1. When resolving `node_a.start`, `SceneResolver` inserts `"node_a:start"` into `computing`.
+2. If `node_a` references `node_b@end`, resolution shifts to `node_b`.
+3. If `node_b` references `node_a@start`, the solver encounters `"node_a:start"` while already present in `computing`.
+4. The solver aborts immediately and emits `TimelineError::CycleDetected`:
+   ```
+   Circular time reference detected in scene 'scene_1': dependency cycle involving node 'node_a'
+   ```
+
+### Scene Duration & Transition Clamping
+
+Scene boundaries are resolved deterministically:
+1. **Natural Scene Duration**: Evaluated as `max(node_end_0, node_end_1, ..., 1.0s)`.
+2. **Explicit Scene Duration**: When `scene.duration` is declared, it overrides the natural duration.
+3. **Transition Overlap Clamping**: Transition overlap windows between adjacent scenes are clamped to protect scene contents:
+   $$\text{overlap} = \min(\text{transition.duration},\ 0.5 \times \text{prev\_scene.duration},\ 0.5 \times \text{curr\_scene.duration})$$
+   This guarantees that an aggressive transition can never swallow an entire short scene or rewind backwards into earlier scenes.
+
+---
+
+## 6. Narration Synchronization Engine
+
+Narration is a first-class timeline anchor in J2V. Visuals do not hardcode absolute timings for script lines; instead, visual timings adapt to spoken speech.
+
+```mermaid
+flowchart LR
+    Script["Script Text & Pace"] --> BranchA{"Mode"}
+    BranchA -->|Offline Pre-flight| PaceEst["Reading Pace Estimator (150 WPM)"]
+    BranchA -->|Render Pipeline| WavSynth["TTS Synthesizer (Sarvam / Supertonic)"]
+    WavSynth --> WavHeader["Read Sample-Accurate WAV Header"]
+    PaceEst --> InjectDAG["Inject Exact Seconds into _tts_duration"]
+    WavHeader --> InjectDAG
+    InjectDAG --> ShiftDownstream["Downstream Nodes Automatically Shift in DAG"]
+```
+
+### 1. Pre-Flight Reading Pace Estimation
+When running offline duration checks (`j2v duration` or `j2v validate`), J2V estimates speech duration using standard conversational pace:
+- **Baseline**: 150 words per minute (2.5 words per second).
+- **Formula**:
+  $$\text{duration} = \max\left(0.6,\ \frac{\text{word\_count}}{2.5 \times \text{clamp}(\text{pace}, 0.2, 5.0)}\right)$$
+
+### 2. Runtime WAV Audio Reconciliation
+When rendering or running TTS synthesis:
+1. J2V synthesizes or loads cached PCM audio from `.j2v/cache/tts/`.
+2. `read_wav_file_duration` inspects the WAV format header and sample frame count:
+   $$\text{duration} = \frac{\text{total\_pcm\_samples}}{\text{sample\_rate}}$$
+3. The sample-accurate duration is injected into `node.attrs["_tts_duration"]` and `node.duration`.
+4. The DAG solver executes with the exact audio duration. Downstream nodes (`voice@end + 0.3s`, `until:voice@end`) automatically re-anchor with millisecond accuracy.
+
+---
+
+## 7. Concrete Grammar Examples
+
+### Example 1: Sequential Feature Callouts
+Three cards appearing sequentially after a narrator introduces them:
+
+```json
+[
+  {
+    "id": "voice",
+    "tag": "narrator",
+    "start": "0s",
+    "attrs": {
+      "text": "First, explore our dashboard. Next, check analytics. Finally, configure settings.",
+      "lang": "en"
+    }
+  },
+  {
+    "id": "card_1",
+    "tag": "callout",
+    "triggerBy": "voice@start + 0.2s",
+    "duration": "until:card_2@start|1.5s",
+    "attrs": { "title": "Dashboard" }
+  },
+  {
+    "id": "card_2",
+    "tag": "callout",
+    "triggerBy": "voice@35%",
+    "duration": "until:card_3@start|1.5s",
+    "attrs": { "title": "Analytics" }
+  },
+  {
+    "id": "card_3",
+    "tag": "callout",
+    "triggerBy": "voice@70%",
+    "duration": "until:voice@end + 1.0s",
+    "attrs": { "title": "Settings" }
+  }
+]
+```
+
+### Example 2: Synchronized Waveform & Captions
+Visualizer and subtitles tied directly to narration:
+
+```json
+[
+  {
+    "id": "speaker",
+    "tag": "narrator",
+    "start": "0.5s",
+    "attrs": {
+      "text": "Native Skia rasterization guarantees sub-millisecond frame rendering.",
+      "lang": "en",
+      "voice": "M1"
+    }
+  },
+  {
+    "id": "wave_vis",
+    "tag": "waveform",
+    "triggerBy": "speaker@start",
+    "duration": "until:speaker@end",
+    "attrs": {
+      "audioId": "speaker",
+      "bars": 40,
+      "color": "#38bdf8"
+    }
+  },
+  {
+    "id": "subtitles",
+    "tag": "captions",
+    "triggerBy": "speaker@start",
+    "duration": "until:speaker@end",
+    "attrs": {
+      "audioId": "speaker",
+      "highlightColor": "#f59e0b"
+    }
+  }
+]
+```

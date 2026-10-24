@@ -1,0 +1,585 @@
+# Project Schema Reference
+
+This document provides the complete, authoritative specification for the J2V (JSON-to-Video) root `Project` schema. It defines all top-level properties, metadata configurations, scene hierarchies, reusable node templates, font definitions, audio tracks, and variable substitution mechanisms.
+
+All JSON keys follow standard **`camelCase`** notation.
+
+---
+
+## Root Project Object
+
+The root of every `.json` file passed to J2V represents a `Project`.
+
+```json
+{
+  "$schema": "https://json.j2v.dev/v1/project.json",
+  "version": "1.0",
+  "meta": {
+    "title": "Product Walkthrough",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#0b0f19"
+  },
+  "variables": {
+    "primaryColor": "#60a5fa",
+    "brandName": "Acme Cloud"
+  },
+  "fonts": [
+    "Inter",
+    {
+      "family": "JetBrains Mono",
+      "src": "fonts/JetBrainsMono-Regular.ttf",
+      "weights": [400, 700]
+    }
+  ],
+  "audio": [
+    {
+      "id": "bgm",
+      "src": "audio/ambient-tech.mp3",
+      "volume": 0.25,
+      "loop": true
+    }
+  ],
+  "tts": {
+    "defaultService": "supertonic",
+    "languages": {
+      "hi-IN": "sarvam"
+    }
+  },
+  "scenes": [
+    {
+      "id": "scene_intro",
+      "duration": "5s",
+      "nodes": []
+    }
+  ],
+  "outro": {
+    "preset": "fadeToBlack",
+    "duration": "1s"
+  }
+}
+```
+
+### Root Properties
+
+| Property | Type | Default | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `version` | `string` | `"1.0"` | No | Project specification version. |
+| `meta` | `ProjectMeta` | *(defaults)* | No | Core video rendering properties (canvas size, framerate, title, root styling). |
+| `variables` | `object` | `{}` | No | Key-value dictionary used for `${var}` and `$var` string substitutions across the entire AST. |
+| `fonts` | `FontDefinition[]` | `[]` | No | Font family declarations, local font file paths, and font weights/styles. |
+| `audio` | `ProjectAudioTrack \| ProjectAudioTrack[]` | `None` | No | Global timeline audio tracks (such as background music or global voiceovers). |
+| `tts` | `TtsConfig` | `None` | No | Configuration and language routing for text-to-speech providers (Sarvam AI, Supertonic 3). |
+| `templates` | `object` | `{}` | No | Reusable component registrations mapping custom tags to JSON template files and companion scripts. |
+| `scenes` | `(Scene \| SceneReference)[]` | `[]` | **Yes** | Ordered array of scenes rendered sequentially on the master timeline. Must contain at least one scene. |
+| `outro` | `SceneTransition` | `None` | No | End-of-video transition cut blending from the final scene into the project background. |
+
+---
+
+## `ProjectMeta`
+
+Configures the raster output canvas, framerate, title, and default cascading styles.
+
+```json
+{
+  "title": "Quarterly Earnings Report",
+  "width": 1920,
+  "height": 1080,
+  "fps": 60,
+  "background": "#0d1117",
+  "rootFontSize": "18px",
+  "rootColor": "#f0f6fc"
+}
+```
+
+| Property | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `title` | `string` | `"j2v_video"` | Project title metadata used in logging, reports, and container headers. |
+| `width` | `integer` | `1920` | Canvas width in pixels. Must be positive. |
+| `height` | `integer` | `1080` | Canvas height in pixels. Must be positive. |
+| `fps` | `integer` | `30` | Framerate in frames per second. Governs frame-quantization and `f` time units. |
+| `background` | `string` | `"#000000"` | Canvas background color. Supports 3/6/8-character hex (`#rgb`, `#rrggbb`, `#rrggbbaa`), `rgb()`, `rgba()`, `hsl()`, `hsla()`, or `"transparent"`. |
+| `rootFontSize` | `number \| string` | `16.0` | Base font size used to resolve `rem` units and the root `em` cascade. Accepts a positive number (e.g. `18`) or pixel string (`"18px"`). |
+| `rootColor` | `string` | `"#ffffff"` | Root text color inherited by text nodes (`text`, `callout`, `table`, etc.) that do not explicitly declare `style.color`. |
+| `tts` | `TtsConfig` | `None` | Alternate location for TTS provider configuration (fallback if omitted at the project root). |
+
+> [!NOTE]
+> When rendering transparent alpha-channel videos (`j2v render --alpha -o output.webm`), set `meta.background` to `"transparent"`. Transparent output requires the WebM container (`libvpx-vp9`).
+
+---
+
+## `variables`
+
+The `variables` map provides declarative string templating across the entire project AST.
+
+```json
+{
+  "variables": {
+    "accent": "#38bdf8",
+    "apiUrl": "https://api.example.com",
+    "brand": "J2V Engine",
+    "padding": "24px"
+  }
+}
+```
+
+### Substitution Rules
+1. Variables are substituted at project load time before schema validation, timeline DAG construction, and style cascading.
+2. Both `${key}` and bare `$key` tokens are replaced within all string values in the AST.
+3. Nested variable definitions support both primitive values (`"key": "value"`, `"key": 42`) and object notation (`"key": { "value": "value" }`).
+4. Variable substitution applies to all child elements, including external modular scene files referenced via `$ref` / `src`.
+
+---
+
+## `fonts[]`
+
+The `fonts` array registers fonts available to Skia's SkParagraph layout and text-shaping engine.
+
+Fonts can be declared either as a bare string (for system-installed font families) or as a structured object:
+
+### String Shorthand
+```json
+"fonts": ["Inter", "Roboto", "Consolas"]
+```
+
+### Custom Font Object
+```json
+{
+  "family": "Fira Code",
+  "src": "assets/fonts/FiraCode-Regular.ttf",
+  "weights": [400, 700],
+  "styles": ["normal", "italic"]
+}
+```
+
+| Property | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `family` | `string` | *(required)* | Name of the font family referenced in `style.fontFamily`. |
+| `src` | `string` | `None` | Path to a TrueType (`.ttf`) or OpenType (`.otf`) font file relative to the project directory. |
+| `weight` | `integer` | `None` | Single numeric font weight (e.g. `400`, `700`). |
+| `weights` | `integer[]` | `None` | Array of supported numeric font weights. |
+| `style` | `string` | `None` | Single font style variant (`"normal"`, `"italic"`, `"oblique"`). |
+| `styles` | `string[]` | `None` | Array of supported font style variants. |
+
+---
+
+## `audio[]` (Project-Level Tracks)
+
+Project-level audio tracks run on the global timeline across scenes. The `audio` property accepts either a single track object or an array of track objects.
+
+```json
+{
+  "audio": [
+    {
+      "id": "background-music",
+      "src": "assets/audio/soundtrack.mp3",
+      "start": "0s",
+      "duration": "60s",
+      "volume": 0.35,
+      "pan": 0.0,
+      "loop": true,
+      "offset": 5.0,
+      "muted": false
+    }
+  ]
+}
+```
+
+| Property | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | `string` | `None` | Unique identifier for the audio track. |
+| `src` | `string` | *(required)* | Audio asset source: relative file path, absolute path, HTTP/HTTPS URL, or `data:audio/...;base64,...` URI. |
+| `start` | `number \| string` | `0.0` | Global timeline start time. Accepts seconds (`1.5`), seconds string (`"1.5s"`), milliseconds (`"1500ms"`), or frames (`"45f"`). |
+| `duration` | `number \| string` | *(total video)* | Playback duration. Defaults to the total computed project duration if omitted. |
+| `volume` | `number` | `1.0` | Linear volume gain clamped to `[0.0, 1.0]`. |
+| `pan` | `number` | `0.0` | Equal-power stereo panning from `-1.0` (hard left) to `1.0` (hard right). |
+| `loop` | `boolean` | `false` | When `true`, loops the audio clip until `duration` is reached. |
+| `offset` | `number` | `0.0` | Skip offset in seconds into the source audio asset before beginning playback. |
+| `muted` | `boolean` | `false` | When `true`, mutes the track completely (equivalent to volume `0.0`). |
+
+---
+
+## `tts`
+
+Configures the pluggable multi-provider Text-to-Speech subsystem. `<narrator>` nodes use these settings to route speech synthesis requests.
+
+```json
+{
+  "tts": {
+    "defaultService": "supertonic",
+    "languages": {
+      "hi-IN": "sarvam",
+      "hi": "sarvam",
+      "bn-IN": "sarvam",
+      "en": "supertonic"
+    },
+    "sarvam": {
+      "apiKey": "sk_live_...",
+      "model": "bulbul:v4-flash",
+      "speaker": "aparna_hi_customer",
+      "timeout": 30000
+    },
+    "supertonic": {
+      "endpoint": "http://127.0.0.1:7788/v1/tts",
+      "timeout": 30000
+    },
+    "cacheDir": ".j2v/cache/tts",
+    "noCache": false
+  }
+}
+```
+
+| Property | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `defaultService` | `string` | `"supertonic"` | Fallback provider ID (`"supertonic"` or `"sarvam"`) when a language is unmapped. |
+| `languages` | `object` | `{}` | Map of BCP-47 language tags or ISO codes to provider IDs (`{"hi-IN": "sarvam", "en": "supertonic"}`). |
+| `sarvam` | `SarvamConfig` | `None` | Options for Sarvam AI (Indic language neural TTS). |
+| `supertonic` | `SupertonicConfig` | `None` | Options for Supertonic 3 (local multilingual neural TTS). |
+| `cacheDir` | `string` | `".j2v/cache/tts"` | Disk directory for storing synthesized `.wav` files. |
+| `noCache` | `boolean` | `false` | When `true`, bypasses disk caching and forces network re-synthesis on every run. |
+
+### `SarvamConfig`
+
+| Property | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `apiKey` | `string` | `None` | Sarvam AI API subscription key (can also be supplied via `SARVAM_API_KEY` environment variable). |
+| `baseUrl` | `string` | `"https://api.sarvam.ai"` | Base API endpoint URL. |
+| `model` | `string` | `"bulbul:v4-flash"` | Synthesis model (`"bulbul:v4-flash"` for v4 conversational personas, `"bulbul:v3"` for classic voices). |
+| `speaker` | `string` | *(per-language)* | Default speaker voice identifier (e.g. `"aparna_hi_customer"`, `"simran_en_customer"`). |
+| `pace` | `number` | `1.0` | Default speech rate multiplier. |
+| `outputAudioCodec` | `string` | `"wav"` | Audio format returned by the API (`"wav"`). |
+| `timeout` | `integer` | `30000` | HTTP request timeout in milliseconds. |
+
+### `SupertonicConfig`
+
+| Property | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `endpoint` | `string` | `"http://127.0.0.1:7788/v1/tts"` | Local or remote Supertonic daemon endpoint URL (can also be supplied via `SUPERTONIC_ENDPOINT`). |
+| `timeout` | `integer` | `30000` | HTTP request timeout in milliseconds. |
+
+---
+
+## `templates`
+
+Registers reusable custom components that expand into primitive AST nodes at project load time.
+
+```json
+{
+  "templates": {
+    "ui-card": "components/ui-card.json",
+    "leaderboard": {
+      "src": "components/leaderboard.json",
+      "script": "components/leaderboard.rhai"
+    }
+  }
+}
+```
+
+| Syntax | Type | Description |
+| :--- | :--- | :--- |
+| String shorthand | `string` | Path to component JSON file relative to the project. If a sibling `.rhai` file with the same stem exists, it is loaded automatically. |
+| Detailed object | `{ src, script? }` | Explicit path to the component JSON definition and optional companion Rhai script. |
+
+---
+
+## `scenes[]`
+
+The `scenes` array defines the visual and temporal chapters of the video. Elements within a scene are positioned and animated in scene-local time (`0s` relative to scene start).
+
+A scene item can be defined **inline** or as an **external reference** to a separate modular JSON file.
+
+### Inline Scene Object
+
+```json
+{
+  "id": "scene_features",
+  "duration": "8.5s",
+  "background": "#1e293b",
+  "transition": {
+    "preset": "blinds",
+    "duration": "0.8s",
+    "count": 12,
+    "direction": "vertical"
+  },
+  "nodes": []
+}
+```
+
+| Property | Type | Default | Required | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `id` | `string` | — | **Yes** | Unique scene identifier across the project. Must not contain whitespace. |
+| `duration` | `string` | *(auto)* | No | Fixed scene duration (e.g. `"6s"`, `"180f"`, `"00:06.00"`). When omitted, the scene duration automatically equals the maximum end time of its contained nodes. |
+| `background` | `string` | *(project bg)* | No | Scene background color or gradient. Overrides `meta.background` for the lifespan of this scene. |
+| `transition` | `SceneTransition` | *(cut/fade)* | No | Cut transition governing the entrance into this scene from the previous scene. |
+| `nodes` | `Node[]` | `[]` | No | Hierarchical array of visual, media, and narration nodes rendered within the scene. |
+
+### External Scene Reference (`SceneReference`)
+
+To split large video projects into clean, maintainable files, scenes can reference external JSON files:
+
+```json
+{
+  "$ref": "scenes/01-intro.json",
+  "id": "scene_intro_override",
+  "duration": "7s"
+}
+```
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `$ref` *(or `src`)* | `string` | Path to the scene JSON file relative to the root project file. |
+| `id` | `string` | *(Optional)* Override the scene ID declared inside the referenced file. |
+| `duration` | `string` | *(Optional)* Override the duration declared inside the referenced file. |
+| `background` | `string` | *(Optional)* Override the background color. |
+| `transition` | `SceneTransition` | *(Optional)* Override the entrance transition. |
+
+> [!TIP]
+> Use the CLI command `j2v bundle project.json -o bundled.json` to inline all referenced scene files into a single standalone JSON file, or `j2v split project.json -d scenes/` to decompose a monolithic file into modular scenes.
+
+---
+
+## `SceneTransition`
+
+Defines the cut or blend between scenes. J2V enforces a single cut model: the incoming scene's `transition` dictates how it replaces the outgoing scene.
+
+```json
+{
+  "preset": "diagonalWipe",
+  "duration": "0.6s",
+  "easing": "easeInOut",
+  "angle": 45.0,
+  "feather": 0.2
+}
+```
+
+### Transition Properties
+
+| Property | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `preset` | `string` | `"fade"` | Cut preset name. Case-sensitive camelCase (see table below). |
+| `duration` | `string` | `"0.5s"` | Cut overlap window in seconds (e.g. `"0.8s"`, `"24f"`). Automatically clamped to at most half of the shorter adjacent scene duration. |
+| `easing` | `string` | *(preset default)* | Easing function applied across the 0..1 progress: `linear`, `ease`, `easeIn`, `easeOut`, `easeInOut`, or `cubic-bezier(x1, y1, x2, y2)`. |
+| `count` | `integer` | *(preset default)* | Slat count for `blinds` (default `8`, clamped `2..64`), slice count for `glitch` (default `24`, clamped `4..128`), or droplet count for `liquidDrops` (default `7`, clamped `1..64`). |
+| `angle` | `number` | `45.0` | Direction of travel in degrees for `diagonalWipe`. |
+| `feather` | `number` | `0.15` | Edge softness for wipe and brush masks, clamped `0.0` (hard edge) to `1.0` (diffuse edge). |
+| `direction` | `string` | `"horizontal"` | Axis orientation for `blinds` and `glitch` slices: `"horizontal"` or `"vertical"`. |
+| `intensity` | `number` | `0.7` | Effect strength clamped `0.0..1.0` for `glitch` displacement and `liquidStreaks` turbulence. |
+| `seed` | `integer` | *(hash of id)* | Deterministic 64-bit PRNG seed for procedural noise and brush masks. Defaults to the FNV-1a hash of the scene ID for frame-reproducible renders. |
+
+### Supported Transition Presets
+
+| Preset | Blend Type | Default Easing | Description |
+| :--- | :--- | :--- | :--- |
+| `cut` | Hard cut | `linear` | Instantaneous cut with zero blend overlap. |
+| `fade` *(alias `crossfade`)* | Alpha blend | `easeInOut` | Standard linear crossfade between outgoing and incoming scenes. |
+| `dissolve` | Alpha dissolve | `easeOut` | Smooth additive dissolve. |
+| `fadeToBlack` | Color dip | `easeInOut` | Dips outgoing scene to black, then reveals incoming scene from black. |
+| `slideLeft` | Transform | `easeInOut` | Slides incoming scene in from the right over outgoing scene. |
+| `slideRight` | Transform | `easeInOut` | Slides incoming scene in from the left over outgoing scene. |
+| `slideUp` | Transform | `easeInOut` | Slides incoming scene in from the bottom upwards. |
+| `slideDown` | Transform | `easeInOut` | Slides incoming scene in from the top downwards. |
+| `wipeLeft` | Mask | `easeInOut` | Soft-edged horizontal linear wipe traveling right-to-left. |
+| `wipeRight` | Mask | `easeInOut` | Soft-edged horizontal linear wipe traveling left-to-right. |
+| `wipeUp` | Mask | `easeInOut` | Soft-edged vertical linear wipe traveling bottom-to-top. |
+| `wipeDown` | Mask | `easeInOut` | Soft-edged vertical linear wipe traveling top-to-bottom. |
+| `diagonalWipe` *(alias `wipeDiagonal`)* | Mask | `easeInOut` | Soft-edged diagonal linear wipe traveling at specified `angle`. |
+| `zoomIn` | Transform | `easeInOut` | Scales incoming scene up from center while outgoing scene scales down. |
+| `zoomOut` | Transform | `easeInOut` | Scales incoming scene down into view from oversized canvas. |
+| `blinds` | Procedural Mask | `easeInOut` | Venetian-blind rotating slats (`count`, `direction`). |
+| `pixelate` | Procedural Mosaic| `easeOut` | Mosaic block pixelation dissolve. |
+| `paintBrush` | Procedural Mask | `easeInOut` | Procedural artistic paint-stroke reveal mask. |
+| `liquidStreaks` | Distortion Mask | `easeInOut` | Vertical streak distortion turbulence settle. |
+| `liquidDrops` | Procedural Mask | `easeInOut` | Expanding circular droplet reveal ripples (`count`). |
+| `glitch` | Channel Displacement| `linear` | RGB-split slice horizontal displacement with analog noise punch. |
+| `glitchReveal` | Channel Displacement| `linear` | Glitch displacement resolving into a crisp incoming frame. |
+| `pageTurn` | 2.5D Curl | `easeInOut` | Corner-curl page turn simulation with drop-shadow and backface. |
+
+---
+
+## `Node`
+
+Every visual item, media playback element, text block, or narration anchor within a scene is a `Node`. Nodes form a hierarchical tree.
+
+```json
+{
+  "id": "hero_title",
+  "tag": "text",
+  "start": "0.5s",
+  "duration": "4s",
+  "content": "Autonomous Video Generation",
+  "style": {
+    "left": "100px",
+    "top": "160px",
+    "fontSize": "48px",
+    "fontWeight": "bold",
+    "color": "#ffffff"
+  },
+  "animationIn": {
+    "preset": "fadeInUp",
+    "duration": "0.6s",
+    "easing": "easeOut"
+  },
+  "animationOut": {
+    "preset": "fadeOut",
+    "duration": "0.4s"
+  }
+}
+```
+
+### Core Node Properties
+
+| Property | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `tag` | `string` | *(required)* | Node tag type (e.g. `"text"`, `"rect"`, `"circle"`, `"image"`, `"video"`, `"audio"`, `"narrator"`, `"code"`, `"rich-code"`, `"table"`, `"terminal"`, `"chart"`, `"qrcode"`, `"callout"`, `"particles"`, `"lottie"`, `"typst"`, `"3d"`). |
+| `id` | `string` | `None` | Optional identifier for timeline targeting, relative anchors, and animation chaining. |
+| `start` | `string` | `"0s"` | Node start time. Supports absolute times (`"1.5s"`, `"45f"`) or relative anchors (`"otherNode@end + 0.2s"`). |
+| `duration` | `string` | *(auto/scene)*| Node duration. Supports absolute times or dynamic duration bounds (`"until:otherNode@start\|1.5s"`). Visual nodes without an explicit end default to extending through the scene duration. |
+| `end` | `string` | `None` | Absolute or relative end timestamp (alternative to declaring `duration`). |
+| `triggerBy` | `string \| string[]` | `None` | Reference expression or array of expressions triggering node start (e.g. `"narrator@start"`). |
+| `content` | `string` | `None` | Text content for text, code, callout, and terminal nodes. |
+| `attrs` | `object` | `{}` | Tag-specific attributes (e.g. `src`, `volume`, `code`, `lang`, `theme`, `radius`). |
+| `style` | `Style` | `{}` | CSS-like styling properties (dimensions, positions, Flexbox, Grid, colors, borders, shadows, transforms). |
+| `animationIn` | `AnimationIn` | `None` | Entrance animation preset (e.g. `"fadeIn"`, `"slideInLeft"`, `"zoomIn"`). |
+| `animationOut` | `AnimationOut` | `None` | Exit animation preset (e.g. `"fadeOut"`, `"slideOutRight"`). |
+| `animations` | `PropertyAnimation[]` | `[]` | Keyframed property animations interpolating style values across the node lifespan. |
+| `children` | `Node[]` | `[]` | Nested child nodes layout-computed via Taffy. |
+| `slot` | `string` | `None` | Named `<slot>` target when instantiating a reusable template. |
+| `onFrame` | `string` | `None` | Rhai script expression compiled at load time and pre-baked per active frame. Workers never execute Rhai during rendering. |
+
+---
+
+## Complete Project Example
+
+The following is a complete, production-ready, multi-scene J2V project utilizing variables, fonts, audio, transitions, and relative narration chaining:
+
+```json
+{
+  "$schema": "https://json.j2v.dev/v1/project.json",
+  "version": "1.0",
+  "meta": {
+    "title": "J2V Product Announcement",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#090d16",
+    "rootFontSize": 16,
+    "rootColor": "#ffffff"
+  },
+  "variables": {
+    "primaryColor": "#38bdf8",
+    "cardBackground": "#1e293b",
+    "appTitle": "J2V Video Engine"
+  },
+  "fonts": [
+    "Inter",
+    {
+      "family": "JetBrains Mono",
+      "src": "fonts/JetBrainsMono-Regular.ttf",
+      "weights": [400, 700]
+    }
+  ],
+  "audio": [
+    {
+      "id": "soundtrack",
+      "src": "audio/ambient-synth.mp3",
+      "start": "0s",
+      "volume": 0.2,
+      "loop": true
+    }
+  ],
+  "tts": {
+    "defaultService": "supertonic",
+    "languages": {
+      "hi-IN": "sarvam"
+    },
+    "sarvam": {
+      "model": "bulbul:v4-flash"
+    },
+    "supertonic": {
+      "endpoint": "http://127.0.0.1:7788/v1/tts"
+    }
+  },
+  "scenes": [
+    {
+      "id": "scene_title",
+      "duration": "4s",
+      "background": "#090d16",
+      "transition": {
+        "preset": "fade",
+        "duration": "0.5s"
+      },
+      "nodes": [
+        {
+          "id": "title_text",
+          "tag": "text",
+          "start": "0.3s",
+          "duration": "3.5s",
+          "content": "${appTitle}",
+          "style": {
+            "left": "100px",
+            "top": "460px",
+            "fontSize": "64px",
+            "fontWeight": "bold",
+            "color": "${primaryColor}",
+            "letterSpacing": 2
+          },
+          "animationIn": {
+            "preset": "fadeInUp",
+            "duration": "0.8s",
+            "easing": "easeOut"
+          }
+        }
+      ]
+    },
+    {
+      "id": "scene_features",
+      "background": "#0f172a",
+      "transition": {
+        "preset": "diagonalWipe",
+        "duration": "0.8s",
+        "angle": 45.0,
+        "feather": 0.2
+      },
+      "nodes": [
+        {
+          "id": "narration_features",
+          "tag": "narrator",
+          "start": "0.4s",
+          "attrs": {
+            "text": "Experience broadcast quality rendering built natively in Rust without headless browsers.",
+            "lang": "en",
+            "voice": "M1",
+            "pace": 1.0
+          }
+        },
+        {
+          "id": "feature_card",
+          "tag": "callout",
+          "triggerBy": "narration_features@start + 0.2s",
+          "duration": "until:narration_features@end",
+          "attrs": {
+            "title": "Ultra-Fast Rendering",
+            "message": "Direct Skia rasterization delivers sub-second rendering throughput.",
+            "preset": "success"
+          },
+          "style": {
+            "left": "100px",
+            "top": "240px",
+            "width": "800px",
+            "backgroundColor": "${cardBackground}"
+          },
+          "animationIn": {
+            "preset": "zoomIn",
+            "duration": "0.5s"
+          }
+        }
+      ]
+    }
+  ],
+  "outro": {
+    "preset": "fadeToBlack",
+    "duration": "1.0s"
+  }
+}
+```

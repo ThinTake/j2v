@@ -314,7 +314,7 @@ and now honour `"background": "transparent"` instead of painting black.
   - Packaged as an independent dynamic extension (`libj2v_math.so` / `j2v_math.dll` / `libj2v_math.dylib`) loaded at runtime via `libloading` on demand. The core `j2v` binary has **zero** static or dynamic link-time dependencies on Typst.
   - Supports scaling modes (`attrs.fit`: `"contain"`, `"cover"`, `"fill"`, `"none"`), CSS styling (`color`, `fontSize`, `backgroundColor`, `borderRadius`, `padding`, `border`), and intrinsic Taffy layout measurements.
   - Resilient fallback: renders a stylized card if the dynamic extension is not installed or if an equation contains syntax errors.
-  - See [`docs/typst-node.md`](docs/typst-node.md) and [`examples/typst-math-demo.json`](examples/typst-math-demo.json).
+  - See [`docs/reference/nodes/math-and-3d.md`](docs/reference/nodes/math-and-3d.md) and [`examples/typst-math-demo.json`](examples/typst-math-demo.json).
 - **3D Animation &amp; Models (`<3d>`):**
   - Hardware-accelerated offscreen 3D rendering pipeline powered by WGPU and Kiss3d.
   - Packaged as an independent dynamic extension (`libj2v_3d.so` / `j2v_3d.dll` / `libj2v_3d.dylib`) loaded at runtime on demand. The core `j2v` binary has **zero** static or dynamic link-time dependencies on Kiss3d or WGPU.
@@ -322,14 +322,14 @@ and now honour `"background": "transparent"` instead of painting black.
   - **Procedural Timeline Math Animations**: Evaluates dynamic mathematical expressions in rotation and position (`sin(time * N)`, `cos(time * N)`, `time * 60`) per frame.
   - **Declarative Primitives &amp; glTF/GLB Models**: Supports cubes, spheres, cylinders, cones, custom triangle meshes, and external `.glb`/`.gltf` model files with skeletal animation timeline synchronization.
   - Resilient fallback: renders an isometric 3D wireframe preview card if the extension is missing or unaccelerated.
-  - See [`docs/3d-node.md`](docs/3d-node.md) and [`examples/3d-demo.json`](examples/3d-demo.json).
+  - See [`docs/reference/nodes/math-and-3d.md`](docs/reference/nodes/math-and-3d.md) and [`examples/3d-demo.json`](examples/3d-demo.json).
 - **Deterministic 2D Particles (`<particles>`):**
   - Pure Mulberry32 PRNG mathematical simulation strictly mirroring the JavaScript engine for 100% frame-scrubbing repeatability.
   - 5 built-in presets (`confetti`, `sparkles`, `snow`, `embers`, `bubbles`), burst &amp; continuous emission, directional physics (angle, spread, gravity, wind, sway), and custom shapes (`rect`, `circle`).
-  - See [`docs/particles-node.md`](docs/particles-node.md) and [`examples/particles-demo.json`](examples/particles-demo.json).
+  - See [`docs/reference/nodes/graphics-and-fx.md`](docs/reference/nodes/graphics-and-fx.md) and [`examples/particles-demo.json`](examples/particles-demo.json).
 - **Interactive Terminal Emulator (`<terminal>`):**
   - Simulated human typing workflows, asciicast `.cast` replay streams, macOS window chrome with traffic light controls, bundled `Noto Sans Mono` variable typography, and full 16/256/24-bit Truecolor ANSI formatting.
-  - See [`docs/terminal-node.md`](docs/terminal-node.md) and [`examples/terminal-demo.json`](examples/terminal-demo.json).
+  - See [`docs/reference/nodes/code-and-terminal.md`](docs/reference/nodes/code-and-terminal.md) and [`examples/terminal-demo.json`](examples/terminal-demo.json).
 - **HTML Vocabulary &amp; Block Semantics:**
   - **Tables (`<table>`)**: Full HTML table model support (`thead`, `tbody`, `tfoot`, `tr`, `th`, `td`, `caption`, `colgroup`, `col`) with auto/fixed column sizing, cell spanning (`colspan`, `rowspan`), borders, and padding. Note: `<col span="...">` is inert in the native engine; column spanning should be specified via `colspan` on cell elements (`<th>` / `<td>`).
   - **Horizontal Dividers (`<hr>`)**: Paints a full-width divider bar according to border and background styling.
@@ -337,25 +337,17 @@ and now honour `"background": "transparent"` instead of painting black.
   - **Emphasis Blocks (`<strong>`, `<em>`)**: Render as block text containers without automatic font weight/style overrides (specify `style.fontWeight: 700` or `style.fontStyle: "italic"` on the block, or use inline markup spans `<strong>...</strong>` / `<em>...</em>` inside text content).
   - **Implement-on-Demand Tags**: Tags outside the supported 54-tag vocabulary (such as `pre`, `blockquote`, `figure`, `figcaption`, `section`, `br`, `void`) intentionally emit validation warnings as part of the deliberate implement-on-demand backlog.
 
-### Documentation Guides Directory (`docs/`)
+### Documentation Suite (docs/)
 
-Comprehensive guides, API specifications, and code samples are available for all engine nodes:
+The documentation is organized following the [Diátaxis framework](https://diataxis.fr/) across four structured quadrants. Visit the complete [Documentation Portal (docs/README.md)](docs/README.md):
 
-
-| Node Family                     | Tags                                                                               | Documentation Guide                                                                                                                                                                                |
-| :------------------------------- | :---------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Typography**                  | `h1`–`h6`, `p`, `span`, `text`, `strong`, `em`                                     | [`docs/text-node.md`](docs/text-node.md)                                                                                                                                                           |
-| **Containers &amp; Layout**     | `div`, `flex`, `row`, `grid`, `hr`, `ul`, `ol`, `li`                               | [`docs/layout-containers.md`](docs/layout-containers.md)                                                                                                                                           |
-| **Tables**                      | `table`, `thead`, `tbody`, `tfoot`, `caption`, `colgroup`, `col`, `tr`, `th`, `td` | [`docs/table-node.md`](docs/table-node.md)                                                                                                                                                         |
-| **Code &amp; CLI**              | `rich-code`, `terminal`                                                            | [`docs/rich-code-node.md`](docs/rich-code-node.md), [`docs/terminal-node.md`](docs/terminal-node.md)                                                                                               |
-| **Data &amp; Metrics**          | `chart`, `kpi`, `counter`, `progress`, `ticker`                                    | [`docs/chart-node.md`](docs/chart-node.md), [`docs/counter-node.md`](docs/counter-node.md), [`docs/progress-node.md`](docs/progress-node.md), [`docs/ticker-node.md`](docs/ticker-node.md)         |
-| **Vector &amp; Graphics**       | `qrcode`, `svg`, `shape`, `lottie`, `particles`                                    | [`docs/qrcode-node.md`](docs/qrcode-node.md), [`docs/svg-shape-node.md`](docs/svg-shape-node.md), [`docs/lottie-node.md`](docs/lottie-node.md), [`docs/particles-node.md`](docs/particles-node.md) |
-| **Math &amp; 3D**               | `math`, `typst`, `3d`                                                              | [`docs/typst-node.md`](docs/typst-node.md), [`docs/3d-node.md`](docs/3d-node.md)                                                                                                                   |
-| **Media &amp; Audio**           | `img`, `video`, `audio`, `waveform`, `captions`, `narrator`                        | [`docs/media-nodes.md`](docs/media-nodes.md), [`docs/waveform-node.md`](docs/waveform-node.md), [`docs/captions-node.md`](docs/captions-node.md), [`docs/narrator-node.md`](docs/narrator-node.md) |
-| **Interactive &amp; FX**        | `camera`, `cursor`, `callout`, `compare`                                           | [`docs/camera-node.md`](docs/camera-node.md), [`docs/cursor-node.md`](docs/cursor-node.md), [`docs/callout-node.md`](docs/callout-node.md), [`docs/compare-node.md`](docs/compare-node.md)         |
-| **Scene Transitions**           | —                                                                                  | [`docs/scene-transitions.md`](docs/scene-transitions.md)                                                                                                                                           |
-| **Styling &amp; CSS Reference** | `style` block (all 132 CSS properties)                                             | [`docs/css-styles-reference.md`](docs/css-styles-reference.md)                                                                                                                                     |
-| **Node Templates &amp; Plugins** | reusable components, slots, Rhai scripting, `onFrame` pre-baking | [`docs/plugins/`](docs/plugins/README.md) ([templates](docs/plugins/templates.md) · [Rhai](docs/plugins/rhai-scripts.md) · [dynamics](docs/plugins/frame-dynamics.md) · [how-to](docs/plugins/how-to.md)) |
+| Quadrant | Purpose | Key Documentation Guides |
+| :--- | :--- | :--- |
+| **Tutorials** | Learning-oriented step-by-step lessons | [01. Getting Started](docs/tutorials/01-getting-started.md) · [02. Narration & Sync](docs/tutorials/02-narration-and-sync.md) · [03. Components & Templates](docs/tutorials/03-components-and-templates.md) |
+| **How-To Guides** | Problem-oriented recipes solving practical goals | [Speech-Visual Sync](docs/how-to/sync-animations-to-speech.md) · [Google & Custom Fonts](docs/how-to/use-google-and-custom-fonts.md) · [Audio & Music Mixing](docs/how-to/project-level-audio-and-music.md) · [Reusable Templates](docs/how-to/create-reusable-templates.md) · [Rhai Frame Dynamics](docs/how-to/script-frame-dynamics-rhai.md) · [Scene Transitions](docs/how-to/configure-scene-transitions.md) · [3D Models & Primitives](docs/how-to/render-hardware-accelerated-3d.md) · [Typst Math](docs/how-to/render-typst-math-formulas.md) · [JSON Patching](docs/how-to/surgical-json-patching.md) |
+| **Reference** | Information-oriented technical machinery | [Project Schema](docs/reference/project-schema.md) · [Timeline Grammar](docs/reference/timeline-grammar.md) · [CSS Styles (156 properties)](docs/reference/css-styles.md) · [Animation Presets & Easings](docs/reference/animation-presets-easings.md) · [Scene Transitions](docs/reference/scene-transitions.md) · [Audio Mix Bus & TTS](docs/reference/audio-and-tts.md) · [Fonts & Typography](docs/reference/fonts-and-typography.md) · [CLI & MCP Server](docs/reference/cli-and-mcp.md) · [Templates](docs/reference/templates.md) · [Rhai Scripting](docs/reference/rhai-scripting.md) · [Frame Dynamics](docs/reference/frame-dynamics.md) · [Dynamic Plugins](docs/reference/dynamic-plugins.md) |
+| **Node Catalog** | All 54 tags across 9 dedicated categories | [Nodes Catalog Overview](docs/reference/nodes/README.md) · [Typography](docs/reference/nodes/typography.md) · [Containers](docs/reference/nodes/containers.md) · [Tables](docs/reference/nodes/tables.md) · [Code & Terminal](docs/reference/nodes/code-and-terminal.md) · [Data Display](docs/reference/nodes/data-display.md) · [Graphics & FX](docs/reference/nodes/graphics-and-fx.md) · [Math & 3D](docs/reference/nodes/math-and-3d.md) · [Media & Audio](docs/reference/nodes/media.md) · [Interactive & Cues](docs/reference/nodes/interactive-and-cues.md) |
+| **Explanation** | Understanding-oriented architecture & design | [Engine Architecture](docs/explanation/architecture.md) · [Narration DAG Solver](docs/explanation/narration-dag-solver.md) · [Template Expansion & Baking](docs/explanation/template-expansion-and-baking.md) · [48kHz Audio Pipeline](docs/explanation/audio-pipeline.md) · [Parallel Rasterization & YUV](docs/explanation/parallel-rendering-and-yuv.md) |
 
 
 ---

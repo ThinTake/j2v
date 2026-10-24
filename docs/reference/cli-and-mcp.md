@@ -1,0 +1,490 @@
+# CLI & MCP Server Reference
+
+This document provides the authoritative technical reference for the J2V command-line interface (`j2v`) and the built-in Model Context Protocol (MCP) server. It covers command syntax, parameter specifications, error handling, machine-readable JSON schemas, and agent pairing configurations.
+
+---
+
+## 1. CLI Architecture & Execution Pipeline
+
+The `j2v` binary is a unified CLI written in Rust. It executes the entire video production lifecycle without browser engines, Chromium headless dependencies, or Node.js runtimes.
+
+```mermaid
+flowchart LR
+    A["Raw Project JSON"] --> B["Bundle & Expand Templates"]
+    B --> C["TTS Synthesis / Cache"]
+    C --> D["DAG Timeline Resolver"]
+    D --> E["Frame Dynamics Pre-Bake"]
+    E --> F["Parallel Skia Rasterizer"]
+    F --> G["Planar YUV Pipe"]
+    G --> H["FFmpeg Muxer (MP4/WebM)"]
+```
+
+### Pipeline Execution Invariants
+
+1. **Deterministic Execution**: Given identical inputs, frame extraction and video renders produce bit-identical visual output across different thread counts and operating systems.
+2. **Zero Disk Intermediates**: Frames stream directly from multi-threaded CPU/GPU raster workers across an OS memory pipe into FFmpeg's `stdin` as planar YUV 4:2:0 or YUVA 4:2:0 pixels. No temporary image sequences are ever written to disk.
+3. **Sub-Millisecond Queries**: Commands such as `validate`, `duration`, and `inspect` bypass rasterization entirely, resolving timelines and checking semantics in under 5ms.
+4. **Autonomous Agent Readiness**: Every command supports `--json` formatting, outputting structured JSON with RFC 6902 JSON pointers and actionable suggestions.
+
+---
+
+## 2. CLI Command Synopsis
+
+```bash
+j2v [COMMAND] [OPTIONS]
+j2v --mcp
+```
+
+### Global Options
+
+| Option | Shorthand | Description |
+| :--- | :--- | :--- |
+| `--mcp` | | Starts the Model Context Protocol (MCP) server over `stdio` (equivalent to `j2v mcp`). |
+| `--help` | `-h` | Prints usage synopsis and available options. |
+| `--version` | `-V` | Prints version information. |
+
+### Environment Variables
+
+| Variable | Values | Description |
+| :--- | :--- | :--- |
+| `J2V_PROFILE` | `1`, `0` | Enables microsecond-level stage timing breakdown (threads, encoder, decode, raster, readback, pipe). |
+| `J2V_ENCODER` | `software`, `auto`, `nvenc`, `qsv`, `amf`, `videotoolbox`, `vaapi` | Default video encoder selection. |
+| `J2V_HWACCEL` | `none`, `auto`, `d3d11va`, `vaapi`, `videotoolbox`, `cuda` | Default hardware decoder for `<video>` source assets. |
+| `J2V_MATH_PLUGIN` | File path | Explicit path to `j2v_math.dll` / `libj2v_math.so`. |
+| `J2V_3D_PLUGIN` | File path | Explicit path to `j2v_3d.dll` / `libj2v_3d.so`. |
+| `SARVAM_API_KEY` | String | API key for Sarvam AI Indic voice synthesis. |
+
+---
+
+## 3. Command Reference
+
+### 3.1 `j2v validate`
+
+Validates a project JSON file against structural schemas, CSS styling constraints, node attribute requirements, template definitions, and relative timeline references.
+
+```bash
+j2v validate [project] [OPTIONS]
+```
+
+#### Arguments & Options
+
+| Parameter | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `project` | Path | `project.json` | Path to the target J2V project file. |
+| `--json` | Flag | `false` | Outputs validation results as structured JSON. |
+
+#### Key Diagnostic Capabilities
+
+- **Exact RFC 6902 JSON Pointers**: Errors and warnings pinpoint the exact property path (e.g. `/scenes/0/nodes/1/attrs/src` or `/scenes/1/nodes/2/style/x`).
+- **Fuzzy Typo Matcher**: Levenshtein distance algorithm automatically matches misspelled properties to known candidates:
+  - **CSS Properties**: Detects kebab-case (e.g. `font-size` $\to$ `fontSize`) and typos (`colr` $\to$ `color`).
+  - **Animation Presets**: Matches invalid presets (`fadein` $\to$ `fadeIn`, `slideup` $\to$ `slideInUp`).
+  - **Easings**: Resolves casing mistakes (`easeInOut` $\to$ `ease-in-out`).
+  - **Node Tags**: Matches misspelled tags (`heding` $\to$ `h1`).
+- **Semantic Rule Enforcement**:
+  - Mutual exclusivity of `content` and `children` on container nodes.
+  - Tag requirements (e.g. `video` requires `attrs.src`, `qrcode` requires `content`).
+  - Cycle detection in relative timeline references (`triggerBy`, `until:`).
+  - Validation of template props, types, and slot usage.
+
+#### Machine-Readable JSON Output Schema
+
+```json
+{
+  "success": false,
+  "errors": [
+    {
+      "path": "/scenes/0/nodes/2/style/x",
+      "message": "Unsupported style property 'x'. In J2V, 2D coordinates are expressed via left/top with position: absolute, or via transform: 'translateX(...)'.",
+      "severity": "Error",
+      "suggestion": "Replace 'x' with 'left' or 'transform'.",
+      "scene": "scene-intro",
+      "sceneIndex": 0,
+      "nodeId": "header_title",
+      "nodeTag": "h1"
+    }
+  ],
+  "warnings": [
+    {
+      "path": "/scenes/0/nodes/0/attrs/color",
+      "message": "Attribute 'color' is usually a style property. Did you mean to place it in 'style'?",
+      "severity": "Warning",
+      "suggestion": "Move 'color' to 'style.color'.",
+      "scene": "scene-intro",
+      "sceneIndex": 0,
+      "nodeId": "bg_rect",
+      "nodeTag": "div"
+    }
+  ],
+  "summary": {
+    "errorCount": 1,
+    "warningCount": 1,
+    "scenesChecked": 3,
+    "nodesChecked": 28
+  }
+}
+```
+
+---
+
+### 3.2 `j2v patch`
+
+Applies an array of RFC 6902 JSON Patch operations to a project JSON file, verifying semantic validity before committing changes. This enables AI agents to make surgical edits without serializing megabytes of unchanged JSON.
+
+```bash
+j2v patch [project] [patch_file] [OPTIONS]
+```
+
+#### Arguments & Options
+
+| Parameter | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `project` | Path | `project.json` | Path to the target project JSON file. |
+| `patch_file` | Path | None | Path to a file containing an array of RFC 6902 patch operations. |
+| `-p`, `--patch` | String | None | Inline JSON array string of RFC 6902 patch operations. |
+| `-o`, `--output` | Path | None | Destination path. When omitted, updates `project` in place. |
+| `--dry-run` | Flag | `false` | Applies the patch in memory and validates without writing to disk. |
+| `--json` | Flag | `false` | Outputs patch execution and post-validation results in JSON format. |
+
+#### Supported Operations
+
+Standard RFC 6902 operations: `"add"`, `"remove"`, `"replace"`, `"move"`, `"copy"`, and `"test"`.
+
+#### Examples
+
+```bash
+# Apply inline patch in-place
+j2v patch project.json -p '[{"op": "replace", "path": "/meta/title", "value": "New Title"}]'
+
+# Test an operation with validation (dry run)
+j2v patch project.json -p '[{"op": "replace", "path": "/meta/fps", "value": 60}]' --dry-run
+
+# Pipe patch operations via standard input
+echo '[{"op": "add", "path": "/scenes/0/nodes/-", "value": {"tag": "h1", "content": "Welcome"}}]' | j2v patch project.json -p -
+```
+
+---
+
+### 3.3 `j2v frame`
+
+Extracts and rasterizes a single video frame at a given timestamp or relative selector directly to PNG, JPEG, or WebP.
+
+```bash
+j2v frame [project] [OPTIONS]
+```
+
+#### Arguments & Options
+
+| Parameter | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `project` | Path | `project.json` | Path to project JSON file. |
+| `-t`, `--time` | String | `"0s"` | Time selector (see syntax below). |
+| `-s`, `--scene` | String | None | Scopes time relative to a specific scene ID or 0-based scene index. |
+| `-o`, `--output` | Path | Auto | Output file path (default: `./<title>-f<time>s.<ext>`). |
+| `-w`, `--width` | Integer | Project width | Target width in pixels. Height scales automatically using high-quality **Lanczos3** filtering. |
+| `--format` | String | `"png"` | Output format: `"png"`, `"jpeg"`, or `"webp"`. |
+| `-q`, `--quality` | Integer | `90` | Compression quality (`1`–`100`) for JPEG and WebP. |
+| `--json` | Flag | `false` | Outputs frame extraction metadata as JSON. |
+
+#### Time Selector Grammar
+
+The `--time` selector accepts multiple formats:
+- **Absolute Seconds**: `"12.5s"`, `"12.5"`
+- **Milliseconds**: `"500ms"`
+- **Frame Numbers**: `"45f"`, `"f45"`
+- **Standard Timecode**: `"01:23.45"` ($mm:ss.ms$), `"01:15:30"` ($hh:mm:ss$)
+- **Timeline Keywords**: `"start"` ($0.0s$), `"end"` (total project duration)
+- **Percentage of Total Duration**: `"50%"`
+- **Scene-Relative Syntax**:
+  - `"intro@1.5s"` (1.5s into scene with ID `intro`)
+  - `"scene2@start+0.5s"`
+  - `"outro@end-1.0s"`
+  - `"0@50%"` (midpoint of first scene)
+
+#### Example Output (`--json`)
+
+```json
+{
+  "success": true,
+  "outputPath": "preview.png",
+  "time": 2.5,
+  "frame": 75,
+  "width": 1920,
+  "height": 1080,
+  "format": "png",
+  "bytes": 284102,
+  "scene": "scene-intro",
+  "renderTimeMs": 28.4
+}
+```
+
+---
+
+### 3.4 `j2v strip`
+
+Renders an evenly spaced filmstrip / contact sheet grid of frame thumbnails into a single high-resolution image.
+
+```bash
+j2v strip [project] [OPTIONS]
+```
+
+#### Arguments & Options
+
+| Parameter | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `project` | Path | `project.json` | Path to project JSON file. |
+| `-n`, `--count` | Integer | `8` | Number of frames to sample evenly across the timeline. |
+| `--every` | String | None | Sample interval (e.g. `"1.5s"`, `"500ms"`, `"30f"`). |
+| `--times` | String | None | Comma-separated list of time selectors (e.g. `"0s,intro@50%,end"`). |
+| `-s`, `--scene` | String | None | Restricts contact sheet sampling strictly to a specific scene. |
+| `--from` | String | Start | Start of sampling interval. |
+| `--to` | String | End | End of sampling interval. |
+| `-c`, `--columns` | Integer | Auto | Number of grid columns (auto-balanced if omitted). |
+| `--thumb_width` | Integer | Auto | Thumbnail card width (`720px` for landscape, `420px` for portrait). |
+| `--gap` | Integer | `12` | Gap between thumbnail cards in pixels. |
+| `--pad` | Integer | `20` | Outer canvas padding in pixels. |
+| `--label_style` | String | `"bar"` | Label mode: `"bar"` (bottom footer), `"badge"` (corner pill), or `"none"`. |
+| `-o`, `--output` | Path | Auto | Output path (default: `./<title>-strip.png`). |
+| `--json` | Flag | `false` | Outputs contact sheet grid metadata in JSON format. |
+
+#### Visual Presentation Invariant
+
+Every thumbnail card in the filmstrip is rendered with a **crisp 1px outer border and a dedicated timecode label bar**. This guarantees visual isolation and prevents background color bleed across adjacent cards.
+
+---
+
+### 3.5 `j2v render`
+
+Stream-renders the entire project to an encoded video file via an in-memory streaming pipe to FFmpeg.
+
+```bash
+j2v render [project] [OPTIONS]
+```
+
+#### Arguments & Options
+
+| Parameter | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `project` | Path | `project.json` | Path to project JSON file. |
+| `-o`, `--output` | Path | `output.mp4` | Destination video path. Must end in `.webm` if `--alpha` is active. |
+| `--fps` | Integer | `meta.fps` | Target rendering framerate override. |
+| `--threads` | Integer | $\text{CPUs} / 2$ | Parallel Skia worker threads (leaves CPU headroom for FFmpeg encoder). |
+| `--preset` | String | `"fast"` | x264 CPU speed preset (`ultrafast` through `veryslow`). |
+| `--crf` | Integer | `18` | Constant Rate Factor (`0`–`51`; lower produces higher visual quality). |
+| `--bitrate` | String | None | Target video bitrate (e.g. `"4M"`, `"8000k"`). Overrides `--crf`. |
+| `--encoder` | String | `"software"` | Video encoder: `"software"`, `"auto"`, `"nvenc"`, `"qsv"`, `"amf"`, `"videotoolbox"`, `"vaapi"`. |
+| `--encoder_preset` | String | Auto | Hardware encoder preset override (e.g. NVENC `p1`–`p7`, QSV `veryfast`–`slow`). |
+| `--hwaccel` | String | `"none"` | Hardware video decoder for `<video>` elements: `"none"`, `"auto"`, `"d3d11va"`, `"vaapi"`, `"videotoolbox"`, `"cuda"`. |
+| `--alpha` | Flag | `false` | Renders a transparent WebM video (VP9 + `yuva420p`). |
+| `--no-audio` | Flag | `false` | Disables audio mixing, outputting a video-only container. |
+| `--audio-codec` | String | `"aac"` | Audio codec (`"aac"` for MP4; defaults to `"libopus"` for WebM). |
+| `--audio-bitrate` | String | `"320k"` | Master audio bitrate. |
+| `--audio-rate` | Integer | `48000` | Audio sampling frequency in Hz. |
+| `--json` | Flag | `false` | Outputs final render performance statistics as JSON. |
+
+#### Transparent WebM (`--alpha`) Invariants
+
+When rendering with `--alpha`:
+1. **Container**: The output file path **must** end in `.webm`. H.264/MP4 containers do not support alpha channels.
+2. **Color Format**: Render workers rasterize into planar **YUVA 4:2:0** (`yuva420p`), preserving transparency across the memory pipe.
+3. **Dimensions**: Video dimensions must be even numbers ($\text{width} \pmod 2 = 0$ and $\text{height} \pmod 2 = 0$).
+4. **Background**: The project background (`meta.background`) should be set to `"transparent"`.
+5. **Audio**: Default audio codec switches from AAC to `libopus`.
+
+---
+
+### 3.6 `j2v duration`
+
+Calculates the exact duration of the project, including transitions, outro overlaps, and narration speech tracks, without rendering pixels.
+
+```bash
+j2v duration [project] [OPTIONS]
+```
+
+#### Example Output (`--json`)
+
+```json
+{
+  "success": true,
+  "totalDuration": 18.4,
+  "fps": 30,
+  "totalFrames": 552,
+  "scenes": [
+    {
+      "id": "scene-intro",
+      "start": 0.0,
+      "duration": 5.0,
+      "nodesCount": 6,
+      "transition": null
+    },
+    {
+      "id": "scene-chart",
+      "start": 4.4,
+      "duration": 8.0,
+      "nodesCount": 12,
+      "transition": {
+        "preset": "slideLeft",
+        "duration": 0.6,
+        "overlapStart": 4.4
+      }
+    },
+    {
+      "id": "scene-outro",
+      "start": 11.8,
+      "duration": 6.6,
+      "nodesCount": 4,
+      "transition": {
+        "preset": "fade",
+        "duration": 0.6,
+        "overlapStart": 11.8
+      }
+    }
+  ],
+  "outro": {
+    "preset": "fadeToBlack",
+    "duration": 0.5
+  },
+  "resolveTimeMs": 1.2
+}
+```
+
+---
+
+### 3.7 `j2v inspect`
+
+Dumps the fully resolved internal timeline DAG, including absolute timestamps, active intervals, and transition configurations.
+
+```bash
+j2v inspect project.json
+j2v inspect project.json --json
+```
+
+---
+
+### 3.8 `j2v bundle` & `j2v split`
+
+Utilities for switching between monolithic and modular project architectures.
+
+#### `j2v bundle`
+Resolves all `$ref` scene pointers, inlines external assets, and expands all templates, producing a standalone, self-contained `bundled.json`.
+
+```bash
+j2v bundle project.json -o standalone.json
+```
+
+#### `j2v split`
+Decomposes a monolithic `project.json` into modular scene files (`scenes/01-intro.json`, `scenes/02-chart.json`) and rewrites the root project to reference them via `$ref`.
+
+```bash
+j2v split project.json -d scenes/ -o project.json
+```
+
+---
+
+### 3.9 `j2v voices`
+
+Discovers available Text-to-Speech (TTS) voices and supported languages based on configured service providers (Sarvam AI or Supertonic 3).
+
+```bash
+# List supported languages
+j2v voices --list-languages
+
+# Filter voices by language and gender
+j2v voices -l hi-IN -g female --json
+
+# Query voices with keyword search
+j2v voices -q "conversational"
+```
+
+---
+
+## 4. Built-In Model Context Protocol (MCP) Server
+
+J2V embeds a native stdio Model Context Protocol (MCP) server powered by the official Rust `rmcp` implementation. It enables AI coding agents (Claude Desktop, Cursor, Gemini CLI) to validate, inspect, edit, and render videos directly through structured JSON-RPC tool calls.
+
+### 4.1 Launching the Server
+
+The server runs over standard I/O:
+
+```bash
+# Option 1: Dedicated subcommand
+j2v mcp
+
+# Option 2: Global flag
+j2v --mcp
+```
+
+### 4.2 Claude Desktop / AI Agent Configuration
+
+Add J2V to your `claude_desktop_config.json` (or matching client configuration):
+
+```json
+{
+  "mcpServers": {
+    "j2v": {
+      "command": "j2v",
+      "args": ["mcp"],
+      "env": {
+        "SARVAM_API_KEY": "your_sarvam_api_key_here"
+      }
+    }
+  }
+}
+```
+
+### 4.3 Exported Tools & Parameter Schemas
+
+All MCP tools accept either an inline project JSON object/string via `project` or a local file path via `projectPath`.
+
+| Tool Name | Aliases | Description | Key Parameters |
+| :--- | :--- | :--- | :--- |
+| `validate_project` | `j2v_validate_project` | Validates a project. Emits RFC 6902 pointers and actionable fixes. | `project`, `projectPath` |
+| `inspect_timeline` | `j2v_inspect_timeline`, `get_timeline` | Inspects DAG resolution, boundaries, and node lifespans. | `project`, `projectPath`, `scene`, `frames` |
+| `get_duration` | `j2v_get_duration` | Instant duration query with scene breakdown. | `project`, `projectPath`, `scene`, `fps` |
+| `capture_frame` | `j2v_capture_frame` | Extracts a single frame without video encoding. | `project`, `projectPath`, `time`, `scene`, `outputPath`, `width`, `format`, `quality` |
+| `capture_strip` | `j2v_capture_strip` | Generates a contact sheet thumbnail grid. | `project`, `projectPath`, `count`, `every`, `times`, `scene`, `columns`, `thumbWidth`, `labelStyle`, `outputPath` |
+| `patch_project` | `j2v_patch_project` | Applies RFC 6902 patch operations and re-validates. | `project`, `projectPath`, `patch`, `dryRun`, `outputPath` |
+| `render_video` | `j2v_render_video` | Stream-renders full MP4 or transparent WebM video. | `project`, `projectPath`, `outputPath`, `alpha`, `fps`, `threads`, `preset`, `crf`, `encoder`, `hwaccel` |
+| `bundle_project` | `j2v_bundle_project` | Bundles modular scene `$ref`s into a single JSON file. | `project`, `projectPath`, `outputPath` |
+| `split_project` | `j2v_split_project` | Splits monolithic project into modular scene files. | `project`, `projectPath`, `dir`, `outputPath` |
+| `list_voices` | `j2v_list_voices` | Lists TTS voices for a language. | `language`, `projectPath`, `gender`, `model`, `query` |
+| `list_languages` | `j2v_list_languages` | Lists all supported TTS languages. | `projectPath`, `query` |
+
+#### Tool Call Example: `patch_project`
+
+```json
+{
+  "name": "patch_project",
+  "arguments": {
+    "projectPath": "projects/promo.json",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/scenes/0/nodes/1/attrs/target",
+        "value": 1500000
+      },
+      {
+        "op": "replace",
+        "path": "/scenes/0/nodes/1/style/color",
+        "value": "#10b981"
+      }
+    ],
+    "dryRun": false
+  }
+}
+```
+
+#### Tool Call Example: `capture_frame`
+
+```json
+{
+  "name": "capture_frame",
+  "arguments": {
+    "projectPath": "projects/promo.json",
+    "time": "scene-chart@50%",
+    "width": 1280,
+    "format": "png",
+    "outputPath": "artifacts/preview-chart.png"
+  }
+}
+```
