@@ -264,6 +264,9 @@ pub struct HdrPipeline {
     sampler: wgpu::Sampler,
 
     // Bloom pipelines (prefilter / downsample / upsample) and tonemap pipeline.
+    // Note: `bloom_mips` are always single-sampled (`sample_count: 1`, `HDR_FORMAT`)
+    // regardless of the scene's MSAA sample count, so `bloom_pipelines` do not depend
+    // on `sample_count`.
     bloom_layout: wgpu::BindGroupLayout,
     bloom_pipelines:
         std::cell::OnceCell<(wgpu::RenderPipeline, wgpu::RenderPipeline, wgpu::RenderPipeline)>,
@@ -290,6 +293,9 @@ pub struct HdrPipeline {
     exposure_index: usize,
     meter_layout: wgpu::BindGroupLayout,
     adapt_layout: wgpu::BindGroupLayout,
+    // Note: `meter_view` and `exposure_views` are always 1x1 single-sampled (`sample_count: 1`,
+    // `R16Float`) regardless of scene MSAA, so `auto_exposure_pipelines` do not depend on
+    // `sample_count`.
     auto_exposure_pipelines: std::cell::OnceCell<(wgpu::RenderPipeline, wgpu::RenderPipeline)>,
     adapt_uniform: wgpu::Buffer,
     // Wall-clock of the previous adaptation, for the dt-based smoothing.

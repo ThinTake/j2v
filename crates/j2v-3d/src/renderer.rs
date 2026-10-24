@@ -879,15 +879,18 @@ fn update_object_transforms(
     };
     node.set_rotation(q);
 
-    let s = if let Some(scale) = &obj.scale {
-        scale.evaluate(time_seconds)
-    } else if is_cube {
+    let geom_scale = if is_cube {
         obj.size
             .as_ref()
             .map(|sz| sz.evaluate(time_seconds))
             .unwrap_or(base_scale)
     } else {
         base_scale
+    };
+    let s = if let Some(scale) = &obj.scale {
+        geom_scale * scale.evaluate(time_seconds)
+    } else {
+        geom_scale
     };
     node.set_local_scale(s.x, s.y, s.z);
 

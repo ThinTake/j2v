@@ -788,6 +788,25 @@ mod tests {
     }
 
     #[test]
+    fn test_explicit_flag_precedence_over_env() {
+        std::env::set_var("J2V_ENCODER", "qsv");
+        assert_eq!(
+            VideoEncoderKind::resolve(None).unwrap(),
+            VideoEncoderKind::Qsv
+        );
+        // Explicit `--encoder software` must win over `J2V_ENCODER=qsv`
+        assert_eq!(
+            VideoEncoderKind::resolve(Some("software")).unwrap(),
+            VideoEncoderKind::Software
+        );
+        std::env::remove_var("J2V_ENCODER");
+        assert_eq!(
+            VideoEncoderKind::resolve(None).unwrap(),
+            VideoEncoderKind::Software
+        );
+    }
+
+    #[test]
     fn test_real_hardware_probe_when_enabled() {
         if std::env::var("J2V_TEST_HW_ENCODE").is_err() {
             return;

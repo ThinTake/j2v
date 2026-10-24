@@ -216,8 +216,9 @@ pub enum Commands {
 
         /// Video encoder: software (default), auto, qsv, nvenc, amf, videotoolbox, or vaapi.
         /// `auto` probes hardware encoders and falls back to software libx264.
-        #[arg(long, default_value = "software")]
-        encoder: String,
+        /// Overrides J2V_ENCODER when explicitly provided.
+        #[arg(long)]
+        encoder: Option<String>,
 
         /// Vendor-specific encoder preset override (e.g. NVENC p1..p7, QSV veryfast..slow,
         /// AMF speed/balanced/quality). When omitted, `--preset` is mapped automatically.
@@ -226,8 +227,9 @@ pub enum Commands {
 
         /// Hardware decoding for <video> sources: none (default), auto, d3d11va,
         /// vaapi, videotoolbox, or cuda. Falls back to software on failure.
-        #[arg(long, default_value = "none")]
-        hwaccel: String,
+        /// Overrides J2V_HWACCEL when explicitly provided.
+        #[arg(long)]
+        hwaccel: Option<String>,
 
         /// Render a transparent WebM (VP9 with an alpha channel) instead of
         /// an opaque MP4. The output must end in `.webm`, and the project
@@ -573,24 +575,14 @@ fn main() {
                 std::process::exit(1);
             }
 
-            let explicit_encoder = if encoder.eq_ignore_ascii_case("software") {
-                None
-            } else {
-                Some(encoder.as_str())
-            };
-            let requested_encoder_kind = match VideoEncoderKind::resolve(explicit_encoder) {
+            let requested_encoder_kind = match VideoEncoderKind::resolve(encoder.as_deref()) {
                 Ok(k) => k,
                 Err(e) => {
                     eprintln!("Error: {}", e);
                     std::process::exit(1);
                 }
             };
-            let explicit_hwaccel = if hwaccel.eq_ignore_ascii_case("none") {
-                None
-            } else {
-                Some(hwaccel.as_str())
-            };
-            let requested_hwaccel = match HwAccelMode::resolve(explicit_hwaccel) {
+            let requested_hwaccel = match HwAccelMode::resolve(hwaccel.as_deref()) {
                 Ok(m) => m,
                 Err(e) => {
                     eprintln!("Error: {}", e);

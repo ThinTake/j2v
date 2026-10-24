@@ -43,6 +43,8 @@ The application compiles into a single standalone binary (`j2v`) with:
 
 Instead of shelling out to the `ffmpeg` command-line utility or piping bytes across stdout, `j2v-rs` links directly to FFmpeg C libraries via `ffmpeg-next`:
 
+> **Implementation Note (Current Pipeline):** The shipped renderer pipes raw `yuv420p` / `yuva420p` frames from parallel render workers over an enlarged `1 MB` OS pipe into `ffmpeg`, planned by the shared encoder planner in [`crates/j2v-encoder/src/video.rs`](../crates/j2v-encoder/src/video.rs). It supports software `libx264` (default), hardware H.264 encoders (`h264_qsv`, `h264_nvenc`, `h264_amf`, `h264_videotoolbox`, `h264_vaapi`) with runtime capability probing (`--encoder`), alpha WebM (`libvpx-vp9`), and optional hardware `<video>` decoding (`--hwaccel`). See [`.j2v/gpu-pipline-optimization-plan.md`](../.j2v/gpu-pipline-optimization-plan.md) for benchmark results.
+
 ```rust
 // crates/j2v-encoder/src/video.rs
 

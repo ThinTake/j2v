@@ -641,6 +641,16 @@ mod tests {
         );
         assert_eq!(HwAccelMode::parse("cuda").unwrap(), HwAccelMode::Cuda);
         assert!(HwAccelMode::parse("invalid_xyz").is_err());
+
+        std::env::set_var("J2V_HWACCEL", "auto");
+        assert_eq!(HwAccelMode::resolve(None).unwrap(), HwAccelMode::Auto);
+        // Explicit `--hwaccel none` must win over `J2V_HWACCEL=auto`
+        assert_eq!(
+            HwAccelMode::resolve(Some("none")).unwrap(),
+            HwAccelMode::None
+        );
+        std::env::remove_var("J2V_HWACCEL");
+        assert_eq!(HwAccelMode::resolve(None).unwrap(), HwAccelMode::None);
     }
 
     #[test]

@@ -190,6 +190,44 @@ mod tests {
             j2v_3d_scene_render(id, 0.0, w, h, px_t0_a.as_mut_ptr(), px_t0_a.len()),
             -5
         );
+
+        // Verify primitive geometry size and scale compose (geom_scale * scale)
+        let json_base = CString::new(
+            r##"{"background":"transparent","primitive":"cube","size":[2.0,2.0,2.0],"scale":0.5,"color":"#ff0000"}"##,
+        )
+        .unwrap();
+        let json_unit = CString::new(
+            r##"{"background":"transparent","primitive":"cube","size":[1.0,1.0,1.0],"scale":1.0,"color":"#ff0000"}"##,
+        )
+        .unwrap();
+        let mut px_composed = vec![0u8; (w * h * 4) as usize];
+        let mut px_unit = vec![0u8; (w * h * 4) as usize];
+        assert_eq!(
+            j2v_3d_render_frame(
+                json_base.as_ptr(),
+                0.0,
+                w,
+                h,
+                px_composed.as_mut_ptr(),
+                px_composed.len()
+            ),
+            0
+        );
+        assert_eq!(
+            j2v_3d_render_frame(
+                json_unit.as_ptr(),
+                0.0,
+                w,
+                h,
+                px_unit.as_mut_ptr(),
+                px_unit.len()
+            ),
+            0
+        );
+        assert_eq!(
+            px_composed, px_unit,
+            "Cube with size=2.0 and scale=0.5 must compose to match size=1.0 and scale=1.0"
+        );
     }
 
     #[test]

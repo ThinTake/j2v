@@ -222,6 +222,15 @@ See [`BENCHMARK_OPTIMIZATION_TIER2.md`](BENCHMARK_OPTIMIZATION_TIER2.md).
   - `--alpha` always uses software `libvpx-vp9` (`yuva420p`) because hardware VP9 encoders do not carry an alpha plane.
 - **`--hwaccel`** (`none` default, `auto`, `d3d11va`, `vaapi`, `videotoolbox`, `cuda`; or `J2V_HWACCEL` env var):
   - Enables FFmpeg hardware decoding for `<video>` nodes and automatically falls back to software decoding if hardware initialization or frame extraction fails.
+- **Precedence**: Explicit CLI/MCP arguments (`--encoder`, `--hwaccel`) always override environment variables (`J2V_ENCODER`, `J2V_HWACCEL`), which in turn override the defaults (`software` and `none`). Set `J2V_VAAPI_DEVICE` on Linux to override `/dev/dri/renderD128`.
+- **FFmpeg Packaging & Build Requirements**:
+  Hardware encoding and decoding rely on the external `ffmpeg` binary on `PATH`. Verify available capabilities with `ffmpeg -hide_banner -encoders` and `ffmpeg -hide_banner -hwaccels`:
+
+  | Platform | Hardware Encode Features | Hardware Decode Features |
+  | :--- | :--- | :--- |
+  | **Windows** | `--enable-nvenc`, `--enable-qsv` (`libmfx`/`libvpl`), `--enable-amf` | `d3d11va` / `dxva2` (built-in), `--enable-cuda` |
+  | **macOS** | `--enable-videotoolbox` | `--enable-videotoolbox` |
+  | **Linux** | `--enable-nvenc`, `--enable-vaapi`, `--enable-qsv` | `--enable-vaapi`, `--enable-cuda` |
 
 #### Transparent output (`--alpha`)
 
