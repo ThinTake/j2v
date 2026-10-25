@@ -1,6 +1,7 @@
 //! Declaration mapping: lightningcss `Property` → `j2v_types::Style`.
 
 use j2v_types::{apply_declaration, style::Style};
+use lightningcss::properties::Property;
 use lightningcss::stylesheet::ParserOptions;
 
 pub fn style_from_declaration_str(s: &str) -> (Style, Vec<String>) {
@@ -79,6 +80,33 @@ fn style_from_block(
         .chain(block.important_declarations.iter())
         .collect();
     for prop in all {
+        // Classify first: unknown names and unparseable values get distinct
+        // diagnostics instead of one "unmapped" bucket. `Property::Custom`
+        // carries unknown (or `--*`) names, `Property::Unparsed` a known
+        // property whose value failed typed parsing.
+        match prop {
+            Property::Custom(custom) if !custom.name.as_ref().starts_with("--") => {
+                warnings.push(format!(
+                    "unknown CSS property '{}' (ignored)",
+                    custom.name.as_ref()
+                ));
+                continue;
+            }
+            Property::Custom(_) => {
+                // Custom properties (`--*`) are valid CSS but not J2V
+                // styles; ignore quietly.
+                continue;
+            }
+            Property::Unparsed(unparsed) => {
+                let name = unparsed.property_id.name();
+                warnings.push(format!(
+                    "invalid value for CSS property '{}' (ignored)",
+                    name
+                ));
+                continue;
+            }
+            _ => {}
+        }
         let text = prop
             .to_css_string(false, PrinterOptions::default())
             .unwrap_or_else(|_| format!("{prop:?}"));
@@ -87,7 +115,10 @@ fn style_from_block(
             apply_declaration(&mut style, name.trim(), value.trim());
             let after = serde_json::to_value(&style).unwrap_or_default();
             if before == after {
-                warnings.push(format!("unmapped CSS property kept as raw: '{}'", name.trim()));
+                warnings.push(format!(
+                    "CSS property '{}' is not supported in style strings; use the object form instead",
+                    name.trim()
+                ));
                 apply_raw_fallback(&mut style, name.trim(), value.trim());
             }
         } else {

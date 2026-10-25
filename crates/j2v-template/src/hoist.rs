@@ -58,6 +58,16 @@ fn hoist_own(node: &mut Value) -> TemplateResult<()> {
                 if let Some(s) = v.as_str() {
                     if is_frame_expr(s) {
                         hoisted.push((k.clone(), frame_inner(s).to_string()));
+                    } else if s.contains("={{") {
+                        // Mixed value (e.g. `translateX(={{ x }}px)`): a frame
+                        // expression embedded in a larger string cannot be
+                        // hoisted per-property. Fail loudly like nested
+                        // `={{ }}` in attrs instead of rendering garbage.
+                        return Err(TemplateError::Expression {
+                            path: "<project>".to_string(),
+                            at: format!("style.{}", k),
+                            reason: "frame expressions (={{ ... }}) are supported on content, style.<prop>, and attrs.<prop> (one level deep). Move this logic into an onFrame hook or a template helper instead.".to_string(),
+                        });
                     } else if let Some(lit) = unescape_frame(s) {
                         unescaped.push((k.clone(), lit));
                     }
@@ -74,7 +84,7 @@ fn hoist_own(node: &mut Value) -> TemplateResult<()> {
             // Dual inline format: `"style": "color: ={{ x }}; width: 10px"`.
             // Hoist reactive declarations, keep the static remainder as a string.
             if s.contains("={{") || s.contains("\\={{") {
-                let (kept, hoisted) = split_style_string_frame_exprs(&s);
+                let (kept, hoisted) = split_style_string_frame_exprs(&s)?;
                 for (k, expr) in hoisted {
                     exprs.insert(format!("style.{}", k), Value::String(expr));
                 }
@@ -147,17 +157,35 @@ fn is_frame_expr(s: &str) -> bool {
 pub(crate) fn merge_caller_style(
     base: Option<&Value>,
     caller: &Value,
-) -> (Option<Value>, Vec<(String, String)>) {
+) -> TemplateResult<(Option<Value>, Vec<(String, String)>)> {
     /// Splits one style side into static entries + reactive hoists.
-    fn split_side(v: &Value) -> (Vec<(String, Value)>, Vec<(String, String)>) {
+    /// String-side names are normalized to camelCase (the typed object
+    /// schema has no kebab aliases), so a caller `"font-size: 40px;"` lands
+    /// on the same key as a base `{"fontSize": "12px"}` instead of shadowing
+    /// past it. Object-side names are kept verbatim (camelCase is enforced
+    /// there by validation).
+    fn split_side(
+        v: &Value,
+        normalize_names: bool,
+    ) -> TemplateResult<(Vec<(String, Value)>, Vec<(String, String)>)> {
         let mut statics = Vec::new();
         let mut reactive = Vec::new();
+        let norm = |name: &str| {
+            if normalize_names {
+                j2v_types::style::normalize_style_patch_key(name)
+            } else {
+                name.to_string()
+            }
+        };
         match v {
             Value::Object(m) => {
                 for (k, val) in m {
                     match val.as_str() {
                         Some(s) if is_frame_expr(s) => {
                             reactive.push((k.clone(), frame_inner(s).to_string()));
+                        }
+                        Some(s) if s.contains("={{") => {
+                            return Err(mixed_value_error(k));
                         }
                         _ => statics.push((k.clone(), val.clone())),
                     }
@@ -177,28 +205,32 @@ pub(crate) fn merge_caller_style(
                         continue;
                     }
                     if is_frame_expr(value) {
-                        reactive.push((name.to_string(), frame_inner(value).to_string()));
+                        reactive.push((norm(name), frame_inner(value).to_string()));
                     } else if value.contains("={{") {
-                        // Mixed value (e.g. `translateX(={{ x }}px)`): mirrors
-                        // the string-hoisting rule — the whole value becomes
-                        // the frame expression, which fails loudly at bake
-                        // time instead of rendering garbage.
-                        reactive.push((name.to_string(), value.to_string()));
+                        return Err(mixed_value_error(name));
                     } else if !value.is_empty() {
-                        statics.push((name.to_string(), Value::String(value.to_string())));
+                        statics.push((norm(name), Value::String(value.to_string())));
                     }
                 }
             }
             _ => {}
         }
-        (statics, reactive)
+        Ok((statics, reactive))
+    }
+
+    fn mixed_value_error(prop: &str) -> crate::error::TemplateError {
+        crate::error::TemplateError::Expression {
+            path: "<project>".to_string(),
+            at: format!("style.{}", prop),
+            reason: "frame expressions (={{ ... }}) are supported on content, style.<prop>, and attrs.<prop> (one level deep). Move this logic into an onFrame hook or a template helper instead.".to_string(),
+        }
     }
 
     let (mut merged, mut hoists) = match base {
         Some(Value::Object(m)) => (m.clone(), Vec::new()),
         Some(Value::String(s)) => {
             let owned = s.clone();
-            let (statics, reactive) = split_side(&Value::String(owned));
+            let (statics, reactive) = split_side(&Value::String(owned), true)?;
             let mut map = serde_json::Map::new();
             for (k, v) in statics {
                 map.insert(k, v);
@@ -207,15 +239,15 @@ pub(crate) fn merge_caller_style(
         }
         _ => (serde_json::Map::new(), Vec::new()),
     };
-    let (caller_statics, mut caller_reactive) = split_side(caller);
+    let (caller_statics, mut caller_reactive) = split_side(caller, !caller.is_object())?;
     for (k, v) in caller_statics {
         merged.insert(k, v);
     }
     hoists.append(&mut caller_reactive);
     if merged.is_empty() {
-        (None, hoists)
+        Ok((None, hoists))
     } else {
-        (Some(Value::Object(merged)), hoists)
+        Ok((Some(Value::Object(merged)), hoists))
     }
 }
 
@@ -236,9 +268,11 @@ fn frame_inner(s: &str) -> &str {
     t.trim()
 }
 
-fn split_style_string_frame_exprs(s: &str) -> (String, Vec<(String, String)>) {
+fn split_style_string_frame_exprs(s: &str) -> TemplateResult<(String, Vec<(String, String)>)> {
     // Split `prop: value;` declarations respecting parens/quotes, hoist any
-    // value starting with `={{`, keep the rest.
+    // value starting with `={{`, keep the rest. A `={{ }}` embedded inside
+    // a larger value cannot be hoisted per-property: reject it with the same
+    // guidance as nested `={{ }}` in attrs instead of baking garbage.
     let mut kept: Vec<String> = Vec::new();
     let mut hoisted: Vec<(String, String)> = Vec::new();
     for decl in split_css_declarations(s) {
@@ -247,18 +281,21 @@ fn split_style_string_frame_exprs(s: &str) -> (String, Vec<(String, String)>) {
             continue;
         }
         if let Some((name, value)) = split_css_declaration(decl) {
-            let v = value.trim();
+            let (name, v) = (name.trim(), value.trim());
             if is_frame_expr(v) {
-                hoisted.push((name.trim().to_string(), frame_inner(v).to_string()));
+                hoisted.push((name.to_string(), frame_inner(v).to_string()));
             } else if v.contains("={{") {
-                // Mixed value (e.g. `translateX(={{ x }}px)`): hoist whole decl.
-                hoisted.push((name.trim().to_string(), v.to_string()));
+                return Err(TemplateError::Expression {
+                    path: "<project>".to_string(),
+                    at: format!("style.{}", name),
+                    reason: "frame expressions (={{ ... }}) are supported on content, style.<prop>, and attrs.<prop> (one level deep). Move this logic into an onFrame hook or a template helper instead.".to_string(),
+                });
             } else {
                 kept.push(decl.to_string());
             }
         }
     }
-    (kept.join("; "), hoisted)
+    Ok((kept.join("; "), hoisted))
 }
 
 fn apply_style_string_unescapes(s: &str) -> String {
@@ -337,7 +374,8 @@ mod tests {
         let (merged, hoists) = merge_caller_style(
             root.get("style"),
             caller.get("style").unwrap(),
-        );
+        )
+        .unwrap();
         let merged = merged.expect("merged style");
         assert_eq!(merged["color"], json!("#ffffff"));
         assert_eq!(merged["padding"], json!("28px"), "base survives");
@@ -348,7 +386,7 @@ mod tests {
     fn merge_two_strings_concatenates_statics() {
         let base = json!("width: 10px;");
         let caller = json!("color: #fff;");
-        let (merged, hoists) = merge_caller_style(Some(&base), &caller);
+        let (merged, hoists) = merge_caller_style(Some(&base), &caller).unwrap();
         assert!(hoists.is_empty());
         let merged = merged.unwrap();
         assert_eq!(merged["width"], json!("10px"));
@@ -361,10 +399,92 @@ mod tests {
         // stringified away: the base string parses to an object first.
         let base = json!("width: 10px;");
         let caller = json!({ "lineClamp": 3 });
-        let (merged, hoists) = merge_caller_style(Some(&base), &caller);
+        let (merged, hoists) = merge_caller_style(Some(&base), &caller).unwrap();
         assert!(hoists.is_empty());
         let merged = merged.unwrap();
         assert_eq!(merged["width"], json!("10px"));
         assert_eq!(merged["lineClamp"], json!(3));
+    }
+
+    #[test]
+    fn merge_normalizes_kebab_string_keys_to_camel_case() {
+        // `font-size` in a caller string must land on the same key as a base
+        // `fontSize`, or the typed parse silently drops it (Style is
+        // camelCase-only). Reproduces the multiword-property drop.
+        let base = json!({ "fontSize": "12px" });
+        let caller = json!("font-size: 40px;");
+        let (merged, _) =
+            merge_caller_style(Some(&base), &caller).expect("merge works");
+        let merged = merged.unwrap();
+        assert_eq!(merged.get("fontSize"), Some(&json!("40px")));
+        assert!(
+            merged.get("font-size").is_none(),
+            "no shadowing kebab key may remain: {}",
+            merged
+        );
+    }
+
+    #[test]
+    fn merge_rejects_mixed_reactive_values_with_guidance() {
+        // `translateX(={{ x }}px)` cannot hoist per-property; reject loudly
+        // with the same guidance as nested `={{ }}` in attrs.
+        let base = json!({ "padding": "28px" });
+        let caller = json!("transform: translateX(={{ x }}px);");
+        let err = merge_caller_style(Some(&base), &caller).unwrap_err();
+        let msg = err.to_string();
+        assert!(msg.contains("style.transform"), "{msg}");
+        assert!(msg.contains("onFrame"), "{msg}");
+    }
+}
+
+#[cfg(test)]
+mod hoist_rejection_tests {
+    use super::*;
+    use serde_json::json;
+
+    fn hoist(mut node: Value) -> Result<Value, TemplateError> {
+        hoist_frame_exprs_deep(&mut node)?;
+        Ok(node)
+    }
+
+    #[test]
+    fn mixed_reactive_in_string_style_is_rejected_with_guidance() {
+        let err = hoist(json!({
+            "tag": "div",
+            "style": "transform: translateX(={{ x }}px);"
+        }))
+        .unwrap_err();
+        let msg = err.to_string();
+        assert!(msg.contains("style.transform"), "{msg}");
+        assert!(msg.contains("onFrame"), "{msg}");
+    }
+
+    #[test]
+    fn mixed_reactive_in_object_style_is_rejected_with_guidance() {
+        let err = hoist(json!({
+            "tag": "div",
+            "style": { "transform": "translateX(={{ x }}px)" }
+        }))
+        .unwrap_err();
+        let msg = err.to_string();
+        assert!(msg.contains("style.transform"), "{msg}");
+        assert!(msg.contains("onFrame"), "{msg}");
+    }
+
+    #[test]
+    fn whole_value_reactive_still_hoists_in_both_forms() {
+        let node = hoist(json!({
+            "tag": "div",
+            "style": "opacity: ={{ o }};"
+        }))
+        .unwrap();
+        assert_eq!(node["frameExprs"]["style.opacity"], json!("o"));
+
+        let node = hoist(json!({
+            "tag": "div",
+            "style": { "opacity": "={{ o }}" }
+        }))
+        .unwrap();
+        assert_eq!(node["frameExprs"]["style.opacity"], json!("o"));
     }
 }

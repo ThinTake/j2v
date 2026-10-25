@@ -148,7 +148,7 @@ pub fn merge_validation_report(
             j2v_types::ValidationSeverity::Warning => report.warnings.push(issue.clone()),
         }
     }
-    append_stylesheet_issues(&mut report, &tree.target);
+    append_stylesheet_issues(&mut report, &tree.target, tree.expanded.is_some());
     report
 }
 
@@ -159,9 +159,14 @@ pub fn merge_validation_report(
 /// checks style-string property *names*; the lightningcss-backed walk here
 /// contributes only parse/value diagnostics (name warnings are filtered to
 /// avoid doubles).
+///
+/// `walk_strings` gates the inline-string walk: when expansion already
+/// failed, the raw tree still holds unhoisted `={{ }}` placeholders whose
+/// lightningcss complaints would only duplicate the hard error.
 fn append_stylesheet_issues(
     report: &mut j2v_types::ValidationReport,
     target: &serde_json::Value,
+    walk_strings: bool,
 ) {
     use j2v_types::validator::KNOWN_CSS_PROPERTIES;
 
@@ -213,7 +218,7 @@ fn append_stylesheet_issues(
             if let Some(s) = obj.get("style").and_then(|v| v.as_str()) {
                 let (_, decl_warnings) = j2v_css::style_from_declaration_str(s);
                 for w in decl_warnings {
-                    if let Some(name) = unmapped_property_name(&w) {
+                    if let Some(name) = unknown_property_name(&w) {
                         // Core validator already reports unknown names (with
                         // fuzzy suggestions); skip the duplicate here.
                         if !KNOWN_CSS_PROPERTIES.iter().any(|k| {
@@ -240,35 +245,37 @@ fn append_stylesheet_issues(
         }
     }
 
-    if let Some(scenes) = target.get("scenes").and_then(|v| v.as_array()) {
-        for (s_idx, scene_val) in scenes.iter().enumerate() {
-            let mut scene_ptr = j2v_types::JsonPointer::root();
-            scene_ptr.push("scenes");
-            scene_ptr.push_index(s_idx);
-            let scene_obj = match scene_val.as_object() {
-                Some(o) => o,
-                None => continue,
-            };
-            let scene_id = scene_obj.get("id").and_then(|v| v.as_str());
-            if scene_obj.get("$ref").or_else(|| scene_obj.get("src")).is_some() {
-                continue;
-            }
-            if let Some(nodes) = scene_obj.get("nodes").and_then(|v| v.as_array()) {
-                let mut warnings = Vec::new();
-                walk_nodes(nodes, &scene_ptr, scene_id, Some(s_idx), &mut warnings);
-                report.warnings.extend(warnings);
+    if walk_strings {
+        if let Some(scenes) = target.get("scenes").and_then(|v| v.as_array()) {
+            for (s_idx, scene_val) in scenes.iter().enumerate() {
+                let mut scene_ptr = j2v_types::JsonPointer::root();
+                scene_ptr.push("scenes");
+                scene_ptr.push_index(s_idx);
+                let scene_obj = match scene_val.as_object() {
+                    Some(o) => o,
+                    None => continue,
+                };
+                let scene_id = scene_obj.get("id").and_then(|v| v.as_str());
+                if scene_obj.get("$ref").or_else(|| scene_obj.get("src")).is_some() {
+                    continue;
+                }
+                if let Some(nodes) = scene_obj.get("nodes").and_then(|v| v.as_array()) {
+                    let mut warnings = Vec::new();
+                    walk_nodes(nodes, &scene_ptr, scene_id, Some(s_idx), &mut warnings);
+                    report.warnings.extend(warnings);
+                }
             }
         }
     }
 }
 
 /// Extracts the property name from j2v-css's
-/// `unmapped CSS property kept as raw: 'NAME'` diagnostic, if applicable.
-fn unmapped_property_name(warning: &str) -> Option<&str> {
-    const PREFIX: &str = "unmapped CSS property kept as raw: '";
+/// `unknown CSS property 'NAME' (ignored)` diagnostic, if applicable.
+fn unknown_property_name(warning: &str) -> Option<&str> {
+    const PREFIX: &str = "unknown CSS property '";
     warning
         .strip_prefix(PREFIX)
-        .and_then(|rest| rest.strip_suffix('\''))
+        .and_then(|rest| rest.split_once('\'').map(|(name, _)| name))
 }
 
 /// A fully loaded project: typed tree + resolved timeline.

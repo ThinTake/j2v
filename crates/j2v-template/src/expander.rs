@@ -396,7 +396,7 @@ impl<'a> Expander<'a> {
                 self.instance_seq += 1;
                 format!("_tpl_{}", self.instance_seq)
             });
-        merge_caller_overrides(&mut root, caller, &instance_id, &props_map);
+        merge_caller_overrides(&mut root, caller, &instance_id, &props_map)?;
 
         self.stack.push(tag.clone());
         self.depth += 1;
@@ -581,9 +581,19 @@ impl<'a> Expander<'a> {
         at: &str,
         key: Option<&str>,
     ) -> TemplateResult<()> {
-        // Only CSS declaration strings defer `={{ … }}` spans to the hoisting
-        // pass; every other field keeps legacy load-time interpolation.
-        let in_style_string = key == Some("style");
+        // `key` names this value's field when known; style subtrees defer
+        // `={{ }}` spans to hoisting instead of evaluating them at load time.
+        self.interpolate_field_in(value, scope, frag, at, key == Some("style"))
+    }
+
+    fn interpolate_field_in(
+        &mut self,
+        value: &mut Value,
+        scope: &Map,
+        frag: Option<&FragCtx>,
+        at: &str,
+        in_style: bool,
+    ) -> TemplateResult<()> {
         match value {
             Value::String(s) => {
                 if is_frame_expression(s) {
@@ -600,20 +610,20 @@ impl<'a> Expander<'a> {
                     }
                     Ok(())
                 } else {
-                    let out = self.interpolate_string(s, scope, frag, at, in_style_string)?;
+                    let out = self.interpolate_string(s, scope, frag, at, in_style)?;
                     *s = out;
                     Ok(())
                 }
             }
             Value::Array(items) => {
                 for item in items {
-                    self.interpolate_field(item, scope, frag, at, key)?;
+                    self.interpolate_field_in(item, scope, frag, at, in_style)?;
                 }
                 Ok(())
             }
             Value::Object(map) => {
                 for (k, child) in map.iter_mut() {
-                    self.interpolate_field(child, scope, frag, at, Some(k))?;
+                    self.interpolate_field_in(child, scope, frag, at, in_style || k == "style")?;
                 }
                 Ok(())
             }
@@ -952,14 +962,14 @@ fn resolve_onframe_files(
 /// Applies caller timing/lifecycle/style/animation overrides onto the
 /// template root (caller wins over template defaults). The root id always
 /// becomes the instance id (caller `id` or generated `_tpl_<n>`).
-fn merge_caller_overrides(root: &mut Value, caller: &Value, instance_id: &str, props_map: &serde_json::Map<String, Value>) {
+fn merge_caller_overrides(root: &mut Value, caller: &Value, instance_id: &str, props_map: &serde_json::Map<String, Value>) -> TemplateResult<()> {
     let root_obj = match root.as_object_mut() {
         Some(o) => o,
-        None => return,
+        None => return Ok(()),
     };
     let caller_obj = match caller.as_object() {
         Some(o) => o,
-        None => return,
+        None => return Ok(()),
     };
     // Timing + identity flow from the caller. The root id is always the
     // instance id (set by the caller of this function).
@@ -973,10 +983,11 @@ fn merge_caller_overrides(root: &mut Value, caller: &Value, instance_id: &str, p
     // CSS declaration string; strings merge declaration-wise (reactive
     // `={{ }}` entries go straight to frameExprs, since the typed object
     // cannot hold them) so instance overrides are never dropped.
+    // String-side names normalize to camelCase to match the typed schema.
     if caller_obj.contains_key("style") {
         // Indexing is safe: presence was just checked.
         let (merged, hoists) =
-            crate::hoist::merge_caller_style(root_obj.get("style"), &caller_obj["style"]);
+            crate::hoist::merge_caller_style(root_obj.get("style"), &caller_obj["style"])?;
         match merged {
             Some(v) => {
                 root_obj.insert("style".to_string(), v);
@@ -1047,6 +1058,7 @@ fn merge_caller_overrides(root: &mut Value, caller: &Value, instance_id: &str, p
         }
         root_obj.insert("frameExprs".to_string(), Value::Object(merged));
     }
+    Ok(())
 }
 
 fn attach_template_script(value: &mut Value, script: &str) {
@@ -1538,7 +1550,7 @@ impl<'a> ExpanderLite<'a> {
                     if key == "children" {
                         continue;
                     }
-                    self.interpolate_in(child, scope, def_path, at, key == "style")?;
+                    self.interpolate_in(child, scope, def_path, at, in_style_string || key == "style")?;
                 }
                 Ok(())
             }
