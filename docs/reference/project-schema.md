@@ -77,6 +77,7 @@ The root of every `.json` file passed to J2V represents a `Project`.
 | `tts` | `TtsConfig` | `None` | No | Configuration and language routing for text-to-speech providers (Sarvam AI, Supertonic 3). |
 | `templates` | `object` | `{}` | No | Reusable component registrations mapping custom tags to JSON template files and companion scripts. |
 | `scenes` | `(Scene \| SceneReference)[]` | `[]` | **Yes** | Ordered array of scenes rendered sequentially on the master timeline. Must contain at least one scene. |
+| `overlays` | `Node[]` | `[]` | No | Project-level visual nodes (watermarks, brand logos, speaker badges, persistent HUDs) that persist across scenes and float on top of scene transitions. |
 | `outro` | `SceneTransition` | `None` | No | End-of-video transition cut blending from the final scene into the project background. |
 
 ---
@@ -340,6 +341,77 @@ To split large video projects into clean, maintainable files, scenes can referen
 
 > [!TIP]
 > Use the CLI command `j2v bundle project.json -o bundled.json` to inline all referenced scene files into a single standalone JSON file, or `j2v split project.json -d scenes/` to decompose a monolithic file into modular scenes.
+
+---
+
+## `overlays[]`
+
+The `overlays` array defines **project-level visual nodes** (such as brand logos, channel watermarks, speaker/presenter badges, persistent timecodes, and global UI HUDs) that render on top of all scenes and persist across scene transitions.
+
+```json
+{
+  "overlays": [
+    {
+      "tag": "div",
+      "id": "brand_watermark",
+      "style": {
+        "position": "absolute",
+        "top": "30px",
+        "right": "40px",
+        "display": "flex",
+        "alignItems": "center",
+        "gap": "8px",
+        "padding": "8px 16px",
+        "borderRadius": "20px",
+        "backgroundColor": "rgba(15, 23, 42, 0.75)",
+        "boxShadow": "0 4px 12px rgba(0, 0, 0, 0.3)"
+      },
+      "children": [
+        {
+          "tag": "div",
+          "style": { "width": "10px", "height": "10px", "borderRadius": "5px", "backgroundColor": "#ef4444" }
+        },
+        {
+          "tag": "span",
+          "content": "LIVE",
+          "style": { "color": "#ffffff", "fontSize": "14px", "fontWeight": "bold" }
+        }
+      ]
+    },
+    {
+      "tag": "div",
+      "id": "speaker_badge",
+      "start": "scene_interview@start + 0.5s",
+      "duration": "until:scene_interview@end - 0.5s",
+      "animationIn": { "preset": "slideInLeft", "duration": "0.4s" },
+      "animationOut": { "preset": "fadeOut", "duration": "0.3s" },
+      "style": {
+        "position": "absolute",
+        "bottom": "40px",
+        "left": "40px",
+        "backgroundColor": "rgba(15, 23, 42, 0.9)",
+        "padding": "12px 20px",
+        "borderRadius": "8px"
+      },
+      "children": [
+        { "tag": "h3", "content": "Dr. Evelyn Reed", "style": { "color": "#fff", "fontSize": "18px" } },
+        { "tag": "p", "content": "Principal Architect", "style": { "color": "#94a3b8", "fontSize": "13px" } }
+      ]
+    }
+  ]
+}
+```
+
+### Overlay Lifecycle & Timing Rules
+
+1. **Untimed Elements**: If an overlay node omits `start`, `duration`, and `end`, it defaults to starting at `0.0s` and spanning the **entire video duration** (`project.total_duration`). This is the recommended pattern for persistent watermarks, brand bugs, and header bars.
+2. **Scene Anchors**: Overlay nodes can dynamically bind their appearance to specific scenes on the timeline using relative anchor expressions:
+   - `start: "scene_id@start + 0.5s"`
+   - `duration: "until:scene_id@end"`
+   - `end: "scene_id@end - 1s"`
+3. **Transition Immunity**: Scene transition cuts (wipes, dissolves, slides, glitch masks) composite between outgoing and incoming scenes *underneath* the overlay layer. Overlay nodes remain sharp, undistorted, and stable throughout the transition.
+4. **Layout & Box Model**: Overlay nodes are laid out inside a root Taffy tree matching the video canvas (`width` × `height`). They support all CSS layout features (flexbox, grid, absolute positioning with `top`/`right`/`bottom`/`left`, padding, margins, borders).
+5. **Zero-Allocation Render Loop**: Static overlay layouts are pre-warmed once at load time, ensuring zero Taffy layout computation overhead during parallel frame rendering.
 
 ---
 

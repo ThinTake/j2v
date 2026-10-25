@@ -101,6 +101,16 @@ pub fn expand_project_value(
             *nodes = list;
         }
     }
+    if let Some(overlays) = root.get_mut("overlays").and_then(|o| o.as_array_mut()) {
+        let at = "/overlays".to_string();
+        let mut list = std::mem::take(overlays);
+        for (n, node) in list.iter_mut().enumerate() {
+            resolve_onframe_files(node, project_dir, Some(registry), &format!("{}/{}", at, n))?;
+        }
+        let scope = Map::new();
+        ex.expand_node_list(&mut list, &scope, None, &at)?;
+        *overlays = list;
+    }
     Ok(ex.stats)
 }
 

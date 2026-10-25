@@ -4,6 +4,7 @@ pub struct FrameState<'a> {
     pub global_time: f64,
     pub frame_index: u64,
     pub active_scenes: Vec<ActiveSceneState<'a>>,
+    pub active_overlays: Vec<ActiveNodeState<'a>>,
     /// Cut between two scenes live at this timestamp, if any. The governing
     /// spec always comes from the incoming scene's `transition`.
     pub overlap: Option<OverlapState<'a>>,
@@ -127,10 +128,13 @@ impl ResolvedProject {
             }
         }
 
+        let active_overlays = collect_active_nodes(&self.overlays, global_time, self.fps);
+
         FrameState {
             global_time,
             frame_index,
             active_scenes,
+            active_overlays,
             overlap,
             entrance,
             outro,

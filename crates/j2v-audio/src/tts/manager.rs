@@ -298,6 +298,7 @@ mod tests {
             scenes: vec![],
             templates: Default::default(),
             styles: vec![],
+            overlays: vec![],
         };
         TtsManager::new(&project, &std::env::temp_dir())
     }

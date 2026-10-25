@@ -541,3 +541,49 @@ fn test_string_style_reactive_placeholders_do_not_error() {
     let report = validate_project_value(&project);
     assert!(report.success, "Errors: {:?}", report.errors);
 }
+
+#[test]
+fn test_valid_project_with_overlays() {
+    let project = json!({
+        "meta": {
+            "title": "Overlay Validation Test",
+            "width": 1920,
+            "height": 1080,
+            "fps": 30
+        },
+        "overlays": [
+            {
+                "tag": "img",
+                "id": "brand_logo",
+                "attrs": { "src": "assets/logo.png" },
+                "style": { "position": "absolute", "top": "20px", "right": "20px" }
+            }
+        ],
+        "scenes": [
+            {
+                "id": "s1",
+                "duration": "5s",
+                "nodes": []
+            }
+        ]
+    });
+    let report = validate_project_value(&project);
+    assert!(report.success, "Errors: {:?}", report.errors);
+}
+
+#[test]
+fn test_invalid_overlay_node_reports_error() {
+    let project = json!({
+        "meta": { "title": "t", "width": 100, "height": 100, "fps": 30 },
+        "overlays": [
+            {
+                "tag": "img",
+                "src": "assets/logo.png" // Misplaced attribute! Should be in attrs.src
+            }
+        ],
+        "scenes": [{ "id": "s", "duration": "1s", "nodes": [] }]
+    });
+    let report = validate_project_value(&project);
+    assert!(!report.success);
+    assert!(report.errors.iter().any(|e| e.path == "/overlays/0/src"));
+}

@@ -65,6 +65,7 @@ pub fn bake_resolved_project(
     for scene in &project.scenes {
         collect_audio_sources(&scene.nodes, &mut audio_sources);
     }
+    collect_audio_sources(&project.overlays, &mut audio_sources);
     let fps = project.fps.max(1);
     // Decoded clips cached per src across all nodes/scenes.
     let mut clips: HashMap<String, j2v_audio::AudioClip> = HashMap::new();
@@ -82,6 +83,16 @@ pub fn bake_resolved_project(
             &mut stats,
         )?;
     }
+    bake_node_list(
+        &mut project.overlays,
+        0.0,
+        fps,
+        &engine,
+        audio,
+        &audio_sources,
+        &mut clips,
+        &mut stats,
+    )?;
     Ok(stats)
 }
 

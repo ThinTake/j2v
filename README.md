@@ -306,6 +306,12 @@ and now honour `"background": "transparent"` instead of painting black.
   - `pixelate` (block-mosaic dissolve), `paintBrush` (procedural brush-stroke reveal, `count` strokes), `liquidStreaks` (`intensity`), `liquidDrops` (`count`).
   - `glitch` (RGB-split slice displacement, ends with a punch), `glitchReveal` (resolves clean), `pageTurn` (2D corner curl with shadow + backface).
   - During a cut both scenes render to reused scratch surfaces and composite once; steady-state frames keep the direct-draw fast path. All procedural noise is seeded (`seed` param, default hashes the scene id) so renders are reproducible. See `examples/transition-showcase.json` (all presets) and `examples/transition-demo.json` + `examples/assets/transition-demo.mp4` (45s demo covering every preset and option, labeled on screen).
+- **Persistent Overlay Nodes (`overlays: []`):**
+  - Project-level visual elements (watermarks, brand logos, lower-third speaker badges, persistent progress bars, HUDs) that render on top of all scenes and persist across scene transitions.
+  - Floats above scene cuts and transitions (wipes, dissolves, glitches, slides) without distortion or cutting.
+  - Untimed overlays automatically default to `0.0s` start and span the full `total_duration` of the project.
+  - Supports dynamic scene anchors (`start: "scene_b@start + 0.5s"`, `duration: "until:scene_b@end"`), entrance/exit animations (`animationIn`, `animationOut`), and pre-warmed Taffy layout caching for zero per-frame allocation.
+  - See [`docs/reference/project-schema.md`](docs/reference/project-schema.md#overlays) and [`examples/overlay-showcase.json`](examples/overlay-showcase.json).
 - **Lossless-until-encode Audio:**
   - `audio` nodes + `video` audio streams + project-level `audio[]` tracks, each with `start`, `duration`, `volume`, `loop`, `offset`, `pan`, `muted` (`playbackRate` on nodes).
   - Symphonia decode-once (WAV/MP3/AAC/OGG/FLAC/ALAC), single rubato FFT resample to 48 kHz, `f32` mix bus with equal-power panning, one final AAC encode (`-b:a 320k` default, `-c:v copy` so video is untouched by the audio mux).

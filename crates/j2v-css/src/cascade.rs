@@ -34,6 +34,7 @@ pub fn apply_project_stylesheets(project: &mut Project) -> Vec<CssDiagnostic> {
     for scene in &mut project.scenes {
         apply_sheets_to_nodes(&mut scene.nodes, &sheet);
     }
+    apply_sheets_to_nodes(&mut project.overlays, &sheet);
     sheet.diagnostics
 }
 

@@ -41,6 +41,7 @@ mod tests {
             tts: None,
             templates: Default::default(),
             styles: vec![],
+            overlays: vec![],
             scenes: vec![Scene {
                 id: "scene_1".to_string(),
                 duration: None, // Auto-computed!
@@ -146,6 +147,7 @@ mod tests {
             tts: None,
             templates: Default::default(),
             styles: vec![],
+            overlays: vec![],
             scenes: vec![Scene {
                 id: "cycle_scene".to_string(),
                 duration: None,
@@ -232,6 +234,7 @@ mod tests {
             scenes,
             templates: Default::default(),
             styles: vec![],
+            overlays: vec![],
         }
     }
 
@@ -497,6 +500,7 @@ mod tests {
             tts: None,
             templates: Default::default(),
             styles: vec![],
+            overlays: vec![],
             scenes: vec![Scene {
                 id: "anim_scene".to_string(),
                 duration: Some("3s".to_string()),
@@ -537,5 +541,73 @@ mod tests {
         assert_eq!(card.node.animations[1].trigger, "1.5s");
         // References are absolute scene time, then rebased to node start.
         assert_eq!(card.node.animations[2].trigger, "2s");
+    }
+
+    #[test]
+    fn test_overlay_nodes_resolution_and_scene_anchors() {
+        let json = r##"{
+            "version": "1.0",
+            "meta": {
+                "title": "Overlay Test",
+                "width": 1920,
+                "height": 1080,
+                "fps": 30
+            },
+            "overlays": [
+                {
+                    "tag": "img",
+                    "id": "global_watermark",
+                    "attrs": { "src": "watermark.png" }
+                },
+                {
+                    "tag": "div",
+                    "id": "scene2_badge",
+                    "start": "scene_two@start + 0.5s",
+                    "duration": "until:scene_two@end",
+                    "attrs": { "text": "Interview" }
+                }
+            ],
+            "scenes": [
+                {
+                    "id": "scene_one",
+                    "duration": "5s",
+                    "nodes": []
+                },
+                {
+                    "id": "scene_two",
+                    "duration": "5s",
+                    "nodes": []
+                }
+            ]
+        }"##;
+
+        let project = j2v_types::parse_project_json(json).expect("parse project");
+        let resolved = resolve_project(&project).expect("resolve project");
+
+        assert_eq!(resolved.total_duration, 10.0);
+        assert_eq!(resolved.overlays.len(), 2);
+
+        // 1. Untimed watermark extends across the entire project (0s to 10s)
+        let watermark = &resolved.overlays[0];
+        assert_eq!(watermark.id.as_deref(), Some("global_watermark"));
+        assert_eq!(watermark.resolved_start, 0.0);
+        assert_eq!(watermark.resolved_end, 10.0);
+
+        // 2. scene2_badge references scene_two anchors: starts at 5.0 + 0.5 = 5.5s, ends at 10.0s
+        let badge = &resolved.overlays[1];
+        assert_eq!(badge.id.as_deref(), Some("scene2_badge"));
+        assert_eq!(badge.resolved_start, 5.5);
+        assert_eq!(badge.resolved_end, 10.0);
+
+        // 3. Query frame state: at t=2.0s, only watermark is active. At t=6.0s, both are active.
+        let state_t2 = resolved.get_frame_state(2.0);
+        assert_eq!(state_t2.active_overlays.len(), 1);
+        assert_eq!(state_t2.active_overlays[0].node.id.as_deref(), Some("global_watermark"));
+        assert_eq!(state_t2.active_overlays[0].local_time, 2.0);
+
+        let state_t6 = resolved.get_frame_state(6.0);
+        assert_eq!(state_t6.active_overlays.len(), 2);
+        let badge_state = state_t6.active_overlays.iter().find(|o| o.node.id.as_deref() == Some("scene2_badge")).unwrap();
+        assert!((badge_state.local_time - 0.5).abs() < 1e-6);
     }
 }

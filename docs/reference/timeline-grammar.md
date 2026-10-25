@@ -309,3 +309,31 @@ Visualizer and subtitles tied directly to narration:
   }
 ]
 ```
+
+---
+
+## 8. Project-Level Overlay Node Anchoring
+
+Overlay nodes declared in root `overlays: []` operate in **global video timeline seconds** rather than scene-local seconds.
+
+### Resolution Invariants
+1. **Untimed Overlays**: When `start`, `duration`, and `end` are omitted, the node starts at `0.0s` and automatically spans the entire project duration (`total_duration`).
+2. **Scene Anchors**: Overlay nodes can reference scene identifiers (`sceneId@start`, `sceneId@end`, `sceneId@50%`) to bind their lifecycle to specific scenes:
+   ```json
+   {
+     "tag": "div",
+     "id": "speaker_lower_third",
+     "start": "scene_interview@start + 0.5s",
+     "duration": "until:scene_interview@end - 0.5s"
+   }
+   ```
+3. **Cross-Overlay Anchors**: Overlay nodes can also reference other overlay nodes on the global timeline:
+   ```json
+   {
+     "tag": "span",
+     "id": "badge_subtitle",
+     "start": "speaker_lower_third@start + 0.2s",
+     "duration": "until:speaker_lower_third@end"
+   }
+   ```
+

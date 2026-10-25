@@ -429,6 +429,23 @@ fn seed_for_scene(id: &str) -> u64 {
     h
 }
 
+fn index_resolved_nodes_recursive(
+    nodes: &[ResolvedNode],
+    scene_start: f64,
+    starts: &mut HashMap<String, f64>,
+    ends: &mut HashMap<String, f64>,
+) {
+    for n in nodes {
+        if let Some(id) = &n.id {
+            starts.insert(id.clone(), scene_start + n.resolved_start);
+            ends.insert(id.clone(), scene_start + n.resolved_end);
+        }
+        if !n.children.is_empty() {
+            index_resolved_nodes_recursive(&n.children, scene_start, starts, ends);
+        }
+    }
+}
+
 pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, TimelineError> {
     let fps = project.meta.fps;
     let style_context = StyleContext::new(
@@ -557,6 +574,41 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
         }
     });
 
+    // Phase 1 load-time CSS for overlay nodes
+    let mut overlay_nodes = project.overlays.clone();
+    if let Some(compiled) = &compiled_sheets {
+        j2v_css::apply_sheets_to_nodes(&mut overlay_nodes, compiled);
+    }
+    compute_node_styles(&mut overlay_nodes, &style_context);
+
+    let resolved_overlays = if !overlay_nodes.is_empty() {
+        let mut overlay_resolver = SceneResolver::new("__project_overlays__", fps);
+        // Pre-populate resolved scene start/end times and node times (including nested children)
+        // so overlays can reference any scene anchor or scene node anchor.
+        for s in &resolved_scenes {
+            overlay_resolver.resolved_starts.insert(s.id.clone(), s.start_time);
+            overlay_resolver.resolved_ends.insert(s.id.clone(), s.start_time + s.duration);
+            index_resolved_nodes_recursive(
+                &s.nodes,
+                s.start_time,
+                &mut overlay_resolver.resolved_starts,
+                &mut overlay_resolver.resolved_ends,
+            );
+        }
+        overlay_resolver.index_nodes(&overlay_nodes, None)?;
+
+        // Prevent ID collision: if an overlay node's ID matches a pre-populated scene or node ID,
+        // remove it from resolved_starts/ends so the overlay computes its own lifecycle.
+        for overlay_id in overlay_resolver.nodes.keys() {
+            overlay_resolver.resolved_starts.remove(overlay_id);
+            overlay_resolver.resolved_ends.remove(overlay_id);
+        }
+
+        overlay_resolver.build_resolved_nodes(&overlay_nodes, None, current_global_time)?
+    } else {
+        Vec::new()
+    };
+
     Ok(ResolvedProject {
         total_duration: current_global_time,
         fps,
@@ -565,5 +617,6 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
         background: project.meta.background.clone(),
         outro,
         scenes: resolved_scenes,
+        overlays: resolved_overlays,
     })
 }

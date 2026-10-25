@@ -124,6 +124,7 @@ pub fn collect_audio_segments(
     for scene in &resolved.scenes {
         walk_nodes(&scene.nodes, scene.start_time, fps, &mut out);
     }
+    walk_nodes(&resolved.overlays, 0.0, fps, &mut out);
 
     if let Some(tracks) = &project.audio {
         for t in tracks.iter() {
@@ -227,6 +228,7 @@ mod tests {
             }],
             templates: Default::default(),
             styles: vec![],
+            overlays: vec![],
         };
         let resolved = j2v_timeline::resolve_project(&project).unwrap();
         (project, resolved)

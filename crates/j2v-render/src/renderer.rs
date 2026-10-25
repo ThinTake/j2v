@@ -61,6 +61,7 @@ pub fn render_project_frame(
     let h = project.height as f32;
 
     // 1. Live cut between two scenes: snapshot both, blend once.
+    let mut rendered_transition = false;
     if let Some(ov) = frame_state.overlap {
         let out_scene = &project.scenes[ov.out_index];
         let in_scene = &project.scenes[ov.in_index];
@@ -114,7 +115,7 @@ pub fn render_project_frame(
                         t4 - t3
                     );
                 }
-                return;
+                rendered_transition = true;
             }
             Err(_) => {
                 // Scratch allocation failed: fall through to a hard cut.
@@ -130,49 +131,66 @@ pub fn render_project_frame(
                     &caches,
                     None,
                 );
-                return;
+                rendered_transition = true;
             }
         }
     }
 
     // 2. First-scene entrance from the project background.
-    if let Some(edge) = frame_state.entrance {
-        if edge.scene_index == 0 {
-            let scene = &project.scenes[0];
-            blend_edge_from_bg(ctx, project, scene, time - scene.start_time, edge.spec, edge.progress, frame_state.frame_index, &caches, true);
-            return;
+    if !rendered_transition {
+        if let Some(edge) = frame_state.entrance {
+            if edge.scene_index == 0 {
+                let scene = &project.scenes[0];
+                blend_edge_from_bg(ctx, project, scene, time - scene.start_time, edge.spec, edge.progress, frame_state.frame_index, &caches, true);
+                rendered_transition = true;
+            }
         }
     }
 
     // 3. Project outro into the background.
-    if let Some(edge) = frame_state.outro {
-        if let Some(scene) = project.scenes.get(edge.scene_index) {
-            blend_edge_from_bg(ctx, project, scene, time - scene.start_time, edge.spec, edge.progress, frame_state.frame_index, &caches, false);
-            return;
+    if !rendered_transition {
+        if let Some(edge) = frame_state.outro {
+            if let Some(scene) = project.scenes.get(edge.scene_index) {
+                blend_edge_from_bg(ctx, project, scene, time - scene.start_time, edge.spec, edge.progress, frame_state.frame_index, &caches, false);
+                rendered_transition = true;
+            }
         }
     }
 
     // 4. Steady state: direct render of every active scene.
-    let canvas = ctx.surface.canvas();
-    // An opaque scene background overwrites the whole canvas, so the
-    // clear before it would be pure overhead (a full-frame memset).
-    let first_scene_opaque = frame_state
-        .active_scenes
-        .first()
-        .and_then(|s| s.scene.background.as_deref())
-        .map(crate::background::background_is_opaque)
-        .unwrap_or(false);
-    if !first_scene_opaque {
-        canvas.clear(skia_safe::Color::TRANSPARENT);
+    if !rendered_transition {
+        let canvas = ctx.surface.canvas();
+        // An opaque scene background overwrites the whole canvas, so the
+        // clear before it would be pure overhead (a full-frame memset).
+        let first_scene_opaque = frame_state
+            .active_scenes
+            .first()
+            .and_then(|s| s.scene.background.as_deref())
+            .map(crate::background::background_is_opaque)
+            .unwrap_or(false);
+        if !first_scene_opaque {
+            canvas.clear(skia_safe::Color::TRANSPARENT);
+        }
+        for active_scene in &frame_state.active_scenes {
+            render_scene_into(
+                canvas,
+                project,
+                active_scene.scene,
+                active_scene.local_time,
+                &caches,
+                Some(&active_scene.active_nodes),
+            );
+        }
     }
-    for active_scene in &frame_state.active_scenes {
-        render_scene_into(
-            canvas,
+
+    // 5. Project-level overlay nodes rendered on top of composite canvas
+    if !project.overlays.is_empty() {
+        render_overlays_into(
+            ctx.surface.canvas(),
             project,
-            active_scene.scene,
-            active_scene.local_time,
+            time,
             &caches,
-            Some(&active_scene.active_nodes),
+            Some(&frame_state.active_overlays),
         );
     }
 }
@@ -364,6 +382,75 @@ pub fn render_scene_into(
 
     // 3. Paint top-level scene nodes hierarchically sorted by z-index
     for root_node in crate::painter::get_sorted_children_at(&scene.nodes, Some(&active_map)) {
+        let key = crate::layout_bridge::get_node_key(root_node);
+        if let Some(active_state) = active_map.get(&key) {
+            if let Some(bounds) = layout.node_bounds.get(&key) {
+                paint_node(
+                    canvas,
+                    root_node,
+                    active_state,
+                    *bounds,
+                    Some(&layout),
+                    Some(&active_map),
+                    caches.fonts,
+                    caches.images,
+                    caches.videos,
+                    caches.lotties,
+                    caches.svgs,
+                    caches.qrs,
+                    Some(&caches.paragraphs),
+                    caches.audios,
+                    caches.maths,
+                );
+            }
+        }
+    }
+}
+
+/// Renders project-level overlay nodes onto `canvas` on top of all scenes.
+pub fn render_overlays_into(
+    canvas: &Canvas,
+    project: &ResolvedProject,
+    global_time: f64,
+    caches: &SceneCaches,
+    pre_collected_active_overlays: Option<&[j2v_timeline::query::ActiveNodeState<'_>]>,
+) {
+    if project.overlays.is_empty() {
+        return;
+    }
+
+    let overlay_nodes: Vec<&_> = project.overlays.iter().collect();
+    let layout = caches.layouts.get_or_compute_at(
+        crate::layout_bridge::OVERLAYS_LAYOUT_KEY,
+        &overlay_nodes,
+        project.width as f32,
+        project.height as f32,
+        caches.fonts,
+        global_time,
+        project.fps,
+    );
+
+    let fallback_nodes;
+    let active_nodes: &[j2v_timeline::query::ActiveNodeState<'_>] = match pre_collected_active_overlays {
+        Some(nodes) => nodes,
+        None => {
+            fallback_nodes = j2v_timeline::query::collect_active_nodes(&project.overlays, global_time, project.fps);
+            &fallback_nodes
+        }
+    };
+
+    if active_nodes.is_empty() {
+        return;
+    }
+
+    let active_map: std::collections::HashMap<String, &j2v_timeline::query::ActiveNodeState<'_>> =
+        active_nodes
+            .iter()
+            .map(|an| (crate::layout_bridge::get_node_key(an.node), an))
+            .collect();
+
+    // Paint top-level overlay nodes hierarchically sorted by z-index
+    for root_node in crate::painter::get_sorted_children_at(&project.overlays, Some(&active_map)) {
         let key = crate::layout_bridge::get_node_key(root_node);
         if let Some(active_state) = active_map.get(&key) {
             if let Some(bounds) = layout.node_bounds.get(&key) {
@@ -909,6 +996,65 @@ mod tests {
         let mut ctx3 = RenderContext::new(160, 90).unwrap();
         let moved = render_at(&resolved, 1.4, &mut ctx3);
         assert_ne!(early, moved, "stateful spring motion must paint");
+    }
+
+    #[test]
+    fn test_overlay_node_renders_persistently_across_scenes() {
+        let json = r##"{
+            "version": "1.0",
+            "meta": {"title": "Overlay Render Test", "width": 160, "height": 90, "fps": 30, "background": "#000000"},
+            "overlays": [
+                {
+                    "tag": "div",
+                    "id": "corner_badge",
+                    "style": {
+                        "position": "absolute",
+                        "top": "0px",
+                        "left": "0px",
+                        "width": "20px",
+                        "height": "20px",
+                        "backgroundColor": "#00ff00"
+                    }
+                }
+            ],
+            "scenes": [
+                {
+                    "id": "s1",
+                    "duration": "2s",
+                    "background": "#ff0000",
+                    "nodes": []
+                },
+                {
+                    "id": "s2",
+                    "duration": "2s",
+                    "background": "#0000ff",
+                    "transition": { "preset": "fade", "duration": "0.5s" },
+                    "nodes": []
+                }
+            ]
+        }"##;
+        let proj = j2v_types::parse_project_json(json).expect("parse");
+        let resolved = j2v_timeline::resolve_project(&proj).expect("resolve");
+
+        let mut ctx = RenderContext::new(160, 90).unwrap();
+
+        // 1. In Scene 1 steady state (t=1.0s):
+        // Top-left pixel (0, 0) should be overlay green (#00ff00), while center should be scene 1 red (#ff0000).
+        let pixels_s1 = render_at(&resolved, 1.0, &mut ctx);
+        assert_eq!((pixels_s1[0], pixels_s1[1], pixels_s1[2]), (0, 255, 0));
+        let center_idx = (45 * 160 + 80) * 4;
+        assert_eq!((pixels_s1[center_idx], pixels_s1[center_idx + 1], pixels_s1[center_idx + 2]), (255, 0, 0));
+
+        // 2. During scene transition overlap (around t=1.8s, where cut is active):
+        // Top-left pixel (0, 0) MUST STILL be overlay green (#00ff00)!
+        let pixels_cut = render_at(&resolved, 1.8, &mut ctx);
+        assert_eq!((pixels_cut[0], pixels_cut[1], pixels_cut[2]), (0, 255, 0));
+
+        // 3. In Scene 2 steady state (t=3.0s):
+        // Top-left pixel (0, 0) MUST STILL be overlay green (#00ff00), while center is scene 2 blue (#0000ff)!
+        let pixels_s2 = render_at(&resolved, 3.0, &mut ctx);
+        assert_eq!((pixels_s2[0], pixels_s2[1], pixels_s2[2]), (0, 255, 0));
+        assert_eq!((pixels_s2[center_idx], pixels_s2[center_idx + 1], pixels_s2[center_idx + 2]), (0, 0, 255));
     }
 }
 

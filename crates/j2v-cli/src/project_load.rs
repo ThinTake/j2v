@@ -266,6 +266,13 @@ fn append_stylesheet_issues(
                 }
             }
         }
+        if let Some(overlays) = target.get("overlays").and_then(|v| v.as_array()) {
+            let mut overlay_ptr = j2v_types::JsonPointer::root();
+            overlay_ptr.push("overlays");
+            let mut warnings = Vec::new();
+            walk_nodes(overlays, &overlay_ptr, None, None, &mut warnings);
+            report.warnings.extend(warnings);
+        }
     }
 }
 

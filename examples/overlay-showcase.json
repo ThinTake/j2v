@@ -1,0 +1,332 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Persistent Overlay Nodes Showcase",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#0b0f19"
+  },
+  "overlays": [
+    {
+      "tag": "div",
+      "id": "global_top_progress",
+      "style": {
+        "position": "absolute",
+        "top": "0px",
+        "left": "0px",
+        "width": "100%",
+        "height": "6px",
+        "backgroundColor": "rgba(255, 255, 255, 0.1)"
+      },
+      "children": [
+        {
+          "tag": "div",
+          "id": "progress_fill",
+          "style": {
+            "width": "100%",
+            "height": "100%",
+            "background": "linear-gradient(90deg, #38bdf8, #818cf8, #ec4899)"
+          }
+        }
+      ]
+    },
+    {
+      "tag": "div",
+      "id": "global_brand_watermark",
+      "style": {
+        "position": "absolute",
+        "top": "32px",
+        "right": "40px",
+        "display": "flex",
+        "flexDirection": "row",
+        "alignItems": "center",
+        "gap": "10px",
+        "padding": "8px 18px",
+        "borderRadius": "24px",
+        "backgroundColor": "rgba(15, 23, 42, 0.75)",
+        "border": "1px solid rgba(255, 255, 255, 0.12)",
+        "boxShadow": "0 4px 16px rgba(0, 0, 0, 0.3)"
+      },
+      "children": [
+        {
+          "tag": "div",
+          "style": {
+            "width": "10px",
+            "height": "10px",
+            "borderRadius": "5px",
+            "backgroundColor": "#ef4444"
+          }
+        },
+        {
+          "tag": "span",
+          "content": "J2V NATIVE",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "15px",
+            "fontWeight": "bold",
+            "letterSpacing": "1.5px"
+          }
+        }
+      ]
+    },
+    {
+      "tag": "div",
+      "id": "speaker_badge",
+      "start": "scene_interview@start + 0.5s",
+      "duration": "until:scene_interview@end - 0.5s",
+      "animationIn": {
+        "preset": "slideInLeft",
+        "duration": "0.5s",
+        "easing": "easeOut"
+      },
+      "animationOut": {
+        "preset": "fadeOut",
+        "duration": "0.4s",
+        "easing": "easeIn"
+      },
+      "style": {
+        "position": "absolute",
+        "bottom": "50px",
+        "left": "50px",
+        "display": "flex",
+        "flexDirection": "row",
+        "alignItems": "center",
+        "gap": "16px",
+        "padding": "12px 24px",
+        "borderRadius": "12px",
+        "backgroundColor": "rgba(15, 23, 42, 0.88)",
+        "border": "1px solid rgba(56, 189, 248, 0.4)",
+        "boxShadow": "0 8px 32px rgba(0, 0, 0, 0.5)"
+      },
+      "children": [
+        {
+          "tag": "div",
+          "style": {
+            "width": "44px",
+            "height": "44px",
+            "borderRadius": "22px",
+            "backgroundColor": "#38bdf8",
+            "display": "flex",
+            "alignItems": "center",
+            "justifyContent": "center"
+          },
+          "children": [
+            {
+              "tag": "span",
+              "content": "AT",
+              "style": {
+                "color": "#0f172a",
+                "fontSize": "18px",
+                "fontWeight": "bold"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "gap": "2px"
+          },
+          "children": [
+            {
+              "tag": "span",
+              "content": "Dr. Aris Thorne",
+              "style": {
+                "color": "#ffffff",
+                "fontSize": "20px",
+                "fontWeight": "bold"
+              }
+            },
+            {
+              "tag": "span",
+              "content": "Principal Engine Architect - Deepmind",
+              "style": {
+                "color": "#94a3b8",
+                "fontSize": "13px"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene_intro",
+      "duration": "4s",
+      "background": "#0f172a",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "width": "100%",
+            "height": "100%",
+            "display": "flex",
+            "flexDirection": "column",
+            "justifyContent": "center",
+            "alignItems": "center",
+            "gap": "16px"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "PERSISTENT OVERLAYS",
+              "style": {
+                "color": "#38bdf8",
+                "fontSize": "64px",
+                "fontWeight": "bold",
+                "textAlign": "center"
+              },
+              "animationIn": {
+                "preset": "zoomIn",
+                "duration": "0.8s"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "Scene 1: Introduction - Watch the top-right watermark persist across cuts",
+              "style": {
+                "color": "#94a3b8",
+                "fontSize": "24px"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_features",
+      "duration": "4.5s",
+      "background": "#1e1b4b",
+      "transition": {
+        "preset": "slideLeft",
+        "duration": "0.6s",
+        "easing": "easeInOut"
+      },
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "width": "100%",
+            "height": "100%",
+            "display": "flex",
+            "flexDirection": "column",
+            "justifyContent": "center",
+            "alignItems": "center",
+            "gap": "16px"
+          },
+          "children": [
+            {
+              "tag": "h2",
+              "content": "Zero-Distortion Transitions",
+              "style": {
+                "color": "#a855f7",
+                "fontSize": "56px",
+                "fontWeight": "bold"
+              },
+              "animationIn": {
+                "preset": "fadeIn",
+                "duration": "0.6s"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "Scene 2: Overlays float above wipes, slides, and dissolves",
+              "style": {
+                "color": "#c084fc",
+                "fontSize": "22px"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_interview",
+      "duration": "5s",
+      "background": "#111827",
+      "transition": {
+        "preset": "fade",
+        "duration": "0.6s"
+      },
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "width": "100%",
+            "height": "100%",
+            "display": "flex",
+            "flexDirection": "column",
+            "justifyContent": "center",
+            "alignItems": "center",
+            "gap": "16px"
+          },
+          "children": [
+            {
+              "tag": "h2",
+              "content": "Speaker Spotlight",
+              "style": {
+                "color": "#34d399",
+                "fontSize": "56px",
+                "fontWeight": "bold"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "Scene 3: Look at the bottom-left speaker badge appearing dynamically",
+              "style": {
+                "color": "#6ee7b7",
+                "fontSize": "22px"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene_outro",
+      "duration": "4s",
+      "background": "#090d16",
+      "transition": {
+        "preset": "wipeRight",
+        "duration": "0.5s"
+      },
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "width": "100%",
+            "height": "100%",
+            "display": "flex",
+            "flexDirection": "column",
+            "justifyContent": "center",
+            "alignItems": "center",
+            "gap": "16px"
+          },
+          "children": [
+            {
+              "tag": "h2",
+              "content": "Broadcast-Quality Engine",
+              "style": {
+                "color": "#f43f5e",
+                "fontSize": "56px",
+                "fontWeight": "bold"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "Scene 4: Summary & Wrap-up - Built natively in Rust & Skia",
+              "style": {
+                "color": "#fda4af",
+                "fontSize": "22px"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

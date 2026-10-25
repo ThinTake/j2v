@@ -1,4 +1,4 @@
-use j2v_timeline::{ResolvedProject, ResolvedScene};
+use j2v_timeline::{ResolvedNode, ResolvedProject, ResolvedScene};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ResolvedTime {
@@ -79,6 +79,38 @@ pub fn find_scene<'a>(resolved: &'a ResolvedProject, ref_str: &str) -> Option<(u
         .find(|(_, s)| s.id == trimmed)
 }
 
+/// Finds an overlay node in resolved project by id (searches root overlays and their children recursively).
+pub fn find_overlay<'a>(resolved: &'a ResolvedProject, ref_str: &str) -> Option<&'a ResolvedNode> {
+    let trimmed = ref_str.trim();
+    for overlay in &resolved.overlays {
+        if let Some(found) = find_node_by_id_recursive(overlay, trimmed) {
+            return Some(found);
+        }
+    }
+    None
+}
+
+fn find_node_by_id_recursive<'a>(node: &'a ResolvedNode, target_id: &str) -> Option<&'a ResolvedNode> {
+    if node.id.as_deref() == Some(target_id) {
+        return Some(node);
+    }
+    for child in &node.children {
+        if let Some(found) = find_node_by_id_recursive(child, target_id) {
+            return Some(found);
+        }
+    }
+    None
+}
+
+fn collect_overlay_ids(node: &ResolvedNode, out: &mut Vec<String>) {
+    if let Some(id) = &node.id {
+        out.push(id.clone());
+    }
+    for child in &node.children {
+        collect_overlay_ids(child, out);
+    }
+}
+
 /// Resolves user-facing time selector to absolute project seconds.
 pub fn parse_time_selector(
     selector: &str,
@@ -94,49 +126,97 @@ pub fn parse_time_selector(
 
     // 1. If explicit --scene filter was given
     if let Some(sc_filter) = scene_filter {
-        let (sc_idx, scene) = find_scene(resolved, sc_filter).ok_or_else(|| {
-            let known: Vec<&str> = resolved.scenes.iter().map(|s| s.id.as_str()).collect();
-            format!("Scene \"{}\" not found. Known scenes: {:?}", sc_filter, known)
-        })?;
+        if let Some((sc_idx, scene)) = find_scene(resolved, sc_filter) {
+            let rel_sec = resolve_scene_offset(raw, scene, fps)?;
+            let sec = (scene.start_time + rel_sec).clamp(0.0, total);
+            let frame = (sec * (fps as f64)).round() as u64;
 
-        let rel_sec = resolve_scene_offset(raw, scene, fps)?;
-        let sec = (scene.start_time + rel_sec).clamp(0.0, total);
-        let frame = (sec * (fps as f64)).round() as u64;
-
-        return Ok(ResolvedTime {
-            seconds: sec,
-            frame,
-            scene_index: Some(sc_idx),
-            scene_id: Some(scene.id.clone()),
-            label: format!("{:.2}s (f{})", sec, frame),
-        });
-    }
-
-    // 2. Scene-relative selector with @: "intro@1.5s", "0@500ms", "scene@start+0.5s", "scene@end-0.2s"
-    if let Some(at_idx) = raw.rfind('@') {
-        let scene_ref = raw[..at_idx].trim();
-        let offset_expr = raw[at_idx + 1..].trim();
-
-        if scene_ref.is_empty() {
-            return Err(format!("Invalid selector \"{}\": missing scene reference before '@'", selector));
+            return Ok(ResolvedTime {
+                seconds: sec,
+                frame,
+                scene_index: Some(sc_idx),
+                scene_id: Some(scene.id.clone()),
+                label: format!("{:.2}s (f{})", sec, frame),
+            });
         }
 
-        let (sc_idx, scene) = find_scene(resolved, scene_ref).ok_or_else(|| {
-            let known: Vec<&str> = resolved.scenes.iter().map(|s| s.id.as_str()).collect();
-            format!("Scene \"{}\" not found in project. Known scenes: {:?}", scene_ref, known)
-        })?;
+        if let Some(overlay) = find_overlay(resolved, sc_filter) {
+            let duration = (overlay.resolved_end - overlay.resolved_start).max(0.0);
+            let rel_sec = resolve_duration_offset(raw, duration, fps)?;
+            let sec = (overlay.resolved_start + rel_sec).clamp(0.0, total);
+            let frame = (sec * (fps as f64)).round() as u64;
 
-        let rel_sec = resolve_scene_offset(offset_expr, scene, fps)?;
-        let sec = (scene.start_time + rel_sec).clamp(0.0, total);
-        let frame = (sec * (fps as f64)).round() as u64;
+            let matched_scene = resolved
+                .scenes
+                .iter()
+                .enumerate()
+                .find(|(_, s)| sec >= s.start_time && sec <= (s.start_time + s.duration));
 
-        return Ok(ResolvedTime {
-            seconds: sec,
-            frame,
-            scene_index: Some(sc_idx),
-            scene_id: Some(scene.id.clone()),
-            label: format!("{:.2}s (f{})", sec, frame),
-        });
+            return Ok(ResolvedTime {
+                seconds: sec,
+                frame,
+                scene_index: matched_scene.map(|(i, _)| i),
+                scene_id: matched_scene.map(|(_, s)| s.id.clone()),
+                label: format!("{:.2}s (f{})", sec, frame),
+            });
+        }
+
+        let mut known: Vec<String> = resolved.scenes.iter().map(|s| s.id.clone()).collect();
+        for ov in &resolved.overlays {
+            collect_overlay_ids(ov, &mut known);
+        }
+        return Err(format!("Scene or overlay \"{}\" not found. Known targets: {:?}", sc_filter, known));
+    }
+
+    // 2. Scene- or overlay-relative selector with @: "intro@1.5s", "0@500ms", "scene@start+0.5s", "badge@50%"
+    if let Some(at_idx) = raw.rfind('@') {
+        let target_ref = raw[..at_idx].trim();
+        let offset_expr = raw[at_idx + 1..].trim();
+
+        if target_ref.is_empty() {
+            return Err(format!("Invalid selector \"{}\": missing target reference before '@'", selector));
+        }
+
+        if let Some((sc_idx, scene)) = find_scene(resolved, target_ref) {
+            let rel_sec = resolve_scene_offset(offset_expr, scene, fps)?;
+            let sec = (scene.start_time + rel_sec).clamp(0.0, total);
+            let frame = (sec * (fps as f64)).round() as u64;
+
+            return Ok(ResolvedTime {
+                seconds: sec,
+                frame,
+                scene_index: Some(sc_idx),
+                scene_id: Some(scene.id.clone()),
+                label: format!("{:.2}s (f{})", sec, frame),
+            });
+        }
+
+        if let Some(overlay) = find_overlay(resolved, target_ref) {
+            let duration = (overlay.resolved_end - overlay.resolved_start).max(0.0);
+            let rel_sec = resolve_duration_offset(offset_expr, duration, fps)?;
+            let sec = (overlay.resolved_start + rel_sec).clamp(0.0, total);
+            let frame = (sec * (fps as f64)).round() as u64;
+
+            let matched_scene = resolved
+                .scenes
+                .iter()
+                .enumerate()
+                .find(|(_, s)| sec >= s.start_time && sec <= (s.start_time + s.duration));
+
+            return Ok(ResolvedTime {
+                seconds: sec,
+                frame,
+                scene_index: matched_scene.map(|(i, _)| i),
+                scene_id: matched_scene.map(|(_, s)| s.id.clone()),
+                label: format!("{:.2}s (f{})", sec, frame),
+            });
+        }
+
+        let mut known: Vec<String> = resolved.scenes.iter().map(|s| s.id.clone()).collect();
+        for ov in &resolved.overlays {
+            collect_overlay_ids(ov, &mut known);
+        }
+        return Err(format!("Target \"{}\" not found in project scenes or overlays. Known targets: {:?}", target_ref, known));
     }
 
     // 3. Absolute project time
@@ -174,7 +254,7 @@ pub fn parse_time_selector(
     })
 }
 
-fn resolve_scene_offset(offset_raw: &str, scene: &ResolvedScene, fps: u32) -> Result<f64, String> {
+fn resolve_duration_offset(offset_raw: &str, duration: f64, fps: u32) -> Result<f64, String> {
     let trimmed = offset_raw.trim();
     let lower = trimmed.to_lowercase();
 
@@ -182,10 +262,10 @@ fn resolve_scene_offset(offset_raw: &str, scene: &ResolvedScene, fps: u32) -> Re
         return Ok(0.0);
     }
     if lower == "end" {
-        return Ok(scene.duration);
+        return Ok(duration);
     }
     if lower == "center" {
-        return Ok(scene.duration * 0.5);
+        return Ok(duration * 0.5);
     }
 
     // Check for edge plus/minus offset: "start + 0.5s", "end - 1s"
@@ -195,10 +275,10 @@ fn resolve_scene_offset(offset_raw: &str, scene: &ResolvedScene, fps: u32) -> Re
             return Ok(0.0);
         }
         if let Some(pos) = rest.strip_prefix('+') {
-            return parse_offset_to_seconds(pos.trim(), fps, Some(scene.duration));
+            return parse_offset_to_seconds(pos.trim(), fps, Some(duration));
         }
         if let Some(neg) = rest.strip_prefix('-') {
-            let val = parse_offset_to_seconds(neg.trim(), fps, Some(scene.duration))?;
+            let val = parse_offset_to_seconds(neg.trim(), fps, Some(duration))?;
             return Ok(-val);
         }
     }
@@ -206,19 +286,23 @@ fn resolve_scene_offset(offset_raw: &str, scene: &ResolvedScene, fps: u32) -> Re
     if let Some(rest) = lower.strip_prefix("end") {
         let rest = rest.trim();
         if rest.is_empty() {
-            return Ok(scene.duration);
+            return Ok(duration);
         }
         if let Some(pos) = rest.strip_prefix('+') {
-            let delta = parse_offset_to_seconds(pos.trim(), fps, Some(scene.duration))?;
-            return Ok(scene.duration + delta);
+            let delta = parse_offset_to_seconds(pos.trim(), fps, Some(duration))?;
+            return Ok(duration + delta);
         }
         if let Some(neg) = rest.strip_prefix('-') {
-            let delta = parse_offset_to_seconds(neg.trim(), fps, Some(scene.duration))?;
-            return Ok(scene.duration - delta);
+            let delta = parse_offset_to_seconds(neg.trim(), fps, Some(duration))?;
+            return Ok(duration - delta);
         }
     }
 
-    parse_offset_to_seconds(trimmed, fps, Some(scene.duration))
+    parse_offset_to_seconds(trimmed, fps, Some(duration))
+}
+
+fn resolve_scene_offset(offset_raw: &str, scene: &ResolvedScene, fps: u32) -> Result<f64, String> {
+    resolve_duration_offset(offset_raw, scene.duration, fps)
 }
 
 /// Resolves sample timestamps for contact sheet / filmstrip.
@@ -238,11 +322,17 @@ pub fn resolve_strip_times(
 
     // Determine range [range_start, range_end]
     let (range_start, range_end) = if let Some(sc_filter) = scene_opt {
-        let (_, scene) = find_scene(resolved, sc_filter).ok_or_else(|| {
-            let known: Vec<&str> = resolved.scenes.iter().map(|s| s.id.as_str()).collect();
-            format!("Scene \"{}\" not found. Known scenes: {:?}", sc_filter, known)
-        })?;
-        (scene.start_time, scene.start_time + scene.duration)
+        if let Some((_, scene)) = find_scene(resolved, sc_filter) {
+            (scene.start_time, scene.start_time + scene.duration)
+        } else if let Some(overlay) = find_overlay(resolved, sc_filter) {
+            (overlay.resolved_start, overlay.resolved_end)
+        } else {
+            let mut known: Vec<String> = resolved.scenes.iter().map(|s| s.id.clone()).collect();
+            for ov in &resolved.overlays {
+                collect_overlay_ids(ov, &mut known);
+            }
+            return Err(format!("Scene or overlay \"{}\" not found. Known targets: {:?}", sc_filter, known));
+        }
     } else {
         let s = if let Some(from_sel) = from_opt {
             parse_time_selector(from_sel, resolved, None)?.seconds
@@ -354,6 +444,20 @@ mod tests {
                 },
             ],
             outro: None,
+            overlays: vec![
+                ResolvedNode {
+                    id: Some("speaker_badge".to_string()),
+                    tag: "div".to_string(),
+                    resolved_start: 5.0,
+                    resolved_end: 8.0,
+                    node: j2v_types::Node {
+                        tag: "div".to_string(),
+                        id: Some("speaker_badge".to_string()),
+                        ..Default::default()
+                    },
+                    children: vec![],
+                },
+            ],
         }
     }
 
@@ -428,6 +532,41 @@ mod tests {
         for s in samples {
             assert!(s.seconds >= 0.0 && s.seconds <= 4.0);
             assert_eq!(s.scene_id.as_deref(), Some("intro"));
+        }
+    }
+
+    #[test]
+    fn test_parse_overlay_relative_selector() {
+        let p = mock_project();
+
+        // speaker_badge: start 5.0s, end 8.0s (duration 3.0s)
+        let t1 = parse_time_selector("speaker_badge@start", &p, None).unwrap();
+        assert!((t1.seconds - 5.0).abs() < 1e-6);
+        assert_eq!(t1.frame, 150);
+        assert_eq!(t1.scene_id.as_deref(), Some("features"));
+
+        let t2 = parse_time_selector("speaker_badge@50%", &p, None).unwrap();
+        assert!((t2.seconds - 6.5).abs() < 1e-6);
+        assert_eq!(t2.frame, 195);
+
+        let t3 = parse_time_selector("speaker_badge@start+0.5s", &p, None).unwrap();
+        assert!((t3.seconds - 5.5).abs() < 1e-6);
+
+        let t4 = parse_time_selector("speaker_badge@end-0.5s", &p, None).unwrap();
+        assert!((t4.seconds - 7.5).abs() < 1e-6);
+
+        // Through scene_filter parameter
+        let t5 = parse_time_selector("1.0s", &p, Some("speaker_badge")).unwrap();
+        assert!((t5.seconds - 6.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn test_resolve_strip_times_overlay_scope() {
+        let p = mock_project();
+        let samples = resolve_strip_times(&p, None, None, Some(3), None, None, Some("speaker_badge")).unwrap();
+        assert_eq!(samples.len(), 3);
+        for s in samples {
+            assert!(s.seconds >= 5.0 && s.seconds <= 8.0);
         }
     }
 }

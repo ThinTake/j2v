@@ -311,6 +311,7 @@ pub fn parse_project_json_with_base_dir(
         outro: raw_project.outro,
         tts: raw_project.tts,
         scenes: resolved_scenes,
+        overlays: raw_project.overlays,
         templates: raw_project.templates,
         styles: raw_project.styles,
     })

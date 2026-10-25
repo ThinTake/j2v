@@ -400,6 +400,16 @@ fn main() {
                         s.nodes.len()
                     );
                 }
+                if !resolved.overlays.is_empty() {
+                    println!("  Overlays ({}):", resolved.overlays.len());
+                    for o in &resolved.overlays {
+                        let id = o.id.as_deref().unwrap_or("<unnamed>");
+                        println!(
+                            "    • [{}] tag: <{}>, start: {:.2}s, end: {:.2}s",
+                            id, o.tag, o.resolved_start, o.resolved_end
+                        );
+                    }
+                }
                 println!("  Resolved in:    {:.2}ms\n", elapsed);
             }
         }
@@ -1103,6 +1113,7 @@ fn main() {
                 outro: raw_project.outro,
                 tts: raw_project.tts,
                 scenes: new_scenes,
+                overlays: raw_project.overlays,
                 templates: raw_project.templates,
                 styles: raw_project.styles,
             };

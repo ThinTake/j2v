@@ -55,6 +55,30 @@ pub fn check_template_usage(raw: &Value, registry: &TemplateRegistry) -> Vec<Val
             ptr.pop();
         }
     }
+    if let Some(overlays) = raw.get("overlays").and_then(|o| o.as_array()) {
+        let mut ptr = JsonPointer::root();
+        ptr.push("overlays");
+        for (o_idx, node) in overlays.iter().enumerate() {
+            let name = slot_designation(node);
+            if let Some(slot) = name {
+                issues.push(mk(
+                    format!("/overlays/{}/slot", o_idx),
+                    format!("Slot '{}' has no effect: top-level nodes have no parent template to fill", slot),
+                    ValidationSeverity::Warning,
+                    Some("Remove the 'slot' designation, or move this node inside a template instance's children.".to_string()),
+                    None,
+                    None,
+                    node.get("id").and_then(|v| v.as_str()),
+                    node.get("tag").and_then(|v| v.as_str()),
+                ));
+            }
+        }
+        for (o_idx, node) in overlays.iter().enumerate() {
+            ptr.push_index(o_idx);
+            check_node(node, &ptr, None, None, registry, &mut seen_tags, &mut issues);
+            ptr.pop();
+        }
+    }
     issues
 }
 

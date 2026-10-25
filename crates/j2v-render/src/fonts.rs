@@ -471,6 +471,11 @@ pub fn collect_project_fonts(
         }
     }
 
+    // 3. From overlay node styles
+    for node in &project.overlays {
+        scan_node_fonts(node, &mut map);
+    }
+
     map
 }
 
@@ -838,6 +843,7 @@ mod tests {
             }],
             templates: Default::default(),
             styles: vec![],
+            overlays: vec![],
         };
 
         let collected = collect_project_fonts(&proj);

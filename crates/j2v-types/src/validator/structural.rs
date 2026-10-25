@@ -11,6 +11,7 @@ const ROOT_KNOWN_FIELDS: &[&str] = &[
     "version",
     "meta",
     "scenes",
+    "overlays",
     "variables",
     "fonts",
     "audio",
@@ -149,6 +150,47 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
                     message: "'styles' must be a string or array of CSS stylesheet strings".to_string(),
                     severity: ValidationSeverity::Error,
                     suggestion: Some("Use [\".card { color: red; }\"]".to_string()),
+                    scene: None,
+                    scene_index: None,
+                    node_id: None,
+                    node_tag: None,
+                });
+            }
+        }
+    }
+
+    // 3b. Validate overlays array if present
+    if let Some(overlays_val) = root_obj.get("overlays") {
+        match overlays_val.as_array() {
+            Some(overlays_arr) => {
+                let mut overlays_ptr = JsonPointer::root();
+                overlays_ptr.push("overlays");
+                for (o_idx, node_val) in overlays_arr.iter().enumerate() {
+                    overlays_ptr.push_index(o_idx);
+                    if let Some(tag) = node_val.get("tag").and_then(|v| v.as_str()) {
+                        if tag == "narrator" {
+                            issues.push(ValidationError {
+                                path: overlays_ptr.join("tag"),
+                                message: "Narrator nodes are not supported in 'overlays'".to_string(),
+                                severity: ValidationSeverity::Warning,
+                                suggestion: Some("Move narrator nodes into individual scenes to synchronize with speech.".to_string()),
+                                scene: None,
+                                scene_index: None,
+                                node_id: node_val.get("id").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                                node_tag: Some("narrator".to_string()),
+                            });
+                        }
+                    }
+                    validate_node(node_val, &overlays_ptr, None, None, &mut issues);
+                    overlays_ptr.pop();
+                }
+            }
+            None => {
+                issues.push(ValidationError {
+                    path: "/overlays".to_string(),
+                    message: "Expected 'overlays' to be an array of nodes".to_string(),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some("Define overlays as: \"overlays\": [{\"tag\": \"img\", ...}]".to_string()),
                     scene: None,
                     scene_index: None,
                     node_id: None,
@@ -313,6 +355,43 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
 
         // Validate timeline references and timing
         validate_scene_timeline_and_refs(scene_val, &scene_ptr, s_idx, &mut issues);
+    }
+
+    // Validate overlay IDs uniqueness and check collisions with scene IDs
+    if let Some(overlays_val) = root_obj.get("overlays").and_then(|v| v.as_array()) {
+        let mut overlay_ids: HashSet<String> = HashSet::new();
+        for (o_idx, node_val) in overlays_val.iter().enumerate() {
+            if let Some(id) = node_val.get("id").and_then(|v| v.as_str()) {
+                let tag = node_val.get("tag").and_then(|v| v.as_str()).map(|s| s.to_string());
+                if overlay_ids.contains(id) {
+                    issues.push(ValidationError {
+                        path: format!("/overlays/{}/id", o_idx),
+                        message: format!("Duplicate overlay ID '{}'", id),
+                        severity: ValidationSeverity::Error,
+                        suggestion: Some(format!("Overlay IDs must be unique across the project. Rename '{}'.", id)),
+                        scene: None,
+                        scene_index: None,
+                        node_id: Some(id.to_string()),
+                        node_tag: tag.clone(),
+                    });
+                } else {
+                    overlay_ids.insert(id.to_string());
+                }
+
+                if scene_ids.contains(id) {
+                    issues.push(ValidationError {
+                        path: format!("/overlays/{}/id", o_idx),
+                        message: format!("Overlay ID '{}' collides with an existing scene ID", id),
+                        severity: ValidationSeverity::Error,
+                        suggestion: Some(format!("Rename overlay ID '{}' to avoid ambiguous timeline references with scene '{}'.", id, id)),
+                        scene: None,
+                        scene_index: None,
+                        node_id: Some(id.to_string()),
+                        node_tag: tag,
+                    });
+                }
+            }
+        }
     }
 
     let summary = ValidationSummary {

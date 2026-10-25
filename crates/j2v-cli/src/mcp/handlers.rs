@@ -1329,6 +1329,7 @@ pub fn handle_split_project(params: SplitProjectParams) -> CallToolResult {
         outro: raw_project.outro,
         tts: raw_project.tts,
         scenes: new_scenes,
+        overlays: raw_project.overlays,
         templates: raw_project.templates,
         styles: raw_project.styles,
     };

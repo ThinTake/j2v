@@ -132,6 +132,9 @@ pub struct ComputedSceneLayout {
     pub abs_node_bounds: HashMap<String, Rect>,
 }
 
+/// Internal layout cache key for project-level overlays (null-byte prefixed to prevent any scene ID collision).
+pub const OVERLAYS_LAYOUT_KEY: &str = "\0__j2v_overlays_layer__\0";
+
 /// Thread-safe memoization cache for computed scene layouts.
 /// Since scene AST node trees and project canvas dimensions are static,
 /// layout computation (Taffy flexbox/grid + HarfBuzz text measurement) is computed
@@ -218,6 +221,10 @@ impl SceneLayoutCache {
         for scene in &project.scenes {
             let scene_nodes: Vec<&_> = scene.nodes.iter().collect();
             self.get_or_compute(&scene.id, &scene_nodes, w, h, font_registry);
+        }
+        if !project.overlays.is_empty() {
+            let overlay_nodes: Vec<&_> = project.overlays.iter().collect();
+            self.get_or_compute(OVERLAYS_LAYOUT_KEY, &overlay_nodes, w, h, font_registry);
         }
     }
 
