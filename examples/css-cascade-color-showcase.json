@@ -1,0 +1,224 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "CSS Cascade + Perceptual Color Showcase",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#0b1020"
+  },
+  "styles": [
+    ".card { background-color: oklab(0.55 0.08 0.02); border: 2px solid color-mix(in oklch, red 50%, blue); padding: 24px 32px; color: #ffffff; border-radius: 16px; }",
+    "h1 { color: oklch(0.78 0.14 250); text-align: center; font-size: 84px; }",
+    "h2 { color: oklch(0.8 0.12 200); text-align: center; font-size: 54px; }",
+    "p { color: rgb(255 255 255 / 0.8); text-align: center; font-size: 30px; }",
+    ".swatch { width: 280px; height: 170px; border-radius: 16px; border: 2px solid rgba(255,255,255,0.85); }",
+    ".swatch-label { color: #ffffff; text-align: center; font-size: 24px; }",
+    ".hue-card { width: 640px; padding: 36px; border-radius: 20px; text-align: center; font-size: 40px; }",
+    ".note { color: hsl(210 60% 75%); text-align: center; font-size: 26px; }"
+  ],
+  "scenes": [
+    {
+      "id": "cascade",
+      "duration": "4s",
+      "background": "#0b1020",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "justifyContent": "center",
+            "alignItems": "center",
+            "gap": 24
+          },
+          "children": [
+            { "tag": "h1", "content": "One class, every scene" },
+            { "tag": "p", "content": "Both cards below share class=\"card\" from project.styles" },
+            {
+              "tag": "div",
+              "attrs": { "class": "card" },
+              "style": { "fontSize": 34 },
+              "content": "Sheet styled — no inline color"
+            },
+            {
+              "tag": "div",
+              "attrs": { "class": "card" },
+              "style": "color: oklch(0.85 0.16 90); font-size: 34px;",
+              "content": "Same class, inline string wins"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spaces",
+      "duration": "4s",
+      "background": "#0b1020",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "justifyContent": "center",
+            "alignItems": "center",
+            "gap": 28
+          },
+          "children": [
+            { "tag": "h2", "content": "CSS Color 4 spaces" },
+            {
+              "tag": "div",
+              "style": { "display": "flex", "flexDirection": "row", "gap": 24, "justifyContent": "center" },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": { "display": "flex", "flexDirection": "column", "gap": 10, "alignItems": "center" },
+                  "children": [
+                    { "tag": "div", "attrs": { "class": "swatch" }, "style": { "backgroundColor": "oklab(0.65 0.18 0.05)" } },
+                    { "tag": "div", "attrs": { "class": "swatch-label" }, "content": "oklab red" }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": { "display": "flex", "flexDirection": "column", "gap": 10, "alignItems": "center" },
+                  "children": [
+                    { "tag": "div", "attrs": { "class": "swatch" }, "style": { "backgroundColor": "oklch(0.7 0.16 200)" } },
+                    { "tag": "div", "attrs": { "class": "swatch-label" }, "content": "oklch teal" }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": { "display": "flex", "flexDirection": "column", "gap": 10, "alignItems": "center" },
+                  "children": [
+                    { "tag": "div", "attrs": { "class": "swatch" }, "style": { "backgroundColor": "color(display-p3 0.1 0.85 0.3)" } },
+                    { "tag": "div", "attrs": { "class": "swatch-label" }, "content": "display-p3" }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": { "display": "flex", "flexDirection": "column", "gap": 10, "alignItems": "center" },
+                  "children": [
+                    { "tag": "div", "attrs": { "class": "swatch" }, "style": { "backgroundColor": "rebeccapurple" } },
+                    { "tag": "div", "attrs": { "class": "swatch-label" }, "content": "named" }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": { "display": "flex", "flexDirection": "column", "gap": 10, "alignItems": "center" },
+                  "children": [
+                    { "tag": "div", "attrs": { "class": "swatch" }, "style": { "backgroundColor": "color-mix(in oklch, red 50%, blue)" } },
+                    { "tag": "div", "attrs": { "class": "swatch-label" }, "content": "color-mix" }
+                  ]
+                }
+              ]
+            },
+            { "tag": "p", "content": "All five swatches share .swatch + .swatch-label from the sheet" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hue",
+      "duration": "5s",
+      "background": "#0b1020",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "justifyContent": "center",
+            "alignItems": "center",
+            "gap": 28
+          },
+          "children": [
+            { "tag": "h2", "content": "Shorter vs longer hue" },
+            {
+              "tag": "div",
+              "style": { "display": "flex", "flexDirection": "row", "gap": 32, "justifyContent": "center" },
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": { "class": "hue-card" },
+                  "style": "background: oklch(0.55 0.14 20); color: #ffffff;",
+                  "content": "shorter",
+                  "animations": [
+                    {
+                      "trigger": "0s",
+                      "duration": "4s",
+                      "colorSpace": "oklch",
+                      "hue": "shorter",
+                      "properties": {
+                        "backgroundColor": { "from": "oklch(0.6 0.15 20)", "to": "oklch(0.6 0.15 280)" }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "attrs": { "class": "hue-card" },
+                  "style": "background: oklch(0.55 0.14 20); color: #ffffff;",
+                  "content": "longer",
+                  "animations": [
+                    {
+                      "trigger": "0s",
+                      "duration": "4s",
+                      "colorSpace": "oklch",
+                      "hue": "longer",
+                      "properties": {
+                        "backgroundColor": { "from": "oklch(0.6 0.15 20)", "to": "oklch(0.6 0.15 280)" }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            { "tag": "div", "attrs": { "class": "note" }, "content": "Same endpoints, different path around the hue wheel" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shorthand",
+      "duration": "4s",
+      "background": "#0b1020",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "justifyContent": "center",
+            "alignItems": "center",
+            "gap": 26
+          },
+          "children": [
+            { "tag": "h2", "content": "Shorthands + relative units" },
+            {
+              "tag": "div",
+              "attrs": { "class": "card" },
+              "style": "border: 3px dashed #38bdf8; box-shadow: 0 1rem 2rem rgba(56,189,248,0.35); font-size: 2rem; padding: 2vh 3vw;",
+              "content": "border / shadow / 2rem / vh-vw"
+            },
+            {
+              "tag": "div",
+              "attrs": { "class": "card" },
+              "style": { "fontSize": 30 },
+              "content": "Same .card class, object style this time"
+            },
+            { "tag": "p", "content": "Tag selector styles this line — no inline style at all" }
+          ]
+        }
+      ]
+    }
+  ]
+}
