@@ -1326,6 +1326,7 @@ pub fn handle_split_project(params: SplitProjectParams) -> CallToolResult {
         tts: raw_project.tts,
         scenes: new_scenes,
         templates: raw_project.templates,
+        styles: raw_project.styles,
     };
 
     let target_output = params

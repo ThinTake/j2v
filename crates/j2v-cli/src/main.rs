@@ -1104,6 +1104,7 @@ fn main() {
                 tts: raw_project.tts,
                 scenes: new_scenes,
                 templates: raw_project.templates,
+                styles: raw_project.styles,
             };
 
             let target_output = output.unwrap_or_else(|| project.clone());
