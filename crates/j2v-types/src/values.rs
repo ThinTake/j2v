@@ -779,7 +779,7 @@ mod tests {
         // Oklab / Oklch.
         assert!(Color::parse("oklab(0.6 0.1 0.05)").is_some());
         assert!(Color::parse("oklch(0.7 0.15 250)").is_some());
-        // Display P3 (gamut-mapped to sRGB).
+        // Display P3 (out-of-gamut channels clamped per-channel to sRGB).
         let p3 = Color::parse("color(display-p3 0.2 0.6 1)").unwrap();
         assert!(p3.g > 0.3 && p3.b > 0.5);
         // Full named palette incl. rebeccapurple.

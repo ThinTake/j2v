@@ -66,9 +66,9 @@ impl HueInterp {
 pub struct ColorLerpOpts {
     pub space: ColorSpace,
     pub hue: HueInterp,
-    /// Premultiply alpha before interpolation to avoid dark fringing on
-    /// semi-transparent boundaries. Enabled by default; straight-alpha fast
-    /// path is used automatically when both alphas are 1.0.
+    /// Reserved for API compatibility. Interpolation always runs on
+    /// premultiplied colors inside linebender (CSS Color 4 §12), so
+    /// semi-transparent mixes never darken toward black at the midpoint.
     pub premultiply_alpha: bool,
 }
 
@@ -101,8 +101,9 @@ fn from_dynamic_clamped(d: DynamicColor) -> Color {
 ///
 /// - sRGB → linear (companding) → working space → lerp → sRGB, D65-adapted.
 /// - Cylindrical spaces (Oklch/HSL) respect `hue` direction.
-/// - Alpha is interpolated linearly; when `premultiply_alpha` and either alpha
-///   is transparent, RGB is premultiplied first to eliminate dark fringes.
+/// - Alpha compositing follows CSS Color 4 §12: interpolation runs on
+///   premultiplied colors inside linebender, so semi-transparent mixes do
+///   not darken toward black at the midpoint.
 pub fn lerp_color(c1: Color, c2: Color, t: f32, opts: ColorLerpOpts) -> Color {
     let t = t.clamp(0.0, 1.0);
     if t <= 0.0 {
@@ -112,54 +113,12 @@ pub fn lerp_color(c1: Color, c2: Color, t: f32, opts: ColorLerpOpts) -> Color {
         return c2;
     }
     let tag = opts.space.tag();
-    let mut d1 = to_dynamic(c1).convert(tag);
-    let mut d2 = to_dynamic(c2).convert(tag);
+    let d1 = to_dynamic(c1).convert(tag);
+    let d2 = to_dynamic(c2).convert(tag);
 
-    if opts.premultiply_alpha && (c1.a < 1.0 || c2.a < 1.0) {
-        // Premultiply RGB by alpha in the working space, lerp, then un-premultiply.
-        // Hue is not premultiplied (per CSS Color 4).
-        let cylindrical = matches!(tag, ColorSpaceTag::Oklch | ColorSpaceTag::Hsl | ColorSpaceTag::Hwb);
-        for i in 0..3 {
-            let premult = !(cylindrical && i == 2);
-            if premult {
-                d1.components[i] *= c1.a;
-                d2.components[i] *= c2.a;
-            }
-        }
-        let mut out = [0.0f32; 4];
-        for i in 0..3 {
-            out[i] = d1.components[i] + (d2.components[i] - d1.components[i]) * t;
-        }
-        let a = c1.a + (c2.a - c1.a) * t;
-        if a > 1e-6 {
-            for i in 0..3 {
-                let premult = !(cylindrical && i == 2);
-                if premult {
-                    out[i] /= a;
-                }
-            }
-        }
-        out[3] = a;
-        // Fix up hue for cylindrical interpolation.
-        if cylindrical {
-            // Use linebender hue fixup via interpolator for correctness.
-            let interp = d1.interpolate(d2, tag, opts.hue.direction());
-            let evaled = interp.eval(t);
-            let mut back = DynamicColor { cs: tag, flags: evaled.flags, components: evaled.components };
-            // Preserve premultiplied alpha result.
-            back.components[3] = a;
-            return from_dynamic_clamped(back.convert(ColorSpaceTag::Srgb));
-        }
-        let dyn_out = DynamicColor {
-            cs: tag,
-            flags: color::Flags::default(),
-            components: out,
-        };
-        return from_dynamic_clamped(dyn_out.convert(ColorSpaceTag::Srgb));
-    }
-
-    // Fast path: opaque or straight-alpha. Use linebender interpolator so
-    // missing/powerless components + hue direction follow CSS Color 4 §12.
+    // Delegate premultiplication and hue fixup to linebender's interpolator
+    // (CSS Color 4 §12). A manual premultiply here would double-apply alpha:
+    // `interpolate` premultiplies internally and `eval` divides out once.
     let interp = d1.interpolate(d2, tag, opts.hue.direction());
     let evaled = interp.eval(t);
     from_dynamic_clamped(DynamicColor {
@@ -274,5 +233,40 @@ mod tests {
         // Without premultiplication the midpoint would darken toward black.
         assert!(mid.r + mid.b > 0.4, "r={} b={}", mid.r, mid.b);
         assert!((mid.a - 0.5).abs() < 1e-6);
+    }
+
+    /// Semi-transparent interpolation in cylindrical spaces must match a
+    /// direct linebender `interpolate`/`eval` reference — no double
+    /// premultiplication (which darkened the midpoint by alpha).
+    #[test]
+    fn cylindrical_alpha_matches_linebender_reference() {
+        use color::{ColorSpaceTag, HueDirection};
+        for space in [ColorSpace::Oklch, ColorSpace::Hsl] {
+            let tag = space.tag();
+            let c1 = Color::new(1.0, 0.0, 0.0, 0.5);
+            let c2 = Color::new(0.0, 0.0, 1.0, 0.5);
+            let got = lerp_color(
+                c1,
+                c2,
+                0.5,
+                ColorLerpOpts { space, hue: HueInterp::Shorter, premultiply_alpha: true },
+            );
+            let d1 = to_dynamic(c1).convert(tag);
+            let d2 = to_dynamic(c2).convert(tag);
+            let expected = d1.interpolate(d2, tag, HueDirection::Shorter).eval(0.5);
+            let exp_srgb = from_dynamic_clamped(color::DynamicColor {
+                cs: tag,
+                flags: expected.flags,
+                components: expected.components,
+            });
+            for (g, e, ch) in [(got.r, exp_srgb.r, "r"), (got.g, exp_srgb.g, "g"), (got.b, exp_srgb.b, "b")] {
+                assert!(
+                    (g - e).abs() < 1e-4,
+                    "{:?} {} diverged from reference: got {} expected {}",
+                    space, ch, g, e
+                );
+            }
+            assert!((got.a - 0.5).abs() < 1e-6);
+        }
     }
 }

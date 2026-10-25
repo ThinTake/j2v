@@ -7,8 +7,9 @@
 
 use crate::declarations::merge_fill_missing;
 use crate::selector::{matches_with_ancestors, node_classes, MatchNode};
-use crate::stylesheet::CompiledSheet;
+use crate::stylesheet::{compile_stylesheets, CompiledSheet, CssDiagnostic};
 use j2v_types::node::Node;
+use j2v_types::project::Project;
 use j2v_types::style::Style;
 
 pub fn apply_sheets_to_nodes(nodes: &mut [Node], sheet: &CompiledSheet) {
@@ -19,6 +20,21 @@ pub fn apply_sheets_to_nodes(nodes: &mut [Node], sheet: &CompiledSheet) {
     for node in nodes {
         apply_to_node(node, sheet, &mut ancestors);
     }
+}
+
+/// Compiles `project.styles` and cascades the rules into every scene's
+/// nodes in place. Only fills unset (`None`) style slots, so inline node
+/// styles always win; applying twice is a no-op. Returns any stylesheet
+/// diagnostics for warning surfaces. Runs at load time, never per-frame.
+pub fn apply_project_stylesheets(project: &mut Project) -> Vec<CssDiagnostic> {
+    if project.styles.is_empty() {
+        return Vec::new();
+    }
+    let sheet = compile_stylesheets(&project.styles);
+    for scene in &mut project.scenes {
+        apply_sheets_to_nodes(&mut scene.nodes, &sheet);
+    }
+    sheet.diagnostics
 }
 
 struct Ancestor {
@@ -44,13 +60,20 @@ fn apply_to_node(node: &mut Node, sheet: &CompiledSheet, ancestors: &mut Vec<Anc
         .collect();
 
     // Collect matching rules, sort by (specificity, order), merge low→high.
+    // When several selectors of one rule match, the rule applies once with
+    // the HIGHEST matching specificity (CSS selector lists take the max).
     let mut matched: Vec<(crate::selector::Specificity, usize, &Style)> = Vec::new();
     for rule in &sheet.rules {
+        let mut best: Option<&crate::selector::Specificity> = None;
         for sel in &rule.selectors {
             if matches_with_ancestors(sel, &match_node, &anc_refs) {
-                matched.push((sel.specificity.clone(), rule.order, &rule.style));
-                break;
+                if best.map_or(true, |b| &sel.specificity > b) {
+                    best = Some(&sel.specificity);
+                }
             }
+        }
+        if let Some(spec) = best {
+            matched.push((spec.clone(), rule.order, &rule.style));
         }
     }
     matched.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
@@ -82,4 +105,70 @@ fn apply_to_node(node: &mut Node, sheet: &CompiledSheet, ancestors: &mut Vec<Anc
         apply_to_node(child, sheet, ancestors);
     }
     ancestors.pop();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use j2v_types::values::Color;
+
+    fn node_with(tag: &str, id: Option<&str>, class: Option<&str>) -> Node {
+        let mut attrs = std::collections::HashMap::new();
+        if let Some(c) = class {
+            attrs.insert("class".to_string(), serde_json::Value::String(c.to_string()));
+        }
+        Node {
+            tag: tag.to_string(),
+            id: id.map(|s| s.to_string()),
+            attrs,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn selector_list_uses_max_matching_specificity() {
+        // `.foo, #hero`: the id selector (1-0-0) must beat the class
+        // selector (0-1-0) for node#hero.foo even though it sorts first.
+        let sheet = compile_stylesheets(&[
+            ".foo, #hero { color: #ff0000; }".to_string(),
+            ".foo { color: #00ff00; }".to_string(),
+        ]);
+        assert_eq!(sheet.rules.len(), 2);
+        let mut nodes = vec![node_with("div", Some("hero"), Some("foo"))];
+        apply_sheets_to_nodes(&mut nodes, &sheet);
+        let color = nodes[0].style.as_ref().and_then(|s| s.color).expect("color applied");
+        assert!(
+            color.r > 0.9 && color.g < 0.1 && color.b < 0.1,
+            "id selector must win, got {:?}",
+            color
+        );
+    }
+
+    #[test]
+    fn class_and_tag_selectors_cascade_by_specificity_then_order() {
+        let sheet = compile_stylesheets(&[
+            "div { color: #0000ff; }".to_string(),
+            ".card { color: #00ff00; }".to_string(),
+        ]);
+        let mut nodes = vec![node_with("div", None, Some("card"))];
+        apply_sheets_to_nodes(&mut nodes, &sheet);
+        let color = nodes[0].style.as_ref().and_then(|s| s.color).unwrap();
+        assert!(color.g > 0.9 && color.r < 0.1, "class must beat tag, got {:?}", color);
+    }
+
+    #[test]
+    fn inline_style_always_wins_over_sheets() {
+        let sheet = compile_stylesheets(&[".card { color: #ff0000; }".to_string()]);
+        let mut node = node_with("div", None, Some("card"));
+        node.style = Some(j2v_types::style::Style {
+            color: Some(Color::new(0.0, 0.0, 1.0, 1.0)),
+            ..Default::default()
+        });
+        let mut nodes = vec![node];
+        apply_sheets_to_nodes(&mut nodes, &sheet);
+        assert_eq!(
+            nodes[0].style.as_ref().and_then(|s| s.color),
+            Some(Color::new(0.0, 0.0, 1.0, 1.0))
+        );
+    }
 }

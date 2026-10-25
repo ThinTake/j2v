@@ -8,7 +8,6 @@ license.workspace = true
 j2v-types.workspace = true
 j2v-timeline.workspace = true
 j2v-audio.workspace = true
-j2v-css.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 rhai.workspace = true

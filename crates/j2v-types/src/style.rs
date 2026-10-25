@@ -545,6 +545,21 @@ impl Style {
     }
 }
 
+/// Normalizes a frame-override / animation style key to the camelCase form
+/// used by [`Style`]'s serde schema (`background-color` → `backgroundColor`,
+/// `style.color` → `color`). Kebab-case is the natural spelling in CSS
+/// declaration strings, so patches must be normalized before the serde
+/// round-trip in `apply_frame_override` — otherwise the unknown key
+/// deserializes into an all-`None` `Style` and the patch is silently lost.
+pub fn normalize_style_patch_key(key: &str) -> String {
+    let stripped = key
+        .strip_prefix("style.")
+        .or_else(|| key.strip_prefix("attrs."))
+        .or_else(|| key.strip_prefix("attr."))
+        .unwrap_or(key);
+    crate::validator::fuzzy::kebab_to_camel(stripped.trim())
+}
+
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]

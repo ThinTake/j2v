@@ -348,17 +348,18 @@ fn bake_one_node(
                     content = Some(dynamic_to_display(&value));
                 }
                 SiteTarget::Style(key) => {
-                    if j2v_types::is_layout_affecting_style_prop(key) {
+                    let key = normalize_baked_style_key(&key, &node_label(node), &at)?;
+                    if j2v_types::is_layout_affecting_style_prop(&key) {
                         affects_layout = true;
                     }
-                    if let Err(e) = serde_json::from_value::<j2v_types::style::Style>(serde_json::json!({ key: &json })) {
+                    if let Err(e) = serde_json::from_value::<j2v_types::style::Style>(serde_json::json!({ &key: &json })) {
                         return Err(TemplateError::Bake {
                             node: node_label(node),
                             at: format!("style.{}", key),
                             reason: format!("invalid style value {:?}: {}", json, e),
                         });
                     }
-                    style_patches.insert(key.clone(), json);
+                    style_patches.insert(key, json);
                 }
                 SiteTarget::Attrs(key) => {
                     affects_layout = true;
@@ -419,6 +420,29 @@ fn bake_one_node(
     Ok(())
 }
 
+fn normalize_baked_style_key(key: &str, node: &str, at: &str) -> Result<String, TemplateError> {
+    use j2v_types::validator::fuzzy::{find_best_match, KNOWN_CSS_PROPERTIES};
+    // Custom properties pass through untouched (resolved by the renderer).
+    if key.trim_start().starts_with("--") {
+        return Ok(key.trim().to_string());
+    }
+    let norm = j2v_types::style::normalize_style_patch_key(key);
+    if KNOWN_CSS_PROPERTIES.contains(&norm.as_str()) {
+        return Ok(norm);
+    }
+    let suggestion = find_best_match(&norm, KNOWN_CSS_PROPERTIES, 3)
+        .map(|b| format!(" Did you mean '{}'?", b))
+        .unwrap_or_default();
+    Err(TemplateError::Bake {
+        node: node.to_string(),
+        at: at.to_string(),
+        reason: format!(
+            "unknown style property '{}'.{} Use a camelCase (or kebab-case) CSS property from the J2V style schema.",
+            key, suggestion
+        ),
+    })
+}
+
 fn apply_hook_map(
     map: &Map,
     content: &mut Option<String>,
@@ -447,6 +471,7 @@ fn apply_hook_map(
                 })?;
                 if let Value::Object(m) = obj {
                     for (sk, sv) in m {
+                        let sk = normalize_baked_style_key(&sk, at, at)?;
                         if j2v_types::is_layout_affecting_style_prop(&sk) {
                             *affects_layout = true;
                         }
@@ -664,4 +689,33 @@ fn is_frame_keyword(s: &str) -> bool {
             | "let" | "const" | "if" | "else" | "for" | "while" | "loop" | "in" | "fn"
             | "return" | "break" | "continue" | "true" | "false" | "this"
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::normalize_baked_style_key;
+
+    #[test]
+    fn kebab_keys_normalize_to_camel() {
+        assert_eq!(
+            normalize_baked_style_key("background-color", "n", "at").unwrap(),
+            "backgroundColor"
+        );
+        assert_eq!(
+            normalize_baked_style_key("style.fontSize", "n", "at").unwrap(),
+            "fontSize"
+        );
+        assert_eq!(
+            normalize_baked_style_key("--brand", "n", "at").unwrap(),
+            "--brand"
+        );
+    }
+
+    #[test]
+    fn unknown_keys_fail_loudly_with_suggestion() {
+        let err = normalize_baked_style_key("colr", "n", "at").unwrap_err();
+        let msg = err.to_string();
+        assert!(msg.contains("colr"), "{msg}");
+        assert!(msg.contains("color"), "{msg}");
+    }
 }

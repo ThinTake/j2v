@@ -61,8 +61,9 @@ J2V is organized as a modular Rust Cargo workspace:
 ```
 crates/
 ├── j2v-types/       # Core AST data models, Serde JSON parser, CSS resolvers, RFC 6902 validator
+├── j2v-css/         # Load-time CSS engine: stylesheet compile, selector matching, shorthand decomposition
 ├── j2v-timeline/    # Nom-based timeline parser, topological DAG solver, cycle detection, pace estimation
-├── j2v-animation/   # Cubic-bezier & spring easings, entrance/exit presets, transforms, Oklab lerp
+├── j2v-animation/   # Cubic-bezier & spring easings, entrance/exit presets, transforms, perceptual color morphing
 ├── j2v-layout/      # Taffy bridge, intrinsic HarfBuzz text measurement, Flexbox/Grid resolution
 ├── j2v-render/      # Google Skia renderer, SkParagraph, shaders, particles, QR codes, tables, terminals
 ├── j2v-template/    # Reusable components, Rhai scripting sandbox, slot routing, onFrame pre-baking
@@ -77,6 +78,7 @@ crates/
 ```mermaid
 flowchart TD
     Types["j2v-types (AST, Serde, Style Cascade, RFC 6902 Validator)"]
+    Css["j2v-css (Stylesheets, Selectors, Shorthands — load time only)"]
     Timeline["j2v-timeline (DAG Solver, Pace Estimation, Frame Queries)"]
     Animation["j2v-animation (Easings, Interpolate, Presets, Transitions)"]
     Layout["j2v-layout (Taffy Bridge, Text Measurement)"]
@@ -90,6 +92,9 @@ flowchart TD
 
     Types --> Timeline
     Types --> Animation
+    Types --> Css
+    Css --> Timeline
+    Css --> Cli
     Types --> Layout
     Types --> Template
     Timeline --> Template

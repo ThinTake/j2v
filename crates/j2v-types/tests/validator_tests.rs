@@ -486,3 +486,58 @@ fn test_table_sections_valid() {
     assert_eq!(table_warnings.len(), 0, "Unexpected table child warnings: {:?}", table_warnings);
 }
 
+
+#[test]
+fn test_string_style_unknown_property_warns_like_object_form() {
+    let project = json!({
+        "meta": { "title": "t", "width": 100, "height": 100, "fps": 30 },
+        "scenes": [{
+            "id": "s",
+            "duration": "1s",
+            "nodes": [{ "tag": "div", "style": "colr: #ff0000; font-size: 24px;" }]
+        }]
+    });
+    let report = validate_project_value(&project);
+    assert!(
+        report.warnings.iter().any(|w| w.message.contains("colr")),
+        "expected an 'Unrecognized style property' warning, got: {:?}",
+        report.warnings
+    );
+    assert!(
+        report.warnings.iter().any(|w| w.suggestion.as_deref().unwrap_or("").contains("color")),
+        "expected a 'did you mean color' suggestion, got: {:?}",
+        report.warnings
+    );
+}
+
+#[test]
+fn test_string_style_kebab_case_is_legal() {
+    let project = json!({
+        "meta": { "title": "t", "width": 100, "height": 100, "fps": 30 },
+        "scenes": [{
+            "id": "s",
+            "duration": "1s",
+            "nodes": [{ "tag": "div", "style": "font-size: 24px; background-color: #fff;" }]
+        }]
+    });
+    let report = validate_project_value(&project);
+    assert!(
+        !report.warnings.iter().any(|w| w.message.contains("camelCase")),
+        "kebab-case must not warn in string styles, got: {:?}",
+        report.warnings
+    );
+}
+
+#[test]
+fn test_string_style_reactive_placeholders_do_not_error() {
+    let project = json!({
+        "meta": { "title": "t", "width": 100, "height": 100, "fps": 30 },
+        "scenes": [{
+            "id": "s",
+            "duration": "1s",
+            "nodes": [{ "tag": "div", "style": "width: 200px; opacity: ={{ 0.5 }};" }]
+        }]
+    });
+    let report = validate_project_value(&project);
+    assert!(report.success, "Errors: {:?}", report.errors);
+}

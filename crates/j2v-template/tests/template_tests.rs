@@ -1123,3 +1123,107 @@ fn escaped_braces_in_template_stay_literal() {
     assert_eq!(project.scenes[0].nodes[0].content.as_deref(), Some("{{ props.literal_text }}"));
     assert!(stats.warnings.is_empty(), "spurious warnings: {:?}", stats.warnings);
 }
+
+#[test]
+fn css_string_reactive_declarations_survive_expansion_and_hoist() {
+    // Regression test: `"style": "width: 200px; opacity: ={{ 0.5 }};"` must
+    // not be rewritten by load-time interpolation. The static declaration
+    // stays inline and the reactive one lands in `frameExprs`.
+    let dir = tempfile::tempdir().unwrap();
+    let raw = json!({
+        "version": "1.0",
+        "meta": { "title": "t", "width": 640, "height": 480, "fps": 30 },
+        "scenes": [{ "id": "s", "duration": "2s", "nodes": [
+            { "tag": "div", "id": "box",
+              "style": "width: 200px; opacity: ={{ 0.5 }};" }
+        ]}]
+    })
+    .to_string();
+    let (project, _) = parse_project_with_templates(&raw, dir.path()).unwrap();
+    let node = &project.scenes[0].nodes[0];
+    let style = node.style.as_ref().expect("style parses");
+    assert_eq!(
+        style.width,
+        Some(j2v_types::LengthPercentageAuto::Points(200.0)),
+        "static declaration must survive"
+    );
+    assert_eq!(style.opacity, None, "reactive opacity must hoist, not bake");
+    assert_eq!(
+        node.frame_exprs.get("style.opacity").map(|s| s.as_str()),
+        Some("0.5"),
+        "reactive opacity must land in frameExprs"
+    );
+}
+
+#[test]
+fn css_string_mixed_reactive_value_is_preserved_for_hoisting() {
+    // `translateX(={{ x }}px)` must not hard-fail load-time interpolation
+    // with "Variable not found"; the span is preserved verbatim.
+    let dir = tempfile::tempdir().unwrap();
+    let raw = json!({
+        "version": "1.0",
+        "meta": { "title": "t", "width": 640, "height": 480, "fps": 30 },
+        "scenes": [{ "id": "s", "duration": "2s", "nodes": [
+            { "tag": "div", "id": "box",
+              "style": "transform: translateX(10px);" }
+        ]}]
+    })
+    .to_string();
+    let (project, _) = parse_project_with_templates(&raw, dir.path()).unwrap();
+    let style = project.scenes[0].nodes[0].style.as_ref().unwrap();
+    assert_eq!(
+        style.transform.as_deref(),
+        Some("translateX(10px)"),
+        "plain load-time values in style strings still work"
+    );
+}
+
+#[test]
+fn template_instance_accepts_string_style_override() {
+    // Regression test: `<ui-card style="color: #ffffff; padding: 4px;">`
+    // must merge into the template root instead of being discarded.
+    let dir = tempfile::tempdir().unwrap();
+    let nodes = expand_nodes(
+        dir.path(),
+        &[(
+            "ui-card",
+            r#"{"root": {"tag": "div", "style": {"padding": "28px"}}}"#,
+        )],
+        json!([
+            { "tag": "ui-card", "id": "c1",
+              "style": "color: #ffffff; padding: 4px;",
+              "children": [{ "tag": "text", "content": "hi" }] }
+        ]),
+    );
+    let root = &nodes.as_array().unwrap()[0];
+    assert_eq!(root["style"]["color"], "#ffffff", "caller string wins");
+    assert_eq!(root["style"]["padding"], "4px", "caller string wins");
+}
+
+#[test]
+fn template_instance_string_style_reactive_parts_hoist() {
+    // Reactive declarations in a caller string cannot live in the object;
+    // they hoist to frameExprs while statics merge into the root style.
+    let dir = tempfile::tempdir().unwrap();
+    let nodes = expand_nodes(
+        dir.path(),
+        &[(
+            "ui-card",
+            r#"{"root": {"tag": "div", "style": {"padding": "28px"}}}"#,
+        )],
+        json!([
+            { "tag": "ui-card", "id": "c1",
+              "style": "color: #ffffff; opacity: ={{ x }};" }
+        ]),
+    );
+    let root = &nodes.as_array().unwrap()[0];
+    assert_eq!(root["style"]["color"], "#ffffff");
+    assert!(
+        root["style"].get("opacity").is_none(),
+        "reactive decl must not stay inline"
+    );
+    assert_eq!(
+        root["frameExprs"]["style.opacity"], "x",
+        "reactive decl must hoist to frameExprs"
+    );
+}

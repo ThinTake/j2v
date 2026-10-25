@@ -121,8 +121,12 @@ pub fn resolve_project_input(
     let bundled = j2v_types::bundle_project_value(&raw_value, &base_dir)
         .map_err(|e| format!("Project bundling error: {}", e))?;
     let expanded_str = expand_value_with_templates(&bundled, &base_dir)?;
-    let parsed_project = parse_project_json_with_base_dir(&expanded_str, &base_dir)
+    let mut parsed_project = parse_project_json_with_base_dir(&expanded_str, &base_dir)
         .map_err(|e| format!("Project resolution error: {}", e))?;
+    // Apply sheets to the typed tree (idempotent with `resolve_project`'s
+    // own application) so downstream font collection sees sheet-provided
+    // `fontFamily` values.
+    let _ = j2v_css::apply_project_stylesheets(&mut parsed_project);
 
     Ok(ResolvedProjectInput {
         raw_value,

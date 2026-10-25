@@ -11,14 +11,16 @@ use crate::node::FrameOverride;
 use crate::style::Style;
 
 /// Applies one pre-baked frame override onto a node's mutable style, attrs,
-/// and content. Patch keys use camelCase style property names
-/// (`backgroundColor`, `transform`, ...) matching [`Style`]'s serde schema.
+/// and content. Patch keys are normalized to camelCase style property names
+/// (`backgroundColor`, `transform`, ...) matching [`Style`]'s serde schema
+/// before the merge, so kebab-case keys from CSS strings apply correctly.
 pub fn apply_frame_override(
     style: &mut Style,
     attrs: &mut HashMap<String, serde_json::Value>,
     content: &mut Option<String>,
     ov: &FrameOverride,
 ) {
+    use crate::style::normalize_style_patch_key;
     if let Some(c) = &ov.content {
         *content = Some(c.clone());
     }
@@ -30,8 +32,9 @@ pub fn apply_frame_override(
         if let serde_json::Value::Object(base_map) = base_val {
             let mut current_map = base_map;
             for (k, v) in &ov.style_patches {
+                let nk = normalize_style_patch_key(k);
                 let mut candidate = current_map.clone();
-                candidate.insert(k.clone(), v.clone());
+                candidate.insert(nk, v.clone());
                 if let Ok(restored) = serde_json::from_value::<Style>(serde_json::Value::Object(candidate.clone())) {
                     *style = restored;
                     current_map = candidate;
@@ -138,6 +141,7 @@ pub fn is_layout_affecting_style_prop(prop: &str) -> bool {
 mod tests {
     use super::*;
     use crate::node::{BakedNodeFrames, FrameOverride};
+    use crate::values::Color;
 
     #[test]
     fn layout_affecting_classification() {
@@ -207,6 +211,35 @@ mod tests {
         };
         apply_frame_override(&mut style, &mut attrs, &mut content, &ov);
         assert_eq!(style.opacity, Some(0.7), "valid opacity patch must survive bad transform patch");
+    }
+
+    #[test]
+    fn kebab_case_patch_keys_apply() {
+        // Frame patches produced from CSS declaration strings use kebab-case
+        // (`background-color`); they must normalize to the camelCase schema
+        // instead of deserializing into an all-None Style and vanishing.
+        let mut style = Style::default();
+        let mut attrs = HashMap::new();
+        let mut content = None;
+        let ov = FrameOverride {
+            content: None,
+            style_patches: HashMap::from([
+                ("background-color".to_string(), serde_json::json!("#00ff00")),
+                ("font-size".to_string(), serde_json::json!("24px")),
+            ]),
+            attr_patches: HashMap::new(),
+        };
+        apply_frame_override(&mut style, &mut attrs, &mut content, &ov);
+        assert_eq!(
+            style.background_color,
+            Color::parse("#00ff00"),
+            "kebab-case background-color must apply"
+        );
+        assert!(
+            matches!(style.font_size, Some(crate::values::LengthPercentage::Points(_))),
+            "kebab-case font-size must apply, got {:?}",
+            style.font_size
+        );
     }
 
     #[test]

@@ -77,7 +77,7 @@ $$\text{Inline Node Style} > \text{Stylesheets (specificity, source order)} > \t
 { "tag": "div", "style": "color: oklch(0.7 0.15 250); border: 2px solid color-mix(in oklch, red 50%, blue)" }
 ```
 
-Declaration strings are parsed at load time (lightningcss) into the same typed `Style`. `={{ ... }}` reactive values are hoisted to `frameExprs` and never block parsing.
+Declaration strings are parsed at load time (lightningcss) into the same typed `Style`. `={{ ... }}` reactive values are hoisted to `frameExprs` and never block parsing — a declaration like `"opacity: ={{ x }};"` keeps its static siblings inline and defers only that property to per-frame baking. Template instances accept the same string form in overriding `style` (`<ui-card style="color: #fff;">` merges declaration-wise, caller wins).
 
 ### Global Stylesheets (`project.styles`)
 
@@ -89,7 +89,7 @@ Supported selectors: `*`, `tag`, `.class`, `#id`, `tag.class`, `.a.b`, descendan
 
 ### Advanced Color (CSS Color 4 via linebender/color)
 
-Supported: hex, legacy + modern `rgb(r g b / a)`, `hsl()`, `oklab()`, `oklch()`, `color(display-p3 ...)`, `color-mix(in oklch, ...)`, all 148 named colors (incl. `rebeccapurple`). Wide-gamut values are gamut-mapped to sRGB for Skia. Example keyframe animation:
+Supported: hex, legacy + modern `rgb(r g b / a)`, `hsl()`, `oklab()`, `oklch()`, `color(display-p3 ...)`, `color-mix(in oklch, ...)`, all 148 named colors (incl. `rebeccapurple`). Out-of-gamut channel values are clamped to sRGB per channel for Skia (hue may shift for extreme P3 colors; keep critical brand colors in-gamut). Example keyframe animation:
 
 ```json
 { "trigger": "0s", "duration": "2s", "colorSpace": "oklch", "hue": "shorter",

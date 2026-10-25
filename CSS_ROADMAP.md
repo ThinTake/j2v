@@ -11,7 +11,7 @@
 - [x] **Dual inline style format**: `"style": { ... }` object or `"style": "display: flex; gap: 16px; color: #fff;"` declaration string (kebab/camelCase, `={{...}}` hoisted).
 - [x] **Global stylesheets**: `project.styles: [".card { ... }", "h1 { ... }"]` with `*`/`tag`/`.class`/`#id`, descendant/child combinators, comma groups; specificity + source order; inline wins.
 - [x] **Shorthand decomposition**: `border`/`border-top/...`/`outline`/`box-shadow`/`background` via lightningcss → canonical longhands.
-- [x] **CSS Color 4**: `rgb(r g b / a)`, `hsl()`, `oklab()`, `oklch()`, `color(display-p3 ...)`, `color-mix(in oklch, ...)`, 148 named colors; P3 gamut-mapped to sRGB.
+- [x] **CSS Color 4**: `rgb(r g b / a)`, `hsl()`, `oklab()`, `oklch()`, `color(display-p3 ...)`, `color-mix(in oklch, ...)`, 148 named colors; out-of-gamut channels clamped per-channel to sRGB.
 - [x] **Perceptual morphing**: gamma-accurate Oklab default, Oklch/HSL with `shorter|longer|increasing|decreasing` hue (`colorSpace`/`hue` per `animations[]`), premultiplied alpha (no dark fringe).
 - [x] **AST unit normalization**: tokenizer-based `em|rem|vh|vw|vmin|vmax` → `px` in free-form strings (`url()`/quotes preserved); zero regex; load-time only, zero per-frame alloc.
 - [x] Example: `examples/css-cascade-color-showcase.json` (4 scenes: cascade, Color 4 spaces, shorter-vs-longer hue, shorthands + relative units).

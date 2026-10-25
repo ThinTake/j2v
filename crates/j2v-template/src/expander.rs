@@ -529,7 +529,7 @@ impl<'a> Expander<'a> {
                         Lenient::Literal => {} // keep original text as-is
                     }
                 } else {
-                    let out = self.interpolate_string(s, scope, frag, at)?;
+                    let out = self.interpolate_string(s, scope, frag, at, false)?;
                     *s = out;
                 }
             }
@@ -565,7 +565,7 @@ impl<'a> Expander<'a> {
                     if key == "children" || key == "onFrame" || key == "frameExprs" {
                         continue;
                     }
-                    self.interpolate_field(child, scope, frag, at)?;
+                    self.interpolate_field(child, scope, frag, at, Some(key))?;
                 }
                 Ok(())
             }
@@ -579,7 +579,11 @@ impl<'a> Expander<'a> {
         scope: &Map,
         frag: Option<&FragCtx>,
         at: &str,
+        key: Option<&str>,
     ) -> TemplateResult<()> {
+        // Only CSS declaration strings defer `={{ … }}` spans to the hoisting
+        // pass; every other field keeps legacy load-time interpolation.
+        let in_style_string = key == Some("style");
         match value {
             Value::String(s) => {
                 if is_frame_expression(s) {
@@ -596,20 +600,20 @@ impl<'a> Expander<'a> {
                     }
                     Ok(())
                 } else {
-                    let out = self.interpolate_string(s, scope, frag, at)?;
+                    let out = self.interpolate_string(s, scope, frag, at, in_style_string)?;
                     *s = out;
                     Ok(())
                 }
             }
             Value::Array(items) => {
                 for item in items {
-                    self.interpolate_field(item, scope, frag, at)?;
+                    self.interpolate_field(item, scope, frag, at, key)?;
                 }
                 Ok(())
             }
             Value::Object(map) => {
-                for child in map.values_mut() {
-                    self.interpolate_field(child, scope, frag, at)?;
+                for (k, child) in map.iter_mut() {
+                    self.interpolate_field(child, scope, frag, at, Some(k))?;
                 }
                 Ok(())
             }
@@ -619,13 +623,16 @@ impl<'a> Expander<'a> {
 
     /// Interpolates embedded `{{ }}` spans inside a larger string.
     /// (Whole-string single expressions are handled by the caller with
-    /// type preservation; see `interpolate_value`.)
+    /// type preservation; see `interpolate_value`.) When `in_style_string`
+    /// is set, `={{ … }}` spans are preserved verbatim for the frame-expression
+    /// hoisting pass instead of being evaluated at load time.
     fn interpolate_string(
         &mut self,
         s: &str,
         scope: &Map,
         frag: Option<&FragCtx>,
         at: &str,
+        in_style_string: bool,
     ) -> TemplateResult<String> {
         if !s.contains("{{") {
             return Ok(s.to_string());
@@ -641,7 +648,7 @@ impl<'a> Expander<'a> {
         }
         // Mixed string: replace each span; unparseable spans stay literal.
         let mut out = String::with_capacity(s.len());
-        for part in split_expressions(s) {
+        for part in split_expressions(s, in_style_string) {
             match part {
                 StrPart::Text(t) => out.push_str(&t),
                 StrPart::Expr(expr) => match self.eval_lenient(expr, scope, frag, at)? {
@@ -962,18 +969,32 @@ fn merge_caller_overrides(root: &mut Value, caller: &Value, instance_id: &str, p
             root_obj.insert(key.to_string(), v.clone());
         }
     }
-    // Style: template base, caller properties win.
-    if let Some(caller_style) = caller_obj.get("style").and_then(|v| v.as_object()) {
-        let base = root_obj
-            .get("style")
-            .and_then(|v| v.as_object())
-            .cloned()
-            .unwrap_or_default();
-        let mut merged = base;
-        for (k, v) in caller_style {
-            merged.insert(k.clone(), v.clone());
+    // Style: template base, caller wins. Either side may be an object or a
+    // CSS declaration string; strings merge declaration-wise (reactive
+    // `={{ }}` entries go straight to frameExprs, since the typed object
+    // cannot hold them) so instance overrides are never dropped.
+    if caller_obj.contains_key("style") {
+        // Indexing is safe: presence was just checked.
+        let (merged, hoists) =
+            crate::hoist::merge_caller_style(root_obj.get("style"), &caller_obj["style"]);
+        match merged {
+            Some(v) => {
+                root_obj.insert("style".to_string(), v);
+            }
+            None => {
+                root_obj.remove("style");
+            }
         }
-        root_obj.insert("style".to_string(), Value::Object(merged));
+        if !hoists.is_empty() {
+            let entry = root_obj
+                .entry("frameExprs".to_string())
+                .or_insert_with(|| Value::Object(Default::default()));
+            if let Some(map) = entry.as_object_mut() {
+                for (k, expr) in hoists {
+                    map.insert(format!("style.{}", k), Value::String(expr));
+                }
+            }
+        }
     }
     // Lifecycle animations: caller overrides when present; `animations`
     // sequences are concatenated (template first, caller appended).
@@ -1092,7 +1113,7 @@ enum StrPart<'x> {
     Expr(&'x str),
 }
 
-fn split_expressions(s: &str) -> Vec<StrPart<'_>> {
+fn split_expressions(s: &str, defer_frame_spans: bool) -> Vec<StrPart<'_>> {
     let spans = find_spans(s);
     let mut parts = Vec::new();
     let mut last = 0;
@@ -1100,7 +1121,22 @@ fn split_expressions(s: &str) -> Vec<StrPart<'_>> {
         if start > last {
             parts.push(StrPart::Text(unescape_braces(&s[last..start])));
         }
-        parts.push(StrPart::Expr(s[start + 2..end - 2].trim()));
+        // In style declaration strings, a `{{ … }}` span immediately preceded
+        // by `=` is a frame-time expression (`={{ … }}`): it belongs to the
+        // hoisting pass, not to load-time interpolation. Evaluating it here
+        // would either bake a load-time value into a per-frame slot or fail
+        // outright on frame-scoped variables, and it would corrupt CSS
+        // declaration values (`"opacity: ={{ x }};"` → `"opacity: =<value>;"`).
+        // Everywhere else (content, attrs, …) `={{` keeps its legacy
+        // load-time meaning, so only style strings defer.
+        // `start` is a byte offset and `=` is ASCII, so `start - 1` is safe.
+        let is_frame =
+            defer_frame_spans && start > 0 && s.as_bytes()[start - 1] == b'=';
+        if is_frame {
+            parts.push(StrPart::Text(s[start..end].to_string()));
+        } else {
+            parts.push(StrPart::Expr(s[start + 2..end - 2].trim()));
+        }
         last = end;
     }
     if last < s.len() {
@@ -1381,6 +1417,19 @@ struct ExpanderLite<'a> {
 
 impl<'a> ExpanderLite<'a> {
     fn interpolate(&mut self, value: &mut Value, scope: &Map, def_path: &str, at: &str) -> TemplateResult<()> {
+        self.interpolate_in(value, scope, def_path, at, false)
+    }
+
+    /// `in_style_string` defers `={{ … }}` spans to the hoisting pass
+    /// instead of evaluating them at load time (see `interpolate_string`).
+    fn interpolate_in(
+        &mut self,
+        value: &mut Value,
+        scope: &Map,
+        def_path: &str,
+        at: &str,
+        in_style_string: bool,
+    ) -> TemplateResult<()> {
         if is_custom_tag(value) {
             return Ok(());
         }
@@ -1401,7 +1450,7 @@ impl<'a> ExpanderLite<'a> {
                     }
                 } else {
                     let mut out = String::with_capacity(s.len());
-                    for part in split_expressions(s) {
+                    for part in split_expressions(s, in_style_string) {
                         match part {
                             StrPart::Text(t) => out.push_str(&t),
                             StrPart::Expr(expr) => match self.eval(expr, scope, def_path, at)? {
@@ -1422,7 +1471,7 @@ impl<'a> ExpanderLite<'a> {
             }
             Value::Array(items) => {
                 for item in items {
-                    self.interpolate(item, scope, def_path, at)?;
+                    self.interpolate_in(item, scope, def_path, at, in_style_string)?;
                 }
                 Ok(())
             }
@@ -1457,13 +1506,13 @@ impl<'a> ExpanderLite<'a> {
                                         match val {
                                             Value::Array(nodes) => {
                                                 for mut n in nodes {
-                                                    self.interpolate(&mut n, scope, def_path, at)?;
+                                                    self.interpolate_in(&mut n, scope, def_path, at, false)?;
                                                     spliced.push(n);
                                                 }
                                             }
                                             Value::Object(_) => {
                                                 let mut node_val = val;
-                                                self.interpolate(&mut node_val, scope, def_path, at)?;
+                                                self.interpolate_in(&mut node_val, scope, def_path, at, false)?;
                                                 spliced.push(node_val);
                                             }
                                             _ => {
@@ -1480,7 +1529,7 @@ impl<'a> ExpanderLite<'a> {
                                 }
                             }
                         }
-                        self.interpolate(&mut item, scope, def_path, at)?;
+                        self.interpolate_in(&mut item, scope, def_path, at, false)?;
                         spliced.push(item);
                     }
                     *children = spliced;
@@ -1489,7 +1538,7 @@ impl<'a> ExpanderLite<'a> {
                     if key == "children" {
                         continue;
                     }
-                    self.interpolate(child, scope, def_path, at)?;
+                    self.interpolate_in(child, scope, def_path, at, key == "style")?;
                 }
                 Ok(())
             }
@@ -1552,4 +1601,69 @@ impl<'a> ExpanderLite<'a> {
 /// Registers the `fragment()` helper on the shared engine.
 pub fn register_fragment_fn(engine: &mut Engine) {
     engine.register_fn("fragment", fragment_native);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn is_text(parts: &[StrPart<'_>]) -> Vec<String> {
+        parts
+            .iter()
+            .map(|p| match p {
+                StrPart::Text(t) => format!("T:{}", t),
+                StrPart::Expr(e) => format!("E:{}", e),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn frame_spans_survive_interpolation_verbatim_in_style_strings() {
+        // `={{ }}` (note the `=`) marks a frame-time expression. Inside a
+        // CSS declaration string it must not be evaluated at load time, even
+        // embedded in a larger string.
+        let parts = split_expressions("width: 200px; opacity: ={{ 0.5 }};", true);
+        // The `=` stays with the preceding text and the `{{ … }}` span is
+        // preserved verbatim (not evaluated); together they reassemble to
+        // the original string for the hoisting pass.
+        assert_eq!(
+            is_text(&parts),
+            vec![
+                "T:width: 200px; opacity: =".to_string(),
+                "T:{{ 0.5 }}".to_string(),
+                "T:;".to_string(),
+            ]
+        );
+    }
+
+    #[test]
+    fn frame_spans_still_interpolate_outside_style_strings() {
+        // Content/attrs keep legacy load-time interpolation: `v={{ x }}`
+        // evaluates at load time.
+        let parts = split_expressions("v={{ x }}", false);
+        assert_eq!(
+            is_text(&parts),
+            vec!["T:v=".to_string(), "E:x".to_string()]
+        );
+    }
+
+    #[test]
+    fn plain_spans_still_interpolate() {
+        let parts = split_expressions("hello {{ name }}, you are {{ age }}", false);
+        assert_eq!(
+            is_text(&parts),
+            vec![
+                "T:hello ".to_string(),
+                "E:name".to_string(),
+                "T:, you are ".to_string(),
+                "E:age".to_string(),
+            ]
+        );
+    }
+
+    #[test]
+    fn equals_without_braces_is_just_text() {
+        let parts = split_expressions("a=b", true);
+        assert_eq!(is_text(&parts), vec!["T:a=b".to_string()]);
+    }
 }

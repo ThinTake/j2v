@@ -19,9 +19,9 @@ pub use node::{BakedNodeFrames, FrameOverride, Node, TemplateSource, TriggerBy};
 pub use project::{AudioTracks, FontDefinition, Project, ProjectAudioTrack, ProjectMeta, RawProject};
 pub use scene::{Scene, SceneItem, SceneReference, SceneTransition, TransitionKind};
 pub use style::{
-    default_font_size_for_tag, default_font_weight_for_tag, ua_font_size_for_tag,
-    ua_text_defaults, BackfaceVisibility, BackgroundRepeat, BorderStyle, Perspective, Style,
-    TransformStyle, UaFontSize, UaTextDefaults, DEFAULT_TEXT_FONT_SIZE,
+    default_font_size_for_tag, default_font_weight_for_tag, normalize_style_patch_key,
+    ua_font_size_for_tag, ua_text_defaults, BackfaceVisibility, BackgroundRepeat, BorderStyle,
+    Perspective, Style, TransformStyle, UaFontSize, UaTextDefaults, DEFAULT_TEXT_FONT_SIZE,
 };
 pub use validator::{
     validate_project_file, validate_project_value, JsonPointer, ValidationError, ValidationReport,

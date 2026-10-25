@@ -81,7 +81,7 @@ pub fn parse_inline_style_str(s: &str) -> Result<Style, String> {
     Ok(style)
 }
 
-fn split_declarations(s: &str) -> Vec<&str> {
+pub(crate) fn split_declarations(s: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let mut depth = 0i32;
     let mut in_single = false;
@@ -113,7 +113,7 @@ fn split_declarations(s: &str) -> Vec<&str> {
     out
 }
 
-fn split_declaration(decl: &str) -> Option<(&str, &str)> {
+pub(crate) fn split_declaration(decl: &str) -> Option<(&str, &str)> {
     let mut depth = 0i32;
     let mut in_single = false;
     let mut in_double = false;
@@ -135,7 +135,7 @@ fn split_declaration(decl: &str) -> Option<(&str, &str)> {
     None
 }
 
-fn norm_key(name: &str) -> String {
+pub(crate) fn norm_key(name: &str) -> String {
     name.trim().to_lowercase().replace(['-', '_'], "")
 }
 

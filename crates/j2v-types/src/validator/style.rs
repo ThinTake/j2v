@@ -21,25 +21,13 @@ pub fn validate_style_object(
         Some(m) => m,
         None => {
             // Dual inline format: string declarations are parsed by
-            // `style_string`; validate lightly here (full diagnostics come
-            // from `j2v-css` at load time).
+            // `style_string` at load time. Validate declaration-by-declaration
+            // so typos get the same guidance as the object form (kebab-case
+            // is legal in strings, unlike in objects).
             if let Some(s) = style_val.as_str() {
-                if s.contains("{{") || s.contains("${") {
-                    return;
-                }
-                // Basic sanity: must contain at least one ':'.
-                if !s.contains(':') && !s.trim().is_empty() {
-                    issues.push(ValidationError {
-                        path: ptr.to_rfc6902(),
-                        message: format!("Style string '{s}' has no declarations (expected 'prop: value; ...')"),
-                        severity: ValidationSeverity::Error,
-                        suggestion: Some("Provide style as an object or CSS string: {\"style\": \"color: #fff; fontSize: 24px\"}".to_string()),
-                        scene: scene.map(|s| s.to_string()),
-                        scene_index,
-                        node_id: node_id.map(|s| s.to_string()),
-                        node_tag: node_tag.map(|s| s.to_string()),
-                    });
-                }
+                validate_style_string(
+                    s, ptr, scene, scene_index, node_id, node_tag, issues,
+                );
                 return;
             }
             issues.push(ValidationError {
@@ -128,23 +116,153 @@ const IGNORED_OR_UNSUPPORTED_CSS_PROPERTIES: &[(&str, &str)] = &[
 
         // 4. Check for unsupported CSS units
         if let Some(s) = val.as_str() {
-            let s_trimmed = s.trim();
-            for unit in UNSUPPORTED_UNITS {
-                if let Some(num_str) = s_trimmed.strip_suffix(unit) {
-                    if num_str.trim().parse::<f64>().is_ok() {
-                        issues.push(ValidationError {
-                            path: prop_ptr.clone(),
-                            message: format!("Unsupported CSS unit '{}' in value \"{}\"", unit, s),
-                            severity: ValidationSeverity::Error,
-                            suggestion: Some(format!("Unit '{}' cannot be resolved by the layout engine. Use px (e.g. \"32px\" or 32), percentage (e.g. \"50%\"), or a supported relative unit (em, rem, vh, vw, vmin, vmax).", unit)),
-                            scene: scene.map(|s| s.to_string()),
-                            scene_index,
-                            node_id: node_id.map(|s| s.to_string()),
-                            node_tag: node_tag.map(|s| s.to_string()),
-                        });
-                        break;
-                    }
-                }
+            check_unsupported_units(
+                s,
+                &prop_ptr,
+                scene,
+                scene_index,
+                node_id,
+                node_tag,
+                issues,
+            );
+        }
+    }
+}
+
+/// Validates a CSS declaration-string style (`"color: #fff; font-size: 2em"`)
+/// declaration by declaration, mirroring the object-form checks: unknown
+/// property names become guidance warnings (kebab-case is legal here and is
+/// normalized before lookup), unsupported units are errors. Declarations
+/// carrying reactive (`={{ }}`), template (`${…}`), or `var(--…)` values
+/// still get their names checked but their values are left to the hoisting
+/// and computed-style passes.
+fn validate_style_string(
+    s: &str,
+    ptr: &JsonPointer,
+    scene: Option<&str>,
+    scene_index: Option<usize>,
+    node_id: Option<&str>,
+    node_tag: Option<&str>,
+    issues: &mut Vec<ValidationError>,
+) {
+    use crate::style_string::{norm_key, split_declaration, split_declarations};
+
+    if s.trim().is_empty() {
+        return;
+    }
+    let mut any_decl = false;
+    for decl in split_declarations(s) {
+        let decl = decl.trim();
+        if decl.is_empty() {
+            continue;
+        }
+        let Some((raw_name, raw_value)) = split_declaration(decl) else {
+            issues.push(ValidationError {
+                path: ptr.to_rfc6902(),
+                message: format!(
+                    "Style string declaration '{decl}' has no ':' separator (expected 'prop: value')"
+                ),
+                severity: ValidationSeverity::Error,
+                suggestion: Some(
+                    "Write declarations as \"prop: value\" pairs separated by ';'.".to_string(),
+                ),
+                scene: scene.map(|s| s.to_string()),
+                scene_index,
+                node_id: node_id.map(|s| s.to_string()),
+                node_tag: node_tag.map(|s| s.to_string()),
+            });
+            continue;
+        };
+        any_decl = true;
+        let name = raw_name.trim();
+        let value = raw_value.trim();
+        if name.is_empty() {
+            continue;
+        }
+        let prop_ptr = ptr.join(name);
+        // Kebab-case is legal in strings: normalize the same way the loader
+        // does, and compare case-insensitively like `find_best_match`.
+        let key = norm_key(name);
+        let known = KNOWN_CSS_PROPERTIES.iter().any(|k| {
+            k.to_lowercase() == key.to_lowercase()
+        });
+        if !known {
+            let suggestion = if let Some(best) = find_best_match(&key, KNOWN_CSS_PROPERTIES, 3) {
+                Some(format!("Did you mean '{}'? Property names may be camelCase or kebab-case.", best))
+            } else {
+                Some("Remove or correct this unrecognized style property.".to_string())
+            };
+            issues.push(ValidationError {
+                path: prop_ptr.clone(),
+                message: format!("Unrecognized style property '{}'", name),
+                severity: ValidationSeverity::Warning,
+                suggestion,
+                scene: scene.map(|s| s.to_string()),
+                scene_index,
+                node_id: node_id.map(|s| s.to_string()),
+                node_tag: node_tag.map(|s| s.to_string()),
+            });
+            continue;
+        }
+        // Values with placeholders are resolved later; units are unchecked.
+        if value.contains("{{") || value.contains("${") || value.contains("var(--") {
+            continue;
+        }
+        check_unsupported_units(
+            value,
+            &prop_ptr,
+            scene,
+            scene_index,
+            node_id,
+            node_tag,
+            issues,
+        );
+    }
+    if !any_decl {
+        issues.push(ValidationError {
+            path: ptr.to_rfc6902(),
+            message: format!(
+                "Style string '{s}' has no declarations (expected 'prop: value; ...')"
+            ),
+            severity: ValidationSeverity::Error,
+            suggestion: Some(
+                "Provide style as an object or CSS string: {\"style\": \"color: #fff; fontSize: 24px\"}"
+                    .to_string(),
+            ),
+            scene: scene.map(|s| s.to_string()),
+            scene_index,
+            node_id: node_id.map(|s| s.to_string()),
+            node_tag: node_tag.map(|s| s.to_string()),
+        });
+    }
+}
+
+/// Shared unsupported-unit check for object values and string declarations.
+#[allow(clippy::too_many_arguments)]
+fn check_unsupported_units(
+    s: &str,
+    prop_path: &str,
+    scene: Option<&str>,
+    scene_index: Option<usize>,
+    node_id: Option<&str>,
+    node_tag: Option<&str>,
+    issues: &mut Vec<ValidationError>,
+) {
+    let s_trimmed = s.trim();
+    for unit in UNSUPPORTED_UNITS {
+        if let Some(num_str) = s_trimmed.strip_suffix(unit) {
+            if num_str.trim().parse::<f64>().is_ok() {
+                issues.push(ValidationError {
+                    path: prop_path.to_string(),
+                    message: format!("Unsupported CSS unit '{}' in value \"{}\"", unit, s),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some(format!("Unit '{}' cannot be resolved by the layout engine. Use px (e.g. \"32px\" or 32), percentage (e.g. \"50%\"), or a supported relative unit (em, rem, vh, vw, vmin, vmax).", unit)),
+                    scene: scene.map(|s| s.to_string()),
+                    scene_index,
+                    node_id: node_id.map(|s| s.to_string()),
+                    node_tag: node_tag.map(|s| s.to_string()),
+                });
+                break;
             }
         }
     }

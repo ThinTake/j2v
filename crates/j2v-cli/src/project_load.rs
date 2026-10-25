@@ -121,6 +121,9 @@ pub fn prepare_validation_tree(path: &Path) -> Result<ValidationTree, String> {
 /// Merges template diagnostics into a core validation report, suppressing
 /// stale unknown-tag warnings for registered templates when expansion
 /// failed (their usages are reported with better paths already).
+/// Appends `project.styles` stylesheet diagnostics (unknown selectors,
+/// unparseable declarations) as warnings so sheet authors get the same
+/// guidance as inline-style authors.
 pub fn merge_validation_report(
     mut report: j2v_types::ValidationReport,
     tree: &ValidationTree,
@@ -145,7 +148,127 @@ pub fn merge_validation_report(
             j2v_types::ValidationSeverity::Warning => report.warnings.push(issue.clone()),
         }
     }
+    append_stylesheet_issues(&mut report, &tree.target);
     report
+}
+
+/// Compiles `project.styles` from an expanded project value and surfaces
+/// `j2v-css` diagnostics (unsupported selectors, unparseable declarations)
+/// as validation warnings, plus per-declaration value diagnostics for
+/// inline CSS-string styles. Core `validate_project_structure` already
+/// checks style-string property *names*; the lightningcss-backed walk here
+/// contributes only parse/value diagnostics (name warnings are filtered to
+/// avoid doubles).
+fn append_stylesheet_issues(
+    report: &mut j2v_types::ValidationReport,
+    target: &serde_json::Value,
+) {
+    use j2v_types::validator::KNOWN_CSS_PROPERTIES;
+
+    let styles: Vec<String> = target
+        .get("styles")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|v| v.as_str().map(|s| s.to_string()))
+                .collect()
+        })
+        .unwrap_or_default();
+    if !styles.is_empty() {
+        for d in j2v_css::compile_stylesheets(&styles).diagnostics {
+            report.warnings.push(j2v_types::ValidationError {
+                path: d.pointer.clone(),
+                message: format!("stylesheet: {}", d.message),
+                severity: j2v_types::ValidationSeverity::Warning,
+                suggestion: Some(
+                    "Supported selectors: *, tag, .class, #id, descendant/child combinators. Declarations use standard CSS Color 4 values.".to_string(),
+                ),
+                scene: None,
+                scene_index: None,
+                node_id: None,
+                node_tag: None,
+            });
+        }
+    }
+
+    // Inline string styles: surface lightningcss parse/value diagnostics.
+    // (Name checking lives in the core validator to avoid duplicates.)
+    fn walk_nodes(
+        nodes: &[serde_json::Value],
+        ptr: &j2v_types::JsonPointer,
+        scene: Option<&str>,
+        scene_index: Option<usize>,
+        warnings: &mut Vec<j2v_types::ValidationError>,
+    ) {
+        for (i, node) in nodes.iter().enumerate() {
+            let mut node_ptr = ptr.clone();
+            node_ptr.push("nodes");
+            node_ptr.push_index(i);
+            let obj = match node.as_object() {
+                Some(o) => o,
+                None => continue,
+            };
+            let node_id = obj.get("id").and_then(|v| v.as_str());
+            let node_tag = obj.get("tag").and_then(|v| v.as_str());
+            if let Some(s) = obj.get("style").and_then(|v| v.as_str()) {
+                let (_, decl_warnings) = j2v_css::style_from_declaration_str(s);
+                for w in decl_warnings {
+                    if let Some(name) = unmapped_property_name(&w) {
+                        // Core validator already reports unknown names (with
+                        // fuzzy suggestions); skip the duplicate here.
+                        if !KNOWN_CSS_PROPERTIES.iter().any(|k| {
+                            k.to_lowercase() == name.to_lowercase().replace(['-', '_'], "")
+                        }) {
+                            continue;
+                        }
+                    }
+                    warnings.push(j2v_types::ValidationError {
+                        path: node_ptr.join("style"),
+                        message: format!("style string: {}", w),
+                        severity: j2v_types::ValidationSeverity::Warning,
+                        suggestion: None,
+                        scene: scene.map(|s| s.to_string()),
+                        scene_index,
+                        node_id: node_id.map(|s| s.to_string()),
+                        node_tag: node_tag.map(|s| s.to_string()),
+                    });
+                }
+            }
+            if let Some(children) = obj.get("children").and_then(|v| v.as_array()) {
+                walk_nodes(children, &node_ptr, scene, scene_index, warnings);
+            }
+        }
+    }
+
+    if let Some(scenes) = target.get("scenes").and_then(|v| v.as_array()) {
+        for (s_idx, scene_val) in scenes.iter().enumerate() {
+            let mut scene_ptr = j2v_types::JsonPointer::root();
+            scene_ptr.push("scenes");
+            scene_ptr.push_index(s_idx);
+            let scene_obj = match scene_val.as_object() {
+                Some(o) => o,
+                None => continue,
+            };
+            let scene_id = scene_obj.get("id").and_then(|v| v.as_str());
+            if scene_obj.get("$ref").or_else(|| scene_obj.get("src")).is_some() {
+                continue;
+            }
+            if let Some(nodes) = scene_obj.get("nodes").and_then(|v| v.as_array()) {
+                let mut warnings = Vec::new();
+                walk_nodes(nodes, &scene_ptr, scene_id, Some(s_idx), &mut warnings);
+                report.warnings.extend(warnings);
+            }
+        }
+    }
+}
+
+/// Extracts the property name from j2v-css's
+/// `unmapped CSS property kept as raw: 'NAME'` diagnostic, if applicable.
+fn unmapped_property_name(warning: &str) -> Option<&str> {
+    const PREFIX: &str = "unmapped CSS property kept as raw: '";
+    warning
+        .strip_prefix(PREFIX)
+        .and_then(|rest| rest.strip_suffix('\''))
 }
 
 /// A fully loaded project: typed tree + resolved timeline.
@@ -168,8 +291,17 @@ pub fn load_and_resolve(
     fps_override: Option<u32>,
     json: bool,
 ) -> Result<LoadedProject, String> {
-    let (project, template_stats) = j2v_template::load_project_with_templates(path)
+    let (mut project, template_stats) = j2v_template::load_project_with_templates(path)
         .map_err(|e| format_template_error(&e))?;
+
+    // Apply project.styles to the typed tree before anything downstream
+    // reads node styles. Font collection (`load_project_fonts`) runs on
+    // `loaded.project`, and `resolve_project` re-applies sheets to its own
+    // clones (idempotent), so sheet-provided `fontFamily` values are
+    // discovered here instead of silently falling back.
+    // Diagnostics are surfaced by `validate`, which owns warning display;
+    // resolution itself stays quiet.
+    let _ = j2v_css::apply_project_stylesheets(&mut project);
 
     let warnings: Vec<String> = template_stats.warnings.clone();
     if !json {
