@@ -9,7 +9,7 @@
 
 Attrs: `text|content` or `src` (pre-recorded bypasses synthesis), `lang(en, hi-IN…)`, `voice(M1–M5/F1–F5, Sarvam personas)`, `pace 0.1–5 (keep 0.5–2)`, `pitch -1–1`, `volume 1.0`, `pan`, `playbackRate`, `offset`. Discover: `j2v voices -l hi-IN` (MCP: `list_voices`, `list_languages`).
 
-TTS routing: `"tts": {"defaultService":"supertonic","languages":{"hi-IN":"sarvam"},"sarvam":{"model":"bulbul:v4-flash"},"supertonic":{"endpoint":"http://127.0.0.1:7788/v1/tts"},"cacheDir":".j2v/cache/tts"}`. Auth via `SARVAM_API_KEY`. Offline = pace estimate `words/2.5/pace`, min 0.6s — timing still resolves.
+TTS routing: `"tts": {"defaultService":"supertonic","languages":{"hi-IN":"sarvam"},"sarvam":{"model":"bulbul:v4-flash"},"supertonic":{"endpoint":"http://127.0.0.1:7788/v1/tts"},"cacheDir":".j2v/cache/tts"}`. Auth via `SARVAM_API_KEY`. Timing: exact cached WAV length when the TTS cache is warm, else pace estimate `words/2.5/pace` (min 0.6s) — `duration`/`strip`/`frame` and `render` agree whenever cache is warm. Real speech often runs slower than 150 WPM, so re-run `duration` after first synthesis and re-check strip coverage.
 
 Sync visuals: `triggerBy: "voice@start"`, `duration: "until:voice@end"`, milestones `voice@35%`, waveform same lifespan.
 
