@@ -1,40 +1,55 @@
-# Project Schema + Timeline DAG
+# Project Schema + Relative Timeline
 
-## Minimal Valid Project (no $schema — validator warns on unknown root keys)
+## Minimal Valid Project
 
 ```json
 {
   "version": "1.0",
   "meta": {"title": "Demo", "width": 1920, "height": 1080, "fps": 30, "background": "#0b0f19"},
+}
+```
+
+Root fields: `version, meta{title,width,height,fps,background,rootFontSize,rootColor}, variables, fonts, audio[], tts{}, templates{}, styles[], scenes[] (min 1), overlays[], outro{preset,duration}`. All keys camelCase.
+
+```json
+{
+  "variables": {"accent": "#38bdf8", "brand": "Acme"},
+}
+```
+`${accent}` and `$accent` are substituted in all string values at load time.
+
+```json
+{
+  "fonts": ["Inter", {"family": "Fira Code", "src": "fonts/Fira.ttf", "weights": [400, 700]}],
+  "styles": [".card { background-color: #1e293b; border-radius: 16px; padding: 32px; }"],
   "scenes": [{"id": "intro", "duration": "4s", "nodes": [
     {"id": "t1", "tag": "text", "start": "0.3s", "duration": "3s", "content": "Hello",
-     "style": {"fontSize": "64px", "color": "#fff"},
-     "animationIn": {"preset": "fadeInUp", "duration": "0.6s"}}
+     "attrs": {"class": "card"},
+    }
   ]}],
   "overlays": []
 }
 ```
 
-Root: `version, meta{title,width,height,fps,background,rootFontSize,rootColor}, variables, fonts, audio[], tts{}, templates{}, scenes[] (min 1), overlays[], outro{preset,duration}`. All keys camelCase.
+- `fonts`: system family names just work (`"Inter"` auto-downloads); custom faces add `src` + `weights`.
+- `styles`: shared stylesheets (CSS syntax, so kebab-case is fine here). Nodes opt in via `"attrs": {"class": "card"}` (or `className`). Use for repeated cards, tables, buttons instead of copying 10-line style blocks.
+- Scene: `id*` (no spaces), `duration`, `background`, `transition{preset,duration,easing,…}`, `nodes[]`. Split files with `$ref: "scenes/01.json"` (`j2v bundle` inlines them).
+- Node core: `tag*, id, start, duration, end, triggerBy (string|string[]), content, attrs{}, style{}, animationIn, animationOut, animations[], children[], onFrame`. Never mix `content` + `children`.
 
-Scene: `id* (no spaces), duration ("6s"|"180f"|"00:06.00"), background, transition{preset,duration,easing,...}, nodes[]`. Use `$ref: "scenes/01.json"` to split files; `j2v bundle` inlines.
+## Time Values in JSON (units required)
 
-Node core: `tag*, id, start, duration, end, triggerBy (string|string[]), content, attrs{}, style{}, animationIn, animationOut, animations[], children[], onFrame`. Never mix `content` + `children`.
+- Absolute: `"2.5s"`, `"500ms"`, `"45f"` (frames, fps-aware), `"1m"`, or `"0"`. **Bare numbers are NOT seconds** — `"2.5"` is read as a node id and fails resolution.
+- Timecodes (`"01:23.45"`) work only in CLI `-t` selectors (`j2v frame -t …`), never inside JSON.
+- Relative: `node@start`, `node@end`, `node@50%`, bare `node` (= `@end`). Offset: `"hero@start + 0.3s"`, `"voice@end - 200ms"`. Hyphenated ids (`card-1`) are safe.
+- `triggerBy`: single `"voice@start + 0.2s"` or array (waits for ALL = takes the max).
+- `duration: "until:target@start"` holds until a target arrives. `"until:voice@end"` syncs to narration. `"until:x@start|2.5s"` adds a readable minimum.
+- Anchors re-resolve when narration length changes, so visuals stay in sync with zero retiming.
 
-## Nom Timeline Grammar
+## Scene Duration & Transition Overlap
 
-- Absolute: `"2.5s"`, `"500ms"`, `"45f"` (fps-aware), `"1m"`, `"01:23.45"`, bare `2.5` = seconds.
-- Relative: `node@start`, `node@end`, `node@50%`, bare `node` = `@end`. Offset: `"hero@start + 0.3s"`, `"voice@end - 200ms"`.
-- `triggerBy`: single `"voice@start + 0.2s"` or array (takes max = waits for all).
-- `duration: "until:target@start"` holds until target arrives. `"until:voice@end"` syncs to narration. `"until:x@start|2.5s"` adds readable minimum.
-- Hyphenated IDs (`card-1`) are safe — parser splits offset from the right.
-
-## DAG Rules
-
-- Narrator duration = estimate (`words/2.5/pace`, min 0.6s) offline, exact WAV length at render. Downstream shifts automatically.
-- Missing `duration` on visuals = extends to scene end. Scene duration missing = max node end (min 1.0s).
-- Transition overlap clamped to half of shorter scene. Cycles (`a→b→a`) fail with `CycleDetected` — break with absolute `start`.
-- Overlays live on global timeline: untimed = whole video; anchor `"scene_id@start + 0.5s"`, `"until:scene_id@end"`.
+- Scene duration missing = longest node end (min 1.0s).
+- Transition time is **shared, not added**: the incoming scene starts `transition.duration` before the outgoing scene ends. Overlap is clamped to half of the shorter scene. Keep ~0.5s expendable handles at boundaries — see `motion-recipes.md`.
+- Overlays live on the global clock: untimed = whole video; anchor with `"scene_id@start + 0.5s"`, `"until:scene_id@end"`.
 
 ## Speech Skeleton Pattern
 

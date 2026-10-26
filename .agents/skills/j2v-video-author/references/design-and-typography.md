@@ -4,7 +4,7 @@
 
 - Hero title: 4–9% H = 43–97px. Use 64–80px for launch titles.
 - Section header: 3–4% H = 32–43px.
-- Body floor: ≥2.6% H = ≥28px. Nothing smaller survives mobile + H.264.
+- Body floor: ≥2.6% H = ≥28px. Nothing smaller survives mobile + compression.
 - Code/mono: 22–26px with `lineHeight` 1.5.
 - Max 6 words per hero line. Max 10–12 words per explainer line. Use `textWrap: balance` on headings.
 
@@ -22,9 +22,9 @@
 
 One accent per shot. Accent on payoff word only.
 
-## H.264 Banding Rules
+## Banding Rules (compressed video)
 
-- Prefer solid backgrounds over large gradients. Subtle gradients OK if `feather` low + grain/pattern overlay.
+- Prefer solid backgrounds over large gradients. Subtle gradients OK if feathered low + grain/pattern overlay.
 - Thin 1px borders (`rgba(255,255,255,0.12)`) + `boxShadow: 0 24px 48px rgba(0,0,0,0.4)` read as premium without banding.
-- Avoid pure `#000` + neon glow — macroblocks crush it. Use `#0b0f19` + `backdropFilter: blur(24px)`.
-- Patterns: `pattern:grid`, `pattern:blueprint`, `pattern:dots` break banding cheaply.
+- Avoid pure `#000` + neon glow — compression crushes it. Use `#0b0f19` + `backdropFilter: blur(24px)`.
+- Patterns (`pattern:grid`, `pattern:blueprint`, `pattern:dots`) break banding cheaply.

@@ -1,6 +1,6 @@
 # Containers
 
-Tags: `div, flex, row, grid, hr, ul/ol/li`. Never mix `content` + `children`.
+Tags: `div, flex, row, grid, hr, ul/ol/li`. Never mix `content` + `children`. For repeated cards, prefer a shared `styles` class over copying style blocks.
 
 ```json
 {"tag": "div", "style": {"display": "flex", "flexDirection": "column", "gap": "20px", "padding": "32px"},

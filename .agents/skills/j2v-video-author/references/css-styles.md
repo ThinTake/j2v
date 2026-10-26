@@ -1,6 +1,23 @@
-# CSS Styles (Taffy Flexbox + Grid)
+# CSS Styles (flexbox + grid, like the web)
 
-Style as object `{"display":"flex","gap":16}` or string `"display:flex; gap:16px;"`. kebab-case accepted. Units: `px`, bare number, `%`, `em/rem`, `vw/vh/vmin/vmax`. Colors: hex, `rgb()/rgba()`, `hsl()`, `oklab()/oklch()`, `color-mix()`, named colors.
+If you know CSS, you know J2V layout: flexbox rows/columns, grid areas, padding/margin/gap, borders, shadows, and text properties. Two equivalent forms:
+
+```json
+{"tag": "div", "style": {"display": "flex", "flexDirection": "row", "gap": 20}}
+{"tag": "div", "style": "display: flex; flex-direction: row; gap: 20px;"}
+```
+
+**Casing rule:** style *objects* must be camelCase (`fontSize`). Kebab-case (`font-size`) is valid only in the CSS *string* form — objects with kebab-case fail validation.
+
+Units: `px`, bare number, `%`, `em/rem`, `vw/vh/vmin/vmax`. Colors: hex, `rgb()/rgba()`, `hsl()`, `oklab()/oklch()`, `color-mix()`, named colors.
+
+## Shared Stylesheets
+
+```json
+"styles": [".card { background-color: #1e293b; border-radius: 16px; padding: 32px; }",
+           "h1 { color: #f8fafc; }"]
+```
+Selectors: `*`, `tag`, `.class`, `#id`, `tag.class`, `.a.b`, descendants, `parent > child`, comma groups. Nodes bind with `"attrs": {"class": "card"}`. Inline `style` beats stylesheet beats inherited.
 
 ## Flexbox Shell
 
@@ -24,6 +41,4 @@ Glass card: `{"border":"1px solid rgba(255,255,255,0.12)","borderRadius":"24px",
 
 ## Text
 
-`color, fontFamily(Inter|JetBrains Mono|Space Grotesk — auto-downloaded), fontSize, fontWeight(100-900|bold), fontStyle, lineHeight(1.5), letterSpacing, textAlign, textTransform(uppercase), whiteSpace, textWrap(balance), textOverflow, lineClamp, textShadow, textStroke, fontVariantNumeric(tabular-nums for counters)`.
-
-Fonts: `"fonts": ["Inter", {"family":"Fira Code","src":"fonts/Fira.ttf","weights":[400,700]}]`.
+`color, fontFamily (Inter, JetBrains Mono… — common families auto-download), fontSize, fontWeight(100-900|bold), fontStyle, lineHeight(1.5), letterSpacing, textAlign, textTransform(uppercase), whiteSpace, textWrap(balance), textOverflow, lineClamp, textShadow, textStroke, fontVariantNumeric(tabular-nums for counters)`.

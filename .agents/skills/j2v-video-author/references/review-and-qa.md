@@ -1,38 +1,28 @@
 # Review & QA Gate
 
-Run in order. Stop on failure, fix, re-run.
+Run in order (MCP tool or CLI — same checks). Stop on failure, fix, re-run. Route all outputs to `.j2v/`.
 
 ## 1. Validate (0 errors, 0 warnings required)
 
-```powershell
-j2v validate project.json --json
-```
+`validate_project` · `j2v validate project.json --json`
 
-Read RFC 6902 `path` (`/scenes/0/nodes/2/style/x`). Fuzzy hints fix `font-size→fontSize`, `fadein→fadeIn`, `heding→h1`. Common fails: `video` missing `src`, `content`+`children` mixed, `until:` cycle, narrator at root.
+Read the `path` (`/scenes/0/nodes/2/style/x`). Fuzzy hints fix `font-size→fontSize`, `fadein→fadeIn`, `heding→h1`. Common fails: `video` missing `src`, `content`+`children` mixed, `until:` cycles, narrator at root, bare numbers as times (need units: `"2.5s"`), kebab-case in style objects.
 
 ## 2. Strip (8-frame contact sheet)
 
-```powershell
-j2v strip project.json -n 8 -c 4 -o .j2v/out/strip.png
-```
+`capture_strip` · `j2v strip project.json -n 8 -c 4 -o .j2v/strip.png`
 
-Inspect: one clear idea per shot? Text readable at 360px? Titles inside 80% box? Branding via `overlays:` not corner logo? No banned defaults? Progression hook→payoff without repeats?
+Inspect: one clear idea per shot? Text readable at 360px? Titles inside 80% box? Branding via `overlays:` not corner logo? No banned defaults? Hook→payoff progression without repeats?
 
 ## 3. Frame spot-checks
 
-```powershell
-j2v frame project.json -t "hero@50%" -o .j2v/out/hero.png
-j2v frame project.json -t "demo@50%" -w 360 -o .j2v/out/mobile.png
-```
+`capture_frame` · `j2v frame project.json -t "hero@50%" -o .j2v/hero.png` (+ `-w 360 -o .j2v/mobile.png`)
 
 Check contrast, alignment, code legibility, QR scannability at full res.
 
 ## 4. Render
 
-```powershell
-j2v render project.json -o .j2v/out/final.mp4
-# transparent: meta.background transparent + -o out.webm --alpha
-```
+`render_video` · `j2v render project.json -o .j2v/final.mp4` (transparent: project background transparent + `-o out.webm --alpha`). Needs FFmpeg on `PATH`.
 
 ## Defect Triage
 

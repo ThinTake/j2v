@@ -8,4 +8,7 @@
  "children": [{"tag": "img", "attrs": {"src": "assets/before.png"}}, {"tag": "img", "attrs": {"src": "assets/after.png"}}]}
 ```
 
-`camera`: wraps `children`, `zoom/panX/panY/rotate`, `shake*`, `cinematicBars`, `vignette`. `cursor`: `waypoints[{time*,x,y,action(click|doubleClick)}]`. `callout`: `text*,x*,y*` pointer. `compare`: exactly 2 children + `position`.
+- `camera` wraps `children`: `zoom/panX/panY/rotate`, 3D rig (`pitch/yaw/dolly/fov`), target tracking (`trackId/trackOffsetX/trackOffsetY`), optical FX (`vignette/blur/flash/cinematicBars/viewfinder`), shake (`shakeAmplitude/shakeFrequency/shakeDecay`).
+- `cursor`: `waypoints[{time*,x,y,action}]`, `action(click|doubleClick|mouseDown|mouseUp)`, `type(default|pointer|text|grab|grabbing|move|pencil|wait|watch)`, `clickDuration/rippleColor`, `badge`, `user{name,color}`.
+- `callout`: `text*,x*,y*` pointer. Make the node full-bleed (`position: absolute, width: 100%, height: 100%`) so `x/y` match scene coordinates with no layout offsets. `labelX/labelY`, `lineWidth/dotRadius`.
+- `compare`: exactly 2 children + `position`; `direction(horizontal|vertical)`, `beforeLabel/afterLabel`, `dividerColor/dividerWidth`.

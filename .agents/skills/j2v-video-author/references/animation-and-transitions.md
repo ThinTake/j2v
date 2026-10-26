@@ -4,7 +4,7 @@ Entrance `animationIn {preset, duration~0.6s, delay, easing~easeOut, distance~40
 
 ## animationIn (18)
 
-`fadeIn`(`fade`), `fadeInUp`, `fadeInDown`, `fadeInLeft`, `fadeInRight`, `slideInUp`(`slideUp`), `slideInDown`, `slideInLeft`, `slideInRight`, `scaleIn`(`scale`,`zoomIn`,`zoom`: 0.8→1.0), `scaleInX`(`flip`,`flipX`), `scaleInY`(`flipY`), `popIn`(`pop`: spring k=220 c=10), `bounceIn` (k=180 c=12), `bounce`, `rotateIn`(`spin`: -20°→0°), `blurIn`(`blur`), `typing`(`typewriter`).
+`fadeIn`(`fade`), `fadeInUp`, `fadeInDown`, `fadeInLeft`, `fadeInRight`, `slideInUp`(`slideUp`), `slideInDown`, `slideInLeft`, `slideInRight`, `scaleIn`(`scale`,`zoomIn`,`zoom`: 0.8→1.0), `scaleInX`(`flip`,`flipX`), `scaleInY`(`flipY`), `popIn`(`pop`: spring overshoot), `bounceIn`, `bounce`, `rotateIn`(`spin`: -20°→0°), `blurIn`(`blur`), `typing`(`typewriter`: monotonic char reveal).
 
 ## animationOut (17)
 
@@ -12,7 +12,7 @@ Entrance `animationIn {preset, duration~0.6s, delay, easing~easeOut, distance~40
 
 ## Easings
 
-`linear, ease, easeIn, easeOut, easeInOut` + Sine/Quad/Cubic/Quart/Quint/Expo/Circ/Back/Elastic/Bounce In/Out/InOut, `spring` (1−cos(4.5πt)·e^−6t), `cubic-bezier(x1,y1,x2,y2)`, `steps(n)`. Case-insensitive, kebab OK.
+`linear, ease, easeIn, easeOut, easeInOut` + Sine/Quad/Cubic/Quart/Quint/Expo/Circ/Back/Elastic/Bounce In/Out/InOut, `spring`, `cubic-bezier(x1,y1,x2,y2)`, `steps(n)`. Case-insensitive, kebab-case OK.
 
 ## Scene Transitions (23)
 
@@ -23,4 +23,4 @@ Entrance `animationIn {preset, duration~0.6s, delay, easing~easeOut, distance~40
 {"animationIn": {"preset": "fadeInUp", "duration": "0.6s", "easing": "easeOutCubic", "distance": 40}}
 ```
 
-Transforms: `translateX/Y/Z, translate(), scale(), rotate()/rotateZ (deg|rad|turn), skewX/Y, perspective(), matrix()`. Origin: `center|top|left|%|px`.
+Transforms: `translateX/Y/Z, translate(), scale(), rotate()/rotateZ (deg|rad|turn), skewX/Y, perspective(), matrix()`. Origin: `center|top|left|%|px`. Typing: `speed` (chars/s), `caret`, punctuation pauses, newline slowdown.

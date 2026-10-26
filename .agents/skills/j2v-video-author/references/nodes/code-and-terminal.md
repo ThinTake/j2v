@@ -8,4 +8,4 @@
 
 `rich-code`: `content` or `attrs.code` required; `language/lang`, `theme`, `showLineNumbers`, `highlightLines`, `typing/typingSpeed/typingDelay`, `scrollFrom/scrollTo`, `codeSteps[]` for morphs. `terminal`: `commands[{cmd,output,pauseAfter}]` or `events[]` or `src`; `prompt`, `typingSpeed/outputSpeed`, `cols/rows`, `theme`.
 
-Demo pattern: type `set`, show `OK 0.48ms`, then `get`. Sync to voice via `triggerBy: voice@35%`.
+Demo pattern: type `set`, show `OK 0.48ms`, then `get`. Sync to voice via `triggerBy: voice@35%`. Typing nodes pair with `fadeIn` entrances only.

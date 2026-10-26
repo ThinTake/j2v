@@ -16,15 +16,16 @@ Example beats (25s launch): Hook (0–3s) → Pain (3–8s) → Demo proof (8–
 
 Write narration script first — speech drives the clock. Keep lines 8–14 words. One idea per scene. Front-load the verb.
 
-Good: "ApexKV serves ninety percent of reads in under half a millisecond."
+Good: "ApexKV serves ninety percent of reads in half a millisecond."
 Bad: "In today's fast-paced world of modern distributed systems..."
 
 ## Reading Holds & Pacing Math
 
 - Hold text `0.5s + 0.3s × word_count`. 10-word line = 3.5s minimum on screen.
 - Final title holds ≥2.0s. CTA QR holds ≥3.0s.
-- Narration pace: ~150 WPM (2.5 words/s). `duration ≈ words / 2.5 / pace`, min 0.6s.
+- Narration pace: ~150 words/min (2.5 words/s). `duration ≈ words / 2.5 / pace`, min 0.6s.
 - Anchor visuals to voice, never absolute seconds:
   `start: "voice@start + 0.2s"`, `duration: "until:voice@end"`, stagger via `voice@35%`, `voice@70%`.
+- Long animation outliving its narration? Anchor the next beat to the animation (`triggerBy: "animNode@end + 0.3s"`), not to the voice end.
 - Overlap entrances 30–50% (next starts while prev is half done). Never fully sequential (robotic) or all-at-once (chaos).
 - Scene budget: 3–6s per idea. If a scene exceeds 8s, split it.

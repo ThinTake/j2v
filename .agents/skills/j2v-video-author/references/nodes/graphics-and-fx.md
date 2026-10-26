@@ -8,4 +8,8 @@
 {"tag": "particles", "attrs": {"preset": "confetti", "count": 120, "origin": [0.5, 0.4], "loop": false}, "style": {"width": "1920px", "height": "1080px"}}
 ```
 
-`qrcode`: `text/value/content*`, `errorCorrection(L|M|Q|H)`, colors. `svg`: `src|content*`. `shape kind`: `rect|circle|ellipse|line|path` (+`d` for path). `lottie`: `src|content*`, `speed/loop`. `particles preset`: `confetti|sparkles|snow|embers|bubbles` — use once for payoff, never ambient background orbs.
+- `qrcode`: `text/value/content*`, `errorCorrection(L|M|Q|H)` — auto-elevates to `"H"` when `logo` is set; `dotsType(square|rounded|dots|extra-rounded|classy|classy-rounded)`, `cornersSquareType/cornersDotType(square|rounded|dots|extra-rounded)`, `dotsColor/cornersColor/backgroundColor`, `margin`, `logo/logoSize/logoMargin`.
+- `svg`: `src|content*` (inline `<svg…>`).
+- `shape kind`: `rect|circle|ellipse|line|path` (+`d` for path).
+- `lottie`: `src|content*`, `speed/loop`.
+- `particles preset`: `confetti|sparkles|snow|embers|bubbles` — one payoff burst only, never ambient background orbs.

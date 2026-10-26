@@ -1,6 +1,6 @@
 # Math & 3D
 
-Requires plugins: `J2V_MATH_PLUGIN` / `J2V_3D_PLUGIN` or DLL next to `j2v.exe`. Missing plugin = styled fallback card, never crash.
+Both need their plugin file next to the `j2v` binary: set `J2V_MATH_PLUGIN` / `J2V_3D_PLUGIN`, or drop the files beside the executable. Missing plugin = styled fallback card, never a crash.
 
 ```json
 {"tag": "math", "content": "$ e^(i pi) + 1 = 0 $", "style": {"color": "#38bdf8", "fontSize": 36, "width": "640px", "height": "160px"}}
@@ -8,5 +8,5 @@ Requires plugins: `J2V_MATH_PLUGIN` / `J2V_3D_PLUGIN` or DLL next to `j2v.exe`. 
 {"tag": "3d", "attrs": {"src": "assets/robot.glb", "camera": {"position": [0, 2, 5], "lookAt": [0, 1, 0], "fov": 45}}, "style": {"width": "640px", "height": "480px"}}
 ```
 
-`math` aliases: `typst`. Content or `attrs.formula/math/code`. `attrs.fit: contain|cover|fill|none`.
-`3d` needs `primitive(cube|sphere|cylinder|cone)` or `src/gltf/model` or `objects[]`. Opt: `camera{position/lookAt/fov}`, `lights`, `background`, `rotation` (supports `time * N` spin).
+- `math` (alias `typst`): formula in `content` (or `attrs.formula/math/code`). `attrs.fit: contain|cover|fill|none`.
+- `3d`: `primitive(cube|sphere|cylinder|cone)` or `src/gltf/model` or `objects[]`. `camera{position/lookAt/fov}`, `lights`, `background`, `rotation` (supports `time * N` spin), `playbackRate`.

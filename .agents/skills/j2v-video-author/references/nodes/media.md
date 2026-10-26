@@ -11,4 +11,4 @@
 {"tag": "narrator", "id": "voice", "start": "0.5s", "attrs": {"text": "Hello.", "lang": "en", "voice": "M1", "pace": 1.0}}
 ```
 
-`video/img`: `src*` + `objectFit/Position`. `audio`: `src*, volume, pan, loop, offset`. `waveform` driver: `audioId|src|synthetic:true`. `captions`: `cues[{start,end|duration,text}]` or `src` (.srt/.vtt). `narrator`: `text|src*`, must sit inside a scene.
+`video/img`: `src*` + `objectFit/Position`. `audio`: `src*, volume, pan, offset, playbackRate, loop, muted`. `waveform` modes `bars|wave|radial|glow-line`; driver `audioId|src|synthetic:true`; `bars/gap/radius/mirror/color/gradient[]`. `captions`: `cues[{start,end|duration,text}]` (node-relative) or `src` (.srt/.vtt); `maxLines`, `wordHighlight/highlightColor`. `narrator`: `text|src*`, must sit inside a scene. Full TTS + captions detail: see `sound-and-voice.md`.

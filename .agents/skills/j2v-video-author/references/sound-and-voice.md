@@ -7,18 +7,18 @@
  "attrs": {"text": "ApexKV serves ninety percent of reads in half a millisecond.", "lang": "en", "voice": "M1", "pace": 1.0, "volume": 1.0}}
 ```
 
-Attrs: `text|content` or `src` (pre-recorded bypasses TTS), `lang(en, hi-IN...)`, `voice(M1–M5/F1–F5, Sarvam personas)`, `pace 0.1–5 (keep 0.5–2)`, `pitch -1–1`, `volume 1.0`, `pan`, `playbackRate`, `offset`. Discover: `j2v voices -l hi-IN`.
+Attrs: `text|content` or `src` (pre-recorded bypasses synthesis), `lang(en, hi-IN…)`, `voice(M1–M5/F1–F5, Sarvam personas)`, `pace 0.1–5 (keep 0.5–2)`, `pitch -1–1`, `volume 1.0`, `pan`, `playbackRate`, `offset`. Discover: `j2v voices -l hi-IN` (MCP: `list_voices`, `list_languages`).
 
-TTS routing: `"tts": {"defaultService":"supertonic","languages":{"hi-IN":"sarvam"},"sarvam":{"model":"bulbul:v4-flash"},"supertonic":{"endpoint":"http://127.0.0.1:7788/v1/tts"},"cacheDir":".j2v/cache/tts"}`. Auth via `SARVAM_API_KEY`. Offline = pace estimate `words/2.5/pace`, min 0.6s — DAG still resolves.
+TTS routing: `"tts": {"defaultService":"supertonic","languages":{"hi-IN":"sarvam"},"sarvam":{"model":"bulbul:v4-flash"},"supertonic":{"endpoint":"http://127.0.0.1:7788/v1/tts"},"cacheDir":".j2v/cache/tts"}`. Auth via `SARVAM_API_KEY`. Offline = pace estimate `words/2.5/pace`, min 0.6s — timing still resolves.
 
 Sync visuals: `triggerBy: "voice@start"`, `duration: "until:voice@end"`, milestones `voice@35%`, waveform same lifespan.
 
 Long-animation rule: if an animation outlasts its narration, anchor the NEXT trigger to the animation's end (`triggerBy: "animNode@end + 0.3s"`), not to `voice@end` — otherwise the next voiceover piles onto an unfinished visual.
 
-## Mix Levels (48kHz f32 stereo master)
+## Mix Levels
 
-- Voice: `1.0`. SFX: `0.8–0.9`. BGM under narration: `0.18–0.25` (quiet bed `0.14`). Solo swell: `0.75`.
-- Project BGM: `"audio": [{"id":"bgm","src":"assets/music.mp3","volume":0.2,"loop":true}]`. SFX node: `{"tag":"audio","triggerBy":"voice@start + 0.2s","attrs":{"src":"assets/pop.wav","volume":0.9}}`.
+- Voice: `1.0`. SFX: `0.8–0.9`. Music under narration: `0.18–0.25` (quiet bed `0.14`). Solo swell: `0.75`.
+- Project music: `"audio": [{"id":"bgm","src":"assets/music.mp3","volume":0.2,"loop":true}]`. SFX node: `{"tag":"audio","triggerBy":"voice@start + 0.2s","attrs":{"src":"assets/pop.wav","volume":0.9}}`.
 
 ## Captions & Waveform
 
@@ -30,7 +30,9 @@ Long-animation rule: if an animation outlasts its narration, anchor the NEXT tri
   "cues": [{"start":"0s","end":"2s","text":"Half-millisecond reads"}]}}
 ```
 
-Scriptwriting: 8–14 words/line, one idea/scene, front-load verbs. Partition caption cues to `words/2.5` per cue. Cue `start/end` are node-relative (0s = captions node start) — start captions at `voice@start` and size cues to the pace estimate.
+Cue `start/end` are node-relative (0s = captions node start) — start captions at `voice@start` and size cues to the pace estimate. `waveform` modes: `bars|wave|radial|glow-line`; driver `audioId|src|synthetic:true`.
+
+Scriptwriting: 8–14 words/line, one idea/scene, front-load verbs. Partition caption cues to `words/2.5` per cue.
 
 Texture layer pattern (full-frame, behind content):
 `{"tag":"div","style":{"position":"absolute","left":"0px","top":"0px","width":"100%","height":"100%","backgroundImage":"pattern:grid","opacity":0.5}}` — variants `pattern:blueprint`, `pattern:dots`.

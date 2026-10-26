@@ -10,4 +10,4 @@
 {"tag": "td", "content": "Group total", "attrs": {"colspan": 2}}
 ```
 
-Cells need `content` or `children`. `colspan/rowspan` on `th/td` only. Use `tableLayout: fixed` + `borderCollapse: collapse` for benchmarks. Header `th` auto-bold.
+Cells need `content` or `children`. `colspan/rowspan` on `th/td` only. Use `tableLayout: fixed` + `borderCollapse: collapse` for benchmarks. Header `th` auto-bold. For repeated tables, move borders/padding into a `styles` class.
