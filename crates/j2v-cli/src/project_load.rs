@@ -11,7 +11,7 @@
 
 use std::path::Path;
 
-use j2v_audio::AudioCache;
+use j2v_audio::{AudioCache, TtsManager};
 use j2v_timeline::types::ResolvedProject;
 use j2v_types::Project;
 
@@ -316,6 +316,13 @@ pub fn load_and_resolve(
     // Diagnostics are surfaced by `validate`, which owns warning display;
     // resolution itself stays quiet.
     let _ = j2v_css::apply_project_stylesheets(&mut project);
+
+    // Warm-TTS-cache injection: when synthesized WAVs are already on disk,
+    // resolve narrators to their exact durations so offline commands agree
+    // with `render`. Cache misses keep estimate-based timing; no synthesis
+    // ever runs here.
+    let base_dir = path.parent().unwrap_or_else(|| Path::new("."));
+    TtsManager::new(&project, base_dir).inject_cached_durations(&mut project);
 
     let warnings: Vec<String> = template_stats.warnings.clone();
     if !json {

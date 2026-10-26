@@ -261,8 +261,111 @@ impl TtsManager {
         Ok(())
     }
 
-    /// Pre-processes all narrator nodes in a project, synthesizing uncached speech
-    /// and injecting audio paths and exact durations into nodes.
+    /// Computes the disk-cache key for a narrator node without synthesizing.
+    /// Returns `None` when the node should keep estimate-based timing
+    /// (pre-recorded `src`, empty text, or invalid provider voice).
+    fn narrator_cache_key(&self, node: &Node) -> Option<String> {
+        if node.tag != "narrator" {
+            return None;
+        }
+        let has_src = node
+            .attrs
+            .get("src")
+            .and_then(|v| v.as_str())
+            .map(|s| !s.trim().is_empty())
+            .unwrap_or(false);
+        if has_src {
+            return None;
+        }
+        let text = node
+            .attrs
+            .get("text")
+            .and_then(|v| v.as_str())
+            .or_else(|| node.content.as_deref())
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        if text.is_empty() {
+            return None;
+        }
+        let lang = node
+            .attrs
+            .get("lang")
+            .and_then(|v| v.as_str())
+            .unwrap_or("en")
+            .to_string();
+        let voice = node
+            .attrs
+            .get("voice")
+            .and_then(|v| v.as_str())
+            .map(String::from);
+        let pace = node
+            .attrs
+            .get("pace")
+            .or_else(|| node.attrs.get("speed"))
+            .and_then(|v| v.as_f64())
+            .unwrap_or(1.0);
+        let pitch = node
+            .attrs
+            .get("pitch")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0);
+
+        let provider_id = self.service.resolve_service_id(&lang);
+        let model = if provider_id == "sarvam" {
+            let model = self.sarvam_model_for_lang(&lang);
+            // Invalid voice/model combos fall back to estimates; never fail.
+            if self.validate_sarvam_voice(&lang, voice.as_deref(), &model).is_err() {
+                return None;
+            }
+            model
+        } else {
+            "supertonic-3".to_string()
+        };
+        let effective_voice = if provider_id == "sarvam" {
+            voice.clone().or_else(|| self.sarvam_speaker.clone())
+        } else {
+            voice.clone()
+        };
+        Some(TtsCache::compute_key(
+            provider_id,
+            &model,
+            &lang,
+            effective_voice.as_deref(),
+            pace,
+            pitch,
+            &text,
+        ))
+    }
+
+    fn inject_cached_node(&self, node: &mut Node) {
+        if node.tag == "narrator" && !node.attrs.contains_key("_tts_duration") {
+            if let Some(key) = self.narrator_cache_key(node) {
+                if self.cache.exists(&key) {
+                    if let Some(dur) = read_wav_file_duration(&self.cache.get_path(&key)) {
+                        node.attrs
+                            .insert("_tts_duration".to_string(), serde_json::json!(dur));
+                    }
+                }
+            }
+        }
+        for child in &mut node.children {
+            self.inject_cached_node(child);
+        }
+    }
+
+    /// Injects exact cached WAV durations into narrator nodes without any
+    /// network synthesis. Nodes with a cache hit resolve to sample-accurate
+    /// lengths; everything else keeps estimate-based timing. This lets
+    /// offline commands (`duration`, `inspect`, `frame`, `strip`) agree with
+    /// `render` whenever the TTS cache is warm.
+    pub fn inject_cached_durations(&self, project: &mut Project) {
+        for scene in &mut project.scenes {
+            for node in &mut scene.nodes {
+                self.inject_cached_node(node);
+            }
+        }
+    }
     pub fn synthesize_project(&self, project: &mut Project) -> Result<usize, TtsError> {
         let mut count = 0;
         for scene in &mut project.scenes {
