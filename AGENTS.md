@@ -229,6 +229,12 @@ flowchart LR
     E --> F["Commit & Pull Request"]
 ```
 
+> [!IMPORTANT]
+> **Use the `.j2v/` Directory for All Temporary & Verification Outputs**:
+> When generating test renders, preview frames, contact sheets, filmstrips, or intermediate files during development, testing, and debugging, **ALWAYS** output them inside the git-ignored `.j2v/` directory (e.g. `.j2v/preview.png`, `.j2v/filmstrip.png`, `.j2v/test.mp4`).
+>
+> Never write temporary test outputs, rendered videos, or debug frames directly to the repository root or source folders. Ensure `.j2v/` exists (`New-Item -ItemType Directory -Force -Path .j2v` or `mkdir -p .j2v`) before running verification commands.
+
 ### 1. Build Verification
 Always run with the Windows target/home environment variables set:
 ```powershell
@@ -246,25 +252,28 @@ cargo build -p j2v-3d
 ```
 
 ### 2. Visual Regression Verification (Without Full Video Encode)
-Never rely solely on unit tests for visual changes. Verify output using frame snapshots and contact sheets:
+Never rely solely on unit tests for visual changes. Verify output using frame snapshots and contact sheets, routing all test outputs to `.j2v/`:
 ```powershell
 $j2v = "C:\rust\target\debug\j2v.exe"
+
+# Ensure the .j2v scratch/testing directory exists
+New-Item -ItemType Directory -Force -Path .j2v | Out-Null
 
 # 1. Validate test fixtures
 & $j2v validate examples/narrator-demo.json --json
 
-# 2. Extract single keyframe at exact relative timestamp
-& $j2v frame examples/narrator-demo.json -t "scene-english-narration@50%" -o preview.png
+# 2. Extract single keyframe at exact relative timestamp into .j2v/
+& $j2v frame examples/narrator-demo.json -t "scene-english-narration@50%" -o .j2v/preview.png
 
-# 3. Generate 8-frame filmstrip with crisp borders and timecodes
-& $j2v strip examples/narrator-demo.json -n 8 -c 4 -o filmstrip.png
+# 3. Generate 8-frame filmstrip with crisp borders and timecodes into .j2v/
+& $j2v strip examples/narrator-demo.json -n 8 -c 4 -o .j2v/filmstrip.png
 ```
 
 ### 3. Profiling & Performance Measurement
-Enable per-stage performance diagnostics to ensure changes did not introduce render regressions:
+Enable per-stage performance diagnostics to ensure changes did not introduce render regressions (routing output video to `.j2v/`):
 ```powershell
 $env:J2V_PROFILE = "1"
-& $j2v render examples/text-showcase-test.json -o test.mp4
+& $j2v render examples/text-showcase-test.json -o .j2v/test.mp4
 # Prints breakdown: threads, encoder, decode, raster, 3d, readback, pipe
 ```
 
@@ -311,7 +320,7 @@ cargo test -p j2v-render --test parallel_render
 
 ## 7. Engine Coding Conventions & Performance Invariants
 
-When writing code in this repository, strictly adhere to these 7 architectural invariants:
+When writing code in this repository, strictly adhere to these 8 architectural invariants:
 
 1. **Zero-Allocation Render Loops**:
    - `paint_node` in [`painter.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-render/src/painter.rs) operates on borrowed node references (`&node.attrs`, `node.style.as_ref()`).
@@ -335,6 +344,9 @@ When writing code in this repository, strictly adhere to these 7 architectural i
    - Omit default and empty fields: use `#[serde(default, skip_serializing_if = "Option::is_none")]` and `skip_serializing_if = "Vec::is_empty"` or `HashMap::is_empty` to ensure clean JSON output.
 7. **Preserve Relative Timeline Contracts**:
    - Never change the parsing grammar or DAG evaluation order of relative time expressions (`triggerBy`, `until:`) without updating test suites in [`crates/j2v-timeline/tests/`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-timeline/tests/).
+8. **Ephemeral Test Artifacts Belong in `.j2v/`**:
+   - All temporary files, verification frames, test video renders, filmstrips, audio dumps, and scratch JSON specs must reside strictly within `.j2v/` (which is git-ignored).
+   - Never commit or leave rendered media files (`.mp4`, `.png`, `.webm`, `.wav`) in the project root, `examples/`, or crate source directories.
 
 ---
 
