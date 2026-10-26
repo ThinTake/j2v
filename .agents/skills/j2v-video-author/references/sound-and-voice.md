@@ -1,0 +1,35 @@
+# Sound & Voice
+
+## Narrator Node (invisible anchor, lives inside a scene)
+
+```json
+{"tag": "narrator", "id": "voice", "start": "0.5s",
+ "attrs": {"text": "ApexKV serves ninety percent of reads in half a millisecond.", "lang": "en", "voice": "M1", "pace": 1.0, "volume": 1.0}}
+```
+
+Attrs: `text|content` or `src` (pre-recorded bypasses TTS), `lang(en, hi-IN...)`, `voice(M1–M5/F1–F5, Sarvam personas)`, `pace 0.1–5 (keep 0.5–2)`, `pitch -1–1`, `volume 1.0`, `pan`, `playbackRate`, `offset`. Discover: `j2v voices -l hi-IN`.
+
+TTS routing: `"tts": {"defaultService":"supertonic","languages":{"hi-IN":"sarvam"},"sarvam":{"model":"bulbul:v4-flash"},"supertonic":{"endpoint":"http://127.0.0.1:7788/v1/tts"},"cacheDir":".j2v/cache/tts"}`. Auth via `SARVAM_API_KEY`. Offline = pace estimate `words/2.5/pace`, min 0.6s — DAG still resolves.
+
+Sync visuals: `triggerBy: "voice@start"`, `duration: "until:voice@end"`, milestones `voice@35%`, waveform same lifespan.
+
+## Mix Levels (48kHz f32 stereo master)
+
+- Voice: `1.0`. SFX: `0.8–0.9`. BGM under narration: `0.18–0.25` (quiet bed `0.14`). Solo swell: `0.75`.
+- Project BGM: `"audio": [{"id":"bgm","src":"assets/music.mp3","volume":0.2,"loop":true}]`. SFX node: `{"tag":"audio","triggerBy":"voice@start + 0.2s","attrs":{"src":"assets/pop.wav","volume":0.9}}`.
+
+## Captions & Waveform
+
+```json
+{"tag": "waveform", "triggerBy": "voice@start", "duration": "until:voice@end",
+ "attrs": {"audioId": "voice", "mode": "bars", "bars": 48, "mirror": true, "gradient": ["#38bdf8","#818cf8"]}}
+{"tag": "captions", "triggerBy": "voice@start", "duration": "until:voice@end",
+ "attrs": {"wordHighlight": true, "highlightColor": "#facc15",
+  "cues": [{"start":"0s","end":"2s","text":"Half-millisecond reads"}]}}
+```
+
+Scriptwriting: 8–14 words/line, one idea/scene, front-load verbs. Partition caption cues to `words/2.5` per cue. Cue `start/end` are node-relative (0s = captions node start) — start captions at `voice@start` and size cues to the pace estimate.
+
+Texture layer pattern (full-frame, behind content):
+`{"tag":"div","style":{"position":"absolute","left":"0px","top":"0px","width":"100%","height":"100%","backgroundImage":"pattern:grid","opacity":0.5}}` — variants `pattern:blueprint`, `pattern:dots`.
+Typing rule: `rich-code`/`terminal` typing already animates reveal — pair with a simple `fadeIn` entrance, never `slide`/`pop` on the same node (double-animation).

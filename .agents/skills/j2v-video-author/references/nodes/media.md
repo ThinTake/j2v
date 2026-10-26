@@ -1,0 +1,14 @@
+# Media
+
+```json
+{"tag": "video", "attrs": {"src": "assets/timelapse.mp4", "speed": 1.5, "loop": true}, "style": {"width": "100%", "height": "100%", "objectFit": "cover"}}
+{"tag": "img", "attrs": {"src": "assets/logo.png"}, "style": {"width": "480px", "height": "320px", "objectFit": "contain"}}
+{"tag": "audio", "triggerBy": "voice@start + 0.2s", "attrs": {"src": "assets/pop.wav", "volume": 0.9}}
+{"tag": "waveform", "triggerBy": "voice@start", "duration": "until:voice@end",
+ "attrs": {"audioId": "voice", "mode": "bars", "bars": 48, "mirror": true}, "style": {"width": "900px", "height": "200px"}}
+{"tag": "captions", "triggerBy": "voice@start", "duration": "until:voice@end",
+ "attrs": {"wordHighlight": true, "cues": [{"start": "0.5s", "end": "3s", "text": "Half-millisecond reads"}]}}
+{"tag": "narrator", "id": "voice", "start": "0.5s", "attrs": {"text": "Hello.", "lang": "en", "voice": "M1", "pace": 1.0}}
+```
+
+`video/img`: `src*` + `objectFit/Position`. `audio`: `src*, volume, pan, loop, offset`. `waveform` driver: `audioId|src|synthetic:true`. `captions`: `cues[{start,end|duration,text}]` or `src` (.srt/.vtt). `narrator`: `text|src*`, must sit inside a scene.
