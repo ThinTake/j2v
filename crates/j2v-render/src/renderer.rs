@@ -78,6 +78,7 @@ pub fn render_project_frame(
                     out_local,
                     &caches,
                     None,
+                    true,
                 );
                 let t1 = std::time::Instant::now();
                 render_scene_into(
@@ -87,6 +88,7 @@ pub fn render_project_frame(
                     in_local,
                     &caches,
                     None,
+                    true,
                 );
                 let t2 = std::time::Instant::now();
                 let img_a = surf_a.image_snapshot();
@@ -130,6 +132,7 @@ pub fn render_project_frame(
                     if ov.progress < 0.5 { out_local } else { in_local },
                     &caches,
                     None,
+                    true,
                 );
                 rendered_transition = true;
             }
@@ -160,26 +163,20 @@ pub fn render_project_frame(
     // 4. Steady state: direct render of every active scene.
     if !rendered_transition {
         let canvas = ctx.surface.canvas();
-        // An opaque scene background overwrites the whole canvas, so the
-        // clear before it would be pure overhead (a full-frame memset).
-        let first_scene_opaque = frame_state
-            .active_scenes
-            .first()
-            .and_then(|s| s.scene.background.as_deref())
-            .map(crate::background::background_is_opaque)
-            .unwrap_or(false);
-        if !first_scene_opaque {
-            canvas.clear(skia_safe::Color::TRANSPARENT);
-        }
-        for active_scene in &frame_state.active_scenes {
-            render_scene_into(
-                canvas,
-                project,
-                active_scene.scene,
-                active_scene.local_time,
-                &caches,
-                Some(&active_scene.active_nodes),
-            );
+        if frame_state.active_scenes.is_empty() {
+            draw_project_background(canvas, &project.background, w, h, &caches.backgrounds);
+        } else {
+            for (idx, active_scene) in frame_state.active_scenes.iter().enumerate() {
+                render_scene_into(
+                    canvas,
+                    project,
+                    active_scene.scene,
+                    active_scene.local_time,
+                    &caches,
+                    Some(&active_scene.active_nodes),
+                    idx == 0,
+                );
+            }
         }
     }
 
@@ -217,7 +214,7 @@ fn blend_edge_from_bg(
     match ctx.scratch_pair() {
         Ok((surf_a, surf_b)) => {
             draw_project_background(surf_a.canvas(), &project.background, w, h, &caches.backgrounds);
-            render_scene_into(surf_b.canvas(), project, scene, local_time, caches, None);
+            render_scene_into(surf_b.canvas(), project, scene, local_time, caches, None, true);
             let img_bg = surf_a.image_snapshot();
             let img_scene = surf_b.image_snapshot();
             let (a, b) = if incoming {
@@ -240,7 +237,7 @@ fn blend_edge_from_bg(
             // Fallback: plain alpha fade without snapshots.
             let canvas = ctx.surface.canvas();
             draw_project_background(canvas, &project.background, w, h, &caches.backgrounds);
-            render_scene_into(canvas, project, scene, local_time, caches, None);
+            render_scene_into(canvas, project, scene, local_time, caches, None, false);
         }
     }
 }
@@ -318,6 +315,48 @@ fn project_background_color(project_bg: &str) -> Color4f {
         .unwrap_or(Color4f::new(0.0, 0.0, 0.0, 1.0))
 }
 
+/// Paints the background for a scene.
+///
+/// If `is_base_layer` is true (e.g. scratch surfaces, single-scene steady state,
+/// or the base scene in a multi-scene frame), the scene paints its declared
+/// background, or falls back to `project.background`.
+/// If the scene background is translucent, the opaque project background is
+/// drawn underneath it first.
+/// If `is_base_layer` is false, only an explicitly declared scene background
+/// is painted on top of the existing base layer.
+fn paint_scene_background_layer(
+    canvas: &Canvas,
+    project: &ResolvedProject,
+    scene: &ResolvedScene,
+    is_base_layer: bool,
+    caches: &SceneCaches,
+) {
+    let w = project.width as f32;
+    let h = project.height as f32;
+    match scene.background.as_deref() {
+        Some(bg) => {
+            let trimmed = bg.trim();
+            if trimmed.eq_ignore_ascii_case("transparent") {
+                if is_base_layer {
+                    canvas.clear(skia_safe::Color::TRANSPARENT);
+                }
+            } else if crate::background::background_is_opaque(trimmed) {
+                paint_scene_background(canvas, trimmed, w, h, &caches.backgrounds);
+            } else {
+                if is_base_layer {
+                    draw_project_background(canvas, &project.background, w, h, &caches.backgrounds);
+                }
+                paint_scene_background(canvas, trimmed, w, h, &caches.backgrounds);
+            }
+        }
+        None => {
+            if is_base_layer {
+                draw_project_background(canvas, &project.background, w, h, &caches.backgrounds);
+            }
+        }
+    }
+}
+
 /// Renders one scene (background + active nodes) onto `canvas`.
 pub fn render_scene_into(
     canvas: &Canvas,
@@ -326,31 +365,10 @@ pub fn render_scene_into(
     local_time: f64,
     caches: &SceneCaches,
     pre_collected_active_nodes: Option<&[j2v_timeline::query::ActiveNodeState<'_>]>,
+    is_base_layer: bool,
 ) {
-    // Only clear when targeting a scratch surface; the steady-state path
-    // clears once up front. Scratches are fully overwritten below, but a
-    // clear guards against scenes with no background showing stale pixels.
-    // An opaque scene background covers the whole canvas, so the clear
-    // would be redundant.
-    let bg_opaque = scene
-        .background
-        .as_deref()
-        .map(crate::background::background_is_opaque)
-        .unwrap_or(false);
-    if !bg_opaque {
-        canvas.clear(skia_safe::Color::TRANSPARENT);
-    }
-
-    // 1. Draw scene background if declared
-    if let Some(ref bg_str) = scene.background {
-        paint_scene_background(
-            canvas,
-            bg_str,
-            project.width as f32,
-            project.height as f32,
-            &caches.backgrounds,
-        );
-    }
+    // 1. Draw scene / project background layer
+    paint_scene_background_layer(canvas, project, scene, is_base_layer, caches);
 
     // 2. Compute scene layout via Taffy and text measurement bridge.
     // Property animations that affect layout are evaluated at this frame's
@@ -1055,6 +1073,68 @@ mod tests {
         let pixels_s2 = render_at(&resolved, 3.0, &mut ctx);
         assert_eq!((pixels_s2[0], pixels_s2[1], pixels_s2[2]), (0, 255, 0));
         assert_eq!((pixels_s2[center_idx], pixels_s2[center_idx + 1], pixels_s2[center_idx + 2]), (0, 0, 255));
+    }
+
+    #[test]
+    fn test_project_background_applied_when_scene_background_omitted() {
+        let json = r##"{
+            "version": "1.0",
+            "meta": {"title": "bg test", "width": 160, "height": 90, "fps": 30, "background": "#0b0f19"},
+            "scenes": [
+                {
+                    "id": "s1",
+                    "duration": "1s",
+                    "nodes": []
+                }
+            ]
+        }"##;
+        let proj = j2v_types::parse_project_json(json).expect("parse");
+        let resolved = j2v_timeline::resolve_project(&proj).expect("resolve");
+        let mut ctx = RenderContext::new(160, 90).unwrap();
+        let pixels = render_at(&resolved, 0.5, &mut ctx);
+        // #0b0f19 is R:11, G:15, B:25, A:255
+        assert_eq!((pixels[0], pixels[1], pixels[2], pixels[3]), (11, 15, 25, 255));
+    }
+
+    #[test]
+    fn test_scene_background_overrides_project_background() {
+        let json = r##"{
+            "version": "1.0",
+            "meta": {"title": "bg test", "width": 160, "height": 90, "fps": 30, "background": "#0b0f19"},
+            "scenes": [
+                {
+                    "id": "s1",
+                    "duration": "1s",
+                    "background": "#ff0000",
+                    "nodes": []
+                }
+            ]
+        }"##;
+        let proj = j2v_types::parse_project_json(json).expect("parse");
+        let resolved = j2v_timeline::resolve_project(&proj).expect("resolve");
+        let mut ctx = RenderContext::new(160, 90).unwrap();
+        let pixels = render_at(&resolved, 0.5, &mut ctx);
+        assert_eq!((pixels[0], pixels[1], pixels[2], pixels[3]), (255, 0, 0, 255));
+    }
+
+    #[test]
+    fn test_transparent_meta_background_keeps_alpha_when_omitted_in_scene() {
+        let json = r##"{
+            "version": "1.0",
+            "meta": {"title": "alpha test", "width": 160, "height": 90, "fps": 30, "background": "transparent"},
+            "scenes": [
+                {
+                    "id": "s1",
+                    "duration": "1s",
+                    "nodes": []
+                }
+            ]
+        }"##;
+        let proj = j2v_types::parse_project_json(json).expect("parse");
+        let resolved = j2v_timeline::resolve_project(&proj).expect("resolve");
+        let mut ctx = RenderContext::new(160, 90).unwrap();
+        let pixels = render_at(&resolved, 0.5, &mut ctx);
+        assert_eq!((pixels[0], pixels[1], pixels[2], pixels[3]), (0, 0, 0, 0));
     }
 }
 
