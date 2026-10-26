@@ -13,6 +13,8 @@ TTS routing: `"tts": {"defaultService":"supertonic","languages":{"hi-IN":"sarvam
 
 Sync visuals: `triggerBy: "voice@start"`, `duration: "until:voice@end"`, milestones `voice@35%`, waveform same lifespan.
 
+Long-animation rule: if an animation outlasts its narration, anchor the NEXT trigger to the animation's end (`triggerBy: "animNode@end + 0.3s"`), not to `voice@end` — otherwise the next voiceover piles onto an unfinished visual.
+
 ## Mix Levels (48kHz f32 stereo master)
 
 - Voice: `1.0`. SFX: `0.8–0.9`. BGM under narration: `0.18–0.25` (quiet bed `0.14`). Solo swell: `0.75`.

@@ -32,4 +32,6 @@
 - Tech/hacker: `glitch` (`intensity: 0.7`, `count: 24`). Docs: `pageTurn`. Lists: `blinds` (`count: 8`).
 - One transition family per video. Never a different preset per cut.
 
+HANDLES (shared time, not added): a transition overlaps — it consumes the tail of the outgoing scene and the head of the incoming one (`overlap = min(D_trans, 0.5×prev, 0.5×curr)`). Never end a scene on its punchline or open on a title inside the overlap: fades only dim those frames, but wipes/blinds/glitch slice or distort them. Leave ~0.5s expendable handles — extend the scene duration or move the key frame earlier. Same rule as NLE handles in Premiere/DaVinci.
+
 Full catalog: see `animation-and-transitions.md`.

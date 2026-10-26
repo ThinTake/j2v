@@ -41,6 +41,8 @@ j2v render project.json -o .j2v/out/final.mp4
 | Text tiny on mobile | bump to ≥28px, widen title-safe |
 | Rushed scene | add reading hold `0.5+0.3×words`, split scene |
 | Overlap/gap in VO | use `until:voice@end`, check `pace` |
+| Punchline sliced by transition | boundary frames sit inside the shared overlap — add ~0.5s expendable handles (extend scene or move key frame earlier) |
+| Next VO talks over long animation | anchor next trigger to `animNode@end + 0.3s`, not `voice@end` |
 | Banding | solid bg + pattern/grid, drop large gradient |
 | Same fade everywhere | mix presets per motion-recipes |
 | CycleDetected | replace one `triggerBy` with absolute `start` |
