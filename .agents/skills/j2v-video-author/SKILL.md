@@ -52,6 +52,10 @@ j2v voices -l en --json                   # TTS voices for a language
 
 MCP equivalents: `validate_project`, `inspect_timeline` (alias `get_timeline`), `get_duration`, `capture_frame`, `capture_strip`, `patch_project`, `render_video`, `bundle_project`, `split_project`, `list_voices`, `list_languages`. All accept a project path or inline JSON. Rendering (`render_video` / `render`) needs FFmpeg on `PATH`.
 
+## Reusable Components (optional extension)
+
+If a video needs repeated components (stat cards, leaderboards, data-driven lists/grids) or per-frame reactive motion, hand that part to the `j2v-rhai-templates` skill: reusable tags in `templates/<tag>.json` registered under project `templates{}`, params via `attrs`, `{{ }}` load-time expressions, `={{ }}`/`onFrame` frame dynamics. This skill's rules still apply (SPEC, narration-first timing, validation gate) — templates only change how nodes are authored, not the workflow.
+
 ## Reference Map (progressive disclosure)
 
 - `references/spec.md` — numbers + BANNED list. Read every video.
