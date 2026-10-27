@@ -342,9 +342,13 @@ impl TtsManager {
         if node.tag == "narrator" && !node.attrs.contains_key("_tts_duration") {
             if let Some(key) = self.narrator_cache_key(node) {
                 if self.cache.exists(&key) {
-                    if let Some(dur) = read_wav_file_duration(&self.cache.get_path(&key)) {
+                    let audio_path = self.cache.get_path(&key);
+                    if let Some(dur) = read_wav_file_duration(&audio_path) {
                         node.attrs
                             .insert("_tts_duration".to_string(), serde_json::json!(dur));
+                        let path_str = audio_path.to_string_lossy().to_string();
+                        node.attrs
+                            .insert("src".to_string(), serde_json::json!(path_str));
                     }
                 }
             }

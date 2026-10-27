@@ -1,0 +1,125 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Word-Level Narrator Sync Demo",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#0b0f19"
+  },
+  "tts": {
+    "defaultService": "supertonic",
+    "languages": {
+      "en": "supertonic"
+    },
+    "supertonic": {
+      "endpoint": "http://127.0.0.1:7788/v1/tts"
+    },
+    "align": {
+      "mode": "auto",
+      "provider": "auto",
+      "endpoint": "http://127.0.0.1:7799/align",
+      "modelId": "mms-300m-1130-forced-aligner-ONNX",
+      "timeoutSecs": 60
+    }
+  },
+  "scenes": [
+    {
+      "id": "word-sync",
+      "background": "#0b0f19",
+      "nodes": [
+        {
+          "id": "vo",
+          "tag": "narrator",
+          "start": "0.5s",
+          "attrs": {
+            "text": "The cat and the dog chase the bird past the new engine",
+            "lang": "en",
+            "voice": "M1",
+            "pace": 1.0,
+            "volume": 1.0
+          }
+        },
+        {
+          "id": "title",
+          "tag": "text",
+          "start": "0s",
+          "duration": "1.5s",
+          "content": "WORD-LEVEL SYNC",
+          "style": {
+            "left": "100px",
+            "top": "100px",
+            "fontSize": "40px",
+            "fontWeight": "bold",
+            "color": "#60a5fa",
+            "letterSpacing": 3
+          }
+        },
+        {
+          "id": "second-the-card",
+          "tag": "text",
+          "start": "vo@word:the#2",
+          "duration": "until:vo@word:dog~end | 0.5s",
+          "content": "second `the` → the dog",
+          "style": {
+            "left": "100px",
+            "top": "200px",
+            "fontSize": "32px",
+            "color": "#facc15"
+          }
+        },
+        {
+          "id": "engine-badge",
+          "tag": "text",
+          "triggerBy": "vo@word:\"new engine\"~end +0.2s",
+          "duration": "until:vo@word:engine~end +0.6s | 0.5s",
+          "content": "ENGINE!",
+          "style": {
+            "left": "100px",
+            "top": "280px",
+            "fontSize": "56px",
+            "fontWeight": "bold",
+            "color": "#38bdf8"
+          }
+        },
+        {
+          "id": "live-word",
+          "tag": "text",
+          "start": "vo@start",
+          "duration": "until:vo@end",
+          "content": "={{ word.text }}",
+          "attrs": {
+            "audioId": "vo"
+          },
+          "style": {
+            "left": "100px",
+            "top": "400px",
+            "fontSize": "72px",
+            "fontWeight": "bold",
+            "color": "#ffffff",
+            "opacity": "={{ word.progress }}",
+            "transform": "={{ `translateY(${(1.0 - word.progress) * 24.0}px)` }}"
+          }
+        },
+        {
+          "id": "captions",
+          "tag": "captions",
+          "start": "vo@start",
+          "duration": "until:vo@end",
+          "attrs": {
+            "audioId": "vo",
+            "wordHighlight": true,
+            "highlightColor": "#facc15",
+            "maxLines": 2
+          },
+          "style": {
+            "width": "1200px",
+            "height": "300px",
+            "fontSize": "30px",
+            "color": "#ffffff"
+          }
+        }
+      ]
+    }
+  ]
+}

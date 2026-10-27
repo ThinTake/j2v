@@ -24,6 +24,42 @@ pub enum TimeAnchor {
     Start,
     End,
     Percent(f64), // 0.0 to 1.0 (e.g. 0.5 for 50%)
+    /// Word-level anchor inside a `<narrator>` node:
+    /// `vo@word:hello#2~end +0.2s`.
+    Word {
+        selector: WordSelector,
+        sub: WordSubAnchor,
+    },
+}
+
+/// Selects one word (or phrase span) from a narrator's [`WordTiming`] table.
+/// Matching is case-insensitive on the alphanumeric core of each token
+/// (`"Hello,"` matches `hello`); the original token text is preserved.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum WordSelector {
+    /// First occurrence of `word` (e.g. `word:hello`).
+    First(String),
+    /// Nth occurrence, 1-based (e.g. `word:hello#2`).
+    Nth(String, usize),
+    /// Final occurrence (e.g. `word:hello#last`).
+    Last(String),
+    /// Nth whitespace token, 1-based (e.g. `word:12`).
+    Index(usize),
+    /// Contiguous token run (e.g. `word:"new engine"`).
+    Phrase(Vec<String>),
+    /// Nth occurrence of a phrase (e.g. `word:"new engine"#2`).
+    PhraseNth(Vec<String>, usize),
+    /// Final occurrence of a phrase (e.g. `word:"new engine"#last`).
+    PhraseLast(Vec<String>),
+}
+
+/// Sub-position inside the selected word/phrase span. Default is `Start`.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub enum WordSubAnchor {
+    Start,
+    End,
+    /// Interpolated fraction of the span, 0.0..1.0 (e.g. `~50%`).
+    Frac(f64),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

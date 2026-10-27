@@ -159,6 +159,7 @@ Every `={{ ... }}` expression and `onFrame` script executes within an isolated, 
 | `props` | `Map` | Read-only map of the node's static attributes (`node.attrs`), including resolved template parameters. |
 | `state` | `Map` | Mutable dictionary persisted across sequential frames of this node during pre-baking. |
 | `audio` | `Map` | Audio analysis metrics (`audio.rms`, `audio.peak`, `audio.bands`). Zeroed unless opted in. |
+| `word` | `Map` | Active narrator word (`word.index`, `word.text`, `word.start/end`, `word.progress`, `word.since`, `word.count`, `word.next`). Inactive when unbound. |
 
 > [!TIP]
 > **Attribute Ingestion**: Any key in `props` that is a valid Rhai identifier and does not collide with reserved frame keywords is automatically bound as a top-level scope variable. For instance, if `attrs: { "target": 500 }`, you can access `target` directly instead of writing `props.target`.
@@ -259,6 +260,34 @@ Nodes opt into audio analysis by declaring either `audioId` or `audioSrc` in the
 
 > [!NOTE]
 > If a node specifies neither `audioId` nor `audioSrc`, the engine injects zeroed audio structures (`rms = 0.0`, `peak = 0.0`, `bands = [0.0; 8]`) without performing audio decoding.
+
+### 5.2 Word Scope (`audioId` + Narrator Timings)
+
+When `audioId` points at a `<narrator>` carrying word timings (see
+[Word-Level Timing](audio-and-tts.md#10-word-level-timing-pluggable-forced-alignment)),
+the frame scope gains a `word` map for the active word at each frame:
+
+```json
+{
+  "tag": "div",
+  "id": "caption-card",
+  "attrs": { "audioId": "vo" },
+  "style": {
+    "opacity": "={{ if word.index >= 0 { 1.0 } else { 0.0 } }}",
+    "transform": "={{ `translateY(${(1.0 - word.progress) * 12.0}px)` }}"
+  }
+}
+```
+
+| Field | Meaning |
+| :--- | :--- |
+| `word.index` | 0-based index into the narrator's word table, `-1` when no word is active (gaps, lead-in/out) |
+| `word.count` | Total words (`0` when unbound) |
+| `word.text` | Active word text (`""` when inactive) |
+| `word.start` / `word.end` | Narrator-local span in seconds |
+| `word.progress` | `0..1` within the active word |
+| `word.since` | Seconds since the word started (or since the previous word ended in gaps) |
+| `word.next` | Upcoming word text (`""` at the end) |
 
 ### 5.2 Signal Processing Pipeline
 When audio reactivity is enabled, audio buffers are processed through the J2V audio pipeline:

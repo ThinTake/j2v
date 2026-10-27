@@ -5,9 +5,10 @@ use j2v_types::{compute_node_styles, StyleContext, DEFAULT_ROOT_FONT_SIZE};
 
 use crate::narrator::estimate_narrator_duration;
 use crate::parser::{parse_duration_value, parse_time_value};
+use crate::words::{describe_word_selector, match_word_span};
 use crate::types::{
     DurationValue, ResolvedNode, ResolvedProject, ResolvedScene, ResolvedTransition, TimeAnchor,
-    TimeValue,
+    TimeValue, WordSelector, WordSubAnchor,
 };
 
 #[derive(Error, Debug, PartialEq)]
@@ -23,6 +24,14 @@ pub enum TimelineError {
 
     #[error("Parse error for time expression '{value}': {reason}")]
     ParseError { value: String, reason: String },
+
+    #[error("Word-level anchor '{reference}' in scene '{scene_id}': narrator '{narrator_id}' {reason}")]
+    WordAnchor {
+        scene_id: String,
+        narrator_id: String,
+        reference: String,
+        reason: String,
+    },
 }
 
 #[derive(Clone, Debug)]
@@ -44,6 +53,10 @@ pub struct SceneResolver<'a> {
     resolved_starts: HashMap<String, f64>,
     resolved_ends: HashMap<String, f64>,
     computing: HashSet<String>,
+    /// Word tables for nodes indexed outside this resolver (overlay
+    /// resolvers pre-populate scene narrators here). Scene-internal refs
+    /// use the indexed entries directly.
+    word_tables: HashMap<String, Vec<j2v_types::WordTiming>>,
 }
 
 impl<'a> SceneResolver<'a> {
@@ -55,6 +68,7 @@ impl<'a> SceneResolver<'a> {
             resolved_starts: HashMap::new(),
             resolved_ends: HashMap::new(),
             computing: HashSet::new(),
+            word_tables: HashMap::new(),
         }
     }
 
@@ -255,7 +269,15 @@ impl<'a> SceneResolver<'a> {
             TimeValue::Absolute { value, unit } => Ok(unit.to_seconds(*value, self.fps)),
             TimeValue::Relative { reference_id, anchor, offset, offset_unit } => {
                 let ref_time = self.resolve_anchor(reference_id, anchor)?;
-                Ok(ref_time + offset_unit.to_seconds(*offset, self.fps))
+                let off = offset_unit.to_seconds(*offset, self.fps);
+                let time = ref_time + off;
+                if matches!(anchor, TimeAnchor::Word { .. }) {
+                    let start = self.resolve_start(reference_id)?;
+                    let end = self.resolve_end(reference_id)?;
+                    Ok(time.clamp(start.min(end), start.max(end)))
+                } else {
+                    Ok(time)
+                }
             }
         }
     }
@@ -338,7 +360,63 @@ impl<'a> SceneResolver<'a> {
                 let e = self.resolve_end(id)?;
                 Ok(s + (e - s) * pct)
             }
+            TimeAnchor::Word { selector, sub } => self.resolve_word_anchor(id, selector, sub),
         }
+    }
+
+    /// Resolves a word-level anchor against a narrator's injected [`WordTiming`]
+    /// table. Words are stored in narrator-local seconds, so the anchor is the
+    /// narrator's scene-relative start plus the word offset, clamped to the
+    /// narrator interval (a `+0.5s` offset past the last word saturates).
+    fn resolve_word_anchor(
+        &mut self,
+        id: &str,
+        selector: &WordSelector,
+        sub: &WordSubAnchor,
+    ) -> Result<f64, TimelineError> {
+        let reference = format!("{}@word:{}", id, describe_word_selector(selector));
+        let fail = |reason: String| TimelineError::WordAnchor {
+            scene_id: self.scene_id.to_string(),
+            narrator_id: id.to_string(),
+            reference: reference.clone(),
+            reason,
+        };
+        // Scene-internal narrator (the common case).
+        if let Some(entry) = self.nodes.get(id).cloned() {
+            if entry.node.tag != "narrator" {
+                return Err(fail(format!(
+                    "targets <{}>, but word anchors only apply to <narrator> nodes",
+                    entry.node.tag
+                )));
+            }
+            if entry.node.words.is_empty() {
+                return Err(fail(
+                    "has no word timings (alignment did not run for this narrator; if mode is \"off\", enable it or use start/end anchors)"
+                        .to_string(),
+                ));
+            }
+            let local = match_word_span(&entry.node.words, selector, sub).map_err(fail)?;
+            let start = self.resolve_start(id)?;
+            let end = self.resolve_end(id)?;
+            return Ok((start + local).clamp(start.min(end), start.max(end)));
+        }
+        // Overlay resolver: scene narrators are pre-populated (times in the
+        // resolved caches, words in `word_tables`).
+        if let Some(words) = self.word_tables.get(id).cloned() {
+            if words.is_empty() {
+                return Err(fail(
+                    "has no word timings (alignment did not run for this narrator)".to_string(),
+                ));
+            }
+            let local = match_word_span(&words, selector, sub).map_err(fail)?;
+            let start = self.resolve_start(id)?;
+            let end = self.resolve_end(id)?;
+            return Ok((start + local).clamp(start.min(end), start.max(end)));
+        }
+        Err(TimelineError::UnknownReference {
+            scene_id: self.scene_id.to_string(),
+            target_id: id.to_string(),
+        })
     }
 
     pub fn build_resolved_nodes(
@@ -395,6 +473,8 @@ impl<'a> SceneResolver<'a> {
 
 }
 
+// Word-selector matching lives in `crate::words` (shared with the CLI
+// `-t "vo@word:x"` time selector).
 fn format_seconds(value: f64) -> String {
     let mut s = format!("{:.6}", value.max(0.0));
     while s.ends_with('0') {
@@ -427,6 +507,25 @@ fn seed_for_scene(id: &str) -> u64 {
         h = h.wrapping_mul(0x100000001b3);
     }
     h
+}
+
+/// Collects narrator word tables from resolved nodes (including nested
+/// children) for overlay word-anchor resolution.
+fn collect_word_tables_recursive(
+    nodes: &[ResolvedNode],
+    out: &mut HashMap<String, Vec<j2v_types::WordTiming>>,
+) {
+    for n in nodes {
+        if n.node.tag == "narrator" && !n.node.words.is_empty() {
+            let id = n.id.clone().or_else(|| n.node.id.clone());
+            if let Some(id) = id {
+                out.entry(id).or_insert_with(|| n.node.words.clone());
+            }
+        }
+        if !n.children.is_empty() {
+            collect_word_tables_recursive(&n.children, out);
+        }
+    }
 }
 
 fn index_resolved_nodes_recursive(
@@ -594,6 +693,7 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
                 &mut overlay_resolver.resolved_starts,
                 &mut overlay_resolver.resolved_ends,
             );
+            collect_word_tables_recursive(&s.nodes, &mut overlay_resolver.word_tables);
         }
         overlay_resolver.index_nodes(&overlay_nodes, None)?;
 
@@ -602,6 +702,7 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
         for overlay_id in overlay_resolver.nodes.keys() {
             overlay_resolver.resolved_starts.remove(overlay_id);
             overlay_resolver.resolved_ends.remove(overlay_id);
+            overlay_resolver.word_tables.remove(overlay_id);
         }
 
         overlay_resolver.build_resolved_nodes(&overlay_nodes, None, current_global_time)?

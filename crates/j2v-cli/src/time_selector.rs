@@ -111,6 +111,86 @@ fn collect_overlay_ids(node: &ResolvedNode, out: &mut Vec<String>) {
     }
 }
 
+/// Finds any node by id across scenes and overlays, with its global start
+/// time (scene start + node start; overlays use 0).
+fn find_node_anywhere<'a>(
+    resolved: &'a ResolvedProject,
+    target_id: &str,
+) -> Option<(f64, &'a ResolvedNode)> {
+    for scene in &resolved.scenes {
+        for node in &scene.nodes {
+            if let Some(found) = find_node_by_id_recursive(node, target_id) {
+                return Some((scene.start_time, found));
+            }
+        }
+    }
+    for overlay in &resolved.overlays {
+        if let Some(found) = find_node_by_id_recursive(overlay, target_id) {
+            return Some((0.0, found));
+        }
+    }
+    None
+}
+
+/// Word-level node anchor for `-t`/`--from`/`--to` selectors:
+/// `vo@word:cat#2~end +0.2s`. Resolves against the narrator's injected word
+/// table (needs `render` or a warm sidecar for measured timings; otherwise
+/// the estimator table applies).
+fn resolve_node_word_selector(
+    raw: &str,
+    target_ref: &str,
+    resolved: &ResolvedProject,
+) -> Option<Result<ResolvedTime, String>> {
+    let lower = raw.to_ascii_lowercase();
+    if !lower.contains("@word:") {
+        return None;
+    }
+    let (global_start, node) = find_node_anywhere(resolved, target_ref)?;
+    let total = resolved.total_duration;
+    let fps = resolved.fps;
+    if node.node.words.is_empty() {
+        return Some(Err(format!(
+            "Node '{}' has no word timings (align the project first: `render` writes the sidecar, or check tts.align mode)",
+            target_ref
+        )));
+    }
+    let tv = match j2v_timeline::parse_time_value(raw) {
+        Ok(tv) => tv,
+        Err(e) => return Some(Err(format!("Invalid word selector \"{}\": {}", raw, e))),
+    };
+    let (selector, sub, offset, offset_unit) = match tv {
+        j2v_timeline::TimeValue::Relative {
+            reference_id: _,
+            anchor: j2v_timeline::TimeAnchor::Word { selector, sub },
+            offset,
+            offset_unit,
+        } => (selector, sub, offset, offset_unit),
+        _ => return None,
+    };
+    let local = match j2v_timeline::match_word_span(&node.node.words, &selector, &sub) {
+        Ok(v) => v,
+        Err(reason) => return Some(Err(format!("Invalid word selector \"{}\": {}", raw, reason))),
+    };
+    let node_start = global_start + node.resolved_start;
+    let node_end = global_start + node.resolved_end;
+    let sec = (node_start + local + offset_unit.to_seconds(offset, fps))
+        .clamp(node_start.min(node_end), node_start.max(node_end))
+        .clamp(0.0, total);
+    let frame = (sec * (fps as f64)).round() as u64;
+    let matched_scene = resolved
+        .scenes
+        .iter()
+        .enumerate()
+        .find(|(_, s)| sec >= s.start_time && sec <= (s.start_time + s.duration));
+    Some(Ok(ResolvedTime {
+        seconds: sec,
+        frame,
+        scene_index: matched_scene.map(|(i, _)| i),
+        scene_id: matched_scene.map(|(_, s)| s.id.clone()),
+        label: format!("{:.2}s (f{})", sec, frame),
+    }))
+}
+
 /// Resolves user-facing time selector to absolute project seconds.
 pub fn parse_time_selector(
     selector: &str,
@@ -215,6 +295,11 @@ pub fn parse_time_selector(
         let mut known: Vec<String> = resolved.scenes.iter().map(|s| s.id.clone()).collect();
         for ov in &resolved.overlays {
             collect_overlay_ids(ov, &mut known);
+        }
+        // Node word anchor (`vo@word:cat#2~end +0.2s`) — resolved against
+        // the narrator's word table rather than scene/overlay clocks.
+        if let Some(word_result) = resolve_node_word_selector(raw, target_ref, resolved) {
+            return word_result;
         }
         return Err(format!("Target \"{}\" not found in project scenes or overlays. Known targets: {:?}", target_ref, known));
     }
@@ -461,9 +546,59 @@ mod tests {
         }
     }
 
+    fn word_project() -> ResolvedProject {
+        use j2v_types::WordTiming;
+        let words = ["the", "cat", "sat"]
+            .iter()
+            .enumerate()
+            .map(|(i, t)| WordTiming {
+                text: t.to_string(),
+                start: i as f64 * 0.5,
+                end: i as f64 * 0.5 + 0.5,
+                score: 0.9,
+                estimated: false,
+            })
+            .collect::<Vec<_>>();
+        let mut p = mock_project();
+        p.scenes[0].nodes = vec![ResolvedNode {
+            id: Some("vo".to_string()),
+            tag: "narrator".to_string(),
+            resolved_start: 0.5,
+            resolved_end: 2.0,
+            node: j2v_types::Node {
+                tag: "narrator".to_string(),
+                id: Some("vo".to_string()),
+                words,
+                ..Default::default()
+            },
+            children: vec![],
+        }];
+        p
+    }
+
     #[test]
-    fn test_parse_offset_units() {
-        assert!((parse_offset_to_seconds("2s", 30, None).unwrap() - 2.0).abs() < 1e-6);
+    fn test_word_anchors_in_time_selector() {
+        let p = word_project();
+        // the(0.0) cat(0.5) sat(1.0); node starts at scene time 0.5.
+        let t = parse_time_selector("vo@word:cat", &p, None).unwrap();
+        assert!((t.seconds - 1.0).abs() < 1e-9);
+        assert_eq!(t.frame, 30);
+        let t = parse_time_selector("vo@word:sat~end", &p, None).unwrap();
+        assert!((t.seconds - 2.0).abs() < 1e-9);
+        // Offset clamps to the narrator end (0.5 + 1.5 = 2.0).
+        let t = parse_time_selector("vo@word:sat~end +5s", &p, None).unwrap();
+        assert!((t.seconds - 2.0).abs() < 1e-9);
+        // Errors stay actionable.
+        assert!(parse_time_selector("vo@word:zebra", &p, None).is_err());
+        assert!(parse_time_selector("nope@word:cat", &p, None).is_err());
+        // Bare word with a single occurrence resolves (ambiguity errors
+        // only trigger on duplicates — covered in j2v-timeline tests).
+        let t = parse_time_selector("vo@word:the", &p, None).unwrap();
+        assert!((t.seconds - 0.5).abs() < 1e-9);
+    }
+
+    #[test]
+    fn test_parse_offset_units() {        assert!((parse_offset_to_seconds("2s", 30, None).unwrap() - 2.0).abs() < 1e-6);
         assert!((parse_offset_to_seconds("500ms", 30, None).unwrap() - 0.5).abs() < 1e-6);
         assert!((parse_offset_to_seconds("15f", 30, None).unwrap() - 0.5).abs() < 1e-6);
         assert!((parse_offset_to_seconds("f60", 30, None).unwrap() - 2.0).abs() < 1e-6);

@@ -26,6 +26,7 @@ const STANDARD_NODE_FIELDS: &[&str] = &[
     "frameExprs",
     "bakedFrames",
     "script",
+    "_words",
 ];
 
 const COMMON_MISPLACED_ATTRS: &[&str] = &[

@@ -207,6 +207,7 @@ mod tests {
             frame_exprs: Default::default(),
             script: None,
             baked_frames: None,
+            words: Default::default(),
         }
     }
 

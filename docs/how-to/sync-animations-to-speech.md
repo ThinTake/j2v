@@ -27,6 +27,7 @@ You can anchor any node's `start`, `end`, or `triggerBy` property to a target no
 - `@start`: Timestamp when the target node becomes active.
 - `@end`: Timestamp when the target node concludes.
 - `@<percentage>%`: Percentage into the target's lifespan (e.g., `@25%`, `@50%`, `@75%`).
+- `@word:<selector>[~<sub>]`: Word-level anchor into a `<narrator>` — e.g. `vo@word:engine#2~end +0.2s`. See [Timeline Grammar](../reference/timeline-grammar.md#word-level-anchors-word) and [Word-Level Timing](../reference/audio-and-tts.md#10-word-level-timing-pluggable-forced-alignment). Duplicates must be disambiguated (`#2`, `#last`, `"phrase"`, index); bare words with multiple occurrences are a validation error.
 
 ### Supported Offset Units:
 - `s` (seconds): e.g. `+ 0.5s`, `- 1.2s`

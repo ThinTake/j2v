@@ -4,7 +4,7 @@ use crate::node::{Node, TemplateSource};
 use crate::scene::{Scene, SceneItem, SceneTransition};
 use crate::values::Color;
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Project {
     #[serde(default = "default_version")]
@@ -324,6 +324,69 @@ pub struct TtsConfig {
     pub cache_dir: Option<String>,
     #[serde(default)]
     pub no_cache: bool,
+    /// Word-level narrator timing config (`meta.tts.align` or top-level
+    /// `tts.align`). `None` == auto-detect defaults.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub align: Option<AlignConfig>,
+}
+
+/// Word-level timing (forced alignment) configuration.
+///
+/// Default mode is `auto`: J2V scans the expanded project for `@word:`
+/// references and only does alignment work when at least one exists.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct AlignConfig {
+    /// `"auto" | "off" | "required" | "estimate"`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode: Option<String>,
+    /// `"auto" | "http" | "estimate"` (`"local"` reserved for a future
+    /// ONNX provider; currently falls back to estimator with a warning).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provider: Option<String>,
+    /// Forced-alignment HTTP endpoint (`POST {endpoint}`).
+    /// Also `J2V_ALIGN_ENDPOINT`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub endpoint: Option<String>,
+    /// Bearer token / API key for the align endpoint. Also `J2V_ALIGN_API_KEY`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub api_key: Option<String>,
+    /// Reserved: path to a user-downloaded ONNX aligner model for a future
+    /// local provider. Also `J2V_ALIGNER_MODEL`. Currently unused.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model_path: Option<String>,
+    /// Model id string recorded in sidecars (e.g.
+    /// `"mms-300m-1130-forced-aligner-ONNX-int8"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model_id: Option<String>,
+    /// HTTP timeout in seconds (default 60).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeout_secs: Option<u64>,
+}
+
+/// Resolved alignment mode after applying defaults.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum AlignMode {
+    /// Scan for `@word:` refs; align only when found.
+    #[default]
+    Auto,
+    /// Never align (error if word refs exist).
+    Off,
+    /// Align; fail loudly when the aligner is unreachable.
+    Required,
+    /// Always use the deterministic proportional estimator.
+    Estimate,
+}
+
+impl AlignMode {
+    pub fn parse(s: &str) -> Self {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "off" => AlignMode::Off,
+            "required" => AlignMode::Required,
+            "estimate" | "estimator" => AlignMode::Estimate,
+            _ => AlignMode::Auto,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]

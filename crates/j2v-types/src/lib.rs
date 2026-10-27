@@ -15,8 +15,8 @@ pub use animation::{AnimationIn, AnimationOut, KeyframeProperty, PropertyAnimati
 pub use baked::{apply_frame_override, is_layout_affecting_style_prop};
 pub use computed::{compute_node_styles, StyleContext, DEFAULT_ROOT_FONT_SIZE};
 pub use data_uri::{DataUri, DataUriError};
-pub use node::{BakedNodeFrames, FrameOverride, Node, TemplateSource, TriggerBy};
-pub use project::{AudioTracks, FontDefinition, Project, ProjectAudioTrack, ProjectMeta, RawProject};
+pub use node::{BakedNodeFrames, FrameOverride, Node, TemplateSource, TriggerBy, WordTiming};
+pub use project::{AlignConfig, AlignMode, AudioTracks, FontDefinition, Project, ProjectAudioTrack, ProjectMeta, RawProject, SarvamConfig, SupertonicConfig, TtsConfig};
 pub use scene::{Scene, SceneItem, SceneReference, SceneTransition, TransitionKind};
 pub use style::{
     default_font_size_for_tag, default_font_weight_for_tag, normalize_style_patch_key,

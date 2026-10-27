@@ -21,6 +21,7 @@ use std::path::{Path, PathBuf};
 use j2v_timeline::query::ActiveNodeState;
 use j2v_types::style::Style;
 use j2v_types::values::Color as J2vColor;
+use j2v_types::WordTiming;
 use skia_safe::{Canvas, Color4f, Paint, PaintStyle, Point, RRect, Rect};
 
 use crate::fonts::FontRegistry;
@@ -282,6 +283,185 @@ fn finalize_cue(start: f64, end: f64, raw_lines: &[String], from_vtt: bool) -> C
     Cue { start, end, lines, words }
 }
 
+/// Builds cues from narrator-bound word timings (cue-less `audioId` mode).
+/// Groups words into sentence-ish cues capped at `max_words` words: a cue
+/// ends at `.`/`!`/`?` or when the cap is reached. Spans stay in the same
+/// clock the input words use (captions-local after bake-time binding).
+pub fn words_to_cues(words: &[CaptionWord], max_words: usize) -> Vec<Cue> {
+    let max_words = max_words.max(1);
+    let mut cues = Vec::new();
+    let mut buf: Vec<&CaptionWord> = Vec::new();
+    for w in words {
+        if w.end <= 0.0 {
+            continue;
+        }
+        buf.push(w);
+        let ends_sentence = w
+            .text
+            .chars()
+            .last()
+            .map(|c| matches!(c, '.' | '!' | '?'))
+            .unwrap_or(false);
+        if ends_sentence || buf.len() >= max_words {
+            if let Some(cue) = words_group_to_cue(&buf) {
+                cues.push(cue);
+            }
+            buf.clear();
+        }
+    }
+    if !buf.is_empty() {
+        if let Some(cue) = words_group_to_cue(&buf) {
+            cues.push(cue);
+        }
+    }
+    cues
+}
+
+fn words_group_to_cue(buf: &[&CaptionWord]) -> Option<Cue> {
+    if buf.is_empty() {
+        return None;
+    }
+    let start = buf.first().unwrap().start.max(0.0);
+    let end = buf.last().unwrap().end.max(start + 0.001);
+    let lines = vec![buf
+        .iter()
+        .map(|w| w.text.as_str())
+        .collect::<Vec<_>>()
+        .join(" ")];
+    if lines[0].trim().is_empty() {
+        return None;
+    }
+    let dur = (end - start).max(0.001);
+    let words = buf
+        .iter()
+        .map(|w| CaptionWord {
+            text: w.text.clone(),
+            start: round3((w.start - start).max(0.0)),
+            end: round3((w.end - start).max(0.0).min(dur)),
+        })
+        .collect();
+    Some(Cue {
+        start: round3(start),
+        end: round3(end),
+        lines,
+        words,
+    })
+}
+
+fn caption_token_key(token: &str) -> String {
+    token
+        .trim_matches(|c: char| !c.is_alphanumeric())
+        .to_lowercase()
+}
+
+/// Upgrades explicit cue word timings using narrator-bound spans (`bound` in
+/// captions-local seconds). Cue tokens are matched against the bound table
+/// with a monotonic greedy walk (duplicates stay ordered); unmatched tokens
+/// are interpolated inside the cue window. Cue boundaries are preserved.
+pub fn retime_cues_with_words(cues: &[Cue], bound: &[CaptionWord]) -> Vec<Cue> {
+    if bound.is_empty() {
+        return cues.to_vec();
+    }
+    let keys: Vec<String> = bound.iter().map(|w| caption_token_key(&w.text)).collect();
+    let mut cursor = 0usize;
+    cues.iter()
+        .map(|cue| {
+            let (words, next) = retime_one_cue(cue, bound, &keys, cursor);
+            cursor = next;
+            Cue {
+                start: cue.start,
+                end: cue.end,
+                lines: cue.lines.clone(),
+                words,
+            }
+        })
+        .collect()
+}
+
+fn retime_one_cue(
+    cue: &Cue,
+    bound: &[CaptionWord],
+    keys: &[String],
+    mut cursor: usize,
+) -> (Vec<CaptionWord>, usize) {
+    let tokens: Vec<String> = cue
+        .lines
+        .join(" ")
+        .split_whitespace()
+        .map(|t| t.to_string())
+        .collect();
+    if tokens.is_empty() {
+        return (cue.words.clone(), cursor);
+    }
+    let mut slots: Vec<Option<(f64, f64)>> = vec![None; tokens.len()];
+    for (i, tok) in tokens.iter().enumerate() {
+        let k = caption_token_key(tok);
+        if k.is_empty() {
+            continue;
+        }
+        if let Some(rel) = keys[cursor..].iter().position(|bk| *bk == k) {
+            let bi = cursor + rel;
+            let s = bound[bi].start.clamp(cue.start, cue.end);
+            let e = bound[bi].end.clamp(cue.start, cue.end).max(s);
+            slots[i] = Some((s, e));
+            cursor = bi + 1;
+        }
+    }
+    // Interpolate unmatched tokens inside the cue window.
+    let mut out = Vec::with_capacity(tokens.len());
+    let mut i = 0;
+    while i < tokens.len() {
+        if let Some((s, e)) = slots[i] {
+            out.push(CaptionWord {
+                text: tokens[i].clone(),
+                start: round3((s - cue.start).max(0.0)),
+                end: round3((e - cue.start).max(0.0)),
+            });
+            i += 1;
+            continue;
+        }
+        let mut j = i;
+        while j < tokens.len() && slots[j].is_none() {
+            j += 1;
+        }
+        let lo = if i == 0 {
+            cue.start
+        } else {
+            slots[i - 1].map(|(_, e)| e).unwrap_or(cue.start)
+        };
+        let hi = if j < tokens.len() {
+            slots[j].map(|(s, _)| s).unwrap_or(cue.end)
+        } else {
+            cue.end
+        };
+        let n = (j - i) as f64;
+        for (k, idx) in (i..j).enumerate() {
+            let s = lo + (hi - lo) * k as f64 / n;
+            let e = lo + (hi - lo) * (k + 1) as f64 / n;
+            out.push(CaptionWord {
+                text: tokens[idx].clone(),
+                start: round3((s - cue.start).max(0.0)),
+                end: round3((e - cue.start).max(0.0)),
+            });
+        }
+        i = j;
+    }
+    (out, cursor)
+}
+
+/// Converts injected [`WordTiming`] spans (bake-time bound from `audioId`)
+/// into cue-relative [`CaptionWord`] spans for the painter.
+pub fn bound_words_to_caption_words(words: &[WordTiming]) -> Vec<CaptionWord> {
+    words
+        .iter()
+        .filter(|w| w.end > 0.0)
+        .map(|w| CaptionWord {
+            text: w.text.clone(),
+            start: w.start.max(0.0),
+            end: w.end.max(0.0),
+        })
+        .collect()
+}
 /// Parse SubRip (`.srt`) content.
 pub fn parse_srt(input: &str) -> Vec<Cue> {
     let norm = input.replace("\r\n", "\n").replace('\r', "\n");
@@ -610,6 +790,11 @@ fn measure_word(
 
 /// Renders a `<captions>` node into `rect` (local node space): active cue
 /// pills stacked bottom-center.
+///
+/// `narrator_words` carries the bake-time `audioId` binding (narrator spans
+/// shifted into this node's local clock; empty when unbound). When the node
+/// has no explicit cues, cues are synthesized from the bound words; when it
+/// does, karaoke word timings are upgraded to the bound spans.
 #[allow(clippy::too_many_arguments)]
 pub fn render_captions_node(
     canvas: &Canvas,
@@ -620,6 +805,7 @@ pub fn render_captions_node(
     font_registry: &FontRegistry,
     paragraph_cache: Option<&crate::text::ParagraphCache>,
     base_dir: Option<&Path>,
+    narrator_words: &[WordTiming],
 ) {
     let w = rect.width();
     let h = rect.height();
@@ -627,7 +813,17 @@ pub fn render_captions_node(
         return;
     }
     let clock = active_state.local_time.max(0.0);
-    let cues = resolve_cues(attrs, base_dir);
+    let bound = bound_words_to_caption_words(narrator_words);
+    let mut cues = resolve_cues(attrs, base_dir);
+    if cues.is_empty() {
+        if !bound.is_empty() {
+            // Cue-less `audioId` mode: synthesize cues from word timings.
+            cues = words_to_cues(&bound, 8);
+        }
+    } else if !bound.is_empty() {
+        // Explicit cues: upgrade karaoke timings to the bound spans.
+        cues = retime_cues_with_words(&cues, &bound);
+    }
     if cues.is_empty() {
         return;
     }
@@ -931,6 +1127,7 @@ mod tests {
             &fonts,
             None,
             None,
+            &[],
         );
         read_rgba(&mut surface)
     }
@@ -1106,6 +1303,7 @@ mod tests {
             &fonts,
             None,
             None,
+            &[],
         );
     }
 

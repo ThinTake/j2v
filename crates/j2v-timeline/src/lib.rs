@@ -2,15 +2,19 @@ pub mod narrator;
 pub mod parser;
 pub mod query;
 pub mod resolver;
+pub mod scan;
 pub mod types;
+pub mod words;
 
 pub use narrator::estimate_narrator_duration;
 pub use parser::{parse_duration_value, parse_time_value};
 pub use query::{ActiveNodeState, ActiveSceneState, FrameState, collect_active_nodes};
 pub use resolver::{resolve_project, SceneResolver, TimelineError};
+pub use scan::project_uses_word_refs;
+pub use words::{describe_word_selector, match_word_span};
 pub use types::{
     DurationValue, ResolvedNode, ResolvedProject, ResolvedScene, ResolvedTransition, TimeAnchor,
-    TimeUnit, TimeValue,
+    TimeUnit, TimeValue, WordSelector, WordSubAnchor,
 };
 
 #[cfg(test)]
@@ -67,6 +71,7 @@ mod tests {
                         frame_exprs: Default::default(),
                         script: None,
                         baked_frames: None,
+                        words: Default::default(),
                     },
                     Node {
                         tag: "div".to_string(),
@@ -87,6 +92,7 @@ mod tests {
                         frame_exprs: Default::default(),
                         script: None,
                         baked_frames: None,
+                        words: Default::default(),
                     },
                     Node {
                         tag: "h1".to_string(),
@@ -107,6 +113,7 @@ mod tests {
                         frame_exprs: Default::default(),
                         script: None,
                         baked_frames: None,
+                        words: Default::default(),
                     },
                 ],
             }],
@@ -173,6 +180,7 @@ mod tests {
                         frame_exprs: Default::default(),
                         script: None,
                         baked_frames: None,
+                        words: Default::default(),
                     },
                     Node {
                         tag: "div".to_string(),
@@ -193,6 +201,7 @@ mod tests {
                         frame_exprs: Default::default(),
                         script: None,
                         baked_frames: None,
+                        words: Default::default(),
                     },
                 ],
             }],
@@ -609,5 +618,183 @@ mod tests {
         assert_eq!(state_t6.active_overlays.len(), 2);
         let badge_state = state_t6.active_overlays.iter().find(|o| o.node.id.as_deref() == Some("scene2_badge")).unwrap();
         assert!((badge_state.local_time - 0.5).abs() < 1e-6);
+    }
+
+    fn word_narrator() -> Node {
+        use j2v_types::WordTiming;
+        let raw = [
+            ("the", 0.0, 0.3),
+            ("cat", 0.3, 0.7),
+            ("sat", 0.7, 1.1),
+            ("on", 1.1, 1.5),
+            ("the", 1.5, 1.9),
+            ("mat.", 1.9, 2.6),
+        ];
+        Node {
+            tag: "narrator".to_string(),
+            id: Some("vo".to_string()),
+            content: Some("the cat sat on the mat.".to_string()),
+            attrs: [("_tts_duration".to_string(), serde_json::json!(2.6))]
+                .into_iter()
+                .collect(),
+            words: raw
+                .into_iter()
+                .map(|(t, s, e)| WordTiming {
+                    text: t.to_string(),
+                    start: s,
+                    end: e,
+                    score: 0.9,
+                    estimated: false,
+                })
+                .collect(),
+            ..Default::default()
+        }
+    }
+
+    fn word_probe(id: &str, start: &str) -> Node {
+        Node {
+            tag: "div".to_string(),
+            id: Some(id.to_string()),
+            start: Some(start.to_string()),
+            duration: Some("0.5s".to_string()),
+            ..Default::default()
+        }
+    }
+
+    fn word_project(starts: &[(&str, &str)]) -> Project {
+        let mut nodes = vec![word_narrator()];
+        for (id, start) in starts {
+            nodes.push(word_probe(id, start));
+        }
+        Project {
+            version: "1.0".to_string(),
+            meta: ProjectMeta::default(),
+            scenes: vec![Scene {
+                id: "s".to_string(),
+                duration: None,
+                background: None,
+                transition: None,
+                nodes,
+            }],
+            ..Default::default()
+        }
+    }
+
+    fn resolved_start_of(project: &Project, id: &str) -> f64 {
+        let r = resolve_project(project).expect("project should resolve");
+        r.scenes[0]
+            .nodes
+            .iter()
+            .find(|n| n.id.as_deref() == Some(id))
+            .unwrap()
+            .resolved_start
+    }
+
+    #[test]
+    fn test_word_anchors_resolve_and_disambiguate() {
+        let p = word_project(&[
+            ("c_cat", "vo@word:cat"),
+            ("c_the2", "vo@word:the#2"),
+            ("c_last_end", "vo@word:the#last~end"),
+            ("c_idx", "vo@word:6"),
+            ("c_phrase", "vo@word:\"the mat\""),
+            ("c_offset", "vo@word:cat +0.1s"),
+            ("c_clamp", "vo@word:mat~end +5s"),
+            ("c_mid", "vo@word:cat~50%"),
+        ]);
+        assert_eq!(resolved_start_of(&p, "c_cat"), 0.3);
+        assert_eq!(resolved_start_of(&p, "c_the2"), 1.5);
+        assert_eq!(resolved_start_of(&p, "c_last_end"), 1.9);
+        assert_eq!(resolved_start_of(&p, "c_idx"), 1.9);
+        assert_eq!(resolved_start_of(&p, "c_phrase"), 1.5);
+        assert_eq!(resolved_start_of(&p, "c_offset"), 0.4);
+        // Offset past the narrator end saturates at the narrator end (2.6s).
+        assert_eq!(resolved_start_of(&p, "c_clamp"), 2.6);
+        assert_eq!(resolved_start_of(&p, "c_mid"), 0.5);
+    }
+
+    #[test]
+    fn test_word_anchor_errors_are_actionable() {
+        // Ambiguous bare word.
+        let err = resolve_project(&word_project(&[("x", "vo@word:the")])).unwrap_err();
+        match err {
+            TimelineError::WordAnchor { reason, .. } => {
+                assert!(reason.contains("occurs 2 times"), "{reason}");
+                assert!(reason.contains("#last"), "{reason}");
+            }
+            other => panic!("expected WordAnchor, got {:?}", other),
+        }
+        // Unknown word.
+        let err = resolve_project(&word_project(&[("x", "vo@word:zebra")])).unwrap_err();
+        match err {
+            TimelineError::WordAnchor { reason, .. } => {
+                assert!(reason.contains("not found"), "{reason}");
+            }
+            other => panic!("expected WordAnchor, got {:?}", other),
+        }
+        // Index out of range.
+        let err = resolve_project(&word_project(&[("x", "vo@word:99")])).unwrap_err();
+        assert!(matches!(err, TimelineError::WordAnchor { .. }));
+        // Non-narrator target.
+        let mut nodes = vec![
+            word_narrator(),
+            word_probe("card", "0s"),
+            word_probe("x", "card@word:cat"),
+        ];
+        nodes[1].duration = Some("3s".to_string());
+        let project = Project {
+            version: "1.0".to_string(),
+            meta: ProjectMeta::default(),
+            scenes: vec![Scene {
+                id: "s".to_string(),
+                duration: None,
+                background: None,
+                transition: None,
+                nodes,
+            }],
+            ..Default::default()
+        };
+        let err = resolve_project(&project).unwrap_err();
+        match err {
+            TimelineError::WordAnchor { reason, .. } => {
+                assert!(reason.contains("<div>"), "{reason}");
+            }
+            other => panic!("expected WordAnchor, got {:?}", other),
+        }
+    }
+
+    #[test]
+    fn test_word_anchor_animation_triggers_resolve_locally() {
+        use j2v_types::PropertyAnimation;
+        let mut card = word_probe("card", "0.5s");
+        card.animations = vec![PropertyAnimation {
+            trigger_by: None,
+            trigger: "vo@word:cat".to_string(),
+            duration: "1s".to_string(),
+            easing: None,
+            color_space: None,
+            hue: None,
+            properties: Default::default(),
+        }];
+        let project = Project {
+            version: "1.0".to_string(),
+            meta: ProjectMeta::default(),
+            scenes: vec![Scene {
+                id: "s".to_string(),
+                duration: Some("4s".to_string()),
+                background: None,
+                transition: None,
+                nodes: vec![word_narrator(), card],
+            }],
+            ..Default::default()
+        };
+        let r = resolve_project(&project).expect("project should resolve");
+        let card = r.scenes[0]
+            .nodes
+            .iter()
+            .find(|n| n.id.as_deref() == Some("card"))
+            .unwrap();
+        // vo@word:cat is absolute 0.3s; card starts at 0.5s → clamps to 0.
+        assert_eq!(card.node.animations[0].trigger, "0s");
     }
 }

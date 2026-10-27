@@ -284,6 +284,16 @@ Renders timed subtitle pills with automatic multi-line wrapping, overlap stackin
 
 - **Node-Local Timing**: Cue timestamps are evaluated against the *captions node's local time*. A cue with `"start": "1.0s"` appears 1.0 second after the captions node starts.
 - **Word-Level Timing**: When inline cues or `.srt` files lack per-word timestamps, the engine partitions cue duration evenly across words (`duration / word_count`). WebVTT files with inline timestamps (`<00:01.000>Hello <00:02.000>World`) are mapped with millisecond accuracy.
+- **Narrator Binding (`audioId`)**: Point `attrs.audioId` at a `<narrator>`
+  id to drive karaoke from measured word timings instead of uniform splits:
+  - **Cue-less mode** — with no `cues`/`src`, cues are synthesized from the
+    narrator's word table (sentence-ish groups of ≤8 words).
+  - **Explicit cues** — cue boundaries are kept, but each cue's word
+    highlights snap to the overlapping narrator spans (unmatched tokens are
+    interpolated inside the cue window).
+  ```json
+  { "tag": "captions", "attrs": { "audioId": "vo", "wordHighlight": true } }
+  ```
 - **Layout & Centering**: Pills are drawn with a semi-transparent backdrop (`rgba(0,0,0,0.65)`), rounded corners (10px radius), and bottom-center alignment within the node's layout rectangle.
 
 ---

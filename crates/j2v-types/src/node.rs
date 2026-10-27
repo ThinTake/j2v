@@ -90,6 +90,28 @@ impl BakedNodeFrames {
     }
 }
 
+/// One word's timing inside a `<narrator>` node's local timeline (seconds
+/// from the narrator's own start, after `offset`/`playbackRate` are applied).
+///
+/// `text` is always the **original whitespace token** from the narrator text
+/// (including numbers/symbols the aligner drops). Dropped tokens get an
+/// interpolated span and `estimated: true` so `word:3` / `word:"2024"`
+/// selectors stay stable regardless of the timing source.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WordTiming {
+    pub text: String,
+    pub start: f64,
+    pub end: f64,
+    /// Aligner confidence (0.0 for estimated spans).
+    #[serde(default)]
+    pub score: f32,
+    /// True when interpolated by the proportional estimator (or between
+    /// aligned neighbors), not measured by a forced aligner.
+    #[serde(default)]
+    pub estimated: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Node {
@@ -159,6 +181,13 @@ pub struct Node {
     /// (keeps `j2v inspect --json` readable).
     #[serde(default, skip_serializing)]
     pub baked_frames: Option<BakedNodeFrames>,
+
+    /// Word-level timings for `<narrator>` nodes (populated pre-resolve by
+    /// the alignment pipeline: sidecar cache → aligner → estimator).
+    /// Cloned onto referencing `<captions>` nodes at bake time. Skipped when
+    /// empty so non-narrator JSON stays clean.
+    #[serde(default, skip_serializing_if = "Vec::is_empty", rename = "_words")]
+    pub words: Vec<WordTiming>,
 }
 
 fn is_none_or_empty_style(style: &Option<Style>) -> bool {

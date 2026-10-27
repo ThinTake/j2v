@@ -260,3 +260,70 @@ j2v voices --language hi-IN --json
 AI pair-programming agents can query voices programmatically using MCP:
 - **`j2v_list_languages`**: Returns all supported languages and their routed providers.
 - **`j2v_list_voices`**: Returns filtered voice objects matching language, gender, model, and search queries.
+
+---
+
+## 10. Word-Level Timing (Pluggable Forced Alignment)
+
+A `<narrator>` can drive sync at word granularity (`vo@word:engine#2`)
+while narrating one continuous sentence. Word tables are resolved per
+narrator **before** the timeline DAG, from the first available source:
+
+1. **Alignment sidecar cache** — `<tts-cache-dir>/align/<sha256>.words.json`
+   (written by `render`, reused by `frame`/`strip`/`duration`/`inspect`).
+2. **HTTP aligner** — your own forced-alignment service (e.g. an
+   MMS-300m container), called only on cache misses.
+3. **Proportional estimator** — deterministic heuristic, always available,
+   flagged `estimated: true`.
+
+Nothing runs when the project has no `@word:` references (auto-detect):
+no HTTP, no model, no extra I/O.
+
+### Configuration (`tts.align`)
+
+```jsonc
+"tts": {
+  "align": {
+    "mode": "auto",       // "auto" | "off" | "required" | "estimate"
+    "provider": "auto",   // "auto" | "http" | "estimate" ("local" reserved)
+    "endpoint": "http://127.0.0.1:8000/align",
+    "apiKey": "${ALIGN_API_KEY}",
+    "modelId": "mms-300m-1130-forced-aligner-ONNX-int8",
+    "timeoutSecs": 60
+  }
+}
+```
+
+Environment overrides: `J2V_ALIGN_MODE`, `J2V_ALIGN_ENDPOINT`,
+`J2V_ALIGN_API_KEY`, `J2V_ALIGN_TIMEOUT`. CLI overrides: `render
+--align-mode/--align-endpoint/--align-timeout`,
+`frame`/`strip`/`duration`/`inspect --align-mode`.
+
+- `mode: "auto"` (default) aligns only when `@word:` refs exist.
+- `mode: "off"` never aligns (word refs become a validation error).
+- `mode: "required"` fails loudly when the aligner is unreachable instead
+  of falling back to the estimator.
+- `mode: "estimate"` always uses the heuristic (fast previews, CI, offline).
+
+### HTTP aligner contract
+
+```text
+POST {endpoint}  Content-Type: application/json
+{ "audioWavBase64": "<wav bytes>", "text": "...", "lang": "en", "model": "..." }
+→ 200 { "words": [{ "text": "the", "start": 0.12, "end": 0.34, "score": 0.91 }] }
+```
+
+Times are **source-audio seconds**; `score` is optional. A reference
+server stub lives under `examples/align-server/`.
+
+> [!CAUTION]
+> **Weights are yours.** J2V never bundles aligner weights — notably the
+> `mms-300m` family, which is **CC-BY-NC-4.0** (non-commercial only). Run
+> your own container or point at per-language Apache-2.0 models.
+
+### Debugging
+
+```bash
+j2v validate project.json            # word-target validation (narrator-only)
+j2v inspect project.json --timings   # dump every narrator's word table
+```

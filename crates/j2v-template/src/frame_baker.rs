@@ -23,11 +23,16 @@
 //! - `audio`: `{rms, peak, bands}` — only when the node opts in via
 //!   `attrs.audioId` (references an `<audio>`/`<narrator>` node id) or
 //!   `attrs.audioSrc` (audio file path). Decoded once via `AudioCache`.
+//! - `word`: `{index, count, text, start, end, progress, since, next}` —
+//!   only when `attrs.audioId` references a `<narrator>` carrying word
+//!   timings (see `j2v-audio` alignment). Times are narrator-local seconds;
+//!   `index` is -1 when no word is active at this frame.
 
 use std::collections::HashMap;
 
 use j2v_audio::AudioCache;
 use j2v_timeline::types::{ResolvedNode, ResolvedProject};
+use j2v_types::WordTiming;
 use rhai::{Dynamic, Engine, ImmutableString, Map, Scope, AST};
 use serde_json::Value;
 
@@ -66,6 +71,15 @@ pub fn bake_resolved_project(
         collect_audio_sources(&scene.nodes, &mut audio_sources);
     }
     collect_audio_sources(&project.overlays, &mut audio_sources);
+    // id -> (narrator global start, word timings) for the `word` scope.
+    let mut word_sources: HashMap<String, (f64, Vec<WordTiming>)> = HashMap::new();
+    for scene in &project.scenes {
+        collect_word_sources(&scene.nodes, scene.start_time, &mut word_sources);
+    }
+    collect_word_sources(&project.overlays, 0.0, &mut word_sources);
+    // `<captions audioId="vo">` binding: copy (clock-shifted) narrator words
+    // onto the captions node so karaoke works without explicit cue timings.
+    bind_captions_words(project, &word_sources);
     let fps = project.fps.max(1);
     // Decoded clips cached per src across all nodes/scenes.
     let mut clips: HashMap<String, j2v_audio::AudioClip> = HashMap::new();
@@ -79,6 +93,7 @@ pub fn bake_resolved_project(
             &engine,
             audio,
             &audio_sources,
+            &word_sources,
             &mut clips,
             &mut stats,
         )?;
@@ -90,6 +105,7 @@ pub fn bake_resolved_project(
         &engine,
         audio,
         &audio_sources,
+        &word_sources,
         &mut clips,
         &mut stats,
     )?;
@@ -114,6 +130,112 @@ fn collect_audio_sources(nodes: &[ResolvedNode], out: &mut HashMap<String, Strin
     }
 }
 
+/// Collects narrator word-timing tables keyed by node id, with each
+/// narrator's global start time (scene start + node start; overlays use 0).
+/// Cloned once per narrator — never per frame.
+fn collect_word_sources(
+    nodes: &[ResolvedNode],
+    scene_start: f64,
+    out: &mut HashMap<String, (f64, Vec<WordTiming>)>,
+) {
+    for n in nodes {
+        let id = n.id.clone().or_else(|| n.node.id.clone());
+        if let Some(id) = id {
+            if n.node.tag == "narrator" && !n.node.words.is_empty() {
+                out.entry(id)
+                    .or_insert_with(|| (scene_start + n.resolved_start, n.node.words.clone()));
+            }
+        }
+        collect_word_sources(&n.children, scene_start, out);
+    }
+}
+
+/// `<captions audioId="vo">` binding: copies the referenced narrator's word
+/// table onto the captions node, shifted from the narrator clock into the
+/// captions node's local clock (`delta = narrator_global - captions_global`)
+/// so the painter can use the spans directly against its own `local_time`.
+/// Nodes that already carry words (or reference an unknown/wordless
+/// narrator) are left untouched.
+fn bind_captions_words(
+    project: &mut ResolvedProject,
+    word_sources: &HashMap<String, (f64, Vec<WordTiming>)>,
+) {
+    // Captions-node paths, collected before the mutable pass.
+    // `[scene_idx, node_idx, child_idx, ...]`; overlays use `usize::MAX`.
+    let mut caption_paths: Vec<(Vec<usize>, f64)> = Vec::new();
+    for (si, scene) in project.scenes.iter().enumerate() {
+        let mut prefix = vec![si];
+        collect_caption_paths(&scene.nodes, scene.start_time, &mut prefix, &mut caption_paths);
+    }
+    {
+        let mut prefix = vec![usize::MAX];
+        collect_caption_paths(&project.overlays, 0.0, &mut prefix, &mut caption_paths);
+    }
+    for (path, cap_start) in caption_paths {
+        let node: &mut ResolvedNode = if path[0] == usize::MAX {
+            let mut n = &mut project.overlays[path[1]];
+            for idx in &path[2..] {
+                n = &mut n.children[*idx];
+            }
+            n
+        } else {
+            let mut n = &mut project.scenes[path[0]].nodes[path[1]];
+            for idx in &path[2..] {
+                n = &mut n.children[*idx];
+            }
+            n
+        };
+        if !node.node.words.is_empty() {
+            continue;
+        }
+        let audio_id = node
+            .node
+            .attrs
+            .get("audioId")
+            .and_then(|v| v.as_str())
+            .map(|s| s.to_string());
+        if let Some(id) = audio_id {
+            if let Some((narr_start, words)) = word_sources.get(&id) {
+                let delta = narr_start - cap_start;
+                node.node.words = words
+                    .iter()
+                    .map(|w| WordTiming {
+                        text: w.text.clone(),
+                        start: w.start + delta,
+                        end: w.end + delta,
+                        score: w.score,
+                        estimated: w.estimated,
+                    })
+                    .collect();
+            }
+        }
+    }
+}
+
+/// Paths to `captions` nodes carrying a non-empty `audioId` and no words yet.
+fn collect_caption_paths(
+    nodes: &[ResolvedNode],
+    scene_start: f64,
+    prefix: &mut Vec<usize>,
+    out: &mut Vec<(Vec<usize>, f64)>,
+) {
+    for (i, n) in nodes.iter().enumerate() {
+        prefix.push(i);
+        let has_audio_id = n
+            .node
+            .attrs
+            .get("audioId")
+            .and_then(|v| v.as_str())
+            .map(|s| !s.trim().is_empty())
+            .unwrap_or(false);
+        if n.node.tag == "captions" && has_audio_id && n.node.words.is_empty() {
+            out.push((prefix.clone(), scene_start + n.resolved_start));
+        }
+        collect_caption_paths(&n.children, scene_start, prefix, out);
+        prefix.pop();
+    }
+}
+
 /// Table-internal tags paint through the custom CSS table algorithm —
 /// per-cell frame scripts are not supported (cells measure statically).
 /// Authors should use load-time `{{ }}`/fragments for cell content, or put
@@ -130,11 +252,12 @@ fn bake_node_list(
     engine: &Engine,
     audio: &AudioCache,
     audio_sources: &HashMap<String, String>,
+    word_sources: &HashMap<String, (f64, Vec<WordTiming>)>,
     clips: &mut HashMap<String, j2v_audio::AudioClip>,
     stats: &mut BakeStats,
 ) -> TemplateResult<()> {
     for node in nodes.iter_mut() {
-        bake_one_node(node, scene_start, fps, engine, audio, audio_sources, clips, stats)?;
+        bake_one_node(node, scene_start, fps, engine, audio, audio_sources, word_sources, clips, stats)?;
         bake_node_list(
             &mut node.children,
             scene_start,
@@ -142,6 +265,7 @@ fn bake_node_list(
             engine,
             audio,
             audio_sources,
+            word_sources,
             clips,
             stats,
         )?;
@@ -157,6 +281,7 @@ fn bake_one_node(
     engine: &Engine,
     audio: &AudioCache,
     audio_sources: &HashMap<String, String>,
+    word_sources: &HashMap<String, (f64, Vec<WordTiming>)>,
     clips: &mut HashMap<String, j2v_audio::AudioClip>,
     stats: &mut BakeStats,
 ) -> TemplateResult<()> {
@@ -342,6 +467,24 @@ fn bake_one_node(
         audio_map.insert("bands".into(), Dynamic::from_array(band_arr));
         // Scripts index `audio.bands[i]` for spectrum-driven motion.
         scope.push_dynamic("audio", Dynamic::from_map(audio_map));
+        // Word scope (inactive zeros when no word source — keeps scripts
+        // total). `audioId` referencing a word-timed narrator yields the
+        // active word at this frame plus position context.
+        let word_state = word_at_frame(
+            node.node.attrs.get("audioId").and_then(|v| v.as_str()),
+            word_sources,
+            global_time,
+        );
+        let mut word_map = Map::new();
+        word_map.insert("index".into(), Dynamic::from(word_state.index));
+        word_map.insert("count".into(), Dynamic::from(word_state.count));
+        word_map.insert("text".into(), Dynamic::from(word_state.text));
+        word_map.insert("start".into(), Dynamic::from(word_state.start));
+        word_map.insert("end".into(), Dynamic::from(word_state.end));
+        word_map.insert("progress".into(), Dynamic::from(word_state.progress));
+        word_map.insert("since".into(), Dynamic::from(word_state.since));
+        word_map.insert("next".into(), Dynamic::from(word_state.next));
+        scope.push_dynamic("word", Dynamic::from_map(word_map));
 
         let mut style_patches: HashMap<String, Value> = HashMap::new();
         let mut attr_patches: HashMap<String, Value> = HashMap::new();
@@ -632,6 +775,102 @@ fn scale_rms(rms: f64) -> f32 {
     }
 }
 
+/// Per-frame word state for the `word` reactive scope.
+struct WordFrameState {
+    index: i64,
+    count: i64,
+    text: String,
+    start: f64,
+    end: f64,
+    progress: f64,
+    since: f64,
+    next: String,
+}
+
+fn word_frame_idle() -> WordFrameState {
+    WordFrameState {
+        index: -1,
+        count: 0,
+        text: String::new(),
+        start: 0.0,
+        end: 0.0,
+        progress: 0.0,
+        since: 0.0,
+        next: String::new(),
+    }
+}
+
+/// Active word for `global_time` given an `audioId` reference. The narrator
+/// clock is `global_time - narrator_global_start` (words are stored
+/// narrator-local). Binary search over word starts; gaps between words
+/// report `index: -1` with `since` measured from the previous word's end.
+fn word_at_frame(
+    audio_id: Option<&str>,
+    word_sources: &HashMap<String, (f64, Vec<WordTiming>)>,
+    global_time: f64,
+) -> WordFrameState {
+    let Some(id) = audio_id else {
+        return word_frame_idle();
+    };
+    let Some((narr_start, words)) = word_sources.get(id) else {
+        return word_frame_idle();
+    };
+    if words.is_empty() {
+        return word_frame_idle();
+    }
+    let t = (global_time - narr_start).max(0.0);
+    let count = words.len() as i64;
+    // Greatest `i` with `words[i].start <= t`.
+    let mut lo = 0usize;
+    let mut hi = words.len();
+    while lo < hi {
+        let mid = (lo + hi) / 2;
+        if words[mid].start <= t {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    if lo == 0 {
+        return WordFrameState {
+            next: words.first().map(|w| w.text.clone()).unwrap_or_default(),
+            count,
+            ..word_frame_idle()
+        };
+    }
+    let i = lo - 1;
+    let w = &words[i];
+    let next = words.get(i + 1).map(|n| n.text.clone()).unwrap_or_default();
+    if t < w.end {
+        let progress = if w.end > w.start {
+            ((t - w.start) / (w.end - w.start)).clamp(0.0, 1.0)
+        } else {
+            1.0
+        };
+        WordFrameState {
+            index: i as i64,
+            count,
+            text: w.text.clone(),
+            start: w.start,
+            end: w.end,
+            progress,
+            since: t - w.start,
+            next,
+        }
+    } else {
+        WordFrameState {
+            index: -1,
+            count,
+            text: String::new(),
+            start: w.end,
+            end: w.end,
+            progress: 0.0,
+            since: t - w.end,
+            next,
+        }
+    }
+}
+
 /// Enter/exit progress parity with `collect_active_nodes` (absolute time
 /// strings only; relative anchors fall back to full weight).
 fn enter_exit_progress(
@@ -697,7 +936,7 @@ fn is_frame_keyword(s: &str) -> bool {
         s,
         "t" | "dt" | "progress" | "duration" | "frame" | "global_time" | "global_frame"
             | "fps" | "enter_progress" | "exit_progress" | "props" | "state" | "audio"
-            | "let" | "const" | "if" | "else" | "for" | "while" | "loop" | "in" | "fn"
+            | "word" | "let" | "const" | "if" | "else" | "for" | "while" | "loop" | "in" | "fn"
             | "return" | "break" | "continue" | "true" | "false" | "this"
     )
 }

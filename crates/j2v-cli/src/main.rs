@@ -105,6 +105,11 @@ pub enum Commands {
         /// Output results in JSON format
         #[arg(long)]
         json: bool,
+
+        /// Word-level alignment mode override (auto/off/required/estimate).
+        /// Also J2V_ALIGN_MODE.
+        #[arg(long)]
+        align_mode: Option<String>,
     },
 
     /// Render an evenly sampled filmstrip / contact sheet of multiple frames
@@ -162,6 +167,11 @@ pub enum Commands {
         /// Output results in JSON format
         #[arg(long)]
         json: bool,
+
+        /// Word-level alignment mode override (auto/off/required/estimate).
+        /// Also J2V_ALIGN_MODE.
+        #[arg(long)]
+        align_mode: Option<String>,
     },
 
     /// Render full project JSON to MP4 video via fast streaming FFmpeg pipeline
@@ -238,6 +248,20 @@ pub enum Commands {
         /// any transparency. `--preset` is x264-only and is ignored here.
         #[arg(long, default_value_t = false)]
         alpha: bool,
+
+        /// Word-level alignment mode: auto (default; align only when `@word:`
+        /// refs exist), off, required, or estimate. Also J2V_ALIGN_MODE.
+        #[arg(long)]
+        align_mode: Option<String>,
+
+        /// Forced-alignment HTTP endpoint (POST align contract).
+        /// Also J2V_ALIGN_ENDPOINT.
+        #[arg(long)]
+        align_endpoint: Option<String>,
+
+        /// HTTP aligner timeout in seconds. Also J2V_ALIGN_TIMEOUT.
+        #[arg(long)]
+        align_timeout: Option<u64>,
     },
 
     /// Calculate total and per-scene durations without rendering pixels
@@ -247,6 +271,11 @@ pub enum Commands {
 
         #[arg(long)]
         json: bool,
+
+        /// Word-level alignment mode override (auto/off/required/estimate).
+        /// Also J2V_ALIGN_MODE.
+        #[arg(long)]
+        align_mode: Option<String>,
     },
 
     /// Inspect timeline DAG, active nodes, and scenes
@@ -256,6 +285,16 @@ pub enum Commands {
 
         #[arg(long)]
         json: bool,
+
+        /// Word-level alignment mode override (auto/off/required/estimate).
+        /// Also J2V_ALIGN_MODE.
+        #[arg(long)]
+        align_mode: Option<String>,
+
+        /// Dump narrator word-timing tables (`_words`) as JSON instead of
+        /// the full resolved timeline.
+        #[arg(long, default_value_t = false)]
+        timings: bool,
     },
 
     /// Bundle a modular project with external scene files into a single standalone project.json
@@ -314,6 +353,28 @@ pub enum Commands {
     },
 }
 
+fn collect_word_tables(
+    nodes: &[j2v_timeline::ResolvedNode],
+    scope: &str,
+    out: &mut Vec<serde_json::Value>,
+) {
+    for n in nodes {
+        if !n.node.words.is_empty() {
+            out.push(serde_json::json!({
+                "scope": scope,
+                "id": n.id,
+                "tag": n.node.tag,
+                "resolvedStart": n.resolved_start,
+                "resolvedEnd": n.resolved_end,
+                "words": n.node.words,
+            }));
+        }
+        if !n.children.is_empty() {
+            collect_word_tables(&n.children, scope, out);
+        }
+    }
+}
+
 fn main() {
     let cli = Cli::parse();
 
@@ -341,9 +402,14 @@ fn main() {
 
     match command {
         Commands::Mcp => unreachable!(),
-        Commands::Duration { project, json } => {
+        Commands::Duration { project, json, align_mode } => {
             let start = Instant::now();
-            let loaded = match j2v_cli::project_load::load_and_resolve(&project, None, json) {
+            let mut align = j2v_audio::AlignOverrides::from_env();
+            if align_mode.is_some() {
+                // Explicit flag wins; otherwise honor the environment.
+                align.mode = align_mode;
+            }
+            let loaded = match j2v_cli::project_load::load_and_resolve_with_align(&project, None, json, &align) {
                 Ok(l) => l,
                 Err(e) => {
                     eprintln!("Failed to read/resolve project file '{:?}': {}", project, e);
@@ -413,10 +479,25 @@ fn main() {
                 println!("  Resolved in:    {:.2}ms\n", elapsed);
             }
         }
-        Commands::Inspect { project, json } => {
-            let loaded = j2v_cli::project_load::load_and_resolve(&project, None, json)
+        Commands::Inspect { project, json, align_mode, timings } => {
+            let mut align = j2v_audio::AlignOverrides::from_env();
+            if align_mode.is_some() {
+                align.mode = align_mode;
+            }
+            let loaded = j2v_cli::project_load::load_and_resolve_with_align(&project, None, json, &align)
                 .unwrap_or_else(|e| panic!("Failed to load project: {}", e));
             let resolved = loaded.resolved;
+
+            if timings {
+                // Focused dump: every node carrying a word-timing table.
+                let mut tables = Vec::new();
+                for scene in &resolved.scenes {
+                    collect_word_tables(&scene.nodes, &scene.id, &mut tables);
+                }
+                collect_word_tables(&resolved.overlays, "__overlays__", &mut tables);
+                println!("{}", serde_json::to_string_pretty(&tables).unwrap());
+                return;
+            }
 
             if json {
                 let out = serde_json::to_string_pretty(&resolved).unwrap();
@@ -454,6 +535,7 @@ fn main() {
             format,
             quality,
             json,
+            align_mode,
         } => {
             commands::frame::run_frame_command(commands::frame::FrameArgs {
                 project_path: &project,
@@ -464,6 +546,7 @@ fn main() {
                 format: &format,
                 quality,
                 json,
+                align_mode,
             });
             j2v_render::clear_three_d_cache();
         }
@@ -482,6 +565,7 @@ fn main() {
             label_style,
             output,
             json,
+            align_mode,
         } => {
             commands::strip::run_strip_command(commands::strip::StripArgs {
                 project_path: &project,
@@ -498,6 +582,7 @@ fn main() {
                 label_style: &label_style,
                 output_path: output.as_ref(),
                 json,
+                align_mode,
             });
             j2v_render::clear_three_d_cache();
         }
@@ -518,6 +603,9 @@ fn main() {
             encoder_preset,
             hwaccel,
             alpha,
+            align_mode,
+            align_endpoint,
+            align_timeout,
         } => {
             let start = Instant::now();
             if alpha {
@@ -562,6 +650,38 @@ fn main() {
             let tts_manager = j2v_audio::TtsManager::new(&proj, base_dir);
             if let Err(e) = tts_manager.synthesize_project(&mut proj) {
                 eprintln!("Warning: TTS synthesis encountered an issue: {}; proceeding with estimated narrator durations.", e);
+            }
+
+            // Word-level alignment (no-op scan when no `@word:` refs exist):
+            // sidecar cache → HTTP aligner → estimator, before the DAG
+            // resolves so word anchors have timings to bind to.
+            {
+                let overrides = j2v_audio::AlignOverrides {
+                    mode: align_mode,
+                    endpoint: align_endpoint,
+                    timeout_secs: align_timeout,
+                };
+                match j2v_audio::ensure_word_timings(&mut proj, base_dir, &overrides) {
+                    Ok(report) => {
+                        if !json {
+                            if report.used_word_refs {
+                                eprintln!(
+                                    "\x1b[90m[align] {} narrator(s) aligned, {} estimated, {} cache hit(s)\x1b[0m",
+                                    report.narrators_aligned,
+                                    report.narrators_estimated,
+                                    report.cache_hits
+                                );
+                            }
+                            for w in &report.warnings {
+                                eprintln!("\x1b[1;33m⚠ align: {}\x1b[0m", w);
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        eprintln!("\x1b[1;31m✕ Word-timing alignment error: {}\x1b[0m", e);
+                        std::process::exit(1);
+                    }
+                }
             }
 
             let mut resolved = resolve_project(&proj)

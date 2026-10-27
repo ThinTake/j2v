@@ -11,7 +11,7 @@
 
 use std::path::Path;
 
-use j2v_audio::{AudioCache, TtsManager};
+use j2v_audio::{inject_cached_words, AlignOverrides, AudioCache, TtsManager};
 use j2v_timeline::types::ResolvedProject;
 use j2v_types::Project;
 
@@ -300,10 +300,26 @@ pub struct LoadedProject {
 /// Loads `path` with template expansion and resolves the timeline without
 /// frame pre-baking. Used by metadata commands (`duration`, `inspect`) that
 /// do not need baked frames and should not decode audio.
+///
+/// Word timings are injected from the alignment sidecar cache (or the
+/// estimator — never over the network) so offline commands agree with
+/// `render` on `@word:` references. Alignment runs only when the project
+/// actually uses word refs (auto-detect) unless the mode override says
+/// otherwise. Honors `J2V_ALIGN_*` env vars.
 pub fn load_and_resolve(
     path: &Path,
     fps_override: Option<u32>,
     json: bool,
+) -> Result<LoadedProject, String> {
+    load_and_resolve_with_align(path, fps_override, json, &AlignOverrides::from_env())
+}
+
+/// [`load_and_resolve`] with explicit alignment overrides (CLI flags).
+pub fn load_and_resolve_with_align(
+    path: &Path,
+    fps_override: Option<u32>,
+    json: bool,
+    align: &AlignOverrides,
 ) -> Result<LoadedProject, String> {
     let (mut project, template_stats) = j2v_template::load_project_with_templates(path)
         .map_err(|e| format_template_error(&e))?;
@@ -323,6 +339,21 @@ pub fn load_and_resolve(
     // ever runs here.
     let base_dir = path.parent().unwrap_or_else(|| Path::new("."));
     TtsManager::new(&project, base_dir).inject_cached_durations(&mut project);
+
+    // Word-timing injection (sidecar cache + estimator only, never HTTP):
+    // a no-op scan when no `@word:` refs exist.
+    match inject_cached_words(&mut project, base_dir, align) {
+        Ok(report) => {
+            if !json && report.used_word_refs && !report.warnings.is_empty() {
+                for w in &report.warnings {
+                    eprintln!("\x1b[1;33m⚠ align: {}\x1b[0m", w);
+                }
+            }
+        }
+        Err(e) => {
+            return Err(format!("Word-timing alignment error: {}", e));
+        }
+    }
 
     let warnings: Vec<String> = template_stats.warnings.clone();
     if !json {
@@ -358,13 +389,24 @@ pub fn load_and_resolve(
 /// pre-bakes frame dynamics. `fps_override` mirrors `render --fps`.
 /// On template warnings, messages are collected (not printed) when `json`
 /// is true; otherwise they are printed to stderr immediately.
+/// Honors `J2V_ALIGN_*` env vars for word timings.
 pub fn load_resolve_and_bake(
     path: &Path,
     fps_override: Option<u32>,
     json: bool,
 ) -> Result<LoadedProject, String> {
+    load_resolve_and_bake_with_align(path, fps_override, json, &AlignOverrides::from_env())
+}
+
+/// [`load_resolve_and_bake`] with explicit alignment overrides (CLI flags).
+pub fn load_resolve_and_bake_with_align(
+    path: &Path,
+    fps_override: Option<u32>,
+    json: bool,
+    align: &AlignOverrides,
+) -> Result<LoadedProject, String> {
     let base_dir = path.parent().unwrap_or_else(|| Path::new("."));
-    let mut loaded = load_and_resolve(path, fps_override, json)?;
+    let mut loaded = load_and_resolve_with_align(path, fps_override, json, align)?;
 
     let audio_cache = AudioCache::with_base_dir(base_dir);
     let bake_stats = j2v_template::bake_resolved_project(&mut loaded.resolved, &audio_cache)

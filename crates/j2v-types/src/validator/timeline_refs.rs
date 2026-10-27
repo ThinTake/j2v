@@ -29,6 +29,28 @@ pub fn parse_until_ref_id(duration: &str) -> Option<&str> {
     }
 }
 
+/// Extracts `(target_id)` from a word-level time string
+/// (`"vo@word:hello#2~end +0.2s"`, `"until:vo@word:\"x\"~end|0.4s"`).
+/// Returns `None` when the string has no `@word:` anchor.
+pub fn parse_word_ref_target(time_str: &str) -> Option<&str> {
+    let mut s = time_str.trim();
+    if let Some(body) = s.strip_prefix("until:") {
+        s = body.trim();
+    }
+    // Cut the `|min` fallback and any trailing offset: the ref id is the
+    // text before the `@` that begins `@word:`.
+    if let Some(pipe) = s.find('|') {
+        s = s[..pipe].trim();
+    }
+    let lower = s.to_ascii_lowercase();
+    let marker = lower.find("@word:")?;
+    let id = s[..marker].trim();
+    if id.is_empty() || id.contains(['@', ' ', '"', '\'']) {
+        return None;
+    }
+    Some(id)
+}
+
 /// Extracts the referenced node ID from a relative time string (e.g., "title@end + 0.5s").
 pub fn parse_relative_ref_id(time_str: &str) -> Option<&str> {
     let s = time_str.trim();
@@ -162,6 +184,45 @@ pub fn collect_scene_nodes<'a>(
     }
 }
 
+/// Validates that a `@word:` anchor targets a `<narrator>` node (word
+/// anchors are meaningless on any other tag; the timeline resolver rejects
+/// them with [`TimelineError::WordAnchor`]). Unknown ids are skipped — the
+/// reference-existence checks above already report those.
+#[allow(clippy::too_many_arguments)]
+fn check_word_ref_target(
+    time_str: &str,
+    prop_ptr: String,
+    id_to_tag: &HashMap<&str, &str>,
+    scene: &str,
+    scene_index: usize,
+    node_id: Option<&str>,
+    node_tag: &str,
+    issues: &mut Vec<ValidationError>,
+) {
+    let Some(target) = parse_word_ref_target(time_str) else {
+        return;
+    };
+    match id_to_tag.get(target) {
+        Some(tag) if *tag == "narrator" => {}
+        Some(tag) => issues.push(ValidationError {
+            path: prop_ptr,
+            message: format!(
+                "Word-level anchor '@word:' targets '{}' (<{}>), but word anchors only apply to <narrator> nodes",
+                target, tag
+            ),
+            severity: ValidationSeverity::Error,
+            suggestion: Some(
+                "Point this reference at a <narrator> id, or use a start/end anchor instead.".to_string(),
+            ),
+            scene: Some(scene.to_string()),
+            scene_index: Some(scene_index),
+            node_id: node_id.map(|s| s.to_string()),
+            node_tag: Some(node_tag.to_string()),
+        }),
+        None => {}
+    }
+}
+
 pub fn validate_scene_timeline_and_refs(
     scene_val: &Value,
     scene_ptr: &JsonPointer,
@@ -243,6 +304,8 @@ pub fn validate_scene_timeline_and_refs(
     }
 
     let defined_id_keys: Vec<&str> = defined_ids.keys().copied().collect();
+    let id_to_tag: HashMap<&str, &str> =
+        collected.iter().filter_map(|n| n.id.map(|id| (id, n.tag))).collect();
 
     // 2. Validate timing and relative references for each node
     for node in &collected {
@@ -265,7 +328,7 @@ pub fn validate_scene_timeline_and_refs(
                     };
 
                     issues.push(ValidationError {
-                        path: start_ptr,
+                        path: start_ptr.clone(),
                         message: format!("Unknown reference '{}' in 'start' time", ref_id),
                         severity: ValidationSeverity::Error,
                         suggestion,
@@ -276,6 +339,16 @@ pub fn validate_scene_timeline_and_refs(
                     });
                 }
             }
+            check_word_ref_target(
+                start_str,
+                start_ptr,
+                &id_to_tag,
+                scene_id,
+                scene_index,
+                node.id,
+                node.tag,
+                issues,
+            );
         }
 
         // Validate duration and until:
@@ -292,7 +365,7 @@ pub fn validate_scene_timeline_and_refs(
                     };
 
                     issues.push(ValidationError {
-                        path: dur_ptr,
+                        path: dur_ptr.clone(),
                         message: format!("Unknown target node '{}' in duration '{}'", until_id, dur_str),
                         severity: ValidationSeverity::Error,
                         suggestion,
@@ -303,6 +376,16 @@ pub fn validate_scene_timeline_and_refs(
                     });
                 }
             }
+            check_word_ref_target(
+                dur_str,
+                dur_ptr,
+                &id_to_tag,
+                scene_id,
+                scene_index,
+                node.id,
+                node.tag,
+                issues,
+            );
         }
 
         // Validate triggerBy
@@ -342,10 +425,30 @@ pub fn validate_scene_timeline_and_refs(
 
             if let Some(s) = trigger_val.as_str() {
                 check_ref(s, issues);
+                check_word_ref_target(
+                    s,
+                    trigger_ptr.clone(),
+                    &id_to_tag,
+                    scene_id,
+                    scene_index,
+                    node.id,
+                    node.tag,
+                    issues,
+                );
             } else if let Some(arr) = trigger_val.as_array() {
                 for item in arr {
                     if let Some(s) = item.as_str() {
                         check_ref(s, issues);
+                        check_word_ref_target(
+                            s,
+                            trigger_ptr.clone(),
+                            &id_to_tag,
+                            scene_id,
+                            scene_index,
+                            node.id,
+                            node.tag,
+                            issues,
+                        );
                     }
                 }
             }

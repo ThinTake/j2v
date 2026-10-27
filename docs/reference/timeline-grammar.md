@@ -50,6 +50,46 @@ If the `@<anchor>` modifier is omitted, the reference **defaults to `@end`** wit
 | `node_id@50%` | Halfway point of target node | `target.start + (target.end - target.start) * 0.5` |
 | `node_id@25%` | Milestone at 25% duration | `target.start + (target.end - target.start) * 0.25` |
 | `node_id` | Shorthand for `@end` | `target.end` |
+| `vo@word:hello` | Start of the (only) word `hello` in narrator `vo` | `vo.start + word.start` |
+| `vo@word:engine#2~end +0.2s` | 0.2s after the 2nd `engine` ends | `vo.start + word.end + 0.2` |
+
+### Word-Level Anchors (`@word:`)
+
+A `<narrator>` node can drive sync at word granularity while narrating one
+continuous sentence — no mid-sentence splitting required:
+
+```ebnf
+WordAnchor   ::= TargetId "@word:" WordSelector [ "~" WordSub ]
+WordSelector ::= Word | Word "#" Occurrence | Index | QuotedPhrase [ "#" Occurrence ]
+Occurrence   ::= [0-9]+ | "last"
+WordSub      ::= "start" | "end" | Percentage
+```
+
+| Selector | Meaning |
+| :--- | :--- |
+| `vo@word:hello` | The word `hello` — resolves only when it occurs **once**; multiple occurrences are a validation error listing each one (pick `#n`) |
+| `vo@word:hello#2` | 2nd occurrence (1-based) |
+| `vo@word:hello#last` | Final occurrence |
+| `vo@word:12` | 12th whitespace token (stable for numbers/symbols the aligner drops) |
+| `vo@word:"new engine"` | Contiguous phrase run |
+| `vo@word:engine~end` | End of the word (default sub-anchor is start) |
+| `vo@word:engine~50%` | Midpoint (useful for karaoke-style wipes) |
+
+Matching is case-insensitive on each token's alphanumeric core
+(`"Hello,"` matches `hello`). Offsets work as usual and clamp to the
+narrator interval. Quote multi-word selectors, and quote words containing
+`+`/`-` (e.g. `word:"cost+1.2s"`), so the offset splitter doesn't consume
+them.
+
+Word anchors work everywhere a time expression is accepted: `start`, `end`,
+`duration` (`until:vo@word:"that's all"~end | 0.4s`), `triggerBy`, and
+animation `trigger`s (resolved to node-local seconds).
+
+> [!NOTE]
+> **Timing source**: word tables come from the alignment pipeline
+> (sidecar cache → HTTP aligner → proportional estimator). Run
+> `j2v inspect --timings` to see the exact table a project resolved with;
+> `estimated: true` spans come from the heuristic, not measurement.
 
 ### Offset Expressions (`+` / `-`)
 

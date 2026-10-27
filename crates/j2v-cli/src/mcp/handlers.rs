@@ -851,6 +851,15 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
         eprintln!("[j2v-mcp] Warning: TTS synthesis encountered an issue: {}; proceeding with estimated narrator durations.", e);
     }
 
+    // Word-level alignment (no-op scan when no `@word:` refs exist).
+    if let Err(e) = j2v_audio::ensure_word_timings(
+        &mut resolved_input.project,
+        &resolved_input.base_dir,
+        &j2v_audio::AlignOverrides::from_env(),
+    ) {
+        return tool_error(format!("Word-timing alignment error: {}", e));
+    }
+
     let mut resolved = match resolve_and_bake(&resolved_input) {
         Ok(r) => r,
         Err(e) => return tool_error(e),

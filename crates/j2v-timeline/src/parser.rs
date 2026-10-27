@@ -1,4 +1,4 @@
-use crate::types::{DurationValue, TimeAnchor, TimeUnit, TimeValue};
+use crate::types::{DurationValue, TimeAnchor, TimeUnit, TimeValue, WordSelector, WordSubAnchor};
 
 pub fn parse_time_value(val: &str) -> Result<TimeValue, String> {
     let trimmed = val.trim();
@@ -118,6 +118,171 @@ fn parse_anchor(anchor_str: &str) -> Result<TimeAnchor, String> {
     }
 }
 
+/// Splits a `word:` body into `(selector_and_sub, offset, offset_unit)`.
+///
+/// Unlike legacy anchors (split at the first `+`/`-`), word bodies scan for
+/// the offset separator **right-to-left** and only split where the remainder
+/// parses as `<number><unit>` — so `word:new-engine` keeps its hyphen while
+/// `word:cost +1.2s` still takes the offset. `+`/`-` inside double quotes
+/// (e.g. `word:"cost+1.2s"`) never split.
+fn split_word_offset(body: &str) -> Result<(String, f64, TimeUnit), String> {
+    let mut candidates: Vec<usize> = Vec::new();
+    let mut in_quotes = false;
+    for (i, c) in body.char_indices() {
+        if c == '"' {
+            in_quotes = !in_quotes;
+        } else if (c == '+' || c == '-') && !in_quotes && i > 0 {
+            candidates.push(i);
+        }
+    }
+    for idx in candidates.into_iter().rev() {
+        // `+`/`-` are single-byte ASCII, so `idx + 1` is a char boundary.
+        let off_str = body[idx + 1..].trim();
+        if off_str.is_empty() {
+            continue;
+        }
+        if let Ok((val, unit)) = parse_offset_components(off_str) {
+            let sign = if body.as_bytes()[idx] == b'+' { 1.0 } else { -1.0 };
+            return Ok((body[..idx].trim().to_string(), sign * val, unit));
+        }
+    }
+    Ok((body.trim().to_string(), 0.0, TimeUnit::Seconds))
+}
+
+/// Splits `selector[~sub]` at the first `~` outside double quotes.
+fn split_word_sub(body: &str) -> (&str, Option<&str>) {
+    let mut in_quotes = false;
+    for (i, c) in body.char_indices() {
+        if c == '"' {
+            in_quotes = !in_quotes;
+        } else if c == '~' && !in_quotes {
+            return (body[..i].trim(), Some(body[i + 1..].trim()));
+        }
+    }
+    (body.trim(), None)
+}
+
+fn parse_word_sub(sub: Option<&str>) -> Result<WordSubAnchor, String> {
+    match sub {
+        None | Some("") => Ok(WordSubAnchor::Start),
+        Some(s) if s.eq_ignore_ascii_case("start") => Ok(WordSubAnchor::Start),
+        Some(s) if s.eq_ignore_ascii_case("end") => Ok(WordSubAnchor::End),
+        Some(s) if s.ends_with('%') => {
+            let pct = s[..s.len() - 1]
+                .trim()
+                .parse::<f64>()
+                .map_err(|e| format!("Invalid word sub-anchor '~{}': {}", s, e))?
+                / 100.0;
+            if !(0.0..=1.0).contains(&pct) {
+                return Err(format!(
+                    "Word sub-anchor '~{}' out of range (use 0%..100%)",
+                    s
+                ));
+            }
+            Ok(WordSubAnchor::Frac(pct))
+        }
+        Some(s) => Err(format!(
+            "Unknown word sub-anchor '~{}' (use '~end' or '~50%')",
+            s
+        )),
+    }
+}
+
+fn parse_word_selector(sel: &str) -> Result<WordSelector, String> {
+    let s = sel.trim();
+    if s.is_empty() {
+        return Err("Empty word selector after 'word:'".to_string());
+    }
+    // Quoted phrase, optionally with `#n` / `#last` occurrence suffix.
+    if s.starts_with('"') {
+        let end = s[1..].find('"').map(|i| i + 1).ok_or_else(|| {
+            "Unterminated quote in word selector (e.g. `word:\"new engine\"`)".to_string()
+        })?;
+        let tokens: Vec<String> = s[1..end].split_whitespace().map(|t| t.to_string()).collect();
+        if tokens.is_empty() {
+            return Err("Empty phrase in word selector".to_string());
+        }
+        let rest = s[end + 1..].trim();
+        if rest.is_empty() {
+            return Ok(WordSelector::Phrase(tokens));
+        }
+        let occ = rest.strip_prefix('#').ok_or_else(|| {
+            format!(
+                "Unexpected '{}' after phrase (use `word:\"phrase\"#2`)",
+                rest
+            )
+        })?;
+        return match occ.to_ascii_lowercase().as_str() {
+            "last" => Ok(WordSelector::PhraseLast(tokens)),
+            _ => occ.parse::<usize>().map_err(|_| {
+                format!("Invalid occurrence '#{}' (use a number or '#last')", occ)
+            }).and_then(|n| {
+                if n == 0 {
+                    Err("Word occurrence is 1-based (use #1 for the first)".to_string())
+                } else {
+                    Ok(WordSelector::PhraseNth(tokens, n))
+                }
+            }),
+        };
+    }
+    // Bare number: 1-based whitespace-token index.
+    if !s.is_empty() && s.chars().all(|c| c.is_ascii_digit()) {
+        let n: usize = s.parse().map_err(|_| format!("Invalid word index '{}'", s))?;
+        if n == 0 {
+            return Err("Word index is 1-based (use word:1 for the first word)".to_string());
+        }
+        return Ok(WordSelector::Index(n));
+    }
+    // `word#n` / `word#last`.
+    if let Some(hash) = s.rfind('#') {
+        let word = s[..hash].trim();
+        let occ = s[hash + 1..].trim();
+        if word.is_empty() || occ.is_empty() {
+            return Err(format!("Invalid word selector '{}' (use `word:hello#2`)", s));
+        }
+        if word.contains(' ') || word.contains('"') || word.contains('@') {
+            return Err(format!(
+                "Invalid word '{}': quote multi-word phrases (`word:\"{}\")",
+                word, word
+            ));
+        }
+        return match occ.to_ascii_lowercase().as_str() {
+            "last" => Ok(WordSelector::Last(word.to_string())),
+            _ => occ.parse::<usize>().map_err(|_| {
+                format!("Invalid occurrence '#{}' (use a number or '#last')", occ)
+            }).and_then(|n| {
+                if n == 0 {
+                    Err("Word occurrence is 1-based (use #1 for the first)".to_string())
+                } else {
+                    Ok(WordSelector::Nth(word.to_string(), n))
+                }
+            }),
+        };
+    }
+    if s.contains(' ') {
+        return Err(format!(
+            "Multi-word selector must be quoted: `word:\"{}\"`",
+            s
+        ));
+    }
+    if s.contains('@') {
+        return Err(format!(
+            "Invalid word selector '{}' (did you mean '#last'?)",
+            s
+        ));
+    }
+    Ok(WordSelector::First(s.to_string()))
+}
+
+/// Parses the body after a `word:` prefix (offset already stripped) into
+/// `(selector, sub-anchor)`.
+fn parse_word_anchor(body: &str) -> Result<(WordSelector, WordSubAnchor), String> {
+    let (sel_part, sub_part) = split_word_sub(body);
+    let sub = parse_word_sub(sub_part)?;
+    let selector = parse_word_selector(sel_part)?;
+    Ok((selector, sub))
+}
+
 fn parse_relative_components(s: &str) -> Result<(String, TimeAnchor, f64, TimeUnit), String> {
     let s = s.trim();
     if s.is_empty() {
@@ -130,6 +295,17 @@ fn parse_relative_components(s: &str) -> Result<(String, TimeAnchor, f64, TimeUn
             return Err("Empty reference id".to_string());
         }
         let rest = s[at_idx + 1..].trim();
+        // Word-level anchor: `vo@word:hello#2~end +0.2s`.
+        // (`get(..5)` — never slice raw bytes; ids may be non-ASCII.)
+        if rest.get(..5).map(|p| p.eq_ignore_ascii_case("word:")).unwrap_or(false) {
+            let body = rest.get(5..).unwrap_or("").trim();
+            if body.is_empty() {
+                return Err("Empty word selector after 'word:'".to_string());
+            }
+            let (sel_body, offset, offset_unit) = split_word_offset(body)?;
+            let (selector, sub) = parse_word_anchor(&sel_body)?;
+            return Ok((id, TimeAnchor::Word { selector, sub }, offset, offset_unit));
+        }
         // rest has format: <anchor>[ +- <offset><unit>]
         let mut split_pos = None;
         for (i, c) in rest.char_indices() {
@@ -255,6 +431,124 @@ mod tests {
             }
             _ => panic!("Expected until duration"),
         }
+    }
+
+    #[test]
+    fn test_parse_word_anchors() {
+        use crate::types::{WordSelector, WordSubAnchor};
+
+        // Bare word.
+        assert_eq!(
+            parse_time_value("vo@word:hello").unwrap(),
+            TimeValue::Relative {
+                reference_id: "vo".to_string(),
+                anchor: TimeAnchor::Word {
+                    selector: WordSelector::First("hello".to_string()),
+                    sub: WordSubAnchor::Start,
+                },
+                offset: 0.0,
+                offset_unit: TimeUnit::Seconds,
+            }
+        );
+
+        // Occurrence + sub-anchor + offset.
+        assert_eq!(
+            parse_time_value("vo@word:benchmark#2~end +0.2s").unwrap(),
+            TimeValue::Relative {
+                reference_id: "vo".to_string(),
+                anchor: TimeAnchor::Word {
+                    selector: WordSelector::Nth("benchmark".to_string(), 2),
+                    sub: WordSubAnchor::End,
+                },
+                offset: 0.2,
+                offset_unit: TimeUnit::Seconds,
+            }
+        );
+
+        // Hyphenated word keeps its hyphen (right-to-left offset scan).
+        assert_eq!(
+            parse_time_value("vo@word:new-engine").unwrap(),
+            TimeValue::Relative {
+                reference_id: "vo".to_string(),
+                anchor: TimeAnchor::Word {
+                    selector: WordSelector::First("new-engine".to_string()),
+                    sub: WordSubAnchor::Start,
+                },
+                offset: 0.0,
+                offset_unit: TimeUnit::Seconds,
+            }
+        );
+
+        // Trailing offset on a hyphenated word still splits.
+        assert_eq!(
+            parse_time_value("vo@word:new-engine +0.5s").unwrap(),
+            TimeValue::Relative {
+                reference_id: "vo".to_string(),
+                anchor: TimeAnchor::Word {
+                    selector: WordSelector::First("new-engine".to_string()),
+                    sub: WordSubAnchor::Start,
+                },
+                offset: 0.5,
+                offset_unit: TimeUnit::Seconds,
+            }
+        );
+
+        // Phrases, indices, #last, midpoints.
+        match parse_time_value("vo@word:\"new engine\"~50%").unwrap() {
+            TimeValue::Relative { anchor: TimeAnchor::Word { selector, sub }, .. } => {
+                assert_eq!(
+                    selector,
+                    WordSelector::Phrase(vec!["new".to_string(), "engine".to_string()])
+                );
+                assert_eq!(sub, WordSubAnchor::Frac(0.5));
+            }
+            other => panic!("expected word anchor, got {:?}", other),
+        }
+        match parse_time_value("vo@word:hello#last").unwrap() {
+            TimeValue::Relative { anchor: TimeAnchor::Word { selector, .. }, .. } => {
+                assert_eq!(selector, WordSelector::Last("hello".to_string()));
+            }
+            other => panic!("expected word anchor, got {:?}", other),
+        }
+        match parse_time_value("vo@word:12").unwrap() {
+            TimeValue::Relative { anchor: TimeAnchor::Word { selector, .. }, .. } => {
+                assert_eq!(selector, WordSelector::Index(12));
+            }
+            other => panic!("expected word anchor, got {:?}", other),
+        }
+
+        // until: with a word target.
+        match parse_duration_value("until:vo@word:\"and that's it\"~end | 0.4s").unwrap() {
+            DurationValue::Until { target_id, target_anchor, min_duration, .. } => {
+                assert_eq!(target_id, "vo");
+                match target_anchor {
+                    TimeAnchor::Word { selector, sub } => {
+                        assert_eq!(
+                            selector,
+                            WordSelector::Phrase(vec![
+                                "and".to_string(),
+                                "that's".to_string(),
+                                "it".to_string()
+                            ])
+                        );
+                        assert_eq!(sub, WordSubAnchor::End);
+                    }
+                    other => panic!("expected word anchor, got {:?}", other),
+                }
+                assert_eq!(
+                    min_duration,
+                    Some(TimeValue::Absolute { value: 0.4, unit: TimeUnit::Seconds })
+                );
+            }
+            _ => panic!("Expected until duration"),
+        }
+
+        // Malformed word selectors fail loudly.
+        assert!(parse_time_value("vo@word:").is_err());
+        assert!(parse_time_value("vo@word:\"unterminated").is_err());
+        assert!(parse_time_value("vo@word:hello#0").is_err());
+        assert!(parse_time_value("vo@word:0").is_err());
+        assert!(parse_time_value("vo@word:new engine").is_err());
     }
 
     #[test]

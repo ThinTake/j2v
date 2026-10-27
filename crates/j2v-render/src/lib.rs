@@ -52,8 +52,9 @@ pub use code_node::render_code_node;
 pub use compare_node::{compare_position, compare_vertical, render_compare_chrome};
 pub use context::{RenderContext, RenderSurfaceMode};
 pub use captions_node::{
-    active_cues, extract_vtt_words, inline_cues_to_runtime, load_file_cues, parse_captions,
-    parse_srt, parse_timestamp, parse_vtt, render_captions_node, resolve_cues, CaptionWord, Cue,
+    active_cues, bound_words_to_caption_words, extract_vtt_words, inline_cues_to_runtime,
+    load_file_cues, parse_captions, parse_srt, parse_timestamp, parse_vtt, render_captions_node,
+    resolve_cues, retime_cues_with_words, words_to_cues, CaptionWord, Cue,
 };
 pub use counter_node::{evaluate_counter_value, format_counter_number, render_counter_node};
 pub use waveform_node::{

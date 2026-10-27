@@ -1543,6 +1543,7 @@ pub fn paint_node(
                 font_registry,
                 paragraph_cache,
                 image_cache.base_dir(),
+                &resolved.node.words,
             );
         }
 
