@@ -4,12 +4,14 @@ import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
+import langcodes
 import numpy as np
 import onnxruntime as ort
 import soundfile as sf
 import soxr
+import uroman
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
@@ -23,6 +25,38 @@ app = FastAPI(title="MMS Forced Aligner Service")
 
 session: Optional[ort.InferenceSession] = None
 processor: Optional[AutoProcessor] = None
+urom: Optional[uroman.Uroman] = None
+
+
+def normalize_language_code(lang_query: Optional[str]) -> str:
+    """
+    Normalizes user-supplied language string to an ISO-639-3 three-letter code
+    for uroman, using langcodes and language-data.
+    Defaults to 'eng'.
+    """
+    if not lang_query or not lang_query.strip():
+        return "eng"
+    q = lang_query.strip().lower()
+    if q in ("en", "eng", "english"):
+        return "eng"
+    if q in ("hi", "hin", "hindi"):
+        return "hin"
+    try:
+        parsed = langcodes.Language.get(q)
+        if parsed.is_valid():
+            alpha3 = parsed.to_alpha3()
+            if alpha3:
+                return alpha3
+    except Exception:
+        pass
+    try:
+        parsed = langcodes.find(q)
+        alpha3 = parsed.to_alpha3()
+        if alpha3:
+            return alpha3
+    except Exception:
+        pass
+    return "eng"
 
 
 def resolve_processor() -> AutoProcessor:
@@ -95,8 +129,9 @@ class AlignResponse(BaseModel):
 
 @app.on_event("startup")
 def init():
-    global session, processor
+    global session, processor, urom
     processor = resolve_processor()
+    urom = uroman.Uroman()
 
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = int(os.getenv("OMP_NUM_THREADS", "4"))
@@ -119,6 +154,10 @@ def resample_to_16k_mono(audio_bytes: bytes) -> np.ndarray:
         data = np.mean(data, axis=1)
     if sr != 16000:
         data = soxr.resample(data, sr, 16000)
+    # Peak normalization to prevent clipping and stabilize logit emissions
+    max_val = np.max(np.abs(data))
+    if max_val > 1e-6:
+        data = (data / max_val * 0.95).astype(np.float32)
     return data.astype(np.float32)
 
 
@@ -154,10 +193,53 @@ def backtrack(trellis: np.ndarray, emission: np.ndarray, tokens: List[int], blan
     return path[::-1]
 
 
-def build_word_alignments(words: List[str], token_ids: List[int], path: List[Point], frame_rate_hz: float = 50.0) -> List[WordAlignment]:
+def prepare_word_tokens(words: List[str], iso_lang: str) -> Tuple[List[int], List[Tuple[str, Optional[int], Optional[int]]]]:
+    """
+    Romanizes words for non-Latin languages (e.g. Hindi, Bengali, Tamil, Arabic, etc.)
+    using uroman with ISO-639-3 language context, then encodes each word using the
+    MMS tokenizer. Retains token index ranges [start_idx, end_idx) mapped to the original words.
+    """
+    all_token_ids = []
+    word_ranges = []
+
+    for word in words:
+        # Strip outer punctuation for clean romanization
+        clean_w = re.sub(r"[^\w']", "", word)
+        if not clean_w:
+            word_ranges.append((word, None, None))
+            continue
+
+        # Romanize if uroman is initialized
+        if urom is not None:
+            rom = urom.romanize_string(clean_w, lcode=iso_lang)
+        else:
+            rom = clean_w
+
+        # Keep only valid MMS vocabulary characters (Latin lowercase a-z and apostrophe)
+        clean_rom = re.sub(r"[^a-z']", "", rom.lower())
+        tokens = processor.tokenizer.encode(clean_rom, add_special_tokens=False) if clean_rom else []
+
+        if not tokens:
+            word_ranges.append((word, None, None))
+            continue
+
+        s_idx = len(all_token_ids)
+        all_token_ids.extend(tokens)
+        e_idx = len(all_token_ids)
+        word_ranges.append((word, s_idx, e_idx))
+
+    return all_token_ids, word_ranges
+
+
+def build_word_alignments(
+    word_ranges: List[Tuple[str, Optional[int], Optional[int]]],
+    num_tokens: int,
+    path: List[Point],
+    frame_rate_hz: float = 50.0,
+) -> List[WordAlignment]:
     token_spans = {}
     for pt in path:
-        if 0 <= pt.token_index < len(token_ids):
+        if 0 <= pt.token_index < num_tokens:
             if pt.token_index not in token_spans:
                 token_spans[pt.token_index] = [pt.time_index, pt.time_index, [pt.score]]
             else:
@@ -167,19 +249,13 @@ def build_word_alignments(words: List[str], token_ids: List[int], path: List[Poi
                 entry[2].append(pt.score)
 
     alignments = []
-    token_cursor = 0
-    for word in words:
-        clean_word = re.sub(r"[^\w']", "", word).lower()
-        if not clean_word:
+    for word, s_idx, e_idx in word_ranges:
+        if s_idx is None or e_idx is None:
             continue
-        word_token_count = len(clean_word)
-        word_indices = range(token_cursor, token_cursor + word_token_count)
-        token_cursor += word_token_count
-
         w_starts = []
         w_ends = []
         w_scores = []
-        for idx in word_indices:
+        for idx in range(s_idx, e_idx):
             if idx in token_spans:
                 s_t, e_t, scs = token_spans[idx]
                 w_starts.append(s_t / frame_rate_hz)
@@ -216,6 +292,11 @@ def align_endpoint(req: AlignRequest):
     if not words or len(waveform) == 0:
         return AlignResponse(words=[], model=MODEL_ID)
 
+    iso_lang = normalize_language_code(req.lang)
+    token_ids, word_ranges = prepare_word_tokens(words, iso_lang)
+    if not token_ids:
+        return AlignResponse(words=[], model=MODEL_ID)
+
     inputs = processor(waveform, sampling_rate=16000, return_tensors="np")
     logits = session.run(None, {session.get_inputs()[0].name: inputs.input_values})[0][0]
 
@@ -223,15 +304,10 @@ def align_endpoint(req: AlignRequest):
     exp_logits = np.exp(logits - logits_max)
     log_probs = (logits - logits_max) - np.log(np.sum(exp_logits, axis=-1, keepdims=True))
 
-    clean_text = "".join(re.sub(r"[^\w']", "", w).lower() for w in words)
-    token_ids = processor.tokenizer.encode(clean_text, add_special_tokens=False)
-    if not token_ids:
-        return AlignResponse(words=[], model=MODEL_ID)
-
     blank_id = processor.tokenizer.pad_token_id or 0
     trellis = get_trellis(log_probs, token_ids, blank_id=blank_id)
     path = backtrack(trellis, log_probs, token_ids, blank_id=blank_id)
-    aligned_words = build_word_alignments(words, token_ids, path, frame_rate_hz=50.0)
+    aligned_words = build_word_alignments(word_ranges, len(token_ids), path, frame_rate_hz=50.0)
 
     return AlignResponse(words=aligned_words, model=MODEL_ID)
 

@@ -39,6 +39,10 @@
       <input type="file" id="audioInput" accept="audio/*">
     </div>
     <div class="group">
+      <label>Language (e.g. en, hi / hindi, es, fr, de, ja...)</label>
+      <input type="text" id="langInput" value="en" placeholder="e.g. en, hi, hindi, es, fr...">
+    </div>
+    <div class="group">
       <label>Reference Transcript</label>
       <textarea id="transcriptInput" placeholder="Enter transcript..."></textarea>
     </div>
@@ -65,6 +69,7 @@
   async function run() {
     const file = document.getElementById('audioInput').files[0];
     const text = document.getElementById('transcriptInput').value.trim();
+    const lang = document.getElementById('langInput').value.trim() || 'en';
     const btn = document.getElementById('btn');
     if (!file || !text) return alert("Audio file and text transcript required.");
 
@@ -82,7 +87,7 @@
       const res = await fetch("/align", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ audioWavBase64: b64, text: text, lang: "en" })
+        body: JSON.stringify({ audioWavBase64: b64, text: text, lang: lang })
       });
       if (!res.ok) throw new Error(await res.text());
       const data = await res.json();

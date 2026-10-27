@@ -16,6 +16,9 @@ RUN python -c "from transformers import AutoProcessor; AutoProcessor.from_pretra
     git lfs install && \
     git clone https://huggingface.co/onnx-community/mms-300m-1130-forced-aligner-ONNX
 
+# Multilingual romanizer & language code normalizer
+RUN pip install --no-cache-dir uroman langcodes language-data
+
 # Copy code and UI
 COPY server.py index.html ./
 
