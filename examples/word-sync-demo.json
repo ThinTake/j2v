@@ -1,11 +1,11 @@
 {
   "version": "1.0",
   "meta": {
-    "title": "Word-Level Narrator Sync Multi-Scene Showcase",
+    "title": "Word-Level Narrator Sync Production Showcase",
     "width": 1920,
     "height": 1080,
     "fps": 30,
-    "background": "#0b0f19"
+    "background": "#07090e"
   },
   "tts": {
     "defaultService": "supertonic",
@@ -25,24 +25,52 @@
   },
   "overlays": [
     {
-      "id": "global-watermark",
-      "tag": "text",
-      "content": "J2V ENGINE • FORCED ALIGNMENT",
+      "id": "global-header-bar",
+      "tag": "div",
       "style": {
         "position": "absolute",
-        "right": "80px",
-        "top": "50px",
-        "fontSize": "18px",
-        "fontWeight": "bold",
-        "color": "#64748b",
-        "letterSpacing": 2
-      }
+        "left": "0px",
+        "top": "0px",
+        "width": "1920px",
+        "height": "64px",
+        "backgroundColor": "#0b0f19ee",
+        "borderBottom": "1px solid #1e293b",
+        "display": "flex",
+        "flexDirection": "row",
+        "alignItems": "center",
+        "justifyContent": "spaceBetween",
+        "padding": "0px 48px"
+      },
+      "children": [
+        {
+          "id": "brand-logo",
+          "tag": "text",
+          "content": "J2V STUDIO • FORCED ALIGNMENT ENGINE",
+          "style": {
+            "fontSize": "16px",
+            "fontWeight": "bold",
+            "color": "#38bdf8",
+            "letterSpacing": 2
+          }
+        },
+        {
+          "id": "sys-status",
+          "tag": "text",
+          "content": "● 48kHz STEREO BUS • MMS-300m ONNX ONLINE",
+          "style": {
+            "fontSize": "14px",
+            "fontWeight": "bold",
+            "color": "#22c55e",
+            "letterSpacing": 1
+          }
+        }
+      ]
     }
   ],
   "scenes": [
     {
-      "id": "scene-1-kinetic-hero",
-      "background": "#0b0f19",
+      "id": "scene-1-cloud-dashboard",
+      "background": "#07090e",
       "transition": {
         "preset": "fade",
         "duration": "0.5s"
@@ -53,7 +81,7 @@
           "tag": "narrator",
           "start": "0.4s",
           "attrs": {
-            "text": "Welcome to the next generation of video synthesis with native Rust speed.",
+            "text": "Inside the production dashboard, our throughput reaches forty thousand requests per second, maintaining ninety-nine percent uptime with zero dropped packets.",
             "lang": "en",
             "voice": "M1",
             "pace": 1.0,
@@ -61,136 +89,444 @@
           }
         },
         {
-          "id": "s1-tag",
-          "tag": "text",
-          "start": "0s",
-          "duration": "until:vo1@end + 0.6s",
-          "content": "01 / KINETIC HERO HOOK",
-          "style": {
-            "position": "absolute",
-            "left": "120px",
-            "top": "80px",
-            "fontSize": "22px",
-            "fontWeight": "bold",
-            "color": "#38bdf8",
-            "letterSpacing": 3
-          }
-        },
-        {
-          "id": "s1-subtitle",
-          "tag": "text",
-          "start": "0.2s",
-          "duration": "until:vo1@end + 0.6s",
-          "content": "Real-time reactive word scope driven by forced alignment",
-          "style": {
-            "position": "absolute",
-            "left": "120px",
-            "top": "120px",
-            "fontSize": "28px",
-            "color": "#94a3b8"
-          }
-        },
-        {
-          "id": "s1-live-word-card",
+          "id": "s1-sidebar",
           "tag": "div",
-          "start": "vo1@start",
-          "duration": "until:vo1@end",
           "style": {
             "position": "absolute",
-            "left": "120px",
-            "top": "220px",
-            "width": "1100px",
-            "height": "220px",
-            "backgroundColor": "#131b2e",
+            "left": "48px",
+            "top": "96px",
+            "width": "220px",
+            "height": "860px",
+            "backgroundColor": "#0f172a",
             "border": "1px solid #1e293b",
-            "borderRadius": "16px",
-            "padding": "32px 48px",
+            "borderRadius": "14px",
+            "padding": "24px",
             "display": "flex",
             "flexDirection": "column",
-            "justifyContent": "center"
+            "gap": "16px"
           },
           "children": [
             {
-              "id": "s1-live-label",
+              "id": "s1-sb-header",
               "tag": "text",
-              "content": "SPOKEN WORD STREAM",
+              "content": "NAVIGATION",
               "style": {
-                "fontSize": "16px",
+                "fontSize": "12px",
                 "fontWeight": "bold",
                 "color": "#64748b",
                 "letterSpacing": 2,
-                "marginBottom": "12px"
+                "marginBottom": "8px"
               }
             },
             {
-              "id": "s1-live-word",
+              "id": "s1-sb-item1",
               "tag": "text",
-              "content": "={{ word.text }}",
-              "attrs": {
-                "audioId": "vo1"
-              },
+              "content": "◈ Overview",
               "style": {
-                "fontSize": "84px",
+                "fontSize": "16px",
                 "fontWeight": "bold",
                 "color": "#38bdf8",
-                "opacity": "={{ word.progress }}",
-                "transform": "={{ `translateY(${(1.0 - word.progress) * 16.0}px)` }}"
+                "padding": "8px 12px",
+                "backgroundColor": "#0284c722",
+                "borderRadius": "8px"
+              }
+            },
+            {
+              "id": "s1-sb-item2",
+              "tag": "text",
+              "content": "◇ Deployments",
+              "style": {
+                "fontSize": "16px",
+                "color": "#94a3b8",
+                "padding": "8px 12px"
+              }
+            },
+            {
+              "id": "s1-sb-item3",
+              "tag": "text",
+              "content": "◇ Metrics & Logs",
+              "style": {
+                "fontSize": "16px",
+                "color": "#94a3b8",
+                "padding": "8px 12px"
+              }
+            },
+            {
+              "id": "s1-sb-item4",
+              "tag": "text",
+              "content": "◇ Load Balancers",
+              "style": {
+                "fontSize": "16px",
+                "color": "#94a3b8",
+                "padding": "8px 12px"
+              }
+            },
+            {
+              "id": "s1-sb-item5",
+              "tag": "text",
+              "content": "◇ Security ACLs",
+              "style": {
+                "fontSize": "16px",
+                "color": "#94a3b8",
+                "padding": "8px 12px"
               }
             }
           ]
         },
         {
-          "id": "s1-rust-badge",
+          "id": "s1-top-banner",
           "tag": "div",
-          "triggerBy": "vo1@word:Rust",
-          "duration": "until:vo1@end + 0.8s",
+          "style": {
+            "position": "absolute",
+            "left": "296px",
+            "top": "96px",
+            "width": "1576px",
+            "height": "64px",
+            "backgroundColor": "#0f172a",
+            "border": "1px solid #1e293b",
+            "borderRadius": "14px",
+            "padding": "0px 24px",
+            "display": "flex",
+            "flexDirection": "row",
+            "alignItems": "center",
+            "justifyContent": "spaceBetween"
+          },
+          "children": [
+            {
+              "id": "s1-tb-title",
+              "tag": "text",
+              "content": "CLUSTER: prod-us-east-cluster-01 • ACTIVE TOPOLOGY",
+              "style": {
+                "fontSize": "18px",
+                "fontWeight": "bold",
+                "color": "#f8fafc",
+                "letterSpacing": 1
+              }
+            },
+            {
+              "id": "s1-tb-wave",
+              "tag": "waveform",
+              "start": "vo1@start",
+              "duration": "until:vo1@end",
+              "attrs": {
+                "audioId": "vo1",
+                "mode": "bars",
+                "color": "#38bdf8"
+              },
+              "style": {
+                "width": "300px",
+                "height": "36px"
+              }
+            }
+          ]
+        },
+        {
+          "id": "s1-card-throughput",
+          "tag": "div",
+          "style": {
+            "position": "absolute",
+            "left": "296px",
+            "top": "184px",
+            "width": "370px",
+            "height": "160px",
+            "backgroundColor": "#0f172a",
+            "border": "1px solid #1e293b",
+            "borderRadius": "14px",
+            "padding": "24px",
+            "display": "flex",
+            "flexDirection": "column",
+            "justifyContent": "spaceBetween"
+          },
+          "children": [
+            {
+              "id": "s1-ct-h",
+              "tag": "text",
+              "content": "INGRESS THROUGHPUT",
+              "style": { "fontSize": "13px", "fontWeight": "bold", "color": "#64748b", "letterSpacing": 1 }
+            },
+            {
+              "id": "s1-ct-val",
+              "tag": "text",
+              "content": "40,000 req/s",
+              "style": { "fontSize": "40px", "fontWeight": "bold", "color": "#f8fafc" }
+            },
+            {
+              "id": "s1-ct-sub",
+              "tag": "text",
+              "content": "+14.2% from baseline",
+              "style": { "fontSize": "14px", "fontWeight": "bold", "color": "#38bdf8" }
+            }
+          ]
+        },
+        {
+          "id": "s1-glow-throughput",
+          "tag": "div",
+          "triggerBy": "vo1@word:forty",
+          "duration": "until:vo1@word:requests~end + 0.5s",
+          "animationIn": {
+            "preset": "zoomIn",
+            "duration": "0.2s"
+          },
+          "animationOut": {
+            "preset": "fadeOut",
+            "duration": "0.3s"
+          },
+          "style": {
+            "position": "absolute",
+            "left": "294px",
+            "top": "182px",
+            "width": "374px",
+            "height": "164px",
+            "border": "3px solid #38bdf8",
+            "borderRadius": "16px",
+            "boxShadow": "0 0 25px #38bdf888"
+          }
+        },
+        {
+          "id": "s1-tooltip-throughput",
+          "tag": "div",
+          "triggerBy": "vo1@word:forty",
+          "duration": "until:vo1@word:requests~end + 0.5s",
           "animationIn": {
             "preset": "fadeInUp",
+            "duration": "0.25s"
+          },
+          "style": {
+            "position": "absolute",
+            "left": "340px",
+            "top": "360px",
+            "padding": "12px 20px",
+            "backgroundColor": "#0369a1",
+            "border": "1px solid #38bdf8",
+            "borderRadius": "8px"
+          },
+          "children": [
+            {
+              "id": "s1-tt-txt",
+              "tag": "text",
+              "content": "⚡ THROUGHPUT PEAK IDENTIFIED",
+              "style": { "fontSize": "14px", "fontWeight": "bold", "color": "#f0f9ff" }
+            }
+          ]
+        },
+        {
+          "id": "s1-card-uptime",
+          "tag": "div",
+          "style": {
+            "position": "absolute",
+            "left": "698px",
+            "top": "184px",
+            "width": "370px",
+            "height": "160px",
+            "backgroundColor": "#0f172a",
+            "border": "1px solid #1e293b",
+            "borderRadius": "14px",
+            "padding": "24px",
+            "display": "flex",
+            "flexDirection": "column",
+            "justifyContent": "spaceBetween"
+          },
+          "children": [
+            {
+              "id": "s1-cu-h",
+              "tag": "text",
+              "content": "CLUSTER AVAILABILITY",
+              "style": { "fontSize": "13px", "fontWeight": "bold", "color": "#64748b", "letterSpacing": 1 }
+            },
+            {
+              "id": "s1-cu-val",
+              "tag": "text",
+              "content": "99.98%",
+              "style": { "fontSize": "40px", "fontWeight": "bold", "color": "#f8fafc" }
+            },
+            {
+              "id": "s1-cu-sub",
+              "tag": "text",
+              "content": "SLA target: 99.90%",
+              "style": { "fontSize": "14px", "fontWeight": "bold", "color": "#22c55e" }
+            }
+          ]
+        },
+        {
+          "id": "s1-badge-uptime",
+          "tag": "div",
+          "triggerBy": "vo1@word:ninety-nine",
+          "duration": "until:vo1@end + 0.8s",
+          "animationIn": {
+            "preset": "bounceIn",
             "duration": "0.35s"
           },
           "style": {
             "position": "absolute",
-            "left": "120px",
-            "top": "480px",
-            "padding": "20px 32px",
+            "left": "950px",
+            "top": "196px",
+            "padding": "6px 14px",
             "backgroundColor": "#052e16",
-            "border": "2px solid #22c55e",
-            "borderRadius": "12px",
-            "display": "flex",
-            "flexDirection": "row",
-            "alignItems": "center"
+            "border": "1px solid #22c55e",
+            "borderRadius": "20px"
           },
           "children": [
             {
-              "id": "s1-rust-text",
+              "id": "s1-bu-t",
               "tag": "text",
-              "content": "🦀 NATIVE RUST ENGINE • 0ms INTERACTION",
-              "style": {
-                "fontSize": "28px",
-                "fontWeight": "bold",
-                "color": "#4ade80",
-                "letterSpacing": 1
-              }
+              "content": "✓ TARGET MET",
+              "style": { "fontSize": "12px", "fontWeight": "bold", "color": "#4ade80" }
             }
           ]
         },
         {
-          "id": "s1-waveform",
-          "tag": "waveform",
-          "start": "vo1@start",
-          "duration": "until:vo1@end",
-          "attrs": {
-            "audioId": "vo1",
-            "mode": "bars",
-            "color": "#38bdf888"
+          "id": "s1-card-latency",
+          "tag": "div",
+          "style": {
+            "position": "absolute",
+            "left": "1100px",
+            "top": "184px",
+            "width": "370px",
+            "height": "160px",
+            "backgroundColor": "#0f172a",
+            "border": "1px solid #1e293b",
+            "borderRadius": "14px",
+            "padding": "24px",
+            "display": "flex",
+            "flexDirection": "column",
+            "justifyContent": "spaceBetween"
+          },
+          "children": [
+            {
+              "id": "s1-cl-h",
+              "tag": "text",
+              "content": "P95 RESPONSE TIME",
+              "style": { "fontSize": "13px", "fontWeight": "bold", "color": "#64748b", "letterSpacing": 1 }
+            },
+            {
+              "id": "s1-cl-val",
+              "tag": "text",
+              "content": "11.4 ms",
+              "style": { "fontSize": "40px", "fontWeight": "bold", "color": "#f8fafc" }
+            },
+            {
+              "id": "s1-cl-sub",
+              "tag": "text",
+              "content": "-3.8ms vs last build",
+              "style": { "fontSize": "14px", "fontWeight": "bold", "color": "#a855f7" }
+            }
+          ]
+        },
+        {
+          "id": "s1-card-packets",
+          "tag": "div",
+          "style": {
+            "position": "absolute",
+            "left": "1502px",
+            "top": "184px",
+            "width": "370px",
+            "height": "160px",
+            "backgroundColor": "#0f172a",
+            "border": "1px solid #1e293b",
+            "borderRadius": "14px",
+            "padding": "24px",
+            "display": "flex",
+            "flexDirection": "column",
+            "justifyContent": "spaceBetween"
+          },
+          "children": [
+            {
+              "id": "s1-cp-h",
+              "tag": "text",
+              "content": "PACKET LOSS",
+              "style": { "fontSize": "13px", "fontWeight": "bold", "color": "#64748b", "letterSpacing": 1 }
+            },
+            {
+              "id": "s1-cp-val",
+              "tag": "text",
+              "content": "0.00%",
+              "style": { "fontSize": "40px", "fontWeight": "bold", "color": "#f8fafc" }
+            },
+            {
+              "id": "s1-cp-sub",
+              "tag": "text",
+              "content": "Zero packet discard",
+              "style": { "fontSize": "14px", "fontWeight": "bold", "color": "#10b981" }
+            }
+          ]
+        },
+        {
+          "id": "s1-badge-zero",
+          "tag": "div",
+          "triggerBy": "vo1@word:zero",
+          "duration": "until:vo1@end + 0.8s",
+          "animationIn": {
+            "preset": "fadeInDown",
+            "duration": "0.3s"
           },
           "style": {
             "position": "absolute",
-            "left": "120px",
-            "top": "580px",
-            "width": "600px",
-            "height": "70px"
-          }
+            "left": "1502px",
+            "top": "360px",
+            "width": "370px",
+            "padding": "12px 20px",
+            "backgroundColor": "#064e3b",
+            "border": "1px solid #10b981",
+            "borderRadius": "8px"
+          },
+          "children": [
+            {
+              "id": "s1-zero-msg",
+              "tag": "text",
+              "content": "🛡 AUDIT CONFIRMED: ZERO PACKETS DROPPED",
+              "style": { "fontSize": "13px", "fontWeight": "bold", "color": "#6ee7b7" }
+            }
+          ]
+        },
+        {
+          "id": "s1-logs-panel",
+          "tag": "div",
+          "style": {
+            "position": "absolute",
+            "left": "296px",
+            "top": "440px",
+            "width": "1576px",
+            "height": "380px",
+            "backgroundColor": "#0f172a",
+            "border": "1px solid #1e293b",
+            "borderRadius": "14px",
+            "padding": "24px 32px",
+            "display": "flex",
+            "flexDirection": "column",
+            "gap": "14px"
+          },
+          "children": [
+            {
+              "id": "s1-lp-header",
+              "tag": "text",
+              "content": "LIVE TELEMETRY STREAM & NODE TOPOLOGY",
+              "style": { "fontSize": "14px", "fontWeight": "bold", "color": "#64748b", "letterSpacing": 2 }
+            },
+            {
+              "id": "s1-log-1",
+              "tag": "text",
+              "content": "14:22:01.104 [INFO] node-east-01: Ingress rate 40,000 req/s established across 16 worker threads",
+              "style": { "fontSize": "16px", "fontFamily": "monospace", "color": "#38bdf8" }
+            },
+            {
+              "id": "s1-log-2",
+              "tag": "text",
+              "content": "14:22:01.320 [INFO] raft-consensus: Quorum committed in 1.4ms (99.98% availability guarantee held)",
+              "style": { "fontSize": "16px", "fontFamily": "monospace", "color": "#4ade80" }
+            },
+            {
+              "id": "s1-log-3",
+              "tag": "text",
+              "content": "14:22:01.590 [INFO] router: Network buffer 0 / 16384 bytes (0 dropped packets on edge interface)",
+              "style": { "fontSize": "16px", "fontFamily": "monospace", "color": "#94a3b8" }
+            },
+            {
+              "id": "s1-log-4",
+              "tag": "text",
+              "content": "14:22:01.812 [INFO] kernel: Zero-copy DMA transfers active; CPU idle 78.4%",
+              "style": { "fontSize": "16px", "fontFamily": "monospace", "color": "#cbd5e1" }
+            }
+          ]
         },
         {
           "id": "s1-captions",
@@ -205,11 +541,11 @@
           },
           "style": {
             "position": "absolute",
-            "left": "160px",
-            "top": "840px",
-            "width": "1600px",
-            "height": "120px",
-            "fontSize": "34px",
+            "left": "296px",
+            "top": "860px",
+            "width": "1576px",
+            "height": "90px",
+            "fontSize": "30px",
             "color": "#f8fafc",
             "textAlign": "center"
           }
@@ -217,10 +553,10 @@
       ]
     },
     {
-      "id": "scene-2-stepped-features",
-      "background": "#0b0f19",
+      "id": "scene-2-ide-walkthrough",
+      "background": "#07090e",
       "transition": {
-        "preset": "slideLeft",
+        "preset": "fade",
         "duration": "0.5s"
       },
       "nodes": [
@@ -229,7 +565,7 @@
           "tag": "narrator",
           "start": "0.4s",
           "attrs": {
-            "text": "First, design scenes in JSON. Next, bind visual nodes to exact words. Finally, render broadcast video in milliseconds.",
+            "text": "In our query pipeline, we first acquire the audio lock, compute word timings, and dispatch parallel workers to encode frames.",
             "lang": "en",
             "voice": "M1",
             "pace": 1.0,
@@ -237,234 +573,243 @@
           }
         },
         {
-          "id": "s2-tag",
-          "tag": "text",
-          "start": "0s",
-          "duration": "until:vo2@end + 0.8s",
-          "content": "02 / STEPPED PIPELINE SYNC",
-          "style": {
-            "position": "absolute",
-            "left": "120px",
-            "top": "80px",
-            "fontSize": "22px",
-            "fontWeight": "bold",
-            "color": "#a855f7",
-            "letterSpacing": 3
-          }
-        },
-        {
-          "id": "s2-title",
-          "tag": "text",
-          "start": "0.2s",
-          "duration": "until:vo2@end + 0.8s",
-          "content": "Elements dynamically triggered by spoken milestones",
-          "style": {
-            "position": "absolute",
-            "left": "120px",
-            "top": "120px",
-            "fontSize": "28px",
-            "color": "#94a3b8"
-          }
-        },
-        {
-          "id": "s2-card-1",
+          "id": "s2-ide-window",
           "tag": "div",
-          "triggerBy": "vo2@word:JSON",
-          "duration": "until:s2-card-2@start | 0.8s",
-          "animationIn": {
-            "preset": "fadeInLeft",
-            "duration": "0.3s"
-          },
-          "animationOut": {
-            "preset": "fadeOutLeft",
-            "duration": "0.25s"
-          },
           "style": {
             "position": "absolute",
-            "left": "120px",
-            "top": "240px",
-            "width": "850px",
-            "padding": "32px 40px",
-            "backgroundColor": "#1e1b4b",
-            "border": "2px solid #6366f1",
-            "borderRadius": "16px"
+            "left": "64px",
+            "top": "84px",
+            "width": "1792px",
+            "height": "860px",
+            "backgroundColor": "#0f172a",
+            "border": "1px solid #334155",
+            "borderRadius": "16px",
+            "display": "flex",
+            "flexDirection": "column"
           },
           "children": [
             {
-              "id": "s2-c1-num",
-              "tag": "text",
-              "content": "STEP 01",
+              "id": "s2-ide-titlebar",
+              "tag": "div",
               "style": {
-                "fontSize": "16px",
-                "fontWeight": "bold",
-                "color": "#818cf8",
-                "letterSpacing": 2,
-                "marginBottom": "8px"
-              }
+                "height": "48px",
+                "backgroundColor": "#1e293b",
+                "borderBottom": "1px solid #334155",
+                "borderTopLeftRadius": "16px",
+                "borderTopRightRadius": "16px",
+                "padding": "0px 20px",
+                "display": "flex",
+                "flexDirection": "row",
+                "alignItems": "center",
+                "justifyContent": "spaceBetween"
+              },
+              "children": [
+                {
+                  "id": "s2-ide-dots",
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "row",
+                    "gap": "8px"
+                  },
+                  "children": [
+                    { "id": "dot-r", "tag": "div", "style": { "width": "12px", "height": "12px", "borderRadius": "6px", "backgroundColor": "#ef4444" } },
+                    { "id": "dot-y", "tag": "div", "style": { "width": "12px", "height": "12px", "borderRadius": "6px", "backgroundColor": "#f59e0b" } },
+                    { "id": "dot-g", "tag": "div", "style": { "width": "12px", "height": "12px", "borderRadius": "6px", "backgroundColor": "#10b981" } }
+                  ]
+                },
+                {
+                  "id": "s2-tab-active",
+                  "tag": "text",
+                  "content": "crates/j2v-render/src/pipeline.rs — Visual Studio Code",
+                  "style": { "fontSize": "14px", "fontWeight": "bold", "color": "#cbd5e1" }
+                },
+                {
+                  "id": "s2-ide-badge",
+                  "tag": "text",
+                  "content": "RUST-ANALYZER: READY",
+                  "style": { "fontSize": "12px", "color": "#22c55e", "fontWeight": "bold" }
+                }
+              ]
             },
             {
-              "id": "s2-c1-h",
-              "tag": "text",
-              "content": "Declarative JSON Schema",
+              "id": "s2-ide-body",
+              "tag": "div",
               "style": {
-                "fontSize": "40px",
-                "fontWeight": "bold",
-                "color": "#ffffff",
-                "marginBottom": "8px"
-              }
-            },
-            {
-              "id": "s2-c1-p",
-              "tag": "text",
-              "content": "Fully-typed scenes, styles, audio tracks, and transitions without DOM overhead.",
-              "style": {
-                "fontSize": "24px",
-                "color": "#cbd5e1"
-              }
+                "flexGrow": 1,
+                "display": "flex",
+                "flexDirection": "row"
+              },
+              "children": [
+                {
+                  "id": "s2-ide-tree",
+                  "tag": "div",
+                  "style": {
+                    "width": "280px",
+                    "backgroundColor": "#090d16",
+                    "borderRight": "1px solid #1e293b",
+                    "padding": "24px 20px",
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "14px"
+                  },
+                  "children": [
+                    { "id": "t-root", "tag": "text", "content": "▾ J2V-ENGINE", "style": { "fontSize": "13px", "fontWeight": "bold", "color": "#64748b" } },
+                    { "id": "t-c1", "tag": "text", "content": "  ▾ crates", "style": { "fontSize": "14px", "color": "#94a3b8" } },
+                    { "id": "t-c2", "tag": "text", "content": "    ▾ j2v-timeline", "style": { "fontSize": "14px", "color": "#94a3b8" } },
+                    { "id": "t-c3", "tag": "text", "content": "    ▾ j2v-audio", "style": { "fontSize": "14px", "color": "#94a3b8" } },
+                    { "id": "t-c4", "tag": "text", "content": "    ▾ j2v-render", "style": { "fontSize": "14px", "color": "#38bdf8", "fontWeight": "bold" } },
+                    { "id": "t-f1", "tag": "text", "content": "      ▸ pipeline.rs", "style": { "fontSize": "14px", "color": "#38bdf8", "fontWeight": "bold" } },
+                    { "id": "t-f2", "tag": "text", "content": "      ▸ context.rs", "style": { "fontSize": "14px", "color": "#64748b" } },
+                    { "id": "t-f3", "tag": "text", "content": "      ▸ yuv.rs", "style": { "fontSize": "14px", "color": "#64748b" } }
+                  ]
+                },
+                {
+                  "id": "s2-ide-editor",
+                  "tag": "div",
+                  "style": {
+                    "flexGrow": 1,
+                    "padding": "32px 48px",
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "16px"
+                  },
+                  "children": [
+                    {
+                      "id": "s2-code-1",
+                      "tag": "text",
+                      "content": "01  pub fn render_timeline(project: &Project, timeline: &ResolvedProject) -> Result<()> {",
+                      "style": { "fontSize": "20px", "fontFamily": "monospace", "color": "#f8fafc" }
+                    },
+                    {
+                      "id": "s2-code-2",
+                      "tag": "text",
+                      "content": "02      // Step 1: Thread-safe 48kHz audio mix bus acquisition",
+                      "style": { "fontSize": "20px", "fontFamily": "monospace", "color": "#64748b" }
+                    },
+                    {
+                      "id": "s2-code-3",
+                      "tag": "text",
+                      "content": "03      let audio_lock = project.audio_bus.acquire_lock()?;",
+                      "style": { "fontSize": "20px", "fontFamily": "monospace", "color": "#a5f3fc" }
+                    },
+                    {
+                      "id": "s2-code-4",
+                      "tag": "text",
+                      "content": "04      ",
+                      "style": { "fontSize": "20px", "fontFamily": "monospace", "color": "#f8fafc" }
+                    },
+                    {
+                      "id": "s2-code-5",
+                      "tag": "text",
+                      "content": "05      // Step 2: Extract sample-accurate word boundaries via forced aligner",
+                      "style": { "fontSize": "20px", "fontFamily": "monospace", "color": "#64748b" }
+                    },
+                    {
+                      "id": "s2-code-6",
+                      "tag": "text",
+                      "content": "06      let word_timings = aligner.extract_spans(&audio_lock, &narrator_text)?;",
+                      "style": { "fontSize": "20px", "fontFamily": "monospace", "color": "#fef08a" }
+                    },
+                    {
+                      "id": "s2-code-7",
+                      "tag": "text",
+                      "content": "07      ",
+                      "style": { "fontSize": "20px", "fontFamily": "monospace", "color": "#f8fafc" }
+                    },
+                    {
+                      "id": "s2-code-8",
+                      "tag": "text",
+                      "content": "08      // Step 3: Spawn parallel Skia raster workers feeding memory pipe",
+                      "style": { "fontSize": "20px", "fontFamily": "monospace", "color": "#64748b" }
+                    },
+                    {
+                      "id": "s2-code-9",
+                      "tag": "text",
+                      "content": "09      let pool = ParallelWorkerPool::new(num_cpus::get());",
+                      "style": { "fontSize": "20px", "fontFamily": "monospace", "color": "#bbf7d0" }
+                    },
+                    {
+                      "id": "s2-code-10",
+                      "tag": "text",
+                      "content": "10      pool.dispatch_workers(&timeline, &word_timings, &ffmpeg_pipe)?;",
+                      "style": { "fontSize": "20px", "fontFamily": "monospace", "color": "#4ade80" }
+                    },
+                    {
+                      "id": "s2-code-11",
+                      "tag": "text",
+                      "content": "11  }",
+                      "style": { "fontSize": "20px", "fontFamily": "monospace", "color": "#f8fafc" }
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
         {
-          "id": "s2-card-2",
+          "id": "s2-callout-lock",
           "tag": "div",
-          "triggerBy": "vo2@word:words",
-          "duration": "until:s2-card-3@start | 0.8s",
-          "animationIn": {
-            "preset": "fadeInLeft",
-            "duration": "0.3s"
-          },
-          "animationOut": {
-            "preset": "fadeOutLeft",
-            "duration": "0.25s"
-          },
+          "triggerBy": "vo2@word:lock",
+          "duration": "until:s2-callout-timings@start | 0.8s",
+          "animationIn": { "preset": "fadeInLeft", "duration": "0.25s" },
           "style": {
             "position": "absolute",
-            "left": "120px",
+            "left": "960px",
             "top": "240px",
-            "width": "850px",
-            "padding": "32px 40px",
-            "backgroundColor": "#3b0764",
-            "border": "2px solid #a855f7",
-            "borderRadius": "16px"
+            "padding": "12px 24px",
+            "backgroundColor": "#083344",
+            "border": "2px solid #06b6d4",
+            "borderRadius": "8px"
           },
           "children": [
-            {
-              "id": "s2-c2-num",
-              "tag": "text",
-              "content": "STEP 02",
-              "style": {
-                "fontSize": "16px",
-                "fontWeight": "bold",
-                "color": "#c084fc",
-                "letterSpacing": 2,
-                "marginBottom": "8px"
-              }
-            },
-            {
-              "id": "s2-c2-h",
-              "tag": "text",
-              "content": "Word-Level Alignment Binding",
-              "style": {
-                "fontSize": "40px",
-                "fontWeight": "bold",
-                "color": "#ffffff",
-                "marginBottom": "8px"
-              }
-            },
-            {
-              "id": "s2-c2-p",
-              "tag": "text",
-              "content": "Topological DAG binds graphics to exact audio phonemes via forced alignment.",
-              "style": {
-                "fontSize": "24px",
-                "color": "#cbd5e1"
-              }
-            }
+            { "id": "c-l-t", "tag": "text", "content": "🔒 AUDIO MUTEX LOCKED (0 contention)", "style": { "fontSize": "15px", "fontWeight": "bold", "color": "#67e8f9" } }
           ]
         },
         {
-          "id": "s2-card-3",
+          "id": "s2-callout-timings",
           "tag": "div",
-          "triggerBy": "vo2@word:render",
-          "duration": "until:vo2@end + 0.8s",
-          "animationIn": {
-            "preset": "fadeInLeft",
-            "duration": "0.3s"
-          },
+          "triggerBy": "vo2@word:timings",
+          "duration": "until:s2-term-output@start | 0.8s",
+          "animationIn": { "preset": "fadeInLeft", "duration": "0.25s" },
           "style": {
             "position": "absolute",
-            "left": "120px",
-            "top": "240px",
-            "width": "850px",
-            "padding": "32px 40px",
-            "backgroundColor": "#022c22",
-            "border": "2px solid #10b981",
-            "borderRadius": "16px"
+            "left": "1040px",
+            "top": "340px",
+            "padding": "12px 24px",
+            "backgroundColor": "#422006",
+            "border": "2px solid #eab308",
+            "borderRadius": "8px"
           },
           "children": [
-            {
-              "id": "s2-c3-num",
-              "tag": "text",
-              "content": "STEP 03",
-              "style": {
-                "fontSize": "16px",
-                "fontWeight": "bold",
-                "color": "#34d399",
-                "letterSpacing": 2,
-                "marginBottom": "8px"
-              }
-            },
-            {
-              "id": "s2-c3-h",
-              "tag": "text",
-              "content": "Zero-Copy FFmpeg Streaming",
-              "style": {
-                "fontSize": "40px",
-                "fontWeight": "bold",
-                "color": "#ffffff",
-                "marginBottom": "8px"
-              }
-            },
-            {
-              "id": "s2-c3-p",
-              "tag": "text",
-              "content": "Parallel Skia workers push planar YUV straight to NVENC/AMF/QSV hardware.",
-              "style": {
-                "fontSize": "24px",
-                "color": "#cbd5e1"
-              }
-            }
+            { "id": "c-t-t", "tag": "text", "content": "✓ FORCED ALIGNER: 20 TOKENS RESOLVED", "style": { "fontSize": "15px", "fontWeight": "bold", "color": "#fde047" } }
           ]
         },
         {
-          "id": "s2-phrase-banner",
+          "id": "s2-term-output",
           "tag": "div",
-          "triggerBy": "vo2@word:\"broadcast video\"~end + 0.1s",
+          "triggerBy": "vo2@word:parallel",
           "duration": "until:vo2@end + 0.8s",
-          "animationIn": {
-            "preset": "fadeInUp",
-            "duration": "0.3s"
-          },
+          "animationIn": { "preset": "fadeInUp", "duration": "0.3s" },
           "style": {
             "position": "absolute",
-            "left": "120px",
-            "top": "540px",
-            "padding": "16px 28px",
-            "backgroundColor": "#451a03",
-            "border": "1px solid #f59e0b",
-            "borderRadius": "10px"
+            "left": "380px",
+            "top": "560px",
+            "width": "1440px",
+            "height": "220px",
+            "backgroundColor": "#020617",
+            "border": "2px solid #22c55e",
+            "borderRadius": "12px",
+            "padding": "20px 28px",
+            "display": "flex",
+            "flexDirection": "column",
+            "gap": "10px"
           },
           "children": [
-            {
-              "id": "s2-banner-text",
-              "tag": "text",
-              "content": "⚡ PHRASE SYNC: BROADCAST-READY 60 FPS",
-              "style": {
-                "fontSize": "24px",
-                "fontWeight": "bold",
-                "color": "#fbbf24"
-              }
-            }
+            { "id": "to-h", "tag": "text", "content": "TERMINAL: NVENC ACCELERATED STREAM OUTPUT", "style": { "fontSize": "13px", "fontWeight": "bold", "color": "#4ade80", "letterSpacing": 1 } },
+            { "id": "to-1", "tag": "text", "content": "[worker pool] 16 worker threads initialized; planar YUV 4:2:0 pipe ready", "style": { "fontSize": "16px", "fontFamily": "monospace", "color": "#86efac" } },
+            { "id": "to-2", "tag": "text", "content": "[encoder] Streaming frames 0..1096 directly into FFmpeg stdin via OS memory pipe (zero disk I/O)", "style": { "fontSize": "16px", "fontFamily": "monospace", "color": "#f8fafc" } },
+            { "id": "to-3", "tag": "text", "content": "[render] Average throughput: 60.0 fps (1.0x realtime preview rate)", "style": { "fontSize": "16px", "fontFamily": "monospace", "color": "#38bdf8" } }
           ]
         },
         {
@@ -475,16 +820,16 @@
           "attrs": {
             "audioId": "vo2",
             "wordHighlight": true,
-            "highlightColor": "#a855f7",
+            "highlightColor": "#eab308",
             "maxLines": 2
           },
           "style": {
             "position": "absolute",
-            "left": "160px",
-            "top": "840px",
-            "width": "1600px",
-            "height": "120px",
-            "fontSize": "34px",
+            "left": "380px",
+            "top": "860px",
+            "width": "1440px",
+            "height": "90px",
+            "fontSize": "30px",
             "color": "#f8fafc",
             "textAlign": "center"
           }
@@ -492,8 +837,8 @@
       ]
     },
     {
-      "id": "scene-3-developer-workflow",
-      "background": "#0b0f19",
+      "id": "scene-3-mobile-checkout",
+      "background": "#07090e",
       "transition": {
         "preset": "fade",
         "duration": "0.5s"
@@ -504,7 +849,7 @@
           "tag": "narrator",
           "start": "0.4s",
           "attrs": {
-            "text": "Execute the render command to trigger the aligner and save the sidecar cache.",
+            "text": "Shoppers simply click the promo banner, apply a twenty dollar discount, and authenticate checkout in one tap.",
             "lang": "en",
             "voice": "M1",
             "pace": 1.0,
@@ -512,149 +857,243 @@
           }
         },
         {
-          "id": "s3-tag",
-          "tag": "text",
-          "start": "0s",
-          "duration": "until:vo3@end + 0.8s",
-          "content": "03 / DISAMBIGUATION & CACHING",
-          "style": {
-            "position": "absolute",
-            "left": "120px",
-            "top": "80px",
-            "fontSize": "22px",
-            "fontWeight": "bold",
-            "color": "#10b981",
-            "letterSpacing": 3
-          }
-        },
-        {
-          "id": "s3-title",
-          "tag": "text",
-          "start": "0.2s",
-          "duration": "until:vo3@end + 0.8s",
-          "content": "Sub-word disambiguation with duplicate selector matching",
-          "style": {
-            "position": "absolute",
-            "left": "120px",
-            "top": "120px",
-            "fontSize": "28px",
-            "color": "#94a3b8"
-          }
-        },
-        {
-          "id": "s3-terminal",
+          "id": "s3-phone-frame",
           "tag": "div",
-          "start": "vo3@start",
-          "duration": "until:vo3@end + 0.8s",
           "style": {
             "position": "absolute",
-            "left": "120px",
-            "top": "220px",
-            "width": "1100px",
-            "height": "360px",
-            "backgroundColor": "#030712",
-            "border": "1px solid #374151",
-            "borderRadius": "14px",
-            "padding": "24px 32px",
+            "left": "140px",
+            "top": "90px",
+            "width": "480px",
+            "height": "860px",
+            "backgroundColor": "#0f172a",
+            "border": "4px solid #334155",
+            "borderRadius": "40px",
+            "padding": "24px",
             "display": "flex",
-            "flexDirection": "column"
+            "flexDirection": "column",
+            "justifyContent": "spaceBetween"
           },
           "children": [
             {
-              "id": "s3-term-dots",
+              "id": "s3-phone-status",
               "tag": "div",
               "style": {
                 "display": "flex",
                 "flexDirection": "row",
-                "gap": "10px",
-                "marginBottom": "20px"
+                "justifyContent": "spaceBetween",
+                "alignItems": "center"
               },
               "children": [
-                {
-                  "id": "dot-red",
-                  "tag": "div",
-                  "style": { "width": "14px", "height": "14px", "borderRadius": "7px", "backgroundColor": "#ef4444" }
-                },
-                {
-                  "id": "dot-yellow",
-                  "tag": "div",
-                  "style": { "width": "14px", "height": "14px", "borderRadius": "7px", "backgroundColor": "#f59e0b" }
-                },
-                {
-                  "id": "dot-green",
-                  "tag": "div",
-                  "style": { "width": "14px", "height": "14px", "borderRadius": "7px", "backgroundColor": "#10b981" }
-                }
+                { "id": "ph-time", "tag": "text", "content": "9:41", "style": { "fontSize": "16px", "fontWeight": "bold", "color": "#f8fafc" } },
+                { "id": "ph-icons", "tag": "text", "content": "5G 100%", "style": { "fontSize": "14px", "fontWeight": "bold", "color": "#f8fafc" } }
               ]
             },
             {
-              "id": "s3-term-line1",
+              "id": "s3-phone-title",
               "tag": "text",
-              "content": "$ j2v render examples/project.json -o out.mp4",
-              "style": {
-                "fontSize": "26px",
-                "fontFamily": "monospace",
-                "color": "#f8fafc",
-                "marginBottom": "16px"
-              }
+              "content": "ORDER REVIEW",
+              "style": { "fontSize": "22px", "fontWeight": "bold", "color": "#f8fafc", "textAlign": "center" }
             },
             {
-              "id": "s3-badge-aligner",
+              "id": "s3-prod-card",
               "tag": "div",
-              "triggerBy": "vo3@word:the#2",
-              "duration": "until:s3-badge-cache@start | 0.8s",
-              "animationIn": {
-                "preset": "fadeInUp",
-                "duration": "0.25s"
-              },
               "style": {
-                "alignSelf": "flexStart",
-                "padding": "12px 20px",
-                "backgroundColor": "#451a03",
-                "border": "1px solid #f59e0b",
-                "borderRadius": "8px",
-                "marginBottom": "12px"
+                "padding": "20px",
+                "backgroundColor": "#1e293b",
+                "borderRadius": "16px",
+                "display": "flex",
+                "flexDirection": "column",
+                "gap": "8px"
               },
               "children": [
-                {
-                  "id": "s3-align-msg",
-                  "tag": "text",
-                  "content": "[align] POST http://127.0.0.1:7799/align (MMS-300m ONNX)",
-                  "style": {
-                    "fontSize": "20px",
-                    "fontFamily": "monospace",
-                    "color": "#fde68a"
-                  }
-                }
+                { "id": "prod-h", "tag": "text", "content": "J2V Studio Pro License", "style": { "fontSize": "20px", "fontWeight": "bold", "color": "#ffffff" } },
+                { "id": "prod-desc", "tag": "text", "content": "Full video engine & local TTS cluster", "style": { "fontSize": "14px", "color": "#94a3b8" } },
+                { "id": "prod-orig-price", "tag": "text", "content": "$89.00 USD", "style": { "fontSize": "24px", "fontWeight": "bold", "color": "#38bdf8" } }
               ]
             },
             {
-              "id": "s3-badge-cache",
+              "id": "s3-promo-box",
               "tag": "div",
-              "triggerBy": "vo3@word:the#3",
-              "duration": "until:vo3@end + 0.8s",
-              "animationIn": {
-                "preset": "fadeInUp",
-                "duration": "0.25s"
-              },
               "style": {
-                "alignSelf": "flexStart",
-                "padding": "12px 20px",
-                "backgroundColor": "#022c22",
-                "border": "1px solid #10b981",
-                "borderRadius": "8px"
+                "padding": "16px 20px",
+                "backgroundColor": "#1e293b",
+                "border": "1px dashed #64748b",
+                "borderRadius": "12px",
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "center"
               },
               "children": [
-                {
-                  "id": "s3-cache-msg",
-                  "tag": "text",
-                  "content": "✓ Wrote sidecar: .words.json (100% cache hits on next run)",
-                  "style": {
-                    "fontSize": "20px",
-                    "fontFamily": "monospace",
-                    "color": "#6ee7b7"
-                  }
-                }
+                { "id": "promo-lbl", "tag": "text", "content": "PROMO CODE:", "style": { "fontSize": "14px", "fontWeight": "bold", "color": "#94a3b8" } },
+                { "id": "promo-code-val", "tag": "text", "content": "FALL20", "style": { "fontSize": "16px", "fontWeight": "bold", "color": "#facc15" } }
+              ]
+            },
+            {
+              "id": "s3-discount-badge",
+              "tag": "div",
+              "triggerBy": "vo3@word:twenty",
+              "duration": "until:vo3@end + 0.8s",
+              "animationIn": { "preset": "fadeInUp", "duration": "0.25s" },
+              "style": {
+                "padding": "12px 18px",
+                "backgroundColor": "#052e16",
+                "border": "1px solid #22c55e",
+                "borderRadius": "10px",
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween"
+              },
+              "children": [
+                { "id": "disc-label", "tag": "text", "content": "COUPON APPLIED:", "style": { "fontSize": "14px", "fontWeight": "bold", "color": "#4ade80" } },
+                { "id": "disc-amt", "tag": "text", "content": "-$20.00 USD", "style": { "fontSize": "16px", "fontWeight": "bold", "color": "#4ade80" } }
+              ]
+            },
+            {
+              "id": "s3-total-box",
+              "tag": "div",
+              "style": {
+                "padding": "16px 20px",
+                "backgroundColor": "#1e293b",
+                "borderRadius": "12px",
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "center"
+              },
+              "children": [
+                { "id": "tot-lbl", "tag": "text", "content": "TOTAL DUE:", "style": { "fontSize": "16px", "fontWeight": "bold", "color": "#f8fafc" } },
+                { "id": "tot-val", "tag": "text", "content": "$69.00 USD", "style": { "fontSize": "26px", "fontWeight": "bold", "color": "#22c55e" } }
+              ]
+            },
+            {
+              "id": "s3-apple-pay-btn",
+              "tag": "div",
+              "style": {
+                "height": "64px",
+                "backgroundColor": "#ffffff",
+                "borderRadius": "32px",
+                "display": "flex",
+                "justifyContent": "center",
+                "alignItems": "center"
+              },
+              "children": [
+                { "id": "ap-text", "tag": "text", "content": "Pay with  Pay", "style": { "fontSize": "22px", "fontWeight": "bold", "color": "#000000" } }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "s3-cursor-click",
+          "tag": "div",
+          "triggerBy": "vo3@word:click",
+          "duration": "until:vo3@word:twenty | 0.8s",
+          "animationIn": { "preset": "fadeIn", "duration": "0.2s" },
+          "style": {
+            "position": "absolute",
+            "left": "560px",
+            "top": "460px",
+            "padding": "8px 16px",
+            "backgroundColor": "#facc15",
+            "borderRadius": "20px"
+          },
+          "children": [
+            { "id": "cur-txt", "tag": "text", "content": "👆 CLICK", "style": { "fontSize": "16px", "fontWeight": "bold", "color": "#000000" } }
+          ]
+        },
+        {
+          "id": "s3-auth-toast",
+          "tag": "div",
+          "triggerBy": "vo3@word:one",
+          "duration": "until:vo3@end + 0.8s",
+          "animationIn": { "preset": "zoomIn", "duration": "0.3s" },
+          "style": {
+            "position": "absolute",
+            "left": "170px",
+            "top": "680px",
+            "width": "420px",
+            "padding": "20px",
+            "backgroundColor": "#022c22",
+            "border": "2px solid #22c55e",
+            "borderRadius": "16px",
+            "display": "flex",
+            "flexDirection": "row",
+            "alignItems": "center",
+            "gap": "16px"
+          },
+          "children": [
+            { "id": "toast-icon", "tag": "text", "content": "✓", "style": { "fontSize": "32px", "fontWeight": "bold", "color": "#4ade80" } },
+            {
+              "id": "toast-box",
+              "tag": "div",
+              "style": { "display": "flex", "flexDirection": "column" },
+              "children": [
+                { "id": "t-1", "tag": "text", "content": "BIOMETRIC AUTH PASSED", "style": { "fontSize": "16px", "fontWeight": "bold", "color": "#f8fafc" } },
+                { "id": "t-2", "tag": "text", "content": "Instant license key generated", "style": { "fontSize": "13px", "color": "#86efac" } }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "s3-benefits-panel",
+          "tag": "div",
+          "style": {
+            "position": "absolute",
+            "left": "700px",
+            "top": "160px",
+            "width": "1140px",
+            "height": "660px",
+            "display": "flex",
+            "flexDirection": "column",
+            "gap": "28px"
+          },
+          "children": [
+            {
+              "id": "ben-title",
+              "tag": "text",
+              "content": "REAL-WORLD APP USE CASE: CONVERSION PIPELINE",
+              "style": { "fontSize": "22px", "fontWeight": "bold", "color": "#facc15", "letterSpacing": 2 }
+            },
+            {
+              "id": "b-c1",
+              "tag": "div",
+              "style": {
+                "padding": "32px",
+                "backgroundColor": "#0f172a",
+                "border": "1px solid #1e293b",
+                "borderRadius": "16px"
+              },
+              "children": [
+                { "id": "bc1-h", "tag": "text", "content": "01. Dynamic Token Highlighting", "style": { "fontSize": "28px", "fontWeight": "bold", "color": "#ffffff", "marginBottom": "8px" } },
+                { "id": "bc1-p", "tag": "text", "content": "UI actions occur exactly on the verb ('click'), maintaining viewer eye focus without awkward lag.", "style": { "fontSize": "18px", "color": "#94a3b8" } }
+              ]
+            },
+            {
+              "id": "b-c2",
+              "tag": "div",
+              "style": {
+                "padding": "32px",
+                "backgroundColor": "#0f172a",
+                "border": "1px solid #1e293b",
+                "borderRadius": "16px"
+              },
+              "children": [
+                { "id": "bc2-h", "tag": "text", "content": "02. Numeric Value State Transition", "style": { "fontSize": "28px", "fontWeight": "bold", "color": "#ffffff", "marginBottom": "8px" } },
+                { "id": "bc2-p", "tag": "text", "content": "Price drops from $89 to $69 synchronized with the word 'twenty', simulating live interaction.", "style": { "fontSize": "18px", "color": "#94a3b8" } }
+              ]
+            },
+            {
+              "id": "b-c3",
+              "tag": "div",
+              "style": {
+                "padding": "32px",
+                "backgroundColor": "#0f172a",
+                "border": "1px solid #1e293b",
+                "borderRadius": "16px"
+              },
+              "children": [
+                { "id": "bc3-h", "tag": "text", "content": "03. Audio-Driven Flow Automation", "style": { "fontSize": "28px", "fontWeight": "bold", "color": "#ffffff", "marginBottom": "8px" } },
+                { "id": "bc3-p", "tag": "text", "content": "If the narrator pace changes or re-records, all UI animations and click events shift automatically.", "style": { "fontSize": "18px", "color": "#94a3b8" } }
               ]
             }
           ]
@@ -667,16 +1106,16 @@
           "attrs": {
             "audioId": "vo3",
             "wordHighlight": true,
-            "highlightColor": "#10b981",
+            "highlightColor": "#facc15",
             "maxLines": 2
           },
           "style": {
             "position": "absolute",
-            "left": "160px",
-            "top": "840px",
-            "width": "1600px",
-            "height": "120px",
-            "fontSize": "34px",
+            "left": "700px",
+            "top": "860px",
+            "width": "1140px",
+            "height": "90px",
+            "fontSize": "30px",
             "color": "#f8fafc",
             "textAlign": "center"
           }
@@ -684,19 +1123,15 @@
       ]
     },
     {
-      "id": "scene-4-performance-stats",
-      "background": "#0b0f19",
-      "transition": {
-        "preset": "slideUp",
-        "duration": "0.5s"
-      },
+      "id": "scene-4-benchmark-table",
+      "background": "#07090e",
       "nodes": [
         {
           "id": "vo4",
           "tag": "narrator",
           "start": "0.4s",
           "attrs": {
-            "text": "Rendering hits sixty frames per second with eighty percent less CPU memory.",
+            "text": "Compared to legacy engines, J2V delivers six times higher throughput, cuts compute costs by eighty percent, and guarantees millisecond alignment accuracy.",
             "lang": "en",
             "voice": "M1",
             "pace": 1.0,
@@ -704,171 +1139,149 @@
           }
         },
         {
-          "id": "s4-tag",
-          "tag": "text",
-          "start": "0s",
-          "duration": "until:vo4@end + 0.8s",
-          "content": "04 / PERFORMANCE METRICS",
-          "style": {
-            "position": "absolute",
-            "left": "120px",
-            "top": "80px",
-            "fontSize": "22px",
-            "fontWeight": "bold",
-            "color": "#f43f5e",
-            "letterSpacing": 3
-          }
-        },
-        {
-          "id": "s4-title",
-          "tag": "text",
-          "start": "0.2s",
-          "duration": "until:vo4@end + 0.8s",
-          "content": "Numeric cards popping exactly at the spoken numbers",
-          "style": {
-            "position": "absolute",
-            "left": "120px",
-            "top": "120px",
-            "fontSize": "28px",
-            "color": "#94a3b8"
-          }
-        },
-        {
-          "id": "s4-stat-1",
+          "id": "s4-title-box",
           "tag": "div",
-          "triggerBy": "vo4@word:sixty",
-          "duration": "until:vo4@end + 0.8s",
-          "animationIn": {
-            "preset": "fadeInUp",
-            "duration": "0.35s"
-          },
           "style": {
             "position": "absolute",
-            "left": "120px",
-            "top": "240px",
-            "width": "500px",
-            "height": "220px",
-            "backgroundColor": "#1e293b",
-            "border": "2px solid #38bdf8",
-            "borderRadius": "16px",
-            "padding": "32px",
+            "left": "96px",
+            "top": "96px",
             "display": "flex",
             "flexDirection": "column",
-            "justifyContent": "center"
+            "gap": "8px"
+          },
+          "children": [
+            { "id": "t-tag", "tag": "text", "content": "EXECUTIVE BENCHMARK SUITE", "style": { "fontSize": "16px", "fontWeight": "bold", "color": "#f59e0b", "letterSpacing": 2 } },
+            { "id": "t-head", "tag": "text", "content": "Production Throughput & Cloud Unit Economics", "style": { "fontSize": "44px", "fontWeight": "bold", "color": "#ffffff" } }
+          ]
+        },
+        {
+          "id": "s4-table",
+          "tag": "table",
+          "style": {
+            "position": "absolute",
+            "left": "96px",
+            "top": "220px",
+            "width": "1728px",
+            "backgroundColor": "#0f172a",
+            "border": "1px solid #1e293b",
+            "borderRadius": "16px",
+            "padding": "16px"
           },
           "children": [
             {
-              "id": "s4-s1-num",
-              "tag": "text",
-              "content": "60+ FPS",
-              "style": {
-                "fontSize": "68px",
-                "fontWeight": "bold",
-                "color": "#38bdf8",
-                "marginBottom": "8px"
-              }
+              "tag": "thead",
+              "children": [
+                {
+                  "tag": "tr",
+                  "children": [
+                    { "tag": "th", "content": "VIDEO RENDERING ENGINE", "style": { "padding": "20px 24px", "textAlign": "left", "fontSize": "16px", "fontWeight": "bold", "color": "#94a3b8" } },
+                    { "tag": "th", "content": "FRAME RATE (1080p)", "style": { "padding": "20px 24px", "textAlign": "center", "fontSize": "16px", "fontWeight": "bold", "color": "#94a3b8" } },
+                    { "tag": "th", "content": "MEMORY PEAK", "style": { "padding": "20px 24px", "textAlign": "center", "fontSize": "16px", "fontWeight": "bold", "color": "#94a3b8" } },
+                    { "tag": "th", "content": "WORD ALIGNMENT", "style": { "padding": "20px 24px", "textAlign": "center", "fontSize": "16px", "fontWeight": "bold", "color": "#94a3b8" } },
+                    { "tag": "th", "content": "AWS COMPUTE COST / HR", "style": { "padding": "20px 24px", "textAlign": "right", "fontSize": "16px", "fontWeight": "bold", "color": "#94a3b8" } }
+                  ]
+                }
+              ]
             },
             {
-              "id": "s4-s1-desc",
-              "tag": "text",
-              "content": "Native Skia CPU/GPU Rasterization",
-              "style": {
-                "fontSize": "22px",
-                "color": "#cbd5e1"
-              }
+              "tag": "tbody",
+              "children": [
+                {
+                  "id": "row-legacy-browser",
+                  "tag": "tr",
+                  "children": [
+                    { "tag": "td", "content": "Puppeteer / Headless Chromium", "style": { "padding": "24px", "fontSize": "22px", "fontWeight": "bold", "color": "#cbd5e1" } },
+                    { "tag": "td", "content": "12.4 FPS", "style": { "padding": "24px", "fontSize": "22px", "textAlign": "center", "color": "#cbd5e1" } },
+                    { "tag": "td", "content": "1,850 MB", "style": { "padding": "24px", "fontSize": "22px", "textAlign": "center", "color": "#cbd5e1" } },
+                    { "tag": "td", "content": "± 250ms (Heuristic)", "style": { "padding": "24px", "fontSize": "22px", "textAlign": "center", "color": "#cbd5e1" } },
+                    { "tag": "td", "content": "$0.84 / hr", "style": { "padding": "24px", "fontSize": "22px", "textAlign": "right", "color": "#cbd5e1" } }
+                  ]
+                },
+                {
+                  "id": "row-remotion",
+                  "tag": "tr",
+                  "children": [
+                    { "tag": "td", "content": "Remotion (Node.js Browser Canvas)", "style": { "padding": "24px", "fontSize": "22px", "fontWeight": "bold", "color": "#cbd5e1" } },
+                    { "tag": "td", "content": "24.1 FPS", "style": { "padding": "24px", "fontSize": "22px", "textAlign": "center", "color": "#cbd5e1" } },
+                    { "tag": "td", "content": "1,120 MB", "style": { "padding": "24px", "fontSize": "22px", "textAlign": "center", "color": "#cbd5e1" } },
+                    { "tag": "td", "content": "± 120ms (WPM Estimate)", "style": { "padding": "24px", "fontSize": "22px", "textAlign": "center", "color": "#cbd5e1" } },
+                    { "tag": "td", "content": "$0.48 / hr", "style": { "padding": "24px", "fontSize": "22px", "textAlign": "right", "color": "#cbd5e1" } }
+                  ]
+                },
+                {
+                  "id": "row-j2v",
+                  "tag": "tr",
+                  "style": {
+                    "backgroundColor": "#022c22",
+                    "border": "2px solid #22c55e"
+                  },
+                  "children": [
+                    { "tag": "td", "content": "★ J2V Native Rust + Skia (Our Engine)", "style": { "padding": "24px", "fontSize": "22px", "fontWeight": "bold", "color": "#4ade80" } },
+                    { "tag": "td", "content": "120.0+ FPS (Realtime)", "style": { "padding": "24px", "fontSize": "22px", "fontWeight": "bold", "textAlign": "center", "color": "#38bdf8" } },
+                    { "tag": "td", "content": "140 MB", "style": { "padding": "24px", "fontSize": "22px", "fontWeight": "bold", "textAlign": "center", "color": "#4ade80" } },
+                    { "tag": "td", "content": "< 20ms (MMS-300m Aligned)", "style": { "padding": "24px", "fontSize": "22px", "fontWeight": "bold", "textAlign": "center", "color": "#facc15" } },
+                    { "tag": "td", "content": "$0.09 / hr", "style": { "padding": "24px", "fontSize": "22px", "fontWeight": "bold", "textAlign": "right", "color": "#4ade80" } }
+                  ]
+                }
+              ]
             }
           ]
         },
         {
-          "id": "s4-stat-2",
+          "id": "s4-callout-speed",
+          "tag": "div",
+          "triggerBy": "vo4@word:six",
+          "duration": "until:s4-callout-cost@start | 0.8s",
+          "animationIn": { "preset": "bounceIn", "duration": "0.3s" },
+          "style": {
+            "position": "absolute",
+            "left": "520px",
+            "top": "540px",
+            "padding": "16px 28px",
+            "backgroundColor": "#0369a1",
+            "border": "2px solid #38bdf8",
+            "borderRadius": "12px"
+          },
+          "children": [
+            { "id": "cs-t", "tag": "text", "content": "⚡ 6.4x THROUGHPUT MULTIPLIER", "style": { "fontSize": "18px", "fontWeight": "bold", "color": "#f0f9ff" } }
+          ]
+        },
+        {
+          "id": "s4-callout-cost",
           "tag": "div",
           "triggerBy": "vo4@word:eighty",
-          "duration": "until:vo4@end + 0.8s",
-          "animationIn": {
-            "preset": "fadeInUp",
-            "duration": "0.35s"
-          },
+          "duration": "until:s4-callout-accuracy@start | 0.8s",
+          "animationIn": { "preset": "bounceIn", "duration": "0.3s" },
           "style": {
             "position": "absolute",
-            "left": "660px",
-            "top": "240px",
-            "width": "500px",
-            "height": "220px",
-            "backgroundColor": "#1e293b",
-            "border": "2px solid #f43f5e",
-            "borderRadius": "16px",
-            "padding": "32px",
-            "display": "flex",
-            "flexDirection": "column",
-            "justifyContent": "center"
+            "left": "1360px",
+            "top": "540px",
+            "padding": "16px 28px",
+            "backgroundColor": "#064e3b",
+            "border": "2px solid #22c55e",
+            "borderRadius": "12px"
           },
           "children": [
-            {
-              "id": "s4-s2-num",
-              "tag": "text",
-              "content": "-80%",
-              "style": {
-                "fontSize": "68px",
-                "fontWeight": "bold",
-                "color": "#f43f5e",
-                "marginBottom": "8px"
-              }
-            },
-            {
-              "id": "s4-s2-desc",
-              "tag": "text",
-              "content": "Memory footprint vs headless Chrome",
-              "style": {
-                "fontSize": "22px",
-                "color": "#cbd5e1"
-              }
-            }
+            { "id": "cc-t", "tag": "text", "content": "💰 -80% CLOUD BILL REDUCTION", "style": { "fontSize": "18px", "fontWeight": "bold", "color": "#f0fdf4" } }
           ]
         },
         {
-          "id": "s4-live-word-card",
+          "id": "s4-callout-accuracy",
           "tag": "div",
-          "start": "vo4@start",
-          "duration": "until:vo4@end",
+          "triggerBy": "vo4@word:millisecond",
+          "duration": "until:vo4@end + 1.2s",
+          "animationIn": { "preset": "bounceIn", "duration": "0.3s" },
           "style": {
             "position": "absolute",
-            "left": "120px",
-            "top": "520px",
+            "left": "940px",
+            "top": "540px",
             "padding": "16px 28px",
-            "backgroundColor": "#131b2e",
-            "border": "1px solid #1e293b",
-            "borderRadius": "12px",
-            "display": "flex",
-            "flexDirection": "row",
-            "gap": "16px",
-            "alignItems": "center"
+            "backgroundColor": "#713f12",
+            "border": "2px solid #facc15",
+            "borderRadius": "12px"
           },
           "children": [
-            {
-              "id": "s4-lw-label",
-              "tag": "text",
-              "content": "CURRENT TOKEN:",
-              "style": {
-                "fontSize": "16px",
-                "fontWeight": "bold",
-                "color": "#64748b",
-                "letterSpacing": 2
-              }
-            },
-            {
-              "id": "s4-live-word",
-              "tag": "text",
-              "content": "={{ word.text }}",
-              "attrs": {
-                "audioId": "vo4"
-              },
-              "style": {
-                "fontSize": "44px",
-                "fontWeight": "bold",
-                "color": "#f8fafc",
-                "opacity": "={{ word.progress }}"
-              }
-            }
+            { "id": "ca-t", "tag": "text", "content": "🎯 SAMPLE-ACCURATE SYLLABLE SYNC", "style": { "fontSize": "18px", "fontWeight": "bold", "color": "#fef9c3" } }
           ]
         },
         {
@@ -879,183 +1292,16 @@
           "attrs": {
             "audioId": "vo4",
             "wordHighlight": true,
-            "highlightColor": "#f43f5e",
+            "highlightColor": "#facc15",
             "maxLines": 2
           },
           "style": {
             "position": "absolute",
-            "left": "160px",
-            "top": "840px",
-            "width": "1600px",
-            "height": "120px",
-            "fontSize": "34px",
-            "color": "#f8fafc",
-            "textAlign": "center"
-          }
-        }
-      ]
-    },
-    {
-      "id": "scene-5-call-to-action",
-      "background": "#0b0f19",
-      "nodes": [
-        {
-          "id": "vo5",
-          "tag": "narrator",
-          "start": "0.4s",
-          "attrs": {
-            "text": "Get started with J2V on GitHub and automate video creation today.",
-            "lang": "en",
-            "voice": "M1",
-            "pace": 1.0,
-            "volume": 1.0
-          }
-        },
-        {
-          "id": "s5-tag",
-          "tag": "text",
-          "start": "0s",
-          "duration": "until:vo5@end + 1.2s",
-          "content": "05 / GET STARTED",
-          "style": {
-            "position": "absolute",
-            "left": "120px",
-            "top": "80px",
-            "fontSize": "22px",
-            "fontWeight": "bold",
-            "color": "#eab308",
-            "letterSpacing": 3
-          }
-        },
-        {
-          "id": "s5-hero",
-          "tag": "text",
-          "start": "0.2s",
-          "duration": "until:vo5@end + 1.2s",
-          "content": "Autonomous Video Generation for AI Agents",
-          "style": {
-            "position": "absolute",
-            "left": "120px",
-            "top": "130px",
-            "fontSize": "52px",
-            "fontWeight": "bold",
-            "color": "#ffffff"
-          }
-        },
-        {
-          "id": "s5-github-card",
-          "tag": "div",
-          "triggerBy": "vo5@word:GitHub",
-          "duration": "until:vo5@end + 1.2s",
-          "animationIn": {
-            "preset": "zoomIn",
-            "duration": "0.35s"
-          },
-          "style": {
-            "position": "absolute",
-            "left": "120px",
-            "top": "260px",
-            "width": "800px",
-            "padding": "32px 40px",
-            "backgroundColor": "#18181b",
-            "border": "2px solid #3f3f46",
-            "borderRadius": "16px",
-            "display": "flex",
-            "flexDirection": "row",
-            "alignItems": "center",
-            "gap": "24px"
-          },
-          "children": [
-            {
-              "id": "s5-gh-icon",
-              "tag": "text",
-              "content": "★",
-              "style": {
-                "fontSize": "56px",
-                "color": "#eab308"
-              }
-            },
-            {
-              "id": "s5-gh-text-box",
-              "tag": "div",
-              "style": {
-                "display": "flex",
-                "flexDirection": "column"
-              },
-              "children": [
-                {
-                  "id": "s5-gh-heading",
-                  "tag": "text",
-                  "content": "Star on GitHub",
-                  "style": {
-                    "fontSize": "34px",
-                    "fontWeight": "bold",
-                    "color": "#ffffff",
-                    "marginBottom": "4px"
-                  }
-                },
-                {
-                  "id": "s5-gh-url",
-                  "tag": "text",
-                  "content": "github.com/j2v-engine/j2v",
-                  "style": {
-                    "fontSize": "24px",
-                    "color": "#a1a1aa"
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "id": "s5-agent-pill",
-          "tag": "div",
-          "triggerBy": "vo5@word:automate",
-          "duration": "until:vo5@end + 1.2s",
-          "animationIn": {
-            "preset": "fadeInUp",
-            "duration": "0.3s"
-          },
-          "style": {
-            "position": "absolute",
-            "left": "120px",
-            "top": "460px",
-            "padding": "16px 28px",
-            "backgroundColor": "#312e81",
-            "border": "1px solid #6366f1",
-            "borderRadius": "10px"
-          },
-          "children": [
-            {
-              "id": "s5-pill-text",
-              "tag": "text",
-              "content": "🤖 NATIVE MODEL CONTEXT PROTOCOL (MCP) SERVER READY",
-              "style": {
-                "fontSize": "22px",
-                "fontWeight": "bold",
-                "color": "#c7d2fe"
-              }
-            }
-          ]
-        },
-        {
-          "id": "s5-captions",
-          "tag": "captions",
-          "start": "vo5@start",
-          "duration": "until:vo5@end + 0.5s",
-          "attrs": {
-            "audioId": "vo5",
-            "wordHighlight": true,
-            "highlightColor": "#eab308",
-            "maxLines": 2
-          },
-          "style": {
-            "position": "absolute",
-            "left": "160px",
-            "top": "840px",
-            "width": "1600px",
-            "height": "120px",
-            "fontSize": "34px",
+            "left": "96px",
+            "top": "860px",
+            "width": "1728px",
+            "height": "90px",
+            "fontSize": "32px",
             "color": "#f8fafc",
             "textAlign": "center"
           }
