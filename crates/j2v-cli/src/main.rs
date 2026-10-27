@@ -351,6 +351,147 @@ pub enum Commands {
         #[arg(long)]
         json: bool,
     },
+
+    /// Query the embedded single-source docs (same knowledge as the MCP docs tools)
+    Docs {
+        #[command(subcommand)]
+        action: DocsAction,
+    },
+
+    /// Node-group docs (media, tables, typography, code-and-terminal, …)
+    Nodes {
+        #[command(subcommand)]
+        action: NodesAction,
+    },
+
+    /// CSS property help without reading the 34KB reference
+    Styles {
+        #[command(subcommand)]
+        action: StylesAction,
+    },
+
+    /// Install / inspect the `j2v-video-author` agent skill stub
+    Skill {
+        #[command(subcommand)]
+        action: SkillAction,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum DocsAction {
+    /// List the embedded docs catalog with token estimates
+    List {
+        /// Filter by audience: agent, human, or all (default)
+        #[arg(long)]
+        audience: Option<String>,
+
+        /// Output results in JSON format
+        #[arg(long)]
+        json: bool,
+    },
+    /// Print one docs page by id (e.g. agent/spec, reference/nodes/media)
+    Show {
+        /// Page id or path from `j2v docs list`
+        id: String,
+
+        /// Return only the `## ` section whose heading contains this text
+        #[arg(long)]
+        section: Option<String>,
+
+        /// Cap body characters (reports truncation)
+        #[arg(long)]
+        max_chars: Option<usize>,
+
+        /// Output results in JSON format
+        #[arg(long)]
+        json: bool,
+    },
+    /// Ranked keyword search over all embedded docs
+    Search {
+        /// Keyword query, e.g. "word anchor", "border radius"
+        query: String,
+
+        /// Maximum hits (default 5, max 20)
+        #[arg(long, default_value_t = 5)]
+        top_k: usize,
+
+        /// Output results in JSON format
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum NodesAction {
+    /// List node-group docs, optionally filtered by substring
+    List {
+        #[arg(long)]
+        query: Option<String>,
+
+        /// Output results in JSON format
+        #[arg(long)]
+        json: bool,
+    },
+    /// Print one node-group doc (cheatsheet + link to full reference)
+    Show {
+        /// Group name, e.g. media, tables, typography
+        name: String,
+
+        /// Cap body characters (reports truncation)
+        #[arg(long)]
+        max_chars: Option<usize>,
+
+        /// Output results in JSON format
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum StylesAction {
+    /// List CSS doc sections with previews
+    List {
+        /// Output results in JSON format
+        #[arg(long)]
+        json: bool,
+    },
+    /// Section-scoped CSS search, e.g. "border radius", "flexbox gap"
+    Search {
+        /// CSS property or concept query
+        query: String,
+
+        /// Maximum hits (default 5, max 20)
+        #[arg(long, default_value_t = 5)]
+        top_k: usize,
+
+        /// Output results in JSON format
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum SkillAction {
+    /// Install the `j2v-video-author` skill stub into a skills directory
+    Install {
+        /// Skills root (default: .agents/skills — writes j2v-video-author/SKILL.md inside)
+        #[arg(long)]
+        dir: Option<PathBuf>,
+
+        /// Overwrite an existing SKILL.md
+        #[arg(long, default_value_t = false)]
+        force: bool,
+
+        /// Output results in JSON format
+        #[arg(long)]
+        json: bool,
+    },
+    /// Print the embedded skill stub to stdout
+    Show {
+        /// Output results in JSON format
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 fn collect_word_tables(
@@ -1271,5 +1412,39 @@ fn main() {
                 std::process::exit(1);
             }
         }
+        Commands::Docs { action } => match action {
+            DocsAction::List { audience, json } => {
+                commands::docs::docs_list(audience, json)
+            }
+            DocsAction::Show {
+                id,
+                section,
+                max_chars,
+                json,
+            } => commands::docs::docs_show(id, section, max_chars, json),
+            DocsAction::Search { query, top_k, json } => {
+                commands::docs::docs_search(query, top_k, json)
+            }
+        },
+        Commands::Nodes { action } => match action {
+            NodesAction::List { query, json } => commands::docs::nodes_list(query, json),
+            NodesAction::Show {
+                name,
+                max_chars,
+                json,
+            } => commands::docs::nodes_show(name, max_chars, json),
+        },
+        Commands::Styles { action } => match action {
+            StylesAction::List { json } => commands::docs::styles_list(json),
+            StylesAction::Search { query, top_k, json } => {
+                commands::docs::styles_search(query, top_k, json)
+            }
+        },
+        Commands::Skill { action } => match action {
+            SkillAction::Install { dir, force, json } => {
+                commands::docs::skill_install(dir, force, json)
+            }
+            SkillAction::Show { json } => commands::docs::skill_show(json),
+        },
     }
 }

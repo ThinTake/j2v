@@ -1,0 +1,765 @@
+//! Single-source J2V documentation served to agents and humans.
+//!
+//! All of `docs/**/*.md` is embedded into the binary at compile time
+//! (`build.rs`) and loaded lazily on first use — zero cost until a docs tool
+//! is called. Set `J2V_DOCS_DIR` to a docs checkout (the directory that
+//! contains `agent/` + `reference/`, or its parent holding `docs/`) to read
+//! from the filesystem instead (docs development without rebuilding).
+//!
+//! Query model (deliberately dependency-free):
+//! - `list_docs` — catalog with token estimates for context budgeting.
+//! - `get_doc` — one page, optionally sliced to a `## ` section and capped
+//!   with `max_chars` (reports `truncated`).
+//! - `search_docs` — weighted keyword rank (title x3, headings x2, body x1)
+//!   with excerpts. No Tantivy: 60 pages do not need a search engine; the
+//!   response shape stays stable if a backend is ever swapped in.
+//! - `list_nodes` / `get_node` — node-group views over `reference/nodes/` +
+//!   `agent/nodes/` (cheatsheet preferred, full reference linked).
+//! - `list_styles` / `search_styles` — section views over the CSS docs so
+//!   agents never have to swallow the 34KB `css-styles.md` whole.
+
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
+include!(concat!(env!("OUT_DIR"), "/manifest.rs"));
+
+/// One docs page.
+#[derive(Debug, Clone)]
+pub struct Doc {
+    pub id: String,
+    pub title: String,
+    /// Repo-relative path, e.g. `agent/spec.md`.
+    pub path: String,
+    /// `agent` or `human`.
+    pub audience: String,
+    pub tokens_est: usize,
+    pub content: String,
+}
+
+/// A ranked search result with an excerpt.
+#[derive(Debug, Clone)]
+pub struct SearchHit {
+    pub id: String,
+    pub title: String,
+    pub path: String,
+    /// The `## ` section the excerpt was drawn from (if any) — feed it to
+    /// `get_doc` as `section` to deep-jump without guessing heading names.
+    pub section: Option<String>,
+    pub excerpt: String,
+    pub score: f64,
+}
+
+/// A `## ` section inside a page (for style navigation).
+#[derive(Debug, Clone)]
+pub struct DocSection {
+    pub heading: String,
+    pub preview: String,
+}
+
+fn tokens_est_for(chars: usize) -> usize {
+    (chars / 4).max(1)
+}
+
+/// Name of the installed skill directory: `<skills-dir>/j2v-video-author/`.
+pub const SKILL_DIR_NAME: &str = "j2v-video-author";
+/// Filename written by `skill install`.
+pub const SKILL_FILE_NAME: &str = "SKILL.md";
+
+fn normalize_rel(rel: &str) -> String {
+    rel.replace('\\', "/")
+        .trim_start_matches(|c| c == '.' || c == '/')
+        .to_string()
+}
+
+fn docs_root_override() -> Option<PathBuf> {
+    let raw = std::env::var("J2V_DOCS_DIR").ok()?;
+    let base = PathBuf::from(raw);
+    // Accept either the docs root itself (contains `agent/`) or its parent
+    // (contains `docs/`).
+    if base.join("agent").join("SKILL.md").exists() {
+        return Some(base);
+    }
+    let nested = base.join("docs");
+    if nested.join("agent").join("SKILL.md").exists() {
+        return Some(nested);
+    }
+    None
+}
+
+fn walk_md(dir: &Path, out: &mut Vec<PathBuf>) {
+    let entries = match std::fs::read_dir(dir) {
+        Ok(e) => e,
+        Err(_) => return,
+    };
+    let mut sorted: Vec<PathBuf> = entries.filter_map(|e| e.ok().map(|e| e.path())).collect();
+    sorted.sort();
+    for p in sorted {
+        if p.is_dir() {
+            if let Some(n) = p.file_name().and_then(|n| n.to_str()) {
+                if n.starts_with('.') {
+                    continue;
+                }
+            }
+            walk_md(&p, out);
+        } else if p.extension().and_then(|e| e.to_str()) == Some("md") {
+            out.push(p);
+        }
+    }
+}
+
+fn title_from(text: &str, stem_fallback: &str) -> String {
+    for line in text.lines() {
+        let t = line.trim();
+        if let Some(rest) = t.strip_prefix("# ") {
+            let clean = rest.trim();
+            if !clean.is_empty() {
+                return clean.to_string();
+            }
+        }
+    }
+    stem_fallback.to_string()
+}
+
+fn load_from_fs(root: &Path) -> Vec<Doc> {
+    let mut files = Vec::new();
+    walk_md(root, &mut files);
+    let mut docs = Vec::new();
+    for abs in files {
+        let rel = match abs.strip_prefix(root) {
+            Ok(r) => normalize_rel(&r.to_string_lossy()),
+            Err(_) => continue,
+        };
+        let content = match std::fs::read_to_string(&abs) {
+            Ok(c) => c,
+            Err(_) => continue,
+        };
+        let stem = abs
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("untitled");
+        let id = rel.strip_suffix(".md").unwrap_or(&rel).to_string();
+        let audience = if rel.starts_with("agent/") {
+            "agent"
+        } else {
+            "human"
+        };
+        let tokens_est = tokens_est_for(content.chars().count());
+        docs.push(Doc {
+            title: title_from(&content, stem),
+            id,
+            path: rel,
+            audience: audience.to_string(),
+            tokens_est,
+            content,
+        });
+    }
+    docs.sort_by(|a, b| a.id.cmp(&b.id));
+    docs
+}
+
+fn load_embedded() -> Vec<Doc> {
+    let mut docs: Vec<Doc> = MANIFEST
+        .iter()
+        .filter_map(|(id, title, rel, audience)| {
+            embedded_content(rel).map(|content| Doc {
+                id: id.to_string(),
+                title: title.to_string(),
+                path: rel.to_string(),
+                audience: audience.to_string(),
+                tokens_est: tokens_est_for(content.chars().count()),
+                content: content.to_string(),
+            })
+        })
+        .collect();
+    docs.sort_by(|a, b| a.id.cmp(&b.id));
+    docs
+}
+
+fn all_docs_cached() -> &'static Vec<Doc> {
+    static CACHE: OnceLock<Vec<Doc>> = OnceLock::new();
+    CACHE.get_or_init(|| match docs_root_override() {
+        Some(root) => {
+            let fs_docs = load_from_fs(&root);
+            if fs_docs.is_empty() {
+                load_embedded()
+            } else {
+                fs_docs
+            }
+        }
+        None => load_embedded(),
+    })
+}
+
+/// `0.1.0 (63 files)` — version plus live page count.
+pub fn docs_version() -> String {
+    format!(
+        "{} ({} pages)",
+        env!("CARGO_PKG_VERSION"),
+        all_docs_cached().len()
+    )
+}
+
+/// Full catalog, optionally filtered by `audience` (`agent` | `human`).
+pub fn list_docs(audience: Option<&str>) -> Vec<Doc> {
+    all_docs_cached()
+        .iter()
+        .filter(|d| match audience {
+            Some(a) if !a.is_empty() && !a.eq_ignore_ascii_case("all") => {
+                d.audience.eq_ignore_ascii_case(a)
+            }
+            _ => true,
+        })
+        .cloned()
+        .collect()
+}
+
+fn find_doc(id_or_path: &str) -> Option<Doc> {
+    let q = normalize_rel(id_or_path);
+    let q = q.strip_suffix(".md").unwrap_or(&q);
+    let docs = all_docs_cached();
+    // Exact id, then exact path stem, then unique substring.
+    if let Some(d) = docs.iter().find(|d| d.id.eq_ignore_ascii_case(q)) {
+        return Some(d.clone());
+    }
+    if let Some(d) = docs.iter().find(|d| {
+        d.path
+            .strip_suffix(".md")
+            .unwrap_or(&d.path)
+            .eq_ignore_ascii_case(q)
+    }) {
+        return Some(d.clone());
+    }
+    let mut hits = docs.iter().filter(|d| {
+        d.id.eq_ignore_ascii_case(q)
+            || d.id
+                .rsplit('/')
+                .next()
+                .unwrap_or("")
+                .eq_ignore_ascii_case(q)
+    });
+    hits.next().cloned()
+}
+
+/// Split page content into `(heading, body)` sections on `## ` lines.
+/// Text before the first `## ` is returned with heading `""`.
+pub fn split_sections(content: &str) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = vec![(String::new(), String::new())];
+    for line in content.lines() {
+        if let Some(h) = line.strip_prefix("## ") {
+            out.push((h.trim().to_string(), String::new()));
+        } else {
+            let last = out.len() - 1;
+            if !out[last].1.is_empty() {
+                out[last].1.push('\n');
+            }
+            out[last].1.push_str(line);
+        }
+    }
+    out
+}
+
+fn cap_chars(text: &str, max_chars: Option<usize>) -> (String, bool) {
+    match max_chars {
+        Some(n) if text.chars().count() > n => {
+            (text.chars().take(n).collect(), true)
+        }
+        _ => (text.to_string(), false),
+    }
+}
+
+/// Fetch one page; `section` matches a `## ` heading substring
+/// (case-insensitive). Returns `(doc, body, truncated)`.
+pub fn get_doc(
+    id_or_path: &str,
+    section: Option<&str>,
+    max_chars: Option<usize>,
+) -> Result<(Doc, String, bool), String> {
+    let doc = find_doc(id_or_path).ok_or_else(|| {
+        format!(
+            "docs page not found: '{}'. Run list_docs (j2v docs list) for the catalog.",
+            id_or_path
+        )
+    })?;
+    let body = match section {
+        Some(s) if !s.trim().is_empty() => {
+            let needle = s.trim().to_lowercase();
+            let sections = split_sections(&doc.content);
+            let hit = sections.iter().find(|(h, _)| h.to_lowercase().contains(&needle));
+            match hit {
+                Some((h, b)) => format!("## {}\n{}", h, b),
+                None => {
+                    let available: Vec<&str> = sections
+                        .iter()
+                        .filter(|(h, _)| !h.is_empty())
+                        .map(|(h, _)| h.as_str())
+                        .collect();
+                    return Err(format!(
+                        "section '{}' not found in '{}'. Available sections: {}",
+                        s,
+                        doc.id,
+                        if available.is_empty() {
+                            "(none — page has no ## headings)".to_string()
+                        } else {
+                            available.join(" | ")
+                        }
+                    ));
+                }
+            }
+        }
+        _ => doc.content.clone(),
+    };
+    let (capped, truncated) = cap_chars(&body, max_chars);
+    Ok((doc, capped, truncated))
+}
+
+fn tokenize(s: &str) -> Vec<String> {
+    s.to_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|t| t.len() > 1)
+        .map(|t| t.to_string())
+        .collect()
+}
+
+fn count_occurrences(haystack: &str, needle: &str) -> usize {
+    if needle.is_empty() {
+        return 0;
+    }
+    haystack.matches(needle).count()
+}
+
+fn score_page(query: &str, tokens: &[String], doc: &Doc) -> f64 {
+    if tokens.is_empty() {
+        return 0.0;
+    }
+    let title_lc = doc.title.to_lowercase();
+    let query_lc = query.to_lowercase();
+    let sections = split_sections(&doc.content);
+    let headings_lc: Vec<String> = sections
+        .iter()
+        .filter(|(h, _)| !h.is_empty())
+        .map(|(h, _)| h.to_lowercase())
+        .collect();
+    let body_lc = doc.content.to_lowercase();
+
+    let mut score = 0.0;
+    if title_lc.contains(&query_lc) {
+        score += 5.0;
+    }
+    for tok in tokens {
+        score += (count_occurrences(&title_lc, tok) as f64) * 3.0;
+        score += headings_lc.iter().map(|h| count_occurrences(h, tok) as f64).sum::<f64>() * 2.0;
+        score += (count_occurrences(&body_lc, tok).min(5) as f64) * 1.0;
+    }
+    if body_lc.contains(&query_lc) {
+        score += 2.0;
+    }
+    // Agent cheatsheets win ties — but only when the page matched at all,
+    // so zero-match queries return zero hits instead of junk.
+    if score > 0.0 && doc.audience == "agent" {
+        score += 0.5;
+    }
+    score
+}
+
+/// Heading of the `## ` section containing byte `pos` in `content`.
+fn section_at(content: &str, pos: usize) -> Option<String> {
+    let mut current: Option<String> = None;
+    let mut offset = 0;
+    for line in content.split_inclusive('\n') {
+        if pos < offset + line.len() {
+            return current;
+        }
+        offset += line.len();
+        let trimmed = line.trim();
+        if let Some(h) = trimmed.strip_prefix("## ") {
+            let h = h.trim();
+            if !h.is_empty() {
+                current = Some(h.to_string());
+            }
+        }
+    }
+    current
+}
+
+/// Byte offset of the earliest query-token occurrence in lowercased text.
+fn best_match_pos(content_lc: &str, tokens: &[String]) -> Option<usize> {
+    let mut best: Option<usize> = None;
+    for tok in tokens {
+        if let Some(pos) = content_lc.find(tok) {
+            best = Some(best.map_or(pos, |b| b.min(pos)));
+        }
+    }
+    best
+}
+
+/// Windowed excerpt around the first query-token occurrence.
+fn excerpt_for(content: &str, tokens: &[String], width: usize) -> String {
+    let lc = content.to_lowercase();
+    let best = best_match_pos(&lc, tokens);
+    let chars: Vec<char> = content.chars().collect();
+    let start_char = match best {
+        Some(byte_pos) => {
+            let prefix = &content[..byte_pos];
+            let prefix_chars = prefix.chars().count();
+            prefix_chars.saturating_sub(width / 2)
+        }
+        None => 0,
+    };
+    let end_char = (start_char + width).min(chars.len());
+    let mut s: String = chars[start_char..end_char].iter().collect();
+    if start_char > 0 {
+        s = format!("…{}", s.trim_start());
+    }
+    if end_char < chars.len() {
+        s = format!("{}…", s.trim_end());
+    }
+    s
+}
+
+/// Ranked keyword search over all pages. Returns at most `top_k` hits.
+pub fn search_docs(query: &str, top_k: usize) -> Vec<SearchHit> {
+    let tokens = tokenize(query);
+    if tokens.is_empty() {
+        return Vec::new();
+    }
+    let top_k = top_k.clamp(1, 20);
+    let mut hits: Vec<SearchHit> = all_docs_cached()
+        .iter()
+        .map(|d| {
+            let score = score_page(query, &tokens, d);
+            let (section, excerpt) = if score > 0.0 {
+                let lc = d.content.to_lowercase();
+                let section = best_match_pos(&lc, &tokens).and_then(|p| section_at(&d.content, p));
+                (section, excerpt_for(&d.content, &tokens, 600))
+            } else {
+                (None, String::new())
+            };
+            SearchHit {
+                id: d.id.clone(),
+                title: d.title.clone(),
+                path: d.path.clone(),
+                section,
+                excerpt,
+                score,
+            }
+        })
+        .filter(|h| h.score > 0.0)
+        .collect();
+    hits.sort_by(|a, b| {
+        b.score
+            .partial_cmp(&a.score)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    hits.truncate(top_k);
+    hits
+}
+
+fn node_stem(doc: &Doc) -> Option<String> {
+    let rel = doc.path.strip_suffix(".md")?;
+    let (dir, stem) = match rel.rsplit_once('/') {
+        Some((d, s)) => (d, s),
+        None => ("", rel),
+    };
+    if dir == "reference/nodes" || dir == "agent/nodes" {
+        // The nodes README is a catalog, not a group — keep it out of the
+        // group list and the get_node error hints.
+        if stem.eq_ignore_ascii_case("readme") {
+            return None;
+        }
+        Some(stem.to_string())
+    } else {
+        None
+    }
+}
+
+/// Node-group catalog (union of `reference/nodes/` + `agent/nodes/`
+/// cheatsheets), optionally filtered by substring.
+pub fn list_nodes(query: Option<&str>) -> Vec<Doc> {
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    // Cheatsheets first (progressive disclosure), then full references.
+    let mut docs: Vec<&Doc> = all_docs_cached().iter().collect();
+    docs.sort_by_key(|d| {
+        (
+            if d.path.starts_with("agent/") {
+                0
+            } else {
+                1
+            },
+            d.id.clone(),
+        )
+    });
+    for d in docs {
+        if let Some(stem) = node_stem(d) {
+            if !seen.insert(stem.clone()) {
+                continue;
+            }
+            if let Some(q) = query {
+                let q = q.trim().to_lowercase();
+                if !q.is_empty()
+                    && !stem.to_lowercase().contains(&q)
+                    && !d.title.to_lowercase().contains(&q)
+                {
+                    continue;
+                }
+            }
+            out.push(d.clone());
+        }
+    }
+    out
+}
+
+/// Fetch one node group by file stem (`media`, `tables`, …) or title keyword.
+/// Prefers the agent cheatsheet and links the full reference.
+pub fn get_node(name: &str, max_chars: Option<usize>) -> Result<(Doc, String, bool), String> {
+    let q = name.trim().to_lowercase();
+    let nodes = list_nodes(None);
+    let hit = nodes
+        .iter()
+        .find(|d| {
+            node_stem(d)
+                .map(|s| s.eq_ignore_ascii_case(&q))
+                .unwrap_or(false)
+        })
+        .or_else(|| {
+            nodes
+                .iter()
+                .find(|d| d.title.to_lowercase().contains(&q))
+        })
+        .ok_or_else(|| {
+            let names: Vec<String> = nodes
+                .iter()
+                .filter_map(|d| node_stem(d))
+                .collect();
+            format!(
+                "node group '{}' not found. Available: {}",
+                name,
+                names.join(", ")
+            )
+        })?;
+    let mut body = hit.content.clone();
+    // Link the full reference when returning the cheatsheet and vice versa.
+    let stem = node_stem(hit).unwrap_or_default();
+    let counterpart = if hit.path.starts_with("agent/") {
+        format!("reference/nodes/{}.md", stem)
+    } else {
+        format!("agent/nodes/{}.md", stem)
+    };
+    if find_doc(&counterpart).is_some() {
+        body.push_str(&format!(
+            "\n\n---\nFull detail: `j2v docs show {}` (MCP: `get_doc`)",
+            counterpart.strip_suffix(".md").unwrap_or(&counterpart)
+        ));
+    }
+    let (capped, truncated) = cap_chars(&body, max_chars);
+    Ok((hit.clone(), capped, truncated))
+}
+
+/// `## ` sections of the CSS docs (reference + agent cheatsheet).
+pub fn list_style_sections() -> Vec<DocSection> {
+    let mut out = Vec::new();
+    for id in ["reference/css-styles", "agent/css-styles"] {
+        if let Ok((doc, _, _)) = get_doc(id, None, None) {
+            for (heading, body) in split_sections(&doc.content) {
+                if heading.is_empty() {
+                    continue;
+                }
+                let preview: String = body
+                    .lines()
+                    .map(str::trim)
+                    .filter(|l| !l.is_empty())
+                    .take(2)
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                let mut preview: String = preview.chars().take(220).collect();
+                if preview.chars().count() >= 220 {
+                    preview.push('…');
+                }
+                out.push(DocSection {
+                    heading: format!("{} ({})", heading, doc.id),
+                    preview,
+                });
+            }
+        }
+    }
+    out
+}
+
+/// Section-scoped search over the CSS docs.
+pub fn search_styles(query: &str, top_k: usize) -> Vec<SearchHit> {
+    let tokens = tokenize(query);
+    if tokens.is_empty() {
+        return Vec::new();
+    }
+    let top_k = top_k.clamp(1, 20);
+    let mut hits = Vec::new();
+    for id in ["reference/css-styles", "agent/css-styles"] {
+        let (doc, _, _) = match get_doc(id, None, None) {
+            Ok(v) => v,
+            Err(_) => continue,
+        };
+        for (heading, body) in split_sections(&doc.content) {
+            if heading.is_empty() {
+                continue;
+            }
+            let hl = heading.to_lowercase();
+            let bl = body.to_lowercase();
+            let mut score = 0.0;
+            for tok in &tokens {
+                score += (count_occurrences(&hl, tok) as f64) * 4.0;
+                score += (count_occurrences(&bl, tok).min(5) as f64) * 1.0;
+            }
+            if score > 0.0 {
+                let excerpt = format!(
+                    "## {}\n{}",
+                    heading,
+                    excerpt_for(&body, &tokens, 500)
+                );
+                hits.push(SearchHit {
+                    id: format!("{}#{}", doc.id, heading),
+                    title: heading.clone(),
+                    path: doc.path.clone(),
+                    section: Some(heading.clone()),
+                    excerpt,
+                    score: score + if doc.id.starts_with("agent/") { 0.5 } else { 0.0 },
+                });
+            }
+        }
+    }
+    hits.sort_by(|a, b| {
+        b.score
+            .partial_cmp(&a.score)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    hits.truncate(top_k);
+    hits
+}
+
+/// The install template for `.agents/skills/j2v-video-author/SKILL.md`.
+pub fn skill_stub() -> Result<String, String> {
+    let (_, body, _) = get_doc("agent/SKILL", None, None)?;
+    Ok(body)
+}
+
+/// Write the skill stub to `<skills-dir>/j2v-video-author/SKILL.md`.
+/// Fails when the file exists unless `force` is set.
+pub fn install_skill(skills_dir: &Path, force: bool) -> Result<PathBuf, String> {
+    let stub = skill_stub()?;
+    let dir = skills_dir.join(SKILL_DIR_NAME);
+    std::fs::create_dir_all(&dir)
+        .map_err(|e| format!("cannot create {}: {}", dir.display(), e))?;
+    let dest = dir.join(SKILL_FILE_NAME);
+    if dest.exists() && !force {
+        return Err(format!(
+            "{} already exists. Re-run with --force to overwrite (embedded docs v{}).",
+            dest.display(),
+            docs_version()
+        ));
+    }
+    std::fs::write(&dest, stub)
+        .map_err(|e| format!("cannot write {}: {}", dest.display(), e))?;
+    Ok(dest)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn manifest_is_not_empty() {
+        assert!(
+            MANIFEST.len() >= 40,
+            "expected all docs pages embedded, got {}",
+            MANIFEST.len()
+        );
+    }
+
+    #[test]
+    fn skill_stub_resolves() {
+        let stub = skill_stub().expect("agent/SKILL.md must be embedded");
+        assert!(stub.contains("j2v-video-author"));
+        assert!(stub.contains("search_docs"));
+    }
+
+    #[test]
+    fn search_finds_word_anchors() {
+        let hits = search_docs("word anchor narrator", 5);
+        assert!(!hits.is_empty());
+        assert!(hits[0].score > 0.0);
+    }
+
+    #[test]
+    fn search_returns_no_junk_for_nonsense_query() {
+        let hits = search_docs("qqqqzzzzxxxx9999", 5);
+        assert!(
+            hits.is_empty(),
+            "junk hits: {:?}",
+            hits.iter().map(|h| &h.id).collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn search_hits_carry_deep_jump_section() {
+        // Sectioned matches must name their section (deep-jump target).
+        // Section-less hits are only valid when the match sits in the page
+        // preamble (before the first `## `) or the page has no sections.
+        let hits = search_docs("border radius", 5);
+        assert!(!hits.is_empty());
+        assert!(hits.iter().any(|h| h.section.is_some()));
+        let tokens = tokenize("border radius");
+        for h in hits.iter().filter(|h| h.section.is_none()) {
+            let (doc, _, _) = get_doc(&h.id, None, None).expect("hit resolves");
+            let mut first_match: Option<usize> = None;
+            let mut first_section: Option<usize> = None;
+            for (i, line) in doc.content.lines().enumerate() {
+                let ll = line.to_lowercase();
+                if first_match.is_none() && tokens.iter().any(|t| ll.contains(t)) {
+                    first_match = Some(i);
+                }
+                if first_section.is_none() && line.trim_start().starts_with("## ") {
+                    first_section = Some(i);
+                }
+            }
+            match (first_match, first_section) {
+                (Some(m), Some(s)) => assert!(
+                    m < s,
+                    "hit {} sectionless but first match (line {}) is inside a section (line {})",
+                    h.id, m, s
+                ),
+                _ => {}
+            }
+        }
+    }
+
+    #[test]
+    fn node_catalog_excludes_readme() {
+        let nodes = list_nodes(None);
+        assert!(!nodes.iter().any(|d| d.id.ends_with("/README")));
+        assert_eq!(nodes.len(), 10);
+    }
+
+    #[test]
+    fn node_catalog_covers_media() {
+        let nodes = list_nodes(None);
+        assert!(nodes.iter().any(|d| d.id.ends_with("/media")));
+        let (_, body, _) = get_node("media", Some(4000)).expect("media node");
+        assert!(body.contains("narrator") || body.contains("captions"));
+    }
+
+    #[test]
+    fn style_search_answers_without_full_dump() {
+        let hits = search_styles("border radius", 3);
+        assert!(!hits.is_empty());
+        assert!(hits[0].excerpt.chars().count() <= 800);
+    }
+
+    #[test]
+    fn section_slice_and_cap_work() {
+        let sections = split_sections(&all_docs_cached()[0].content);
+        assert!(!sections.is_empty());
+        let (_, body, truncated) =
+            get_doc("agent/spec", None, Some(50)).expect("spec page");
+        assert!(truncated);
+        assert!(body.chars().count() <= 50);
+    }
+}

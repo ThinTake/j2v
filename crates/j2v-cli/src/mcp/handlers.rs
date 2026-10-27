@@ -1441,3 +1441,115 @@ pub fn handle_list_languages(params: ListLanguagesParams) -> CallToolResult {
     tool_success(&output)
 }
 
+// --- Embedded Docs (single-source agent knowledge) ---
+
+pub fn handle_list_docs(params: ListDocsParams) -> CallToolResult {
+    let docs = j2v_docs::list_docs(params.audience.as_deref());
+    let output = serde_json::json!({
+        "docsVersion": j2v_docs::docs_version(),
+        "count": docs.len(),
+        "docs": docs.iter().map(|d| {
+            serde_json::json!({
+                "id": d.id,
+                "title": d.title,
+                "path": d.path,
+                "audience": d.audience,
+                "tokensEst": d.tokens_est,
+            })
+        }).collect::<Vec<_>>(),
+    });
+    tool_success(&output)
+}
+
+pub fn handle_get_doc(params: GetDocParams) -> CallToolResult {
+    match j2v_docs::get_doc(&params.id, params.section.as_deref(), params.max_chars) {
+        Ok((doc, body, truncated)) => tool_success(&serde_json::json!({
+            "id": doc.id,
+            "title": doc.title,
+            "path": doc.path,
+            "audience": doc.audience,
+            "tokensEst": doc.tokens_est,
+            "truncated": truncated,
+            "body": body,
+        })),
+        Err(e) => tool_error(e),
+    }
+}
+
+pub fn handle_search_docs(params: SearchDocsParams) -> CallToolResult {
+    let top_k = params.top_k.unwrap_or(5);
+    let hits = j2v_docs::search_docs(&params.query, top_k);
+    tool_success(&serde_json::json!({
+        "query": params.query,
+        "count": hits.len(),
+        "hits": hits.iter().map(|h| {
+            serde_json::json!({
+                "id": h.id,
+                "title": h.title,
+                "path": h.path,
+                "section": h.section,
+                "score": (h.score * 100.0).round() / 100.0,
+                "excerpt": h.excerpt,
+            })
+        }).collect::<Vec<_>>(),
+    }))
+}
+
+pub fn handle_list_nodes(params: ListNodesParams) -> CallToolResult {
+    let nodes = j2v_docs::list_nodes(params.query.as_deref());
+    tool_success(&serde_json::json!({
+        "count": nodes.len(),
+        "nodes": nodes.iter().map(|d| {
+            serde_json::json!({
+                "name": d.id.rsplit('/').next().unwrap_or(&d.id),
+                "id": d.id,
+                "title": d.title,
+                "tokensEst": d.tokens_est,
+            })
+        }).collect::<Vec<_>>(),
+    }))
+}
+
+pub fn handle_get_node(params: GetNodeParams) -> CallToolResult {
+    match j2v_docs::get_node(&params.name, params.max_chars) {
+        Ok((doc, body, truncated)) => tool_success(&serde_json::json!({
+            "name": doc.id.rsplit('/').next().unwrap_or(&doc.id),
+            "id": doc.id,
+            "title": doc.title,
+            "tokensEst": doc.tokens_est,
+            "truncated": truncated,
+            "body": body,
+        })),
+        Err(e) => tool_error(e),
+    }
+}
+
+pub fn handle_list_styles() -> CallToolResult {
+    let sections = j2v_docs::list_style_sections();
+    tool_success(&serde_json::json!({
+        "count": sections.len(),
+        "sections": sections.iter().map(|s| {
+            serde_json::json!({ "heading": s.heading, "preview": s.preview })
+        }).collect::<Vec<_>>(),
+    }))
+}
+
+pub fn handle_search_styles(params: SearchStylesParams) -> CallToolResult {
+    let top_k = params.top_k.unwrap_or(5);
+    let hits = j2v_docs::search_styles(&params.query, top_k);
+    tool_success(&serde_json::json!({
+        "query": params.query,
+        "count": hits.len(),
+        "hits": hits.iter().map(|h| {
+            serde_json::json!({
+                "section": h.id,
+                "id": h.id,
+                "title": h.title,
+                "path": h.path,
+                "score": (h.score * 100.0).round() / 100.0,
+                "excerpt": h.excerpt,
+            })
+        }).collect::<Vec<_>>(),
+    }))
+}
+

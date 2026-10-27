@@ -13,6 +13,7 @@ members = [
     "crates/j2v-3d",
     "crates/j2v-template",
     "crates/j2v-css",
+    "crates/j2v-docs",
 ]
 
 [workspace.package]
@@ -86,6 +87,7 @@ j2v-render = { path = "crates/j2v-render" }
 j2v-encoder = { path = "crates/j2v-encoder" }
 j2v-audio = { path = "crates/j2v-audio" }
 j2v-template = { path = "crates/j2v-template" }
+j2v-docs = { path = "crates/j2v-docs" }
 
 [profile.dev]
 debug = 1

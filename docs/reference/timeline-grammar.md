@@ -1,5 +1,7 @@
 # Timeline Grammar & DAG Solver Reference
 
+> **Agent summary:** never hardcode timestamps — `node@start|@end|@50%`, offsets (`+ 0.3s`), `until:target@start`, `triggerBy` (single or ALL-array). Word anchors: `vo@word:hello`, `#2`, `#last`, `word:12`, quoted phrases, `~end`/`~50%`; bare duplicates are errors. Scene duration defaults to longest node; transitions share time (overlap). Fast path: `j2v docs show agent/project-schema`. MCP: `search_docs {query:"word anchor"}`.
+
 This document specifies the timeline grammar, expression syntax, Directed Acyclic Graph (DAG) resolution rules, and speech synchronization mechanisms of the J2V engine.
 
 J2V eliminates manual absolute timestamp calculations by providing a declarative, relative timeline system. Visual elements, animations, and sound effects can anchor dynamically to narration milestones and neighboring nodes.

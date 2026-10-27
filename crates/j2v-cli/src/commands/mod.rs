@@ -1,3 +1,4 @@
+pub mod docs;
 pub mod frame;
 pub mod patch;
 pub mod strip;

@@ -1,5 +1,7 @@
 # Audio & Text-to-Speech (TTS) Reference
 
+> **Agent summary:** `<narrator>` lives in a scene: `text|src*, lang, voice, pace 0.5–2`. One node per idea — sync to words (`vo@word:forty`, `#2`, `#last`, `word:12`, `~end`), never split narration. Timing = warm-cache WAV length, else `words/2.5/pace`. Mix: voice `1.0`, music `0.18–0.25`, SFX `0.8–0.9`. Karaoke: `captions` + `audioId` + `wordHighlight`. Fast path: `j2v docs show agent/sound-and-voice`. MCP: `get_doc {id:"agent/sound-and-voice"}`.
+
 This document specifies the audio mixing architecture, track definitions, audio decoding, resampling pipelines, and pluggable Text-to-Speech (TTS) providers in the J2V engine.
 
 ---

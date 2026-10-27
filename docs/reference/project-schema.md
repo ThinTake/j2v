@@ -1,5 +1,7 @@
 # Project Schema Reference
 
+> **Agent summary:** root fields `version, meta{title,width,height,fps,background}, variables, fonts, audio[], tts{}, templates{}, styles[], scenes[] (min 1), overlays[], outro{}`. Scene needs `id` + `nodes[]`; node core is `tag*, id, start|triggerBy, duration|until:|end`. JSON times need units (`"2.5s"`, never bare numbers). Narration: one node per idea, sync via `vo@word:word#2~end`. Fast path: `j2v docs show agent/project-schema`. MCP: `get_doc {id:"agent/project-schema"}`.
+
 This document provides the complete, authoritative specification for the J2V (JSON-to-Video) root `Project` schema. It defines all top-level properties, metadata configurations, scene hierarchies, reusable node templates, font definitions, audio tracks, and variable substitution mechanisms.
 
 All JSON keys follow standard **`camelCase`** notation.

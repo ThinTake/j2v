@@ -2768,6 +2768,7 @@ dependencies = [
  "j2v-animation",
  "j2v-audio",
  "j2v-css",
+ "j2v-docs",
  "j2v-encoder",
  "j2v-layout",
  "j2v-render",
@@ -2792,6 +2793,10 @@ dependencies = [
  "lightningcss",
  "serde_json",
 ]
+
+[[package]]
+name = "j2v-docs"
+version = "0.1.0"
 
 [[package]]
 name = "j2v-encoder"

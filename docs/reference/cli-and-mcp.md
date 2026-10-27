@@ -398,6 +398,41 @@ j2v voices -q "conversational"
 
 ---
 
+### 3.10 `j2v docs`, `j2v nodes`, `j2v styles` (embedded single-source docs)
+
+The same knowledge served by the MCP docs tools (`list_docs`, `get_doc`,
+`search_docs`, `list_nodes`, `get_node`, `list_styles`, `search_styles`) is
+available on the CLI for agents without an MCP connection. All content is
+embedded in the binary from `docs/` at compile time (see `docs/agent/README.md`
+for the single-source layout); set `J2V_DOCS_DIR` to a docs checkout to read
+from the filesystem instead (docs development without rebuilding).
+
+```bash
+j2v docs list                          # catalog with token estimates
+j2v docs list --audience agent         # workflow cheatsheets only
+j2v docs show agent/spec               # one full page
+j2v docs show reference/css-styles --section flex --max-chars 4000
+j2v docs search "word anchor" --top-k 5
+j2v nodes list                         # node-group catalog
+j2v nodes show media                   # cheatsheet + full-reference link
+j2v styles list                        # CSS sections with previews
+j2v styles search "border radius"      # headed excerpts, no 34KB dump
+```
+
+### 3.11 `j2v skill` (agent skill installer)
+
+Writes the thin `j2v-video-author` entry point (`.agents/skills/` layout) whose
+bodies all delegate to the docs tools above — the installed skill never goes
+stale because content updates ship inside the binary.
+
+```bash
+j2v skill install                      # → .agents/skills/j2v-video-author/SKILL.md
+j2v skill install --dir path/to/skills --force
+j2v skill show                         # print the embedded stub
+```
+
+---
+
 ## 4. Built-In Model Context Protocol (MCP) Server
 
 J2V embeds a native stdio Model Context Protocol (MCP) server powered by the official Rust `rmcp` implementation. It enables AI coding agents (Claude Desktop, Cursor, Gemini CLI) to validate, inspect, edit, and render videos directly through structured JSON-RPC tool calls.
@@ -449,6 +484,13 @@ All MCP tools accept either an inline project JSON object/string via `project` o
 | `split_project` | `j2v_split_project` | Splits monolithic project into modular scene files. | `project`, `projectPath`, `dir`, `outputPath` |
 | `list_voices` | `j2v_list_voices` | Lists TTS voices for a language. | `language`, `projectPath`, `gender`, `model`, `query` |
 | `list_languages` | `j2v_list_languages` | Lists all supported TTS languages. | `projectPath`, `query` |
+| `list_docs` | — | Embedded docs catalog with token estimates. | `audience` |
+| `get_doc` | — | One embedded docs page, optional `## ` section + char cap. | `id`, `section`, `maxChars` |
+| `search_docs` | — | Ranked keyword search over all embedded docs. | `query`, `topK` |
+| `list_nodes` | — | Node-group docs catalog. | `query` |
+| `get_node` | — | One node-group doc (cheatsheet + full-reference link). | `name`, `maxChars` |
+| `list_styles` | — | CSS doc sections with previews. | — |
+| `search_styles` | — | Section-scoped CSS search. | `query`, `topK` |
 
 #### Tool Call Example: `patch_project`
 

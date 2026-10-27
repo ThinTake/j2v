@@ -230,3 +230,57 @@ pub struct ListLanguagesParams {
     pub query: Option<String>,
 }
 
+// --- Embedded Docs (single-source agent knowledge) ---
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ListDocsParams {
+    #[schemars(description = "Filter by audience: 'agent' (workflow cheatsheets), 'human' (full references), or omit/'all' for everything.")]
+    pub audience: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct GetDocParams {
+    #[schemars(description = "Docs page id or path, e.g. 'agent/spec', 'reference/nodes/media', 'agent/project-schema'. See list_docs for the catalog.")]
+    pub id: String,
+    #[schemars(description = "Optional '## ' section heading substring (case-insensitive) to return just that section instead of the whole page.")]
+    pub section: Option<String>,
+    #[schemars(description = "Optional maximum characters of body returned (reports 'truncated': true when capped).")]
+    pub max_chars: Option<usize>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchDocsParams {
+    #[schemars(description = "Keyword query, e.g. 'word anchor', 'border radius', 'TTS pace'. Title hits rank highest; agent cheatsheets win ties.")]
+    pub query: String,
+    #[schemars(description = "Maximum hits returned (default 5, max 20).")]
+    pub top_k: Option<usize>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ListNodesParams {
+    #[schemars(description = "Optional substring filter over node-group name or title (e.g. 'media', 'table').")]
+    pub query: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct GetNodeParams {
+    #[schemars(description = "Node group name (e.g. 'media', 'tables', 'typography', 'code-and-terminal') or title keyword.")]
+    pub name: String,
+    #[schemars(description = "Optional maximum characters of body returned (reports 'truncated': true when capped).")]
+    pub max_chars: Option<usize>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchStylesParams {
+    #[schemars(description = "CSS property or concept query, e.g. 'border radius', 'flexbox gap', 'font weight'. Searches section-scoped CSS docs.")]
+    pub query: String,
+    #[schemars(description = "Maximum hits returned (default 5, max 20).")]
+    pub top_k: Option<usize>,
+}
+

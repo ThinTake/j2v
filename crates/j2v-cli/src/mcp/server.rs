@@ -280,6 +280,81 @@ impl J2vMcpServer {
     ) -> CallToolResult {
         handle_list_languages(params)
     }
+
+    // --- Embedded Docs (single-source agent knowledge) ---
+    #[tool(
+        name = "list_docs",
+        description = "List the embedded J2V docs catalog (agent cheatsheets + human references) with token estimates. Filter audience='agent' for workflow guides or 'human' for full references. Then fetch bodies with get_doc."
+    )]
+    pub async fn list_docs(
+        &self,
+        Parameters(params): Parameters<ListDocsParams>,
+    ) -> CallToolResult {
+        handle_list_docs(params)
+    }
+
+    #[tool(
+        name = "get_doc",
+        description = "Fetch one embedded J2V docs page by id (e.g. 'agent/spec', 'reference/nodes/media'). Optional section slices to a '## ' heading; max_chars caps the body (reports truncated)."
+    )]
+    pub async fn get_doc(
+        &self,
+        Parameters(params): Parameters<GetDocParams>,
+    ) -> CallToolResult {
+        handle_get_doc(params)
+    }
+
+    #[tool(
+        name = "search_docs",
+        description = "Ranked keyword search over all embedded J2V docs. Returns id/title/path/section/score/excerpt hits — feed section back into get_doc for a deep-jump. Use before guessing schema, CSS, or word-sync syntax. Agent cheatsheets rank first."
+    )]
+    pub async fn search_docs(
+        &self,
+        Parameters(params): Parameters<SearchDocsParams>,
+    ) -> CallToolResult {
+        handle_search_docs(params)
+    }
+
+    #[tool(
+        name = "list_nodes",
+        description = "List J2V node-group docs (media, tables, typography, code-and-terminal, …) with token estimates. Optional query substring filter. Bodies via get_node."
+    )]
+    pub async fn list_nodes(
+        &self,
+        Parameters(params): Parameters<ListNodesParams>,
+    ) -> CallToolResult {
+        handle_list_nodes(params)
+    }
+
+    #[tool(
+        name = "get_node",
+        description = "Fetch one J2V node-group doc by name (e.g. 'media', 'tables'). Returns the agent cheatsheet and links the full reference. Optional max_chars cap."
+    )]
+    pub async fn get_node(
+        &self,
+        Parameters(params): Parameters<GetNodeParams>,
+    ) -> CallToolResult {
+        handle_get_node(params)
+    }
+
+    #[tool(
+        name = "list_styles",
+        description = "List CSS doc sections (headings + previews) so agents can navigate styles without reading the 34KB css-styles reference."
+    )]
+    pub async fn list_styles(&self) -> CallToolResult {
+        handle_list_styles()
+    }
+
+    #[tool(
+        name = "search_styles",
+        description = "Section-scoped CSS search (e.g. 'border radius', 'flexbox gap'). Returns headed excerpts — the answer without the 34KB dump."
+    )]
+    pub async fn search_styles(
+        &self,
+        Parameters(params): Parameters<SearchStylesParams>,
+    ) -> CallToolResult {
+        handle_search_styles(params)
+    }
 }
 
 #[tool_handler(name = "j2v", version = "0.1.0", instructions = "Native J2V JSON-to-Video Engine MCP Server")]
