@@ -1,0 +1,44 @@
+# Shared environment variables for HF credentials and cache
+x-common-env: &common-env
+  HF_TOKEN: ***REMOVED***
+  HF_HOME: /root/.cache/huggingface
+  HF_HUB_CACHE: /root/.cache/huggingface/hub
+  TRANSFORMERS_CACHE: /root/.cache/huggingface/hub
+  OMP_NUM_THREADS: "4"
+
+services:
+  # Supertonic TTS
+  supertonic:
+    build:
+      context: supertonic
+      dockerfile: Dockerfile
+    working_dir: /app
+    restart: unless-stopped
+    ports:
+      - "7788:7788"
+    environment:
+      <<: *common-env
+    volumes:
+      - hf-shared-cache:/root/.cache/huggingface
+
+  # MMS 300m 1130 Forced Aligner (ONNX CPU)
+  mms-aligner:
+    build:
+      context: aligner
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "7799:7799"
+    environment:
+      <<: *common-env
+      ENABLE_UI: 1
+    volumes:
+      - hf-shared-cache:/root/.cache/huggingface
+    deploy:
+      resources:
+        limits:
+          cpus: "4.0"
+          memory: 4G
+
+volumes:
+  hf-shared-cache:

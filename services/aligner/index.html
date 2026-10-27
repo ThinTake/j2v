@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>MMS Forced Aligner Tester</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --border: #334155;
+      --text: #f8fafc; --muted: #94a3b8; --primary: #3b82f6; --highlight: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 2rem; display: flex; justify-content: center; }
+    .container { width: 100%; max-width: 860px; display: flex; flex-direction: column; gap: 1.5rem; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; }
+    h1 { font-size: 1.4rem; margin-bottom: 0.25rem; }
+    p.sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 1.25rem; }
+    .group { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1rem; }
+    label { font-size: 0.8rem; font-weight: 600; color: var(--muted); text-transform: uppercase; }
+    textarea, input[type="file"] { background: #0f172a; border: 1px solid var(--border); border-radius: 6px; color: var(--text); padding: 0.75rem; width: 100%; }
+    textarea { min-height: 80px; }
+    button { background: var(--primary); color: white; border: none; border-radius: 6px; padding: 0.85rem; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    audio { width: 100%; margin: 1rem 0; }
+    .transcript-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 1rem; line-height: 2.2; }
+    .word-chip { display: inline-block; padding: 0.15rem 0.4rem; margin: 0.15rem; border-radius: 4px; background: #334155; cursor: pointer; user-select: none; }
+    .word-chip.active { background: var(--highlight); color: #000; font-weight: bold; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 1rem; }
+    th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="card">
+    <h1>Aligner Contract Tester</h1>
+    <p class="sub">In-container debug UI (calling relative <code>/align</code>)</p>
+    <div class="group">
+      <label>Target Audio (.wav)</label>
+      <input type="file" id="audioInput" accept="audio/*">
+    </div>
+    <div class="group">
+      <label>Reference Transcript</label>
+      <textarea id="transcriptInput" placeholder="Enter transcript..."></textarea>
+    </div>
+    <button id="btn" onclick="run()">Send Alignment Request</button>
+  </div>
+
+  <div class="card" id="output" style="display:none;">
+    <h1>Alignment Preview</h1>
+    <p class="sub">Click word chips to seek audio position.</p>
+    <audio id="player" controls></audio>
+    <div class="transcript-box" id="transcript"></div>
+    <div style="max-height: 250px; overflow-y: auto;">
+      <table>
+        <thead><tr><th>#</th><th>Word</th><th>Start</th><th>End</th><th>Score</th></tr></thead>
+        <tbody id="tbl"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<script>
+  let words = [];
+  const player = document.getElementById('player');
+
+  async function run() {
+    const file = document.getElementById('audioInput').files[0];
+    const text = document.getElementById('transcriptInput').value.trim();
+    const btn = document.getElementById('btn');
+    if (!file || !text) return alert("Audio file and text transcript required.");
+
+    btn.disabled = true;
+    btn.innerText = "Aligning...";
+    player.src = URL.createObjectURL(file);
+
+    const b64 = await new Promise(r => {
+      const rd = new FileReader();
+      rd.onload = () => r(rd.result.split(',')[1]);
+      rd.readAsDataURL(file);
+    });
+
+    try {
+      const res = await fetch("/align", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ audioWavBase64: b64, text: text, lang: "en" })
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const data = await res.json();
+      words = data.words || [];
+      render();
+    } catch(e) {
+      alert(e.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerText = "Send Alignment Request";
+    }
+  }
+
+  function render() {
+    const box = document.getElementById('transcript');
+    const tbl = document.getElementById('tbl');
+    box.innerHTML = ''; tbl.innerHTML = '';
+
+    words.forEach((w, i) => {
+      const chip = document.createElement('span');
+      chip.className = 'word-chip';
+      chip.id = 'c-' + i;
+      chip.innerText = w.text;
+      chip.onclick = () => { player.currentTime = w.start; player.play(); };
+      box.appendChild(chip);
+
+      tbl.innerHTML += `<tr><td>${i+1}</td><td><b>${w.text}</b></td><td>${w.start}s</td><td>${w.end}s</td><td>${w.score}</td></tr>`;
+    });
+    document.getElementById('output').style.display = 'block';
+  }
+
+  player.addEventListener('timeupdate', () => {
+    const t = player.currentTime;
+    words.forEach((w, i) => {
+      const el = document.getElementById('c-' + i);
+      if (el) el.classList.toggle('active', t >= w.start && t <= w.end);
+    });
+  });
+</script>
+</body>
+</html>
