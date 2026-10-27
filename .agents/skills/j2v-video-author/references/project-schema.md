@@ -41,7 +41,8 @@ Root fields: `version, meta{title,width,height,fps,background,rootFontSize,rootC
 - Absolute: `"2.5s"`, `"500ms"`, `"45f"` (frames, fps-aware), `"1m"`, or `"0"`. **Bare numbers are NOT seconds** — `"2.5"` is read as a node id and fails resolution.
 - Timecodes (`"01:23.45"`) work only in CLI `-t` selectors (`j2v frame -t …`), never inside JSON.
 - Relative: `node@start`, `node@end`, `node@50%`, bare `node` (= `@end`). Offset: `"hero@start + 0.3s"`, `"voice@end - 200ms"`. Hyphenated ids (`card-1`) are safe.
-- `triggerBy`: single `"voice@start + 0.2s"` or array (waits for ALL = takes the max).
+- Word: `vo@word:hello` (only occurrence), `vo@word:hello#2`, `vo@word:hello#last`, `vo@word:12` (12th token — stable for numbers/symbols), `vo@word:"new engine"` (phrase run), sub-positions `~end` (default is start) and `~50%`. Matching ignores case/punctuation (`"Hello,"` = `hello`).
+- `triggerBy`: single `"vo@word:forty"` or array (waits for ALL = takes the max). Word anchors work in `start`, `duration` (`"until:vo@word:done~end + 0.5s"`), `triggerBy`, and animation triggers (rebased to node-local seconds).
 - `duration: "until:target@start"` holds until a target arrives. `"until:voice@end"` syncs to narration. `"until:x@start|2.5s"` adds a readable minimum.
 - Anchors re-resolve when narration length changes, so visuals stay in sync with zero retiming.
 
@@ -51,6 +52,13 @@ Root fields: `version, meta{title,width,height,fps,background,rootFontSize,rootC
 - Transition time is **shared, not added**: the incoming scene starts `transition.duration` before the outgoing scene ends. Overlap is clamped to half of the shorter scene. Keep ~0.5s expendable handles at boundaries — see `motion-recipes.md`.
 - Overlays live on the global clock: untimed = whole video; anchor with `"scene_id@start + 0.5s"`, `"until:scene_id@end"`.
 
+## Word-Level Sync Rules
+
+- Keep narration in whole takes — one `<narrator>` node per idea (a sentence or two); let natural punctuation — commas, pauses, periods — do the dramatic work, not node splits. Sync visuals to WORDS, never by chopping the voiceover (chopped takes lose TTS emotion/tone).
+- Bare-word duplicates are a validation error listing every occurrence — pick `#n`, `#last`, a phrase, or an index. Quote multi-word selectors and words containing `+`/`-` (`word:"cost +1.2s"`).
+- Word anchors target `<narrator>` nodes only (validator rejects other tags). Offsets clamp to the narrator interval.
+- Without an aligner reachable, timings fall back to a deterministic heuristic (`estimated: true` in `inspect --timings`) — layout still resolves, measurement-grade sync needs the service (see `sound-and-voice.md`).
+
 ## Speech Skeleton Pattern
 
 ```json
@@ -58,3 +66,19 @@ Root fields: `version, meta{title,width,height,fps,background,rootFontSize,rootC
  "attrs": {"text": "ApexKV serves reads in half a millisecond.", "lang": "en", "voice": "M1", "pace": 1.0}},
 {"tag": "text", "id": "title", "triggerBy": "voice@start", "duration": "until:voice@end", "content": "0.5ms reads"}
 ```
+
+Word-anchored callout (fires exactly on the spoken word, holds past the phrase):
+
+```json
+{"tag": "div", "id": "tip", "triggerBy": "vo@word:forty",
+ "duration": "until:vo@word:requests~end + 0.5s", ...}
+```
+
+Word-timing source config (only needed when overriding auto-detect):
+
+```json
+"tts": {"align": {"mode": "auto", "provider": "auto",
+  "endpoint": "http://127.0.0.1:8000/align",
+  "modelId": "mms-300m-1130-forced-aligner-ONNX-int8", "timeoutSecs": 60}}
+```
+Modes: `auto` (align only when `@word:` refs exist — default), `off` (word refs become errors), `required` (fail loudly if aligner unreachable), `estimate` (always heuristic — fast previews/CI/offline). Env: `J2V_ALIGN_MODE/ENDPOINT/API_KEY/TIMEOUT`. See `sound-and-voice.md`.

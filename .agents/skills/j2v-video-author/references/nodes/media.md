@@ -11,4 +11,7 @@
 {"tag": "narrator", "id": "voice", "start": "0.5s", "attrs": {"text": "Hello.", "lang": "en", "voice": "M1", "pace": 1.0}}
 ```
 
-`video/img`: `src*` + `objectFit/Position`. `audio`: `src*, volume, pan, offset, playbackRate, loop, muted`. `waveform` modes `bars|wave|radial|glow-line`; driver `audioId|src|synthetic:true`; `bars/gap/radius/mirror/color/gradient[]`. `captions`: `cues[{start,end|duration,text}]` (node-relative) or `src` (.srt/.vtt); `maxLines`, `wordHighlight/highlightColor`. `narrator`: `text|src*`, must sit inside a scene. Full TTS + captions detail: see `sound-and-voice.md`.
+`video/img`: `src*` + `objectFit/Position`. `audio`: `src*, volume, pan, offset, playbackRate, loop, muted`. `waveform` modes `bars|wave|radial|glow-line`; driver `audioId|src|synthetic:true`; `bars/gap/radius/mirror/color/gradient[]`.
+`captions`: `cues[{start,end|duration,text}]` (node-relative) or `src` (.srt/.vtt); `maxLines`, `wordHighlight/highlightColor`. Bind karaoke to narration with `audioId: "<narrator-id>"` — cue-less mode auto-builds pills from the narrator's measured word table; explicit cues keep boundaries while highlights snap to overlapping spans:
+`{"tag": "captions", "triggerBy": "voice@start", "duration": "until:voice@end", "attrs": {"audioId": "voice", "wordHighlight": true}}`.
+`narrator`: `text|src*`, must sit inside a scene. One node per idea; sync to words. Full TTS + word-timing detail: see `sound-and-voice.md`.

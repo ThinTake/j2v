@@ -15,6 +15,18 @@ Sync visuals: `triggerBy: "voice@start"`, `duration: "until:voice@end"`, milesto
 
 Long-animation rule: if an animation outlasts its narration, anchor the NEXT trigger to the animation's end (`triggerBy: "animNode@end + 0.3s"`), not to `voice@end` — otherwise the next voiceover piles onto an unfinished visual.
 
+## Word-Level Timing (continuous TTS + exact sync)
+
+Splitting narration into per-line nodes for timing destroys TTS emotion and tone. Instead narrate whole takes — one node per idea, punctuation carrying the pauses — and sync to WORDS: each `<narrator>` builds a word table (narrator-local seconds per token) BEFORE the timeline resolves, so `vo@word:engine#2~end` lands on the measured spoken instant. Nothing runs when the project has no `@word:` refs (auto-detect) — no HTTP, no model, no extra I/O.
+
+Source priority per narrator: alignment sidecar cache (written by `render`, reused by `frame`/`strip`/`duration`/`inspect`) → HTTP forced-alignment service (your own container, cache misses only) → deterministic proportional estimator (always available, flagged `estimated: true`).
+
+Configure only to override (`tts.align`, full shape in `project-schema.md`): `mode auto|off|required|estimate`, `provider auto|http|estimate`, `endpoint` (POST `{audioWavBase64, text, lang, model}` → `{words: [{text, start, end, score?}]}` in source-audio seconds), `apiKey` (`${ALIGN_API_KEY}` supported), `modelId`, `timeoutSecs`. Env/CLI overrides in SKILL.md dispatch. Debug with `j2v inspect --timings`.
+
+Captions bind to the same tables: `"attrs": {"audioId": "vo", "wordHighlight": true}` with NO `cues` auto-builds cue pills from the narrator's words; explicit cues keep their boundaries but highlights snap to overlapping narrator spans.
+
+Reactive nodes can read the active word per frame via the `word` scope (`word.index/text/start/end/progress/since/next/count`) when `audioId` points at a narrator — hand that part to the `j2v-rhai-templates` skill.
+
 ## Mix Levels
 
 - Voice: `1.0`. SFX: `0.8–0.9`. Music under narration: `0.18–0.25` (quiet bed `0.14`). Solo swell: `0.75`.

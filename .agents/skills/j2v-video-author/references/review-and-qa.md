@@ -6,7 +6,9 @@ Run in order (MCP tool or CLI — same checks). Stop on failure, fix, re-run. Ro
 
 `validate_project` · `j2v validate project.json --json`
 
-Read the `path` (`/scenes/0/nodes/2/style/x`). Fuzzy hints fix `font-size→fontSize`, `fadein→fadeIn`, `heding→h1`. Common fails: `video` missing `src`, `content`+`children` mixed, `until:` cycles, narrator at root, bare numbers as times (need units: `"2.5s"`), kebab-case in style objects.
+Read the `path` (`/scenes/0/nodes/2/style/x`). Fuzzy hints fix `font-size→fontSize`, `fadein→fadeIn`, `heding→h1`. Common fails: `video` missing `src`, `content`+`children` mixed, `until:` cycles, narrator at root, bare numbers as times (need units: `"2.5s"`), kebab-case in style objects, `@word:` on non-narrators, bare duplicate words (add `#2`/`#last`/phrase/index).
+
+When using `@word:` refs, also run `j2v inspect project.json --timings --json` — spans flagged `estimated: true` come from the heuristic, not measurement (aligner unreachable or no cache yet; first `render` writes the sidecar).
 
 ## 2. Strip (8-frame contact sheet)
 
@@ -33,6 +35,10 @@ Check contrast, alignment, code legibility, QR scannability at full res.
 | Overlap/gap in VO | use `until:voice@end`, check `pace` |
 | Punchline sliced by transition | boundary frames sit inside the shared overlap — add ~0.5s expendable handles (extend scene or move key frame earlier) |
 | Next VO talks over long animation | anchor next trigger to `animNode@end + 0.3s`, not `voice@end` |
+| `word 'x' occurs N times` error | disambiguate: `word:x#2`, `word:x#last`, `word:"x y"`, or `word:<index>` |
+| `word 'x' not found` | check spelling/tokenization; numbers/symbols the aligner drops need `word:<index>` |
+| Karaoke/highlights drift | `inspect --timings`: `estimated:true` = heuristic — check aligner endpoint or accept for previews (`--align-mode estimate`) |
+| `@word:` refs + mode `off` | validation error by design — set `auto` or `required` |
 | Banding | solid bg + pattern/grid, drop large gradient |
 | Same fade everywhere | mix presets per motion-recipes |
 | CycleDetected | replace one `triggerBy` with absolute `start` |

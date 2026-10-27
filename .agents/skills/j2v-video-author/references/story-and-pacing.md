@@ -16,6 +16,8 @@ Example beats (25s launch): Hook (0–3s) → Pain (3–8s) → Demo proof (8–
 
 Write narration script first — speech drives the clock. Keep lines 8–14 words. One idea per scene. Front-load the verb.
 
+One narrator node per idea — a full sentence or two with natural punctuation doing the dramatic work. Small breaks and suspense pauses come from commas, ellipses, and pacing — never from splitting a sentence across narrator nodes to fake timing. If a scene needs two beats, write two sentences in ONE narrator and anchor each visual to its words.
+
 Good: "ApexKV serves ninety percent of reads in half a millisecond."
 Bad: "In today's fast-paced world of modern distributed systems..."
 
