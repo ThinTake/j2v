@@ -742,6 +742,21 @@ pub fn install_skill_named(
         }
         std::fs::write(&dest, stub)
             .map_err(|e| format!("cannot write {}: {}", dest.display(), e))?;
+        if info.name == SKILL_DIR_NAME {
+            let ext_dir = dir.join("extensions");
+            std::fs::create_dir_all(&ext_dir)
+                .map_err(|e| format!("cannot create {}: {}", ext_dir.display(), e))?;
+            for doc in all_docs_cached()
+                .iter()
+                .filter(|d| d.path.starts_with("agent/extensions/"))
+            {
+                if let Some(fname) = doc.path.strip_prefix("agent/extensions/") {
+                    let ext_dest = ext_dir.join(fname);
+                    std::fs::write(&ext_dest, &doc.content)
+                        .map_err(|e| format!("cannot write {}: {}", ext_dest.display(), e))?;
+                }
+            }
+        }
         installed.push(dest);
     }
     Ok(installed)
@@ -800,7 +815,35 @@ mod tests {
         // Force succeeds and stays identical.
         let again = install_skill_named(&root, "all", true).expect("force reinstall");
         assert_eq!(again.len(), SKILLS.len());
+        let ext_dir = root.join("j2v-video-author").join("extensions");
+        assert!(ext_dir.join("promo-launch.md").exists());
+        assert!(ext_dir.join("explainer.md").exists());
+        assert!(ext_dir.join("coding-tutorial.md").exists());
+        assert!(ext_dir.join("business-data.md").exists());
+        assert!(ext_dir.join("vertical-short.md").exists());
+        assert!(ext_dir.join("stem-lecture.md").exists());
+        assert!(ext_dir.join("news-brief.md").exists());
+        assert!(ext_dir.join("recap-digest.md").exists());
         std::fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn video_type_extensions_resolve() {
+        for ext in [
+            "agent/extensions/promo-launch",
+            "agent/extensions/explainer",
+            "agent/extensions/coding-tutorial",
+            "agent/extensions/business-data",
+            "agent/extensions/vertical-short",
+            "agent/extensions/stem-lecture",
+            "agent/extensions/news-brief",
+            "agent/extensions/recap-digest",
+        ] {
+            let (doc, body, _) = get_doc(ext, None, None)
+                .unwrap_or_else(|e| panic!("missing extension {ext}: {e}"));
+            assert_eq!(doc.audience, "agent");
+            assert!(!body.is_empty());
+        }
     }
 
     #[test]

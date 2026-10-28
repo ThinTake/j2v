@@ -1,51 +1,118 @@
-# Sound & Voice
+# Sound, Voice & Word-Synchronized Audio
 
-## Narrator Node (invisible anchor, lives inside a scene)
-
-```json
-{"tag": "narrator", "id": "voice", "start": "0.5s",
- "attrs": {"text": "ApexKV serves ninety percent of reads in half a millisecond.", "lang": "en", "voice": "M1", "pace": 1.0, "volume": 1.0}}
-```
-
-Attrs: `text|content` or `src` (pre-recorded bypasses synthesis), `lang(en, hi-IN…)`, `voice(M1–M5/F1–F5, Sarvam personas)`, `pace 0.1–5 (keep 0.5–2)`, `pitch -1–1`, `volume 1.0`, `pan`, `playbackRate`, `offset`. Discover: `j2v voices -l hi-IN` (MCP: `list_voices`, `list_languages`).
-
-TTS routing: `"tts": {"defaultService":"supertonic","languages":{"hi-IN":"sarvam"},"sarvam":{"model":"bulbul:v4-flash"},"supertonic":{"endpoint":"http://127.0.0.1:7788/v1/tts"},"cacheDir":".j2v/cache/tts"}`. Auth via `SARVAM_API_KEY`. Timing: exact cached WAV length when the TTS cache is warm, else pace estimate `words/2.5/pace` (min 0.6s) — `duration`/`strip`/`frame` and `render` agree whenever cache is warm. Real speech often runs slower than 150 WPM, so re-run `duration` after first synthesis and re-check strip coverage.
-
-Sync visuals: `triggerBy: "voice@start"`, `duration: "until:voice@end"`, milestones `voice@35%`, waveform same lifespan.
-
-Long-animation rule: if an animation outlasts its narration, anchor the NEXT trigger to the animation's end (`triggerBy: "animNode@end + 0.3s"`), not to `voice@end` — otherwise the next voiceover piles onto an unfinished visual.
-
-## Word-Level Timing (continuous TTS + exact sync)
-
-Splitting narration into per-line nodes for timing destroys TTS emotion and tone. Instead narrate whole takes — one node per idea, punctuation carrying the pauses — and sync to WORDS: each `<narrator>` builds a word table (narrator-local seconds per token) BEFORE the timeline resolves, so `vo@word:engine#2~end` lands on the measured spoken instant. Nothing runs when the project has no `@word:` refs (auto-detect) — no HTTP, no model, no extra I/O.
-
-Source priority per narrator: alignment sidecar cache (written by `render`, reused by `frame`/`strip`/`duration`/`inspect`) → HTTP forced-alignment service (your own container, cache misses only) → deterministic proportional estimator (always available, flagged `estimated: true`).
-
-Configure only to override (`tts.align`, full shape in `project-schema.md`): `mode auto|off|required|estimate`, `provider auto|http|estimate`, `endpoint` (POST `{audioWavBase64, text, lang, model}` → `{words: [{text, start, end, score?}]}` in source-audio seconds), `apiKey` (`${ALIGN_API_KEY}` supported), `modelId`, `timeoutSecs`. Env/CLI overrides in SKILL.md dispatch. Debug with `j2v inspect --timings`.
-
-Captions bind to the same tables: `"attrs": {"audioId": "vo", "wordHighlight": true}` with NO `cues` auto-builds cue pills from the narrator's words; explicit cues keep their boundaries but highlights snap to overlapping narrator spans.
-
-Reactive nodes can read the active word per frame via the `word` scope (`word.index/text/start/end/progress/since/next/count`) when `audioId` points at a narrator — hand that part to the `j2v-rhai-templates` skill.
-
-## Mix Levels
-
-- Voice: `1.0`. SFX: `0.8–0.9`. Music under narration: `0.18–0.25` (quiet bed `0.14`). Solo swell: `0.75`.
-- Project music: `"audio": [{"id":"bgm","src":"assets/music.mp3","volume":0.2,"loop":true}]`. SFX node: `{"tag":"audio","triggerBy":"voice@start + 0.2s","attrs":{"src":"assets/pop.wav","volume":0.9}}`.
-
-## Captions & Waveform
+## 1. Narrator Node (Speech Drives the Clock)
 
 ```json
-{"tag": "waveform", "triggerBy": "voice@start", "duration": "until:voice@end",
- "attrs": {"audioId": "voice", "mode": "bars", "bars": 48, "mirror": true, "gradient": ["#38bdf8","#818cf8"]}}
-{"tag": "captions", "triggerBy": "voice@start", "duration": "until:voice@end",
- "attrs": {"wordHighlight": true, "highlightColor": "#facc15",
-  "cues": [{"start":"0s","end":"2s","text":"Half-millisecond reads"}]}}
+{
+  "tag": "narrator",
+  "id": "voice1",
+  "start": "0.3s",
+  "attrs": {
+    "text": "ApexKV serves ninety percent of reads in half a millisecond.",
+    "lang": "en",
+    "voice": "M1",
+    "pace": 1.05,
+    "volume": 1.0
+  }
+}
 ```
 
-Cue `start/end` are node-relative (0s = captions node start) — start captions at `voice@start` and size cues to the pace estimate. `waveform` modes: `bars|wave|radial|glow-line`; driver `audioId|src|synthetic:true`.
+- **Placement**: Must sit inside `scene.nodes[]` (never at project root).
+- **One Narrator Per Idea**: Keep 1–3 full sentences in a single `<narrator>` node so TTS prosody and emotion flow naturally. Use punctuation (commas, em-dashes, periods) for dramatic pauses — never split a sentence across multiple narrator nodes.
+- **Attrs**: `text|content` or `src` (pre-recorded WAV/MP3), `lang` (`en`, `hi-IN`, …), `voice` (`M1–M5`, `F1–F5`, or Sarvam voices via `j2v voices -l hi-IN`), `pace` (`0.9–1.25` by genre), `pitch` (`-1..1`), `volume` (`1.0`).
+- **TTS Routing**:
+  ```json
+  "tts": {
+    "defaultService": "supertonic",
+    "languages": {"hi-IN": "sarvam"},
+    "sarvam": {"model": "bulbul:v4-flash"},
+    "supertonic": {"endpoint": "http://127.0.0.1:7788/v1/tts"},
+    "cacheDir": ".j2v/cache/tts"
+  }
+  ```
+- **Warm Cache Rule**: Before running `j2v strip` or `j2v frame` to judge timing on TTS projects, ensure TTS audio is synthesized or cached so scene durations reflect real WAV lengths rather than offline heuristics.
 
-Scriptwriting: 8–14 words/line, one idea/scene, front-load verbs. Partition caption cues to `words/2.5` per cue.
+## 2. Word-Level Timing (`@word:` Anchors)
 
-Texture layer pattern (full-frame, behind content):
-`{"tag":"div","style":{"position":"absolute","left":"0px","top":"0px","width":"100%","height":"100%","backgroundImage":"pattern:grid","opacity":0.5}}` — variants `pattern:blueprint`, `pattern:dots`.
-Typing rule: `rich-code`/`terminal` typing already animates reveal — pair with a simple `fadeIn` entrance, never `slide`/`pop` on the same node (double-animation).
+Each `<narrator>` builds a word-timestamp table before the timeline DAG resolves.
+
+- **Selectors**:
+  - Unique word: `voice1@word:millisecond` (start of word) or `voice1@word:millisecond~end` (end of word) or `~50%`.
+  - Duplicate word disambiguation (bare duplicates fail validation): `voice1@word:the#2`, `voice1@word:the#last`, quoted phrase `voice1@word:"half a millisecond"`, or 0-based token index `voice1@word:7`.
+- **Mandatory Verbatim Check**: Every `@word:<token>` **must exist verbatim** in that narrator's `attrs.text`. Never reference a synonym that isn't in the script.
+- **Skeleton vs. Activation Rule**:
+  - Mount structural containers (`scene-shell`, split columns, comparison cards, bottom dock) at `"0s"` or `"voice1@start + 0.15s"`.
+  - Use `@word:` to trigger **focal activations** (counter rolls, active card highlights, callout badges, code step morphs) — never leave half the screen blank waiting for word #25.
+- **Long-Animation Rule**: If a typing block or chart animation outlasts the narrator, hold the scene with `duration: "until:animNode@end + 0.4s"` so the cut doesn't chop the visual.
+
+## 3. Audio Mix Levels by Genre
+
+- **Voiceover**: `1.0` (always dominant).
+- **Background Music (`project.audio[]`)**:
+  - `promo-launch` / `vertical-short`: `0.15 – 0.18`
+  - `explainer` / `recap-digest`: `0.12 – 0.15`
+  - `business-data` / `coding-tutorial` / `stem-lecture`: `0.08 – 0.10`
+  - `news-brief`: `0.06 – 0.08` (or omit entirely)
+- **Transient SFX (`<audio>` in scene)**: `0.75 – 0.85` on focal counter pops or UI clicks. Notice: top-level `project.audio[]` entries **must** include a valid `src` or be omitted entirely.
+
+## 4. Safe `<waveform>` & `<captions>` Recipes
+
+### Contained Waveform Visualizer (Avoids Full-Bleed Top-Pinning & Mashed Labels)
+Always wrap `<waveform>` inside a sized card container, specify a 2-color `gradient` array (or 1-color array `["#38bdf8"]`), and separate footer track badges with `"gap": "16px"` and inner `"gap": "10px"` so label and value text never mash together:
+
+```json
+{
+  "tag": "div",
+  "id": "waveform-card",
+  "style": {
+    "width": "100%", "backgroundColor": "#131c2e", "borderRadius": "24px",
+    "padding": "40px 48px", "boxSizing": "border-box",
+    "display": "flex", "flexDirection": "column", "justifyContent": "spaceBetween", "gap": "28px"
+  },
+  "children": [
+    {
+      "tag": "waveform",
+      "id": "master-wave",
+      "triggerBy": "voice1@start",
+      "duration": "until:voice1@end",
+      "style": {"width": "100%", "height": "220px", "position": "relative"},
+      "attrs": {
+        "audioId": "voice1",
+        "mode": "bars",
+        "bars": 56,
+        "gap": 6,
+        "radius": 4,
+        "mirror": true,
+        "gradient": ["#38bdf8", "#818cf8"]
+      }
+    },
+    {
+      "tag": "div",
+      "style": {"display": "flex", "flexDirection": "row", "justifyContent": "spaceBetween", "gap": "20px", "width": "100%"},
+      "children": [
+        {
+          "tag": "div",
+          "style": {"display": "flex", "flexDirection": "row", "alignItems": "center", "gap": "12px", "backgroundColor": "#1b263b", "padding": "12px 20px", "borderRadius": "12px"},
+          "children": [
+            {"tag": "span", "style": {"fontSize": "16px", "fontWeight": 700, "color": "#38bdf8", "whiteSpace": "nowrap"}, "content": "TRACK 1 · VOICE"},
+            {"tag": "span", "style": {"fontSize": "18px", "color": "#f8fafc", "whiteSpace": "nowrap"}, "content": "Supertonic Neural TTS (1.0)"}
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Karaoke Word-Highlight Captions
+Bind directly to `audioId: "<narrator-id>"` with `wordHighlight: true` (omit `cues` to auto-generate from the narrator's word table):
+
+```json
+{
+  "tag": "captions",
+  "triggerBy": "voice1@start",
+  "duration": "until:voice1@end",
+  "style": {"width": "100%", "height": "120px"},
+  "attrs": {"audioId": "voice1", "wordHighlight": true, "highlightColor": "#38bdf8", "maxLines": 2}
+}
+```
