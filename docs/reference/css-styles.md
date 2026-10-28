@@ -152,14 +152,14 @@ Controls width, height, aspect ratio, and sizing calculation models.
 
 | Property | Type | Valid Values | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `width` | Length / Auto | `px`, `%`, `em`, `rem`, `vw`, `"auto"` | `"auto"` | Box width constraint. |
-| `height` | Length / Auto | `px`, `%`, `em`, `rem`, `vh`, `"auto"` | `"auto"` | Box height constraint. |
+| `width` | Length / Auto | `px`, `%`, `em`, `rem`, `vw`, `"auto"` | `"auto"` | Box width constraint. Under the default `content-box` model this is the *content* width — padding and borders add on top (a `width: "500px"` box with `padding: "20px"` and a `2px` border paints `544px` wide). |
+| `height` | Length / Auto | `px`, `%`, `em`, `rem`, `vh`, `"auto"` | `"auto"` | Box height constraint (same content-box rule as `width`). |
 | `minWidth` | Length / Auto | `px`, `%`, `em`, `rem`, `vw`, `"auto"` | `"auto"` | Minimum box width boundary. |
 | `minHeight` | Length / Auto | `px`, `%`, `em`, `rem`, `vh`, `"auto"` | `"auto"` | Minimum box height boundary. |
 | `maxWidth` | Length / Auto | `px`, `%`, `em`, `rem`, `vw`, `"auto"` | `"auto"` | Maximum box width boundary. |
 | `maxHeight` | Length / Auto | `px`, `%`, `em`, `rem`, `vh`, `"auto"` | `"auto"` | Maximum box height boundary. |
 | `aspectRatio` | Float / String | `"16/9"`, `"16:9"`, `"1/1"`, `"4/3"`, `1.7778` | None | Enforces width-to-height ratio during layout. |
-| `boxSizing` | Enum | `"content-box"`, `"border-box"` | `"content-box"` | Sizing model; `"border-box"` includes padding and borders in width/height. |
+| `boxSizing` | Enum | `"content-box"`, `"border-box"` | `"content-box"` | Sizing model; `"border-box"` includes padding and borders in width/height. Default matches CSS: `width`/`height` set the content box and padding/borders grow the painted box. Never combine `width: "100%"` with horizontal `padding` under `content-box` — it overflows; switch to `"border-box"` for full-bleed padded panels. |
 
 ### Box Model Example
 
