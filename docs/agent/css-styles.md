@@ -39,6 +39,16 @@ BOX-MODEL RULE: never combine `width: "100%"` + horizontal `padding` on the same
 
 Glass card: `{"border":"1px solid rgba(255,255,255,0.12)","borderRadius":"24px","background":"linear-gradient(135deg,rgba(255,255,255,0.12),rgba(255,255,255,0.03))","backdropFilter":"blur(24px) saturate(160%)"}`.
 
+## Pills / Badges (never-wrap pattern)
+
+```json
+{"tag": "div", "style": {"whiteSpace": "nowrap", "flexShrink": 0, "padding": "16px 28px",
+ "backgroundColor": "#131b2e", "borderRadius": "9999px", "border": "1px solid #38bdf8",
+ "fontSize": "20px", "fontWeight": 700}, "content": "⚡ Parallel Multi-Core Skia"}
+```
+
+Borders count in layout (Taffy reserves them), so fitted text never breaks. `whiteSpace: "nowrap"` also works for centered pills — the engine shapes from x=0 and centers the line in the box. Without nowrap, keep a few px of breathing room: text within rounding error of its intrinsic width can spill its last word.
+
 ## Text
 
 `color, fontFamily (Inter, JetBrains Mono… — common families auto-download), fontSize, fontWeight(100-900|bold), fontStyle, lineHeight(1.5), letterSpacing, textAlign, textTransform(uppercase), whiteSpace, textWrap(balance), textOverflow, lineClamp, textShadow, textStroke, fontVariantNumeric(tabular-nums for counters)`.

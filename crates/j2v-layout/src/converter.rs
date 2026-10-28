@@ -160,6 +160,84 @@ pub fn convert_style(style: &j2v_style::Style) -> tf::Style {
         left: resolve_pad(style.padding_left, p_all.left),
     };
 
+    // 6b. Border widths. Borders paint *inside* the Taffy box, so they must
+    // be reserved here: otherwise the painter steals border pixels from the
+    // content box and near-intrinsic text spuriously wraps (e.g. a pill
+    // whose text is 235.7px wide wraps in a 234px content box because the
+    // 2px of border was never laid out).
+    fn border_shorthand_width(s: &str) -> Option<f32> {
+        // Mirrors j2v-render `parse_border_shorthand` width extraction: first
+        // bare-number or px-suffixed token wins; paren-aware so rgba() colors
+        // with spaces don't split into bogus tokens.
+        let mut tokens: Vec<String> = Vec::new();
+        let mut current = String::new();
+        let mut in_paren = 0;
+        for ch in s.chars() {
+            if ch == '(' {
+                in_paren += 1;
+                current.push(ch);
+            } else if ch == ')' {
+                in_paren -= 1;
+                current.push(ch);
+            } else if ch.is_whitespace() && in_paren == 0 {
+                if !current.trim().is_empty() {
+                    tokens.push(current.trim().to_string());
+                    current.clear();
+                }
+            } else {
+                current.push(ch);
+            }
+        }
+        if !current.trim().is_empty() {
+            tokens.push(current.trim().to_string());
+        }
+        for tok in tokens {
+            let lower = tok.to_lowercase();
+            if let Some(px) = lower.strip_suffix("px") {
+                if let Ok(w) = px.trim().parse::<f32>() {
+                    return Some(w.max(0.0));
+                }
+            } else if let Ok(w) = lower.parse::<f32>() {
+                return Some(w.max(0.0));
+            }
+        }
+        None
+    }
+    let uniform_border = style
+        .border_width
+        .as_ref()
+        .map(|w| w.to_px())
+        .or_else(|| {
+            style
+                .border
+                .as_deref()
+                .and_then(border_shorthand_width)
+        })
+        .unwrap_or(0.0)
+        .max(0.0);
+    let resolve_border = |longhand: Option<j2v_types::values::LengthPercentage>,
+                          side_shorthand: Option<&str>| {
+        tf::LengthPercentage::Length(
+            longhand
+                .map(|w| w.to_px())
+                .or_else(|| side_shorthand.and_then(border_shorthand_width))
+                .unwrap_or(uniform_border)
+                .max(0.0),
+        )
+    };
+    tf_style.border = tf::Rect {
+        top: resolve_border(style.border_top_width, style.border_top.as_deref()),
+        right: resolve_border(
+            style.border_right_width,
+            style.border_right.as_deref(),
+        ),
+        bottom: resolve_border(
+            style.border_bottom_width,
+            style.border_bottom.as_deref(),
+        ),
+        left: resolve_border(style.border_left_width, style.border_left.as_deref()),
+    };
+
     // 7. Margin
     let m_all = convert_margin(style.margin);
     tf_style.margin = tf::Rect {
@@ -536,6 +614,45 @@ mod tests {
         assert_eq!(tf_none.flex_grow, 0.0);
         assert_eq!(tf_none.flex_shrink, 0.0);
         assert_eq!(tf_none.flex_basis, tf::Dimension::Auto);
+    }
+
+    #[test]
+    fn test_border_shorthand_reaches_taffy() {
+        // `border: "1px solid #38bdf8"` must reserve 1px per side in layout,
+        // otherwise the painter steals border pixels from the content box and
+        // near-intrinsic text spuriously wraps.
+        let style = j2v_style::Style {
+            border: Some("1px solid #38bdf8".to_string()),
+            ..Default::default()
+        };
+        let tf_style = convert_style(&style);
+        assert_eq!(tf_style.border.top, tf::LengthPercentage::Length(1.0));
+        assert_eq!(tf_style.border.right, tf::LengthPercentage::Length(1.0));
+        assert_eq!(tf_style.border.bottom, tf::LengthPercentage::Length(1.0));
+        assert_eq!(tf_style.border.left, tf::LengthPercentage::Length(1.0));
+    }
+
+    #[test]
+    fn test_border_longhands_override_shorthand() {
+        use j2v_types::values::LengthPercentage;
+        let style = j2v_style::Style {
+            border: Some("4px solid red".to_string()),
+            border_top_width: Some(LengthPercentage::Points(8.0)),
+            border_left: Some("2px dashed blue".to_string()),
+            ..Default::default()
+        };
+        let tf_style = convert_style(&style);
+        assert_eq!(tf_style.border.top, tf::LengthPercentage::Length(8.0));
+        assert_eq!(tf_style.border.right, tf::LengthPercentage::Length(4.0));
+        assert_eq!(tf_style.border.bottom, tf::LengthPercentage::Length(4.0));
+        assert_eq!(tf_style.border.left, tf::LengthPercentage::Length(2.0));
+    }
+
+    #[test]
+    fn test_no_border_means_zero_insets() {
+        let tf_style = convert_style(&j2v_style::Style::default());
+        assert_eq!(tf_style.border.top, tf::LengthPercentage::Length(0.0));
+        assert_eq!(tf_style.border.left, tf::LengthPercentage::Length(0.0));
     }
 
     #[test]

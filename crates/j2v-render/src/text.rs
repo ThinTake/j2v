@@ -502,7 +502,22 @@ pub fn create_rich_paragraph(
     // Serialise access to Skia's font system (see `fonts::font_lock`).
     let _guard = crate::fonts::font_lock();
     let mut para_style = ParagraphStyle::new();
-    para_style.set_text_align(params.text_align);
+    // When `nowrap` forces an unconstrained layout width, the paragraph must
+    // shape left-aligned: centering/right inside a 100_000px layout puts the
+    // ink thousands of pixels off-screen (it paints "nowhere"). Box-level
+    // alignment still works — `text_box_origin` centers `longest_line`
+    // inside the real box downstream. Explicit `\n` breaks are exempt so
+    // multi-line pre-blocks keep their alignment.
+    let force_unwrapped = (matches!(
+        params.white_space,
+        Some(j2v_types::style::WhiteSpace::Nowrap)
+    ) || matches!(params.text_wrap, Some(j2v_types::style::TextWrap::Nowrap)))
+        && !params.text.contains('\n');
+    if force_unwrapped {
+        para_style.set_text_align(skia_safe::textlayout::TextAlign::Left);
+    } else {
+        para_style.set_text_align(params.text_align);
+    }
 
     let text_dir = match params.direction {
         Some(j2v_types::style::Direction::Rtl) => skia_safe::textlayout::TextDirection::RTL,
@@ -2068,6 +2083,46 @@ mod tests {
     fn test_capitalize_words() {
         assert_eq!(capitalize_words("hello world from j2v"), "Hello World From J2v");
         assert_eq!(capitalize_words("kinetic TYPOGRAPHY"), "Kinetic Typography");
+    }
+
+    #[test]
+    fn test_nowrap_shapes_from_x_origin() {
+        // `white-space: nowrap` forces an unconstrained layout width. The
+        // paragraph must shape left-aligned: centering inside a 100_000px
+        // layout puts the ink thousands of pixels off-screen (invisible text).
+        // Box-level centering is handled downstream via `longest_line`.
+        use skia_safe::textlayout::{RectHeightStyle, RectWidthStyle};
+        let font_reg = FontRegistry::new();
+        let mk = |align: skia_safe::textlayout::TextAlign,
+                  ws: Option<j2v_types::style::WhiteSpace>| {
+            let params = TextRenderParams {
+                text: "Parallel Multi-Core Skia",
+                font_family: "Google Sans",
+                font_size: 20.0,
+                font_weight: 700,
+                text_align: align,
+                white_space: ws,
+                ..Default::default()
+            };
+            create_paragraph(&params, &font_reg, 234.0)
+        };
+        let len = "Parallel Multi-Core Skia".encode_utf16().count();
+        let leftmost = |p: &skia_safe::textlayout::Paragraph| {
+            p.get_rects_for_range(0..len, RectHeightStyle::Tight, RectWidthStyle::Tight)
+                .iter()
+                .map(|tb| tb.rect.left())
+                .fold(f32::INFINITY, f32::min)
+        };
+        // No-wrap must start at x=0 even when the author asked for centering.
+        let p = mk(
+            skia_safe::textlayout::TextAlign::Center,
+            Some(j2v_types::style::WhiteSpace::Nowrap),
+        );
+        assert_eq!(p.line_number(), 1);
+        assert!(leftmost(&p) < 50.0, "nowrap ink starts near x=0");
+        // Wrapping path is untouched: centered text still centers in its box.
+        let p2 = mk(skia_safe::textlayout::TextAlign::Center, None);
+        assert!(leftmost(&p2) >= 0.0);
     }
 
     #[test]
