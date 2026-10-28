@@ -1,5 +1,7 @@
 # Reusable Node Templates Reference
 
+> **Agent summary:** reusable tags in `templates/<tag>.json` (needs `name, props{}, root`), registered under project `"templates": {"<tag>": "path"}`. Params pass via caller `attrs`; internal ids auto-prefix `<instance>__<id>`, never hardcode them. `{{ }}` = load-time (props/loops/conditionals), `={{ }}`/`onFrame` = per-frame pre-baked. Slots via `{tag:slot}` + caller `"slot": "name"`. Fast path: `j2v docs show agent/templates` + `agent/frame-dynamics`. MCP: `get_doc {id:"agent/templates"}`.
+
 This document provides a comprehensive technical reference for the J2V (JSON-to-Video) template engine implemented in [`j2v-template`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-template/). 
 
 Templates allow video authors and AI generation agents to define declarative, parameterized custom tags (such as `<ui-card>`, `<stat-badge>`, `<leaderboard>`, or `<device-mockup>`) constructed from built-in primitives (`div`, `text`, `image`, `counter`, etc.). Templates are expanded at project load time into primitive Abstract Syntax Tree (AST) nodes before CSS style computation, HarfBuzz text measurement, and DAG timeline resolution.

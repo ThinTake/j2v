@@ -23,7 +23,12 @@ exactly one copy to update.
 
 | File | Purpose |
 |---|---|
-| `SKILL.md` | Install template for the skill stub (workflow loop + tool dispatch) |
+| `SKILL.md` | Install template for the `j2v-video-author` stub (workflow loop + tool dispatch) |
+| `rhai-templates.md` | Install template for the `j2v-rhai-templates` stub (template/reactive workflow + tool dispatch) |
+| `templates.md` | Template file layout, discovery, props schema, slots, fragments, namespacing cheatsheet (full detail: `docs/reference/templates.md`) |
+| `frame-dynamics.md` | Phase table (`{{ }}` vs `={{ }}` vs `onFrame`), frame scope, recipes cheatsheet (full detail: `docs/reference/frame-dynamics.md`) |
+| `rhai-language.md` | Rhai 1.27 syntax subset usable in J2V (full detail: `docs/reference/rhai-scripting.md`) |
+| `j2v-stdlib.md` | Every J2V-registered Rhai function with signatures (full detail: `docs/reference/rhai-scripting.md`) |
 | `spec.md` | Director SPEC: numbers + BANNED list |
 | `story-and-pacing.md` | Storyline templates, beats, reading holds |
 | `design-and-typography.md` | Scale, palettes, safe zones |

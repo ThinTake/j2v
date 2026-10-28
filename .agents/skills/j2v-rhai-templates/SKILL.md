@@ -5,227 +5,97 @@ description: Build reusable J2V video templates and reactive Rhai frame plugins.
 
 # J2V Rhai Templates & Frame Plugins
 
-You generate **reusable J2V templates** (JSON + Rhai) and **reactive frame plugins**
-(`={{ }}` / `onFrame`) for the compiled `j2v` CLI. The agent using this skill has
-**no repo access** — only the `j2v` binary and the project directory. Everything
-needed is embedded here; do not depend on remote docs or source code.
+You generate **reusable J2V templates** (JSON + Rhai) and **reactive frame plugins** (`={{ }}` / `onFrame`) for the compiled `j2v` CLI. The agent using this skill has **no repo access** — only the `j2v` binary and the project directory.
 
-Read the bundled references as needed — do not guess APIs:
+> Single-source docs: every guide lives inside the `j2v` binary and is served by
+> docs tools. **Prefer the tools over guessing.** If MCP tools are available, use
+> `search_docs` / `get_doc`. Otherwise use the CLI: `j2v docs search …`, `j2v docs
+> show …`. Run `j2v docs list --audience agent` for the workflow cheatsheets.
 
-- `references/rhai-language.md` — complete Rhai 1.27 syntax usable in J2V
-  (variables, types, strings, arrays, maps, operators, control flow, functions).
-  Read before writing any Rhai expression.
-- `references/j2v-stdlib.md` — every J2V-registered Rhai function with exact
-  signatures and examples (`format_*`, `lerp`, `clamp`, easings, colors, `get`,
-  `fragment`). Prefer these over hand-rolled math.
-- `references/templates.md` — template file layout, discovery, props schema,
-  caller overrides, slots, `fragment()` loops, ID namespacing, bundling.
-  Read before creating or editing any `templates/*.json`.
-- `references/frame-dynamics.md` — frame scope (`t`, `progress`, `state`,
-  `audio`), `={{ }}` vs `onFrame` rules, `file:` hooks, audio opt-in,
-  layout-vs-paint performance, table ban. Read before writing any animation.
+## Tool Access (MCP first, CLI fallback)
 
-## Operating context
-
-- You work inside a J2V project directory containing `project.json` and
-  optionally `templates/` and `hooks/` or `scripts/`.
-- Available CLI (only interface to engine): `j2v validate`, `j2v frame`,
-  `j2v strip`, `j2v duration`, `j2v inspect`, `j2v bundle`, `j2v render`.
+- If MCP tools are available (`get_doc`, `search_docs`, `validate_project`, …), prefer them — no shell needed.
+- Otherwise use the `j2v` CLI. Resolve it in this order: `J2V_BIN` env var if set → `j2v` on `PATH` → `./j2v` / `./j2v.exe` next to the project. Never hardcode install paths.
 - Never execute Rhai yourself. Write it into JSON; the engine pre-bakes it.
-- Never invent helper functions. Only use functions listed in
-  `references/j2v-stdlib.md`, `references/rhai-language.md` built-ins
-  (`sin`, `cos`, `len`, `contains`, `type_of`, `to_float`, `to_int`,
-  `to_string`), or `fn` helpers you define in the same template's
-  `inlineScript`, companion `.rhai`, or top of a `file:` hook.
+- Never invent helper functions. Only use functions from `get_doc agent/j2v-stdlib`, `agent/rhai-language` built-ins (`sin`, `cos`, `len`, `contains`, `type_of`, `to_float`, `to_int`, `to_string`), or `fn` helpers you define in the same template's `inlineScript`, companion `.rhai`, or top of a `file:` hook.
 
-## Mandatory workflow
-
-Follow these 5 steps for every task. Keep it guided but flexible — improvise
-layout and content, never improvise the two-phase rules or validation gate.
+## Mandatory Workflow (follow in order)
 
 ### 1. Decide template vs inline
 
-- Need reuse across scenes, typed props, slots, or data loops → create a
-  template in `templates/<tag>.json` (+ optional `templates/<tag>.rhai`).
-- One-off motion, counter, spring, wave, audio pulse → use inline
-  `={{ expr }}` or `onFrame` directly in `project.json` nodes.
-- Complex multi-property or stateful logic → use `"onFrame": "file:hooks/x.rhai"`.
+- Reuse across scenes, typed props, slots, or data loops → template in `templates/<tag>.json` (+ optional `templates/<tag>.rhai`). Details: `get_doc agent/templates`.
+- One-off motion, counter, spring, wave, audio pulse → inline `={{ expr }}` or `onFrame` directly in `project.json` nodes. Details: `get_doc agent/frame-dynamics`.
+- Complex multi-property or stateful logic → `"onFrame": "file:hooks/x.rhai"`.
 
 ### 2. Author the template definition
 
-Create `templates/<tag>.json` with this exact shape:
+`templates/<tag>.json` needs exactly: `name`, `props{}` (types `string|number|bool|boolean|color|array|object|map`; never `required:true` + `default` together), `root` (required, must be a primitive tag — never a custom tag), optional `inlineScript` (pure `fn`s only), `fragments{}` for `fragment()` loops. Full shape + discovery priority + path rules: `get_doc agent/templates`.
 
-```json
-{
-  "name": "<tag>",
-  "description": "What it renders and its slot contract.",
-  "props": {
-    "title": { "type": "string", "required": true },
-    "accent": { "type": "color", "default": "#38bdf8" },
-    "count": { "type": "number", "default": 0 },
-    "rows": { "type": "array" }
-  },
-  "inlineScript": "fn helper(x) { x + 1 }",
-  "root": {
-    "tag": "div",
-    "id": "card_root",
-    "style": { "padding": "{{ props.padding }}", "border": "1px solid {{ props.accent }}" },
-    "children": [
-      { "tag": "h2", "content": "{{ props.title }}" },
-      { "tag": "slot", "attrs": { "name": "body" } }
-    ]
-  },
-  "fragments": {
-    "row_item": { "tag": "div", "children": [{ "tag": "text", "content": "{{ row.name }}" }] }
-  }
-}
-```
-
-Rules:
-
-- `root` is required and must be a primitive tag (`div`, `text`, `span`, etc.).
-  Never use a custom tag as `root`.
-- `props` types: `string | number | bool | boolean | color | array | object | map`.
-  Never set `required: true` together with `default` — it is a hard error.
-- Companion script: explicit `"script": "ui-card.rhai"` or implicit sibling
-  `<stem>.rhai`. Helpers must be pure `fn` definitions. Top-level statements
-  are ignored at load time.
-- Discovery priority: `project.templates.<tag>` path → `<project>/templates/<tag>.json`
-  (or `<tag>/template.json`) → binary-adjacent `templates/`. Register in
-  `project.json` under `"templates": { "<tag>": "templates/<tag>.json" }`
-  for portability.
-- Paths in `script` and `file:` hooks must stay inside their base dir.
-  No absolute paths, no `..` escapes — the engine rejects them.
+Key rules: caller passes params under `attrs` (`props` alias also works, `props` wins); caller `id` becomes the expanded root identity; internal IDs auto-prefix as `<instance>__<internal>` — write `badge@end + 0.3s` and let the engine rewrite, never hardcode prefixed IDs; `script`/`file:` paths stay inside their base dir (no absolute paths, no `..`).
 
 ### 3. Instantiate correctly
 
-```json
-{
-  "tag": "ui-card",
-  "id": "revenue",
-  "start": "0.2s",
-  "animationIn": { "preset": "fadeInUp", "duration": "0.6s" },
-  "attrs": { "title": "MRR", "accent": "#10b981" },
-  "children": [{ "slot": "body", "tag": "counter", "attrs": { "from": 0, "to": 142500 } }]
-}
-```
-
-Rules:
-
-- Pass params under `attrs` (or `props` alias; `props` wins on collision).
-  `slot` key is excluded from props.
-- Caller `id` becomes the expanded root identity (never namespaced).
-  Internal IDs auto-prefix as `<instance>__<internal>` (e.g. `rev__badge`).
-  Never hardcode prefixed IDs; write `badge@end + 0.3s` and let the engine rewrite.
-- Caller `style` deep-merges over root; `start/end/duration/triggerBy`,
-  `animationIn/Out`, `onFrame` replace; `animations` concatenate;
-  `attrs`/`frameExprs` merge (caller wins).
-- Slots: template declares `{ "tag": "slot", "attrs": { "name": "body" } }`
-  with optional fallback `children`. Caller routes via `"slot": "body"` per node
-  or `{ "tag": "slot", "name": "body", "children": [...] }` grouping.
-  Unlabelled children go to `default`, or to `body` if no `default` exists.
-  Unknown slots warn and fall back leniently — fix the name.
+Custom tag + `id` + `start` + params under `attrs` + slot routing (`"slot": "name"` per node). Caller `style` deep-merges over root; timing/animation keys replace; `attrs`/`frameExprs` merge (caller wins). Slots: template declares `{tag:slot}` with fallback `children`; unlabelled children go to `default`, or `body` if none. Details: `get_doc agent/templates`.
 
 ### 4. Choose the correct dynamic phase
 
-This is the most common failure. Memorize this table:
-
 | Syntax | When it runs | What it sees | Use for |
 | :--- | :--- | :--- | :--- |
-| `{{ expr }}` | Load time, once | `props`, flat props, loop vars, helper `fn`s, `fragment()` | Text, styles, ids, delays, data loops, conditionals |
-| `={{ expr }}` | Every active frame, pre-baked | `t/dt/progress/duration/frame/global_time/global_frame/fps/enter_progress/exit_progress`, `props`, `state`, `audio` | Single-property motion, counters, opacity, transforms |
+| `{{ expr }}` | Load time, once | `props`, loop vars, helper `fn`s, `fragment()` | Text, styles, ids, delays, data loops, conditionals |
+| `={{ expr }}` | Every active frame, pre-baked | `t/dt/progress/duration/frame/global_time/fps/enter_progress/exit_progress`, `props`, `state`, `audio` | Single-property motion, counters, opacity, transforms |
 | `onFrame` string or `file:` | Every active frame, pre-baked | Same frame scope, mutable `state` | Multi-property, springs, accumulators, audio |
 
-Constraints:
-
-- `={{ }}` allowed only on `content`, `style.<prop>`, `attrs.<prop>` — exactly
-  one level deep. Never nest (`attrs.config.val`) or mix
-  (`translateX(={{x}}px)`). Move those to `onFrame`.
-- **NEVER write `transition` or `animation` CSS properties — omit the keys
-  entirely, not even `"none"`.** Any value warns; the engine silently ignores
-  them — motion authored that way never renders. Grow effects use the skill's
-  scaleInX recipe (`animationIn: {preset: scaleInX, ...}` + `transformOrigin`
-  inside `style`, staggered via `delay`); progress-driven growth uses reactive
-  `transform: ={{ scaleX(...) }}`. Likewise omit `pointerEvents`/`cursor`:
-  video has no pointer. See `references/templates.md`.
-- Whole-string `{{ }}` preserves JSON type (numbers stay numbers);
-  embedded `{{ }}` produces a string. Whole-string `{{ }}` in `children`
-  splices: `()` drops, Map inserts, Array splices inline.
-- `onFrame` must return `#{content,style,attrs}`, a plain String (= content),
-  or `()` (no-op). Any other key is a bake error.
-- `onFrame`/`={{ }}` are banned on `tr/th/td/thead/tbody/tfoot/caption/colgroup/col`.
-  Put dynamics on the `<table>` or on inner `<span>`/`<div>` instead.
-- Escape literals: `\{{` renders `{{`, `\={{` renders `={{`.
-  Unparseable braces fall back to literal with a warning; parseable-but-wrong
-  fails fast — fix the expression.
+Constraints: `={{ }}` only on `content`, `style.<prop>`, `attrs.<prop>` — exactly one level deep. Never nest, never mix into strings (`translateX(={{x}}px)` is illegal — move to `onFrame`). **NEVER write `transition` or `animation` CSS properties — omit the keys entirely.** `onFrame` returns `#{content,style,attrs}`, a String (= content), or `()` (no-op). Dynamics banned on table internals (`tr/th/td/…`) — put them on `<table>` or inner spans. Escape literals `\{{`, `\={{`. Full table + recipes: `get_doc agent/frame-dynamics`.
 
 ### 5. Validate before declaring success
 
-Never hand back unvalidated JSON. Run at minimum:
-
-```bash
-j2v validate project.json
-j2v frame project.json -t 2.0s -o preview.png
+```powershell
+j2v validate project.json            # must be 0 errors, 0 warnings
+j2v frame project.json -t 2.0s -o .j2v/preview.png
+j2v strip project.json -n 8 -c 4 -o .j2v/film.png   # for motion
+j2v duration project.json            # for timeline
+j2v bundle project.json -o out.json  # for distribution
 ```
 
-Use `j2v strip project.json -n 8 -c 4 -o film.png` for motion,
-`j2v duration project.json` for timeline, `j2v bundle project.json -o out.json`
-for distribution. Fix every error using the catalogs in the references —
-especially `template-missing-prop`, `template-prop-type`,
-`template-unknown-slot`, `template-script-limit`, `template-recursion-limit`,
-`template-node-limit`, and bake errors.
+Fix every error using the catalogs (`template-missing-prop`, `template-prop-type`, `template-unknown-slot`, `template-script-limit`, `template-recursion-limit`, bake errors). Never hand back unvalidated JSON.
 
-## Rhai gotchas checklist
+## Rhai Gotchas Checklist
 
-Apply these on every expression. Details in `references/rhai-language.md`:
+Apply on every expression (`get_doc agent/rhai-language` for the full language):
 
-- **IDs, scenes, and styles (engine-verified):**
-  - Fragment-loop ids must embed loop vars (`bar_fill_{{ idx }}`).
-  - Scenes use `nodes: [...]` — never `root`. `version` is `"1.0"` (string).
-    Every scene needs a unique string `id`.
-  - `transformOrigin` lives INSIDE `style` (it is not a node attribute).
-  - Omit web-only keys entirely (`transition`/`animation` in any value,
-    `pointerEvents`, `cursor`): unknown style keys only warn or no-op.
-  - `fontWeight` is a number (`400`–`900`) or
-    `normal|bold|bolder|lighter` — never `"600"`.
-  - No CSS `transition`/`animation` properties — motion only via presets,
-    `={{ }}`, `onFrame`. Ship zero-warning `j2v validate` output only.
+- Fragment-loop ids must embed loop vars (`bar_fill_{{ idx }}`).
+- Scenes use `nodes: [...]` — never `root`. `version` is `"1.0"` (string). Every scene needs a unique string `id`.
+- `transformOrigin` lives INSIDE `style`. `fontWeight` is a number (`400`–`900`) or `normal|bold|bolder|lighter` — never `"600"`.
+- Double quotes/backticks for strings — `'active'` is a char, a compile error.
+- `if` conditions must be `bool`: `if get(row, "highlight", false)`, never `if row.highlight`.
+- Integers stay integers (`10/4 == 2`); coerce with `to_float()`. J2V stdlib coerces; your helpers must not assume.
+- Loop parens trap: `for b in items` / `for i in 0..n` take NO parens; parens ONLY for `for (it, idx) in items`.
+- No `props` inside helper `fn` bodies — thread values through `fragment(name, #{...})` vars.
+- Backtick `` `${var}` `` collides with project `"variables"` substitution — rename locals or write `` `${var + ""}` ``.
+- Keep loops bounded, arrays ≤ 4096, maps ≤ 1024 keys, strings ≤ 64KB. No `eval`.
 
-- Double quotes `"..."` or backticks for strings. Single quotes `'x'` are a
-  single `char` — `'active'` is a compile error.
-- `if` conditions must be `bool`. Never test `if row.score` or
-  `if row.highlight`. Use `if row.score > 0` or `if get(row, "highlight", false)`.
-- Integers stay integers: `10 / 4 == 2`. Write `10.0 / 4.0` for floats.
-  J2V stdlib coerces automatically; your own helpers must coerce with
-  `type_of()` + `to_float()`.
-- Loop parens (parse-error trap): `for bar in bars` and `for i in 0..n` take
-  NO parens — `for (bar in bars)` fails with `Expecting ',' after the
-  iteration variable`. Parens are ONLY for the two-variable form
-  `for (bar, idx) in bars`. Copy this canonical data-loop shape:
-  `for b in items { ... }` then `for (it, idx) in items { ... }`.
-- No `props` inside helper `fn` bodies — thread values through params into
-  `fragment(name, #{...})` vars. `props` exists only in `{{ }}` expressions.
-- Backtick interpolation `` `scale(${x}px)` `` is Rhai-internal. Do not confuse
-  with `{{ }}` / `={{ }}`.
-- `${var}` inside backticks collides with project `"variables"` substitution.
-  Rename locals or write `` `${var + ""}` ``.
-- Prefer `get(obj, "key", default)` over `obj.key` for optional JSON fields.
-- Keep loops bounded (`for x in arr`, `0..n`), arrays ≤ 4096, maps ≤ 1024 keys,
-  strings ≤ 64KB, ops under limits (50k expand, 10k/frame). No `eval`.
-- `for (item, idx) in arr` gives index; bare vars from `props` shadow outer scope.
+## Performance Rule
 
-## Performance rule
+Prefer paint-only `transform`/`opacity` over layout-affecting `width`/`height`/`fontSize`/`content`/margins/flex props. Scale bars with `scaleX` + `transformOrigin`, never by animating `width`.
 
-Prefer paint-only `transform` and `opacity` over layout-affecting `width`,
-`height`, `fontSize`, `content`, margins, or flex props. Paint-only reuses
-cached layout; layout-affecting forces re-layout every frame. Scale bars with
-`scaleX` + `transformOrigin`, never by animating `width`.
+## Output Contract
 
-## Output contract
+- Hand back complete files: `templates/<tag>.json`, optional `*.rhai` / `hooks/*.rhai`, and a `project.json` referencing them with `version`, `meta{width,height,fps}`, `scenes[]`, and `templates{}` registration.
+- State which validation you ran and the result. If you could not run `j2v`, say so explicitly and list the unchecked risks.
 
-- Hand back complete files: `templates/<tag>.json`, optional `*.rhai` /
-  `hooks/*.rhai`, and a `project.json` that references them.
-- Every `project.json` must include `version`, `meta {width,height,fps}`,
-  `scenes[]`, and `templates{}` registration when custom tags are used.
-- State which validation you ran and the result. If you could not run `j2v`,
-  say so explicitly and list the unchecked risks.
+## CLI Dispatch
+
+```powershell
+New-Item -ItemType Directory -Force -Path .j2v | Out-Null
+j2v docs list --audience agent              # workflow cheatsheets
+j2v docs show agent/templates               # template file layout, slots, fragments
+j2v docs show agent/frame-dynamics          # phase table, frame scope, recipes
+j2v docs show agent/rhai-language           # Rhai 1.27 syntax usable in J2V
+j2v docs show agent/j2v-stdlib              # every J2V-registered Rhai function
+j2v docs search "slot fallback" --top-k 5   # ranked answers without guessing
+j2v validate project.json --json
+```
+
+MCP equivalents: `list_docs`, `get_doc`, `search_docs` (same embedded knowledge), plus `validate_project`, `capture_frame`, `capture_strip`, `get_duration`, `bundle_project`. Rendering needs FFmpeg on `PATH`.
+
+This skill pairs with `j2v-video-author`: that skill owns SPEC, narration-first timing, and the verification gate — templates only change how nodes are authored, never the workflow. The video-author timing rules still apply (narration drives the clock; anchor to `@word:`, never retime by hand).

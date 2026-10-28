@@ -421,14 +421,19 @@ j2v styles search "border radius"      # headed excerpts, no 34KB dump
 
 ### 3.11 `j2v skill` (agent skill installer)
 
-Writes the thin `j2v-video-author` entry point (`.agents/skills/` layout) whose
-bodies all delegate to the docs tools above — the installed skill never goes
-stale because content updates ship inside the binary.
+Installs the thin skill entry points (`.agents/skills/` layout) whose bodies
+all delegate to the docs tools above — installed skills never go stale because
+content updates ship inside the binary. Both skills are registered in the
+`j2v-docs` crate (`SKILLS`); adding a skill there is all it takes for the CLI
+to serve it.
 
 ```bash
-j2v skill install                      # → .agents/skills/j2v-video-author/SKILL.md
+j2v skill install                      # installs all skills → .agents/skills/*/
+j2v skill install --skill j2v-video-author
+j2v skill install --skill j2v-rhai-templates
 j2v skill install --dir path/to/skills --force
-j2v skill show                         # print the embedded stub
+j2v skill show                         # print the video-author stub
+j2v skill show --skill j2v-rhai-templates
 ```
 
 ---

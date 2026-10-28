@@ -197,18 +197,26 @@ pub fn default_skills_dir() -> PathBuf {
     PathBuf::from(".agents/skills")
 }
 
-pub fn skill_install(dir: Option<PathBuf>, force: bool, json: bool) {
+pub fn skill_install(dir: Option<PathBuf>, skill: Option<String>, force: bool, json: bool) {
     let base = dir.unwrap_or_else(default_skills_dir);
-    match j2v_docs::install_skill(&base, force) {
-        Ok(dest) => {
+    let which = skill.unwrap_or_else(|| "all".to_string());
+    match j2v_docs::install_skill_named(&base, &which, force) {
+        Ok(dests) => {
             if json {
-                print_json(&serde_json::json!({
+                let mut out = serde_json::json!({
                     "success": true,
-                    "path": dest.to_string_lossy(),
+                    "paths": dests.iter().map(|d| d.to_string_lossy()).collect::<Vec<_>>(),
                     "docsVersion": j2v_docs::docs_version(),
-                }));
+                });
+                // Back-compat with the single-skill shape: `path` when exactly one.
+                if let [only] = dests.as_slice() {
+                    out["path"] = serde_json::json!(only.to_string_lossy());
+                }
+                print_json(&out);
             } else {
-                println!("installed j2v-video-author skill → {}", dest.display());
+                for dest in &dests {
+                    println!("installed skill → {}", dest.display());
+                }
                 println!("docs: {} (embedded — no reinstall needed for content updates)", j2v_docs::docs_version());
             }
         }
@@ -223,12 +231,14 @@ pub fn skill_install(dir: Option<PathBuf>, force: bool, json: bool) {
     }
 }
 
-pub fn skill_show(json: bool) {
-    match j2v_docs::skill_stub() {
+pub fn skill_show(skill: Option<String>, json: bool) {
+    let which = skill.unwrap_or_else(|| j2v_docs::SKILL_DIR_NAME.to_string());
+    match j2v_docs::skill_stub_for(&which) {
         Ok(stub) => {
             if json {
+                let info = j2v_docs::skill_info(&which).map(|i| i.name).unwrap_or(&which);
                 print_json(&serde_json::json!({
-                    "name": j2v_docs::SKILL_DIR_NAME,
+                    "name": info,
                     "docsVersion": j2v_docs::docs_version(),
                     "body": stub,
                 }));

@@ -370,7 +370,7 @@ pub enum Commands {
         action: StylesAction,
     },
 
-    /// Install / inspect the `j2v-video-author` agent skill stub
+    /// Install / inspect the J2V agent skill stubs (j2v-video-author, j2v-rhai-templates)
     Skill {
         #[command(subcommand)]
         action: SkillAction,
@@ -408,8 +408,10 @@ pub enum DocsAction {
     },
     /// Ranked keyword search over all embedded docs
     Search {
-        /// Keyword query, e.g. "word anchor", "border radius"
-        query: String,
+        /// Keyword query — multiple words are joined with spaces
+        /// (quoting also works: "word anchor")
+        #[arg(num_args = 1..)]
+        query: Vec<String>,
 
         /// Maximum hits (default 5, max 20)
         #[arg(long, default_value_t = 5)]
@@ -457,8 +459,9 @@ pub enum StylesAction {
     },
     /// Section-scoped CSS search, e.g. "border radius", "flexbox gap"
     Search {
-        /// CSS property or concept query
-        query: String,
+        /// CSS property or concept query — multiple words are joined with spaces
+        #[arg(num_args = 1..)]
+        query: Vec<String>,
 
         /// Maximum hits (default 5, max 20)
         #[arg(long, default_value_t = 5)]
@@ -472,11 +475,15 @@ pub enum StylesAction {
 
 #[derive(Subcommand)]
 pub enum SkillAction {
-    /// Install the `j2v-video-author` skill stub into a skills directory
+    /// Install skill stubs into a skills directory (default: all skills)
     Install {
-        /// Skills root (default: .agents/skills — writes j2v-video-author/SKILL.md inside)
+        /// Skills root (default: .agents/skills — writes <skill>/SKILL.md inside)
         #[arg(long)]
         dir: Option<PathBuf>,
+
+        /// Which skill to install: j2v-video-author, j2v-rhai-templates, or all (default)
+        #[arg(long)]
+        skill: Option<String>,
 
         /// Overwrite an existing SKILL.md
         #[arg(long, default_value_t = false)]
@@ -488,6 +495,10 @@ pub enum SkillAction {
     },
     /// Print the embedded skill stub to stdout
     Show {
+        /// Which skill stub to print (default: j2v-video-author)
+        #[arg(long)]
+        skill: Option<String>,
+
         /// Output results in JSON format
         #[arg(long)]
         json: bool,
@@ -1423,7 +1434,7 @@ fn main() {
                 json,
             } => commands::docs::docs_show(id, section, max_chars, json),
             DocsAction::Search { query, top_k, json } => {
-                commands::docs::docs_search(query, top_k, json)
+                commands::docs::docs_search(query.join(" "), top_k, json)
             }
         },
         Commands::Nodes { action } => match action {
@@ -1437,14 +1448,17 @@ fn main() {
         Commands::Styles { action } => match action {
             StylesAction::List { json } => commands::docs::styles_list(json),
             StylesAction::Search { query, top_k, json } => {
-                commands::docs::styles_search(query, top_k, json)
+                commands::docs::styles_search(query.join(" "), top_k, json)
             }
         },
         Commands::Skill { action } => match action {
-            SkillAction::Install { dir, force, json } => {
-                commands::docs::skill_install(dir, force, json)
-            }
-            SkillAction::Show { json } => commands::docs::skill_show(json),
+            SkillAction::Install {
+                dir,
+                skill,
+                force,
+                json,
+            } => commands::docs::skill_install(dir, skill, force, json),
+            SkillAction::Show { skill, json } => commands::docs::skill_show(skill, json),
         },
     }
 }

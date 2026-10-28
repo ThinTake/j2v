@@ -635,30 +635,116 @@ pub fn search_styles(query: &str, top_k: usize) -> Vec<SearchHit> {
     hits
 }
 
+/// One installable agent skill: directory name, stub template page, and the
+/// trigger description installed with it.
+#[derive(Debug, Clone, Copy)]
+pub struct SkillInfo {
+    /// Canonical skill name, e.g. `j2v-video-author`.
+    pub name: &'static str,
+    /// Directory created under the skills root.
+    pub dir: &'static str,
+    /// Embedded docs page id of the SKILL.md install template.
+    pub template_id: &'static str,
+}
+
+/// Every skill served by the single-source docs. Add new skills here and
+/// `skill install --skill all` picks them up with zero CLI changes.
+pub const SKILLS: &[SkillInfo] = &[
+    SkillInfo {
+        name: "j2v-video-author",
+        dir: "j2v-video-author",
+        template_id: "agent/SKILL",
+    },
+    SkillInfo {
+        name: "j2v-rhai-templates",
+        dir: "j2v-rhai-templates",
+        template_id: "agent/rhai-templates",
+    },
+];
+
+/// Look up a skill by name or directory (case-insensitive).
+pub fn skill_info(name_or_dir: &str) -> Option<&'static SkillInfo> {
+    let q = name_or_dir.trim().to_lowercase();
+    SKILLS.iter().find(|s| {
+        s.name.eq_ignore_ascii_case(&q) || s.dir.eq_ignore_ascii_case(&q)
+    })
+}
+
 /// The install template for `.agents/skills/j2v-video-author/SKILL.md`.
 pub fn skill_stub() -> Result<String, String> {
-    let (_, body, _) = get_doc("agent/SKILL", None, None)?;
+    skill_stub_for("j2v-video-author")
+}
+
+/// The install template for any registered skill (name or directory).
+pub fn skill_stub_for(name_or_dir: &str) -> Result<String, String> {
+    let info = skill_info(name_or_dir).ok_or_else(|| {
+        format!(
+            "unknown skill '{}'. Available: {}",
+            name_or_dir,
+            SKILLS
+                .iter()
+                .map(|s| s.name)
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    })?;
+    let (_, body, _) = get_doc(info.template_id, None, None)?;
     Ok(body)
 }
 
 /// Write the skill stub to `<skills-dir>/j2v-video-author/SKILL.md`.
 /// Fails when the file exists unless `force` is set.
 pub fn install_skill(skills_dir: &Path, force: bool) -> Result<PathBuf, String> {
-    let stub = skill_stub()?;
-    let dir = skills_dir.join(SKILL_DIR_NAME);
-    std::fs::create_dir_all(&dir)
-        .map_err(|e| format!("cannot create {}: {}", dir.display(), e))?;
-    let dest = dir.join(SKILL_FILE_NAME);
-    if dest.exists() && !force {
-        return Err(format!(
-            "{} already exists. Re-run with --force to overwrite (embedded docs v{}).",
-            dest.display(),
-            docs_version()
-        ));
+    Ok(install_skill_named(skills_dir, "j2v-video-author", force)?
+        .into_iter()
+        .next()
+        .expect("single-skill install returns one path"))
+}
+
+/// Write one skill (`name`) or every skill (`"all"`) into the skills root.
+/// Fails on existing files unless `force` is set. Returns installed paths.
+pub fn install_skill_named(
+    skills_dir: &Path,
+    name_or_all: &str,
+    force: bool,
+) -> Result<Vec<PathBuf>, String> {
+    let targets: Vec<&SkillInfo> = if name_or_all.trim().eq_ignore_ascii_case("all") {
+        SKILLS.iter().collect()
+    } else {
+        match skill_info(name_or_all) {
+            Some(info) => vec![info],
+            None => {
+                return Err(format!(
+                    "unknown skill '{}'. Available: all, {}",
+                    name_or_all,
+                    SKILLS
+                        .iter()
+                        .map(|s| s.name)
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ))
+            }
+        }
+    };
+    let mut installed = Vec::new();
+    for info in targets {
+        let stub = skill_stub_for(info.name)?;
+        let dir = skills_dir.join(info.dir);
+        std::fs::create_dir_all(&dir)
+            .map_err(|e| format!("cannot create {}: {}", dir.display(), e))?;
+        let dest = dir.join(SKILL_FILE_NAME);
+        if dest.exists() && !force {
+            return Err(format!(
+                "{} already exists. Re-run with --force to overwrite (embedded docs v{}).",
+                dest.display(),
+                docs_version()
+            ));
+        }
+        std::fs::write(&dest, stub)
+            .map_err(|e| format!("cannot write {}: {}", dest.display(), e))?;
+        installed.push(dest);
     }
-    std::fs::write(&dest, stub)
-        .map_err(|e| format!("cannot write {}: {}", dest.display(), e))?;
-    Ok(dest)
+    Ok(installed)
 }
 
 #[cfg(test)]
@@ -679,6 +765,42 @@ mod tests {
         let stub = skill_stub().expect("agent/SKILL.md must be embedded");
         assert!(stub.contains("j2v-video-author"));
         assert!(stub.contains("search_docs"));
+    }
+
+    #[test]
+    fn skill_registry_covers_all_skills() {
+        assert_eq!(SKILLS.len(), 2);
+        for info in SKILLS {
+            let stub = skill_stub_for(info.name)
+                .unwrap_or_else(|e| panic!("stub for {}: {}", info.name, e));
+            assert!(stub.contains(info.name), "stub must name {}", info.name);
+            assert!(stub.contains("Single-source docs"), "stub must delegate to docs tools");
+        }
+        assert!(skill_stub_for("nope").is_err());
+    }
+
+    #[test]
+    fn skill_install_all_round_trips() {
+        let root = std::env::temp_dir().join(format!(
+            "j2v-skill-test-{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let paths = install_skill_named(&root, "all", false).expect("install all");
+        assert_eq!(paths.len(), SKILLS.len());
+        for (info, dest) in SKILLS.iter().zip(paths.iter()) {
+            let on_disk = std::fs::read_to_string(dest).expect("read back");
+            let (doc, _, _) = get_doc(info.template_id, None, None).expect("template page");
+            assert_eq!(on_disk, doc.content, "installed stub == embedded page");
+        }
+        // Reinstall without force must fail cleanly.
+        assert!(install_skill_named(&root, "all", false).is_err());
+        // Force succeeds and stays identical.
+        let again = install_skill_named(&root, "all", true).expect("force reinstall");
+        assert_eq!(again.len(), SKILLS.len());
+        std::fs::remove_dir_all(&root).ok();
     }
 
     #[test]
@@ -735,7 +857,9 @@ mod tests {
     fn node_catalog_excludes_readme() {
         let nodes = list_nodes(None);
         assert!(!nodes.iter().any(|d| d.id.ends_with("/README")));
-        assert_eq!(nodes.len(), 10);
+        // 9 agent cheatsheets + reference-only interactive-and-cues dedupes
+        // with the renamed agent page; README is not a group.
+        assert_eq!(nodes.len(), 9);
     }
 
     #[test]

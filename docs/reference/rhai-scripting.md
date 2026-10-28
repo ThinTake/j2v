@@ -1,5 +1,7 @@
 # Rhai Scripting Reference
 
+> **Agent summary:** Rhai 1.27 in `{{ }}`/`={{ }}`/`onFrame` only — never executed by you, the engine pre-bakes it. Strings need `"..."`/backticks (`'x'` is a char). Integers stay integers (`10/4==2`). `for b in arr` / `for (it, idx) in arr` — no parens on single-var loops. No `props` inside helper `fn`s, no `eval`, bounded loops, `get(obj,"k",default)` for optional fields. Full stdlib: `j2v docs show agent/j2v-stdlib`; language: `agent/rhai-language`.
+
 This document provides the definitive technical reference for the embedded [Rhai](https://github.com/rhaiscript/rhai) scripting engine in J2V (JSON-to-Video). It specifies the execution environment, security sandbox, resource limits, file structure, language gotchas, standard library functions, fragment generation API, and runtime diagnostics.
 
 ---
