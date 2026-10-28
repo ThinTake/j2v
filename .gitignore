@@ -25,3 +25,6 @@ rustc-ice-*.txt
 .j2v/
 
 docs-old/
+
+# Distribution packages
+dist/

@@ -4,6 +4,54 @@ High-performance native JSON-to-Video renderer implemented in pure Rust, elimina
 
 ---
 
+## 🚀 Quickstart: Portable Distribution (Zero Installation)
+
+J2V is distributed as a **portable, zero-dependency archive** for Windows, macOS, and Linux. No Rust compiler, Clang, Ninja, Python, or Visual Studio C++ toolchains are required to run it.
+
+### 1. Extract the Portable Package
+Download and extract the archive for your operating system:
+- **Windows**: `j2v-v0.1.0-windows-x64.zip`
+- **Linux**: `j2v-v0.1.0-linux-x64.tar.gz`
+- **macOS**: `j2v-v0.1.0-macos-arm64.tar.gz` (or universal)
+
+The portable package is organized with all required fonts and dynamic extensions:
+```
+j2v-v0.1.0-windows-x64/
+├── j2v.exe                  # Standalone J2V executable
+├── extensions/              # Optional dynamic extensions (loaded on demand)
+│   ├── j2v_math.dll         # Typst Math notation extension
+│   └── j2v_3d.dll           # 3D animation and glTF model extension
+├── assets/
+│   └── fonts/               # Zero-copy memory-mapped variable fonts (Google Sans, Noto Mono, CJK, Emoji)
+├── examples/                # Self-contained runnable projects
+├── docs/                    # Complete offline documentation suite
+├── QUICKSTART.md            # Quick reference guide
+└── LICENSE                  # MIT License
+```
+
+### 2. Immediate 3-Step Verification
+Open your terminal in the extracted folder and run:
+```bash
+# 1. Validate syntax, layout, and timeline references (< 2ms)
+./j2v validate examples/showcase.json
+
+# 2. Extract a full 1080p frame snapshot directly to PNG (~150ms)
+./j2v frame examples/showcase.json -t 1.0s -o preview.png
+
+# 3. Generate a multi-frame filmstrip contact sheet (~250ms)
+./j2v strip examples/showcase.json -n 6 -c 3 -o filmstrip.png
+```
+
+> [!NOTE]
+> **FFmpeg Requirements**:
+> - Inspecting timelines (`inspect`, `duration`), validating syntax (`validate`), patching JSON (`patch`), generating frame previews (`frame`), rendering contact sheets (`strip`), consulting documentation (`docs`, `nodes`, `styles`), and running the MCP pair-programming server (`mcp`) all run **100% natively with zero external dependencies**.
+> - Full streaming video rendering (`j2v render`) streams directly to FFmpeg. If you want to render `.mp4` or `.webm` videos, ensure `ffmpeg` is available on your system `PATH`:
+>   - **Windows**: `winget install Gyan.FFmpeg`
+>   - **macOS**: `brew install ffmpeg`
+>   - **Linux**: `sudo apt install ffmpeg` or `sudo dnf install ffmpeg`
+
+---
+
 ## 1. Architecture Overview
 
 The native engine is structured into modular workspace crates:
@@ -45,6 +93,14 @@ j2v [COMMAND] [OPTIONS]
 | **`render`**   | Stream-render complete MP4 or transparent WebM video | Direct in-memory pipe to FFmpeg, multithreaded rendering, sample-accurate audio mix                |
 | **`duration`** | Instant video duration calculator                    | Resolves DAG, transitions, and audio duration in &lt; 1ms                                          |
 | **`inspect`**  | Timeline DAG structure inspector                     | Dumps resolved scene timelines, node intervals, and transitions                                    |
+| **`bundle`**   | Modular project bundler                              | Resolves external scene `$ref` pointers into a single consolidated JSON                           |
+| **`split`**    | Monolithic project splitter                          | Splits scenes into modular JSON files referenced with `$ref`                                       |
+| **`mcp`**      | Model Context Protocol server                        | Native stdio MCP server for pair-programming with AI agents (Cursor, Claude, Antigravity)          |
+| **`docs`**     | Embedded interactive documentation                   | Search (`docs search`), list (`docs list`), or view (`docs show <id>`) without a browser           |
+| **`nodes`**    | 54-tag node vocabulary reference                     | Category lists (`nodes list`) and tag specifications (`nodes show <tag>`)                          |
+| **`styles`**   | CSS style property guide                             | Fast reference for all 156 supported CSS properties (`styles list`, `styles show <prop>`)          |
+| **`skill`**    | Agent skill stub installer                           | Installs specialized agent skills (`j2v-video-author`, `j2v-rhai-templates`)                       |
+| **`voices`**   | Text-to-speech voice catalog                         | Lists available neural TTS voices for supported speech providers                                   |
 
 
 ---
@@ -271,6 +327,94 @@ and now honour `"background": "transparent"` instead of painting black.
 
 ---
 
+### 6. `j2v duration` &amp; `j2v inspect` — Instant DAG Timeline Diagnostics
+
+Solves the Directed Acyclic Graph (DAG) for all scene transitions, relative narration triggers, audio offsets, and dynamic bounds in sub-millisecond time (&lt; 2ms) without rasterizing any pixels.
+
+```bash
+# Calculate exact project duration and per-scene breakdown
+j2v duration project.json
+
+# Dump complete timeline DAG structure, active intervals, and node dependencies
+j2v inspect project.json
+
+# Machine-readable timeline inspection output
+j2v inspect project.json --json
+```
+
+---
+
+### 7. `j2v mcp` — Model Context Protocol for AI Pair Programming
+
+J2V includes a built-in stdio-based Model Context Protocol (MCP) server. When hooked up to AI assistants (Claude Desktop, Cursor, Antigravity, OpenCode), the AI can natively validate specs, extract visual verification keyframes, check duration, query CSS styles, and render filmstrips during code generation.
+
+```bash
+# Start MCP server over stdio
+j2v mcp
+# or:
+j2v --mcp
+```
+
+#### MCP Integration Configuration
+
+**Claude Desktop (`claude_desktop_config.json`)**:
+```json
+{
+  "mcpServers": {
+    "j2v": {
+      "command": "C:\\path\\to\\j2v.exe",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+**Cursor (`Settings -> Features -> MCP -> Add New MCP Server`)**:
+- **Name**: `j2v`
+- **Type**: `command`
+- **Command**: `C:\path\to\j2v.exe mcp`
+
+---
+
+### 8. `j2v bundle` &amp; `j2v split` — Modular Scene Management
+
+Manage large multi-scene projects cleanly:
+
+```bash
+# Split a monolithic project.json into modular per-scene files referenced via "$ref"
+j2v split monolithic.json -o ./scenes/
+
+# Bundle modular scene files back into a standalone monolithic project.json
+j2v bundle project.json -o bundled_project.json
+```
+
+---
+
+### 9. Interactive Documentation &amp; Agent Tools (`docs`, `nodes`, `styles`, `skill`)
+
+Query J2V's built-in single-source technical documentation directly from your terminal without opening a browser:
+
+```bash
+# Search documentation for keywords (ranked search)
+j2v docs search "spring easing"
+
+# View complete catalog of documentation pages
+j2v docs list
+
+# View documentation for a specific node or tag
+j2v nodes list
+j2v nodes show terminal
+
+# Inspect CSS property definitions and supported values
+j2v styles list
+j2v styles show transform
+
+# Install AI agent skill stubs (j2v-video-author, j2v-rhai-templates)
+j2v skill install
+```
+
+---
+
 ## 3. Core Features Implemented
 
 - **Narration Synchronization:**
@@ -417,20 +561,24 @@ Open a **fresh terminal** (so all newly installed tools are present in your `PAT
 ### Build Commands
 
 ```bash
-# Clone and enter the rust directory
-cd rust
-
 # 1. Build the core j2v CLI (standalone, decoupled from Typst & 3D)
 cargo build -p j2v-cli                  # Debug build
 cargo build --release -p j2v-cli        # Release build (target/release/j2v)
 
 # 2. Build the optional dynamic math extension (Typst + NewCMMath font)
 cargo build -p j2v-math                 # Debug cdylib
-cargo build --release -p j2v-math       # Release cdylib (target/release/libj2v_math.so)
+cargo build --release -p j2v-math       # Release cdylib (target/release/libj2v_math.so or j2v_math.dll)
 
 # 3. Build the optional dynamic 3D animation extension (WGPU + Kiss3d)
 cargo build -p j2v-3d                   # Debug cdylib
-cargo build --release -p j2v-3d         # Release cdylib (target/release/libj2v_3d.so)
+cargo build --release -p j2v-3d         # Release cdylib (target/release/libj2v_3d.so or j2v_3d.dll)
+
+# 4. Or compile and package everything into a portable distribution with one command:
+# Windows (PowerShell):
+powershell -ExecutionPolicy Bypass -File scripts\package.ps1
+
+# Linux / macOS (Bash):
+./scripts/package.sh
 ```
 
 The resulting binaries are generated at:
@@ -464,19 +612,18 @@ If an extension is not found, `j2v` renders a styled fallback card without crash
 
 ### Distribution Package Anatomy
 
-To ensure 100% rendering fidelity (text, code, CJK, symbols, math, and emoji) across clean systems without requiring users or OSes to preinstall dependencies, the distribution package bundles fonts and optional extensions:
+To ensure 100% rendering fidelity (text, code, CJK, symbols, math, 3D models, and emoji) across clean systems without requiring users or OSes to preinstall dependencies, the distribution package bundles fonts, dynamic extensions, documentation, and ready-to-run examples:
 
 ```
-j2v-<version>-<platform>-<arch>/
-├── j2v                      # Executable (or j2v.exe on Windows)
-├── extensions/              # Optional Dynamic Extensions
-│   ├── libj2v_math.so       # Typst Math Extension (or .dll / .dylib)
-│   └── libj2v_3d.so         # 3D Animation Extension (or .dll / .dylib)
+j2v-v0.1.0-<platform>-<arch>/
+├── j2v                      # Standalone CLI binary (j2v.exe on Windows)
+├── extensions/              # Optional dynamic C-ABI extensions
+│   ├── libj2v_math.so       # Typst math formula extension (or j2v_math.dll / .dylib)
+│   └── libj2v_3d.so         # WGPU/Kiss3d 3D animation extension (or j2v_3d.dll / .dylib)
 ├── assets/
-│   └── fonts/               # Bundled Variable & Fallback Fonts (~85 MB)
-│       ├── Google_Sans/     # UI & Text typography (Variable: GRAD,opsz,wght)
+│   └── fonts/               # Bundled variable & fallback fonts (~70 MB)
+│       ├── Google_Sans/     # UI & text typography (Variable: GRAD,opsz,wght)
 │       ├── Noto_Sans_Mono/  # Code & monospace typography (Variable: wdth,wght)
-
 │       ├── Noto_Sans_JP/    # Japanese CJK fallback
 │       ├── Noto_Sans_KR/    # Korean CJK fallback
 │       ├── Noto_Sans_SC/    # Simplified Chinese CJK fallback
@@ -484,8 +631,16 @@ j2v-<version>-<platform>-<arch>/
 │       ├── Noto_Sans_Symbols/   # Technical & math symbols
 │       ├── Noto_Sans_Symbols_2/ # Miscellaneous pictographs & arrows
 │       └── Noto_Color_Emoji/    # Full color emoji glyphs
-├── README.md                # Usage & quickstart documentation
-└── LICENSE                  # MIT & font OFL licenses
+├── examples/                # Curated self-contained demo projects
+│   ├── showcase.json
+│   ├── typst-math-demo.json
+│   ├── 3d-demo.json
+│   ├── rich-code-demo.json
+│   └── ...
+├── docs/                    # Complete offline documentation suite
+├── QUICKSTART.md            # Quick reference guide
+├── README.md                # Engine overview & specifications
+└── LICENSE                  # MIT & font licenses
 ```
 
 > **Zero-Copy Memory-Mapped Font Loading**:
@@ -493,7 +648,6 @@ j2v-<version>-<platform>-<arch>/
 >
 > **Asset Resolution Priority**:
 > The `j2v` binary automatically discovers its fonts at runtime via:
->
 > 1. Environment variables: `J2V_FONTS_DIR` or `J2V_ASSETS_DIR`
 > 2. Relative to executable: `<exe_dir>/assets/fonts` or `<exe_dir>/fonts`
 > 3. Standard user data directory:
@@ -502,52 +656,79 @@ j2v-<version>-<platform>-<arch>/
 
 ---
 
-### Platform-Specific Packaging Instructions
+### Automated Packaging Scripts
+
+The repository includes cross-platform packaging scripts in `scripts/`:
+
+#### 1. Windows (`scripts/package.ps1`)
+Runs in PowerShell, compiles `j2v-cli`, `j2v-math`, and `j2v-3d` in release mode, configures Windows short paths, verifies execution, and compresses everything into a portable `.zip` in `dist/`:
+
+```powershell
+# Compile and create portable ZIP package
+powershell -ExecutionPolicy Bypass -File scripts\package.ps1
+
+# Package already-compiled binaries without rebuilding:
+powershell -ExecutionPolicy Bypass -File scripts\package.ps1 -SkipBuild
+
+# Assemble folder only without compressing into a ZIP:
+powershell -ExecutionPolicy Bypass -File scripts\package.ps1 -NoZip
+```
+
+#### 2. Linux & macOS (`scripts/package.sh`)
+POSIX-compliant bash script that builds release binaries, strips symbols, and creates a `.tar.gz` archive in `dist/`:
+
+```bash
+# Compile and create distribution tarball
+./scripts/package.sh
+
+# Fast packaging of existing build artifacts:
+./scripts/package.sh --skip-build
+
+# Target specific architecture (e.g. cross-compiling for ARM64):
+./scripts/package.sh --target aarch64-unknown-linux-gnu
+```
+
+---
+
+### Manual Packaging Steps
+
+If assembling packages manually or integrating into a custom build system:
 
 #### 1. Linux (`x86_64` &amp; `aarch64`)
 
 ```bash
-# 1. Build optimized release binaries
-cargo build --release -p j2v-cli
-cargo build --release -p j2v-math
+# 1. Build optimized release binaries & extensions
+cargo build --release -p j2v-cli -p j2v-math -p j2v-3d
 
-# 2. Strip debug symbols (reduces binary size significantly)
+# 2. Strip debug symbols
 strip target/release/j2v
 strip target/release/libj2v_math.so
+strip target/release/libj2v_3d.so
 
 # 3. Assemble distribution folder
-PKG_NAME="j2v-v0.1.0-linux-x86_64"
-mkdir -p dist/${PKG_NAME}/assets dist/${PKG_NAME}/extensions
+PKG_NAME="j2v-v0.1.0-linux-x64"
+mkdir -p dist/${PKG_NAME}/assets dist/${PKG_NAME}/extensions dist/${PKG_NAME}/examples dist/${PKG_NAME}/docs
 
 cp target/release/j2v dist/${PKG_NAME}/
-cp target/release/libj2v_math.so dist/${PKG_NAME}/extensions/
+cp target/release/libj2v_math.so target/release/libj2v_3d.so dist/${PKG_NAME}/extensions/
 cp -r assets/fonts dist/${PKG_NAME}/assets/
-cp README.md dist/${PKG_NAME}/
+cp examples/showcase.json examples/typst-math-demo.json examples/3d-demo.json dist/${PKG_NAME}/examples/
+cp -r docs/* dist/${PKG_NAME}/docs/
+cp README.md LICENSE dist/${PKG_NAME}/
 
 # 4. Create tarball (.tar.gz)
 tar -czvf dist/${PKG_NAME}.tar.gz -C dist ${PKG_NAME}
 ```
 
-*For ARM64 Linux (e.g. AWS Graviton, Raspberry Pi 4/5):*
-
-```bash
-rustup target add aarch64-unknown-linux-gnu
-cargo build --release -p j2v-cli -p j2v-math --target aarch64-unknown-linux-gnu
-```
-
----
-
 #### 2. macOS (Apple Silicon, Intel &amp; Universal Binary)
-
-On macOS, you can build native slices for Apple Silicon (`aarch64-apple-darwin`) and Intel (`x86_64-apple-darwin`), or package a single **Universal Binary** (`fat` binary) that runs natively on all Macs.
 
 ```bash
 # 1. Add targets
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
 
 # 2. Build both architectures
-cargo build --release -p j2v-cli -p j2v-math --target aarch64-apple-darwin
-cargo build --release -p j2v-cli -p j2v-math --target x86_64-apple-darwin
+cargo build --release -p j2v-cli -p j2v-math -p j2v-3d --target aarch64-apple-darwin
+cargo build --release -p j2v-cli -p j2v-math -p j2v-3d --target x86_64-apple-darwin
 
 # 3. Create Universal Binaries using lipo
 mkdir -p dist/universal/extensions
@@ -559,56 +740,39 @@ lipo -create -output dist/universal/extensions/libj2v_math.dylib \
   target/aarch64-apple-darwin/release/libj2v_math.dylib \
   target/x86_64-apple-darwin/release/libj2v_math.dylib
 
-# Verify architectures
-lipo -info dist/universal/j2v
-# Output: Architectures in the fat file: dist/universal/j2v are: x86_64 arm64
+lipo -create -output dist/universal/extensions/libj2v_3d.dylib \
+  target/aarch64-apple-darwin/release/libj2v_3d.dylib \
+  target/x86_64-apple-darwin/release/libj2v_3d.dylib
 
-# 4. Strip symbols
-strip dist/universal/j2v
-strip dist/universal/extensions/libj2v_math.dylib
-
-# 5. Ad-hoc codesign (or use your Apple Developer ID)
+# 4. Strip symbols and ad-hoc sign
+strip dist/universal/j2v dist/universal/extensions/*.dylib
 codesign --force --options runtime --sign - dist/universal/j2v
-codesign --force --options runtime --sign - dist/universal/extensions/libj2v_math.dylib
+codesign --force --options runtime --sign - dist/universal/extensions/*.dylib
 
-# 6. Assemble package
+# 5. Assemble package and create archive
 PKG_NAME="j2v-v0.1.0-macos-universal"
-mkdir -p dist/${PKG_NAME}/assets dist/${PKG_NAME}/extensions
+mkdir -p dist/${PKG_NAME}/assets dist/${PKG_NAME}/extensions dist/${PKG_NAME}/examples
 cp dist/universal/j2v dist/${PKG_NAME}/
-cp dist/universal/extensions/libj2v_math.dylib dist/${PKG_NAME}/extensions/
+cp dist/universal/extensions/* dist/${PKG_NAME}/extensions/
 cp -r assets/fonts dist/${PKG_NAME}/assets/
-cp README.md dist/${PKG_NAME}/
-
-# 7. Create distribution archive
+cp README.md LICENSE dist/${PKG_NAME}/
 tar -czvf dist/${PKG_NAME}.tar.gz -C dist ${PKG_NAME}
-# or: zip -r dist/${PKG_NAME}.zip dist/${PKG_NAME}
 ```
-
----
 
 #### 3. Windows (`x86_64-pc-windows-msvc`)
 
-In PowerShell (Visual Studio Developer Command Prompt or standard PowerShell with MSVC tools):
-
 ```powershell
-# 1. Build optimized release binary and math extension
-cargo build --release -p j2v-cli -p j2v-math
-
-# 2. Assemble distribution folder
+# In PowerShell:
 $PKG_NAME = "j2v-v0.1.0-windows-x64"
 New-Item -ItemType Directory -Path "dist\$PKG_NAME\assets" -Force
 New-Item -ItemType Directory -Path "dist\$PKG_NAME\extensions" -Force
 
-Copy-Item "target\release\j2v.exe" "dist\$PKG_NAME\"
-Copy-Item "target\release\j2v_math.dll" "dist\$PKG_NAME\extensions\"
+Copy-Item "C:\rust\target\release\j2v.exe" "dist\$PKG_NAME\"
+Copy-Item "C:\rust\target\release\j2v_math.dll" "dist\$PKG_NAME\extensions\"
+Copy-Item "C:\rust\target\release\j2v_3d.dll" "dist\$PKG_NAME\extensions\"
 Copy-Item -Recurse "assets\fonts" "dist\$PKG_NAME\assets\"
-Copy-Item "README.md" "dist\$PKG_NAME\"
+Copy-Item "README.md", "LICENSE" "dist\$PKG_NAME\"
 
-# 3. (Optional) Bundle static FFmpeg executable alongside j2v.exe
-# If providing a fully self-contained zero-install bundle:
-# Copy-Item "path\to\ffmpeg.exe" "dist\$PKG_NAME\"
-
-# 4. Create ZIP archive
 Compress-Archive -Path "dist\$PKG_NAME\*" -DestinationPath "dist\$PKG_NAME.zip" -Force
 ```
 
@@ -616,21 +780,17 @@ Compress-Archive -Path "dist\$PKG_NAME\*" -DestinationPath "dist\$PKG_NAME.zip" 
 
 ### Release Optimization Profile (`Cargo.toml`)
 
-To achieve optimal runtime throughput and minimal binary footprint, add a dedicated release profile to [`Cargo.toml`](Cargo.toml):
+To achieve optimal runtime throughput and minimal binary footprint:
 
 ```toml
 [profile.release]
 opt-level = 3        # Maximum optimizations
 lto = "thin"         # Link-Time Optimization across workspace crates
 codegen-units = 1    # Maximize compiler optimization opportunities
-panic = "abort"      # Eliminate panic unwinding tables for smaller binary size
 strip = true         # Automatically strip symbols from binary output
+# Note: Keep default panic = "unwind" so C-ABI dynamic extensions (j2v-math, j2v-3d)
+# safely isolate internal panics via std::panic::catch_unwind without process aborts.
 ```
-
-With this profile:
-
-- Compilation performs inter-procedural dead-code elimination.
-- Stripped executable size drops to **~18–24 MB**.
 
 ---
 
@@ -653,22 +813,25 @@ jobs:
         include:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
-            artifact_name: j2v-linux-x86_64
+            artifact_name: j2v-linux-x64
             archive_ext: tar.gz
             exe: j2v
-            ext: libj2v_math.so
+            math_ext: libj2v_math.so
+            three_d_ext: libj2v_3d.so
           - os: macos-latest
             target: aarch64-apple-darwin
             artifact_name: j2v-macos-arm64
             archive_ext: tar.gz
             exe: j2v
-            ext: libj2v_math.dylib
+            math_ext: libj2v_math.dylib
+            three_d_ext: libj2v_3d.dylib
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             artifact_name: j2v-windows-x64
             archive_ext: zip
             exe: j2v.exe
-            ext: j2v_math.dll
+            math_ext: j2v_math.dll
+            three_d_ext: j2v_3d.dll
 
     runs-on: ${{ matrix.os }}
 
@@ -684,28 +847,16 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev ffmpeg
 
-      - name: Build Release Binary & Math Extension
-        run: cargo build --release -p j2v-cli -p j2v-math --target ${{ matrix.target }}
-        working-directory: rust
+      - name: Build Release Binaries & Extensions
+        run: cargo build --release -p j2v-cli -p j2v-math -p j2v-3d --target ${{ matrix.target }}
 
-      - name: Package Distribution
-        shell: bash
-        run: |
-          cd rust
-          DIR_NAME="${{ matrix.artifact_name }}-${{ github.ref_name }}"
-          mkdir -p "dist/${DIR_NAME}/assets" "dist/${DIR_NAME}/extensions"
-          cp "target/${{ matrix.target }}/release/${{ matrix.exe }}" "dist/${DIR_NAME}/"
-          cp "target/${{ matrix.target }}/release/${{ matrix.ext }}" "dist/${DIR_NAME}/extensions/"
-          cp -r assets/fonts "dist/${DIR_NAME}/assets/"
-          cp README.md "dist/${DIR_NAME}/"
-          
-          if [ "${{ runner.os }}" = "Windows" ]; then
-            7z a "dist/${DIR_NAME}.zip" "./dist/${DIR_NAME}/*"
-          else
-            strip "dist/${DIR_NAME}/${{ matrix.exe }}" || true
-            strip "dist/${DIR_NAME}/extensions/${{ matrix.ext }}" || true
-            tar -czvf "dist/${DIR_NAME}.tar.gz" -C dist "${DIR_NAME}"
-          fi
+      - name: Package Distribution (Windows)
+        if: runner.os == 'Windows'
+        run: powershell -ExecutionPolicy Bypass -File scripts\package.ps1 -SkipBuild -Target ${{ matrix.target }}
+
+      - name: Package Distribution (Unix)
+        if: runner.os != 'Windows'
+        run: ./scripts/package.sh --skip-build --target ${{ matrix.target }}
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
