@@ -1,0 +1,311 @@
+# Production Deployment Guide: J2V Engine, Supertonic TTS & MMS Aligner
+
+This guide provides end-to-end instructions for deploying the **J2V** rendering engine stack to production using **Coolify**, **Dokploy**, or standalone **Docker Compose**.
+
+---
+
+## 1. Stack Architecture & System Topology
+
+The deployment stack consists of three containerized services running on a dedicated internal bridge network (`j2v-network`):
+
+```mermaid
+flowchart TD
+    subgraph Host / Ingress ["Public Ingress & Reverse Proxy (Traefik / Caddy)"]
+        Domain["https://video.yourdomain.com:443"]
+        TesterDomain["(Optional) http://aligner.yourdomain.com:7799"]
+    end
+
+    subgraph DockerBridge ["j2v-network (Internal Docker DNS)"]
+        Server["j2v-server:8080<br/>(Render Queue, MCP SSE, REST API, Web UI)"]
+        Supertonic["j2v-supertonic:7788<br/>(Neural Multilingual TTS Daemon)"]
+        Aligner["j2v-aligner:7799<br/>(ONNX MMS-300m Forced Aligner)"]
+    end
+
+    subgraph Storage ["Persistent Named Volumes"]
+        DataVol["j2v-data<br/>• /app/data/artifacts (Rendered MP4s)<br/>• /app/data/assets (Uploaded Images/Audio)"]
+        HfVol["j2v-hf-cache<br/>• /root/.cache/huggingface (Model Weights)"]
+    end
+
+    Domain -->|Proxy Port 8080| Server
+    TesterDomain -.->|Direct Testing| Aligner
+
+    Server -->|"TTS Synthesis (http://supertonic:7788/v1/tts)"| Supertonic
+    Server -->|"Token Alignment (http://aligner:7799/align)"| Aligner
+
+    Server --- DataVol
+    Supertonic --- HfVol
+    Aligner --- HfVol
+```
+
+### Components
+
+1. **`j2v-server` (Port `8080`)**:
+   - High-throughput video rendering engine compiled with Google Skia and FFmpeg.
+   - Task queue worker pool with automatic concurrency throttling.
+   - Built-in Web Dashboard (`/ui`), Model Context Protocol SSE stream (`/mcp`), asset manager (`/api/assets`), and health probe (`/health`).
+2. **`supertonic` (Port `7788`)**:
+   - Local neural speech synthesis daemon supporting 31 languages (Supertonic 3 model).
+   - Zero cloud fees; synthesizes narration directly on CPU/GPU without external network calls.
+3. **`aligner` (Port `7799`)**:
+   - Sub-millisecond speech-to-text token alignment using ONNX Runtime with Meta MMS-300m.
+   - Automatically synchronizes visual text, captions, and code highlights to exact speech timestamps via `@word:` timeline anchors.
+   - Includes interactive HTML testing GUI at `http://<host>:7799/`.
+
+---
+
+## 2. Hardware & System Prerequisites
+
+- **OS**: Linux (Debian 12, Ubuntu 22.04/24.04 recommended), macOS, or Windows with Docker Desktop.
+- **Docker**: Docker Engine 24+ with Compose v2 (`docker compose version`).
+- **Recommended Hardware**:
+  - **Minimal (Testing/Low Load)**: 2 CPU cores, 4 GB RAM, 20 GB SSD.
+  - **Recommended (Production/Concurrent Renders)**: 4–8 CPU cores, 8–16 GB RAM, 50+ GB NVMe SSD.
+- **Network Ingress**: A public IP with ports `80`/`443` open for Coolify/Dokploy reverse proxy.
+
+---
+
+## 3. Deploying on Coolify (v4)
+
+[Coolify](https://coolify.io) is an open-source, self-hosted PaaS with automated SSL and Traefik routing.
+
+### Step 1: Create Application in Coolify
+1. Log in to your Coolify dashboard.
+2. Navigate to **Projects** → select your project & environment → click **+ New Resource**.
+3. Select **Docker Compose**.
+4. Choose **Public Repository** or **Private Repository (GitHub App)** and enter:
+   - **Repository URL**: `https://github.com/hardik-choudhary/j2v-rust`
+   - **Branch**: `main`
+   - **Build Pack**: `Docker Compose`
+
+### Step 2: Configure Environment Variables
+Coolify automatically parses [`.env.example`](file:///C:REPO_ROOT/orca/j2v-rust/.env.example) and populates the **Environment Variables** tab. Configure the following:
+
+```env
+# Exposed host port for j2v-server
+J2V_PORT=8080
+
+# Maximum concurrent video renders (match CPU cores: e.g. 2 for 4-core VPS)
+J2V_CONCURRENCY=2
+
+# Security: Set a secret API key to protect /ui, /mcp, /render, and asset uploads
+J2V_API_KEY=your_secure_random_api_key_here
+
+# Retention window for temporary render artifacts (hours)
+J2V_TTL_HOURS=24
+
+# Supertonic internal container endpoint
+SUPERTONIC_ENDPOINT=http://supertonic:7788/v1/tts
+
+# Forced Aligner mode: "auto" (align when @word: anchors exist) or "off"
+J2V_ALIGN_MODE=auto
+J2V_ALIGN_ENDPOINT=http://aligner:7799/align
+
+# (Optional) Hugging Face token for higher rate limits on initial download
+HF_TOKEN=
+
+# (Optional) Sarvam AI API Key for Indic voice synthesis (Hindi, Tamil, etc.)
+SARVAM_API_KEY=
+```
+
+### Step 3: Domain & Traefik Routing
+1. In the **General** settings of your application, enter your domain under **Domains**:
+   ```
+   https://video.yourdomain.com
+   ```
+2. Coolify will automatically configure Traefik to route HTTPS traffic from `https://video.yourdomain.com` to port `8080` of `j2v-server` and provision a Let's Encrypt SSL certificate.
+
+### Step 4: Deploy & Verify
+1. Click **Deploy**.
+2. Monitor build progress in the Coolify deployment logs.
+3. Once all three containers are healthy, open `https://video.yourdomain.com/ui` in your browser.
+
+---
+
+## 4. Deploying on Dokploy
+
+[Dokploy](https://dokploy.com) is an open-source alternative to Heroku/Coolify built on Traefik.
+
+### Step 1: Create Compose Application
+1. In the Dokploy dashboard, navigate to **Applications** → click **Create Application**.
+2. Select **Compose**.
+3. Under **Provider**, select **Git** and supply:
+   - **Repository**: `https://github.com/hardik-choudhary/j2v-rust`
+   - **Branch**: `main`
+   - **Compose Path**: `docker-compose.yml`
+
+### Step 2: Set Environment Variables
+Navigate to the **Environment** tab in Dokploy and paste your configuration (refer to [`.env.example`](file:///C:REPO_ROOT/orca/j2v-rust/.env.example)):
+
+```env
+J2V_PORT=8080
+J2V_CONCURRENCY=2
+J2V_API_KEY=your_secure_api_key_here
+J2V_TTL_HOURS=24
+SUPERTONIC_ENDPOINT=http://supertonic:7788/v1/tts
+J2V_ALIGN_MODE=auto
+J2V_ALIGN_ENDPOINT=http://aligner:7799/align
+```
+
+### Step 3: Configure Domains
+1. In the **Domains** tab, click **Add Domain**.
+2. **Domain**: `video.yourdomain.com`
+3. **Service**: Select `j2v-server`.
+4. **Port**: `8080`
+5. Enable **Certificate (Let's Encrypt)**.
+6. *(Optional)* To access the visual MMS Aligner tester GUI, add a second domain (e.g. `aligner.yourdomain.com`) mapped to service `aligner` on port `7799`.
+
+### Step 4: Deploy
+Click **Deploy**. Dokploy pulls the repositories, builds the containers, creates the `j2v-data` and `hf-cache` volumes, and activates Traefik SSL routing.
+
+---
+
+## 5. Standalone Docker Compose Deployment (Ubuntu / Debian VPS)
+
+For a raw VPS or bare-metal server without a PaaS dashboard:
+
+```bash
+# 1. Clone repository
+git clone https://github.com/hardik-choudhary/j2v-rust.git
+cd j2v-rust
+
+# 2. Copy and customize environment file
+cp .env.example .env
+nano .env
+
+# 3. Build and launch all services in detached mode
+docker compose up -d --build
+
+# 4. Verify running services and health status
+docker compose ps
+```
+
+Expected output:
+```
+NAME             IMAGE                  COMMAND                  SERVICE      STATUS                    PORTS
+j2v-server       j2v-server:latest      "/app/j2v-server"        j2v-server   Up (healthy)              0.0.0.0:8080->8080/tcp
+j2v-supertonic   j2v-supertonic:latest  "supertonic serve --…"   supertonic   Up (healthy)              0.0.0.0:7788->7788/tcp
+j2v-aligner      j2v-aligner:latest     "uvicorn server:app …"   aligner      Up (healthy)              0.0.0.0:7799->7799/tcp
+```
+
+---
+
+## 6. Complete Environment Variable Reference
+
+| Variable | Default | Purpose & Description |
+| :--- | :--- | :--- |
+| **`J2V_HOST`** | `0.0.0.0` | IP interface `j2v-server` binds to inside the container. |
+| **`J2V_PORT`** | `8080` | Host port mapped to the server ingress. |
+| **`J2V_CONCURRENCY`** | `2` | Number of simultaneous rendering workers. Recommended: `1` per 2 CPU cores. |
+| **`J2V_API_KEY`** | *(empty)* | Secret key to protect the dashboard, REST API, and MCP tools via `?key=` or `Authorization: Bearer`. |
+| **`J2V_TTL_HOURS`** | `24` | Auto-purge retention period for generated videos and temporary frames. |
+| **`J2V_ARTIFACTS_DIR`** | `/app/data/artifacts` | Container path for rendered video storage (persisted via `j2v-data`). |
+| **`J2V_ASSETS_DIR`** | `/app/data/assets` | Container path for uploaded media assets (persisted via `j2v-data`). |
+| **`SUPERTONIC_ENDPOINT`**| `http://supertonic:7788/v1/tts` | URL for Supertonic neural TTS requests. |
+| **`SUPERTONIC_TIMEOUT`** | `30000` | Supertonic synthesis HTTP timeout in milliseconds. |
+| **`SUPERTONIC_PORT`** | `7788` | Host port mapping for Supertonic. |
+| **`SUPERTONIC_THREADS`** | `4` | CPU inference threads for Supertonic. |
+| **`J2V_ALIGN_MODE`** | `auto` | Forced alignment mode: `auto`, `off`, `estimate`, `required`. |
+| **`J2V_ALIGN_ENDPOINT`** | `http://aligner:7799/align` | URL for MMS aligner HTTP requests. |
+| **`J2V_ALIGN_TIMEOUT`** | `60` | Timeout in seconds for alignment requests. |
+| **`ALIGNER_PORT`** | `7799` | Host port mapping for MMS aligner. |
+| **`ALIGNER_ENABLE_UI`** | `1` | Enables interactive tester GUI on port 7799 (`1` = yes, `0` = no). |
+| **`ALIGNER_THREADS`** | `4` | CPU inference threads for ONNX Aligner. |
+| **`SARVAM_API_KEY`** | *(empty)* | Optional API key for Sarvam AI Indic voice synthesis. |
+| **`HF_TOKEN`** | *(empty)* | Optional Hugging Face token for higher rate limits during initial model downloads. |
+| **`J2V_MEM_LIMIT`** | `4G` | Memory ceiling for J2V server container. |
+| **`SUPERTONIC_MEM_LIMIT`**| `4G` | Memory ceiling for Supertonic container. |
+| **`ALIGNER_MEM_LIMIT`** | `4G` | Memory ceiling for Aligner container. |
+
+---
+
+## 7. Storage, Persistence & Backups
+
+The stack uses two named Docker volumes:
+
+### 1. `j2v-data`
+- Mount path: `/app/data` inside `j2v-server`.
+- Subdirectories:
+  - `/app/data/artifacts`: Stores rendered `.mp4` and `.webm` videos, diagnostic logs, and frame snapshots.
+  - `/app/data/assets`: Stores user-uploaded media files (images, audio, SVGs, 3D models).
+- **Backup Command**:
+  ```bash
+  docker run --rm -v j2v-data:/data -v $(pwd):/backup alpine tar czf /backup/j2v-data-backup.tar.gz /data
+  ```
+
+### 2. `j2v-hf-cache`
+- Mount path: `/root/.cache/huggingface` inside `supertonic` and `aligner`.
+- Stores downloaded model weights and tokenizer vocabularies.
+- Prevents re-downloading multi-gigabyte models on container restarts.
+
+---
+
+## 8. Authentication & Security
+
+### Enabling API Key Protection
+To secure your instance on public networks, set `J2V_API_KEY`:
+
+```env
+J2V_API_KEY=j2v_live_9f83a48e7b1c
+```
+
+Once enabled:
+1. **Dashboard Access**: Access via `https://video.yourdomain.com/ui?key=j2v_live_9f83a48e7b1c` (or submit key when prompted).
+2. **REST Endpoints**: Pass `?key=` query parameter or HTTP header:
+   ```bash
+   curl -H "Authorization: Bearer j2v_live_9f83a48e7b1c" https://video.yourdomain.com/api/tasks
+   ```
+3. **MCP Stream**: Connect your AI agent or Claude Desktop using:
+   ```json
+   {
+     "mcpServers": {
+       "j2v": {
+         "url": "https://video.yourdomain.com/mcp?key=j2v_live_9f83a48e7b1c"
+       }
+     }
+   }
+   ```
+4. **Health Probe**: The `/health` endpoint remains public and unauthenticated for zero-friction load balancer and Docker healthchecks.
+5. **Static Assets**: Streamed assets under `/assets/*` remain publicly readable so browser players can embed them without credentials.
+
+---
+
+## 9. Troubleshooting & Operations
+
+### Checking Service Logs
+```bash
+# View live logs for rendering server
+docker compose logs -f j2v-server
+
+# View live logs for Supertonic TTS
+docker compose logs -f supertonic
+
+# View live logs for Forced Aligner
+docker compose logs -f aligner
+```
+
+### Port Conflict on Port 8080
+If port `8080` is already in use by another service on your host (e.g. Apache or WordPress):
+1. In `.env`, change `J2V_PORT=8088`.
+2. Run `docker compose up -d`.
+3. In Coolify / Dokploy, point your domain to the updated port.
+
+### Verifying Service Connectivity
+Run these checks inside the `j2v-server` container to verify private network routing:
+
+```bash
+# Check Supertonic connectivity from J2V server
+docker compose exec j2v-server curl -s http://supertonic:7788/docs | head -n 5
+
+# Check Aligner connectivity from J2V server
+docker compose exec j2v-server curl -s http://aligner:7799/health
+# Expected: {"ok":true,"model":"onnx-community/mms-300m-1130-forced-aligner-ONNX","ui_enabled":true}
+```
+
+### Restarting or Upgrading
+```bash
+# Pull latest code
+git pull origin main
+
+# Rebuild containers and restart with minimal downtime
+docker compose up -d --build
+```
