@@ -40,7 +40,6 @@ flowchart TD
 1. **Create Resource**: In Coolify, click **+ New Resource** → **Docker Compose**.
 2. **Repository**: Link `https://github.com/hardik-choudhary/j2v-rust` (branch: `main`).
 3. **Environment**: Coolify parses `.env.example` automatically. Set:
-   - `J2V_PORT`: `8080`
    - `J2V_API_KEY`: *(Optional)* Secret key to protect the dashboard and MCP endpoints.
    - `J2V_CONCURRENCY`: Number of concurrent renders (e.g. `2`).
    - `SUPERTONIC_ENDPOINT`: `http://supertonic:7788/v1/tts`
@@ -85,7 +84,6 @@ curl http://localhost:8080/health
 
 | Variable | Default | Purpose |
 | :--- | :--- | :--- |
-| `J2V_PORT` | `8080` | Host port mapped to the server. |
 | `J2V_CONCURRENCY` | `2` | Number of simultaneous rendering workers. |
 | `J2V_API_KEY` | *(empty)* | Optional API key enforced on `/ui`, `/mcp`, `/render`, and `/api/*`. |
 | `J2V_TTL_HOURS` | `24` | Auto-purging retention window for temporary artifacts. |

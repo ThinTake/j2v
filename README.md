@@ -468,17 +468,15 @@ J2V includes a production-ready [`docker-compose.yml`](file:///C:REPO_ROOT/orca/
 
 1. **Create Application**: In Coolify or Dokploy, select **Docker Compose** as the deployment source and link this repository (`https://github.com/hardik-choudhary/j2v-rust`).
 2. **Environment Variables**: Dokploy and Coolify automatically detect `.env.example`. Configure your desired settings:
-   - `J2V_PORT`: `8080` (public port exposed for HTTP/MCP routing).
    - `J2V_API_KEY`: *(Optional)* Secret key to protect the dashboard, REST API, and MCP tools via `?key=` or `Authorization: Bearer`.
    - `SUPERTONIC_ENDPOINT`: `http://supertonic:7788/v1/tts` (points to internal Supertonic container).
    - `J2V_ALIGN_MODE`: `auto` (automatically runs forced alignment when `@word:` timeline anchors are used; set to `off` to disable).
    - `J2V_ALIGN_ENDPOINT`: `http://aligner:7799/align` (points to internal MMS Aligner container).
    - `SARVAM_API_KEY`: *(Optional)* API key for Sarvam AI Indic voices (Hindi, Tamil, etc.).
    - `HF_TOKEN`: *(Optional)* Hugging Face access token for accelerated model cache downloads.
-3. **Deploy**: Hit **Deploy**. The stack will start:
-   - `j2v-server` (Port 8080): Web dashboard (`/ui`), Streamable MCP SSE (`/mcp`), Asset manager (`/api/assets`), and render worker pool.
-   - `supertonic` (Port 7788): Local neural speech synthesis across 31 languages.
-   - `aligner` (Port 7799): Sub-millisecond speech-to-text token alignment with built-in tester UI at `http://<host>:7799/`.
+3. **Deploy**: Hit **Deploy**. Coolify/Dokploy routes your public domain directly to `j2v-server:8080` via Traefik.
+   - `j2v-server`: Web dashboard (`/ui`), Streamable MCP SSE (`/mcp`), Asset manager (`/api/assets`), and render worker pool.
+   - `supertonic` & `aligner`: Private backend microservices on `j2v-network` (never exposed to the public internet).
 
 ##### 2. Local Docker Compose
 

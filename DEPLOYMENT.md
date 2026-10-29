@@ -10,32 +10,33 @@ The deployment stack consists of three containerized services running on a dedic
 
 ```mermaid
 flowchart TD
-    subgraph Host / Ingress ["Public Ingress & Reverse Proxy (Traefik / Caddy)"]
-        Domain["https://video.yourdomain.com:443"]
-        TesterDomain["(Optional) http://aligner.yourdomain.com:7799"]
+    subgraph Host / Ingress ["Public Ingress & Reverse Proxy (Coolify / Dokploy Traefik)"]
+        Domain["https://video.yourdomain.com:443 (SSL/TLS)"]
     end
 
-    subgraph DockerBridge ["j2v-network (Internal Docker DNS)"]
-        Server["j2v-server:8080<br/>(Render Queue, MCP SSE, REST API, Web UI)"]
-        Supertonic["j2v-supertonic:7788<br/>(Neural Multilingual TTS Daemon)"]
-        Aligner["j2v-aligner:7799<br/>(ONNX MMS-300m Forced Aligner)"]
+    subgraph DockerBridge ["j2v-network (Internal Docker DNS — No Public Host Ports)"]
+        Server["j2v-server (internal port 8080)<br/>• Render Queue & MCP Server<br/>• Web Dashboard & Asset Manager"]
+        Supertonic["j2v-supertonic (internal port 7788)<br/>• Private Neural TTS Daemon"]
+        Aligner["j2v-aligner (internal port 7799)<br/>• Private ONNX Aligner"]
     end
 
     subgraph Storage ["Persistent Named Volumes"]
-        DataVol["j2v-data<br/>• /app/data/artifacts (Rendered MP4s)<br/>• /app/data/assets (Uploaded Images/Audio)"]
-        HfVol["j2v-hf-cache<br/>• /root/.cache/huggingface (Model Weights)"]
+        DataVol["j2v-data<br/>• /app/data/artifacts (Rendered MP4s)<br/>• /app/data/assets (Uploaded Media)"]
+        HfVol["j2v-hf-cache<br/>• /root/.cache/huggingface (Cached Weights)"]
     end
 
-    Domain -->|Proxy Port 8080| Server
-    TesterDomain -.->|Direct Testing| Aligner
+    Domain -->|Internal Reverse Proxy| Server
 
-    Server -->|"TTS Synthesis (http://supertonic:7788/v1/tts)"| Supertonic
-    Server -->|"Token Alignment (http://aligner:7799/align)"| Aligner
+    Server -->|"Private TTS (http://supertonic:7788/v1/tts)"| Supertonic
+    Server -->|"Private Alignment (http://aligner:7799/align)"| Aligner
 
     Server --- DataVol
     Supertonic --- HfVol
     Aligner --- HfVol
 ```
+
+> [!TIP]
+> **Zero Host Port Exposure**: The compose stack uses `expose` instead of `ports`. Coolify and Dokploy route domain traffic through Traefik directly to `j2v-server:8080` over the Docker bridge network. No ports are bound to the host interfaces (`0.0.0.0`), preventing port collision with other host services (e.g. Apache, Nginx) and ensuring `supertonic` and `aligner` have **zero public attack surface**.
 
 ### Components
 
@@ -81,9 +82,6 @@ flowchart TD
 Coolify automatically parses [`.env.example`](file:///C:REPO_ROOT/orca/j2v-rust/.env.example) and populates the **Environment Variables** tab. Configure the following:
 
 ```env
-# Exposed host port for j2v-server
-J2V_PORT=8080
-
 # Maximum concurrent video renders (match CPU cores: e.g. 2 for 4-core VPS)
 J2V_CONCURRENCY=2
 
@@ -112,7 +110,8 @@ SARVAM_API_KEY=
    ```
    https://video.yourdomain.com
    ```
-2. Coolify will automatically configure Traefik to route HTTPS traffic from `https://video.yourdomain.com` to port `8080` of `j2v-server` and provision a Let's Encrypt SSL certificate.
+2. Coolify will automatically configure Traefik to route HTTPS traffic from `https://video.yourdomain.com` directly to internal port `8080` of `j2v-server` and provision a Let's Encrypt SSL certificate.
+3. No host ports are opened. Both `supertonic` and `aligner` are purely internal backend microservices on `j2v-network`.
 
 ### Step 4: Deploy & Verify
 1. Click **Deploy**.
@@ -137,7 +136,6 @@ SARVAM_API_KEY=
 Navigate to the **Environment** tab in Dokploy and paste your configuration (refer to [`.env.example`](file:///C:REPO_ROOT/orca/j2v-rust/.env.example)):
 
 ```env
-J2V_PORT=8080
 J2V_CONCURRENCY=2
 J2V_API_KEY=your_secure_api_key_here
 J2V_TTL_HOURS=24
@@ -152,7 +150,6 @@ J2V_ALIGN_ENDPOINT=http://aligner:7799/align
 3. **Service**: Select `j2v-server`.
 4. **Port**: `8080`
 5. Enable **Certificate (Let's Encrypt)**.
-6. *(Optional)* To access the visual MMS Aligner tester GUI, add a second domain (e.g. `aligner.yourdomain.com`) mapped to service `aligner` on port `7799`.
 
 ### Step 4: Deploy
 Click **Deploy**. Dokploy pulls the repositories, builds the containers, creates the `j2v-data` and `hf-cache` volumes, and activates Traefik SSL routing.
@@ -172,6 +169,10 @@ cd j2v-rust
 cp .env.example .env
 nano .env
 
+# (Optional for local testing without reverse proxy)
+# If you are not using Coolify/Dokploy/Traefik and want to access j2v-server directly on localhost:
+# Add `ports: ["8080:8080"]` under j2v-server in docker-compose.yml
+
 # 3. Build and launch all services in detached mode
 docker compose up -d --build
 
@@ -182,9 +183,9 @@ docker compose ps
 Expected output:
 ```
 NAME             IMAGE                  COMMAND                  SERVICE      STATUS                    PORTS
-j2v-server       j2v-server:latest      "/app/j2v-server"        j2v-server   Up (healthy)              0.0.0.0:8080->8080/tcp
-j2v-supertonic   j2v-supertonic:latest  "supertonic serve --…"   supertonic   Up (healthy)              0.0.0.0:7788->7788/tcp
-j2v-aligner      j2v-aligner:latest     "uvicorn server:app …"   aligner      Up (healthy)              0.0.0.0:7799->7799/tcp
+j2v-server       j2v-server:latest      "/app/j2v-server"        j2v-server   Up (healthy)              8080/tcp
+j2v-supertonic   j2v-supertonic:latest  "supertonic serve --…"   supertonic   Up (healthy)              7788/tcp
+j2v-aligner      j2v-aligner:latest     "uvicorn server:app …"   aligner      Up (healthy)              7799/tcp
 ```
 
 ---
@@ -194,21 +195,19 @@ j2v-aligner      j2v-aligner:latest     "uvicorn server:app …"   aligner      
 | Variable | Default | Purpose & Description |
 | :--- | :--- | :--- |
 | **`J2V_HOST`** | `0.0.0.0` | IP interface `j2v-server` binds to inside the container. |
-| **`J2V_PORT`** | `8080` | Host port mapped to the server ingress. |
+| **`J2V_PORT`** | `8080` | Internal port `j2v-server` listens on. |
 | **`J2V_CONCURRENCY`** | `2` | Number of simultaneous rendering workers. Recommended: `1` per 2 CPU cores. |
 | **`J2V_API_KEY`** | *(empty)* | Secret key to protect the dashboard, REST API, and MCP tools via `?key=` or `Authorization: Bearer`. |
 | **`J2V_TTL_HOURS`** | `24` | Auto-purge retention period for generated videos and temporary frames. |
 | **`J2V_ARTIFACTS_DIR`** | `/app/data/artifacts` | Container path for rendered video storage (persisted via `j2v-data`). |
 | **`J2V_ASSETS_DIR`** | `/app/data/assets` | Container path for uploaded media assets (persisted via `j2v-data`). |
-| **`SUPERTONIC_ENDPOINT`**| `http://supertonic:7788/v1/tts` | URL for Supertonic neural TTS requests. |
+| **`SUPERTONIC_ENDPOINT`**| `http://supertonic:7788/v1/tts` | Internal URL for Supertonic neural TTS requests. |
 | **`SUPERTONIC_TIMEOUT`** | `30000` | Supertonic synthesis HTTP timeout in milliseconds. |
-| **`SUPERTONIC_PORT`** | `7788` | Host port mapping for Supertonic. |
 | **`SUPERTONIC_THREADS`** | `4` | CPU inference threads for Supertonic. |
 | **`J2V_ALIGN_MODE`** | `auto` | Forced alignment mode: `auto`, `off`, `estimate`, `required`. |
-| **`J2V_ALIGN_ENDPOINT`** | `http://aligner:7799/align` | URL for MMS aligner HTTP requests. |
+| **`J2V_ALIGN_ENDPOINT`** | `http://aligner:7799/align` | Internal URL for MMS aligner HTTP requests. |
 | **`J2V_ALIGN_TIMEOUT`** | `60` | Timeout in seconds for alignment requests. |
-| **`ALIGNER_PORT`** | `7799` | Host port mapping for MMS aligner. |
-| **`ALIGNER_ENABLE_UI`** | `1` | Enables interactive tester GUI on port 7799 (`1` = yes, `0` = no). |
+| **`ALIGNER_ENABLE_UI`** | `1` | Enables interactive tester GUI on internal port 7799 (`1` = yes, `0` = no). |
 | **`ALIGNER_THREADS`** | `4` | CPU inference threads for ONNX Aligner. |
 | **`SARVAM_API_KEY`** | *(empty)* | Optional API key for Sarvam AI Indic voice synthesis. |
 | **`HF_TOKEN`** | *(empty)* | Optional Hugging Face token for higher rate limits during initial model downloads. |
@@ -283,11 +282,8 @@ docker compose logs -f supertonic
 docker compose logs -f aligner
 ```
 
-### Port Conflict on Port 8080
-If port `8080` is already in use by another service on your host (e.g. Apache or WordPress):
-1. In `.env`, change `J2V_PORT=8088`.
-2. Run `docker compose up -d`.
-3. In Coolify / Dokploy, point your domain to the updated port.
+### Port Isolation
+Because the compose configuration uses `expose` instead of binding ports to host interfaces (`ports:`), port collisions with existing host services (such as WordPress, Nginx, or Apache) are completely prevented. Coolify and Dokploy's Traefik proxy routes domain traffic directly to the container's private IP on port `8080`.
 
 ### Verifying Service Connectivity
 Run these checks inside the `j2v-server` container to verify private network routing:
