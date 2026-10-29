@@ -1,0 +1,26 @@
+# Git and VCS
+.git/
+.gitignore
+.gitattributes
+
+# Build outputs and targets
+target/
+dist/
+build/
+
+# Temporary and local test caches
+.j2v/
+*.tmp
+*.log
+
+# Editor and IDE
+.vscode/
+.idea/
+*.swp
+
+# Media renders
+*.mp4
+*.webm
+*.png
+*.jpg
+*.wav

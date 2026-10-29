@@ -48,6 +48,23 @@ pub struct CancelRenderParams {
     pub job_id: String,
 }
 
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct UploadAssetParams {
+    #[schemars(description = "Filename or relative path for the asset (e.g. 'logo.png', 'audio/bgm.mp3', 'icon.svg').")]
+    pub filename: String,
+    #[serde(alias = "content_base64")]
+    #[schemars(description = "Base64-encoded binary content for images, audio tracks, fonts, videos, or 3D models.")]
+    pub content_base64: Option<String>,
+    #[serde(alias = "content_text")]
+    #[schemars(description = "UTF-8 string content for SVG icons, JSON specifications, or CSS files.")]
+    pub content_text: Option<String>,
+    #[schemars(description = "Optional subdirectory/scope prefix (e.g. 'project1' or a job ID).")]
+    pub scope: Option<String>,
+    #[schemars(description = "Whether to overwrite existing asset with the same name (default: true).")]
+    pub overwrite: Option<bool>,
+}
+
 #[derive(Clone)]
 pub struct J2vServerMcpServer {
     pub queue: JobQueue,
@@ -158,6 +175,45 @@ impl J2vServerMcpServer {
                 serde_json::to_string_pretty(&serde_json::json!({ "error": e })).unwrap(),
             )]),
         }
+    }
+
+    // --- Asset Management Tools ---
+
+    #[tool(
+        name = "upload_asset",
+        description = "Upload an image, audio file, font, SVG, or video asset to the J2V server assets directory. Returns the stored relative path (assets/<filename>) and URL (/assets/<filename>) to reference in project JSON."
+    )]
+    pub async fn upload_asset(
+        &self,
+        Parameters(params): Parameters<UploadAssetParams>,
+    ) -> CallToolResult {
+        let req = crate::models::UploadAssetRequest {
+            filename: params.filename,
+            content_base64: params.content_base64,
+            content_text: params.content_text,
+            scope: params.scope,
+            overwrite: params.overwrite.unwrap_or(true),
+        };
+
+        match crate::assets::save_asset(&self.queue.assets_dir, req).await {
+            Ok(res) => CallToolResult::success(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&res).unwrap(),
+            )]),
+            Err(e) => CallToolResult::error(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&serde_json::json!({ "error": e })).unwrap(),
+            )]),
+        }
+    }
+
+    #[tool(
+        name = "list_assets",
+        description = "List all uploaded assets in the J2V server asset catalog with filenames, paths, sizes, and MIME types."
+    )]
+    pub async fn list_assets(&self) -> CallToolResult {
+        let assets = crate::assets::list_assets_in_dir(&self.queue.assets_dir).await;
+        CallToolResult::success(vec![ContentBlock::text(
+            serde_json::to_string_pretty(&assets).unwrap(),
+        )])
     }
 
     // --- Synchronous Fast Tools (Delegated to Core Handlers) ---

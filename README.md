@@ -412,6 +412,7 @@ Navigate to `http://localhost:8080/ui` in any browser:
 - **Live Statistics**: Total, active, queued, and completed jobs, uptime, and worker concurrency.
 - **Queue Monitor**: Real-time progress bars, elapsed timers, status badges (Queued, Rendering, Completed, Failed, Cancelled).
 - **Interactive Player**: In-browser video playback modal for completed renders.
+- **Asset Manager**: Browse uploaded image, audio, font, and video assets with one-click path copying (`assets/<filename>`) and drag-and-drop file uploader.
 - **Job Submitter**: Submit JSON project specs or paths directly with live validation.
 - **Key Authentication**: Enter your API key once into the top bar to authenticate dashboard requests.
 
@@ -427,6 +428,11 @@ Navigate to `http://localhost:8080/ui` in any browser:
 | `/api/jobs` | `POST` | Enqueue a new render task (`{ project }` or `{ projectPath }`) |
 | `/api/jobs/:id` | `GET` | Poll specific job progress, status, and download links |
 | `/api/jobs/:id/cancel` | `POST` / `DELETE` | Cancel an in-flight or pending job |
+| `/api/assets` | `GET` | List all uploaded project assets (name, size, MIME type, URL) |
+| `/api/assets` | `POST` | Upload an asset via JSON payload (`{ filename, contentBase64 }` or `{ filename, contentText }`) |
+| `/api/assets/upload` | `POST` | Upload files via standard `multipart/form-data` |
+| `/api/assets/{*path}` | `DELETE` | Delete an uploaded asset |
+| `/assets/{*path}` | `GET` | Static asset streaming (unauthenticated, images, audio, video) |
 | `/artifacts/:id/:file` | `GET` | Stream or download generated MP4/WebM video artifacts |
 
 **Authentication**:
@@ -434,6 +440,50 @@ When `--api-key <KEY>` is set, supply the key using any of:
 - Query parameter: `?key=YOUR_KEY` or `?api_key=YOUR_KEY`
 - Header: `x-api-key: YOUR_KEY`
 - Header: `Authorization: Bearer YOUR_KEY`
+
+#### Uploading Video Assets for Remote Renders
+
+When rendering remotely via HTTP or MCP, upload assets first so they can be referenced directly in project JSON:
+
+```bash
+# 1. Upload via curl (multipart)
+curl -X POST "http://localhost:8080/api/assets/upload?key=secret123" \
+  -F "file=@logo.png"
+
+# 2. Reference in project.json:
+# "attrs": { "src": "assets/logo.png" }
+
+# 3. Or upload via MCP tool call:
+# tool: "upload_asset"
+# arguments: { "filename": "logo.png", "contentBase64": "..." }
+```
+
+#### Docker & Container Deployment
+
+Run the complete J2V server with all dynamic extensions, fonts, and FFmpeg in an isolated container:
+
+```bash
+# 1. Run using Docker Compose (Recommended)
+docker compose up -d
+
+# 2. Or build and run standalone container:
+docker build -t j2v-server:latest .
+
+docker run -d \
+  --name j2v-server \
+  -p 8080:8080 \
+  -v $(pwd)/data:/data \
+  -e J2V_CONCURRENCY=2 \
+  -e J2V_TTL_HOURS=24 \
+  -e J2V_API_KEY=my_secure_key \
+  j2v-server:latest
+```
+
+The container automatically:
+- Mounts `/data` for persisted job artifacts (`/data/artifacts`) and uploaded assets (`/data/assets`).
+- Pre-loads bundled fonts (Google Sans, Noto Sans Mono, CJK, Emoji, Symbols) and registers with fontconfig.
+- Probes `/health` with a Docker `HEALTHCHECK`.
+- Serves the dashboard at `http://localhost:8080/ui` and MCP at `http://localhost:8080/mcp`.
 
 ---
 

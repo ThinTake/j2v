@@ -1,0 +1,19 @@
+services:
+  j2v-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: j2v-server:latest
+    container_name: j2v-server
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - J2V_HOST=0.0.0.0
+      - J2V_PORT=8080
+      - J2V_CONCURRENCY=2
+      - J2V_TTL_HOURS=24
+      # Uncomment to enable API key protection:
+      # - J2V_API_KEY=your_secure_api_key_here
+    volumes:
+      - ./data:/data

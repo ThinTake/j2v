@@ -241,8 +241,9 @@
           <span>Key:</span>
           <input type="password" id="apiKeyInput" placeholder="Optional API Key">
         </div>
+        <button id="uploadAssetBtn" class="btn-secondary" onclick="openUploadModal()">+ Upload Asset</button>
         <button id="submitJobBtn" onclick="openSubmitModal()">+ Submit Job</button>
-        <button class="btn-secondary" id="refreshBtn" onclick="fetchJobs()">Refresh</button>
+        <button class="btn-secondary" id="refreshBtn" onclick="refreshAll()">Refresh</button>
       </div>
     </header>
 
@@ -319,6 +320,49 @@
           <tr><td colspan="7" class="empty-state">No render history yet.</td></tr>
         </tbody>
       </table>
+    </div>
+
+    <!-- Uploaded Project Assets -->
+    <div class="section-title">
+      <span>Uploaded Project Assets</span>
+      <span style="font-size: 13px; color: var(--text-muted);" id="assetsCountLabel">0 assets</span>
+    </div>
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Filename</th>
+            <th>Reference Path</th>
+            <th>MIME Type</th>
+            <th>File Size</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="assetsTableBody">
+          <tr><td colspan="5" class="empty-state">No uploaded assets yet. Click "+ Upload Asset" to add images, audio, or fonts.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Upload Asset Modal -->
+  <div class="modal-backdrop" id="uploadModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Upload Video Asset</h3>
+        <button class="btn-secondary" onclick="closeUploadModal()">Close</button>
+      </div>
+      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+        Upload image, audio, font, SVG, or video assets. They will be stored in <code>assets/</code> for your project JSON to reference.
+      </p>
+      <div style="border: 2px dashed var(--border); border-radius: 12px; padding: 24px; text-align: center; margin-bottom: 16px; background: rgba(0,0,0,0.2);">
+        <input type="file" id="assetFileInput" style="margin-bottom: 8px;">
+        <p style="font-size: 12px; color: var(--text-muted);">Supports PNG, JPG, WebP, SVG, MP3, WAV, AAC, MP4, TTF, WOFF2, JSON</p>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button class="btn-secondary" onclick="closeUploadModal()">Cancel</button>
+        <button onclick="uploadSelectedAsset()">Upload Asset</button>
+      </div>
     </div>
   </div>
 
@@ -526,6 +570,105 @@
       document.getElementById('previewModal').style.display = 'none';
     }
 
+    function openUploadModal() {
+      document.getElementById('uploadModal').style.display = 'flex';
+    }
+
+    function closeUploadModal() {
+      document.getElementById('uploadModal').style.display = 'none';
+      document.getElementById('assetFileInput').value = '';
+    }
+
+    async function uploadSelectedAsset() {
+      const fileInput = document.getElementById('assetFileInput');
+      if (!fileInput.files || fileInput.files.length === 0) {
+        alert("Please select a file to upload.");
+        return;
+      }
+
+      const file = fileInput.files[0];
+      const formData = new FormData();
+      formData.append('file', file);
+
+      try {
+        const res = await fetch('/api/assets/upload' + getAuthParam(), {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: formData
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          alert("Upload failed: " + (err.error || res.statusText));
+          return;
+        }
+
+        closeUploadModal();
+        fetchAssets();
+      } catch (e) {
+        alert("Upload error: " + e.message);
+      }
+    }
+
+    async function fetchAssets() {
+      try {
+        const res = await fetch('/api/assets' + getAuthParam(), { headers: getAuthHeaders() });
+        if (res.ok) {
+          const assets = await res.json();
+          renderAssets(assets);
+        }
+      } catch (e) {
+        console.error("Failed fetching assets:", e);
+      }
+    }
+
+    function renderAssets(assets) {
+      const tbody = document.getElementById('assetsTableBody');
+      document.getElementById('assetsCountLabel').innerText = assets.length + ' assets';
+
+      if (!assets || assets.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No uploaded assets yet. Click "+ Upload Asset" to add images, audio, or fonts.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = assets.map(function(a) {
+        const sizeStr = a.sizeBytes < 1024 * 1024
+          ? (a.sizeBytes / 1024).toFixed(1) + ' KB'
+          : (a.sizeBytes / 1024 / 1024).toFixed(2) + ' MB';
+
+        return '<tr>' +
+          '<td><strong>' + escapeHtml(a.filename) + '</strong></td>' +
+          '<td><code style="font-family: var(--mono); color: var(--primary);">' + escapeHtml(a.path) + '</code> <button class="btn-secondary" style="padding: 2px 8px; font-size: 11px; margin-left: 6px;" onclick="copyText(\'' + escapeHtml(a.path) + '\')">Copy</button></td>' +
+          '<td style="color: var(--text-muted); font-size: 12px;">' + escapeHtml(a.mimeType) + '</td>' +
+          '<td style="font-family: var(--mono); font-size: 12px;">' + sizeStr + '</td>' +
+          '<td>' +
+            '<a href="' + a.url + '" target="_blank"><button class="btn-secondary" style="padding: 4px 10px; font-size: 12px;">View</button></a> ' +
+            '<button class="btn-danger" style="padding: 4px 10px; font-size: 12px;" onclick="deleteAsset(\'' + escapeHtml(a.path) + '\')">Delete</button>' +
+          '</td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    async function deleteAsset(path) {
+      const rel = path.startsWith('assets/') ? path.slice(7) : path;
+      if (!confirm('Delete asset ' + rel + '?')) return;
+      await fetch('/api/assets/' + encodeURIComponent(rel) + getAuthParam(), {
+        method: 'DELETE',
+        headers: getAuthHeaders()
+      });
+      fetchAssets();
+    }
+
+    function copyText(text) {
+      navigator.clipboard.writeText(text);
+      alert("Copied to clipboard: " + text);
+    }
+
+    function refreshAll() {
+      fetchJobs();
+      fetchAssets();
+    }
+
     function escapeHtml(str) {
       if (!str) return '';
       return String(str)
@@ -536,8 +679,9 @@
         .replace(/'/g, '&#39;');
     }
 
-    fetchJobs();
+    refreshAll();
     setInterval(fetchJobs, 1500);
+    setInterval(fetchAssets, 5000);
   </script>
 </body>
 </html>

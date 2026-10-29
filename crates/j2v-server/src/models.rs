@@ -93,3 +93,44 @@ pub struct ServerStats {
     pub auth_required: bool,
     pub version: String,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AssetInfo {
+    pub filename: String,
+    pub path: String,
+    pub url: String,
+    pub size_bytes: u64,
+    pub mime_type: String,
+    pub modified_at: DateTime<Utc>,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UploadAssetRequest {
+    pub filename: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub content_base64: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub content_text: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scope: Option<String>,
+    #[serde(default = "default_true")]
+    pub overwrite: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UploadAssetResponse {
+    pub success: bool,
+    pub filename: String,
+    pub path: String,
+    pub url: String,
+    pub size_bytes: u64,
+    pub mime_type: String,
+    pub message: String,
+}

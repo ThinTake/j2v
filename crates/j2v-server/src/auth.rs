@@ -70,8 +70,8 @@ pub async fn require_auth_middleware(
 ) -> Response {
     let uri_path = request.uri().path();
 
-    // Exempt health check and root UI from hard 401 blocks so browser UI loads and prompts for key
-    if uri_path == "/health" || uri_path == "/" || uri_path == "/ui" || uri_path.starts_with("/artifacts") {
+    // Exempt health check, root UI, and static media/assets from hard 401 blocks so browser UI loads and displays media
+    if uri_path == "/health" || uri_path == "/" || uri_path == "/ui" || uri_path.starts_with("/artifacts") || uri_path.starts_with("/assets") {
         return next.run(request).await;
     }
 

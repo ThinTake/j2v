@@ -5,6 +5,7 @@ use clap::Parser;
 use tokio_util::sync::CancellationToken;
 use tracing::info;
 
+mod assets;
 mod auth;
 mod cleaner;
 mod mcp_tools;
@@ -48,6 +49,10 @@ pub struct ServerCli {
     /// Directory for storing temporary and completed job artifacts
     #[arg(long, default_value = ".j2v/artifacts", env = "J2V_ARTIFACTS_DIR")]
     pub artifacts_dir: PathBuf,
+
+    /// Directory for storing uploaded visual/audio project assets
+    #[arg(long, default_value = "assets", env = "J2V_ASSETS_DIR")]
+    pub assets_dir: PathBuf,
 
     /// Path to the j2v CLI binary used for process-isolated rendering
     #[arg(long, env = "J2V_BIN")]
@@ -116,6 +121,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let queue = JobQueue::new(
         &args.artifacts_dir,
+        &args.assets_dir,
         args.concurrency,
         auth.clone(),
         notify_tx,

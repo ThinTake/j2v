@@ -20,6 +20,7 @@ pub struct JobQueue {
     pub active_renders: Arc<AtomicUsize>,
     pub max_concurrency: usize,
     pub artifacts_dir: PathBuf,
+    pub assets_dir: PathBuf,
     pub start_time: Instant,
     pub auth: Arc<AuthConfig>,
     pub notify_tx: tokio::sync::mpsc::Sender<()>,
@@ -29,6 +30,7 @@ pub struct JobQueue {
 impl JobQueue {
     pub fn new(
         artifacts_dir: impl AsRef<Path>,
+        assets_dir: impl AsRef<Path>,
         max_concurrency: usize,
         auth: AuthConfig,
         notify_tx: tokio::sync::mpsc::Sender<()>,
@@ -36,6 +38,9 @@ impl JobQueue {
     ) -> Self {
         let artifacts_path = artifacts_dir.as_ref().to_path_buf();
         std::fs::create_dir_all(&artifacts_path).ok();
+
+        let assets_path = assets_dir.as_ref().to_path_buf();
+        std::fs::create_dir_all(&assets_path).ok();
 
         Self {
             jobs: Arc::new(RwLock::new(HashMap::new())),
@@ -45,6 +50,7 @@ impl JobQueue {
             active_renders: Arc::new(AtomicUsize::new(0)),
             max_concurrency: max_concurrency.max(1),
             artifacts_dir: artifacts_path,
+            assets_dir: assets_path,
             start_time: Instant::now(),
             auth: Arc::new(auth),
             notify_tx,
