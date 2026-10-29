@@ -14,6 +14,7 @@ members = [
     "crates/j2v-template",
     "crates/j2v-css",
     "crates/j2v-docs",
+    "crates/j2v-server",
 ]
 
 [workspace.package]

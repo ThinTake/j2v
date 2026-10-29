@@ -119,7 +119,7 @@ if (-not $SkipBuild) {
     if ($Target -ne "") {
         $BuildArgs += @("--target", $Target)
     }
-    $BuildArgs += @("-p", "j2v-cli", "-p", "j2v-math", "-p", "j2v-3d")
+    $BuildArgs += @("-p", "j2v-cli", "-p", "j2v-server", "-p", "j2v-math", "-p", "j2v-3d")
 
     Write-Host "Running: cargo $($BuildArgs -join ' ')" -ForegroundColor DarkGray
     & cargo @BuildArgs
@@ -201,7 +201,15 @@ New-Item -ItemType Directory -Force -Path "$StagingDir\docs" | Out-Null
 
 # Copy main binary
 Copy-Item $ExePath "$StagingDir\$ExeName"
-Write-Host "  [+] $ExeName" -ForegroundColor Gray
+Write-Host "  [+] $ExeName (CLI binary)" -ForegroundColor Gray
+
+# Copy server binary if present
+$ServerExeName = if ($IsWindows -or ($env:OS -like "*Windows*")) { "j2v-server.exe" } else { "j2v-server" }
+$ServerExePath = Join-Path $BinaryDir $ServerExeName
+if (Test-Path $ServerExePath) {
+    Copy-Item $ServerExePath "$StagingDir\$ServerExeName"
+    Write-Host "  [+] $ServerExeName (HTTP Server & Asynchronous Queue)" -ForegroundColor Gray
+}
 
 # Copy extensions
 if (Test-Path $MathLibPath) {

@@ -1,0 +1,28 @@
+[package]
+name = "j2v-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "j2v-server"
+path = "src/main.rs"
+
+[dependencies]
+j2v-types.workspace = true
+j2v-cli = { path = "../j2v-cli" }
+tokio = { version = "1", features = ["full"] }
+tokio-util = "0.7"
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.6", features = ["cors", "trace", "fs"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+clap = { workspace = true, features = ["derive", "env"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+thiserror.workspace = true
+mime_guess = "2.0"
+rmcp = { version = "3.5", features = ["server", "transport-streamable-http-server"] }

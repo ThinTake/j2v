@@ -69,6 +69,7 @@ The native engine is structured into modular workspace crates:
 | **`j2v-encoder`**   | In-memory RGBA to PNG image encoder, contact-sheet filmstrip generator (`create_filmstrip`).                                                                                                                                                                |
 | **`j2v-audio`**     | Symphonia decode-once cache, rubato single-resample to 48 kHz, equal-power-pan offline mixer (`audio` nodes, `video` audio, project `audio[]` tracks).                                                                                                      |
 | **`j2v-cli`**       | Standalone unified CLI (`j2v`) with commands for timeline inspection, single-frame PNG rendering, filmstrip generation, and streaming MP4 video rendering.                                                                                                  |
+| **`j2v-server`**    | Standalone HTTP microservice (`j2v-server`) with streamable MCP over HTTP, asynchronous job queue, child process isolation, watchdog timeout, TTL artifact cleaner, and web dashboard.                                                                       |
 
 
 ---
@@ -357,7 +358,9 @@ j2v --mcp
 
 #### MCP Integration Configuration
 
-**Claude Desktop (`claude_desktop_config.json`)**:
+**1. Local Stdio Mode (`j2v mcp`)**:
+
+*Claude Desktop (`claude_desktop_config.json`)*:
 ```json
 {
   "mcpServers": {
@@ -369,14 +372,72 @@ j2v --mcp
 }
 ```
 
-**Cursor (`Settings -> Features -> MCP -> Add New MCP Server`)**:
+*Cursor (`Settings -> Features -> MCP -> Add New MCP Server`)*:
 - **Name**: `j2v`
 - **Type**: `command`
 - **Command**: `C:\path\to\j2v.exe mcp`
 
+**2. Remote Streamable HTTP Mode (`j2v-server`)**:
+For team servers, cloud containers, or remote agents connecting over LAN/Internet with authentication and task queuing:
+
+*Cursor / Windsurf / Antigravity Remote MCP*:
+- **Name**: `j2v-server`
+- **Type**: `sse` / `http`
+- **URL**: `http://127.0.0.1:8080/mcp?key=YOUR_SECRET_KEY`
+
 ---
 
-### 8. `j2v bundle` &amp; `j2v split` — Modular Scene Management
+### 8. `j2v-server` — HTTP Microservice, Asynchronous Queue & Web Dashboard
+
+For production deployments, AI agent swarms, and shared environments, J2V includes `j2v-server` — a lightweight, zero-node HTTP service built on Axum and Tokio.
+
+It solves three critical production challenges:
+1. **Asynchronous Long-Running Renders**: Never blocks HTTP connections or timeouts during 10-minute 4K renders. Exposes a declarative 2-tool pattern:
+   - `start_render` / `submit_render_job`: Enqueues the job and immediately returns `{ jobId, status: "queued", queuePosition: 1 }`.
+   - `get_render_status` / `check_render_job`: Checks progress (`0.0`–`1.0`), elapsed time, render FPS, and provides a direct `/artifacts/:id/video.mp4` download link once completed.
+   - `cancel_render`: Aborts in-flight or queued jobs on demand.
+2. **Process Isolation & Watchdog Protection**: Each render runs in an isolated child process. Heavy FFmpeg or Skia encoding cannot crash or starve the web server. Configurable watchdog timers terminate hung renders automatically.
+3. **Queue Throttling & Artifact Retention (TTL)**: Limits concurrent encodes (e.g. max 2 renders) with FIFO queueing, and automatically purges old output artifacts after a configurable TTL (e.g. 2 hours).
+
+```bash
+# Launch the server with auth and 2 worker slots
+j2v-server --port 8080 --concurrency 2 --api-key secret123 --ttl-hours 2
+
+# Access the built-in dark dashboard:
+# http://127.0.0.1:8080/ui
+```
+
+#### Built-in Web UI & Dashboard
+Navigate to `http://localhost:8080/ui` in any browser:
+- **Live Statistics**: Total, active, queued, and completed jobs, uptime, and worker concurrency.
+- **Queue Monitor**: Real-time progress bars, elapsed timers, status badges (Queued, Rendering, Completed, Failed, Cancelled).
+- **Interactive Player**: In-browser video playback modal for completed renders.
+- **Job Submitter**: Submit JSON project specs or paths directly with live validation.
+- **Key Authentication**: Enter your API key once into the top bar to authenticate dashboard requests.
+
+#### REST API Reference
+
+| Endpoint | Method | Description |
+| :--- | :--- | :--- |
+| `/health` | `GET` | Health check & queue depth probe (unauthenticated) |
+| `/ui` | `GET` | Interactive monitoring web dashboard (unauthenticated) |
+| `/mcp` | `POST` / `GET` | Standard Streamable HTTP Model Context Protocol (SSE) endpoint |
+| `/api/stats` | `GET` | Server uptime, active workers, completed/failed job metrics |
+| `/api/jobs` | `GET` | List all recent jobs with status, duration, and video URLs |
+| `/api/jobs` | `POST` | Enqueue a new render task (`{ project }` or `{ projectPath }`) |
+| `/api/jobs/:id` | `GET` | Poll specific job progress, status, and download links |
+| `/api/jobs/:id/cancel` | `POST` / `DELETE` | Cancel an in-flight or pending job |
+| `/artifacts/:id/:file` | `GET` | Stream or download generated MP4/WebM video artifacts |
+
+**Authentication**:
+When `--api-key <KEY>` is set, supply the key using any of:
+- Query parameter: `?key=YOUR_KEY` or `?api_key=YOUR_KEY`
+- Header: `x-api-key: YOUR_KEY`
+- Header: `Authorization: Bearer YOUR_KEY`
+
+---
+
+### 9. `j2v bundle` &amp; `j2v split` — Modular Scene Management
 
 Manage large multi-scene projects cleanly:
 

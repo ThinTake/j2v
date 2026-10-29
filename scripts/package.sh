@@ -91,7 +91,7 @@ if [ "${SKIP_BUILD}" = false ]; then
   if [ -n "${TARGET}" ]; then
     BUILD_ARGS+=("--target" "${TARGET}")
   fi
-  BUILD_ARGS+=("-p" "j2v-cli" "-p" "j2v-math" "-p" "j2v-3d")
+  BUILD_ARGS+=("-p" "j2v-cli" "-p" "j2v-server" "-p" "j2v-math" "-p" "j2v-3d")
 
   cargo "${BUILD_ARGS[@]}"
 else
@@ -143,6 +143,12 @@ mkdir -p "${STAGING_DIR}/docs"
 
 cp "${EXE_PATH}" "${STAGING_DIR}/${EXE_NAME}"
 chmod +x "${STAGING_DIR}/${EXE_NAME}"
+
+SERVER_EXE_PATH="${BINARY_DIR}/j2v-server"
+if [ -f "${SERVER_EXE_PATH}" ]; then
+  cp "${SERVER_EXE_PATH}" "${STAGING_DIR}/j2v-server"
+  chmod +x "${STAGING_DIR}/j2v-server"
+fi
 
 # Strip symbols if strip command is available and profile is release
 if [ "${PROFILE}" = "release" ] && command -v strip >/dev/null 2>&1; then
