@@ -32,6 +32,12 @@ services:
       - J2V_ALIGN_ENDPOINT=${J2V_ALIGN_ENDPOINT:-http://aligner:7799/align}
       - J2V_ALIGN_TIMEOUT=${J2V_ALIGN_TIMEOUT:-60}
       - J2V_ALIGN_API_KEY=${J2V_ALIGN_API_KEY:-}
+
+      # OAuth 2.1 / MCP Authentication (e.g. Gemini Web, Claude, ChatGPT Actions)
+      - J2V_OAUTH_CLIENT_ID=${J2V_OAUTH_CLIENT_ID:-}
+      - J2V_OAUTH_CLIENT_SECRET=${J2V_OAUTH_CLIENT_SECRET:-}
+      - J2V_OAUTH_TOKEN_TTL_HOURS=${J2V_OAUTH_TOKEN_TTL_HOURS:-24}
+      - J2V_BASE_URL=${J2V_BASE_URL:-}
     volumes:
       - j2v-data:/app/data
     depends_on:

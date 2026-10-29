@@ -1,5 +1,5 @@
 use axum::{
-    extract::{Multipart, Path, State},
+    extract::{FromRef, Multipart, Path, State},
     http::{header, StatusCode},
     response::{Html, IntoResponse, Response},
     routing::{delete, get, post},
@@ -16,12 +16,42 @@ use crate::assets::{delete_asset_file, list_assets_in_dir, sanitize_rel_path, sa
 use crate::auth::{require_auth_middleware, AuthConfig};
 use crate::mcp_tools::J2vServerMcpServer;
 use crate::models::{JobRecord, SubmitJobRequest, UploadAssetRequest, UploadAssetResponse};
+use crate::oauth::{
+    oauth_authorization_server_handler, oauth_authorize_get_handler, oauth_authorize_post_handler,
+    oauth_protected_resource_handler, oauth_revoke_handler, oauth_token_handler, OAuthManager,
+};
 use crate::queue::JobQueue;
 use crate::ui::render_dashboard_html;
+
+#[derive(Clone)]
+pub struct AppState {
+    pub queue: JobQueue,
+    pub oauth: OAuthManager,
+    pub auth: AuthConfig,
+}
+
+impl FromRef<AppState> for JobQueue {
+    fn from_ref(state: &AppState) -> Self {
+        state.queue.clone()
+    }
+}
+
+impl FromRef<AppState> for OAuthManager {
+    fn from_ref(state: &AppState) -> Self {
+        state.oauth.clone()
+    }
+}
+
+impl FromRef<AppState> for AuthConfig {
+    fn from_ref(state: &AppState) -> Self {
+        state.auth.clone()
+    }
+}
 
 pub fn create_router(
     queue: JobQueue,
     auth: AuthConfig,
+    oauth: OAuthManager,
     cancel_token: CancellationToken,
 ) -> Router {
     // 1. Initialize Streamable HTTP MCP Service
@@ -34,8 +64,14 @@ pub fn create_router(
     let mcp_service: StreamableHttpService<J2vServerMcpServer, LocalSessionManager> =
         StreamableHttpService::new(move || Ok(mcp_server.clone()), Default::default(), mcp_config);
 
+    let app_state = AppState {
+        queue,
+        oauth,
+        auth: auth.clone(),
+    };
+
     // 2. Build Axum Router
-    Router::new()
+    Router::<AppState>::new()
         .route("/", get(ui_handler))
         .route("/ui", get(ui_handler))
         .route("/health", get(health_handler))
@@ -50,11 +86,18 @@ pub fn create_router(
         .route("/api/assets/{*path}", delete(delete_asset_handler))
         .route("/assets/{*path}", get(serve_asset))
         .route("/artifacts/{job_id}/{filename}", get(serve_artifact))
+        // RFC 9728 & RFC 8414 OAuth 2.0 / 2.1 endpoints
+        .route("/.well-known/oauth-protected-resource", get(oauth_protected_resource_handler))
+        .route("/.well-known/oauth-authorization-server", get(oauth_authorization_server_handler))
+        .route("/.well-known/openid-configuration", get(oauth_authorization_server_handler))
+        .route("/oauth/authorize", get(oauth_authorize_get_handler).post(oauth_authorize_post_handler))
+        .route("/oauth/token", post(oauth_token_handler))
+        .route("/oauth/revoke", post(oauth_revoke_handler))
         .nest_service("/mcp", mcp_service)
         .layer(axum::middleware::from_fn(require_auth_middleware))
         .layer(Extension(auth))
         .layer(CorsLayer::permissive())
-        .with_state(queue)
+        .with_state(app_state)
 }
 
 async fn ui_handler() -> Html<&'static str> {

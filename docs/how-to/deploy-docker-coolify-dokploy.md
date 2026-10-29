@@ -92,6 +92,9 @@ curl http://localhost:8080/health
 | `J2V_ALIGN_ENDPOINT` | `http://aligner:7799/align` | MMS aligner endpoint URL. |
 | `SARVAM_API_KEY` | *(empty)* | Optional API key for Sarvam AI Indic voices. |
 | `HF_TOKEN` | *(empty)* | Optional Hugging Face token for higher rate limits. |
+| `J2V_OAUTH_CLIENT_ID` | *(empty)* | Client ID for OAuth 2.1 authentication (e.g. Gemini Web). |
+| `J2V_OAUTH_CLIENT_SECRET` | *(empty)* | Client Secret for OAuth 2.1 token exchange. |
+| `J2V_BASE_URL` | *(empty)* | Optional public base URL override for OAuth discovery. |
 
 ---
 

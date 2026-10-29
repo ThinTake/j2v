@@ -10,6 +10,7 @@ mod auth;
 mod cleaner;
 mod mcp_tools;
 mod models;
+mod oauth;
 mod queue;
 mod routes;
 mod ui;
@@ -17,6 +18,7 @@ mod worker;
 
 use auth::AuthConfig;
 use cleaner::start_ttl_cleaner;
+use oauth::OAuthManager;
 use queue::JobQueue;
 use routes::create_router;
 use worker::start_worker_pool;
@@ -57,6 +59,22 @@ pub struct ServerCli {
     /// Path to the j2v CLI binary used for process-isolated rendering
     #[arg(long, env = "J2V_BIN")]
     pub j2v_bin: Option<PathBuf>,
+
+    /// Optional OAuth 2.0 Client ID for MCP integration (e.g. Gemini Web)
+    #[arg(long, env = "J2V_OAUTH_CLIENT_ID")]
+    pub oauth_client_id: Option<String>,
+
+    /// Optional OAuth 2.0 Client Secret for MCP integration (e.g. Gemini Web)
+    #[arg(long, env = "J2V_OAUTH_CLIENT_SECRET")]
+    pub oauth_client_secret: Option<String>,
+
+    /// OAuth 2.0 Access Token TTL in hours (default: 24)
+    #[arg(long, default_value_t = 24, env = "J2V_OAUTH_TOKEN_TTL_HOURS")]
+    pub oauth_token_ttl_hours: u64,
+
+    /// Optional explicit Public Base URL (e.g. https://video.yourdomain.com) for OAuth metadata
+    #[arg(long, env = "J2V_BASE_URL")]
+    pub base_url: Option<String>,
 }
 
 fn resolve_j2v_binary(custom: Option<PathBuf>) -> PathBuf {
@@ -114,7 +132,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let j2v_binary = resolve_j2v_binary(args.j2v_bin);
     info!("Using J2V rendering binary: {:?}", j2v_binary);
 
-    let auth = AuthConfig::new(args.api_key);
+    let oauth = OAuthManager::new(
+        args.oauth_client_id.clone(),
+        args.oauth_client_secret.clone(),
+        args.oauth_token_ttl_hours,
+        args.base_url.clone(),
+    );
+    let auth = AuthConfig::new(args.api_key, Some(oauth.clone()));
     let cancel_token = CancellationToken::new();
 
     let (notify_tx, notify_rx) = tokio::sync::mpsc::channel::<()>(100);
@@ -135,7 +159,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     start_ttl_cleaner(queue.clone(), args.ttl_hours);
 
     // Build routes
-    let app = create_router(queue.clone(), auth.clone(), cancel_token.clone());
+    let app = create_router(queue.clone(), auth.clone(), oauth.clone(), cancel_token.clone());
 
     let addr: SocketAddr = format!("{}:{}", args.host, args.port).parse()?;
     let listener = tokio::net::TcpListener::bind(addr).await?;
@@ -145,9 +169,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("╠════════════════════════════════════════════════════════════════╣");
     println!("║  • Dashboard UI  : http://{}:{}/ui                          ║", args.host, args.port);
     println!("║  • MCP HTTP SSE  : http://{}:{}/mcp                         ║", args.host, args.port);
+    println!("║  • OAuth 2.1 AS  : http://{}:{}/oauth/authorize             ║", args.host, args.port);
     println!("║  • Health Probe  : http://{}:{}/health                      ║", args.host, args.port);
     println!("║  • Concurrency   : {} render worker(s)                       ║", args.concurrency);
-    println!("║  • Auth Required : {}                                    ║", if auth.is_required() { "Yes (API Key protected)" } else { "No  (Public access)    " });
+    println!("║  • Auth Mode     : {}                    ║", if auth.is_required() { "API Key + OAuth 2.1" } else { "Open (OAuth active)" });
     println!("║  • TTL Cleaner   : Retention {}h                              ║", args.ttl_hours);
     println!("╚════════════════════════════════════════════════════════════════╝\n");
 

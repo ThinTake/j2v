@@ -211,6 +211,10 @@ j2v-aligner      j2v-aligner:latest     "uvicorn server:app …"   aligner      
 | **`ALIGNER_THREADS`** | `4` | CPU inference threads for ONNX Aligner. |
 | **`SARVAM_API_KEY`** | *(empty)* | Optional API key for Sarvam AI Indic voice synthesis. |
 | **`HF_TOKEN`** | *(empty)* | Optional Hugging Face token for higher rate limits during initial model downloads. |
+| **`J2V_OAUTH_CLIENT_ID`** | *(empty)* | Client ID required for OAuth 2.1 MCP authorization (e.g. `gemini-client`). |
+| **`J2V_OAUTH_CLIENT_SECRET`** | *(empty)* | Client Secret required for OAuth 2.1 token exchange. |
+| **`J2V_OAUTH_TOKEN_TTL_HOURS`** | `24` | Lifetime in hours for issued OAuth access tokens. |
+| **`J2V_BASE_URL`** | *(empty)* | Optional public URL override (e.g. `https://video.yourdomain.com`). Inferred automatically if omitted. |
 | **`J2V_MEM_LIMIT`** | `4G` | Memory ceiling for J2V server container. |
 | **`SUPERTONIC_MEM_LIMIT`**| `4G` | Memory ceiling for Supertonic container. |
 | **`ALIGNER_MEM_LIMIT`** | `4G` | Memory ceiling for Aligner container. |
@@ -265,6 +269,40 @@ Once enabled:
    ```
 4. **Health Probe**: The `/health` endpoint remains public and unauthenticated for zero-friction load balancer and Docker healthchecks.
 5. **Static Assets**: Streamed assets under `/assets/*` remain publicly readable so browser players can embed them without credentials.
+
+### Configuring OAuth 2.1 for Gemini Web, Claude & ChatGPT
+
+For apps that mandate OAuth 2.0 / 2.1 (such as Gemini Web, Google Workspace Extensions, Claude Web, or ChatGPT Actions), J2V provides a built-in standards-compliant OAuth 2.1 Authorization and Resource Server.
+
+#### 1. Configure OAuth Environment Variables
+In your `.env` or Coolify / Dokploy environment settings:
+```env
+# Define the client credentials
+J2V_OAUTH_CLIENT_ID=gemini-mcp-client
+J2V_OAUTH_CLIENT_SECRET=my_super_secret_oauth_key_123
+
+# (Optional) Protect the consent screen with your server master key
+J2V_API_KEY=my_server_master_key
+```
+
+#### 2. Fill In Gemini Web Extension / Tool Settings
+When configuring the custom tool in Gemini Web:
+
+| Field in Gemini | Value to Enter |
+| :--- | :--- |
+| **Authentication Type** | `OAuth 2.0` |
+| **Client ID** | The value configured in `J2V_OAUTH_CLIENT_ID` (e.g. `gemini-mcp-client`) |
+| **Client Secret** | The value configured in `J2V_OAUTH_CLIENT_SECRET` |
+| **Authorization URL** | `https://video.yourdomain.com/oauth/authorize` |
+| **Token URL** | `https://video.yourdomain.com/oauth/token` |
+| **Scope** | `mcp` (or leave default) |
+
+#### 3. How the Authorization Flow Operates
+1. Gemini opens an authorization popup to `https://video.yourdomain.com/oauth/authorize`.
+2. J2V displays the authorization consent screen displaying the Gemini client ID and requested permissions.
+3. If `J2V_API_KEY` is configured on your server, enter your API key to approve (or auto-approves if public).
+4. J2V redirects back to Gemini's redirect URI (`https://.../oauth/callback`) with a single-use authorization code.
+5. Gemini exchanges the code for a Bearer access token via `POST /oauth/token` and starts controlling J2V over the `/mcp` SSE stream!
 
 ---
 
