@@ -25,7 +25,7 @@ qrcode-generator.workspace = true
 libloading.workspace = true
 
 [target.'cfg(not(windows))'.dependencies]
-skia-safe = { workspace = true, features = ["egl", "wayland", "x11"] }
+skia-safe = { workspace = true, features = ["egl", "wayland", "x11", "pdf"] }
 
 [target.'cfg(windows)'.dependencies]
 skia-safe = { workspace = true }

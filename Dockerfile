@@ -1,11 +1,9 @@
-# syntax=docker/dockerfile:1
-
 # ==============================================================================
 # Stage 1: Build Binaries & Extensions
 # ==============================================================================
 FROM rust:1-bookworm AS builder
 
-# Install C/C++ toolchain, Clang/LLVM, Ninja, Fontconfig, and build essentials
+# Install C/C++ toolchain, Clang/LLVM, Ninja, Fontconfig, EGL/GL, and build essentials
 RUN apt-get update && apt-get install -y --no-install-recommends \
     clang \
     llvm \
@@ -16,9 +14,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     pkg-config \
     libfontconfig1-dev \
     libfreetype6-dev \
+    libgl-dev \
+    libegl-dev \
+    libgles-dev \
+    libx11-dev \
+    libwayland-dev \
     libssl-dev \
     cmake \
     ca-certificates \
+    curl \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /usr/src/j2v
@@ -28,9 +32,16 @@ COPY Cargo.toml Cargo.lock ./
 COPY crates/ crates/
 COPY vendor/ vendor/
 COPY assets/ assets/
+COPY docs/ docs/
+
+# Wrapper script to restrict ninja concurrency to 2 to prevent container OOM killer during C++ compilation
+RUN printf '#!/bin/sh\nexec /usr/bin/ninja -j 2 "$@"\n' > /usr/local/bin/ninja-lowmem && \
+    chmod +x /usr/local/bin/ninja-lowmem
+
+ENV SKIA_NINJA_COMMAND="/usr/local/bin/ninja-lowmem"
+ENV CARGO_BUILD_JOBS=2
 
 # Build release binaries (CLI & HTTP Server) and dynamic extensions (Typst Math & 3D)
-ENV RUSTFLAGS="-C target-feature=-crt-static"
 RUN cargo build --release -p j2v-cli -p j2v-server -p j2v-math -p j2v-3d
 
 # ==============================================================================
@@ -38,12 +49,16 @@ RUN cargo build --release -p j2v-cli -p j2v-server -p j2v-math -p j2v-3d
 # ==============================================================================
 FROM debian:bookworm-slim AS runtime
 
-# Install FFmpeg, Fontconfig, CA certificates, and curl for healthchecks
+# Install FFmpeg, Fontconfig, EGL/GL runtime, CA certificates, and curl for healthchecks
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
     fontconfig \
     libfontconfig1 \
     libfreetype6 \
+    libgl1 \
+    libegl1 \
+    libgles2 \
+    libx11-6 \
     ca-certificates \
     curl \
  && rm -rf /var/lib/apt/lists/*
