@@ -6,6 +6,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libsndfile1 \
     git \
     git-lfs \
+    curl \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .

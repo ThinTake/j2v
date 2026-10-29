@@ -458,32 +458,48 @@ curl -X POST "http://localhost:8080/api/assets/upload?key=secret123" \
 # arguments: { "filename": "logo.png", "contentBase64": "..." }
 ```
 
-#### Docker & Container Deployment
+#### Docker, Coolify & Dokploy Deployment
 
-Run the complete J2V server with all dynamic extensions, fonts, and FFmpeg in an isolated container:
+Run the complete production J2V stack—including the rendering server, **Supertonic 3** multilingual neural TTS daemon, and **MMS Forced Aligner** for word-level sync:
+
+##### 1. One-Click Self-Hosting (Coolify & Dokploy)
+
+J2V includes a production-ready [`docker-compose.yml`](file:///C:REPO_ROOT/orca/j2v-rust/docker-compose.yml) and [`.env.example`](file:///C:REPO_ROOT/orca/j2v-rust/.env.example) configured for **Coolify** and **Dokploy**:
+
+1. **Create Application**: In Coolify or Dokploy, select **Docker Compose** as the deployment source and link this repository (`https://github.com/hardik-choudhary/j2v-rust`).
+2. **Environment Variables**: Dokploy and Coolify automatically detect `.env.example`. Configure your desired settings:
+   - `J2V_PORT`: `8080` (public port exposed for HTTP/MCP routing).
+   - `J2V_API_KEY`: *(Optional)* Secret key to protect the dashboard, REST API, and MCP tools via `?key=` or `Authorization: Bearer`.
+   - `SUPERTONIC_ENDPOINT`: `http://supertonic:7788/v1/tts` (points to internal Supertonic container).
+   - `J2V_ALIGN_MODE`: `auto` (automatically runs forced alignment when `@word:` timeline anchors are used; set to `off` to disable).
+   - `J2V_ALIGN_ENDPOINT`: `http://aligner:7799/align` (points to internal MMS Aligner container).
+   - `SARVAM_API_KEY`: *(Optional)* API key for Sarvam AI Indic voices (Hindi, Tamil, etc.).
+   - `HF_TOKEN`: *(Optional)* Hugging Face access token for accelerated model cache downloads.
+3. **Deploy**: Hit **Deploy**. The stack will start:
+   - `j2v-server` (Port 8080): Web dashboard (`/ui`), Streamable MCP SSE (`/mcp`), Asset manager (`/api/assets`), and render worker pool.
+   - `supertonic` (Port 7788): Local neural speech synthesis across 31 languages.
+   - `aligner` (Port 7799): Sub-millisecond speech-to-text token alignment with built-in tester UI at `http://<host>:7799/`.
+
+##### 2. Local Docker Compose
 
 ```bash
-# 1. Run using Docker Compose (Recommended)
+# Copy template environment variables
+cp .env.example .env
+
+# Spin up all 3 services with persistent volumes
 docker compose up -d
 
-# 2. Or build and run standalone container:
-docker build -t j2v-server:latest .
-
-docker run -d \
-  --name j2v-server \
-  -p 8080:8080 \
-  -v $(pwd)/data:/data \
-  -e J2V_CONCURRENCY=2 \
-  -e J2V_TTL_HOURS=24 \
-  -e J2V_API_KEY=my_secure_key \
-  j2v-server:latest
+# Check health and service logs
+docker compose ps
+docker compose logs -f j2v-server
 ```
 
-The container automatically:
-- Mounts `/data` for persisted job artifacts (`/data/artifacts`) and uploaded assets (`/data/assets`).
-- Pre-loads bundled fonts (Google Sans, Noto Sans Mono, CJK, Emoji, Symbols) and registers with fontconfig.
-- Probes `/health` with a Docker `HEALTHCHECK`.
-- Serves the dashboard at `http://localhost:8080/ui` and MCP at `http://localhost:8080/mcp`.
+The Docker stack automatically provides:
+- **Persistent Storage**:
+  - `j2v-data` volume: Persists rendered videos (`/app/data/artifacts`) and uploaded project assets (`/app/data/assets`).
+  - `j2v-hf-cache` volume: Persists Hugging Face neural weights across container rebuilds.
+- **Embedded Healthchecks**: Monitored endpoints (`/health` for J2V server and Aligner, `/docs` for Supertonic).
+- **Internal Service Mesh**: `j2v-network` bridge routing internal traffic without exposing TTS or Aligner ports publicly unless desired.
 
 ---
 

@@ -4,6 +4,11 @@ FROM python:3.11-slim
 # Set the working directory inside the container
 WORKDIR /app
 
+# Install curl for container healthchecks
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+ && rm -rf /var/lib/apt/lists/*
+
 # Upgrade pip and install supertonic with the [serve] extras
 # which includes fastapi and uvicorn
 RUN pip install --no-cache-dir --upgrade pip && \
