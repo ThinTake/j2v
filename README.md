@@ -268,7 +268,6 @@ j2v render project.json -o output.webm --alpha
 Rendering is frame-parallel: every frame is rasterised on its own core
 and handed to the encoder in timeline order. Set `J2V_PROFILE=1` to print
 a per-stage timing breakdown (`threads`, `encoder`, `decode`, `raster`, `3d`, `readback`, `pipe`).
-See [`BENCHMARK_OPTIMIZATION_TIER2.md`](BENCHMARK_OPTIMIZATION_TIER2.md).
 
 #### Hardware Encoding & Decoding (`--encoder`, `--hwaccel`)
 
