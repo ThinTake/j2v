@@ -2963,6 +2963,7 @@ dependencies = [
  "j2v-cli",
  "j2v-types",
  "mime_guess",
+ "reqwest",
  "rmcp",
  "serde",
  "serde_json",

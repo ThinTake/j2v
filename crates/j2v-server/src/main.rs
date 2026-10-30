@@ -13,6 +13,7 @@ mod models;
 mod oauth;
 mod queue;
 mod routes;
+mod services_health;
 mod ui;
 mod worker;
 

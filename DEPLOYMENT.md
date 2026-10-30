@@ -267,7 +267,7 @@ Once enabled:
      }
    }
    ```
-4. **Health Probe**: The `/health` endpoint remains public and unauthenticated for zero-friction load balancer and Docker healthchecks.
+4. **Health Probe**: The `/health` endpoint remains public and unauthenticated for zero-friction load balancer and Docker healthchecks. It reports both server metrics and the connectivity status of connected speech services (`aligner`, `supertonic`, `sarvam`) with active latency.
 5. **Static Assets**: Streamed assets under `/assets/*` remain publicly readable so browser players can embed them without credentials.
 
 ### Configuring OAuth 2.1 for Gemini Web, Claude & ChatGPT

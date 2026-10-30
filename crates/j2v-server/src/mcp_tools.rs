@@ -335,6 +335,40 @@ impl J2vServerMcpServer {
     pub async fn list_styles(&self) -> CallToolResult {
         handle_list_styles()
     }
+
+    #[tool(
+        name = "check_connected_services",
+        description = "Check health and connectivity status of connected services (MMS Forced Aligner, Supertonic TTS, Sarvam AI). Reports latency, active endpoints, and whether the renderer can use the aligner."
+    )]
+    pub async fn check_connected_services(&self) -> CallToolResult {
+        let checker = crate::services_health::ServicesHealthChecker::new();
+        let report = checker.check_all().await;
+        CallToolResult::success(vec![ContentBlock::text(
+            serde_json::to_string_pretty(&report).unwrap(),
+        )])
+    }
+
+    #[tool(
+        name = "get_config",
+        description = "Get resolved J2V configuration or a specific key (e.g. 'tts.sarvam.apiKey', 'align.endpoint'). Masks sensitive secrets by default unless reveal=true."
+    )]
+    pub async fn get_config(
+        &self,
+        Parameters(params): Parameters<GetConfigParams>,
+    ) -> CallToolResult {
+        handle_get_config(params)
+    }
+
+    #[tool(
+        name = "set_config",
+        description = "Set a J2V configuration property (e.g. 'tts.sarvam.apiKey', 'align.endpoint', 'sarvam.key')."
+    )]
+    pub async fn set_config(
+        &self,
+        Parameters(params): Parameters<SetConfigParams>,
+    ) -> CallToolResult {
+        handle_set_config(params)
+    }
 }
 
 #[tool_handler(

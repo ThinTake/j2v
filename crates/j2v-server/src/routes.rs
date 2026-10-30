@@ -76,6 +76,7 @@ pub fn create_router(
         .route("/ui", get(ui_handler))
         .route("/health", get(health_handler))
         .route("/api/stats", get(stats_handler))
+        .route("/api/services", get(services_handler))
         .route("/api/jobs", get(list_jobs_handler).post(submit_job_handler))
         .route("/api/jobs/{id}", get(get_job_handler).delete(cancel_job_handler))
         .route("/api/jobs/{id}/cancel", post(cancel_job_handler))
@@ -106,18 +107,38 @@ async fn ui_handler() -> Html<&'static str> {
 
 async fn health_handler(State(queue): State<JobQueue>) -> impl IntoResponse {
     let stats = queue.get_stats().await;
+    let checker = crate::services_health::ServicesHealthChecker::new();
+    let services = checker.check_all().await;
+
+    let overall_status = if services.aligner.status == crate::services_health::ServiceStatusKind::Unreachable
+        || services.supertonic.status == crate::services_health::ServiceStatusKind::Unreachable
+    {
+        "degraded"
+    } else {
+        "ok"
+    };
+
     Json(json!({
-        "status": "ok",
+        "status": overall_status,
         "service": "j2v-server",
         "version": stats.version,
         "uptimeSeconds": stats.uptime_seconds,
         "activeRenders": stats.active_jobs,
-        "queuedTasks": stats.queued_jobs
+        "queuedTasks": stats.queued_jobs,
+        "services": services
     }))
 }
 
+async fn services_handler() -> impl IntoResponse {
+    let checker = crate::services_health::ServicesHealthChecker::new();
+    let services = checker.check_all().await;
+    Json(services)
+}
+
 async fn stats_handler(State(queue): State<JobQueue>) -> impl IntoResponse {
-    let stats = queue.get_stats().await;
+    let mut stats = queue.get_stats().await;
+    let checker = crate::services_health::ServicesHealthChecker::new();
+    stats.services = Some(checker.check_all().await);
     Json(stats)
 }
 
@@ -349,4 +370,86 @@ async fn serve_asset(
         ],
         data,
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::body::Body;
+    use axum::http::{Request, StatusCode};
+    use tokio_util::sync::CancellationToken;
+    use tower::ServiceExt;
+
+    fn build_test_router() -> axum::Router {
+        let (notify_tx, _notify_rx) = tokio::sync::mpsc::channel::<()>(10);
+        let oauth = OAuthManager::new(None, None, 1, None);
+        let auth = AuthConfig::new(None, Some(oauth.clone()));
+        let cancel_token = CancellationToken::new();
+
+        let queue = JobQueue::new(
+            std::path::Path::new(".j2v/test_artifacts"),
+            std::path::Path::new(".j2v/test_assets"),
+            1,
+            auth.clone(),
+            notify_tx,
+            std::path::PathBuf::from("j2v"),
+        );
+
+        create_router(queue, auth, oauth, cancel_token)
+    }
+
+    #[tokio::test]
+    async fn test_health_endpoint_returns_services_status() {
+        let router = build_test_router();
+
+        let response = router
+            .oneshot(
+                Request::builder()
+                    .uri("/health")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(response.status(), StatusCode::OK);
+
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+
+        assert_eq!(json["service"].as_str(), Some("j2v-server"));
+        assert!(json.get("status").is_some());
+        assert!(json.get("services").is_some());
+        assert!(json["services"].get("aligner").is_some());
+        assert!(json["services"].get("supertonic").is_some());
+        assert!(json["services"].get("sarvam").is_some());
+    }
+
+    #[tokio::test]
+    async fn test_api_services_endpoint_returns_report() {
+        let router = build_test_router();
+
+        let response = router
+            .oneshot(
+                Request::builder()
+                    .uri("/api/services")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(response.status(), StatusCode::OK);
+
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+
+        assert!(json.get("aligner").is_some());
+        assert!(json.get("supertonic").is_some());
+        assert!(json.get("allCriticalHealthy").is_some());
+    }
 }

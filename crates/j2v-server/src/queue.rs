@@ -243,6 +243,7 @@ impl JobQueue {
             max_concurrency: self.max_concurrency,
             auth_required: self.auth.is_required(),
             version: env!("CARGO_PKG_VERSION").to_string(),
+            services: None,
         }
     }
 }

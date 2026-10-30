@@ -92,6 +92,8 @@ pub struct ServerStats {
     pub max_concurrency: usize,
     pub auth_required: bool,
     pub version: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub services: Option<crate::services_health::ConnectedServicesReport>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

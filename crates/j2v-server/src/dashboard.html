@@ -275,6 +275,43 @@
       </div>
     </div>
 
+    <!-- Connected Services Health -->
+    <div class="section-title">
+      <span>Connected Background Services</span>
+      <span style="font-size: 13px; color: var(--text-muted);" id="servicesStatusSummary">Probing services...</span>
+    </div>
+    <div class="metrics" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-bottom: 32px;">
+      <div class="metric-card" id="cardAligner">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div class="metric-title">Forced Aligner</div>
+          <span class="badge" id="badgeAligner">Checking...</span>
+        </div>
+        <div style="font-size: 14px; font-weight: 600; margin-top: 8px;" id="valAlignerTitle">MMS Aligner</div>
+        <div style="font-size: 12px; color: var(--text-muted); font-family: var(--mono); margin-top: 4px; word-break: break-all;" id="valAlignerEndpoint">-</div>
+        <div style="font-size: 11px; margin-top: 6px;" id="valAlignerDetails">Checking connection...</div>
+      </div>
+
+      <div class="metric-card" id="cardSupertonic">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div class="metric-title">Supertonic TTS</div>
+          <span class="badge" id="badgeSupertonic">Checking...</span>
+        </div>
+        <div style="font-size: 14px; font-weight: 600; margin-top: 8px;" id="valSupertonicTitle">Neural TTS</div>
+        <div style="font-size: 12px; color: var(--text-muted); font-family: var(--mono); margin-top: 4px; word-break: break-all;" id="valSupertonicEndpoint">-</div>
+        <div style="font-size: 11px; margin-top: 6px;" id="valSupertonicDetails">Checking connection...</div>
+      </div>
+
+      <div class="metric-card" id="cardSarvam">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div class="metric-title">Sarvam AI</div>
+          <span class="badge" id="badgeSarvam">Checking...</span>
+        </div>
+        <div style="font-size: 14px; font-weight: 600; margin-top: 8px;" id="valSarvamTitle">Indic Voice Provider</div>
+        <div style="font-size: 12px; color: var(--text-muted); font-family: var(--mono); margin-top: 4px; word-break: break-all;" id="valSarvamEndpoint">-</div>
+        <div style="font-size: 11px; margin-top: 6px;" id="valSarvamDetails">Checking connection...</div>
+      </div>
+    </div>
+
     <!-- Active & Queued Tasks -->
     <div class="section-title">
       <span>Active &amp; Queued Render Tasks</span>
@@ -454,6 +491,10 @@
           const mins = Math.floor(stats.uptimeSeconds / 60);
           const secs = stats.uptimeSeconds % 60;
           document.getElementById('statUptime').innerText = mins + 'm ' + secs + 's';
+
+          if (stats.services) {
+            updateServicesUI(stats.services);
+          }
         }
 
         if (jobsRes.ok) {
@@ -462,6 +503,96 @@
         }
       } catch (e) {
         console.error("Failed to poll jobs:", e);
+      }
+    }
+
+    function updateServicesUI(s) {
+      if (!s) return;
+
+      // 1. Forced Aligner
+      const bAlign = document.getElementById('badgeAligner');
+      const epAlign = document.getElementById('valAlignerEndpoint');
+      const detAlign = document.getElementById('valAlignerDetails');
+      const titleAlign = document.getElementById('valAlignerTitle');
+
+      epAlign.innerText = s.aligner.endpoint || '-';
+      if (s.aligner.model) {
+        titleAlign.innerText = s.aligner.model;
+      }
+
+      if (s.aligner.status === 'connected') {
+        bAlign.className = 'badge badge-completed';
+        bAlign.innerText = 'Connected • ' + (s.aligner.latencyMs || 0) + 'ms';
+        detAlign.style.color = 'var(--success)';
+        detAlign.innerText = '✔ Word-level forced alignment active';
+      } else if (s.aligner.status === 'unreachable') {
+        bAlign.className = 'badge badge-failed';
+        bAlign.innerText = 'Offline';
+        detAlign.style.color = 'var(--danger)';
+        detAlign.innerText = '✕ ' + (s.aligner.error || 'Connection refused — renderer will use pace estimator');
+      } else {
+        bAlign.className = 'badge badge-cancelled';
+        bAlign.innerText = 'Unconfigured';
+        detAlign.style.color = 'var(--text-muted)';
+        detAlign.innerText = 'No endpoint set; renderer will use pace estimator';
+      }
+
+      // 2. Supertonic TTS
+      const bSuper = document.getElementById('badgeSupertonic');
+      const epSuper = document.getElementById('valSupertonicEndpoint');
+      const detSuper = document.getElementById('valSupertonicDetails');
+
+      epSuper.innerText = s.supertonic.endpoint || '-';
+      if (s.supertonic.status === 'connected') {
+        bSuper.className = 'badge badge-completed';
+        bSuper.innerText = 'Connected • ' + (s.supertonic.latencyMs || 0) + 'ms';
+        detSuper.style.color = 'var(--success)';
+        detSuper.innerText = '✔ Neural multilingual TTS online';
+      } else if (s.supertonic.status === 'unreachable') {
+        bSuper.className = 'badge badge-failed';
+        bSuper.innerText = 'Offline';
+        detSuper.style.color = 'var(--danger)';
+        detSuper.innerText = '✕ ' + (s.supertonic.error || 'Connection refused');
+      } else {
+        bSuper.className = 'badge badge-cancelled';
+        bSuper.innerText = 'Unconfigured';
+        detSuper.style.color = 'var(--text-muted)';
+        detSuper.innerText = 'Not configured';
+      }
+
+      // 3. Sarvam AI
+      const bSarvam = document.getElementById('badgeSarvam');
+      const epSarvam = document.getElementById('valSarvamEndpoint');
+      const detSarvam = document.getElementById('valSarvamDetails');
+
+      epSarvam.innerText = s.sarvam.endpoint || '-';
+      if (s.sarvam.status === 'connected') {
+        bSarvam.className = 'badge badge-completed';
+        bSarvam.innerText = 'Configured • ' + (s.sarvam.latencyMs || 0) + 'ms';
+        detSarvam.style.color = 'var(--success)';
+        detSarvam.innerText = '✔ Indic voice gateway connected';
+      } else if (s.sarvam.status === 'unreachable') {
+        bSarvam.className = 'badge badge-failed';
+        bSarvam.innerText = 'Offline';
+        detSarvam.style.color = 'var(--danger)';
+        detSarvam.innerText = '✕ ' + (s.sarvam.error || 'Gateway unreachable');
+      } else {
+        bSarvam.className = 'badge badge-cancelled';
+        bSarvam.innerText = 'Unconfigured';
+        detSarvam.style.color = 'var(--text-muted)';
+        detSarvam.innerText = 'Optional SARVAM_API_KEY not configured';
+      }
+
+      // Summary label
+      const summary = document.getElementById('servicesStatusSummary');
+      if (s.aligner.status === 'connected' && (s.supertonic.status === 'connected' || s.sarvam.status === 'connected')) {
+        summary.innerHTML = '<span style="color: var(--success);">● All speech &amp; aligner services ready</span>';
+      } else if (s.aligner.status === 'connected') {
+        summary.innerHTML = '<span style="color: var(--warning);">● Aligner ready; TTS offline</span>';
+      } else if (s.supertonic.status === 'connected' || s.sarvam.status === 'connected') {
+        summary.innerHTML = '<span style="color: var(--warning);">● TTS ready; Aligner offline (using estimator)</span>';
+      } else {
+        summary.innerHTML = '<span style="color: var(--danger);">● Background speech &amp; aligner offline</span>';
       }
     }
 

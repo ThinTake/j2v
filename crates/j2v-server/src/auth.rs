@@ -104,6 +104,7 @@ pub async fn require_auth_middleware(
 
     // Exempt health check, root UI, static media/assets, and OAuth endpoints from 401 blocks
     if uri_path == "/health"
+        || uri_path == "/api/services"
         || uri_path == "/"
         || uri_path == "/ui"
         || uri_path.starts_with("/artifacts")
