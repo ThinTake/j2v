@@ -44,6 +44,7 @@ impl ImageCache {
             data_uri::decode(src).map_err(|e| format!("Failed to decode data URI: {}", e))?
         } else if src.starts_with("http://") || src.starts_with("https://") {
             let client = reqwest::blocking::Client::builder()
+                .user_agent("J2V-Engine/1.0 (https://j2v.dev)")
                 .timeout(std::time::Duration::from_secs(15))
                 .build()
                 .map_err(|e| format!("Failed to create HTTP client: {}", e))?;

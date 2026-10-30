@@ -1,4 +1,4 @@
-# CSS Styles, Spacing Scale & Layout Discipline
+# CSS Styles, Genre Surface Language & Layout Discipline
 
 J2V uses Taffy Flexbox & CSS Grid for deterministic layout before Skia rasterization. Two equivalent forms:
 
@@ -23,39 +23,47 @@ Never place scene content using arbitrary `top: 90px` and `top: 380px` absolute 
     "width": "100%",
     "height": "100%",
     "boxSizing": "border-box",
-    "padding": "80px 120px",
+    "padding": "72px 112px",
     "display": "flex",
     "flexDirection": "column",
     "justifyContent": "spaceBetween",
-    "gap": "32px"
+    "gap": "28px"
   }
 }
 ```
 
-- **BOX-MODEL RULE**: Sizing defaults to `content-box`. **Never** combine `width: "100%"` or `height: "100%"` with `padding` unless you also set `"boxSizing": "border-box"` — otherwise padding adds to 100% and overflows off-screen.
-- **VERTICAL FILL RULE**: A `height: "100%"` shell with `justifyContent: "spaceBetween"` (Header + Main Stage + Bottom Telemetry/Summary Bar) or `justifyContent: "center"` with a `560px–680px` main stage automatically balances the 1080p frame with zero dead-space deserts.
+- **BOX-MODEL RULE**: Sizing defaults to `content-box`. **Never** combine `width: "100%"` or `height: "100%"` with `padding` unless you also set `"boxSizing": "border-box"`.
+- **VERTICAL FILL RULE**: A `height: "100%"` shell with `justifyContent: "spaceBetween"` (Header + Visual Centerpiece Stage + Bottom Dock/Chyron) automatically balances the 1080p frame with zero dead-space deserts.
 
-## 2. Geometric Spacing & Padding Scale
+## 2. Genre-Specific Corner & Border Geometry (Don't Make Everything a Rounded SaaS Card!)
 
-Never use arbitrary pixel values (`17px`, `23px`, `37px`). Use this strict geometric scale:
+Different video genres require distinct structural geometry:
+
+| Genre | Corner Radius (`borderRadius`) | Border & Surface Treatment |
+| :--- | :--- | :--- |
+| **`news-brief`** | **`0px` to `4px` (Sharp Broadcast)** | Solid ink/white plates, thick `8px–10px` left crimson bar (`#C8102E`), `4px` top/bottom rules. **Never use 20px–24px rounded corners in news!** |
+| **`business-data`** | **`4px` to `8px` (Editorial Financial)** | Crisp `4px–6px` top accent rule (`borderTop: "6px solid #990F3D"`), `1px` warm hairline borders (`#E0C9B6`), zero glowing drop shadows. |
+| **`recap-digest`** | **`8px` to `12px` (Swiss Magazine)** | Crisp `2px solid #111111` ink outlines on warm stone (`#F2EFE9`), offset hard shadow (`"6px 6px 0px #111111"`). |
+| **`explainer`** | **`16px` to `20px` (Tactile Editorial)** | Warm paper card (`#FFFDF9`) on `#F5EFE6` ground with `2px solid #D8CEBE` border and warm terracotta/cobalt accents. |
+| **`stem-lecture`** | **`12px` to `16px` (Chalkboard / Textbook)** | Subtle tonal chalkboard panel (`#1B372F` on `#122620`) with `2px solid #2E5A4E` or `borderLeft: "6px solid #F59E0B"`. |
+| **`promo-launch` / `vertical-short`** | **`20px` to `28px` (Modern Bento / Poster)** | High-contrast Bento surfaces (`#FFFFFF` on `#F7F7F5` or `#1C1C20` on `#111113`). |
+
+## 3. Geometric Spacing & Padding Scale
 
 | Token | Value | Where to Use |
 | :--- | :--- | :--- |
 | **Micro** | `8px – 12px` | Kicker-to-headline gap, inline icon-to-label gap |
 | **Compact** | `16px – 20px` | Title-to-subtitle gap, bullet list row gap |
 | **Standard** | `24px – 32px` | Card internal gap, standard grid gap (9:16), form rows |
-| **Group** | `40px – 48px` | Card internal padding (`40px 48px`), multi-column gap (16:9) |
-| **Section** | `64px – 80px` | Split-stage column separation, outer top/bottom frame margin (16:9) |
-| **Safe Margin** | `96px – 120px` | Outer left/right frame margin (16:9), top/bottom safe zones |
+| **Group** | `36px – 48px` | Card internal padding (`36px 42px`), multi-column gap (16:9) |
+| **Section** | `56px – 72px` | Split-stage column separation, outer top/bottom frame margin (16:9) |
+| **Safe Margin** | `96px – 112px` | Outer left/right frame margin (16:9) |
 
-- **Vertical Separation Ratio**: Space between distinct layout groups (`48px–64px`) must be **≥ 2.5×** the internal gap between a heading and its body copy (`16px–20px`).
-- **Inline Text Separation**: Never place two `<span>` or `<text>` nodes inside a flex row without `"gap": "10px"` or a trailing space — otherwise labels mash together (`"TRACK 1 — VOICESupertonic"`).
+- **Inline Text Separation**: Never place two `<span>` or `<text>` nodes inside a flex row without `"gap": "10px"` or a trailing space.
 
-## 3. Kickers & Pill Badges (Never-Wrap & Never-Clip Rules)
+## 4. Kickers, Chyrons & Pill Badges (Never-Wrap & Never-Clip Rules)
 
-In CSS/Taffy flex columns (`flexDirection: "column"`), children default to `alignItems: "stretch"`. A pill without `alignSelf: "flex-start"` stretches or wraps its text onto 2 lines, spilling out of its rounded border.
-
-### Option A: Clean Typographic Kicker (Recommended — Zero Slop, Zero Clipping)
+### Option A: Clean Typographic Kicker (Recommended for Explainers, STEM & Business)
 ```json
 {
   "tag": "p",
@@ -66,13 +74,32 @@ In CSS/Taffy flex columns (`flexDirection: "column"`), children default to `alig
     "textTransform": "uppercase",
     "color": "${accent}"
   },
-  "content": "SYSTEM ARCHITECTURE · ENGINE V2"
+  "content": "ENERGY SYSTEMS · THERMAL STORAGE"
 }
 ```
 
-### Option B: Unbreakable Single-Line Pill Badge (Max 3–4 Words)
-Whenever you render a bordered/filled pill or chip, you **MUST** include `"whiteSpace": "nowrap"`, `"flexShrink": 0`, and `"alignSelf": "flex-start"` (or `"center"`), and **never** set a fixed `width` or `height`:
+### Option B: Sharp Broadcast Tag (Recommended for `news-brief` & `recap-digest`)
+```json
+{
+  "tag": "div",
+  "style": {
+    "alignSelf": "flex-start",
+    "whiteSpace": "nowrap",
+    "flexShrink": 0,
+    "padding": "8px 18px",
+    "backgroundColor": "#C8102E",
+    "borderRadius": "2px",
+    "fontSize": "16px",
+    "fontWeight": 800,
+    "letterSpacing": "2px",
+    "color": "#FFFFFF"
+  },
+  "content": "BREAKING REPORT"
+}
+```
 
+### Option C: Unbreakable Single-Line Pill Badge (Max 3 Words)
+Whenever you render a rounded pill, you **MUST** include `"whiteSpace": "nowrap"`, `"flexShrink": 0`, and `"alignSelf": "flex-start"` (or `"center"`), and **never** set a fixed `width`:
 ```json
 {
   "tag": "div",
@@ -81,24 +108,22 @@ Whenever you render a bordered/filled pill or chip, you **MUST** include `"white
     "whiteSpace": "nowrap",
     "flexShrink": 0,
     "padding": "10px 22px",
-    "backgroundColor": "rgba(56, 189, 248, 0.12)",
+    "backgroundColor": "${surfaceAlt}",
     "borderRadius": "9999px",
     "borderWidth": "1px",
     "borderStyle": "solid",
-    "borderColor": "#38bdf8",
+    "borderColor": "${border}",
     "fontSize": "16px",
     "fontWeight": 700,
-    "letterSpacing": "1.2px",
-    "color": "#38bdf8"
+    "color": "${text}"
   },
-  "content": "NATIVE SKIA PIPELINE"
+  "content": "VERIFIED BENCHMARK"
 }
 ```
 
-## 4. Borders, Surfaces & Variable Substitution Gotcha
+## 5. Variable Borders & Shared Stylesheets
 
-- **Tone-Step First**: Separate cards from the scene background using a 4%–8% lightness step (`backgroundColor: "#131c2e"` on `#090d16`) or a bold left accent bar (`borderLeft: "6px solid #38bdf8"`).
-- **VARIABLE BORDER GOTCHA**: Writing `"border": "2px solid ${border}"` can fail shorthand variable matching. Whenever using `${...}` variables for borders, use explicit longhand properties:
+- **VARIABLE BORDER GOTCHA**: Writing `"border": "2px solid ${border}"` fails shorthand variable matching. Always use explicit longhand properties when using `${...}` variables:
   ```json
   {
     "borderWidth": "2px",
@@ -106,34 +131,4 @@ Whenever you render a bordered/filled pill or chip, you **MUST** include `"white
     "borderColor": "${border}"
   }
   ```
-- **Elevated Surface Card Recipe**:
-  ```json
-  {
-    "backgroundColor": "#131c2e",
-    "borderRadius": "20px",
-    "padding": "40px 48px",
-    "boxSizing": "border-box",
-    "borderWidth": "1px",
-    "borderStyle": "solid",
-    "borderColor": "rgba(255, 255, 255, 0.12)",
-    "boxShadow": "0 24px 48px rgba(0, 0, 0, 0.35)"
-  }
-  ```
-
-## 5. Shared Stylesheets (DRY Layout Classes)
-
-Instead of repeating layout and surface properties on every card, define project-level `"styles"` and bind via `"attrs": {"class": "card"}` (note: keep `fontWeight` and `whiteSpace` in node `style: {}` objects rather than stylesheet strings to avoid CSS string parser warnings):
-
-```json
-"styles": [
-  ".shell { width: 100%; height: 100%; box-sizing: border-box; padding: 80px 120px; display: flex; flex-direction: column; justify-content: space-between; }",
-  ".card { background-color: #131c2e; border-radius: 20px; padding: 40px; box-sizing: border-box; border: 1px solid rgba(255,255,255,0.10); }",
-  ".pill { align-self: flex-start; flex-shrink: 0; padding: 10px 22px; border-radius: 9999px; font-size: 16px; }"
-]
-```
-
-## 6. Supported Flexbox, Grid & Text Properties
-
-- **Flexbox**: `display(flex|grid|block|none)`, `flexDirection(row|column|rowReverse|columnReverse)`, `flexWrap`, `justifyContent(flexStart|center|flexEnd|spaceBetween|spaceAround|spaceEvenly)`, `alignItems`, `alignSelf`, `alignContent`, `flexGrow/Shrink/Basis`, `flex("1 1 0%")`, `gap/rowGap/columnGap`.
-- **Grid**: `gridTemplateColumns("1fr 1fr"|"repeat(3, 1fr)"|"640px 1fr")`, `gridTemplateRows`, `gridTemplateAreas`, `gridColumn`, `gridRow`, `justifyItems/justifySelf`.
-- **Typography**: `color`, `fontFamily`, `fontSize`, `fontWeight(100-900|bold)`, `fontStyle`, `lineHeight`, `letterSpacing`, `textAlign`, `textTransform`, `whiteSpace`, `textWrap(balance)`, `textOverflow`, `lineClamp`, `textShadow`, `textStroke`, `fontVariantNumeric(tabular-nums)`.
+- **Shared Stylesheets (`"styles": [...]`)**: Keep `fontWeight` and `whiteSpace` in node `style: {}` objects rather than CSS strings to avoid validator warnings.

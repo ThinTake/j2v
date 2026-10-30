@@ -13,7 +13,7 @@ Run in order (MCP tool or CLI — identical checks). Stop on any failure, fix th
 
 `capture_strip` · `j2v strip project.json -n 8 -c 4 -o .j2v/strip.png`
 
-Inspect the filmstrip image visually against the **6-Point Visual & Spatial Audit** below before proceeding.
+Inspect the filmstrip image visually against the **7-Point Visual, Genre & Spatial Audit** below before proceeding.
 
 ## 3. Settled-State Frame Spot-Checks (CRITICAL: Sample Settled States, Never Trigger Starts!)
 
@@ -24,21 +24,21 @@ Inspect the filmstrip image visually against the **6-Point Visual & Spatial Audi
   ```powershell
   j2v frame project.json -t "vo@word:effortless~end + 0.6s" -o .j2v/spot-chart.png
   j2v frame project.json -t "scene-close@80%" -o .j2v/spot-close.png
-  j2v frame project.json -t "scene-hook@75%" -w 360 -o .j2v/mobile-legibility.png
   ```
 
-## 4. The Mandatory 6-Point Visual & Spatial Audit
+## 4. The Mandatory 7-Point Visual, Genre & Spatial Audit
 
-Before running `j2v render`, visually inspect your `strip.png` and settled `frame` PNGs for these 6 defects. **If any check fails, fix the JSON and re-extract the frame:**
+Before running `j2v render`, visually inspect your `strip.png` and settled `frame` PNGs for these 7 checks. **If any check fails, fix the JSON and re-extract the frame:**
 
 | # | Audit Check | Pass Criteria | How to Fix if Failing |
 | :--- | :--- | :--- | :--- |
-| **1** | **Screen Space Occupancy (No Dead Deserts)** | Active content fills **68%–82%** of the frame height. No blank bottom 400px (`y > 600`) or empty right half (`x > 960`). | Wrap scene in a full-viewport shell (`height: "100%", boxSizing: "border-box", padding: "80px 120px", justifyContent: "spaceBetween"`). Add a Tier-3 bottom telemetry/verdict dock under short tables/diagrams. |
-| **2** | **Structural Completeness Across Time** | No half-empty comparison grids or orphaned `→` arrows floating in empty space during the first half of a scene. | Mount structural cards/columns at `0s` or `voice@start + 0.15s`. Group `[→ + Step Card]` in one timed wrapper or trigger only internal counters/highlights on `@word:`. |
-| **3** | **Pill, Kicker & Text Integrity** | Zero 2-line wrapped pill badges, zero text spilling through borders, headlines ≤ 2 lines, zero mashed spans (`"VOICESupertonic"`). | Add `"whiteSpace": "nowrap", "flexShrink": 0, "alignSelf": "flex-start"` (or switch to an unboxed uppercase kicker). Add `"gap": "12px"` between flex row spans. |
-| **4** | **Scene-to-Scene Visual Variety** | Consecutive scenes vary layout geometry (Split → 3-Tier Dock → Monument/Chapter) and background atmosphere (spotlight shift, split-stage tone step, or color chapter). | Never repeat the exact same flat `#0b0f19` + `pattern:grid` across every scene. Add off-center radial spotlights (`cx: 65%, cy: 50%`), dual-tone split stages, or an inverted chapter scene. |
-| **5** | **Component Liveness & Sizing** | `<terminal>` stays visible until scene end; code/terminal windows aren't 70% empty; waveforms show active bars; tables/charts have readable labels (`≥ 20px`). | Pin `<terminal>` with `duration: "until:voice@end"`; set code/terminal `fontSize: 22` and match box height to line count; pair charts/tables with KPI summary cards. |
-| **6** | **Closing CTA / Payoff Dwell** | The final scene's CTA bar (`$ cargo install …`, URL, or QR) is visible in the settled strip frame and holds for `≥ 3.0s`. | Never anchor the CTA to the last word of the voiceover (`word:today`). Trigger it at `voice@start + 0.4s` or the first sentence. |
+| **1** | **Genre Authenticity (No Blue/Purple Grid Clone!)** | Video looks unmistakably like its genre (`news-brief` = BBC/Reuters daylight/crimson + sharp chyrons; `explainer` = Warm Paper `#F5EFE6` + serif + illustration; `stem-lecture` = Forest Chalkboard `#122620` or Ivory + geometry; `business-data` = FT Salmon `#FFF1E5` or Economist White). **Zero unrequested dark-blue/purple neon grids (`#090d16` + `pattern:grid`)!** | Replace dark-blue/purple `#090d16` + `pattern:grid` with the locked palette from `agent/design-and-typography` and remove `pattern:grid` / `pattern:blueprint`. |
+| **2** | **Attentive Non-Text Visual Centerpiece (`≥45%` Stage)** | Every scene features a rich visual centerpiece (`<img>` photo, 10+ element `<svg>` illustration/diagram/map, `<chart>`, `<compare>` wipe, `<math>`+`<3d>`, or `<rich-code>`+`<terminal>`). **Zero scenes made only of `<div>` boxes and text!** | Add a real verified `<img/>` photo (for news/real-world — **never AI-generated**), a multi-layer `<svg>` schematic, `<chart>`, or `<compare>` slider occupying 45–65% of the stage. |
+| **3** | **Screen Space Occupancy (68%–82%, No Dead Deserts)** | Active content fills **68%–82%** of the frame height. No blank bottom 400px (`y > 600`) or empty right half (`x > 960`). | Wrap scene in a full-viewport shell (`height: "100%", boxSizing: "border-box", padding: "72px 112px", justifyContent: "spaceBetween"`). Add a Tier-3 bottom dock or lower-third chyron. |
+| **4** | **Word-Synced Motion Choreography (`≥3` Beats/Scene)** | Comparing early (`@20%`) vs. late (`@80%`) frames in `strip.png` shows visible focus shifts (Dormant-to-Spotlight `animations[]`, `<camera>` zoom/pan, `<compare>` wipe, `<counter>` roll). | Add `animations[]` with `triggerBy: "vo@word:..."` (dormant `opacity: 0.28 → 1.0`), `<camera>` pan/zoom, or `<callout>` pins. |
+| **5** | **Pill, Kicker & Text Integrity** | Zero 2-line wrapped pill badges, zero text spilling through borders, headlines ≤ 2 lines, zero overlapping callouts or mashed spans. | Add `"whiteSpace": "nowrap", "flexShrink": 0, "alignSelf": "flex-start"` on pills. Add `"gap": "12px"` between flex row spans. |
+| **6** | **Component Liveness & Sizing** | `<terminal>` and `<counter>` stay visible until scene end; code/terminal windows aren't 70% empty; tables/charts have readable labels (`≥ 20px`). | Pin `<terminal>` and `<counter>` with `duration: "until:voice@end + 0.5s"` (put count roll duration in `attrs.duration: "1.2s"`!). |
+| **7** | **Closing CTA / Payoff Dwell** | The final scene's takeaway / CTA bar is visible in the settled strip frame and holds for `≥ 3.0s`. | Anchor the closing takeaway/CTA to `voice@start + 0.4s`, never the last word of the voiceover. |
 
 ## 5. Final Render
 
@@ -48,13 +48,11 @@ Before running `j2v render`, visually inspect your `strip.png` and settled `fram
 
 | Symptom | Root Cause & Exact Fix |
 | :--- | :--- |
-| **Lower 400–600px of screen is empty** | Content used fixed `top` or short cards without a full-height flex shell. Use `height: "100%", boxSizing: "border-box", justifyContent: "spaceBetween"` + a Tier-3 bottom summary row. |
-| **Pill badge text wraps & clips border** | Flex column stretched or constrained the pill. Set `"alignSelf": "flex-start", "whiteSpace": "nowrap", "flexShrink": 0`, remove fixed `width`, keep ≤ 3 words. |
-| **Right half of screen is blank for 7s** | Second comparison card triggered on a late `@word:`. Mount both cards at `voice@start + 0.15s`; use `@word:` to roll the counter or highlight the border. |
-| **Floating arrows (`→`) pointing at nothing** | Arrow node has no `triggerBy` while step cards are delayed. Wrap `[Arrow + Step Card]` in one flex container with a shared `triggerBy`. |
-| **`<terminal>` disappears mid-scene** | Scripted `<terminal>` auto-unmounts when typing finishes. Add `"duration": "until:voice@end"` on the `<terminal>` node. |
-| **Empty white/dark card sits blank for 3s** | Card mounted at `0s` while inner `<counter>` triggered at `@60%`. Give the card and its counter the same trigger (or ≤0.15s stagger). |
+| **Video looks like a generic dark-blue/purple dashboard with grid lines** | Used the banned `#090d16` + `#38bdf8` + `pattern:grid` cliché. Switch to the Genre Palette in `agent/design-and-typography` (`#F5EFE6` Warm Paper, `#F4F5F7` Broadcast, `#FFF1E5` FT Salmon, `#122620` Chalkboard) and delete `pattern:grid`. |
+| **Scene looks like a PowerPoint slide with only text boxes** | Missing a Visual Centerpiece. Dedicate 50–60% of the stage to a real `<img/>` photo, a 12+ element inline `<svg>` schematic/map/plot, a `<chart>`, or an animated `<compare>` split slider. |
+| **`<counter>` or `<progress>` disappears after 1.2s** | Put `"duration": "1.2s"` at the node level instead of inside `attrs`. Set node `"duration": "until:voice@end + 0.5s"` and `"attrs": {"duration": "1.2s"}`. |
+| **Lower 400–600px of screen is empty** | Content used fixed `top` or short cards without a full-height flex shell. Use `height: "100%", boxSizing: "border-box", justifyContent: "spaceBetween"` + a Tier-3 bottom dock or chyron. |
+| **Pill badge text wraps & clips border** | Set `"alignSelf": "flex-start", "whiteSpace": "nowrap", "flexShrink": 0`, remove fixed `width`, keep ≤ 3 words. |
+| **`<terminal>` disappears mid-scene** | Scripted `<terminal>` auto-unmounts when typing finishes. Add `"duration": "until:voice@end + 0.5s"` on `<terminal>`. |
 | **Inline `<svg>` paths/strokes invisible** | `${variable}` does NOT expand inside inline `<svg>` `content` strings. Use literal `#hex` colors inside SVG markup and `stroke-width >= 3`. |
 | **`border: "2px solid ${border}"` missing** | Shorthand border variable parsing trap. Use `"borderWidth": "2px", "borderStyle": "solid", "borderColor": "${border}"`. |
-| **Spot-check PNG is blank at `@word:x`** | Sampled at `t = trigger_start` (animation progress 0.0). Sample at `vo@word:x~end + 0.5s` or `scene@75%`. |
-| **Punchline sliced by scene transition** | Transition overlaps the last `0.5×D_trans` of the outgoing scene. Extend scene hold by `+ 0.5s`. |

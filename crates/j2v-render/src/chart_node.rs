@@ -276,9 +276,9 @@ fn render_bar_chart(
     let ease = chart_easing(attrs, "easeOutCubic");
     let gradient_colors = parse_gradient_colors(attrs);
 
-    let text_color = parse_color(attrs.get("textColor"), Color4f::new(0.58, 0.64, 0.72, 1.0));
-    let val_color = parse_color(attrs.get("valueColor"), Color4f::new(0.97, 0.98, 0.99, 1.0));
-    let grid_color = parse_color(attrs.get("gridColor"), Color4f::new(1.0, 1.0, 1.0, 0.08));
+    let text_color = parse_color(attrs.get("textColor"), Color4f::new(0.42, 0.47, 0.55, 1.0));
+    let val_color = parse_color(attrs.get("valueColor"), text_color);
+    let grid_color = parse_color(attrs.get("gridColor"), Color4f::new(0.50, 0.55, 0.62, 0.18));
 
     let max_val = items.iter().map(|it| it.value).fold(0.0f64, |a, b| a.max(b)).max(1.0);
 
@@ -387,13 +387,13 @@ fn render_bar_chart(
             let val_params = TextRenderParams {
                 text: &val_text,
                 font_family: "Google Sans",
-                font_size: (bar_w * 0.28).clamp(12.0, 18.0),
+                font_size: (bar_w * 0.28).clamp(15.0, 22.0),
                 font_weight: 700,
                 color: val_color,
                 text_align: skia_safe::textlayout::TextAlign::Center,
                 ..Default::default()
             };
-            let val_origin = Point::new(cur_x - bar_w * 0.25, bar_top - 24.0);
+            let val_origin = Point::new(cur_x - bar_w * 0.25, bar_top - 26.0);
             render_cached_paragraph_or_create(
                 canvas,
                 val_origin,
@@ -410,8 +410,8 @@ fn render_bar_chart(
             let label_params = TextRenderParams {
                 text: &item.label,
                 font_family: "Google Sans",
-                font_size: (bar_w * 0.22).clamp(11.0, 15.0),
-                font_weight: 500,
+                font_size: (bar_w * 0.22).clamp(14.0, 18.0),
+                font_weight: 600,
                 color: text_color,
                 text_align: skia_safe::textlayout::TextAlign::Center,
                 ..Default::default()
@@ -470,8 +470,9 @@ fn render_line_area_chart(
     let gradient_colors = parse_gradient_colors(attrs);
 
     let line_color = parse_color(attrs.get("color"), Color4f::new(0.22, 0.74, 0.97, 1.0));
-    let text_color = parse_color(attrs.get("textColor"), Color4f::new(0.58, 0.64, 0.72, 1.0));
-    let grid_color = parse_color(attrs.get("gridColor"), Color4f::new(1.0, 1.0, 1.0, 0.08));
+    let text_color = parse_color(attrs.get("textColor"), Color4f::new(0.42, 0.47, 0.55, 1.0));
+    let val_color = parse_color(attrs.get("valueColor"), text_color);
+    let grid_color = parse_color(attrs.get("gridColor"), Color4f::new(0.50, 0.55, 0.62, 0.18));
 
     let max_val = items.iter().map(|it| it.value).fold(0.0f64, |a, b| a.max(b)).max(1.0);
 
@@ -616,9 +617,9 @@ fn render_line_area_chart(
                 let value_params = TextRenderParams {
                     text: &value_text,
                     font_family: "Google Sans",
-                    font_size: 11.0,
+                    font_size: 15.0,
                     font_weight: 700,
-                    color: Color4f::new(0.97, 0.98, 0.99, 1.0),
+                    color: val_color,
                     text_align: skia_safe::textlayout::TextAlign::Center,
                     ..Default::default()
                 };
@@ -643,8 +644,8 @@ fn render_line_area_chart(
             let label_params = TextRenderParams {
                 text: &items[i].label,
                 font_family: "Google Sans",
-                font_size: 13.0,
-                font_weight: 500,
+                font_size: 15.0,
+                font_weight: 600,
                 color: text_color,
                 text_align: skia_safe::textlayout::TextAlign::Center,
                 ..Default::default()

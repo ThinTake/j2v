@@ -1,64 +1,117 @@
-# Extension: Coding Tutorial, Devtool & Terminal Walkthrough (`coding-tutorial`)
+# Extension: Coding Tutorial, Devtool & Architecture Walkthrough (`coding-tutorial`)
 
-Use for programming tutorials, CLI tool demos, git workflows, and API integration walkthroughs (`1920x1080`, 45–180s).
+Use for programming tutorials, CLI tool demos, system architecture walkthroughs, and API guides (`1920x1080`, 45–180s).
 
-## 1. Narrative Arc & Pacing
+## 1. Warm Espresso / Catppuccin Identity (Zero Grid Lines!)
 
-- **Act Structure**: Goal & Architecture → Step-by-Step Code/Command Execution → Output Verification.
-- **Narration**: Pair-programmer persona, imperative and exact (*"Pass `--json` to inspect the schema output"*), ~125 WPM (`pace: 0.95`). Hold every typed command/snippet on screen for **≥ 3.0s** after typing completes.
-- **Audio Mix**: Low BGM (`0.08–0.10`) so technical speech is crystal clear.
+- **LOCKED PALETTE (Catppuccin Mocha / Warm Espresso — No `#090d16` Blue Grid!)**:
+  ```json
+  "fonts": ["Inter", "JetBrains Mono"],
+  "variables": {
+    "bg": "#181825", "surface": "#1E1E2E", "surfaceAlt": "#313244",
+    "text": "#CDD6F4", "muted": "#A6ADC8", "accent": "#FAB387",
+    "accent2": "#A6E3A1", "accent3": "#89B4FA", "border": "#45475A"
+  }
+  ```
+- **Visual Variety Across Scenes**:
+  - Don't just show a static code box for 60 seconds! Pair code with an **inline `<svg>` Data-Flow / AST / Memory Diagram** showing how the data moves through the functions being coded, use `attrs.codeSteps` to morph code in place on `@word:` triggers, point `<callout>` leader lines to specific lines of code, and execute the CLI verification in a pinned `<terminal>` (`duration: "until:voice@end + 0.5s"`).
 
-## 2. Palette & Typography Rules
-
-- **Palette**: Obsidian Midnight (`bg: "#090D16"`, `surface: "#131C2E"`, `surfaceAlt: "#1B263B"`, `text: "#F8FAFC"`, `muted: "#94A3B8"`, `accent: "#22D3EE"`, `accent2: "#A3E635"`).
-- **Theme Matching**: Syntax theme (`dracula` or `github-dark`) must match the dark scene surface. Never drop a blinding white code block onto a dark scene.
-- **Font Floors**: Code & terminal `fontSize: "20px"` to `"24px"` (`JetBrains Mono`). Never leave `<terminal>` at its 15px default.
-
-## 3. Full-Stage Code + Terminal Layout Blueprint (Zero Half-Empty Boxes)
-
-Never place a 6-line snippet inside a 500px-tall empty box, and never leave 500px of blank canvas below two short boxes. Use either:
-- **Layout A (60/40 Split Stage)**: Left column (`560px`) holds step header, explanation, and flag callouts; right column (`flex: 1`, `height: "680px"`) stacks `<rich-code>` (`height: "380px"`) above `<terminal>` output (`height: "270px"`).
-- **Layout B (3-Tier Dual Pane)**: Tier 1 Header + Tier 2 Side-by-Side Code & Terminal (`height: "480px"`, 10–14 lines of code) + Tier 3 Bottom Command Flag / Status Bar (`height: "130px"`).
+## 2. Complete Architecture Schematic + Live Code + Terminal Blueprint
 
 ```json
 {
   "tag": "div",
-  "id": "right-code-terminal-stack",
-  "style": {"flex": "1 1 0%", "height": "680px", "display": "flex", "flexDirection": "column", "justifyContent": "spaceBetween", "gap": "24px"},
+  "id": "dev-tutorial-shell",
+  "style": {
+    "width": "100%", "height": "100%", "boxSizing": "border-box",
+    "padding": "64px 104px", "display": "flex", "flexDirection": "row",
+    "justifyContent": "spaceBetween", "alignItems": "center", "gap": "48px"
+  },
   "children": [
     {
-      "tag": "rich-code",
-      "id": "editor-pane",
-      "start": "0s",
-      "duration": "until:voice@end",
-      "style": {"width": "100%", "height": "390px", "fontSize": "22px"},
-      "attrs": {
-        "language": "rust", "theme": "dracula", "showFrame": true, "title": "src/main.rs",
-        "showLineNumbers": true, "typing": true, "typingSpeed": 36, "caret": true
-      },
-      "content": "pub fn render_scene(scene: &Scene) -> Result<Frame> {\n    let mut surface = Surface::new(1920, 1080)?;\n    scene.rasterize(&mut surface);\n    Ok(surface.to_yuv420p())\n}"
+      "tag": "div",
+      "style": {"flex": "0 0 600px", "height": "760px", "display": "flex", "flexDirection": "column", "justifyContent": "spaceBetween"},
+      "children": [
+        {
+          "tag": "div",
+          "style": {"display": "flex", "flexDirection": "column", "gap": "14px"},
+          "children": [
+            {"tag": "p", "style": {"fontSize": "16px", "fontWeight": 800, "letterSpacing": "2px", "color": "#FAB387"}, "content": "RUST ENGINE INTERNALS · STEP 02"},
+            {"tag": "h1", "style": {"fontSize": "58px", "fontWeight": 800, "lineHeight": 1.04, "letterSpacing": "-1.5px", "color": "#CDD6F4"}, "content": "Zero-Copy YUV420p Frame Pipe"},
+            {"tag": "p", "style": {"fontSize": "24px", "lineHeight": 1.45, "color": "#A6ADC8"}, "content": "Workers convert RGBA surfaces to planar YUV in parallel before writing to FFmpeg stdin."}
+          ]
+        },
+        {
+          "tag": "div",
+          "style": {
+            "backgroundColor": "#1E1E2E", "borderRadius": "16px", "padding": "22px",
+            "borderWidth": "2px", "borderStyle": "solid", "borderColor": "#45475A",
+            "display": "flex", "flexDirection": "column", "gap": "12px"
+          },
+          "children": [
+            {"tag": "p", "style": {"fontSize": "15px", "fontWeight": 800, "letterSpacing": "1.5px", "color": "#A6E3A1"}, "content": "MEMORY PIPELINE TOPOLOGY"},
+            {
+              "tag": "svg",
+              "style": {"width": "100%", "height": "220px", "objectFit": "contain"},
+              "content": "<svg viewBox='0 0 540 200' xmlns='http://www.w3.org/2000/svg'><rect width='540' height='200' rx='12' fill='#181825'/><rect x='24' y='50' width='135' height='100' rx='10' fill='#313244' stroke='#89B4FA' stroke-width='3'/><text x='91' y='95' text-anchor='middle' fill='#CDD6F4' font-family='JetBrains Mono' font-size='16' font-weight='700'>Skia Surface</text><text x='91' y='122' text-anchor='middle' fill='#89B4FA' font-family='Inter' font-size='14' font-weight='700'>RGBA Premul</text><line x1='159' y1='100' x2='202' y2='100' stroke='#FAB387' stroke-width='4'/><rect x='202' y='50' width='135' height='100' rx='10' fill='#313244' stroke='#FAB387' stroke-width='3'/><text x='269' y='95' text-anchor='middle' fill='#CDD6F4' font-family='JetBrains Mono' font-size='16' font-weight='700'>YUV Worker</text><text x='269' y='122' text-anchor='middle' fill='#FAB387' font-family='Inter' font-size='14' font-weight='700'>Planar 4:2:0</text><line x1='337' y1='100' x2='380' y2='100' stroke='#A6E3A1' stroke-width='4'/><rect x='380' y='50' width='136' height='100' rx='10' fill='#313244' stroke='#A6E3A1' stroke-width='3'/><text x='448' y='95' text-anchor='middle' fill='#CDD6F4' font-family='JetBrains Mono' font-size='16' font-weight='700'>FFmpeg Pipe</text><text x='448' y='122' text-anchor='middle' fill='#A6E3A1' font-family='Inter' font-size='14' font-weight='700'>1MB Stdin Buf</text></svg>"
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "id": "flag-callout",
+          "start": "0s",
+          "duration": "until:voice1@end + 0.5s",
+          "style": {"backgroundColor": "#1E1E2E", "borderRadius": "14px", "padding": "22px 26px", "borderLeft": "6px solid #FAB387"},
+          "animations": [
+            {
+              "triggerBy": "voice1@word:terminal",
+              "duration": "0.5s",
+              "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
+              "properties": {
+                "opacity": {"from": 0.35, "to": 1.0},
+                "transform": {"from": "scale(0.96)", "to": "scale(1.02)"}
+              }
+            }
+          ],
+          "children": [
+            {"tag": "p", "style": {"fontFamily": "JetBrains Mono", "fontSize": "20px", "fontWeight": 700, "color": "#FAB387"}, "content": "j2v validate --json && j2v render"}
+          ]
+        }
+      ]
     },
     {
-      "tag": "terminal",
-      "id": "term-pane",
-      "triggerBy": "voice@start + 0.2s",
-      "duration": "until:voice@end",
-      "style": {"width": "100%", "height": "266px", "fontSize": "22px"},
-      "attrs": {
-        "prompt": "$ ", "typingSpeed": 32, "cols": 68, "rows": 7,
-        "showHeader": true, "title": "j2v — zsh",
-        "commands": [
-          {"cmd": "j2v validate project.json --json", "output": "{\"valid\": true, \"errors\": 0}", "pauseAfter": "0.6s"},
-          {"cmd": "j2v render project.json -o .j2v/out.mp4", "output": "✓ Encoded 360 frames at 159 FPS"}
-        ]
-      }
+      "tag": "div",
+      "style": {"flex": "1 1 0%", "height": "760px", "display": "flex", "flexDirection": "column", "justifyContent": "spaceBetween", "gap": "24px"},
+      "children": [
+        {
+          "tag": "rich-code",
+          "id": "code-pane",
+          "start": "0s",
+          "duration": "until:voice1@end + 0.5s",
+          "style": {"width": "100%", "height": "430px", "fontSize": "22px"},
+          "attrs": {
+            "language": "rust", "theme": "dracula", "showFrame": true, "title": "src/yuv_pipe.rs",
+            "showLineNumbers": true, "typing": true, "typingSpeed": 38, "caret": true
+          },
+          "content": "pub fn stream_frame(surface: &mut Surface, pipe: &mut ChildStdin) -> Result<()> {\n    let yuv = rgba_to_yuv420p(surface.peek_pixels())?;\n    pipe.write_all(&yuv.y_plane)?;\n    pipe.write_all(&yuv.u_plane)?;\n    pipe.write_all(&yuv.v_plane)?;\n    Ok(())\n}"
+        },
+        {
+          "tag": "terminal",
+          "id": "term-pane",
+          "start": "0s",
+          "duration": "until:voice1@end + 0.5s",
+          "style": {"width": "100%", "height": "300px", "fontSize": "22px"},
+          "attrs": {
+            "prompt": "$ ", "typingSpeed": 34, "cols": 68, "rows": 7, "showHeader": true, "title": "zsh — j2v",
+            "commands": [
+              {"cmd": "j2v validate project.json --json", "output": "{\"valid\": true, \"errors\": 0}", "pauseAfter": "0.5s"},
+              {"cmd": "j2v render project.json -o .j2v/out.mp4", "output": "✓ Streamed 450 YUV420p frames at 159 FPS"}
+            ]
+          }
+        }
+      ]
     }
   ]
 }
 ```
-
-## 4. Coding Tutorial Engine Traps (Mandatory)
-
-1. **PIN `<terminal>` DURATION**: Scripted `<terminal>` nodes automatically unmount as soon as their last command finishes typing! You **MUST** set `"duration": "until:voice@end"` on every `<terminal>` node so it stays on screen until the scene ends.
-2. **MOUNT BOTH PANES EARLY**: In a Code + Terminal scene, mount both window frames at `0s` / `voice@start + 0.2s` so half the screen isn't blank during the first half of the voiceover.
-3. **IN-PLACE `codeSteps`**: For multi-step edits to the same file, use `attrs.codeSteps` on one persistent `<rich-code>` pane rather than tearing down and recreating the editor.

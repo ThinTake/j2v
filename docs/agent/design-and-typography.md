@@ -1,6 +1,6 @@
-# Design, Typography, Palettes & Backgrounds
+# Design, Genre Palettes, Attentive Visuals & Image Sourcing
 
-## 1. Typography Scale & The 2-Line Invariant
+## 1. Typography Scale, Genre Pairings & The 2-Line Invariant
 
 Every headline must fit on **at most 2 lines**. Viewers cannot pause to decipher 4-line wrapped titles.
 
@@ -12,135 +12,157 @@ Every headline must fit on **at most 2 lines**. Viewers cannot pause to decipher
 | **Narrative Lead / Subhead** | `28px – 34px` | `26px – 30px` | `1.35 – 1.45` | `0px` | Max measure `680px–820px` (45–60 chars/line) |
 | **Card Body / Table Cell** | `22px – 26px` | `22px – 24px` | `1.45` | `0px` | Floor for data rows, bullets, descriptions |
 | **Code / Terminal Mono** | `20px – 24px` | `18px – 22px` | `1.50` | `0px` | Never leave at 14–15px default |
-| **Kicker / Micro Label** | `15px – 18px` | `15px – 16px` | `1.20` | `+1.5px` to `+2.5px` | Uppercase, `fontWeight: 700`, max 3–4 words |
+| **Kicker / Chyron Tag** | `15px – 18px` | `15px – 16px` | `1.20` | `+1.5px` to `+2.5px` | Uppercase, `fontWeight: 700`, max 3–4 words |
 
-- **Max 3 distinct font sizes per scene**: Extreme scale contrast (e.g., `76px` title + `28px` lead + `16px` kicker) looks authoritative; 6 intermediate sizes (`42, 36, 30, 26, 22, 18px`) looks like AI slop.
-- **Tabular Numbers**: Always set `"fontVariantNumeric": "tabular-nums"` on `<counter>`, KPI numbers, timers, and benchmark columns so digits never jiggle horizontally.
-- **Font Pairings**:
-  - *Precision Tech / DevTools*: `Inter` or `Switzer` (800 display / 400 body) + `JetBrains Mono` (code/terminal only).
-  - *Modern Product / Launch*: `Satoshi` or `Outfit` (900 display / 500 body).
-  - *Editorial / Deep Explainer*: `Playfair Display` or `Fraunces` (700 display) + `Inter` (400 body).
-  - *High-Energy Short / Poster*: `Cabinet Grotesk` or `Anton` + `Inter`.
+- **Max 3 distinct font sizes per scene**: Extreme scale contrast (`80px` title + `28px` lead + `16px` kicker) looks authoritative.
+- **Tabular Numbers**: Always set `"fontVariantNumeric": "tabular-nums"` on `<counter>`, KPI numbers, timers, and table columns.
+- **Genre-Specific Font Pairings (Never use plain Inter for every genre!)**:
+  - *Explainer / Editorial / History (`explainer`, `recap-digest`)*: `"fonts": ["Playfair Display", "Inter"]` or `["Fraunces", "DM Sans"]` — Serif 700/800 for headlines, Sans 500/700 for labels & numbers.
+  - *Broadcast News & Financial Press (`news-brief`, `business-data`)*: `"fonts": ["Merriweather", "Inter"]` or `["Playfair Display", "Inter"]` — authoritative editorial headline + condensed/bold sans chyrons.
+  - *STEM & University Lecture (`stem-lecture`)*: `"fonts": ["Playfair Display", "Inter", "JetBrains Mono"]` + native `<math>` (New Computer Modern).
+  - *Product Launch & Vertical Shorts (`promo-launch`, `vertical-short`)*: `"fonts": ["Outfit", "Inter"]` or `["Plus Jakarta Sans", "JetBrains Mono"]` (800/900 geometric display).
+  - *Coding & DevTools (`coding-tutorial`)*: `"fonts": ["Inter", "JetBrains Mono"]`.
+
+---
 
 ## 2. Safe Zones & Viewport Envelopes
 
 - **Landscape `1920x1080` (16:9)**:
-  - Outer root container padding: `"padding": "80px 120px"` (`boxSizing: "border-box"`).
-  - Usable stage: `1680px × 920px`. Fill **68%–82%** of this height (`~640px–780px` of active vertical structure).
+  - Outer root container padding: `"padding": "72px 112px"` (`boxSizing: "border-box"`).
+  - Usable stage: `1696px × 936px`. Fill **68%–82%** of this height (`~640px–780px` of active structure).
 - **Vertical Short `1080x1920` (9:16 Platform-Safe Cage)**:
-  - TikTok, Reels, and Shorts cover the top `160px`, the bottom `320px`, and the bottom-right icon rail (`x > 960px, y > 1100px`).
   - Outer root container padding: `"padding": "180px 64px 340px 64px"` (`boxSizing: "border-box"`).
-  - Vertical zones:
-    1. **Top Hook / Progress Bar** (`y = 180..360px`): Segmented progress + bold hook header.
-    2. **Center Hero Stage** (`y = 380..1280px`): Primary stat card, diagram, or visual proof (`45–55%` of total frame height).
-    3. **Bottom Karaoke Captions** (`y = 1300..1480px`): High-contrast word-highlight captions.
-    4. **Danger Zone** (`y > 1500px`): Keep 100% empty.
+  - Zones: **Top Hook** (`y = 180..420px`) → **Center Visual Centerpiece** (`y = 440..1260px`) → **Bottom Karaoke `<captions>`** (`y = 1280..1480px`). Keep `y > 1500px` 100% empty.
 
-## 3. Curated Palette Library & Semantic Color Rules
+---
 
-Pick one primary palette family per video, plus an optional high-contrast **Chapter Accent Scene** for act breaks or the final payoff. Use root `"variables"` (`${bg}`, `${surface}`, `${text}`, `${muted}`, `${accent}`) for consistency.
+## 3. Genre-Locked Palette Library (Ban the Default Dark-Blue/Purple Slop!)
 
-### Palette 1: Obsidian & Electric Cyan (DevTools, Infra, AI Systems)
+**NEVER silently default to `#090d16` / `#0b0f19` dark blue-purple with `#38bdf8` cyan and `pattern:grid`!** Select the palette locked to the video's genre, and include at least one contrasting **Color-Chapter Scene** in multi-scene videos.
+
+### Palette 1: Warm Editorial Paper (Default for `explainer` & general topics)
 ```json
 "variables": {
-  "bg": "#090D16", "surface": "#131C2E", "surfaceAlt": "#1B263B",
-  "text": "#F8FAFC", "muted": "#94A3B8", "accent": "#38BDF8",
-  "accent2": "#818CF8", "border": "#23304A"
+  "bg": "#F5EFE6", "surface": "#FFFDF9", "surfaceAlt": "#EAE0D0",
+  "text": "#1C1917", "muted": "#6B635B", "accent": "#D94E28",
+  "accent2": "#1E56A0", "border": "#D8CEBE"
 }
 ```
 
-### Palette 2: Clean Executive Slate (Business, SaaS, KPIs, News)
+### Palette 2: Broadcast Daylight & Urgent Crimson (`news-brief`)
 ```json
 "variables": {
-  "bg": "#F1F5F9", "surface": "#FFFFFF", "surfaceAlt": "#E2E8F0",
-  "text": "#0F172A", "muted": "#64748B", "accent": "#2563EB",
-  "accent2": "#0EA5E9", "border": "#CBD5E1"
+  "bg": "#F4F5F7", "surface": "#FFFFFF", "surfaceAlt": "#E4E7EC",
+  "ink": "#0F141C", "text": "#0F141C", "muted": "#525866",
+  "accent": "#C8102E", "accent2": "#005A9C", "border": "#CBD5E1"
 }
 ```
 
-### Palette 3: Warm Editorial Paper (Explainers, Essays, Product Stories)
+### Palette 3: Financial Times Salmon & Claret (`business-data`)
 ```json
 "variables": {
-  "bg": "#F6F1E7", "surface": "#FFFFFF", "surfaceAlt": "#EDE5D5",
-  "text": "#1C1917", "muted": "#78716C", "accent": "#C2410C",
-  "accent2": "#1D4ED8", "border": "#E2D9C5"
+  "bg": "#FFF1E5", "surface": "#FFFFFF", "surfaceAlt": "#F2DFCE",
+  "text": "#111827", "muted": "#57534E", "accent": "#990F3D",
+  "accent2": "#0F766E", "border": "#E0C9B6"
+}
+```
+*(Alternative Executive Crisp White: `bg: "#F8FAFC"`, `surface: "#FFFFFF"`, `text: "#0C0C0C"`, `accent: "#E3120B"` Economist Red, `accent2: "#006BA2"`, `border: "#E2E8F0"`).*
+
+### Palette 4: University Forest Chalkboard (`stem-lecture`)
+```json
+"variables": {
+  "bg": "#122620", "surface": "#1B372F", "surfaceAlt": "#23473D",
+  "text": "#FAF6EE", "muted": "#A3C2B8", "accent": "#F59E0B",
+  "accent2": "#38BDF8", "accent3": "#FB7185", "border": "#2E5A4E"
+}
+```
+*(Alternative Oxford Textbook Ivory: `bg: "#FAF7F0"`, `surface: "#FFFFFF"`, `text: "#18181B"`, `muted: "#52525B"`, `accent: "#B91C1C"`, `accent2: "#1D4ED8"`, `border: "#E4E0D5"`).*
+
+### Palette 5: Daylight Alabaster & International Orange (`promo-launch`)
+```json
+"variables": {
+  "bg": "#F7F7F5", "surface": "#FFFFFF", "surfaceAlt": "#ECECE8",
+  "ink": "#111113", "text": "#0F0F12", "muted": "#686870",
+  "accent": "#FF4F00", "accent2": "#10B981", "border": "#DDDDD8"
+}
+```
+*(Alternative Carbon Matte Bento: `bg: "#0A0A0C"`, `surface: "#141418"`, `surfaceAlt: "#1F1F26"`, `text: "#FAFAFA"`, `muted: "#A1A1AA"`, `accent: "#10B981"`, `accent2: "#F59E0B"`, `border: "#27272A"`).*
+
+### Palette 6: Warm Espresso / Catppuccin Mocha (`coding-tutorial`)
+```json
+"variables": {
+  "bg": "#181825", "surface": "#1E1E2E", "surfaceAlt": "#313244",
+  "text": "#CDD6F4", "muted": "#A6ADC8", "accent": "#FAB387",
+  "accent2": "#A6E3A1", "accent3": "#89B4FA", "border": "#45475A"
 }
 ```
 
-### Palette 4: Technical Blueprint (Architecture, Networking, Protocols)
+### Palette 7: High-Contrast Kinetic Poster (`vertical-short`)
 ```json
 "variables": {
-  "bg": "#152C6B", "surface": "#1E3A8A", "surfaceAlt": "#2746A5",
-  "text": "#FFFFFF", "muted": "#BFDBFE", "accent": "#7DD3FC",
-  "accent2": "#FDE68A", "border": "#3B82F6"
+  "bg": "#111113", "surface": "#1C1C20", "surfaceAlt": "#27272C",
+  "text": "#FAFAFA", "muted": "#A1A1AA", "accent": "#BEF264",
+  "accent2": "#FF5A36", "border": "#3F3F46"
+}
+```
+*(Alternative Warm Coral Poster: `bg: "#FAF6F0"`, `surface: "#FFFFFF"`, `text: "#141413"`, `accent: "#FF4D2D"`, `accent2: "#111113"`, `border: "#E5DEC9"`).*
+
+### Palette 8: Swiss Editorial Magazine (`recap-digest`)
+```json
+"variables": {
+  "bg": "#F2EFE9", "surface": "#FFFFFF", "surfaceAlt": "#E5E0D5",
+  "text": "#111111", "muted": "#55524D", "accent": "#E11D48",
+  "accent2": "#0D9488", "border": "#111111"
 }
 ```
 
-### Palette 5: University Chalkboard (STEM, Math, Physics, Algorithms)
-```json
-"variables": {
-  "bg": "#183029", "surface": "#224239", "surfaceAlt": "#2C5449",
-  "text": "#FBF7EC", "muted": "#A8C3B9", "accent": "#FBBF24",
-  "accent2": "#7DD3FC", "border": "#3A6357"
-}
-```
+---
 
-### Palette 6: Cyber Emerald & Graphite (High-Speed Benchmarks, FinTech)
-```json
-"variables": {
-  "bg": "#07120F", "surface": "#0F221C", "surfaceAlt": "#163028",
-  "text": "#ECFDF5", "muted": "#86EFAC", "accent": "#10B981",
-  "accent2": "#38BDF8", "border": "#1E3F35"
-}
-```
+## 4. Genre-Authentic Background Systems (Zero Grid-Line Monotony!)
 
-### Palette 7: Bold Poster Chapter (Act Breaks, Hook Opens, Final CTA)
-```json
-"variables": {
-  "bg": "#C85228", "surface": "#1A0A02", "surfaceAlt": "#261005",
-  "text": "#FFFFFF", "muted": "#F3EDE8", "accent": "#FDE047",
-  "accent2": "#FFFFFF", "border": "#3D1908"
-}
-```
+**HARD BAN**: Do **NOT** slap `pattern:grid` or `pattern:blueprint` onto news, explainers, business dashboards, STEM lectures, recaps, or vertical shorts! Use the background treatment that belongs to the genre:
 
-### Semantic Color Invariants
-1. **Status Hues Are Never Card Backgrounds**: Good `#16A34A` (`#22C55E` on dark), Warning `#D97706` (`#F59E0B`), and Bad `#DC2626` (`#EF4444`) are strictly for delta pills, status dots, trend arrows, or a `2px` border tint on a pain-point card — never fill an entire card with bright red or green.
-2. **Chart Series Hierarchy**: Series 1 (primary subject) = `${accent}`, Series 2 (comparison) = `${accent2}`, Series 3+ (baselines/competitors) = `${muted}` (`#475569` or `#64748B`). This makes the winning bar/line pop immediately without rainbow clutter.
-3. **Banned Slop Combo**: Never combine yellow-cream ground (`#FDFBF7`) with generic purple/indigo neon glows or unstyled 1px grey wireframes.
+1. **System A — Warm Tactile Paper / Editorial Field (`explainer`, `business-data`, `recap-digest`)**:
+   - Solid warm ground (`#F5EFE6`, `#FFF1E5`, or `#F2EFE9`) + a crisp top/left editorial rule (`borderTop: "6px solid #D94E28"` or `borderTop: "8px solid #990F3D"`), optionally paired with a very subtle `pattern:dots` at `opacity: 0.10`. Zero grid lines, zero glowing orbs!
+2. **System B — Documentary Photo Plate + Scrim (`news-brief`, photo-driven `explainer` / `vertical-short`)**:
+   - A real `<img/>` photograph (full-bleed `1920x1080` or 60%-width editorial frame) animated with a slow Ken Burns `<camera>` push-in (`zoom: 1.0 → 1.07`), overlaid with a directional scrim (`linear-gradient(90deg, rgba(15,20,28,0.92) 0%, rgba(15,20,28,0.68) 48%, rgba(15,20,28,0.15) 100%)`) when text sits over the photo, or framed cleanly beside a sharp broadcast chyron stack.
+3. **System C — Dual-Tone Asymmetric Split Canvas (`coding-tutorial`, `promo-launch`, `stem-lecture`)**:
+   - Divide the 1920×1080 stage into two full-height tonal fields using two absolute background divs: e.g., left `720px` in `#F5EFE6` (narrative & callouts) and right `1200px` in `#EAE0D0` (diagram/code/chart stage).
+4. **System D — Bold Color-Chapter Break (Hooks, Act Breaks & Closing Payoffs)**:
+   - Step the entire scene `background` to a bold contrasting color (`#D94E28` vermilion, `#C8102E` broadcast crimson, `#122620` forest, or `#111113` carbon) with inverted `#FFFFFF` typography so the viewer immediately feels a structural chapter shift.
 
-## 4. Engaging Background Systems (Zero Dead Voids, Zero Banding)
+---
 
-Never leave a scene as a flat monochrome box, and never copy the exact same background layer across every scene. Use one of these 4 broadcast-safe background systems:
+## 5. Attentive Visuals, Real Image Sourcing & Bespoke SVG Recipes
 
-### System A: Layered Spotlight + Structural Grid (Hero & Tech Scenes)
-Combine a solid base ground, an off-center radial luminance glow positioned behind the focal subject (`cx: 65%, cy: 50%`), and a subtle grid or dot overlay (`opacity: 0.22`). The pattern dithers the gradient so it never bands in H.264/YUV420p:
+A video made only of `<div>` rectangles and text is a slide deck, not a video. **Every scene must feature a Visual Centerpiece occupying 45%–65% of the canvas.**
 
-```json
-[
-  {
-    "tag": "div",
-    "id": "bg-spotlight",
-    "style": {
-      "position": "absolute", "left": "0px", "top": "0px", "width": "100%", "height": "100%",
-      "backgroundImage": "radial-gradient(circle at 68% 52%, rgba(56, 189, 248, 0.16) 0%, rgba(9, 13, 22, 0.0) 65%)"
-    }
-  },
-  {
-    "tag": "div",
-    "id": "bg-grid",
-    "style": {
-      "position": "absolute", "left": "0px", "top": "0px", "width": "100%", "height": "100%",
-      "backgroundImage": "pattern:grid", "opacity": 0.24
-    }
-  }
-]
-```
+### A. The Image Sourcing & Authenticity Decision Tree
 
-### System B: Dual-Tone Split Stage (Dialectic, Before/After, Code + Explain)
-Divide the 1920×1080 canvas into two full-bleed tonal zones (e.g., left `820px` on `#090D16` for the narrative claim; right `1100px` on `#131C2E` for the live code/chart/UI proof). The full-height color step creates instant architectural structure without needing card borders.
+1. **News, History, Geography, Public Figures, Real Companies & Factual Events (`news-brief`, documentary `explainer`, factual `recap-digest`)**:
+   - **ABSOLUTE BAN ON AI-GENERATED IMAGES**: Never use image-generation tools to fabricate photos of real people, news events, cities, or historical moments.
+   - **Fetch Real Verified Images When Web/Shell Tools Are Available**:
+     Query the **Wikipedia REST Summary API** or **Wikimedia Commons API** to download real, public-domain / Creative Commons photographs into `.j2v/assets/` and verify the file before rendering:
+     ```powershell
+     New-Item -ItemType Directory -Force -Path .j2v/assets | Out-Null
+     # 1. Fetch real lead image from Wikipedia REST API for any real-world topic/place/entity:
+     $s = Invoke-RestMethod -Uri "https://en.wikipedia.org/api/rest_v1/page/summary/European_Central_Bank" -Headers @{"User-Agent"="J2V-Video-Agent/1.0"}
+     curl.exe -s -L -A "J2V-Video-Agent/1.0" -o .j2v/assets/ecb.jpg $s.originalimage.source
+     # 2. Verify file size > 5KB (never reference a missing or 0-byte file):
+     Get-Item .j2v/assets/ecb.jpg | Select-Object Name, Length
+     ```
+     Or search Wikimedia Commons directly by keyword:
+     ```powershell
+     $q = [uri]::EscapeDataString("high speed train railway station")
+     $res = Invoke-RestMethod -Uri "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=filetype:bitmap+$q&gsrnamespace=6&gsrlimit=3&prop=imageinfo&iiprop=url&iiurlwidth=1280&format=json" -Headers @{"User-Agent"="J2V-Video-Agent/1.0"}
+     $url = ($res.query.pages.PSObject.Properties.Value | Select-Object -First 1).imageinfo[0].thumburl
+     curl.exe -s -L -A "J2V-Video-Agent/1.0" -o .j2v/assets/train.jpg $url
+     ```
+   - **Mandatory Attribution**: Always pair real documentary photos with a visible credit line (`"PHOTO: WIKIMEDIA COMMONS"` or `"SOURCE: OFFICIAL ARCHIVE"`).
+   - **Offline / Non-Photographic News Fallback**: When offline or depicting abstract policy/economic figures where no real photo applies, use a **custom multi-layer `<svg>` locator map**, `<chart>`, or official document pull-quote — never a generated image.
 
-### System C: Color-Chapter Shift (Hook, Act Break, or Final Payoff)
-Step the scene `background` to a bold contrasting field (e.g., from dark slate `#090D16` in middle scenes to deep blueprint `#152C6B`, warm bone `#F6F1E7`, or electric cobalt/ochre poster ground on the closing payoff).
-
-### System D: Media Plate + Directional Neutral Scrim
-When placing text over an `<img/>` or `<video/>` backdrop, layer a directional dark scrim (`linear-gradient(180deg, rgba(9,13,22,0.85) 0%, rgba(9,13,22,0.25) 50%, rgba(9,13,22,0.95) 100%)`) so typography maintains ≥7:1 contrast.
+2. **Conceptual Explainers, Product Promos & Abstract Topics (`explainer`, `promo-launch`, `vertical-short`)**:
+   - **If Image Generation or Image Search Tools Are Available**: You may generate bespoke conceptual illustrations or fetch product/lifestyle photography into `.j2v/assets/` and mount them via `<img src=".j2v/assets/..." />` (with `<compare>` before/after sliders or `<camera>` Ken Burns motion).
+   - **Bespoke Multi-Layer `<svg>` Illustrations (Always Available & High-Impact)**:
+     Never draw a lazy 1-rectangle SVG! A centerpiece `<svg>` must contain **10–25 vector primitives** (`<defs><linearGradient>`, layered `<rect>`/`<circle>`/`<path>` shapes, dashed signal lines `stroke-dasharray='8 6'`, vector icons, coordinate curves, and embedded labels) with **literal `#hex` colors** (remember: `${var}` does not expand inside `<svg>` `content`!) and `stroke-width >= 3`.
+   - **Layer `<callout>` Pointers Over Your Visuals**: Place a full-bleed `<callout>` node (`attrs: {x, y, labelX, labelY, text, color}`) triggered on `vo@word:<keyword>` to spotlight exact parts of your `<img/>`, `<svg/>` schematic, `<chart/>`, or `<rich-code/>`!

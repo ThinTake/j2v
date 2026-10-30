@@ -1,42 +1,43 @@
 # Extension: Promo, Launch Video & Product Demo (`promo-launch`)
 
-Use for product launches, SaaS feature tours, developer tool promos, and UI clickthroughs (`1920x1080`, 25–90s).
+Use for product launches, SaaS feature tours, developer tool promos, and interactive UI clickthroughs (`1920x1080`, 25–90s).
 
-## 1. Narrative Arc & Pacing
+## 1. High-Craft Product Identity (Apple Bento & Daylight Alabaster — No Generic Blue Grid!)
 
-- **Act Structure**:
-  1. **Pain / Bottleneck Hook (0–5s)**: Concrete problem stated in 1 sentence; Balanced 2-Up Comparison (`Before vs. After`) or bold monument hook.
-  2. **3 Proof / Feature Beats (5–50s)**: Rotate layout blueprints across scenes (`60/40 Split Stage` → `Browser/OS UI Shell with Cursor` → `3-Tier Benchmark Command Center`). Never use the same layout twice in a row.
-  3. **Monument Payoff & CTA (Final 5–8s)**: Shift background atmosphere (spotlight or contrasting color chapter), 4-column metric strip + prominent CTA command/URL bar held for `≥ 3.5s`.
-- **Narration**: Confident PM/founder persona, ~135 WPM (`pace: 1.05`), 8–14 words per sentence. Pause `0.6s` after UI clicks so the viewer registers state changes. Captions **OFF** (hero typography and UI carry comprehension).
+1. **PALETTE & SURFACE PROGRESSION**:
+   - **BANNED**: Making every promo a dark-blue `#090d16` + `#38bdf8` cyan grid!
+   - **DEFAULT — Daylight Alabaster & International Orange (Linear / Stripe / Teenage Engineering Vibe)**:
+     ```json
+     "fonts": ["Outfit", "Inter", "JetBrains Mono"],
+     "variables": {
+       "bg": "#F7F7F5", "surface": "#FFFFFF", "surfaceAlt": "#ECECE8",
+       "ink": "#111113", "text": "#0F0F12", "muted": "#686870",
+       "accent": "#FF4F00", "accent2": "#10B981", "border": "#DDDDD8"
+     }
+     ```
+   - **CONTRAST CHAPTER — Pure Carbon Matte (`#111113` ground, `#1C1C20` surface, `#FF4F00` or `#10B981` accent)**: Step to Carbon Matte on the UI demo or closing monument scene so the video has dramatic daylight-to-carbon contrast!
+2. **MANDATORY ATTENTIVE VISUALS**:
+   - **Scene 1 (The Bottleneck vs. Breakthrough)**: Use an animated `<compare>` split slider (`attrs.position: 0.15 → 0.85` on `vo@word:<product>`) or a 2-Up Dormant-to-Spotlight Bento stage with custom `<svg>` workflow graphics inside the cards.
+   - **Scene 2 (Interactive Product Demo)**: Full-stage OS/App Window (`height: "660px"`) with internal UI controls, a root-level `<cursor>` moving along curved waypoints to click a button (`action: "click"`), and `<camera>` zooming in (`1.0 → 1.12`) on the activated UI panel!
+   - **Scene 3 (Monument Bento Grid + Early CTA)**: 4-cell Bento grid with custom `<svg>` icons, `<counter>` rolls (`attrs.duration: "1.2s"`), and an early-anchored CTA command/URL bar (`voice@start + 0.4s`).
 
-## 2. Palette & Surface Progression (Anti-Monotony Rule)
-
-- **Brand-First Sampling**: Map the product's real canvas to `bg`, card/window to `surface`, primary CTA to `accent`.
-- **Fallback Tech Launch**: Obsidian `#090D16`, Surface `#131C2E`, SurfaceAlt `#1B263B`, Text `#F8FAFC`, Muted `#94A3B8`, Accent `#38BDF8`.
-- **Mandatory Scene Variety**:
-  - Alternate between **System A (Off-Center Radial Spotlight + Grid)**, **System B (Dual-Tone 40/60 Split Stage)**, and **System C (High-Contrast Payoff Chapter)** so consecutive scenes never look like clones.
-
-## 3. Browser / App Shell & Cursor Choreography Blueprint
-
-When showing a UI flow, wrap the interface in an entrance-free OS/browser window frame (`height: "700px"`) and place `<cursor>` at the **scene root** targeting element IDs:
+## 2. Interactive App Window + `<cursor>` + `<camera>` Blueprint
 
 ```json
 {
   "tag": "div",
-  "id": "browser-window",
+  "id": "app-window-frame",
   "style": {
-    "width": "100%", "height": "680px", "backgroundColor": "#131c2e",
-    "borderRadius": "20px", "borderWidth": "1px", "borderStyle": "solid", "borderColor": "#23304a",
-    "boxShadow": "0 32px 64px rgba(0,0,0,0.45)", "overflow": "hidden",
+    "width": "100%", "height": "640px", "backgroundColor": "#FFFFFF",
+    "borderRadius": "20px", "borderWidth": "2px", "borderStyle": "solid", "borderColor": "#DDDDD8",
+    "boxShadow": "0 28px 60px rgba(15, 15, 18, 0.10)", "overflow": "hidden",
     "display": "flex", "flexDirection": "column"
   },
   "children": [
     {
       "tag": "div",
-      "id": "window-topbar",
       "style": {
-        "height": "52px", "backgroundColor": "#0d1424", "padding": "0 24px",
+        "height": "52px", "backgroundColor": "#ECECE8", "padding": "0 24px",
         "display": "flex", "flexDirection": "row", "alignItems": "center", "justifyContent": "spaceBetween"
       },
       "children": [
@@ -44,30 +45,24 @@ When showing a UI flow, wrap the interface in an entrance-free OS/browser window
           "tag": "div",
           "style": {"display": "flex", "flexDirection": "row", "gap": "10px"},
           "children": [
-            {"tag": "div", "style": {"width": "14px", "height": "14px", "borderRadius": "9999px", "backgroundColor": "#ff5f56"}},
-            {"tag": "div", "style": {"width": "14px", "height": "14px", "borderRadius": "9999px", "backgroundColor": "#ffbd2e"}},
-            {"tag": "div", "style": {"width": "14px", "height": "14px", "borderRadius": "9999px", "backgroundColor": "#27c93f"}}
+            {"tag": "div", "style": {"width": "14px", "height": "14px", "borderRadius": "9999px", "backgroundColor": "#FF5F56"}},
+            {"tag": "div", "style": {"width": "14px", "height": "14px", "borderRadius": "9999px", "backgroundColor": "#FFBD2E"}},
+            {"tag": "div", "style": {"width": "14px", "height": "14px", "borderRadius": "9999px", "backgroundColor": "#27C93F"}}
           ]
         },
+        {"tag": "div", "style": {"padding": "6px 28px", "backgroundColor": "#FFFFFF", "borderRadius": "8px", "fontSize": "16px", "fontWeight": 600, "color": "#686870", "whiteSpace": "nowrap"}, "content": "studio.pulse.dev/pipeline"},
         {
           "tag": "div",
-          "style": {"padding": "6px 28px", "backgroundColor": "#131c2e", "borderRadius": "8px", "fontSize": "16px", "color": "#94a3b8", "whiteSpace": "nowrap"},
-          "content": "app.acme.dev/deploy"
-        },
-        {"tag": "div", "style": {"width": "60px"}}
+          "id": "deploy-btn",
+          "style": {"padding": "8px 20px", "backgroundColor": "#FF4F00", "borderRadius": "8px", "fontSize": "15px", "fontWeight": 800, "color": "#FFFFFF", "whiteSpace": "nowrap", "flexShrink": 0},
+          "content": "DEPLOY RELEASE →"
+        }
       ]
     },
     {
       "tag": "div",
-      "id": "app-body",
-      "style": {"flex": "1 1 0%", "display": "flex", "flexDirection": "row"}
+      "style": {"flex": "1 1 0%", "padding": "32px", "display": "flex", "flexDirection": "row", "gap": "28px"}
     }
   ]
 }
 ```
-
-## 4. Promo & Demo Rules Checklist
-
-1. **Both Comparison Cards Mount at Start**: In a `Before vs. After` hook scene, mount both cards at `voice@start + 0.15s`. Use `vo@word:<solution>` to trigger the right card's glow/counter — never leave the right half of the screen blank for 7 seconds.
-2. **Root-Level Cursor**: Place `<cursor>` as a direct child of `scene.nodes[]` with `waypoints: [{"time": "1.0s", "target": {"id": "deploy-btn"}, "hold": "0.6s"}, {"time": "1.6s", "action": "click"}]`.
-3. **Payoff CTA Early Anchor**: In the closing scene, anchor the CTA bar (`$ cargo install …` or URL) to the first sentence (`voice@start + 0.4s`), never the final word (`word:today`).

@@ -1431,6 +1431,13 @@ pub fn paint_node(
                 if let Some(after) = resolved.children.get(1) {
                     let key = crate::layout_bridge::get_node_key(after);
                     if let Some(st) = active_map_ref.get(&key) {
+                        canvas.save();
+                        let after_region = if vertical {
+                            Rect::from_xywh(0.0, h * pos, w, h * (1.0 - pos))
+                        } else {
+                            Rect::from_xywh(w * pos, 0.0, w * (1.0 - pos), h)
+                        };
+                        canvas.clip_rect(after_region, skia_safe::ClipOp::Intersect, true);
                         paint_node(
                             canvas,
                             after,
@@ -1448,6 +1455,7 @@ pub fn paint_node(
                             audio_cache,
                             math_cache,
                         );
+                        canvas.restore();
                     }
                 }
                 if let Some(before) = resolved.children.get(0) {

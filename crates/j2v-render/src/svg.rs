@@ -64,8 +64,17 @@ impl SvgCache {
         } else if inline.starts_with('<') {
             inline.as_bytes().to_vec()
         } else if src.starts_with("http://") || src.starts_with("https://") {
-            reqwest::blocking::get(src)
+            let client = reqwest::blocking::Client::builder()
+                .user_agent("J2V-Engine/1.0 (https://j2v.dev)")
+                .timeout(std::time::Duration::from_secs(15))
+                .build()
+                .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
+            client
+                .get(src)
+                .send()
                 .map_err(|e| format!("Failed to fetch SVG '{}': {}", src, e))?
+                .error_for_status()
+                .map_err(|e| format!("HTTP error fetching SVG '{}': {}", src, e))?
                 .bytes()
                 .map_err(|e| format!("Failed to read response body for SVG '{}': {}", src, e))?
                 .to_vec()
@@ -121,10 +130,50 @@ pub fn is_svg_source(src: &str) -> bool {
     src[..cut].to_ascii_lowercase().ends_with(".svg")
 }
 
+fn shared_svg_fontdb() -> Arc<usvg::fontdb::Database> {
+    static FONTDB: std::sync::OnceLock<Arc<usvg::fontdb::Database>> = std::sync::OnceLock::new();
+    FONTDB
+        .get_or_init(|| {
+            let _guard = crate::fonts::font_lock();
+            let mut db = usvg::fontdb::Database::new();
+            db.load_system_fonts();
+            let cache_dir = crate::fonts::default_font_cache_dir();
+            if cache_dir.exists() {
+                db.load_fonts_dir(&cache_dir);
+            }
+            if db
+                .query(&usvg::fontdb::Query {
+                    families: &[usvg::fontdb::Family::Name("Inter")],
+                    ..Default::default()
+                })
+                .is_some()
+            {
+                db.set_sans_serif_family("Inter");
+            } else {
+                db.set_sans_serif_family("Arial");
+            }
+            db.set_serif_family("Georgia");
+            if db
+                .query(&usvg::fontdb::Query {
+                    families: &[usvg::fontdb::Family::Name("JetBrains Mono")],
+                    ..Default::default()
+                })
+                .is_some()
+            {
+                db.set_monospace_family("JetBrains Mono");
+            } else {
+                db.set_monospace_family("Consolas");
+            }
+            Arc::new(db)
+        })
+        .clone()
+}
+
 /// Parses raw SVG byte data into a normalized `usvg::Tree`.
 pub fn parse_svg(svg_data: &[u8]) -> Result<usvg::Tree, String> {
     let mut opt = usvg::Options::default();
     opt.font_family = "sans-serif".to_string();
+    opt.fontdb = shared_svg_fontdb();
     usvg::Tree::from_data(svg_data, &opt).map_err(|e| format!("Failed to parse SVG: {}", e))
 }
 
@@ -656,5 +705,24 @@ mod tests {
 
         assert!(render_at_position("right center", 125));
         assert!(!render_at_position("right center", 25));
+    }
+
+    #[test]
+    fn test_svg_text_renders_with_system_fonts() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 80"><text x="100" y="50" text-anchor="middle" fill="#ff0000" font-family="sans-serif" font-size="36" font-weight="800">HELLO</text></svg>"##;
+        let tree = parse_svg_str(svg).expect("parse SVG with <text>");
+        let mut surface = surfaces::raster_n32_premul((200, 80)).expect("surface");
+        surface.canvas().clear(skia_safe::Color::TRANSPARENT);
+        render_usvg_tree(
+            surface.canvas(),
+            &tree,
+            Rect::from_wh(200.0, 80.0),
+            ObjectFit::Contain,
+        );
+        let mut pixels = vec![0u8; 200 * 80 * 4];
+        let info = skia_safe::ImageInfo::new_n32_premul((200, 80), None);
+        assert!(surface.read_pixels(&info, &mut pixels, 200 * 4, (0, 0)));
+        let non_empty = pixels.chunks_exact(4).filter(|px| px[3] > 0).count();
+        assert!(non_empty > 40, "SVG <text> must render visible glyph pixels, got {}", non_empty);
     }
 }

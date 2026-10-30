@@ -1,16 +1,36 @@
-# Graphics & FX (`qrcode`, `svg`, `shape`, `lottie`, `particles`)
+# Graphics & Bespoke Vector Illustrations (`svg`, `shape`, `qrcode`, `lottie`, `particles`)
+
+When an explainer, STEM lecture, news map, or architecture breakdown needs an attentive visual centerpiece, **do NOT draw empty CSS `<div>` boxes** — build a **multi-layered inline `<svg>` schematic or illustration** (10–25 vector primitives: `<defs><linearGradient>`, `<rect>`, `<circle>`, `<path>`, `<polygon>`, `<line stroke-dasharray='8 6'>`, and `<text>` labels) and layer word-synced `<callout>` pointers or `<svg>` overlay layers on top!
+
+## 1. Rich Multi-Element Inline `<svg>` Centerpiece Recipe
 
 ```json
-{"tag": "qrcode", "attrs": {"text": "https://j2v.dev", "dotsType": "rounded", "dotsColor": "#38bdf8", "backgroundColor": "#131c2e"}, "style": {"width": "280px", "height": "280px"}}
-{"tag": "svg", "attrs": {"src": "assets/diagram.svg"}, "style": {"width": "640px", "height": "420px", "objectFit": "contain"}}
-{"tag": "shape", "attrs": {"kind": "rect", "fill": "#131c2e", "stroke": "#38bdf8", "strokeWidth": 3}, "style": {"width": "280px", "height": "140px"}}
-{"tag": "lottie", "attrs": {"src": "assets/check.json", "loop": false}, "style": {"width": "320px", "height": "320px"}}
-{"tag": "particles", "attrs": {"preset": "confetti", "count": 90, "origin": [0.5, 0.4], "loop": false}, "style": {"width": "1920px", "height": "1080px"}}
+{
+  "tag": "svg",
+  "id": "mechanism-diagram",
+  "start": "0s",
+  "duration": "until:voice@end + 0.5s",
+  "style": {"width": "100%", "height": "520px", "objectFit": "contain"},
+  "content": "<svg viewBox='0 0 900 500' xmlns='http://www.w3.org/2000/svg'><defs><linearGradient id='warmFlow' x1='0' y1='0' x2='1' y2='0'><stop offset='0%' stop-color='#D94E28'/><stop offset='100%' stop-color='#F59E0B'/></linearGradient><linearGradient id='coolReturn' x1='1' y1='0' x2='0' y2='0'><stop offset='0%' stop-color='#1E56A0'/><stop offset='100%' stop-color='#0EA5E9'/></linearGradient></defs><rect x='20' y='20' width='860' height='460' rx='20' fill='#FFFDF9' stroke='#D8CEBE' stroke-width='3'/><circle cx='190' cy='250' r='95' fill='#FEF3C7' stroke='#D94E28' stroke-width='5'/><circle cx='190' cy='250' r='52' fill='#D94E28'/><text x='190' y='257' text-anchor='middle' fill='#FFFFFF' font-family='Inter' font-size='22' font-weight='800'>SOLAR CORE</text><path d='M 285 200 C 390 120, 510 120, 615 200' fill='none' stroke='url(#warmFlow)' stroke-width='8' stroke-dasharray='14 8'/><polygon points='615,200 592,184 598,212' fill='#F59E0B'/><text x='450' y='130' text-anchor='middle' fill='#D94E28' font-family='Inter' font-size='20' font-weight='800'>565°C MOLTEN SALT INFLOW</text><rect x='615' y='155' width='190' height='190' rx='22' fill='#EFF6FF' stroke='#1E56A0' stroke-width='5'/><path d='M 660 270 Q 685 210 710 270 T 760 270' fill='none' stroke='#1E56A0' stroke-width='5'/><text x='710' y='225' text-anchor='middle' fill='#1E56A0' font-family='Inter' font-size='22' font-weight='800'>STEAM TURBINE</text><text x='710' y='318' text-anchor='middle' fill='#475569' font-family='Inter' font-size='18' font-weight='700'>24/7 GRID OUTPUT</text><path d='M 615 305 C 510 385, 390 385, 285 305' fill='none' stroke='url(#coolReturn)' stroke-width='6' stroke-dasharray='10 8'/><text x='450' y='405' text-anchor='middle' fill='#1E56A0' font-family='Inter' font-size='19' font-weight='700'>290°C COLD SALT RETURN</text></svg>"
+}
+```
+
+## 2. Progressive Multi-Layer `<svg>` Choreography (`@word:` Sync)
+
+To animate parts of a diagram lighting up as the narrator speaks, stack 2–3 `<svg>` nodes with identical `viewBox='0 0 900 500'` inside a `position: "relative"` container (`position: "absolute", left: "0px", top: "0px", width: "100%", height: "100%"`), and trigger or `animations[]`-ignite each `<svg>` layer (e.g., Layer 1 base geometry at `0s`, Layer 2 active force/flow vectors on `vo@word:flow`, Layer 3 highlight annotations on `vo@word:peak`)!
+
+## 3. Other Graphics Nodes (`shape`, `qrcode`, `lottie`, `particles`)
+
+```json
+{"tag": "qrcode", "attrs": {"text": "https://j2v.dev", "dotsType": "rounded", "dotsColor": "#1C1917", "backgroundColor": "#FFFDF9"}, "style": {"width": "260px", "height": "260px"}}
+{"tag": "shape", "attrs": {"kind": "path", "d": "M10 80 Q 95 10 180 80 T 350 80", "fill": "transparent", "stroke": "#D94E28", "strokeWidth": 5}, "style": {"width": "360px", "height": "120px"}}
+{"tag": "lottie", "attrs": {"src": "assets/check.json", "loop": false}, "style": {"width": "280px", "height": "280px"}}
+{"tag": "particles", "attrs": {"preset": "confetti", "count": 80, "origin": [0.5, 0.4], "loop": false}, "style": {"width": "1920px", "height": "1080px"}}
 ```
 
 ## Critical Rules & Engine Gotchas
 
-1. **INLINE `<svg>` LITERAL HEX RULE**: J2V variable substitution (`${accent}`) does **NOT** expand inside inline `<svg>` `content` strings! Writing `stroke="${accent}"` inside SVG markup fails color parsing and renders invisible lines. Always write literal hex codes (`stroke="#38bdf8"`, `fill="#131c2e"`) inside inline SVG strings.
-2. **VECTOR STROKE FLOOR**: Keep SVG and `<shape>` stroke widths **≥ 3px** at 1080p so lines never shimmer or vanish under H.264/YUV420p video compression.
-3. **QR CODE SCANNABILITY**: Keep `<qrcode>` at least `240px × 240px` with high contrast between `dotsColor` and `backgroundColor`, and hold on screen for `≥ 3.0s`.
-4. **PARTICLES RESTRAINT**: Use `<particles>` at most once on a celebratory payoff beat (`loop: false`) — never as ambient floating neon orbs across scenes.
+1. **INLINE `<svg>` LITERAL HEX RULE**: Variable substitution (`${accent}`) does **NOT** run inside inline `<svg>` `content` strings! Always write literal hex codes (`stroke='#D94E28'`, `fill='#FFFDF9'`) inside `<svg>` markup.
+2. **STROKE WIDTH FLOOR (`≥ 3px`)**: Keep all SVG and `<shape>` strokes **≥ 3px** (`4px–8px` for primary flow/curve lines) so vectors stay razor-sharp after H.264/YUV420p encoding.
+3. **MINIMUM COMPLEXITY FOR CENTERPIECE SVGs**: When `<svg>` serves as the scene's primary visual centerpiece, include at least **8–15 distinct vector shapes/paths/labels** (background plate, primary geometry, directional paths/curves, color-coded nodes, and embedded `<text>` annotations).
+4. **PARTICLES RESTRAINT**: Never use `<particles>` in `news-brief`, `business-data`, or `stem-lecture`. Reserve for a single celebratory beat (`loop: false`) in launches or shorts.

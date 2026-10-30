@@ -18,65 +18,61 @@ Describe the video as JSON (scenes, nodes, styles — like HTML/CSS) and J2V ren
 - If MCP tools are available (`validate_project`, `capture_frame`, `search_docs`, `get_doc`, …), prefer them — no shell needed.
 - Otherwise use the `j2v` CLI. Resolve it in this order: `J2V_BIN` env var if set → `j2v` on `PATH` → `./j2v` / `./j2v.exe` next to the project. Never hardcode install paths.
 - PowerShell: `PATH` commands run directly (`j2v validate …`); env-var paths need `&` (`& $env:J2V_BIN validate …`).
-- Put all scratch outputs (strips, frames, test renders) in `.j2v/` (create it if missing).
+- Put all scratch outputs and downloaded assets in `.j2v/` (create `.j2v/assets` if missing).
 
 ## The 7-Step Loop (follow in order)
 
-1. **The One Thing & Video-Type Extension.** Define one headline, one viewer task, and one concrete datum traveling hook → payoff. Pick format (`1920x1080` 16:9 or `1080x1920` 9:16) and **load the matching extension guide** (`get_doc "agent/extensions/<type>"` / `j2v docs show agent/extensions/<type>`, or read `extensions/<type>.md`):
-   - `promo-launch` — Product launches, SaaS tours, promos, UI clickthroughs
-   - `explainer` — Conceptual how-it-works, architecture & flow diagrams
-   - `coding-tutorial` — Code walkthroughs, CLI/devtool guides, terminal demos
-   - `business-data` — KPI dashboards, benchmarks, charts, executive tables
-   - `vertical-short` — 9:16 Shorts, Reels, TikToks (platform-safe cage $y \in [180..1480\text{px}]$)
-   - `stem-lecture` — Math, physics, algorithms, Typst `<math>`, chalk/blueprint diagrams
-   - `news-brief` — Breaking briefs, inverted-pyramid packages, sourced facts
-   - `recap-digest` — Top-N countdowns, week-in-review digests, changelogs
-2. **Three Storylines (words only, no JSON yet for >15s videos).** Propose A (direct/UI proof), B (medium/metaphor), C (bold/result-first). Each: first-2s hook + beat chain + scene blueprint rotation + palette in 1 line each. Wait for pick.
-3. **Director SPEC & Visual Architecture.** Read `get_doc agent/spec` + `get_doc agent/design-and-typography`. Convert every adjective into explicit hexes, px scales, and layout blueprints:
-   - **68%–82% Screen Occupancy (Max ≤28% Unclosed Void)**: Never strand content in the top half leaving 450px of blank bottom/right space.
-   - **70-25-5 Surface Budget**: 70–75% Ground, 20–25% Elevated Surface (+4–8% lightness step), <5% single Accent hue.
-   - **No Clone Scenes**: Never repeat the exact same flat `#0b0f19` + `pattern:grid` background and layout across every scene. Rotate blueprints (`60/40 Split` → `3-Tier Command Center` → `2-Up Comparison` → `Monument/Color Chapter`) and vary atmospheric lighting (off-center radial spotlight, dual-tone split stage, or high-contrast chapter scene).
+1. **The One Thing & Genre-Locked Extension.** Define one headline, one viewer task, and one concrete datum traveling hook → payoff. Pick format (`1920x1080` 16:9 or `1080x1920` 9:16) and **load the matching extension guide** (`get_doc "agent/extensions/<type>"` / `j2v docs show agent/extensions/<type>`, or read `extensions/<type>.md`). **Each genre has a mandatory visual identity — NEVER default to dark blue/purple (`#090d16`/`#38bdf8`) or `pattern:grid`!**
+   - `news-brief` — **Broadcast Journalism (BBC / Reuters)**: Daylight `#F4F5F7` + Ink `#0F141C` + Crimson `#C8102E`, sharp `0–4px` corners, **real `<img/>` photos only** (Ken Burns `<camera>` push-in + `PHOTO:` credit; **0 AI-generated images**), `<svg>` locator maps, two-tier lower-third chyrons, live `<ticker>`.
+   - `explainer` — **Warm Editorial & Visual Metaphor (Vox / Kurzgesagt)**: Warm Paper `#F5EFE6` + Terracotta `#D94E28` + Cobalt `#1E56A0`, serif display (`Fraunces`/`Playfair Display`), bespoke multi-layer `<svg>` illustrations/schematics, `<compare>` wipes, and `<callout>` leader pins (zero dark grids!).
+   - `stem-lecture` — **Geometry-First Proof (3Blue1Brown / MIT OCW)**: Forest Chalkboard `#122620` (Chalk `#FAF6EE`, Amber `#F59E0B`, Coral `#FB7185`) or Textbook Ivory `#FAF7F0`; **show geometry first** (`<svg>` coordinate plots/vectors/rays, `<3d>` solids, `<chart>` curves) + color-matched `<math>` Typst derivations.
+   - `business-data` — **Executive & Financial Intelligence (FT / Economist)**: FT Warm Salmon `#FFF1E5` or Swiss Ivory `#F8FAFC` + Claret `#990F3D` / Teal `#0F766E`, crisp top hairlines, `<chart type="area|line|bar|donut">`, `<callout>` outlier annotations, and `<table>` with inline `<progress>`.
+   - `promo-launch` — **High-Craft Product Showcase (Apple Bento / Linear)**: Daylight Alabaster `#F7F7F5` or Carbon Matte `#0A0A0C` + International Orange `#FF4F00` / Emerald `#10B981`, interactive UI window with `<cursor>` clicks, `<compare>` before/after slider, product `<img/>`, and `<camera>` push-ins.
+   - `coding-tutorial` — **Developer Walkthrough (Catppuccin / Gruvbox)**: Warm Espresso `#181825` + Peach `#FAB387` + Green `#A6E3A1`, pairing a data-flow `<svg>` architecture diagram with live `<rich-code typing: true>` (`codeSteps` diffs), `<callout>` line pointers, and pinned `<terminal>`.
+   - `vertical-short` — **9:16 Kinetic Poster (Reels / TikTok / Shorts)**: High-contrast Acid Lime `#BEF264` on Charcoal `#111113` or Electric Coral `#FF4D2D` on Cream `#FAF6F0`, platform-safe cage ($y \in [180..1480\text{px}]$), giant Zone-2 visual centerpiece + Zone-3 karaoke `<captions>`.
+   - `recap-digest` — **Editorial Magazine Roundup (Monocle / The Verge)**: Warm Stone `#F2EFE9` + `2px solid #111111` ink borders + Crimson `#E11D48`, top `<progress mode="segmented" />` rail, giant `108px` item numerals (`01`–`04`), and dedicated right-hand `<img/>` / `<svg/>` / `<chart/>` proof frame.
+2. **Three Storylines (words only, no JSON yet for >15s videos).** Propose A (direct/visual proof), B (medium/metaphor), C (bold/result-first). Each: first-2s hook + beat chain + visual centerpiece per scene + genre palette in 1 line each. Wait for pick.
+3. **Director SPEC, Attentive Visuals & Image Sourcing Policy.** Read `get_doc agent/spec` + `get_doc agent/design-and-typography`.
+   - **Mandatory Visual Centerpiece (`≥45%` of Stage)**: Every scene MUST feature an attentive non-text visual centerpiece (`<img>` photo, rich multi-element `<svg>` diagram/illustration with ≥8 vector shapes, `<chart>`, `<compare>` wipe, `<rich-code>`+`<terminal>`, or `<math>`+`<3d>`). **Scenes made only of `<div>` cards, `<p>` text, and `<counter>` numbers are BANNED.**
+   - **Image Sourcing & Authenticity Rules**:
+     - **Real-World / News / History / Geography / Public Figures (`news-brief`, factual explainers/recaps)**: **NEVER use AI-generated images.** When web/fetch/shell tools are available, download real public-domain / Wikimedia Commons / Wikipedia REST API (`https://en.wikipedia.org/api/rest_v1/page/summary/<Topic>`) photos into `.j2v/assets/`, verify file size `>5KB`, frame with `<img objectFit="cover" />` + `<camera>` Ken Burns slow push-in (`zoom: 1.0 → 1.08`), and display a mandatory `PHOTO / SOURCE:` credit. When offline or no real photo exists for a metric beat, use a custom `<svg>` locator map, `<chart>`, or official document pull-quote — never fabricated imagery.
+     - **Conceptual / Product / Creative Topics**: Use image generation or search tools only if available (saving to `.j2v/assets/`), or craft multi-layered inline `<svg>` illustrations (cross-sections, schematics, vector metaphors) + `<callout>` pins + `<compare>` sliders.
+   - **68%–82% Screen Occupancy & Zero Neon/Grid Clichés**: Fill 68–82% of the safe frame. **NEVER** use blue/purple neon glows or full-screen `pattern:grid` / `pattern:blueprint` across videos.
 4. **Speech-First Timing & Word-Synced Motion Choreography (No Static Slides!).** Read `get_doc agent/story-and-pacing` + `get_doc agent/motion-recipes`. Write narration first — one `<narrator>` per idea (1–3 natural sentences; never split sentences across narrator nodes).
-   - **Ban Static Presentation Slides**: Never show a static slide where all cards/numbers sit motionless at `0s` while the narrator talks. Every scene MUST choreograph **at least 3 word-synced (`@word:`) motion events** across ~20%, ~50%, and ~75% of the narration!
-   - **The Dormant-to-Spotlight Pattern (`animations[]` + `@word:`)**: To avoid both empty holes AND static slides, mount secondary/comparison cards or table rows at `0s` in a **dormant preview state** (`opacity: 0.28, transform: "scale(0.95)"`) via `animations[]` `"from"`, then **ignite** them on the spoken pivot word (`"triggerBy": "vo@word:Meet"`, `opacity: 0.28 → 1.0`, `transform: "scale(1.02)"`, glow border) while dimming the previous focal card (`opacity: 1.0 → 0.45`)!
-   - **Mandatory Kinetic Verbs**: Use `<counter>` (`from: 0, to: N`) and `<progress>` triggered on spoken numbers (never static `<p>` numbers for focal KPIs), `<camera>` `animations[]` to pan/zoom between stage zones, `<rich-code typing: true>` + `<terminal>`, `<cursor>` click waypoints, and a live `<waveform audioId="voice" />`.
-   - **Anchor Closing CTA Early**: Trigger final CTA bars by `voice@start + 0.4s` (hold ≥3.0s), never on the last word of the voiceover.
-5. **Full-Viewport Layout, Spacing Scale & Bulletproof CSS.** Read `get_doc agent/css-styles` + `get_node containers`.
-   - **Root Scene Shell**: Wrap every scene in a full-viewport container (`width: "100%", height: "100%", boxSizing: "border-box", padding: "80px 120px", display: "flex", flexDirection: "column", justifyContent: "spaceBetween"`).
-   - **4 Scene Blueprints**: Use **60/40 Split Stage**, **3-Tier Command Center** (Header 15% + Main Stage 58% + Bottom 3-Metric Dock 22% — mandatory for tables, charts, waveforms, and flow diagrams!), **Balanced 2-Up Grid**, or **Monument Payoff**.
-   - **Geometric Spacing**: Strict steps (`8, 16, 24, 32, 48, 64, 80, 120px`); section gap ≥2.5× item gap; max 2 left-alignment axes; always set `gap` on flex rows so text spans never collide.
+   - **Minimum 3 `@word:` Motion Beats Per Scene**: Choreograph at least 3 word-synced events across ~20%, ~50%, and ~75% of the narration.
+   - **Dormant-to-Spotlight Pattern (`animations[]` + `@word:`)**: Mount secondary cards, diagram nodes, or table rows at `0s` in a dormant state (`opacity: 0.28, transform: "scale(0.95)"`) via `animations[]` `"from"`, then ignite them on the spoken pivot word (`"triggerBy": "vo@word:..."`, `opacity: 0.28 → 1.0`, `transform: "scale(1.02)"`) while dimming prior elements (`1.0 → 0.45`).
+   - **Kinetic Visual Verbs**: Drive `<camera>` pan/zoom (`1.0 → 1.08`), `<compare>` slider wipes (`attrs.position: 0.15 → 0.85`), `<callout>` target pins, `<counter>` rolls (`attrs.duration: "1.2s"`), `<progress>` fills, `<rich-code typing: true>`, and `<terminal>` execution directly from `vo@word:<token>`.
+   - **Anchor Closing CTA Early**: Trigger final takeaway/CTA bars by `voice@start + 0.4s` (hold ≥3.0s).
+5. **Genre-Authentic Layout & Bulletproof CSS.** Read `get_doc agent/css-styles` + `get_node containers`.
+   - Wrap every scene in a full-viewport container (`width: "100%", height: "100%", boxSizing: "border-box", padding: "72px 112px"` on 16:9 or `"180px 64px 340px 64px"` on 9:16).
+   - Rotate framings across scenes (`40/60 Visual Stage` → `Full-Bleed Media + Chyron` → `3-Tier Data/Diagram Command Center` → `Color-Chapter Payoff`).
 6. **Motion Laws & Audio Mix.** Read `get_doc agent/motion-recipes`.
-   - Frame 0 composed (no black opening frame). Entrances `cubic-bezier(0.16,1,0.3,1)` (`0.55s`), exits 40–50% shorter (`0.3s` `easeIn`), sibling stagger `60–100ms`.
-   - Freeze landed text/cards dead still for ≥65% of scene. Never apply spring overshoot to `<counter>`, `<text>`, or `opacity`. Leave `~0.5s` handles for scene transitions.
-7. **Settled-State Verification Gate (Mandatory).** Read `get_doc agent/review-and-qa`. Run `validate` (0 errors, 0 warnings) → `strip` → `frame` at **settled timestamps** (`scene_id@75%` or `vo@word:target~end + 0.6s`, **never** at the exact trigger instant when animation progress is 0!) → pass the 6-Point Visual Audit → `render`.
-
-For clips <10s or single-fix tasks, steps 2–3 collapse to a 5-line mini-SPEC. All other steps stay.
+   - Frame 0 composed (no black opening frame). Entrances `cubic-bezier(0.16,1,0.3,1)` (`0.55s`), exits `0.3s` `easeIn`, stagger `60–100ms`. Leave `~0.5s` handles for scene transitions.
+7. **Settled-State Visual Audit Gate (Mandatory).** Read `get_doc agent/review-and-qa`. Run `validate` (0 errors, 0 warnings) → `strip` → `frame` at **settled timestamps** (`scene_id@75%` or `vo@word:target~end + 0.6s`) → inspect the PNGs visually to verify genre authenticity, non-text visual centerpiece, and zero text overlap → `render`.
 
 ## Hard Contract Rules & Engine Invariants
 
 - **camelCase JSON only**: `tag`, `id` (no whitespace), `start`/`triggerBy`, `duration`/`until:`/`end`. Style objects require camelCase (`fontSize`, `boxSizing`); kebab-case works only in CSS strings.
-- **Time units required**: `"2.5s"`, `"500ms"`, `"90f"`, `"1m"`, or `"0"`. Bare numbers are parsed as node IDs. Timecodes (`01:23.45`) work only in CLI `-t` selectors.
-- **Box sizing**: Sizing defaults to `content-box`. **Never** combine `width: "100%"` or `height: "100%"` with `padding` without `"boxSizing": "border-box"`.
-- **Kickers & Pills**: Prefer unboxed uppercase kickers (`fontSize: "16px", fontWeight: 700, letterSpacing: "2px", color: "${accent}"`). Every bordered pill badge **MUST** set `"whiteSpace": "nowrap", "flexShrink": 0, "alignSelf": "flex-start"` (≤3 words, no fixed `width`) so text never wraps onto 2 lines or clips capsule borders.
+- **Time units required**: `"2.5s"`, `"500ms"`, `"90f"`, `"1m"`, or `"0"`. Bare numbers are parsed as node IDs.
+- **Box sizing**: Always set `"boxSizing": "border-box"` whenever combining `width: "100%"` or `height: "100%"` with `padding`.
+- **Kickers & Pills**: Prefer unboxed uppercase kickers (`fontSize: "16px", fontWeight: 700, letterSpacing: "2px", color: "${accent}"`). Every bordered pill badge **MUST** set `"whiteSpace": "nowrap", "flexShrink": 0, "alignSelf": "flex-start"` (≤3 words, no fixed `width`).
 - **Typography floors**: Hero `68–96px` (≤2 lines, ≤36 chars @1080p / ≤24 chars @9:16, `letterSpacing: "-2px"`), section head `48–60px`, body `≥28px`, card/table cells `22–26px`, code/terminal `20–24px` (`tabular-nums` on all counters/numbers). Max 3 font sizes per scene.
 - **Node lifecycle traps**:
-  - Pin every scripted `<terminal>` with `"duration": "until:voice@end"` (otherwise it auto-unmounts as soon as typing finishes).
-  - On `<counter>` and `<progress>`, put the count/fill roll time inside `"attrs": {"from": 0, "to": 159, "duration": "1.2s"}` and keep node-level `"duration": "until:voice@end + 0.5s"` (putting `"duration": "1.2s"` on the node itself unmounts the counter after 1.2s!).
-  - Mount `<chart>` and `<table>` with the scene header (`voice@start + 0.15s`), and pair them with a side callout or Tier-3 bottom KPI dock.
-  - Give KPI cards and their inner `<counter>` the same trigger so empty boxes never sit on screen.
+  - Pin every scripted `<terminal>` with `"duration": "until:voice@end"` (otherwise it auto-unmounts when typing finishes).
+  - On `<counter>` and `<progress>`, put the roll time in `"attrs": {"from": 0, "to": 159, "duration": "1.2s"}` and keep node-level `"duration": "until:voice@end + 0.5s"` (putting `"duration": "1.2s"` on the node unmounts it after 1.2s!). Never put a late `@word:` `triggerBy` on an inner `<counter>` inside an already-mounted dock card (leaves the card half-empty); instead animate the dock card wrapper with `animations[]` (`opacity: 0.38 → 1.0`).
+  - Place `<cursor>` and `<callout>` at `scene.nodes[]` root (never nested inside a child card!). `<callout>` `x, y, labelX, labelY` are always in global `1920x1080` screen pixels — keep `y >= 350` and `labelY >= 290` so bubbles never collide with top scene headers.
   - Inside inline `<svg>` `content` strings, write literal `#hex` colors (`${var}` does not expand inside SVG markup) and `stroke-width >= 3`.
   - With `${var}` border colors, use longhands (`borderWidth`, `borderStyle`, `borderColor`), never `"border": "2px solid ${border}"`.
-- **BANNED**: Bottom/right dead-space deserts (>28% unclosed void), identical `#0b0f19` + `pattern:grid` cloned across every scene, late-word container pop-ins, orphaned `→` arrows, 2-line wrapped pill badges, 3 identical cards in a row, drift-while-reading, `@keyframes` / `transition:` CSS.
+- **BANNED**: Defaulting to dark-blue/purple (`#090d16`/`#38bdf8`/`#818cf8`) + `pattern:grid` across genres, text-only scenes without an `<img/>`/`<svg/>`/`<chart/>`/`<compare/>`/`<math/>` visual centerpiece, AI-generated images in news/real-world videos, >28% dead voids, 2-line wrapped pill badges, `@keyframes` / `transition:` CSS.
 
 ## CLI Dispatch
 
 ```powershell
-New-Item -ItemType Directory -Force -Path .j2v | Out-Null
+New-Item -ItemType Directory -Force -Path .j2v/assets | Out-Null
 j2v validate project.json --json                          # must be 0 errors, 0 warnings
 j2v inspect project.json --timings --json                 # verify @word: spans
 j2v strip project.json -n 8 -c 4 -o .j2v/strip.png        # 8-frame contact sheet
 j2v frame project.json -t "scene_id@75%" -o .j2v/spot.png # sample SETTLED state
-j2v frame project.json -t "vo@word:engine~end + 0.6s" -o .j2v/word.png
 j2v render project.json -o .j2v/final.mp4                 # --alpha needs .webm + transparent bg
 ```
 
@@ -84,13 +80,13 @@ Docs & extension lookup (MCP: `list_docs`, `get_doc`, `search_docs`, `list_nodes
 
 ```powershell
 j2v docs list --audience agent                            # all agent guides + extensions
-j2v docs show agent/extensions/promo-launch               # load a video-type extension
-j2v docs show agent/spec                                  # SPEC + density contract + bans
-j2v docs show agent/design-and-typography                 # type scale, 7 palettes, bg systems
-j2v nodes show containers                                 # 4 full-viewport scene blueprints
-j2v docs show agent/review-and-qa                         # 6-point visual audit & triage
+j2v docs show agent/extensions/news-brief                 # load genre-locked extension
+j2v docs show agent/spec                                  # SPEC + visual centerpiece contract
+j2v docs show agent/design-and-typography                 # genre palettes, image sourcing, SVGs
+j2v nodes show containers                                 # genre scene blueprints
+j2v docs show agent/review-and-qa                         # visual audit & genre authenticity gate
 ```
 
 ## Reusable Components (`j2v-rhai-templates`)
 
-If a video needs repeated data-driven components (stat cards, leaderboards, bar races) or per-frame reactive motion (`={{ }}` / `onFrame`), pair with the `j2v-rhai-templates` skill (`get_doc agent/templates` + `get_doc agent/frame-dynamics`). This skill's SPEC, full-viewport occupancy, and verification rules still govern every scene.
+If a video needs repeated data-driven components (stat cards, leaderboards, bar races) or per-frame reactive motion (`={{ }}` / `onFrame`), pair with the `j2v-rhai-templates` skill (`get_doc agent/templates` + `get_doc agent/frame-dynamics`).

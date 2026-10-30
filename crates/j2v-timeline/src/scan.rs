@@ -43,6 +43,16 @@ fn str_uses_word(s: &str) -> bool {
 }
 
 fn node_uses_word(node: &Node) -> bool {
+    if node.tag.eq_ignore_ascii_case("captions")
+        && node
+            .attrs
+            .get("audioId")
+            .and_then(|v| v.as_str())
+            .map(|s| !s.trim().is_empty())
+            .unwrap_or(false)
+    {
+        return true;
+    }
     if node.start.as_deref().map(str_uses_word).unwrap_or(false) {
         return true;
     }
@@ -123,6 +133,13 @@ mod tests {
         assert!(node_uses_word(&n));
         let n = node_with(None, Some("vo@word:1 +0.5s"));
         assert!(node_uses_word(&n));
+
+        let mut cap = Node {
+            tag: "captions".to_string(),
+            ..Default::default()
+        };
+        cap.attrs.insert("audioId".to_string(), serde_json::json!("voice1"));
+        assert!(node_uses_word(&cap));
         let n = node_with(Some("vo@end"), None);
         assert!(!node_uses_word(&n));
     }

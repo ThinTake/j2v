@@ -1,7 +1,7 @@
 # Interactive & Cues (`camera`, `cursor`, `callout`, `compare`)
 
 ```json
-{"tag": "camera", "attrs": {"zoom": 1.28, "panY": "-32px"}, "children": [{"tag": "div", "id": "app-stage"}]}
+{"tag": "camera", "attrs": {"zoom": 1.08, "panX": "-20px"}, "children": [{"tag": "div", "id": "app-stage"}]}
 {
   "tag": "cursor",
   "attrs": {
@@ -16,19 +16,36 @@
 {
   "tag": "callout",
   "style": {"position": "absolute", "left": "0px", "top": "0px", "width": "100%", "height": "100%"},
-  "attrs": {"text": "0.48ms p99 latency", "x": 920, "y": 360, "labelX": 1080, "labelY": 260, "color": "#38bdf8", "fontSize": 22}
+  "attrs": {"text": "0.48ms p99 inflection", "x": 620, "y": 540, "labelX": 680, "labelY": 420, "color": "#990F3D", "fontSize": 20}
 }
 {
   "tag": "compare",
-  "style": {"width": "100%", "height": "580px"},
-  "attrs": {"position": 0.5, "direction": "horizontal", "beforeLabel": "Headless Chrome", "afterLabel": "J2V Native Skia"},
-  "children": [{"tag": "img", "attrs": {"src": "assets/before.png"}}, {"tag": "img", "attrs": {"src": "assets/after.png"}}]
+  "style": {"width": "100%", "height": "540px", "borderRadius": "16px", "overflow": "hidden"},
+  "attrs": {"position": 0.2, "direction": "horizontal", "beforeLabel": "LEGACY WORKFLOW", "afterLabel": "NATIVE PIPELINE", "dividerColor": "#FF4F00", "dividerWidth": 4},
+  "animations": [
+    {
+      "triggerBy": "voice@word:pipeline",
+      "duration": "1.2s",
+      "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
+      "properties": {"attrs.position": {"from": 0.2, "to": 0.82}}
+    }
+  ],
+  "children": [
+    {"tag": "div", "style": {"width": "100%", "height": "100%", "backgroundColor": "#1C1C20", "boxSizing": "border-box"}},
+    {"tag": "div", "style": {"width": "100%", "height": "100%", "backgroundColor": "#14261D", "boxSizing": "border-box"}}
+  ]
 }
 ```
 
 ## Critical Rules & Engine Gotchas
 
-1. **ROOT-LEVEL `<cursor>` & TARGET IDs**: Always place `<cursor>` at the root of `scene.nodes[]` (never nested inside a flex/transformed container, which offsets coordinates). Prefer `target: {"id": "<button-id>"}` with `"hold": "0.6s"` before `"action": "click"` so the eye anticipates the click and layout shifts never miss the button.
-2. **ENTRANCE-FREE APP SHELL**: When using `<cursor>`, keep the underlying UI shell composed at `t = 0s` so the cursor never floats over a blank canvas.
-3. **CALLOUT COORDINATES**: Make `<callout>` full-bleed (`position: "absolute", width: "100%", height: "100%"`) and place `labelX`/`labelY` into verified open space, then spot-check with `j2v frame` to confirm zero overlap.
-4. **PURPOSEFUL `<camera>` TRAVEL**: Only zoom/pan `<camera>` to travel between distinct targets or focus on a clicked UI control — never add an unmotivated slow drift on static text.
+1. **`<callout>` GLOBAL COORDINATES & HEADER COLLISION RULE**:
+   - `<callout>` `x`, `y`, `labelX`, and `labelY` are in **global scene pixels (`1920×1080`)**, NOT relative to a child card!
+   - When `labelX` and `labelY` are omitted, the label bubble is placed at `(x, y - 110)`. If `y < 340`, `y - 110` lands at `y < 230` — right on top of the scene's Tier-1 headline!
+   - **Rule**: Keep `<callout>` target `y >= 420` AND always pass explicit `labelX` and `labelY` inside verified open space of the chart/map/photo (then verify with `j2v frame` that the bubble does not touch any title or card border!). For SVG schematics, prefer native `<text>` labels inside the `<svg>` itself for zero collision risk.
+2. **`<compare>` FULL-BLEED CHILDREN**:
+   - `<compare>` takes **exactly 2 children** (`[before, after]`). Both children must set `"width": "100%", "height": "100%", "boxSizing": "border-box"` with a solid `backgroundColor` (or full-bleed `<img/>` / `<svg/>`).
+3. **ROOT-LEVEL `<cursor>` & TARGET IDs**:
+   - Always place `<cursor>` at the root of `scene.nodes[]`. Prefer `target: {"id": "<button-id>"}` with `"hold": "0.6s"` before `"action": "click"`.
+4. **PURPOSEFUL `<camera>` TRAVEL**:
+   - Use `<camera>` for slow Ken Burns push-ins on `<img/>` photos (`zoom: 1.0 → 1.08`) or word-synced focus shifts between stage regions.

@@ -1651,6 +1651,9 @@ fn parse_segments(raw_content: &str) -> Vec<Seg> {
                     found_closing_gt = true;
                     break;
                 }
+                if tc == '<' {
+                    break;
+                }
                 tag_content.push(tc);
                 chars.next();
             }
@@ -2597,6 +2600,13 @@ mod tests {
         }
         assert!(non_empty_pixels > 50, "Emoji pixels must be drawn");
         assert!(chromatic_color_pixels > 20, "Multi-color emoji chromatic pixels must be drawn");
+    }
+
+    #[test]
+    fn test_unclosed_angle_bracket_before_closing_span() {
+        let segs = parse_segments("<span color=\"#8be9fd\">Vec<</span><span color=\"#ff79c6\">u8</span>>");
+        let joined: String = segs.iter().map(|s| s.text.as_str()).collect();
+        assert_eq!(joined, "Vec<u8>");
     }
 }
 
