@@ -22,6 +22,7 @@ pub struct FrameArgs<'a> {
     pub quality: Option<u8>,
     pub json: bool,
     pub align_mode: Option<String>,
+    pub config: Option<&'a PathBuf>,
 }
 
 pub fn run_frame_command(args: FrameArgs) {
@@ -87,6 +88,9 @@ pub fn run_frame_command(args: FrameArgs) {
     let mut align = j2v_audio::AlignOverrides::from_env();
     if args.align_mode.is_some() {
         align.mode = args.align_mode.clone();
+    }
+    if let Some(c) = args.config {
+        align.config_path = Some(c.clone());
     }
     let loaded = match crate::project_load::load_resolve_and_bake_with_align(
         args.project_path,

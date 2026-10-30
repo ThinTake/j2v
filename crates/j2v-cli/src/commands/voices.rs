@@ -11,14 +11,13 @@ pub fn run_voices(
     query: Option<String>,
     list_languages: bool,
     json: bool,
+    config: Option<PathBuf>,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    if let Some(p) = &project {
-        let dir = p
-            .parent()
-            .filter(|d| !d.as_os_str().is_empty())
-            .unwrap_or_else(|| std::path::Path::new("."));
-        load_dotenv_dir(dir);
-    }
+    let base_dir = project
+        .as_ref()
+        .and_then(|p| p.parent().filter(|d| !d.as_os_str().is_empty()))
+        .unwrap_or_else(|| std::path::Path::new("."));
+    load_dotenv_dir(base_dir);
 
     // 1. Resolve project configuration if project path given
     let proj = if let Some(p) = &project {
@@ -38,8 +37,11 @@ pub fn run_voices(
         None
     };
 
-    let tts_config = proj.as_ref().and_then(|p| p.get_tts_config());
-    let service = RoutedTtsService::from_config(tts_config);
+    let mut app_config = j2v_types::J2vConfig::load_resolved(Some(base_dir), config.as_deref());
+    if let Some(proj_tts) = proj.as_ref().and_then(|p| p.get_tts_config()) {
+        app_config.merge_tts(proj_tts);
+    }
+    let service = RoutedTtsService::from_config(app_config.get_tts_config());
 
     // 2. If list_languages flag is set, or if no language is specified, list supported languages
     if list_languages || language.is_none() {

@@ -338,7 +338,7 @@ pub fn load_and_resolve_with_align(
     // with `render`. Cache misses keep estimate-based timing; no synthesis
     // ever runs here.
     let base_dir = path.parent().unwrap_or_else(|| Path::new("."));
-    TtsManager::new(&project, base_dir).inject_cached_durations(&mut project);
+    TtsManager::with_config(&project, base_dir, align.config_path.as_deref()).inject_cached_durations(&mut project);
 
     // Word-timing injection (sidecar cache + estimator only, never HTTP):
     // a no-op scan when no `@word:` refs exist.

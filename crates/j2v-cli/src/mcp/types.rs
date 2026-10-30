@@ -284,3 +284,29 @@ pub struct SearchStylesParams {
     pub top_k: Option<usize>,
 }
 
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct GetConfigParams {
+    #[schemars(description = "Optional configuration key to query (e.g. 'tts.sarvam.apiKey', 'align.endpoint'). If omitted, returns all configuration.")]
+    pub key: Option<String>,
+    #[schemars(description = "Whether to reveal sensitive secrets like API keys. Defaults to false.")]
+    pub reveal: Option<bool>,
+    #[serde(alias = "project_path")]
+    #[schemars(description = "Optional project path to check local project config relative to.")]
+    pub project_path: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SetConfigParams {
+    #[schemars(description = "Configuration property key to set (e.g. 'tts.sarvam.apiKey', 'align.endpoint', 'sarvam.key').")]
+    pub key: String,
+    #[schemars(description = "Value to set.")]
+    pub value: String,
+    #[schemars(description = "Save locally for a project instead of globally.")]
+    pub local: Option<bool>,
+    #[serde(alias = "project_path")]
+    #[schemars(description = "Optional project directory/path when saving locally.")]
+    pub project_path: Option<String>,
+}
+

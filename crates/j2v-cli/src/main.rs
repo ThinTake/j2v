@@ -34,6 +34,10 @@ pub struct Cli {
     #[arg(long)]
     pub mcp: bool,
 
+    /// Explicit path to a J2V configuration JSON file
+    #[arg(long, global = true)]
+    pub config: Option<PathBuf>,
+
     #[command(subcommand)]
     pub command: Option<Commands>,
 }
@@ -370,6 +374,12 @@ pub enum Commands {
         action: StylesAction,
     },
 
+    /// Manage J2V configuration (endpoints, API keys, default services)
+    Config {
+        #[command(subcommand)]
+        action: commands::config::ConfigAction,
+    },
+
     /// Install / inspect the J2V agent skill stubs (j2v-video-author, j2v-rhai-templates)
     Skill {
         #[command(subcommand)]
@@ -561,6 +571,9 @@ fn main() {
                 // Explicit flag wins; otherwise honor the environment.
                 align.mode = align_mode;
             }
+            if let Some(ref cfg_path) = cli.config {
+                align.config_path = Some(cfg_path.clone());
+            }
             let loaded = match j2v_cli::project_load::load_and_resolve_with_align(&project, None, json, &align) {
                 Ok(l) => l,
                 Err(e) => {
@@ -636,6 +649,9 @@ fn main() {
             if align_mode.is_some() {
                 align.mode = align_mode;
             }
+            if let Some(ref cfg_path) = cli.config {
+                align.config_path = Some(cfg_path.clone());
+            }
             let loaded = j2v_cli::project_load::load_and_resolve_with_align(&project, None, json, &align)
                 .unwrap_or_else(|e| panic!("Failed to load project: {}", e));
             let resolved = loaded.resolved;
@@ -699,6 +715,7 @@ fn main() {
                 quality,
                 json,
                 align_mode,
+                config: cli.config.as_ref(),
             });
             j2v_render::clear_three_d_cache();
         }
@@ -735,6 +752,7 @@ fn main() {
                 output_path: output.as_ref(),
                 json,
                 align_mode,
+                config: cli.config.as_ref(),
             });
             j2v_render::clear_three_d_cache();
         }
@@ -799,7 +817,7 @@ fn main() {
             }
 
             let base_dir = project.parent().unwrap_or_else(|| std::path::Path::new("."));
-            let tts_manager = j2v_audio::TtsManager::new(&proj, base_dir);
+            let tts_manager = j2v_audio::TtsManager::with_config(&proj, base_dir, cli.config.as_deref());
             if let Err(e) = tts_manager.synthesize_project(&mut proj) {
                 eprintln!("Warning: TTS synthesis encountered an issue: {}; proceeding with estimated narrator durations.", e);
             }
@@ -812,6 +830,7 @@ fn main() {
                     mode: align_mode,
                     endpoint: align_endpoint,
                     timeout_secs: align_timeout,
+                    config_path: cli.config.clone(),
                 };
                 match j2v_audio::ensure_word_timings(&mut proj, base_dir, &overrides) {
                     Ok(report) => {
@@ -1418,8 +1437,15 @@ fn main() {
                 query,
                 list_languages,
                 json,
+                cli.config,
             ) {
                 eprintln!("Error: {}", e);
+                std::process::exit(1);
+            }
+        }
+        Commands::Config { action } => {
+            if let Err(e) = commands::config::run_config(action, cli.config) {
+                eprintln!("\x1b[31mError:\x1b[0m {}", e);
                 std::process::exit(1);
             }
         }

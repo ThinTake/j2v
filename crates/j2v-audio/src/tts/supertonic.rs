@@ -10,9 +10,11 @@ pub struct SupertonicTtsProvider {
 
 impl SupertonicTtsProvider {
     pub fn new(endpoint: Option<String>, timeout_ms: Option<u64>) -> Self {
-        let ep = endpoint
-            .or_else(|| env::var("SUPERTONIC_ENDPOINT").ok())
+        let ep = env::var("SUPERTONIC_ENDPOINT")
+            .ok()
             .or_else(|| env::var("SUPERTONIC_BASE_URL").ok())
+            .filter(|s| !s.trim().is_empty())
+            .or(endpoint)
             .unwrap_or_else(|| "http://127.0.0.1:7788/v1/tts".to_string());
         let timeout = Duration::from_millis(timeout_ms.unwrap_or(30_000));
 

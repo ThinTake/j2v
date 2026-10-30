@@ -36,12 +36,21 @@ pub struct TtsManager {
 
 impl TtsManager {
     pub fn new(project: &Project, base_dir: &Path) -> Self {
+        Self::with_config(project, base_dir, None)
+    }
+
+    pub fn with_config(project: &Project, base_dir: &Path, explicit_config: Option<&Path>) -> Self {
         // `.env` next to the project is the primary source; the cwd is a
         // fallback. Neither overrides variables already exported by the user.
         load_dotenv_dir(base_dir);
         load_dotenv_cwd();
 
-        let tts_config = project.get_tts_config();
+        let mut app_config = j2v_types::J2vConfig::load_resolved(Some(base_dir), explicit_config);
+        if let Some(proj_tts) = project.get_tts_config() {
+            app_config.merge_tts(proj_tts);
+        }
+
+        let tts_config = app_config.get_tts_config();
         let service = RoutedTtsService::from_config(tts_config);
 
         let sarvam_model = tts_config

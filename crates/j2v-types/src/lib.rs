@@ -1,6 +1,7 @@
 pub mod animation;
 pub mod baked;
 pub mod computed;
+pub mod config;
 pub mod data_uri;
 pub mod node;
 pub mod project;
@@ -14,6 +15,7 @@ pub mod variables;
 pub use animation::{AnimationIn, AnimationOut, KeyframeProperty, PropertyAnimation};
 pub use baked::{apply_frame_override, is_layout_affecting_style_prop};
 pub use computed::{compute_node_styles, StyleContext, DEFAULT_ROOT_FONT_SIZE};
+pub use config::{ConfigError, J2vConfig};
 pub use data_uri::{DataUri, DataUriError};
 pub use node::{BakedNodeFrames, FrameOverride, Node, TemplateSource, TriggerBy, WordTiming};
 pub use project::{AlignConfig, AlignMode, AudioTracks, FontDefinition, Project, ProjectAudioTrack, ProjectMeta, RawProject, SarvamConfig, SupertonicConfig, TtsConfig};

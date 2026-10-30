@@ -102,6 +102,7 @@ j2v [COMMAND] [OPTIONS]
 | **`styles`**   | CSS style property guide                             | Fast reference for all 156 supported CSS properties (`styles list`, `styles show <prop>`)          |
 | **`skill`**    | Agent skill stub installer                           | Installs specialized agent skills (`j2v-video-author`, `j2v-rhai-templates`)                       |
 | **`voices`**   | Text-to-speech voice catalog                         | Lists available neural TTS voices for supported speech providers                                   |
+| **`config`**   | Service configuration & credentials                  | Manage TTS & aligner keys, endpoints, and default services globally or per-project            |
 
 
 ---
@@ -537,6 +538,39 @@ j2v styles show transform
 # Install AI agent skill stubs (j2v-video-author, j2v-rhai-templates)
 j2v skill install
 ```
+
+---
+
+### 10. `j2v config` — Service Configuration & Credentials
+
+Manage API keys and endpoints for TTS providers (Sarvam AI, Supertonic) and Forced Aligner services using persistent JSON configuration files:
+
+```bash
+# 1. Initialize a starter configuration file
+j2v config init           # global config (~/.j2v/config.json or %APPDATA%\j2v\config.json)
+j2v config init --local   # local project config (.j2v/config.json)
+
+# 2. Configure TTS and Aligner services
+j2v config set tts.sarvam.apiKey "sk_live_1234567890abcdef"
+j2v config set tts.supertonic.endpoint "http://127.0.0.1:7788/v1/tts"
+j2v config set align.endpoint "http://127.0.0.1:8000/align"
+j2v config set tts.languages.hi "sarvam"
+
+# 3. Inspect configuration
+j2v config list           # prints active settings (sensitive keys are masked)
+j2v config list --json    # machine-readable JSON for agents
+j2v config get sarvam.key # outputs masked: sk_l****cdef (pass --reveal for plaintext)
+j2v config path           # displays locations and existence of global and local config files
+
+# 4. Remove a setting
+j2v config unset sarvam.key
+
+# 5. Use an explicit config file for rendering or voice inspection
+j2v render project.json --config custom-config.json -o output.mp4
+j2v voices --language hi --config custom-config.json
+```
+
+For complete schema details and key aliases, see [`CONFIG.md`](CONFIG.md).
 
 ---
 

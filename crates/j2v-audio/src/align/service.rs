@@ -28,6 +28,7 @@ pub struct AlignOverrides {
     pub mode: Option<String>,
     pub endpoint: Option<String>,
     pub timeout_secs: Option<u64>,
+    pub config_path: Option<PathBuf>,
 }
 
 impl AlignOverrides {
@@ -35,7 +36,7 @@ impl AlignOverrides {
         Self::default()
     }
 
-    /// Picks up `J2V_ALIGN_MODE` / `J2V_ALIGN_ENDPOINT` / `J2V_ALIGN_TIMEOUT`
+    /// Picks up `J2V_ALIGN_MODE` / `J2V_ALIGN_ENDPOINT` / `J2V_ALIGN_TIMEOUT` / `J2V_CONFIG`
     /// so offline commands honor the environment without new CLI plumbing.
     pub fn from_env() -> Self {
         Self {
@@ -44,6 +45,7 @@ impl AlignOverrides {
             timeout_secs: std::env::var("J2V_ALIGN_TIMEOUT")
                 .ok()
                 .and_then(|s| s.trim().parse::<u64>().ok()),
+            config_path: std::env::var("J2V_CONFIG").ok().map(PathBuf::from),
         }
     }
 }
@@ -63,9 +65,22 @@ pub struct EffectiveAlignConfig {
     pub local_requested: bool,
 }
 
-/// Resolves mode/provider/endpoint from overrides → env → project config.
+/// Resolves mode/provider/endpoint from overrides → env → project config → file config.
 pub fn resolve_effective_config(project: &Project, overrides: &AlignOverrides) -> EffectiveAlignConfig {
-    let cfg = project.get_tts_config().and_then(|c| c.align.clone());
+    let file_cfg = j2v_types::J2vConfig::load_resolved(None, overrides.config_path.as_deref());
+    let mut align_cfg = file_cfg.get_align_config().cloned();
+
+    if let Some(proj_align) = project.get_tts_config().and_then(|c| c.align.as_ref()) {
+        let base_cfg = align_cfg.unwrap_or_default();
+        let mut tmp_j2v = j2v_types::J2vConfig {
+            align: Some(base_cfg),
+            ..Default::default()
+        };
+        tmp_j2v.merge_align(proj_align);
+        align_cfg = tmp_j2v.align;
+    }
+
+    let cfg = align_cfg;
 
     let mode_str = overrides
         .mode
@@ -561,6 +576,7 @@ mod tests {
                 mode: Some("off".to_string()),
                 endpoint: None,
                 timeout_secs: None,
+                config_path: None,
             },
         );
         assert_eq!(eff.mode, AlignMode::Off);

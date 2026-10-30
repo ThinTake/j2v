@@ -20,9 +20,14 @@ impl SarvamTtsProvider {
         default_speaker: Option<String>,
         timeout_ms: Option<u64>,
     ) -> Self {
-        let key = api_key.or_else(|| env::var("SARVAM_API_KEY").ok());
-        let url = base_url
-            .or_else(|| env::var("SARVAM_BASE_URL").ok())
+        let key = env::var("SARVAM_API_KEY")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .or(api_key);
+        let url = env::var("SARVAM_BASE_URL")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .or(base_url)
             .unwrap_or_else(|| "https://api.sarvam.ai".to_string())
             .trim_end_matches('/')
             .to_string();

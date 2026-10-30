@@ -1,6 +1,6 @@
 use std::fs;
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Instant;
 
@@ -1373,6 +1373,7 @@ pub fn handle_split_project(params: SplitProjectParams) -> CallToolResult {
 }
 
 pub fn handle_list_voices(params: ListVoicesParams) -> CallToolResult {
+    let base_dir = params.project_path.as_deref().map(Path::new);
     let tts_config = if let Some(path_str) = params.project_path.as_deref() {
         let path = PathBuf::from(path_str);
         if let Ok((proj, _)) = j2v_template::load_project_with_templates(&path) {
@@ -1384,7 +1385,11 @@ pub fn handle_list_voices(params: ListVoicesParams) -> CallToolResult {
         None
     };
 
-    let service = j2v_audio::RoutedTtsService::from_config(tts_config.as_ref());
+    let mut app_config = j2v_types::J2vConfig::load_resolved(base_dir, None);
+    if let Some(cfg) = tts_config.as_ref() {
+        app_config.merge_tts(cfg);
+    }
+    let service = j2v_audio::RoutedTtsService::from_config(app_config.get_tts_config());
     let filter = j2v_audio::TtsVoiceFilter {
         gender: params.gender,
         model: params.model,
@@ -1409,6 +1414,7 @@ pub fn handle_list_voices(params: ListVoicesParams) -> CallToolResult {
 }
 
 pub fn handle_list_languages(params: ListLanguagesParams) -> CallToolResult {
+    let base_dir = params.project_path.as_deref().map(Path::new);
     let tts_config = if let Some(path_str) = params.project_path.as_deref() {
         let path = PathBuf::from(path_str);
         if let Ok((proj, _)) = j2v_template::load_project_with_templates(&path) {
@@ -1420,7 +1426,11 @@ pub fn handle_list_languages(params: ListLanguagesParams) -> CallToolResult {
         None
     };
 
-    let service = j2v_audio::RoutedTtsService::from_config(tts_config.as_ref());
+    let mut app_config = j2v_types::J2vConfig::load_resolved(base_dir, None);
+    if let Some(cfg) = tts_config.as_ref() {
+        app_config.merge_tts(cfg);
+    }
+    let service = j2v_audio::RoutedTtsService::from_config(app_config.get_tts_config());
     let filter = j2v_audio::TtsLanguageFilter {
         query: params.query,
     };
@@ -1550,6 +1560,109 @@ pub fn handle_search_styles(params: SearchStylesParams) -> CallToolResult {
                 "excerpt": h.excerpt,
             })
         }).collect::<Vec<_>>(),
+    }))
+}
+
+pub fn handle_get_config(params: GetConfigParams) -> CallToolResult {
+    let base_dir = params.project_path.as_deref().map(Path::new);
+    let resolved = j2v_types::J2vConfig::load_resolved(base_dir, None);
+    let reveal = params.reveal.unwrap_or(false);
+
+    if let Some(key) = params.key {
+        let norm_key = match j2v_types::J2vConfig::normalize_key(&key) {
+            Ok(k) => k,
+            Err(e) => return tool_error(e.to_string()),
+        };
+
+        match resolved.get_value(&norm_key) {
+            Some(v) => {
+                let out = if crate::commands::config::is_secret_key(&norm_key) && !reveal {
+                    crate::commands::config::mask_secret(&v)
+                } else {
+                    v
+                };
+                tool_success(&serde_json::json!({
+                    "key": norm_key,
+                    "value": out,
+                }))
+            }
+            None => tool_success(&serde_json::json!({
+                "key": norm_key,
+                "value": serde_json::Value::Null,
+            })),
+        }
+    } else {
+        let mut val = match serde_json::to_value(&resolved) {
+            Ok(v) => v,
+            Err(e) => return tool_error(e.to_string()),
+        };
+
+        if !reveal {
+            if let Some(obj) = val.as_object_mut() {
+                if let Some(tts_obj) = obj.get_mut("tts").and_then(|t| t.as_object_mut()) {
+                    if let Some(sarvam_obj) = tts_obj.get_mut("sarvam").and_then(|s| s.as_object_mut()) {
+                        if let Some(k) = sarvam_obj.get("apiKey").and_then(|v| v.as_str()).map(|s| s.to_string()) {
+                            sarvam_obj.insert("apiKey".to_string(), serde_json::json!(crate::commands::config::mask_secret(&k)));
+                        }
+                    }
+                }
+                if let Some(align_obj) = obj.get_mut("align").and_then(|a| a.as_object_mut()) {
+                    if let Some(k) = align_obj.get("apiKey").and_then(|v| v.as_str()).map(|s| s.to_string()) {
+                        align_obj.insert("apiKey".to_string(), serde_json::json!(crate::commands::config::mask_secret(&k)));
+                    }
+                }
+            }
+        }
+
+        tool_success(&val)
+    }
+}
+
+pub fn handle_set_config(params: SetConfigParams) -> CallToolResult {
+    let target_path = if params.local.unwrap_or(false) {
+        let dir = params
+            .project_path
+            .as_deref()
+            .map(PathBuf::from)
+            .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")));
+        j2v_types::J2vConfig::local_config_path(&dir)
+    } else {
+        match j2v_types::J2vConfig::global_config_path() {
+            Some(p) => p,
+            None => return tool_error("Unable to determine global configuration directory"),
+        }
+    };
+
+    let mut cfg = if target_path.exists() {
+        j2v_types::J2vConfig::from_file(&target_path).unwrap_or_default()
+    } else {
+        j2v_types::J2vConfig::default()
+    };
+
+    let norm_key = match j2v_types::J2vConfig::normalize_key(&params.key) {
+        Ok(k) => k,
+        Err(e) => return tool_error(e.to_string()),
+    };
+
+    if let Err(e) = cfg.set_value(&params.key, &params.value) {
+        return tool_error(e.to_string());
+    }
+
+    if let Err(e) = cfg.to_file(&target_path) {
+        return tool_error(format!("Failed to save config to '{}': {}", target_path.display(), e));
+    }
+
+    let display_val = if crate::commands::config::is_secret_key(&norm_key) {
+        crate::commands::config::mask_secret(&params.value)
+    } else {
+        params.value
+    };
+
+    tool_success(&serde_json::json!({
+        "success": true,
+        "key": norm_key,
+        "value": display_val,
+        "path": target_path.display().to_string(),
     }))
 }
 
