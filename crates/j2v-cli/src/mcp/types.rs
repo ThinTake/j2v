@@ -178,34 +178,6 @@ pub struct RenderVideoParams {
 
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
-pub struct BundleProjectParams {
-    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this or projectPath / project_path.")]
-    pub project: Option<serde_json::Value>,
-    #[serde(alias = "project_path")]
-    #[schemars(description = "Path to a modular project JSON file on disk. Provide either this or project.")]
-    pub project_path: Option<String>,
-    #[serde(alias = "output_path")]
-    #[schemars(description = "Destination path for bundled monolithic JSON file (default: bundled.json).")]
-    pub output_path: Option<String>,
-}
-
-#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub struct SplitProjectParams {
-    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this or projectPath / project_path.")]
-    pub project: Option<serde_json::Value>,
-    #[serde(alias = "project_path")]
-    #[schemars(description = "Path to a project JSON file on disk. Provide either this or project.")]
-    pub project_path: Option<String>,
-    #[schemars(description = "Subdirectory name to store extracted scene JSON files (default: 'scenes').")]
-    pub dir: Option<String>,
-    #[serde(alias = "output_path")]
-    #[schemars(description = "Optional destination file path for updated project (defaults to overwriting input project file).")]
-    pub output_path: Option<String>,
-}
-
-#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
-#[serde(rename_all = "camelCase")]
 pub struct ListVoicesParams {
     #[schemars(description = "Language code or locale (e.g. 'en', 'hi-IN', 'ko', 'ja', 'es'). Queries voices for the enabled provider for that language.")]
     pub language: String,
@@ -282,31 +254,5 @@ pub struct SearchStylesParams {
     pub query: String,
     #[schemars(description = "Maximum hits returned (default 5, max 20).")]
     pub top_k: Option<usize>,
-}
-
-#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub struct GetConfigParams {
-    #[schemars(description = "Optional configuration key to query (e.g. 'tts.sarvam.apiKey', 'align.endpoint'). If omitted, returns all configuration.")]
-    pub key: Option<String>,
-    #[schemars(description = "Whether to reveal sensitive secrets like API keys. Defaults to false.")]
-    pub reveal: Option<bool>,
-    #[serde(alias = "project_path")]
-    #[schemars(description = "Optional project path to check local project config relative to.")]
-    pub project_path: Option<String>,
-}
-
-#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub struct SetConfigParams {
-    #[schemars(description = "Configuration property key to set (e.g. 'tts.sarvam.apiKey', 'align.endpoint', 'sarvam.key').")]
-    pub key: String,
-    #[schemars(description = "Value to set.")]
-    pub value: String,
-    #[schemars(description = "Save locally for a project instead of globally.")]
-    pub local: Option<bool>,
-    #[serde(alias = "project_path")]
-    #[schemars(description = "Optional project directory/path when saving locally.")]
-    pub project_path: Option<String>,
 }
 

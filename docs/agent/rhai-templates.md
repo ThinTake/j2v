@@ -96,6 +96,6 @@ j2v docs search "slot fallback" --top-k 5   # ranked answers without guessing
 j2v validate project.json --json
 ```
 
-MCP equivalents: `list_docs`, `get_doc`, `search_docs` (same embedded knowledge), plus `validate_project`, `capture_frame`, `capture_strip`, `get_duration`, `bundle_project`. Rendering needs FFmpeg on `PATH`.
+MCP equivalents: `list_docs`, `get_doc`, `search_docs` (same embedded knowledge), plus `validate_project`, `capture_frame`, `capture_strip`, `get_duration`. Rendering needs FFmpeg on `PATH`. Project bundling is available via `j2v bundle`.
 
 This skill pairs with `j2v-video-author`: that skill owns SPEC, narration-first timing, and the verification gate — templates only change how nodes are authored, never the workflow. The video-author timing rules still apply (narration drives the clock; anchor to `@word:`, never retime by hand).

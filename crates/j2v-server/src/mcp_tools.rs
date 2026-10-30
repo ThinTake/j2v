@@ -347,28 +347,6 @@ impl J2vServerMcpServer {
             serde_json::to_string_pretty(&report).unwrap(),
         )])
     }
-
-    #[tool(
-        name = "get_config",
-        description = "Get resolved J2V configuration or a specific key (e.g. 'tts.sarvam.apiKey', 'align.endpoint'). Masks sensitive secrets by default unless reveal=true."
-    )]
-    pub async fn get_config(
-        &self,
-        Parameters(params): Parameters<GetConfigParams>,
-    ) -> CallToolResult {
-        handle_get_config(params)
-    }
-
-    #[tool(
-        name = "set_config",
-        description = "Set a J2V configuration property (e.g. 'tts.sarvam.apiKey', 'align.endpoint', 'sarvam.key')."
-    )]
-    pub async fn set_config(
-        &self,
-        Parameters(params): Parameters<SetConfigParams>,
-    ) -> CallToolResult {
-        handle_set_config(params)
-    }
 }
 
 #[tool_handler(

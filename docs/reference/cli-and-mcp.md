@@ -476,26 +476,24 @@ Add J2V to your `claude_desktop_config.json` (or matching client configuration):
 
 All MCP tools accept either an inline project JSON object/string via `project` or a local file path via `projectPath`.
 
-| Tool Name | Aliases | Description | Key Parameters |
-| :--- | :--- | :--- | :--- |
-| `validate_project` | `j2v_validate_project` | Validates a project. Emits RFC 6902 pointers and actionable fixes. | `project`, `projectPath` |
-| `inspect_timeline` | `j2v_inspect_timeline`, `get_timeline` | Inspects DAG resolution, boundaries, and node lifespans. | `project`, `projectPath`, `scene`, `frames` |
-| `get_duration` | `j2v_get_duration` | Instant duration query with scene breakdown. | `project`, `projectPath`, `scene`, `fps` |
-| `capture_frame` | `j2v_capture_frame` | Extracts a single frame without video encoding. | `project`, `projectPath`, `time`, `scene`, `outputPath`, `width`, `format`, `quality` |
-| `capture_strip` | `j2v_capture_strip` | Generates a contact sheet thumbnail grid. | `project`, `projectPath`, `count`, `every`, `times`, `scene`, `columns`, `thumbWidth`, `labelStyle`, `outputPath` |
-| `patch_project` | `j2v_patch_project` | Applies RFC 6902 patch operations and re-validates. | `project`, `projectPath`, `patch`, `dryRun`, `outputPath` |
-| `render_video` | `j2v_render_video` | Stream-renders full MP4 or transparent WebM video. | `project`, `projectPath`, `outputPath`, `alpha`, `fps`, `threads`, `preset`, `crf`, `encoder`, `hwaccel` |
-| `bundle_project` | `j2v_bundle_project` | Bundles modular scene `$ref`s into a single JSON file. | `project`, `projectPath`, `outputPath` |
-| `split_project` | `j2v_split_project` | Splits monolithic project into modular scene files. | `project`, `projectPath`, `dir`, `outputPath` |
-| `list_voices` | `j2v_list_voices` | Lists TTS voices for a language. | `language`, `projectPath`, `gender`, `model`, `query` |
-| `list_languages` | `j2v_list_languages` | Lists all supported TTS languages. | `projectPath`, `query` |
-| `list_docs` | — | Embedded docs catalog with token estimates. | `audience` |
-| `get_doc` | — | One embedded docs page, optional `## ` section + char cap. | `id`, `section`, `maxChars` |
-| `search_docs` | — | Ranked keyword search over all embedded docs. | `query`, `topK` |
-| `list_nodes` | — | Node-group docs catalog. | `query` |
-| `get_node` | — | One node-group doc (cheatsheet + full-reference link). | `name`, `maxChars` |
-| `list_styles` | — | CSS doc sections with previews. | — |
-| `search_styles` | — | Section-scoped CSS search. | `query`, `topK` |
+| Tool Name | Description | Key Parameters |
+| :--- | :--- | :--- |
+| `validate_project` | Validates a project. Emits RFC 6902 pointers and actionable fixes. | `project`, `projectPath` |
+| `inspect_timeline` | Inspects DAG resolution, boundaries, and node lifespans. | `project`, `projectPath`, `scene`, `frames` |
+| `get_duration` | Instant duration query with scene breakdown. | `project`, `projectPath`, `scene`, `fps` |
+| `capture_frame` | Extracts a single frame without video encoding. | `project`, `projectPath`, `time`, `scene`, `outputPath`, `width`, `format`, `quality` |
+| `capture_strip` | Generates a contact sheet thumbnail grid. | `project`, `projectPath`, `count`, `every`, `times`, `scene`, `columns`, `thumbWidth`, `labelStyle`, `outputPath` |
+| `patch_project` | Applies RFC 6902 patch operations and re-validates. | `project`, `projectPath`, `patch`, `dryRun`, `outputPath` |
+| `render_video` | Stream-renders full MP4 or transparent WebM video. | `project`, `projectPath`, `outputPath`, `alpha`, `fps`, `threads`, `preset`, `crf`, `encoder`, `hwaccel` |
+| `list_voices` | Lists TTS voices for a language based on enabled provider. | `language`, `projectPath`, `gender`, `model`, `query` |
+| `list_languages` | Lists all supported TTS languages across enabled providers. | `projectPath`, `query` |
+| `list_docs` | Embedded docs catalog with token estimates. | `audience` |
+| `get_doc` | One embedded docs page, optional `## ` section + char cap. | `id`, `section`, `maxChars` |
+| `search_docs` | Ranked keyword search over all embedded docs. | `query`, `topK` |
+| `list_nodes` | Node-group docs catalog. | `query` |
+| `get_node` | One node-group doc (cheatsheet + full-reference link). | `name`, `maxChars` |
+| `list_styles` | CSS doc sections with previews. | — |
+| `search_styles` | Section-scoped CSS search. | `query`, `topK` |
 
 #### Tool Call Example: `patch_project`
 

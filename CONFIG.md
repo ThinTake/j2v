@@ -196,9 +196,17 @@ j2v voices --language hi --config my-keys.json
 
 ---
 
-## 6. MCP Server Tools for AI Agents
+## 6. Automation & AI Coding Agents
 
-When interacting with J2V over Model Context Protocol (MCP via Cursor, Claude, Antigravity, etc.), agents have access to:
+When configuring J2V in CI/CD pipelines or AI coding agent environments (Cursor, Claude, Antigravity, etc.), use the `j2v config` CLI directly:
 
-- **`get_config`**: Query resolved settings or a specific key. Masks sensitive secrets by default unless `reveal: true`.
-- **`set_config`**: Programmatically configure service endpoints and keys globally or locally.
+```bash
+# Query active configuration programmatically in JSON
+j2v config list --json
+
+# Set endpoint or secret keys
+j2v config set sarvam.key "sk_live_..."
+j2v config set align.endpoint "http://127.0.0.1:8000/align"
+```
+
+This keeps secrets scoped to local configuration files and environment variables, keeping the Model Context Protocol (MCP) server focused on core video rendering, animation inspection, and frame preview tasks.

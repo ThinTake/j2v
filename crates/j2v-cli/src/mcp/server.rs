@@ -30,45 +30,12 @@ impl J2vMcpServer {
         handle_validate_project(params)
     }
 
-    #[tool(
-        name = "j2v_validate_project",
-        description = "Alias for validate_project. Validate a J2V video project JSON."
-    )]
-    pub async fn j2v_validate_project(
-        &self,
-        Parameters(params): Parameters<ValidateProjectParams>,
-    ) -> CallToolResult {
-        handle_validate_project(params)
-    }
-
     // --- Timeline Inspection ---
     #[tool(
         name = "inspect_timeline",
         description = "Inspect the resolved project timeline, cumulative scene start/end boundaries, node schedules, and pre-flight timing anomaly warnings without running a full video render."
     )]
     pub async fn inspect_timeline(
-        &self,
-        Parameters(params): Parameters<InspectTimelineParams>,
-    ) -> CallToolResult {
-        handle_inspect_timeline(params)
-    }
-
-    #[tool(
-        name = "j2v_inspect_timeline",
-        description = "Alias for inspect_timeline."
-    )]
-    pub async fn j2v_inspect_timeline(
-        &self,
-        Parameters(params): Parameters<InspectTimelineParams>,
-    ) -> CallToolResult {
-        handle_inspect_timeline(params)
-    }
-
-    #[tool(
-        name = "get_timeline",
-        description = "Alias for inspect_timeline."
-    )]
-    pub async fn get_timeline(
         &self,
         Parameters(params): Parameters<InspectTimelineParams>,
     ) -> CallToolResult {
@@ -87,34 +54,12 @@ impl J2vMcpServer {
         handle_get_duration(params)
     }
 
-    #[tool(
-        name = "j2v_get_duration",
-        description = "Alias for get_duration."
-    )]
-    pub async fn j2v_get_duration(
-        &self,
-        Parameters(params): Parameters<GetDurationParams>,
-    ) -> CallToolResult {
-        handle_get_duration(params)
-    }
-
     // --- Frame Capture ---
     #[tool(
         name = "capture_frame",
         description = "Capture a single frame (PNG/JPEG/WebP) at a timestamp without encoding video. Time accepts seconds ('12.5'), frames ('f90'), timecode ('01:02.5'), scene@offset ('intro@1.2s'), or 'end'. Returns the saved image path and metadata."
     )]
     pub async fn capture_frame(
-        &self,
-        Parameters(params): Parameters<CaptureFrameParams>,
-    ) -> CallToolResult {
-        handle_capture_frame(params)
-    }
-
-    #[tool(
-        name = "j2v_capture_frame",
-        description = "Alias for capture_frame."
-    )]
-    pub async fn j2v_capture_frame(
         &self,
         Parameters(params): Parameters<CaptureFrameParams>,
     ) -> CallToolResult {
@@ -133,34 +78,12 @@ impl J2vMcpServer {
         handle_capture_strip(params)
     }
 
-    #[tool(
-        name = "j2v_capture_strip",
-        description = "Alias for capture_strip."
-    )]
-    pub async fn j2v_capture_strip(
-        &self,
-        Parameters(params): Parameters<CaptureStripParams>,
-    ) -> CallToolResult {
-        handle_capture_strip(params)
-    }
-
     // --- Patch Project ---
     #[tool(
         name = "patch_project",
         description = "Apply an array of RFC 6902 JSON-Patch operations to a J2V video project, then re-validate. Supports in-memory projects and files on disk."
     )]
     pub async fn patch_project(
-        &self,
-        Parameters(params): Parameters<PatchProjectParams>,
-    ) -> CallToolResult {
-        handle_patch_project(params)
-    }
-
-    #[tool(
-        name = "j2v_patch_project",
-        description = "Alias for patch_project."
-    )]
-    pub async fn j2v_patch_project(
         &self,
         Parameters(params): Parameters<PatchProjectParams>,
     ) -> CallToolResult {
@@ -179,63 +102,6 @@ impl J2vMcpServer {
         handle_render_video(params)
     }
 
-    #[tool(
-        name = "j2v_render_video",
-        description = "Alias for render_video."
-    )]
-    pub async fn j2v_render_video(
-        &self,
-        Parameters(params): Parameters<RenderVideoParams>,
-    ) -> CallToolResult {
-        handle_render_video(params)
-    }
-
-    // --- Bundle Modular Project ---
-    #[tool(
-        name = "bundle_project",
-        description = "Bundle a modular project with external scene files referenced via $ref into a single standalone monolithic project.json."
-    )]
-    pub async fn bundle_project(
-        &self,
-        Parameters(params): Parameters<BundleProjectParams>,
-    ) -> CallToolResult {
-        handle_bundle_project(params)
-    }
-
-    #[tool(
-        name = "j2v_bundle_project",
-        description = "Alias for bundle_project."
-    )]
-    pub async fn j2v_bundle_project(
-        &self,
-        Parameters(params): Parameters<BundleProjectParams>,
-    ) -> CallToolResult {
-        handle_bundle_project(params)
-    }
-
-    // --- Split Monolithic Project ---
-    #[tool(
-        name = "split_project",
-        description = "Split a monolithic project.json into modular scene files referenced via $ref."
-    )]
-    pub async fn split_project(
-        &self,
-        Parameters(params): Parameters<SplitProjectParams>,
-    ) -> CallToolResult {
-        handle_split_project(params)
-    }
-
-    #[tool(
-        name = "j2v_split_project",
-        description = "Alias for split_project."
-    )]
-    pub async fn j2v_split_project(
-        &self,
-        Parameters(params): Parameters<SplitProjectParams>,
-    ) -> CallToolResult {
-        handle_split_project(params)
-    }
-
     // --- Voice Discovery & Speech ---
     #[tool(
         name = "list_voices",
@@ -249,32 +115,10 @@ impl J2vMcpServer {
     }
 
     #[tool(
-        name = "j2v_list_voices",
-        description = "Alias for list_voices. List available TTS voices for a given language based on the enabled service provider."
-    )]
-    pub async fn j2v_list_voices(
-        &self,
-        Parameters(params): Parameters<ListVoicesParams>,
-    ) -> CallToolResult {
-        handle_list_voices(params)
-    }
-
-    #[tool(
         name = "list_languages",
         description = "List all supported TTS languages across enabled providers for the project."
     )]
     pub async fn list_languages(
-        &self,
-        Parameters(params): Parameters<ListLanguagesParams>,
-    ) -> CallToolResult {
-        handle_list_languages(params)
-    }
-
-    #[tool(
-        name = "j2v_list_languages",
-        description = "Alias for list_languages. List all supported TTS languages across enabled providers."
-    )]
-    pub async fn j2v_list_languages(
         &self,
         Parameters(params): Parameters<ListLanguagesParams>,
     ) -> CallToolResult {
@@ -354,29 +198,6 @@ impl J2vMcpServer {
         Parameters(params): Parameters<SearchStylesParams>,
     ) -> CallToolResult {
         handle_search_styles(params)
-    }
-
-    // --- Configuration ---
-    #[tool(
-        name = "get_config",
-        description = "Get resolved J2V configuration or a specific key (e.g. 'tts.sarvam.apiKey', 'align.endpoint'). Masks sensitive secrets by default unless reveal=true."
-    )]
-    pub async fn get_config(
-        &self,
-        Parameters(params): Parameters<GetConfigParams>,
-    ) -> CallToolResult {
-        handle_get_config(params)
-    }
-
-    #[tool(
-        name = "set_config",
-        description = "Set a J2V configuration property (e.g. 'tts.sarvam.apiKey', 'align.endpoint', 'sarvam.key'). Saves globally or locally."
-    )]
-    pub async fn set_config(
-        &self,
-        Parameters(params): Parameters<SetConfigParams>,
-    ) -> CallToolResult {
-        handle_set_config(params)
     }
 }
 

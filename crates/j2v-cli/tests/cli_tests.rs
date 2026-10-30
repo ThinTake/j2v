@@ -148,3 +148,41 @@ fn test_cli_bundle_skips_unset_properties() {
     let scenes = val["scenes"].as_array().unwrap();
     assert_eq!(scenes.len(), 10);
 }
+
+#[test]
+fn test_cli_split_and_bundle_roundtrip() {
+    let example = get_example_path("examples/3d-demo.json");
+    let tmp_dir = tempfile::tempdir().expect("create temp dir");
+    let split_file = tmp_dir.path().join("split_project.json");
+    let scenes_dir = tmp_dir.path().join("scenes");
+
+    let split_output = Command::new(env!("CARGO_BIN_EXE_j2v"))
+        .args(&[
+            "split",
+            example.to_str().unwrap(),
+            "-d",
+            scenes_dir.to_str().unwrap(),
+            "-o",
+            split_file.to_str().unwrap(),
+        ])
+        .output()
+        .expect("failed to execute j2v split");
+
+    assert!(split_output.status.success(), "Split should succeed");
+    assert!(split_file.exists(), "Split root project should exist");
+
+    let bundle_file = tmp_dir.path().join("rebundled.json");
+    let bundle_output = Command::new(env!("CARGO_BIN_EXE_j2v"))
+        .args(&[
+            "bundle",
+            split_file.to_str().unwrap(),
+            "-o",
+            bundle_file.to_str().unwrap(),
+        ])
+        .output()
+        .expect("failed to execute j2v bundle");
+
+    assert!(bundle_output.status.success(), "Re-bundle should succeed");
+    assert!(bundle_file.exists(), "Re-bundled project should exist");
+}
+

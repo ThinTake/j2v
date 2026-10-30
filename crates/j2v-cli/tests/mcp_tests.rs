@@ -179,73 +179,6 @@ async fn test_mcp_patch_project() {
 }
 
 #[tokio::test]
-async fn test_mcp_bundle_and_split() {
-    let proj = create_sample_project();
-    let tmp_dir = tempfile::tempdir().unwrap();
-    let scenes_dir = tmp_dir.path().join("scenes");
-    let split_out = tmp_dir.path().join("split_project.json");
-
-    let split_res = handle_split_project(SplitProjectParams {
-        project: Some(proj.clone()),
-        project_path: None,
-        dir: Some(scenes_dir.to_string_lossy().to_string()),
-        output_path: Some(split_out.to_string_lossy().to_string()),
-    });
-
-    assert_eq!(split_res.is_error, Some(false));
-    assert!(split_out.exists());
-    assert!(scenes_dir.join("01-scene-1.json").exists());
-    assert!(scenes_dir.join("02-scene-2.json").exists());
-
-    let bundle_out = tmp_dir.path().join("bundled.json");
-    let bundle_res = handle_bundle_project(BundleProjectParams {
-        project: None,
-        project_path: Some(split_out.to_string_lossy().to_string()),
-        output_path: Some(bundle_out.to_string_lossy().to_string()),
-    });
-
-    assert_eq!(bundle_res.is_error, Some(false));
-    assert!(bundle_out.exists());
-    let bundled_str = std::fs::read_to_string(&bundle_out).unwrap();
-    assert!(!bundled_str.contains("null"), "Bundled JSON should not contain nulls: {}", bundled_str);
-    assert!(!bundled_str.contains("\"display\":"), "Bundled JSON should not contain unset display style");
-    let bundled_val: serde_json::Value = serde_json::from_str(&bundled_str).unwrap();
-    assert_eq!(bundled_val["scenes"].as_array().unwrap().len(), 2);
-}
-
-#[tokio::test]
-async fn test_mcp_server_aliases() {
-    let server = J2vMcpServer::new();
-    let proj = create_sample_project();
-
-    // Call alias j2v_validate_project
-    let res = server
-        .j2v_validate_project(rmcp::handler::server::wrapper::Parameters(
-            ValidateProjectParams {
-                project: Some(proj.clone()),
-                project_path: None,
-            },
-        ))
-        .await;
-
-    assert_eq!(res.is_error, Some(false));
-
-    // Call alias get_timeline
-    let res2 = server
-        .get_timeline(rmcp::handler::server::wrapper::Parameters(
-            InspectTimelineParams {
-                project: Some(proj),
-                project_path: None,
-                scene: None,
-                frames: Some(false),
-            },
-        ))
-        .await;
-
-    assert_eq!(res2.is_error, Some(false));
-}
-
-#[tokio::test]
 async fn test_mcp_list_voices_and_languages() {
     let server = J2vMcpServer::new();
 
@@ -291,7 +224,7 @@ async fn test_mcp_list_voices_and_languages() {
 
     // 3. List voices for Hindi (routes to Sarvam)
     let res_hi = server
-        .j2v_list_voices(rmcp::handler::server::wrapper::Parameters(
+        .list_voices(rmcp::handler::server::wrapper::Parameters(
             ListVoicesParams {
                 language: "hi-IN".to_string(),
                 project_path: None,
