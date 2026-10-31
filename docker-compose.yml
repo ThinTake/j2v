@@ -6,7 +6,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: j2v-server:latest
+    image: registry.092001.xyz/j2v-server:latest
     container_name: j2v-server
     restart: unless-stopped
     expose:
