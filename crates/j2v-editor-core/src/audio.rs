@@ -107,29 +107,8 @@ impl AudioPlayer {
                 ));
 
                 if write_stereo_i16_wav(&tmp, &bus, 48000).is_ok() {
-                    #[cfg(windows)]
-                    {
-                        let path_str = tmp.to_string_lossy();
-                        let _ = winmm::send_command(&format!("close {}", player.alias));
-                        let open_res = winmm::send_command(&format!(
-                            "open \"{}\" type waveaudio alias {}",
-                            path_str, player.alias
-                        ));
-                        if open_res.is_ok() {
-                            let _ = winmm::send_command(&format!(
-                                "set {} time format milliseconds",
-                                player.alias
-                            ));
-                            let _ = winmm::set_wave_volume(player.volume);
-                            player.mix_wav = Some(tmp);
-                        } else {
-                            let _ = std::fs::remove_file(&tmp);
-                        }
-                    }
-                    #[cfg(not(windows))]
-                    {
-                        player.mix_wav = Some(tmp);
-                    }
+                    player.mix_wav = Some(tmp);
+                    let _ = player.ensure_device_open();
                 }
             }
             Err(e) => {
@@ -140,20 +119,55 @@ impl AudioPlayer {
         player
     }
 
+    pub fn ensure_device_open(&mut self) -> bool {
+        #[cfg(windows)]
+        {
+            if let Some(path) = &self.mix_wav {
+                // If status command fails, the device is either not yet open on this thread
+                // or was automatically closed by Windows when a background worker thread terminated.
+                let status = winmm::send_command(&format!("status {} mode", self.alias));
+                if status.is_err() {
+                    let path_str = path.to_string_lossy();
+                    let _ = winmm::send_command(&format!("close {}", self.alias));
+                    let open_res = winmm::send_command(&format!(
+                        "open \"{}\" type waveaudio alias {}",
+                        path_str, self.alias
+                    ));
+                    if open_res.is_ok() {
+                        let _ = winmm::send_command(&format!(
+                            "set {} time format milliseconds",
+                            self.alias
+                        ));
+                        let _ = winmm::set_wave_volume(self.volume);
+                        return true;
+                    } else {
+                        eprintln!("[j2v-editor-core] Failed to open MCI waveaudio: {:?}", open_res);
+                        return false;
+                    }
+                }
+                return true;
+            }
+        }
+        self.mix_wav.is_some()
+    }
+
     pub fn play(&mut self, start_sec: f64) {
-        if self.mix_wav.is_none() {
+        if !self.ensure_device_open() {
             return;
         }
         self.is_playing = true;
         let ms = (start_sec * 1000.0).max(0.0).round() as u64;
         #[cfg(windows)]
         {
-            let _ = winmm::send_command(&format!("play {} from {}", self.alias, ms));
+            let res = winmm::send_command(&format!("play {} from {}", self.alias, ms));
+            if let Err(code) = res {
+                eprintln!("[AudioPlayer] play failed with error code: {}", code);
+            }
         }
     }
 
     pub fn pause(&mut self) {
-        if self.mix_wav.is_none() {
+        if !self.ensure_device_open() {
             return;
         }
         self.is_playing = false;
@@ -164,7 +178,7 @@ impl AudioPlayer {
     }
 
     pub fn seek(&mut self, sec: f64) {
-        if self.mix_wav.is_none() {
+        if !self.ensure_device_open() {
             return;
         }
         let ms = (sec * 1000.0).max(0.0).round() as u64;
@@ -180,7 +194,7 @@ impl AudioPlayer {
 
     pub fn set_volume(&mut self, volume: f32) {
         self.volume = volume.clamp(0.0, 1.0);
-        if self.mix_wav.is_none() {
+        if !self.ensure_device_open() {
             return;
         }
         #[cfg(windows)]

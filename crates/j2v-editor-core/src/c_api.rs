@@ -6,7 +6,7 @@ use std::ptr;
 use crate::session::EditorSession;
 
 pub type J2vProgressCallback = unsafe extern "C" fn(
-    message: *const c_char,
+    stage_id: u32,
     progress: f32,
     user_data: *mut std::ffi::c_void,
 );
@@ -26,11 +26,9 @@ pub unsafe extern "C" fn j2v_session_open_with_progress(
         Err(_) => return ptr::null_mut(),
     };
 
-    let on_progress = |msg: &str, p: f32| {
+    let on_progress = |stage_id: u32, p: f32| {
         if let Some(cb) = callback {
-            if let Ok(c_msg) = CString::new(msg) {
-                cb(c_msg.as_ptr(), p, user_data);
-            }
+            cb(stage_id, p, user_data);
         }
     };
 

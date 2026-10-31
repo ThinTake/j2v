@@ -7,7 +7,18 @@ import 'package:ffi/ffi.dart';
 
 // C function signatures
 typedef _J2vProgressCallbackC = Void Function(
-    Pointer<Utf8>, Float, Pointer<Void>);
+    Uint32, Float, Pointer<Void>);
+
+const List<String> kLoadingStageNames = [
+  'Parsing project and expanding templates...',
+  'Applying stylesheets & CSS cascade...',
+  'Synthesizing voiceover & speech alignment (TTS)...',
+  'Solving timeline DAG & speech anchors...',
+  'Pre-baking reactive templates & Rhai hooks...',
+  'Loading project fonts & assets...',
+  'Building 48kHz master audio mix bus...',
+  'Ready',
+];
 
 typedef _J2vSessionOpenWithProgressC = Pointer<Void> Function(
     Pointer<Utf8>, Pointer<Void>, Pointer<Void>);
@@ -327,8 +338,10 @@ class J2vSession {
     int callbackAddr = 0;
     if (onProgress != null) {
       nativeCallable = NativeCallable<_J2vProgressCallbackC>.listener(
-        (Pointer<Utf8> msgPtr, double progress, Pointer<Void> _) {
-          final msg = msgPtr.toDartString();
+        (int stageId, double progress, Pointer<Void> _) {
+          final msg = (stageId >= 0 && stageId < kLoadingStageNames.length)
+              ? kLoadingStageNames[stageId]
+              : 'Processing...';
           onProgress(msg, progress);
         },
       );

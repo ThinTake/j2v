@@ -146,6 +146,36 @@ fn test_audio_player_playback() {
 }
 
 #[test]
+fn test_cross_thread_audio_playback() {
+    let demo_path = Path::new("../../examples/narrator-demo.json");
+    if !demo_path.exists() {
+        return;
+    }
+
+    // Thread A creates the audio player and then terminates
+    let mut player = std::thread::spawn(move || {
+        let (mut project, _) = j2v_template::load_project_with_templates(demo_path).unwrap();
+        let _ = j2v_css::apply_project_stylesheets(&mut project);
+        let base_dir = demo_path.parent().unwrap();
+        let tts = j2v_audio::tts::TtsManager::new(&project, base_dir);
+        tts.inject_cached_durations(&mut project);
+        let _ = tts.synthesize_project(&mut project);
+        let resolved = j2v_timeline::resolve_project(&project).unwrap();
+        let audio_cache = j2v_audio::AudioCache::with_base_dir(base_dir);
+        let segments = j2v_audio::collect_audio_segments(&project, &resolved);
+        j2v_editor_core::AudioPlayer::new(&segments, &audio_cache, resolved.total_duration)
+    })
+    .join()
+    .expect("Thread A panicked");
+
+    assert!(player.has_audio());
+    // Thread B (main thread) tries to play
+    player.play(0.0);
+    player.seek(1.0);
+    player.pause();
+}
+
+#[test]
 fn test_open_with_progress_stages() {
     let demo_path = Path::new("../../examples/narrator-demo.json");
     if !demo_path.exists() {
@@ -155,17 +185,17 @@ fn test_open_with_progress_stages() {
     let stages = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let stages_clone = stages.clone();
 
-    let session = EditorSession::open_with_progress(demo_path, &move |msg, p| {
-        stages_clone.lock().unwrap().push((msg.to_string(), p));
+    let session = EditorSession::open_with_progress(demo_path, &move |stage_id, p| {
+        stages_clone.lock().unwrap().push((stage_id, p));
     }).expect("Failed to open narrator demo with progress");
 
     let recorded = stages.lock().unwrap();
     println!("Recorded {} progress stages:", recorded.len());
-    for (msg, p) in recorded.iter() {
-        println!("  [{:.0}%] {}", p * 100.0, msg);
+    for (stage_id, p) in recorded.iter() {
+        println!("  [{:.0}%] stage {}", p * 100.0, stage_id);
     }
     assert!(recorded.len() >= 5, "Should have reported at least 5 stages");
-    assert!(recorded.iter().any(|(s, _)| s.contains("TTS") || s.contains("voiceover")), "Should report TTS stage");
+    assert!(recorded.iter().any(|(s, _)| *s == 2), "Should report TTS stage (2)");
     assert_eq!(recorded.last().unwrap().1, 1.0, "Final progress should be 1.0");
     assert!(session.audio_has_audio());
 }
