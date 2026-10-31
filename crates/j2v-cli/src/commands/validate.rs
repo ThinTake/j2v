@@ -120,7 +120,7 @@ pub fn run_validate_command(project_path: &Path, json: bool) {
                 if report.warnings.len() == 1 { "" } else { "s" }
             );
             for w in &report.warnings {
-                println!("  \x1b[33m•\x1b[0m [\x1b[33m{}\x1b[0m] {}", w.path, w.message);
+                println!("  \x1b[33m•\x1b[0m [\x1b[33m{}\x1b[0m]{} {}", w.path, issue_node_suffix(w), w.message);
                 print_issue_details(w);
             }
         }
@@ -133,17 +133,24 @@ pub fn run_validate_command(project_path: &Path, json: bool) {
         );
 
         for err in &report.errors {
-            println!("  \x1b[31m•\x1b[0m [\x1b[33m{}\x1b[0m] {}", err.path, err.message);
+            println!("  \x1b[31m•\x1b[0m [\x1b[33m{}\x1b[0m]{} {}", err.path, issue_node_suffix(err), err.message);
             print_issue_details(err);
         }
 
         for w in &report.warnings {
-            println!("  \x1b[33m•\x1b[0m [\x1b[33m{}\x1b[0m] (warning) {}", w.path, w.message);
+            println!("  \x1b[33m•\x1b[0m [\x1b[33m{}\x1b[0m]{} (warning) {}", w.path, issue_node_suffix(w), w.message);
             print_issue_details(w);
         }
 
         println!();
         std::process::exit(1);
+    }
+}
+
+fn issue_node_suffix(issue: &j2v_types::ValidationError) -> String {
+    match &issue.node_id {
+        Some(id) if !id.trim().is_empty() => format!(" (#{})", id.trim()),
+        _ => String::new(),
     }
 }
 
@@ -158,10 +165,12 @@ fn print_issue_details(issue: &j2v_types::ValidationError) {
     }
     if let Some(tag) = &issue.node_tag {
         if let Some(id) = &issue.node_id {
-            loc_parts.push(format!("<{}>#{}", tag, id));
+            loc_parts.push(format!("<{}#{}>", tag, id));
         } else {
             loc_parts.push(format!("<{}>", tag));
         }
+    } else if let Some(id) = &issue.node_id {
+        loc_parts.push(format!("#{}", id));
     }
 
     if !loc_parts.is_empty() {

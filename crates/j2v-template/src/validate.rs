@@ -10,7 +10,7 @@ use std::collections::HashSet;
 
 use serde_json::Value;
 
-use j2v_types::{JsonPointer, ValidationError, ValidationSeverity};
+use j2v_types::{format_node_label, JsonPointer, ValidationError, ValidationSeverity};
 
 use crate::registry::TemplateRegistry;
 use crate::schema::{caller_slot, slot_name, PropType};
@@ -136,6 +136,7 @@ fn check_node(
     };
 
     // ---- known template usage ----
+    let template_label = format_node_label(Some(tag), node_id);
     let mut props = serde_json::Map::new();
     for key in ["props", "attrs"] {
         if let Some(o) = obj.get(key).and_then(|v| v.as_object()) {
@@ -155,8 +156,8 @@ fn check_node(
                 issues.push(mk(
                     ptr.join("attrs"),
                     format!(
-                        "Template '<{}>' missing required prop '{}' (expected {})",
-                        tag,
+                        "Template {} missing required prop '{}' (expected {})",
+                        template_label,
                         name,
                         spec.prop_type.name()
                     ),
@@ -175,8 +176,8 @@ fn check_node(
                 issues.push(mk(
                     format!("{}/attrs/{}", ptr.to_rfc6902(), name),
                     format!(
-                        "Template '<{}>' prop '{}' expects {} but got {}",
-                        tag,
+                        "Template {} prop '{}' expects {} but got {}",
+                        template_label,
                         name,
                         spec.prop_type.name(),
                         PropType::json_kind(v)
@@ -205,11 +206,11 @@ fn check_node(
                 crate::error::best_match(key, &declared, 3).map(|s| format!("Did you mean '{}'?", s));
             issues.push(mk(
                 format!("{}/attrs/{}", ptr.to_rfc6902(), key),
-                format!("Unknown prop '{}' passed to template '<{}>'", key, tag),
+                format!("Unknown prop '{}' passed to template {}", key, template_label),
                 ValidationSeverity::Warning,
                 Some(format!(
-                    "Template '<{}>' declares props: [{}].{}",
-                    tag,
+                    "Template {} declares props: [{}].{}",
+                    template_label,
                     declared.join(", "),
                     suggestion.map(|s| format!(" {}", s)).unwrap_or_default()
                 )),
@@ -236,9 +237,9 @@ fn check_node(
                         issues.push(mk(
                             format!("{}/children/{}", ptr.to_rfc6902(), c_idx),
                             format!(
-                                "Unknown slot '{}' on template '<{}>' (defines slots: [{}])",
+                                "Unknown slot '{}' on template {} (defines slots: [{}])",
                                 name,
-                                tag,
+                                template_label,
                                 declared_slots.join(", ")
                             ),
                             ValidationSeverity::Warning,
@@ -268,9 +269,9 @@ fn check_node(
                 issues.push(mk(
                     format!("{}/children/{}", ptr.to_rfc6902(), c_idx),
                     format!(
-                        "Unknown slot '{}' on template '<{}>' (defines slots: [{}])",
+                        "Unknown slot '{}' on template {} (defines slots: [{}])",
                         routed,
-                        tag,
+                        template_label,
                         declared_slots.join(", ")
                     ),
                     ValidationSeverity::Warning,

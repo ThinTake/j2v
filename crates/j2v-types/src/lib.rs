@@ -26,8 +26,8 @@ pub use style::{
     Perspective, Style, TransformStyle, UaFontSize, UaTextDefaults, DEFAULT_TEXT_FONT_SIZE,
 };
 pub use validator::{
-    validate_project_file, validate_project_value, JsonPointer, ValidationError, ValidationReport,
-    ValidationSeverity, ValidationSummary,
+    format_node_label, validate_project_file, validate_project_value, JsonPointer, ValidationError,
+    ValidationReport, ValidationSeverity, ValidationSummary,
 };
 pub use style_string::{apply_declaration, parse_inline_style_str};
 pub use values::{

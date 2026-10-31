@@ -275,7 +275,11 @@ pub fn run_strip_command(args: StripArgs) {
         if !warnings.is_empty() {
             println!("\x1b[33m  Warnings ({}):\x1b[0m", warnings.len());
             for w in &warnings {
-                println!("  \x1b[33m•\x1b[0m [{}] {}", w.path, w.message);
+                let id_suffix = match &w.node_id {
+                    Some(id) if !id.trim().is_empty() => format!(" (#{})", id.trim()),
+                    _ => String::new(),
+                };
+                println!("  \x1b[33m•\x1b[0m [{}{}] {}", w.path, id_suffix, w.message);
             }
         }
         println!("\x1b[90m  Rendered in {:.2}ms\x1b[0m\n", elapsed);

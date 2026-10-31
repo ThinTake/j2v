@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use serde_json::Value;
 
 use super::fuzzy::{find_best_match, KNOWN_ANIMATION_PRESETS, KNOWN_EASINGS};
-use super::issue::{ValidationError, ValidationSeverity};
+use super::issue::{format_node_label, ValidationError, ValidationSeverity};
 use super::pointer::JsonPointer;
 
 /// Extracts the base referenced node ID from an `until:<id>` string.
@@ -137,9 +137,14 @@ pub fn check_time_string(
     }
 
     // If none matched, report malformed time
+    let message = if node_tag.is_some() || node_id.is_some() {
+        format!("Malformed time value \"{}\" on {}", s, format_node_label(node_tag, node_id))
+    } else {
+        format!("Malformed time value \"{}\"", s)
+    };
     issues.push(ValidationError {
         path: prop_ptr.to_string(),
-        message: format!("Malformed time value \"{}\"", s),
+        message,
         severity: ValidationSeverity::Error,
         suggestion: Some("Supported time formats: \"1.5s\", \"500ms\", \"30f\", \"50%\", or \"00:02.5\".".to_string()),
         scene: scene.map(|s| s.to_string()),
@@ -207,8 +212,8 @@ fn check_word_ref_target(
         Some(tag) => issues.push(ValidationError {
             path: prop_ptr,
             message: format!(
-                "Word-level anchor '@word:' targets '{}' (<{}>), but word anchors only apply to <narrator> nodes",
-                target, tag
+                "Word-level anchor '@word:' in {} targets '{}' (<{}>), but word anchors only apply to <narrator> nodes",
+                format_node_label(Some(node_tag), node_id), target, tag
             ),
             severity: ValidationSeverity::Error,
             suggestion: Some(
@@ -427,6 +432,7 @@ pub fn validate_scene_timeline_and_refs(
 
     // 2. Validate timing and relative references for each node
     for node in &collected {
+        let node_label = format_node_label(Some(node.tag), node.id);
         let obj = match node.val.as_object() {
             Some(o) => o,
             None => continue,
@@ -447,7 +453,7 @@ pub fn validate_scene_timeline_and_refs(
 
                     issues.push(ValidationError {
                         path: start_ptr.clone(),
-                        message: format!("Unknown reference '{}' in 'start' time", ref_id),
+                        message: format!("Unknown reference '{}' in 'start' time of {}", ref_id, node_label),
                         severity: ValidationSeverity::Error,
                         suggestion,
                         scene: Some(scene_id.to_string()),
@@ -484,7 +490,7 @@ pub fn validate_scene_timeline_and_refs(
 
                     issues.push(ValidationError {
                         path: dur_ptr.clone(),
-                        message: format!("Unknown target node '{}' in duration '{}'", until_id, dur_str),
+                        message: format!("Unknown target node '{}' in duration '{}' of {}", until_id, dur_str, node_label),
                         severity: ValidationSeverity::Error,
                         suggestion,
                         scene: Some(scene_id.to_string()),
@@ -530,7 +536,7 @@ pub fn validate_scene_timeline_and_refs(
 
                     issues.push(ValidationError {
                         path: trigger_ptr.clone(),
-                        message: format!("Unknown node ID '{}' in triggerBy", target_id),
+                        message: format!("Unknown node ID '{}' in triggerBy of {}", target_id, node_label),
                         severity: ValidationSeverity::Error,
                         suggestion,
                         scene: Some(scene_id.to_string()),
@@ -587,7 +593,7 @@ pub fn validate_scene_timeline_and_refs(
 
                         issues.push(ValidationError {
                             path: format!("{}/preset", anim_ptr),
-                            message: format!("Unknown animation preset '{}'", preset),
+                            message: format!("Unknown animation preset '{}' on {}", preset, node_label),
                             severity: ValidationSeverity::Warning,
                             suggestion,
                             scene: Some(scene_id.to_string()),
@@ -601,7 +607,7 @@ pub fn validate_scene_timeline_and_refs(
                     if preset == "typing" && node.tag != "rich-code" {
                         issues.push(ValidationError {
                             path: format!("{}/preset", anim_ptr),
-                            message: format!("Preset 'typing' is only supported on <rich-code> nodes; on <{}> it is inert", node.tag),
+                            message: format!("Preset 'typing' is only supported on <rich-code> nodes; on {} it is inert", node_label),
                             severity: ValidationSeverity::Warning,
                             suggestion: Some("Use 'typewriter' for text wipe animations on typography nodes.".to_string()),
                             scene: Some(scene_id.to_string()),
@@ -622,7 +628,7 @@ pub fn validate_scene_timeline_and_refs(
 
                         issues.push(ValidationError {
                             path: format!("{}/easing", anim_ptr),
-                            message: format!("Unknown easing curve '{}'", easing),
+                            message: format!("Unknown easing curve '{}' on {}", easing, node_label),
                             severity: ValidationSeverity::Warning,
                             suggestion,
                             scene: Some(scene_id.to_string()),

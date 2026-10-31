@@ -1,7 +1,7 @@
 use serde_json::Value;
 
 use super::fuzzy::{find_best_match, KNOWN_CSS_PROPERTIES, KNOWN_TAGS};
-use super::issue::{ValidationError, ValidationSeverity};
+use super::issue::{format_node_label, ValidationError, ValidationSeverity};
 use super::pointer::JsonPointer;
 use super::style::validate_style_object;
 
@@ -62,25 +62,32 @@ pub fn validate_node(
         }
     };
 
+    let node_id = node_obj.get("id").and_then(|v| v.as_str());
+
     // 1. Tag validation
     let tag = match node_obj.get("tag").and_then(|v| v.as_str()) {
         Some(t) => t.trim(),
         None => {
+            let message = if let Some(id) = node_id.filter(|s| !s.trim().is_empty()) {
+                format!("Missing required property 'tag' on node '#{}'", id.trim())
+            } else {
+                "Missing required property 'tag' on node".to_string()
+            };
             issues.push(ValidationError {
                 path: ptr.join("tag"),
-                message: "Missing required property 'tag' on node".to_string(),
+                message,
                 severity: ValidationSeverity::Error,
                 suggestion: Some("Add a valid node tag (e.g., \"tag\": \"div\", \"tag\": \"p\", \"tag\": \"h1\", \"tag\": \"video\")".to_string()),
                 scene: scene.map(|s| s.to_string()),
                 scene_index,
-                node_id: None,
+                node_id: node_id.map(|s| s.to_string()),
                 node_tag: None,
             });
             return;
         }
     };
 
-    let node_id = node_obj.get("id").and_then(|v| v.as_str());
+    let node_label = format_node_label(Some(tag), node_id);
 
     // Check if tag is known
     if !KNOWN_TAGS.contains(&tag) {
@@ -90,9 +97,15 @@ pub fn validate_node(
             Some("Check documentation for supported J2V node tags.".to_string())
         };
 
+        let message = if let Some(id) = node_id.filter(|s| !s.trim().is_empty()) {
+            format!("Unknown node tag '<{}>' on node '#{}'", tag, id.trim())
+        } else {
+            format!("Unknown node tag '<{}>'", tag)
+        };
+
         issues.push(ValidationError {
             path: ptr.join("tag"),
-            message: format!("Unknown node tag '<{}>'", tag),
+            message,
             severity: ValidationSeverity::Warning,
             suggestion,
             scene: scene.map(|s| s.to_string()),
@@ -114,7 +127,7 @@ pub fn validate_node(
         if COMMON_MISPLACED_ATTRS.contains(&key.as_str()) {
             issues.push(ValidationError {
                 path: key_ptr,
-                message: format!("Attribute '{}' found at node root instead of inside 'attrs'", key),
+                message: format!("Attribute '{}' found at root of {} instead of inside 'attrs'", key, node_label),
                 severity: ValidationSeverity::Error,
                 suggestion: Some(format!("Move '{}' into the 'attrs' object: \"attrs\": {{\"{}\": ...}}", key, key)),
                 scene: scene.map(|s| s.to_string()),
@@ -129,7 +142,7 @@ pub fn validate_node(
         if KNOWN_CSS_PROPERTIES.contains(&key.as_str()) || key.contains('-') {
             issues.push(ValidationError {
                 path: key_ptr,
-                message: format!("Style property '{}' found at node root instead of inside 'style'", key),
+                message: format!("Style property '{}' found at root of {} instead of inside 'style'", key, node_label),
                 severity: ValidationSeverity::Error,
                 suggestion: Some(format!("Move '{}' into the 'style' object: \"style\": {{\"{}\": ...}}", key, key)),
                 scene: scene.map(|s| s.to_string()),
@@ -143,7 +156,7 @@ pub fn validate_node(
         if tag == "col" && key == "span" {
             issues.push(ValidationError {
                 path: key_ptr,
-                message: "Property 'span' on <col> is inert in the native engine; column spanning should be configured via 'attrs.colspan' on table cells (<th> / <td>)".to_string(),
+                message: format!("Property 'span' on {} is inert in the native engine; column spanning should be configured via 'attrs.colspan' on table cells (<th> / <td>)", node_label),
                 severity: ValidationSeverity::Warning,
                 suggestion: Some("Use 'colspan' on cell elements instead or define individual <col> entries for each column.".to_string()),
                 scene: scene.map(|s| s.to_string()),
@@ -157,7 +170,7 @@ pub fn validate_node(
         // General unrecognized key
         issues.push(ValidationError {
             path: key_ptr,
-            message: format!("Unrecognized property '{}' on <{}> node", key, tag),
+            message: format!("Unrecognized property '{}' on {} node", key, node_label),
             severity: ValidationSeverity::Warning,
             suggestion: Some("Custom node-specific properties must be placed inside 'attrs'.".to_string()),
             scene: scene.map(|s| s.to_string()),
@@ -178,7 +191,7 @@ pub fn validate_node(
             if !has_src {
                 issues.push(ValidationError {
                     path: ptr.join("attrs"),
-                    message: format!("Missing required attribute 'src' for <{}> node", tag),
+                    message: format!("Missing required attribute 'src' for {} node", node_label),
                     severity: ValidationSeverity::Error,
                     suggestion: Some(format!("Add 'attrs.src' with the file path or URL to the asset: \"attrs\": {{\"src\": \"assets/sample.{}\"}}", if tag == "video" { "mp4" } else { "png" })),
                     scene: scene.map(|s| s.to_string()),
@@ -193,7 +206,7 @@ pub fn validate_node(
             if !has_src {
                 issues.push(ValidationError {
                     path: ptr.join("attrs"),
-                    message: "Missing required attribute 'src' for <audio> node".to_string(),
+                    message: format!("Missing required attribute 'src' for {} node", node_label),
                     severity: ValidationSeverity::Error,
                     suggestion: Some("Add 'attrs.src' with the audio file path: \"attrs\": {\"src\": \"audio/track.mp3\"}".to_string()),
                     scene: scene.map(|s| s.to_string()),
@@ -209,7 +222,7 @@ pub fn validate_node(
             if !has_value {
                 issues.push(ValidationError {
                     path: ptr.join("attrs"),
-                    message: "Missing required attribute 'text' for <qrcode> node".to_string(),
+                    message: format!("Missing required attribute 'text' for {} node", node_label),
                     severity: ValidationSeverity::Error,
                     suggestion: Some("Add 'attrs.text' with the text or URL to encode: \"attrs\": {\"text\": \"https://example.com\"}".to_string()),
                     scene: scene.map(|s| s.to_string()),
@@ -234,7 +247,7 @@ pub fn validate_node(
             if !has_equation {
                 issues.push(ValidationError {
                     path: ptr.to_rfc6902(),
-                    message: format!("Missing mathematical equation for <{}> node", tag),
+                    message: format!("Missing mathematical equation for {} node", node_label),
                     severity: ValidationSeverity::Error,
                     suggestion: Some("Provide equation text via 'attrs.math', 'attrs.formula', 'attrs.code', or 'content': \"attrs\": {\"math\": \"E = m c^2\"}".to_string()),
                     scene: scene.map(|s| s.to_string()),
@@ -310,7 +323,7 @@ pub fn validate_node(
             if !has_def {
                 issues.push(ValidationError {
                     path: ptr.join("attrs"),
-                    message: "Missing 3D scene definition for <3d> node".to_string(),
+                    message: format!("Missing 3D scene definition for {} node", node_label),
                     severity: ValidationSeverity::Warning,
                     suggestion: Some("Add 'attrs.src' (or 'attrs.gltf'), 'attrs.scene', 'attrs.primitive', or 'attrs.objects' with 3D model or shape parameters.".to_string()),
                     scene: scene.map(|s| s.to_string()),
@@ -327,7 +340,7 @@ pub fn validate_node(
             if !has_code {
                 issues.push(ValidationError {
                     path: ptr.to_rfc6902(),
-                    message: format!("Missing code content for <{}> node", tag),
+                    message: format!("Missing code content for {} node", node_label),
                     severity: ValidationSeverity::Error,
                     suggestion: Some("Provide code content via 'attrs.code', 'attrs.codeSteps', or 'content'.".to_string()),
                     scene: scene.map(|s| s.to_string()),
@@ -350,7 +363,7 @@ pub fn validate_node(
             if !has_text && !has_src {
                 issues.push(ValidationError {
                     path: ptr.to_rfc6902(),
-                    message: "Missing text or audio source for <narrator> node".to_string(),
+                    message: format!("Missing text or audio source for {} node", node_label),
                     severity: ValidationSeverity::Error,
                     suggestion: Some("Provide 'attrs.text' (or node content) with speech script, or 'attrs.src' with audio file path.".to_string()),
                     scene: scene.map(|s| s.to_string()),
@@ -364,7 +377,7 @@ pub fn validate_node(
                     if pace < 0.1 || pace > 5.0 {
                         issues.push(ValidationError {
                             path: format!("{}/attrs/pace", ptr.to_rfc6902()),
-                            message: format!("Narrator pace {} out of range [0.1, 5.0]", pace),
+                            message: format!("Narrator pace {} out of range [0.1, 5.0] on {}", pace, node_label),
                             severity: ValidationSeverity::Warning,
                             suggestion: Some("Keep pace within normal speech range 0.5 to 2.0 (1.0 is normal).".to_string()),
                             scene: scene.map(|s| s.to_string()),
@@ -378,7 +391,7 @@ pub fn validate_node(
                     if pitch < -1.0 || pitch > 1.0 {
                         issues.push(ValidationError {
                             path: format!("{}/attrs/pitch", ptr.to_rfc6902()),
-                            message: format!("Narrator pitch {} out of recommended range [-1.0, 1.0]", pitch),
+                            message: format!("Narrator pitch {} out of recommended range [-1.0, 1.0] on {}", pitch, node_label),
                             severity: ValidationSeverity::Warning,
                             suggestion: Some("Keep pitch adjustment within [-0.5, 0.5].".to_string()),
                             scene: scene.map(|s| s.to_string()),
@@ -394,7 +407,7 @@ pub fn validate_node(
             if attrs.and_then(|a| a.get("src")).is_some() && attrs.and_then(|a| a.get("data")).is_none() {
                 issues.push(ValidationError {
                     path: format!("{}/attrs/src", ptr.to_rfc6902()),
-                    message: "<chart> attrs.src is not supported in the native engine".to_string(),
+                    message: format!("{} attrs.src is not supported in the native engine", node_label),
                     severity: ValidationSeverity::Warning,
                     suggestion: Some("Provide chart series inline using 'attrs.data': [{ label, value }, ...].".to_string()),
                     scene: scene.map(|s| s.to_string()),
@@ -411,7 +424,7 @@ pub fn validate_node(
                         if !matches!(ch_tag, "tr" | "thead" | "tbody" | "tfoot" | "caption" | "colgroup" | "col") {
                             issues.push(ValidationError {
                                 path: format!("{}/children/{}", ptr.to_rfc6902(), c_idx),
-                                message: format!("Direct children of <table> must be <tr>, <thead>, <tbody>, <tfoot>, <caption>, <colgroup>, or <col>, but found <{}>", ch_tag),
+                                message: format!("Direct children of {} must be <tr>, <thead>, <tbody>, <tfoot>, <caption>, <colgroup>, or <col>, but found <{}>", node_label, ch_tag),
                                 severity: ValidationSeverity::Warning,
                                 suggestion: Some("Place row and section content inside <tr> rows or table sections.".to_string()),
                                 scene: scene.map(|s| s.to_string()),
@@ -429,7 +442,7 @@ pub fn validate_node(
                 if a.contains_key("span") {
                     issues.push(ValidationError {
                         path: ptr.join("attrs/span"),
-                        message: "Property 'span' on <col> is inert in the native engine; column spanning should be configured via 'attrs.colspan' on table cells (<th> / <td>)".to_string(),
+                        message: format!("Property 'span' on {} is inert in the native engine; column spanning should be configured via 'attrs.colspan' on table cells (<th> / <td>)", node_label),
                         severity: ValidationSeverity::Warning,
                         suggestion: Some("Use 'colspan' on cell elements instead or define individual <col> entries for each column.".to_string()),
                         scene: scene.map(|s| s.to_string()),
@@ -447,7 +460,7 @@ pub fn validate_node(
                         if ch_tag != "th" && ch_tag != "td" {
                             issues.push(ValidationError {
                                 path: format!("{}/children/{}", ptr.to_rfc6902(), c_idx),
-                                message: format!("Direct children of <tr> must be <th> or <td> cells, but found <{}>", ch_tag),
+                                message: format!("Direct children of {} must be <th> or <td> cells, but found <{}>", node_label, ch_tag),
                                 severity: ValidationSeverity::Warning,
                                 suggestion: Some("Wrap contents inside <td>...</td> or <th>...</th>.".to_string()),
                                 scene: scene.map(|s| s.to_string()),
@@ -464,7 +477,7 @@ pub fn validate_node(
             if content.is_some() {
                 issues.push(ValidationError {
                     path: ptr.join("content"),
-                    message: "<particles> is canvas-rendered and cannot have content.".to_string(),
+                    message: format!("{} is canvas-rendered and cannot have content.", node_label),
                     severity: ValidationSeverity::Error,
                     suggestion: Some("Remove 'content' from <particles>.".to_string()),
                     scene: scene.map(|s| s.to_string()),
@@ -476,7 +489,7 @@ pub fn validate_node(
             if children.map(|c| !c.is_empty()).unwrap_or(false) {
                 issues.push(ValidationError {
                     path: ptr.join("children"),
-                    message: "<particles> is canvas-rendered and cannot have children.".to_string(),
+                    message: format!("{} is canvas-rendered and cannot have children.", node_label),
                     severity: ValidationSeverity::Error,
                     suggestion: Some("Remove 'children' from <particles>.".to_string()),
                     scene: scene.map(|s| s.to_string()),
@@ -526,7 +539,7 @@ pub fn validate_node(
             if content.is_some() {
                 issues.push(ValidationError {
                     path: ptr.join("content"),
-                    message: "<terminal> renders its own screen and cannot have content.".to_string(),
+                    message: format!("{} renders its own screen and cannot have content.", node_label),
                     severity: ValidationSeverity::Error,
                     suggestion: Some("Remove 'content' from <terminal>.".to_string()),
                     scene: scene.map(|s| s.to_string()),
@@ -538,7 +551,7 @@ pub fn validate_node(
             if children.map(|c| !c.is_empty()).unwrap_or(false) {
                 issues.push(ValidationError {
                     path: ptr.join("children"),
-                    message: "<terminal> renders its own screen and cannot have children.".to_string(),
+                    message: format!("{} renders its own screen and cannot have children.", node_label),
                     severity: ValidationSeverity::Error,
                     suggestion: Some("Remove 'children' from <terminal>.".to_string()),
                     scene: scene.map(|s| s.to_string()),
@@ -554,7 +567,7 @@ pub fn validate_node(
             if !has_src && !has_events && !has_commands {
                 issues.push(ValidationError {
                     path: ptr.join("attrs"),
-                    message: "<terminal> needs at least one of attrs.src (.cast file), attrs.events (inline [time, code, data] tuples), or attrs.commands (scripted [{ cmd, output }]).".to_string(),
+                    message: format!("{} needs at least one of attrs.src (.cast file), attrs.events (inline [time, code, data] tuples), or attrs.commands (scripted [{{ cmd, output }}]).", node_label),
                     severity: ValidationSeverity::Error,
                     suggestion: Some("Add 'attrs.commands' with scripted commands, 'attrs.events' with asciicast tuples, or 'attrs.src' with a .cast URL.".to_string()),
                     scene: scene.map(|s| s.to_string()),
@@ -569,7 +582,7 @@ pub fn validate_node(
                     if cmd_str.map(|s| s.is_empty()).unwrap_or(true) {
                         issues.push(ValidationError {
                             path: format!("{}/commands/{}/cmd", ptr.join("attrs"), c_i),
-                            message: "Each command in <terminal> needs a non-empty 'cmd' string.".to_string(),
+                            message: format!("Each command in {} needs a non-empty 'cmd' string.", node_label),
                             severity: ValidationSeverity::Error,
                             suggestion: Some("Add \"cmd\": \"git status\" to the command object.".to_string()),
                             scene: scene.map(|s| s.to_string()),
@@ -589,7 +602,7 @@ pub fn validate_node(
         if !c.trim().is_empty() && !ch.is_empty() {
             issues.push(ValidationError {
                 path: ptr.to_rfc6902(),
-                message: format!("Node <{}> specifies both 'content' and 'children'", tag),
+                message: format!("Node {} specifies both 'content' and 'children'", node_label),
                 severity: ValidationSeverity::Warning,
                 suggestion: Some("Remove 'content' or 'children' to eliminate ambiguity. When both are present, 'children' take precedence.".to_string()),
                 scene: scene.map(|s| s.to_string()),

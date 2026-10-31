@@ -1,7 +1,7 @@
 use serde_json::Value;
 
 use super::fuzzy::{find_best_match, kebab_to_camel, KNOWN_CSS_PROPERTIES};
-use super::issue::{ValidationError, ValidationSeverity};
+use super::issue::{format_node_label, ValidationError, ValidationSeverity};
 use super::pointer::JsonPointer;
 
 const UNSUPPORTED_UNITS: &[&str] = &[
@@ -17,6 +17,8 @@ pub fn validate_style_object(
     node_tag: Option<&str>,
     issues: &mut Vec<ValidationError>,
 ) {
+    let node_label = format_node_label(node_tag, node_id);
+
     let map = match style_val.as_object() {
         Some(m) => m,
         None => {
@@ -32,7 +34,7 @@ pub fn validate_style_object(
             }
             issues.push(ValidationError {
                 path: ptr.to_rfc6902(),
-                message: "Expected 'style' to be a JSON object of CSS properties or a CSS declaration string".to_string(),
+                message: format!("Expected 'style' on {} to be a JSON object of CSS properties or a CSS declaration string", node_label),
                 severity: ValidationSeverity::Error,
                 suggestion: Some("Provide style as an object: {\"style\": {\"fontSize\": 24, \"color\": \"#ffffff\"}} or string: {\"style\": \"font-size: 24px; color: #fff\"}".to_string()),
                 scene: scene.map(|s| s.to_string()),
@@ -52,7 +54,7 @@ pub fn validate_style_object(
             let camel = kebab_to_camel(key);
             issues.push(ValidationError {
                 path: prop_ptr.clone(),
-                message: format!("Style property '{}' should be camelCase", key),
+                message: format!("Style property '{}' on {} should be camelCase", key, node_label),
                 severity: ValidationSeverity::Error,
                 suggestion: Some(format!("Rename property to '{}'. J2V styles require camelCase naming.", camel)),
                 scene: scene.map(|s| s.to_string()),
@@ -72,7 +74,7 @@ const IGNORED_OR_UNSUPPORTED_CSS_PROPERTIES: &[(&str, &str)] = &[
         if let Some((_, reason)) = IGNORED_OR_UNSUPPORTED_CSS_PROPERTIES.iter().find(|(p, _)| *p == key.as_str()) {
             issues.push(ValidationError {
                 path: prop_ptr.clone(),
-                message: format!("Style property '{}' is not supported by the native engine", key),
+                message: format!("Style property '{}' on {} is not supported by the native engine", key, node_label),
                 severity: ValidationSeverity::Warning,
                 suggestion: Some(reason.to_string()),
                 scene: scene.map(|s| s.to_string()),
@@ -89,7 +91,7 @@ const IGNORED_OR_UNSUPPORTED_CSS_PROPERTIES: &[(&str, &str)] = &[
 
             issues.push(ValidationError {
                 path: prop_ptr.clone(),
-                message: format!("Unrecognized style property '{}'", key),
+                message: format!("Unrecognized style property '{}' on {}", key, node_label),
                 severity: ValidationSeverity::Warning,
                 suggestion,
                 scene: scene.map(|s| s.to_string()),
@@ -103,7 +105,7 @@ const IGNORED_OR_UNSUPPORTED_CSS_PROPERTIES: &[(&str, &str)] = &[
         if key == "transform" && val.is_object() {
             issues.push(ValidationError {
                 path: prop_ptr.clone(),
-                message: "Shorthand transform object is not supported".to_string(),
+                message: format!("Shorthand transform object on {} is not supported", node_label),
                 severity: ValidationSeverity::Error,
                 suggestion: Some("Use a single CSS transform string: \"transform\": \"translateX(100px) scale(1.2)\"".to_string()),
                 scene: scene.map(|s| s.to_string()),
@@ -150,6 +152,7 @@ fn validate_style_string(
     if s.trim().is_empty() {
         return;
     }
+    let node_label = format_node_label(node_tag, node_id);
     let mut any_decl = false;
     for decl in split_declarations(s) {
         let decl = decl.trim();
@@ -160,7 +163,7 @@ fn validate_style_string(
             issues.push(ValidationError {
                 path: ptr.to_rfc6902(),
                 message: format!(
-                    "Style string declaration '{decl}' has no ':' separator (expected 'prop: value')"
+                    "Style string declaration '{decl}' on {node_label} has no ':' separator (expected 'prop: value')"
                 ),
                 severity: ValidationSeverity::Error,
                 suggestion: Some(
@@ -194,7 +197,7 @@ fn validate_style_string(
             };
             issues.push(ValidationError {
                 path: prop_ptr.clone(),
-                message: format!("Unrecognized style property '{}'", name),
+                message: format!("Unrecognized style property '{}' on {}", name, node_label),
                 severity: ValidationSeverity::Warning,
                 suggestion,
                 scene: scene.map(|s| s.to_string()),
@@ -222,7 +225,7 @@ fn validate_style_string(
         issues.push(ValidationError {
             path: ptr.to_rfc6902(),
             message: format!(
-                "Style string '{s}' has no declarations (expected 'prop: value; ...')"
+                "Style string '{s}' on {node_label} has no declarations (expected 'prop: value; ...')"
             ),
             severity: ValidationSeverity::Error,
             suggestion: Some(
@@ -249,12 +252,18 @@ fn check_unsupported_units(
     issues: &mut Vec<ValidationError>,
 ) {
     let s_trimmed = s.trim();
+    let node_label = format_node_label(node_tag, node_id);
     for unit in UNSUPPORTED_UNITS {
         if let Some(num_str) = s_trimmed.strip_suffix(unit) {
             if num_str.trim().parse::<f64>().is_ok() {
+                let message = if node_tag.is_some() || node_id.is_some() {
+                    format!("Unsupported CSS unit '{}' in value \"{}\" on {}", unit, s, node_label)
+                } else {
+                    format!("Unsupported CSS unit '{}' in value \"{}\"", unit, s)
+                };
                 issues.push(ValidationError {
                     path: prop_path.to_string(),
-                    message: format!("Unsupported CSS unit '{}' in value \"{}\"", unit, s),
+                    message,
                     severity: ValidationSeverity::Error,
                     suggestion: Some(format!("Unit '{}' cannot be resolved by the layout engine. Use px (e.g. \"32px\" or 32), percentage (e.g. \"50%\"), or a supported relative unit (em, rem, vh, vw, vmin, vmax).", unit)),
                     scene: scene.map(|s| s.to_string()),

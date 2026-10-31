@@ -587,3 +587,124 @@ fn test_invalid_overlay_node_reports_error() {
     assert!(!report.success);
     assert!(report.errors.iter().any(|e| e.path == "/overlays/0/src"));
 }
+
+#[test]
+fn test_node_id_in_errors_and_warnings() {
+    let project = json!({
+        "meta": { "title": "Test", "width": 1920, "height": 1080, "fps": 30 },
+        "scenes": [
+            {
+                "id": "scene-1",
+                "duration": "5s",
+                "nodes": [
+                    {
+                        "tag": "img",
+                        "id": "hero-avatar",
+                        // Missing attrs.src
+                        "attrs": {}
+                    },
+                    {
+                        "tag": "div",
+                        "id": "banner-box",
+                        "extraProp": "invalid", // Warning
+                        "style": {
+                            "unknownProp": "test" // Warning
+                        }
+                    }
+                ]
+            }
+        ]
+    });
+
+    let report = validate_project_value(&project);
+    assert!(!report.success);
+
+    // Verify error has node_id and <tag#id> in message
+    let img_err = report.errors.iter().find(|e| e.path == "/scenes/0/nodes/0/attrs");
+    assert!(img_err.is_some());
+    let err = img_err.unwrap();
+    assert_eq!(err.node_id.as_deref(), Some("hero-avatar"));
+    assert_eq!(err.node_tag.as_deref(), Some("img"));
+    assert!(err.message.contains("<img#hero-avatar>"), "Actual message: {}", err.message);
+
+    // Verify warnings have node_id and <tag#id> in message
+    let extra_prop_warn = report.warnings.iter().find(|w| w.path == "/scenes/0/nodes/1/extraProp");
+    assert!(extra_prop_warn.is_some());
+    let warn = extra_prop_warn.unwrap();
+    assert_eq!(warn.node_id.as_deref(), Some("banner-box"));
+    assert_eq!(warn.node_tag.as_deref(), Some("div"));
+    assert!(warn.message.contains("<div#banner-box>"), "Actual message: {}", warn.message);
+
+    let style_warn = report.warnings.iter().find(|w| w.path == "/scenes/0/nodes/1/style/unknownProp");
+    assert!(style_warn.is_some());
+    let sw = style_warn.unwrap();
+    assert_eq!(sw.node_id.as_deref(), Some("banner-box"));
+    assert_eq!(sw.node_tag.as_deref(), Some("div"));
+    assert!(sw.message.contains("<div#banner-box>"), "Actual message: {}", sw.message);
+}
+
+#[test]
+fn test_tagless_node_with_id_reports_node_id() {
+    let project = json!({
+        "scenes": [
+            {
+                "id": "scene-1",
+                "nodes": [
+                    {
+                        "id": "orphan-box"
+                        // Missing "tag"
+                    }
+                ]
+            }
+        ]
+    });
+
+    let report = validate_project_value(&project);
+    assert!(!report.success);
+
+    let tag_err = report.errors.iter().find(|e| e.path == "/scenes/0/nodes/0/tag");
+    assert!(tag_err.is_some());
+    let err = tag_err.unwrap();
+    assert_eq!(err.node_id.as_deref(), Some("orphan-box"));
+    assert_eq!(err.node_tag, None);
+    assert!(err.message.contains("#orphan-box"), "Actual message: {}", err.message);
+}
+
+#[test]
+fn test_style_error_reports_node_id_and_label() {
+    let project = json!({
+        "scenes": [
+            {
+                "id": "scene-1",
+                "nodes": [
+                    {
+                        "tag": "h1",
+                        "id": "headline",
+                        "style": {
+                            "font-size": "32px",
+                            "lineHeight": "10ch"
+                        }
+                    }
+                ]
+            }
+        ]
+    });
+
+    let report = validate_project_value(&project);
+    assert!(!report.success);
+
+    let kebab_err = report.errors.iter().find(|e| e.path == "/scenes/0/nodes/0/style/font-size");
+    assert!(kebab_err.is_some());
+    let k_err = kebab_err.unwrap();
+    assert_eq!(k_err.node_id.as_deref(), Some("headline"));
+    assert_eq!(k_err.node_tag.as_deref(), Some("h1"));
+    assert!(k_err.message.contains("<h1#headline>"), "Actual message: {}", k_err.message);
+
+    let unit_err = report.errors.iter().find(|e| e.path == "/scenes/0/nodes/0/style/lineHeight");
+    assert!(unit_err.is_some());
+    let u_err = unit_err.unwrap();
+    assert_eq!(u_err.node_id.as_deref(), Some("headline"));
+    assert_eq!(u_err.node_tag.as_deref(), Some("h1"));
+    assert!(u_err.message.contains("<h1#headline>"), "Actual message: {}", u_err.message);
+}
+
