@@ -45,11 +45,11 @@
 ## Critical Layout & Timing Rules
 
 1. **`attrs.duration` vs. Node `duration` (Never Let Counters Vanish!)**:
-   - On `<counter>` and `<progress>`, **node-level `"duration"`** controls how long the element stays mounted on screen (always set `"duration": "until:voice@end + 0.5s"`).
+   - On `counter` and `progress`, **node-level `"duration"`** controls how long the element stays mounted on screen (always set `"duration": "until:voice@end + 0.5s"`).
    - **`attrs.duration`** (inside `"attrs": {"from": 0, "to": 159, "duration": "1.2s"}`) controls the 1.2s count-up/fill animation, after which the final number holds steady!
 2. **NEVER LEAVE DOCK CARDS HALF-BLANK WAITING FOR A COUNTER**:
-   - If a KPI card or bottom dock card mounts at `0s`, **do NOT set `triggerBy: "voice@word:late_word"` on the inner `<counter>` alone** (that leaves the card showing a label next to an empty blank space for 6 seconds!).
-   - Either mount both the card and its `<counter>` at `0s` and use `animations[]` (`opacity: 0.35 → 1.0, transform: "scale(0.95) → scale(1.02)"`) on the card wrapper at `voice@word:late_word`, OR trigger both the card and its counter together!
+   - If a KPI card or bottom dock card mounts at `0s`, **do NOT set `triggerBy: "voice@word:late_word"` on the inner `counter` alone** (that leaves the card showing a label next to an empty blank space for 6 seconds!).
+   - Either mount both the card and its `counter` at `0s` and use `animations[]` (`opacity: 0.35 → 1.0, transform: "scale(0.95) → scale(1.02)"`) on the card wrapper at `voice@word:late_word`, OR trigger both the card and its counter together!
 3. **EXPLICIT CHART COLORS (`textColor`, `valueColor`, `gridColor`)**:
-   - Always pass `"textColor"`, `"valueColor"`, and `"gridColor"` in `<chart>` `attrs` to match your scene's light or dark surface palette.
-4. **TABULAR FIGURES**: Always include `"fontVariantNumeric": "tabular-nums"` on `<counter>` and KPI values.
+   - Always pass `"textColor"`, `"valueColor"`, and `"gridColor"` in `chart` `attrs` to match your scene's light or dark surface palette.
+4. **TABULAR FIGURES**: Always include `"fontVariantNumeric": "tabular-nums"` on `counter` and KPI values.

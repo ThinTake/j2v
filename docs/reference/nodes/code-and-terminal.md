@@ -1,18 +1,18 @@
 # Code & Terminal Nodes Reference
 
-J2V includes two native developer presentation nodes: `<rich-code>` (a syntax-highlighted code editor with inline control directives, animated scrolling, humanized typing, and AST token morphing) and `<terminal>` (a high-performance VT100/XTerm emulator supporting scripted command entry, asciicast `.cast` replay, and ANSI truecolor formatting).
+J2V includes two native developer presentation nodes: `rich-code` (a syntax-highlighted code editor with inline control directives, animated scrolling, humanized typing, and AST token morphing) and `terminal` (a high-performance VT100/XTerm emulator supporting scripted command entry, asciicast `.cast` replay, and ANSI truecolor formatting).
 
 Both nodes utilize bundled `Noto Sans Mono` variable fonts and Google Skia vector rasterization, guaranteeing deterministic sub-millisecond frame rendering across Linux, macOS, and Windows with zero headless browser overhead.
 
 ---
 
-## 1. Rich Code Node (`<rich-code>`)
+## 1. Rich Code Node (`rich-code`)
 
-The `<rich-code>` node renders syntax-highlighted source code powered by Tree-sitter (`lumis`). It supports comment-based inline directives, line numbers, soft wrapping, animated scrolling, humanized typing reveals, and multi-step code morphs.
+The `rich-code` node renders syntax-highlighted source code powered by Tree-sitter (`lumis`). It supports comment-based inline directives, line numbers, soft wrapping, animated scrolling, humanized typing reveals, and multi-step code morphs.
 
 ### Architecture & Modes
 
-1. **Frameless by Default (`showFrame: false`)**: The node renders raw code text starting 16px below the top boundary. This allows wrapping containers (`<div>`, `<flex>`) or custom CSS gradients to provide bespoke borders, card styling, and glassmorphic backdrops.
+1. **Frameless by Default (`showFrame: false`)**: The node renders raw code text starting 16px below the top boundary. This allows wrapping containers (`div`, `flex`) or custom CSS gradients to provide bespoke borders, card styling, and glassmorphic backdrops.
 2. **Built-in Chrome (`showFrame: true`)**: Renders a macOS-style editor window with a 44px header bar, three traffic-light window controls (close, minimize, zoom), subtle divider border, and filename title.
 3. **Execution Modes**:
    - **Single Mode**: Displays a single code block provided in `content` or `attrs.code`. Supports humanized typewriter entry.
@@ -20,7 +20,7 @@ The `<rich-code>` node renders syntax-highlighted source code powered by Tree-si
 
 ---
 
-### `<rich-code>` Attribute Reference (`attrs`)
+### `rich-code` Attribute Reference (`attrs`)
 
 | Attribute | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
@@ -58,7 +58,7 @@ The `<rich-code>` node renders syntax-highlighted source code powered by Tree-si
 
 ### Inline Control Directives
 
-`<rich-code>` processes comment-based inline directives. These directives modify the presentation of specific lines or tokens, and are stripped during preprocessing before Tree-sitter parsing so they do not disrupt syntax highlighting.
+`rich-code` processes comment-based inline directives. These directives modify the presentation of specific lines or tokens, and are stripped during preprocessing before Tree-sitter parsing so they do not disrupt syntax highlighting.
 
 Directives can be added as **trailing comments** on the code line, or on a **dedicated comment line** immediately preceding the code:
 
@@ -83,9 +83,9 @@ Directives are recognized across languages:
 
 ---
 
-## 2. Terminal Node (`<terminal>`)
+## 2. Terminal Node (`terminal`)
 
-The `<terminal>` node emulates a VT100 / XTerm terminal console with native support for ANSI escapes, 24-bit truecolor, window header chrome, and smooth viewport scrollback.
+The `terminal` node emulates a VT100 / XTerm terminal console with native support for ANSI escapes, 24-bit truecolor, window header chrome, and smooth viewport scrollback.
 
 ### Terminal Modes
 
@@ -94,7 +94,7 @@ The `<terminal>` node emulates a VT100 / XTerm terminal console with native supp
 
 ---
 
-### `<terminal>` Attribute Reference (`attrs`)
+### `terminal` Attribute Reference (`attrs`)
 
 | Attribute | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
@@ -134,7 +134,7 @@ interface TerminalCommand {
 
 ### ANSI Formatting & Truecolor Guide
 
-The `<terminal>` node parses standard ANSI control sequences:
+The `terminal` node parses standard ANSI control sequences:
 
 - **16 Standard Colors**: SGR `30`–`37` (foreground) and `40`–`47` (background); bright variants `90`–`97` and `100`–`107`.
 - **256-Color Palette**: `\x1b[38;5;{color_id}m` (foreground) and `\x1b[48;5;{color_id}m` (background).
@@ -150,7 +150,7 @@ The `<terminal>` node parses standard ANSI control sequences:
 
 ### Intrinsic Dimensions & Layout
 
-Unlike dynamic text paragraphs that require HarfBuzz re-flows, `<terminal>` possesses an exact, deterministic intrinsic size:
+Unlike dynamic text paragraphs that require HarfBuzz re-flows, `terminal` possesses an exact, deterministic intrinsic size:
 
 $$\text{width} = \text{cols} \times (\text{fontSize} \times 0.6) + 32\text{px}$$
 $$\text{height} = \text{rows} \times (\text{fontSize} \times 1.35) + \text{header\_height} + 30\text{px}$$
@@ -166,7 +166,7 @@ If `style.width` is specified, the terminal fills the allocated width while pres
 
 ## 3. Complete Examples
 
-### Example 1: `<rich-code>` with Directives & Framed Chrome
+### Example 1: `rich-code` with Directives & Framed Chrome
 ```json
 {
   "tag": "rich-code",
@@ -191,7 +191,7 @@ If `style.width` is specified, the terminal fills the allocated width while pres
 }
 ```
 
-### Example 2: `<rich-code>` with Humanized Typing Reveal
+### Example 2: `rich-code` with Humanized Typing Reveal
 ```json
 {
   "tag": "rich-code",
@@ -220,7 +220,7 @@ If `style.width` is specified, the terminal fills the allocated width while pres
 }
 ```
 
-### Example 3: `<terminal>` Scripted Git Deployment Session
+### Example 3: `terminal` Scripted Git Deployment Session
 ```json
 {
   "tag": "terminal",
@@ -258,7 +258,7 @@ If `style.width` is specified, the terminal fills the allocated width while pres
 }
 ```
 
-### Example 4: `<terminal>` Asciicast Event Stream Replay
+### Example 4: `terminal` Asciicast Event Stream Replay
 ```json
 {
   "tag": "terminal",

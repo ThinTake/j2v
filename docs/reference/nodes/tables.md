@@ -10,16 +10,16 @@ The table subsystem consists of 10 structural tags:
 
 | Tag | Intended Role | Key Styling & Attributes | Children |
 | :--- | :--- | :--- | :--- |
-| `<table>` | Root table grid container | `width`, `height`, `tableLayout`, `borderCollapse`, `borderSpacing`, `captionSide` | `caption`, `colgroup`, `col`, `thead`, `tbody`, `tfoot`, `tr` |
-| `<caption>` | Table header or footer label | `captionSide`, `textAlign`, `padding`, typography | Text content |
-| `<colgroup>` | Column grouping container | `style.width` | `<col>` |
-| `<col>` | Column definition track | `style.width` | None (leaf node) |
-| `<thead>` | Table header row group | Background, border, typography cascade | `<tr>` |
-| `<tbody>` | Table body row group | Background, border, zebra-striping | `<tr>` |
-| `<tfoot>` | Table footer/summary row group | Background, border, typography cascade | `<tr>` |
-| `<tr>` | Table row container | `height`, `backgroundColor`, `animationIn`, `start`, `end` | `<th>`, `<td>` |
-| `<th>` | Header cell | `attrs.colspan`, `attrs.rowspan`, `padding`, `textAlign` | Inline `content`, child blocks |
-| `<td>` | Data cell | `attrs.colspan`, `attrs.rowspan`, `padding`, `textAlign` | Inline `content`, child blocks |
+| `table` | Root table grid container | `width`, `height`, `tableLayout`, `borderCollapse`, `borderSpacing`, `captionSide` | `caption`, `colgroup`, `col`, `thead`, `tbody`, `tfoot`, `tr` |
+| `caption` | Table header or footer label | `captionSide`, `textAlign`, `padding`, typography | Text content |
+| `colgroup` | Column grouping container | `style.width` | `col` |
+| `col` | Column definition track | `style.width` | None (leaf node) |
+| `thead` | Table header row group | Background, border, typography cascade | `tr` |
+| `tbody` | Table body row group | Background, border, zebra-striping | `tr` |
+| `tfoot` | Table footer/summary row group | Background, border, typography cascade | `tr` |
+| `tr` | Table row container | `height`, `backgroundColor`, `animationIn`, `start`, `end` | `th`, `td` |
+| `th` | Header cell | `attrs.colspan`, `attrs.rowspan`, `padding`, `textAlign` | Inline `content`, child blocks |
+| `td` | Data cell | `attrs.colspan`, `attrs.rowspan`, `padding`, `textAlign` | Inline `content`, child blocks |
 
 ---
 
@@ -31,7 +31,7 @@ The native table layout algorithm operates in sequential geometric passes:
 [Row & Cell Parsing] ➔ [Grid Matrix Mapping] ➔ [Column Sizing Pass] ➔ [Row Height Pass] ➔ [Cell Rasterization]
 ```
 
-1. **Section Grouping**: `thead` rows are positioned first, followed by `tbody` rows, and finally `tfoot` rows, regardless of their authored order in the JSON tree. Direct `<tr>` children under `<table>` are treated as implicit `<tbody>` rows.
+1. **Section Grouping**: `thead` rows are positioned first, followed by `tbody` rows, and finally `tfoot` rows, regardless of their authored order in the JSON tree. Direct `tr` children under `table` are treated as implicit `tbody` rows.
 2. **Matrix Slot Occupancy**: Cells are mapped into a 2D occupancy matrix from left to right. Cells with `attrs.colspan > 1` occupy multiple adjacent column slots. Cells with `attrs.rowspan > 1` reserve their column slot across subsequent rows.
 3. **Dynamic Staggered Height**: Rows with a future `start` timestamp do not occupy grid space. As rows activate over time, the table expands dynamically without leaving empty vertical gaps.
 
@@ -61,7 +61,7 @@ Auto sizing computes optimal column widths from the natural shaped metrics of ce
    - **`min-content`**: Width of the longest unbroken word (the minimum width the column cannot shrink past).
    - **`max-content`**: Width of the entire text on a single unwrapped line (the desired width).
 2. Padding and border thicknesses are added to the measured metrics.
-3. `colspan` cells share their width requirements across the columns they span, and `<col>` widths raise the minimum track constraint.
+3. `colspan` cells share their width requirements across the columns they span, and `col` widths raise the minimum track constraint.
 4. Width distribution logic:
    - **Table wider than sum of `max-content` widths**: The surplus width is distributed among columns that can grow in proportion to $(max - min)$.
    - **Table narrower than sum of `max-content` widths**: Columns shrink proportionally down to their `min-content` width.
@@ -72,13 +72,13 @@ Auto sizing computes optimal column widths from the natural shaped metrics of ce
 > If a column contains single unbroken words (such as IDs, dates, or prices without spaces), its `min-content` equals its `max-content` ($max - min = 0$). Under the W3C table algorithm, columns with zero expansion headroom receive **no surplus width**.
 >
 > To resolve this:
-> - Assign explicit widths via `<colgroup>` / `<col>`.
+> - Assign explicit widths via `colgroup` / `col`.
 > - Use `tableLayout: "fixed"`.
 > - Insert spaces into the cell text so it can wrap.
 
 ### B. Fixed Sizing (`tableLayout: "fixed"`)
 Fixed sizing delivers deterministic layout unaffected by dynamic cell content:
-1. Column widths are derived strictly from `<colgroup>` / `<col>` widths, or from cells in the first row.
+1. Column widths are derived strictly from `colgroup` / `col` widths, or from cells in the first row.
 2. Remaining available width is distributed evenly across unconstrained columns.
 3. Subsequent row content is wrapped or clipped to fit pre-allocated column boundaries.
 4. **Ideal for Dashboards & Animated Numbers**: Prevents column widths from shifting frame-by-frame when numerical figures change.
@@ -87,7 +87,7 @@ Fixed sizing delivers deterministic layout unaffected by dynamic cell content:
 
 ## 5. Cell Spanning (`colspan` & `rowspan`)
 
-Spanning is configured via attributes on `<th>` and `<td>` cells:
+Spanning is configured via attributes on `th` and `td` cells:
 
 ```json
 {
@@ -106,8 +106,8 @@ Spanning is configured via attributes on `<th>` and `<td>` cells:
 - `attrs.rowspan`: Integer (or numeric string) $\ge 1$. Spans across successive rows.
 
 > [!IMPORTANT]
-> **`<col span="...">` is Inert**:
-> In the native J2V engine, the `span` attribute on `<col>` tags (e.g. `<col attrs="{\"span\": 2}">`) is inert and triggers a validation warning. Column spanning **must** be declared using `attrs.colspan` directly on `<th>` and `<td>` cells. To set widths for multiple columns without cell spans, define individual `<col>` nodes.
+> **`col` `span` is Inert**:
+> In the native J2V engine, the `span` attribute on `col` tags (e.g. `{"tag": "col", "attrs": {"span": 2}}`) is inert and triggers a validation warning. Column spanning **must** be declared using `attrs.colspan` directly on `th` and `td` cells. To set widths for multiple columns without cell spans, define individual `col` nodes.
 
 ---
 
@@ -122,7 +122,7 @@ Spanning is configured via attributes on `<th>` and `<td>` cells:
 ### 2. Collapsed Borders (`borderCollapse: "collapse"`)
 - Gaps between cells are eliminated (`borderSpacing` = 0).
 - Borders of adjacent cells touch.
-- **Modern Card Styling**: Combine `"borderCollapse": "collapse"` with `"borderRadius": "16px"`, `"overflow": "hidden"`, and an outer `border` on the `<table>` to clip the table grid to smooth rounded corners.
+- **Modern Card Styling**: Combine `"borderCollapse": "collapse"` with `"borderRadius": "16px"`, `"overflow": "hidden"`, and an outer `border` on the `table` to clip the table grid to smooth rounded corners.
 - **Border Conflict Note**: Each cell paints its own borders in document order (the classic CSS "wider border wins" conflict resolution algorithm is not implemented). Maintain consistent border widths and colors on adjacent cell edges.
 
 ---
@@ -144,14 +144,14 @@ Cell `content` strings support 12 safe inline HTML tags. Non-allowlisted tags ar
 
 ### Block Children & Nested Tables
 Cells support nested child nodes within their `children` array:
-- Block nodes (such as `<div>` or `<img>`) are stacked vertically under the cell's text in document order.
-- A cell can contain a child `<table>`. The nested grid calculates its own geometry and expands the host column accordingly.
+- Block nodes (such as `div` or `img`) are stacked vertically under the cell's text in document order.
+- A cell can contain a child `table`. The nested grid calculates its own geometry and expands the host column accordingly.
 
 ---
 
 ## 8. Style Reference
 
-### Properties on `<table>`
+### Properties on `table`
 
 | Property | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
@@ -160,12 +160,12 @@ Cells support nested child nodes within their `children` array:
 | `tableLayout` | string | `"auto"` | Algorithm: `"auto"` (content-driven) or `"fixed"` (deterministic tracks). |
 | `borderCollapse`| string | `"separate"` | Border model: `"collapse"` or `"separate"`. |
 | `borderSpacing` | length | `"2px"` | Gutter between cells in `"separate"` mode. |
-| `captionSide` | string | `"top"` | Placement of `<caption>`: `"top"` or `"bottom"`. |
+| `captionSide` | string | `"top"` | Placement of `caption`: `"top"` or `"bottom"`. |
 | `borderRadius` | length | `0` | Outer table corner radius (requires `overflow: "hidden"`). |
 | `overflow` | string | `"visible"` | Set to `"hidden"` to clip grid corners to `borderRadius`. |
 | `backgroundColor`, `background`, `border`, `boxShadow` | visual | `null` | Outer table container chrome. |
 
-### Properties on `<tr>` and Sections (`<thead>`, `<tbody>`, `<tfoot>`)
+### Properties on `tr` and Sections (`thead`, `tbody`, `tfoot`)
 
 | Property | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
@@ -175,7 +175,7 @@ Cells support nested child nodes within their `children` array:
 | `start`, `duration`, `end` | time string | `null` | Controls when the row appears in the video timeline. |
 | `animationIn`, `animationOut`| object | `null` | Keyframe entrance/exit animation applied to the entire row. |
 
-### Properties on `<th>` and `<td>`
+### Properties on `th` and `td`
 
 | Property | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
@@ -339,16 +339,16 @@ Below is a complete, production-grade project snippet rendering an institutional
 
 | Symptom | Underlying Cause | Concrete Solution |
 | :--- | :--- | :--- |
-| **Table is completely invisible or collapses to zero height** | Table has `width: "auto"` and contains no measurable text or child elements. | Provide an explicit `style.width` on `<table>` (e.g. `"800px"`) or ensure cells contain non-empty `content` or sized block children. |
-| **Cells look crammed against borders** | W3C user-agent stylesheet specifies default cell padding of `1px`. | Set explicit cell `padding` on `<th>` and `<td>` (e.g. `"14px 20px"`). |
-| **2px gaps appear between cells unexpectedly** | Default HTML table model is `borderCollapse: "separate"` with `borderSpacing: "2px"`. | Set `"borderCollapse": "collapse"` on `style` of `<table>`. |
+| **Table is completely invisible or collapses to zero height** | Table has `width: "auto"` and contains no measurable text or child elements. | Provide an explicit `style.width` on `table` (e.g. `"800px"`) or ensure cells contain non-empty `content` or sized block children. |
+| **Cells look crammed against borders** | W3C user-agent stylesheet specifies default cell padding of `1px`. | Set explicit cell `padding` on `th` and `td` (e.g. `"14px 20px"`). |
+| **2px gaps appear between cells unexpectedly** | Default HTML table model is `borderCollapse: "separate"` with `borderSpacing: "2px"`. | Set `"borderCollapse": "collapse"` on `style` of `table`. |
 | **Header text is not aligned with cell data** | W3C defaults dictate `th` is centered by default, while `td` inherits left alignment. | Explicitly configure `"style": { "textAlign": "left" }` (or `"right"`) on `th` nodes. |
-| **A column is much narrower than its siblings in auto layout** | Column content consists of single unbroken words ($min == max$), so it gets zero surplus width from the table. | Set explicit track width via `<colgroup>` / `<col>`, use `tableLayout: "fixed"`, or insert spaces into text. |
+| **A column is much narrower than its siblings in auto layout** | Column content consists of single unbroken words ($min == max$), so it gets zero surplus width from the table. | Set explicit track width via `colgroup` / `col`, use `tableLayout: "fixed"`, or insert spaces into text. |
 | **An extra unintended column appears in subsequent rows** | A row positioned under a cell with `rowspan > 1` specified the full column count. | Rows under an active `rowspan` must omit the occupied column slot (they contain fewer child cells). |
 | **Empty gaps appear on the right side of a row** | A row defines fewer cells than the table's total column count. Missing cells leave unpainted grid slots. | Add an empty `{ "tag": "td" }` node to fill out the row matrix. |
-| **`colspan` or `rowspan` has no effect** | Span attribute was passed as an invalid string, or defined on a `<col>` tag where it is inert. | Declare `colspan` and `rowspan` directly on `<th>` or `<td>` nodes using integers $\ge 1$. |
-| **Rounded corners on table do not clip cell headers** | Outer borders are unclipped unless `overflow: "hidden"` is active. | Combine `"borderCollapse": "collapse"`, `"borderRadius": "16px"`, and `"overflow": "hidden"` on `<table>`. |
+| **`colspan` or `rowspan` has no effect** | Span attribute was passed as an invalid string, or defined on a `col` tag where it is inert. | Declare `colspan` and `rowspan` directly on `th` or `td` nodes using integers $\ge 1$. |
+| **Rounded corners on table do not clip cell headers** | Outer borders are unclipped unless `overflow: "hidden"` is active. | Combine `"borderCollapse": "collapse"`, `"borderRadius": "16px"`, and `"overflow": "hidden"` on `table`. |
 | **Empty space where rows should appear** | Rows have a future `start` timestamp and have not reached their active window. | Table staggered growth is working as designed. To show rows immediately, remove or synchronize `start`. |
 | **Validation error: unit "ch" or "cm" not supported** | Engine strictly enforces supported units: `px`, `%`, `em`, `rem`, `vw`, `vh`, `vmin`, `vmax`. | Replace unsupported typographical units (`ch`, `ex`, `pt`, `pc`, `cm`, `mm`, `in`) with standard pixels or `rem`. |
 | **`<span style="font-weight: bold">` ignored inside cell** | Inline formatting parses only the `color` attribute from `<span>` tags. | Use semantic tags `<strong>` or `<b>` inside cell `content`. |
-| **Child `<div>` elements inside a cell do not align side-by-side** | Block elements within cells form a simple vertical stack. Flexbox and Grid layout are not evaluated inside cells. | Keep cell children in vertical stacking order, or embed a nested `<table>` with `<tr>` and `<td>` for multi-column cell layouts. |
+| **Child `div` elements inside a cell do not align side-by-side** | Block elements within cells form a simple vertical stack. Flexbox and Grid layout are not evaluated inside cells. | Keep cell children in vertical stacking order, or embed a nested `table` with `tr` and `td` for multi-column cell layouts. |

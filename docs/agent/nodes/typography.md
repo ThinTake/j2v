@@ -37,4 +37,4 @@ Tags: `h1–h6, p, span, text, strong/b, em/i`. Inline rich markup in `content`:
 2. **GENRE-MATCHED DISPLAY FONTS**: Pair serif display (`Playfair Display`, `Merriweather`, `Fraunces`) with `Inter` for `explainer`, `news-brief`, `business-data`, `stem-lecture`, and `recap-digest`; pair geometric display (`Outfit`, `Plus Jakarta Sans`) with `Inter` for `promo-launch` and `vertical-short`.
 3. **TIGHT DISPLAY TRACKING**: Set `"letterSpacing": "-1.5px"` to `"-3px"` and `"lineHeight": 0.96` to `1.05` on display titles (`≥ 56px`).
 4. **BODY FLOOR & MEASURE**: Body copy must be **≥ 28px** (`22–26px` inside cards/tables) with `maxWidth: "680px–820px"`.
-5. **SPACING BETWEEN SPANS**: When placing multiple `<span>` or `<text>` children inside a flex row, always set `"gap": "10px"` or `"12px"` on the parent so adjacent words never collide.
+5. **SPACING BETWEEN SPANS**: When placing multiple `span` or `text` children inside a flex row, always set `"gap": "10px"` or `"12px"` on the parent so adjacent words never collide.

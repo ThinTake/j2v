@@ -104,8 +104,8 @@ Create a file named `templates/metric-card.json`. This file defines the template
 ### Understanding Template Features:
 1. **`props`**: Declares expected inputs with runtime validation. Required props (`"required": true`) prevent missing parameters. Default values are supplied when omitted.
 2. **`{{ props.name }}`**: Load-time template interpolation. Injected once during project load.
-3. **Named Slot (`<slot attrs='{"name": "icon"}'>`)**: Content targeted at `slot: "icon"` will be placed here. If no child targets this slot, the fallback colored circle is used.
-4. **Default Slot (`<slot>`)**: Any children provided without an explicit slot name will be injected here.
+3. **Named Slot (`{ "tag": "slot", "attrs": { "name": "icon" } }`)**: Content targeted at `slot: "icon"` will be placed here. If no child targets this slot, the fallback colored circle is used.
+4. **Default Slot (`'slot'`)**: Any children provided without an explicit slot name will be injected here.
 
 ---
 
@@ -283,8 +283,8 @@ j2v render project.json -o dashboard.mp4
 ## What You Learned
 
 In this tutorial, you learned how to:
-1. Create reusable component templates with schema contracts (`props`) and fallback slots (`<slot>`).
-2. Register and instantiate templates using custom tags (`<metric-card>`).
+1. Create reusable component templates with schema contracts (`props`) and fallback slots (`'slot'`).
+2. Register and instantiate templates using custom tags (`'metric-card'`).
 3. Inject slotted content into named and default slots.
 4. Animate text dynamically using reactive frame expressions (`={{ ... }}`) and built-in easing math.
 5. Benefit from J2V's two-phase template expansion and pre-baking architecture.

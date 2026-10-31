@@ -1,6 +1,6 @@
 # Audio & Text-to-Speech (TTS) Reference
 
-> **Agent summary:** `<narrator>` lives in a scene: `text|src*, lang, voice, pace 0.5–2`. One node per idea — sync to words (`vo@word:forty`, `#2`, `#last`, `word:12`, `~end`), never split narration. Timing = warm-cache WAV length, else `words/2.5/pace`. Mix: voice `1.0`, music `0.18–0.25`, SFX `0.8–0.9`. Karaoke: `captions` + `audioId` + `wordHighlight`. Fast path: `j2v docs show agent/sound-and-voice`. MCP: `get_doc {id:"agent/sound-and-voice"}`.
+> **Agent summary:** `'narrator'` lives in a scene: `text|src*, lang, voice, pace 0.5–2`. One node per idea — sync to words (`vo@word:forty`, `#2`, `#last`, `word:12`, `~end`), never split narration. Timing = warm-cache WAV length, else `words/2.5/pace`. Mix: voice `1.0`, music `0.18–0.25`, SFX `0.8–0.9`. Karaoke: `captions` + `audioId` + `wordHighlight`. Fast path: `j2v docs show agent/sound-and-voice`. MCP: `get_doc {id:"agent/sound-and-voice"}`.
 
 This document specifies the audio mixing architecture, track definitions, audio decoding, resampling pipelines, and pluggable Text-to-Speech (TTS) providers in the J2V engine.
 
@@ -67,7 +67,7 @@ $$\text{gain}_{\text{left}} = \cos(\theta), \quad \text{gain}_{\text{right}} = \
 
 ---
 
-## 3. Node-Level `<audio>` and `<video>` Elements
+## 3. Node-Level `audio` and `video` Elements
 
 Audio elements placed within scenes run relative to scene start time and can anchor dynamically to neighboring visual elements.
 
@@ -102,8 +102,8 @@ Audio elements placed within scenes run relative to scene start time and can anc
 | `muted` | `boolean` | `false` | When `true`, skips mix accumulation. |
 | `offset` | `number \| string`| `0.0` | Seek offset into audio asset (e.g. `1.5`, `"500ms"`, `"30f"`). |
 
-### Audio from `<video>` Nodes
-`<video>` nodes automatically demux their embedded audio tracks. If a video asset has no audio stream, J2V skips audio mixing silently without logging errors or failing the render.
+### Audio from `video` Nodes
+`video` nodes automatically demux their embedded audio tracks. If a video asset has no audio stream, J2V skips audio mixing silently without logging errors or failing the render.
 
 ---
 
@@ -139,11 +139,11 @@ flowchart LR
 
 ## 5. Pluggable Text-to-Speech (TTS) Architecture
 
-The `<narrator>` node synthesizes voiceovers programmatically. Crucially, **`<narrator>` nodes are completely decoupled from backend service names**. The node declares speech attributes (`text`, `lang`, `voice`, `pace`, `pitch`), while project configuration (`project.tts`) routes languages to the appropriate provider.
+The `narrator` node synthesizes voiceovers programmatically. Crucially, **`narrator` nodes are completely decoupled from backend service names**. The node declares speech attributes (`text`, `lang`, `voice`, `pace`, `pitch`), while project configuration (`project.tts`) routes languages to the appropriate provider.
 
 ```mermaid
 flowchart TD
-    Node["<narrator> Node (text, lang, voice, pace)"] --> Router["RoutedTtsService (Language Matcher)"]
+    Node["'narrator' Node (text, lang, voice, pace)"] --> Router["RoutedTtsService (Language Matcher)"]
     Router --> CheckCache{"Disk Cache Exists?"}
     CheckCache -->|Yes| ReadCache["Read .j2v/cache/tts/<sha256>.wav"]
     CheckCache -->|No| Synthesize["Call Provider (Sarvam AI / Supertonic 3)"]
@@ -267,7 +267,7 @@ AI pair-programming agents can query voices programmatically using MCP:
 
 ## 10. Word-Level Timing (Pluggable Forced Alignment)
 
-A `<narrator>` can drive sync at word granularity (`vo@word:engine#2`)
+A `narrator` can drive sync at word granularity (`vo@word:engine#2`)
 while narrating one continuous sentence. Word tables are resolved per
 narrator **before** the timeline DAG, from the first available source:
 

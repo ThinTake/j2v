@@ -483,7 +483,7 @@ Professional compositing filters, glassmorphic backdrop blurs, layer blend modes
 | `backdropFilter` | String | Filter function sequence (e.g. `"blur(20px) saturate(180%)"`) | None | Visual filter applied to content behind the element (glassmorphism). |
 | `mixBlendMode` | Enum | See blend mode table below | `"normal"` | Compositing formula blending element pixels with background layers. |
 | `isolation` | Enum | `"auto"`, `"isolate"` | `"auto"` | Creates an isolated stacking context containing blend mode operations. |
-| `objectFit` | Enum | `"fill"`, `"contain"`, `"cover"`, `"none"` | `"cover"` | Sizing behavior for `<video>` and `<img>` nodes inside bounds. |
+| `objectFit` | Enum | `"fill"`, `"contain"`, `"cover"`, `"none"` | `"cover"` | Sizing behavior for `video` and `img` nodes inside bounds. |
 | `objectPosition` | String | `"center"`, `"top left"`, `"50% 20%"`, `"bottom right"` | `"center"` | Focal point alignment for scaled/cropped media. |
 | `clipPath` | String | Shape functions: `circle()`, `ellipse()`, `inset()`, `polygon()`, `path()` | None | Restricts rasterization area to a geometric boundary. |
 | `mask` / `maskImage` | String | `url(...)`, `linear-gradient(...)`, or procedural pattern | None | Mask layer modulating transparency. |
@@ -553,12 +553,12 @@ Professional compositing filters, glassmorphic backdrop blurs, layer blend modes
 
 ## 11. HTML Tables Presentation
 
-Properties configuring table structure elements (`<table>`, `<thead>`, `<tbody>`, `<tr>`, `<th>`, `<td>`).
+Properties configuring table structure elements (`table`, `thead`, `tbody`, `tr`, `th`, `td`).
 
 | Property | Type | Valid Values | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `verticalAlign` | Enum | `"baseline"`, `"top"`, `"middle"`, `"bottom"`, `"sub"`, `"super"`, `"text-top"`, `"text-bottom"` | `"baseline"` | Vertical alignment of cell content inside `<td>` / `<th>`. |
+| `verticalAlign` | Enum | `"baseline"`, `"top"`, `"middle"`, `"bottom"`, `"sub"`, `"super"`, `"text-top"`, `"text-bottom"` | `"baseline"` | Vertical alignment of cell content inside `td` / `th`. |
 | `borderCollapse`| Enum | `"collapse"`, `"separate"` | `"separate"` | Whether adjacent table cell borders merge or remain distinct. |
 | `borderSpacing` | Length | Pixels (`8`, `"8px"`), relative units | `0` | Gap spacing between cells when `borderCollapse: "separate"`. |
 | `tableLayout` | Enum | `"auto"`, `"fixed"` | `"auto"` | Algorithm calculating column widths and table geometry. |
-| `captionSide` | Enum | `"top"`, `"bottom"` | `"top"` | Stacking position of the `<caption>` node relative to the table body. |
+| `captionSide` | Enum | `"top"`, `"bottom"` | `"top"` | Stacking position of the `caption` node relative to the table body. |

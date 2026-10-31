@@ -17,7 +17,7 @@ Use for "Top 5" countdowns, week-in-review digests, changelog roundups, and mult
      ```
    - **Crisp Magazine Geometry**: Use `2px solid #111111` ink borders and hard editorial offset shadows (`"boxShadow": "8px 8px 0px #111111"`) with giant `108px` index numerals (`01`, `02`, `03`).
 2. **MANDATORY RIGHT-HAND VISUAL PROOF FRAME**:
-   - Every item scene in the roundup must dedicate its right-hand 55% frame to an **attentive visual**: a real verified `<img/>` photograph (for real-world stories — never AI-generated), a bespoke multi-element `<svg>` diagram, or a `<chart>`!
+   - Every item scene in the roundup must dedicate its right-hand 55% frame to an **attentive visual**: a real verified `img` photograph (for real-world stories — never AI-generated), a bespoke multi-element `svg` diagram, or a `chart`!
 
 ## 2. Locked Magazine Item Stage Blueprint (Segmented Rail + Giant Numeral + Visual Frame)
 

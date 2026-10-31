@@ -8,14 +8,14 @@ Containers structure scene hierarchies, manage spatial layout, and provide coord
 
 | Tag | Intended Role | Default Display | Main Layout Direction | Child Flow |
 | :--- | :--- | :--- | :--- | :--- |
-| `<div>` | Generic container | `flex` | `row` (or `column` if `display: "block"`) | Hierarchical `children` |
-| `<flex>` | Flexbox shorthand | `flex` | `row` | Hierarchical `children` |
-| `<row>` | Horizontal row container | `flex` | `row` | Left-to-right flex children |
-| `<grid>` | 2D CSS Grid container | `grid` | Grid tracks | Track-placed `children` |
-| `<hr>` | Horizontal divider rule | `block` | N/A | Leaf node (no children) |
-| `<ul>` | Unordered list container | `flex` | `column` | List item `children` |
-| `<ol>` | Ordered list container | `flex` | `column` | List item `children` |
-| `<li>` | List item block | `flex` | `row` | Item content or children |
+| `div` | Generic container | `flex` | `row` (or `column` if `display: "block"`) | Hierarchical `children` |
+| `flex` | Flexbox shorthand | `flex` | `row` | Hierarchical `children` |
+| `row` | Horizontal row container | `flex` | `row` | Left-to-right flex children |
+| `grid` | 2D CSS Grid container | `grid` | Grid tracks | Track-placed `children` |
+| `hr` | Horizontal divider rule | `block` | N/A | Leaf node (no children) |
+| `ul` | Unordered list container | `flex` | `column` | List item `children` |
+| `ol` | Ordered list container | `flex` | `column` | List item `children` |
+| `li` | List item block | `flex` | `row` | Item content or children |
 
 ---
 
@@ -75,7 +75,7 @@ Flexbox layout is enabled by default on `div`, `flex`, `row`, `ul`, `ol`, and `l
 
 ## 4. CSS Grid Layout Reference
 
-2D grid layouts are activated via `"style": { "display": "grid" }` or using the `<grid>` tag.
+2D grid layouts are activated via `"style": { "display": "grid" }` or using the `grid` tag.
 
 ### Grid Container Properties
 
@@ -106,9 +106,9 @@ Flexbox layout is enabled by default on `div`, `flex`, `row`, `ul`, `ol`, and `l
 
 ---
 
-## 5. Dividers (`<hr>`)
+## 5. Dividers (`hr`)
 
-The `<hr>` tag renders a thematic horizontal rule or divider line. In J2V, `<hr>` is a styled block container that supports border and background customizations:
+The `hr` tag renders a thematic horizontal rule or divider line. In J2V, `hr` is a styled block container that supports border and background customizations:
 
 ```json
 {
@@ -122,14 +122,14 @@ The `<hr>` tag renders a thematic horizontal rule or divider line. In J2V, `<hr>
 }
 ```
 
-### Styling Variations for `<hr>`
+### Styling Variations for `hr`
 1. **Thin hairline rule**: Set `height: "0px"`, `border: "none"`, and `borderTop: "1px solid #334155"`.
 2. **Solid accent bar**: Set `height: "4px"`, `borderRadius: "2px"`, and `backgroundColor: "#38bdf8"`.
 3. **Gradient glowing rule**: Set `height: "2px"`, `background: "linear-gradient(90deg, transparent 0%, #38bdf8 50%, transparent 100%)"`.
 
 ---
 
-## 6. Lists (`<ul>`, `<ol>`, `<li>`)
+## 6. Lists (`ul`, `ol`, `li`)
 
 Lists act as structured vertical layout blocks in the native offline renderer:
 

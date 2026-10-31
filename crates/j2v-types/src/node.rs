@@ -90,7 +90,7 @@ impl BakedNodeFrames {
     }
 }
 
-/// One word's timing inside a `<narrator>` node's local timeline (seconds
+/// One word's timing inside a `narrator` node's local timeline (seconds
 /// from the narrator's own start, after `offset`/`playbackRate` are applied).
 ///
 /// `text` is always the **original whitespace token** from the narrator text
@@ -115,6 +115,7 @@ pub struct WordTiming {
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Node {
+    #[serde(alias = "type")]
     pub tag: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
@@ -157,7 +158,7 @@ pub struct Node {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Node>,
 
-    /// Targets a named `<slot>` inside a template (`"header"`, `"body"`).
+    /// Targets a named `slot` inside a template (`"header"`, `"body"`).
     /// Equivalent to `"attrs": { "slot": "header" }`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub slot: Option<String>,
@@ -191,9 +192,9 @@ pub struct Node {
     #[serde(default, skip_serializing)]
     pub baked_frames: Option<BakedNodeFrames>,
 
-    /// Word-level timings for `<narrator>` nodes (populated pre-resolve by
+    /// Word-level timings for `narrator` nodes (populated pre-resolve by
     /// the alignment pipeline: sidecar cache → aligner → estimator).
-    /// Cloned onto referencing `<captions>` nodes at bake time. Skipped when
+    /// Cloned onto referencing `captions` nodes at bake time. Skipped when
     /// empty so non-narrator JSON stays clean.
     #[serde(default, skip_serializing_if = "Vec::is_empty", rename = "_words")]
     pub words: Vec<WordTiming>,

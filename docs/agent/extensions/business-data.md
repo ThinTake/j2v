@@ -17,10 +17,10 @@ Use for executive metric updates, Q3/Q4 pipeline reviews, financial reports, mar
      ```
    - **ALTERNATIVE PALETTE (Economist Crisp Light & Red)**:
      `bg: "#F8FAFC"`, `surface: "#FFFFFF"`, `surfaceAlt: "#E2E8F0"`, `text: "#0C0C0C"`, `muted: "#475569"`, `accent: "#E3120B"`, `accent2: "#006BA2"`, `border: "#CBD5E1"`.
-2. **VERDICT-FIRST HEADLINES + VISUAL CHARTS (`<chart>` + `<callout>`)**:
-   - Every scene must center on a data visualization (`<chart type="bar|line|area|donut">` or a structured `<table>` with inline `<progress>` bars) paired with `<callout>` annotations pointing to the outlier/inflection point and a Tier-3 bottom 3-metric dock.
+2. **VERDICT-FIRST HEADLINES + VISUAL CHARTS (`chart` + `callout`)**:
+   - Every scene must center on a data visualization (`chart` (`bar`, `line`, `area`, `donut`) or a structured `table` with inline `progress` bars) paired with `callout` annotations pointing to the outlier/inflection point and a Tier-3 bottom 3-metric dock.
 
-## 2. Complete FT / Economist Data Stage Blueprint (`<chart>` + Side Callout + 3-Metric Dock)
+## 2. Complete FT / Economist Data Stage Blueprint (`chart` + Side Callout + 3-Metric Dock)
 
 ```json
 {
@@ -147,6 +147,6 @@ Use for executive metric updates, Q3/Q4 pipeline reviews, financial reports, mar
 
 ## 3. Business & Data Rules Checklist
 
-1. **NEVER LEAVE DOCK CARDS HALF-BLANK**: In the Tier-3 bottom 3-metric dock, keep `<counter>` mounted from `0s` (no late `triggerBy` on the inner `<counter>` alone, which leaves the card half-empty until that word!). To highlight a dock metric on a spoken word, put `animations[]` (`opacity: 0.40 → 1.0, transform: "scale(0.96) → scale(1.02)"`) on the dock card `<div>` itself!
-2. **EXPLICIT CHART TEXT COLORS**: On light surfaces (`#FFFFFF`), always set `"textColor": "#57534E", "valueColor": "#111827", "gridColor": "rgba(17, 24, 39, 0.12)"` inside `<chart>` `attrs`.
-3. **SAFE `<callout>` COORDINATES**: When adding a `<callout>` on a chart (`x, y` in global `1920x1080` coordinates), always keep `y >= 420` and pass explicit `labelX` and `labelY` so the bubble never collides with the Tier-1 headline.
+1. **NEVER LEAVE DOCK CARDS HALF-BLANK**: In the Tier-3 bottom 3-metric dock, keep `'counter'` mounted from `0s` (no late `triggerBy` on the inner `'counter'` alone, which leaves the card half-empty until that word!). To highlight a dock metric on a spoken word, put `animations[]` (`opacity: 0.40 → 1.0, transform: "scale(0.96) → scale(1.02)"`) on the dock card `'div'` itself!
+2. **EXPLICIT CHART TEXT COLORS**: On light surfaces (`#FFFFFF`), always set `"textColor": "#57534E", "valueColor": "#111827", "gridColor": "rgba(17, 24, 39, 0.12)"` inside `'chart'` `attrs`.
+3. **SAFE `callout` COORDINATES**: When adding a `'callout'` on a chart (`x, y` in global `1920x1080` coordinates), always keep `y >= 420` and pass explicit `labelX` and `labelY` so the bubble never collides with the Tier-1 headline.

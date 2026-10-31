@@ -482,7 +482,7 @@ fn test_table_sections_valid() {
     });
     let report = validate_project_value(&project);
     assert!(report.success, "Errors: {:?}", report.errors);
-    let table_warnings: Vec<_> = report.warnings.iter().filter(|w| w.message.contains("Direct children of <table>")).collect();
+    let table_warnings: Vec<_> = report.warnings.iter().filter(|w| w.message.contains("Direct children of")).collect();
     assert_eq!(table_warnings.len(), 0, "Unexpected table child warnings: {:?}", table_warnings);
 }
 
@@ -619,28 +619,28 @@ fn test_node_id_in_errors_and_warnings() {
     let report = validate_project_value(&project);
     assert!(!report.success);
 
-    // Verify error has node_id and <tag#id> in message
+    // Verify error has node_id and tag#id in message
     let img_err = report.errors.iter().find(|e| e.path == "/scenes/0/nodes/0/attrs");
     assert!(img_err.is_some());
     let err = img_err.unwrap();
     assert_eq!(err.node_id.as_deref(), Some("hero-avatar"));
     assert_eq!(err.node_tag.as_deref(), Some("img"));
-    assert!(err.message.contains("<img#hero-avatar>"), "Actual message: {}", err.message);
+    assert!(err.message.contains("img#hero-avatar"), "Actual message: {}", err.message);
 
-    // Verify warnings have node_id and <tag#id> in message
+    // Verify warnings have node_id and tag#id in message
     let extra_prop_warn = report.warnings.iter().find(|w| w.path == "/scenes/0/nodes/1/extraProp");
     assert!(extra_prop_warn.is_some());
     let warn = extra_prop_warn.unwrap();
     assert_eq!(warn.node_id.as_deref(), Some("banner-box"));
     assert_eq!(warn.node_tag.as_deref(), Some("div"));
-    assert!(warn.message.contains("<div#banner-box>"), "Actual message: {}", warn.message);
+    assert!(warn.message.contains("div#banner-box"), "Actual message: {}", warn.message);
 
     let style_warn = report.warnings.iter().find(|w| w.path == "/scenes/0/nodes/1/style/unknownProp");
     assert!(style_warn.is_some());
     let sw = style_warn.unwrap();
     assert_eq!(sw.node_id.as_deref(), Some("banner-box"));
     assert_eq!(sw.node_tag.as_deref(), Some("div"));
-    assert!(sw.message.contains("<div#banner-box>"), "Actual message: {}", sw.message);
+    assert!(sw.message.contains("div#banner-box"), "Actual message: {}", sw.message);
 }
 
 #[test]
@@ -698,13 +698,25 @@ fn test_style_error_reports_node_id_and_label() {
     let k_err = kebab_err.unwrap();
     assert_eq!(k_err.node_id.as_deref(), Some("headline"));
     assert_eq!(k_err.node_tag.as_deref(), Some("h1"));
-    assert!(k_err.message.contains("<h1#headline>"), "Actual message: {}", k_err.message);
+    assert!(k_err.message.contains("h1#headline"), "Actual message: {}", k_err.message);
 
     let unit_err = report.errors.iter().find(|e| e.path == "/scenes/0/nodes/0/style/lineHeight");
     assert!(unit_err.is_some());
     let u_err = unit_err.unwrap();
     assert_eq!(u_err.node_id.as_deref(), Some("headline"));
     assert_eq!(u_err.node_tag.as_deref(), Some("h1"));
-    assert!(u_err.message.contains("<h1#headline>"), "Actual message: {}", u_err.message);
+    assert!(u_err.message.contains("h1#headline"), "Actual message: {}", u_err.message);
+}
+
+#[test]
+fn test_node_type_alias_supported() {
+    let json = serde_json::json!({
+        "type": "h1",
+        "id": "my-title",
+        "content": "Hello"
+    });
+    let node: j2v_types::Node = serde_json::from_value(json).expect("failed to deserialize node with type");
+    assert_eq!(node.tag, "h1");
+    assert_eq!(node.id.as_deref(), Some("my-title"));
 }
 

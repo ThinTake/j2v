@@ -1,6 +1,6 @@
 # How-To: Render Hardware-Accelerated 3D Models & Primitives
 
-This guide demonstrates how to render 3D geometric primitives, glTF/GLB models, camera projections, and procedural mathematical motion using J2V's dynamic 3D extension (`<3d>`).
+This guide demonstrates how to render 3D geometric primitives, glTF/GLB models, camera projections, and procedural mathematical motion using J2V's dynamic 3D extension (`'3d'`).
 
 ---
 
@@ -62,7 +62,7 @@ Render a 3D character or vehicle from an external binary `.glb` file:
 
 ## 3. Alpha Transparency & 2D Compositing
 
-By default, `<3d>` scenes render with a **100% transparent background**. This allows 3D objects to composite seamlessly over Skia 2D gradients, UI containers, and text layers.
+By default, `'3d'` scenes render with a **100% transparent background**. This allows 3D objects to composite seamlessly over Skia 2D gradients, UI containers, and text layers.
 
 To embed a 3D scene inside a styled glassmorphic card:
 
@@ -260,4 +260,4 @@ j2v render 3d-demo.json --fps 60 -o 3d-demo.mp4
 ## 8. Related References
 
 - [**Dynamic Plugins Reference**](../reference/dynamic-plugins.md): C ABI compilation, stateful scene handles (`j2v_3d_scene_create`), search paths, and fallback card specification.
-- [**Math & 3D Nodes Reference**](../reference/nodes/math-and-3d.md): Full attribute and styling options for `<3d>`.
+- [**Math & 3D Nodes Reference**](../reference/nodes/math-and-3d.md): Full attribute and styling options for `'3d'`.

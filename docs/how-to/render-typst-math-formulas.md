@@ -1,6 +1,6 @@
 # How-To: Render Vector Mathematical Proofs & Formulas with Typst
 
-This guide explains how to render scientific formulas, proofs, and equations in J2V using the Typst math extension (`<math>` / `<typst>`) with bundled New Computer Modern vector typography.
+This guide explains how to render scientific formulas, proofs, and equations in J2V using the Typst math extension (`'math'` / `'typst'`) with bundled New Computer Modern vector typography.
 
 ---
 
@@ -16,7 +16,7 @@ J2V renders math notation via Typst:
 
 ## 2. Minimal Usage
 
-Use either `<math>` or `<typst>` (interchangeable aliases). Author formulas using standard Typst math syntax:
+Use either `'math'` or `'typst'` (interchangeable aliases). Author formulas using standard Typst math syntax:
 
 ```json
 {
@@ -59,7 +59,7 @@ The `attrs.fit` attribute controls how the vector formula scales within its layo
 - **`"none"`**: Renders at natural 1:1 scale anchored at the top-left.
 
 ### Intrinsic Sizing in Flexbox:
-When `width` and `height` are omitted (or set to `"auto"`), `<math>` calculates its exact intrinsic bounding box, making it easy to place formulas inline or inside Flexbox cards:
+When `width` and `height` are omitted (or set to `"auto"`), `'math'` calculates its exact intrinsic bounding box, making it easy to place formulas inline or inside Flexbox cards:
 
 ```json
 {
@@ -191,4 +191,4 @@ j2v render typst-demo.json -o math-demo.mp4
 ## 7. Related References
 
 - [**Dynamic Plugins Reference**](../reference/dynamic-plugins.md): C ABI compilation, search paths, and fallback card specification.
-- [**Math & 3D Nodes Reference**](../reference/nodes/math-and-3d.md): Full attribute and styling options for `<math>` and `<typst>`.
+- [**Math & 3D Nodes Reference**](../reference/nodes/math-and-3d.md): Full attribute and styling options for `'math'` and `'typst'`.

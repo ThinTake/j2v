@@ -15,11 +15,11 @@ Every headline must fit on **at most 2 lines**. Viewers cannot pause to decipher
 | **Kicker / Chyron Tag** | `15px – 18px` | `15px – 16px` | `1.20` | `+1.5px` to `+2.5px` | Uppercase, `fontWeight: 700`, max 3–4 words |
 
 - **Max 3 distinct font sizes per scene**: Extreme scale contrast (`80px` title + `28px` lead + `16px` kicker) looks authoritative.
-- **Tabular Numbers**: Always set `"fontVariantNumeric": "tabular-nums"` on `<counter>`, KPI numbers, timers, and table columns.
+- **Tabular Numbers**: Always set `"fontVariantNumeric": "tabular-nums"` on `'counter'`, KPI numbers, timers, and table columns.
 - **Genre-Specific Font Pairings (Never use plain Inter for every genre!)**:
   - *Explainer / Editorial / History (`explainer`, `recap-digest`)*: `"fonts": ["Playfair Display", "Inter"]` or `["Fraunces", "DM Sans"]` — Serif 700/800 for headlines, Sans 500/700 for labels & numbers.
   - *Broadcast News & Financial Press (`news-brief`, `business-data`)*: `"fonts": ["Merriweather", "Inter"]` or `["Playfair Display", "Inter"]` — authoritative editorial headline + condensed/bold sans chyrons.
-  - *STEM & University Lecture (`stem-lecture`)*: `"fonts": ["Playfair Display", "Inter", "JetBrains Mono"]` + native `<math>` (New Computer Modern).
+  - *STEM & University Lecture (`stem-lecture`)*: `"fonts": ["Playfair Display", "Inter", "JetBrains Mono"]` + native `'math'` (New Computer Modern).
   - *Product Launch & Vertical Shorts (`promo-launch`, `vertical-short`)*: `"fonts": ["Outfit", "Inter"]` or `["Plus Jakarta Sans", "JetBrains Mono"]` (800/900 geometric display).
   - *Coding & DevTools (`coding-tutorial`)*: `"fonts": ["Inter", "JetBrains Mono"]`.
 
@@ -32,7 +32,7 @@ Every headline must fit on **at most 2 lines**. Viewers cannot pause to decipher
   - Usable stage: `1696px × 936px`. Fill **68%–82%** of this height (`~640px–780px` of active structure).
 - **Vertical Short `1080x1920` (9:16 Platform-Safe Cage)**:
   - Outer root container padding: `"padding": "180px 64px 340px 64px"` (`boxSizing: "border-box"`).
-  - Zones: **Top Hook** (`y = 180..420px`) → **Center Visual Centerpiece** (`y = 440..1260px`) → **Bottom Karaoke `<captions>`** (`y = 1280..1480px`). Keep `y > 1500px` 100% empty.
+  - Zones: **Top Hook** (`y = 180..420px`) → **Center Visual Centerpiece** (`y = 440..1260px`) → **Bottom Karaoke `'captions'`** (`y = 1280..1480px`). Keep `y > 1500px` 100% empty.
 
 ---
 
@@ -125,7 +125,7 @@ Every headline must fit on **at most 2 lines**. Viewers cannot pause to decipher
 1. **System A — Warm Tactile Paper / Editorial Field (`explainer`, `business-data`, `recap-digest`)**:
    - Solid warm ground (`#F5EFE6`, `#FFF1E5`, or `#F2EFE9`) + a crisp top/left editorial rule (`borderTop: "6px solid #D94E28"` or `borderTop: "8px solid #990F3D"`), optionally paired with a very subtle `pattern:dots` at `opacity: 0.10`. Zero grid lines, zero glowing orbs!
 2. **System B — Documentary Photo Plate + Scrim (`news-brief`, photo-driven `explainer` / `vertical-short`)**:
-   - A real `<img/>` photograph (full-bleed `1920x1080` or 60%-width editorial frame) animated with a slow Ken Burns `<camera>` push-in (`zoom: 1.0 → 1.07`), overlaid with a directional scrim (`linear-gradient(90deg, rgba(15,20,28,0.92) 0%, rgba(15,20,28,0.68) 48%, rgba(15,20,28,0.15) 100%)`) when text sits over the photo, or framed cleanly beside a sharp broadcast chyron stack.
+   - A real `img` photograph (full-bleed `1920x1080` or 60%-width editorial frame) animated with a slow Ken Burns `camera` push-in (`zoom: 1.0 → 1.07`), overlaid with a directional scrim (`linear-gradient(90deg, rgba(15,20,28,0.92) 0%, rgba(15,20,28,0.68) 48%, rgba(15,20,28,0.15) 100%)`) when text sits over the photo, or framed cleanly beside a sharp broadcast chyron stack.
 3. **System C — Dual-Tone Asymmetric Split Canvas (`coding-tutorial`, `promo-launch`, `stem-lecture`)**:
    - Divide the 1920×1080 stage into two full-height tonal fields using two absolute background divs: e.g., left `720px` in `#F5EFE6` (narrative & callouts) and right `1200px` in `#EAE0D0` (diagram/code/chart stage).
 4. **System D — Bold Color-Chapter Break (Hooks, Act Breaks & Closing Payoffs)**:
@@ -135,7 +135,7 @@ Every headline must fit on **at most 2 lines**. Viewers cannot pause to decipher
 
 ## 5. Attentive Visuals, Real Image Sourcing & Bespoke SVG Recipes
 
-A video made only of `<div>` rectangles and text is a slide deck, not a video. **Every scene must feature a Visual Centerpiece occupying 45%–65% of the canvas.**
+A video made only of `div` rectangles and text is a slide deck, not a video. **Every scene must feature a Visual Centerpiece occupying 45%–65% of the canvas.**
 
 ### A. The Image Sourcing & Authenticity Decision Tree
 
@@ -159,10 +159,10 @@ A video made only of `<div>` rectangles and text is a slide deck, not a video. *
      curl.exe -s -L -A "J2V-Video-Agent/1.0" -o .j2v/assets/train.jpg $url
      ```
    - **Mandatory Attribution**: Always pair real documentary photos with a visible credit line (`"PHOTO: WIKIMEDIA COMMONS"` or `"SOURCE: OFFICIAL ARCHIVE"`).
-   - **Offline / Non-Photographic News Fallback**: When offline or depicting abstract policy/economic figures where no real photo applies, use a **custom multi-layer `<svg>` locator map**, `<chart>`, or official document pull-quote — never a generated image.
+   - **Offline / Non-Photographic News Fallback**: When offline or depicting abstract policy/economic figures where no real photo applies, use a **custom multi-layer `svg` locator map**, `chart`, or official document pull-quote — never a generated image.
 
 2. **Conceptual Explainers, Product Promos & Abstract Topics (`explainer`, `promo-launch`, `vertical-short`)**:
-   - **If Image Generation or Image Search Tools Are Available**: You may generate bespoke conceptual illustrations or fetch product/lifestyle photography into `.j2v/assets/` and mount them via `<img src=".j2v/assets/..." />` (with `<compare>` before/after sliders or `<camera>` Ken Burns motion).
-   - **Bespoke Multi-Layer `<svg>` Illustrations (Always Available & High-Impact)**:
-     Never draw a lazy 1-rectangle SVG! A centerpiece `<svg>` must contain **10–25 vector primitives** (`<defs><linearGradient>`, layered `<rect>`/`<circle>`/`<path>` shapes, dashed signal lines `stroke-dasharray='8 6'`, vector icons, coordinate curves, and embedded labels) with **literal `#hex` colors** (remember: `${var}` does not expand inside `<svg>` `content`!) and `stroke-width >= 3`.
-   - **Layer `<callout>` Pointers Over Your Visuals**: Place a full-bleed `<callout>` node (`attrs: {x, y, labelX, labelY, text, color}`) triggered on `vo@word:<keyword>` to spotlight exact parts of your `<img/>`, `<svg/>` schematic, `<chart/>`, or `<rich-code/>`!
+   - **If Image Generation or Image Search Tools Are Available**: You may generate bespoke conceptual illustrations or fetch product/lifestyle photography into `.j2v/assets/` and mount them via `img` (with `compare` before/after sliders or `camera` Ken Burns motion).
+   - **Bespoke Multi-Layer `svg` Illustrations (Always Available & High-Impact)**:
+     Never draw a lazy 1-rectangle SVG! A centerpiece `svg` must contain **10–25 vector primitives** (`<defs><linearGradient>`, layered `<rect>`/`<circle>`/`<path>` shapes, dashed signal lines `stroke-dasharray='8 6'`, vector icons, coordinate curves, and embedded labels) with **literal `#hex` colors** (remember: `${var}` does not expand inside `svg` `content`!) and `stroke-width >= 3`.
+   - **Layer `callout` Pointers Over Your Visuals**: Place a full-bleed `callout` node (`attrs: {x, y, labelX, labelY, text, color}`) triggered on `vo@word:<keyword>` to spotlight exact parts of your `img`, `svg` schematic, `chart`, or `rich-code`!

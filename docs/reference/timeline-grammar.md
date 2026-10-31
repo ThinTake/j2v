@@ -57,7 +57,7 @@ If the `@<anchor>` modifier is omitted, the reference **defaults to `@end`** wit
 
 ### Word-Level Anchors (`@word:`)
 
-A `<narrator>` node can drive sync at word granularity while narrating one
+A `'narrator'` node can drive sync at word granularity while narrating one
 continuous sentence — no mid-sentence splitting required:
 
 ```ebnf

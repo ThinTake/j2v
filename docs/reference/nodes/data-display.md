@@ -1,6 +1,6 @@
 # Data Display Nodes Reference
 
-This reference covers data visualization, numeric tallying, progress gauges, and text crawl nodes in J2V: `<chart>`, `<kpi>`, `<counter>`, `<progress>`, and `<ticker>`.
+This reference covers data visualization, numeric tallying, progress gauges, and text crawl nodes in J2V: `chart`, `kpi`, `counter`, `progress`, and `ticker`.
 
 ---
 
@@ -13,9 +13,9 @@ Data display nodes are rendered as native vector graphics directly on Google Ski
 
 ---
 
-## 2. `<chart>` Node
+## 2. `chart` Node
 
-The `<chart>` node renders animated vector charts: bar columns, cubic Bézier line charts, filled area graphs, and segmented donut/pie rings.
+The `chart` node renders animated vector charts: bar columns, cubic Bézier line charts, filled area graphs, and segmented donut/pie rings.
 
 ### A. Minimal Example
 
@@ -101,9 +101,9 @@ Chart animations synchronize with the node's local timeline:
 
 ---
 
-## 3. `<kpi>` Node
+## 3. `kpi` Node
 
-The `<kpi>` node displays high-impact executive metrics with a headline label, primary figure, and a trend percentage badge. `<chart type="kpi">` is an interchangeable alias.
+The `kpi` node displays high-impact executive metrics with a headline label, primary figure, and a trend percentage badge. `chart` with `type="kpi"` is an interchangeable alias.
 
 ### A. Minimal Example
 
@@ -138,9 +138,9 @@ The `<kpi>` node displays high-impact executive metrics with a headline label, p
 
 ---
 
-## 4. `<counter>` Node
+## 4. `counter` Node
 
-The `<counter>` node computes and displays animated tallies, count-ups, count-downs, and multi-stage keyframed values with locale formatting.
+The `counter` node computes and displays animated tallies, count-ups, count-downs, and multi-stage keyframed values with locale formatting.
 
 ### A. Minimal Example
 
@@ -213,9 +213,9 @@ The `<counter>` node computes and displays animated tallies, count-ups, count-do
 
 ---
 
-## 5. `<progress>` Node
+## 5. `progress` Node
 
-The `<progress>` node renders animated completion meters: linear bars, circular rings, and segmented block gauges.
+The `progress` node renders animated completion meters: linear bars, circular rings, and segmented block gauges.
 
 ### A. Minimal Examples
 
@@ -282,9 +282,9 @@ The `<progress>` node renders animated completion meters: linear bars, circular 
 
 ---
 
-## 6. `<ticker>` Node
+## 6. `ticker` Node
 
-The `<ticker>` node renders an infinite, seamless scrolling text crawl across the screen, commonly used for breaking news tickers, stock feeds, and loop rails.
+The `ticker` node renders an infinite, seamless scrolling text crawl across the screen, commonly used for breaking news tickers, stock feeds, and loop rails.
 
 ### A. Minimal Example
 

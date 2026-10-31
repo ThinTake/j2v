@@ -41,7 +41,7 @@ Declare background music tracks at the project root under the `audio` field. You
 | Property | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `src` | `string` | *(required)* | Path to the audio file (relative to project root), URL, or `data:` URI. |
-| `id` | `string` | `null` | Identifier for referencing by `<waveform>` nodes or scripts. |
+| `id` | `string` | `null` | Identifier for referencing by `waveform` nodes or scripts. |
 | `volume` | `number` | `1.0` | Linear gain from `0.0` (silent) to `1.0` (full). |
 | `pan` | `number` | `0.0` | Stereo panning from `-1.0` (hard left) to `1.0` (hard right). Equal-power curve. |
 | `loop` | `boolean` | `false` | Loops audio continuously across the playback window. |
@@ -52,9 +52,9 @@ Declare background music tracks at the project root under the `audio` field. You
 
 ---
 
-## 3. Scene-Level Sound Effects (`<audio>` Node)
+## 3. Scene-Level Sound Effects (`audio` Node)
 
-For pinpoint sound effects (e.g. card whooshes, button clicks, pop sounds), place `<audio>` nodes inside scenes. Their timestamps are scene-relative and integrate into the topological DAG:
+For pinpoint sound effects (e.g. card whooshes, button clicks, pop sounds), place `audio` nodes inside scenes. Their timestamps are scene-relative and integrate into the topological DAG:
 
 ```json
 {
@@ -73,8 +73,8 @@ For pinpoint sound effects (e.g. card whooshes, button clicks, pop sounds), plac
 
 ## 4. Voiceover & Automatic Video Audio Extraction
 
-- **`<narrator>` nodes**: Automatically synthesize speech via TTS or play pre-recorded voice files (`attrs.src`), sample-accurate to the spoken duration.
-- **`<video>` nodes**: Any `<video>` element with an audio track automatically has its audio extracted, resampled, and mixed in sync with its playback speed (`speed`), start trim (`trimStart`), and `loop` settings!
+- **`narrator` nodes**: Automatically synthesize speech via TTS or play pre-recorded voice files (`attrs.src`), sample-accurate to the spoken duration.
+- **`video` nodes**: Any `video` element with an audio track automatically has its audio extracted, resampled, and mixed in sync with its playback speed (`speed`), start trim (`trimStart`), and `loop` settings!
 
 ---
 
@@ -84,7 +84,7 @@ Audio ducking lowers the volume of background music while voiceover narration is
 
 ### Method 1: Static Gain Balancing (Recommended for Most Projects)
 Because J2V's master mix bus operates in 32-bit floating point with generous headroom:
-- Set speech narration (`<narrator>`) to `"volume": 1.0`.
+- Set speech narration (`narrator`) to `"volume": 1.0`.
 - Set background music (`project.audio`) to `"volume": 0.18` to `0.25`.
 - This creates clean, broadcast-standard separation between voice and music without requiring complex sidechain compressors.
 

@@ -209,7 +209,7 @@ Project-level audio tracks run on the global timeline across scenes. The `audio`
 
 ## `tts`
 
-Configures the pluggable multi-provider Text-to-Speech subsystem. `<narrator>` nodes use these settings to route speech synthesis requests.
+Configures the pluggable multi-provider Text-to-Speech subsystem. `'narrator'` nodes use these settings to route speech synthesis requests.
 
 ```json
 {
@@ -522,7 +522,7 @@ Every visual item, media playback element, text block, or narration anchor withi
 | `animationOut` | `AnimationOut` | `None` | Exit animation preset (e.g. `"fadeOut"`, `"slideOutRight"`). |
 | `animations` | `PropertyAnimation[]` | `[]` | Keyframed property animations interpolating style values across the node lifespan. |
 | `children` | `Node[]` | `[]` | Nested child nodes layout-computed via Taffy. |
-| `slot` | `string` | `None` | Named `<slot>` target when instantiating a reusable template. |
+| `slot` | `string` | `None` | Named `'slot'` target when instantiating a reusable template. |
 | `onFrame` | `string` | `None` | Rhai script expression compiled at load time and pre-baked per active frame. Workers never execute Rhai during rendering. |
 
 ---

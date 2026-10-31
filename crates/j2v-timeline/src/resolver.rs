@@ -387,7 +387,7 @@ impl<'a> SceneResolver<'a> {
         if let Some(entry) = self.nodes.get(id) {
             if entry.node.tag != "narrator" {
                 return Err(fail(format!(
-                    "targets <{}>, but word anchors only apply to <narrator> nodes",
+                    "targets '{}', but word anchors only apply to 'narrator' nodes",
                     entry.node.tag
                 )));
             }

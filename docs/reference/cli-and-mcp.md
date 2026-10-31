@@ -49,7 +49,7 @@ j2v --mcp
 | :--- | :--- | :--- |
 | `J2V_PROFILE` | `1`, `0` | Enables microsecond-level stage timing breakdown (threads, encoder, decode, raster, readback, pipe). |
 | `J2V_ENCODER` | `software`, `auto`, `nvenc`, `qsv`, `amf`, `videotoolbox`, `vaapi` | Default video encoder selection. |
-| `J2V_HWACCEL` | `none`, `auto`, `d3d11va`, `vaapi`, `videotoolbox`, `cuda` | Default hardware decoder for `<video>` source assets. |
+| `J2V_HWACCEL` | `none`, `auto`, `d3d11va`, `vaapi`, `videotoolbox`, `cuda` | Default hardware decoder for `video` source assets. |
 | `J2V_MATH_PLUGIN` | File path | Explicit path to `j2v_math.dll` / `libj2v_math.so`. |
 | `J2V_3D_PLUGIN` | File path | Explicit path to `j2v_3d.dll` / `libj2v_3d.so`. |
 | `SARVAM_API_KEY` | String | API key for Sarvam AI Indic voice synthesis. |
@@ -274,7 +274,7 @@ j2v render [project] [OPTIONS]
 | `--bitrate` | String | None | Target video bitrate (e.g. `"4M"`, `"8000k"`). Overrides `--crf`. |
 | `--encoder` | String | `"software"` | Video encoder: `"software"`, `"auto"`, `"nvenc"`, `"qsv"`, `"amf"`, `"videotoolbox"`, `"vaapi"`. |
 | `--encoder_preset` | String | Auto | Hardware encoder preset override (e.g. NVENC `p1`–`p7`, QSV `veryfast`–`slow`). |
-| `--hwaccel` | String | `"none"` | Hardware video decoder for `<video>` elements: `"none"`, `"auto"`, `"d3d11va"`, `"vaapi"`, `"videotoolbox"`, `"cuda"`. |
+| `--hwaccel` | String | `"none"` | Hardware video decoder for `video` elements: `"none"`, `"auto"`, `"d3d11va"`, `"vaapi"`, `"videotoolbox"`, `"cuda"`. |
 | `--alpha` | Flag | `false` | Renders a transparent WebM video (VP9 + `yuva420p`). |
 | `--no-audio` | Flag | `false` | Disables audio mixing, outputting a video-only container. |
 | `--audio-codec` | String | `"aac"` | Audio codec (`"aac"` for MP4; defaults to `"libopus"` for WebM). |

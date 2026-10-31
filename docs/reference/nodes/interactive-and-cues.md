@@ -1,6 +1,6 @@
 # Interactive & Visual Cues Reference
 
-This reference covers viewport manipulation, cursor interactions, spotlight annotations, and visual comparisons in J2V: `<camera>`, `<cursor>`, `<callout>`, and `<compare>`.
+This reference covers viewport manipulation, cursor interactions, spotlight annotations, and visual comparisons in J2V: `camera`, `cursor`, `callout`, and `compare`.
 
 ---
 
@@ -14,9 +14,9 @@ Visual cues and interactive nodes guide audience attention during product walkth
 
 ---
 
-## 2. `<camera>` Node
+## 2. `camera` Node
 
-The `<camera>` node provides a virtual director's camera for scenes. It acts as an active viewport manipulator that transforms child layers or the scene canvas with 2D pan/zoom, 3D perspective pitch/yaw, target tracking, procedural shake, and lens optical effects.
+The `camera` node provides a virtual director's camera for scenes. It acts as an active viewport manipulator that transforms child layers or the scene canvas with 2D pan/zoom, 3D perspective pitch/yaw, target tracking, procedural shake, and lens optical effects.
 
 ### A. Minimal Example
 
@@ -115,9 +115,9 @@ The `<camera>` node provides a virtual director's camera for scenes. It acts as 
 
 ---
 
-## 3. `<cursor>` Node
+## 3. `cursor` Node
 
-The `<cursor>` node simulates human mouse interactions: waypoint-driven motion, curved paths, dwell holds, click/double-click ripples, press states, and multiplayer name badges. Pointer art is embedded from the vector Bibata cursor set.
+The `cursor` node simulates human mouse interactions: waypoint-driven motion, curved paths, dwell holds, click/double-click ripples, press states, and multiplayer name badges. Pointer art is embedded from the vector Bibata cursor set.
 
 ### A. Minimal Example
 
@@ -184,9 +184,9 @@ The `<cursor>` node simulates human mouse interactions: waypoint-driven motion, 
 
 ---
 
-## 4. `<callout>` Node
+## 4. `callout` Node
 
-The `<callout>` node renders spotlight annotations: a target dot with a pulsating halo ring, a leader line, and a text label bubble.
+The `callout` node renders spotlight annotations: a target dot with a pulsating halo ring, a leader line, and a text label bubble.
 
 ### A. Minimal Example
 
@@ -223,9 +223,9 @@ When `labelX` and `labelY` are omitted, the engine positions the bubble automati
 
 ---
 
-## 5. `<compare>` Node
+## 5. `compare` Node
 
-The `<compare>` node composites two child scenes with an interactive before/after split slider, customizable divider line, central handle, and corner labels.
+The `compare` node composites two child scenes with an interactive before/after split slider, customizable divider line, central handle, and corner labels.
 
 ### A. Minimal Example
 
@@ -272,7 +272,7 @@ The `<compare>` node composites two child scenes with an interactive before/afte
 
 ### C. Layer Compositing & Animated Split Wipes
 
-The `<compare>` node requires **exactly two child nodes** `[before, after]`:
+The `compare` node requires **exactly two child nodes** `[before, after]`:
 1. The **after** child renders full-bleed into the container.
 2. The **before** child renders into the container clipped by the divider threshold (`[0, width * position]` horizontally).
 3. Divider chrome (line, 34px handle disc with chevrons `◂ ▸`, and corner pills) is drawn on top.
@@ -299,13 +299,13 @@ To create an animated split reveal, tween `attrs.position`:
 
 > [!IMPORTANT]
 > **Intended for Full-Bleed Media (Images, Canvas, Full-Bleed SVGs)**:
-> The `<compare>` node renders both child nodes with identical full-bounding-box dimensions (`width: "100%"`, `height: "100%"`) and clips them along the sliding divider line.
+> The `compare` node renders both child nodes with identical full-bounding-box dimensions (`width: "100%"`, `height: "100%"`) and clips them along the sliding divider line.
 >
-> **Do NOT use `<compare>` for side-by-side flex text cards or asymmetrical padding hacks**:
-> Attempting to push text inside `<compare>` children using extreme or percentage paddings (e.g. `padding: "40px 52% 40px 48px"`) causes the Taffy layout engine to collapse the available text container width towards zero, forcing text to wrap vertically character-by-character.
+> **Do NOT use `compare` for side-by-side flex text cards or asymmetrical padding hacks**:
+> Attempting to push text inside `compare` children using extreme or percentage paddings (e.g. `padding: "40px 52% 40px 48px"`) causes the Taffy layout engine to collapse the available text container width towards zero, forcing text to wrap vertically character-by-character.
 >
 > **Recommended Alternative for Comparing UI Cards / Bento Stages**:
-> To compare two text/UI cards side-by-side (e.g. *Legacy vs Modern*, *Feature A vs Feature B*), use a standard **2-Up Comparative Bento Stage** with Flexbox instead of `<compare>`:
+> To compare two text/UI cards side-by-side (e.g. *Legacy vs Modern*, *Feature A vs Feature B*), use a standard **2-Up Comparative Bento Stage** with Flexbox instead of `compare`:
 > ```json
 > {
 >   "tag": "div",
@@ -322,5 +322,5 @@ To create an animated split reveal, tween `attrs.position`:
 >   ]
 > }
 > ```
-> Reserve `<compare>` strictly for before/after visual proof: full-bleed photos, shader render comparisons, resolution enhancements, or full-viewport canvas drawings.
+> Reserve `compare` strictly for before/after visual proof: full-bleed photos, shader render comparisons, resolution enhancements, or full-viewport canvas drawings.
 

@@ -108,7 +108,7 @@ Templates support both default and named slots, identical in concept to Web Comp
 
 When instantiated:
 - Children targeted with `"slot": "header"` are routed into the header slot placeholder.
-- Unnamed children are routed into the default `<slot>`.
+- Unnamed children are routed into the default `'slot'`.
 - Any unused slot placeholders are stripped from the AST.
 
 ### 3. ID Namespacing
@@ -204,7 +204,7 @@ node.style.transform = `translateX(${state.position}px)`;
 
 ### Audio-Reactive Pre-Baking
 
-When a node specifies `attrs.audioId` (referencing an `<audio>` or `<narrator>` node) or `attrs.audioSrc`:
+When a node specifies `attrs.audioId` (referencing an `'audio'` or `'narrator'` node) or `attrs.audioSrc`:
 1. `j2v-audio` decodes the audio file once into an `AudioClip`.
 2. For every frame $k$, the frame baker samples the exact audio buffer window $[t, t + dt]$.
 3. It computes Root Mean Square (`audio.rms`), absolute peak amplitude (`audio.peak`), and multi-band frequency energies (`audio.bands`).

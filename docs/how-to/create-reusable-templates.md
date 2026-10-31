@@ -23,7 +23,7 @@ flowchart LR
 ```
 
 1. **Create the Template File**: Place `<tag>.json` inside your project's `templates/` directory (or register it explicitly in `project.templates`).
-2. **Define Properties & Structure**: Specify typed `props` (`string`, `number`, `bool`, `color`, `array`, `object`) and structure the `root` node with `<slot>` placeholders for content injection.
+2. **Define Properties & Structure**: Specify typed `props` (`string`, `number`, `bool`, `color`, `array`, `object`) and structure the `root` node with `'slot'` placeholders for content injection.
 3. **Instantiate the Custom Tag**: Call `<tag>` in your scene JSON like a native node, passing arguments via `attrs` or `props`.
 4. **Validate and Test**: Run `j2v validate project.json` to verify property types, and extract a preview frame with `j2v frame`.
 

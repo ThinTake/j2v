@@ -14,7 +14,7 @@ Use for programming tutorials, CLI tool demos, system architecture walkthroughs,
   }
   ```
 - **Visual Variety Across Scenes**:
-  - Don't just show a static code box for 60 seconds! Pair code with an **inline `<svg>` Data-Flow / AST / Memory Diagram** showing how the data moves through the functions being coded, use `attrs.codeSteps` to morph code in place on `@word:` triggers, point `<callout>` leader lines to specific lines of code, and execute the CLI verification in a pinned `<terminal>` (`duration: "until:voice@end + 0.5s"`).
+  - Don't just show a static code box for 60 seconds! Pair code with an **inline `svg` Data-Flow / AST / Memory Diagram** showing how the data moves through the functions being coded, use `attrs.codeSteps` to morph code in place on `@word:` triggers, point `callout` leader lines to specific lines of code, and execute the CLI verification in a pinned `terminal` (`duration: "until:voice@end + 0.5s"`).
 
 ## 2. Complete Architecture Schematic + Live Code + Terminal Blueprint
 

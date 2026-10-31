@@ -8,7 +8,7 @@ flowchart TD
         direction TB
         RawJSON["Raw Project JSON"] --> Registry["Template Discovery & Schema Validation"]
         Registry --> ASTExpand["Macro Expansion ({{ expr }} & fragments)"]
-        ASTExpand --> SlotRoute["Slot Routing (<slot>)"]
+        ASTExpand --> SlotRoute["Slot Routing (slot)"]
         SlotRoute --> Namespace["ID & Timeline Ref Namespacing (__tpl_)"]
         Namespace --> Hoist["Hoist ={{ expr }} to frameExprs"]
     end
@@ -57,7 +57,7 @@ Explore the dedicated technical reference for each extension system:
 Learn how to define, register, and instantiate custom semantic tags:
 - **Discovery Order**: Auto-discovery in `<project>/templates/` vs explicit `project.templates` registration.
 - **Component Schema**: Property validation schemas (`PropSpec`), default values, and required types.
-- **Slot Distribution**: Named and default `<slot>` routing with fallback content.
+- **Slot Distribution**: Named and default `'slot'` routing with fallback content.
 - **Instance Namespacing**: Automatic ID prefixing preventing collision across multiple instances.
 - **Data-Driven Loops**: Programmatic node generation and fragments via `fragment(name, vars)`.
 

@@ -1,6 +1,6 @@
 # Graphics & FX Nodes Reference
 
-This reference covers vector graphic generation, geometric primitives, Lottie animation playback, and particle simulations in J2V: `<qrcode>`, `<svg>`, `<shape>`, `<lottie>`, and `<particles>`.
+This reference covers vector graphic generation, geometric primitives, Lottie animation playback, and particle simulations in J2V: `qrcode`, `svg`, `shape`, `lottie`, and `particles`.
 
 ---
 
@@ -13,9 +13,9 @@ Graphics and FX nodes composite vector artwork and dynamic simulations into Skia
 
 ---
 
-## 2. `<qrcode>` Node
+## 2. `qrcode` Node
 
-The `<qrcode>` node generates scannable QR codes (ISO/IEC 18004 standard) with customizable module shapes, independent finder patterns, color styling, and center logo overlays.
+The `qrcode` node generates scannable QR codes (ISO/IEC 18004 standard) with customizable module shapes, independent finder patterns, color styling, and center logo overlays.
 
 ### A. Minimal Example
 
@@ -90,7 +90,7 @@ QR codes use Reed-Solomon error correction:
 
 ---
 
-## 3. `<svg>` Node
+## 3. `svg` Node
 
 Renders full SVG 1.1 / 2.0 vector documents with linear/radial gradients, clipping paths, nested transforms, and stroke styling.
 
@@ -149,9 +149,9 @@ Renders full SVG 1.1 / 2.0 vector documents with linear/radial gradients, clippi
 
 ---
 
-## 4. `<shape>` Node
+## 4. `shape` Node
 
-The `<shape>` node draws lightweight vector primitives directly in the layout without XML document overhead.
+The `shape` node draws lightweight vector primitives directly in the layout without XML document overhead.
 
 ### A. Minimal Examples
 
@@ -206,9 +206,9 @@ The `<shape>` node draws lightweight vector primitives directly in the layout wi
 
 ---
 
-## 5. `<lottie>` Node
+## 5. `lottie` Node
 
-The `<lottie>` node plays Adobe After Effects Bodymovin/Lottie vector animations via Google Skia's built-in **Skottie** engine with sub-millisecond frame scrubbing. The tag `<skottie>` is an interchangeable alias.
+The `lottie` node plays Adobe After Effects Bodymovin/Lottie vector animations via Google Skia's built-in **Skottie** engine with sub-millisecond frame scrubbing. The tag `skottie` is an interchangeable alias.
 
 ### A. Minimal Example
 
@@ -252,9 +252,9 @@ $$\text{elapsed} = \text{local\_time} \times |\text{speed}|$$
 
 ---
 
-## 6. `<particles>` Node
+## 6. `particles` Node
 
-The `<particles>` node simulates 2D physics particles for celebrations, weather effects, sparks, and ambient dust.
+The `particles` node simulates 2D physics particles for celebrations, weather effects, sparks, and ambient dust.
 
 ### A. Minimal Example
 
@@ -315,4 +315,4 @@ The `<particles>` node simulates 2D physics particles for celebrations, weather 
 | **`bubbles`** | `continuous` | `["circle"]` | `-40` (rise) | `48` | `24` | `[4, 12]` | `false` |
 
 > [!NOTE]
-> `<particles>` is a pure canvas simulation node. Specifying `content` or `children` on `<particles>` is invalid and will be flagged as an error by `j2v validate`.
+> `particles` is a pure canvas simulation node. Specifying `content` or `children` on `particles` is invalid and will be flagged as an error by `j2v validate`.

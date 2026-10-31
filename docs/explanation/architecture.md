@@ -160,7 +160,7 @@ flowchart TD
 - **Pluggable TTS Architecture ([`tts/`](file:///crates/j2v-audio/src/tts/))**: Provider-agnostic speech synthesis with local disk caching (supporting Sarvam AI Indic models and Supertonic 3 multilingual neural synthesis).
 
 ### 7. `j2v-template`
-- **Phase 1 AST Expansion ([`expander.rs`](file:///crates/j2v-template/src/expander.rs))**: Expands reusable component templates, slots (`<slot>`), and load-time expressions (`{{ expr }}`).
+- **Phase 1 AST Expansion ([`expander.rs`](file:///crates/j2v-template/src/expander.rs))**: Expands reusable component templates, slots (`'slot'`), and load-time expressions (`{{ expr }}`).
 - **Phase 2 Frame Pre-Baking ([`frame_baker.rs`](file:///crates/j2v-template/src/frame_baker.rs))**: Evaluates per-frame reactive expressions (`={{ expr }}`) and `onFrame` Rhai scripts once across active frame windows into an immutable `BakedNodeFrames` lookup table.
 
 ### 8. `j2v-encoder`

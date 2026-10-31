@@ -2,13 +2,13 @@
 
 Tags: `div, flex, row, grid, hr, ul/ol/li`. Never mix `content` + `children` on the same node. Always set `"boxSizing": "border-box"` on containers with `width: "100%"` or `height: "100%"` and `padding`.
 
-Every scene must fill **68%–82%** of the safe frame **and** dedicate **45%–65% of the stage to a non-text Visual Centerpiece** (`<img>`, multi-layer `<svg>`, `<chart>`, `<compare>`, `<rich-code>`+`<terminal>`, or `<math>`+`<3d>`). **Never build a scene out of only `<div>` boxes and text!**
+Every scene must fill **68%–82%** of the safe frame **and** dedicate **45%–65% of the stage to a non-text Visual Centerpiece** (`img`, multi-layer `svg`, `chart`, `compare`, `rich-code`+`terminal`, or `math`+`3d`). **Never build a scene out of only `div` boxes and text!**
 
 ---
 
 ## Blueprint 1: The 40/60 Visual Centerpiece Stage (`explainer`, `stem-lecture`, `promo-launch`, `coding-tutorial`)
 
-Left column (`40%`) carries the kicker, 2-line display headline, concise narrative lead, and word-triggered callouts; right column (`60%`, `height: "680px"`) carries the **Visual Centerpiece** (bespoke multi-element `<svg>` diagram/illustration, `<compare>` before/after wipe, `<math>` + geometric plot, or `<rich-code>` + `<terminal>`).
+Left column (`40%`) carries the kicker, 2-line display headline, concise narrative lead, and word-triggered callouts; right column (`60%`, `height: "680px"`) carries the **Visual Centerpiece** (bespoke multi-element `svg` diagram/illustration, `compare` before/after wipe, `math` + geometric plot, or `rich-code` + `terminal`).
 
 ```json
 {
@@ -58,7 +58,7 @@ Left column (`40%`) carries the kicker, 2-line display headline, concise narrati
 
 ## Blueprint 2: Broadcast News & Documentary Package (`news-brief`)
 
-Uses **sharp `0px–4px` corners** (never bubbly 24px SaaS cards!), a top `BREAKING` / Dateline strap, a center **60% Real Documentary Photo (`<img>` with Ken Burns `<camera>` push-in + `PHOTO:` credit) or `<svg>` Locator Map** paired with a 40% Sourced Fact Stack, and a bottom **Two-Tier Broadcast Chyron + Live `<ticker>`**.
+Uses **sharp `0px–4px` corners** (never bubbly 24px SaaS cards!), a top `BREAKING` / Dateline strap, a center **60% Real Documentary Photo (`img` with Ken Burns `camera` push-in + `PHOTO:` credit) or `svg` Locator Map** paired with a 40% Sourced Fact Stack, and a bottom **Two-Tier Broadcast Chyron + Live `ticker`**.
 
 ```json
 {
@@ -133,7 +133,7 @@ Uses **sharp `0px–4px` corners** (never bubbly 24px SaaS cards!), a top `BREAK
 
 ## Blueprint 3: The 3-Tier Editorial Data / Diagram Command Center (`business-data`, `explainer`, `recap-digest`)
 
-Distributes height across **Tier 1: Verdict Header (~16%)**, **Tier 2: Primary Visual Stage (`<chart>`, `<table>`, or `<svg>` Flow Diagram, ~58%)**, and **Tier 3: Bottom 3-Column KPI / Source Dock (~22%)**.
+Distributes height across **Tier 1: Verdict Header (~16%)**, **Tier 2: Primary Visual Stage (`chart`, `table`, or `svg` Flow Diagram, ~58%)**, and **Tier 3: Bottom 3-Column KPI / Source Dock (~22%)**.
 
 ```json
 {
@@ -179,4 +179,4 @@ Distributes height across **Tier 1: Verdict Header (~16%)**, **Tier 2: Primary V
 
 ## Blueprint 4: High-Contrast Color-Chapter & Interactive Comparison Stage
 
-Use for act breaks, `<compare>` before/after wipes, or closing payoff scenes. Step the scene `background` to a bold contrasting chapter color (`#D94E28`, `#990F3D`, `#122620`, or `#111113`) with a full-width visual centerpiece + early-anchored takeaway bar.
+Use for act breaks, `compare` before/after wipes, or closing payoff scenes. Step the scene `background` to a bold contrasting chapter color (`#D94E28`, `#990F3D`, `#122620`, or `#111113`) with a full-width visual centerpiece + early-anchored takeaway bar.

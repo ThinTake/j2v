@@ -10,17 +10,17 @@ J2V supports standard HTML-compatible typography tags. When a node tag matches o
 
 | Tag | Intended Role | UA Default `fontSize` | UA Default `fontWeight` | UA Default `fontStyle` | Inherits Parent Typography |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `<h1>` | Primary hero headline | `2.0em` (32px at root 16px) | `700` (Bold) | `normal` | Yes |
-| `<h2>` | Section headline | `1.5em` (24px at root 16px) | `700` (Bold) | `normal` | Yes |
-| `<h3>` | Subsection / Card title | `1.17em` (18.72px at root 16px) | `700` (Bold) | `normal` | Yes |
-| `<h4>` | Component header | `1.0em` (16px at root 16px) | `700` (Bold) | `normal` | Yes |
-| `<h5>` | Sub-header / Label | `0.83em` (13.28px at root 16px) | `700` (Bold) | `normal` | Yes |
-| `<h6>` | Overline / Eyebrow text | `0.67em` (10.72px at root 16px) | `700` (Bold) | `normal` | Yes |
-| `<p>` | Body paragraph | Inherit (`1.0em`) | Inherit (`400`) | `normal` | Yes |
-| `<span>` | Generic inline text block | Inherit (`1.0em`) | Inherit (`400`) | Inherit | Yes |
-| `<text>` | Engine generic text node | Inherit (`1.0em`) | Inherit (`400`) | Inherit | Yes |
-| `<strong>`, `<b>` | Standalone bold container | Inherit (`1.0em`) | `700` (Bold) | Inherit | Yes |
-| `<em>`, `<i>` | Standalone italic container | Inherit (`1.0em`) | Inherit (`400`) | `italic` | Yes |
+| `h1` | Primary hero headline | `2.0em` (32px at root 16px) | `700` (Bold) | `normal` | Yes |
+| `h2` | Section headline | `1.5em` (24px at root 16px) | `700` (Bold) | `normal` | Yes |
+| `h3` | Subsection / Card title | `1.17em` (18.72px at root 16px) | `700` (Bold) | `normal` | Yes |
+| `h4` | Component header | `1.0em` (16px at root 16px) | `700` (Bold) | `normal` | Yes |
+| `h5` | Sub-header / Label | `0.83em` (13.28px at root 16px) | `700` (Bold) | `normal` | Yes |
+| `h6` | Overline / Eyebrow text | `0.67em` (10.72px at root 16px) | `700` (Bold) | `normal` | Yes |
+| `p` | Body paragraph | Inherit (`1.0em`) | Inherit (`400`) | `normal` | Yes |
+| `span` | Generic inline text block | Inherit (`1.0em`) | Inherit (`400`) | Inherit | Yes |
+| `text` | Engine generic text node | Inherit (`1.0em`) | Inherit (`400`) | Inherit | Yes |
+| `strong`, `b` | Standalone bold container | Inherit (`1.0em`) | `700` (Bold) | Inherit | Yes |
+| `em`, `i` | Standalone italic container | Inherit (`1.0em`) | Inherit (`400`) | `italic` | Yes |
 
 > [!NOTE]
 > Any node containing a non-empty `content` string (and whose tag is not an explicit canvas element such as `video`, `img`, `chart`, or `rich-code`) defaults to paragraph text rendering.
@@ -44,12 +44,12 @@ If not specified on an ancestor or the node itself:
 
 ### Parent-Relative `em` Scaling
 Heading sizes are computed relative to the **parent node's computed font size**. For example, inside a container with `style.fontSize: "30px"`:
-- An `<h1>` computes to $30\text{px} \times 2.0 = 60\text{px}$.
-- An `<h2>` computes to $30\text{px} \times 1.5 = 45\text{px}$.
-- An `<h6>` computes to $30\text{px} \times 0.67 = 20.1\text{px}$.
+- An `h1` computes to $30\text{px} \times 2.0 = 60\text{px}$.
+- An `h2` computes to $30\text{px} \times 1.5 = 45\text{px}$.
+- An `h6` computes to $30\text{px} \times 0.67 = 20.1\text{px}$.
 
 ### Inherited Properties
-Typography styles set on parent containers (`<div>`, `<flex>`, `<row>`, `<grid>`) cascade down to all descendant text nodes:
+Typography styles set on parent containers (`div`, `flex`, `row`, `grid`) cascade down to all descendant text nodes:
 - `color`, `fontFamily`, `fontSize`, `fontWeight`, `fontStyle`
 - `lineHeight`, `letterSpacing`, `wordSpacing`
 - `textAlign`, `direction`, `textTransform`

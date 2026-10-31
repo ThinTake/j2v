@@ -240,7 +240,7 @@ pub enum Commands {
         #[arg(long)]
         encoder_preset: Option<String>,
 
-        /// Hardware decoding for <video> sources: none (default), auto, d3d11va,
+        /// Hardware decoding for video sources: none (default), auto, d3d11va,
         /// vaapi, videotoolbox, or cuda. Falls back to software on failure.
         /// Overrides J2V_HWACCEL when explicitly provided.
         #[arg(long)]
@@ -636,7 +636,7 @@ fn main() {
                     for o in &resolved.overlays {
                         let id = o.id.as_deref().unwrap_or("<unnamed>");
                         println!(
-                            "    • [{}] tag: <{}>, start: {:.2}s, end: {:.2}s",
+                            "    • [{}] tag: '{}', start: {:.2}s, end: {:.2}s",
                             id, o.tag, o.resolved_start, o.resolved_end
                         );
                     }

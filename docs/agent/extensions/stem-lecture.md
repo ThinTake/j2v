@@ -6,14 +6,14 @@ Use for university-style lectures, physics/thermodynamics explainers, mathematic
 
 1. **SHOW THE GEOMETRY FIRST, EQUATION SECOND**:
    - **BANNED**: Rendering a STEM lecture as SaaS dashboard cards on a `#090d16` blue/purple grid!
-   - **REQUIRED**: Dedicate **55%–60% of the stage** to a live **Geometric / Physical Canvas** (an inline `<svg>` coordinate plane with plotted curves, tangent lines, phase circles, force vectors, optics rays, or circuit schematics, OR a `<3d>` geometric solid / `<chart type="line">` plot), and **40% of the stage** to the **Pedagogical Derivation Stack** (native `<math>` Typst formulas + color-matched variable legend).
+   - **REQUIRED**: Dedicate **55%–60% of the stage** to a live **Geometric / Physical Canvas** (an inline `svg` coordinate plane with plotted curves, tangent lines, phase circles, force vectors, optics rays, or circuit schematics, OR a `3d` geometric solid / `chart` (`type: "line"`) plot), and **40% of the stage** to the **Pedagogical Derivation Stack** (native `math` Typst formulas + color-matched variable legend).
 2. **COLOR = MATHEMATICAL MEANING**:
-   - Assign a consistent color to each physical quantity across both the `<svg>` geometry and the `<math>` cards:
+   - Assign a consistent color to each physical quantity across both the `svg` geometry and the `math` cards:
      - Primary variable / active force = **Chalk Amber `#F59E0B`**
      - Secondary variable / velocity / wave = **Sky Cyan `#38BDF8`**
      - Restoring force / error / bound = **Coral Rose `#FB7185`**
      - Base chalk ink = **`#FAF6EE`** on **Warm Forest Chalkboard `#122620`** (or `#18181B` on **Oxford Textbook Ivory `#FAF7F0`**).
-   - **ZERO full-screen `pattern:grid` or `pattern:blueprint`** on the scene background! Draw coordinate axes (`x`, `y`) strictly inside the `<svg>` figure box.
+   - **ZERO full-screen `pattern:grid` or `pattern:blueprint`** on the scene background! Draw coordinate axes (`x`, `y`) strictly inside the `svg` figure box.
 
 ## 2. Locked STEM Palettes
 
@@ -26,7 +26,7 @@ Use for university-style lectures, physics/thermodynamics explainers, mathematic
 }
 ```
 
-## 3. Complete Pedagogical Stage Blueprint (60% Geometric `<svg>` Plot + 40% `<math>` Derivation Stack)
+## 3. Complete Pedagogical Stage Blueprint (60% Geometric `svg` Plot + 40% `math` Derivation Stack)
 
 ```json
 {

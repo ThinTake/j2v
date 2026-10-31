@@ -92,15 +92,15 @@ pub fn validate_node(
     // Check if tag is known
     if !KNOWN_TAGS.contains(&tag) {
         let suggestion = if let Some(best) = find_best_match(tag, KNOWN_TAGS, 3) {
-            Some(format!("Did you mean '<{}>'?", best))
+            Some(format!("Did you mean '{}'?", best))
         } else {
             Some("Check documentation for supported J2V node tags.".to_string())
         };
 
         let message = if let Some(id) = node_id.filter(|s| !s.trim().is_empty()) {
-            format!("Unknown node tag '<{}>' on node '#{}'", tag, id.trim())
+            format!("Unknown node tag '{}' on node '#{}'", tag, id.trim())
         } else {
-            format!("Unknown node tag '<{}>'", tag)
+            format!("Unknown node tag '{}'", tag)
         };
 
         issues.push(ValidationError {
@@ -156,9 +156,9 @@ pub fn validate_node(
         if tag == "col" && key == "span" {
             issues.push(ValidationError {
                 path: key_ptr,
-                message: format!("Property 'span' on {} is inert in the native engine; column spanning should be configured via 'attrs.colspan' on table cells (<th> / <td>)", node_label),
+                message: format!("Property 'span' on {} is inert in the native engine; column spanning should be configured via 'attrs.colspan' on table cells ('th' / 'td')", node_label),
                 severity: ValidationSeverity::Warning,
-                suggestion: Some("Use 'colspan' on cell elements instead or define individual <col> entries for each column.".to_string()),
+                suggestion: Some("Use 'colspan' on cell elements instead or define individual 'col' entries for each column.".to_string()),
                 scene: scene.map(|s| s.to_string()),
                 scene_index,
                 node_id: node_id.map(|s| s.to_string()),
@@ -424,9 +424,9 @@ pub fn validate_node(
                         if !matches!(ch_tag, "tr" | "thead" | "tbody" | "tfoot" | "caption" | "colgroup" | "col") {
                             issues.push(ValidationError {
                                 path: format!("{}/children/{}", ptr.to_rfc6902(), c_idx),
-                                message: format!("Direct children of {} must be <tr>, <thead>, <tbody>, <tfoot>, <caption>, <colgroup>, or <col>, but found <{}>", node_label, ch_tag),
+                                message: format!("Direct children of {} must be 'tr', 'thead', 'tbody', 'tfoot', 'caption', 'colgroup', or 'col', but found '{}'", node_label, ch_tag),
                                 severity: ValidationSeverity::Warning,
-                                suggestion: Some("Place row and section content inside <tr> rows or table sections.".to_string()),
+                                suggestion: Some("Place row and section content inside 'tr' rows or table sections.".to_string()),
                                 scene: scene.map(|s| s.to_string()),
                                 scene_index,
                                 node_id: node_id.map(|s| s.to_string()),
@@ -442,9 +442,9 @@ pub fn validate_node(
                 if a.contains_key("span") {
                     issues.push(ValidationError {
                         path: ptr.join("attrs/span"),
-                        message: format!("Property 'span' on {} is inert in the native engine; column spanning should be configured via 'attrs.colspan' on table cells (<th> / <td>)", node_label),
+                        message: format!("Property 'span' on {} is inert in the native engine; column spanning should be configured via 'attrs.colspan' on table cells ('th' / 'td')", node_label),
                         severity: ValidationSeverity::Warning,
-                        suggestion: Some("Use 'colspan' on cell elements instead or define individual <col> entries for each column.".to_string()),
+                        suggestion: Some("Use 'colspan' on cell elements instead or define individual 'col' entries for each column.".to_string()),
                         scene: scene.map(|s| s.to_string()),
                         scene_index,
                         node_id: node_id.map(|s| s.to_string()),
@@ -460,9 +460,9 @@ pub fn validate_node(
                         if ch_tag != "th" && ch_tag != "td" {
                             issues.push(ValidationError {
                                 path: format!("{}/children/{}", ptr.to_rfc6902(), c_idx),
-                                message: format!("Direct children of {} must be <th> or <td> cells, but found <{}>", node_label, ch_tag),
+                                message: format!("Direct children of {} must be 'th' or 'td' cells, but found '{}'", node_label, ch_tag),
                                 severity: ValidationSeverity::Warning,
-                                suggestion: Some("Wrap contents inside <td>...</td> or <th>...</th>.".to_string()),
+                                suggestion: Some("Wrap contents inside 'td' or 'th' cells.".to_string()),
                                 scene: scene.map(|s| s.to_string()),
                                 scene_index,
                                 node_id: node_id.map(|s| s.to_string()),
@@ -479,7 +479,7 @@ pub fn validate_node(
                     path: ptr.join("content"),
                     message: format!("{} is canvas-rendered and cannot have content.", node_label),
                     severity: ValidationSeverity::Error,
-                    suggestion: Some("Remove 'content' from <particles>.".to_string()),
+                    suggestion: Some("Remove 'content' from 'particles' node.".to_string()),
                     scene: scene.map(|s| s.to_string()),
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),
@@ -491,7 +491,7 @@ pub fn validate_node(
                     path: ptr.join("children"),
                     message: format!("{} is canvas-rendered and cannot have children.", node_label),
                     severity: ValidationSeverity::Error,
-                    suggestion: Some("Remove 'children' from <particles>.".to_string()),
+                    suggestion: Some("Remove 'children' from 'particles' node.".to_string()),
                     scene: scene.map(|s| s.to_string()),
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),
@@ -541,7 +541,7 @@ pub fn validate_node(
                     path: ptr.join("content"),
                     message: format!("{} renders its own screen and cannot have content.", node_label),
                     severity: ValidationSeverity::Error,
-                    suggestion: Some("Remove 'content' from <terminal>.".to_string()),
+                    suggestion: Some("Remove 'content' from 'terminal' node.".to_string()),
                     scene: scene.map(|s| s.to_string()),
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),
@@ -553,7 +553,7 @@ pub fn validate_node(
                     path: ptr.join("children"),
                     message: format!("{} renders its own screen and cannot have children.", node_label),
                     severity: ValidationSeverity::Error,
-                    suggestion: Some("Remove 'children' from <terminal>.".to_string()),
+                    suggestion: Some("Remove 'children' from 'terminal' node.".to_string()),
                     scene: scene.map(|s| s.to_string()),
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),

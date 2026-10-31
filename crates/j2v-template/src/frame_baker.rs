@@ -299,7 +299,7 @@ fn bake_one_node(
             node: node_label(node),
             at: String::new(),
             reason: format!(
-                "frame scripts (frameExprs/onFrame) are not supported on table-internal <{}> nodes. Use load-time {{{{ ... }}}}/fragment() for cell content, or put dynamics on the <table> node or surrounding containers.",
+                "frame scripts (frameExprs/onFrame) are not supported on table-internal '{}' nodes. Use load-time {{{{ ... }}}}/fragment() for cell content, or put dynamics on the 'table' node or surrounding containers.",
                 node.node.tag
             ),
         });

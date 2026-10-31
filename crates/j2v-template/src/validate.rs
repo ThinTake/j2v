@@ -117,10 +117,10 @@ fn check_node(
                 if let Some(similar) = registry.suggest(tag) {
                     issues.push(mk(
                         ptr.join("tag"),
-                        format!("Unknown node tag '<{}>'", tag),
+                        format!("Unknown node tag '{}'", tag),
                         ValidationSeverity::Warning,
                         Some(format!(
-                            "Did you mean template '<{}>' (from {})? Custom tags must match a template in \"templates\" or templates/.",
+                            "Did you mean template '{}' (from {})? Custom tags must match a template in \"templates\" or templates/.",
                             similar,
                             registry.get(&similar).map(|t| t.source.clone()).unwrap_or_default()
                         )),

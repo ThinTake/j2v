@@ -189,7 +189,7 @@ pub fn collect_scene_nodes<'a>(
     }
 }
 
-/// Validates that a `@word:` anchor targets a `<narrator>` node (word
+/// Validates that a `@word:` anchor targets a `narrator` node (word
 /// anchors are meaningless on any other tag; the timeline resolver rejects
 /// them with [`TimelineError::WordAnchor`]). Unknown ids are skipped — the
 /// reference-existence checks above already report those.
@@ -212,12 +212,12 @@ fn check_word_ref_target(
         Some(tag) => issues.push(ValidationError {
             path: prop_ptr,
             message: format!(
-                "Word-level anchor '@word:' in {} targets '{}' (<{}>), but word anchors only apply to <narrator> nodes",
+                "Word-level anchor '@word:' in {} targets '{}' ('{}' node), but word anchors only apply to 'narrator' nodes",
                 format_node_label(Some(node_tag), node_id), target, tag
             ),
             severity: ValidationSeverity::Error,
             suggestion: Some(
-                "Point this reference at a <narrator> id, or use a start/end anchor instead.".to_string(),
+                "Point this reference at a 'narrator' id, or use a start/end anchor instead.".to_string(),
             ),
             scene: Some(scene.to_string()),
             scene_index: Some(scene_index),
@@ -607,7 +607,7 @@ pub fn validate_scene_timeline_and_refs(
                     if preset == "typing" && node.tag != "rich-code" {
                         issues.push(ValidationError {
                             path: format!("{}/preset", anim_ptr),
-                            message: format!("Preset 'typing' is only supported on <rich-code> nodes; on {} it is inert", node_label),
+                            message: format!("Preset 'typing' is only supported on 'rich-code' nodes; on {} it is inert", node_label),
                             severity: ValidationSeverity::Warning,
                             suggestion: Some("Use 'typewriter' for text wipe animations on typography nodes.".to_string()),
                             scene: Some(scene_id.to_string()),

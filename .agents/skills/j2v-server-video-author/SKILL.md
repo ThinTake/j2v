@@ -78,13 +78,13 @@ Define one headline, one viewer task, and one concrete datum traveling hook → 
 Load the genre extension guide via `get_doc` (e.g. `get_doc(id: "agent/extensions/news-brief")` or `explainer`, `stem-lecture`, `business-data`, `promo-launch`, `coding-tutorial`, `vertical-short`, `recap-digest`).
 
 **Mandatory Genre Palettes (NEVER default to dark blue/purple `#090d16` or `pattern:grid`):**
-- **`news-brief` (BBC / Reuters)**: Daylight `#F4F5F7` + Ink `#0F141C` + Crimson `#C8102E`, sharp corners, real `<img/>` photos only (`0` AI images), two-tier chyrons, `<ticker>`.
-- **`explainer` (Vox / Kurzgesagt)**: Warm Paper `#F5EFE6` + Terracotta `#D94E28` + Cobalt `#1E56A0`, serif headings (`Fraunces`), bespoke `<svg>` vector diagrams, `<compare>` wipes, `<callout>` leader pins.
-- **`stem-lecture` (3Blue1Brown / MIT)**: Forest Chalkboard `#122620` (Chalk `#FAF6EE`, Amber `#F59E0B`) or Textbook Ivory `#FAF7F0`, coordinate plots, `<chart>`, color-matched `<math>` Typst formulas.
-- **`business-data` (FT / Economist)**: FT Warm Salmon `#FFF1E5` or Swiss Ivory `#F8FAFC` + Claret `#990F3D` / Teal `#0F766E`, `<chart type="area|line|bar|donut">`, `<table>` with `<progress>`.
-- **`promo-launch` (Apple Bento / Linear)**: Daylight Alabaster `#F7F7F5` or Carbon Matte `#0A0A0C` + International Orange `#FF4F00`, UI cards with `<cursor>`, product `<img/>`, `<camera>` zoom.
-- **`coding-tutorial` (Catppuccin / Gruvbox)**: Warm Espresso `#181825` + Peach `#FAB387`, architecture `<svg>` + live `<rich-code typing: true>` + pinned `<terminal>`.
-- **`vertical-short` (Reels / TikTok / Shorts)**: Platform-safe cage ($y \in [180..1480\text{px}]$), high-contrast Acid Lime `#BEF264` on Charcoal `#111113`, giant Zone-2 visual centerpiece + Zone-3 karaoke `<captions>`.
+- **`news-brief` (BBC / Reuters)**: Daylight `#F4F5F7` + Ink `#0F141C` + Crimson `#C8102E`, sharp corners, real `img` photos only (`0` AI images), two-tier chyrons, `ticker`.
+- **`explainer` (Vox / Kurzgesagt)**: Warm Paper `#F5EFE6` + Terracotta `#D94E28` + Cobalt `#1E56A0`, serif headings (`Fraunces`), bespoke `svg` vector diagrams, `compare` wipes, `callout` leader pins.
+- **`stem-lecture` (3Blue1Brown / MIT)**: Forest Chalkboard `#122620` (Chalk `#FAF6EE`, Amber `#F59E0B`) or Textbook Ivory `#FAF7F0`, coordinate plots, `chart`, color-matched `math` Typst formulas.
+- **`business-data` (FT / Economist)**: FT Warm Salmon `#FFF1E5` or Swiss Ivory `#F8FAFC` + Claret `#990F3D` / Teal `#0F766E`, `chart` (`area`, `line`, `bar`, `donut`), `table` with `progress`.
+- **`promo-launch` (Apple Bento / Linear)**: Daylight Alabaster `#F7F7F5` or Carbon Matte `#0A0A0C` + International Orange `#FF4F00`, UI cards with `cursor`, product `img`, `camera` zoom.
+- **`coding-tutorial` (Catppuccin / Gruvbox)**: Warm Espresso `#181825` + Peach `#FAB387`, architecture `svg` + live `rich-code` (`typing: true`) + pinned `terminal`.
+- **`vertical-short` (Reels / TikTok / Shorts)**: Platform-safe cage ($y \in [180..1480\text{px}]$), high-contrast Acid Lime `#BEF264` on Charcoal `#111113`, giant Zone-2 visual centerpiece + Zone-3 karaoke `captions`.
 
 ### Step 3: Upload Project Assets
 Upload any non-text visual centerpieces (real photos, company logos, background audio tracks, custom SVG icons) using `upload_asset`:
@@ -159,7 +159,7 @@ Never submit a render without validating:
    - Inspect `errors` and `warnings`.
    - All errors MUST be fixed before rendering.
    - Inspect video boundary overflow warnings: the validator checks computed layouts and warns if any element exceeds the canvas (`[0, 0, width, height]`).
-   - Address any timing anomalies (e.g. overlapping `<narrator>` nodes, out-of-range word offsets).
+   - Address any timing anomalies (e.g. overlapping `'narrator'` nodes, out-of-range word offsets).
 2. Call `inspect_timeline(projectId: "explainer-quantum-v1", frames: true)`.
    - Verifies scene start/end intervals, narration durations, and total frame counts.
 
@@ -207,7 +207,7 @@ Once validated and visually audited:
    - Always include `"boxSizing": "border-box"` when specifying `width: "100%"` or `height: "100%"` alongside `padding` or `border`.
 4. **Attentive Visual Centerpiece ($\ge 45\%$ of Stage)**:
    - Text-only slides with bullet points or simple card grids are **BANNED**.
-   - Every scene MUST contain a primary visual anchor: real `<img/>` photo with Ken Burns push-in, rich multi-element `<svg>` vector diagram ($\ge 8$ shapes), `<chart>`, `<compare>` before/after wipe, live typing `<rich-code>`, or `<math>` derivation.
+   - Every scene MUST contain a primary visual anchor: real `img` photo with Ken Burns push-in, rich multi-element `svg` vector diagram ($\ge 8$ shapes), `chart`, `compare` before/after wipe, live typing `rich-code`, or `math` derivation.
 5. **Real-World Photos & Authenticity**:
    - For `news-brief`, history, science, geography, and real public figures: **Zero AI-generated imagery**.
    - Download authentic public-domain or Wikimedia Commons photos, verify they are $>5\text{ KB}$, and always provide a `PHOTO:` / `SOURCE:` attribution credit.
@@ -221,7 +221,7 @@ Once validated and visually audited:
    - Card captions & table cells: `22–26px`.
    - Max 3 font sizes per scene.
 8. **Displaying Code Snippets (`raw: true`)**:
-   - When displaying J2V templates, Rhai hooks, or reactive code containing `{{ ... }}` or `={{ ... }}` inside `<rich-code>`, `<code>`, or `<terminal>`, set `"attrs": { "raw": true }` (or `"raw": true` at node root).
+   - When displaying J2V templates, Rhai hooks, or reactive code containing `{{ ... }}` or `={{ ... }}` inside `rich-code`, `code`, or `terminal`, set `"attrs": { "raw": true }` (or `"raw": true` at node root).
    - This instructs the template engine to treat the code content as literal verbatim text, avoiding accidental Rhai template expansion errors.
 9. **Video Boundary Containment & Intentional Overflow (`allowOverflow: true`)**:
    - All visual elements should stay strictly within canvas dimensions (`[0, 0, width, height]`).

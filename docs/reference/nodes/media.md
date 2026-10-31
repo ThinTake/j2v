@@ -1,6 +1,6 @@
 # Media Nodes Reference
 
-This reference covers the visual, auditory, and speech generation nodes in J2V: `<video>`, `<img>`, `<audio>`, `<waveform>`, `<captions>`, and `<narrator>`.
+This reference covers the visual, auditory, and speech generation nodes in J2V: `video`, `img`, `audio`, `waveform`, `captions`, and `narrator`.
 
 ---
 
@@ -14,11 +14,11 @@ Media handling in J2V operates across two high-throughput subsystems:
 
 ---
 
-## 2. `<video>` Node
+## 2. `video` Node
 
 Renders video footage frame-by-frame with timeline synchronization, playback speed scaling, trimming, looping, and automatic hardware decoding.
 
-When a `<video>` node contains an embedded audio track, the engine automatically extracts, decodes, resamples, and mixes the audio into the master render bus with sample accuracy, matching the video's `speed`, `trimStart`, and `loop` settings without requiring a separate `<audio>` node.
+When a `video` node contains an embedded audio track, the engine automatically extracts, decodes, resamples, and mixes the audio into the master render bus with sample accuracy, matching the video's `speed`, `trimStart`, and `loop` settings without requiring a separate `audio` node.
 
 ### A. Minimal Example
 
@@ -95,9 +95,9 @@ j2v render project.json -o out.mp4 --hwaccel cuda
 
 ---
 
-## 3. `<img>` Node
+## 3. `img` Node
 
-Renders static and vector images with Skia scaling, rounded corners, drop shadows, and opacity. The tag name `<image>` is a supported alias.
+Renders static and vector images with Skia scaling, rounded corners, drop shadows, and opacity. The tag name `image` is a supported alias.
 
 ### A. Minimal Example
 
@@ -140,9 +140,9 @@ The `src` attribute accepts:
 
 ---
 
-## 4. `<audio>` Node
+## 4. `audio` Node
 
-Controls background music, voiceovers, and sound effects. `<audio>` nodes do not render visual pixels; they feed the Symphonia/Rubato offline 48 kHz mixing engine.
+Controls background music, voiceovers, and sound effects. `audio` nodes do not render visual pixels; they feed the Symphonia/Rubato offline 48 kHz mixing engine.
 
 ### A. Minimal Example
 
@@ -176,7 +176,7 @@ Controls background music, voiceovers, and sound effects. `<audio>` nodes do not
 
 ---
 
-## 5. `<waveform>` Node
+## 5. `waveform` Node
 
 Renders audio-reactive visualizations: spectrum bars, smooth wave curves, radial voice rings, and Siri-style glowing ribbons. Waveforms can be driven by a real decoded audio track or by a deterministic synthetic signal.
 
@@ -213,7 +213,7 @@ Renders audio-reactive visualizations: spectrum bars, smooth wave curves, radial
 | Attribute | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `mode` | `string` | `"bars"` | Visual style: `"bars"`, `"wave"`, `"radial"`, `"glow-line"`. |
-| `audioId` | `string` | `null` | Node `id` of a live `<audio>` or `<narrator>` element. Samples that audio clock and PCM envelope. |
+| `audioId` | `string` | `null` | Node `id` of a live `audio` or `narrator` element. Samples that audio clock and PCM envelope. |
 | `src` | `string` | `null` | Independent audio file path/URL sampled at node-local time. |
 | `synthetic` | `boolean` | `false` | When `true`, animates with a deterministic synthetic voice wave (no audio file required). Overrides `audioId` and `src`. |
 | `bars` | `integer` | `36` | Number of spectrum samples across the visualizer (clamped to `1` – `256`). |
@@ -236,7 +236,7 @@ Renders audio-reactive visualizations: spectrum bars, smooth wave curves, radial
 
 ---
 
-## 6. `<captions>` Node
+## 6. `captions` Node
 
 Renders timed subtitle pills with automatic multi-line wrapping, overlap stacking, and word-by-word karaoke highlighting.
 
@@ -284,7 +284,7 @@ Renders timed subtitle pills with automatic multi-line wrapping, overlap stackin
 
 - **Node-Local Timing**: Cue timestamps are evaluated against the *captions node's local time*. A cue with `"start": "1.0s"` appears 1.0 second after the captions node starts.
 - **Word-Level Timing**: When inline cues or `.srt` files lack per-word timestamps, the engine partitions cue duration evenly across words (`duration / word_count`). WebVTT files with inline timestamps (`<00:01.000>Hello <00:02.000>World`) are mapped with millisecond accuracy.
-- **Narrator Binding (`audioId`)**: Point `attrs.audioId` at a `<narrator>`
+- **Narrator Binding (`audioId`)**: Point `attrs.audioId` at a `narrator`
   id to drive karaoke from measured word timings instead of uniform splits:
   - **Cue-less mode** — with no `cues`/`src`, cues are synthesized from the
     narrator's word table (sentence-ish groups of ≤8 words).
@@ -298,9 +298,9 @@ Renders timed subtitle pills with automatic multi-line wrapping, overlap stackin
 
 ---
 
-## 7. `<narrator>` Node
+## 7. `narrator` Node
 
-The `<narrator>` node provides Text-to-Speech (TTS) narration. It functions as an invisible timeline anchor that synthesizes speech, caches audio on disk, determines exact audio durations, and allows visual nodes to trigger relative to speech milestones.
+The `narrator` node provides Text-to-Speech (TTS) narration. It functions as an invisible timeline anchor that synthesizes speech, caches audio on disk, determines exact audio durations, and allows visual nodes to trigger relative to speech milestones.
 
 ### A. Minimal Example
 

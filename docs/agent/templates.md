@@ -75,7 +75,7 @@ of pure `fn`s. Top-level statements ignored.
 ## Slots
 
 Template: `{ "tag": "slot", "attrs": {"name": "body"} }` or bare
-`{"tag":"slot"}` (= `default`). Children inside `<slot>` are fallback (render
+`{"tag":"slot"}` (= `default`). Children inside `'slot'` are fallback (render
 only when caller supplies nothing). Slots splice inline, no wrapper.
 
 Caller: per-node `"slot":"header"` or grouping

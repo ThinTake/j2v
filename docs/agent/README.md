@@ -17,10 +17,10 @@ This directory is the **canonical home of agent-oriented J2V knowledge**.
 | `extensions/README.md` | Index of the 8 modular video-type extensions |
 | `extensions/promo-launch.md` | Product launches, SaaS tours, promos, OS/browser chrome & cursor flows |
 | `extensions/explainer.md` | Conceptual explainers, warm paper/blueprint palettes, progressive $A \to B \to C$ diagrams |
-| `extensions/coding-tutorial.md` | Code & terminal walkthroughs, `<terminal>` duration pinning, 50/50 split stage |
+| `extensions/coding-tutorial.md` | Code & terminal walkthroughs, `'terminal'` duration pinning, 50/50 split stage |
 | `extensions/business-data.md` | Executive KPI grids, benchmark tables/charts, 3-tier command center, semantic status colors |
 | `extensions/vertical-short.md` | 9:16 Shorts/Reels/TikToks, platform-safe cage ($y \in [180..1480\text{px}]$), karaoke captions |
-| `extensions/stem-lecture.md` | Math/physics/engineering lectures, Chalk/Blueprint palettes, `<math>`, SVG literal hex rule |
+| `extensions/stem-lecture.md` | Math/physics/engineering lectures, Chalk/Blueprint palettes, `'math'`, SVG literal hex rule |
 | `extensions/news-brief.md` | Breaking news briefs, inverted pyramid, sourced fact cards, lower thirds |
 | `extensions/recap-digest.md` | Top-N countdowns, week-in-review roundups, segmented progress rail |
 | `rhai-templates.md` | Install template for `j2v-rhai-templates` |
@@ -34,7 +34,7 @@ This directory is the **canonical home of agent-oriented J2V knowledge**.
 | `story-and-pacing.md` | 3-storyline rule, genre WPM table, Skeleton-vs-Reveal law, 5-slot micro-beat schema |
 | `motion-recipes.md` | 7 Invariant Motion Laws, asymmetric easings, stagger math, 0.5s transition handles |
 | `project-schema.md` | Project/scene schema + relative/word time grammar cheatsheet |
-| `sound-and-voice.md` | Narrator schema, `@word:` rules, mix levels, contained `<waveform>` & `<captions>` recipes |
+| `sound-and-voice.md` | Narrator schema, `@word:` rules, mix levels, contained `'waveform'` & `'captions'` recipes |
 | `animation-and-transitions.md` | Preset & easing catalog cheatsheet |
 | `review-and-qa.md` | Settled-state spot-checks, 6-Point Visual & Spatial Audit, defect triage |
 | `nodes/*.md` | Per-node-group cheatsheets (`containers.md` holds the 4 Full-Viewport Scene Blueprints) |

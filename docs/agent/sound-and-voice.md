@@ -18,7 +18,7 @@
 ```
 
 - **Placement**: Must sit inside `scene.nodes[]` (never at project root).
-- **One Narrator Per Idea**: Keep 1–3 full sentences in a single `<narrator>` node so TTS prosody and emotion flow naturally. Use punctuation (commas, em-dashes, periods) for dramatic pauses — never split a sentence across multiple narrator nodes.
+- **One Narrator Per Idea**: Keep 1–3 full sentences in a single `'narrator'` node so TTS prosody and emotion flow naturally. Use punctuation (commas, em-dashes, periods) for dramatic pauses — never split a sentence across multiple narrator nodes.
 - **Attrs**: `text|content` or `src` (pre-recorded WAV/MP3), `lang` (`en`, `hi-IN`, …), `voice` (`M1–M5`, `F1–F5`, or Sarvam voices via `j2v voices -l hi-IN`), `pace` (`0.9–1.25` by genre), `pitch` (`-1..1`), `volume` (`1.0`).
 - **TTS Routing**:
   ```json
@@ -34,7 +34,7 @@
 
 ## 2. Word-Level Timing (`@word:` Anchors)
 
-Each `<narrator>` builds a word-timestamp table before the timeline DAG resolves.
+Each `'narrator'` builds a word-timestamp table before the timeline DAG resolves.
 
 - **Selectors**:
   - Unique word: `voice1@word:millisecond` (start of word) or `voice1@word:millisecond~end` (end of word) or `~50%`.
@@ -53,12 +53,12 @@ Each `<narrator>` builds a word-timestamp table before the timeline DAG resolves
   - `explainer` / `recap-digest`: `0.12 – 0.15`
   - `business-data` / `coding-tutorial` / `stem-lecture`: `0.08 – 0.10`
   - `news-brief`: `0.06 – 0.08` (or omit entirely)
-- **Transient SFX (`<audio>` in scene)**: `0.75 – 0.85` on focal counter pops or UI clicks. Notice: top-level `project.audio[]` entries **must** include a valid `src` or be omitted entirely.
+- **Transient SFX (`'audio'` in scene)**: `0.75 – 0.85` on focal counter pops or UI clicks. Notice: top-level `project.audio[]` entries **must** include a valid `src` or be omitted entirely.
 
-## 4. Safe `<waveform>` & `<captions>` Recipes
+## 4. Safe `'waveform'` & `'captions'` Recipes
 
 ### Contained Waveform Visualizer (Avoids Full-Bleed Top-Pinning & Mashed Labels)
-Always wrap `<waveform>` inside a sized card container, specify a 2-color `gradient` array (or 1-color array `["#38bdf8"]`), and separate footer track badges with `"gap": "16px"` and inner `"gap": "10px"` so label and value text never mash together:
+Always wrap `'waveform'` inside a sized card container, specify a 2-color `gradient` array (or 1-color array `["#38bdf8"]`), and separate footer track badges with `"gap": "16px"` and inner `"gap": "10px"` so label and value text never mash together:
 
 ```json
 {

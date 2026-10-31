@@ -10,12 +10,12 @@ Use for YouTube Shorts, TikToks, Instagram Reels, and punchy mobile social clips
    - **Palette B — Electric Coral & Warm Cream Poster**:
      `bg: "#FAF6F0"`, `surface: "#FFFFFF"`, `surfaceAlt: "#EFE8D8"`, `text: "#141413"`, `muted: "#57534E"`, `accent: "#FF4D2D"`, `accent2: "#111113"`, `border: "#141413"`.
 2. **MANDATORY ZONE-2 VISUAL CENTERPIECE (`y = 440..1260px`)**:
-   - Never fill Zone 2 with a paragraph of text (Zone 3 karaoke `<captions>` already displays the spoken words!).
+   - Never fill Zone 2 with a paragraph of text (Zone 3 karaoke `captions` already displays the spoken words!).
    - Zone 2 (`height: "700px"`) MUST hold a giant visual focal point:
-     - A real verified `<img/>` photograph with `<camera>` Ken Burns zoom (`1.0 → 1.08`) + bold overlay badge, OR
-     - A bespoke multi-element `<svg>` visual illustration / diagram + `120px` `<counter>`, OR
-     - An animated `<compare>` vertical/horizontal split wipe, OR
-     - A bold `<chart type="donut|bar">` with `@word:` callouts.
+     - A real verified `img` photograph with `camera` Ken Burns zoom (`1.0 → 1.08`) + bold overlay badge, OR
+     - A bespoke multi-element `svg` visual illustration / diagram + `120px` `counter`, OR
+     - An animated `compare` vertical/horizontal split wipe, OR
+     - A bold `chart` (`donut`, `bar`) with `@word:` callouts.
 
 ## 2. The 9:16 Platform-Safe Cage Blueprint (`y = 180..1480px`)
 

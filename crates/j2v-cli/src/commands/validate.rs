@@ -165,9 +165,9 @@ fn print_issue_details(issue: &j2v_types::ValidationError) {
     }
     if let Some(tag) = &issue.node_tag {
         if let Some(id) = &issue.node_id {
-            loc_parts.push(format!("<{}#{}>", tag, id));
+            loc_parts.push(format!("{}#{}", tag, id));
         } else {
-            loc_parts.push(format!("<{}>", tag));
+            loc_parts.push(format!("'{}'", tag));
         }
     } else if let Some(id) = &issue.node_id {
         loc_parts.push(format!("#{}", id));

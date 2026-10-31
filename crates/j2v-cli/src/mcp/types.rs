@@ -190,7 +190,7 @@ pub struct RenderVideoParams {
     #[serde(alias = "encoder_preset")]
     #[schemars(description = "Optional vendor-specific encoder preset override (e.g. NVENC p1..p7, QSV veryfast..slow, AMF speed/balanced/quality).")]
     pub encoder_preset: Option<String>,
-    #[schemars(description = "Hardware decoding for <video> sources: 'none' (default), 'auto', 'd3d11va', 'vaapi', 'videotoolbox', or 'cuda'. Falls back to software on failure.")]
+    #[schemars(description = "Hardware decoding for video sources: 'none' (default), 'auto', 'd3d11va', 'vaapi', 'videotoolbox', or 'cuda'. Falls back to software on failure.")]
     pub hwaccel: Option<String>,
 }
 

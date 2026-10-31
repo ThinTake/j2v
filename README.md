@@ -258,7 +258,7 @@ j2v render project.json -o output.mp4 --threads 4
 j2v render project.json -o output.mp4 --encoder auto
 j2v render project.json -o output.mp4 --encoder nvenc --encoder-preset p5 --crf 18
 
-# Optional hardware decoding for <video> sources (auto, d3d11va, vaapi, videotoolbox, cuda)
+# Optional hardware decoding for video sources (auto, d3d11va, vaapi, videotoolbox, cuda)
 j2v render project.json -o output.mp4 --hwaccel auto
 
 # Transparent WebM (VP9 + alpha channel)
@@ -278,7 +278,7 @@ a per-stage timing breakdown (`threads`, `encoder`, `decode`, `raster`, `3d`, `r
   - `--crf` (0–51) and `--preset` are automatically mapped to each vendor's rate-control and preset parameters (`-global_quality` for QSV, `-cq` + `p1..p7` for NVENC, `-qp_i/-qp_p` + `speed/balanced/quality` for AMF, `-q:v` for VideoToolbox, `-qp` for VAAPI). Use `--encoder-preset` to override the vendor preset directly.
   - `--alpha` always uses software `libvpx-vp9` (`yuva420p`) because hardware VP9 encoders do not carry an alpha plane.
 - **`--hwaccel`** (`none` default, `auto`, `d3d11va`, `vaapi`, `videotoolbox`, `cuda`; or `J2V_HWACCEL` env var):
-  - Enables FFmpeg hardware decoding for `<video>` nodes and automatically falls back to software decoding if hardware initialization or frame extraction fails.
+  - Enables FFmpeg hardware decoding for `video` nodes and automatically falls back to software decoding if hardware initialization or frame extraction fails.
 - **Precedence**: Explicit CLI/MCP arguments (`--encoder`, `--hwaccel`) always override environment variables (`J2V_ENCODER`, `J2V_HWACCEL`), which in turn override the defaults (`software` and `none`). Set `J2V_VAAPI_DEVICE` on Linux to override `/dev/dri/renderD128`.
 - **FFmpeg Packaging & Build Requirements**:
   Hardware encoding and decoding rely on the external `ffmpeg` binary on `PATH`. Verify available capabilities with `ffmpeg -hide_banner -encoders` and `ffmpeg -hide_banner -hwaccels`:
@@ -588,12 +588,12 @@ For complete schema details and key aliases, see [`CONFIG.md`](CONFIG.md).
   - Typography: multiline text wrapping, custom fonts, weights, alignments, inline markup spans (`<b>`, `<i>`, `<br>`), and typewriter effect.
   - Image rendering: local and remote assets with `object-fit` (`contain`, `cover`, `fill`).
   - Shapes: circles, ovals, rectangles, lines, and SVG paths (`<path d="...">`).
-- **QR Codes (`<qrcode>`):**
+- **QR Codes (`qrcode`):**
   - ISO/IEC 18004 encoding via the `qrcode-generator` crate (matrix only, pulled in with `default-features = false, features = ["qr"]` so it adds **zero** transitive dependencies).
   - Every visual detail is drawn by j2v with Skia primitives — no SVG string, no per-frame parse: 6 body-module shapes (`square`, `rounded`, `dots`, `extra-rounded`, `classy`, `classy-rounded`), 4 finder-ring shapes and 4 finder-dot shapes (`cornersSquareType` / `cornersDotType`), independent `dotsColor` / `cornersColor` / `backgroundColor` (omit or use `transparent` for none), and a `margin` quiet zone of 0–16 modules.
   - `logo` overlays a centred image (relative path, URL, or `data:` URI) with a contrast backdrop; `logoSize` 0.05–0.5 and `logoMargin` 0–0.2 control it. Because a logo destroys recoverable modules, setting `logo` silently raises `errorCorrection` to `H` when the level is `L`, `M` or unset.
   - `errorCorrection` accepts `L` / `M` / `Q` / `H` (default `M`). Encoded symbols are memoized in a `QrMatrixCache` keyed by payload + level, so repeated frames cost nothing.
-  - Symbol output is byte-for-byte parity with the TypeScript `<qrcode>` node. See `examples/qrcode-node-demo.json` (6 scenes, 47 codes, every option labeled on screen) — regenerate with `python3 examples/generate_qrcode_demo.py`.
+  - Symbol output is byte-for-byte parity with the TypeScript `qrcode` node. See `examples/qrcode-node-demo.json` (6 scenes, 47 codes, every option labeled on screen) — regenerate with `python3 examples/generate_qrcode_demo.py`.
 - **High-Performance In-Memory Pipeline:**
   - Zero-intermediate-disk-IO MP4 rendering by piping frames directly into FFmpeg stdin.
   - Frame-parallel rasterisation: frames are independent functions of their timestamp, so they render on several cores and are re-ordered for the encoder.
@@ -617,13 +617,13 @@ For complete schema details and key aliases, see [`CONFIG.md`](CONFIG.md).
 - **Lossless-until-encode Audio:**
   - `audio` nodes + `video` audio streams + project-level `audio[]` tracks, each with `start`, `duration`, `volume`, `loop`, `offset`, `pan`, `muted` (`playbackRate` on nodes).
   - Symphonia decode-once (WAV/MP3/AAC/OGG/FLAC/ALAC), single rubato FFT resample to 48 kHz, `f32` mix bus with equal-power panning, one final AAC encode (`-b:a 320k` default, `-c:v copy` so video is untouched by the audio mux).
-- **Mathematical Notation (`<math>` / `<typst>`):**
+- **Mathematical Notation (`math` / `typst`):**
   - Powered by [Typst](https://github.com/typst/typst) and rendered into native Skia vector paths with embedded New Computer Modern Math fonts.
   - Packaged as an independent dynamic extension (`libj2v_math.so` / `j2v_math.dll` / `libj2v_math.dylib`) loaded at runtime via `libloading` on demand. The core `j2v` binary has **zero** static or dynamic link-time dependencies on Typst.
   - Supports scaling modes (`attrs.fit`: `"contain"`, `"cover"`, `"fill"`, `"none"`), CSS styling (`color`, `fontSize`, `backgroundColor`, `borderRadius`, `padding`, `border`), and intrinsic Taffy layout measurements.
   - Resilient fallback: renders a stylized card if the dynamic extension is not installed or if an equation contains syntax errors.
   - See [`docs/reference/nodes/math-and-3d.md`](docs/reference/nodes/math-and-3d.md) and [`examples/typst-math-demo.json`](examples/typst-math-demo.json).
-- **3D Animation &amp; Models (`<3d>`):**
+- **3D Animation &amp; Models (`3d`):**
   - Hardware-accelerated offscreen 3D rendering pipeline powered by WGPU and Kiss3d.
   - Packaged as an independent dynamic extension (`libj2v_3d.so` / `j2v_3d.dll` / `libj2v_3d.dylib`) loaded at runtime on demand. The core `j2v` binary has **zero** static or dynamic link-time dependencies on Kiss3d or WGPU.
   - **True Alpha Transparency**: Headless offscreen render targets preserve alpha channels, seamlessly blending 3D objects over Skia 2D gradient backdrops, frosted glassmorphism cards, and text layers.
@@ -631,18 +631,18 @@ For complete schema details and key aliases, see [`CONFIG.md`](CONFIG.md).
   - **Declarative Primitives &amp; glTF/GLB Models**: Supports cubes, spheres, cylinders, cones, custom triangle meshes, and external `.glb`/`.gltf` model files with skeletal animation timeline synchronization.
   - Resilient fallback: renders an isometric 3D wireframe preview card if the extension is missing or unaccelerated.
   - See [`docs/reference/nodes/math-and-3d.md`](docs/reference/nodes/math-and-3d.md) and [`examples/3d-demo.json`](examples/3d-demo.json).
-- **Deterministic 2D Particles (`<particles>`):**
+- **Deterministic 2D Particles (`particles`):**
   - Pure Mulberry32 PRNG mathematical simulation strictly mirroring the JavaScript engine for 100% frame-scrubbing repeatability.
   - 5 built-in presets (`confetti`, `sparkles`, `snow`, `embers`, `bubbles`), burst &amp; continuous emission, directional physics (angle, spread, gravity, wind, sway), and custom shapes (`rect`, `circle`).
   - See [`docs/reference/nodes/graphics-and-fx.md`](docs/reference/nodes/graphics-and-fx.md) and [`examples/particles-demo.json`](examples/particles-demo.json).
-- **Interactive Terminal Emulator (`<terminal>`):**
+- **Interactive Terminal Emulator (`terminal`):**
   - Simulated human typing workflows, asciicast `.cast` replay streams, macOS window chrome with traffic light controls, bundled `Noto Sans Mono` variable typography, and full 16/256/24-bit Truecolor ANSI formatting.
   - See [`docs/reference/nodes/code-and-terminal.md`](docs/reference/nodes/code-and-terminal.md) and [`examples/terminal-demo.json`](examples/terminal-demo.json).
 - **HTML Vocabulary &amp; Block Semantics:**
-  - **Tables (`<table>`)**: Full HTML table model support (`thead`, `tbody`, `tfoot`, `tr`, `th`, `td`, `caption`, `colgroup`, `col`) with auto/fixed column sizing, cell spanning (`colspan`, `rowspan`), borders, and padding. Note: `<col span="...">` is inert in the native engine; column spanning should be specified via `colspan` on cell elements (`<th>` / `<td>`).
-  - **Horizontal Dividers (`<hr>`)**: Paints a full-width divider bar according to border and background styling.
-  - **Lists (`<ul>`, `<ol>`, `<li>`)**: Render as vertical block containers. Automatic bullets and numbering are omitted in the offline renderer; apply custom indentation or explicit prefix text if markers are desired.
-  - **Emphasis Blocks (`<strong>`, `<em>`)**: Render as block text containers without automatic font weight/style overrides (specify `style.fontWeight: 700` or `style.fontStyle: "italic"` on the block, or use inline markup spans `<strong>...</strong>` / `<em>...</em>` inside text content).
+  - **Tables (`table`)**: Full table model support (`thead`, `tbody`, `tfoot`, `tr`, `th`, `td`, `caption`, `colgroup`, `col`) with auto/fixed column sizing, cell spanning (`colspan`, `rowspan`), borders, and padding. Note: `col` `span` is inert in the native engine; column spanning should be specified via `colspan` on cell elements (`th` / `td`).
+  - **Horizontal Dividers (`hr`)**: Paints a full-width divider bar according to border and background styling.
+  - **Lists (`ul`, `ol`, `li`)**: Render as vertical block containers. Automatic bullets and numbering are omitted in the offline renderer; apply custom indentation or explicit prefix text if markers are desired.
+  - **Emphasis Blocks (`strong`, `em`)**: Render as block text containers without automatic font weight/style overrides (specify `style.fontWeight: 700` or `style.fontStyle: "italic"` on the block, or use inline markup spans `<strong>...</strong>` / `<em>...</em>` inside text content).
   - **Implement-on-Demand Tags**: Tags outside the supported 54-tag vocabulary (such as `pre`, `blockquote`, `figure`, `figcaption`, `section`, `br`, `void`) intentionally emit validation warnings as part of the deliberate implement-on-demand backlog.
 
 ### Documentation Suite (docs/)
@@ -755,7 +755,7 @@ The resulting binaries are generated at:
 
 ### Dynamic Extension Discovery
 
-When encountering extension nodes (`<math>`, `<typst>`, `<3d>`), `j2v` searches for the respective dynamic library at runtime in the following locations:
+When encountering extension nodes (`math`, `typst`, `3d`), `j2v` searches for the respective dynamic library at runtime in the following locations:
 
 1. Environment variables (`J2V_MATH_PLUGIN`, `J2V_3D_PLUGIN`) for explicit override paths.
 2. Directly next to the `j2v` executable (`<exe_dir>/libj2v_math.so`, `<exe_dir>/libj2v_3d.so`).

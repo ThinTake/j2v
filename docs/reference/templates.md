@@ -231,7 +231,7 @@ When a template is expanded, the caller's attributes merge onto the template's `
 
 ---
 
-## 5. Slots (`<slot>`) & Content Projection
+## 5. Slots (`slot`) & Content Projection
 
 Slots provide placeholders inside a template where callers can project custom child trees.
 
@@ -244,7 +244,7 @@ Slots provide placeholders inside a template where callers can project custom ch
 
 - **Default Slot**: A bare `{ "tag": "slot" }` or `{ "tag": "slot", "attrs": { "name": "default" } }`.
 - **Named Slot**: Declared using `"name"`, `"slot"`, `"attrs.name"`, or `"attrs.slot"`.
-- **Fallback Content**: Any `children` nested inside a `<slot>` definition represent fallback content. Fallback content renders **only** if the caller supplies no content for that slot:
+- **Fallback Content**: Any `children` nested inside a `'slot'` definition represent fallback content. Fallback content renders **only** if the caller supplies no content for that slot:
   ```json
   {
     "tag": "slot",
@@ -371,7 +371,7 @@ When a template is instantiated multiple times in the same scene, hardcoded node
    - `"until:footer@start"` $\rightarrow$ `"until:revenue__footer@start"`
    References are matched using longest-first ID sorting to prevent substring collisions (e.g. `row_1` will not corrupt `row_10@start`).
 5. **Slotted Children Exemption**:
-   Nodes passed into `<slot>` by the caller retain their original caller-supplied IDs. This ensures scene-level timeline expressions can anchor to projected children:
+   Nodes passed into `'slot'` by the caller retain their original caller-supplied IDs. This ensures scene-level timeline expressions can anchor to projected children:
    ```json
    "start": "custom_metric_counter@end + 0.5s"
    ```

@@ -1,6 +1,6 @@
 # Math & 3D Nodes Reference
 
-This reference covers mathematical formula rendering and hardware-accelerated 3D scenes in J2V: `<math>` (alias `<typst>`) and `<3d>`.
+This reference covers mathematical formula rendering and hardware-accelerated 3D scenes in J2V: `math` (alias `typst`) and `3d`.
 
 ---
 
@@ -15,7 +15,7 @@ To keep the core `j2v` CLI binary lightweight and fast to compile, `j2v-math` an
 
 ### Dynamic Plugin Loading Resolution Order
 
-When a `<math>` or `<3d>` node is encountered, `j2v` searches for the matching extension using `libloading`:
+When a `math` or `3d` node is encountered, `j2v` searches for the matching extension using `libloading`:
 1. Environment variables: `J2V_MATH_PLUGIN` or `J2V_3D_PLUGIN`.
 2. Directory containing the running `j2v` executable (`<exe_dir>/`).
 3. Extensions folder: `<exe_dir>/extensions/` or `<exe_dir>/plugins/`.
@@ -28,9 +28,9 @@ When a `<math>` or `<3d>` node is encountered, `j2v` searches for the matching e
 
 ---
 
-## 2. `<math>` / `<typst>` Node
+## 2. `math` / `typst` Node
 
-The `<math>` node renders scientific, technical, and mathematical notation using the Typst typesetting system and bundled New Computer Modern Math fonts. No LaTeX installation or external font files are required. The tag `<typst>` is an interchangeable alias.
+The `math` node renders scientific, technical, and mathematical notation using the Typst typesetting system and bundled New Computer Modern Math fonts. No LaTeX installation or external font files are required. The tag `'typst'` is an interchangeable alias.
 
 ### A. Minimal Example
 
@@ -87,9 +87,9 @@ If `j2v_math.dll` / `libj2v_math.so` is missing or a formula contains invalid sy
 
 ---
 
-## 3. `<3d>` Node
+## 3. `3d` Node
 
-The `<3d>` node renders hardware-accelerated 3D graphics, procedural primitives, and glTF/GLB models using WGPU and Kiss3d.
+The `3d` node renders hardware-accelerated 3D graphics, procedural primitives, and glTF/GLB models using WGPU and Kiss3d.
 
 ### A. Minimal Examples
 
@@ -231,7 +231,7 @@ Common expression patterns:
 
 ### G. Offscreen Alpha Transparency
 
-By default, `<3d>` nodes render with `background: "transparent"`. 3D meshes, shadows, and glTF characters composite over 2D Skia layers, gradient cards, video tracks, and subtitles with true per-pixel alpha transparency.
+By default, `3d` nodes render with `background: "transparent"`. 3D meshes, shadows, and glTF characters composite over 2D Skia layers, gradient cards, video tracks, and subtitles with true per-pixel alpha transparency.
 
 ### H. Fallback Behavior
 

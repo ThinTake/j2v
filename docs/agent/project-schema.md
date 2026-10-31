@@ -54,9 +54,9 @@ Root fields: `version, meta{title,width,height,fps,background,rootFontSize,rootC
 
 ## Word-Level Sync Rules
 
-- Keep narration in whole takes — one `<narrator>` node per idea (a sentence or two); let natural punctuation — commas, pauses, periods — do the dramatic work, not node splits. Sync visuals to WORDS, never by chopping the voiceover (chopped takes lose TTS emotion/tone).
+- Keep narration in whole takes — one `'narrator'` node per idea (a sentence or two); let natural punctuation — commas, pauses, periods — do the dramatic work, not node splits. Sync visuals to WORDS, never by chopping the voiceover (chopped takes lose TTS emotion/tone).
 - Bare-word duplicates are a validation error listing every occurrence — pick `#n`, `#last`, a phrase, or an index. Quote multi-word selectors and words containing `+`/`-` (`word:"cost +1.2s"`).
-- Word anchors target `<narrator>` nodes only (validator rejects other tags). Offsets clamp to the narrator interval.
+- Word anchors target `'narrator'` nodes only (validator rejects other tags). Offsets clamp to the narrator interval.
 - Without an aligner reachable, timings fall back to a deterministic heuristic (`estimated: true` in `inspect --timings`) — layout still resolves, measurement-grade sync needs the service (see `sound-and-voice.md`).
 
 ## Speech Skeleton Pattern

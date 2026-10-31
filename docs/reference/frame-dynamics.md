@@ -1,6 +1,6 @@
 # Frame Dynamics Reference: Reactive Expressions and Rhai Scripting
 
-> **Agent summary:** `{{ }}` runs once at load (text/styles/ids/data loops), `={{ }}` runs every active frame (single prop: content/style.<p>/attrs.<p>, one level deep), `onFrame` (string or `file:`) for multi-property/stateful logic (returns `#{content,style,attrs}`/String/`()`). Phase table + gotchas: `j2v docs show agent/frame-dynamics`. Never nest `={{ }}`, never mix into strings, never animate `width` (use `scaleX` + `transformOrigin`), never `transition`/`animation` CSS keys. Banned on table internals — put dynamics on `<table>` or inner spans.
+> **Agent summary:** `{{ }}` runs once at load (text/styles/ids/data loops), `={{ }}` runs every active frame (single prop: content/style.<p>/attrs.<p>, one level deep), `onFrame` (string or `file:`) for multi-property/stateful logic (returns `#{content,style,attrs}`/String/`()`). Phase table + gotchas: `j2v docs show agent/frame-dynamics`. Never nest `={{ }}`, never mix into strings, never animate `width` (use `scaleX` + `transformOrigin`), never `transition`/`animation` CSS keys. Banned on table internals — put dynamics on `'table'` or inner spans.
 
 Frame dynamics enable procedural motion, mathematical counters, physics simulations, and audio-reactive visuals across the J2V video timeline. Rather than executing a scripting engine inside the per-frame render loop, J2V utilizes an ahead-of-time pre-baking architecture: scripts compile at project load time, pre-bake property overrides across each node's active lifespan after timeline resolution, and allow multi-threaded Skia render workers to look up pre-computed frame states in $O(1)$ time with zero locks.
 
@@ -257,7 +257,7 @@ Nodes opt into audio analysis by declaring either `audioId` or `audioSrc` in the
 }
 ```
 
-- `attrs.audioId`: References the string `id` of an `<audio>`, `<narrator>`, or `<video>` node defined elsewhere in the project.
+- `attrs.audioId`: References the string `id` of an `'audio'`, `'narrator'`, or `'video'` node defined elsewhere in the project.
 - `attrs.audioSrc`: Specifies an audio asset file path (e.g., `"assets/music.mp3"`), resolved relative to the project directory.
 
 > [!NOTE]
@@ -265,7 +265,7 @@ Nodes opt into audio analysis by declaring either `audioId` or `audioSrc` in the
 
 ### 5.2 Word Scope (`audioId` + Narrator Timings)
 
-When `audioId` points at a `<narrator>` carrying word timings (see
+When `audioId` points at a `'narrator'` carrying word timings (see
 [Word-Level Timing](audio-and-tts.md#10-word-level-timing-pluggable-forced-alignment)),
 the frame scope gains a `word` map for the active word at each frame:
 
@@ -324,12 +324,12 @@ The CSS table formatting algorithm requires static cell measurement to calculate
 
 Attempting to place frame logic on a table cell triggers a load-time rejection:
 ```
-TemplateError::Bake: frame scripts (frameExprs/onFrame) are not supported on table-internal <td> nodes. Use load-time {{ ... }}/fragment() for cell content, or put dynamics on the <table> node or surrounding containers.
+TemplateError::Bake: frame scripts (frameExprs/onFrame) are not supported on table-internal 'td' nodes. Use load-time {{ ... }}/fragment() for cell content, or put dynamics on the 'table' node or surrounding containers.
 ```
 
 #### Recommended Table Workarounds
-- **Dynamics on `<table>`**: Place `onFrame` or `={{ ... }}` directly on the `<table>` element (e.g., to scale, slide, or fade the entire table).
-- **Nest Dynamic Elements**: Place standard elements (`<span>`, `<div>`, `<counter>`) *inside* table cells, and attach dynamics to those children:
+- **Dynamics on `'table'`**: Place `onFrame` or `={{ ... }}` directly on the `'table'` element (e.g., to scale, slide, or fade the entire table).
+- **Nest Dynamic Elements**: Place standard elements (`'span'`, `'div'`, `'counter'`) *inside* table cells, and attach dynamics to those children:
   ```json
   {
     "tag": "td",

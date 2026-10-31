@@ -33,7 +33,7 @@ Dynamic plugins compile as shared C dynamic libraries (`cdylib`):
 
 ## 2. Discovery & Search Path Order
 
-When the engine encounters a `<math>`, `<typst>`, or `<3d>` node during layout measurement or frame rendering, it searches candidate paths in the following strict order (highest priority first):
+When the engine encounters a `math`, `typst`, or `3d` node during layout measurement or frame rendering, it searches candidate paths in the following strict order (highest priority first):
 
 ```mermaid
 flowchart TD

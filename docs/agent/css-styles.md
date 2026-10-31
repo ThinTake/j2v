@@ -59,7 +59,7 @@ Different video genres require distinct structural geometry:
 | **Section** | `56px – 72px` | Split-stage column separation, outer top/bottom frame margin (16:9) |
 | **Safe Margin** | `96px – 112px` | Outer left/right frame margin (16:9) |
 
-- **Inline Text Separation**: Never place two `<span>` or `<text>` nodes inside a flex row without `"gap": "10px"` or a trailing space.
+- **Inline Text Separation**: Never place two `'span'` or `'text'` nodes inside a flex row without `"gap": "10px"` or a trailing space.
 
 ## 4. Kickers, Chyrons & Pill Badges (Never-Wrap & Never-Clip Rules)
 

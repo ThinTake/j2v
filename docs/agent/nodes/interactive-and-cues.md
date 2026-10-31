@@ -39,13 +39,13 @@
 
 ## Critical Rules & Engine Gotchas
 
-1. **`<callout>` GLOBAL COORDINATES & HEADER COLLISION RULE**:
-   - `<callout>` `x`, `y`, `labelX`, and `labelY` are in **global scene pixels (`1920×1080`)**, NOT relative to a child card!
+1. **`callout` GLOBAL COORDINATES & HEADER COLLISION RULE**:
+   - `callout` `x`, `y`, `labelX`, and `labelY` are in **global scene pixels (`1920×1080`)**, NOT relative to a child card!
    - When `labelX` and `labelY` are omitted, the label bubble is placed at `(x, y - 110)`. If `y < 340`, `y - 110` lands at `y < 230` — right on top of the scene's Tier-1 headline!
-   - **Rule**: Keep `<callout>` target `y >= 420` AND always pass explicit `labelX` and `labelY` inside verified open space of the chart/map/photo (then verify with `j2v frame` that the bubble does not touch any title or card border!). For SVG schematics, prefer native `<text>` labels inside the `<svg>` itself for zero collision risk.
-2. **`<compare>` FULL-BLEED CHILDREN**:
-   - `<compare>` takes **exactly 2 children** (`[before, after]`). Both children must set `"width": "100%", "height": "100%", "boxSizing": "border-box"` with a solid `backgroundColor` (or full-bleed `<img/>` / `<svg/>`).
-3. **ROOT-LEVEL `<cursor>` & TARGET IDs**:
-   - Always place `<cursor>` at the root of `scene.nodes[]`. Prefer `target: {"id": "<button-id>"}` with `"hold": "0.6s"` before `"action": "click"`.
-4. **PURPOSEFUL `<camera>` TRAVEL**:
-   - Use `<camera>` for slow Ken Burns push-ins on `<img/>` photos (`zoom: 1.0 → 1.08`) or word-synced focus shifts between stage regions.
+   - **Rule**: Keep `callout` target `y >= 420` AND always pass explicit `labelX` and `labelY` inside verified open space of the chart/map/photo (then verify with `j2v frame` that the bubble does not touch any title or card border!). For SVG schematics, prefer native SVG text elements inside the `svg` itself for zero collision risk.
+2. **`compare` FULL-BLEED CHILDREN**:
+   - `compare` takes **exactly 2 children** (`[before, after]`). Both children must set `"width": "100%", "height": "100%", "boxSizing": "border-box"` with a solid `backgroundColor` (or full-bleed `img` / `svg`).
+3. **ROOT-LEVEL `cursor` & TARGET IDs**:
+   - Always place `cursor` at the root of `scene.nodes[]`. Prefer `target: {"id": "button-id"}` with `"hold": "0.6s"` before `"action": "click"`.
+4. **PURPOSEFUL `camera` TRAVEL**:
+   - Use `camera` for slow Ken Burns push-ins on `img` photos (`zoom: 1.0 → 1.08`) or word-synced focus shifts between stage regions.

@@ -25,7 +25,7 @@ Every node in J2V shares a common core schema derived from the Rust AST definiti
 | `animationOut` | `object` | `null` | Exit transition preset configuration (§C). |
 | `animations` | `array` | `[]` | Keyframe property animation sequence (§D). |
 | `children` | `Node[]` | `[]` | Nested child nodes array. |
-| `slot` | `string` | `null` | Targets a named `<slot>` inside a reusable component template. |
+| `slot` | `string` | `null` | Targets a named `slot` inside a reusable component template. |
 | `onFrame` | `string` | `null` | Rhai frame script evaluated during post-timeline pre-baking. |
 | `frameExprs` | `object` | `{}` | Hoisted reactive expressions (`content`, `style.<prop>`, `attrs.<prop>`). |
 | `script` | `string` | `null` | Template helper functions attached during template expansion. |
@@ -124,7 +124,7 @@ The table below lists all 54 node tags recognized by the J2V engine, grouped by 
 | **`lottie`** | Graphics & FX | Bodymovin vector animation player powered by Skia Skottie | [`graphics-and-fx.md`](graphics-and-fx.md#5-lottie-node) |
 | **`particles`** | Graphics & FX | Mulberry32 PRNG 2D particle simulation (confetti, snow, embers) | [`graphics-and-fx.md`](graphics-and-fx.md#6-particles-node) |
 | **`math`** | Math & 3D | Typst mathematical notation, bundled New Computer Modern fonts | [`math-and-3d.md`](math-and-3d.md#2-math--typst-node) |
-| **`typst`** | Math & 3D | Interchangeable alias for `<math>` | [`math-and-3d.md`](math-and-3d.md#2-math--typst-node) |
+| **`typst`** | Math & 3D | Interchangeable alias for `math` | [`math-and-3d.md`](math-and-3d.md#2-math--typst-node) |
 | **`3d`** | Math & 3D | Hardware WGPU/Kiss3d 3D scenes, primitives, glTF models, alpha transparency | [`math-and-3d.md`](math-and-3d.md#3-3d-node) |
 | **`camera`** | Interactive | Virtual director's camera: 2D zoom/pan, 3D rig, tracking, shake | [`interactive-and-cues.md`](interactive-and-cues.md#2-camera-node) |
 | **`cursor`** | Interactive | Simulated mouse pointer, Bibata vector art, waypoints, click ripples | [`interactive-and-cues.md`](interactive-and-cues.md#3-cursor-node) |
@@ -173,6 +173,6 @@ j2v validate project.json --json
 ```
 
 - **RFC 6902 Pointer Paths**: Issues pinpoint exact node locations (e.g. `/scenes/0/nodes/2/attrs/src`).
-- **Fuzzy Typo Suggestions**: Catches common misspelled tags (e.g. `<heding>` $\rightarrow$ `<h1>`, `<vedio>` $\rightarrow$ `<video>`).
+- **Fuzzy Typo Suggestions**: Catches common misspelled tags (e.g. `'heding'` $\rightarrow$ `'h1'`, `'vedio'` $\rightarrow$ `'video'`).
 - **Attribute Placement**: Catches attributes placed at the node root rather than inside `attrs` (e.g. `"src": "..."` at root triggers an actionable error).
 - **Mutual Exclusivity**: Ensures elements do not declare both non-empty `content` and `children`.

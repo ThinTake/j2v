@@ -43,7 +43,7 @@
 
 ## Critical Layout & Engine Rules
 
-1. **PIN `<terminal>` DURATION**: A scripted `<terminal>` unmounts automatically when its typing script finishes (~3–4s), leaving the screen empty! **Always** set `"duration": "until:voice@end"` (or the last phrase in the scene) on `<terminal>`.
+1. **PIN `terminal` DURATION**: A scripted `terminal` unmounts automatically when its typing script finishes (~3–4s), leaving the screen empty! **Always** set `"duration": "until:voice@end"` (or the last phrase in the scene) on `terminal`.
 2. **READABLE FONT FLOOR**: Default 15px terminal/code text is illegible in video. Always set `"fontSize": "20px"` to `"24px"` in `style`.
 3. **NO HALF-EMPTY WINDOWS**: Match container `height` (`340px–440px`) and `rows` (`8–12`) to the actual line count of your snippet, and place a telemetry/output summary row below so the window doesn't sit 60% blank.
 4. **ENTRANCE RULE**: `typing: true` already animates reveal — pair with a simple `fadeIn` (`0.3s`) or mount at `t=0`, never `slideIn` or `popIn` (double animation).

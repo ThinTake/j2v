@@ -196,7 +196,7 @@ let mut bus = vec![0.0f32; out_frames * 2]; // Interleaved L, R, L, R...
 ```
 
 - **Headroom**: Unlike 16-bit integer mixing (which clips and produces harsh digital distortion as soon as signals exceed $0\text{ dBFS}$), 32-bit float accumulation provides over $1,500\text{ dB}$ of dynamic range. Multiple loud audio layers can sum without clipping during accumulation.
-- **Playback Rate Resampling**: If an `<audio>` node specifies `playbackRate: 1.25`, the mixer applies linear interpolation on fractional sample indices directly during accumulation.
+- **Playback Rate Resampling**: If an `audio` node specifies `playbackRate: 1.25`, the mixer applies linear interpolation on fractional sample indices directly during accumulation.
 - **Safety Hard Limiter**: Before the mixdown buffer is passed to the WAV encoder, a final clamp guards against numerical DAC wrap-around:
   ```rust
   for s in bus.iter_mut() {

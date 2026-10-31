@@ -608,7 +608,7 @@ j2v frame examples/plugins/05-file-hooks/project.json -t 2.5s -o file-hook-previ
 
 ### Two-Phase Expansion in Templates
 1. **Phase 1 (Load Time)**: The template engine resolves `{{ props.target }}` into `"target": 250000` and creates unique namespaced IDs.
-2. **Phase 2 (Pre-Baking)**: The inner `<span>` pre-bakes its currency count-up, while the outer wrapper pre-bakes its spring scale bounce.
+2. **Phase 2 (Pre-Baking)**: The inner `'span'` pre-bakes its currency count-up, while the outer wrapper pre-bakes its spring scale bounce.
 
 ---
 

@@ -17,11 +17,11 @@ Use for product launches, SaaS feature tours, developer tool promos, and interac
      ```
    - **CONTRAST CHAPTER — Pure Carbon Matte (`#111113` ground, `#1C1C20` surface, `#FF4F00` or `#10B981` accent)**: Step to Carbon Matte on the UI demo or closing monument scene so the video has dramatic daylight-to-carbon contrast!
 2. **MANDATORY ATTENTIVE VISUALS**:
-   - **Scene 1 (The Bottleneck vs. Breakthrough)**: Use an animated `<compare>` split slider (`attrs.position: 0.15 → 0.85` on `vo@word:<product>`) or a 2-Up Dormant-to-Spotlight Bento stage with custom `<svg>` workflow graphics inside the cards.
-   - **Scene 2 (Interactive Product Demo)**: Full-stage OS/App Window (`height: "660px"`) with internal UI controls, a root-level `<cursor>` moving along curved waypoints to click a button (`action: "click"`), and `<camera>` zooming in (`1.0 → 1.12`) on the activated UI panel!
-   - **Scene 3 (Monument Bento Grid + Early CTA)**: 4-cell Bento grid with custom `<svg>` icons, `<counter>` rolls (`attrs.duration: "1.2s"`), and an early-anchored CTA command/URL bar (`voice@start + 0.4s`).
+   - **Scene 1 (The Bottleneck vs. Breakthrough)**: Use an animated `compare` split slider (`attrs.position: 0.15 → 0.85` on `vo@word:<product>`) or a 2-Up Dormant-to-Spotlight Bento stage with custom `svg` workflow graphics inside the cards.
+   - **Scene 2 (Interactive Product Demo)**: Full-stage OS/App Window (`height: "660px"`) with internal UI controls, a root-level `cursor` moving along curved waypoints to click a button (`action: "click"`), and `camera` zooming in (`1.0 → 1.12`) on the activated UI panel!
+   - **Scene 3 (Monument Bento Grid + Early CTA)**: 4-cell Bento grid with custom `svg` icons, `counter` rolls (`attrs.duration: "1.2s"`), and an early-anchored CTA command/URL bar (`voice@start + 0.4s`).
 
-## 2. Interactive App Window + `<cursor>` + `<camera>` Blueprint
+## 2. Interactive App Window + `cursor` + `camera` Blueprint
 
 ```json
 {

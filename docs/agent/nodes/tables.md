@@ -70,4 +70,4 @@
 
 1. **NEVER STRAND A SHORT TABLE IN AN EMPTY FRAME**: A 4-row table is only ~260px tall. Always place a `<table/>` inside **Blueprint 3 (The 3-Tier Command Center)**: Tier 1 Header + Tier 2 Table + Tier 3 Bottom 3-Card KPI Summary Dock.
 2. **CELL PADDING & FONT FLOOR**: Use `"fontSize": "22px"` to `"26px"` on data cells (`td`), `"17px"` uppercase on headers (`th`), and generous cell padding (`"22px 28px"`).
-3. **ANIMATE THE WINNER ROW ON `@word:`**: Highlight the focal `<tr>` via `animations[]` when the narrator speaks its name so the viewer's eye lands on the takeaway immediately.
+3. **ANIMATE THE WINNER ROW ON `@word:`**: Highlight the focal `tr` row via `animations[]` when the narrator speaks its name so the viewer's eye lands on the takeaway immediately.

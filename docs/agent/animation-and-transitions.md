@@ -41,7 +41,7 @@ Use `animations: [...]` to choreograph focus shifts, spotlight ignitions, row hi
 - **Animatable Targets**:
   - **CSS Style**: `opacity`, `transform` (`translateX/Y`, `scale`, `rotate`), `backgroundColor`, `borderColor`, `color`, `boxShadow`, `width`, `height`, `borderRadius`, `filter`, `backdropFilter`, `zIndex`. (Colors interpolate in perceptual **Oklab** space).
   - **Camera Attrs**: `zoom`, `panX`, `panY`, `rotation`, `pitch`, `yaw`, `dolly`, `fov`, `vignette`, `blur`.
-  - **Node Attrs**: `attrs.position` (on `<compare>`), `attrs.value`, `content`.
+  - **Node Attrs**: `attrs.position` (on `'compare'`), `attrs.value`, `content`.
 
 ---
 

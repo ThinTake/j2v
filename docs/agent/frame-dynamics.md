@@ -69,8 +69,8 @@ accumulate. Pre-baker clones state forward; workers read patches lock-free.
 
 ## Audio reactivity
 
-Opt in per node: `"attrs": {"audioId": "narrator-voice"}` (refs `<audio>/`
-`<narrator>/`<video>` id) or `{"audioSrc": "assets/music.mp3"}` (project-rel).
+Opt in per node: `"attrs": {"audioId": "narrator-voice"}` (refs `'audio'/`
+`'narrator'/'video'` id) or `{"audioSrc": "assets/music.mp3"}` (project-rel).
 Without either, `audio.*` are zeros (no decode).
 
 Pipeline: 48kHz resample → 50ms RMS window at `global_time` → silence gate
@@ -87,7 +87,7 @@ Pipeline: 48kHz resample → 50ms RMS window at `global_time` → silence gate
 - 10k ops per frame per node. `()`-safe, bounded loops, no recursion.
 - Table internals ban: no `={{}}`/`onFrame` on
   `tr th td thead tbody tfoot caption colgroup col`. Error tells you to move to
-  `<table>` or inner `<span>/<div>`.
+  `'table'` or inner `'span'/'div'`.
 - Paint-only (fast, reuse layout): `transform opacity backgroundColor color
   boxShadow filter zIndex visibility`. Layout-affecting (slow, `affects_layout`,
   re-layout + reshape): `width height margin* padding* gap top left fontSize

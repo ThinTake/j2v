@@ -5,7 +5,7 @@ Use for breaking news briefs, policy/market updates, historical/geographical rep
 ## 1. Strict Photojournalism & Anti-Slop Rules (Read First!)
 
 1. **ZERO AI-GENERATED IMAGES**: In a news or factual report, **NEVER use AI image generation tools** to fabricate photos of events, people, buildings, or places.
-2. **FETCH REAL DOCUMENTARY PHOTOS (`<img>`)**:
+2. **FETCH REAL DOCUMENTARY PHOTOS (`img`)**:
    - When web/fetch/shell tools are available, fetch real public-domain or Creative Commons photographs via the **Wikipedia REST Summary API** or **Wikimedia Commons API** into `.j2v/assets/` and verify the file before rendering:
      ```powershell
      New-Item -ItemType Directory -Force -Path .j2v/assets | Out-Null
@@ -13,11 +13,11 @@ Use for breaking news briefs, policy/market updates, historical/geographical rep
      curl.exe -s -L -A "J2V-Video-Agent/1.0" -o .j2v/assets/news_photo.jpg $s.originalimage.source
      Get-Item .j2v/assets/news_photo.jpg | Select-Object Name, Length # Must be > 5000 bytes!
      ```
-   - Frame every real `<img/>` with a slow **Ken Burns `<camera>` push-in (`zoom: 1.0 → 1.08`)**, a `PHOTO: WIKIMEDIA COMMONS` attribution tag, and word-synced `<callout>` pins.
-   - If a scene covers pure statistical/regional data where no real photo applies, build a **custom multi-layer `<svg>` regional locator map** or `<chart>` — never a plain text box!
+   - Frame every real `img` with a slow **Ken Burns `camera` push-in (`zoom: 1.0 → 1.08`)**, a `PHOTO: WIKIMEDIA COMMONS` attribution tag, and word-synced `callout` pins.
+   - If a scene covers pure statistical/regional data where no real photo applies, build a **custom multi-layer `svg` regional locator map** or `chart` — never a plain text box!
 3. **SHARP BROADCAST GEOMETRY (Zero Blue/Purple SaaS Cards!)**:
    - **BANNED**: Dark blue/purple `#090d16` backgrounds, `pattern:grid`, and `20px–24px` bubbly rounded corners.
-   - **REQUIRED**: Crisp `0px–4px` sharp corners, solid crimson (`#C8102E`) `BREAKING` / `LIVE REPORT` bugs, deep ink (`#0F141C`) lower-third chyrons, and a live scrolling `<ticker>` crawl at the bottom of the screen.
+   - **REQUIRED**: Crisp `0px–4px` sharp corners, solid crimson (`#C8102E`) `BREAKING` / `LIVE REPORT` bugs, deep ink (`#0F141C`) lower-third chyrons, and a live scrolling `ticker` crawl at the bottom of the screen.
 
 ## 2. Locked Broadcast Palette & Typography
 

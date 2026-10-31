@@ -9,7 +9,7 @@ J2V eliminates this friction by treating speech narration as a **first-class tim
 ## What You Will Build
 
 You will create a dynamic product showcase scene where:
-1. A `<narrator>` node speaks a script with a natural speaking voice.
+1. A `'narrator'` node speaks a script with a natural speaking voice.
 2. An informative title card appears right as the speaker starts speaking (`narrator_id@start`).
 3. An animated code card slides in at speech midpoint (`narrator_id@50%`).
 4. An audio waveform visualizer pulses dynamically in real time to the voice audio.
@@ -87,9 +87,9 @@ At the root of your `project.json`, define the `tts` configuration object. You c
 
 ---
 
-## Step 3: Add the `<narrator>` Node
+## Step 3: Add the `narrator` Node
 
-Add your first scene with a `<narrator>` node. Note that `<narrator>` nodes are invisible audio timeline anchors:
+Add your first scene with a `narrator` node. Note that `narrator` nodes are invisible audio timeline anchors:
 
 ```json
 {

@@ -152,17 +152,17 @@ j2v mcp
 
 | Node Tag | Description | Primary Attributes |
 | :--- | :--- | :--- |
-| `<narrator>` | First-class speech timeline anchor (TTS or voice track) | `text`, `voice`, `pace`, `volume` |
-| `<div>` | Box-model layout container (Flexbox / CSS Grid) | `style` |
-| `<text>` | Typography node with auto-sizing and typewriter reveal | `content`, `style.fontSize`, `style.color` |
-| `<code>` | Syntax-highlighted code block with line numbering | `code`, `language`, `theme`, `lineNumbers` |
-| `<terminal>` | Interactive CLI terminal emulator with typing caret | `lines`, `prompt`, `theme`, `typingSpeed` |
-| `<chart>` | Data visualization (bar, line, area, donut, radar) | `chartType`, `data`, `colors`, `animate` |
-| `<callout>` | Highlighted callout card with icon badge | `title`, `type` (`info`, `warning`, `tip`, `danger`) |
-| `<counter>` | Animated numeric counter with number formatting | `from`, `to`, `prefix`, `suffix`, `format` |
-| `<qrcode>` | High-density ISO/IEC 18004 QR code matrix | `value`, `ecLevel` (`L`, `M`, `Q`, `H`), `color` |
-| `<particles>` | Procedural particle system (confetti, snow, embers) | `preset`, `count`, `gravity`, `speed` |
-| `<audio>` | Background music or sound effect stem | `src`, `volume`, `pan`, `playbackRate`, `loop` |
+| `narrator` | First-class speech timeline anchor (TTS or voice track) | `text`, `voice`, `pace`, `volume` |
+| `div` | Box-model layout container (Flexbox / CSS Grid) | `style` |
+| `text` | Typography node with auto-sizing and typewriter reveal | `content`, `style.fontSize`, `style.color` |
+| `code` | Syntax-highlighted code block with line numbering | `code`, `language`, `theme`, `lineNumbers` |
+| `terminal` | Interactive CLI terminal emulator with typing caret | `lines`, `prompt`, `theme`, `typingSpeed` |
+| `chart` | Data visualization (bar, line, area, donut, radar) | `chartType`, `data`, `colors`, `animate` |
+| `callout` | Highlighted callout card with icon badge | `title`, `type` (`info`, `warning`, `tip`, `danger`) |
+| `counter` | Animated numeric counter with number formatting | `from`, `to`, `prefix`, `suffix`, `format` |
+| `qrcode` | High-density ISO/IEC 18004 QR code matrix | `value`, `ecLevel` (`L`, `M`, `Q`, `H`), `color` |
+| `particles` | Procedural particle system (confetti, snow, embers) | `preset`, `count`, `gravity`, `speed` |
+| `audio` | Background music or sound effect stem | `src`, `volume`, `pan`, `playbackRate`, `loop` |
 
 ### Standard Transition Presets
 

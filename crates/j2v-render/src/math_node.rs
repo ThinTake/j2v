@@ -205,7 +205,7 @@ pub fn render_math_node(
         }
         Err(err) => {
             eprintln!(
-                "[j2v] warning: <math> node '{}' failed to compile formula '{}': {}",
+                "[j2v] warning: 'math' node '{}' failed to compile formula '{}': {}",
                 node.id.as_deref().unwrap_or(""),
                 formula,
                 err

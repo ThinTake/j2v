@@ -321,7 +321,7 @@ impl<'a> Expander<'a> {
             let all: Vec<&str> = self.registry.templates.keys().map(|s| s.as_str()).collect();
             let suggestion = best_match(&tag, &all, 3).map(|s| {
                 let src = self.registry.get(s).map(|t| t.source.clone()).unwrap_or_default();
-                format!("Did you mean template '<{}>' (from {})?", s, src)
+                format!("Did you mean template '{}' (from {})?", s, src)
             });
             TemplateError::UnknownTag { tag: tag.clone(), at: at.to_string(), suggestion }
         })?;
@@ -899,7 +899,7 @@ fn validate_props(
                 .map(|s| format!("Did you mean '{}'?", s));
             warnings.push(TemplateWarning {
                 code: "template-unknown-prop",
-                message: format!("unknown prop '{}' passed to template '<{}>'", key, tag),
+                message: format!("unknown prop '{}' passed to template '{}'", key, tag),
                 at: format!("{}/attrs/{}", at, key),
                 suggestion,
             });

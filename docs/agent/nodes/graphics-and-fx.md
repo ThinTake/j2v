@@ -1,8 +1,8 @@
 # Graphics & Bespoke Vector Illustrations (`svg`, `shape`, `qrcode`, `lottie`, `particles`)
 
-When an explainer, STEM lecture, news map, or architecture breakdown needs an attentive visual centerpiece, **do NOT draw empty CSS `<div>` boxes** — build a **multi-layered inline `<svg>` schematic or illustration** (10–25 vector primitives: `<defs><linearGradient>`, `<rect>`, `<circle>`, `<path>`, `<polygon>`, `<line stroke-dasharray='8 6'>`, and `<text>` labels) and layer word-synced `<callout>` pointers or `<svg>` overlay layers on top!
+When an explainer, STEM lecture, news map, or architecture breakdown needs an attentive visual centerpiece, **do NOT draw empty CSS `div` boxes** — build a **multi-layered inline `svg` schematic or illustration** (10–25 vector primitives: `<defs><linearGradient>`, `<rect>`, `<circle>`, `<path>`, `<polygon>`, `<line stroke-dasharray='8 6'>`, and SVG text elements) and layer word-synced `callout` pointers or `svg` overlay layers on top!
 
-## 1. Rich Multi-Element Inline `<svg>` Centerpiece Recipe
+## 1. Rich Multi-Element Inline `svg` Centerpiece Recipe
 
 ```json
 {
@@ -15,9 +15,9 @@ When an explainer, STEM lecture, news map, or architecture breakdown needs an at
 }
 ```
 
-## 2. Progressive Multi-Layer `<svg>` Choreography (`@word:` Sync)
+## 2. Progressive Multi-Layer `svg` Choreography (`@word:` Sync)
 
-To animate parts of a diagram lighting up as the narrator speaks, stack 2–3 `<svg>` nodes with identical `viewBox='0 0 900 500'` inside a `position: "relative"` container (`position: "absolute", left: "0px", top: "0px", width: "100%", height: "100%"`), and trigger or `animations[]`-ignite each `<svg>` layer (e.g., Layer 1 base geometry at `0s`, Layer 2 active force/flow vectors on `vo@word:flow`, Layer 3 highlight annotations on `vo@word:peak`)!
+To animate parts of a diagram lighting up as the narrator speaks, stack 2–3 `svg` nodes with identical `viewBox='0 0 900 500'` inside a `position: "relative"` container (`position: "absolute", left: "0px", top: "0px", width: "100%", height: "100%"`), and trigger or `animations[]`-ignite each `svg` layer (e.g., Layer 1 base geometry at `0s`, Layer 2 active force/flow vectors on `vo@word:flow`, Layer 3 highlight annotations on `vo@word:peak`)!
 
 ## 3. Other Graphics Nodes (`shape`, `qrcode`, `lottie`, `particles`)
 
@@ -30,7 +30,7 @@ To animate parts of a diagram lighting up as the narrator speaks, stack 2–3 `<
 
 ## Critical Rules & Engine Gotchas
 
-1. **INLINE `<svg>` LITERAL HEX RULE**: Variable substitution (`${accent}`) does **NOT** run inside inline `<svg>` `content` strings! Always write literal hex codes (`stroke='#D94E28'`, `fill='#FFFDF9'`) inside `<svg>` markup.
-2. **STROKE WIDTH FLOOR (`≥ 3px`)**: Keep all SVG and `<shape>` strokes **≥ 3px** (`4px–8px` for primary flow/curve lines) so vectors stay razor-sharp after H.264/YUV420p encoding.
-3. **MINIMUM COMPLEXITY FOR CENTERPIECE SVGs**: When `<svg>` serves as the scene's primary visual centerpiece, include at least **8–15 distinct vector shapes/paths/labels** (background plate, primary geometry, directional paths/curves, color-coded nodes, and embedded `<text>` annotations).
-4. **PARTICLES RESTRAINT**: Never use `<particles>` in `news-brief`, `business-data`, or `stem-lecture`. Reserve for a single celebratory beat (`loop: false`) in launches or shorts.
+1. **INLINE `svg` LITERAL HEX RULE**: Variable substitution (`${accent}`) does **NOT** run inside inline `svg` `content` strings! Always write literal hex codes (`stroke='#D94E28'`, `fill='#FFFDF9'`) inside `svg` markup.
+2. **STROKE WIDTH FLOOR (`≥ 3px`)**: Keep all SVG and `shape` strokes **≥ 3px** (`4px–8px` for primary flow/curve lines) so vectors stay razor-sharp after H.264/YUV420p encoding.
+3. **MINIMUM COMPLEXITY FOR CENTERPIECE SVGs**: When `svg` serves as the scene's primary visual centerpiece, include at least **8–15 distinct vector shapes/paths/labels** (background plate, primary geometry, directional paths/curves, color-coded nodes, and embedded SVG text elements).
+4. **PARTICLES RESTRAINT**: Never use `particles` in `news-brief`, `business-data`, or `stem-lecture`. Reserve for a single celebratory beat (`loop: false`) in launches or shorts.

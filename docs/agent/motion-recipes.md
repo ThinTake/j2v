@@ -1,14 +1,14 @@
 # Motion Recipes, Word-Synced Choreography & The 7 Motion Laws
 
-A J2V video is **NOT a static PowerPoint slide deck** with a voiceover track. Every scene must combine an **Attentive Visual Centerpiece** (`<img>`, multi-layer `<svg>`, `<chart>`, `<compare>`, `<math>`, or `<rich-code>`) with **Word-Synced Keyframe Choreography (`animations: [...]`)** triggered on `@word:` anchors.
+A J2V video is **NOT a static PowerPoint slide deck** with a voiceover track. Every scene must combine an **Attentive Visual Centerpiece** (`img`, multi-layer `svg`, `chart`, `compare`, `math`, or `rich-code`) with **Word-Synced Keyframe Choreography (`animations: [...]`)** triggered on `@word:` anchors.
 
 ---
 
 ## 1. Visual Centerpiece Choreography (Animating Photos, SVGs, Sliders & Charts on `@word:`)
 
-1. **Documentary Photo Ken Burns + Spotlight `<callout>` (`news-brief`, `explainer`, `vertical-short`)**:
-   - Wrap `<img src=".j2v/assets/real_photo.jpg" />` in `<camera>` with a smooth push-in (`zoom: 1.0 → 1.08`, `panX: "0px" → "-20px"`), and trigger `<callout>` pins (`triggerBy: "voice@word:..."`) to point out exact locations or details on the photograph!
-2. **Animated `<compare>` Split Wipe (`explainer`, `promo-launch`, `business-data`)**:
+1. **Documentary Photo Ken Burns + Spotlight `callout` (`news-brief`, `explainer`, `vertical-short`)**:
+   - Wrap `img` in `camera` with a smooth push-in (`zoom: 1.0 → 1.08`, `panX: "0px" → "-20px"`), and trigger `callout` pins (`triggerBy: "voice@word:..."`) to point out exact locations or details on the photograph!
+2. **Animated `compare` Split Wipe (`explainer`, `promo-launch`, `business-data`)**:
    - Sweep the divider across two visual states (`[before, after]`) on the exact spoken pivot word:
    ```json
    {
@@ -34,8 +34,8 @@ A J2V video is **NOT a static PowerPoint slide deck** with a voiceover track. Ev
      ]
    }
    ```
-3. **Progressive Multi-Layer `<svg>` Ignition (`explainer`, `stem-lecture`, `news-brief`)**:
-   - Stack 2–3 `<svg>` layers with matching `viewBox` inside a `position: "relative"` stage. Keep Layer 1 (base map/axes/outline) at `opacity: 1.0` from `0s`, and ignite Layer 2 (active vectors, heat paths, locator rings) from `opacity: 0.15 → 1.0` via `animations[]` on `voice@word:<concept>`.
+3. **Progressive Multi-Layer `svg` Ignition (`explainer`, `stem-lecture`, `news-brief`)**:
+   - Stack 2–3 `svg` layers with matching `viewBox` inside a `position: "relative"` stage. Keep Layer 1 (base map/axes/outline) at `opacity: 1.0` from `0s`, and ignite Layer 2 (active vectors, heat paths, locator rings) from `opacity: 0.15 → 1.0` via `animations[]` on `voice@word:<concept>`.
 
 ---
 
@@ -71,9 +71,9 @@ Instead of leaving half the canvas empty OR showing everything static at `t=0`, 
 
 ---
 
-## 3. Word-Synced `<camera>` Focus Choreography
+## 3. Word-Synced `camera` Focus Choreography
 
-Wrap your scene shell or visual stage inside `<camera>` and pan/zoom between active regions of the layout as the narrator speaks:
+Wrap your scene shell or visual stage inside `camera` and pan/zoom between active regions of the layout as the narrator speaks:
 
 ```json
 {
@@ -113,11 +113,11 @@ Wrap your scene shell or visual stage inside `<camera>` and pan/zoom between act
 
 | Spoken Content | Banned Static Slide Pattern | Required J2V Kinetic Verb |
 | :--- | :--- | :--- |
-| **A Real-World Event / Place** | Plain text box describing a city/event | Real `<img/>` photo with `<camera>` Ken Burns zoom (`1.0 → 1.08`) OR multi-layer `<svg>` locator map with pulsing target ring + `<callout>` pin on `@word:<location>` |
-| **A Physical / System Mechanism** | 3 plain text cards in a row | Rich 12+ element `<svg>` schematic where active pathways/vectors ignite on `@word:` + `<callout>` leader lines pointing to exact components |
-| **A Before / After Transformation** | Two static text columns | `<compare>` split slider tweening `attrs.position` from `0.15 → 0.85` on `vo@word:<pivot>`, or Dormant-to-Spotlight `animations[]` ignition |
-| **A Metric or Number** | Static `<p>93.4%</p>` | `<counter>` rolling `from: 0, to: 93.4` (`attrs.duration: "1.2s"`, node `duration: "until:vo@end + 0.5s"`) + `<chart>` or `<progress>` bar |
-| **A Mathematical Law** | Plain text equation in a card | Plotted `<svg>` geometric curve/vector stage + native `<math>` derivation steps igniting sequentially on `@word:` |
+| **A Real-World Event / Place** | Plain text box describing a city/event | Real `img` photo with `camera` Ken Burns zoom (`1.0 → 1.08`) OR multi-layer `svg` locator map with pulsing target ring + `callout` pin on `@word:<location>` |
+| **A Physical / System Mechanism** | 3 plain text cards in a row | Rich 12+ element `svg` schematic where active pathways/vectors ignite on `@word:` + `callout` leader lines pointing to exact components |
+| **A Before / After Transformation** | Two static text columns | `compare` split slider tweening `attrs.position` from `0.15 → 0.85` on `vo@word:<pivot>`, or Dormant-to-Spotlight `animations[]` ignition |
+| **A Metric or Number** | Static 'p' ("93.4%") | `counter` rolling `from: 0, to: 93.4` (`attrs.duration: "1.2s"`, node `duration: "until:vo@end + 0.5s"`) + `chart` or `progress` bar |
+| **A Mathematical Law** | Plain text equation in a card | Plotted `svg` geometric curve/vector stage + native `math` derivation steps igniting sequentially on `@word:` |
 
 ---
 
@@ -128,5 +128,5 @@ Wrap your scene shell or visual stage inside `<camera>` and pan/zoom between act
 3. **Frame 0 Must Be Composed**: The scene backdrop, header, and initial visual stage must be present at `t = 0s` (never open on a blank black frame).
 4. **Overlap, Don't Queue**: Stagger sibling entrances by **`60ms – 100ms`**.
 5. **One Idea Per Move**: Combine at most two unified properties (`translateY + opacity` or `scale + opacity`).
-6. **No Spring Overshoot on Numbers**: Never apply spring bounce to `<counter>`, `<text>`, or `opacity`.
+6. **No Spring Overshoot on Numbers**: Never apply spring bounce to `'counter'`, `'text'`, or `opacity`.
 7. **0.5s Transition Handles**: Always hold scenes `until:voice@end + 0.5s` so transitions never clip the punchline.

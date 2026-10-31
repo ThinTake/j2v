@@ -87,13 +87,13 @@ impl ValidationReport {
     }
 }
 
-/// Formats a human-readable node identifier, e.g. `<div#hero-card>`, `<div>`, `#hero-card`, or `"node"`.
+/// Formats a human-readable node identifier, e.g. `div#hero-card`, `'div' node`, `#hero-card`, or `"node"`.
 pub fn format_node_label(tag: Option<&str>, id: Option<&str>) -> String {
     let clean_id = id.map(|s| s.trim()).filter(|s| !s.is_empty());
     let clean_tag = tag.map(|s| s.trim()).filter(|s| !s.is_empty());
     match (clean_tag, clean_id) {
-        (Some(t), Some(i)) => format!("<{}#{}>", t, i),
-        (Some(t), None) => format!("<{}>", t),
+        (Some(t), Some(i)) => format!("{}#{}", t, i),
+        (Some(t), None) => format!("'{}' node", t),
         (None, Some(i)) => format!("#{}", i),
         (None, None) => "node".to_string(),
     }

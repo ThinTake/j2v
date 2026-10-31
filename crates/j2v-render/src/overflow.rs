@@ -187,13 +187,13 @@ fn check_node_overflow_recursive(
             if !edges.is_empty() {
                 let identifier = match node.id.as_deref().or_else(|| node.node.id.as_deref()) {
                     Some(id) if !id.is_empty() => format!("{}#{}", node.tag, id),
-                    _ => node.tag.clone(),
+                    _ => format!("'{}' node", node.tag),
                 };
 
                 issues.push(ValidationError {
                     path: current_path.to_string(),
                     message: format!(
-                        "Element <{}> bounds [{:.0}, {:.0}, {:.0}, {:.0}] exceed video boundary ({}x{}) on {}",
+                        "Element {} bounds [{:.0}, {:.0}, {:.0}, {:.0}] exceed video boundary ({}x{}) on {}",
                         identifier,
                         rect.x0, rect.y0, rect.x1, rect.y1,
                         width as u32, height as u32,

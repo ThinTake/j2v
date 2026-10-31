@@ -28,7 +28,7 @@ Match narration pace (`attrs.pace`) and sentence length to the cognitive load of
 ## 3. Speech-First Scripting Rules
 
 1. **One Narrator Node Per Idea (Whole Takes)**:
-   - Write one `<narrator>` node per scene (1–3 natural sentences). Let commas, periods, and em-dashes create dramatic pauses — **never** chop a sentence into multiple narrator nodes to fake timing (chopping ruins TTS prosody).
+   - Write one `'narrator'` node per scene (1–3 natural sentences). Let commas, periods, and em-dashes create dramatic pauses — **never** chop a sentence into multiple narrator nodes to fake timing (chopping ruins TTS prosody).
 2. **Maximum On-Screen Word Budget**:
    - Never display more than **35 written words simultaneously** on a single screen (excluding code/table data). Paraphrase spoken sentences into crisp 3–6 word visual headlines and metric labels.
 3. **Verbatim `@word:` Token Verification**:
@@ -42,7 +42,7 @@ The #1 cause of broken, empty video frames is attaching the `triggerBy` of an **
    - The scene shell, header, split-screen panes, comparison columns, and bottom telemetry dock must be present from the opening beat so the 1920×1080 canvas is visually balanced immediately.
 2. **Use `@word:` Anchors for Focal Activations**:
    - Bind `vo@word:<keyword>` to:
-     - Rolling a `<counter>` or `<kpi>` value,
+     - Rolling a `'counter'` or `'kpi'` value,
      - Highlighting or popping a badge, callout, or table row,
      - Advancing `codeSteps` or starting terminal command output,
      - Revealing tightly grouped `[Connector Arrow + Step Card]` pairs in a flow diagram.
