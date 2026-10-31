@@ -2961,6 +2961,7 @@ dependencies = [
  "chrono",
  "clap",
  "j2v-cli",
+ "j2v-template",
  "j2v-types",
  "mime_guess",
  "reqwest",

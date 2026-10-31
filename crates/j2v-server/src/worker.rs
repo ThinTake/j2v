@@ -45,7 +45,7 @@ async fn run_render_job(queue: JobQueue, job_id: String) {
     queue.active_renders.fetch_add(1, Ordering::SeqCst);
 
     // Update job to Rendering
-    let (project_file, output_file, params, output_filename) = {
+    let (job_dir, project_file, output_file, params, output_filename) = {
         let mut jobs = queue.jobs.write().await;
         let Some(job) = jobs.get_mut(&job_id) else {
             queue.active_renders.fetch_sub(1, Ordering::SeqCst);
@@ -65,7 +65,7 @@ async fn run_render_job(queue: JobQueue, job_id: String) {
         let project_file = job_dir.join("project.json");
         let output_file = job_dir.join(&job.output_filename);
 
-        (project_file, output_file, job.params.clone(), job.output_filename.clone())
+        (job_dir, project_file, output_file, job.params.clone(), job.output_filename.clone())
     };
 
     // Setup cancellation channel
@@ -79,6 +79,7 @@ async fn run_render_job(queue: JobQueue, job_id: String) {
 
     // Build j2v command
     let mut cmd = Command::new(&queue.j2v_binary);
+    cmd.current_dir(&job_dir);
     cmd.arg("render")
         .arg(&project_file)
         .arg("-o")

@@ -187,15 +187,15 @@ fn run_pipeline(
     }
     report.used_word_refs = true;
 
-    if eff.mode == AlignMode::Off {
+    if eff.mode == AlignMode::None {
         return Err(AlignError::Disabled(
-            "project uses word-level timing (@word:) but alignment mode is \"off\"".to_string(),
+            "project uses word-level timing (@word:) but alignment mode is \"none\"".to_string(),
         ));
     }
-    if eff.mode == AlignMode::Required && allow_network && eff.use_http && eff.endpoint.is_none() {
+    if eff.mode == AlignMode::Forced && allow_network && eff.use_http && eff.endpoint.is_none() {
         return Err(AlignError::Provider {
             provider: "http".to_string(),
-            reason: "mode is \"required\" but no align endpoint is configured (set tts.align.endpoint or J2V_ALIGN_ENDPOINT)".to_string(),
+            reason: "mode is \"forced\" but no align endpoint is configured (set tts.align.endpoint or J2V_ALIGN_ENDPOINT)".to_string(),
         });
     }
     if eff.local_requested {
@@ -479,7 +479,7 @@ fn align_one_narrator(
                 return Ok(());
             }
             Err(e) => {
-                if eff.mode == AlignMode::Required {
+                if eff.mode == AlignMode::Forced {
                     return Err(e);
                 }
                 http_failed = true;
@@ -489,11 +489,11 @@ fn align_one_narrator(
                 ));
             }
         }
-    } else if eff.mode == AlignMode::Required && allow_network && eff.use_http {
-        // Required mode with an endpoint but no decodable audio on disk.
+    } else if eff.mode == AlignMode::Forced && allow_network && eff.use_http {
+        // Forced mode with an endpoint but no decodable audio on disk.
         return Err(AlignError::Provider {
             provider: "http".to_string(),
-            reason: "mode is \"required\" but narrator audio is unavailable for alignment".to_string(),
+            reason: "mode is \"forced\" but narrator audio is unavailable for alignment".to_string(),
         });
     }
 
@@ -553,7 +553,7 @@ mod tests {
             meta: j2v_types::ProjectMeta {
                 tts: Some(j2v_types::TtsConfig {
                     align: Some(j2v_types::AlignConfig {
-                        mode: Some("estimate".to_string()),
+                        mode: Some("forced".to_string()),
                         endpoint: Some("http://cfg:8000/align".to_string()),
                         ..Default::default()
                     }),
@@ -565,7 +565,7 @@ mod tests {
         };
         // Config alone.
         let eff = resolve_effective_config(&project, &AlignOverrides::none());
-        assert_eq!(eff.mode, AlignMode::Estimate);
+        assert_eq!(eff.mode, AlignMode::Forced);
         assert!(eff.use_http);
         assert_eq!(eff.endpoint.as_deref(), Some("http://cfg:8000/align"));
 
@@ -573,13 +573,13 @@ mod tests {
         let eff = resolve_effective_config(
             &project,
             &AlignOverrides {
-                mode: Some("off".to_string()),
+                mode: Some("none".to_string()),
                 endpoint: None,
                 timeout_secs: None,
                 config_path: None,
             },
         );
-        assert_eq!(eff.mode, AlignMode::Off);
+        assert_eq!(eff.mode, AlignMode::None);
     }
 
     #[test]

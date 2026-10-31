@@ -367,23 +367,20 @@ pub struct AlignConfig {
 /// Resolved alignment mode after applying defaults.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum AlignMode {
-    /// Scan for `@word:` refs; align only when found.
+    /// Scan for `@word:` refs; align only when found, fallback to estimator if aligner offline.
     #[default]
     Auto,
     /// Never align (error if word refs exist).
-    Off,
-    /// Align; fail loudly when the aligner is unreachable.
-    Required,
-    /// Always use the deterministic proportional estimator.
-    Estimate,
+    None,
+    /// Force alignment via forced aligner service; fail loudly when the aligner is unreachable.
+    Forced,
 }
 
 impl AlignMode {
     pub fn parse(s: &str) -> Self {
         match s.trim().to_ascii_lowercase().as_str() {
-            "off" => AlignMode::Off,
-            "required" => AlignMode::Required,
-            "estimate" | "estimator" => AlignMode::Estimate,
+            "none" | "off" => AlignMode::None,
+            "forced" | "required" => AlignMode::Forced,
             _ => AlignMode::Auto,
         }
     }

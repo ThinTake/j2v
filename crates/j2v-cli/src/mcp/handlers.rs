@@ -125,6 +125,12 @@ pub fn resolve_project_input(
     // `fontFamily` values.
     let _ = j2v_css::apply_project_stylesheets(&mut parsed_project);
 
+    // Warm-TTS-cache injection & word timing injection (offline path with estimator fallback)
+    let align = j2v_audio::AlignOverrides::from_env();
+    j2v_audio::TtsManager::with_config(&parsed_project, &base_dir, align.config_path.as_deref())
+        .inject_cached_durations(&mut parsed_project);
+    let _ = j2v_audio::inject_cached_words(&mut parsed_project, &base_dir, &align);
+
     Ok(ResolvedProjectInput {
         raw_value,
         project: parsed_project,

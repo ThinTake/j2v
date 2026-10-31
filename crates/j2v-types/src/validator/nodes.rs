@@ -216,10 +216,16 @@ pub fn validate_node(
             }
         }
         "math" | "typst" => {
-            let has_equation = attrs.map(|a| {
-                a.contains_key("math") || a.contains_key("formula") || a.contains_key("code")
-            }).unwrap_or(false)
-                || content.map(|s| !s.trim().is_empty()).unwrap_or(false)
+            let formula_opt = attrs
+                .and_then(|a| {
+                    a.get("math")
+                        .or_else(|| a.get("formula"))
+                        .or_else(|| a.get("code"))
+                        .and_then(|v| v.as_str())
+                })
+                .or(content);
+
+            let has_equation = formula_opt.map(|s| !s.trim().is_empty()).unwrap_or(false)
                 || children.map(|c| !c.is_empty()).unwrap_or(false);
             if !has_equation {
                 issues.push(ValidationError {
@@ -232,6 +238,60 @@ pub fn validate_node(
                     node_id: node_id.map(|s| s.to_string()),
                     node_tag: Some(tag.to_string()),
                 });
+            } else if let Some(formula) = formula_opt {
+                // Check for common Typst syntax pitfalls
+                if formula.contains("frac(") || formula.contains("\\frac") {
+                    issues.push(ValidationError {
+                        path: format!("{}/attrs/math", ptr.to_rfc6902()),
+                        message: "Typst math syntax does not use 'frac(...)'. Use division '/' instead (e.g. '(a) / (b)')".to_string(),
+                        severity: ValidationSeverity::Warning,
+                        suggestion: Some("Replace 'frac(numerator, denominator)' with '(numerator) / (denominator)'.".to_string()),
+                        scene: scene.map(|s| s.to_string()),
+                        scene_index,
+                        node_id: node_id.map(|s| s.to_string()),
+                        node_tag: Some(tag.to_string()),
+                    });
+                }
+                if formula.contains('\\') {
+                    // Check for common LaTeX backslash symbols
+                    let latex_symbols = [
+                        "\\partial", "\\alpha", "\\beta", "\\gamma", "\\theta", "\\lambda",
+                        "\\pi", "\\sigma", "\\psi", "\\Psi", "\\omega", "\\Omega", "\\sum",
+                        "\\int", "\\times", "\\hbar", "\\hat", "\\vec", "\\sqrt", "\\infty",
+                    ];
+                    let matched = latex_symbols.iter().find(|&&s| formula.contains(s));
+                    if let Some(sym) = matched {
+                        let plain = sym.trim_start_matches('\\');
+                        issues.push(ValidationError {
+                            path: format!("{}/attrs/math", ptr.to_rfc6902()),
+                            message: format!(
+                                "Typst math syntax uses plain identifiers without backslashes (use '{}' instead of '{}')",
+                                plain, sym
+                            ),
+                            severity: ValidationSeverity::Warning,
+                            suggestion: Some(format!(
+                                "Remove backslashes: Typst natively supports '{}', 'sum', 'integral', 'partial', etc.",
+                                plain
+                            )),
+                            scene: scene.map(|s| s.to_string()),
+                            scene_index,
+                            node_id: node_id.map(|s| s.to_string()),
+                            node_tag: Some(tag.to_string()),
+                        });
+                    }
+                }
+                if formula.contains("\\text{") || formula.contains("\\mathrm{") {
+                    issues.push(ValidationError {
+                        path: format!("{}/attrs/math", ptr.to_rfc6902()),
+                        message: "Typst math syntax uses double quotes for text: '\"text\"' instead of '\\text{...}'".to_string(),
+                        severity: ValidationSeverity::Warning,
+                        suggestion: Some("Wrap text in double quotes inside the formula: '\"text\"'.".to_string()),
+                        scene: scene.map(|s| s.to_string()),
+                        scene_index,
+                        node_id: node_id.map(|s| s.to_string()),
+                        node_tag: Some(tag.to_string()),
+                    });
+                }
             }
         }
         "3d" => {

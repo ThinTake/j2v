@@ -294,3 +294,33 @@ To create an animated split reveal, tween `attrs.position`:
   }
 ]
 ```
+
+### D. Layout Constraints & Best Practices
+
+> [!IMPORTANT]
+> **Intended for Full-Bleed Media (Images, Canvas, Full-Bleed SVGs)**:
+> The `<compare>` node renders both child nodes with identical full-bounding-box dimensions (`width: "100%"`, `height: "100%"`) and clips them along the sliding divider line.
+>
+> **Do NOT use `<compare>` for side-by-side flex text cards or asymmetrical padding hacks**:
+> Attempting to push text inside `<compare>` children using extreme or percentage paddings (e.g. `padding: "40px 52% 40px 48px"`) causes the Taffy layout engine to collapse the available text container width towards zero, forcing text to wrap vertically character-by-character.
+>
+> **Recommended Alternative for Comparing UI Cards / Bento Stages**:
+> To compare two text/UI cards side-by-side (e.g. *Legacy vs Modern*, *Feature A vs Feature B*), use a standard **2-Up Comparative Bento Stage** with Flexbox instead of `<compare>`:
+> ```json
+> {
+>   "tag": "div",
+>   "style": {
+>     "display": "flex",
+>     "flexDirection": "row",
+>     "gap": "32px",
+>     "width": "100%",
+>     "height": "100%"
+>   },
+>   "children": [
+>     { "tag": "div", "style": { "flex": 1, "padding": "32px", "borderRadius": "16px", "backgroundColor": "#181825" }, "children": [ ... ] },
+>     { "tag": "div", "style": { "flex": 1, "padding": "32px", "borderRadius": "16px", "backgroundColor": "#1e1e2e" }, "children": [ ... ] }
+>   ]
+> }
+> ```
+> Reserve `<compare>` strictly for before/after visual proof: full-bleed photos, shader render comparisons, resolution enhancements, or full-viewport canvas drawings.
+

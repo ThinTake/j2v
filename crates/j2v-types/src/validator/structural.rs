@@ -124,6 +124,42 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
         _ => 0,
     };
 
+    // 3a. Validate tts.align.mode if present
+    let align_mode_val = root_obj
+        .get("tts")
+        .and_then(|t| t.get("align"))
+        .and_then(|a| a.get("mode"))
+        .or_else(|| {
+            root_obj
+                .get("meta")
+                .and_then(|m| m.get("tts"))
+                .and_then(|t| t.get("align"))
+                .and_then(|a| a.get("mode"))
+        });
+    if let Some(mode_val) = align_mode_val {
+        if let Some(mode_str) = mode_val.as_str() {
+            let lower = mode_str.trim().to_ascii_lowercase();
+            if !matches!(lower.as_str(), "auto" | "none" | "forced" | "off" | "required") {
+                issues.push(ValidationError {
+                    path: "/tts/align/mode".to_string(),
+                    message: format!(
+                        "Invalid alignment mode '{}'. Supported modes are: 'auto', 'none', 'forced'",
+                        mode_str
+                    ),
+                    severity: ValidationSeverity::Warning,
+                    suggestion: Some(
+                        "Set 'tts.align.mode' to 'auto' (default), 'none' (disabled), or 'forced' (fails if aligner offline)."
+                            .to_string(),
+                    ),
+                    scene: None,
+                    scene_index: None,
+                    node_id: None,
+                    node_tag: None,
+                });
+            }
+        }
+    }
+
     // 3b. Validate project.styles (global stylesheets).
     if let Some(styles_val) = root_obj.get("styles") {
         match styles_val {

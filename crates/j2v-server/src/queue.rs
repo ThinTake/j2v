@@ -66,22 +66,40 @@ impl JobQueue {
             return Err("Must provide either 'project' JSON object or 'projectPath' file path.".to_string());
         }
 
-        // Extract or default title
-        let title = if let Some(ref val) = req.project {
-            val.get("meta")
-                .and_then(|m| m.get("title"))
-                .and_then(|t| t.as_str())
-                .unwrap_or("video")
-                .to_string()
-        } else if let Some(ref path) = req.project_path {
-            Path::new(path)
-                .file_stem()
-                .and_then(|s| s.to_str())
-                .unwrap_or("video")
-                .to_string()
+        // Determine base directory for external refs ($ref) and templates/
+        let base_dir = if let Some(ref src_path) = req.project_path {
+            Path::new(src_path).parent().unwrap_or(Path::new(".")).to_path_buf()
         } else {
-            "video".to_string()
+            std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
         };
+
+        // Parse or take raw project JSON value
+        let raw_val: serde_json::Value = if let Some(val) = req.project.clone() {
+            val
+        } else if let Some(ref src_path) = req.project_path {
+            let text = std::fs::read_to_string(src_path)
+                .map_err(|e| format!("Failed to read project from '{}': {}", src_path, e))?;
+            serde_json::from_str(&text)
+                .map_err(|e| format!("Failed to parse project JSON from '{}': {}", src_path, e))?
+        } else {
+            return Err("Must provide either 'project' JSON object or 'projectPath' file path.".to_string());
+        };
+
+        // Extract or default title
+        let title = raw_val
+            .get("meta")
+            .and_then(|m| m.get("title"))
+            .and_then(|t| t.as_str())
+            .map(|s| s.to_string())
+            .or_else(|| {
+                req.project_path.as_ref().and_then(|path| {
+                    Path::new(path)
+                        .file_stem()
+                        .and_then(|s| s.to_str())
+                        .map(|s| s.to_string())
+                })
+            })
+            .unwrap_or_else(|| "video".to_string());
 
         let safe_title = title
             .to_lowercase()
@@ -96,16 +114,36 @@ impl JobQueue {
         let job_dir = self.artifacts_dir.join(&job_id);
         std::fs::create_dir_all(&job_dir).map_err(|e| format!("Failed to create job directory: {}", e))?;
 
-        // Save project JSON to disk
+        // 1. Bundle $ref external scene files into monolithic structure
+        let bundled_val = j2v_types::bundle_project_value(&raw_val, &base_dir)
+            .unwrap_or(raw_val);
+
+        // 2. Pre-expand templates so that the queued project in job sandbox is 100% self-contained
+        let mut final_val = match j2v_template::expand_project_value_full(bundled_val.clone(), &base_dir) {
+            Ok((expanded, _stats)) => expanded,
+            Err(e) => {
+                tracing::warn!("Template expansion warning during job submission: {}. Continuing with bundled spec.", e);
+                bundled_val
+            }
+        };
+
+        // 3. Remove "templates" registry if all templates were expanded into native primitives
+        if let Some(obj) = final_val.as_object_mut() {
+            obj.remove("templates");
+        }
+
+        // Save self-contained project.json to job directory
         let project_json_path = job_dir.join("project.json");
-        if let Some(ref val) = req.project {
-            let json_str = serde_json::to_string_pretty(val)
-                .map_err(|e| format!("Failed to serialize project JSON: {}", e))?;
-            std::fs::write(&project_json_path, json_str)
-                .map_err(|e| format!("Failed to write project JSON: {}", e))?;
-        } else if let Some(ref src_path) = req.project_path {
-            std::fs::copy(src_path, &project_json_path)
-                .map_err(|e| format!("Failed to copy project from '{}': {}", src_path, e))?;
+        let json_str = serde_json::to_string_pretty(&final_val)
+            .map_err(|e| format!("Failed to serialize project JSON: {}", e))?;
+        std::fs::write(&project_json_path, json_str)
+            .map_err(|e| format!("Failed to write project JSON: {}", e))?;
+
+        // 4. Additionally stage sibling templates/ directory into job_dir if present
+        let templates_src = base_dir.join("templates");
+        if templates_src.is_dir() {
+            let templates_dst = job_dir.join("templates");
+            let _ = copy_dir_all(&templates_src, &templates_dst);
         }
 
         let record = JobRecord {
@@ -246,4 +284,19 @@ impl JobQueue {
             services: None,
         }
     }
+}
+
+fn copy_dir_all(src: &Path, dst: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(dst)?;
+    for entry in std::fs::read_dir(src)? {
+        let entry = entry?;
+        let ty = entry.file_type()?;
+        let dest_path = dst.join(entry.file_name());
+        if ty.is_dir() {
+            copy_dir_all(&entry.path(), &dest_path)?;
+        } else {
+            std::fs::copy(entry.path(), dest_path)?;
+        }
+    }
+    Ok(())
 }

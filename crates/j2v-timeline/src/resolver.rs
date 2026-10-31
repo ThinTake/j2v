@@ -389,13 +389,27 @@ impl<'a> SceneResolver<'a> {
                     entry.node.tag
                 )));
             }
-            if entry.node.words.is_empty() {
+            let words = if !entry.node.words.is_empty() {
+                entry.node.words.clone()
+            } else {
+                // Heuristic on-the-fly fallback: if no alignment cache exists (e.g. preview, capture_frame),
+                // fall back to proportional word estimation instead of aborting.
+                let text = entry
+                    .node
+                    .attrs
+                    .get("text")
+                    .and_then(|v| v.as_str())
+                    .or_else(|| entry.node.content.as_deref())
+                    .unwrap_or("");
+                let duration = self.resolve_end(id).unwrap_or(1.0) - self.resolve_start(id).unwrap_or(0.0);
+                crate::narrator::estimate_word_timings(text, duration.max(0.1))
+            };
+            if words.is_empty() {
                 return Err(fail(
-                    "has no word timings (alignment did not run for this narrator; if mode is \"off\", enable it or use start/end anchors)"
-                        .to_string(),
+                    "has no word timings (narrator has no text to estimate words)".to_string(),
                 ));
             }
-            let local = match_word_span(&entry.node.words, selector, sub).map_err(fail)?;
+            let local = match_word_span(&words, selector, sub).map_err(fail)?;
             let start = self.resolve_start(id)?;
             let end = self.resolve_end(id)?;
             return Ok((start + local).clamp(start.min(end), start.max(end)));
@@ -403,12 +417,27 @@ impl<'a> SceneResolver<'a> {
         // Overlay resolver: scene narrators are pre-populated (times in the
         // resolved caches, words in `word_tables`).
         if let Some(words) = self.word_tables.get(id).cloned() {
-            if words.is_empty() {
+            let eff_words = if !words.is_empty() {
+                words
+            } else if let Some(entry) = self.nodes.get(id).cloned() {
+                let text = entry
+                    .node
+                    .attrs
+                    .get("text")
+                    .and_then(|v| v.as_str())
+                    .or_else(|| entry.node.content.as_deref())
+                    .unwrap_or("");
+                let duration = self.resolve_end(id).unwrap_or(1.0) - self.resolve_start(id).unwrap_or(0.0);
+                crate::narrator::estimate_word_timings(text, duration.max(0.1))
+            } else {
+                Vec::new()
+            };
+            if eff_words.is_empty() {
                 return Err(fail(
                     "has no word timings (alignment did not run for this narrator)".to_string(),
                 ));
             }
-            let local = match_word_span(&words, selector, sub).map_err(fail)?;
+            let local = match_word_span(&eff_words, selector, sub).map_err(fail)?;
             let start = self.resolve_start(id)?;
             let end = self.resolve_end(id)?;
             return Ok((start + local).clamp(start.min(end), start.max(end)));
@@ -468,6 +497,28 @@ impl<'a> SceneResolver<'a> {
                 children,
             });
         }
+
+        // Check for overlapping narrator nodes in this scene
+        let mut narrators: Vec<(&str, f64, f64)> = Vec::new();
+        for rn in &result {
+            if rn.tag == "narrator" {
+                let nid = rn.id.as_deref().unwrap_or("narrator");
+                narrators.push((nid, rn.resolved_start, rn.resolved_end));
+            }
+        }
+        for i in 0..narrators.len() {
+            for j in (i + 1)..narrators.len() {
+                let a = narrators[i];
+                let b = narrators[j];
+                if a.1 < b.2 - 1e-4 && b.1 < a.2 - 1e-4 {
+                    eprintln!(
+                        "[j2v] warning: scene '{}' has overlapping narrator nodes '{}' ({:.3}s - {:.3}s) and '{}' ({:.3}s - {:.3}s); multiple narrations will play simultaneously",
+                        self.scene_id, a.0, a.1, a.2, b.0, b.1, b.2
+                    );
+                }
+            }
+        }
+
         Ok(result)
     }
 
@@ -709,6 +760,34 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
     } else {
         Vec::new()
     };
+
+    // Check for overlapping narrator nodes across adjacent scenes
+    let mut global_narrators: Vec<(&str, &str, f64, f64)> = Vec::new();
+    for scene in &resolved_scenes {
+        for node in &scene.nodes {
+            if node.tag == "narrator" {
+                let nid = node.id.as_deref().unwrap_or("narrator");
+                global_narrators.push((
+                    &scene.id,
+                    nid,
+                    scene.start_time + node.resolved_start,
+                    scene.start_time + node.resolved_end,
+                ));
+            }
+        }
+    }
+    for i in 0..global_narrators.len() {
+        for j in (i + 1)..global_narrators.len() {
+            let a = global_narrators[i];
+            let b = global_narrators[j];
+            if a.0 != b.0 && a.2 < b.3 - 1e-4 && b.2 < a.3 - 1e-4 {
+                eprintln!(
+                    "[j2v] warning: overlapping narrator nodes across scenes: '{}' in scene '{}' ({:.3}s - {:.3}s) overlaps with '{}' in scene '{}' ({:.3}s - {:.3}s); multiple narrations will play simultaneously",
+                    a.1, a.0, a.2, a.3, b.1, b.0, b.2, b.3
+                );
+            }
+        }
+    }
 
     Ok(ResolvedProject {
         total_duration: current_global_time,

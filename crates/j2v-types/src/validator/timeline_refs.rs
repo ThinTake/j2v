@@ -303,6 +303,124 @@ pub fn validate_scene_timeline_and_refs(
         }
     }
 
+    // 1b. Check for overlapping narrator nodes in this scene
+    let narrators: Vec<&SceneNodeInfo> = collected.iter().filter(|n| n.tag == "narrator").collect();
+    if narrators.len() > 1 {
+        struct NarratorTiming<'a> {
+            id: &'a str,
+            path: &'a str,
+            start: Option<f64>,
+            duration: f64,
+            chains_from: Option<&'a str>,
+        }
+
+        let mut timings = Vec::new();
+        for n in &narrators {
+            let id = n.id.unwrap_or("narrator");
+            let obj = n.val.as_object();
+            let raw_start = obj.and_then(|o| o.get("start")).and_then(|v| v.as_str());
+            let start_num = obj.and_then(|o| o.get("start")).and_then(|v| v.as_f64());
+
+            // Check if chained from another narrator e.g. "vo1@end"
+            let chains_from = raw_start.and_then(|s| {
+                if s.contains("@end") {
+                    parse_relative_ref_id(s)
+                } else {
+                    None
+                }
+            });
+
+            let parsed_start = if let Some(n) = start_num {
+                Some(n)
+            } else if let Some(s) = raw_start {
+                if let Ok(val) = s.trim().trim_end_matches('s').parse::<f64>() {
+                    Some(val)
+                } else if s.trim() == "start" {
+                    Some(0.0)
+                } else {
+                    None
+                }
+            } else {
+                Some(0.0) // default start is 0s
+            };
+
+            // Estimate duration from attrs.text or content
+            let text = obj.and_then(|o| {
+                o.get("attrs")
+                    .and_then(|a| a.get("text"))
+                    .and_then(|v| v.as_str())
+                    .or_else(|| o.get("content").and_then(|v| v.as_str()))
+            }).unwrap_or("");
+            let pace = obj.and_then(|o| {
+                o.get("attrs")
+                    .and_then(|a| a.get("pace"))
+                    .and_then(|v| v.as_f64())
+            }).unwrap_or(1.0);
+            let word_count = text.split_whitespace().count().max(1) as f64;
+            let est_dur = ((word_count / (2.5 * pace.max(0.1))) + 0.6).max(0.5);
+
+            let explicit_dur = obj.and_then(|o| o.get("duration")).and_then(|d| {
+                if let Some(n) = d.as_f64() {
+                    Some(n)
+                } else if let Some(s) = d.as_str() {
+                    s.trim().trim_end_matches('s').parse::<f64>().ok()
+                } else {
+                    None
+                }
+            });
+
+            timings.push(NarratorTiming {
+                id,
+                path: &n.path,
+                start: parsed_start,
+                duration: explicit_dur.unwrap_or(est_dur),
+                chains_from,
+            });
+        }
+
+        for i in 0..timings.len() {
+            for j in (i + 1)..timings.len() {
+                let a = &timings[i];
+                let b = &timings[j];
+
+                // If B explicitly chains from A via @end (or A from B), they don't overlap
+                if a.chains_from == Some(b.id) || b.chains_from == Some(a.id) {
+                    continue;
+                }
+
+                let overlaps = match (a.start, b.start) {
+                    (Some(sa), Some(sb)) => {
+                        let ea = sa + a.duration;
+                        let eb = sb + b.duration;
+                        sa < eb - 1e-4 && sb < ea - 1e-4
+                    }
+                    _ => {
+                        a.chains_from.is_none() && b.chains_from.is_none()
+                    }
+                };
+
+                if overlaps {
+                    issues.push(ValidationError {
+                        path: format!("{}/start", b.path),
+                        message: format!(
+                            "Overlapping narrator nodes '{}' and '{}' in scene '{}'. Multiple narrations will play simultaneously.",
+                            a.id, b.id, scene_id
+                        ),
+                        severity: ValidationSeverity::Warning,
+                        suggestion: Some(format!(
+                            "Sequence narrator nodes using 'triggerBy' or 'start: \"{}@end\"' so narrations do not overlap.",
+                            a.id
+                        )),
+                        scene: Some(scene_id.to_string()),
+                        scene_index: Some(scene_index),
+                        node_id: Some(b.id.to_string()),
+                        node_tag: Some("narrator".to_string()),
+                    });
+                }
+            }
+        }
+    }
+
     let defined_id_keys: Vec<&str> = defined_ids.keys().copied().collect();
     let id_to_tag: HashMap<&str, &str> =
         collected.iter().filter_map(|n| n.id.map(|id| (id, n.tag))).collect();

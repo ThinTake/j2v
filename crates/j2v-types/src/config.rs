@@ -403,8 +403,20 @@ impl J2vConfig {
                 st.timeout = Some(timeout);
             }
             "align.mode" => {
+                let lower = val_trimmed.to_ascii_lowercase();
+                let canonical = match lower.as_str() {
+                    "auto" => "auto",
+                    "none" | "off" => "none",
+                    "forced" | "required" => "forced",
+                    _ => {
+                        return Err(ConfigError::InvalidValue {
+                            key: norm.clone(),
+                            message: "Expected 'auto', 'none', or 'forced'".to_string(),
+                        });
+                    }
+                };
                 let align = self.align.get_or_insert_with(AlignConfig::default);
-                align.mode = Some(val_trimmed.to_string());
+                align.mode = Some(canonical.to_string());
             }
             "align.provider" => {
                 let align = self.align.get_or_insert_with(AlignConfig::default);

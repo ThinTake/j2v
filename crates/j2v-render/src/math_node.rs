@@ -101,9 +101,9 @@ pub fn measure_math_node(node: &ResolvedNode) -> (f32, f32) {
     match cache.get_or_compile(formula, font_size, color_rgba, display_mode) {
         Ok(cached) => (cached.width, cached.height),
         Err(_) => {
-            // Sensible fallback estimate if extension is missing or error
-            let est_w = (font_size * (formula.len() as f32 * 0.55).max(3.0)).max(60.0);
-            let est_h = font_size * 1.5;
+            // Sensible fallback estimate if extension is missing or error (ensures visible minimum box)
+            let est_w = (font_size * (formula.len() as f32 * 0.55).max(3.0)).max(160.0);
+            let est_h = (font_size * 1.5).max(48.0);
             (est_w, est_h)
         }
     }
@@ -204,51 +204,59 @@ pub fn render_math_node(
             canvas.restore();
         }
         Err(err) => {
-            static WARNED: std::sync::atomic::AtomicBool =
-                std::sync::atomic::AtomicBool::new(false);
-            if !WARNED.swap(true, std::sync::atomic::Ordering::Relaxed) {
-                eprintln!("Math rendering failed for formula '{}': {}", formula, err);
-            }
+            eprintln!(
+                "[j2v] warning: <math> node '{}' failed to compile formula '{}': {}",
+                node.id.as_deref().unwrap_or(""),
+                formula,
+                err
+            );
             render_fallback_card(canvas, formula, local_rect, border_radius);
         }
     }
 }
 
-/// Draw a stylized fallback card when the Typst math extension is not present or syntax errored.
+/// Draw a stylized red error card when the Typst math extension is not present or syntax errored.
 fn render_fallback_card(canvas: &Canvas, formula: &str, rect: Rect, border_radius: f32) {
     let r = border_radius.max(8.0);
-    let rrect = skia_safe::RRect::new_rect_xy(rect, r, r);
+    // Ensure rect has at least minimal visible dimensions so it never collapses to an invisible 0x0 box
+    let draw_rect = Rect::from_xywh(
+        rect.left(),
+        rect.top(),
+        rect.width().max(120.0),
+        rect.height().max(40.0),
+    );
+    let rrect = skia_safe::RRect::new_rect_xy(draw_rect, r, r);
 
-    // Dark semi-transparent card background
+    // Styled red error card background
     let mut bg_paint = Paint::default();
     bg_paint.set_style(PaintStyle::Fill);
-    bg_paint.set_color4f(Color4f::new(0.12, 0.14, 0.18, 0.85), None);
+    bg_paint.set_color4f(Color4f::new(0.22, 0.08, 0.08, 0.92), None);
     canvas.draw_rrect(rrect, &bg_paint);
 
-    // Subtle border
+    // Crisp red border
     let mut stroke_paint = Paint::default();
     stroke_paint.set_style(PaintStyle::Stroke);
-    stroke_paint.set_stroke_width(1.5);
-    stroke_paint.set_color4f(Color4f::new(0.38, 0.42, 0.52, 0.6), None);
+    stroke_paint.set_stroke_width(2.0);
+    stroke_paint.set_color4f(Color4f::new(0.92, 0.28, 0.28, 0.9), None);
     canvas.draw_rrect(rrect, &stroke_paint);
 
-    // Symbol icon '∑' or 'fx' on the left
-    let font_size = 18.0f32;
+    // Error symbol icon '⚠' and formula preview
+    let font_size = 14.0f32;
     let mut text_paint = Paint::default();
-    text_paint.set_color4f(Color4f::new(0.85, 0.88, 0.95, 0.9), None);
+    text_paint.set_color4f(Color4f::new(0.98, 0.85, 0.85, 1.0), None);
     text_paint.set_anti_alias(true);
 
     let mut font = skia_safe::Font::default();
     font.set_size(font_size);
 
     let label = if formula.len() > 30 {
-        format!("∑ {}...", &formula[..27])
+        format!("⚠ Typst Math: {}...", &formula[..26])
     } else {
-        format!("∑ {}", formula)
+        format!("⚠ Typst Math: {}", formula)
     };
 
-    let cx = rect.left() + 12.0;
-    let cy = rect.top() + (rect.height() + font_size * 0.7) / 2.0;
+    let cx = draw_rect.left() + 12.0;
+    let cy = draw_rect.top() + (draw_rect.height() + font_size * 0.7) / 2.0;
     canvas.draw_str(&label, Point::new(cx, cy), &font, &text_paint);
 }
 
