@@ -149,6 +149,42 @@ pub fn merge_validation_report(
         }
     }
     append_stylesheet_issues(&mut report, &tree.target, tree.expanded.is_some());
+
+    // Timeline resolution & DAG check: catch overlapping narrators, timeline cycles, and invalid relative references
+    if report.success {
+        if let Ok(project) = serde_json::from_value::<j2v_types::Project>(tree.target.clone()) {
+            match j2v_timeline::resolve_project(&project) {
+                Ok(resolved) => {
+                    for tw in resolved.warnings {
+                        report.warnings.push(j2v_types::ValidationError {
+                            path: format!("/scenes/{}", tw.scene_id.as_deref().unwrap_or("0")),
+                            message: tw.message,
+                            severity: j2v_types::ValidationSeverity::Warning,
+                            suggestion: tw.suggestion,
+                            scene: tw.scene_id,
+                            scene_index: None,
+                            node_id: tw.node_id,
+                            node_tag: None,
+                        });
+                    }
+                }
+                Err(err) => {
+                    report.errors.push(j2v_types::ValidationError {
+                        path: "/timeline".to_string(),
+                        message: format!("Timeline resolution error: {}", err),
+                        severity: j2v_types::ValidationSeverity::Error,
+                        suggestion: Some("Check timeline triggerBy and duration references for cycles or missing nodes.".to_string()),
+                        scene: None,
+                        scene_index: None,
+                        node_id: None,
+                        node_tag: None,
+                    });
+                    report.success = false;
+                }
+            }
+        }
+    }
+
     report
 }
 

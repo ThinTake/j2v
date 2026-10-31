@@ -48,9 +48,9 @@ pub struct ValidationSummary {
 pub struct ValidationReport {
     pub success: bool,
     pub summary: ValidationSummary,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub errors: Vec<ValidationError>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub warnings: Vec<ValidationError>,
 }
 

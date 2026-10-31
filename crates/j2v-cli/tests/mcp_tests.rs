@@ -52,6 +52,77 @@ async fn test_mcp_validate_project() {
     let val: serde_json::Value = serde_json::from_str(text).unwrap();
     assert_eq!(val["success"], true);
     assert_eq!(val["summary"]["scenes"], 2);
+    assert!(val.get("warnings").is_some(), "warnings field must be present");
+    assert_eq!(val["warnings"].as_array().unwrap().len(), 0);
+    assert!(val.get("errors").is_some(), "errors field must be present");
+    assert_eq!(val["errors"].as_array().unwrap().len(), 0);
+}
+
+#[tokio::test]
+async fn test_mcp_validate_project_returns_warnings() {
+    let proj_with_warnings = json!({
+        "version": "1.0",
+        "meta": {
+            "title": "Warning Test",
+            "width": 640,
+            "height": 360,
+            "fps": 30
+        },
+        "scenes": [
+            {
+                "id": "scene-1",
+                "duration": "5s",
+                "nodes": [
+                    {
+                        "id": "vo1",
+                        "tag": "narrator",
+                        "attrs": { "text": "This is the first sentence being spoken." },
+                        "start": "0s"
+                    },
+                    {
+                        "id": "vo2",
+                        "tag": "narrator",
+                        "attrs": { "text": "This is overlapping narration starting at the same time." },
+                        "start": "0.5s"
+                    },
+                    {
+                        "id": "formula",
+                        "tag": "math",
+                        "attrs": { "math": "$ frac(a, b) $" }
+                    }
+                ]
+            }
+        ]
+    });
+
+    let res = handle_validate_project(ValidateProjectParams {
+        project: Some(proj_with_warnings),
+        project_path: None,
+    });
+
+    assert_eq!(res.is_error, Some(false));
+    let text = match &res.content[0] {
+        rmcp::model::ContentBlock::Text(t) => &t.text,
+        _ => panic!("Expected text content"),
+    };
+    let val: serde_json::Value = serde_json::from_str(text).unwrap();
+    assert_eq!(val["success"], true);
+
+    let warnings = val["warnings"].as_array().expect("warnings array must be present");
+    assert!(!warnings.is_empty(), "Should return warnings, got: {}", text);
+
+    // Should catch overlapping narrators
+    let has_overlap = warnings.iter().any(|w| {
+        w["message"].as_str().unwrap_or("").contains("Overlapping narrator")
+            || w["message"].as_str().unwrap_or("").contains("overlapping narrator")
+    });
+    assert!(has_overlap, "Expected overlapping narrators warning, got: {:?}", warnings);
+
+    // Should catch Typst frac warning
+    let has_frac = warnings.iter().any(|w| {
+        w["message"].as_str().unwrap_or("").contains("frac")
+    });
+    assert!(has_frac, "Expected Typst frac warning, got: {:?}", warnings);
 }
 
 #[tokio::test]

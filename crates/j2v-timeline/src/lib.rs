@@ -14,7 +14,7 @@ pub use scan::project_uses_word_refs;
 pub use words::{describe_word_selector, match_word_span};
 pub use types::{
     DurationValue, ResolvedNode, ResolvedProject, ResolvedScene, ResolvedTransition, TimeAnchor,
-    TimeUnit, TimeValue, WordSelector, WordSubAnchor,
+    TimeUnit, TimeValue, TimelineWarning, WordSelector, WordSubAnchor,
 };
 
 #[cfg(test)]

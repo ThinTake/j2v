@@ -543,6 +543,7 @@ mod tests {
                     children: vec![],
                 },
             ],
+            warnings: vec![],
         }
     }
 

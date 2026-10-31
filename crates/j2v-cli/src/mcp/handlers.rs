@@ -166,85 +166,10 @@ pub fn handle_validate_project(params: ValidateProjectParams) -> CallToolResult 
         Err(e) => return tool_error(e),
     };
 
-    // Template-aware path: bundle, check usage, expand, then validate.
-    let engine = j2v_template::create_engine();
-    let mut template_issues = Vec::new();
-    let mut target = val.clone();
-    let mut expanded_ok = false;
-    let mut registry_tags: Vec<String> = Vec::new();
-    if let Ok(bundled) = j2v_types::bundle_project_value(&val, &base_dir) {
-        target = bundled;
-        let explicit: std::collections::HashMap<String, j2v_types::TemplateSource> = target
-            .get("templates")
-            .and_then(|t| serde_json::from_value(t.clone()).ok())
-            .unwrap_or_default();
-        match j2v_template::TemplateRegistry::load(&engine, &explicit, &base_dir) {
-            Ok(registry) => {
-                registry_tags = registry.tags();
-                template_issues.extend(j2v_template::check_template_usage(&target, &registry));
-                let mut expanded = target.clone();
-                match j2v_template::expander::expand_project_value(
-                    &mut expanded,
-                    &registry,
-                    &engine,
-                    &Default::default(),
-                    &base_dir,
-                ) {
-                    Ok(stats) => {
-                        for w in stats.warnings {
-                            template_issues.push(j2v_types::ValidationError {
-                                path: w.at,
-                                message: w.message,
-                                severity: j2v_types::ValidationSeverity::Warning,
-                                suggestion: w.suggestion,
-                                scene: None,
-                                scene_index: None,
-                                node_id: None,
-                                node_tag: None,
-                            });
-                        }
-                        target = expanded;
-                        expanded_ok = true;
-                    }
-                    Err(e) => {
-                        let owned = matches!(
-                            e.code(),
-                            "template-missing-prop"
-                                | "template-prop-type"
-                                | "template-unknown-prop"
-                                | "template-unknown-slot"
-                        );
-                        if !owned {
-                            template_issues.push(e.to_validation_error());
-                        }
-                    }
-                }
-            }
-            Err(e) => template_issues.push(e.to_validation_error()),
-        }
-    }
+    let tree = crate::project_load::prepare_validation_tree_from_value(&val, &base_dir);
+    let mut report = validate_project_value(&tree.target);
+    report = crate::project_load::merge_validation_report(report, &tree);
 
-    let mut report = validate_project_value(&target);
-    if !expanded_ok && !registry_tags.is_empty() {
-        report.warnings.retain(|w| {
-            if !w.message.starts_with("Unknown node tag") {
-                return true;
-            }
-            match &w.node_tag {
-                Some(t) => !registry_tags.iter().any(|k| k == t),
-                None => true,
-            }
-        });
-    }
-    for issue in template_issues {
-        match issue.severity {
-            j2v_types::ValidationSeverity::Error => {
-                report.errors.push(issue);
-                report.success = false;
-            }
-            j2v_types::ValidationSeverity::Warning => report.warnings.push(issue),
-        }
-    }
     let val_json = serde_json::to_value(&report).unwrap();
     if report.success {
         tool_success(&val_json)
@@ -354,6 +279,8 @@ pub fn handle_inspect_timeline(params: InspectTimelineParams) -> CallToolResult 
         }
     }
 
+    payload["warnings"] = serde_json::to_value(&resolved.warnings).unwrap();
+
     tool_success(&payload)
 }
 
@@ -447,6 +374,8 @@ pub fn handle_get_duration(params: GetDurationParams) -> CallToolResult {
             return tool_error(format!("Scene '{}' not found. Known scenes: {}", scene_filter, known));
         }
     }
+
+    payload["warnings"] = serde_json::to_value(&resolved.warnings).unwrap();
 
     tool_success(&payload)
 }

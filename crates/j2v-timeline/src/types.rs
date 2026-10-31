@@ -185,4 +185,20 @@ pub struct ResolvedProject {
     /// Project-level overlay nodes active across scenes.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub overlays: Vec<ResolvedNode>,
+    /// Pre-flight warnings detected during timeline resolution (e.g. overlapping narrators, nodes after scene end).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub warnings: Vec<TimelineWarning>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TimelineWarning {
+    pub code: String,
+    pub message: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scene_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub node_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub suggestion: Option<String>,
 }

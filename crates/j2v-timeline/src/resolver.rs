@@ -57,6 +57,7 @@ pub struct SceneResolver<'a> {
     /// resolvers pre-populate scene narrators here). Scene-internal refs
     /// use the indexed entries directly.
     word_tables: HashMap<String, Vec<j2v_types::WordTiming>>,
+    pub warnings: Vec<crate::types::TimelineWarning>,
 }
 
 impl<'a> SceneResolver<'a> {
@@ -69,6 +70,7 @@ impl<'a> SceneResolver<'a> {
             resolved_ends: HashMap::new(),
             computing: HashSet::new(),
             word_tables: HashMap::new(),
+            warnings: Vec::new(),
         }
     }
 
@@ -447,6 +449,16 @@ impl<'a> SceneResolver<'a> {
                     "[j2v] warning: scene '{}' node '{}' starts at {:.3}s, at/after the scene end ({:.3}s); it will not be visible",
                     self.scene_id, id, start, scene_duration
                 );
+                self.warnings.push(crate::types::TimelineWarning {
+                    code: "node-after-scene-end".to_string(),
+                    message: format!(
+                        "Node '{}' starts at {:.3}s, at/after scene '{}' end ({:.3}s); it will not be visible",
+                        id, start, self.scene_id, scene_duration
+                    ),
+                    scene_id: Some(self.scene_id.to_string()),
+                    node_id: Some(id.clone()),
+                    suggestion: Some("Increase the scene duration or start the node earlier.".to_string()),
+                });
             }
 
             let mut resolved_node = node.clone();
@@ -485,6 +497,19 @@ impl<'a> SceneResolver<'a> {
                         "[j2v] warning: scene '{}' has overlapping narrator nodes '{}' ({:.3}s - {:.3}s) and '{}' ({:.3}s - {:.3}s); multiple narrations will play simultaneously",
                         self.scene_id, a.0, a.1, a.2, b.0, b.1, b.2
                     );
+                    self.warnings.push(crate::types::TimelineWarning {
+                        code: "overlapping-narrators".to_string(),
+                        message: format!(
+                            "Scene '{}' has overlapping narrator nodes '{}' ({:.3}s - {:.3}s) and '{}' ({:.3}s - {:.3}s); multiple narrations will play simultaneously",
+                            self.scene_id, a.0, a.1, a.2, b.0, b.1, b.2
+                        ),
+                        scene_id: Some(self.scene_id.to_string()),
+                        node_id: Some(b.0.to_string()),
+                        suggestion: Some(format!(
+                            "Sequence narrator nodes using 'triggerBy' or 'start: \"{}@end\"' so narrations do not overlap.",
+                            a.0
+                        )),
+                    });
                 }
             }
         }
@@ -583,6 +608,7 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
     );
     let mut resolved_scenes = Vec::new();
     let mut current_global_time = 0.0;
+    let mut all_warnings = Vec::new();
 
     // Compile stylesheets once per project (load-time only).
     let compiled_sheets = if project.styles.is_empty() {
@@ -665,6 +691,7 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
 
         let start_time = current_global_time;
         let resolved_nodes = resolver.build_resolved_nodes(&scene_nodes, None, scene_duration)?;
+        all_warnings.extend(resolver.warnings);
 
         resolved_scenes.push(ResolvedScene {
 
@@ -726,7 +753,9 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
             overlay_resolver.word_tables.remove(overlay_id);
         }
 
-        overlay_resolver.build_resolved_nodes(&overlay_nodes, None, current_global_time)?
+        let res_overlays = overlay_resolver.build_resolved_nodes(&overlay_nodes, None, current_global_time)?;
+        all_warnings.extend(overlay_resolver.warnings);
+        res_overlays
     } else {
         Vec::new()
     };
@@ -755,6 +784,19 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
                     "[j2v] warning: overlapping narrator nodes across scenes: '{}' in scene '{}' ({:.3}s - {:.3}s) overlaps with '{}' in scene '{}' ({:.3}s - {:.3}s); multiple narrations will play simultaneously",
                     a.1, a.0, a.2, a.3, b.1, b.0, b.2, b.3
                 );
+                all_warnings.push(crate::types::TimelineWarning {
+                    code: "overlapping-narrators-cross-scene".to_string(),
+                    message: format!(
+                        "Overlapping narrator nodes across scenes: '{}' in scene '{}' ({:.3}s - {:.3}s) overlaps with '{}' in scene '{}' ({:.3}s - {:.3}s); multiple narrations will play simultaneously",
+                        a.1, a.0, a.2, a.3, b.1, b.0, b.2, b.3
+                    ),
+                    scene_id: Some(b.0.to_string()),
+                    node_id: Some(b.1.to_string()),
+                    suggestion: Some(format!(
+                        "Adjust scene durations or start offsets so narrator '{}' in scene '{}' finishes before narrator '{}' in scene '{}' begins.",
+                        a.1, a.0, b.1, b.0
+                    )),
+                });
             }
         }
     }
@@ -768,5 +810,6 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
         outro,
         scenes: resolved_scenes,
         overlays: resolved_overlays,
+        warnings: all_warnings,
     })
 }
