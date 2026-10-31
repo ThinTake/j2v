@@ -6,7 +6,7 @@ pub mod scan;
 pub mod types;
 pub mod words;
 
-pub use narrator::{estimate_narrator_duration, estimate_word_timings};
+pub use narrator::estimate_narrator_duration;
 pub use parser::{parse_duration_value, parse_time_value};
 pub use query::{ActiveNodeState, ActiveSceneState, FrameState, collect_active_nodes};
 pub use resolver::{resolve_project, SceneResolver, TimelineError};

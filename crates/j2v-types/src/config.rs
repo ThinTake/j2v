@@ -419,8 +419,22 @@ impl J2vConfig {
                 align.mode = Some(canonical.to_string());
             }
             "align.provider" => {
+                let canonical = match val_trimmed.to_lowercase().as_str() {
+                    "http" => "http",
+                    "auto" => "auto",
+                    "local" => "local",
+                    other => {
+                        return Err(ConfigError::InvalidValue {
+                            key: "align.provider".to_string(),
+                            message: format!(
+                                "invalid align provider '{}'. Supported providers are: 'http', 'auto'",
+                                other
+                            ),
+                        });
+                    }
+                };
                 let align = self.align.get_or_insert_with(AlignConfig::default);
-                align.provider = Some(val_trimmed.to_string());
+                align.provider = Some(canonical.to_string());
             }
             "align.endpoint" => {
                 let align = self.align.get_or_insert_with(AlignConfig::default);

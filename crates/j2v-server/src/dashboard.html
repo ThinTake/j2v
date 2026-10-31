@@ -529,12 +529,12 @@
         bAlign.className = 'badge badge-failed';
         bAlign.innerText = 'Offline';
         detAlign.style.color = 'var(--danger)';
-        detAlign.innerText = '✕ ' + (s.aligner.error || 'Connection refused — renderer will use pace estimator');
+        detAlign.innerText = '✕ ' + (s.aligner.error || 'Connection refused — word-level alignment will fail');
       } else {
         bAlign.className = 'badge badge-cancelled';
         bAlign.innerText = 'Unconfigured';
         detAlign.style.color = 'var(--text-muted)';
-        detAlign.innerText = 'No endpoint set; renderer will use pace estimator';
+        detAlign.innerText = 'No endpoint set — word-level alignment will fail if @word: refs are used';
       }
 
       // 2. Supertonic TTS
@@ -590,7 +590,7 @@
       } else if (s.aligner.status === 'connected') {
         summary.innerHTML = '<span style="color: var(--warning);">● Aligner ready; TTS offline</span>';
       } else if (s.supertonic.status === 'connected' || s.sarvam.status === 'connected') {
-        summary.innerHTML = '<span style="color: var(--warning);">● TTS ready; Aligner offline (using estimator)</span>';
+        summary.innerHTML = '<span style="color: var(--warning);">● TTS ready; Aligner offline (@word: anchors will fail)</span>';
       } else {
         summary.innerHTML = '<span style="color: var(--danger);">● Background speech &amp; aligner offline</span>';
       }

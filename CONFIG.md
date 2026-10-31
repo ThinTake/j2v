@@ -188,7 +188,7 @@ j2v voices --language hi --config my-keys.json
 | `tts.supertonic.endpoint` | `supertonic.endpoint`, `supertonic.url` | `string` | Supertonic TTS HTTP endpoint (default: `http://127.0.0.1:7788/v1/tts`) |
 | `tts.supertonic.timeout` | `supertonic.timeout` | `integer` | HTTP request timeout in milliseconds |
 | `align.mode` | `align_mode`, `align.mode` | `string` | Alignment mode: `auto`, `none`, `forced` |
-| `align.provider` | `align_provider`, `align.provider` | `string` | Provider: `http`, `estimate`, `auto` |
+| `align.provider` | `align_provider`, `align.provider` | `string` | Provider: `http`, `auto` |
 | `align.endpoint` | `align.url`, `align_endpoint` | `string` | Forced-alignment HTTP endpoint URL |
 | `align.apiKey` | `align.key`, `align_key` | `string` | Bearer token / API key for forced aligner |
 | `align.timeoutSecs` | `align.timeout`, `align_timeout` | `integer` | Forced alignment timeout in seconds (default: `60`) |

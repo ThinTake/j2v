@@ -337,11 +337,10 @@ pub struct TtsConfig {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct AlignConfig {
-    /// `"auto" | "off" | "required" | "estimate"`.
+    /// `"auto" | "none" | "forced"`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mode: Option<String>,
-    /// `"auto" | "http" | "estimate"` (`"local"` reserved for a future
-    /// ONNX provider; currently falls back to estimator with a warning).
+    /// `"auto" | "http"` (`"local"` reserved for a future ONNX provider).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider: Option<String>,
     /// Forced-alignment HTTP endpoint (`POST {endpoint}`).
@@ -367,7 +366,7 @@ pub struct AlignConfig {
 /// Resolved alignment mode after applying defaults.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum AlignMode {
-    /// Scan for `@word:` refs; align only when found, fallback to estimator if aligner offline.
+    /// Scan for `@word:` refs; align when found. If aligner is not enabled or offline, fails with an error.
     #[default]
     Auto,
     /// Never align (error if word refs exist).

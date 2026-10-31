@@ -837,9 +837,8 @@ fn main() {
                         if !json {
                             if report.used_word_refs {
                                 eprintln!(
-                                    "\x1b[90m[align] {} narrator(s) aligned, {} estimated, {} cache hit(s)\x1b[0m",
+                                    "\x1b[90m[align] {} narrator(s) aligned, {} cache hit(s)\x1b[0m",
                                     report.narrators_aligned,
-                                    report.narrators_estimated,
                                     report.cache_hits
                                 );
                             }

@@ -11,7 +11,7 @@
 
 use std::path::Path;
 
-use j2v_audio::{inject_cached_words, AlignOverrides, AudioCache, TtsManager};
+use j2v_audio::{ensure_word_timings, AlignOverrides, AudioCache, TtsManager};
 use j2v_timeline::types::ResolvedProject;
 use j2v_types::Project;
 
@@ -340,9 +340,9 @@ pub fn load_and_resolve_with_align(
     let base_dir = path.parent().unwrap_or_else(|| Path::new("."));
     TtsManager::with_config(&project, base_dir, align.config_path.as_deref()).inject_cached_durations(&mut project);
 
-    // Word-timing injection (sidecar cache + estimator only, never HTTP):
+    // Word-timing alignment (sidecar cache first; calls aligner if enabled and online):
     // a no-op scan when no `@word:` refs exist.
-    match inject_cached_words(&mut project, base_dir, align) {
+    match ensure_word_timings(&mut project, base_dir, align) {
         Ok(report) => {
             if !json && report.used_word_refs && !report.warnings.is_empty() {
                 for w in &report.warnings {

@@ -382,62 +382,32 @@ impl<'a> SceneResolver<'a> {
             reason,
         };
         // Scene-internal narrator (the common case).
-        if let Some(entry) = self.nodes.get(id).cloned() {
+        if let Some(entry) = self.nodes.get(id) {
             if entry.node.tag != "narrator" {
                 return Err(fail(format!(
                     "targets <{}>, but word anchors only apply to <narrator> nodes",
                     entry.node.tag
                 )));
             }
-            let words = if !entry.node.words.is_empty() {
-                entry.node.words.clone()
-            } else {
-                // Heuristic on-the-fly fallback: if no alignment cache exists (e.g. preview, capture_frame),
-                // fall back to proportional word estimation instead of aborting.
-                let text = entry
-                    .node
-                    .attrs
-                    .get("text")
-                    .and_then(|v| v.as_str())
-                    .or_else(|| entry.node.content.as_deref())
-                    .unwrap_or("");
-                let duration = self.resolve_end(id).unwrap_or(1.0) - self.resolve_start(id).unwrap_or(0.0);
-                crate::narrator::estimate_word_timings(text, duration.max(0.1))
-            };
-            if words.is_empty() {
+            if entry.node.words.is_empty() {
                 return Err(fail(
-                    "has no word timings (narrator has no text to estimate words)".to_string(),
+                    "has no word timings (alignment service required)".to_string(),
                 ));
             }
-            let local = match_word_span(&words, selector, sub).map_err(fail)?;
+            let local = match_word_span(&entry.node.words, selector, sub).map_err(fail)?;
             let start = self.resolve_start(id)?;
             let end = self.resolve_end(id)?;
             return Ok((start + local).clamp(start.min(end), start.max(end)));
         }
         // Overlay resolver: scene narrators are pre-populated (times in the
         // resolved caches, words in `word_tables`).
-        if let Some(words) = self.word_tables.get(id).cloned() {
-            let eff_words = if !words.is_empty() {
-                words
-            } else if let Some(entry) = self.nodes.get(id).cloned() {
-                let text = entry
-                    .node
-                    .attrs
-                    .get("text")
-                    .and_then(|v| v.as_str())
-                    .or_else(|| entry.node.content.as_deref())
-                    .unwrap_or("");
-                let duration = self.resolve_end(id).unwrap_or(1.0) - self.resolve_start(id).unwrap_or(0.0);
-                crate::narrator::estimate_word_timings(text, duration.max(0.1))
-            } else {
-                Vec::new()
-            };
-            if eff_words.is_empty() {
+        if let Some(words) = self.word_tables.get(id) {
+            if words.is_empty() {
                 return Err(fail(
-                    "has no word timings (alignment did not run for this narrator)".to_string(),
+                    "has no word timings (alignment service required)".to_string(),
                 ));
             }
-            let local = match_word_span(&eff_words, selector, sub).map_err(fail)?;
+            let local = match_word_span(words, selector, sub).map_err(fail)?;
             let start = self.resolve_start(id)?;
             let end = self.resolve_end(id)?;
             return Ok((start + local).clamp(start.min(end), start.max(end)));

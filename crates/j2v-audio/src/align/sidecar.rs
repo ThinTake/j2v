@@ -50,18 +50,6 @@ pub fn key_for_audio(aligner_id: &str, lang: &str, text: &str, audio: &[u8]) -> 
     ])
 }
 
-/// Cache key for estimator timings (no audio file available).
-pub fn key_for_estimate(lang: &str, text: &str, duration: f64) -> String {
-    let ms = (duration.max(0.0) * 1000.0).round() as i64;
-    hash_hex(&[
-        b"j2v-words-v1",
-        b"estimate",
-        lang.as_bytes(),
-        text.as_bytes(),
-        ms.to_string().as_bytes(),
-    ])
-}
-
 /// `<tts-cache-dir>/align/<key>.words.json`.
 pub fn sidecar_path(tts_cache_dir: &Path, key: &str) -> PathBuf {
     tts_cache_dir.join("align").join(format!("{}.words.json", key))
@@ -116,10 +104,6 @@ mod tests {
         assert_ne!(a, key_for_audio("http:x", "en", "hello world!", &audio));
         assert_ne!(a, key_for_audio("http:y", "en", "hello world", &audio));
         assert_ne!(a, key_for_audio("http:x", "en", "hello world", &[0, 1, 2, 4]));
-
-        let e1 = key_for_estimate("en", "hello", 2.0);
-        assert_eq!(e1, key_for_estimate("en", "hello", 2.0));
-        assert_ne!(e1, key_for_estimate("en", "hello", 2.5));
     }
 
     #[test]

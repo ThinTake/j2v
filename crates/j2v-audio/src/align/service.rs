@@ -1,11 +1,10 @@
 //! Alignment orchestration: auto-detect gate, sidecar cache, HTTP aligner,
-//! estimator fallback, and narrator `offset`/`playbackRate` handling.
+//! and narrator `offset`/`playbackRate` handling.
 //!
 //! Two entry points with identical output semantics:
 //!
-//! - [`ensure_word_timings`] — full path for `render` (network allowed).
-//! - [`inject_cached_words`] — offline path for `frame`/`strip`/`duration`/
-//!   `inspect` (sidecar hits + estimator only, never HTTP).
+//! - [`ensure_word_timings`] — full path for `render` and commands where network is allowed.
+//! - [`inject_cached_words`] — offline path for cached sidecar lookups.
 //!
 //! Words are stored on each narrator node in **narrator-local seconds**
 //! (offset/rate already applied), so the timeline resolver and frame baker
@@ -16,7 +15,6 @@ use std::path::{Path, PathBuf};
 use j2v_timeline::{estimate_narrator_duration, parse_time_value, project_uses_word_refs};
 use j2v_types::{AlignMode, Node, Project, WordTiming};
 
-use super::estimator::estimate_word_timings;
 use super::http::{merge_with_transcript, HttpAligner};
 use super::sidecar::{self, WordsSidecar};
 use super::AlignError;
@@ -128,7 +126,6 @@ pub fn resolve_effective_config(project: &Project, overrides: &AlignOverrides) -
     let local_requested = provider_str == "local";
     let use_http = match provider_str.as_str() {
         "http" => true,
-        "estimate" | "estimator" => false,
         "local" => false,
         _ => endpoint.is_some(), // "auto"
     };
@@ -149,12 +146,11 @@ pub struct AlignReport {
     /// Whether the project uses `@word:` references at all.
     pub used_word_refs: bool,
     pub narrators_aligned: usize,
-    pub narrators_estimated: usize,
     pub cache_hits: usize,
     pub warnings: Vec<String>,
 }
 
-/// Full pipeline for `render`: sidecar → HTTP aligner → estimator.
+/// Full pipeline for word alignment (network allowed when cache is missing).
 pub fn ensure_word_timings(
     project: &mut Project,
     base_dir: &Path,
@@ -163,8 +159,7 @@ pub fn ensure_word_timings(
     run_pipeline(project, base_dir, overrides, true)
 }
 
-/// Offline path: sidecar hits + estimator only. Never touches the network,
-/// so `frame`/`strip`/`duration`/`inspect` stay fast and hermetic.
+/// Offline path: sidecar cache hits only. Never touches the network.
 pub fn inject_cached_words(
     project: &mut Project,
     base_dir: &Path,
@@ -182,7 +177,7 @@ fn run_pipeline(
     let eff = resolve_effective_config(project, overrides);
     let mut report = AlignReport::default();
 
-    if !project_uses_word_refs(project) {
+    if !project_uses_word_refs(project) && eff.mode != AlignMode::Forced {
         return Ok(report);
     }
     report.used_word_refs = true;
@@ -192,16 +187,17 @@ fn run_pipeline(
             "project uses word-level timing (@word:) but alignment mode is \"none\"".to_string(),
         ));
     }
-    if eff.mode == AlignMode::Forced && allow_network && eff.use_http && eff.endpoint.is_none() {
+    if !eff.use_http || eff.endpoint.is_none() {
         return Err(AlignError::Provider {
             provider: "http".to_string(),
-            reason: "mode is \"forced\" but no align endpoint is configured (set tts.align.endpoint or J2V_ALIGN_ENDPOINT)".to_string(),
+            reason: "word-level alignment is required but aligner service is not enabled (set tts.align.endpoint or J2V_ALIGN_ENDPOINT)".to_string(),
         });
     }
     if eff.local_requested {
-        report.warnings.push(
-            "tts.align.provider \"local\" (ONNX) is not implemented yet; using the estimator until the local provider lands. Track the plan file for status.".to_string(),
-        );
+        return Err(AlignError::Provider {
+            provider: "local".to_string(),
+            reason: "tts.align.provider \"local\" (ONNX) is not implemented yet; configure an HTTP aligner endpoint".to_string(),
+        });
     }
 
     let fps = project.meta.fps.max(1);
@@ -418,109 +414,105 @@ fn align_one_narrator(
     let rate = narrator_rate(node);
     let audio = narrator_audio_bytes(node, base_dir);
 
-    let aligner_id = if eff.use_http {
-        eff.endpoint
-            .as_ref()
-            .map(|ep| format!("http:{}", ep))
-            .unwrap_or_else(|| "estimator-v1".to_string())
-    } else {
-        "estimator-v1".to_string()
+    let aligner_id = eff
+        .endpoint
+        .as_ref()
+        .map(|ep| format!("http:{}", ep))
+        .unwrap_or_else(|| "aligner-default".to_string());
+
+    let Some(bytes) = &audio else {
+        return Err(AlignError::Provider {
+            provider: "http".to_string(),
+            reason: format!(
+                "word-level alignment is required for narrator '{}' but narrator audio is unavailable",
+                node.id.as_deref().unwrap_or("narrator")
+            ),
+        });
     };
-    let key = match &audio {
-        Some(bytes) => sidecar::key_for_audio(&aligner_id, &lang, &text, bytes),
-        None => sidecar::key_for_estimate(&lang, &text, duration),
-    };
+
+    let key = sidecar::key_for_audio(&aligner_id, &lang, &text, bytes);
     let path = sidecar::sidecar_path(cache_dir, &key);
 
     // 1. Sidecar hit.
     if let Some(sc) = sidecar::read_sidecar(&path, &text) {
-        node.words = apply_narrator_transform(&sc.words, offset, rate, duration, &text);
-        report.cache_hits += 1;
-        if sc.aligner.starts_with("http:") {
+        if !sc.words.is_empty() {
+            node.words = apply_narrator_transform(&sc.words, offset, rate, duration, &text);
+            report.cache_hits += 1;
             report.narrators_aligned += 1;
-        } else {
-            report.narrators_estimated += 1;
+            return Ok(());
         }
-        return Ok(());
     }
 
-    // 2. HTTP aligner (render path only, audio required).
-    let mut http_failed = false;
-    if let (Some(h), Some(bytes)) = (http, &audio) {
-        match h.align(bytes, &text, &lang) {
-            Ok(raw) => {
-                let raw_timings: Vec<WordTiming> = raw
-                    .into_iter()
-                    .map(|w| WordTiming {
-                        text: w.text,
-                        start: w.start,
-                        end: w.end,
-                        score: w.score,
-                        estimated: false,
-                    })
-                    .collect();
-                let merged = merge_with_transcript_raw(&raw_timings, &text, duration);
-                let sc = WordsSidecar {
-                    version: sidecar::SIDECAR_VERSION,
-                    aligner: aligner_id.clone(),
-                    lang: lang.clone(),
-                    text: text.clone(),
-                    words: merged.clone(),
-                };
-                if let Err(e) = sidecar::write_sidecar(&path, &sc) {
-                    report.warnings.push(format!(
-                        "could not write word-timings sidecar {}: {}",
-                        path.display(),
-                        e
-                    ));
-                }
-                node.words = apply_narrator_transform(&merged, offset, rate, duration, &text);
-                report.narrators_aligned += 1;
-                return Ok(());
-            }
-            Err(e) => {
-                if eff.mode == AlignMode::Forced {
-                    return Err(e);
-                }
-                http_failed = true;
-                report.warnings.push(format!(
-                    "aligner failed ({}); falling back to estimated word timings",
-                    e
-                ));
-            }
-        }
-    } else if eff.mode == AlignMode::Forced && allow_network && eff.use_http {
-        // Forced mode with an endpoint but no decodable audio on disk.
+    // 2. HTTP aligner (audio and network required).
+    if !eff.use_http || eff.endpoint.is_none() {
         return Err(AlignError::Provider {
             provider: "http".to_string(),
-            reason: "mode is \"forced\" but narrator audio is unavailable for alignment".to_string(),
+            reason: "word-level alignment is required but aligner service is not enabled (set tts.align.endpoint or J2V_ALIGN_ENDPOINT)".to_string(),
         });
     }
 
-    // 3. Deterministic estimator fallback (also the entire offline path).
-    let estimated = estimate_word_timings(&text, duration);
-    // Persist only when the result cannot shadow a future aligner run:
-    // a failed HTTP attempt leaves no sidecar, so the next `render`
-    // retries alignment instead of reusing heuristic spans.
-    if !http_failed {
-        let sc = WordsSidecar {
-            version: sidecar::SIDECAR_VERSION,
-            aligner: "estimator-v1".to_string(),
-            lang: lang.clone(),
-            text: text.clone(),
-            words: estimated.clone(),
-        };
-        if let Err(e) = sidecar::write_sidecar(&path, &sc) {
-            report.warnings.push(format!(
-                "could not write word-timings sidecar {}: {}",
-                path.display(),
-                e
-            ));
+    if !allow_network {
+        return Err(AlignError::Provider {
+            provider: "http".to_string(),
+            reason: format!(
+                "word-level alignment is required for narrator '{}' but no cached alignment was found and network is disabled",
+                node.id.as_deref().unwrap_or("narrator")
+            ),
+        });
+    }
+
+    let Some(h) = http else {
+        return Err(AlignError::Provider {
+            provider: "http".to_string(),
+            reason: "word-level alignment is required but HTTP aligner client could not be initialized".to_string(),
+        });
+    };
+
+    match h.align(bytes, &text, &lang) {
+        Ok(raw) => {
+            let raw_timings: Vec<WordTiming> = raw
+                .into_iter()
+                .map(|w| WordTiming {
+                    text: w.text,
+                    start: w.start,
+                    end: w.end,
+                    score: w.score,
+                    estimated: false,
+                })
+                .collect();
+            let merged = merge_with_transcript_raw(&raw_timings, &text, duration);
+            if merged.is_empty() {
+                return Err(AlignError::Provider {
+                    provider: "http".to_string(),
+                    reason: format!(
+                        "aligner returned no word alignments for narrator '{}'",
+                        node.id.as_deref().unwrap_or("narrator")
+                    ),
+                });
+            }
+            let sc = WordsSidecar {
+                version: sidecar::SIDECAR_VERSION,
+                aligner: aligner_id,
+                lang,
+                text: text.clone(),
+                words: merged.clone(),
+            };
+            if let Err(e) = sidecar::write_sidecar(&path, &sc) {
+                report.warnings.push(format!(
+                    "could not write word-timings sidecar {}: {}",
+                    path.display(),
+                    e
+                ));
+            }
+            node.words = apply_narrator_transform(&merged, offset, rate, duration, &text);
+            report.narrators_aligned += 1;
+            Ok(())
+        }
+        Err(e) => {
+            // Service is offline or failed -> return error immediately
+            Err(e)
         }
     }
-    node.words = apply_narrator_transform(&estimated, offset, rate, duration, &text);
-    report.narrators_estimated += 1;
-    Ok(())
 }
 
 /// Merge raw HTTP spans against the transcript. `raw` is already clamped to

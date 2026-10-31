@@ -165,7 +165,7 @@ pub fn merge_with_transcript(
         return Vec::new();
     }
     if raw.is_empty() {
-        return super::estimate_word_timings(text, duration);
+        return Vec::new();
     }
 
     // Greedy monotonic walk: for each transcript token, take the next raw
@@ -290,10 +290,9 @@ mod tests {
     }
 
     #[test]
-    fn falls_back_to_estimator_on_empty_raw() {
+    fn returns_empty_on_empty_raw() {
         let out = merge_with_transcript(&[], "one two", 2.0);
-        assert_eq!(out.len(), 2);
-        assert!(out.iter().all(|w| w.estimated));
+        assert!(out.is_empty());
     }
 
     #[test]
