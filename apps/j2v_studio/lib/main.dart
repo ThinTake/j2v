@@ -61,6 +61,10 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
   bool _isMuted = false;
   bool _showCheckerboard = true;
   double _previewQuality = 1.0;
+  bool _isLoadingProject = false;
+  String _loadingStage = '';
+  double _loadingProgress = 0.0;
+  String? _loadingFilename;
 
   final TransformationController _transformController =
       TransformationController();
@@ -96,12 +100,30 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
     }
     if (path == null) return;
 
+    final fileName = path.split(RegExp(r'[/\\]')).last;
+    setState(() {
+      _isLoadingProject = true;
+      _loadingFilename = fileName;
+      _loadingStage = 'Parsing project and expanding templates...';
+      _loadingProgress = 0.05;
+    });
+
     try {
       _playbackTicker?.stop();
       _session?.audioPause();
       _isPlaying = false;
 
-      final newSession = J2vSession.open(path);
+      final newSession = await J2vSession.open(
+        path,
+        onProgress: (stage, progress) {
+          if (mounted) {
+            setState(() {
+              _loadingStage = stage;
+              _loadingProgress = progress;
+            });
+          }
+        },
+      );
       newSession.audioSetVolume(_isMuted ? 0.0 : _volume);
       newSession.setRenderScale(_previewQuality);
       _session?.dispose();
@@ -111,12 +133,16 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
         _session = newSession;
         _currentTime = 0.0;
         _currentFrameImage = null;
+        _isLoadingProject = false;
       });
 
       _resetZoomToFit();
       await _seekAndRender(0.0, syncAudio: true);
     } catch (e) {
       if (mounted) {
+        setState(() {
+          _isLoadingProject = false;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Failed to load project: $e'),
@@ -260,7 +286,9 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
       autofocus: true,
       onKeyEvent: _handleKeyEvent,
       child: Scaffold(
-        body: Column(
+        body: Stack(
+          children: [
+            Column(
           children: [
             // Top Navigation / Controls Bar
             Container(
@@ -516,6 +544,155 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
                 },
               ),
           ],
+        ),
+        if (_isLoadingProject)
+          _buildLoadingOverlay(),
+      ],
+    ),
+  ),
+);
+  }
+
+  Widget _buildLoadingOverlay() {
+    IconData stageIcon = Icons.movie_filter_rounded;
+    final lowerStage = _loadingStage.toLowerCase();
+    if (lowerStage.contains('tts') ||
+        lowerStage.contains('voice') ||
+        lowerStage.contains('speech')) {
+      stageIcon = Icons.record_voice_over_rounded;
+    } else if (lowerStage.contains('timeline') || lowerStage.contains('dag')) {
+      stageIcon = Icons.timeline_rounded;
+    } else if (lowerStage.contains('template') ||
+        lowerStage.contains('bake') ||
+        lowerStage.contains('rhai')) {
+      stageIcon = Icons.auto_awesome_rounded;
+    } else if (lowerStage.contains('font')) {
+      stageIcon = Icons.font_download_rounded;
+    } else if (lowerStage.contains('audio') || lowerStage.contains('mix')) {
+      stageIcon = Icons.multitrack_audio_rounded;
+    } else if (lowerStage.contains('style') || lowerStage.contains('css')) {
+      stageIcon = Icons.style_rounded;
+    }
+
+    return Container(
+      color: Colors.black.withValues(alpha: 0.72),
+      child: Center(
+        child: Container(
+          width: 440,
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 26),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1B1F27),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFF2C3240), width: 1.5),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.6),
+                blurRadius: 30,
+                spreadRadius: 8,
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Icon Badge
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF2979FF), Color(0xFF00E5FF)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF00E5FF).withValues(alpha: 0.35),
+                      blurRadius: 16,
+                      spreadRadius: 1,
+                    ),
+                  ],
+                ),
+                child: Icon(stageIcon, size: 26, color: Colors.white),
+              ),
+              const SizedBox(height: 18),
+
+              // Title
+              const Text(
+                'Loading J2V Project',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                  letterSpacing: 0.4,
+                ),
+              ),
+              const SizedBox(height: 6),
+
+              // Project File Chip
+              if (_loadingFilename != null)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF14171D),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: const Color(0xFF2A2F3D)),
+                  ),
+                  child: Text(
+                    _loadingFilename!,
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 12,
+                      color: Color(0xFF00E5FF),
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 22),
+
+              // Progress Bar
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: _loadingProgress > 0.0 ? _loadingProgress : null,
+                  minHeight: 6,
+                  backgroundColor: const Color(0xFF252A36),
+                  valueColor:
+                      const AlwaysStoppedAnimation<Color>(Color(0xFF00E5FF)),
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // Stage message and percentage
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      _loadingStage,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFFBAC0CD),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${(_loadingProgress * 100).toInt()}%',
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF00E5FF),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

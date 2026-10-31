@@ -61,6 +61,13 @@ pub struct EditorSession {
 
 impl EditorSession {
     pub fn open(project_path: &Path) -> Result<Self, String> {
+        Self::open_with_progress(project_path, &|_, _| {})
+    }
+
+    pub fn open_with_progress(
+        project_path: &Path,
+        on_progress: &dyn Fn(&str, f32),
+    ) -> Result<Self, String> {
         let path = project_path.to_path_buf();
         if !path.exists() {
             return Err(format!("Project file not found: {:?}", path));
@@ -69,27 +76,33 @@ impl EditorSession {
         let base_dir = path.parent().unwrap_or_else(|| Path::new("."));
         let align = AlignOverrides::from_env();
 
+        on_progress("Parsing project and expanding templates...", 0.1);
         // 1. Load project and expand templates
         let (mut project, _template_stats) = j2v_template::load_project_with_templates(&path)
             .map_err(|e| format!("Template expansion error: {}", e))?;
 
+        on_progress("Applying stylesheets & CSS cascade...", 0.2);
         // 2. Apply stylesheets to typed tree
         let _ = j2v_css::apply_project_stylesheets(&mut project);
 
+        on_progress("Synthesizing voiceover & speech alignment (TTS)...", 0.35);
         // 3. Inject warm TTS durations and ensure word timings
         let tts = TtsManager::with_config(&project, base_dir, align.config_path.as_deref());
         tts.inject_cached_durations(&mut project);
         let _ = tts.synthesize_project(&mut project);
         let _ = ensure_word_timings(&mut project, base_dir, &align);
 
+        on_progress("Solving timeline DAG & speech anchors...", 0.55);
         // 4. Resolve timeline DAG
         let mut resolved = j2v_timeline::resolve_project(&project)
             .map_err(|e| format!("Timeline resolution error: {}", e))?;
 
+        on_progress("Pre-baking reactive templates & Rhai hooks...", 0.7);
         // 5. Pre-bake dynamic frame scripts
         let audio_cache = AudioCache::with_base_dir(base_dir);
         let _ = j2v_template::bake_resolved_project(&mut resolved, &audio_cache);
 
+        on_progress("Loading project fonts & assets...", 0.82);
         // 6. Initialize font registry
         let mut font_reg = FontRegistry::new();
         font_reg.load_project_fonts(&project, base_dir);
@@ -106,9 +119,11 @@ impl EditorSession {
         let render_context = RenderContext::new(resolved.width as i32, resolved.height as i32)
             .map_err(|e| format!("RenderContext allocation failed: {}", e))?;
 
+        on_progress("Building 48kHz master audio mix bus...", 0.92);
         // 9. Build master audio mix and initialize AudioPlayer
         let audio_segments = j2v_audio::collect_audio_segments(&project, &resolved);
         let audio_player = AudioPlayer::new(&audio_segments, &audio_cache, resolved.total_duration);
+        on_progress("Ready", 1.0);
 
         Ok(Self {
             project_path: path,

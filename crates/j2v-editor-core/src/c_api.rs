@@ -5,8 +5,18 @@ use std::ptr;
 
 use crate::session::EditorSession;
 
+pub type J2vProgressCallback = unsafe extern "C" fn(
+    message: *const c_char,
+    progress: f32,
+    user_data: *mut std::ffi::c_void,
+);
+
 #[no_mangle]
-pub unsafe extern "C" fn j2v_session_open(path_ptr: *const c_char) -> *mut EditorSession {
+pub unsafe extern "C" fn j2v_session_open_with_progress(
+    path_ptr: *const c_char,
+    callback: Option<J2vProgressCallback>,
+    user_data: *mut std::ffi::c_void,
+) -> *mut EditorSession {
     if path_ptr.is_null() {
         return ptr::null_mut();
     }
@@ -16,13 +26,26 @@ pub unsafe extern "C" fn j2v_session_open(path_ptr: *const c_char) -> *mut Edito
         Err(_) => return ptr::null_mut(),
     };
 
-    match EditorSession::open(Path::new(c_str)) {
+    let on_progress = |msg: &str, p: f32| {
+        if let Some(cb) = callback {
+            if let Ok(c_msg) = CString::new(msg) {
+                cb(c_msg.as_ptr(), p, user_data);
+            }
+        }
+    };
+
+    match EditorSession::open_with_progress(Path::new(c_str), &on_progress) {
         Ok(session) => Box::into_raw(Box::new(session)),
         Err(err) => {
             eprintln!("[j2v-editor-core] Failed to open project: {}", err);
             ptr::null_mut()
         }
     }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_open(path_ptr: *const c_char) -> *mut EditorSession {
+    j2v_session_open_with_progress(path_ptr, None, ptr::null_mut())
 }
 
 #[no_mangle]

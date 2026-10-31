@@ -1,10 +1,19 @@
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:ui' as ui;
 import 'package:ffi/ffi.dart';
 
 // C function signatures
+typedef _J2vProgressCallbackC = Void Function(
+    Pointer<Utf8>, Float, Pointer<Void>);
+
+typedef _J2vSessionOpenWithProgressC = Pointer<Void> Function(
+    Pointer<Utf8>, Pointer<Void>, Pointer<Void>);
+typedef _J2vSessionOpenWithProgressDart = Pointer<Void> Function(
+    Pointer<Utf8>, Pointer<Void>, Pointer<Void>);
+
 typedef _J2vSessionOpenC = Pointer<Void> Function(Pointer<Utf8>);
 typedef _J2vSessionOpenDart = Pointer<Void> Function(Pointer<Utf8>);
 
@@ -148,9 +157,10 @@ class FrameInfo {
 
 class J2vSession {
   static DynamicLibrary? _dylib;
+  static String? _resolvedDylibPath;
 
-  static DynamicLibrary get dylib {
-    if (_dylib != null) return _dylib!;
+  static String get resolvedDylibPath {
+    if (_resolvedDylibPath != null) return _resolvedDylibPath!;
 
     final candidatePaths = <String>[
       'j2v_editor_core.dll',
@@ -167,20 +177,24 @@ class J2vSession {
 
     for (final path in candidatePaths) {
       if (File(path).existsSync()) {
-        try {
-          _dylib = DynamicLibrary.open(path);
-          return _dylib!;
-        } catch (_) {}
+        _resolvedDylibPath = path;
+        return path;
       }
     }
 
-    // Fallback try default load
+    _resolvedDylibPath = 'j2v_editor_core.dll';
+    return _resolvedDylibPath!;
+  }
+
+  static DynamicLibrary get dylib {
+    if (_dylib != null) return _dylib!;
+    final path = resolvedDylibPath;
     try {
-      _dylib = DynamicLibrary.open('j2v_editor_core.dll');
+      _dylib = DynamicLibrary.open(path);
       return _dylib!;
     } catch (e) {
       throw StateError(
-          'Could not load j2v_editor_core dynamic library. Checked: $candidatePaths. Error: $e');
+          'Could not load j2v_editor_core dynamic library from $path. Error: $e');
     }
   }
 
@@ -265,7 +279,66 @@ class J2vSession {
     _pixelBuffer = calloc<Uint8>(_bufferSize);
   }
 
-  static J2vSession open(String projectPath) {
+  static Future<J2vSession> open(
+    String projectPath, {
+    void Function(String stage, double progress)? onProgress,
+  }) async {
+    final dylibPath = resolvedDylibPath;
+
+    NativeCallable<_J2vProgressCallbackC>? nativeCallable;
+    int callbackAddr = 0;
+    if (onProgress != null) {
+      nativeCallable = NativeCallable<_J2vProgressCallbackC>.listener(
+        (Pointer<Utf8> msgPtr, double progress, Pointer<Void> _) {
+          final msg = msgPtr.toDartString();
+          onProgress(msg, progress);
+        },
+      );
+      callbackAddr = nativeCallable.nativeFunction.address;
+    }
+
+    try {
+      final handleAddr = await Isolate.run(() {
+        final dylib = DynamicLibrary.open(dylibPath);
+        final openWithProgress = dylib.lookupFunction<
+            _J2vSessionOpenWithProgressC,
+            _J2vSessionOpenWithProgressDart>(
+          'j2v_session_open_with_progress',
+        );
+        final pathPtr = projectPath.toNativeUtf8();
+        try {
+          final cbPtr = callbackAddr != 0
+              ? Pointer<Void>.fromAddress(callbackAddr)
+              : nullptr;
+          final handle = openWithProgress(pathPtr, cbPtr, nullptr);
+          if (handle == nullptr) {
+            throw StateError('Failed to open J2V project at $projectPath');
+          }
+          return handle.address;
+        } finally {
+          calloc.free(pathPtr);
+        }
+      });
+
+      final handle = Pointer<Void>.fromAddress(handleAddr);
+      final jsonPtr = _getMetadataFn(handle);
+      if (jsonPtr == nullptr) {
+        _closeFn(handle);
+        throw StateError('Failed to read project metadata from $projectPath');
+      }
+
+      final jsonString = jsonPtr.toDartString();
+      _freeStringFn(jsonPtr);
+
+      final metadata =
+          ProjectMetadata.fromJson(jsonDecode(jsonString) as Map<String, dynamic>);
+      return J2vSession._(handle, metadata);
+    } finally {
+      nativeCallable?.close();
+    }
+  }
+
+  static J2vSession openSync(String projectPath) {
     final pathPtr = projectPath.toNativeUtf8();
     try {
       final handle = _openFn(pathPtr);

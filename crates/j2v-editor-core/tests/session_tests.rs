@@ -144,3 +144,28 @@ fn test_audio_player_playback() {
     session.audio_seek(1.0);
     session.audio_pause();
 }
+
+#[test]
+fn test_open_with_progress_stages() {
+    let demo_path = Path::new("../../examples/narrator-demo.json");
+    if !demo_path.exists() {
+        return;
+    }
+
+    let stages = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let stages_clone = stages.clone();
+
+    let session = EditorSession::open_with_progress(demo_path, &move |msg, p| {
+        stages_clone.lock().unwrap().push((msg.to_string(), p));
+    }).expect("Failed to open narrator demo with progress");
+
+    let recorded = stages.lock().unwrap();
+    println!("Recorded {} progress stages:", recorded.len());
+    for (msg, p) in recorded.iter() {
+        println!("  [{:.0}%] {}", p * 100.0, msg);
+    }
+    assert!(recorded.len() >= 5, "Should have reported at least 5 stages");
+    assert!(recorded.iter().any(|(s, _)| s.contains("TTS") || s.contains("voiceover")), "Should report TTS stage");
+    assert_eq!(recorded.last().unwrap().1, 1.0, "Final progress should be 1.0");
+    assert!(session.audio_has_audio());
+}
