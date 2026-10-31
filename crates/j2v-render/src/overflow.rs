@@ -1,0 +1,492 @@
+use j2v_timeline::types::{ResolvedNode, ResolvedProject};
+use j2v_types::style::Overflow;
+use j2v_types::validator::{ValidationError, ValidationSeverity};
+
+use crate::fonts::FontRegistry;
+use crate::layout_bridge::{get_node_key, SceneLayoutCache, OVERLAYS_LAYOUT_KEY};
+
+/// Epsilon tolerance in pixels to prevent false positives from sub-pixel rounding.
+pub const OVERFLOW_TOLERANCE: f64 = 1.0;
+
+#[derive(Clone, Copy, Default)]
+struct AncestorOverflowState {
+    clips_left: bool,
+    clips_right: bool,
+    clips_top: bool,
+    clips_bottom: bool,
+
+    warned_left: bool,
+    warned_right: bool,
+    warned_top: bool,
+    warned_bottom: bool,
+
+    allow_overflow: bool,
+}
+
+fn is_ignored_tag(tag: &str) -> bool {
+    matches!(
+        tag.to_ascii_lowercase().as_str(),
+        "narrator" | "audio" | "slot" | "script" | "particles" | "camera"
+    )
+}
+
+fn node_allows_overflow(node: &ResolvedNode) -> bool {
+    if node.node.allow_overflow == Some(true) {
+        return true;
+    }
+    if node
+        .node
+        .attrs
+        .get("allowOverflow")
+        .and_then(|v| v.as_bool())
+        == Some(true)
+    {
+        return true;
+    }
+    if node
+        .node
+        .attrs
+        .get("allow_overflow")
+        .and_then(|v| v.as_bool())
+        == Some(true)
+    {
+        return true;
+    }
+    false
+}
+
+/// Checks all scenes and overlays in a resolved project for element bounds that
+/// overflow the canvas ([0, 0, width, height]).
+///
+/// Returns non-blocking validation warnings with exact RFC 6902 JSON pointer paths.
+pub fn check_project_overflows(
+    project: &ResolvedProject,
+    font_registry: &FontRegistry,
+    layout_cache: &SceneLayoutCache,
+) -> Vec<ValidationError> {
+    let mut issues = Vec::new();
+    let width = project.width as f32;
+    let height = project.height as f32;
+
+    for (s_idx, scene) in project.scenes.iter().enumerate() {
+        let scene_issues = check_scene_overflows(
+            &scene.id,
+            Some(s_idx),
+            &scene.nodes,
+            width,
+            height,
+            font_registry,
+            layout_cache,
+        );
+        issues.extend(scene_issues);
+    }
+
+    if !project.overlays.is_empty() {
+        let overlay_issues = check_scene_overflows(
+            OVERLAYS_LAYOUT_KEY,
+            None,
+            &project.overlays,
+            width,
+            height,
+            font_registry,
+            layout_cache,
+        );
+        issues.extend(overlay_issues);
+    }
+
+    issues
+}
+
+/// Checks a slice of resolved nodes within a scene or overlay layer for canvas boundary overflow.
+pub fn check_scene_overflows(
+    scene_id: &str,
+    scene_index: Option<usize>,
+    scene_nodes: &[ResolvedNode],
+    width: f32,
+    height: f32,
+    font_registry: &FontRegistry,
+    layout_cache: &SceneLayoutCache,
+) -> Vec<ValidationError> {
+    if scene_nodes.is_empty() {
+        return Vec::new();
+    }
+
+    let node_refs: Vec<&ResolvedNode> = scene_nodes.iter().collect();
+    let layout = layout_cache.get_or_compute(scene_id, &node_refs, width, height, font_registry);
+
+    let mut issues = Vec::new();
+    let root_state = AncestorOverflowState::default();
+
+    for (n_idx, node) in scene_nodes.iter().enumerate() {
+        let base_path = match scene_index {
+            Some(s_idx) => format!("/scenes/{}/nodes/{}", s_idx, n_idx),
+            None => format!("/overlays/{}", n_idx),
+        };
+        check_node_overflow_recursive(
+            node,
+            &base_path,
+            scene_id,
+            scene_index,
+            width,
+            height,
+            &layout.abs_node_bounds,
+            root_state,
+            &mut issues,
+        );
+    }
+
+    issues
+}
+
+fn check_node_overflow_recursive(
+    node: &ResolvedNode,
+    current_path: &str,
+    scene_id: &str,
+    scene_index: Option<usize>,
+    width: f32,
+    height: f32,
+    abs_bounds: &std::collections::HashMap<String, kurbo::Rect>,
+    ancestor_state: AncestorOverflowState,
+    issues: &mut Vec<ValidationError>,
+) {
+    // Hidden nodes (display: none) do not paint and produce no overflow
+    if let Some(style) = &node.node.style {
+        if style.display == Some(j2v_types::style::Display::None) {
+            return;
+        }
+    }
+
+    let allows_overflow = ancestor_state.allow_overflow || node_allows_overflow(node);
+    let mut child_state = ancestor_state;
+    child_state.allow_overflow = allows_overflow;
+
+    let node_key = get_node_key(node);
+    if let Some(rect) = abs_bounds.get(&node_key) {
+        let is_visual = !is_ignored_tag(&node.tag) && rect.width() > 0.0 && rect.height() > 0.0;
+
+        if is_visual && !allows_overflow {
+            let mut edges = Vec::new();
+
+            if rect.x0 < -OVERFLOW_TOLERANCE && !ancestor_state.clips_left && !ancestor_state.warned_left {
+                let amt = (-rect.x0).round() as i64;
+                edges.push(format!("left (overflows by {}px)", amt));
+            }
+            if rect.y0 < -OVERFLOW_TOLERANCE && !ancestor_state.clips_top && !ancestor_state.warned_top {
+                let amt = (-rect.y0).round() as i64;
+                edges.push(format!("top (overflows by {}px)", amt));
+            }
+            if rect.x1 > (width as f64) + OVERFLOW_TOLERANCE && !ancestor_state.clips_right && !ancestor_state.warned_right {
+                let amt = (rect.x1 - (width as f64)).round() as i64;
+                edges.push(format!("right (overflows by {}px)", amt));
+            }
+            if rect.y1 > (height as f64) + OVERFLOW_TOLERANCE && !ancestor_state.clips_bottom && !ancestor_state.warned_bottom {
+                let amt = (rect.y1 - (height as f64)).round() as i64;
+                edges.push(format!("bottom (overflows by {}px)", amt));
+            }
+
+            if !edges.is_empty() {
+                let identifier = match node.id.as_deref().or_else(|| node.node.id.as_deref()) {
+                    Some(id) if !id.is_empty() => format!("{}#{}", node.tag, id),
+                    _ => node.tag.clone(),
+                };
+
+                issues.push(ValidationError {
+                    path: current_path.to_string(),
+                    message: format!(
+                        "Element <{}> bounds [{:.0}, {:.0}, {:.0}, {:.0}] exceed video boundary ({}x{}) on {}",
+                        identifier,
+                        rect.x0, rect.y0, rect.x1, rect.y1,
+                        width as u32, height as u32,
+                        edges.join(", ")
+                    ),
+                    severity: ValidationSeverity::Warning,
+                    suggestion: Some(
+                        "Adjust position/size, wrap in a container with 'overflow': 'hidden', or set 'allowOverflow': true to allow intentional bleed.".to_string(),
+                    ),
+                    scene: if scene_id == OVERLAYS_LAYOUT_KEY {
+                        None
+                    } else {
+                        Some(scene_id.to_string())
+                    },
+                    scene_index,
+                    node_id: node.id.clone().or_else(|| node.node.id.clone()),
+                    node_tag: Some(node.tag.clone()),
+                });
+
+                // Suppress duplicate warnings on the same edges for descendants
+                if rect.x0 < -OVERFLOW_TOLERANCE {
+                    child_state.warned_left = true;
+                }
+                if rect.y0 < -OVERFLOW_TOLERANCE {
+                    child_state.warned_top = true;
+                }
+                if rect.x1 > (width as f64) + OVERFLOW_TOLERANCE {
+                    child_state.warned_right = true;
+                }
+                if rect.y1 > (height as f64) + OVERFLOW_TOLERANCE {
+                    child_state.warned_bottom = true;
+                }
+            }
+        }
+
+        // Check if this node clips its children (overflow: hidden or clip)
+        if let Some(style) = &node.node.style {
+            let h_clip = matches!(style.overflow, Some(Overflow::Hidden | Overflow::Clip))
+                || matches!(style.overflow_x, Some(Overflow::Hidden | Overflow::Clip));
+            let v_clip = matches!(style.overflow, Some(Overflow::Hidden | Overflow::Clip))
+                || matches!(style.overflow_y, Some(Overflow::Hidden | Overflow::Clip));
+
+            if h_clip {
+                if rect.x0 >= -OVERFLOW_TOLERANCE {
+                    child_state.clips_left = true;
+                }
+                if rect.x1 <= (width as f64) + OVERFLOW_TOLERANCE {
+                    child_state.clips_right = true;
+                }
+            }
+            if v_clip {
+                if rect.y0 >= -OVERFLOW_TOLERANCE {
+                    child_state.clips_top = true;
+                }
+                if rect.y1 <= (height as f64) + OVERFLOW_TOLERANCE {
+                    child_state.clips_bottom = true;
+                }
+            }
+        }
+    }
+
+    for (c_idx, child) in node.children.iter().enumerate() {
+        let child_path = format!("{}/children/{}", current_path, c_idx);
+        check_node_overflow_recursive(
+            child,
+            &child_path,
+            scene_id,
+            scene_index,
+            width,
+            height,
+            abs_bounds,
+            child_state,
+            issues,
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use j2v_types::style::Style;
+    use j2v_types::values::{Color, LengthPercentageAuto};
+
+    fn make_box_node(id: &str, left: f32, top: f32, width: f32, height: f32) -> ResolvedNode {
+        let mut style = Style::default();
+        style.position = Some(j2v_types::style::Position::Absolute);
+        style.left = Some(LengthPercentageAuto::Points(left));
+        style.top = Some(LengthPercentageAuto::Points(top));
+        style.width = Some(LengthPercentageAuto::Points(width));
+        style.height = Some(LengthPercentageAuto::Points(height));
+        style.background_color = Some(Color::new(1.0, 0.0, 0.0, 1.0));
+
+        let node = j2v_types::Node {
+            tag: "div".to_string(),
+            id: Some(id.to_string()),
+            style: Some(style),
+            ..Default::default()
+        };
+
+        ResolvedNode {
+            id: Some(id.to_string()),
+            tag: "div".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node,
+            children: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn test_in_bounds_node_produces_no_warning() {
+        let font_reg = FontRegistry::new();
+        let layout_cache = SceneLayoutCache::new();
+
+        let node = make_box_node("box1", 100.0, 100.0, 200.0, 200.0);
+        let warnings = check_scene_overflows(
+            "scene1",
+            Some(0),
+            &[node],
+            1920.0,
+            1080.0,
+            &font_reg,
+            &layout_cache,
+        );
+
+        assert_eq!(warnings.len(), 0);
+    }
+
+    #[test]
+    fn test_right_and_bottom_overflow_warning() {
+        let font_reg = FontRegistry::new();
+        let layout_cache = SceneLayoutCache::new();
+
+        // 1800 + 300 = 2100 > 1920 (overflows by 180px)
+        // 950 + 200 = 1150 > 1080 (overflows by 70px)
+        let node = make_box_node("card", 1800.0, 950.0, 300.0, 200.0);
+        let warnings = check_scene_overflows(
+            "scene1",
+            Some(0),
+            &[node],
+            1920.0,
+            1080.0,
+            &font_reg,
+            &layout_cache,
+        );
+
+        assert_eq!(warnings.len(), 1);
+        let w = &warnings[0];
+        assert_eq!(w.path, "/scenes/0/nodes/0");
+        assert_eq!(w.node_id.as_deref(), Some("card"));
+        assert!(w.message.contains("right (overflows by 180px)"));
+        assert!(w.message.contains("bottom (overflows by 70px)"));
+        assert_eq!(w.severity, ValidationSeverity::Warning);
+    }
+
+    #[test]
+    fn test_left_and_top_overflow_warning() {
+        let font_reg = FontRegistry::new();
+        let layout_cache = SceneLayoutCache::new();
+
+        let node = make_box_node("card", -50.0, -30.0, 100.0, 100.0);
+        let warnings = check_scene_overflows(
+            "scene1",
+            Some(1),
+            &[node],
+            1920.0,
+            1080.0,
+            &font_reg,
+            &layout_cache,
+        );
+
+        assert_eq!(warnings.len(), 1);
+        let w = &warnings[0];
+        assert_eq!(w.path, "/scenes/1/nodes/0");
+        assert!(w.message.contains("left (overflows by 50px)"));
+        assert!(w.message.contains("top (overflows by 30px)"));
+    }
+
+    #[test]
+    fn test_allow_overflow_suppresses_warning() {
+        let font_reg = FontRegistry::new();
+        let layout_cache = SceneLayoutCache::new();
+
+        let mut node = make_box_node("card", 1800.0, 100.0, 300.0, 200.0);
+        node.node.allow_overflow = Some(true);
+
+        let warnings = check_scene_overflows(
+            "scene1",
+            Some(0),
+            &[node],
+            1920.0,
+            1080.0,
+            &font_reg,
+            &layout_cache,
+        );
+
+        assert_eq!(warnings.len(), 0);
+    }
+
+    #[test]
+    fn test_attrs_allow_overflow_suppresses_warning() {
+        let font_reg = FontRegistry::new();
+        let layout_cache = SceneLayoutCache::new();
+
+        let mut node = make_box_node("glow", -100.0, 100.0, 200.0, 200.0);
+        node.node
+            .attrs
+            .insert("allowOverflow".to_string(), serde_json::Value::Bool(true));
+
+        let warnings = check_scene_overflows(
+            "scene1",
+            Some(0),
+            &[node],
+            1920.0,
+            1080.0,
+            &font_reg,
+            &layout_cache,
+        );
+
+        assert_eq!(warnings.len(), 0);
+    }
+
+    #[test]
+    fn test_overflow_hidden_parent_clips_child() {
+        let font_reg = FontRegistry::new();
+        let layout_cache = SceneLayoutCache::new();
+
+        // Parent is 500x500 within canvas [100, 100, 600, 600] and clips overflow
+        let mut parent = make_box_node("parent", 100.0, 100.0, 500.0, 500.0);
+        parent.node.style.as_mut().unwrap().overflow = Some(Overflow::Hidden);
+
+        // Child is 3000px wide, which would overflow 1920 if unclipped
+        let child = make_box_node("wide_child", 0.0, 0.0, 3000.0, 100.0);
+        parent.children.push(child);
+
+        let warnings = check_scene_overflows(
+            "scene1",
+            Some(0),
+            &[parent],
+            1920.0,
+            1080.0,
+            &font_reg,
+            &layout_cache,
+        );
+
+        assert_eq!(warnings.len(), 0);
+    }
+
+    #[test]
+    fn test_parent_child_deduplication() {
+        let font_reg = FontRegistry::new();
+        let layout_cache = SceneLayoutCache::new();
+
+        // Parent overflows right
+        let mut parent = make_box_node("parent", 1800.0, 100.0, 300.0, 200.0);
+        // Child also overflows right inside parent
+        let child = make_box_node("child", 50.0, 10.0, 200.0, 50.0);
+        parent.children.push(child);
+
+        let warnings = check_scene_overflows(
+            "scene1",
+            Some(0),
+            &[parent],
+            1920.0,
+            1080.0,
+            &font_reg,
+            &layout_cache,
+        );
+
+        // Only the parent warning is emitted, child duplicate on right edge is suppressed
+        assert_eq!(warnings.len(), 1);
+        assert_eq!(warnings[0].node_id.as_deref(), Some("parent"));
+    }
+
+    #[test]
+    fn test_ignored_tags_do_not_warn() {
+        let font_reg = FontRegistry::new();
+        let layout_cache = SceneLayoutCache::new();
+
+        let mut node = make_box_node("ambient_particles", -500.0, -500.0, 3000.0, 3000.0);
+        node.tag = "particles".to_string();
+        node.node.tag = "particles".to_string();
+
+        let warnings = check_scene_overflows(
+            "scene1",
+            Some(0),
+            &[node],
+            1920.0,
+            1080.0,
+            &font_reg,
+            &layout_cache,
+        );
+
+        assert_eq!(warnings.len(), 0);
+    }
+}

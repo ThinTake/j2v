@@ -515,7 +515,9 @@ pub fn handle_capture_frame(params: CaptureFrameParams) -> CallToolResult {
 
     let file_size = fs::metadata(&final_output).map(|m| m.len() as usize).unwrap_or(0);
 
-    let payload = serde_json::json!({
+    let overflow_warnings = j2v_render::check_project_overflows(&resolved, &font_reg, &ctx.layout_cache);
+
+    let mut payload = serde_json::json!({
         "success": true,
         "outputPath": final_output.to_string_lossy(),
         "time": target_time,
@@ -525,6 +527,9 @@ pub fn handle_capture_frame(params: CaptureFrameParams) -> CallToolResult {
         "format": ext,
         "bytes": file_size,
     });
+    if !overflow_warnings.is_empty() {
+        payload["warnings"] = serde_json::to_value(&overflow_warnings).unwrap();
+    }
 
     tool_success(&payload)
 }
@@ -685,7 +690,9 @@ pub fn handle_capture_strip(params: CaptureStripParams) -> CallToolResult {
     let file_size = png_bytes.len();
     let rows = (frame_items.len() + cols - 1) / cols;
 
-    let payload = serde_json::json!({
+    let overflow_warnings = j2v_render::check_project_overflows(&resolved, &font_reg, &ctx.layout_cache);
+
+    let mut payload = serde_json::json!({
         "success": true,
         "outputPath": final_output.to_string_lossy(),
         "frameCount": frame_items.len(),
@@ -696,6 +703,9 @@ pub fn handle_capture_strip(params: CaptureStripParams) -> CallToolResult {
         "times": sample_times.iter().map(|s| s.seconds).collect::<Vec<_>>(),
         "renderTimeMs": elapsed,
     });
+    if !overflow_warnings.is_empty() {
+        payload["warnings"] = serde_json::to_value(&overflow_warnings).unwrap();
+    }
 
     tool_success(&payload)
 }

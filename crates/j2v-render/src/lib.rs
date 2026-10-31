@@ -24,6 +24,7 @@ pub mod lottie_node;
 pub mod mask;
 pub mod math_node;
 pub mod math_plugin;
+pub mod overflow;
 pub mod painter;
 pub mod parallel;
 pub mod particles_node;
@@ -69,6 +70,7 @@ pub use lottie_node::{render_lottie_node, LottieCache};
 pub use mask::render_mask;
 pub use math_node::{render_math_node, MathCache};
 pub use math_plugin::{get_math_plugin, is_math_plugin_available, MathPlugin};
+pub use overflow::{check_project_overflows, check_scene_overflows, OVERFLOW_TOLERANCE};
 pub use parallel::{
     render_frames_parallel, FramePixelFormat, ParallelRenderOptions, RenderResources,
 };

@@ -178,6 +178,11 @@ where
     // on the first frame of each scene.
     layout_cache.prewarm_project(project, resources.fonts);
 
+    let overflow_warnings = crate::overflow::check_project_overflows(project, resources.fonts, layout_cache);
+    for warning in &overflow_warnings {
+        eprintln!("[j2v warning] Element overflow: {}", warning.message);
+    }
+
     let frame_bytes = options.pixel_format.frame_bytes(width, height);
     let expected = frame_times.len();
 

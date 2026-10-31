@@ -8,6 +8,7 @@ use tracing::info;
 mod assets;
 mod auth;
 mod cleaner;
+mod job_object;
 mod mcp_tools;
 mod models;
 mod oauth;
@@ -185,13 +186,19 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Graceful shutdown listener
     let shutdown_token = cancel_token.clone();
+    let queue_for_shutdown = queue.clone();
     axum::serve(listener, app)
         .with_graceful_shutdown(async move {
             tokio::signal::ctrl_c().await.ok();
-            info!("Shutdown signal received, draining server...");
+            info!("Shutdown signal received, terminating active render jobs and draining server...");
             shutdown_token.cancel();
+            queue_for_shutdown.cancel_all_renders().await;
         })
         .await?;
+
+    // Ensure all remaining render jobs are cancelled and given time to terminate
+    queue.cancel_all_renders().await;
+    tokio::time::sleep(std::time::Duration::from_millis(250)).await;
 
     info!("J2V Server exited cleanly.");
     Ok(())

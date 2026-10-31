@@ -58,7 +58,7 @@ pub fn run_strip_command(args: StripArgs) {
         }
     };
 
-    if let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw_str) {
+    let pre_report = if let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw_str) {
         // Template-aware pre-validation on the expanded tree (custom tags
         // expanded, `={{ }}` hoisted), so plain `strip` runs agree with
         // `j2v validate`.
@@ -89,7 +89,10 @@ pub fn run_strip_command(args: StripArgs) {
             }
             std::process::exit(1);
         }
-    }
+        Some(report)
+    } else {
+        None
+    };
 
     let mut align = j2v_audio::AlignOverrides::from_env();
     if args.align_mode.is_some() {
@@ -237,22 +240,27 @@ pub fn run_strip_command(args: StripArgs) {
     let elapsed = start.elapsed().as_secs_f64() * 1000.0;
     let file_size = png_bytes.len();
 
+    let warnings: Vec<j2v_types::ValidationError> = pre_report
+        .map(|r| r.warnings)
+        .unwrap_or_default();
+
     if args.json {
         let rows = (frame_items.len() + cols - 1) / cols;
-        println!(
-            "{}",
-            serde_json::json!({
-                "success": true,
-                "outputPath": final_output,
-                "frameCount": frame_items.len(),
-                "columns": cols,
-                "rows": rows,
-                "thumbWidth": opts.thumb_width,
-                "bytes": file_size,
-                "times": sample_times.iter().map(|s| s.seconds).collect::<Vec<_>>(),
-                "renderTimeMs": elapsed
-            })
-        );
+        let mut resp = serde_json::json!({
+            "success": true,
+            "outputPath": final_output,
+            "frameCount": frame_items.len(),
+            "columns": cols,
+            "rows": rows,
+            "thumbWidth": opts.thumb_width,
+            "bytes": file_size,
+            "times": sample_times.iter().map(|s| s.seconds).collect::<Vec<_>>(),
+            "renderTimeMs": elapsed
+        });
+        if !warnings.is_empty() {
+            resp["warnings"] = serde_json::to_value(&warnings).unwrap();
+        }
+        println!("{}", resp);
     } else {
         println!(
             "\x1b[1;32m✓ Contact sheet generated with {} frames ({} columns)\x1b[0m",
@@ -264,6 +272,12 @@ pub fn run_strip_command(args: StripArgs) {
             final_output,
             file_size as f64 / 1024.0
         );
+        if !warnings.is_empty() {
+            println!("\x1b[33m  Warnings ({}):\x1b[0m", warnings.len());
+            for w in &warnings {
+                println!("  \x1b[33m•\x1b[0m [{}] {}", w.path, w.message);
+            }
+        }
         println!("\x1b[90m  Rendered in {:.2}ms\x1b[0m\n", elapsed);
     }
 }

@@ -29,6 +29,8 @@ const STANDARD_NODE_FIELDS: &[&str] = &[
     "_words",
     "raw",
     "unprocessed",
+    "allowOverflow",
+    "allow_overflow",
 ];
 
 const COMMON_MISPLACED_ATTRS: &[&str] = &[

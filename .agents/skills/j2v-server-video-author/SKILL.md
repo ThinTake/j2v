@@ -158,6 +158,7 @@ Never submit a render without validating:
 1. Call `validate_project(projectId: "explainer-quantum-v1")`.
    - Inspect `errors` and `warnings`.
    - All errors MUST be fixed before rendering.
+   - Inspect video boundary overflow warnings: the validator checks computed layouts and warns if any element exceeds the canvas (`[0, 0, width, height]`).
    - Address any timing anomalies (e.g. overlapping `<narrator>` nodes, out-of-range word offsets).
 2. Call `inspect_timeline(projectId: "explainer-quantum-v1", frames: true)`.
    - Verifies scene start/end intervals, narration durations, and total frame counts.
@@ -172,6 +173,7 @@ Visual inspection is mandatory before triggering long encodes:
    }
    ```
    Always sample at **settled timestamps** (`scene_id@75%` or `vo@word:target~end + 0.6s`), not during entrance fades at `0.1s`.
+   Check the tool response: if elements exceed the stage, `capture_frame` returns boundary overflow diagnostics in `warnings`.
 2. Verify:
    - Visual Centerpiece is attentive and occupies $\ge 45\%$ of the frame.
    - Text does not wrap awkwardly or overlap.
@@ -221,6 +223,10 @@ Once validated and visually audited:
 8. **Displaying Code Snippets (`raw: true`)**:
    - When displaying J2V templates, Rhai hooks, or reactive code containing `{{ ... }}` or `={{ ... }}` inside `<rich-code>`, `<code>`, or `<terminal>`, set `"attrs": { "raw": true }` (or `"raw": true` at node root).
    - This instructs the template engine to treat the code content as literal verbatim text, avoiding accidental Rhai template expansion errors.
+9. **Video Boundary Containment & Intentional Overflow (`allowOverflow: true`)**:
+   - All visual elements should stay strictly within canvas dimensions (`[0, 0, width, height]`).
+   - The engine automatically emits overflow warnings during `validate_project`, `capture_frame`, `capture_strip`, and rendering if elements bleed beyond the canvas edges (e.g. `exceed video boundary (1920x1080) on right (overflows by 80px)`).
+   - If an edge bleed is intentional (e.g. ambient background glows, decorative backdrop shapes, or oversized full-bleed imagery), set `"allowOverflow": true` (or `"attrs": { "allowOverflow": true }`) on the node, or wrap the elements in an in-bounds container with `"style": { "overflow": "hidden" }`.
 
 ---
 

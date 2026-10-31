@@ -80,6 +80,7 @@ async fn run_render_job(queue: JobQueue, job_id: String) {
     // Build j2v command inside the isolated job artifact directory
     let mut cmd = Command::new(&queue.j2v_binary);
     cmd.current_dir(&job_dir);
+    cmd.kill_on_drop(true);
     cmd.arg("render")
         .arg("project.json")
         .arg("-o")
@@ -130,6 +131,12 @@ async fn run_render_job(queue: JobQueue, job_id: String) {
             return;
         }
     };
+
+    // Assign process to Windows Job Object so all child processes
+    // (including ffmpeg) are guaranteed to terminate if the server process ends.
+    if let Some(ref jo) = *queue.job_object {
+        jo.assign_child(&child);
+    }
 
     // Take stdout & stderr handles for non-blocking read
     let stdout_fut = child.stdout.take().map(|mut out| {

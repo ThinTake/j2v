@@ -64,6 +64,7 @@ Describe the video as JSON (scenes, nodes, styles — like HTML/CSS) and J2V ren
   - Inside inline `<svg>` `content` strings, write literal `#hex` colors (`${var}` does not expand inside SVG markup) and `stroke-width >= 3`.
   - With `${var}` border colors, use longhands (`borderWidth`, `borderStyle`, `borderColor`), never `"border": "2px solid ${border}"`.
   - On `<rich-code>`, `<code>`, or `<terminal>`, when displaying code containing `{{ ... }}` or `={{ ... }}` templates, set `"attrs": { "raw": true }` (or `"raw": true` at node root) so the template engine preserves the content as literal text without Rhai evaluation.
+- **Video boundary containment & overflow warnings**: Visual elements must stay within the canvas ([0, 0, width, height]). `j2v validate`, `frame`, `strip`, and `render` (and MCP equivalents) detect layout overflow and emit warnings if elements bleed outside the canvas. To silence intentional edge bleeds (ambient background glows, decorative backdrop shapes), set `"allowOverflow": true` (or `"attrs": { "allowOverflow": true }`) on the node, or wrap elements in an in-bounds container with `"overflow": "hidden"`.
 - **BANNED**: Defaulting to dark-blue/purple (`#090d16`/`#38bdf8`/`#818cf8`) + `pattern:grid` across genres, text-only scenes without an `<img/>`/`<svg/>`/`<chart/>`/`<compare/>`/`<math/>` visual centerpiece, AI-generated images in news/real-world videos, >28% dead voids, 2-line wrapped pill badges, `@keyframes` / `transition:` CSS.
 
 ## Modular Scenes Architecture for Multi-Scene Videos ($ref)

@@ -155,18 +155,28 @@ pub fn merge_validation_report(
         if let Ok(project) = serde_json::from_value::<j2v_types::Project>(tree.target.clone()) {
             match j2v_timeline::resolve_project(&project) {
                 Ok(resolved) => {
-                    for tw in resolved.warnings {
+                    for tw in &resolved.warnings {
                         report.warnings.push(j2v_types::ValidationError {
                             path: format!("/scenes/{}", tw.scene_id.as_deref().unwrap_or("0")),
-                            message: tw.message,
+                            message: tw.message.clone(),
                             severity: j2v_types::ValidationSeverity::Warning,
-                            suggestion: tw.suggestion,
-                            scene: tw.scene_id,
+                            suggestion: tw.suggestion.clone(),
+                            scene: tw.scene_id.clone(),
                             scene_index: None,
-                            node_id: tw.node_id,
+                            node_id: tw.node_id.clone(),
                             node_tag: None,
                         });
                     }
+
+                    // Check for element video boundary overflow warnings
+                    let font_registry = j2v_render::FontRegistry::new();
+                    let layout_cache = j2v_render::SceneLayoutCache::new();
+                    let overflow_warnings = j2v_render::check_project_overflows(
+                        &resolved,
+                        &font_registry,
+                        &layout_cache,
+                    );
+                    report.warnings.extend(overflow_warnings);
                 }
                 Err(err) => {
                     report.errors.push(j2v_types::ValidationError {

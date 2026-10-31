@@ -162,6 +162,11 @@ pub struct Node {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub slot: Option<String>,
 
+    /// Whether video boundary overflow warnings should be silenced for this node
+    /// and its descendants (e.g. intentional edge bleeds, background glows, ambient decorative shapes).
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "allow_overflow")]
+    pub allow_overflow: Option<bool>,
+
     /// Node-level Rhai frame hook (multi-property / stateful updates).
     /// Compiled at load time, pre-baked per active frame after timeline
     /// resolution. Never evaluated inside Skia draw calls.

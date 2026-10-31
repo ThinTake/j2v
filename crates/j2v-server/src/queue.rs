@@ -26,6 +26,7 @@ pub struct JobQueue {
     pub auth: Arc<AuthConfig>,
     pub notify_tx: tokio::sync::mpsc::Sender<()>,
     pub j2v_binary: PathBuf,
+    pub job_object: Arc<Option<crate::job_object::ServerJobObject>>,
 }
 
 pub fn to_absolute_path(p: impl AsRef<Path>) -> PathBuf {
@@ -57,6 +58,7 @@ impl JobQueue {
         std::fs::create_dir_all(&projects_path).ok();
 
         let j2v_bin = to_absolute_path(j2v_binary);
+        let job_obj = Arc::new(crate::job_object::ServerJobObject::new());
 
         Self {
             jobs: Arc::new(RwLock::new(HashMap::new())),
@@ -72,6 +74,16 @@ impl JobQueue {
             auth: Arc::new(auth),
             notify_tx,
             j2v_binary: j2v_bin,
+            job_object: job_obj,
+        }
+    }
+
+    /// Cancel all currently rendering jobs (e.g. during server shutdown).
+    pub async fn cancel_all_renders(&self) {
+        let mut senders = self.cancel_senders.write().await;
+        for (job_id, sender) in senders.drain() {
+            tracing::info!("Cancelling render job '{}' for server shutdown", job_id);
+            let _ = sender.send(());
         }
     }
 

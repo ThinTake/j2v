@@ -128,6 +128,76 @@ async fn test_mcp_validate_project_returns_warnings() {
 }
 
 #[tokio::test]
+async fn test_mcp_validate_project_returns_overflow_warnings() {
+    let proj_with_overflow = json!({
+        "version": "1.0",
+        "meta": {
+            "title": "Overflow Test",
+            "width": 1920,
+            "height": 1080,
+            "fps": 30
+        },
+        "scenes": [
+            {
+                "id": "scene-overflow",
+                "duration": "5s",
+                "nodes": [
+                    {
+                        "id": "card-offscreen",
+                        "tag": "div",
+                        "style": {
+                            "position": "absolute",
+                            "left": 1800,
+                            "top": 100,
+                            "width": 300,
+                            "height": 200,
+                            "backgroundColor": "#ff0000"
+                        }
+                    },
+                    {
+                        "id": "card-allowed",
+                        "tag": "div",
+                        "allowOverflow": true,
+                        "style": {
+                            "position": "absolute",
+                            "left": 1800,
+                            "top": 400,
+                            "width": 300,
+                            "height": 200,
+                            "backgroundColor": "#00ff00"
+                        }
+                    }
+                ]
+            }
+        ]
+    });
+
+    let res = handle_validate_project(ValidateProjectParams {
+        project_id: None,
+        project: Some(proj_with_overflow),
+        project_path: None,
+    });
+
+    assert_eq!(res.is_error, Some(false));
+    let text = match &res.content[0] {
+        rmcp::model::ContentBlock::Text(t) => &t.text,
+        _ => panic!("Expected text content"),
+    };
+    let val: serde_json::Value = serde_json::from_str(text).unwrap();
+    assert_eq!(val["success"], true);
+
+    let warnings = val["warnings"].as_array().expect("warnings array must be present");
+    assert_eq!(warnings.len(), 1, "Expected exactly 1 overflow warning (card-offscreen), got: {:?}", warnings);
+
+    let w = &warnings[0];
+    assert_eq!(w["path"], "/scenes/0/nodes/0");
+    assert_eq!(w["nodeId"], "card-offscreen");
+    let msg = w["message"].as_str().unwrap_or("");
+    assert!(msg.contains("exceed video boundary (1920x1080) on right (overflows by 180px)"), "Unexpected message: {}", msg);
+    assert_eq!(w["severity"], "warning");
+}
+
+#[tokio::test]
 async fn test_mcp_inspect_timeline() {
     let proj = create_sample_project();
     let res = handle_inspect_timeline(InspectTimelineParams {

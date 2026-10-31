@@ -52,7 +52,7 @@ pub fn run_frame_command(args: FrameArgs) {
         }
     };
 
-    if let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw_str) {
+    let pre_report = if let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw_str) {
         // Template-aware pre-validation on the expanded tree (custom tags
         // expanded, `={{ }}` hoisted), so plain `frame` runs agree with
         // `j2v validate`.
@@ -83,7 +83,10 @@ pub fn run_frame_command(args: FrameArgs) {
             }
             std::process::exit(1);
         }
-    }
+        Some(report)
+    } else {
+        None
+    };
 
     let mut align = j2v_audio::AlignOverrides::from_env();
     if args.align_mode.is_some() {
@@ -228,22 +231,27 @@ pub fn run_frame_command(args: FrameArgs) {
     let file_bytes = fs::metadata(final_output).map(|m| m.len()).unwrap_or(0);
     let elapsed = start.elapsed().as_secs_f64() * 1000.0;
 
+    let warnings: Vec<j2v_types::ValidationError> = pre_report
+        .map(|r| r.warnings)
+        .unwrap_or_default();
+
     if args.json {
-        println!(
-            "{}",
-            serde_json::json!({
-                "success": true,
-                "outputPath": final_output,
-                "time": target_time,
-                "frame": resolved_time.frame,
-                "width": final_w,
-                "height": final_h,
-                "format": ext,
-                "bytes": file_bytes,
-                "scene": resolved_time.scene_id,
-                "renderTimeMs": elapsed
-            })
-        );
+        let mut resp = serde_json::json!({
+            "success": true,
+            "outputPath": final_output,
+            "time": target_time,
+            "frame": resolved_time.frame,
+            "width": final_w,
+            "height": final_h,
+            "format": ext,
+            "bytes": file_bytes,
+            "scene": resolved_time.scene_id,
+            "renderTimeMs": elapsed
+        });
+        if !warnings.is_empty() {
+            resp["warnings"] = serde_json::to_value(&warnings).unwrap();
+        }
+        println!("{}", resp);
     } else {
         println!(
             "\x1b[1;32m✓ Frame captured at {}\x1b[0m",
@@ -259,6 +267,12 @@ pub fn run_frame_command(args: FrameArgs) {
             final_h,
             file_bytes as f64 / 1024.0
         );
+        if !warnings.is_empty() {
+            println!("\x1b[33m  Warnings ({}):\x1b[0m", warnings.len());
+            for w in &warnings {
+                println!("  \x1b[33m•\x1b[0m [{}] {}", w.path, w.message);
+            }
+        }
         println!("\x1b[90m  Rendered in {:.2}ms\x1b[0m\n", elapsed);
     }
 }
