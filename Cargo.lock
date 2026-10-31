@@ -2899,6 +2899,7 @@ version = "0.1.0"
 name = "j2v-editor-core"
 version = "0.1.0"
 dependencies = [
+ "hound",
  "image",
  "j2v-audio",
  "j2v-css",

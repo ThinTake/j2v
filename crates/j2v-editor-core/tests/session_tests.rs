@@ -39,3 +39,64 @@ fn test_session_render_frame() {
     let has_non_zero = buffer.iter().any(|&b| b != 0);
     assert!(has_non_zero, "Rendered frame should not be completely blank");
 }
+
+#[test]
+fn test_transparent_project_alpha() {
+    let demo_path = Path::new("../../examples/transparent-subscribe-overlay.json");
+    if !demo_path.exists() {
+        eprintln!("Skipping test: example not found at {:?}", demo_path);
+        return;
+    }
+
+    let mut session = EditorSession::open(demo_path).expect("Failed to open session");
+    let meta = session.get_metadata();
+    let buffer_size = (meta.width * meta.height * 4) as usize;
+    let mut buffer = vec![0u8; buffer_size];
+
+    let _ = session
+        .render_frame_rgba(2.66, &mut buffer)
+        .expect("Render frame failed");
+
+    // Top-left pixel (0,0) RGBA: buffer[0..4]
+    // In transparent overlay, top-left must have alpha == 0
+    let top_left_alpha = buffer[3];
+    assert_eq!(
+        top_left_alpha, 0,
+        "Top-left corner of transparent project should have alpha = 0, got {}",
+        top_left_alpha
+    );
+
+    // Overlay button is near the bottom (around y = 950, x = 960)
+    // There should be opaque or non-zero alpha pixels in the lower half
+    let has_opaque = buffer.chunks_exact(4).any(|p| p[3] > 0);
+    assert!(has_opaque, "Transparent overlay should contain visible elements with alpha > 0");
+}
+
+#[test]
+fn test_narrator_demo_audio_segments() {
+    let demo_path = Path::new("../../examples/narrator-demo.json");
+    if !demo_path.exists() {
+        eprintln!("Skipping test: example not found at {:?}", demo_path);
+        return;
+    }
+
+    let session = EditorSession::open(demo_path).expect("Failed to open narrator demo");
+    let segments = j2v_audio::collect_audio_segments(&session.project, &session.resolved);
+    println!("Collected {} audio segments for narrator demo", segments.len());
+    assert!(!segments.is_empty(), "Narrator demo should produce audio segments");
+}
+
+#[test]
+fn test_audio_player_playback() {
+    let demo_path = Path::new("../../examples/narrator-demo.json");
+    if !demo_path.exists() {
+        eprintln!("Skipping test: example not found at {:?}", demo_path);
+        return;
+    }
+
+    let mut session = EditorSession::open(demo_path).expect("Failed to open narrator demo");
+    assert!(session.audio_has_audio(), "Session should have audio");
+    session.audio_play(0.0);
+    session.audio_seek(1.0);
+    session.audio_pause();
+}

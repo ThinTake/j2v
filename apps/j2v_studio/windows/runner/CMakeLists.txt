@@ -38,3 +38,22 @@ target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # Run the Flutter tool portions of the build. This must not be removed.
 add_dependencies(${BINARY_NAME} flutter_assemble)
+
+# Bundle J2V Rust engine core and extension dynamic libraries
+set(CARGO_TARGET_ROOT "$ENV{CARGO_TARGET_DIR}")
+if(NOT CARGO_TARGET_ROOT)
+  set(CARGO_TARGET_ROOT "C:/rust/target")
+endif()
+
+add_custom_command(TARGET ${BINARY_NAME} POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+    "${CARGO_TARGET_ROOT}/debug/j2v_editor_core.dll"
+    "$<TARGET_FILE_DIR:${BINARY_NAME}>/j2v_editor_core.dll"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+    "${CARGO_TARGET_ROOT}/debug/j2v_math.dll"
+    "$<TARGET_FILE_DIR:${BINARY_NAME}>/j2v_math.dll"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+    "${CARGO_TARGET_ROOT}/debug/j2v_3d.dll"
+    "$<TARGET_FILE_DIR:${BINARY_NAME}>/j2v_3d.dll"
+  COMMENT "Bundling J2V Rust engine and plugins into application runner output directory"
+)

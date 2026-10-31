@@ -56,6 +56,9 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
   String? _currentSceneName;
   int _currentFrameNumber = 0;
   bool _isRenderingFrame = false;
+  double _volume = 1.0;
+  bool _isMuted = false;
+  bool _showCheckerboard = true;
 
   final TransformationController _transformController =
       TransformationController();
@@ -93,9 +96,11 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
 
     try {
       _playbackTicker?.stop();
+      _session?.audioPause();
       _isPlaying = false;
 
       final newSession = J2vSession.open(path);
+      newSession.audioSetVolume(_isMuted ? 0.0 : _volume);
       _session?.dispose();
       _currentFrameImage?.dispose();
 
@@ -106,7 +111,7 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
       });
 
       _resetZoomToFit();
-      await _seekAndRender(0.0);
+      await _seekAndRender(0.0, syncAudio: true);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -129,12 +134,16 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
     _transformController.value = matrix;
   }
 
-  Future<void> _seekAndRender(double targetTime) async {
+  Future<void> _seekAndRender(double targetTime, {bool syncAudio = false}) async {
     final session = _session;
     if (session == null || _isRenderingFrame) return;
 
     final duration = session.metadata.duration;
     final clamped = targetTime.clamp(0.0, duration > 0 ? duration : 0.0);
+
+    if (syncAudio) {
+      session.audioSeek(clamped);
+    }
 
     _isRenderingFrame = true;
     try {
@@ -160,7 +169,8 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
   }
 
   void _togglePlayPause() {
-    if (_session == null) return;
+    final session = _session;
+    if (session == null) return;
     setState(() {
       _isPlaying = !_isPlaying;
     });
@@ -168,8 +178,10 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
     if (_isPlaying) {
       _lastTickTime = DateTime.now();
       _playbackTicker?.start();
+      session.audioPlay(_currentTime);
     } else {
       _playbackTicker?.stop();
+      session.audioPause();
     }
   }
 
@@ -188,20 +200,21 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
     if (nextTime >= duration) {
       if (_isLooping) {
         nextTime = 0.0;
+        _session?.audioSeek(0.0);
       } else {
         nextTime = duration;
         _togglePlayPause();
       }
     }
 
-    _seekAndRender(nextTime);
+    _seekAndRender(nextTime, syncAudio: false);
   }
 
   void _stepFrame(int deltaFrames) {
     if (_session == null) return;
     final fps = _session!.metadata.fps;
     final dt = deltaFrames / fps;
-    _seekAndRender(_currentTime + dt);
+    _seekAndRender(_currentTime + dt, syncAudio: true);
   }
 
   void _handleKeyEvent(KeyEvent event) {
@@ -218,10 +231,10 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
         _stepFrame(1);
         break;
       case LogicalKeyboardKey.home:
-        _seekAndRender(0.0);
+        _seekAndRender(0.0, syncAudio: true);
         break;
       case LogicalKeyboardKey.end:
-        if (_session != null) _seekAndRender(_session!.metadata.duration);
+        if (_session != null) _seekAndRender(_session!.metadata.duration, syncAudio: true);
         break;
     }
   }
@@ -296,31 +309,29 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
                     ),
                   ),
 
-                  const SizedBox(width: 16),
-
-                  // Quick Load Demo Button
-                  TextButton.icon(
-                    onPressed: () => _openProjectFile(
-                        r'examples\text-showcase-test.json'),
-                    icon: const Icon(Icons.flash_on_rounded,
-                        size: 16, color: Color(0xFF00E5FF)),
-                    label: const Text('Demo: Text Showcase'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFFBAC0CD),
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: () =>
-                        _openProjectFile(r'examples\narrator-demo.json'),
-                    icon: const Icon(Icons.record_voice_over_rounded,
-                        size: 16, color: Color(0xFF69F0AE)),
-                    label: const Text('Demo: Narration'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFFBAC0CD),
-                    ),
-                  ),
-
                   const Spacer(),
+
+                  // Transparency Grid Toggle
+                  IconButton(
+                    icon: Icon(
+                      _showCheckerboard
+                          ? Icons.grid_on_rounded
+                          : Icons.grid_off_rounded,
+                      size: 18,
+                      color: _showCheckerboard
+                          ? const Color(0xFF00E5FF)
+                          : const Color(0xFF7F8796),
+                    ),
+                    tooltip: _showCheckerboard
+                        ? 'Transparency Grid: ON'
+                        : 'Transparency Grid: OFF',
+                    onPressed: () {
+                      setState(() {
+                        _showCheckerboard = !_showCheckerboard;
+                      });
+                    },
+                  ),
+                  const SizedBox(width: 8),
 
                   // Project Specs Pill
                   if (meta != null)
@@ -379,6 +390,7 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
                 projectHeight: meta?.height ?? 1080,
                 onOpenProject: () => _openProjectFile(),
                 transformationController: _transformController,
+                showCheckerboard: _showCheckerboard,
               ),
             ),
 
@@ -394,15 +406,30 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
                 totalFrames: meta.totalFrames,
                 fps: meta.fps,
                 renderMs: _lastRenderMs,
+                volume: _volume,
+                isMuted: _isMuted,
                 onPlayPause: _togglePlayPause,
-                onSeek: (time) => _seekAndRender(time),
+                onSeek: (time) => _seekAndRender(time, syncAudio: true),
                 onStepFrame: _stepFrame,
-                onJumpStart: () => _seekAndRender(0.0),
-                onJumpEnd: () => _seekAndRender(meta.duration),
+                onJumpStart: () => _seekAndRender(0.0, syncAudio: true),
+                onJumpEnd: () => _seekAndRender(meta.duration, syncAudio: true),
                 onToggleLoop: () {
                   setState(() {
                     _isLooping = !_isLooping;
                   });
+                },
+                onVolumeChanged: (vol) {
+                  setState(() {
+                    _volume = vol;
+                    _isMuted = vol == 0.0;
+                  });
+                  _session?.audioSetVolume(vol);
+                },
+                onToggleMute: () {
+                  setState(() {
+                    _isMuted = !_isMuted;
+                  });
+                  _session?.audioSetVolume(_isMuted ? 0.0 : _volume);
                 },
               ),
           ],

@@ -22,3 +22,4 @@ thiserror.workspace = true
 json-patch.workspace = true
 kurbo.workspace = true
 image.workspace = true
+hound.workspace = true

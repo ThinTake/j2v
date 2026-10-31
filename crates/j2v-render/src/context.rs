@@ -66,6 +66,22 @@ impl RenderContext {
         Ok(())
     }
 
+    /// Extracts pixels in premultiplied format (required by GPU compositors like Flutter).
+    pub fn extract_pixels_premul(&mut self, buffer: &mut [u8]) -> Result<(), String> {
+        let info = ImageInfo::new(
+            (self.width, self.height),
+            skia_safe::ColorType::RGBA8888,
+            skia_safe::AlphaType::Premul,
+            None,
+        );
+        let row_bytes = (self.width * 4) as usize;
+        let success = self.surface.read_pixels(&info, buffer, row_bytes, (0, 0));
+        if !success {
+            return Err("Failed to read premultiplied pixels from Skia surface".to_string());
+        }
+        Ok(())
+    }
+
     /// Reads the surface back as planar YUV 4:2:0 (BT.601, limited range)
     /// without an intermediate RGBA copy.
     ///

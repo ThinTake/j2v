@@ -10,12 +10,16 @@ class PlaybackBar extends StatelessWidget {
   final int totalFrames;
   final double fps;
   final double renderMs;
+  final double volume;
+  final bool isMuted;
   final VoidCallback onPlayPause;
   final ValueChanged<double> onSeek;
   final ValueChanged<int> onStepFrame;
   final VoidCallback onJumpStart;
   final VoidCallback onJumpEnd;
   final VoidCallback onToggleLoop;
+  final ValueChanged<double> onVolumeChanged;
+  final VoidCallback onToggleMute;
 
   const PlaybackBar({
     super.key,
@@ -28,12 +32,16 @@ class PlaybackBar extends StatelessWidget {
     required this.totalFrames,
     required this.fps,
     required this.renderMs,
+    this.volume = 1.0,
+    this.isMuted = false,
     required this.onPlayPause,
     required this.onSeek,
     required this.onStepFrame,
     required this.onJumpStart,
     required this.onJumpEnd,
     required this.onToggleLoop,
+    required this.onVolumeChanged,
+    required this.onToggleMute,
   });
 
   String _formatTimecode(double seconds) {
@@ -110,41 +118,48 @@ class PlaybackBar extends StatelessWidget {
 
           // Controls & Status Bar
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // Left: Scene & Frame Info
-              Row(
-                children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF222731),
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: const Color(0xFF333A48)),
-                    ),
-                    child: Text(
-                      currentScene != null ? 'Scene: $currentScene' : 'No Scene',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: Color(0xFFD3D8E2),
+              // Left: Scene & Frame Info (Flexible, pinned to left)
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF222731),
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(color: const Color(0xFF333A48)),
+                        ),
+                        child: Text(
+                          currentScene != null
+                              ? 'Scene: $currentScene'
+                              : 'No Scene',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: Color(0xFFD3D8E2),
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 10),
+                      Text(
+                        'Frame $currentFrame / $totalFrames',
+                        style: const TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 12,
+                          color: Color(0xFF7F8796),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 10),
-                  Text(
-                    'Frame $currentFrame / $totalFrames',
-                    style: const TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 12,
-                      color: Color(0xFF7F8796),
-                    ),
-                  ),
-                ],
+                ),
               ),
 
-              // Center: Transport Buttons
+              // Center: Transport Buttons (ALWAYS exactly centered on screen)
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -217,45 +232,104 @@ class PlaybackBar extends StatelessWidget {
                 ],
               ),
 
-              // Right: Diagnostics
-              Row(
-                children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1E222A),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.speed_rounded,
-                            size: 14, color: Color(0xFF00E5FF)),
-                        const SizedBox(width: 6),
-                        Text(
-                          '${fps.toStringAsFixed(0)} FPS',
-                          style: const TextStyle(
-                            fontFamily: 'monospace',
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFFC0C7D5),
+              // Right: Volume & Fixed-Width Diagnostics (pinned to right)
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Volume Control
+                      IconButton(
+                        icon: Icon(
+                          isMuted || volume == 0.0
+                              ? Icons.volume_off_rounded
+                              : volume < 0.5
+                                  ? Icons.volume_down_rounded
+                                  : Icons.volume_up_rounded,
+                          size: 19,
+                          color: isMuted
+                              ? const Color(0xFFFF5252)
+                              : const Color(0xFFBAC0CD),
+                        ),
+                        tooltip: isMuted ? 'Unmute' : 'Mute',
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                            minWidth: 28, minHeight: 28),
+                        onPressed: onToggleMute,
+                      ),
+                      SizedBox(
+                        width: 72,
+                        child: SliderTheme(
+                          data: SliderTheme.of(context).copyWith(
+                            trackHeight: 3,
+                            thumbShape: const RoundSliderThumbShape(
+                                enabledThumbRadius: 5),
+                            overlayShape: const RoundSliderOverlayShape(
+                                overlayRadius: 10),
+                            activeTrackColor: const Color(0xFF00E5FF),
+                            inactiveTrackColor: const Color(0xFF2C3240),
+                            thumbColor: const Color(0xFF00E5FF),
+                          ),
+                          child: Slider(
+                            value: isMuted ? 0.0 : volume.clamp(0.0, 1.0),
+                            min: 0.0,
+                            max: 1.0,
+                            onChanged: onVolumeChanged,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          '${renderMs.toStringAsFixed(1)}ms',
-                          style: TextStyle(
-                            fontFamily: 'monospace',
-                            fontSize: 11,
-                            color: renderMs > 16.6
-                                ? const Color(0xFFFF5252)
-                                : const Color(0xFF69F0AE),
-                          ),
+                      ),
+                      const SizedBox(width: 10),
+
+                      // Diagnostics Badge: Strict Fixed Width to Prevent Jitter
+                      Container(
+                        width: 124,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1E222A),
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(color: const Color(0xFF2A2E38)),
                         ),
-                      ],
-                    ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.speed_rounded,
+                                size: 13, color: Color(0xFF00E5FF)),
+                            const SizedBox(width: 4),
+                            SizedBox(
+                              width: 46,
+                              child: Text(
+                                '${fps.toStringAsFixed(0)} FPS',
+                                style: const TextStyle(
+                                  fontFamily: 'monospace',
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFFC0C7D5),
+                                ),
+                              ),
+                            ),
+                            SizedBox(
+                              width: 50,
+                              child: Text(
+                                '${renderMs.toStringAsFixed(1)}ms',
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                  fontFamily: 'monospace',
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: renderMs > 16.6
+                                      ? const Color(0xFFFF5252)
+                                      : const Color(0xFF69F0AE),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ],
           ),

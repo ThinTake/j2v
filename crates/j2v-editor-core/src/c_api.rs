@@ -118,3 +118,61 @@ pub unsafe extern "C" fn j2v_session_render_frame_rgba(
         }
     }
 }
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_audio_play(session_ptr: *mut EditorSession, start_sec: f64) -> i32 {
+    if session_ptr.is_null() {
+        return -1;
+    }
+    let session = &mut *session_ptr;
+    session.audio_play(start_sec);
+    0
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_audio_pause(session_ptr: *mut EditorSession) -> i32 {
+    if session_ptr.is_null() {
+        return -1;
+    }
+    let session = &mut *session_ptr;
+    session.audio_pause();
+    0
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_audio_seek(session_ptr: *mut EditorSession, sec: f64) -> i32 {
+    if session_ptr.is_null() {
+        return -1;
+    }
+    let session = &mut *session_ptr;
+    session.audio_seek(sec);
+    0
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_audio_set_volume(session_ptr: *mut EditorSession, volume: f32) -> i32 {
+    if session_ptr.is_null() {
+        return -1;
+    }
+    let session = &mut *session_ptr;
+    session.audio_set_volume(volume);
+    0
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_audio_get_volume(session_ptr: *mut EditorSession) -> f32 {
+    if session_ptr.is_null() {
+        return 0.0;
+    }
+    let session = &*session_ptr;
+    session.audio_get_volume()
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_audio_has_audio(session_ptr: *mut EditorSession) -> i32 {
+    if session_ptr.is_null() {
+        return 0;
+    }
+    let session = &*session_ptr;
+    if session.audio_has_audio() { 1 } else { 0 }
+}

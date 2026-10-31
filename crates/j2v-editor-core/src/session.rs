@@ -10,6 +10,8 @@ use j2v_timeline::types::ResolvedProject;
 use j2v_types::Project;
 use serde::{Deserialize, Serialize};
 
+use crate::audio::AudioPlayer;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SceneMetadata {
     pub id: String,
@@ -52,6 +54,7 @@ pub struct EditorSession {
     pub audio_cache: AudioCache,
     pub math_cache: MathCache,
     pub render_context: RenderContext,
+    pub audio_player: AudioPlayer,
     pub current_time: f64,
 }
 
@@ -75,11 +78,7 @@ impl EditorSession {
         // 3. Inject warm TTS durations and ensure word timings
         let tts = TtsManager::with_config(&project, base_dir, align.config_path.as_deref());
         tts.inject_cached_durations(&mut project);
-        if j2v_timeline::project_uses_word_refs(&project)
-            || align.mode.as_deref() == Some("forced")
-        {
-            let _ = tts.synthesize_project(&mut project);
-        }
+        let _ = tts.synthesize_project(&mut project);
         let _ = ensure_word_timings(&mut project, base_dir, &align);
 
         // 4. Resolve timeline DAG
@@ -106,6 +105,10 @@ impl EditorSession {
         let render_context = RenderContext::new(resolved.width as i32, resolved.height as i32)
             .map_err(|e| format!("RenderContext allocation failed: {}", e))?;
 
+        // 9. Build master audio mix and initialize AudioPlayer
+        let audio_segments = j2v_audio::collect_audio_segments(&project, &resolved);
+        let audio_player = AudioPlayer::new(&audio_segments, &audio_cache, resolved.total_duration);
+
         Ok(Self {
             project_path: path,
             project,
@@ -119,6 +122,7 @@ impl EditorSession {
             audio_cache,
             math_cache,
             render_context,
+            audio_player,
             current_time: 0.0,
         })
     }
@@ -212,10 +216,34 @@ impl EditorSession {
         );
 
         self.render_context
-            .extract_pixels(&mut buffer[..target_len])
+            .extract_pixels_premul(&mut buffer[..target_len])
             .map_err(|e| format!("Pixel extraction failed: {}", e))?;
 
         let elapsed_ms = start.elapsed().as_secs_f64() * 1000.0;
         Ok(elapsed_ms)
+    }
+
+    pub fn audio_play(&mut self, start_sec: f64) {
+        self.audio_player.play(start_sec);
+    }
+
+    pub fn audio_pause(&mut self) {
+        self.audio_player.pause();
+    }
+
+    pub fn audio_seek(&mut self, sec: f64) {
+        self.audio_player.seek(sec);
+    }
+
+    pub fn audio_set_volume(&mut self, volume: f32) {
+        self.audio_player.set_volume(volume);
+    }
+
+    pub fn audio_get_volume(&self) -> f32 {
+        self.audio_player.get_volume()
+    }
+
+    pub fn audio_has_audio(&self) -> bool {
+        self.audio_player.has_audio()
     }
 }

@@ -32,6 +32,24 @@ typedef _J2vSessionRenderFrameRgbaC = Int32 Function(
 typedef _J2vSessionRenderFrameRgbaDart = int Function(
     Pointer<Void>, double, Pointer<Uint8>, int, Pointer<Double>);
 
+typedef _J2vSessionAudioPlayC = Int32 Function(Pointer<Void>, Double);
+typedef _J2vSessionAudioPlayDart = int Function(Pointer<Void>, double);
+
+typedef _J2vSessionAudioPauseC = Int32 Function(Pointer<Void>);
+typedef _J2vSessionAudioPauseDart = int Function(Pointer<Void>);
+
+typedef _J2vSessionAudioSeekC = Int32 Function(Pointer<Void>, Double);
+typedef _J2vSessionAudioSeekDart = int Function(Pointer<Void>, double);
+
+typedef _J2vSessionAudioSetVolumeC = Int32 Function(Pointer<Void>, Float);
+typedef _J2vSessionAudioSetVolumeDart = int Function(Pointer<Void>, double);
+
+typedef _J2vSessionAudioGetVolumeC = Float Function(Pointer<Void>);
+typedef _J2vSessionAudioGetVolumeDart = double Function(Pointer<Void>);
+
+typedef _J2vSessionAudioHasAudioC = Int32 Function(Pointer<Void>);
+typedef _J2vSessionAudioHasAudioDart = int Function(Pointer<Void>);
+
 class SceneMetadata {
   final String id;
   final int index;
@@ -186,6 +204,30 @@ class J2vSession {
       dylib.lookupFunction<_J2vSessionRenderFrameRgbaC,
           _J2vSessionRenderFrameRgbaDart>('j2v_session_render_frame_rgba');
 
+  static _J2vSessionAudioPlayDart get _audioPlayFn =>
+      dylib.lookupFunction<_J2vSessionAudioPlayC, _J2vSessionAudioPlayDart>(
+          'j2v_session_audio_play');
+
+  static _J2vSessionAudioPauseDart get _audioPauseFn =>
+      dylib.lookupFunction<_J2vSessionAudioPauseC, _J2vSessionAudioPauseDart>(
+          'j2v_session_audio_pause');
+
+  static _J2vSessionAudioSeekDart get _audioSeekFn =>
+      dylib.lookupFunction<_J2vSessionAudioSeekC, _J2vSessionAudioSeekDart>(
+          'j2v_session_audio_seek');
+
+  static _J2vSessionAudioSetVolumeDart get _audioSetVolumeFn =>
+      dylib.lookupFunction<_J2vSessionAudioSetVolumeC,
+          _J2vSessionAudioSetVolumeDart>('j2v_session_audio_set_volume');
+
+  static _J2vSessionAudioGetVolumeDart get _audioGetVolumeFn =>
+      dylib.lookupFunction<_J2vSessionAudioGetVolumeC,
+          _J2vSessionAudioGetVolumeDart>('j2v_session_audio_get_volume');
+
+  static _J2vSessionAudioHasAudioDart get _audioHasAudioFn =>
+      dylib.lookupFunction<_J2vSessionAudioHasAudioC,
+          _J2vSessionAudioHasAudioDart>('j2v_session_audio_has_audio');
+
   final Pointer<Void> _handle;
   final ProjectMetadata metadata;
   Pointer<Uint8>? _pixelBuffer;
@@ -281,6 +323,28 @@ class J2vSession {
 
     return (image: frame.image, renderMs: renderMs);
   }
+
+  void audioPlay(double startTime) {
+    _audioPlayFn(_handle, startTime);
+  }
+
+  void audioPause() {
+    _audioPauseFn(_handle);
+  }
+
+  void audioSeek(double time) {
+    _audioSeekFn(_handle, time);
+  }
+
+  void audioSetVolume(double volume) {
+    _audioSetVolumeFn(_handle, volume);
+  }
+
+  double audioGetVolume() {
+    return _audioGetVolumeFn(_handle);
+  }
+
+  bool get hasAudio => _audioHasAudioFn(_handle) != 0;
 
   void dispose() {
     if (_pixelBuffer != null) {

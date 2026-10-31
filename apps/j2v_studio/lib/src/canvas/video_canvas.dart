@@ -7,6 +7,7 @@ class VideoCanvas extends StatelessWidget {
   final int projectHeight;
   final VoidCallback onOpenProject;
   final TransformationController transformationController;
+  final bool showCheckerboard;
 
   const VideoCanvas({
     super.key,
@@ -15,6 +16,7 @@ class VideoCanvas extends StatelessWidget {
     required this.projectHeight,
     required this.onOpenProject,
     required this.transformationController,
+    this.showCheckerboard = true,
   });
 
   @override
@@ -108,7 +110,7 @@ class VideoCanvas extends StatelessWidget {
       child: Center(
         child: Container(
           decoration: BoxDecoration(
-            color: Colors.black,
+            color: const Color(0xFF14171D),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.6),
@@ -120,14 +122,75 @@ class VideoCanvas extends StatelessWidget {
           ),
           child: AspectRatio(
             aspectRatio: aspectRatio,
-            child: RawImage(
-              image: image,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.medium,
+            child: ClipRect(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (showCheckerboard)
+                    const CustomPaint(
+                      painter: CheckerboardPainter(
+                        squareSize: 20.0,
+                        color1: Color(0xFF14171D),
+                        color2: Color(0xFF202530),
+                      ),
+                    ),
+                  RawImage(
+                    image: image,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.medium,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Paints an alternating checkerboard pattern to indicate transparent video alpha.
+class CheckerboardPainter extends CustomPainter {
+  final double squareSize;
+  final Color color1;
+  final Color color2;
+
+  const CheckerboardPainter({
+    this.squareSize = 20.0,
+    this.color1 = const Color(0xFF14171D),
+    this.color2 = const Color(0xFF202530),
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint1 = Paint()..color = color1;
+    final paint2 = Paint()..color = color2;
+
+    // Fill base with color1
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), paint1);
+
+    final cols = (size.width / squareSize).ceil();
+    final rows = (size.height / squareSize).ceil();
+
+    final path = Path();
+    for (int r = 0; r < rows; r++) {
+      for (int c = 0; c < cols; c++) {
+        if ((r + c) % 2 == 1) {
+          path.addRect(Rect.fromLTWH(
+            c * squareSize,
+            r * squareSize,
+            squareSize,
+            squareSize,
+          ));
+        }
+      }
+    }
+    canvas.drawPath(path, paint2);
+  }
+
+  @override
+  bool shouldRepaint(covariant CheckerboardPainter oldDelegate) =>
+      oldDelegate.squareSize != squareSize ||
+      oldDelegate.color1 != color1 ||
+      oldDelegate.color2 != color2;
 }
