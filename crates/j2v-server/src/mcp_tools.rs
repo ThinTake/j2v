@@ -122,6 +122,7 @@ pub struct WriteProjectFileParams {
     #[serde(alias = "project_id")]
     #[schemars(description = "Project ID (e.g. 'my-video').")]
     pub project_id: String,
+    #[serde(alias = "filePath", alias = "file_path")]
     #[schemars(description = "Relative path within the project workspace (e.g. 'project.json', 'templates/ui-card.json', 'scenes/s1.json', 'scripts/anim.rhai', 'assets/icon.svg').")]
     pub path: String,
     #[serde(alias = "content_text")]
@@ -140,6 +141,7 @@ pub struct ReadProjectFileParams {
     #[serde(alias = "project_id")]
     #[schemars(description = "Project ID (e.g. 'my-video').")]
     pub project_id: String,
+    #[serde(alias = "filePath", alias = "file_path")]
     #[schemars(description = "Relative path within the project workspace to read (e.g. 'project.json', 'templates/ui-card.json', 'scripts/anim.rhai').")]
     pub path: String,
 }
@@ -150,6 +152,7 @@ pub struct PatchProjectFileParams {
     #[serde(alias = "project_id")]
     #[schemars(description = "Project ID (e.g. 'my-video').")]
     pub project_id: String,
+    #[serde(alias = "filePath", alias = "file_path")]
     #[schemars(description = "Relative path within the project workspace (e.g. 'project.json', 'templates/ui-card.json', 'scripts/anim.rhai').")]
     pub path: String,
     #[schemars(description = "RFC 6902 JSON patch operations array for JSON files (e.g. [{ op: 'replace', path: '/meta/title', value: 'New Title' }]).")]
@@ -166,6 +169,7 @@ pub struct DeleteProjectFileParams {
     #[serde(alias = "project_id")]
     #[schemars(description = "Project ID (e.g. 'my-video').")]
     pub project_id: String,
+    #[serde(alias = "filePath", alias = "file_path")]
     #[schemars(description = "Relative path within the project workspace to delete.")]
     pub path: String,
 }
@@ -874,6 +878,49 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn test_file_path_parameter_aliasing() {
+        // Test ReadProjectFileParams with path, filePath, file_path
+        let json1 = serde_json::json!({ "projectId": "demo", "path": "project.json" });
+        let p1: ReadProjectFileParams = serde_json::from_value(json1).unwrap();
+        assert_eq!(p1.path, "project.json");
+
+        let json2 = serde_json::json!({ "projectId": "demo", "filePath": "scenes/s1.json" });
+        let p2: ReadProjectFileParams = serde_json::from_value(json2).unwrap();
+        assert_eq!(p2.path, "scenes/s1.json");
+
+        let json3 = serde_json::json!({ "project_id": "demo", "file_path": "scripts/anim.rhai" });
+        let p3: ReadProjectFileParams = serde_json::from_value(json3).unwrap();
+        assert_eq!(p3.path, "scripts/anim.rhai");
+
+        // Test WriteProjectFileParams
+        let json_write = serde_json::json!({
+            "projectId": "demo",
+            "filePath": "scenes/s2.json",
+            "contentText": "{}"
+        });
+        let pw: WriteProjectFileParams = serde_json::from_value(json_write).unwrap();
+        assert_eq!(pw.path, "scenes/s2.json");
+
+        // Test PatchProjectFileParams
+        let json_patch = serde_json::json!({
+            "projectId": "demo",
+            "file_path": "project.json",
+            "target": "old",
+            "replacement": "new"
+        });
+        let pp: PatchProjectFileParams = serde_json::from_value(json_patch).unwrap();
+        assert_eq!(pp.path, "project.json");
+
+        // Test DeleteProjectFileParams
+        let json_del = serde_json::json!({
+            "projectId": "demo",
+            "filePath": "templates/card.json"
+        });
+        let pd: DeleteProjectFileParams = serde_json::from_value(json_del).unwrap();
+        assert_eq!(pd.path, "templates/card.json");
     }
 }
 

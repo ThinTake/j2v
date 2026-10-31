@@ -4,7 +4,22 @@ use taffy::prelude as tf;
 use taffy::style::Overflow as TaffyOverflow;
 use taffy::geometry::Point as TaffyPoint;
 
+/// Layout context of the parent container used during style conversion
+/// to prevent cyclic flex inflation on indefinite parents.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct ParentLayoutContext {
+    pub is_flex_column: bool,
+    pub has_definite_height: bool,
+}
+
 pub fn convert_style(style: &j2v_style::Style) -> tf::Style {
+    convert_style_with_context(style, None)
+}
+
+pub fn convert_style_with_context(
+    style: &j2v_style::Style,
+    parent_ctx: Option<ParentLayoutContext>,
+) -> tf::Style {
     let mut tf_style = tf::Style::default();
 
     // 1. Display & Flex Direction
@@ -102,6 +117,22 @@ pub fn convert_style(style: &j2v_style::Style) -> tf::Style {
         width: convert_dimension(style.max_width),
         height: convert_dimension(style.max_height),
     };
+
+    // 3b. Flex column percentage height resolution:
+    // When a child declares percentage height inside a flex column whose parent basis
+    // is unconstrained or percentage-based (indefinite height), resolve/clamp the height
+    // to Auto rather than passing an indefinite Dimension::Percent to Taffy, which
+    // triggers cyclic flex inflation in Taffy's measure pass.
+    if let Some(ctx) = parent_ctx {
+        if ctx.is_flex_column && !ctx.has_definite_height {
+            if matches!(tf_style.size.height, tf::Dimension::Percent(_)) {
+                tf_style.size.height = tf::Dimension::Auto;
+            }
+            if matches!(tf_style.min_size.height, tf::Dimension::Percent(_)) {
+                tf_style.min_size.height = tf::Dimension::Auto;
+            }
+        }
+    }
     tf_style.aspect_ratio = style.aspect_ratio;
     tf_style.box_sizing = match style.box_sizing {
         Some(j2v_style::BoxSizing::BorderBox) => tf::BoxSizing::BorderBox,
@@ -716,6 +747,59 @@ mod tests {
         assert_eq!(tf_style.grid_column.end, tf::span(2));
         assert_eq!(tf_style.grid_row.start, tf::line(3));
         assert_eq!(tf_style.grid_row.end, tf::line(4));
+    }
+
+    #[test]
+    fn test_percentage_height_clamped_to_auto_on_indefinite_flex_column() {
+        let child_style = j2v_style::Style {
+            height: Some(LengthPercentageAuto::Percent(1.0)),
+            min_height: Some(LengthPercentageAuto::Percent(0.5)),
+            ..Default::default()
+        };
+
+        // Parent is a flex column with indefinite height (e.g. flex: 1 1 0%)
+        let parent_ctx = ParentLayoutContext {
+            is_flex_column: true,
+            has_definite_height: false,
+        };
+
+        let tf_style = convert_style_with_context(&child_style, Some(parent_ctx));
+        assert_eq!(tf_style.size.height, tf::Dimension::Auto);
+        assert_eq!(tf_style.min_size.height, tf::Dimension::Auto);
+    }
+
+    #[test]
+    fn test_percentage_height_preserved_on_definite_parent() {
+        let child_style = j2v_style::Style {
+            height: Some(LengthPercentageAuto::Percent(1.0)),
+            ..Default::default()
+        };
+
+        // Parent has a definite height (e.g. 1080px canvas or 500px card)
+        let parent_ctx = ParentLayoutContext {
+            is_flex_column: true,
+            has_definite_height: true,
+        };
+
+        let tf_style = convert_style_with_context(&child_style, Some(parent_ctx));
+        assert_eq!(tf_style.size.height, tf::Dimension::Percent(1.0));
+    }
+
+    #[test]
+    fn test_percentage_height_preserved_on_flex_row() {
+        let child_style = j2v_style::Style {
+            height: Some(LengthPercentageAuto::Percent(1.0)),
+            ..Default::default()
+        };
+
+        // Parent is a flex row (cross axis is vertical)
+        let parent_ctx = ParentLayoutContext {
+            is_flex_column: false,
+            has_definite_height: false,
+        };
+
+        let tf_style = convert_style_with_context(&child_style, Some(parent_ctx));
+        assert_eq!(tf_style.size.height, tf::Dimension::Percent(1.0));
     }
 }
 

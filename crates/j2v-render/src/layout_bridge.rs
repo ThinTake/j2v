@@ -3,7 +3,7 @@ use taffy::prelude as tf;
 use kurbo::{Point, Rect, Size, Vec2};
 
 
-use j2v_layout::convert_style;
+use j2v_layout::{convert_style_with_context, ParentLayoutContext};
 use j2v_timeline::types::ResolvedNode;
 use crate::fonts::FontRegistry;
 use crate::text::{create_paragraph, TextRenderParams};
@@ -387,8 +387,13 @@ fn compute_scene_layout_impl(
 
     let mut root_children = Vec::new();
 
+    let root_ctx = ParentLayoutContext {
+        is_flex_column: true,
+        has_definite_height: true,
+    };
+
     for node in scene_nodes {
-        let child_tf = build_taffy_node(&mut tree, node, &mut node_id_to_key, animated_at);
+        let child_tf = build_taffy_node(&mut tree, node, &mut node_id_to_key, animated_at, Some(root_ctx));
         root_children.push(child_tf);
     }
 
@@ -686,8 +691,9 @@ fn build_taffy_node(
     resolved: &ResolvedNode,
     id_map: &mut HashMap<tf::NodeId, String>,
     animated_at: Option<(f64, u32)>,
+    parent_ctx: Option<ParentLayoutContext>,
 ) -> tf::NodeId {
-    build_taffy_node_inner(tree, resolved, id_map, animated_at, None)
+    build_taffy_node_inner(tree, resolved, id_map, animated_at, None, parent_ctx)
 }
 
 fn build_taffy_node_inner(
@@ -696,6 +702,7 @@ fn build_taffy_node_inner(
     id_map: &mut HashMap<tf::NodeId, String>,
     animated_at: Option<(f64, u32)>,
     area_override: Option<AreaLineBounds>,
+    parent_ctx: Option<ParentLayoutContext>,
 ) -> tf::NodeId {
     let node = &resolved.node;
     let mut style = node.style.clone().unwrap_or_default();
@@ -740,7 +747,7 @@ fn build_taffy_node_inner(
         }
     }
 
-    let mut tf_style = convert_style(&style);
+    let mut tf_style = convert_style_with_context(&style, parent_ctx);
 
     if let Some(bounds) = area_override {
         tf_style.grid_column = tf::Line {
@@ -947,12 +954,36 @@ fn build_taffy_node_inner(
             ordered_children.sort_by_key(|c| effective_child_order(c, animated_at));
         }
 
+        let is_flex = matches!(
+            style.display,
+            Some(j2v_types::style::Display::Flex) | Some(j2v_types::style::Display::Block) | None
+        );
+        let is_col = match style.flex_direction {
+            Some(j2v_types::style::FlexDirection::Column) | Some(j2v_types::style::FlexDirection::ColumnReverse) => true,
+            None => matches!(style.display, Some(j2v_types::style::Display::Block)),
+            _ => false,
+        };
+        let is_flex_column = is_flex && is_col;
+
+        let has_definite_height = match style.height {
+            Some(j2v_types::values::LengthPercentageAuto::Points(p)) if p >= 0.0 => true,
+            Some(j2v_types::values::LengthPercentageAuto::Percent(_)) => {
+                parent_ctx.map(|ctx| ctx.has_definite_height).unwrap_or(false)
+            }
+            _ => false,
+        };
+
+        let child_parent_ctx = Some(ParentLayoutContext {
+            is_flex_column,
+            has_definite_height,
+        });
+
         let mut child_ids = Vec::with_capacity(ordered_children.len());
         for c in ordered_children {
             let child_area = c.node.style.as_ref().and_then(|s| s.grid_area.as_deref())
                 .or_else(|| c.node.style.as_ref().and_then(|s| s.grid_column.as_deref()));
             let child_override = child_area.and_then(|name| area_map.as_ref().and_then(|m| m.get(name).copied()));
-            let child_id = build_taffy_node_inner(tree, c, id_map, animated_at, child_override);
+            let child_id = build_taffy_node_inner(tree, c, id_map, animated_at, child_override, child_parent_ctx);
             child_ids.push(child_id);
         }
         tree.new_with_children(tf_style, &child_ids).unwrap()
@@ -1004,5 +1035,78 @@ fn flatten_taffy_bounds(
                 flatten_taffy_bounds(tree, child, abs_origin, id_map, rel_bounds, abs_bounds);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use j2v_types::style::Style;
+    use j2v_types::values::LengthPercentageAuto;
+
+    #[test]
+    fn test_flex_cyclic_inflation_avoided() {
+        let font_reg = FontRegistry::new();
+
+        // Intermediate column with flex: 1 1 0% and no definite height
+        let mut inter_style = Style::default();
+        inter_style.flex = Some(serde_json::Value::String("1 1 0%".to_string()));
+        inter_style.flex_direction = Some(j2v_types::style::FlexDirection::Column);
+
+        // Child with height: 100%
+        let mut child_style = Style::default();
+        child_style.height = Some(LengthPercentageAuto::Percent(1.0));
+        child_style.flex_direction = Some(j2v_types::style::FlexDirection::Column);
+
+        // Grandchild with fixed size 300x400
+        let mut grand_style = Style::default();
+        grand_style.width = Some(LengthPercentageAuto::Points(300.0));
+        grand_style.height = Some(LengthPercentageAuto::Points(400.0));
+
+        let grandchild = ResolvedNode {
+            id: Some("grandchild".to_string()),
+            tag: "div".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node: j2v_types::Node {
+                tag: "div".to_string(),
+                id: Some("grandchild".to_string()),
+                style: Some(grand_style),
+                ..Default::default()
+            },
+            children: Vec::new(),
+        };
+
+        let child = ResolvedNode {
+            id: Some("child".to_string()),
+            tag: "div".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node: j2v_types::Node {
+                tag: "div".to_string(),
+                id: Some("child".to_string()),
+                style: Some(child_style),
+                ..Default::default()
+            },
+            children: vec![grandchild],
+        };
+
+        let inter_node = ResolvedNode {
+            id: Some("inter".to_string()),
+            tag: "div".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node: j2v_types::Node {
+                tag: "div".to_string(),
+                id: Some("inter".to_string()),
+                style: Some(inter_style),
+                ..Default::default()
+            },
+            children: vec![child],
+        };
+
+        let layout = compute_scene_layout(&[&inter_node], 1920.0, 1080.0, &font_reg);
+        let child_bounds = layout.abs_node_bounds.get("child").expect("child should be laid out");
+        assert!(child_bounds.height() <= 1080.0, "Child height inflated: {}", child_bounds.height());
     }
 }
