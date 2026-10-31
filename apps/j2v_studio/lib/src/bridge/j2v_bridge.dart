@@ -50,6 +50,14 @@ typedef _J2vSessionAudioGetVolumeDart = double Function(Pointer<Void>);
 typedef _J2vSessionAudioHasAudioC = Int32 Function(Pointer<Void>);
 typedef _J2vSessionAudioHasAudioDart = int Function(Pointer<Void>);
 
+typedef _J2vSessionSetRenderScaleC = Int32 Function(Pointer<Void>, Float);
+typedef _J2vSessionSetRenderScaleDart = int Function(Pointer<Void>, double);
+
+typedef _J2vSessionGetRenderDimensionsC = Int32 Function(
+    Pointer<Void>, Pointer<Uint32>, Pointer<Uint32>);
+typedef _J2vSessionGetRenderDimensionsDart = int Function(
+    Pointer<Void>, Pointer<Uint32>, Pointer<Uint32>);
+
 class SceneMetadata {
   final String id;
   final int index;
@@ -228,14 +236,32 @@ class J2vSession {
       dylib.lookupFunction<_J2vSessionAudioHasAudioC,
           _J2vSessionAudioHasAudioDart>('j2v_session_audio_has_audio');
 
+  static _J2vSessionSetRenderScaleDart get _setRenderScaleFn =>
+      dylib.lookupFunction<_J2vSessionSetRenderScaleC,
+          _J2vSessionSetRenderScaleDart>('j2v_session_set_render_scale');
+
+  static _J2vSessionGetRenderDimensionsDart get _getRenderDimensionsFn =>
+      dylib.lookupFunction<_J2vSessionGetRenderDimensionsC,
+          _J2vSessionGetRenderDimensionsDart>(
+          'j2v_session_get_render_dimensions');
+
   final Pointer<Void> _handle;
   final ProjectMetadata metadata;
   Pointer<Uint8>? _pixelBuffer;
   int _bufferSize = 0;
+  int _renderWidth = 0;
+  int _renderHeight = 0;
+  double _renderScale = 1.0;
   final Pointer<Double> _renderMsPtr = calloc<Double>();
 
+  int get renderWidth => _renderWidth;
+  int get renderHeight => _renderHeight;
+  double get renderScale => _renderScale;
+
   J2vSession._(this._handle, this.metadata) {
-    _bufferSize = metadata.width * metadata.height * 4;
+    _renderWidth = metadata.width;
+    _renderHeight = metadata.height;
+    _bufferSize = _renderWidth * _renderHeight * 4;
     _pixelBuffer = calloc<Uint8>(_bufferSize);
   }
 
@@ -311,8 +337,8 @@ class J2vSession {
     final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
     final descriptor = ui.ImageDescriptor.raw(
       buffer,
-      width: metadata.width,
-      height: metadata.height,
+      width: _renderWidth,
+      height: _renderHeight,
       pixelFormat: ui.PixelFormat.rgba8888,
     );
     final codec = await descriptor.instantiateCodec();
@@ -322,6 +348,30 @@ class J2vSession {
     codec.dispose();
 
     return (image: frame.image, renderMs: renderMs);
+  }
+
+  void setRenderScale(double scale) {
+    _setRenderScaleFn(_handle, scale);
+    _renderScale = scale;
+    final wPtr = calloc<Uint32>();
+    final hPtr = calloc<Uint32>();
+    try {
+      _getRenderDimensionsFn(_handle, wPtr, hPtr);
+      _renderWidth = wPtr.value;
+      _renderHeight = hPtr.value;
+    } finally {
+      calloc.free(wPtr);
+      calloc.free(hPtr);
+    }
+
+    final newSize = _renderWidth * _renderHeight * 4;
+    if (_bufferSize != newSize) {
+      if (_pixelBuffer != null) {
+        calloc.free(_pixelBuffer!);
+      }
+      _bufferSize = newSize;
+      _pixelBuffer = calloc<Uint8>(_bufferSize);
+    }
   }
 
   void audioPlay(double startTime) {

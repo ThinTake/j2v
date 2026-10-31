@@ -48,6 +48,41 @@ pub unsafe extern "C" fn j2v_session_get_dimensions(
 }
 
 #[no_mangle]
+pub unsafe extern "C" fn j2v_session_set_render_scale(session_ptr: *mut EditorSession, scale: f32) -> i32 {
+    if session_ptr.is_null() {
+        return -1;
+    }
+    let session = &mut *session_ptr;
+    session.set_render_scale(scale);
+    0
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_get_render_scale(session_ptr: *mut EditorSession) -> f32 {
+    if session_ptr.is_null() {
+        return 1.0;
+    }
+    let session = &*session_ptr;
+    session.get_render_scale()
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_get_render_dimensions(
+    session_ptr: *mut EditorSession,
+    out_w: *mut u32,
+    out_h: *mut u32,
+) -> i32 {
+    if session_ptr.is_null() || out_w.is_null() || out_h.is_null() {
+        return -1;
+    }
+    let session = &*session_ptr;
+    let (w, h) = session.get_render_dimensions();
+    *out_w = w;
+    *out_h = h;
+    0
+}
+
+#[no_mangle]
 pub unsafe extern "C" fn j2v_session_get_metadata_json(
     session_ptr: *mut EditorSession,
 ) -> *mut c_char {

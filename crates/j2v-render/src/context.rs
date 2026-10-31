@@ -11,6 +11,7 @@ pub struct RenderContext {
     pub height: i32,
     scratch_a: Option<Surface>,
     scratch_b: Option<Surface>,
+    scaled_surface: Option<(i32, i32, Surface)>,
     pub layout_cache: crate::layout_bridge::SceneLayoutCache,
     pub paragraph_cache: crate::text::ParagraphCache,
     /// Pre-shaded static backgrounds (gradients), reused across frames.
@@ -29,6 +30,7 @@ impl RenderContext {
             height,
             scratch_a: None,
             scratch_b: None,
+            scaled_surface: None,
             layout_cache: crate::layout_bridge::SceneLayoutCache::new(),
             paragraph_cache: crate::text::ParagraphCache::new(),
             background_cache: crate::background::BackgroundCache::new(),
@@ -78,6 +80,69 @@ impl RenderContext {
         let success = self.surface.read_pixels(&info, buffer, row_bytes, (0, 0));
         if !success {
             return Err("Failed to read premultiplied pixels from Skia surface".to_string());
+        }
+        Ok(())
+    }
+
+    /// Extracts pixels in premultiplied format at a specified target resolution.
+    /// If target resolution matches surface resolution, reads directly.
+    /// If downscaling, samples onto a cached scaled surface with high-performance linear filtering.
+    pub fn extract_pixels_premul_scaled(
+        &mut self,
+        buffer: &mut [u8],
+        target_w: i32,
+        target_h: i32,
+    ) -> Result<(), String> {
+        if target_w == self.width && target_h == self.height {
+            return self.extract_pixels_premul(buffer);
+        }
+
+        let needed_bytes = (target_w * target_h * 4) as usize;
+        if buffer.len() < needed_bytes {
+            return Err(format!(
+                "Scaled buffer too small: expected {} bytes, got {}",
+                needed_bytes,
+                buffer.len()
+            ));
+        }
+
+        let needs_realloc = match &self.scaled_surface {
+            Some((w, h, _)) => *w != target_w || *h != target_h,
+            None => true,
+        };
+        if needs_realloc {
+            let surf = surfaces::raster_n32_premul((target_w, target_h))
+                .ok_or_else(|| "Failed to allocate scaled raster surface".to_string())?;
+            self.scaled_surface = Some((target_w, target_h, surf));
+        }
+
+        let (_, _, ref mut scaled_surf) = self.scaled_surface.as_mut().unwrap();
+        let snap = self.surface.image_snapshot();
+        scaled_surf.canvas().clear(skia_safe::Color::TRANSPARENT);
+
+        let paint = skia_safe::Paint::default();
+        let sampling = skia_safe::SamplingOptions::new(
+            skia_safe::FilterMode::Linear,
+            skia_safe::MipmapMode::None,
+        );
+        scaled_surf.canvas().draw_image_rect_with_sampling_options(
+            &snap,
+            None,
+            skia_safe::Rect::from_wh(target_w as f32, target_h as f32),
+            sampling,
+            &paint,
+        );
+
+        let info = ImageInfo::new(
+            (target_w, target_h),
+            skia_safe::ColorType::RGBA8888,
+            skia_safe::AlphaType::Premul,
+            None,
+        );
+        let row_bytes = (target_w * 4) as usize;
+        let success = scaled_surf.read_pixels(&info, &mut buffer[..needed_bytes], row_bytes, (0, 0));
+        if !success {
+            return Err("Failed to read scaled premultiplied pixels from Skia surface".to_string());
         }
         Ok(())
     }

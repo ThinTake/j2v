@@ -41,6 +41,47 @@ fn test_session_render_frame() {
 }
 
 #[test]
+fn test_render_scale_preview() {
+    let demo_path = Path::new("../../examples/text-showcase-test.json");
+    if !demo_path.exists() {
+        return;
+    }
+
+    let mut session = EditorSession::open(demo_path).expect("Failed to open session");
+    assert_eq!(session.get_render_scale(), 1.0);
+    let (orig_w, orig_h) = session.get_render_dimensions();
+    assert_eq!(orig_w, session.resolved.width);
+    assert_eq!(orig_h, session.resolved.height);
+
+    // Switch to Half (0.5) quality
+    session.set_render_scale(0.5);
+    assert_eq!(session.get_render_scale(), 0.5);
+    let (half_w, half_h) = session.get_render_dimensions();
+    assert_eq!(half_w, orig_w / 2);
+    assert_eq!(half_h, orig_h / 2);
+
+    let half_buffer_len = (half_w * half_h * 4) as usize;
+    let mut half_buffer = vec![0u8; half_buffer_len];
+    let half_ms = session
+        .render_frame_rgba(0.5, &mut half_buffer)
+        .expect("Render half frame failed");
+    println!("Half frame rendered in {:.2}ms", half_ms);
+    assert!(half_buffer.iter().any(|&b| b != 0), "Half-res frame should have pixels");
+
+    // Switch to Quarter (0.25) quality
+    session.set_render_scale(0.25);
+    let (q_w, q_h) = session.get_render_dimensions();
+    assert_eq!(q_w, orig_w / 4);
+    assert_eq!(q_h, orig_h / 4);
+    let mut q_buffer = vec![0u8; (q_w * q_h * 4) as usize];
+    let q_ms = session
+        .render_frame_rgba(0.5, &mut q_buffer)
+        .expect("Render quarter frame failed");
+    println!("Quarter frame rendered in {:.2}ms", q_ms);
+    assert!(q_buffer.iter().any(|&b| b != 0), "Quarter-res frame should have pixels");
+}
+
+#[test]
 fn test_transparent_project_alpha() {
     let demo_path = Path::new("../../examples/transparent-subscribe-overlay.json");
     if !demo_path.exists() {

@@ -60,6 +60,7 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
   double _preMuteVolume = 1.0;
   bool _isMuted = false;
   bool _showCheckerboard = true;
+  double _previewQuality = 1.0;
 
   final TransformationController _transformController =
       TransformationController();
@@ -102,6 +103,7 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
 
       final newSession = J2vSession.open(path);
       newSession.audioSetVolume(_isMuted ? 0.0 : _volume);
+      newSession.setRenderScale(_previewQuality);
       _session?.dispose();
       _currentFrameImage?.dispose();
 
@@ -133,6 +135,15 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
     final matrix = Matrix4.identity()
       ..scaleByDouble(scale, scale, 1.0, 1.0);
     _transformController.value = matrix;
+  }
+
+  void _setPreviewQuality(double scale) {
+    if (_session == null) return;
+    setState(() {
+      _previewQuality = scale;
+    });
+    _session!.setRenderScale(scale);
+    _seekAndRender(_currentTime, syncAudio: false);
   }
 
   Future<void> _seekAndRender(double targetTime, {bool syncAudio = false}) async {
@@ -345,12 +356,71 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
                         border: Border.all(color: const Color(0xFF303644)),
                       ),
                       child: Text(
-                        '${meta.width} × ${meta.height}  @  ${meta.fps.toInt()} FPS',
+                        _previewQuality == 1.0
+                            ? '${meta.width} × ${meta.height}  @  ${meta.fps.toInt()} FPS'
+                            : '${meta.width} × ${meta.height}  @  ${meta.fps.toInt()} FPS (${_session?.renderWidth}×${_session?.renderHeight})',
                         style: const TextStyle(
                           fontFamily: 'monospace',
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: Color(0xFF00E5FF),
+                        ),
+                      ),
+                    ),
+
+                  const SizedBox(width: 8),
+
+                  // Preview Quality Selector
+                  if (meta != null)
+                    PopupMenuButton<double>(
+                      tooltip: 'Preview Quality (Playback Resolution)',
+                      color: const Color(0xFF222731),
+                      onSelected: _setPreviewQuality,
+                      itemBuilder: (context) => [
+                        const PopupMenuItem(
+                          value: 1.0,
+                          child: Text('Full Quality (100% Native)'),
+                        ),
+                        const PopupMenuItem(
+                          value: 0.5,
+                          child: Text('Half Quality (50% Low Resource)'),
+                        ),
+                        const PopupMenuItem(
+                          value: 0.25,
+                          child: Text('Quarter Quality (25% Fastest Draft)'),
+                        ),
+                      ],
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1E222A),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: const Color(0xFF303644)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.tune_rounded,
+                                size: 14, color: Color(0xFF00E5FF)),
+                            const SizedBox(width: 5),
+                            Text(
+                              _previewQuality == 1.0
+                                  ? 'Full'
+                                  : _previewQuality == 0.5
+                                      ? 'Half (½)'
+                                      : 'Quarter (¼)',
+                              style: const TextStyle(
+                                fontFamily: 'monospace',
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFFBAC0CD),
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            const Icon(Icons.arrow_drop_down,
+                                size: 16, color: Color(0xFF7F8796)),
+                          ],
                         ),
                       ),
                     ),

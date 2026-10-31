@@ -55,6 +55,7 @@ pub struct EditorSession {
     pub math_cache: MathCache,
     pub render_context: RenderContext,
     pub audio_player: AudioPlayer,
+    pub render_scale: f32,
     pub current_time: f64,
 }
 
@@ -123,6 +124,7 @@ impl EditorSession {
             math_cache,
             render_context,
             audio_player,
+            render_scale: 1.0,
             current_time: 0.0,
         })
     }
@@ -187,8 +189,23 @@ impl EditorSession {
         }
     }
 
+    pub fn set_render_scale(&mut self, scale: f32) {
+        self.render_scale = scale.clamp(0.1, 1.0);
+    }
+
+    pub fn get_render_scale(&self) -> f32 {
+        self.render_scale
+    }
+
+    pub fn get_render_dimensions(&self) -> (u32, u32) {
+        let w = ((self.resolved.width as f32 * self.render_scale).round() as u32).max(1);
+        let h = ((self.resolved.height as f32 * self.render_scale).round() as u32).max(1);
+        (w, h)
+    }
+
     pub fn render_frame_rgba(&mut self, time: f64, buffer: &mut [u8]) -> Result<f64, String> {
-        let target_len = (self.resolved.width * self.resolved.height * 4) as usize;
+        let (target_w, target_h) = self.get_render_dimensions();
+        let target_len = (target_w * target_h * 4) as usize;
         if buffer.len() < target_len {
             return Err(format!(
                 "Buffer too small: expected {} bytes, got {}",
@@ -216,7 +233,7 @@ impl EditorSession {
         );
 
         self.render_context
-            .extract_pixels_premul(&mut buffer[..target_len])
+            .extract_pixels_premul_scaled(&mut buffer[..target_len], target_w as i32, target_h as i32)
             .map_err(|e| format!("Pixel extraction failed: {}", e))?;
 
         let elapsed_ms = start.elapsed().as_secs_f64() * 1000.0;
