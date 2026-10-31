@@ -16,6 +16,8 @@ mod winmm {
             uReturnLength: u32,
             hwndCallback: usize,
         ) -> u32;
+
+        fn waveOutSetVolume(hwo: *mut std::ffi::c_void, dwVolume: u32) -> u32;
     }
 
     pub fn send_command(cmd: &str) -> Result<String, u32> {
@@ -32,6 +34,17 @@ mod winmm {
         } else {
             Err(code)
         }
+    }
+
+    pub fn set_wave_volume(volume: f32) -> Result<(), u32> {
+        let clamped = volume.clamp(0.0, 1.0);
+        let vol16 = (clamped * 65535.0).round() as u32;
+        let dw_volume = vol16 | (vol16 << 16);
+        unsafe {
+            let _ = waveOutSetVolume(std::ptr::null_mut(), dw_volume);
+            let _ = waveOutSetVolume((u32::MAX as usize) as *mut _, dw_volume);
+        }
+        Ok(())
     }
 }
 
@@ -107,10 +120,7 @@ impl AudioPlayer {
                                 "set {} time format milliseconds",
                                 player.alias
                             ));
-                            let _ = winmm::send_command(&format!(
-                                "setaudio {} volume to 1000",
-                                player.alias
-                            ));
+                            let _ = winmm::set_wave_volume(player.volume);
                             player.mix_wav = Some(tmp);
                         } else {
                             let _ = std::fs::remove_file(&tmp);
@@ -175,8 +185,7 @@ impl AudioPlayer {
         }
         #[cfg(windows)]
         {
-            let mci_vol = (self.volume * 1000.0).round() as u32;
-            let _ = winmm::send_command(&format!("setaudio {} volume to {}", self.alias, mci_vol));
+            let _ = winmm::set_wave_volume(self.volume);
         }
     }
 

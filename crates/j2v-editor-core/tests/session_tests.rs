@@ -96,6 +96,9 @@ fn test_audio_player_playback() {
 
     let mut session = EditorSession::open(demo_path).expect("Failed to open narrator demo");
     assert!(session.audio_has_audio(), "Session should have audio");
+    println!("Initial volume: {}", session.audio_get_volume());
+    session.audio_set_volume(0.5);
+    println!("Volume after set: {}", session.audio_get_volume());
     session.audio_play(0.0);
     session.audio_seek(1.0);
     session.audio_pause();

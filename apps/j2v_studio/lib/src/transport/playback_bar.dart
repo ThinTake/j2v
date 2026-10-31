@@ -259,7 +259,7 @@ class PlaybackBar extends StatelessWidget {
                         onPressed: onToggleMute,
                       ),
                       SizedBox(
-                        width: 72,
+                        width: 84,
                         child: SliderTheme(
                           data: SliderTheme.of(context).copyWith(
                             trackHeight: 3,
@@ -283,9 +283,9 @@ class PlaybackBar extends StatelessWidget {
 
                       // Diagnostics Badge: Strict Fixed Width to Prevent Jitter
                       Container(
-                        width: 124,
+                        width: 136,
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
+                            horizontal: 6, vertical: 3),
                         decoration: BoxDecoration(
                           color: const Color(0xFF1E222A),
                           borderRadius: BorderRadius.circular(4),
@@ -310,7 +310,7 @@ class PlaybackBar extends StatelessWidget {
                               ),
                             ),
                             SizedBox(
-                              width: 50,
+                              width: 52,
                               child: Text(
                                 '${renderMs.toStringAsFixed(1)}ms',
                                 textAlign: TextAlign.right,

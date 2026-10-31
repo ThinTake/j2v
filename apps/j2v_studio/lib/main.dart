@@ -57,6 +57,7 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
   int _currentFrameNumber = 0;
   bool _isRenderingFrame = false;
   double _volume = 1.0;
+  double _preMuteVolume = 1.0;
   bool _isMuted = false;
   bool _showCheckerboard = true;
 
@@ -420,14 +421,26 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
                 },
                 onVolumeChanged: (vol) {
                   setState(() {
-                    _volume = vol;
-                    _isMuted = vol == 0.0;
+                    _volume = vol.clamp(0.0, 1.0);
+                    if (_volume > 0.0) {
+                      _isMuted = false;
+                      _preMuteVolume = _volume;
+                    } else {
+                      _isMuted = true;
+                    }
                   });
-                  _session?.audioSetVolume(vol);
+                  _session?.audioSetVolume(_isMuted ? 0.0 : _volume);
                 },
                 onToggleMute: () {
                   setState(() {
-                    _isMuted = !_isMuted;
+                    if (_isMuted) {
+                      _isMuted = false;
+                      _volume = _preMuteVolume > 0.0 ? _preMuteVolume : 1.0;
+                    } else {
+                      _preMuteVolume = _volume > 0.0 ? _volume : 1.0;
+                      _isMuted = true;
+                      _volume = 0.0;
+                    }
                   });
                   _session?.audioSetVolume(_isMuted ? 0.0 : _volume);
                 },
