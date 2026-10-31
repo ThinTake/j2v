@@ -218,6 +218,9 @@ Once validated and visually audited:
    - Body copy: $\ge 28\text{px}$.
    - Card captions & table cells: `22–26px`.
    - Max 3 font sizes per scene.
+8. **Displaying Code Snippets (`raw: true`)**:
+   - When displaying J2V templates, Rhai hooks, or reactive code containing `{{ ... }}` or `={{ ... }}` inside `<rich-code>`, `<code>`, or `<terminal>`, set `"attrs": { "raw": true }` (or `"raw": true` at node root).
+   - This instructs the template engine to treat the code content as literal verbatim text, avoiding accidental Rhai template expansion errors.
 
 ---
 

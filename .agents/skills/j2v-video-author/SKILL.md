@@ -63,6 +63,7 @@ Describe the video as JSON (scenes, nodes, styles — like HTML/CSS) and J2V ren
   - Place `<cursor>` and `<callout>` at `scene.nodes[]` root (never nested inside a child card!). `<callout>` `x, y, labelX, labelY` are always in global `1920x1080` screen pixels — keep `y >= 350` and `labelY >= 290` so bubbles never collide with top scene headers.
   - Inside inline `<svg>` `content` strings, write literal `#hex` colors (`${var}` does not expand inside SVG markup) and `stroke-width >= 3`.
   - With `${var}` border colors, use longhands (`borderWidth`, `borderStyle`, `borderColor`), never `"border": "2px solid ${border}"`.
+  - On `<rich-code>`, `<code>`, or `<terminal>`, when displaying code containing `{{ ... }}` or `={{ ... }}` templates, set `"attrs": { "raw": true }` (or `"raw": true` at node root) so the template engine preserves the content as literal text without Rhai evaluation.
 - **BANNED**: Defaulting to dark-blue/purple (`#090d16`/`#38bdf8`/`#818cf8`) + `pattern:grid` across genres, text-only scenes without an `<img/>`/`<svg/>`/`<chart/>`/`<compare/>`/`<math/>` visual centerpiece, AI-generated images in news/real-world videos, >28% dead voids, 2-line wrapped pill badges, `@keyframes` / `transition:` CSS.
 
 ## Modular Scenes Architecture for Multi-Scene Videos ($ref)

@@ -569,10 +569,21 @@ impl<'a> Expander<'a> {
     ) -> TemplateResult<()> {
         match node {
             Value::Object(map) => {
+                let is_raw = map.get("raw").and_then(|v| v.as_bool()).unwrap_or(false)
+                    || map.get("unprocessed").and_then(|v| v.as_bool()).unwrap_or(false)
+                    || map.get("attrs").and_then(|a| a.as_object()).and_then(|o| {
+                        o.get("raw").and_then(|v| v.as_bool())
+                            .or_else(|| o.get("unprocessed").and_then(|v| v.as_bool()))
+                    }).unwrap_or(false);
+
                 for (key, child) in map.iter_mut() {
                     // Children get splice semantics from the caller; hooks
                     // and hoisted frame sources are never interpolated.
                     if key == "children" || key == "onFrame" || key == "frameExprs" {
+                        continue;
+                    }
+                    if is_raw && (key == "content" || key == "attrs") {
+                        unescape_raw_value(child);
                         continue;
                     }
                     self.interpolate_field(child, scope, frag, at, Some(key))?;
@@ -762,6 +773,15 @@ impl<'a> Expander<'a> {
             Some(o) => o,
             None => return Ok(()),
         };
+        let is_raw = obj.get("raw").and_then(|v| v.as_bool()).unwrap_or(false)
+            || obj.get("unprocessed").and_then(|v| v.as_bool()).unwrap_or(false)
+            || obj.get("attrs").and_then(|a| a.as_object()).and_then(|o| {
+                o.get("raw").and_then(|v| v.as_bool())
+                    .or_else(|| o.get("unprocessed").and_then(|v| v.as_bool()))
+            }).unwrap_or(false);
+        if is_raw {
+            return Ok(());
+        }
         if let Some(hook) = obj.get("onFrame").and_then(|v| v.as_str()) {
             compile_script(self.engine, hook, "<onFrame>", at).map(|_| ())?;
         }
@@ -1173,6 +1193,29 @@ fn unescape_braces(t: &str) -> String {
         t.replace("\\{{", "{{")
     } else {
         t.to_string()
+    }
+}
+
+/// Recursively unescapes `\{{` -> `{{` inside raw / unprocessed nodes
+/// without evaluating any `{{ ... }}` expressions.
+fn unescape_raw_value(val: &mut Value) {
+    match val {
+        Value::String(s) => {
+            if s.contains("\\{{") {
+                *s = s.replace("\\{{", "{{");
+            }
+        }
+        Value::Array(arr) => {
+            for item in arr {
+                unescape_raw_value(item);
+            }
+        }
+        Value::Object(map) => {
+            for v in map.values_mut() {
+                unescape_raw_value(v);
+            }
+        }
+        _ => {}
     }
 }
 

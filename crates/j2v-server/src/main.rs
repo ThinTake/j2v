@@ -111,12 +111,12 @@ fn resolve_j2v_binary(custom: Option<PathBuf>) -> PathBuf {
     // 3. Local workspace target folders
     let local_release = PathBuf::from("target/release").join(exe_name);
     if local_release.exists() {
-        return local_release;
+        return crate::queue::to_absolute_path(local_release);
     }
 
     let local_debug = PathBuf::from("target/debug").join(exe_name);
     if local_debug.exists() {
-        return local_debug;
+        return crate::queue::to_absolute_path(local_debug);
     }
 
     // 4. Default to binary name on PATH

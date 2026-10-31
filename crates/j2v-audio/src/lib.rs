@@ -11,6 +11,7 @@ pub use align::{
     ensure_word_timings, inject_cached_words, AlignError, AlignOverrides,
     AlignReport, EffectiveAlignConfig, HttpAligner, RawWord, WordsSidecar,
 };
+pub use j2v_types::AlignMode;
 pub use tts::{
     load_dotenv_cwd, load_dotenv_dir, read_wav_duration, read_wav_file_duration,
     RoutedTtsService, SarvamTtsProvider, SupertonicTtsProvider, TtsCache, TtsError, TtsLanguage,

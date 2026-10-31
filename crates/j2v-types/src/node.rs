@@ -132,6 +132,10 @@ pub struct Node {
     // Content and attributes
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub content: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub raw: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unprocessed: Option<bool>,
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub attrs: HashMap<String, serde_json::Value>,
     #[serde(

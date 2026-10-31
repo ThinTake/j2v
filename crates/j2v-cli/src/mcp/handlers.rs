@@ -127,8 +127,13 @@ pub fn resolve_project_input(
 
     // Warm-TTS-cache injection & word timing alignment
     let align = j2v_audio::AlignOverrides::from_env();
-    j2v_audio::TtsManager::with_config(&parsed_project, &base_dir, align.config_path.as_deref())
-        .inject_cached_durations(&mut parsed_project);
+    let tts = j2v_audio::TtsManager::with_config(&parsed_project, &base_dir, align.config_path.as_deref());
+    tts.inject_cached_durations(&mut parsed_project);
+    if j2v_timeline::project_uses_word_refs(&parsed_project)
+        || align.mode.as_deref() == Some("forced")
+    {
+        let _ = tts.synthesize_project(&mut parsed_project);
+    }
     if let Err(e) = j2v_audio::ensure_word_timings(&mut parsed_project, &base_dir, &align) {
         return Err(format!("Word-timing alignment error: {}", e));
     }

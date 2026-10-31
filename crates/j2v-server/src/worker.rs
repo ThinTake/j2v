@@ -45,7 +45,7 @@ async fn run_render_job(queue: JobQueue, job_id: String) {
     queue.active_renders.fetch_add(1, Ordering::SeqCst);
 
     // Update job to Rendering
-    let (job_dir, project_file, output_file, params, output_filename) = {
+    let (job_dir, output_file, params, output_filename) = {
         let mut jobs = queue.jobs.write().await;
         let Some(job) = jobs.get_mut(&job_id) else {
             queue.active_renders.fetch_sub(1, Ordering::SeqCst);
@@ -61,11 +61,11 @@ async fn run_render_job(queue: JobQueue, job_id: String) {
         job.started_at = Some(Utc::now());
         job.progress = 0.05; // 5% starting progress
 
-        let job_dir = queue.artifacts_dir.join(&job_id);
-        let project_file = job_dir.join("project.json");
+        let job_dir = crate::queue::to_absolute_path(queue.artifacts_dir.join(&job_id));
+        std::fs::create_dir_all(&job_dir).ok();
         let output_file = job_dir.join(&job.output_filename);
 
-        (job_dir, project_file, output_file, job.params.clone(), job.output_filename.clone())
+        (job_dir, output_file, job.params.clone(), job.output_filename.clone())
     };
 
     // Setup cancellation channel
@@ -77,13 +77,13 @@ async fn run_render_job(queue: JobQueue, job_id: String) {
 
     info!("Starting render worker for job '{}' -> {}", job_id, output_filename);
 
-    // Build j2v command
+    // Build j2v command inside the isolated job artifact directory
     let mut cmd = Command::new(&queue.j2v_binary);
     cmd.current_dir(&job_dir);
     cmd.arg("render")
-        .arg(&project_file)
+        .arg("project.json")
         .arg("-o")
-        .arg(&output_file)
+        .arg(&output_filename)
         .arg("--json");
 
     if let Some(fps) = params.fps {

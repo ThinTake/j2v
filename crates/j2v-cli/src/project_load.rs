@@ -374,7 +374,13 @@ pub fn load_and_resolve_with_align(
     // with `render`. Cache misses keep estimate-based timing; no synthesis
     // ever runs here.
     let base_dir = path.parent().unwrap_or_else(|| Path::new("."));
-    TtsManager::with_config(&project, base_dir, align.config_path.as_deref()).inject_cached_durations(&mut project);
+    let tts = TtsManager::with_config(&project, base_dir, align.config_path.as_deref());
+    tts.inject_cached_durations(&mut project);
+    if j2v_timeline::project_uses_word_refs(&project)
+        || align.mode.as_deref() == Some("forced")
+    {
+        let _ = tts.synthesize_project(&mut project);
+    }
 
     // Word-timing alignment (sidecar cache first; calls aligner if enabled and online):
     // a no-op scan when no `@word:` refs exist.

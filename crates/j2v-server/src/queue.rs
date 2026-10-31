@@ -28,6 +28,15 @@ pub struct JobQueue {
     pub j2v_binary: PathBuf,
 }
 
+pub fn to_absolute_path(p: impl AsRef<Path>) -> PathBuf {
+    let p = p.as_ref();
+    if p.is_absolute() {
+        p.to_path_buf()
+    } else {
+        std::env::current_dir().map(|cwd| cwd.join(p)).unwrap_or_else(|_| p.to_path_buf())
+    }
+}
+
 impl JobQueue {
     pub fn new(
         artifacts_dir: impl AsRef<Path>,
@@ -38,14 +47,16 @@ impl JobQueue {
         notify_tx: tokio::sync::mpsc::Sender<()>,
         j2v_binary: PathBuf,
     ) -> Self {
-        let artifacts_path = artifacts_dir.as_ref().to_path_buf();
+        let artifacts_path = to_absolute_path(artifacts_dir);
         std::fs::create_dir_all(&artifacts_path).ok();
 
-        let assets_path = assets_dir.as_ref().to_path_buf();
+        let assets_path = to_absolute_path(assets_dir);
         std::fs::create_dir_all(&assets_path).ok();
 
-        let projects_path = projects_dir.as_ref().to_path_buf();
+        let projects_path = to_absolute_path(projects_dir);
         std::fs::create_dir_all(&projects_path).ok();
+
+        let j2v_bin = to_absolute_path(j2v_binary);
 
         Self {
             jobs: Arc::new(RwLock::new(HashMap::new())),
@@ -60,7 +71,7 @@ impl JobQueue {
             start_time: Instant::now(),
             auth: Arc::new(auth),
             notify_tx,
-            j2v_binary,
+            j2v_binary: j2v_bin,
         }
     }
 
@@ -334,4 +345,66 @@ fn copy_dir_all(src: &Path, dst: &Path) -> std::io::Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn test_to_absolute_path() {
+        let rel = Path::new(".j2v/artifacts");
+        let abs = to_absolute_path(rel);
+        assert!(abs.is_absolute());
+        assert!(abs.ends_with("artifacts"));
+    }
+
+    #[tokio::test]
+    async fn test_submit_job_absolute_artifacts() {
+        let temp_dir = std::path::PathBuf::from(".j2v/test_queue_temp").join(Uuid::new_v4().to_string());
+        std::fs::create_dir_all(&temp_dir).unwrap();
+
+        let artifacts = temp_dir.join("artifacts");
+        let assets = temp_dir.join("assets");
+        let projects = temp_dir.join("projects");
+
+        let (notify_tx, _notify_rx) = tokio::sync::mpsc::channel(10);
+        let queue = JobQueue::new(
+            &artifacts,
+            &assets,
+            &projects,
+            2,
+            AuthConfig::new(None, None),
+            notify_tx,
+            PathBuf::from("j2v"),
+        );
+
+        assert!(queue.artifacts_dir.is_absolute());
+        assert!(queue.artifacts_dir.exists());
+
+        let submit_res = queue
+            .submit_job(SubmitJobRequest {
+                project_id: None,
+                project: Some(json!({
+                    "version": "1.0",
+                    "meta": { "title": "Absolute Path Test", "width": 640, "height": 360, "fps": 30 },
+                    "scenes": [{ "id": "s1", "duration": "1s", "nodes": [] }]
+                })),
+                project_path: None,
+                params: Default::default(),
+            })
+            .await
+            .expect("job should submit successfully");
+
+        let job_dir = queue.artifacts_dir.join(&submit_res.job_id);
+        assert!(job_dir.exists());
+        let project_json = job_dir.join("project.json");
+        assert!(project_json.exists());
+
+        let content = std::fs::read_to_string(&project_json).unwrap();
+        assert!(content.contains("Absolute Path Test"));
+
+        let _ = std::fs::remove_dir_all(&temp_dir);
+    }
 }

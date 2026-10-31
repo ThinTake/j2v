@@ -1227,3 +1227,50 @@ fn template_instance_string_style_reactive_parts_hoist() {
         "reactive decl must hoist to frameExprs"
     );
 }
+
+#[test]
+fn raw_and_unprocessed_nodes_preserve_template_and_frame_expressions_verbatim() {
+    let raw = json!({
+        "version": "1.0",
+        "meta": { "title": "Raw Code Test", "width": 640, "height": 480, "fps": 30 },
+        "scenes": [{
+            "id": "s1",
+            "duration": "2s",
+            "nodes": [
+                {
+                    "tag": "rich-code",
+                    "id": "code1",
+                    "attrs": {
+                        "raw": true,
+                        "lang": "json"
+                    },
+                    "content": "{ \"tag\": \"span\", \"content\": \"={{ `${round(val, 0)} FPS` }}\" }"
+                },
+                {
+                    "tag": "code",
+                    "id": "code2",
+                    "raw": true,
+                    "content": "Sample template expression: {{ undefined_variable_123 }} and escaped \\{{ literal }}"
+                }
+            ]
+        }]
+    });
+
+    let (expanded, stats) = j2v_template::expand_project_value_full(raw, std::path::Path::new(".")).unwrap();
+    let nodes = &expanded["scenes"][0]["nodes"];
+
+    // code1 should preserve frame expression verbatim without failing Rhai compile
+    let code1 = &nodes[0];
+    assert_eq!(
+        code1["content"],
+        "{ \"tag\": \"span\", \"content\": \"={{ `${round(val, 0)} FPS` }}\" }"
+    );
+
+    // code2 should preserve unknown variable without throwing variable not found error, and unescape \{{
+    let code2 = &nodes[1];
+    assert_eq!(
+        code2["content"],
+        "Sample template expression: {{ undefined_variable_123 }} and escaped {{ literal }}"
+    );
+    assert_eq!(stats.templates_expanded, 0);
+}
