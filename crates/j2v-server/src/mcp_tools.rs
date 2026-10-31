@@ -13,10 +13,13 @@ use j2v_cli::mcp::types::*;
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct StartRenderParams {
-    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this or projectPath / project_path.")]
+    #[serde(alias = "project_id")]
+    #[schemars(description = "ID of project workspace stored on server (e.g. 'my-video').")]
+    pub project_id: Option<String>,
+    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this, projectId, or projectPath / project_path.")]
     pub project: Option<serde_json::Value>,
     #[serde(alias = "project_path")]
-    #[schemars(description = "Path to a project JSON file on disk. Provide either this or project.")]
+    #[schemars(description = "Path to a project JSON file on disk. Provide either this, projectId, or project.")]
     pub project_path: Option<String>,
     #[schemars(description = "Override rendering FPS (e.g. 30 or 60).")]
     pub fps: Option<u32>,
@@ -51,6 +54,9 @@ pub struct CancelRenderParams {
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct UploadAssetParams {
+    #[serde(alias = "project_id")]
+    #[schemars(description = "Optional project ID to save asset in projects/<projectId>/assets/<filename>. If omitted, saves in server global assets/ directory.")]
+    pub project_id: Option<String>,
     #[schemars(description = "Filename or relative path for the asset (e.g. 'logo.png', 'audio/bgm.mp3', 'icon.svg').")]
     pub filename: String,
     #[serde(alias = "content_base64")]
@@ -63,6 +69,115 @@ pub struct UploadAssetParams {
     pub scope: Option<String>,
     #[schemars(description = "Whether to overwrite existing asset with the same name (default: true).")]
     pub overwrite: Option<bool>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateProjectParams {
+    #[serde(alias = "project_id")]
+    #[schemars(description = "Optional custom unique slug for the project (e.g. 'quarterly-report-2026'). Defaults to auto-generated UUID slug.")]
+    pub id: Option<String>,
+    #[schemars(description = "Human-readable project title.")]
+    pub title: Option<String>,
+    #[schemars(description = "Template preset: 'standard-1080p', 'vertical-9-16', 'square', 'empty'. Defaults to 'standard-1080p'.")]
+    pub preset: Option<String>,
+    #[schemars(description = "Video width in pixels (e.g. 1920, 1080).")]
+    pub width: Option<u32>,
+    #[schemars(description = "Video height in pixels (e.g. 1080, 1920).")]
+    pub height: Option<u32>,
+    #[schemars(description = "Frames per second (default: 30.0).")]
+    pub fps: Option<f32>,
+    #[schemars(description = "Project duration (e.g. '15s', '60s'). Defaults to '10s'.")]
+    pub duration: Option<String>,
+    #[schemars(description = "Canvas background color or gradient (default: '#0b0f19').")]
+    pub background: Option<String>,
+    #[serde(alias = "project")]
+    #[schemars(description = "Optional custom initial project.json value or template.")]
+    pub initial_project: Option<serde_json::Value>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ListProjectsParams {}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct GetProjectParams {
+    #[serde(alias = "project_id")]
+    #[schemars(description = "Project ID (e.g. 'my-video').")]
+    pub project_id: String,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct DeleteProjectParams {
+    #[serde(alias = "project_id")]
+    #[schemars(description = "Project ID to delete.")]
+    pub project_id: String,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct WriteProjectFileParams {
+    #[serde(alias = "project_id")]
+    #[schemars(description = "Project ID (e.g. 'my-video').")]
+    pub project_id: String,
+    #[schemars(description = "Relative path within the project workspace (e.g. 'project.json', 'templates/ui-card.json', 'scenes/s1.json', 'scripts/anim.rhai', 'assets/icon.svg').")]
+    pub path: String,
+    #[serde(alias = "content_text")]
+    #[schemars(description = "UTF-8 text content for JSON, Rhai, SVG, CSS, or text files.")]
+    pub content_text: Option<String>,
+    #[serde(alias = "content_base64")]
+    #[schemars(description = "Base64 encoded binary content for images, audio tracks, fonts, or video files.")]
+    pub content_base64: Option<String>,
+    #[schemars(description = "Whether to overwrite if file already exists (default: true).")]
+    pub overwrite: Option<bool>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ReadProjectFileParams {
+    #[serde(alias = "project_id")]
+    #[schemars(description = "Project ID (e.g. 'my-video').")]
+    pub project_id: String,
+    #[schemars(description = "Relative path within the project workspace to read (e.g. 'project.json', 'templates/ui-card.json', 'scripts/anim.rhai').")]
+    pub path: String,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct PatchProjectFileParams {
+    #[serde(alias = "project_id")]
+    #[schemars(description = "Project ID (e.g. 'my-video').")]
+    pub project_id: String,
+    #[schemars(description = "Relative path within the project workspace (e.g. 'project.json', 'templates/ui-card.json', 'scripts/anim.rhai').")]
+    pub path: String,
+    #[schemars(description = "RFC 6902 JSON patch operations array for JSON files (e.g. [{ op: 'replace', path: '/meta/title', value: 'New Title' }]).")]
+    pub patch: Option<serde_json::Value>,
+    #[schemars(description = "Exact target string to replace (for Rhai scripts, SVGs, or any text files).")]
+    pub target: Option<String>,
+    #[schemars(description = "Replacement string for target.")]
+    pub replacement: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct DeleteProjectFileParams {
+    #[serde(alias = "project_id")]
+    #[schemars(description = "Project ID (e.g. 'my-video').")]
+    pub project_id: String,
+    #[schemars(description = "Relative path within the project workspace to delete.")]
+    pub path: String,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ListProjectFilesParams {
+    #[serde(alias = "project_id")]
+    #[schemars(description = "Project ID (e.g. 'my-video').")]
+    pub project_id: String,
+    #[schemars(description = "Optional category filter: 'template', 'scene', 'script', 'asset', 'spec'.")]
+    pub category: Option<String>,
 }
 
 #[derive(Clone)]
@@ -89,6 +204,7 @@ impl J2vServerMcpServer {
         Parameters(params): Parameters<StartRenderParams>,
     ) -> CallToolResult {
         let req = SubmitJobRequest {
+            project_id: params.project_id,
             project: params.project,
             project_path: params.project_path,
             params: RenderJobParams {
@@ -181,27 +297,57 @@ impl J2vServerMcpServer {
 
     #[tool(
         name = "upload_asset",
-        description = "Upload an image, audio file, font, SVG, or video asset to the J2V server assets directory. Returns the stored relative path (assets/<filename>) and URL (/assets/<filename>) to reference in project JSON."
+        description = "Upload an image, audio file, font, SVG, or video asset to the J2V server assets directory or a specific project workspace. Returns the stored relative path (assets/<filename>) and URL to reference in project JSON."
     )]
     pub async fn upload_asset(
         &self,
         Parameters(params): Parameters<UploadAssetParams>,
     ) -> CallToolResult {
-        let req = crate::models::UploadAssetRequest {
-            filename: params.filename,
-            content_base64: params.content_base64,
-            content_text: params.content_text,
-            scope: params.scope,
-            overwrite: params.overwrite.unwrap_or(true),
-        };
+        if let Some(ref pid) = params.project_id {
+            let filename = params.filename.trim_start_matches("assets/").trim_start_matches('/').to_string();
+            let rel_path = format!("assets/{}", filename);
+            let write_req = crate::models::WriteProjectFileRequest {
+                path: rel_path.clone(),
+                content_text: params.content_text,
+                content_base64: params.content_base64,
+                overwrite: params.overwrite.unwrap_or(true),
+            };
+            match crate::projects::write_project_file(&self.queue.projects_dir, pid, write_req).await {
+                Ok(file_info) => {
+                    let res = crate::models::UploadAssetResponse {
+                        success: true,
+                        filename,
+                        path: file_info.path.clone(),
+                        url: format!("/api/projects/{}/files/{}", pid, file_info.path),
+                        size_bytes: file_info.size_bytes,
+                        mime_type: file_info.mime_type,
+                        message: format!("Asset successfully saved to project '{}'", pid),
+                    };
+                    CallToolResult::success(vec![ContentBlock::text(
+                        serde_json::to_string_pretty(&res).unwrap(),
+                    )])
+                }
+                Err(e) => CallToolResult::error(vec![ContentBlock::text(
+                    serde_json::to_string_pretty(&serde_json::json!({ "error": e })).unwrap(),
+                )]),
+            }
+        } else {
+            let req = crate::models::UploadAssetRequest {
+                filename: params.filename,
+                content_base64: params.content_base64,
+                content_text: params.content_text,
+                scope: params.scope,
+                overwrite: params.overwrite.unwrap_or(true),
+            };
 
-        match crate::assets::save_asset(&self.queue.assets_dir, req).await {
-            Ok(res) => CallToolResult::success(vec![ContentBlock::text(
-                serde_json::to_string_pretty(&res).unwrap(),
-            )]),
-            Err(e) => CallToolResult::error(vec![ContentBlock::text(
-                serde_json::to_string_pretty(&serde_json::json!({ "error": e })).unwrap(),
-            )]),
+            match crate::assets::save_asset(&self.queue.assets_dir, req).await {
+                Ok(res) => CallToolResult::success(vec![ContentBlock::text(
+                    serde_json::to_string_pretty(&res).unwrap(),
+                )]),
+                Err(e) => CallToolResult::error(vec![ContentBlock::text(
+                    serde_json::to_string_pretty(&serde_json::json!({ "error": e })).unwrap(),
+                )]),
+            }
         }
     }
 
@@ -216,6 +362,230 @@ impl J2vServerMcpServer {
         )])
     }
 
+    // --- Server-Side Project Workspace Management Tools ---
+
+    #[tool(
+        name = "create_project",
+        description = "Create a new project workspace directory on the server with standard scaffolding (templates/, scenes/, scripts/, assets/) and project.json."
+    )]
+    pub async fn create_project(
+        &self,
+        Parameters(params): Parameters<CreateProjectParams>,
+    ) -> CallToolResult {
+        let project_id = params
+            .id
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| format!("proj_{}", &uuid::Uuid::new_v4().to_string()[..8]));
+
+        let initial_project = params.initial_project.or_else(|| {
+            if params.width.is_some() || params.height.is_some() || params.duration.is_some() || params.background.is_some() {
+                let w = params.width.unwrap_or(1920);
+                let h = params.height.unwrap_or(1080);
+                let f = params.fps.unwrap_or(30.0);
+                let bg = params.background.unwrap_or_else(|| "#0b0f19".to_string());
+                let dur = params.duration.unwrap_or_else(|| "10s".to_string());
+                let title = params.title.as_deref().unwrap_or(&project_id);
+                Some(serde_json::json!({
+                    "version": "1.0",
+                    "meta": {
+                        "title": title,
+                        "width": w,
+                        "height": h,
+                        "fps": f,
+                        "background": bg
+                    },
+                    "scenes": [
+                        {
+                            "id": "scene-1",
+                            "duration": dur,
+                            "background": bg,
+                            "nodes": []
+                        }
+                    ]
+                }))
+            } else {
+                None
+            }
+        });
+
+        let req = crate::models::CreateProjectRequest {
+            project_id,
+            title: params.title,
+            preset: params.preset,
+            initial_project,
+        };
+        match crate::projects::init_project(&self.queue.projects_dir, req).await {
+            Ok(info) => CallToolResult::success(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&info).unwrap(),
+            )]),
+            Err(e) => CallToolResult::error(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&serde_json::json!({ "error": e })).unwrap(),
+            )]),
+        }
+    }
+
+    #[tool(
+        name = "list_projects",
+        description = "List all video project workspaces available on the server with metadata and file summary."
+    )]
+    pub async fn list_projects(
+        &self,
+        _params: Parameters<ListProjectsParams>,
+    ) -> CallToolResult {
+        let list = crate::projects::list_projects(&self.queue.projects_dir).await;
+        CallToolResult::success(vec![ContentBlock::text(
+            serde_json::to_string_pretty(&serde_json::json!({ "projects": list })).unwrap(),
+        )])
+    }
+
+    #[tool(
+        name = "get_project",
+        description = "Get detailed manifest, metadata, and full file catalog of a project workspace."
+    )]
+    pub async fn get_project(
+        &self,
+        Parameters(params): Parameters<GetProjectParams>,
+    ) -> CallToolResult {
+        match crate::projects::get_project_manifest(&self.queue.projects_dir, &params.project_id).await {
+            Ok(manifest) => CallToolResult::success(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&manifest).unwrap(),
+            )]),
+            Err(e) => CallToolResult::error(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&serde_json::json!({ "error": e })).unwrap(),
+            )]),
+        }
+    }
+
+    #[tool(
+        name = "delete_project",
+        description = "Permanently delete a project workspace and all its associated templates, scenes, scripts, and assets from the server."
+    )]
+    pub async fn delete_project(
+        &self,
+        Parameters(params): Parameters<DeleteProjectParams>,
+    ) -> CallToolResult {
+        match crate::projects::delete_project(&self.queue.projects_dir, &params.project_id).await {
+            Ok(_) => CallToolResult::success(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "projectId": params.project_id,
+                    "deleted": true,
+                    "message": "Project deleted successfully"
+                }))
+                .unwrap(),
+            )]),
+            Err(e) => CallToolResult::error(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&serde_json::json!({ "error": e })).unwrap(),
+            )]),
+        }
+    }
+
+    #[tool(
+        name = "write_project_file",
+        description = "Create or overwrite a file in the project workspace (project.json, templates/*.json, scenes/*.json, scripts/*.rhai, assets/*.svg, etc.) with automatic syntax validation."
+    )]
+    pub async fn write_project_file(
+        &self,
+        Parameters(params): Parameters<WriteProjectFileParams>,
+    ) -> CallToolResult {
+        let req = crate::models::WriteProjectFileRequest {
+            path: params.path,
+            content_text: params.content_text,
+            content_base64: params.content_base64,
+            overwrite: params.overwrite.unwrap_or(true),
+        };
+        match crate::projects::write_project_file(&self.queue.projects_dir, &params.project_id, req).await {
+            Ok(file_info) => CallToolResult::success(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&file_info).unwrap(),
+            )]),
+            Err(e) => CallToolResult::error(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&serde_json::json!({ "error": e })).unwrap(),
+            )]),
+        }
+    }
+
+    #[tool(
+        name = "read_project_file",
+        description = "Read the contents of a file from a project workspace. Text files (JSON, Rhai, SVG) return UTF-8 text; binary files return base64."
+    )]
+    pub async fn read_project_file(
+        &self,
+        Parameters(params): Parameters<ReadProjectFileParams>,
+    ) -> CallToolResult {
+        match crate::projects::read_project_file(&self.queue.projects_dir, &params.project_id, &params.path).await {
+            Ok(content) => CallToolResult::success(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&content).unwrap(),
+            )]),
+            Err(e) => CallToolResult::error(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&serde_json::json!({ "error": e })).unwrap(),
+            )]),
+        }
+    }
+
+    #[tool(
+        name = "patch_project_file",
+        description = "Patch an existing file in the project workspace. For JSON files, applies RFC 6902 JSON patch operations or text replacement; for Rhai/SVG/text files, applies exact target-replacement string substitution."
+    )]
+    pub async fn patch_project_file(
+        &self,
+        Parameters(params): Parameters<PatchProjectFileParams>,
+    ) -> CallToolResult {
+        let req = crate::models::PatchProjectFileRequest {
+            path: params.path,
+            patch: params.patch,
+            target: params.target,
+            replacement: params.replacement,
+        };
+        match crate::projects::patch_project_file(&self.queue.projects_dir, &params.project_id, req).await {
+            Ok(file_info) => CallToolResult::success(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&file_info).unwrap(),
+            )]),
+            Err(e) => CallToolResult::error(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&serde_json::json!({ "error": e })).unwrap(),
+            )]),
+        }
+    }
+
+    #[tool(
+        name = "delete_project_file",
+        description = "Delete a specific file from a project workspace (e.g. an obsolete template, scene, or asset)."
+    )]
+    pub async fn delete_project_file(
+        &self,
+        Parameters(params): Parameters<DeleteProjectFileParams>,
+    ) -> CallToolResult {
+        match crate::projects::delete_project_file(&self.queue.projects_dir, &params.project_id, &params.path).await {
+            Ok(deleted) => CallToolResult::success(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "projectId": params.project_id,
+                    "path": params.path,
+                    "deleted": deleted,
+                }))
+                .unwrap(),
+            )]),
+            Err(e) => CallToolResult::error(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&serde_json::json!({ "error": e })).unwrap(),
+            )]),
+        }
+    }
+
+    #[tool(
+        name = "list_project_files",
+        description = "List all files in a project workspace, optionally filtered by category ('template', 'scene', 'script', 'asset', 'spec')."
+    )]
+    pub async fn list_project_files(
+        &self,
+        Parameters(params): Parameters<ListProjectFilesParams>,
+    ) -> CallToolResult {
+        match crate::projects::list_project_files(&self.queue.projects_dir, &params.project_id, params.category.as_deref()).await {
+            Ok(files) => CallToolResult::success(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&serde_json::json!({ "files": files })).unwrap(),
+            )]),
+            Err(e) => CallToolResult::error(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&serde_json::json!({ "error": e })).unwrap(),
+            )]),
+        }
+    }
+
     // --- Synchronous Fast Tools (Delegated to Core Handlers) ---
 
     #[tool(
@@ -224,8 +594,14 @@ impl J2vServerMcpServer {
     )]
     pub async fn validate_project(
         &self,
-        Parameters(params): Parameters<ValidateProjectParams>,
+        Parameters(mut params): Parameters<ValidateProjectParams>,
     ) -> CallToolResult {
+        if params.project.is_none() && params.project_path.is_none() {
+            if let Some(ref pid) = params.project_id {
+                let p_file = self.queue.projects_dir.join(pid).join("project.json");
+                params.project_path = Some(p_file.to_string_lossy().to_string());
+            }
+        }
         handle_validate_project(params)
     }
 
@@ -235,8 +611,14 @@ impl J2vServerMcpServer {
     )]
     pub async fn inspect_timeline(
         &self,
-        Parameters(params): Parameters<InspectTimelineParams>,
+        Parameters(mut params): Parameters<InspectTimelineParams>,
     ) -> CallToolResult {
+        if params.project.is_none() && params.project_path.is_none() {
+            if let Some(ref pid) = params.project_id {
+                let p_file = self.queue.projects_dir.join(pid).join("project.json");
+                params.project_path = Some(p_file.to_string_lossy().to_string());
+            }
+        }
         handle_inspect_timeline(params)
     }
 
@@ -246,8 +628,14 @@ impl J2vServerMcpServer {
     )]
     pub async fn get_duration(
         &self,
-        Parameters(params): Parameters<GetDurationParams>,
+        Parameters(mut params): Parameters<GetDurationParams>,
     ) -> CallToolResult {
+        if params.project.is_none() && params.project_path.is_none() {
+            if let Some(ref pid) = params.project_id {
+                let p_file = self.queue.projects_dir.join(pid).join("project.json");
+                params.project_path = Some(p_file.to_string_lossy().to_string());
+            }
+        }
         handle_get_duration(params)
     }
 
@@ -257,8 +645,14 @@ impl J2vServerMcpServer {
     )]
     pub async fn capture_frame(
         &self,
-        Parameters(params): Parameters<CaptureFrameParams>,
+        Parameters(mut params): Parameters<CaptureFrameParams>,
     ) -> CallToolResult {
+        if params.project.is_none() && params.project_path.is_none() {
+            if let Some(ref pid) = params.project_id {
+                let p_file = self.queue.projects_dir.join(pid).join("project.json");
+                params.project_path = Some(p_file.to_string_lossy().to_string());
+            }
+        }
         handle_capture_frame(params)
     }
 
@@ -268,8 +662,14 @@ impl J2vServerMcpServer {
     )]
     pub async fn capture_strip(
         &self,
-        Parameters(params): Parameters<CaptureStripParams>,
+        Parameters(mut params): Parameters<CaptureStripParams>,
     ) -> CallToolResult {
+        if params.project.is_none() && params.project_path.is_none() {
+            if let Some(ref pid) = params.project_id {
+                let p_file = self.queue.projects_dir.join(pid).join("project.json");
+                params.project_path = Some(p_file.to_string_lossy().to_string());
+            }
+        }
         handle_capture_strip(params)
     }
 
@@ -279,8 +679,14 @@ impl J2vServerMcpServer {
     )]
     pub async fn patch_project(
         &self,
-        Parameters(params): Parameters<PatchProjectParams>,
+        Parameters(mut params): Parameters<PatchProjectParams>,
     ) -> CallToolResult {
+        if params.project.is_none() && params.project_path.is_none() {
+            if let Some(ref pid) = params.project_id {
+                let p_file = self.queue.projects_dir.join(pid).join("project.json");
+                params.project_path = Some(p_file.to_string_lossy().to_string());
+            }
+        }
         handle_patch_project(params)
     }
 
@@ -392,6 +798,7 @@ mod tests {
         let queue = JobQueue::new(
             ".j2v/test_artifacts",
             ".j2v/test_assets",
+            ".j2v/test_projects",
             1,
             auth,
             notify_tx,
@@ -405,6 +812,15 @@ mod tests {
             "cancel_render",
             "upload_asset",
             "list_assets",
+            "create_project",
+            "list_projects",
+            "get_project",
+            "delete_project",
+            "write_project_file",
+            "read_project_file",
+            "patch_project_file",
+            "delete_project_file",
+            "list_project_files",
             "submit_render_job",
             "check_render_job",
             "validate_project",

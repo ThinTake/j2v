@@ -61,6 +61,8 @@ pub struct JobRecord {
 #[serde(rename_all = "camelCase")]
 pub struct SubmitJobRequest {
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub project: Option<serde_json::Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub project_path: Option<String>,
@@ -135,4 +137,92 @@ pub struct UploadAssetResponse {
     pub size_bytes: u64,
     pub mime_type: String,
     pub message: String,
+}
+
+// --- Project Workspaces Models ---
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectInfo {
+    pub id: String,
+    pub title: String,
+    pub created_at: DateTime<Utc>,
+    pub modified_at: DateTime<Utc>,
+    pub file_count: usize,
+    pub total_size_bytes: u64,
+    pub has_project_json: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub resolution: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fps: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scenes_count: Option<usize>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectFileInfo {
+    pub path: String,       // relative path e.g. "templates/ui-card.json"
+    pub category: String,   // "project", "template", "scene", "script", "asset", "other"
+    pub size_bytes: u64,
+    pub mime_type: String,
+    pub modified_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectManifest {
+    pub project: ProjectInfo,
+    pub files: Vec<ProjectFileInfo>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateProjectRequest {
+    pub project_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub preset: Option<String>, // "standard-1080p", "vertical-9-16", "square", "empty"
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub initial_project: Option<serde_json::Value>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WriteProjectFileRequest {
+    pub path: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub content_text: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub content_base64: Option<String>,
+    #[serde(default = "default_true")]
+    pub overwrite: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PatchProjectFileRequest {
+    pub path: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub patch: Option<serde_json::Value>, // RFC 6902 ops array
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,           // String search target
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub replacement: Option<String>,      // Replacement string
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectFileContentResponse {
+    pub project_id: String,
+    pub path: String,
+    pub is_text: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub content_text: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub content_base64: Option<String>,
+    pub size_bytes: u64,
+    pub mime_type: String,
+    pub modified_at: DateTime<Utc>,
 }

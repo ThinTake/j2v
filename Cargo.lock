@@ -2963,6 +2963,7 @@ dependencies = [
  "j2v-cli",
  "j2v-template",
  "j2v-types",
+ "json-patch",
  "mime_guess",
  "reqwest",
  "rmcp",

@@ -80,6 +80,14 @@ pub fn create_router(
         .route("/api/jobs", get(list_jobs_handler).post(submit_job_handler))
         .route("/api/jobs/{id}", get(get_job_handler).delete(cancel_job_handler))
         .route("/api/jobs/{id}/cancel", post(cancel_job_handler))
+        // Projects Workspace Endpoints
+        .route("/api/projects", get(list_projects_handler).post(create_project_handler))
+        .route("/api/projects/{id}", get(get_project_handler).delete(delete_project_handler))
+        .route("/api/projects/{id}/files", get(list_project_files_handler).post(write_project_file_handler))
+        .route("/api/projects/{id}/files/{*path}", get(read_project_file_handler).patch(patch_project_file_handler).delete(delete_project_file_handler))
+        .route("/api/projects/{id}/render", post(project_render_handler))
+        .route("/api/projects/{id}/validate", post(project_validate_handler))
+        .route("/api/projects/{id}/frame", post(project_frame_handler))
         .route("/api/validate", post(validate_handler))
         .route("/api/frame", post(frame_handler))
         .route("/api/assets", get(list_assets_handler).post(upload_asset_json_handler))
@@ -372,6 +380,164 @@ async fn serve_asset(
     ))
 }
 
+// --- Project Workspace Handlers ---
+
+async fn list_projects_handler(State(queue): State<JobQueue>) -> Response {
+    let projects = crate::projects::list_projects(&queue.projects_dir).await;
+    Json(json!({ "projects": projects })).into_response()
+}
+
+async fn create_project_handler(
+    State(queue): State<JobQueue>,
+    Json(payload): Json<crate::models::CreateProjectRequest>,
+) -> Response {
+    match crate::projects::init_project(&queue.projects_dir, payload).await {
+        Ok(info) => (StatusCode::CREATED, Json(info)).into_response(),
+        Err(e) => (StatusCode::BAD_REQUEST, Json(json!({ "error": e }))).into_response(),
+    }
+}
+
+async fn get_project_handler(
+    State(queue): State<JobQueue>,
+    Path(id): Path<String>,
+) -> Response {
+    match crate::projects::get_project_manifest(&queue.projects_dir, &id).await {
+        Ok(manifest) => Json(manifest).into_response(),
+        Err(e) => (StatusCode::NOT_FOUND, Json(json!({ "error": e }))).into_response(),
+    }
+}
+
+async fn delete_project_handler(
+    State(queue): State<JobQueue>,
+    Path(id): Path<String>,
+) -> Response {
+    match crate::projects::delete_project(&queue.projects_dir, &id).await {
+        Ok(_) => Json(json!({ "projectId": id, "deleted": true })).into_response(),
+        Err(e) => (StatusCode::NOT_FOUND, Json(json!({ "error": e }))).into_response(),
+    }
+}
+
+async fn list_project_files_handler(
+    State(queue): State<JobQueue>,
+    Path(id): Path<String>,
+    axum::extract::Query(params): axum::extract::Query<std::collections::HashMap<String, String>>,
+) -> Response {
+    let cat = params.get("category").map(|s| s.as_str());
+    match crate::projects::list_project_files(&queue.projects_dir, &id, cat).await {
+        Ok(files) => Json(json!({ "files": files })).into_response(),
+        Err(e) => (StatusCode::NOT_FOUND, Json(json!({ "error": e }))).into_response(),
+    }
+}
+
+async fn read_project_file_handler(
+    State(queue): State<JobQueue>,
+    Path((id, path)): Path<(String, String)>,
+    axum::extract::Query(params): axum::extract::Query<std::collections::HashMap<String, String>>,
+) -> Response {
+    if params.get("raw").map(|s| s == "true" || s == "1").unwrap_or(false) {
+        let file_path = match crate::projects::sanitize_project_rel_path(&path) {
+            Ok(p) => queue.projects_dir.join(&id).join(p),
+            Err(e) => return (StatusCode::BAD_REQUEST, Json(json!({ "error": e }))).into_response(),
+        };
+        if !file_path.is_file() {
+            return (StatusCode::NOT_FOUND, Json(json!({ "error": "File not found" }))).into_response();
+        }
+        let mime = mime_guess::from_path(&file_path).first_or_octet_stream().to_string();
+        if let Ok(bytes) = tokio::fs::read(&file_path).await {
+            return ([(header::CONTENT_TYPE, mime)], bytes).into_response();
+        }
+    }
+
+    match crate::projects::read_project_file(&queue.projects_dir, &id, &path).await {
+        Ok(content) => Json(content).into_response(),
+        Err(e) => (StatusCode::NOT_FOUND, Json(json!({ "error": e }))).into_response(),
+    }
+}
+
+async fn write_project_file_handler(
+    State(queue): State<JobQueue>,
+    Path(id): Path<String>,
+    Json(payload): Json<crate::models::WriteProjectFileRequest>,
+) -> Response {
+    match crate::projects::write_project_file(&queue.projects_dir, &id, payload).await {
+        Ok(info) => (StatusCode::CREATED, Json(info)).into_response(),
+        Err(e) => (StatusCode::BAD_REQUEST, Json(json!({ "error": e }))).into_response(),
+    }
+}
+
+async fn patch_project_file_handler(
+    State(queue): State<JobQueue>,
+    Path((id, path)): Path<(String, String)>,
+    Json(mut payload): Json<crate::models::PatchProjectFileRequest>,
+) -> Response {
+    payload.path = path;
+    match crate::projects::patch_project_file(&queue.projects_dir, &id, payload).await {
+        Ok(info) => Json(info).into_response(),
+        Err(e) => (StatusCode::BAD_REQUEST, Json(json!({ "error": e }))).into_response(),
+    }
+}
+
+async fn delete_project_file_handler(
+    State(queue): State<JobQueue>,
+    Path((id, path)): Path<(String, String)>,
+) -> Response {
+    match crate::projects::delete_project_file(&queue.projects_dir, &id, &path).await {
+        Ok(deleted) => Json(json!({ "projectId": id, "path": path, "deleted": deleted })).into_response(),
+        Err(e) => (StatusCode::NOT_FOUND, Json(json!({ "error": e }))).into_response(),
+    }
+}
+
+async fn project_render_handler(
+    State(queue): State<JobQueue>,
+    Path(id): Path<String>,
+    Json(params): Json<Option<crate::models::RenderJobParams>>,
+) -> Response {
+    let req = SubmitJobRequest {
+        project_id: Some(id),
+        project: None,
+        project_path: None,
+        params: params.unwrap_or_default(),
+    };
+    match queue.submit_job(req).await {
+        Ok(res) => (StatusCode::ACCEPTED, Json(res)).into_response(),
+        Err(e) => (StatusCode::BAD_REQUEST, Json(json!({ "error": e }))).into_response(),
+    }
+}
+
+async fn project_validate_handler(
+    State(queue): State<JobQueue>,
+    Path(id): Path<String>,
+) -> Response {
+    let project_file = queue.projects_dir.join(&id).join("project.json");
+    if !project_file.is_file() {
+        return (StatusCode::NOT_FOUND, Json(json!({ "error": format!("project.json not found in project '{}'", id) }))).into_response();
+    }
+    match tokio::fs::read_to_string(&project_file).await {
+        Ok(text) => match serde_json::from_str::<serde_json::Value>(&text) {
+            Ok(val) => {
+                let base_dir = queue.projects_dir.join(&id);
+                let bundled = j2v_types::bundle_project_value(&val, &base_dir).unwrap_or(val);
+                let validation = j2v_types::validate_project_value(&bundled);
+                Json(validation).into_response()
+            }
+            Err(e) => (StatusCode::BAD_REQUEST, Json(json!({ "error": format!("Invalid project JSON: {}", e) }))).into_response(),
+        },
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": format!("Failed to read project.json: {}", e) }))).into_response(),
+    }
+}
+
+async fn project_frame_handler(
+    State(queue): State<JobQueue>,
+    Path(id): Path<String>,
+    Json(mut payload): Json<j2v_cli::mcp::types::CaptureFrameParams>,
+) -> Response {
+    payload.project_id = Some(id.clone());
+    let project_file = queue.projects_dir.join(&id).join("project.json");
+    payload.project_path = Some(project_file.to_string_lossy().to_string());
+    let tool_res = j2v_cli::mcp::handlers::handle_capture_frame(payload);
+    Json(tool_res).into_response()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -389,6 +555,7 @@ mod tests {
         let queue = JobQueue::new(
             std::path::Path::new(".j2v/test_artifacts"),
             std::path::Path::new(".j2v/test_assets"),
+            std::path::Path::new(".j2v/test_projects"),
             1,
             auth.clone(),
             notify_tx,
@@ -451,5 +618,105 @@ mod tests {
         assert!(json.get("aligner").is_some());
         assert!(json.get("supertonic").is_some());
         assert!(json.get("allCriticalHealthy").is_some());
+    }
+
+    #[tokio::test]
+    async fn test_projects_api_crud_routes() {
+        let router = build_test_router();
+
+        // 1. List projects initially
+        let res = router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/projects")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+
+        // 2. Create project
+        let create_body = serde_json::json!({
+            "projectId": "route-test-proj",
+            "title": "Route Test Project",
+            "preset": "standard-1080p"
+        });
+        let res = router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/projects")
+                    .header("content-type", "application/json")
+                    .body(Body::from(serde_json::to_vec(&create_body).unwrap()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::CREATED);
+
+        // 3. Get project manifest
+        let res = router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/projects/route-test-proj")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+
+        // 4. Write template file
+        let file_req = serde_json::json!({
+            "path": "templates/badge.json",
+            "contentText": "{\"tag\": \"div\", \"attrs\": {\"text\": \"Badge\"}}"
+        });
+        let res = router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/projects/route-test-proj/files")
+                    .header("content-type", "application/json")
+                    .body(Body::from(serde_json::to_vec(&file_req).unwrap()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::CREATED);
+
+        // 5. Read project file
+        let res = router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/projects/route-test-proj/files/templates/badge.json")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+
+        // 6. Delete project
+        let res = router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("DELETE")
+                    .uri("/api/projects/route-test-proj")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+
+        // Clean up test projects directory
+        let _ = std::fs::remove_dir_all(".j2v/test_projects");
     }
 }

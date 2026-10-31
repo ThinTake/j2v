@@ -1,0 +1,197 @@
+---
+name: j2v-server-video-author
+description: Author broadcast-quality videos using the remote J2V Render Server MCP tools. Use this skill whenever interacting with a J2V HTTP server / MCP service to create project workspaces, upload assets, write/edit templates and scenes, validate, inspect timelines, and render videos remotely — without local CLI commands.
+---
+
+# J2V Server Video Author
+
+Author and render broadcast-quality videos entirely on a remote **J2V Render Server** using its Model Context Protocol (MCP) tools. You interact directly with the server's isolated project workspaces to stage modular templates, scene fragments, Rhai scripts, and visual/audio assets without requiring local disk access or CLI binaries.
+
+> [!IMPORTANT]
+> **CRITICAL: IGNORE ALL CLI REFERENCES IN EMBEDDED DOCUMENTATION & GUIDES**
+> Documentation pages and guides returned by `get_doc`, `search_docs`, or `list_docs` frequently illustrate concepts using the standalone CLI binary (`j2v validate`, `j2v render`, `j2v frame`, `j2v strip`, shell commands, etc.).
+>
+> **You MUST ignore all CLI commands, shell syntax, and local file paths in those guides.** You are communicating with a remote J2V server; execute every operation exclusively via the corresponding server MCP tools (`create_project`, `write_project_file`, `validate_project`, `capture_frame`, `start_render`, `get_render_status`). Never attempt to run local `j2v` CLI commands.
+
+---
+
+## 1. Remote Tool Mapping Matrix
+
+Whenever a guide or reference mentions a CLI command or workflow, use the corresponding remote MCP tool:
+
+| CLI Concept in Docs | Remote Server MCP Tool | Purpose & Notes |
+| :--- | :--- | :--- |
+| `New-Item -ItemType Directory ...` | `create_project` | Initializes an isolated project workspace on the server with standard folders (`templates/`, `scenes/`, `scripts/`, `assets/`) and initial `project.json`. |
+| `j2v bundle ...` / creating templates | `write_project_file` | Create or update `templates/*.json`, `scenes/*.json`, `scripts/*.rhai`, or `project.json` directly on the server. Automatic pre-flight syntax validation for JSON and Rhai. |
+| Downloading / saving assets locally | `upload_asset` | Upload PNG, JPG, WebP, SVG, MP3, WAV, TTF, or GLB assets directly into `projects/<projectId>/assets/<filename>` via base64 or text. |
+| Patching files with jq / editor | `patch_project_file` | Apply atomic RFC 6902 JSON patch operations or exact target-string replacement to any project file on the server. |
+| Reading project files | `read_project_file` | Read the UTF-8 text or base64 representation of any file in a project workspace. |
+| `j2v validate project.json` | `validate_project` | Validate project syntax, node hierarchy, styles, timeline references, and external scene files (`projectId: "..."`). Returns RFC 6902 JSON pointer errors and warnings. |
+| `j2v inspect project.json` | `inspect_timeline` | Inspect the resolved DAG timeline: scene intervals, active node start/end times, and speech alignment verification without rendering. |
+| `j2v duration project.json` | `get_duration` | Calculate instant total project duration and individual scene intervals in seconds and frames. |
+| `j2v frame project.json -t ...` | `capture_frame` | Extract and render a single keyframe at a settled timestamp (e.g. `scene@75%` or `vo@word:target~end + 0.6s`) to visually inspect layout, colors, and typography. |
+| `j2v strip project.json ...` | `capture_strip` | Generate an evenly spaced filmstrip / contact sheet across scenes. |
+| `j2v render project.json -o ...` | `start_render` | Enqueue a process-isolated video render task to the server's asynchronous task queue. Returns immediately with `jobId`. |
+| Polling render progress | `get_render_status` | Query active render progress, FPS, elapsed time, error diagnostics, and final video artifact URL (`/artifacts/<jobId>/<file>`). |
+| Terminating a render | `cancel_render` | Cancel a running or queued render task. |
+| Checking speech / aligner services | `check_connected_services` | Verify latency and online health of MMS Forced Aligner, Supertonic TTS, and Sarvam AI. |
+| `j2v docs list / show / search` | `list_docs`, `get_doc`, `search_docs` | Search and read Diátaxis documentation, genre extensions, motion recipes, and node specs. |
+| `j2v nodes ...`, `j2v styles ...` | `list_nodes`, `list_styles` | Enumerate all 54 node tags and 156 CSS style properties. |
+
+---
+
+## 2. The 7-Step Authoring Workflow on J2V Server
+
+Follow this loop in order for every video authored through the server:
+
+```mermaid
+flowchart TD
+    A["1. Check Services & Init Project (create_project)"] --> B["2. The One Thing & Genre-Locked Palette (get_doc)"]
+    B --> C["3. Upload Visual & Audio Assets (upload_asset)"]
+    C --> D["4. Stage Modular Templates & Scenes (write_project_file)"]
+    D --> E["5. Pre-flight Validation & Timeline DAG (validate_project, inspect_timeline)"]
+    E --> F["6. Settled-State Frame Inspection (capture_frame)"]
+    F --> G["7. Enqueue Render & Monitor Job (start_render, get_render_status)"]
+```
+
+### Step 1: Health Check & Project Workspace Initialization
+Before creating nodes, check connected speech services to know whether word-level alignment is available:
+1. Call `check_connected_services()`:
+   - If `aligner.status === "connected"`, word-level speech anchors (`"triggerBy": "vo@word:<token>"`) are fully functional.
+   - If `aligner.status !== "connected"`, stick to speech-relative offsets (`"triggerBy": "vo@start + 0.8s"`, `"until:vo@end"`).
+2. Call `create_project`:
+   ```json
+   {
+     "id": "explainer-quantum-v1",
+     "title": "Quantum Computing Explained",
+     "preset": "standard-1080p"
+   }
+   ```
+   Presets available:
+   - `"standard-1080p"`: 1920x1080 Landscape (16:9)
+   - `"vertical-9-16"`: 1080x1920 Vertical (Reels / Shorts / TikTok)
+   - `"square"`: 1080x1080 Square (Instagram / LinkedIn)
+   - `"empty"`: Blank canvas
+
+### Step 2: The One Thing & Genre-Locked Identity
+Define one headline, one viewer task, and one concrete datum traveling hook → payoff.
+Load the genre extension guide via `get_doc` (e.g. `get_doc(id: "agent/extensions/news-brief")` or `explainer`, `stem-lecture`, `business-data`, `promo-launch`, `coding-tutorial`, `vertical-short`, `recap-digest`).
+
+**Mandatory Genre Palettes (NEVER default to dark blue/purple `#090d16` or `pattern:grid`):**
+- **`news-brief` (BBC / Reuters)**: Daylight `#F4F5F7` + Ink `#0F141C` + Crimson `#C8102E`, sharp corners, real `<img/>` photos only (`0` AI images), two-tier chyrons, `<ticker>`.
+- **`explainer` (Vox / Kurzgesagt)**: Warm Paper `#F5EFE6` + Terracotta `#D94E28` + Cobalt `#1E56A0`, serif headings (`Fraunces`), bespoke `<svg>` vector diagrams, `<compare>` wipes, `<callout>` leader pins.
+- **`stem-lecture` (3Blue1Brown / MIT)**: Forest Chalkboard `#122620` (Chalk `#FAF6EE`, Amber `#F59E0B`) or Textbook Ivory `#FAF7F0`, coordinate plots, `<chart>`, color-matched `<math>` Typst formulas.
+- **`business-data` (FT / Economist)**: FT Warm Salmon `#FFF1E5` or Swiss Ivory `#F8FAFC` + Claret `#990F3D` / Teal `#0F766E`, `<chart type="area|line|bar|donut">`, `<table>` with `<progress>`.
+- **`promo-launch` (Apple Bento / Linear)**: Daylight Alabaster `#F7F7F5` or Carbon Matte `#0A0A0C` + International Orange `#FF4F00`, UI cards with `<cursor>`, product `<img/>`, `<camera>` zoom.
+- **`coding-tutorial` (Catppuccin / Gruvbox)**: Warm Espresso `#181825` + Peach `#FAB387`, architecture `<svg>` + live `<rich-code typing: true>` + pinned `<terminal>`.
+- **`vertical-short` (Reels / TikTok / Shorts)**: Platform-safe cage ($y \in [180..1480\text{px}]$), high-contrast Acid Lime `#BEF264` on Charcoal `#111113`, giant Zone-2 visual centerpiece + Zone-3 karaoke `<captions>`.
+
+### Step 3: Upload Project Assets
+Upload any non-text visual centerpieces (real photos, company logos, background audio tracks, custom SVG icons) using `upload_asset`:
+```json
+{
+  "projectId": "explainer-quantum-v1",
+  "filename": "quantum-chip.png",
+  "contentBase64": "<base64_encoded_png>"
+}
+```
+The asset is automatically saved to `projects/explainer-quantum-v1/assets/quantum-chip.png` and is accessible in your project JSON via `"src": "assets/quantum-chip.png"`.
+
+### Step 4: Stage Project Files & Reusable Templates
+When using modular components (e.g. `<ui-card>`, `<telemetry-row>`) or multi-scene projects:
+1. Write reusable templates into `templates/<name>.json`:
+   ```json
+   // write_project_file
+   {
+     "projectId": "explainer-quantum-v1",
+     "path": "templates/metric-card.json",
+     "contentText": "{\n  \"id\": \"metric-card\",\n  \"tag\": \"div\",\n  \"style\": { \"background\": \"#1e293b\", \"borderRadius\": \"12px\", \"padding\": \"24px\" }\n}"
+   }
+   ```
+2. Write external scene fragments into `scenes/scene-1.json`, `scenes/scene-2.json` and reference them in `project.json` via `"$ref": "scenes/scene-1.json"`.
+3. Update `project.json`:
+   ```json
+   // write_project_file
+   {
+     "projectId": "explainer-quantum-v1",
+     "path": "project.json",
+     "contentText": "<full_project_json_string>"
+   }
+   ```
+   Or patch specific properties using `patch_project_file` with RFC 6902 operations.
+
+### Step 5: Pre-Flight Validation & Timeline DAG Inspection
+Never submit a render without validating:
+1. Call `validate_project(projectId: "explainer-quantum-v1")`.
+   - Inspect `errors` and `warnings`.
+   - All errors MUST be fixed before rendering.
+   - Address any timing anomalies (e.g. overlapping `<narrator>` nodes, out-of-range word offsets).
+2. Call `inspect_timeline(projectId: "explainer-quantum-v1", frames: true)`.
+   - Verifies scene start/end intervals, narration durations, and total frame counts.
+
+### Step 6: Settled-State Keyframe Audit Gate
+Visual inspection is mandatory before triggering long encodes:
+1. Call `capture_frame`:
+   ```json
+   {
+     "projectId": "explainer-quantum-v1",
+     "time": "scene-1@75%"
+   }
+   ```
+   Always sample at **settled timestamps** (`scene_id@75%` or `vo@word:target~end + 0.6s`), not during entrance fades at `0.1s`.
+2. Verify:
+   - Visual Centerpiece is attentive and occupies $\ge 45\%$ of the frame.
+   - Text does not wrap awkwardly or overlap.
+   - Contrast and typography conform strictly to the chosen genre.
+
+### Step 7: Enqueue Render & Monitor Job
+Once validated and visually audited:
+1. Call `start_render`:
+   ```json
+   {
+     "projectId": "explainer-quantum-v1",
+     "fps": 30,
+     "encoder": "auto",
+     "crf": 18
+   }
+   ```
+   Returns `jobId: "job_a1b2c3d4"`.
+2. Poll `get_render_status(jobId: "job_a1b2c3d4")` periodically until status reaches `"completed"` or `"failed"`.
+3. When completed, the video is ready at `videoUrl` (e.g. `/artifacts/job_a1b2c3d4/quantum_computing_explained.mp4`).
+
+---
+
+## 3. Critical Engine Invariants & Authoring Rules
+
+1. **camelCase JSON Only**:
+   - Node attributes, tag names, and style properties use camelCase: `fontSize`, `boxSizing`, `backgroundColor`, `borderRadius`, `alignItems`, `justifyContent`.
+   - Kebab-case in JSON objects is rejected by the validator.
+2. **Mandatory Time Units**:
+   - Always supply units: `"2.5s"`, `"500ms"`, `"90f"`, `"1m"`, or `"0"`. Bare numbers like `2.5` or `10` are parsed as node ID references!
+3. **Box Sizing Contract**:
+   - Always include `"boxSizing": "border-box"` when specifying `width: "100%"` or `height: "100%"` alongside `padding` or `border`.
+4. **Attentive Visual Centerpiece ($\ge 45\%$ of Stage)**:
+   - Text-only slides with bullet points or simple card grids are **BANNED**.
+   - Every scene MUST contain a primary visual anchor: real `<img/>` photo with Ken Burns push-in, rich multi-element `<svg>` vector diagram ($\ge 8$ shapes), `<chart>`, `<compare>` before/after wipe, live typing `<rich-code>`, or `<math>` derivation.
+5. **Real-World Photos & Authenticity**:
+   - For `news-brief`, history, science, geography, and real public figures: **Zero AI-generated imagery**.
+   - Download authentic public-domain or Wikimedia Commons photos, verify they are $>5\text{ KB}$, and always provide a `PHOTO:` / `SOURCE:` attribution credit.
+6. **Word-Level Speech Synchronization**:
+   - Always bind dynamic visual entrances, color highlights, camera zooms, and chart rollups to speech via `vo@word:<token>`.
+   - Avoid hardcoded absolute timestamps that break when narration tempo changes.
+7. **Typography Floors**:
+   - Hero headlines: `68–96px` (maximum 2 lines).
+   - Section headers: `48–60px`.
+   - Body copy: $\ge 28\text{px}$.
+   - Card captions & table cells: `22–26px`.
+   - Max 3 font sizes per scene.
+
+---
+
+## 4. Reusable Templates & Rhai Scripting
+
+When creating dynamic data visualizations, counters, sine motion, or reusable components:
+- Stage custom component definitions in `templates/<name>.json` using `write_project_file`.
+- Reference custom tags directly in `project.json` (e.g. `<metric-card title="Revenue" value="$4.2M" />`).
+- For frame-reactive scripts, write Rhai hooks into `scripts/<name>.rhai` using `write_project_file`.
+- Read embedded documentation guides via `get_doc("agent/templates")` and `get_doc("agent/frame-dynamics")` for detailed scripting APIs and slot mechanics (remembering to ignore CLI references).

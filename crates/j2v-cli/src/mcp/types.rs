@@ -16,20 +16,26 @@ fn default_png() -> Option<String> {
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ValidateProjectParams {
-    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this or projectPath / project_path.")]
+    #[serde(alias = "project_id")]
+    #[schemars(description = "Optional ID of project workspace stored on server (e.g. 'my-video').")]
+    pub project_id: Option<String>,
+    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this, projectId, or projectPath.")]
     pub project: Option<serde_json::Value>,
     #[serde(alias = "project_path")]
-    #[schemars(description = "Path to a project JSON file on disk. Provide either this or project.")]
+    #[schemars(description = "Path to a project JSON file on disk. Provide either this, projectId, or project.")]
     pub project_path: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct InspectTimelineParams {
-    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this or projectPath / project_path.")]
+    #[serde(alias = "project_id")]
+    #[schemars(description = "Optional ID of project workspace stored on server (e.g. 'my-video').")]
+    pub project_id: Option<String>,
+    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this, projectId, or projectPath.")]
     pub project: Option<serde_json::Value>,
     #[serde(alias = "project_path")]
-    #[schemars(description = "Path to a project JSON file on disk. Provide either this or project.")]
+    #[schemars(description = "Path to a project JSON file on disk. Provide either this, projectId, or project.")]
     pub project_path: Option<String>,
     #[schemars(description = "Filter to a single scene by id or 0-based index. Adds a 'selectedScene' field.")]
     pub scene: Option<String>,
@@ -41,10 +47,13 @@ pub struct InspectTimelineParams {
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct GetDurationParams {
-    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this or projectPath / project_path.")]
+    #[serde(alias = "project_id")]
+    #[schemars(description = "Optional ID of project workspace stored on server (e.g. 'my-video').")]
+    pub project_id: Option<String>,
+    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this, projectId, or projectPath.")]
     pub project: Option<serde_json::Value>,
     #[serde(alias = "project_path")]
-    #[schemars(description = "Path to a project JSON file on disk. Provide either this or project.")]
+    #[schemars(description = "Path to a project JSON file on disk. Provide either this, projectId, or project.")]
     pub project_path: Option<String>,
     #[schemars(description = "Report a single scene by id or 0-based index instead of the project total.")]
     pub scene: Option<String>,
@@ -55,10 +64,13 @@ pub struct GetDurationParams {
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CaptureFrameParams {
-    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this or projectPath / project_path.")]
+    #[serde(alias = "project_id")]
+    #[schemars(description = "Optional ID of project workspace stored on server (e.g. 'my-video').")]
+    pub project_id: Option<String>,
+    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this, projectId, or projectPath.")]
     pub project: Option<serde_json::Value>,
     #[serde(alias = "project_path")]
-    #[schemars(description = "Path to a project JSON file on disk. Provide either this or project.")]
+    #[schemars(description = "Path to a project JSON file on disk. Provide either this, projectId, or project.")]
     pub project_path: Option<String>,
     #[serde(default = "default_zero_s")]
     #[schemars(description = "When to capture: seconds ('12.5'), frames ('f90'), timecode ('01:02.5'), scene@offset ('intro@1.2s'), or 'end'. Defaults to '0s'.")]
@@ -80,10 +92,13 @@ pub struct CaptureFrameParams {
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CaptureStripParams {
-    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this or projectPath / project_path.")]
+    #[serde(alias = "project_id")]
+    #[schemars(description = "Optional ID of project workspace stored on server (e.g. 'my-video').")]
+    pub project_id: Option<String>,
+    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this, projectId, or projectPath.")]
     pub project: Option<serde_json::Value>,
     #[serde(alias = "project_path")]
-    #[schemars(description = "Path to a project JSON file on disk. Provide either this or project.")]
+    #[schemars(description = "Path to a project JSON file on disk. Provide either this, projectId, or project.")]
     pub project_path: Option<String>,
     #[schemars(description = "Explicit time selectors array or comma-separated string, e.g. ['0', 'intro@50%', 'end']. Mutually exclusive with every/count.")]
     pub times: Option<serde_json::Value>,
@@ -117,10 +132,13 @@ pub struct CaptureStripParams {
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PatchProjectParams {
-    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this or projectPath / project_path.")]
+    #[serde(alias = "project_id")]
+    #[schemars(description = "Optional ID of project workspace stored on server (e.g. 'my-video').")]
+    pub project_id: Option<String>,
+    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this, projectId, or projectPath.")]
     pub project: Option<serde_json::Value>,
     #[serde(alias = "project_path")]
-    #[schemars(description = "Path to a project JSON file on disk. Provide either this or project.")]
+    #[schemars(description = "Path to a project JSON file on disk. Provide either this, projectId, or project.")]
     pub project_path: Option<String>,
     #[schemars(description = "Array of RFC 6902 patch operations to apply in order (e.g. [{ op: 'replace', path: '/meta/title', value: 'New' }]).")]
     pub patch: serde_json::Value,

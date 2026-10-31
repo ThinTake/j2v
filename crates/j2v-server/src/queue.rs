@@ -21,6 +21,7 @@ pub struct JobQueue {
     pub max_concurrency: usize,
     pub artifacts_dir: PathBuf,
     pub assets_dir: PathBuf,
+    pub projects_dir: PathBuf,
     pub start_time: Instant,
     pub auth: Arc<AuthConfig>,
     pub notify_tx: tokio::sync::mpsc::Sender<()>,
@@ -31,6 +32,7 @@ impl JobQueue {
     pub fn new(
         artifacts_dir: impl AsRef<Path>,
         assets_dir: impl AsRef<Path>,
+        projects_dir: impl AsRef<Path>,
         max_concurrency: usize,
         auth: AuthConfig,
         notify_tx: tokio::sync::mpsc::Sender<()>,
@@ -42,6 +44,9 @@ impl JobQueue {
         let assets_path = assets_dir.as_ref().to_path_buf();
         std::fs::create_dir_all(&assets_path).ok();
 
+        let projects_path = projects_dir.as_ref().to_path_buf();
+        std::fs::create_dir_all(&projects_path).ok();
+
         Self {
             jobs: Arc::new(RwLock::new(HashMap::new())),
             order: Arc::new(RwLock::new(Vec::new())),
@@ -51,6 +56,7 @@ impl JobQueue {
             max_concurrency: max_concurrency.max(1),
             artifacts_dir: artifacts_path,
             assets_dir: assets_path,
+            projects_dir: projects_path,
             start_time: Instant::now(),
             auth: Arc::new(auth),
             notify_tx,
@@ -61,16 +67,22 @@ impl JobQueue {
     pub async fn submit_job(&self, req: SubmitJobRequest) -> Result<SubmitJobResponse, String> {
         let job_id = format!("job_{}", &Uuid::new_v4().to_string()[..8]);
 
-        // Validate that either inline project JSON or project_path was given
-        if req.project.is_none() && req.project_path.is_none() {
-            return Err("Must provide either 'project' JSON object or 'projectPath' file path.".to_string());
+        // Validate that either inline project JSON, project_path or project_id was given
+        if req.project.is_none() && req.project_path.is_none() && req.project_id.is_none() {
+            return Err("Must provide either 'projectId', 'project' JSON object, or 'projectPath' file path.".to_string());
         }
 
-        // Determine base directory for external refs ($ref) and templates/
-        let base_dir = if let Some(ref src_path) = req.project_path {
-            Path::new(src_path).parent().unwrap_or(Path::new(".")).to_path_buf()
+        // Determine base directory for external refs ($ref), templates, scenes, scripts, assets
+        let (base_dir, project_id_opt) = if let Some(ref pid) = req.project_id {
+            let p_dir = self.projects_dir.join(pid);
+            if !p_dir.exists() {
+                return Err(format!("Project '{}' not found in projects directory", pid));
+            }
+            (p_dir, Some(pid.clone()))
+        } else if let Some(ref src_path) = req.project_path {
+            (Path::new(src_path).parent().unwrap_or(Path::new(".")).to_path_buf(), None)
         } else {
-            std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
+            (std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")), None)
         };
 
         // Parse or take raw project JSON value
@@ -81,8 +93,14 @@ impl JobQueue {
                 .map_err(|e| format!("Failed to read project from '{}': {}", src_path, e))?;
             serde_json::from_str(&text)
                 .map_err(|e| format!("Failed to parse project JSON from '{}': {}", src_path, e))?
+        } else if project_id_opt.is_some() {
+            let project_file = base_dir.join("project.json");
+            let text = std::fs::read_to_string(&project_file)
+                .map_err(|e| format!("Failed to read project.json from '{}': {}", project_file.display(), e))?;
+            serde_json::from_str(&text)
+                .map_err(|e| format!("Failed to parse project.json from '{}': {}", project_file.display(), e))?
         } else {
-            return Err("Must provide either 'project' JSON object or 'projectPath' file path.".to_string());
+            return Err("Must provide either 'projectId', 'project' JSON object, or 'projectPath' file path.".to_string());
         };
 
         // Extract or default title
@@ -99,6 +117,7 @@ impl JobQueue {
                         .map(|s| s.to_string())
                 })
             })
+            .or_else(|| req.project_id.clone())
             .unwrap_or_else(|| "video".to_string());
 
         let safe_title = title
@@ -139,11 +158,27 @@ impl JobQueue {
         std::fs::write(&project_json_path, json_str)
             .map_err(|e| format!("Failed to write project JSON: {}", e))?;
 
-        // 4. Additionally stage sibling templates/ directory into job_dir if present
-        let templates_src = base_dir.join("templates");
-        if templates_src.is_dir() {
-            let templates_dst = job_dir.join("templates");
-            let _ = copy_dir_all(&templates_src, &templates_dst);
+        // 4. Additionally stage project subdirectories into job_dir if present
+        for sub in &["templates", "scenes", "scripts", "assets"] {
+            let src = base_dir.join(sub);
+            if src.is_dir() {
+                let dst = job_dir.join(sub);
+                let _ = copy_dir_all(&src, &dst);
+            }
+        }
+
+        // 5. If global assets_dir exists, stage any assets into job_dir/assets that aren't already present
+        if self.assets_dir.is_dir() {
+            let dst_assets = job_dir.join("assets");
+            std::fs::create_dir_all(&dst_assets).ok();
+            if let Ok(entries) = std::fs::read_dir(&self.assets_dir) {
+                for entry in entries.flatten() {
+                    let dest = dst_assets.join(entry.file_name());
+                    if !dest.exists() {
+                        let _ = std::fs::copy(entry.path(), dest);
+                    }
+                }
+            }
         }
 
         let record = JobRecord {
