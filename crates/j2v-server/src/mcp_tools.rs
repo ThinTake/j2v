@@ -354,4 +354,110 @@ impl J2vServerMcpServer {
     version = "0.1.0",
     instructions = "Native J2V HTTP Video Rendering Service, Asynchronous Queue & MCP Server"
 )]
-impl ServerHandler for J2vServerMcpServer {}
+impl ServerHandler for J2vServerMcpServer {
+    async fn list_tools(
+        &self,
+        _request: Option<rmcp::model::PaginatedRequestParams>,
+        context: rmcp::service::RequestContext<rmcp::RoleServer>,
+    ) -> Result<rmcp::model::ListToolsResult, rmcp::ErrorData> {
+        let supports_cache_hints = context.protocol_version().is_some_and(|version| {
+            version >= rmcp::model::ProtocolVersion::V_2026_07_28
+        });
+        let tools = j2v_cli::mcp::schema::sanitize_tools(Self::tool_router().list_all());
+        Ok(rmcp::model::ListToolsResult {
+            result_type: Some(rmcp::model::ResultType::COMPLETE),
+            tools,
+            meta: None,
+            next_cursor: None,
+            ttl_ms: supports_cache_hints.then_some(0),
+            cache_scope: supports_cache_hints.then_some(rmcp::model::CacheScope::Public),
+        })
+    }
+
+    fn get_tool(&self, name: &str) -> Option<rmcp::model::Tool> {
+        let mut tool = Self::tool_router().get(name).cloned()?;
+        j2v_cli::mcp::schema::sanitize_tool(&mut tool);
+        Some(tool)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_server_mcp_schema_portability() {
+        let (notify_tx, _) = tokio::sync::mpsc::channel(1);
+        let auth = crate::auth::AuthConfig::new(None, None);
+        let queue = JobQueue::new(
+            ".j2v/test_artifacts",
+            ".j2v/test_assets",
+            1,
+            auth,
+            notify_tx,
+            std::path::PathBuf::from("j2v"),
+        );
+        let server = J2vServerMcpServer::new(queue);
+
+        let tool_names = [
+            "start_render",
+            "get_render_status",
+            "cancel_render",
+            "upload_asset",
+            "list_assets",
+            "submit_render_job",
+            "check_render_job",
+            "validate_project",
+            "inspect_timeline",
+            "get_duration",
+            "capture_frame",
+            "capture_strip",
+            "patch_project",
+            "list_docs",
+            "get_doc",
+            "search_docs",
+            "list_nodes",
+            "list_styles",
+            "check_connected_services",
+        ];
+
+        for name in &tool_names {
+            let tool = server
+                .get_tool(name)
+                .unwrap_or_else(|| panic!("Tool '{}' should exist on server", name));
+            let schema_val = serde_json::Value::Object((*tool.input_schema).clone());
+
+            if let Some(props) = schema_val.get("properties").and_then(|p| p.as_object()) {
+                for (prop_name, prop_val) in props {
+                    // 1. Ensure type is NEVER an array (OpenAPI / Gemini portability requirement)
+                    if let Some(type_val) = prop_val.get("type") {
+                        assert!(
+                            !type_val.is_array(),
+                            "Server tool '{}' property '{}' has array type: {:?}",
+                            tool.name,
+                            prop_name,
+                            type_val
+                        );
+                    }
+
+                    // 2. Ensure property has at least one validation keyword
+                    let has_validation = prop_val.get("type").is_some()
+                        || prop_val.get("anyOf").is_some()
+                        || prop_val.get("oneOf").is_some()
+                        || prop_val.get("allOf").is_some()
+                        || prop_val.get("$ref").is_some()
+                        || prop_val.get("enum").is_some()
+                        || prop_val.get("const").is_some();
+                    assert!(
+                        has_validation,
+                        "Server tool '{}' property '{}' carries no validation keywords: {:?}",
+                        tool.name,
+                        prop_name,
+                        prop_val
+                    );
+                }
+            }
+        }
+    }
+}
+

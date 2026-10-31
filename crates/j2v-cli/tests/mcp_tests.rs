@@ -335,3 +335,65 @@ async fn test_mcp_render_video_encoder_and_metadata() {
     assert!(out_file.exists());
 }
 
+#[tokio::test]
+async fn test_mcp_schema_portability() {
+    use rmcp::ServerHandler;
+    let server = J2vMcpServer::new();
+
+    let tool_names = [
+        "validate_project",
+        "inspect_timeline",
+        "get_duration",
+        "capture_frame",
+        "capture_strip",
+        "patch_project",
+        "render_video",
+        "list_voices",
+        "list_languages",
+        "list_docs",
+        "get_doc",
+        "search_docs",
+        "list_nodes",
+        "get_node",
+        "list_styles",
+        "search_styles",
+    ];
+
+    for name in &tool_names {
+        let tool = server.get_tool(name).unwrap_or_else(|| panic!("Tool '{}' should exist", name));
+        let schema_val = serde_json::Value::Object((*tool.input_schema).clone());
+
+        if let Some(props) = schema_val.get("properties").and_then(|p| p.as_object()) {
+            for (prop_name, prop_val) in props {
+                // 1. Ensure type is NEVER an array (OpenAPI / Gemini portability requirement)
+                if let Some(type_val) = prop_val.get("type") {
+                    assert!(
+                        !type_val.is_array(),
+                        "Tool '{}' property '{}' has array type: {:?}",
+                        tool.name,
+                        prop_name,
+                        type_val
+                    );
+                }
+
+                // 2. Ensure property has at least one validation keyword
+                let has_validation = prop_val.get("type").is_some()
+                    || prop_val.get("anyOf").is_some()
+                    || prop_val.get("oneOf").is_some()
+                    || prop_val.get("allOf").is_some()
+                    || prop_val.get("$ref").is_some()
+                    || prop_val.get("enum").is_some()
+                    || prop_val.get("const").is_some();
+                assert!(
+                    has_validation,
+                    "Tool '{}' property '{}' carries no validation keywords: {:?}",
+                    tool.name,
+                    prop_name,
+                    prop_val
+                );
+            }
+        }
+    }
+}
+
+
