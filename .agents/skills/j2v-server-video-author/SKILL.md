@@ -22,7 +22,7 @@ Whenever a guide or reference mentions a CLI command or workflow, use the corres
 | CLI Concept in Docs | Remote Server MCP Tool | Purpose & Notes |
 | :--- | :--- | :--- |
 | `New-Item -ItemType Directory ...` | `create_project` | Initializes an isolated project workspace on the server with standard folders (`templates/`, `scenes/`, `scripts/`, `assets/`) and initial `project.json`. |
-| `j2v bundle ...` / creating templates | `write_project_file` | Create or update `templates/*.json`, `scenes/*.json`, `scripts/*.rhai`, or `project.json` directly on the server. Automatic pre-flight syntax validation for JSON and Rhai. |
+| `j2v bundle ...` / `j2v split ...` | `write_project_file` (Auto-bundled) | Create or update `templates/*.json`, `scenes/*.json`, `scripts/*.rhai`, or `project.json` directly on the server. Server automatically resolves and inlines `$ref` scenes on-the-fly during validation, frame capture, and rendering. Dedicated bundle/split tools are not needed in MCP. |
 | Downloading / saving assets locally | `upload_asset` | Upload PNG, JPG, WebP, SVG, MP3, WAV, TTF, or GLB assets directly into `projects/<projectId>/assets/<filename>` via base64 or text. |
 | Patching files with jq / editor | `patch_project_file` | Apply atomic RFC 6902 JSON patch operations or exact target-string replacement to any project file on the server. |
 | Reading project files | `read_project_file` | Read the UTF-8 text or base64 representation of any file in a project workspace. |
@@ -97,9 +97,53 @@ Upload any non-text visual centerpieces (real photos, company logos, background 
 ```
 The asset is automatically saved to `projects/explainer-quantum-v1/assets/quantum-chip.png` and is accessible in your project JSON via `"src": "assets/quantum-chip.png"`.
 
-### Step 4: Stage Project Files & Reusable Templates
-When using modular components (e.g. `<ui-card>`, `<telemetry-row>`) or multi-scene projects:
-1. Write reusable templates into `templates/<name>.json`:
+### Step 4: Modular Scenes Architecture & Staging ($ref)
+
+> [!IMPORTANT]
+> **Modular Scenes Threshold**:
+> - **1 to 2 scenes with $\le 10$ nodes per scene**: Can remain inline within `project.json`.
+> - **$\ge 3$ scenes OR any scene with $> 10$ nodes**: **MUST** be authored as modular scene files (`scenes/01-hook.json`, `scenes/02-problem.json`, etc.) referenced via `"$ref"` in `project.json`.
+
+#### Why Modular Scenes are Critical for Agents:
+1. **Context Window & Output Token Protection**: Multi-scene broadcast videos with rich SVG vector graphics, typography, and animation keyframes quickly reach 800–2,000 lines of JSON. Inlining everything into one file risks output token exhaustion, syntax truncation, and bracket mismatches. Modular scenes keep individual scene files compact (50–150 lines).
+2. **Surgical Iterative Patching**: When fixing Scene 2 or adjusting a narration token in Scene 3, use `write_project_file` or `patch_project_file` targeting **only** `scenes/02-problem.json`. The rest of the project is never modified or risked.
+3. **Incremental Verification Gate**: You can write `scenes/01-hook.json`, run `validate_project`, and run `capture_frame(projectId, time: "scene-01-hook@75%")` to verify visual hierarchy and settled state before authoring subsequent scenes.
+4. **Zero-Overhead Server Resolution**: You do **NOT** need any `split_project` or `bundle_project` MCP tools on the server! All server tools (`validate_project`, `inspect_timeline`, `get_duration`, `capture_frame`, `capture_strip`, `start_render`) automatically resolve and inline `$ref` files relative to the project workspace directory on-the-fly.
+
+#### Step-by-Step Modular Authoring Pattern:
+
+1. **Write the Root `project.json`** with executive metadata, fonts, global styles, and clean `$ref` pointers:
+   ```json
+   // write_project_file
+   {
+     "projectId": "explainer-quantum-v1",
+     "path": "project.json",
+     "contentText": "{\n  \"version\": \"1.0\",\n  \"meta\": {\n    \"title\": \"Quantum Computing Architecture\",\n    \"width\": 1920,\n    \"height\": 1080,\n    \"fps\": 30,\n    \"background\": \"#0b0f19\"\n  },\n  \"scenes\": [\n    { \"$ref\": \"scenes/01-hook.json\" },\n    { \"$ref\": \"scenes/02-problem.json\" },\n    { \"$ref\": \"scenes/03-solution.json\" },\n    { \"$ref\": \"scenes/04-payoff.json\" }\n  ],\n  \"overlays\": []\n}"
+   }
+   ```
+
+2. **Author Each Scene as a Standalone File** in `scenes/<number>-<slug>.json`:
+   ```json
+   // write_project_file
+   {
+     "projectId": "explainer-quantum-v1",
+     "path": "scenes/01-hook.json",
+     "contentText": "{\n  \"id\": \"scene-01-hook\",\n  \"duration\": \"6.5s\",\n  \"background\": \"#0b0f19\",\n  \"transition\": {\n    \"type\": \"fade\",\n    \"duration\": \"0.5s\"\n  },\n  \"nodes\": [\n    {\n      \"id\": \"vo\",\n      \"tag\": \"narrator\",\n      \"attrs\": { \"text\": \"Classical processors struggle with exponential combinations.\" }\n    },\n    {\n      \"id\": \"stage\",\n      \"tag\": \"div\",\n      \"style\": { \"width\": \"100%\", \"height\": \"100%\", \"boxSizing\": \"border-box\", \"padding\": \"72px 112px\" },\n      \"children\": [\n        {\n          \"id\": \"headline\",\n          \"tag\": \"h1\",\n          \"attrs\": { \"text\": \"The Combinatorial Wall\" },\n          \"style\": { \"fontSize\": \"72px\", \"fontWeight\": 800, \"color\": \"#f8fafc\" }\n        }\n      ]\n    }\n  ]\n}"
+   }
+   ```
+
+3. **Optional Property Overrides on `$ref`**:
+   Any properties declared on the reference object in `project.json` override the values in the external scene file:
+   ```json
+   {
+     "$ref": "scenes/02-problem.json",
+     "duration": "7.5s",
+     "background": "#1e293b"
+   }
+   ```
+
+4. **Reusable Templates**:
+   When repeating UI components (e.g. `<metric-card>`, `<telemetry-row>`), stage them in `templates/<name>.json` using `write_project_file` and reference them as custom tags.
    ```json
    // write_project_file
    {
@@ -108,17 +152,6 @@ When using modular components (e.g. `<ui-card>`, `<telemetry-row>`) or multi-sce
      "contentText": "{\n  \"id\": \"metric-card\",\n  \"tag\": \"div\",\n  \"style\": { \"background\": \"#1e293b\", \"borderRadius\": \"12px\", \"padding\": \"24px\" }\n}"
    }
    ```
-2. Write external scene fragments into `scenes/scene-1.json`, `scenes/scene-2.json` and reference them in `project.json` via `"$ref": "scenes/scene-1.json"`.
-3. Update `project.json`:
-   ```json
-   // write_project_file
-   {
-     "projectId": "explainer-quantum-v1",
-     "path": "project.json",
-     "contentText": "<full_project_json_string>"
-   }
-   ```
-   Or patch specific properties using `patch_project_file` with RFC 6902 operations.
 
 ### Step 5: Pre-Flight Validation & Timeline DAG Inspection
 Never submit a render without validating:

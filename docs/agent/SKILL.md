@@ -65,6 +65,31 @@ Describe the video as JSON (scenes, nodes, styles — like HTML/CSS) and J2V ren
   - With `${var}` border colors, use longhands (`borderWidth`, `borderStyle`, `borderColor`), never `"border": "2px solid ${border}"`.
 - **BANNED**: Defaulting to dark-blue/purple (`#090d16`/`#38bdf8`/`#818cf8`) + `pattern:grid` across genres, text-only scenes without an `<img/>`/`<svg/>`/`<chart/>`/`<compare/>`/`<math/>` visual centerpiece, AI-generated images in news/real-world videos, >28% dead voids, 2-line wrapped pill badges, `@keyframes` / `transition:` CSS.
 
+## Modular Scenes Architecture for Multi-Scene Videos ($ref)
+
+- **Mandatory Threshold**:
+  - **1 to 2 scenes with $\le 10$ nodes per scene**: Inline within `project.json` is acceptable.
+  - **$\ge 3$ scenes OR any scene with $> 10$ nodes**: **MUST** be authored as modular scene files (`scenes/01-hook.json`, `scenes/02-problem.json`, etc.) referenced via `"$ref"` in `project.json`.
+- **Why Modular Scenes Matter for Agents**:
+  - **Token Window Economy**: Multi-scene videos easily reach 800–2,000 lines of JSON. Inlining everything into one file risks output token exhaustion, syntax truncation, and bracket mismatches. Modular scenes keep individual scene files compact (50–150 lines).
+  - **Surgical Iterative Editing**: To revise Scene 2, edit only `scenes/02-problem.json`. Unaffected scenes are never re-generated or put at risk.
+- **Master `project.json` Layout**:
+  ```json
+  {
+    "version": "1.0",
+    "meta": { "title": "Project Title", "width": 1920, "height": 1080, "fps": 30 },
+    "scenes": [
+      { "$ref": "scenes/01-hook.json" },
+      { "$ref": "scenes/02-problem.json" },
+      { "$ref": "scenes/03-solution.json" }
+    ]
+  }
+  ```
+- **CLI Commands & Tooling**:
+  - `j2v split project.json -d scenes/`: Decomposes a monolithic `project.json` into modular scene files (`scenes/01-<id>.json`, `scenes/02-<id>.json`).
+  - `j2v bundle project.json -o bundled.json`: Inlines external `$ref` scenes and expands templates into a single self-contained JSON file (useful for inspection or offline packaging).
+  - *Note for MCP Mode*: In MCP environments, `split_project` and `bundle_project` are CLI-only subcommands. Engine operations (`validate_project`, `inspect_timeline`, `capture_frame`, `capture_strip`, `start_render`) automatically resolve and inline `$ref` files on-the-fly without requiring pre-bundling.
+
 ## CLI Dispatch
 
 ```powershell

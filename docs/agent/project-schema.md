@@ -33,7 +33,7 @@ Root fields: `version, meta{title,width,height,fps,background,rootFontSize,rootC
 
 - `fonts`: system family names just work (`"Inter"` auto-downloads); custom faces add `src` + `weights`.
 - `styles`: shared stylesheets (CSS syntax, so kebab-case is fine here). Nodes opt in via `"attrs": {"class": "card"}` (or `className`). Use for repeated cards, tables, buttons instead of copying 10-line style blocks.
-- Scene: `id*` (no spaces), `duration`, `background`, `transition{preset,duration,easing,…}`, `nodes[]`. Split files with `$ref: "scenes/01.json"` (`j2v bundle` inlines them).
+- Scene: `id*` (no spaces), `duration`, `background`, `transition{preset,duration,easing,…}`, `nodes[]`. For $\ge 3$ scenes or $> 10$ nodes per scene, author modular files with `{"$ref": "scenes/01-hook.json"}` (J2V automatically inlines and resolves them across all tools; CLI `j2v split` decomposes existing files).
 - Node core: `tag*, id, start, duration, end, triggerBy (string|string[]), content, attrs{}, style{}, animationIn, animationOut, animations[], children[], onFrame`. Never mix `content` + `children`.
 
 ## Time Values in JSON (units required)

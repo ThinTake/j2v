@@ -40,6 +40,7 @@ fn create_sample_project() -> serde_json::Value {
 async fn test_mcp_validate_project() {
     let proj = create_sample_project();
     let res = handle_validate_project(ValidateProjectParams {
+        project_id: None,
         project: Some(proj),
         project_path: None,
     });
@@ -96,6 +97,7 @@ async fn test_mcp_validate_project_returns_warnings() {
     });
 
     let res = handle_validate_project(ValidateProjectParams {
+        project_id: None,
         project: Some(proj_with_warnings),
         project_path: None,
     });
@@ -129,6 +131,7 @@ async fn test_mcp_validate_project_returns_warnings() {
 async fn test_mcp_inspect_timeline() {
     let proj = create_sample_project();
     let res = handle_inspect_timeline(InspectTimelineParams {
+        project_id: None,
         project: Some(proj),
         project_path: None,
         scene: Some("scene-2".to_string()),
@@ -152,6 +155,7 @@ async fn test_mcp_inspect_timeline() {
 async fn test_mcp_get_duration() {
     let proj = create_sample_project();
     let res = handle_get_duration(GetDurationParams {
+        project_id: None,
         project: Some(proj),
         project_path: None,
         scene: None,
@@ -177,6 +181,7 @@ async fn test_mcp_capture_frame() {
     let out_file = tmp_dir.path().join("frame.png");
 
     let res = handle_capture_frame(CaptureFrameParams {
+        project_id: None,
         project: Some(proj),
         project_path: None,
         time: Some("0.5s".to_string()),
@@ -199,6 +204,7 @@ async fn test_mcp_capture_strip() {
     let out_file = tmp_dir.path().join("strip.png");
 
     let res = handle_capture_strip(CaptureStripParams {
+        project_id: None,
         project: Some(proj),
         project_path: None,
         times: None,
@@ -229,6 +235,7 @@ async fn test_mcp_patch_project() {
     ]);
 
     let res = handle_patch_project(PatchProjectParams {
+        project_id: None,
         project: Some(proj),
         project_path: None,
         patch,
