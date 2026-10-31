@@ -67,6 +67,44 @@ typedef _J2vSessionGetRenderDimensionsC = Int32 Function(
 typedef _J2vSessionGetRenderDimensionsDart = int Function(
     Pointer<Void>, Pointer<Uint32>, Pointer<Uint32>);
 
+class _OpenProjectParams {
+  final String dylibPath;
+  final String projectPath;
+  final int callbackAddr;
+
+  const _OpenProjectParams({
+    required this.dylibPath,
+    required this.projectPath,
+    required this.callbackAddr,
+  });
+}
+
+int _openProjectWorker(_OpenProjectParams params) {
+  final dylib = DynamicLibrary.open(params.dylibPath);
+  final openWithProgress = dylib.lookupFunction<
+      _J2vSessionOpenWithProgressC,
+      _J2vSessionOpenWithProgressDart>(
+    'j2v_session_open_with_progress',
+  );
+  final pathPtr = params.projectPath.toNativeUtf8();
+  try {
+    final cbPtr = params.callbackAddr != 0
+        ? Pointer<Void>.fromAddress(params.callbackAddr)
+        : nullptr;
+    final handle = openWithProgress(pathPtr, cbPtr, nullptr);
+    if (handle == nullptr) {
+      throw StateError('Failed to open J2V project at ${params.projectPath}');
+    }
+    return handle.address;
+  } finally {
+    calloc.free(pathPtr);
+  }
+}
+
+Future<int> _runOpenWorkerInIsolate(_OpenProjectParams params) {
+  return Isolate.run(() => _openProjectWorker(params));
+}
+
 class SceneMetadata {
   final String id;
   final int index;
@@ -298,27 +336,13 @@ class J2vSession {
     }
 
     try {
-      final handleAddr = await Isolate.run(() {
-        final dylib = DynamicLibrary.open(dylibPath);
-        final openWithProgress = dylib.lookupFunction<
-            _J2vSessionOpenWithProgressC,
-            _J2vSessionOpenWithProgressDart>(
-          'j2v_session_open_with_progress',
-        );
-        final pathPtr = projectPath.toNativeUtf8();
-        try {
-          final cbPtr = callbackAddr != 0
-              ? Pointer<Void>.fromAddress(callbackAddr)
-              : nullptr;
-          final handle = openWithProgress(pathPtr, cbPtr, nullptr);
-          if (handle == nullptr) {
-            throw StateError('Failed to open J2V project at $projectPath');
-          }
-          return handle.address;
-        } finally {
-          calloc.free(pathPtr);
-        }
-      });
+      final handleAddr = await _runOpenWorkerInIsolate(
+        _OpenProjectParams(
+          dylibPath: dylibPath,
+          projectPath: projectPath,
+          callbackAddr: callbackAddr,
+        ),
+      );
 
       final handle = Pointer<Void>.fromAddress(handleAddr);
       final jsonPtr = _getMetadataFn(handle);
