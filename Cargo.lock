@@ -2896,6 +2896,25 @@ name = "j2v-docs"
 version = "0.1.0"
 
 [[package]]
+name = "j2v-editor-core"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "j2v-audio",
+ "j2v-css",
+ "j2v-layout",
+ "j2v-render",
+ "j2v-template",
+ "j2v-timeline",
+ "j2v-types",
+ "json-patch",
+ "kurbo 0.11.3",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "j2v-encoder"
 version = "0.1.0"
 dependencies = [

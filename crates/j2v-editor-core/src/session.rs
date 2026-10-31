@@ -1,0 +1,221 @@
+use std::path::{Path, PathBuf};
+use std::time::Instant;
+
+use j2v_audio::{ensure_word_timings, AlignOverrides, AudioCache, TtsManager};
+use j2v_render::{
+    render_project_frame, FontRegistry, ImageCache, LottieCache, MathCache, QrMatrixCache,
+    RenderContext, SvgCache, VideoCache,
+};
+use j2v_timeline::types::ResolvedProject;
+use j2v_types::Project;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SceneMetadata {
+    pub id: String,
+    pub index: usize,
+    pub start_time: f64,
+    pub duration: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProjectMetadata {
+    pub project_path: String,
+    pub width: u32,
+    pub height: u32,
+    pub fps: f64,
+    pub duration: f64,
+    pub total_frames: u64,
+    pub scenes: Vec<SceneMetadata>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FrameInfo {
+    pub current_time: f64,
+    pub frame_number: u64,
+    pub primary_scene_index: Option<usize>,
+    pub primary_scene_id: Option<String>,
+    pub primary_scene_local_time: Option<f64>,
+    pub is_in_transition: bool,
+}
+
+pub struct EditorSession {
+    pub project_path: PathBuf,
+    pub project: Project,
+    pub resolved: ResolvedProject,
+    pub font_registry: FontRegistry,
+    pub image_cache: ImageCache,
+    pub video_cache: VideoCache,
+    pub lottie_cache: LottieCache,
+    pub svg_cache: SvgCache,
+    pub qr_cache: QrMatrixCache,
+    pub audio_cache: AudioCache,
+    pub math_cache: MathCache,
+    pub render_context: RenderContext,
+    pub current_time: f64,
+}
+
+impl EditorSession {
+    pub fn open(project_path: &Path) -> Result<Self, String> {
+        let path = project_path.to_path_buf();
+        if !path.exists() {
+            return Err(format!("Project file not found: {:?}", path));
+        }
+
+        let base_dir = path.parent().unwrap_or_else(|| Path::new("."));
+        let align = AlignOverrides::from_env();
+
+        // 1. Load project and expand templates
+        let (mut project, _template_stats) = j2v_template::load_project_with_templates(&path)
+            .map_err(|e| format!("Template expansion error: {}", e))?;
+
+        // 2. Apply stylesheets to typed tree
+        let _ = j2v_css::apply_project_stylesheets(&mut project);
+
+        // 3. Inject warm TTS durations and ensure word timings
+        let tts = TtsManager::with_config(&project, base_dir, align.config_path.as_deref());
+        tts.inject_cached_durations(&mut project);
+        if j2v_timeline::project_uses_word_refs(&project)
+            || align.mode.as_deref() == Some("forced")
+        {
+            let _ = tts.synthesize_project(&mut project);
+        }
+        let _ = ensure_word_timings(&mut project, base_dir, &align);
+
+        // 4. Resolve timeline DAG
+        let mut resolved = j2v_timeline::resolve_project(&project)
+            .map_err(|e| format!("Timeline resolution error: {}", e))?;
+
+        // 5. Pre-bake dynamic frame scripts
+        let audio_cache = AudioCache::with_base_dir(base_dir);
+        let _ = j2v_template::bake_resolved_project(&mut resolved, &audio_cache);
+
+        // 6. Initialize font registry
+        let mut font_reg = FontRegistry::new();
+        font_reg.load_project_fonts(&project, base_dir);
+
+        // 7. Initialize asset caches
+        let image_cache = ImageCache::with_base_dir(base_dir);
+        let video_cache = VideoCache::with_base_dir(base_dir);
+        let lottie_cache = LottieCache::with_base_dir(base_dir);
+        let svg_cache = SvgCache::with_base_dir(base_dir);
+        let qr_cache = QrMatrixCache::new();
+        let math_cache = MathCache::new();
+
+        // 8. Allocate Skia RenderContext
+        let render_context = RenderContext::new(resolved.width as i32, resolved.height as i32)
+            .map_err(|e| format!("RenderContext allocation failed: {}", e))?;
+
+        Ok(Self {
+            project_path: path,
+            project,
+            resolved,
+            font_registry: font_reg,
+            image_cache,
+            video_cache,
+            lottie_cache,
+            svg_cache,
+            qr_cache,
+            audio_cache,
+            math_cache,
+            render_context,
+            current_time: 0.0,
+        })
+    }
+
+    pub fn get_metadata(&self) -> ProjectMetadata {
+        let fps = self.resolved.fps as f64;
+        let duration = self.resolved.total_duration;
+        let total_frames = (duration * fps).ceil() as u64;
+
+        let scenes = self
+            .resolved
+            .scenes
+            .iter()
+            .enumerate()
+            .map(|(i, s)| SceneMetadata {
+                id: s.id.clone(),
+                index: i,
+                start_time: s.start_time,
+                duration: s.duration,
+            })
+            .collect();
+
+        ProjectMetadata {
+            project_path: self.project_path.to_string_lossy().to_string(),
+            width: self.resolved.width,
+            height: self.resolved.height,
+            fps,
+            duration,
+            total_frames,
+            scenes,
+        }
+    }
+
+    pub fn seek(&mut self, time: f64) -> FrameInfo {
+        let duration = self.resolved.total_duration;
+        self.current_time = time.clamp(0.0, duration);
+        self.get_frame_info(self.current_time)
+    }
+
+    pub fn get_frame_info(&self, time: f64) -> FrameInfo {
+        let clamped = time.clamp(0.0, self.resolved.total_duration);
+        let frame_state = self.resolved.get_frame_state(clamped);
+        let fps = self.resolved.fps as f64;
+        let frame_number = (clamped * fps).floor() as u64;
+
+        let (primary_scene_index, primary_scene_id, primary_scene_local_time) =
+            if let Some(first_active) = frame_state.active_scenes.first() {
+                let id = first_active.scene.id.clone();
+                let idx = self.resolved.scenes.iter().position(|s| s.id == id);
+                (idx, Some(id), Some(first_active.local_time))
+            } else {
+                (None, None, None)
+            };
+
+        FrameInfo {
+            current_time: clamped,
+            frame_number,
+            primary_scene_index,
+            primary_scene_id,
+            primary_scene_local_time,
+            is_in_transition: frame_state.overlap.is_some(),
+        }
+    }
+
+    pub fn render_frame_rgba(&mut self, time: f64, buffer: &mut [u8]) -> Result<f64, String> {
+        let target_len = (self.resolved.width * self.resolved.height * 4) as usize;
+        if buffer.len() < target_len {
+            return Err(format!(
+                "Buffer too small: expected {} bytes, got {}",
+                target_len,
+                buffer.len()
+            ));
+        }
+
+        let start = Instant::now();
+        let target_time = time.clamp(0.0, self.resolved.total_duration);
+        self.current_time = target_time;
+
+        render_project_frame(
+            &self.resolved,
+            target_time,
+            &mut self.render_context,
+            &self.font_registry,
+            &self.image_cache,
+            &self.video_cache,
+            &self.lottie_cache,
+            &self.svg_cache,
+            &self.qr_cache,
+            &self.audio_cache,
+            &self.math_cache,
+        );
+
+        self.render_context
+            .extract_pixels(&mut buffer[..target_len])
+            .map_err(|e| format!("Pixel extraction failed: {}", e))?;
+
+        let elapsed_ms = start.elapsed().as_secs_f64() * 1000.0;
+        Ok(elapsed_ms)
+    }
+}

@@ -1,0 +1,293 @@
+import 'dart:convert';
+import 'dart:ffi';
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:ffi/ffi.dart';
+
+// C function signatures
+typedef _J2vSessionOpenC = Pointer<Void> Function(Pointer<Utf8>);
+typedef _J2vSessionOpenDart = Pointer<Void> Function(Pointer<Utf8>);
+
+typedef _J2vSessionCloseC = Void Function(Pointer<Void>);
+typedef _J2vSessionCloseDart = void Function(Pointer<Void>);
+
+typedef _J2vSessionGetDimensionsC = Int32 Function(
+    Pointer<Void>, Pointer<Uint32>, Pointer<Uint32>);
+typedef _J2vSessionGetDimensionsDart = int Function(
+    Pointer<Void>, Pointer<Uint32>, Pointer<Uint32>);
+
+typedef _J2vSessionGetMetadataJsonC = Pointer<Utf8> Function(Pointer<Void>);
+typedef _J2vSessionGetMetadataJsonDart = Pointer<Utf8> Function(Pointer<Void>);
+
+typedef _J2vSessionGetFrameInfoJsonC = Pointer<Utf8> Function(
+    Pointer<Void>, Double);
+typedef _J2vSessionGetFrameInfoJsonDart = Pointer<Utf8> Function(
+    Pointer<Void>, double);
+
+typedef _J2vSessionFreeStringC = Void Function(Pointer<Utf8>);
+typedef _J2vSessionFreeStringDart = void Function(Pointer<Utf8>);
+
+typedef _J2vSessionRenderFrameRgbaC = Int32 Function(
+    Pointer<Void>, Double, Pointer<Uint8>, IntPtr, Pointer<Double>);
+typedef _J2vSessionRenderFrameRgbaDart = int Function(
+    Pointer<Void>, double, Pointer<Uint8>, int, Pointer<Double>);
+
+class SceneMetadata {
+  final String id;
+  final int index;
+  final double startTime;
+  final double duration;
+
+  SceneMetadata({
+    required this.id,
+    required this.index,
+    required this.startTime,
+    required this.duration,
+  });
+
+  factory SceneMetadata.fromJson(Map<String, dynamic> json) {
+    return SceneMetadata(
+      id: json['id'] as String? ?? 'scene_${json['index']}',
+      index: json['index'] as int? ?? 0,
+      startTime: (json['start_time'] as num?)?.toDouble() ?? 0.0,
+      duration: (json['duration'] as num?)?.toDouble() ?? 0.0,
+    );
+  }
+}
+
+class ProjectMetadata {
+  final String projectPath;
+  final int width;
+  final int height;
+  final double fps;
+  final double duration;
+  final int totalFrames;
+  final List<SceneMetadata> scenes;
+
+  ProjectMetadata({
+    required this.projectPath,
+    required this.width,
+    required this.height,
+    required this.fps,
+    required this.duration,
+    required this.totalFrames,
+    required this.scenes,
+  });
+
+  factory ProjectMetadata.fromJson(Map<String, dynamic> json) {
+    final rawScenes = json['scenes'] as List<dynamic>? ?? [];
+    return ProjectMetadata(
+      projectPath: json['project_path'] as String? ?? '',
+      width: json['width'] as int? ?? 1920,
+      height: json['height'] as int? ?? 1080,
+      fps: (json['fps'] as num?)?.toDouble() ?? 60.0,
+      duration: (json['duration'] as num?)?.toDouble() ?? 0.0,
+      totalFrames: json['total_frames'] as int? ?? 0,
+      scenes: rawScenes
+          .map((s) => SceneMetadata.fromJson(s as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class FrameInfo {
+  final double currentTime;
+  final int frameNumber;
+  final int? primarySceneIndex;
+  final String? primarySceneId;
+  final double? primarySceneLocalTime;
+  final bool isInTransition;
+
+  FrameInfo({
+    required this.currentTime,
+    required this.frameNumber,
+    this.primarySceneIndex,
+    this.primarySceneId,
+    this.primarySceneLocalTime,
+    required this.isInTransition,
+  });
+
+  factory FrameInfo.fromJson(Map<String, dynamic> json) {
+    return FrameInfo(
+      currentTime: (json['current_time'] as num?)?.toDouble() ?? 0.0,
+      frameNumber: json['frame_number'] as int? ?? 0,
+      primarySceneIndex: json['primary_scene_index'] as int?,
+      primarySceneId: json['primary_scene_id'] as String?,
+      primarySceneLocalTime:
+          (json['primary_scene_local_time'] as num?)?.toDouble(),
+      isInTransition: json['is_in_transition'] as bool? ?? false,
+    );
+  }
+}
+
+class J2vSession {
+  static DynamicLibrary? _dylib;
+
+  static DynamicLibrary get dylib {
+    if (_dylib != null) return _dylib!;
+
+    final candidatePaths = <String>[
+      'j2v_editor_core.dll',
+      r'C:\rust\target\debug\j2v_editor_core.dll',
+      r'C:\rust\target\release\j2v_editor_core.dll',
+      'target/debug/j2v_editor_core.dll',
+      'target/release/j2v_editor_core.dll',
+      'libj2v_editor_core.so',
+      'libj2v_editor_core.dylib',
+    ];
+
+    final exeDir = File(Platform.resolvedExecutable).parent.path;
+    candidatePaths.insert(0, '$exeDir/j2v_editor_core.dll');
+
+    for (final path in candidatePaths) {
+      if (File(path).existsSync()) {
+        try {
+          _dylib = DynamicLibrary.open(path);
+          return _dylib!;
+        } catch (_) {}
+      }
+    }
+
+    // Fallback try default load
+    try {
+      _dylib = DynamicLibrary.open('j2v_editor_core.dll');
+      return _dylib!;
+    } catch (e) {
+      throw StateError(
+          'Could not load j2v_editor_core dynamic library. Checked: $candidatePaths. Error: $e');
+    }
+  }
+
+  static _J2vSessionOpenDart get _openFn =>
+      dylib.lookupFunction<_J2vSessionOpenC, _J2vSessionOpenDart>(
+          'j2v_session_open');
+
+  static _J2vSessionCloseDart get _closeFn =>
+      dylib.lookupFunction<_J2vSessionCloseC, _J2vSessionCloseDart>(
+          'j2v_session_close');
+
+  static _J2vSessionGetDimensionsDart get _getDimensionsFn =>
+      dylib.lookupFunction<_J2vSessionGetDimensionsC,
+          _J2vSessionGetDimensionsDart>('j2v_session_get_dimensions');
+
+  static _J2vSessionGetMetadataJsonDart get _getMetadataFn =>
+      dylib.lookupFunction<_J2vSessionGetMetadataJsonC,
+          _J2vSessionGetMetadataJsonDart>('j2v_session_get_metadata_json');
+
+  static _J2vSessionGetFrameInfoJsonDart get _getFrameInfoFn =>
+      dylib.lookupFunction<_J2vSessionGetFrameInfoJsonC,
+          _J2vSessionGetFrameInfoJsonDart>('j2v_session_get_frame_info_json');
+
+  static _J2vSessionFreeStringDart get _freeStringFn =>
+      dylib.lookupFunction<_J2vSessionFreeStringC, _J2vSessionFreeStringDart>(
+          'j2v_session_free_string');
+
+  static _J2vSessionRenderFrameRgbaDart get _renderFrameFn =>
+      dylib.lookupFunction<_J2vSessionRenderFrameRgbaC,
+          _J2vSessionRenderFrameRgbaDart>('j2v_session_render_frame_rgba');
+
+  final Pointer<Void> _handle;
+  final ProjectMetadata metadata;
+  Pointer<Uint8>? _pixelBuffer;
+  int _bufferSize = 0;
+  final Pointer<Double> _renderMsPtr = calloc<Double>();
+
+  J2vSession._(this._handle, this.metadata) {
+    _bufferSize = metadata.width * metadata.height * 4;
+    _pixelBuffer = calloc<Uint8>(_bufferSize);
+  }
+
+  static J2vSession open(String projectPath) {
+    final pathPtr = projectPath.toNativeUtf8();
+    try {
+      final handle = _openFn(pathPtr);
+      if (handle == nullptr) {
+        throw StateError('Failed to open J2V project at $projectPath');
+      }
+
+      final jsonPtr = _getMetadataFn(handle);
+      if (jsonPtr == nullptr) {
+        _closeFn(handle);
+        throw StateError('Failed to read project metadata from $projectPath');
+      }
+
+      final jsonString = jsonPtr.toDartString();
+      _freeStringFn(jsonPtr);
+
+      final metadata =
+          ProjectMetadata.fromJson(jsonDecode(jsonString) as Map<String, dynamic>);
+      return J2vSession._(handle, metadata);
+    } finally {
+      calloc.free(pathPtr);
+    }
+  }
+
+  ({int width, int height}) getDimensions() {
+    final wPtr = calloc<Uint32>();
+    final hPtr = calloc<Uint32>();
+    try {
+      _getDimensionsFn(_handle, wPtr, hPtr);
+      return (width: wPtr.value, height: hPtr.value);
+    } finally {
+      calloc.free(wPtr);
+      calloc.free(hPtr);
+    }
+  }
+
+  FrameInfo getFrameInfo(double time) {
+    final jsonPtr = _getFrameInfoFn(_handle, time);
+    if (jsonPtr == nullptr) {
+      return FrameInfo(currentTime: time, frameNumber: 0, isInTransition: false);
+    }
+    final jsonString = jsonPtr.toDartString();
+    _freeStringFn(jsonPtr);
+    return FrameInfo.fromJson(jsonDecode(jsonString) as Map<String, dynamic>);
+  }
+
+  /// Renders a frame at [time] and returns a hardware GPU `ui.Image` with elapsed render ms.
+  Future<({ui.Image image, double renderMs})> renderFrameImage(double time) async {
+    if (_pixelBuffer == null) {
+      throw StateError('Session already disposed');
+    }
+
+    final code = _renderFrameFn(
+      _handle,
+      time,
+      _pixelBuffer!,
+      _bufferSize,
+      _renderMsPtr,
+    );
+
+    if (code != 0) {
+      throw StateError('Frame rendering failed at time $time');
+    }
+
+    final renderMs = _renderMsPtr.value;
+    final bytes = _pixelBuffer!.asTypedList(_bufferSize);
+
+    // Fast GPU decode of RGBA pixels into ui.Image
+    final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+    final descriptor = ui.ImageDescriptor.raw(
+      buffer,
+      width: metadata.width,
+      height: metadata.height,
+      pixelFormat: ui.PixelFormat.rgba8888,
+    );
+    final codec = await descriptor.instantiateCodec();
+    final frame = await codec.getNextFrame();
+    buffer.dispose();
+    descriptor.dispose();
+    codec.dispose();
+
+    return (image: frame.image, renderMs: renderMs);
+  }
+
+  void dispose() {
+    if (_pixelBuffer != null) {
+      calloc.free(_pixelBuffer!);
+      _pixelBuffer = null;
+    }
+    calloc.free(_renderMsPtr);
+    _closeFn(_handle);
+  }
+}
