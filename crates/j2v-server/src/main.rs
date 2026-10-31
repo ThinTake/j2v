@@ -1,9 +1,11 @@
 use std::net::SocketAddr;
 use std::path::PathBuf;
+use std::time::Duration;
 
 use clap::Parser;
 use tokio_util::sync::CancellationToken;
-use tracing::info;
+use tracing::{info, warn};
+use uuid::Uuid;
 
 mod assets;
 mod auth;
@@ -11,19 +13,22 @@ mod cleaner;
 mod job_object;
 mod mcp_tools;
 mod models;
-mod oauth;
+mod oidc;
 pub mod projects;
 mod queue;
 mod routes;
+mod scopes;
 mod services_health;
+mod session;
 mod ui;
 mod worker;
 
-use auth::AuthConfig;
+use auth::{AuthConfig, AuthMode};
 use cleaner::start_ttl_cleaner;
-use oauth::OAuthManager;
+use oidc::{OidcConfig, OidcValidator};
 use queue::JobQueue;
 use routes::create_router;
+use session::{DashboardAuthConfig, SessionManager};
 use worker::start_worker_pool;
 
 #[derive(Parser, Debug)]
@@ -43,7 +48,8 @@ pub struct ServerCli {
     #[arg(short, long, default_value_t = 1, env = "J2V_CONCURRENCY")]
     pub concurrency: usize,
 
-    /// Optional API key for minimal authentication (enforced via ?key= or Authorization: Bearer header)
+    /// Optional API key for minimal authentication (enforced via
+    /// 'x-api-key' header or 'Authorization: Bearer <key>')
     #[arg(long, env = "J2V_API_KEY")]
     pub api_key: Option<String>,
 
@@ -67,21 +73,105 @@ pub struct ServerCli {
     #[arg(long, env = "J2V_BIN")]
     pub j2v_bin: Option<PathBuf>,
 
-    /// Optional OAuth 2.0 Client ID for MCP integration (e.g. Gemini Web)
-    #[arg(long, env = "J2V_OAUTH_CLIENT_ID")]
-    pub oauth_client_id: Option<String>,
+    // -- Authentication ----------------------------------------------------
+    /// Auth mode: none | api_key | oidc | hybrid. Defaults to `oidc` when
+    /// J2V_OIDC_ISSUER is set, `api_key` when only J2V_API_KEY is set.
+    #[arg(long, env = "J2V_AUTH_MODE", default_value = "auto")]
+    pub auth_mode: String,
 
-    /// Optional OAuth 2.0 Client Secret for MCP integration (e.g. Gemini Web)
-    #[arg(long, env = "J2V_OAUTH_CLIENT_SECRET")]
-    pub oauth_client_secret: Option<String>,
-
-    /// OAuth 2.0 Access Token TTL in hours (default: 24)
-    #[arg(long, default_value_t = 24, env = "J2V_OAUTH_TOKEN_TTL_HOURS")]
-    pub oauth_token_ttl_hours: u64,
-
-    /// Optional explicit Public Base URL (e.g. https://video.yourdomain.com) for OAuth metadata
+    /// Canonical public base URL, e.g. https://video.example.com.
+    /// Required in oidc/hybrid mode; used for metadata, redirects, cookies.
     #[arg(long, env = "J2V_BASE_URL")]
     pub base_url: Option<String>,
+
+    /// OIDC issuer URL, e.g. https://id.example.com
+    #[arg(long, env = "J2V_OIDC_ISSUER")]
+    pub oidc_issuer: Option<String>,
+
+    /// MCP resource URL that must appear in token `aud`,
+    /// e.g. https://video.example.com/mcp
+    #[arg(long, env = "J2V_OIDC_AUDIENCE")]
+    pub oidc_audience: Option<String>,
+
+    /// Explicit JWKS URI override (default: OIDC discovery)
+    #[arg(long, env = "J2V_OIDC_JWKS_URI")]
+    pub oidc_jwks_uri: Option<String>,
+
+    /// Allowed JWT signing algorithms, comma-separated
+    #[arg(long, default_value = "RS256", env = "J2V_OIDC_ALLOWED_ALGS")]
+    pub oidc_allowed_algs: String,
+
+    /// Clock skew tolerance in seconds for exp/nbf checks
+    #[arg(long, default_value_t = 60, env = "J2V_OIDC_CLOCK_SKEW_SECONDS")]
+    pub oidc_clock_skew_seconds: u64,
+
+    /// Extra scopes every token must carry, comma-separated
+    #[arg(long, default_value = "", env = "J2V_OIDC_REQUIRED_SCOPES")]
+    pub oidc_required_scopes: String,
+
+    /// Scope hint advertised in WWW-Authenticate challenges
+    #[arg(long, default_value = "mcp", env = "J2V_OIDC_SCOPE_HINT")]
+    pub oidc_scope_hint: String,
+
+    /// Optional RFC 7662 introspection endpoint (opaque-token providers)
+    #[arg(long, env = "J2V_OIDC_INTROSPECTION_URL")]
+    pub oidc_introspection_url: Option<String>,
+
+    #[arg(long, env = "J2V_OIDC_INTROSPECTION_CLIENT_ID")]
+    pub oidc_introspection_client_id: Option<String>,
+
+    #[arg(long, env = "J2V_OIDC_INTROSPECTION_CLIENT_SECRET")]
+    pub oidc_introspection_client_secret: Option<String>,
+
+    // -- Dashboard OIDC login (BFF session) --------------------------------
+    /// OIDC client ID for dashboard browser login
+    #[arg(long, env = "J2V_OIDC_DASHBOARD_CLIENT_ID")]
+    pub oidc_dashboard_client_id: Option<String>,
+
+    #[arg(long, env = "J2V_OIDC_DASHBOARD_CLIENT_SECRET")]
+    pub oidc_dashboard_client_secret: Option<String>,
+
+    /// Must be registered at the IdP, e.g.
+    /// https://video.example.com/auth/callback
+    #[arg(long, env = "J2V_OIDC_DASHBOARD_REDIRECT_URI")]
+    pub oidc_dashboard_redirect_uri: Option<String>,
+
+    #[arg(long, default_value = "client_secret_basic", env = "J2V_OIDC_DASHBOARD_TOKEN_AUTH_METHOD")]
+    pub oidc_dashboard_token_auth_method: String,
+
+    /// Comma-separated IdP group names allowed into the dashboard
+    #[arg(long, default_value = "", env = "J2V_DASHBOARD_ALLOWED_GROUPS")]
+    pub dashboard_allowed_groups: String,
+
+    /// Comma-separated IdP group names granted admin (mutate) rights
+    #[arg(long, default_value = "", env = "J2V_DASHBOARD_ADMIN_GROUPS")]
+    pub dashboard_admin_groups: String,
+
+    /// HMAC secret for dashboard session cookies (min 32 bytes).
+    /// Generated ephemerally with a warning when unset.
+    #[arg(long, env = "J2V_SESSION_SECRET")]
+    pub session_secret: Option<String>,
+
+    /// Dashboard session lifetime in hours
+    #[arg(long, default_value_t = 8, env = "J2V_SESSION_TTL_HOURS")]
+    pub session_ttl_hours: u64,
+
+    // -- Transport hardening ------------------------------------------------
+    /// Extra allowed Host values, comma-separated (base URL host always ok)
+    #[arg(long, default_value = "", env = "J2V_ALLOWED_HOSTS")]
+    pub allowed_hosts: String,
+
+    /// Allowed browser Origin values, comma-separated
+    #[arg(long, default_value = "", env = "J2V_ALLOWED_ORIGINS")]
+    pub allowed_origins: String,
+
+    /// Serve /assets/* without authentication
+    #[arg(long, default_value_t = true, env = "J2V_PUBLIC_ASSETS")]
+    pub public_assets: bool,
+
+    /// Serve /artifacts/* without authentication (NOT recommended)
+    #[arg(long, default_value_t = false, env = "J2V_PUBLIC_ARTIFACTS")]
+    pub public_artifacts: bool,
 }
 
 fn resolve_j2v_binary(custom: Option<PathBuf>) -> PathBuf {
@@ -124,6 +214,20 @@ fn resolve_j2v_binary(custom: Option<PathBuf>) -> PathBuf {
     PathBuf::from(exe_name)
 }
 
+fn split_list(s: &str) -> Vec<String> {
+    s.split(',')
+        .map(|p| p.trim().to_string())
+        .filter(|p| !p.is_empty())
+        .collect()
+}
+
+fn host_of(url: &str) -> Option<String> {
+    url.split("://")
+        .nth(1)
+        .and_then(|rest| rest.split('/').next())
+        .map(|s| s.to_string())
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Initialize tracing
@@ -139,13 +243,208 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let j2v_binary = resolve_j2v_binary(args.j2v_bin);
     info!("Using J2V rendering binary: {:?}", j2v_binary);
 
-    let oauth = OAuthManager::new(
-        args.oauth_client_id.clone(),
-        args.oauth_client_secret.clone(),
-        args.oauth_token_ttl_hours,
-        args.base_url.clone(),
-    );
-    let auth = AuthConfig::new(args.api_key, Some(oauth.clone()));
+    // -- Resolve auth mode ---------------------------------------------------
+    let has_api_key = args
+        .api_key
+        .as_deref()
+        .map(|k| !k.trim().is_empty())
+        .unwrap_or(false);
+    let has_oidc = args
+        .oidc_issuer
+        .as_deref()
+        .map(|s| !s.trim().is_empty())
+        .unwrap_or(false);
+    let mut mode = if args.auth_mode.trim().eq_ignore_ascii_case("auto") {
+        if has_oidc && has_api_key {
+            AuthMode::Hybrid
+        } else if has_oidc {
+            AuthMode::Oidc
+        } else if has_api_key {
+            AuthMode::ApiKey
+        } else {
+            AuthMode::None
+        }
+    } else {
+        AuthMode::parse(&args.auth_mode)
+    };
+    if matches!(mode, AuthMode::None) && (has_oidc || has_api_key) {
+        mode = if has_oidc && has_api_key {
+            AuthMode::Hybrid
+        } else if has_oidc {
+            AuthMode::Oidc
+        } else {
+            AuthMode::ApiKey
+        };
+    }
+
+    let needs_oidc = mode.allows_oidc();
+    if needs_oidc && !has_oidc {
+        return Err(
+            "J2V_AUTH_MODE requires OIDC but J2V_OIDC_ISSUER is unset".into(),
+        );
+    }
+    if needs_oidc && args.base_url.is_none() {
+        return Err("OIDC mode requires J2V_BASE_URL (canonical public URL)".into());
+    }
+
+    let http = reqwest::Client::builder()
+        .timeout(Duration::from_secs(20))
+        .build()?;
+
+    // -- OIDC resource-server validator --------------------------------------
+    let oidc_validator = if needs_oidc {
+        let issuer = args.oidc_issuer.clone().unwrap_or_default();
+        let audience = args
+            .oidc_audience
+            .clone()
+            .or_else(|| args.base_url.clone().map(|b| format!("{}/mcp", b.trim_end_matches('/'))))
+            .ok_or("OIDC mode requires J2V_OIDC_AUDIENCE or J2V_BASE_URL")?;
+        let mut cfg = OidcConfig::new(issuer, audience);
+        cfg.jwks_uri = args
+            .oidc_jwks_uri
+            .clone()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
+        cfg.allowed_algs = OidcConfig::parse_alg_list(&args.oidc_allowed_algs);
+        cfg.clock_skew = Duration::from_secs(args.oidc_clock_skew_seconds.max(1));
+        cfg.required_scopes = split_list(&args.oidc_required_scopes);
+        cfg.scope_hint = args.oidc_scope_hint.trim().to_string();
+        if cfg.scope_hint.is_empty() {
+            cfg.scope_hint = "mcp".to_string();
+        }
+        cfg.introspection_url = args
+            .oidc_introspection_url
+            .clone()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
+        cfg.introspection_client_id = args
+            .oidc_introspection_client_id
+            .clone()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
+        cfg.introspection_client_secret = args
+            .oidc_introspection_client_secret
+            .clone()
+            .filter(|s| !s.trim().is_empty());
+        let v = OidcValidator::new(cfg, http.clone());
+        v.discover().await;
+        Some(v)
+    } else {
+        None
+    };
+
+    // -- Dashboard session manager -------------------------------------------
+    let dashboard_client_id = args
+        .oidc_dashboard_client_id
+        .clone()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
+    let session_manager = if needs_oidc && dashboard_client_id.is_some() {
+        let client_id = dashboard_client_id.unwrap();
+        let redirect_uri = args
+            .oidc_dashboard_redirect_uri
+            .clone()
+            .or_else(|| {
+                args.base_url
+                    .clone()
+                    .map(|b| format!("{}/auth/callback", b.trim_end_matches('/')))
+            })
+            .ok_or("dashboard login requires J2V_OIDC_DASHBOARD_REDIRECT_URI or J2V_BASE_URL")?;
+        let secret_bytes: Vec<u8> = match args.session_secret.clone() {
+            Some(s) if s.len() >= 32 => s.into_bytes(),
+            Some(_) => {
+                return Err("J2V_SESSION_SECRET must be at least 32 characters".into());
+            }
+            None => {
+                warn!(
+                    "J2V_SESSION_SECRET is unset: using an ephemeral session secret. \
+                     All dashboard sessions will be invalidated on restart. \
+                     Set J2V_SESSION_SECRET to a stable random value in production."
+                );
+                format!("ephemeral-{}-{}", Uuid::new_v4(), Uuid::new_v4()).into_bytes()
+            }
+        };
+        let secure = args
+            .base_url
+            .as_deref()
+            .map(|b| b.starts_with("https://"))
+            .unwrap_or(false);
+        let dash_cfg = DashboardAuthConfig {
+            enabled: true,
+            client_id,
+            client_secret: args
+                .oidc_dashboard_client_secret
+                .clone()
+                .filter(|s| !s.trim().is_empty()),
+            redirect_uri,
+            token_auth_method: args.oidc_dashboard_token_auth_method.trim().to_string(),
+            allowed_groups: DashboardAuthConfig::parse_groups(&args.dashboard_allowed_groups),
+            admin_groups: DashboardAuthConfig::parse_groups(&args.dashboard_admin_groups),
+            session_ttl: Duration::from_secs(args.session_ttl_hours.max(1) * 3600),
+            secure_cookies: secure,
+        };
+        let issuer = args.oidc_issuer.clone().unwrap_or_default();
+        let mgr = SessionManager::new(
+            dash_cfg,
+            &secret_bytes,
+            http.clone(),
+            issuer,
+            Duration::from_secs(args.oidc_clock_skew_seconds.max(1)),
+        );
+        mgr.discover().await;
+        Some(mgr)
+    } else {
+        if dashboard_client_id.is_none() && needs_oidc {
+            info!(
+                "dashboard OIDC login is not configured (J2V_OIDC_DASHBOARD_CLIENT_ID unset): \
+                 /ui requires an API key session via POST /auth/api-key when an API key is set"
+            );
+        }
+        // API-key-only deployments still need a session manager for the
+        // break-glass /auth/api-key login. Use a minimal config.
+        if !needs_oidc && has_api_key {
+            let secret_bytes: Vec<u8> = match args.session_secret.clone() {
+                Some(s) if s.len() >= 32 => s.into_bytes(),
+                _ => format!("ephemeral-{}-{}", Uuid::new_v4(), Uuid::new_v4()).into_bytes(),
+            };
+            let secure = args
+                .base_url
+                .as_deref()
+                .map(|b| b.starts_with("https://"))
+                .unwrap_or(false);
+            Some(SessionManager::new(
+                DashboardAuthConfig {
+                    enabled: false,
+                    ..DashboardAuthConfig::disabled()
+                },
+                &secret_bytes,
+                http.clone(),
+                String::new(),
+                Duration::from_secs(60),
+            )
+            .with_cookie_security(secure))
+        } else {
+            None
+        }
+    };
+
+    let mut auth = AuthConfig::new(args.api_key.clone());
+    auth.mode = mode;
+    auth.oidc = oidc_validator.clone();
+    auth.sessions = session_manager.clone();
+    auth.base_url = args.base_url.clone().map(|b| b.trim_end_matches('/').to_string());
+
+    // -- Transport allow-lists -------------------------------------------------
+    let mut allowed_hosts: Vec<String> = split_list(&args.allowed_hosts);
+    if let Some(ref base) = args.base_url {
+        if let Some(h) = host_of(base) {
+            if !allowed_hosts.iter().any(|x| x == &h) {
+                allowed_hosts.push(h);
+            }
+        }
+    }
+    let allowed_origins: Vec<String> = split_list(&args.allowed_origins);
+
     let cancel_token = CancellationToken::new();
 
     let (notify_tx, notify_rx) = tokio::sync::mpsc::channel::<()>(100);
@@ -167,7 +466,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     start_ttl_cleaner(queue.clone(), args.ttl_hours);
 
     // Build routes
-    let app = create_router(queue.clone(), auth.clone(), oauth.clone(), cancel_token.clone());
+    let app = create_router(
+        queue.clone(),
+        auth.clone(),
+        routes::ServerSecurityConfig {
+            allowed_hosts,
+            allowed_origins,
+            public_assets: args.public_assets,
+            public_artifacts: args.public_artifacts,
+        },
+        cancel_token.clone(),
+    );
 
     let addr: SocketAddr = format!("{}:{}", args.host, args.port).parse()?;
     let listener = tokio::net::TcpListener::bind(addr).await?;
@@ -176,11 +485,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("║                   J2V Server & Queue Manager                   ║");
     println!("╠════════════════════════════════════════════════════════════════╣");
     println!("║  • Dashboard UI  : http://{}:{}/ui                          ║", args.host, args.port);
-    println!("║  • MCP HTTP SSE  : http://{}:{}/mcp                         ║", args.host, args.port);
-    println!("║  • OAuth 2.1 AS  : http://{}:{}/oauth/authorize             ║", args.host, args.port);
+    println!("║  • MCP endpoint  : http://{}:{}/mcp                         ║", args.host, args.port);
     println!("║  • Health Probe  : http://{}:{}/health                      ║", args.host, args.port);
     println!("║  • Concurrency   : {} render worker(s)                       ║", args.concurrency);
-    println!("║  • Auth Mode     : {}                    ║", if auth.is_required() { "API Key + OAuth 2.1" } else { "Open (OAuth active)" });
+    println!("║  • Auth Mode     : {:?}                                      ║", mode);
     println!("║  • TTL Cleaner   : Retention {}h                              ║", args.ttl_hours);
     println!("╚════════════════════════════════════════════════════════════════╝\n");
 

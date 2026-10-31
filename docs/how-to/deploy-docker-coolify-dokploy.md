@@ -40,7 +40,7 @@ flowchart TD
 1. **Create Resource**: In Coolify, click **+ New Resource** → **Docker Compose**.
 2. **Repository**: Link `https://github.com/hardik-choudhary/j2v-rust` (branch: `main`).
 3. **Environment**: Coolify parses `.env.example` automatically. Set:
-   - `J2V_API_KEY`: *(Optional)* Secret key to protect the dashboard and MCP endpoints.
+   - `J2V_API_KEY`: *(Optional)* Break-glass shared secret for local/emergency access (`x-api-key` header or `Bearer`). Primary auth is OIDC — see `docs/how-to/configure-oidc-pocket-id.md`.
    - `J2V_CONCURRENCY`: Number of concurrent renders (e.g. `2`).
    - `SUPERTONIC_ENDPOINT`: `http://supertonic:7788/v1/tts`
    - `J2V_ALIGN_MODE`: `auto`
@@ -85,16 +85,24 @@ curl http://localhost:8080/health
 | Variable | Default | Purpose |
 | :--- | :--- | :--- |
 | `J2V_CONCURRENCY` | `2` | Number of simultaneous rendering workers. |
-| `J2V_API_KEY` | *(empty)* | Optional API key enforced on `/ui`, `/mcp`, `/render`, and `/api/*`. |
+| `J2V_API_KEY` | *(empty)* | Break-glass shared secret (`x-api-key` header or `Bearer`). See `configure-oidc-pocket-id.md`. |
+| `J2V_AUTH_MODE` | `auto` | `auto` \| `none` \| `api_key` \| `oidc` \| `hybrid`. |
+| `J2V_BASE_URL` | *(empty)* | **Required in oidc/hybrid mode.** Canonical public URL for metadata, login redirects, cookies. |
+| `J2V_OIDC_ISSUER` | *(empty)* | OIDC issuer URL (e.g. `https://id.example.com`). |
+| `J2V_OIDC_AUDIENCE` | `{base}/mcp` | MCP resource URL required in token `aud` (strict RFC 8707). |
+| `J2V_OIDC_DASHBOARD_CLIENT_ID` | *(empty)* | OIDC client ID for dashboard browser login. |
+| `J2V_OIDC_DASHBOARD_CLIENT_SECRET` | *(empty)* | OIDC client secret for dashboard login. |
+| `J2V_DASHBOARD_ALLOWED_GROUPS` | *(empty)* | IdP groups allowed to view the dashboard. |
+| `J2V_DASHBOARD_ADMIN_GROUPS` | *(empty)* | IdP groups allowed to render/cancel/delete/upload. |
+| `J2V_SESSION_SECRET` | *(ephemeral)* | HMAC secret for dashboard sessions (min 32 chars, stable in prod). |
+| `J2V_ALLOWED_HOSTS` | *(base host)* | Extra allowed Host values for the MCP transport. |
+| `J2V_ALLOWED_ORIGINS` | *(empty)* | Allowed browser Origin values (CORS). |
 | `J2V_TTL_HOURS` | `24` | Auto-purging retention window for temporary artifacts. |
 | `SUPERTONIC_ENDPOINT` | `http://supertonic:7788/v1/tts` | Supertonic TTS daemon URL. |
 | `J2V_ALIGN_MODE` | `auto` | Forced alignment mode (`auto`, `off`, `estimate`, `required`). |
 | `J2V_ALIGN_ENDPOINT` | `http://aligner:7799/align` | MMS aligner endpoint URL. |
 | `SARVAM_API_KEY` | *(empty)* | Optional API key for Sarvam AI Indic voices. |
 | `HF_TOKEN` | *(empty)* | Optional Hugging Face token for higher rate limits. |
-| `J2V_OAUTH_CLIENT_ID` | *(empty)* | Client ID for OAuth 2.1 authentication (e.g. Gemini Web). |
-| `J2V_OAUTH_CLIENT_SECRET` | *(empty)* | Client Secret for OAuth 2.1 token exchange. |
-| `J2V_BASE_URL` | *(empty)* | Optional public base URL override for OAuth discovery. |
 
 ---
 
@@ -114,7 +122,7 @@ docker run --rm -v j2v-data:/data -v $(pwd):/backup alpine tar czf /backup/j2v-d
 ## 6. Verification & Troubleshooting
 
 - **Check Health**: `curl http://localhost:8080/health`
-- **Dashboard UI**: Open `http://localhost:8080/ui` (or `https://your-domain/ui?key=YOUR_KEY`).
+- **Dashboard UI**: Open `http://localhost:8080/ui` (OIDC session login when auth is enabled).
 - **MCP SSE Stream**: Connect AI agents to `http://localhost:8080/mcp`.
 - **View Logs**:
   ```bash

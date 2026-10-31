@@ -18,11 +18,13 @@ axum = { version = "0.8", default-features = false, features = ["http1", "tokio"
 base64 = "0.22"
 sha2 = "0.10"
 serde_urlencoded = "0.7"
+jsonwebtoken = "9"
+subtle = "2.6"
 tower = { version = "0.5", features = ["util"] }
 tower-http = { version = "0.6", features = ["cors", "trace", "fs"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
-reqwest.workspace = true
+reqwest = { workspace = true, features = ["json"] }
 clap = { workspace = true, features = ["derive", "env"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }

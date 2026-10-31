@@ -413,7 +413,11 @@ For team servers, cloud containers, or remote agents connecting over LAN/Interne
 *Cursor / Windsurf / Antigravity Remote MCP*:
 - **Name**: `j2v-server`
 - **Type**: `sse` / `http`
-- **URL**: `http://127.0.0.1:8080/mcp?key=YOUR_SECRET_KEY`
+- **URL**: `http://127.0.0.1:8080/mcp`
+  (authenticate with `Authorization: Bearer <JWT from your OIDC provider>`
+  or `Authorization: Bearer <J2V_API_KEY>`)
+- Full OIDC setup (Pocket ID, Keycloak, ...):
+  [`docs/how-to/configure-oidc-pocket-id.md`](docs/how-to/configure-oidc-pocket-id.md)
 
 ---
 
@@ -444,14 +448,16 @@ Navigate to `http://localhost:8080/ui` in any browser:
 - **Interactive Player**: In-browser video playback modal for completed renders.
 - **Asset Manager**: Browse uploaded image, audio, font, and video assets with one-click path copying (`assets/<filename>`) and drag-and-drop file uploader.
 - **Job Submitter**: Submit JSON project specs or paths directly with live validation.
-- **Key Authentication**: Enter your API key once into the top bar to authenticate dashboard requests.
+- **Key Authentication**: Sign in via your OIDC provider (Pocket ID, Keycloak,
+  ...) — viewers can monitor, admin-group members can submit/cancel/upload.
+  API-key-only servers offer a break-glass key login instead.
 
 #### REST API Reference
 
 | Endpoint | Method | Description |
 | :--- | :--- | :--- |
 | `/health` | `GET` | Health check & queue depth probe (unauthenticated) |
-| `/ui` | `GET` | Interactive monitoring web dashboard (unauthenticated) |
+| `/ui` | `GET` | Interactive monitoring web dashboard (OIDC session login) |
 | `/mcp` | `POST` / `GET` | Standard Streamable HTTP Model Context Protocol (SSE) endpoint |
 | `/api/stats` | `GET` | Server uptime, active workers, completed/failed job metrics |
 | `/api/jobs` | `GET` | List all recent jobs with status, duration, and video URLs |
@@ -466,18 +472,23 @@ Navigate to `http://localhost:8080/ui` in any browser:
 | `/artifacts/:id/:file` | `GET` | Stream or download generated MP4/WebM video artifacts |
 
 **Authentication**:
-When `--api-key <KEY>` is set, supply the key using any of:
-- Query parameter: `?key=YOUR_KEY` or `?api_key=YOUR_KEY`
+J2V Server is an OAuth 2.1 Resource Server — MCP/API clients send
+`Authorization: Bearer <JWT>` from your OIDC provider (strict audience check
+against the MCP URL), and the dashboard uses OIDC session login. `J2V_API_KEY`
+remains as break-glass full access via header:
 - Header: `x-api-key: YOUR_KEY`
 - Header: `Authorization: Bearer YOUR_KEY`
+- Query-string keys (`?key=`) are no longer accepted.
+- See [`docs/how-to/configure-oidc-pocket-id.md`](docs/how-to/configure-oidc-pocket-id.md).
 
 #### Uploading Video Assets for Remote Renders
 
 When rendering remotely via HTTP or MCP, upload assets first so they can be referenced directly in project JSON:
 
 ```bash
-# 1. Upload via curl (multipart)
-curl -X POST "http://localhost:8080/api/assets/upload?key=secret123" \
+# 1. Upload via curl (API key header, or Bearer JWT in OIDC mode)
+curl -X POST "http://localhost:8080/api/assets/upload" \
+  -H "x-api-key: secret123" \
   -F "file=@logo.png"
 
 # 2. Reference in project.json:
@@ -498,7 +509,7 @@ J2V includes a production-ready [`docker-compose.yml`](file:///C:REPO_ROOT/orca/
 
 1. **Create Application**: In Coolify or Dokploy, select **Docker Compose** as the deployment source and link this repository (`https://github.com/hardik-choudhary/j2v-rust`).
 2. **Environment Variables**: Dokploy and Coolify automatically detect `.env.example`. Configure your desired settings:
-   - `J2V_API_KEY`: *(Optional)* Secret key to protect the dashboard, REST API, and MCP tools via `?key=` or `Authorization: Bearer`.
+   - `J2V_API_KEY`: *(Optional)* Break-glass shared secret for local CLI/emergency access via `x-api-key` header or `Authorization: Bearer`. See `docs/how-to/configure-oidc-pocket-id.md` for OIDC authentication.
    - `SUPERTONIC_ENDPOINT`: `http://supertonic:7788/v1/tts` (points to internal Supertonic container).
    - `J2V_ALIGN_MODE`: `auto` (automatically runs forced alignment when `@word:` timeline anchors are used; set to `off` to disable).
    - `J2V_ALIGN_ENDPOINT`: `http://aligner:7799/align` (points to internal MMS Aligner container).

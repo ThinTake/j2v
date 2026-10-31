@@ -1,44 +1,43 @@
 use axum::{
     extract::{FromRef, Multipart, Path, State},
-    http::{header, StatusCode},
-    response::{Html, IntoResponse, Response},
+    http::{header, HeaderMap, HeaderName, Method, Request, StatusCode},
+    middleware::{self, Next},
+    response::{Html, IntoResponse, Redirect, Response},
     routing::{delete, get, post},
-    Extension, Json, Router,
+    Json, Router,
 };
+use axum::body::Body;
 use rmcp::transport::streamable_http_server::{
     session::local::LocalSessionManager, StreamableHttpServerConfig, StreamableHttpService,
 };
 use serde_json::json;
 use tokio_util::sync::CancellationToken;
-use tower_http::cors::CorsLayer;
+use tower_http::cors::{AllowOrigin, CorsLayer};
+use tracing::warn;
 
 use crate::assets::{delete_asset_file, list_assets_in_dir, sanitize_rel_path, save_asset};
-use crate::auth::{require_auth_middleware, AuthConfig};
+use crate::auth::{AuthConfig, AuthError, Principal};
 use crate::mcp_tools::J2vServerMcpServer;
 use crate::models::{JobRecord, SubmitJobRequest, UploadAssetRequest, UploadAssetResponse};
-use crate::oauth::{
-    oauth_authorization_server_handler, oauth_authorize_get_handler, oauth_authorize_post_handler,
-    oauth_protected_resource_handler, oauth_revoke_handler, oauth_token_handler, OAuthManager,
-};
 use crate::queue::JobQueue;
+use crate::session::{
+    api_key_login_handler, callback_handler, login_handler, logout_handler, me_handler,
+    SessionManager, SessionState,
+};
 use crate::ui::render_dashboard_html;
 
 #[derive(Clone)]
 pub struct AppState {
     pub queue: JobQueue,
-    pub oauth: OAuthManager,
     pub auth: AuthConfig,
+    pub session: SessionState,
+    pub public_assets: bool,
+    pub public_artifacts: bool,
 }
 
 impl FromRef<AppState> for JobQueue {
     fn from_ref(state: &AppState) -> Self {
         state.queue.clone()
-    }
-}
-
-impl FromRef<AppState> for OAuthManager {
-    fn from_ref(state: &AppState) -> Self {
-        state.oauth.clone()
     }
 }
 
@@ -48,29 +47,107 @@ impl FromRef<AppState> for AuthConfig {
     }
 }
 
+impl FromRef<AppState> for SessionState {
+    fn from_ref(state: &AppState) -> Self {
+        state.session.clone()
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct ServerSecurityConfig {
+    pub allowed_hosts: Vec<String>,
+    pub allowed_origins: Vec<String>,
+    pub public_assets: bool,
+    pub public_artifacts: bool,
+}
+
 pub fn create_router(
     queue: JobQueue,
     auth: AuthConfig,
-    oauth: OAuthManager,
+    security: ServerSecurityConfig,
     cancel_token: CancellationToken,
 ) -> Router {
-    // 1. Initialize Streamable HTTP MCP Service
+    // 1. Initialize Streamable HTTP MCP Service with host/origin validation.
     let mcp_server = J2vServerMcpServer::new(queue.clone());
     let mut mcp_config = StreamableHttpServerConfig::default();
     mcp_config.cancellation_token = cancel_token;
-    // Allow all inbound hosts for flexibility in LAN/Docker/Cloud
-    mcp_config = mcp_config.with_allowed_hosts(Vec::<String>::new());
+    if security.allowed_hosts.is_empty() {
+        // Preserve previous LAN/Docker behavior when nothing is configured,
+        // but warn: production should set J2V_ALLOWED_HOSTS.
+        mcp_config = mcp_config.with_allowed_hosts(Vec::<String>::new());
+    } else {
+        mcp_config = mcp_config.with_allowed_hosts(security.allowed_hosts.clone());
+    }
+    if !security.allowed_origins.is_empty() {
+        mcp_config = mcp_config.with_allowed_origins(security.allowed_origins.clone());
+    }
 
     let mcp_service: StreamableHttpService<J2vServerMcpServer, LocalSessionManager> =
         StreamableHttpService::new(move || Ok(mcp_server.clone()), Default::default(), mcp_config);
 
-    let app_state = AppState {
-        queue,
-        oauth,
-        auth: auth.clone(),
+    let session_state = SessionState {
+        sessions: auth.sessions.clone().unwrap_or_else(|| {
+            SessionManager::new(
+                crate::session::DashboardAuthConfig::disabled(),
+                b"unused-session-secret-for-disabled-mode-32",
+                reqwest::Client::new(),
+                String::new(),
+                std::time::Duration::from_secs(60),
+            )
+        }),
+        oidc: auth.oidc.clone(),
+        base_url: auth.base_url.clone().unwrap_or_default(),
+        api_key_login_enabled: auth.mode.allows_api_key() && auth.api_key.is_some(),
+        api_key: auth.api_key.clone(),
     };
 
-    // 2. Build Axum Router
+    let app_state = AppState {
+        queue,
+        auth: auth.clone(),
+        session: session_state,
+        public_assets: security.public_assets,
+        public_artifacts: security.public_artifacts,
+    };
+
+    // 2. CORS: same-origin by default; only the configured origins are
+    // allowed cross-origin. Non-browser MCP clients send no Origin header
+    // and are unaffected.
+    let cors = if security.allowed_origins.is_empty() {
+        CorsLayer::new()
+    } else {
+        let origins: Vec<header::HeaderValue> = security
+            .allowed_origins
+            .iter()
+            .filter_map(|o| match o.parse() {
+                Ok(v) => Some(v),
+                Err(_) => {
+                    warn!(origin = %o, "ignoring invalid J2V_ALLOWED_ORIGINS entry");
+                    None
+                }
+            })
+            .collect();
+        CorsLayer::new()
+            .allow_origin(AllowOrigin::list(origins))
+            .allow_methods([
+                Method::GET,
+                Method::POST,
+                Method::PUT,
+                Method::PATCH,
+                Method::DELETE,
+                Method::OPTIONS,
+            ])
+            .allow_headers([
+                header::AUTHORIZATION,
+                header::CONTENT_TYPE,
+                header::ACCEPT,
+                HeaderName::from_static("mcp-session-id"),
+                HeaderName::from_static("x-api-key"),
+                HeaderName::from_static("x-csrf-token"),
+            ])
+    };
+
+    // 3. Build Axum Router with explicit public/protected split enforced by
+    // the auth middleware below.
     Router::<AppState>::new()
         .route("/", get(ui_handler))
         .route("/ui", get(ui_handler))
@@ -95,22 +172,292 @@ pub fn create_router(
         .route("/api/assets/{*path}", delete(delete_asset_handler))
         .route("/assets/{*path}", get(serve_asset))
         .route("/artifacts/{job_id}/{filename}", get(serve_artifact))
-        // RFC 9728 & RFC 8414 OAuth 2.0 / 2.1 endpoints
-        .route("/.well-known/oauth-protected-resource", get(oauth_protected_resource_handler))
-        .route("/.well-known/oauth-authorization-server", get(oauth_authorization_server_handler))
-        .route("/.well-known/openid-configuration", get(oauth_authorization_server_handler))
-        .route("/oauth/authorize", get(oauth_authorize_get_handler).post(oauth_authorize_post_handler))
-        .route("/oauth/token", post(oauth_token_handler))
-        .route("/oauth/revoke", post(oauth_revoke_handler))
+        // RFC 9728 Protected Resource Metadata (resource server only)
+        .route("/.well-known/oauth-protected-resource", get(protected_resource_handler))
+        .route("/.well-known/oauth-protected-resource/mcp", get(protected_resource_handler))
+        // Dashboard session login (BFF)
+        .route("/auth/login", get(login_handler))
+        .route("/auth/callback", get(callback_handler))
+        .route("/auth/logout", get(logout_handler).post(logout_handler))
+        .route("/auth/me", get(me_handler))
+        .route("/auth/api-key", post(api_key_login_handler))
         .nest_service("/mcp", mcp_service)
-        .layer(axum::middleware::from_fn(require_auth_middleware))
-        .layer(Extension(auth))
-        .layer(CorsLayer::permissive())
+        .layer(middleware::from_fn_with_state(app_state.clone(), auth_middleware))
+        .layer(cors)
         .with_state(app_state)
 }
 
-async fn ui_handler() -> Html<&'static str> {
-    Html(render_dashboard_html())
+// ---------------------------------------------------------------------------
+// Central auth middleware
+// ---------------------------------------------------------------------------
+
+async fn auth_middleware(
+    State(state): State<AppState>,
+    request: Request<Body>,
+    next: Next,
+) -> Response {
+    let path = request.uri().path().to_string();
+    let method = request.method().clone();
+
+    // -- Public endpoints ----------------------------------------------------
+    if path == "/health"
+        || path == "/api/services"
+        || path == "/.well-known/oauth-protected-resource"
+        || path == "/.well-known/oauth-protected-resource/mcp"
+        || path == "/auth/login"
+        || path == "/auth/callback"
+        || path == "/auth/logout"
+        || path == "/auth/api-key"
+    {
+        return next.run(request).await;
+    }
+    if path == "/assets" || path.starts_with("/assets/") {
+        if state.public_assets {
+            return next.run(request).await;
+        }
+        // else fall through to API auth
+    } else if path == "/artifacts" || path.starts_with("/artifacts/") {
+        if state.public_artifacts {
+            return next.run(request).await;
+        }
+        // else fall through to API auth
+    } else if path == "/" || path == "/ui" {
+        return dashboard_gate(&state, request, next).await;
+    } else if path == "/auth/me" {
+        // Handled by the handler itself (returns loginUrl JSON).
+        return next.run(request).await;
+    }
+
+    // -- MCP: bearer/API key + per-tool scopes --------------------------------
+    if path == "/mcp" || path.starts_with("/mcp/") {
+        return mcp_gate(&state, request, next).await;
+    }
+
+    // -- REST API + artifacts: session, bearer, or API key --------------------
+    api_gate(&state, request, next, &method, &path).await
+}
+
+async fn dashboard_gate(state: &AppState, request: Request<Body>, next: Next) -> Response {
+    if !state.auth.is_required() {
+        return next.run(request).await;
+    }
+    // Valid dashboard session?
+    if let Some(ref sessions) = state.auth.sessions {
+        if sessions.session_from_headers(request.headers()).is_some() {
+            return next.run(request).await;
+        }
+    }
+    // API-key header grants dashboard access (local single-user setups and
+    // the pre-login state where the browser cannot send a header — the
+    // login page will POST the key to /auth/api-key).
+    if state.auth.mode.allows_api_key() {
+        if let Some(h) = request.headers().get("x-api-key").and_then(|v| v.to_str().ok()) {
+            if state.auth.is_valid_key(h) {
+                return next.run(request).await;
+            }
+        }
+        if let Some(bearer) = raw_bearer(request.headers()) {
+            if state.auth.is_valid_key(&bearer) {
+                return next.run(request).await;
+            }
+        }
+    }
+    Redirect::to("/auth/login").into_response()
+}
+
+async fn mcp_gate(state: &AppState, request: Request<Body>, next: Next) -> Response {
+    // Buffer the JSON-RPC body so tool scopes can be inspected, then
+    // re-inject it for the rmcp service.
+    let (mut parts, body) = request.into_parts();
+    let bytes = match axum::body::to_bytes(body, 8 * 1024 * 1024).await {
+        Ok(b) => b,
+        Err(_) => {
+            return (
+                StatusCode::PAYLOAD_TOO_LARGE,
+                Json(json!({ "error": "request body too large" })),
+            )
+                .into_response()
+        }
+    };
+
+    let principal = match state.auth.authenticate_mcp(&parts.headers).await {
+        Ok(p) => p,
+        Err(e) => {
+            return e.into_401(
+                &state.auth.resource_metadata_url(&parts.headers),
+                &state.auth.scope_hint(),
+            )
+        }
+    };
+
+    // Scope check for tools/call (single + batch). Other methods
+    // (initialize, tools/list, ping) require only a valid token.
+    if parts.method == Method::POST {
+        if let Some(names) = crate::scopes::tool_names_from_jsonrpc_body(&bytes) {
+            let mut missing: Vec<String> = Vec::new();
+            for name in &names {
+                let required = crate::scopes::required_scope_for_tool(name);
+                if !principal.has_scope(required) && !missing.iter().any(|s| s == required) {
+                    missing.push(required.to_string());
+                }
+            }
+            if !missing.is_empty() {
+                return insufficient_scope(&state.auth, &parts.headers, missing);
+            }
+        }
+    }
+
+    let _ = parts.extensions.insert(AuthenticatedPrincipal(principal));
+    let request = Request::from_parts(parts, Body::from(bytes));
+    next.run(request).await
+}
+
+async fn api_gate(
+    state: &AppState,
+    request: Request<Body>,
+    next: Next,
+    method: &Method,
+    path: &str,
+) -> Response {
+    let (principal, session_claims) = match state.auth.authenticate_api(request.headers()).await {
+        Ok(v) => v,
+        Err(e) => {
+            return e.into_401(
+                &state.auth.resource_metadata_url(request.headers()),
+                &state.auth.scope_hint(),
+            )
+        }
+    };
+
+    // CSRF for cookie-authenticated mutations.
+    if let Some(ref claims) = session_claims {
+        if !(method == Method::GET || method == Method::HEAD || method == Method::OPTIONS) {
+            let sessions = state.auth.sessions.as_ref();
+            let ok = sessions.map(|s| s.check_csrf(request.headers(), claims)).unwrap_or(false);
+            if !ok {
+                return (
+                    StatusCode::FORBIDDEN,
+                    Json(json!({
+                        "error": "csrf",
+                        "message": "Missing or invalid X-CSRF-Token header for session authentication.",
+                    })),
+                )
+                    .into_response();
+            }
+        }
+    }
+
+    // Authorization.
+    let authorized = match principal.kind {
+        crate::auth::PrincipalKind::Session => {
+            if method == Method::GET || method == Method::HEAD || method == Method::OPTIONS {
+                principal.role.is_some()
+            } else {
+                principal.role == Some(crate::session::DashboardRole::Admin)
+            }
+        }
+        _ => {
+            let required = crate::scopes::required_scope_for_rest(method.as_str(), path);
+            principal.has_scope(required)
+        }
+    };
+    if !authorized {
+        match principal.kind {
+            crate::auth::PrincipalKind::Session => {
+                return (
+                    StatusCode::FORBIDDEN,
+                    Json(json!({
+                        "error": "forbidden",
+                        "message": "Your account has viewer access; an admin group member is required for this action.",
+                    })),
+                )
+                    .into_response()
+            }
+            _ => {
+                let required =
+                    crate::scopes::required_scope_for_rest(method.as_str(), path).to_string();
+                return insufficient_scope(&state.auth, request.headers(), vec![required]);
+            }
+        }
+    }
+
+    let mut request = request;
+    request.extensions_mut().insert(AuthenticatedPrincipal(principal));
+    next.run(request).await
+}
+
+fn insufficient_scope(auth: &AuthConfig, headers: &HeaderMap, required: Vec<String>) -> Response {
+    AuthError::InsufficientScope { required }.into_401(
+        &auth.resource_metadata_url(headers),
+        &auth.scope_hint(),
+    )
+}
+
+fn raw_bearer(headers: &HeaderMap) -> Option<String> {
+    let raw = headers.get(header::AUTHORIZATION)?.to_str().ok()?;
+    if raw.len() < 8 || !raw.as_bytes()[..7].eq_ignore_ascii_case(b"bearer ") {
+        return None;
+    }
+    let token = raw[7..].trim();
+    if token.is_empty() {
+        None
+    } else {
+        Some(token.to_string())
+    }
+}
+
+/// Principal of the current request, available to handlers via
+/// `request.extensions`.
+#[derive(Debug, Clone)]
+pub struct AuthenticatedPrincipal(pub Principal);
+
+// ---------------------------------------------------------------------------
+// RFC 9728 Protected Resource Metadata
+// ---------------------------------------------------------------------------
+
+async fn protected_resource_handler(State(auth): State<AuthConfig>) -> Response {
+    if !auth.mode.allows_oidc() {
+        return (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "OAuth protected-resource metadata is only served in oidc/hybrid mode" })),
+        )
+            .into_response();
+    }
+    let base = match auth.base_url.clone() {
+        Some(b) => b,
+        None => {
+            return (
+                StatusCode::SERVICE_UNAVAILABLE,
+                Json(json!({ "error": "server base URL is not configured" })),
+            )
+                .into_response()
+        }
+    };
+    let issuer = auth
+        .oidc
+        .as_ref()
+        .map(|v| v.config().issuer.clone())
+        .unwrap_or_default();
+    Json(json!({
+        "resource": format!("{}/mcp", base.trim_end_matches('/')),
+        "authorization_servers": [issuer],
+        "scopes_supported": ["mcp", "mcp:read", "mcp:write", "mcp:admin"],
+        "bearer_methods_supported": ["header"],
+    }))
+    .into_response()
+}
+
+// ---------------------------------------------------------------------------
+// Handlers (unchanged business logic)
+// ---------------------------------------------------------------------------
+
+async fn ui_handler(State(state): State<AppState>) -> Response {
+    // The middleware already gated /ui; re-check here for direct handler use.
+    if state.auth.is_required() {
+        // Serve the dashboard; the page itself checks /auth/me and redirects
+        // to /auth/login when the session is missing.
+    }
+    Html(render_dashboard_html()).into_response()
 }
 
 async fn health_handler(State(queue): State<JobQueue>) -> impl IntoResponse {
@@ -143,7 +490,7 @@ async fn services_handler() -> impl IntoResponse {
     Json(services)
 }
 
-async fn stats_handler(State(queue): State<JobQueue>) -> impl IntoResponse {
+async fn stats_handler(State(queue): State<JobQueue>) -> Json<crate::models::ServerStats> {
     let mut stats = queue.get_stats().await;
     let checker = crate::services_health::ServicesHealthChecker::new();
     stats.services = Some(checker.check_all().await);
@@ -217,28 +564,37 @@ async fn frame_handler(Json(payload): Json<j2v_cli::mcp::types::CaptureFramePara
 async fn serve_artifact(
     State(queue): State<JobQueue>,
     Path((job_id, filename)): Path<(String, String)>,
-) -> Result<impl IntoResponse, StatusCode> {
-    if job_id.contains("..") || filename.contains("..") {
+) -> Result<Response, StatusCode> {
+    // Sanitize each segment, then canonicalize to guarantee containment.
+    let clean_job = sanitize_rel_path(&job_id, None).map_err(|_| StatusCode::BAD_REQUEST)?;
+    let clean_file = sanitize_rel_path(&filename, None).map_err(|_| StatusCode::BAD_REQUEST)?;
+    if clean_job.is_absolute() || clean_file.is_absolute() {
         return Err(StatusCode::BAD_REQUEST);
     }
 
-    let file_path = queue.artifacts_dir.join(&job_id).join(&filename);
-    if !file_path.exists() {
+    let candidate = queue.artifacts_dir.join(&clean_job).join(&clean_file);
+    let canonical_base = queue
+        .artifacts_dir
+        .canonicalize()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let canonical = candidate.canonicalize().map_err(|_| StatusCode::NOT_FOUND)?;
+    if !canonical.starts_with(&canonical_base) || !canonical.is_file() {
         return Err(StatusCode::NOT_FOUND);
     }
 
-    let mime_type = mime_guess::from_path(&filename)
+    let mime_type = mime_guess::from_path(&canonical)
         .first_or_octet_stream()
         .to_string();
 
-    let data = tokio::fs::read(&file_path)
+    let data = tokio::fs::read(&canonical)
         .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     Ok((
         [(header::CONTENT_TYPE, mime_type)],
         data,
-    ))
+    )
+        .into_response())
 }
 
 async fn list_assets_handler(State(queue): State<JobQueue>) -> Response {
@@ -355,7 +711,7 @@ async fn delete_asset_handler(
 async fn serve_asset(
     State(queue): State<JobQueue>,
     Path(path): Path<String>,
-) -> Result<impl IntoResponse, StatusCode> {
+) -> Result<Response, StatusCode> {
     let sanitized = sanitize_rel_path(&path, None).map_err(|_| StatusCode::BAD_REQUEST)?;
     let target = queue.assets_dir.join(&sanitized);
 
@@ -377,7 +733,8 @@ async fn serve_asset(
             (header::CACHE_CONTROL, "public, max-age=3600".to_string()),
         ],
         data,
-    ))
+    )
+        .into_response())
 }
 
 // --- Project Workspace Handlers ---
@@ -546,12 +903,18 @@ mod tests {
     use tokio_util::sync::CancellationToken;
     use tower::ServiceExt;
 
-    fn build_test_router() -> axum::Router {
-        let (notify_tx, _notify_rx) = tokio::sync::mpsc::channel::<()>(10);
-        let oauth = OAuthManager::new(None, None, 1, None);
-        let auth = AuthConfig::new(None, Some(oauth.clone()));
-        let cancel_token = CancellationToken::new();
+    fn test_security() -> ServerSecurityConfig {
+        ServerSecurityConfig {
+            allowed_hosts: Vec::new(),
+            allowed_origins: Vec::new(),
+            public_assets: true,
+            public_artifacts: false,
+        }
+    }
 
+    fn build_router_with(auth: AuthConfig) -> axum::Router {
+        let (notify_tx, _notify_rx) = tokio::sync::mpsc::channel::<()>(10);
+        let cancel_token = CancellationToken::new();
         let queue = JobQueue::new(
             std::path::Path::new(".j2v/test_artifacts"),
             std::path::Path::new(".j2v/test_assets"),
@@ -561,13 +924,12 @@ mod tests {
             notify_tx,
             std::path::PathBuf::from("j2v"),
         );
-
-        create_router(queue, auth, oauth, cancel_token)
+        create_router(queue, auth, test_security(), cancel_token)
     }
 
     #[tokio::test]
     async fn test_health_endpoint_returns_services_status() {
-        let router = build_test_router();
+        let router = build_router_with(AuthConfig::new(None));
 
         let response = router
             .oneshot(
@@ -596,7 +958,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_api_services_endpoint_returns_report() {
-        let router = build_test_router();
+        let router = build_router_with(AuthConfig::new(None));
 
         let response = router
             .oneshot(
@@ -621,8 +983,102 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_protected_api_requires_auth_and_emits_challenge() {
+        let router = build_router_with(AuthConfig::new(Some("test-key".into())));
+
+        let res = router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/jobs")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
+        let challenge = res
+            .headers()
+            .get(header::WWW_AUTHENTICATE)
+            .expect("WWW-Authenticate required")
+            .to_str()
+            .unwrap()
+            .to_string();
+        assert!(challenge.contains("Bearer"));
+        assert!(challenge.contains("resource_metadata"));
+
+        // With the API key header, access is granted.
+        let res = router
+            .oneshot(
+                Request::builder()
+                    .uri("/api/jobs")
+                    .header("x-api-key", "test-key")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn test_query_string_key_no_longer_accepted() {
+        let router = build_router_with(AuthConfig::new(Some("test-key".into())));
+        let res = router
+            .oneshot(
+                Request::builder()
+                    .uri("/api/jobs?key=test-key")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn test_mcp_rejects_unauthenticated_with_challenge() {
+        let router = build_router_with(AuthConfig::new(Some("test-key".into())));
+        let res = router
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/mcp")
+                    .header("content-type", "application/json")
+                    .body(Body::from(r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
+        assert!(res.headers().contains_key(header::WWW_AUTHENTICATE));
+    }
+
+    #[tokio::test]
+    async fn test_artifact_traversal_blocked() {
+        let router = build_router_with(AuthConfig::new(None));
+        for bad in [
+            "/artifacts/../main.rs/x",
+            "/artifacts/..%2F..%2Fsecret/x",
+            "/artifacts/C:/Windows/win.ini",
+        ] {
+            let res = router
+                .clone()
+                .oneshot(Request::builder().uri(bad).body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            assert!(
+                res.status() == StatusCode::BAD_REQUEST || res.status() == StatusCode::NOT_FOUND,
+                "unexpected status for {}: {}",
+                bad,
+                res.status()
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn test_projects_api_crud_routes() {
-        let router = build_test_router();
+        let router = build_router_with(AuthConfig::new(None));
 
         // 1. List projects initially
         let res = router

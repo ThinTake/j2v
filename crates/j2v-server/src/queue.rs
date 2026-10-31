@@ -387,7 +387,7 @@ mod tests {
             &assets,
             &projects,
             2,
-            AuthConfig::new(None, None),
+            AuthConfig::new(None),
             notify_tx,
             PathBuf::from("j2v"),
         );

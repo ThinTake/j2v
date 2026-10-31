@@ -85,7 +85,15 @@ Coolify automatically parses [`.env.example`](file:///C:REPO_ROOT/orca/j2v-rust/
 # Maximum concurrent video renders (match CPU cores: e.g. 2 for 4-core VPS)
 J2V_CONCURRENCY=2
 
-# Security: Set a secret API key to protect /ui, /mcp, /render, and asset uploads
+# Auth: OIDC (recommended) or API key. See section 8 and
+# docs/how-to/configure-oidc-pocket-id.md. Minimal example:
+J2V_AUTH_MODE=oidc
+J2V_BASE_URL=https://video.yourdomain.com
+J2V_OIDC_ISSUER=https://id.example.com
+J2V_OIDC_AUDIENCE=https://video.yourdomain.com/mcp
+# ...plus dashboard client, groups, and J2V_SESSION_SECRET.
+
+# Break-glass API key for local CLI/emergency access (optional)
 J2V_API_KEY=your_secure_random_api_key_here
 
 # Retention window for temporary render artifacts (hours)
@@ -137,6 +145,11 @@ Navigate to the **Environment** tab in Dokploy and paste your configuration (ref
 
 ```env
 J2V_CONCURRENCY=2
+J2V_AUTH_MODE=oidc
+J2V_BASE_URL=https://video.yourdomain.com
+J2V_OIDC_ISSUER=https://id.example.com
+J2V_OIDC_AUDIENCE=https://video.yourdomain.com/mcp
+# + dashboard client, groups, J2V_SESSION_SECRET (see section 8)
 J2V_API_KEY=your_secure_api_key_here
 J2V_TTL_HOURS=24
 SUPERTONIC_ENDPOINT=http://supertonic:7788/v1/tts
@@ -197,7 +210,24 @@ j2v-aligner      j2v-aligner:latest     "uvicorn server:app …"   aligner      
 | **`J2V_HOST`** | `0.0.0.0` | IP interface `j2v-server` binds to inside the container. |
 | **`J2V_PORT`** | `8080` | Internal port `j2v-server` listens on. |
 | **`J2V_CONCURRENCY`** | `2` | Number of simultaneous rendering workers. Recommended: `1` per 2 CPU cores. |
-| **`J2V_API_KEY`** | *(empty)* | Secret key to protect the dashboard, REST API, and MCP tools via `?key=` or `Authorization: Bearer`. |
+| **`J2V_API_KEY`** | *(empty)* | Break-glass shared secret for local CLI/emergencies. Sent via `x-api-key` header or `Authorization: Bearer <key>` (never `?key=`). Grants full access. |
+| **`J2V_AUTH_MODE`** | `auto` | `auto` \| `none` \| `api_key` \| `oidc` \| `hybrid`. `auto` enables OIDC when `J2V_OIDC_ISSUER` is set, API-key mode when only `J2V_API_KEY` is set. |
+| **`J2V_OIDC_ISSUER`** | *(empty)* | OIDC issuer URL, e.g. `https://id.example.com`. Required in `oidc`/`hybrid` mode. |
+| **`J2V_OIDC_AUDIENCE`** | `{J2V_BASE_URL}/mcp` | MCP resource URL that must appear in token `aud` (strict RFC 8707). Set to your Pocket ID API resource. |
+| **`J2V_OIDC_JWKS_URI`** | *(discovery)* | Explicit JWKS URI override (Pocket ID: `https://<issuer>/.well-known/jwks.json`). |
+| **`J2V_OIDC_ALLOWED_ALGS`** | `RS256` | Allowed JWT signing algorithms (asymmetric only). |
+| **`J2V_OIDC_REQUIRED_SCOPES`** | *(empty)* | Extra scopes every token must carry (per-tool scopes always enforced). |
+| **`J2V_OIDC_DASHBOARD_CLIENT_ID`** | *(empty)* | OIDC client ID for dashboard browser login. |
+| **`J2V_OIDC_DASHBOARD_CLIENT_SECRET`** | *(empty)* | OIDC client secret for dashboard login. |
+| **`J2V_OIDC_DASHBOARD_REDIRECT_URI`** | `{J2V_BASE_URL}/auth/callback` | Registered callback URL for dashboard login. |
+| **`J2V_DASHBOARD_ALLOWED_GROUPS`** | *(empty)* | IdP groups allowed to view the dashboard (empty = any authenticated user). |
+| **`J2V_DASHBOARD_ADMIN_GROUPS`** | *(empty)* | IdP groups allowed to render/cancel/delete/upload. Empty = every allowed user is admin. |
+| **`J2V_SESSION_SECRET`** | *(ephemeral)* | HMAC secret for dashboard sessions (min 32 chars). Set a stable value in production. |
+| **`J2V_SESSION_TTL_HOURS`** | `8` | Dashboard session lifetime. |
+| **`J2V_ALLOWED_HOSTS`** | *(base host)* | Extra allowed Host values for the MCP transport. |
+| **`J2V_ALLOWED_ORIGINS`** | *(empty)* | Allowed browser Origin values (CORS + MCP transport). |
+| **`J2V_PUBLIC_ASSETS`** | `true` | Serve `/assets/*` without authentication. |
+| **`J2V_PUBLIC_ARTIFACTS`** | `false` | Serve `/artifacts/*` without authentication (not recommended). |
 | **`J2V_TTL_HOURS`** | `24` | Auto-purge retention period for generated videos and temporary frames. |
 | **`J2V_ARTIFACTS_DIR`** | `/app/data/artifacts` | Container path for rendered video storage (persisted via `j2v-data`). |
 | **`J2V_ASSETS_DIR`** | `/app/data/assets` | Container path for uploaded media assets (persisted via `j2v-data`). |
@@ -211,10 +241,7 @@ j2v-aligner      j2v-aligner:latest     "uvicorn server:app …"   aligner      
 | **`ALIGNER_THREADS`** | `4` | CPU inference threads for ONNX Aligner. |
 | **`SARVAM_API_KEY`** | *(empty)* | Optional API key for Sarvam AI Indic voice synthesis. |
 | **`HF_TOKEN`** | *(empty)* | Optional Hugging Face token for higher rate limits during initial model downloads. |
-| **`J2V_OAUTH_CLIENT_ID`** | *(empty)* | Client ID required for OAuth 2.1 MCP authorization (e.g. `gemini-client`). |
-| **`J2V_OAUTH_CLIENT_SECRET`** | *(empty)* | Client Secret required for OAuth 2.1 token exchange. |
-| **`J2V_OAUTH_TOKEN_TTL_HOURS`** | `24` | Lifetime in hours for issued OAuth access tokens. |
-| **`J2V_BASE_URL`** | *(empty)* | Optional public URL override (e.g. `https://video.yourdomain.com`). Inferred automatically if omitted. |
+| **`J2V_BASE_URL`** | *(empty)* | **Required in oidc/hybrid mode.** Canonical public URL (e.g. `https://video.yourdomain.com`) for metadata, login redirects, and cookies. |
 | **`J2V_MEM_LIMIT`** | `4G` | Memory ceiling for J2V server container. |
 | **`SUPERTONIC_MEM_LIMIT`**| `4G` | Memory ceiling for Supertonic container. |
 | **`ALIGNER_MEM_LIMIT`** | `4G` | Memory ceiling for Aligner container. |
@@ -244,65 +271,69 @@ The stack uses two named Docker volumes:
 
 ## 8. Authentication & Security
 
-### Enabling API Key Protection
-To secure your instance on public networks, set `J2V_API_KEY`:
+J2V Server is an **OAuth 2.1 Resource Server**: it validates JWT access tokens
+from your OIDC identity provider (Pocket ID, Keycloak, Auth0, ...) and never
+issues tokens itself. The old built-in `/oauth/*` authorization server has
+been removed. Full setup guide:
+[`docs/how-to/configure-oidc-pocket-id.md`](docs/how-to/configure-oidc-pocket-id.md).
+
+### Recommended: OIDC via Pocket ID
 
 ```env
-J2V_API_KEY=j2v_live_9f83a48e7b1c
+J2V_AUTH_MODE=oidc
+J2V_BASE_URL=https://video.yourdomain.com
+J2V_OIDC_ISSUER=https://id.example.com
+J2V_OIDC_AUDIENCE=https://video.yourdomain.com/mcp
+J2V_OIDC_DASHBOARD_CLIENT_ID=j2v-dashboard
+J2V_OIDC_DASHBOARD_CLIENT_SECRET=...
+J2V_DASHBOARD_ALLOWED_GROUPS=j2v-users
+J2V_DASHBOARD_ADMIN_GROUPS=j2v-admins
+J2V_SESSION_SECRET=<32+ random characters>
 ```
 
-Once enabled:
-1. **Dashboard Access**: Access via `https://video.yourdomain.com/ui?key=j2v_live_9f83a48e7b1c` (or submit key when prompted).
-2. **REST Endpoints**: Pass `?key=` query parameter or HTTP header:
-   ```bash
-   curl -H "Authorization: Bearer j2v_live_9f83a48e7b1c" https://video.yourdomain.com/api/tasks
-   ```
-3. **MCP Stream**: Connect your AI agent or Claude Desktop using:
+1. **MCP clients** (Claude Code/Desktop): connect to
+   `https://video.yourdomain.com/mcp`. The server answers unauthenticated
+   requests with `401` + `WWW-Authenticate: Bearer
+   resource_metadata="..."`, the client completes the OIDC flow at your IdP,
+   and calls tools with `Authorization: Bearer <JWT>`.
+2. **Dashboard**: open `https://video.yourdomain.com/ui`, sign in with your
+   passkey/SSO. Viewers can monitor; only admin-group members can
+   render, cancel, delete, or upload.
+3. **MCP Stream (API key break-glass)**: local CLIs and emergencies can use
+   the shared secret — via header, never query string:
    ```json
    {
      "mcpServers": {
        "j2v": {
-         "url": "https://video.yourdomain.com/mcp?key=j2v_live_9f83a48e7b1c"
+         "url": "https://video.yourdomain.com/mcp",
+         "headers": { "Authorization": "Bearer j2v_live_9f83a48e7b1c" }
        }
      }
    }
    ```
-4. **Health Probe**: The `/health` endpoint remains public and unauthenticated for zero-friction load balancer and Docker healthchecks. It reports both server metrics and the connectivity status of connected speech services (`aligner`, `supertonic`, `sarvam`) with active latency.
-5. **Static Assets**: Streamed assets under `/assets/*` remain publicly readable so browser players can embed them without credentials.
+4. **Health Probe**: `/health` and `/api/services` remain public for
+   load-balancer and Docker healthchecks (service status only, no job data).
+5. **Static Assets**: `/assets/*` remains publicly readable by default
+   (`J2V_PUBLIC_ASSETS=true`) so players can embed media. `/artifacts/*`
+   requires authentication by default.
 
-### Configuring OAuth 2.1 for Gemini Web, Claude & ChatGPT
+> Query-string keys (`?key=...`) are no longer accepted. The dashboard uses
+> an `HttpOnly` session cookie, so previews and downloads work without URL
+> keys.
 
-For apps that mandate OAuth 2.0 / 2.1 (such as Gemini Web, Google Workspace Extensions, Claude Web, or ChatGPT Actions), J2V provides a built-in standards-compliant OAuth 2.1 Authorization and Resource Server.
+### Migrating from the built-in OAuth server
 
-#### 1. Configure OAuth Environment Variables
-In your `.env` or Coolify / Dokploy environment settings:
-```env
-# Define the client credentials
-J2V_OAUTH_CLIENT_ID=gemini-mcp-client
-J2V_OAUTH_CLIENT_SECRET=my_super_secret_oauth_key_123
+If you previously configured `J2V_OAUTH_CLIENT_ID/SECRET` and pointed a
+client at `/oauth/authorize` + `/oauth/token`:
 
-# (Optional) Protect the consent screen with your server master key
-J2V_API_KEY=my_server_master_key
-```
-
-#### 2. Fill In Gemini Web Extension / Tool Settings
-When configuring the custom tool in Gemini Web:
-
-| Field in Gemini | Value to Enter |
-| :--- | :--- |
-| **Authentication Type** | `OAuth 2.0` |
-| **Client ID** | The value configured in `J2V_OAUTH_CLIENT_ID` (e.g. `gemini-mcp-client`) |
-| **Client Secret** | The value configured in `J2V_OAUTH_CLIENT_SECRET` |
-| **Authorization URL** | `https://video.yourdomain.com/oauth/authorize` |
-| **Token URL** | `https://video.yourdomain.com/oauth/token` |
-| **Scope** | `mcp` (or leave default) |
-
-#### 3. How the Authorization Flow Operates
-1. Gemini opens an authorization popup to `https://video.yourdomain.com/oauth/authorize`.
-2. J2V displays the authorization consent screen displaying the Gemini client ID and requested permissions.
-3. If `J2V_API_KEY` is configured on your server, enter your API key to approve (or auto-approves if public).
-4. J2V redirects back to Gemini's redirect URI (`https://.../oauth/callback`) with a single-use authorization code.
-5. Gemini exchanges the code for a Bearer access token via `POST /oauth/token` and starts controlling J2V over the `/mcp` SSE stream!
+1. Deploy Pocket ID (or your IdP) and create the API resource + permissions
+   per the guide above.
+2. Point MCP clients at `https://video.yourdomain.com/mcp` and complete the
+   IdP login once — no client secret needed for CIMD clients (Claude).
+3. Remove `J2V_OAUTH_*` from your environment (they are ignored with a
+   startup warning). Clients using Gemini Web's manual OAuth fields should
+   switch to the API-key bearer header until Gemini supports RFC 8707
+   `resource` indicators.
 
 ---
 

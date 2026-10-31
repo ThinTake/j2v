@@ -798,7 +798,7 @@ mod tests {
     #[test]
     fn test_server_mcp_schema_portability() {
         let (notify_tx, _) = tokio::sync::mpsc::channel(1);
-        let auth = crate::auth::AuthConfig::new(None, None);
+        let auth = crate::auth::AuthConfig::new(None);
         let queue = JobQueue::new(
             ".j2v/test_artifacts",
             ".j2v/test_assets",

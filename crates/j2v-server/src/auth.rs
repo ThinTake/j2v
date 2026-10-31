@@ -1,172 +1,428 @@
-use std::collections::HashMap;
+//! Authentication: explicit modes, strict bearer parsing, RFC-compliant
+//! challenges.
+//!
+//! Modes (`J2V_AUTH_MODE`):
+//!   - `none`    — local development only, everything public.
+//!   - `api_key` — shared secret via `x-api-key` header or
+//!                 `Authorization: Bearer <key>`.
+//!   - `oidc`    — JWT bearer tokens from an external OIDC provider
+//!                 (Pocket ID, Keycloak, ...) plus dashboard sessions.
+//!   - `hybrid`  — OIDC/session where available, API key as fallback.
+//!
+//! MCP (`/mcp`) accepts **bearer tokens and API keys only** — never session
+//! cookies (CSRF). REST (`/api/*`, `/artifacts/*`) additionally accepts the
+//! dashboard session cookie with CSRF protection on mutations.
+
 use axum::{
-    extract::{Extension, Request},
     http::{header, HeaderMap, StatusCode},
-    middleware::Next,
     response::{IntoResponse, Response},
     Json,
 };
 use serde_json::json;
+use subtle::ConstantTimeEq;
 
-use crate::oauth::OAuthManager;
+use crate::oidc::{OidcError, OidcValidator};
+use crate::session::{DashboardRole, SessionClaims, SessionManager};
 
-#[derive(Debug, Clone, Default)]
+// ---------------------------------------------------------------------------
+// Mode
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum AuthMode {
+    #[default]
+    None,
+    ApiKey,
+    Oidc,
+    Hybrid,
+}
+
+impl AuthMode {
+    pub fn parse(s: &str) -> Self {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "apikey" | "api_key" | "api-key" => AuthMode::ApiKey,
+            "oidc" => AuthMode::Oidc,
+            "hybrid" => AuthMode::Hybrid,
+            _ => AuthMode::None,
+        }
+    }
+
+    pub fn allows_api_key(&self) -> bool {
+        matches!(self, AuthMode::ApiKey | AuthMode::Hybrid)
+    }
+
+    pub fn allows_oidc(&self) -> bool {
+        matches!(self, AuthMode::Oidc | AuthMode::Hybrid)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Principal
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PrincipalKind {
+    ApiKey,
+    Bearer,
+    Session,
+}
+
+#[derive(Debug, Clone)]
+pub struct Principal {
+    pub kind: PrincipalKind,
+    pub subject: String,
+    pub scopes: Vec<String>,
+    pub email: Option<String>,
+    pub name: Option<String>,
+    pub role: Option<DashboardRole>,
+    pub client_id: Option<String>,
+    /// True when authenticated via the session cookie (CSRF rules apply).
+    pub via_session: bool,
+}
+
+impl Principal {
+    pub fn api_key() -> Self {
+        Self {
+            kind: PrincipalKind::ApiKey,
+            subject: "api-key".into(),
+            scopes: vec!["mcp".into()],
+            email: None,
+            name: Some("API key".into()),
+            role: Some(DashboardRole::Admin),
+            client_id: None,
+            via_session: false,
+        }
+    }
+
+    pub fn has_scope(&self, required: &str) -> bool {
+        crate::scopes::principal_has_scope(&self.scopes, required)
+    }
+
+    pub fn is_admin(&self) -> bool {
+        match self.kind {
+            PrincipalKind::ApiKey | PrincipalKind::Bearer => {
+                self.has_scope(crate::scopes::SCOPE_ADMIN)
+            }
+            PrincipalKind::Session => self.role == Some(DashboardRole::Admin),
+        }
+    }
+
+    pub fn can_write(&self) -> bool {
+        match self.kind {
+            PrincipalKind::ApiKey | PrincipalKind::Bearer => {
+                self.has_scope(crate::scopes::SCOPE_WRITE)
+            }
+            PrincipalKind::Session => self.role == Some(DashboardRole::Admin),
+        }
+    }
+}
+
+impl From<SessionClaims> for Principal {
+    fn from(s: SessionClaims) -> Self {
+        Self {
+            kind: PrincipalKind::Session,
+            subject: s.sub,
+            // REST authorization for sessions is role-based, not scope-based.
+            scopes: Vec::new(),
+            email: s.email,
+            name: s.name.or(s.preferred_username),
+            role: Some(s.role),
+            client_id: None,
+            via_session: true,
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Errors → HTTP responses
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone)]
+pub enum AuthError {
+    Missing,
+    InvalidToken(String),
+    InsufficientScope { required: Vec<String> },
+    ProviderUnavailable(String),
+    Forbidden(String),
+}
+
+impl AuthError {
+    /// 401 challenge for missing/invalid tokens (RFC 9728 §5.1).
+    pub fn into_401(self, resource_metadata_url: &str, scope_hint: &str) -> Response {
+        let (error, description) = match &self {
+            AuthError::Missing => ("invalid_token", "authentication required"),
+            AuthError::InvalidToken(d) => ("invalid_token", d.as_str()),
+            AuthError::InsufficientScope { .. } => ("insufficient_scope", "scope upgrade required"),
+            AuthError::ProviderUnavailable(d) => ("temporarily_unavailable", d.as_str()),
+            AuthError::Forbidden(d) => ("forbidden", d.as_str()),
+        };
+        let status = match &self {
+            AuthError::ProviderUnavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
+            AuthError::Forbidden(_) | AuthError::InsufficientScope { .. } => {
+                StatusCode::FORBIDDEN
+            }
+            _ => StatusCode::UNAUTHORIZED,
+        };
+        let scope_part = match &self {
+            AuthError::InsufficientScope { required } if !required.is_empty() => {
+                format!(" scope=\"{}\"", required.join(" "))
+            }
+            _ if !scope_hint.is_empty() => format!(" scope=\"{}\"", scope_hint),
+            _ => String::new(),
+        };
+        let mut res = (
+            status,
+            Json(json!({
+                "error": error,
+                "errorDescription": description,
+                "message": "Authentication required. Provide an OAuth 2.0 Bearer token via 'Authorization: Bearer <TOKEN>'.",
+            })),
+        )
+            .into_response();
+        if let Ok(hv) = header::HeaderValue::from_str(&format!(
+            "Bearer resource_metadata=\"{rm}\", error=\"{e}\", error_description=\"{d}\"{s}",
+            rm = resource_metadata_url,
+            e = error,
+            d = description,
+            s = scope_part
+        )) {
+            res.headers_mut().insert(header::WWW_AUTHENTICATE, hv);
+        }
+        // Tokens and challenges must not be cached.
+        res.headers_mut().insert(
+            header::CACHE_CONTROL,
+            header::HeaderValue::from_static("no-store"),
+        );
+        res
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Constant-time comparison
+// ---------------------------------------------------------------------------
+
+pub fn constant_time_eq(expected: &str, provided: &str) -> bool {
+    if expected.is_empty() || provided.is_empty() {
+        return false;
+    }
+    let a = expected.as_bytes();
+    let b = provided.as_bytes();
+    if a.len() != b.len() {
+        // Still compare up to the shorter length to avoid early-exit timing,
+        // then fail on length mismatch.
+        let n = a.len().min(b.len()).max(1);
+        let mut acc = 0u8;
+        for i in 0..n {
+            acc |= a[i % a.len()] ^ b[i % b.len()];
+        }
+        let _ = acc;
+        return false;
+    }
+    a.ct_eq(b).unwrap_u8() == 1
+}
+
+// ---------------------------------------------------------------------------
+// Config
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Default)]
 pub struct AuthConfig {
+    pub mode: AuthMode,
     pub api_key: Option<String>,
-    pub oauth: Option<OAuthManager>,
+    pub oidc: Option<OidcValidator>,
+    pub sessions: Option<SessionManager>,
+    /// Canonical public base URL, e.g. `https://video.example.com`.
+    pub base_url: Option<String>,
 }
 
 impl AuthConfig {
-    pub fn new(api_key: Option<String>, oauth: Option<OAuthManager>) -> Self {
+    pub fn new(api_key: Option<String>) -> Self {
+        let key = api_key.and_then(|k| {
+            let t = k.trim().to_string();
+            if t.is_empty() {
+                None
+            } else {
+                Some(t)
+            }
+        });
+        let mode = if key.is_some() {
+            AuthMode::ApiKey
+        } else {
+            AuthMode::None
+        };
         Self {
-            api_key: api_key.and_then(|k| {
-                let trimmed = k.trim().to_string();
-                if trimmed.is_empty() {
-                    None
-                } else {
-                    Some(trimmed)
-                }
-            }),
-            oauth,
+            mode,
+            api_key: key,
+            oidc: None,
+            sessions: None,
+            base_url: None,
         }
     }
 
     pub fn is_required(&self) -> bool {
-        self.api_key.is_some()
+        !matches!(self.mode, AuthMode::None)
     }
 
     pub fn is_valid_key(&self, key: &str) -> bool {
-        if let Some(ref expected) = self.api_key {
-            expected == key.trim()
-        } else {
-            true
+        match self.api_key.as_deref() {
+            Some(expected) => constant_time_eq(expected, key.trim()),
+            None => false,
         }
     }
 
-    pub async fn is_valid(&self, query: &HashMap<String, String>, headers: &HeaderMap) -> bool {
-        // 1. If neither API key nor OAuth is configured, allow public access
-        if self.api_key.is_none() && self.oauth.is_none() {
-            return true;
-        }
+    pub fn scope_hint(&self) -> String {
+        self.oidc
+            .as_ref()
+            .map(|v| v.config().scope_hint.clone())
+            .unwrap_or_else(|| "mcp".to_string())
+    }
 
-        // 2. Check static master API key via query parameter: ?key=... or ?api_key=...
-        if let Some(ref expected) = self.api_key {
-            if let Some(val) = query.get("key").or_else(|| query.get("api_key")) {
-                if val == expected {
-                    return true;
+    /// Canonical RFC 9728 resource-metadata URL for challenges.
+    pub fn resource_metadata_url(&self, headers: &HeaderMap) -> String {
+        let base = self
+            .base_url
+            .clone()
+            .unwrap_or_else(|| fallback_base_from_headers(headers));
+        format!("{}/.well-known/oauth-protected-resource", base)
+    }
+
+    /// Extract a bearer token with strict scheme parsing. Returns
+    /// `None` when no Authorization header is present.
+    fn extract_bearer(headers: &HeaderMap) -> Option<Option<String>> {
+        let raw = headers
+            .get(header::AUTHORIZATION)
+            .and_then(|v| v.to_str().ok())?;
+        if raw.len() < 8 || !raw.as_bytes()[..7].eq_ignore_ascii_case(b"bearer ") {
+            return Some(None);
+        }
+        let token = raw[7..].trim();
+        if token.is_empty() || token.chars().any(|c| c.is_whitespace()) {
+            return Some(None);
+        }
+        Some(Some(token.to_string()))
+    }
+
+    fn check_api_key(&self, token: &str) -> bool {
+        match self.api_key.as_deref() {
+            Some(expected) => constant_time_eq(expected, token.trim()),
+            None => false,
+        }
+    }
+
+    /// Authenticate for `/mcp`: bearer JWT or API key. Never sessions.
+    pub async fn authenticate_mcp(&self, headers: &HeaderMap) -> Result<Principal, AuthError> {
+        if matches!(self.mode, AuthMode::None) {
+            return Ok(Principal::api_key());
+        }
+        let token = match Self::extract_bearer(headers) {
+            Some(Some(t)) => t,
+            _ => return Err(AuthError::Missing),
+        };
+        // API key via Authorization header (break-glass / local CLI).
+        if self.mode.allows_api_key() && self.check_api_key(&token) {
+            return Ok(Principal::api_key());
+        }
+        // OIDC bearer JWT.
+        if self.mode.allows_oidc() {
+            if let Some(ref oidc) = self.oidc {
+                match oidc.validate(&token).await {
+                    Ok(p) => {
+                        return Ok(Principal {
+                            kind: PrincipalKind::Bearer,
+                            subject: p.subject,
+                            scopes: p.scopes,
+                            email: p.email,
+                            name: p.name.or(p.preferred_username),
+                            role: None,
+                            client_id: p.client_id,
+                            via_session: false,
+                        })
+                    }
+                    Err(OidcError::ProviderUnavailable(msg)) => {
+                        return Err(AuthError::ProviderUnavailable(msg))
+                    }
+                    Err(OidcError::InvalidToken(_)) => {
+                        // Fall through to a generic invalid-token error so we
+                        // don't leak which check failed.
+                    }
                 }
             }
+        }
+        Err(AuthError::InvalidToken("invalid bearer token".into()))
+    }
 
-            // 3. Check X-API-Key header
+    /// Authenticate for REST: session cookie, bearer JWT, or API key.
+    /// Returns the principal and whether CSRF enforcement applies.
+    pub async fn authenticate_api(
+        &self,
+        headers: &HeaderMap,
+    ) -> Result<(Principal, Option<SessionClaims>), AuthError> {
+        if matches!(self.mode, AuthMode::None) {
+            return Ok((Principal::api_key(), None));
+        }
+        // 1. Dashboard session cookie.
+        if let Some(ref sessions) = self.sessions {
+            if let Some(claims) = sessions.session_from_headers(headers) {
+                return Ok((Principal::from(claims.clone()), Some(claims)));
+            }
+        }
+        // 2. `x-api-key` header.
+        if self.mode.allows_api_key() {
             if let Some(header_val) = headers.get("x-api-key").and_then(|h| h.to_str().ok()) {
-                if header_val == expected {
-                    return true;
+                if self.check_api_key(header_val) {
+                    return Ok((Principal::api_key(), None));
+                } else {
+                    return Err(AuthError::InvalidToken("invalid API key".into()));
                 }
             }
         }
-
-        // 4. Check Authorization header: Bearer <key_or_token>
-        if let Some(auth_val) = headers.get(header::AUTHORIZATION).and_then(|h| h.to_str().ok()) {
-            if let Some(token) = auth_val.strip_prefix("Bearer ").or_else(|| auth_val.strip_prefix("bearer ")) {
-                let token = token.trim();
-
-                // 4a. Check against static API key
-                if let Some(ref expected) = self.api_key {
-                    if token == expected {
-                        return true;
+        // 3. Bearer (API key or OIDC JWT).
+        match Self::extract_bearer(headers) {
+            Some(Some(token)) => {
+                if self.mode.allows_api_key() && self.check_api_key(&token) {
+                    return Ok((Principal::api_key(), None));
+                }
+                if self.mode.allows_oidc() {
+                    if let Some(ref oidc) = self.oidc {
+                        match oidc.validate(&token).await {
+                            Ok(p) => {
+                                return Ok((
+                                    Principal {
+                                        kind: PrincipalKind::Bearer,
+                                        subject: p.subject,
+                                        scopes: p.scopes,
+                                        email: p.email,
+                                        name: p.name.or(p.preferred_username),
+                                        role: None,
+                                        client_id: p.client_id,
+                                        via_session: false,
+                                    },
+                                    None,
+                                ))
+                            }
+                            Err(OidcError::ProviderUnavailable(msg)) => {
+                                return Err(AuthError::ProviderUnavailable(msg))
+                            }
+                            Err(OidcError::InvalidToken(_)) => {}
+                        }
                     }
                 }
-
-                // 4b. Check against active OAuth access tokens
-                if let Some(ref oauth) = self.oauth {
-                    if oauth.validate_access_token(token).await {
-                        return true;
-                    }
-                }
+                Err(AuthError::InvalidToken("invalid bearer token".into()))
             }
+            _ => Err(AuthError::Missing),
         }
-
-        // If no static API key is set on the server, public access is permitted
-        if self.api_key.is_none() {
-            return true;
-        }
-
-        false
     }
 }
 
-pub async fn require_auth_middleware(
-    Extension(auth): Extension<AuthConfig>,
-    request: Request,
-    next: Next,
-) -> Response {
-    let uri_path = request.uri().path();
-
-    // Exempt health check, root UI, static media/assets, and OAuth endpoints from 401 blocks
-    if uri_path == "/health"
-        || uri_path == "/api/services"
-        || uri_path == "/"
-        || uri_path == "/ui"
-        || uri_path.starts_with("/artifacts")
-        || uri_path.starts_with("/assets")
-        || uri_path.starts_with("/oauth")
-        || uri_path.starts_with("/.well-known")
-    {
-        return next.run(request).await;
-    }
-
-    let mut query = HashMap::new();
-    if let Some(q) = request.uri().query() {
-        for pair in q.split('&') {
-            if let Some((k, v)) = pair.split_once('=') {
-                query.insert(k.to_string(), v.to_string());
-            }
-        }
-    }
-
-    if !auth.is_valid(&query, request.headers()).await {
-        // Resolve base URL for RFC 9728 resource_metadata
-        let resource_metadata_url = if let Some(ref oauth) = auth.oauth {
-            format!("{}/.well-known/oauth-protected-resource", oauth.resolve_base_url(request.headers()))
-        } else {
-            let proto = request
-                .headers()
-                .get("x-forwarded-proto")
-                .and_then(|v| v.to_str().ok())
-                .unwrap_or("http");
-
-            let host = request
-                .headers()
-                .get("x-forwarded-host")
-                .or_else(|| request.headers().get(header::HOST))
-                .and_then(|v| v.to_str().ok())
-                .unwrap_or("localhost:8080");
-
-            format!("{}://{}/.well-known/oauth-protected-resource", proto, host)
-        };
-
-        let www_authenticate_val = format!(
-            "Bearer realm=\"j2v\", resource_metadata=\"{}\"",
-            resource_metadata_url
-        );
-
-        let mut res = (
-            StatusCode::UNAUTHORIZED,
-            Json(json!({
-                "error": "unauthorized",
-                "message": "Authentication required. Provide an OAuth 2.0 Bearer token or API key via ?key=<API_KEY>, 'x-api-key' header, or 'Authorization: Bearer <TOKEN>'."
-            })),
-        )
-            .into_response();
-
-        if let Ok(hv) = header::HeaderValue::from_str(&www_authenticate_val) {
-            res.headers_mut().insert(header::WWW_AUTHENTICATE, hv);
-        }
-
-        return res;
-    }
-
-    next.run(request).await
+fn fallback_base_from_headers(headers: &HeaderMap) -> String {
+    // Last-resort base URL when J2V_BASE_URL is unset. Only the Host header
+    // is used here (never X-Forwarded-Host); callers should configure
+    // J2V_BASE_URL in production.
+    let host = headers
+        .get(header::HOST)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("localhost:8080");
+    format!("http://{}", host)
 }
 
 #[cfg(test)]
@@ -174,62 +430,62 @@ mod tests {
     use super::*;
     use axum::http::HeaderValue;
 
-    #[tokio::test]
-    async fn test_auth_not_required() {
-        let auth = AuthConfig::new(None, None);
-        assert!(!auth.is_required());
-        let query = HashMap::new();
-        let headers = HeaderMap::new();
-        assert!(auth.is_valid(&query, &headers).await);
+    #[test]
+    fn test_mode_defaults() {
+        let open = AuthConfig::new(None);
+        assert!(!open.is_required());
+        let locked = AuthConfig::new(Some("secret123".into()));
+        assert!(locked.is_required());
+        assert!(locked.is_valid_key("secret123"));
+        assert!(!locked.is_valid_key("wrong"));
+        assert!(!locked.is_valid_key("secret1234"));
+    }
+
+    #[test]
+    fn test_constant_time_eq() {
+        assert!(constant_time_eq("abc", "abc"));
+        assert!(!constant_time_eq("abc", "abd"));
+        assert!(!constant_time_eq("abc", "abcd"));
+        assert!(!constant_time_eq("", ""));
     }
 
     #[tokio::test]
-    async fn test_auth_query_param() {
-        let auth = AuthConfig::new(Some("secret123".into()), None);
-        assert!(auth.is_required());
-
-        let mut query = HashMap::new();
-        let headers = HeaderMap::new();
-        assert!(!auth.is_valid(&query, &headers).await);
-
-        query.insert("key".into(), "secret123".into());
-        assert!(auth.is_valid(&query, &headers).await);
-
-        query.clear();
-        query.insert("api_key".into(), "secret123".into());
-        assert!(auth.is_valid(&query, &headers).await);
-    }
-
-    #[tokio::test]
-    async fn test_auth_headers() {
-        let auth = AuthConfig::new(Some("secret123".into()), None);
-        let query = HashMap::new();
-
+    async fn test_mcp_rejects_session_only_world() {
+        // In api_key mode, garbage bearer is rejected (no silent public).
+        let auth = AuthConfig {
+            mode: AuthMode::ApiKey,
+            ..AuthConfig::new(Some("admin-key".into()))
+        };
         let mut headers = HeaderMap::new();
-        headers.insert("x-api-key", HeaderValue::from_static("secret123"));
-        assert!(auth.is_valid(&query, &headers).await);
+        headers.insert("authorization", HeaderValue::from_static("Bearer wrong"));
+        assert!(auth.authenticate_mcp(&headers).await.is_err());
 
-        let mut headers_bearer = HeaderMap::new();
-        headers_bearer.insert("authorization", HeaderValue::from_static("Bearer secret123"));
-        assert!(auth.is_valid(&query, &headers_bearer).await);
-
-        let mut headers_wrong = HeaderMap::new();
-        headers_wrong.insert("x-api-key", HeaderValue::from_static("wrong-key"));
-        assert!(!auth.is_valid(&query, &headers_wrong).await);
+        let mut good = HeaderMap::new();
+        good.insert("authorization", HeaderValue::from_static("Bearer admin-key"));
+        assert!(auth.authenticate_mcp(&good).await.is_ok());
     }
 
     #[tokio::test]
-    async fn test_oauth_bearer_token() {
-        let oauth = OAuthManager::new(None, None, 24, None);
-        let token_resp = oauth.exchange_client_credentials("test-client", "mcp").await;
+    async fn test_open_mode_allows_mcp() {
+        let auth = AuthConfig::new(None);
+        let headers = HeaderMap::new();
+        assert!(auth.authenticate_mcp(&headers).await.is_ok());
+    }
 
-        let auth = AuthConfig::new(Some("admin-key".into()), Some(oauth));
-        let query = HashMap::new();
-
-        let mut headers = HeaderMap::new();
-        let auth_hdr = format!("Bearer {}", token_resp.access_token);
-        headers.insert("authorization", HeaderValue::from_str(&auth_hdr).unwrap());
-
-        assert!(auth.is_valid(&query, &headers).await);
+    #[tokio::test]
+    async fn test_malformed_bearer_rejected() {
+        let auth = AuthConfig {
+            mode: AuthMode::Hybrid,
+            ..AuthConfig::new(Some("k".into()))
+        };
+        for bad in ["Bearer ", "Bearer a b", "Basic abc", "Bearer"] {
+            let mut h = HeaderMap::new();
+            h.insert("authorization", HeaderValue::from_str(bad).unwrap());
+            assert!(
+                auth.authenticate_mcp(&h).await.is_err(),
+                "should reject {:?}",
+                bad
+            );
+        }
     }
 }
