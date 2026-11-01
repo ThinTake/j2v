@@ -3,9 +3,6 @@ services:
   # 1. J2V Rendering Engine, Task Queue & Streamable MCP Server
   # ============================================================================
   j2v-server:
-    build:
-      context: .
-      dockerfile: Dockerfile
     image: registry.092001.xyz/j2v-server:latest
     container_name: j2v-server
     restart: unless-stopped

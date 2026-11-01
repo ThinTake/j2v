@@ -1,0 +1,160 @@
+services:
+  # ============================================================================
+  # 1. J2V Rendering Engine, Task Queue & Streamable MCP Server
+  # ============================================================================
+  j2v-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: j2v-server
+    restart: unless-stopped
+    expose:
+      - "8080"
+    environment:
+      # Core Server Settings
+      - J2V_HOST=0.0.0.0
+      - J2V_PORT=8080
+      - J2V_CONCURRENCY=${J2V_CONCURRENCY:-2}
+      - J2V_API_KEY=${J2V_API_KEY:-}
+      - J2V_TTL_HOURS=${J2V_TTL_HOURS:-24}
+      - J2V_ARTIFACTS_DIR=/app/data/artifacts
+      - J2V_ASSETS_DIR=/app/data/assets
+
+      # Text-To-Speech (Supertonic 3 & Sarvam AI)
+      - SUPERTONIC_ENDPOINT=${SUPERTONIC_ENDPOINT:-http://supertonic:7788/v1/tts}
+      - SUPERTONIC_TIMEOUT=${SUPERTONIC_TIMEOUT:-30000}
+      - SARVAM_API_KEY=${SARVAM_API_KEY:-}
+
+      # Forced Word-Level Alignment (MMS Aligner)
+      # Modes: auto (align when @word: refs exist), off, required, estimate
+      - J2V_ALIGN_MODE=${J2V_ALIGN_MODE:-auto}
+      - J2V_ALIGN_ENDPOINT=${J2V_ALIGN_ENDPOINT:-http://aligner:7799/align}
+      - J2V_ALIGN_TIMEOUT=${J2V_ALIGN_TIMEOUT:-60}
+      - J2V_ALIGN_API_KEY=${J2V_ALIGN_API_KEY:-}
+
+      # OIDC Resource Server (MCP + dashboard login).
+      # See docs/how-to/configure-oidc-pocket-id.md for the full setup guide.
+      - J2V_AUTH_MODE=${J2V_AUTH_MODE:-auto}
+      - J2V_BASE_URL=${J2V_BASE_URL:-}
+      - J2V_OIDC_ISSUER=${J2V_OIDC_ISSUER:-}
+      - J2V_OIDC_AUDIENCE=${J2V_OIDC_AUDIENCE:-}
+      - J2V_OIDC_JWKS_URI=${J2V_OIDC_JWKS_URI:-}
+      - J2V_OIDC_ALLOWED_ALGS=${J2V_OIDC_ALLOWED_ALGS:-RS256}
+      - J2V_OIDC_REQUIRED_SCOPES=${J2V_OIDC_REQUIRED_SCOPES:-}
+      - J2V_OIDC_DASHBOARD_CLIENT_ID=${J2V_OIDC_DASHBOARD_CLIENT_ID:-}
+      - J2V_OIDC_DASHBOARD_CLIENT_SECRET=${J2V_OIDC_DASHBOARD_CLIENT_SECRET:-}
+      - J2V_OIDC_DASHBOARD_REDIRECT_URI=${J2V_OIDC_DASHBOARD_REDIRECT_URI:-}
+      - J2V_DASHBOARD_ALLOWED_GROUPS=${J2V_DASHBOARD_ALLOWED_GROUPS:-}
+      - J2V_DASHBOARD_ADMIN_GROUPS=${J2V_DASHBOARD_ADMIN_GROUPS:-}
+      - J2V_SESSION_SECRET=${J2V_SESSION_SECRET:-}
+      - J2V_ALLOWED_HOSTS=${J2V_ALLOWED_HOSTS:-}
+      - J2V_ALLOWED_ORIGINS=${J2V_ALLOWED_ORIGINS:-}
+      - J2V_PUBLIC_ASSETS=${J2V_PUBLIC_ASSETS:-true}
+      - J2V_PUBLIC_ARTIFACTS=${J2V_PUBLIC_ARTIFACTS:-false}
+    volumes:
+      - j2v-data:/app/data
+    depends_on:
+      supertonic:
+        condition: service_started
+      aligner:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - j2v-network
+    deploy:
+      resources:
+        limits:
+          cpus: "${J2V_CPU_LIMIT:-4.0}"
+          memory: "${J2V_MEM_LIMIT:-4G}"
+
+  # ============================================================================
+  # 2. Supertonic 3 - Neural Multilingual Speech Synthesis (TTS)
+  # ============================================================================
+  supertonic:
+    build:
+      context: ./services/supertonic
+      dockerfile: Dockerfile
+    image: j2v-supertonic:latest
+    container_name: j2v-supertonic
+    restart: unless-stopped
+    expose:
+      - "7788"
+    environment:
+      - HF_TOKEN=${HF_TOKEN:-}
+      - HF_HOME=/root/.cache/huggingface
+      - HF_HUB_CACHE=/root/.cache/huggingface/hub
+      - TRANSFORMERS_CACHE=/root/.cache/huggingface/hub
+      - OMP_NUM_THREADS=${SUPERTONIC_THREADS:-4}
+    volumes:
+      - hf-cache:/root/.cache/huggingface
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:7788/docs"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - j2v-network
+    deploy:
+      resources:
+        limits:
+          cpus: "${SUPERTONIC_CPU_LIMIT:-4.0}"
+          memory: "${SUPERTONIC_MEM_LIMIT:-4G}"
+
+  # ============================================================================
+  # 3. MMS Aligner - Forced Word-Level Audio/Text Alignment (ONNX)
+  # ============================================================================
+  aligner:
+    build:
+      context: ./services/aligner
+      dockerfile: Dockerfile
+    image: j2v-aligner:latest
+    container_name: j2v-aligner
+    restart: unless-stopped
+    expose:
+      - "7799"
+    environment:
+      - HF_TOKEN=${HF_TOKEN:-}
+      - HF_HOME=/root/.cache/huggingface
+      - HF_HUB_CACHE=/root/.cache/huggingface/hub
+      - TRANSFORMERS_CACHE=/root/.cache/huggingface/hub
+      - OMP_NUM_THREADS=${ALIGNER_THREADS:-4}
+      - ENABLE_UI=${ALIGNER_ENABLE_UI:-1}
+      - MODEL_ID=${ALIGNER_MODEL_ID:-onnx-community/mms-300m-1130-forced-aligner-ONNX}
+    volumes:
+      - hf-cache:/root/.cache/huggingface
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:7799/health"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - j2v-network
+    deploy:
+      resources:
+        limits:
+          cpus: "${ALIGNER_CPU_LIMIT:-4.0}"
+          memory: "${ALIGNER_MEM_LIMIT:-4G}"
+
+# ==============================================================================
+# Networks & Persistent Volumes for Dokploy & Coolify
+# ==============================================================================
+networks:
+  j2v-network:
+    name: j2v-network
+    driver: bridge
+
+volumes:
+  # Persistent video renders and user-uploaded visual/audio assets
+  j2v-data:
+    name: j2v-data
+
+  # Shared Hugging Face cache for Supertonic & MMS Aligner models
+  hf-cache:
+    name: j2v-hf-cache
