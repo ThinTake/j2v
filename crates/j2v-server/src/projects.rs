@@ -671,9 +671,18 @@ pub async fn delete_project_file(
         return Ok(false);
     }
 
-    tokio::fs::remove_file(&target_path)
-        .await
-        .map_err(|e| format!("Failed to delete file '{}': {}", rel_path.display(), e))?;
+    if let (Ok(canonical_base), Ok(canonical)) = (proj_dir.canonicalize(), target_path.canonicalize()) {
+        if !canonical.starts_with(&canonical_base) || !canonical.is_file() {
+            return Err("Target path resolves outside project workspace".to_string());
+        }
+        tokio::fs::remove_file(&canonical)
+            .await
+            .map_err(|e| format!("Failed to delete file '{}': {}", rel_path.display(), e))?;
+    } else {
+        tokio::fs::remove_file(&target_path)
+            .await
+            .map_err(|e| format!("Failed to delete file '{}': {}", rel_path.display(), e))?;
+    }
 
     info!("Deleted project file '{}/{}'", sanitized_id, rel_path.display());
     Ok(true)
@@ -688,9 +697,18 @@ pub async fn delete_project(projects_dir: &Path, project_id: &str) -> Result<boo
         return Ok(false);
     }
 
-    tokio::fs::remove_dir_all(&proj_dir)
-        .await
-        .map_err(|e| format!("Failed to delete project directory: {}", e))?;
+    if let (Ok(canonical_base), Ok(canonical)) = (projects_dir.canonicalize(), proj_dir.canonicalize()) {
+        if !canonical.starts_with(&canonical_base) || !canonical.is_dir() {
+            return Err("Project directory resolves outside projects root".to_string());
+        }
+        tokio::fs::remove_dir_all(&canonical)
+            .await
+            .map_err(|e| format!("Failed to delete project directory: {}", e))?;
+    } else {
+        tokio::fs::remove_dir_all(&proj_dir)
+            .await
+            .map_err(|e| format!("Failed to delete project directory: {}", e))?;
+    }
 
     info!("Deleted J2V project workspace '{}'", sanitized_id);
     Ok(true)

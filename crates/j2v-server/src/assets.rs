@@ -147,9 +147,18 @@ pub async fn delete_asset_file(assets_dir: &Path, rel_path: &str) -> Result<bool
         return Ok(false);
     }
 
-    tokio::fs::remove_file(&target)
-        .await
-        .map_err(|e| format!("Failed to delete asset: {}", e))?;
+    if let (Ok(canonical_base), Ok(canonical)) = (assets_dir.canonicalize(), target.canonicalize()) {
+        if !canonical.starts_with(&canonical_base) || !canonical.is_file() {
+            return Err("Target path resolves outside assets directory".to_string());
+        }
+        tokio::fs::remove_file(&canonical)
+            .await
+            .map_err(|e| format!("Failed to delete asset: {}", e))?;
+    } else {
+        tokio::fs::remove_file(&target)
+            .await
+            .map_err(|e| format!("Failed to delete asset: {}", e))?;
+    }
 
     Ok(true)
 }

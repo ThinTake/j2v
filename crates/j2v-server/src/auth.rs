@@ -70,13 +70,18 @@ pub enum PrincipalKind {
 #[derive(Debug, Clone)]
 pub struct Principal {
     pub kind: PrincipalKind,
+    #[allow(dead_code)]
     pub subject: String,
     pub scopes: Vec<String>,
+    #[allow(dead_code)]
     pub email: Option<String>,
+    #[allow(dead_code)]
     pub name: Option<String>,
     pub role: Option<DashboardRole>,
+    #[allow(dead_code)]
     pub client_id: Option<String>,
     /// True when authenticated via the session cookie (CSRF rules apply).
+    #[allow(dead_code)]
     pub via_session: bool,
 }
 
@@ -98,6 +103,7 @@ impl Principal {
         crate::scopes::principal_has_scope(&self.scopes, required)
     }
 
+    #[allow(dead_code)]
     pub fn is_admin(&self) -> bool {
         match self.kind {
             PrincipalKind::ApiKey | PrincipalKind::Bearer => {
@@ -107,6 +113,7 @@ impl Principal {
         }
     }
 
+    #[allow(dead_code)]
     pub fn can_write(&self) -> bool {
         match self.kind {
             PrincipalKind::ApiKey | PrincipalKind::Bearer => {

@@ -592,7 +592,6 @@ pub struct CallbackQuery {
 pub struct SessionState {
     pub sessions: SessionManager,
     pub oidc: Option<OidcValidator>,
-    pub base_url: String,
     pub api_key_login_enabled: bool,
     pub api_key: Option<String>,
 }

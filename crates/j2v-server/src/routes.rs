@@ -96,7 +96,6 @@ pub fn create_router(
             )
         }),
         oidc: auth.oidc.clone(),
-        base_url: auth.base_url.clone().unwrap_or_default(),
         api_key_login_enabled: auth.mode.allows_api_key() && auth.api_key.is_some(),
         api_key: auth.api_key.clone(),
     };
@@ -359,7 +358,7 @@ async fn api_gate(
             if method == Method::GET || method == Method::HEAD || method == Method::OPTIONS {
                 principal.role.is_some()
             } else {
-                principal.role == Some(crate::session::DashboardRole::Admin)
+                principal.is_admin()
             }
         }
         _ => {
@@ -370,14 +369,13 @@ async fn api_gate(
     if !authorized {
         match principal.kind {
             crate::auth::PrincipalKind::Session => {
-                return (
-                    StatusCode::FORBIDDEN,
-                    Json(json!({
-                        "error": "forbidden",
-                        "message": "Your account has viewer access; an admin group member is required for this action.",
-                    })),
+                return AuthError::Forbidden(
+                    "Your account has viewer access; an admin group member is required for this action.".into(),
                 )
-                    .into_response()
+                .into_401(
+                    &state.auth.resource_metadata_url(request.headers()),
+                    &state.auth.scope_hint(),
+                );
             }
             _ => {
                 let required =
@@ -415,7 +413,14 @@ fn raw_bearer(headers: &HeaderMap) -> Option<String> {
 /// Principal of the current request, available to handlers via
 /// `request.extensions`.
 #[derive(Debug, Clone)]
-pub struct AuthenticatedPrincipal(pub Principal);
+pub struct AuthenticatedPrincipal(#[allow(dead_code)] pub Principal);
+
+impl std::ops::Deref for AuthenticatedPrincipal {
+    type Target = Principal;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
 
 // ---------------------------------------------------------------------------
 // RFC 9728 Protected Resource Metadata
@@ -731,15 +736,20 @@ async fn serve_asset(
     let sanitized = sanitize_rel_path(&path, None).map_err(|_| StatusCode::BAD_REQUEST)?;
     let target = queue.assets_dir.join(&sanitized);
 
-    if !target.exists() || !target.is_file() {
+    let canonical_base = queue
+        .assets_dir
+        .canonicalize()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let canonical = target.canonicalize().map_err(|_| StatusCode::NOT_FOUND)?;
+    if !canonical.starts_with(&canonical_base) || !canonical.is_file() {
         return Err(StatusCode::NOT_FOUND);
     }
 
-    let mime_type = mime_guess::from_path(&target)
+    let mime_type = mime_guess::from_path(&canonical)
         .first_or_octet_stream()
         .to_string();
 
-    let data = tokio::fs::read(&target)
+    let data = tokio::fs::read(&canonical)
         .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 

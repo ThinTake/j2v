@@ -202,18 +202,22 @@ impl AccessTokenClaims {
 #[derive(Debug, Clone)]
 pub struct OidcPrincipal {
     pub subject: String,
+    #[allow(dead_code)]
     pub issuer: String,
     pub client_id: Option<String>,
     pub scopes: Vec<String>,
     pub email: Option<String>,
     pub preferred_username: Option<String>,
     pub name: Option<String>,
+    #[allow(dead_code)]
     pub groups: Vec<String>,
+    #[allow(dead_code)]
     pub expires_at: usize,
 }
 
 impl OidcPrincipal {
     /// `mcp` is a legacy super-scope granting full access.
+    #[allow(dead_code)]
     pub fn has_scope(&self, required: &str) -> bool {
         crate::scopes::principal_has_scope(&self.scopes, required)
     }
