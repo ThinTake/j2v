@@ -24,3 +24,18 @@ build/
 *.png
 *.jpg
 *.wav
+
+# Excluded from the Docker build context (verified: not read at compile
+# time or by the runtime image build). Trims ~940 MB -> ~80 MB context.
+# NOTE: docs/ and assets/ MUST stay included — j2v-docs embeds docs/ via
+# build.rs and the runtime stage copies assets/fonts.
+apps/
+examples/
+services/
+scripts/
+editor-plan/
+.agents/
+.opencode/
+.github/
+node_modules/
+docker-compose*.yml

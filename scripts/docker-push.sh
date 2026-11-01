@@ -10,6 +10,14 @@
 #     J2V_DOCKER_IMAGE      default: j2v-server
 #     J2V_DOCKER_TAG        default: v<version from Cargo.toml>
 #     J2V_DOCKER_PLATFORM   e.g. linux/amd64 or linux/amd64,linux/arm64
+#     J2V_DOCKER_JOBS       parallel cargo jobs inside the build (default: 4)
+#
+# Build caching: the Dockerfile uses BuildKit cache mounts for the Cargo
+# registry and target dir, so repeat builds only recompile changed crates.
+# Do NOT run 'docker builder prune' if you want fast rebuilds — it wipes
+# these caches. --registry-cache additionally shares layer cache via the
+# registry (useful for CI / other machines; cache mounts themselves are
+# local-only and never exported).
 # ==============================================================================
 set -euo pipefail
 
@@ -20,6 +28,8 @@ PUSH=true
 TAG_LATEST=true
 PLATFORM="${J2V_DOCKER_PLATFORM:-}"
 DOCKERFILE="Dockerfile"
+JOBS="${J2V_DOCKER_JOBS:-4}"
+REGISTRY_CACHE=false
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -51,6 +61,14 @@ while [[ $# -gt 0 ]]; do
       DOCKERFILE="$2"
       shift 2
       ;;
+    --jobs)
+      JOBS="$2"
+      shift 2
+      ;;
+    --registry-cache)
+      REGISTRY_CACHE=true
+      shift
+      ;;
     -h|--help)
       echo "Usage: ./scripts/docker-push.sh [OPTIONS]"
       echo "  --registry <host[/owner]>  Target registry, e.g. ghcr.io/hardik-choudhary"
@@ -62,6 +80,9 @@ while [[ $# -gt 0 ]]; do
       echo "  --platform <list>           Build platforms, e.g. linux/amd64,linux/arm64"
       echo "                              (env: J2V_DOCKER_PLATFORM; multi-arch implies --push via buildx)"
       echo "  --dockerfile <path>         Dockerfile to use (default: Dockerfile)"
+      echo "  --jobs <n>                  Parallel cargo jobs in build (default: 4, env: J2V_DOCKER_JOBS)"
+      echo "  --registry-cache            Share layer cache via '<repo>:buildcache'"
+      echo "                              (type=registry cache-from/to; requires --registry)"
       echo ""
       echo "Login first, e.g.: echo \"\$CR_PAT\" | docker login ghcr.io -u <user> --password-stdin"
       exit 0
@@ -101,11 +122,33 @@ if [ "${TAG_LATEST}" = true ]; then
   echo "Also tagged  : ${LATEST_REF}"
 fi
 echo "Push         : ${PUSH}"
+echo "Build jobs   : ${JOBS}"
 if [[ -n "${PLATFORM}" ]]; then
   echo "Platform(s)  : ${PLATFORM}"
 fi
+if [ "${REGISTRY_CACHE}" = true ]; then
+  echo "Registry cache: ${REF%:*}:buildcache"
+fi
 
 command -v docker >/dev/null 2>&1 || { echo "Error: 'docker' CLI not found on PATH."; exit 1; }
+docker buildx version >/dev/null 2>&1 || { echo "Error: 'docker buildx' is required (Docker Engine 24+ with BuildKit)."; exit 1; }
+
+if [ "${REGISTRY_CACHE}" = true ] && [[ -z "${REGISTRY}" ]]; then
+  echo "Error: --registry-cache shares cache via the registry, so --registry (or \$J2V_DOCKER_REGISTRY) is required."
+  exit 1
+fi
+
+if [[ -n "${PLATFORM}" && "${PLATFORM}" == *"arm64"* ]]; then
+  echo "WARNING: arm64 on a non-ARM host builds under QEMU emulation and can take 5-10x longer." >&2
+  echo "WARNING: Build amd64 locally; build arm64 on native hardware or CI." >&2
+fi
+
+CACHE_REF=""
+if [ "${REGISTRY_CACHE}" = true ]; then
+  CACHE_REF="${REF%:*}:buildcache"
+fi
+
+BUILD_START=$(date +%s)
 
 # 3. Multi-arch requires buildx + push (images cannot be loaded locally)
 if [[ "${PLATFORM}" == *","* ]]; then
@@ -114,24 +157,29 @@ if [[ "${PLATFORM}" == *","* ]]; then
     exit 1
   fi
   echo "--> Building multi-arch image with buildx and pushing..."
-  BUILD_ARGS=(buildx build --platform "${PLATFORM}" -f "${DOCKERFILE}" -t "${REF}")
+  BUILD_ARGS+=(--platform "${PLATFORM}" -f "${DOCKERFILE}" --build-arg "CARGO_BUILD_JOBS=${JOBS}" -t "${REF}")
   if [ "${TAG_LATEST}" = true ]; then
     BUILD_ARGS+=(-t "${LATEST_REF}")
+  fi
+  if [ "${REGISTRY_CACHE}" = true ]; then
+    BUILD_ARGS+=(--cache-from "type=registry,ref=${CACHE_REF}" --cache-to "type=registry,ref=${CACHE_REF},mode=max")
   fi
   BUILD_ARGS+=(--push .)
   docker "${BUILD_ARGS[@]}"
 else
-  echo "--> Building image..."
-  BUILD_ARGS=(build -f "${DOCKERFILE}" -t "${REF}")
+  echo "--> Building image with buildx (--load)..."
+  BUILD_ARGS=(buildx build --load -f "${DOCKERFILE}" --build-arg "CARGO_BUILD_JOBS=${JOBS}" -t "${REF}")
+  if [ "${TAG_LATEST}" = true ]; then
+    BUILD_ARGS+=(-t "${LATEST_REF}")
+  fi
   if [[ -n "${PLATFORM}" ]]; then
     BUILD_ARGS+=(--platform "${PLATFORM}")
   fi
+  if [ "${REGISTRY_CACHE}" = true ]; then
+    BUILD_ARGS+=(--cache-from "type=registry,ref=${CACHE_REF}" --cache-to "type=registry,ref=${CACHE_REF},mode=max")
+  fi
   BUILD_ARGS+=(.)
   docker "${BUILD_ARGS[@]}"
-
-  if [ "${TAG_LATEST}" = true ]; then
-    docker tag "${REF}" "${LATEST_REF}"
-  fi
 
   # 4. Push (needs a registry; otherwise the image stays local)
   if [ "${PUSH}" = true ]; then
@@ -156,6 +204,9 @@ else
     echo "--> Skipping push (--no-push specified). Image available locally as ${REF}"
   fi
 fi
+
+BUILD_END=$(date +%s)
+echo "Build took     : $(( (BUILD_END - BUILD_START) / 3600 ))h$(( ((BUILD_END - BUILD_START) % 3600) / 60 ))m$(( (BUILD_END - BUILD_START) % 60 ))s"
 
 echo "=========================================================="
 echo " [SUCCESS] ${REF}"

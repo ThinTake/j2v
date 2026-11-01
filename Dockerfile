@@ -1,9 +1,29 @@
+# syntax=docker/dockerfile:1.7
 # ==============================================================================
 # Stage 1: Build Binaries & Extensions
+#
+# Caching strategy (BuildKit cache mounts):
+#   - /usr/local/cargo/registry + /usr/local/cargo/git persist downloaded
+#     crates between builds, so dependency downloads are not repeated.
+#   - /build persists the Cargo target dir between builds, so unchanged
+#     crates (incl. the ~870-crate dependency tree) are NOT recompiled.
+#     Only crates affected by a source edit rebuild.
+#     NOTE: cache-mounted paths are invisible to later stages, so the final
+#     artifacts are copied to /out/ before the RUN step ends.
+#   - Each build platform gets its own target dir via TARGETARCH, so
+#     multi-arch builds (linux/amd64,linux/arm64) cannot collide.
+#   - Skia itself is NOT the bottleneck on Linux: rust-skia publishes a
+#     prebuilt binary for this exact feature set (~24 MB download), so the
+#     multi-hour C++ Skia compile is skipped automatically.
 # ==============================================================================
 FROM rust:1-bookworm AS builder
 
+ARG CARGO_BUILD_JOBS=4
+ARG SKIA_NINJA_JOBS=2
+ARG TARGETARCH
+
 # Install C/C++ toolchain, Clang/LLVM, Ninja, Fontconfig, EGL/GL, and build essentials
+# lld speeds up linking of the large release artifacts (j2v, j2v-server, .so plugins)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     clang \
     llvm \
@@ -23,26 +43,46 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     cmake \
     ca-certificates \
     curl \
+    lld \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /usr/src/j2v
 
-# Copy workspace source files
+# Wrapper script to restrict ninja concurrency (Skia C++ fallback path only —
+# normally the prebuilt Skia binary is downloaded) to prevent container OOM
+# killer during C++ compilation
+RUN printf '#!/bin/sh\nexec /usr/bin/ninja -j "$SKIA_NINJA_JOBS" "$@"\n' > /usr/local/bin/ninja-lowmem && \
+    chmod +x /usr/local/bin/ninja-lowmem
+
+ENV SKIA_NINJA_COMMAND="/usr/local/bin/ninja-lowmem" \
+    CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS}" \
+    RUSTFLAGS="-C link-arg=-fuse-ld=lld"
+
+# Copy workspace source files.
+# NOTE: top-level assets/ is intentionally NOT copied here — nothing at
+# compile time reads it (only crates/j2v-render/assets/* and docs/, which are
+# covered by crates/ and docs/). The runtime stage copies assets/fonts
+# straight from the build context.
 COPY Cargo.toml Cargo.lock ./
 COPY crates/ crates/
 COPY vendor/ vendor/
-COPY assets/ assets/
 COPY docs/ docs/
 
-# Wrapper script to restrict ninja concurrency to 2 to prevent container OOM killer during C++ compilation
-RUN printf '#!/bin/sh\nexec /usr/bin/ninja -j 2 "$@"\n' > /usr/local/bin/ninja-lowmem && \
-    chmod +x /usr/local/bin/ninja-lowmem
-
-ENV SKIA_NINJA_COMMAND="/usr/local/bin/ninja-lowmem"
-ENV CARGO_BUILD_JOBS=2
-
-# Build release binaries (CLI & HTTP Server) and dynamic extensions (Typst Math & 3D)
-RUN cargo build --release -p j2v-cli -p j2v-server -p j2v-math -p j2v-3d
+# Build release binaries (CLI & HTTP Server) and dynamic extensions (Typst Math & 3D).
+# --locked keeps the build reproducible from Cargo.lock.
+# Artifacts are staged to /out/ because /build is a cache mount and cannot be
+# referenced by COPY --from in later stages.
+RUN --mount=type=cache,id=j2v-cargo-registry,target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,id=j2v-cargo-git,target=/usr/local/cargo/git,sharing=locked \
+    --mount=type=cache,id=j2v-build-cache,target=/build \
+    CARGO_TARGET_DIR=/build/${TARGETARCH} \
+    cargo build --release --locked -p j2v-cli -p j2v-server -p j2v-math -p j2v-3d && \
+    mkdir -p /out && \
+    cp /build/${TARGETARCH}/release/j2v \
+       /build/${TARGETARCH}/release/j2v-server \
+       /build/${TARGETARCH}/release/libj2v_math.so \
+       /build/${TARGETARCH}/release/libj2v_3d.so \
+       /out/
 
 # ==============================================================================
 # Stage 2: Minimal Production Runtime
@@ -67,11 +107,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 RUN mkdir -p /app/extensions /app/assets /data/artifacts /data/assets
 
-# Copy binaries and dynamic extension plugins
-COPY --from=builder /usr/src/j2v/target/release/j2v /app/j2v
-COPY --from=builder /usr/src/j2v/target/release/j2v-server /app/j2v-server
-COPY --from=builder /usr/src/j2v/target/release/libj2v_math.so /app/extensions/
-COPY --from=builder /usr/src/j2v/target/release/libj2v_3d.so /app/extensions/
+# Copy binaries and dynamic extension plugins (staged to /out by the builder,
+# since the Cargo target dir is a cache mount and not addressable here)
+COPY --from=builder /out/j2v /app/j2v
+COPY --from=builder /out/j2v-server /app/j2v-server
+COPY --from=builder /out/libj2v_math.so /app/extensions/
+COPY --from=builder /out/libj2v_3d.so /app/extensions/
 
 # Copy bundled fonts and register with system fontconfig
 COPY assets/fonts /app/assets/fonts

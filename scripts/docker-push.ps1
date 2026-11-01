@@ -12,6 +12,14 @@
       J2V_DOCKER_IMAGE      default: j2v-server
       J2V_DOCKER_TAG        default: v<version from Cargo.toml>
       J2V_DOCKER_PLATFORM   e.g. linux/amd64 or linux/amd64,linux/arm64
+      J2V_DOCKER_JOBS       parallel cargo jobs inside the build (default: 4)
+
+    Build caching: the Dockerfile uses BuildKit cache mounts for the Cargo
+    registry and target dir, so repeat builds only recompile changed crates.
+    Do NOT run 'docker builder prune' if you want fast rebuilds — it wipes
+    these caches. -RegistryCache additionally shares layer cache via the
+    registry (useful for CI / other machines; cache mounts themselves are
+    local-only and never exported).
 
 .PARAMETER Registry
     Target registry, e.g. 'ghcr.io/hardik-choudhary'. Empty = local image only.
@@ -34,6 +42,15 @@
 
 .PARAMETER Dockerfile
     Dockerfile to use (default: 'Dockerfile').
+
+.PARAMETER Jobs
+    Parallel cargo build jobs inside the Docker build (default: 4, env: J2V_DOCKER_JOBS).
+    Passed as --build-arg CARGO_BUILD_JOBS. Lower to 2 if the build OOMs.
+
+.PARAMETER RegistryCache
+    Also use '--cache-from/--cache-to type=registry' at '<repo>:buildcache'
+    so layer cache is shared via the registry (CI / other machines).
+    Requires pushing (a registry), hence a -Registry value.
 
 .EXAMPLE
     .\scripts\docker-push.ps1 -Registry ghcr.io/hardik-choudhary
@@ -63,7 +80,11 @@ param (
 
     [string]$Platform = $env:J2V_DOCKER_PLATFORM,
 
-    [string]$Dockerfile = "Dockerfile"
+    [string]$Dockerfile = "Dockerfile",
+
+    [int]$Jobs = $(if ($env:J2V_DOCKER_JOBS) { [int]$env:J2V_DOCKER_JOBS } else { 4 }),
+
+    [switch]$RegistryCache
 )
 
 $ErrorActionPreference = "Stop"
@@ -96,14 +117,40 @@ if (-not $NoLatest) {
     Write-Host "Also tagged  : $LatestRef" -ForegroundColor Green
 }
 Write-Host "Push         : $(-not $NoPush)" -ForegroundColor Green
+Write-Host "Build jobs   : $Jobs" -ForegroundColor Green
 if (-not [string]::IsNullOrWhiteSpace($Platform)) {
     Write-Host "Platform(s)  : $Platform" -ForegroundColor Green
+}
+if ($RegistryCache) {
+    Write-Host "Registry cache: ${Repo}:buildcache" -ForegroundColor Green
 }
 
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
     Write-Error "'docker' CLI not found on PATH."
     exit 1
 }
+& docker buildx version | Out-Null
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "'docker buildx' is required (Docker Engine 24+ with BuildKit). Upgrade Docker Desktop."
+    exit 1
+}
+
+if ($RegistryCache -and [string]::IsNullOrWhiteSpace($Registry)) {
+    Write-Error "-RegistryCache shares cache via the registry, so -Registry (or `$env:J2V_DOCKER_REGISTRY) is required."
+    exit 1
+}
+
+if (-not [string]::IsNullOrWhiteSpace($Platform) -and $Platform -match "arm64") {
+    Write-Warning "arm64 on this (non-ARM) host builds under QEMU emulation and can take 5-10x longer. Build amd64 locally; build arm64 on native hardware or CI."
+}
+
+$CacheArgs = @()
+if ($RegistryCache) {
+    $CacheRef = "${Repo}:buildcache"
+    $CacheArgs = @("--cache-from", "type=registry,ref=$CacheRef", "--cache-to", "type=registry,ref=$CacheRef,mode=max")
+}
+
+$BuildStart = Get-Date
 
 # 3. Multi-arch requires buildx + push (images cannot be loaded locally)
 if (-not [string]::IsNullOrWhiteSpace($Platform) -and $Platform.Contains(",")) {
@@ -112,10 +159,11 @@ if (-not [string]::IsNullOrWhiteSpace($Platform) -and $Platform.Contains(",")) {
         exit 1
     }
     Write-Host "`n--> Building multi-arch image with buildx and pushing..." -ForegroundColor Yellow
-    $BuildArgs = @("buildx", "build", "--platform", $Platform, "-f", $Dockerfile, "-t", $Ref)
+    $BuildArgs = @("buildx", "build", "--platform", $Platform, "-f", $Dockerfile, "--build-arg", "CARGO_BUILD_JOBS=$Jobs", "-t", $Ref)
     if (-not $NoLatest) {
         $BuildArgs += @("-t", $LatestRef)
     }
+    $BuildArgs += $CacheArgs
     $BuildArgs += @("--push", ".")
     & docker @BuildArgs
     if ($LASTEXITCODE -ne 0) {
@@ -123,21 +171,20 @@ if (-not [string]::IsNullOrWhiteSpace($Platform) -and $Platform.Contains(",")) {
         exit $LASTEXITCODE
     }
 } else {
-    Write-Host "`n--> Building image..." -ForegroundColor Yellow
-    $BuildArgs = @("build", "-f", $Dockerfile, "-t", $Ref)
+    Write-Host "`n--> Building image with buildx (--load)..." -ForegroundColor Yellow
+    $BuildArgs = @("buildx", "build", "--load", "-f", $Dockerfile, "--build-arg", "CARGO_BUILD_JOBS=$Jobs", "-t", $Ref)
+    if (-not $NoLatest) {
+        $BuildArgs += @("-t", $LatestRef)
+    }
     if (-not [string]::IsNullOrWhiteSpace($Platform)) {
         $BuildArgs += @("--platform", $Platform)
     }
+    $BuildArgs += $CacheArgs
     $BuildArgs += "."
     & docker @BuildArgs
     if ($LASTEXITCODE -ne 0) {
-        Write-Error "docker build failed with exit code $LASTEXITCODE."
+        Write-Error "docker buildx build failed with exit code $LASTEXITCODE."
         exit $LASTEXITCODE
-    }
-
-    if (-not $NoLatest) {
-        & docker tag $Ref $LatestRef
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     }
 
     # 4. Push (needs a registry; otherwise the image stays local)
@@ -164,6 +211,9 @@ if (-not [string]::IsNullOrWhiteSpace($Platform) -and $Platform.Contains(",")) {
         Write-Host "`n--> Skipping push (-NoPush specified). Image available locally as $Ref" -ForegroundColor DarkYellow
     }
 }
+
+$Elapsed = (Get-Date) - $BuildStart
+Write-Host ("Build took     : {0:h\:mm\:ss}" -f $Elapsed) -ForegroundColor Green
 
 Write-Host "==========================================================" -ForegroundColor Green
 Write-Host " [SUCCESS] $Ref" -ForegroundColor Green

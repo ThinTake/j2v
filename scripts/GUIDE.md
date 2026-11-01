@@ -141,6 +141,15 @@ docker login registry.example.com -u <user>
 | `--no-latest` / `-NoLatest` | — | off | Do not tag/push `:latest` |
 | `--platform <list>` / `-Platform` | `J2V_DOCKER_PLATFORM` | host | e.g. `linux/amd64,linux/arm64`. A comma list uses `docker buildx build --push` and therefore requires pushing |
 | `--dockerfile <path>` / `-Dockerfile` | — | `Dockerfile` | Dockerfile to build |
+| `--jobs <n>` / `-Jobs` | `J2V_DOCKER_JOBS` | `4` | Parallel cargo jobs inside the build (`CARGO_BUILD_JOBS`). Lower to `2` if the build OOMs |
+| `--registry-cache` / `-RegistryCache` | — | off | Share layer cache via `<repo>:buildcache` (registry `cache-from`/`cache-to`). Requires a registry; for CI / other machines |
+
+**Build caching:** the first build is cold (expect ~10–18 min — Skia uses a
+prebuilt binary on Linux, the rest compiles ~870 crates). Repeat builds reuse
+the BuildKit Cargo + target caches, so only changed crates recompile. Do not
+run `docker builder prune` if you want fast rebuilds — it wipes these caches
+(keep ~20 GB free for them). `arm64` on a non-ARM host builds under QEMU
+(5–10x slower): build `amd64` locally, `arm64` on native hardware or CI.
 
 **Using the pushed image** (e.g. in Coolify/Dokploy, replace the local
 `build:` service with the registry image):
