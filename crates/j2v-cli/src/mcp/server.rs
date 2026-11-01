@@ -199,6 +199,17 @@ impl J2vMcpServer {
     ) -> CallToolResult {
         handle_search_styles(params)
     }
+
+    #[tool(
+        name = "get_project_schema",
+        description = "Get the complete J2V project specification, supported node types with attributes, animation presets, transition presets, easings, and timeline syntax. Allows agents to discover everything in a single call. Optional 'section' filter: 'all' (default), 'project', 'nodes', 'animations', 'timeline', 'styles'."
+    )]
+    pub async fn get_project_schema(
+        &self,
+        Parameters(params): Parameters<GetProjectSchemaParams>,
+    ) -> CallToolResult {
+        handle_get_project_schema(params)
+    }
 }
 
 #[tool_handler(name = "j2v", version = "0.1.0", instructions = "Native J2V JSON-to-Video Engine MCP Server")]

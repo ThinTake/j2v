@@ -385,6 +385,13 @@ pub enum Commands {
         #[command(subcommand)]
         action: SkillAction,
     },
+
+    /// Print complete project specification, node types, animations, easings, and syntax
+    Schema {
+        /// Optional section filter: all (default), project, nodes, animations, timeline, or styles
+        #[arg(short, long)]
+        section: Option<String>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -1485,5 +1492,9 @@ fn main() {
             } => commands::docs::skill_install(dir, skill, force, json),
             SkillAction::Show { skill, json } => commands::docs::skill_show(skill, json),
         },
+        Commands::Schema { section } => {
+            let spec = j2v_types::get_project_spec(section.as_deref());
+            println!("{}", serde_json::to_string_pretty(&spec).unwrap());
+        }
     }
 }

@@ -1,5 +1,5 @@
 use axum::{
-    extract::{FromRef, Multipart, Path, State},
+    extract::{FromRef, Multipart, Path, Query, State},
     http::{header, HeaderMap, HeaderName, Method, Request, StatusCode},
     middleware::{self, Next},
     response::{Html, IntoResponse, Redirect, Response},
@@ -152,6 +152,7 @@ pub fn create_router(
         .route("/", get(ui_handler))
         .route("/ui", get(ui_handler))
         .route("/health", get(health_handler))
+        .route("/api/schema", get(schema_handler))
         .route("/api/stats", get(stats_handler))
         .route("/api/services", get(services_handler))
         .route("/api/jobs", get(list_jobs_handler).post(submit_job_handler))
@@ -202,6 +203,7 @@ async fn auth_middleware(
     // -- Public endpoints ----------------------------------------------------
     if path == "/health"
         || path == "/api/services"
+        || path == "/api/schema"
         || path == "/.well-known/oauth-protected-resource"
         || path == "/.well-known/oauth-protected-resource/mcp"
         || path == "/auth/login"
@@ -492,6 +494,16 @@ async fn services_handler() -> impl IntoResponse {
     let checker = crate::services_health::ServicesHealthChecker::new();
     let services = checker.check_all().await;
     Json(services)
+}
+
+#[derive(Debug, serde::Deserialize)]
+pub struct SchemaQuery {
+    pub section: Option<String>,
+}
+
+async fn schema_handler(Query(query): Query<SchemaQuery>) -> impl IntoResponse {
+    let spec = j2v_types::get_project_spec(query.section.as_deref());
+    Json(spec)
 }
 
 async fn stats_handler(State(queue): State<JobQueue>) -> Json<crate::models::ServerStats> {

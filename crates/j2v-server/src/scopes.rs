@@ -93,6 +93,7 @@ pub fn tool_scope_map() -> &'static HashMap<&'static str, &'static str> {
         m.insert("list_nodes", SCOPE_READ);
         m.insert("list_styles", SCOPE_READ);
         m.insert("check_connected_services", SCOPE_READ);
+        m.insert("get_project_schema", SCOPE_READ);
         m
     })
 }

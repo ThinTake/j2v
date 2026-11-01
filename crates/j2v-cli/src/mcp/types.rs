@@ -274,3 +274,13 @@ pub struct SearchStylesParams {
     pub top_k: Option<usize>,
 }
 
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct GetProjectSchemaParams {
+    #[schemars(
+        description = "Optional filter to slice the schema: 'all' (default), 'project', 'nodes', 'animations', 'timeline', or 'styles'."
+    )]
+    pub section: Option<String>,
+}
+
+

@@ -35,6 +35,7 @@ Whenever a guide or reference mentions a CLI command or workflow, use the corres
 | Polling render progress | `get_render_status` | Query active render progress, FPS, elapsed time, error diagnostics, and final video artifact URL (`/artifacts/<jobId>/<file>`). |
 | Terminating a render | `cancel_render` | Cancel a running or queued render task. |
 | Checking speech / aligner services | `check_connected_services` | Verify latency and online health of MMS Forced Aligner, Supertonic TTS, and Sarvam AI. |
+| Complete schema discovery (`j2v schema`) | `get_project_schema` | Single-call complete discovery of project schema, all 54 node tags with key attributes, animation presets, transitions, easings, and timeline syntax. Supports optional `section` filter. |
 | `j2v docs list / show / search` | `list_docs`, `get_doc`, `search_docs` | Search and read Diátaxis documentation, genre extensions, motion recipes, and node specs. |
 | `j2v nodes ...`, `j2v styles ...` | `list_nodes`, `list_styles` | Enumerate all 54 node tags and 156 CSS style properties. |
 

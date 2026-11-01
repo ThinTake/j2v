@@ -505,6 +505,7 @@ async fn test_mcp_schema_portability() {
         "get_node",
         "list_styles",
         "search_styles",
+        "get_project_schema",
     ];
 
     for name in &tool_names {
@@ -543,5 +544,34 @@ async fn test_mcp_schema_portability() {
         }
     }
 }
+
+#[tokio::test]
+async fn test_mcp_get_project_schema() {
+    let res = handle_get_project_schema(GetProjectSchemaParams { section: None });
+    assert_eq!(res.is_error, Some(false));
+    let text = match &res.content[0] {
+        rmcp::model::ContentBlock::Text(t) => &t.text,
+        _ => panic!("Expected text block"),
+    };
+    let val: serde_json::Value = serde_json::from_str(text).unwrap();
+    assert_eq!(val["version"], "0.1.0");
+    assert!(val.get("nodes").is_some());
+    assert!(val.get("animations").is_some());
+    assert!(val.get("timelineSyntax").is_some());
+
+    // Test section filter
+    let res_nodes = handle_get_project_schema(GetProjectSchemaParams {
+        section: Some("nodes".to_string()),
+    });
+    assert_eq!(res_nodes.is_error, Some(false));
+    let text_nodes = match &res_nodes.content[0] {
+        rmcp::model::ContentBlock::Text(t) => &t.text,
+        _ => panic!("Expected text block"),
+    };
+    let val_nodes: serde_json::Value = serde_json::from_str(text_nodes).unwrap();
+    assert!(val_nodes.get("nodes").is_some());
+    assert!(val_nodes.get("animations").is_none());
+}
+
 
 

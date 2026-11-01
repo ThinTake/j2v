@@ -8,14 +8,15 @@ description: Author broadcast-quality videos with the J2V JSON-to-Video engine. 
 Describe the video as JSON (scenes, nodes, styles — like HTML/CSS) and J2V renders broadcast MP4 via native Rust + Google Skia. Narration drives the clock: anchor visuals to speech with relative time expressions, never hardcoded timestamps.
 
 > Single-source docs: every guide lives inside the `j2v` binary and is served by
-> docs tools. **Prefer the tools over guessing.** If MCP tools are available, use
-> `search_docs` / `get_doc` / `list_nodes` / `get_node` / `search_styles`.
-> Otherwise use the CLI: `j2v docs search …`, `j2v docs show …`, `j2v nodes …`,
+> docs tools. **Prefer the tools over guessing.**
+> - **Single-Call Discovery**: Use `get_project_schema` (or CLI `j2v schema`) to inspect the complete project structure, all 54 node tags with key attribute schemas, animation/transition presets, easings, and timeline grammar in a single call. You can filter by section using `section: 'nodes' | 'animations' | 'timeline' | 'styles' | 'project'`.
+> - **Targeted Docs / Search**: If MCP tools are available, use `get_project_schema` / `search_docs` / `get_doc` / `list_nodes` / `get_node` / `search_styles`.
+> Otherwise use the CLI: `j2v schema …`, `j2v docs search …`, `j2v docs show …`, `j2v nodes …`,
 > `j2v styles …`. Run `j2v docs list --audience agent` for the full catalog.
 
 ## Tool Access (MCP first, CLI fallback)
 
-- If MCP tools are available (`validate_project`, `capture_frame`, `search_docs`, `get_doc`, …), prefer them — no shell needed.
+- If MCP tools are available (`get_project_schema`, `validate_project`, `capture_frame`, `search_docs`, `get_doc`, …), prefer them — no shell needed.
 - Otherwise use the `j2v` CLI. Resolve it in this order: `J2V_BIN` env var if set → `j2v` on `PATH` → `./j2v` / `./j2v.exe` next to the project. Never hardcode install paths.
 - PowerShell: `PATH` commands run directly (`j2v validate …`); env-var paths need `&` (`& $env:J2V_BIN validate …`).
 - Put all scratch outputs and downloaded assets in `.j2v/` (create `.j2v/assets` if missing).

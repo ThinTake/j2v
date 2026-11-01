@@ -1352,3 +1352,9 @@ pub fn handle_search_styles(params: SearchStylesParams) -> CallToolResult {
     }))
 }
 
+pub fn handle_get_project_schema(params: GetProjectSchemaParams) -> CallToolResult {
+    let spec = j2v_types::get_project_spec(params.section.as_deref());
+    tool_success(&spec)
+}
+
+

@@ -1,0 +1,195 @@
+use serde_json::{json, Value};
+
+use crate::validator::{
+    KNOWN_ANIMATION_PRESETS, KNOWN_CSS_PROPERTIES, KNOWN_TAGS, KNOWN_TRANSITION_PRESETS,
+    KNOWN_EASINGS,
+};
+
+/// Returns the consolidated J2V project specification and schema.
+/// If `section` is provided ("project", "nodes", "animations", "timeline", "styles"),
+/// only that section is returned. Otherwise ("all" or None), the complete specification is returned.
+pub fn get_project_spec(section: Option<&str>) -> Value {
+    let sec = section.unwrap_or("all").trim().to_ascii_lowercase();
+
+    let project_structure = json!({
+        "meta": {
+            "title": "string (optional project title)",
+            "width": "u32 (canvas width in pixels, default: 1920)",
+            "height": "u32 (canvas height in pixels, default: 1080)",
+            "fps": "u32 (frames per second, default: 30)",
+            "background": "string (canvas background color or gradient, e.g. '#0b0f19')"
+        },
+        "scenes": [
+            {
+                "id": "string (unique scene ID required, e.g. 'intro')",
+                "duration": "string (scene duration, e.g. '5s', '500ms', 'until:vo@end')",
+                "transition": {
+                    "preset": "string (cut, fade, dissolve, slideLeft, slideRight, slideUp, slideDown, wipeLeft, wipeRight, diagonalWipe, blinds, pixelate, paintBrush, liquidStreaks, glitch, pageTurn, zoomIn)",
+                    "duration": "string (default: '0.5s')"
+                },
+                "nodes": "array of visual/audio Node objects rendered in this scene"
+            }
+        ],
+        "overlays": "array of persistent Node objects rendered on top across all scenes",
+        "variables": "object mapping key-value strings for ${key} expansion at load time",
+        "audio": [
+            {
+                "src": "string (path to background music / audio track, e.g. 'audio/bgm.mp3')",
+                "volume": "number (0.0 to 1.0, default: 1.0)",
+                "start": "string (playback start offset, default: '0s')",
+                "loop": "boolean (default: false)"
+            }
+        ],
+        "tts": {
+            "defaultService": "string ('supertonic' or 'sarvam')",
+            "cacheDir": "string (cache folder, default: '.j2v/cache/tts')",
+            "noCache": "boolean (default: false)",
+            "align": {
+                "mode": "string ('auto', 'required', 'off', 'estimate')",
+                "provider": "string ('auto', 'http', 'estimate')",
+                "endpoint": "string (forced-aligner HTTP endpoint, e.g. 'http://127.0.0.1:7799/align')"
+            }
+        },
+        "templates": "object containing reusable template definitions or fragments",
+        "styles": "array of global CSS stylesheet strings compiled at load time"
+    });
+
+    let nodes = json!({
+        "totalCount": KNOWN_TAGS.len(),
+        "categories": {
+            "typography": ["h1", "h2", "h3", "h4", "h5", "h6", "p", "span", "text", "strong", "em"],
+            "layout": ["div", "flex", "grid", "row", "ul", "ol", "li", "hr"],
+            "media": ["video", "img", "audio", "waveform", "chart", "kpi"],
+            "code": ["rich-code", "terminal"],
+            "dataGraphics": ["counter", "progress", "qrcode", "math", "typst", "3d", "lottie", "svg", "shape", "particles"],
+            "tables": ["table", "thead", "tbody", "tfoot", "caption", "colgroup", "col", "tr", "th", "td"],
+            "specialized": ["narrator", "captions", "cursor", "ticker", "callout", "compare"]
+        },
+        "allTags": KNOWN_TAGS,
+        "keyAttributes": {
+            "img": {
+                "required": ["attrs.src"],
+                "common": ["attrs.fit ('contain' | 'cover' | 'fill')", "attrs.width", "attrs.height"]
+            },
+            "video": {
+                "required": ["attrs.src"],
+                "common": ["attrs.playbackRate", "attrs.volume", "attrs.loop", "attrs.fit"]
+            },
+            "narrator": {
+                "required": ["attrs.text (speech script) or attrs.src (prerecorded audio)"],
+                "common": ["attrs.voice", "attrs.pace (0.1 - 5.0, 1.0 is normal)", "attrs.pitch (-1.0 - 1.0)", "attrs.lang (e.g. 'en', 'hi')"]
+            },
+            "rich-code": {
+                "required": ["attrs.code or node content"],
+                "common": ["attrs.lang (e.g. 'rust', 'json', 'python')", "attrs.theme ('dracula', 'github-dark', etc.)", "attrs.codeSteps", "attrs.highlightLines"]
+            },
+            "terminal": {
+                "required": ["attrs.commands (array of {cmd, output}) or attrs.src (.cast URL) or attrs.events"],
+                "common": ["attrs.theme"]
+            },
+            "qrcode": {
+                "required": ["attrs.text, attrs.value, or node content"],
+                "common": ["attrs.color", "attrs.backgroundColor", "attrs.errorCorrection ('L', 'M', 'Q', 'H')"]
+            },
+            "math": {
+                "required": ["attrs.math, attrs.formula, attrs.code, or node content"],
+                "notes": "Typst vector math syntax: division '/' instead of '\\frac', double quotes '\"text\"' instead of '\\text', plain identifiers without backslashes (e.g. 'alpha', 'sum', 'integral')."
+            },
+            "chart": {
+                "required": ["attrs.data (array of { label, value, color })"],
+                "common": ["attrs.chartType ('bar', 'line', 'pie', 'donut')"]
+            },
+            "counter": {
+                "required": ["attrs.from", "attrs.to"],
+                "common": ["attrs.duration", "attrs.formatter (e.g. '$%d', '%d%%', '%.2f')"]
+            },
+            "table": {
+                "structure": "Direct children must be <tr>, <thead>, <tbody>, <tfoot>, <caption>, <colgroup>, or <col>. Column spans use 'attrs.colspan' on <th> or <td> cells."
+            }
+        }
+    });
+
+    let animations = json!({
+        "presets": KNOWN_ANIMATION_PRESETS,
+        "sceneTransitions": KNOWN_TRANSITION_PRESETS,
+        "easings": KNOWN_EASINGS
+    });
+
+    let timeline_syntax = json!({
+        "timeUnits": ["seconds ('1.5s', '12s')", "milliseconds ('500ms')", "frames ('45f')", "timecode ('01:23.45')", "percentage ('50%')"],
+        "relativeAnchors": [
+            "nodeId@start + 0.3s (starts 0.3s after nodeId starts)",
+            "nodeId@end (starts when nodeId ends)",
+            "nodeId@50% (starts halfway through nodeId lifecycle)",
+            "narratorId@word:3 (starts at the exact timestamp of the 4th spoken word via forced aligner)"
+        ],
+        "dynamicDuration": "until:targetNode@start|1.5s (calculates node duration until targetNode starts, clamped to at least 1.5s)",
+        "triggerBy": "Explicit speech sync or trigger anchor on nodes, e.g. 'vo@start + 0.8s'"
+    });
+
+    let styles = json!({
+        "totalSupportedProperties": KNOWN_CSS_PROPERTIES.len(),
+        "commonLayoutProperties": [
+            "display", "flexDirection", "justifyContent", "alignItems", "gap", "columnGap", "rowGap",
+            "width", "height", "minWidth", "minHeight", "maxWidth", "maxHeight",
+            "padding", "paddingTop", "paddingBottom", "paddingLeft", "paddingRight",
+            "margin", "marginTop", "marginBottom", "marginLeft", "marginRight",
+            "position", "top", "bottom", "left", "right", "zIndex",
+            "overflow", "border", "borderRadius", "boxShadow"
+        ],
+        "commonTypographyProperties": [
+            "fontFamily", "fontSize", "fontWeight", "fontStyle", "color", "textAlign",
+            "lineHeight", "letterSpacing", "textTransform", "textDecoration", "whiteSpace"
+        ],
+        "supportedUnits": ["px (or numeric literal)", "%", "em", "rem", "vh", "vw", "vmin", "vmax"]
+    });
+
+    match sec.as_str() {
+        "project" | "projectstructure" => json!({ "projectStructure": project_structure }),
+        "nodes" => json!({ "nodes": nodes }),
+        "animations" => json!({ "animations": animations }),
+        "timeline" | "timelinesyntax" => json!({ "timelineSyntax": timeline_syntax }),
+        "styles" => json!({ "styles": styles }),
+        _ => json!({
+            "version": env!("CARGO_PKG_VERSION"),
+            "projectStructure": project_structure,
+            "nodes": nodes,
+            "animations": animations,
+            "timelineSyntax": timeline_syntax,
+            "styles": styles
+        }),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_get_project_spec_all() {
+        let spec = get_project_spec(None);
+        assert!(spec.get("projectStructure").is_some());
+        assert!(spec.get("nodes").is_some());
+        assert!(spec.get("animations").is_some());
+        assert!(spec.get("timelineSyntax").is_some());
+        assert!(spec.get("styles").is_some());
+
+        let nodes = spec.get("nodes").unwrap();
+        assert_eq!(nodes["totalCount"], KNOWN_TAGS.len());
+
+        let anims = spec.get("animations").unwrap();
+        assert_eq!(anims["presets"].as_array().unwrap().len(), KNOWN_ANIMATION_PRESETS.len());
+        assert_eq!(anims["sceneTransitions"].as_array().unwrap().len(), KNOWN_TRANSITION_PRESETS.len());
+    }
+
+    #[test]
+    fn test_get_project_spec_section_filter() {
+        let nodes_spec = get_project_spec(Some("nodes"));
+        assert!(nodes_spec.get("nodes").is_some());
+        assert!(nodes_spec.get("projectStructure").is_none());
+
+        let anim_spec = get_project_spec(Some("animations"));
+        assert!(anim_spec.get("animations").is_some());
+        assert!(anim_spec.get("nodes").is_none());
+    }
+}
