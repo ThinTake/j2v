@@ -146,6 +146,23 @@ pub enum AuthError {
     Forbidden(String),
 }
 
+impl std::fmt::Display for AuthError {
+    // Safe to log: variants carry reason strings, never token material.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            AuthError::Missing => write!(f, "missing credentials"),
+            AuthError::InvalidToken(reason) => write!(f, "invalid token: {}", reason),
+            AuthError::InsufficientScope { required } => {
+                write!(f, "insufficient scope, requires: {}", required.join(" "))
+            }
+            AuthError::ProviderUnavailable(reason) => {
+                write!(f, "identity provider unavailable: {}", reason)
+            }
+            AuthError::Forbidden(reason) => write!(f, "forbidden: {}", reason),
+        }
+    }
+}
+
 impl AuthError {
     /// 401 challenge for missing/invalid tokens (RFC 9728 §5.1).
     pub fn into_401(self, resource_metadata_url: &str, scope_hint: &str) -> Response {
@@ -165,9 +182,9 @@ impl AuthError {
         };
         let scope_part = match &self {
             AuthError::InsufficientScope { required } if !required.is_empty() => {
-                format!(" scope=\"{}\"", required.join(" "))
+                format!(", scope=\"{}\"", required.join(" "))
             }
-            _ if !scope_hint.is_empty() => format!(" scope=\"{}\"", scope_hint),
+            _ if !scope_hint.is_empty() => format!(", scope=\"{}\"", scope_hint),
             _ => String::new(),
         };
         let mut res = (

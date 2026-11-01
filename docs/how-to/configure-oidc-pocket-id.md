@@ -255,17 +255,43 @@ provider issuing JWT access tokens with a configurable audience works.
 | **Authentik / Zitadel** | Provider-specific audience/API config | Check DCR support per version | Tested pattern identical: discovery URL + audience. |
 | **Google** | — | — | **Not suitable** as the MCP resource AS: Google access tokens are opaque and not audience-bound to your API. |
 
-### Strict RFC 8707
+### Strict RFC 8707 — and the Gemini Web exception
 
-The server accepts **only** tokens whose `aud` contains the exact
+By default the server accepts **only** tokens whose `aud` contains the exact
 `J2V_OIDC_AUDIENCE` value. There is intentionally no client-ID fallback.
 
 A client that does not send the `resource` parameter (RFC 8707) during
 authorization receives a token with `aud` = its own client ID, which is
-**rejected**. Such clients must either be updated to send `resource`, or use
-the API-key bearer as break-glass. Claude Code/Desktop send `resource`
-correctly. **Gemini Web's manual OAuth configuration has no `resource`
-field — verify before relying on it.**
+rejected with `401 invalid_token`. Such clients must either be updated to
+send `resource`, or use the API-key bearer as break-glass. Claude Code/Desktop
+send `resource` correctly and work with strict validation.
+
+**Gemini Web** does not send `resource`: its access tokens carry `aud` = the
+Gemini client ID, so strict mode rejects them and Gemini reports *"We had
+trouble connecting to this server."* Two things are required to make Gemini
+work:
+
+1. **Allow-list the Gemini client ID** (explicit opt-in, logged as a warning
+   at startup):
+   ```env
+   J2V_OIDC_ADDITIONAL_AUDIENCES=64fa0743-cba5-439f-81bf-2755a7d442cd
+   ```
+   Use one entry per legacy client ID, comma-separated. This weakens audience
+   binding for those tokens only — everything else stays strict.
+2. **Pocket ID checklist for the Gemini OIDC client** (Administration → OIDC
+   Clients → your Gemini client):
+   - **Access tab → API access → Add API**: grant the `J2V MCP` API with the
+     `mcp` permission (user-delegated). Without this, Gemini's tokens carry
+     no `mcp` scope and every tool call fails with `403 insufficient_scope`.
+   - **Callbacks**: register Gemini's OAuth redirect URI exactly, otherwise
+     Pocket ID refuses the login.
+   - If you ever pasted the client secret into a chat or log, **rotate it**
+     (Credentials tab) — it is a password-equivalent secret.
+
+To see the exact server-side reason for a Gemini failure, run the server with
+`RUST_LOG=j2v_server=debug` — auth failures are logged with the reason
+(`invalid_token: ...`, `insufficient scope, requires: ...`) without ever
+logging token material.
 
 ### Opaque access tokens
 

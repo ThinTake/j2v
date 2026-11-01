@@ -44,6 +44,13 @@ pub struct OidcConfig {
     pub clock_skew: Duration,
     /// Scopes every token must carry (in addition to per-tool checks).
     pub required_scopes: Vec<String>,
+    /// Explicit opt-in audiences accepted IN ADDITION to `audience`.
+    /// For legacy OAuth clients that cannot send the RFC 8707 `resource`
+    /// parameter (e.g. Gemini Web), whose IdP then sets `aud` to the
+    /// client's own ID. Each entry should be a specific client ID.
+    /// Empty (default) = strict RFC 8707 only. Using this weakens audience
+    /// binding, so prefer fixing the client to send `resource`.
+    pub additional_audiences: Vec<String>,
     /// Scope hint advertised in `WWW-Authenticate` challenges.
     pub scope_hint: String,
     /// Optional RFC 7662 introspection endpoint for opaque-token providers.
@@ -65,6 +72,7 @@ impl OidcConfig {
             allowed_algs: vec![Algorithm::RS256],
             clock_skew: Duration::from_secs(60),
             required_scopes: Vec::new(),
+            additional_audiences: Vec::new(),
             scope_hint: "mcp".to_string(),
             introspection_url: None,
             introspection_client_id: None,
@@ -214,6 +222,16 @@ impl OidcPrincipal {
 // ---------------------------------------------------------------------------
 // Errors
 // ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AudienceMatch {
+    /// `aud` contains the configured MCP resource URL (strict RFC 8707).
+    Resource,
+    /// `aud` contains an explicitly allow-listed legacy audience.
+    Legacy,
+    /// No acceptable audience.
+    None,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OidcError {
@@ -500,7 +518,11 @@ impl OidcValidator {
         let (key, _) = self.decoding_key_for(header.kid.as_deref()).await?;
 
         let mut validation = Validation::new(header.alg);
-        validation.set_audience(&[self.config.audience.as_str()]);
+        // Accept the resource URL plus any explicitly allow-listed legacy
+        // audiences (clients that cannot send RFC 8707 `resource`).
+        let mut audiences: Vec<&str> = vec![self.config.audience.as_str()];
+        audiences.extend(self.config.additional_audiences.iter().map(|s| s.as_str()));
+        validation.set_audience(&audiences);
         validation.set_issuer(&[self.config.issuer.as_str()]);
         validation.leeway = self.config.clock_skew.as_secs();
         validation.validate_exp = true;
@@ -512,14 +534,38 @@ impl OidcValidator {
         self.principal_from_claims(data.claims)
     }
 
+    fn match_audience(&self, aud: &AudClaim) -> AudienceMatch {
+        if aud.contains(&self.config.audience) {
+            return AudienceMatch::Resource;
+        }
+        if self
+            .config
+            .additional_audiences
+            .iter()
+            .any(|a| aud.contains(a))
+        {
+            return AudienceMatch::Legacy;
+        }
+        AudienceMatch::None
+    }
+
     fn principal_from_claims(&self, claims: AccessTokenClaims) -> Result<OidcPrincipal, OidcError> {
         if claims.sub.trim().is_empty() {
             return Err(OidcError::InvalidToken("token has no subject".into()));
         }
-        if !claims.aud.contains(&self.config.audience) {
-            return Err(OidcError::InvalidToken(
-                "token audience does not match this resource".into(),
-            ));
+        match self.match_audience(&claims.aud) {
+            AudienceMatch::Resource => {}
+            AudienceMatch::Legacy => {
+                warn!(
+                    "accepting token with legacy additional audience (client cannot send RFC 8707 resource); \
+                     prefer fixing the client to request the MCP resource"
+                );
+            }
+            AudienceMatch::None => {
+                return Err(OidcError::InvalidToken(
+                    "token audience does not match this resource".into(),
+                ));
+            }
         }
         let scopes = claims.scopes();
         for required in &self.config.required_scopes {
@@ -573,22 +619,22 @@ impl OidcValidator {
         if body.get("active").and_then(|v| v.as_bool()) != Some(true) {
             return Err(OidcError::InvalidToken("token is not active".into()));
         }
-        let aud_ok = body
+        let aud_claim: Option<AudClaim> = body
             .get("aud")
-            .map(|aud| {
-                if let Some(s) = aud.as_str() {
-                    s == self.config.audience
-                } else if let Some(list) = aud.as_array() {
-                    list.iter().any(|v| v.as_str() == Some(self.config.audience.as_str()))
-                } else {
-                    false
-                }
-            })
-            .unwrap_or(false);
-        if !aud_ok {
-            return Err(OidcError::InvalidToken(
-                "introspected token audience does not match this resource".into(),
-            ));
+            .and_then(|v| serde_json::from_value(v.clone()).ok());
+        match aud_claim.as_ref().map(|a| self.match_audience(a)) {
+            Some(AudienceMatch::Resource) => {}
+            Some(AudienceMatch::Legacy) => {
+                warn!(
+                    "accepting introspected token with legacy additional audience; \
+                     prefer fixing the client to request the MCP resource"
+                );
+            }
+            _ => {
+                return Err(OidcError::InvalidToken(
+                    "introspected token audience does not match this resource".into(),
+                ));
+            }
         }
         let sub = body
             .get("sub")
@@ -715,6 +761,46 @@ mod tests {
             groups: None,
         };
         assert!(v.principal_from_claims(bad_aud).is_err());
+    }
+
+    #[test]
+    fn test_additional_audience_opt_in() {
+        let mut config = OidcConfig::new(
+            "https://id.example.com".into(),
+            "https://video.example.com/mcp".into(),
+        );
+        config.additional_audiences = vec!["gemini-legacy-client".into()];
+        let v = OidcValidator::new(config, reqwest::Client::new());
+        let mk = |aud: AudClaim| AccessTokenClaims {
+            sub: "user-1".into(),
+            iss: "https://id.example.com".into(),
+            aud,
+            exp: 9_999_999_999,
+            nbf: None,
+            iat: None,
+            scope: ScopeClaim::SpaceDelimited("mcp".into()),
+            scp: None,
+            client_id: None,
+            azp: None,
+            email: None,
+            preferred_username: None,
+            name: None,
+            groups: None,
+        };
+        // Strict resource audience still works.
+        assert!(v
+            .principal_from_claims(mk(AudClaim::Single(
+                "https://video.example.com/mcp".into()
+            )))
+            .is_ok());
+        // Allow-listed legacy client ID is accepted.
+        assert!(v
+            .principal_from_claims(mk(AudClaim::Single("gemini-legacy-client".into())))
+            .is_ok());
+        // Anything else is still rejected.
+        assert!(v
+            .principal_from_claims(mk(AudClaim::Single("some-other-client".into())))
+            .is_err());
     }
 
     #[test]

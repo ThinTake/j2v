@@ -105,6 +105,12 @@ pub struct ServerCli {
     #[arg(long, default_value_t = 60, env = "J2V_OIDC_CLOCK_SKEW_SECONDS")]
     pub oidc_clock_skew_seconds: u64,
 
+    /// Explicit opt-in audiences accepted IN ADDITION to J2V_OIDC_AUDIENCE,
+    /// comma-separated (client IDs of legacy OAuth clients that cannot send
+    /// the RFC 8707 `resource` parameter, e.g. Gemini Web). Empty = strict.
+    #[arg(long, default_value = "", env = "J2V_OIDC_ADDITIONAL_AUDIENCES")]
+    pub oidc_additional_audiences: String,
+
     /// Extra scopes every token must carry, comma-separated
     #[arg(long, default_value = "", env = "J2V_OIDC_REQUIRED_SCOPES")]
     pub oidc_required_scopes: String,
@@ -308,6 +314,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         cfg.allowed_algs = OidcConfig::parse_alg_list(&args.oidc_allowed_algs);
         cfg.clock_skew = Duration::from_secs(args.oidc_clock_skew_seconds.max(1));
         cfg.required_scopes = split_list(&args.oidc_required_scopes);
+        cfg.additional_audiences = split_list(&args.oidc_additional_audiences);
+        if !cfg.additional_audiences.is_empty() {
+            warn!(
+                "J2V_OIDC_ADDITIONAL_AUDIENCES is set ({} entries): tokens with these \
+                 legacy audiences are accepted alongside the MCP resource. This weakens \
+                 RFC 8707 audience binding; prefer fixing clients to send `resource`.",
+                cfg.additional_audiences.len()
+            );
+        }
         cfg.scope_hint = args.oidc_scope_hint.trim().to_string();
         if cfg.scope_hint.is_empty() {
             cfg.scope_hint = "mcp".to_string();

@@ -283,10 +283,13 @@ async fn mcp_gate(state: &AppState, request: Request<Body>, next: Next) -> Respo
     let principal = match state.auth.authenticate_mcp(&parts.headers).await {
         Ok(p) => p,
         Err(e) => {
+            // Debug-level: reason only, never token material (AuthError
+            // carries reason strings, not credentials).
+            tracing::debug!(path = "/mcp", error = %e, "MCP authentication failed");
             return e.into_401(
                 &state.auth.resource_metadata_url(&parts.headers),
                 &state.auth.scope_hint(),
-            )
+            );
         }
     };
 
@@ -322,10 +325,11 @@ async fn api_gate(
     let (principal, session_claims) = match state.auth.authenticate_api(request.headers()).await {
         Ok(v) => v,
         Err(e) => {
+            tracing::debug!(path = %path, error = %e, "API authentication failed");
             return e.into_401(
                 &state.auth.resource_metadata_url(request.headers()),
                 &state.auth.scope_hint(),
-            )
+            );
         }
     };
 
@@ -1051,7 +1055,23 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
-        assert!(res.headers().contains_key(header::WWW_AUTHENTICATE));
+        let challenge = res
+            .headers()
+            .get(header::WWW_AUTHENTICATE)
+            .expect("WWW-Authenticate required")
+            .to_str()
+            .unwrap()
+            .to_string();
+        // RFC 6750: auth-params must be comma-separated; strict clients
+        // (e.g. Gemini Web) reject malformed challenges.
+        assert!(challenge.starts_with("Bearer "), "challenge: {}", challenge);
+        assert!(challenge.contains("resource_metadata="), "challenge: {}", challenge);
+        assert!(
+            challenge.contains("\", scope=\"") || challenge.contains(", scope=\""),
+            "scope param must be comma-separated: {}",
+            challenge
+        );
+        assert!(!challenge.contains("\" scope=\""), "missing comma: {}", challenge);
     }
 
     #[tokio::test]

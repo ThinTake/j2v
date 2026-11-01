@@ -217,6 +217,7 @@ j2v-aligner      j2v-aligner:latest     "uvicorn server:app …"   aligner      
 | **`J2V_OIDC_JWKS_URI`** | *(discovery)* | Explicit JWKS URI override (Pocket ID: `https://<issuer>/.well-known/jwks.json`). |
 | **`J2V_OIDC_ALLOWED_ALGS`** | `RS256` | Allowed JWT signing algorithms (asymmetric only). |
 | **`J2V_OIDC_REQUIRED_SCOPES`** | *(empty)* | Extra scopes every token must carry (per-tool scopes always enforced). |
+| **`J2V_OIDC_ADDITIONAL_AUDIENCES`** | *(empty)* | Opt-in legacy client IDs accepted as token audience (e.g. Gemini Web, which can't send RFC 8707 `resource`). Empty = strict. |
 | **`J2V_OIDC_DASHBOARD_CLIENT_ID`** | *(empty)* | OIDC client ID for dashboard browser login. |
 | **`J2V_OIDC_DASHBOARD_CLIENT_SECRET`** | *(empty)* | OIDC client secret for dashboard login. |
 | **`J2V_OIDC_DASHBOARD_REDIRECT_URI`** | `{J2V_BASE_URL}/auth/callback` | Registered callback URL for dashboard login. |
