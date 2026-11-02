@@ -693,7 +693,7 @@ fn build_taffy_node(
     animated_at: Option<(f64, u32)>,
     parent_ctx: Option<ParentLayoutContext>,
 ) -> tf::NodeId {
-    build_taffy_node_inner(tree, resolved, id_map, animated_at, None, parent_ctx)
+    build_taffy_node_inner(tree, resolved, id_map, animated_at, None, parent_ctx, false)
 }
 
 fn build_taffy_node_inner(
@@ -703,6 +703,7 @@ fn build_taffy_node_inner(
     animated_at: Option<(f64, u32)>,
     area_override: Option<AreaLineBounds>,
     parent_ctx: Option<ParentLayoutContext>,
+    force_absolute: bool,
 ) -> tf::NodeId {
     let node = &resolved.node;
     let mut style = node.style.clone().unwrap_or_default();
@@ -757,6 +758,21 @@ fn build_taffy_node_inner(
         tf_style.grid_row = tf::Line {
             start: tf::line(bounds.row_start),
             end: tf::line(bounds.row_end),
+        };
+    }
+
+    if force_absolute {
+        // `<compare>` children overlay each other full-bleed (the painter
+        // clips each layer to its side of the divider), so they must not
+        // participate in the parent's in-flow layout: two 1040px children
+        // would otherwise sum to a 2080px intrinsic width inside a flex row.
+        // Pinned to all four edges, they fill the compare box exactly.
+        tf_style.position = tf::Position::Absolute;
+        tf_style.inset = tf::Rect {
+            left: tf::LengthPercentageAuto::Length(0.0),
+            right: tf::LengthPercentageAuto::Length(0.0),
+            top: tf::LengthPercentageAuto::Length(0.0),
+            bottom: tf::LengthPercentageAuto::Length(0.0),
         };
     }
 
@@ -979,11 +995,15 @@ fn build_taffy_node_inner(
         });
 
         let mut child_ids = Vec::with_capacity(ordered_children.len());
+        // `<compare>` paints its two children as overlapping full-bleed
+        // layers, so they are taken out of flow here to match: their
+        // intrinsic sizes must not add up inside the compare box.
+        let children_overlay = tag_lower == "compare";
         for c in ordered_children {
             let child_area = c.node.style.as_ref().and_then(|s| s.grid_area.as_deref())
                 .or_else(|| c.node.style.as_ref().and_then(|s| s.grid_column.as_deref()));
             let child_override = child_area.and_then(|name| area_map.as_ref().and_then(|m| m.get(name).copied()));
-            let child_id = build_taffy_node_inner(tree, c, id_map, animated_at, child_override, child_parent_ctx);
+            let child_id = build_taffy_node_inner(tree, c, id_map, animated_at, child_override, child_parent_ctx, children_overlay);
             child_ids.push(child_id);
         }
         tree.new_with_children(tf_style, &child_ids).unwrap()

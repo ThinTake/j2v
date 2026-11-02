@@ -810,6 +810,18 @@ pub fn layout_table<'a>(
     fonts: &FontRegistry,
     active: Option<RowFilter<'_>>,
 ) -> TableGrid<'a> {
+    // Intrinsic (max-content) sizing pass: Taffy calls the table measure
+    // callback with an unconstrained width (`AvailableSpace::MaxContent`,
+    // surfaced here as `INFINITY`). Percentages have no containing block to
+    // resolve against in that pass, so per CSS they behave as `auto`: only
+    // absolute lengths are definite. All measuring below stays on a large
+    // but finite probe width so `%`-derived math cannot explode.
+    let intrinsic = !width.is_finite();
+    let width = if intrinsic { 100_000.0 } else { width };
+    // Base for `%` resolution: indefinite in the intrinsic pass (forces
+    // percentages to zero/`auto` at the seams below), the real width
+    // otherwise.
+    let pct_base = if intrinsic { 0.0 } else { width };
     let legacy_border = legacy_border_width(table);
     let table_base = inherit_style(&Style::default(), table_style);
     let collapsed = matches!(
@@ -828,11 +840,11 @@ pub fn layout_table<'a>(
         // table box, so only the spacing math needs to know here.
         let _ = bw;
     }
-    let table_pad = resolve_padding(table_style, 0.0, width);
+    let table_pad = resolve_padding(table_style, 0.0, pct_base);
     let box_x = table_borders.left.width + table_pad[3];
     let box_y = table_borders.top.width + table_pad[0];
     let inner_w = (width - box_x - table_borders.right.width - table_pad[1]).max(0.0);
-    let spacing = border_spacing_of(table_style, inner_w, collapsed);
+    let spacing = border_spacing_of(table_style, if intrinsic { 0.0 } else { inner_w }, collapsed);
 
     // --- Caption ------------------------------------------------------------
     let caption_node = table
@@ -1040,10 +1052,13 @@ pub fn layout_table<'a>(
     }
 
     // Explicit cell widths (`width` style or the legacy `width` attribute).
+    // In the intrinsic pass percentages behave as `auto` (no containing
+    // block); only absolute lengths apply.
+    let cell_pct_base = if intrinsic { 0.0 } else { inner_w };
     for cell in cells.iter_mut() {
-        let from_style = len_auto_px(cell.own_style.and_then(|s| s.width), inner_w);
+        let from_style = len_auto_px(cell.own_style.and_then(|s| s.width), cell_pct_base);
         // Legacy `width` attribute: pixels, or a percentage when written as one.
-        let from_attr = attr_value(cell.attrs, "width").and_then(|v| legacy_width(v, inner_w));
+        let from_attr = attr_value(cell.attrs, "width").and_then(|v| legacy_width(v, cell_pct_base));
         if let Some(w) = from_style.or(from_attr) {
             if w > 0.0 {
                 cell.max_w = cell.max_w.max(w);
@@ -1074,7 +1089,9 @@ pub fn layout_table<'a>(
     }
 
     // `<colgroup>` / `<col>` widths (style `width` or the legacy attr).
-    let col_widths = collect_col_widths(table, inner_w);
+    // Intrinsic pass: percentages resolve against the zero base (ignored),
+    // absolute lengths stand.
+    let col_widths = collect_col_widths(table, cell_pct_base);
     for (c, w) in col_widths.iter().enumerate() {
         if c < col_count {
             col_min[c] = col_min[c].max(*w);
@@ -1084,7 +1101,11 @@ pub fn layout_table<'a>(
 
     // A definite table width (style `width` or the legacy `width` attribute)
     // becomes the column target; otherwise the grid is max-content wide.
-    let definite_table_width = if table_style.and_then(|s| s.width).is_some() {
+    // In the intrinsic pass there is no definite width: percentage and
+    // `auto` widths both fall back to content sizing.
+    let definite_table_width = if intrinsic {
+        None
+    } else if table_style.and_then(|s| s.width).is_some() {
         Some(width)
     } else {
         attr_value(&table.node.attrs, "width")
@@ -1094,12 +1115,26 @@ pub fn layout_table<'a>(
     let content_target = definite_table_width.map(|w| (w - box_x - table_borders.right.width - table_pad[1] - spacings_x).max(0.0));
 
     let mut columns = if fixed_layout {
-        fixed_columns(
-            &col_widths,
-            content_target.unwrap_or(inner_w - spacings_x).max(0.0),
-            &cells,
-            col_count,
-        )
+        if intrinsic {
+            // Max-content of a fixed-layout table: specified absolute
+            // widths stand, every other column sizes to its content.
+            // (Percentage/first-row widths need a definite table width,
+            // which does not exist in this pass.)
+            (0..col_count)
+                .map(|i| {
+                    let spec = col_widths.get(i).copied().unwrap_or(0.0);
+                    spec.max(col_max.get(i).copied().unwrap_or(0.0))
+                        .max(col_min.get(i).copied().unwrap_or(0.0))
+                })
+                .collect()
+        } else {
+            fixed_columns(
+                &col_widths,
+                content_target.unwrap_or(inner_w - spacings_x).max(0.0),
+                &cells,
+                col_count,
+            )
+        }
     } else {
         auto_columns(col_min.clone(), col_max.clone(), content_target, col_count)
     };
@@ -1497,12 +1532,33 @@ fn fixed_columns(
 /// A `<table>` is a block-level box, so an `auto` width fills the offered
 /// space (subject to flex/grid shrinking); a `%`/`px` width resolves against
 /// the parent. The height is always the table algorithm's content height.
+///
+/// When the offered width is indefinite (Taffy `MaxContent`, `INFINITY`),
+/// percentages behave as `auto` per CSS and the grid falls back to
+/// content-based columns — a `width: "100%"` table inside a flex item then
+/// reports its content width as max-content instead of exploding to the
+/// unconstrained probe width.
 pub fn measure_table(
     table: &ResolvedNode,
     table_style: Option<&Style>,
     avail_w: f32,
     fonts: &FontRegistry,
 ) -> (f32, f32) {
+    if !avail_w.is_finite() {
+        // Intrinsic max-content pass. Only an absolute (`px`) table width is
+        // definite without a containing block.
+        let explicit_px = match table_style.and_then(|s| s.width) {
+            Some(LengthPercentageAuto::Points(p)) => Some(p),
+            _ => None,
+        };
+        if let Some(w) = explicit_px.filter(|w| w.is_finite() && *w > 0.0) {
+            let layout = layout_table(table, table_style, w, 0.0, fonts, None);
+            return (w, layout.content_height);
+        }
+        let grid = layout_table(table, table_style, f32::INFINITY, 0.0, fonts, None);
+        let w = natural_table_width(table_style, &grid);
+        return (w, grid.content_height);
+    }
     let explicit = len_auto_px(table_style.and_then(|s| s.width), avail_w);
     if let Some(w) = explicit.filter(|w| w.is_finite() && *w > 0.0) {
         let layout = layout_table(table, table_style, w, 0.0, fonts, None);
@@ -2840,6 +2896,43 @@ mod tests {
         let (_, _) = measure_table(&table, style_of(&table), 200.0, &fonts());
         let (w2, _) = measure_table(&table, style_of(&table), 200.0, &fonts());
         assert!(w2 <= 200.0, "clamped to the parent: {w2}");
+    }
+
+    #[test]
+    fn test_measure_table_percent_width_intrinsic_is_content_based() {
+        // Regression: a `width: "100%"` + `table-layout: fixed` table inside
+        // a flex item (Taffy `MaxContent` → `INFINITY` avail) must report its
+        // content width as max-content — never the ~100k unconstrained probe
+        // width, which used to blow the flex ancestor off-canvas.
+        let table = node(serde_json::json!({
+            "tag": "table",
+            "style": {"width": "100%", "tableLayout": "fixed"},
+            "children": [{"tag": "tr", "children": [
+                {"tag": "th", "content": "Name"},
+                {"tag": "td", "content": "Value"}
+            ]}]
+        }));
+        let (w, h) = measure_table(&table, style_of(&table), f32::INFINITY, &fonts());
+        assert!(w.is_finite() && w > 40.0, "content-based: {w}");
+        assert!(w < 5000.0, "must not explode to the probe width: {w}");
+        assert!(h > 20.0, "height: {h}");
+
+        // Same for automatic table layout: percentages behave as auto.
+        let table = node(serde_json::json!({
+            "tag": "table",
+            "style": {"width": "100%"},
+            "children": [{"tag": "tr", "children": [
+                {"tag": "th", "content": "Name"},
+                {"tag": "td", "content": "Value"}
+            ]}]
+        }));
+        let (w, _) = measure_table(&table, style_of(&table), f32::INFINITY, &fonts());
+        assert!(w.is_finite() && w > 40.0 && w < 5000.0, "content-based: {w}");
+
+        // An absolute table width stays definite even without a container.
+        let table = node(simple_table(serde_json::json!({"width": "600px"})));
+        let (w, _) = measure_table(&table, style_of(&table), f32::INFINITY, &fonts());
+        assert!((w - 600.0).abs() < 0.5, "explicit px width: {w}");
     }
 
     // -- rendering ----------------------------------------------------------

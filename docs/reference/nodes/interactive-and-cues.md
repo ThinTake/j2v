@@ -269,6 +269,7 @@ The `compare` node composites two child scenes with an interactive before/after 
 | `afterLabel` | `string` | `null` | Label text for the top-right corner pill. Omit or pass `""` to hide. |
 | `dividerColor` | `string` | `"#ffffff"` | Fill color for the divider line and central handle disc. |
 | `dividerWidth` | `number` | `3` | Thickness of the divider line in pixels. `0` hides the line while keeping the handle disc. |
+| `showHandle` | `boolean` | `true` | Draw the 34px handle disc with chevrons at the divider position. Set `false` (optionally with `dividerWidth: 0` and no labels) for a perfectly clean wipe edge — nothing covers text/code layers. |
 
 ### C. Layer Compositing & Animated Split Wipes
 

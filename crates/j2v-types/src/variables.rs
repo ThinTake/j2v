@@ -35,3 +35,46 @@ pub fn substitute_variables(value: &mut Value, variables: &HashMap<String, Strin
         _ => {}
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn vars() -> HashMap<String, String> {
+        HashMap::from([
+            ("accent".to_string(), "#FF4F00".to_string()),
+            ("bg".to_string(), "#0b0f19".to_string()),
+        ])
+    }
+
+    #[test]
+    fn substitutes_both_syntaxes_in_style_strings() {
+        let mut v = serde_json::json!({
+            "style": { "color": "${accent}", "background": "$bg" }
+        });
+        substitute_variables(&mut v, &vars());
+        assert_eq!(v["style"]["color"], "#FF4F00");
+        assert_eq!(v["style"]["background"], "#0b0f19");
+    }
+
+    #[test]
+    fn substitutes_variables_inside_inline_svg_content() {
+        // Inline `<svg content="...">` and `attrs.src="data:..."` are plain
+        // JSON strings, so palette variables expand there exactly like they
+        // do in style objects — diagram theming across palette shifts.
+        let mut v = serde_json::json!({
+            "tag": "svg",
+            "content": "<svg viewBox=\"0 0 100 100\"><rect fill=\"${accent}\" stroke=\"$bg\"/></svg>",
+            "attrs": { "src": "data:image/svg+xml,<circle fill='${accent}'/>" }
+        });
+        substitute_variables(&mut v, &vars());
+        assert_eq!(
+            v["content"],
+            "<svg viewBox=\"0 0 100 100\"><rect fill=\"#FF4F00\" stroke=\"#0b0f19\"/></svg>"
+        );
+        assert_eq!(
+            v["attrs"]["src"],
+            "data:image/svg+xml,<circle fill='#FF4F00'/>"
+        );
+    }
+}

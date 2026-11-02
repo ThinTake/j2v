@@ -6,7 +6,8 @@
 //! the divider (`position` fraction of width/height, `direction`
 //! `horizontal`/`vertical`). A divider line, a 34px handle with chevrons
 //! and optional corner pills (`beforeLabel`/`afterLabel`) complete the
-//! chrome.
+//! chrome. Set `"showHandle": false` (plus `"dividerWidth": 0` and no
+//! labels) for a perfectly clean wipe edge over text/code layers.
 //!
 //! Like the TS node (whose layers are `position:absolute; inset:0`), both
 //! children render **full-bleed** into the compare box regardless of their
@@ -36,6 +37,21 @@ fn attr_f64(attrs: &HashMap<String, serde_json::Value>, key: &str) -> Option<f64
             None
         }
     })
+}
+
+/// Boolean attr (`showHandle`): JSON bool, `"true"`/`"false"` strings, or
+/// `1`/`0` numbers. Defaults to `def` when absent or unparseable.
+fn attr_bool(attrs: &HashMap<String, serde_json::Value>, key: &str, def: bool) -> bool {
+    match attrs.get(key) {
+        Some(serde_json::Value::Bool(b)) => *b,
+        Some(serde_json::Value::Number(n)) => n.as_f64().map(|v| v != 0.0).unwrap_or(def),
+        Some(serde_json::Value::String(s)) => match s.trim().to_ascii_lowercase().as_str() {
+            "true" | "1" | "yes" | "on" => true,
+            "false" | "0" | "no" | "off" => false,
+            _ => def,
+        },
+        _ => def,
+    }
 }
 
 fn parse_color_opt(s: &str) -> Option<Color4f> {
@@ -143,6 +159,11 @@ pub fn render_compare_chrome(
         .map(|v| v as f32)
         .unwrap_or(3.0)
         .max(0.0);
+    // The 34px handle disc sits on top of content at the divider position.
+    // For text/code comparisons that must stay fully legible, set
+    // `"showHandle": false` (optionally with `"dividerWidth": 0` and no
+    // labels for a perfectly clean wipe edge).
+    let show_handle = attr_bool(attrs, "showHandle", true);
     let ink = Color4f::new(0.05, 0.05, 0.05, 1.0);
 
     if vertical {
@@ -150,45 +171,49 @@ pub fn render_compare_chrome(
         if lw > 0.01 {
             canvas.draw_rect(Rect::from_xywh(0.0, y - lw / 2.0, w, lw), &fill_paint(color));
         }
-        let (hx, hy) = (w / 2.0, y);
-        canvas.draw_circle(Point::new(hx, hy), 17.0, &fill_paint(color));
-        // ▴ ▾ chevrons.
-        triangle(
-            canvas,
-            Point::new(hx - 7.0, hy - 3.0),
-            Point::new(hx + 7.0, hy - 3.0),
-            Point::new(hx, hy - 10.0),
-            ink,
-        );
-        triangle(
-            canvas,
-            Point::new(hx - 7.0, hy + 3.0),
-            Point::new(hx + 7.0, hy + 3.0),
-            Point::new(hx, hy + 10.0),
-            ink,
-        );
+        if show_handle {
+            let (hx, hy) = (w / 2.0, y);
+            canvas.draw_circle(Point::new(hx, hy), 17.0, &fill_paint(color));
+            // ▴ ▾ chevrons.
+            triangle(
+                canvas,
+                Point::new(hx - 7.0, hy - 3.0),
+                Point::new(hx + 7.0, hy - 3.0),
+                Point::new(hx, hy - 10.0),
+                ink,
+            );
+            triangle(
+                canvas,
+                Point::new(hx - 7.0, hy + 3.0),
+                Point::new(hx + 7.0, hy + 3.0),
+                Point::new(hx, hy + 10.0),
+                ink,
+            );
+        }
     } else {
         let x = w * pos;
         if lw > 0.01 {
             canvas.draw_rect(Rect::from_xywh(x - lw / 2.0, 0.0, lw, h), &fill_paint(color));
         }
-        let (hx, hy) = (x, h / 2.0);
-        canvas.draw_circle(Point::new(hx, hy), 17.0, &fill_paint(color));
-        // ◂ ▸ chevrons (the TS handle glyph).
-        triangle(
-            canvas,
-            Point::new(hx - 3.0, hy - 7.0),
-            Point::new(hx - 3.0, hy + 7.0),
-            Point::new(hx - 10.0, hy),
-            ink,
-        );
-        triangle(
-            canvas,
-            Point::new(hx + 3.0, hy - 7.0),
-            Point::new(hx + 3.0, hy + 7.0),
-            Point::new(hx + 10.0, hy),
-            ink,
-        );
+        if show_handle {
+            let (hx, hy) = (x, h / 2.0);
+            canvas.draw_circle(Point::new(hx, hy), 17.0, &fill_paint(color));
+            // ◂ ▸ chevrons (the TS handle glyph).
+            triangle(
+                canvas,
+                Point::new(hx - 3.0, hy - 7.0),
+                Point::new(hx - 3.0, hy + 7.0),
+                Point::new(hx - 10.0, hy),
+                ink,
+            );
+            triangle(
+                canvas,
+                Point::new(hx + 3.0, hy - 7.0),
+                Point::new(hx + 3.0, hy + 7.0),
+                Point::new(hx + 10.0, hy),
+                ink,
+            );
+        }
     }
 
     if let Some(label) = attr_str(attrs, "beforeLabel").filter(|s| !s.is_empty()) {
@@ -373,6 +398,45 @@ mod tests {
         let px1 = render_compare_pixels(200, 100, attrs(&[("position", serde_json::json!(1.0))]));
         let mid1 = px_at(&px1, 200, 100, 80);
         assert!(mid1[0] > 180 && mid1[2] < 80, "pos=1 mid={:?}", mid1);
+    }
+
+    #[test]
+    fn test_show_handle_false_leaves_wipe_edge_clean() {
+        assert!(attr_bool(&attrs(&[]), "showHandle", true));
+        assert!(!attr_bool(
+            &attrs(&[("showHandle", serde_json::json!(false))]),
+            "showHandle",
+            true
+        ));
+        assert!(!attr_bool(
+            &attrs(&[("showHandle", serde_json::json!("false"))]),
+            "showHandle",
+            true
+        ));
+
+        // Default chrome: the 34px handle disc covers the divider midpoint.
+        let with = render_compare_pixels(200, 100, attrs(&[("position", serde_json::json!(0.5))]));
+        let center_with = px_at(&with, 200, 100, 50);
+        assert!(
+            center_with[0] > 200 && center_with[1] > 200 && center_with[2] > 200,
+            "center_with={:?}",
+            center_with
+        );
+        // Opt-out: no handle disc, no divider line → the midpoint shows a
+        // layer instead of chrome (clean edge for text/code comparisons).
+        let without = render_compare_pixels(
+            200,
+            100,
+            attrs(&[
+                ("position", serde_json::json!(0.5)),
+                ("showHandle", serde_json::json!(false)),
+                ("dividerWidth", serde_json::json!(0)),
+            ]),
+        );
+        let center_without = px_at(&without, 200, 100, 50);
+        let is_layer = (center_without[0] > 180 && center_without[1] < 80)
+            || (center_without[2] > 180 && center_without[0] < 80);
+        assert!(is_layer, "center_without={:?}", center_without);
     }
 
     #[test]

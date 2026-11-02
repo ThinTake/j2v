@@ -18,6 +18,17 @@ pub fn token_key(token: &str) -> String {
         .to_lowercase()
 }
 
+/// Renders a short transcript excerpt around `idx` (`±3` words) with the
+/// hit's own timestamp, e.g. `"audit the API surface" @ 12.500s`. Used in
+/// disambiguation errors so authors can pick `#n` without re-reading the
+/// whole narrator script.
+fn context_snippet(words: &[WordTiming], idx: usize) -> String {
+    let lo = idx.saturating_sub(3);
+    let hi = (idx + 4).min(words.len());
+    let excerpt: Vec<&str> = words[lo..hi].iter().map(|w| w.text.as_str()).collect();
+    format!("\"{}\" @ {:.3}s", excerpt.join(" "), words[idx].start)
+}
+
 pub fn describe_word_selector(selector: &WordSelector) -> String {
     match selector {
         WordSelector::First(w) => w.clone(),
@@ -98,7 +109,7 @@ pub fn match_word_span(
                         let list: Vec<String> = hits
                             .iter()
                             .enumerate()
-                            .map(|(k, &i)| format!("#{} at {:.3}s", k + 1, words[i].start))
+                            .map(|(k, &i)| format!("#{} {}", k + 1, context_snippet(words, i)))
                             .collect();
                         return Err(format!(
                             "word '{}' occurs {} times ({}); disambiguate with word:{}#<n>, word:{}#last, or word:<index>",
@@ -156,7 +167,7 @@ pub fn match_word_span(
                         let list: Vec<String> = hits
                             .iter()
                             .enumerate()
-                            .map(|(k, &i)| format!("#{} at {:.3}s", k + 1, words[i].start))
+                            .map(|(k, &i)| format!("#{} {}", k + 1, context_snippet(words, i)))
                             .collect();
                         return Err(format!(
                             "phrase \"{}\" occurs {} times ({}); disambiguate with #<n> or #last",

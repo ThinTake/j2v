@@ -124,9 +124,19 @@ pub fn prepare_validation_tree(path: &Path) -> Result<ValidationTree, String> {
 /// Appends `project.styles` stylesheet diagnostics (unknown selectors,
 /// unparseable declarations) as warnings so sheet authors get the same
 /// guidance as inline-style authors.
+///
+/// Timeline resolution & DAG check: the typed tree runs through the same
+/// word-timing pipeline as `inspect`/`render` (warm TTS cache injection,
+/// synthesis when `@word:` refs exist, alignment via sidecar cache or the
+/// configured aligner) before `resolve_project`, so `validate` agrees with
+/// the render path on `@word:` anchors. When the aligner/TTS service is
+/// unavailable and timings are missing, the service error is reported
+/// directly — timings are never silently estimated here.
 pub fn merge_validation_report(
     mut report: j2v_types::ValidationReport,
     tree: &ValidationTree,
+    base_dir: &Path,
+    align: &AlignOverrides,
 ) -> j2v_types::ValidationReport {
     if tree.expanded.is_none() && tree.registry_ok && !tree.registry.is_empty() {
         report.warnings.retain(|w| {
@@ -152,7 +162,33 @@ pub fn merge_validation_report(
 
     // Timeline resolution & DAG check: catch overlapping narrators, timeline cycles, and invalid relative references
     if report.success {
-        if let Ok(project) = serde_json::from_value::<j2v_types::Project>(tree.target.clone()) {
+        if let Ok(mut project) = serde_json::from_value::<j2v_types::Project>(tree.target.clone()) {
+            // Same word-timing pipeline as `inspect`/`render` so validation
+            // sees the cached `.words.json` sidecars: warm TTS durations,
+            // synthesize when `@word:` refs exist, then align (sidecar hit
+            // or configured aligner). Service failures surface here as
+            // validation errors instead of masking as timeline errors.
+            let tts = TtsManager::with_config(&project, base_dir, align.config_path.as_deref());
+            tts.inject_cached_durations(&mut project);
+            if j2v_timeline::project_uses_word_refs(&project)
+                || align.mode.as_deref() == Some("forced")
+            {
+                let _ = tts.synthesize_project(&mut project);
+            }
+            if let Err(e) = ensure_word_timings(&mut project, base_dir, align) {
+                report.errors.push(j2v_types::ValidationError {
+                    path: "/timeline".to_string(),
+                    message: format!("Word-timing alignment error: {}", e),
+                    severity: j2v_types::ValidationSeverity::Error,
+                    suggestion: Some("Run inspect_timeline or capture_strip once with the aligner/TTS service available to synthesize and cache word timings.".to_string()),
+                    scene: None,
+                    scene_index: None,
+                    node_id: None,
+                    node_tag: None,
+                });
+                report.success = false;
+                return report;
+            }
             match j2v_timeline::resolve_project(&project) {
                 Ok(resolved) => {
                     for tw in &resolved.warnings {

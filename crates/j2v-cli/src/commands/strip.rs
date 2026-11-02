@@ -61,7 +61,15 @@ pub fn run_strip_command(args: StripArgs) {
     let pre_report = if let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw_str) {
         // Template-aware pre-validation on the expanded tree (custom tags
         // expanded, `={{ }}` hoisted), so plain `strip` runs agree with
-        // `j2v validate`.
+        // `j2v validate`. Uses the same align overrides as the load below
+        // so `@word:` timing agreement holds end to end.
+        let mut pre_align = j2v_audio::AlignOverrides::from_env();
+        if args.align_mode.is_some() {
+            pre_align.mode = args.align_mode.clone();
+        }
+        if let Some(c) = args.config {
+            pre_align.config_path = Some(c.clone());
+        }
         let tree = crate::project_load::prepare_validation_tree_from_value(
             &val,
             args.project_path.parent().unwrap_or_else(|| Path::new(".")),
@@ -69,6 +77,8 @@ pub fn run_strip_command(args: StripArgs) {
         let report = crate::project_load::merge_validation_report(
             validate_project_value(&tree.target),
             &tree,
+            args.project_path.parent().unwrap_or_else(|| Path::new(".")),
+            &pre_align,
         );
         if !report.success {
             if args.json {

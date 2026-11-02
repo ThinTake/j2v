@@ -173,7 +173,12 @@ pub fn handle_validate_project(params: ValidateProjectParams) -> CallToolResult 
 
     let tree = crate::project_load::prepare_validation_tree_from_value(&val, &base_dir);
     let mut report = validate_project_value(&tree.target);
-    report = crate::project_load::merge_validation_report(report, &tree);
+    report = crate::project_load::merge_validation_report(
+        report,
+        &tree,
+        &base_dir,
+        &j2v_audio::AlignOverrides::from_env(),
+    );
 
     let val_json = serde_json::to_value(&report).unwrap();
     if report.success {

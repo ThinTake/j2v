@@ -4,11 +4,94 @@ use rmcp::{
     schemars, tool, tool_handler, tool_router, ServerHandler,
 };
 use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
 
 use crate::models::{RenderJobParams, SubmitJobRequest};
 use crate::queue::JobQueue;
 use j2v_cli::mcp::handlers::*;
 use j2v_cli::mcp::types::*;
+
+/// Anchors a tool output path inside a project workspace.
+///
+/// Absolute paths pass through untouched. Relative paths (and the
+/// `default_name` fallback when the caller passes none) resolve under
+/// `projects/<id>/` so follow-up `read_project_file` / `list_project_files`
+/// calls can find them — the core handlers otherwise resolve relative
+/// paths against the server process working directory.
+fn resolve_workspace_output(
+    projects_dir: &Path,
+    project_id: &str,
+    output: Option<String>,
+    default_name: &str,
+) -> PathBuf {
+    let proj_dir = projects_dir.join(project_id);
+    match output {
+        Some(o) => {
+            let p = PathBuf::from(&o);
+            if p.is_absolute() {
+                p
+            } else {
+                proj_dir.join(p)
+            }
+        }
+        None => proj_dir.join(".j2v").join(default_name),
+    }
+}
+
+/// Rewrites absolute workspace paths in a tool JSON payload back to
+/// project-relative form (`outputPath`, `savedTo`), keeping the absolute
+/// location under `<key>AbsolutePath`. Best-effort: returns the result
+/// unchanged when the payload shape is unexpected.
+fn relativize_workspace_paths(result: CallToolResult, workspace_dir: &Path) -> CallToolResult {
+    let mut val = match serde_json::to_value(&result) {
+        Ok(v) => v,
+        Err(_) => return result,
+    };
+    let prefix = format!(
+        "{}/",
+        workspace_dir.to_string_lossy().replace('\\', "/").trim_end_matches('/')
+    );
+    let mut changed = false;
+    if let Some(items) = val.get_mut("content").and_then(|c| c.as_array_mut()) {
+        for item in items.iter_mut() {
+            let is_text = item.get("type").and_then(|t| t.as_str()) == Some("text");
+            if !is_text {
+                continue;
+            }
+            let text = match item.get("text").and_then(|t| t.as_str()) {
+                Some(t) => t.to_string(),
+                None => continue,
+            };
+            let mut payload: serde_json::Value = match serde_json::from_str(&text) {
+                Ok(p) => p,
+                Err(_) => continue,
+            };
+            for key in ["outputPath", "savedTo"] {
+                let abs = match payload.get(key).and_then(|v| v.as_str()) {
+                    Some(s) => s.to_string(),
+                    None => continue,
+                };
+                let norm = abs.replace('\\', "/");
+                if let Some(rel) = norm.strip_prefix(&prefix) {
+                    payload[key] = serde_json::Value::String(rel.to_string());
+                    payload[format!("{}AbsolutePath", key)] =
+                        serde_json::Value::String(abs.clone());
+                    changed = true;
+                }
+            }
+            if changed {
+                if let Ok(s) = serde_json::to_string_pretty(&payload) {
+                    item["text"] = serde_json::Value::String(s);
+                }
+            }
+        }
+    }
+    if changed {
+        serde_json::from_value(val).unwrap_or(result)
+    } else {
+        result
+    }
+}
 
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
@@ -645,53 +728,92 @@ impl J2vServerMcpServer {
 
     #[tool(
         name = "capture_frame",
-        description = "Extract and render a single frame at a specific timeline timestamp to an image file (PNG, JPEG, WebP) or return metadata."
+        description = "Extract and render a single frame at a specific timeline timestamp to an image file (PNG, JPEG, WebP) or return metadata. When projectId is given, a relative outputPath (or the default) resolves inside the project workspace (e.g. '.j2v/frame.png') so read_project_file can fetch it; the response reports the workspace-relative outputPath plus outputAbsolutePath."
     )]
     pub async fn capture_frame(
         &self,
         Parameters(mut params): Parameters<CaptureFrameParams>,
     ) -> CallToolResult {
+        let mut workspace_dir: Option<PathBuf> = None;
         if params.project.is_none() && params.project_path.is_none() {
             if let Some(ref pid) = params.project_id {
                 let p_file = self.queue.projects_dir.join(pid).join("project.json");
                 params.project_path = Some(p_file.to_string_lossy().to_string());
+                let out = resolve_workspace_output(
+                    &self.queue.projects_dir,
+                    pid,
+                    params.output_path.clone(),
+                    ".j2v/frame.png",
+                );
+                workspace_dir = Some(self.queue.projects_dir.join(pid));
+                params.output_path = Some(out.to_string_lossy().to_string());
             }
         }
-        handle_capture_frame(params)
+        let result = handle_capture_frame(params);
+        match workspace_dir {
+            Some(dir) => relativize_workspace_paths(result, &dir),
+            None => result,
+        }
     }
 
     #[tool(
         name = "capture_strip",
-        description = "Generate an evenly sampled contact sheet / filmstrip image across the project timeline or a specific scene."
+        description = "Generate an evenly sampled contact sheet / filmstrip image across the project timeline or a specific scene. When projectId is given, a relative outputPath (or the default) resolves inside the project workspace (e.g. '.j2v/strip.png') so read_project_file can fetch it; the response reports the workspace-relative outputPath plus outputAbsolutePath."
     )]
     pub async fn capture_strip(
         &self,
         Parameters(mut params): Parameters<CaptureStripParams>,
     ) -> CallToolResult {
+        let mut workspace_dir: Option<PathBuf> = None;
         if params.project.is_none() && params.project_path.is_none() {
             if let Some(ref pid) = params.project_id {
                 let p_file = self.queue.projects_dir.join(pid).join("project.json");
                 params.project_path = Some(p_file.to_string_lossy().to_string());
+                let out = resolve_workspace_output(
+                    &self.queue.projects_dir,
+                    pid,
+                    params.output_path.clone(),
+                    ".j2v/strip.png",
+                );
+                workspace_dir = Some(self.queue.projects_dir.join(pid));
+                params.output_path = Some(out.to_string_lossy().to_string());
             }
         }
-        handle_capture_strip(params)
+        let result = handle_capture_strip(params);
+        match workspace_dir {
+            Some(dir) => relativize_workspace_paths(result, &dir),
+            None => result,
+        }
     }
 
     #[tool(
         name = "patch_project",
-        description = "Apply RFC 6902 JSON Patch operations to a project. Supports dry-run validation, atomic application, and returns detailed diagnostic results."
+        description = "Apply RFC 6902 JSON Patch operations to a project. Supports dry-run validation, atomic application, and returns detailed diagnostic results. When projectId is given, a relative outputPath resolves inside the project workspace."
     )]
     pub async fn patch_project(
         &self,
         Parameters(mut params): Parameters<PatchProjectParams>,
     ) -> CallToolResult {
+        let mut workspace_dir: Option<PathBuf> = None;
         if params.project.is_none() && params.project_path.is_none() {
             if let Some(ref pid) = params.project_id {
                 let p_file = self.queue.projects_dir.join(pid).join("project.json");
                 params.project_path = Some(p_file.to_string_lossy().to_string());
+                if let Some(ref out) = params.output_path.clone() {
+                    let p = PathBuf::from(out);
+                    if !p.is_absolute() {
+                        let anchored = self.queue.projects_dir.join(pid).join(p);
+                        workspace_dir = Some(self.queue.projects_dir.join(pid));
+                        params.output_path = Some(anchored.to_string_lossy().to_string());
+                    }
+                }
             }
         }
-        handle_patch_project(params)
+        let result = handle_patch_project(params);
+        match workspace_dir {
+            Some(dir) => relativize_workspace_paths(result, &dir),
+            None => result,
+        }
     }
 
     #[tool(
