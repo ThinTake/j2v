@@ -5,7 +5,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use j2v_audio::{collect_audio_segments, mix_segments, write_stereo_f32_wav, AudioCache};
 use j2v_cli::enlarge_pipe_buffer;
@@ -542,6 +542,45 @@ fn collect_word_tables(
             collect_word_tables(&n.children, scope, out);
         }
     }
+}
+
+/// Emit a throttled, machine-readable progress line for `--json` renders.
+///
+/// Format (stderr, one line):
+/// `[j2v-progress] {"frame":120,"total":900,"percent":13.33,"fps":42.1}`
+///
+/// Throttled to ~5 lines/second so log capture stays cheap; the final frame
+/// is always emitted.
+fn emit_render_progress(
+    last_emit: &mut Option<std::time::Instant>,
+    done: u64,
+    total: u64,
+    started: std::time::Instant,
+) {
+    const MIN_INTERVAL: Duration = Duration::from_millis(200);
+    let now = std::time::Instant::now();
+    let is_final = done == total;
+    if let Some(prev) = *last_emit {
+        if !is_final && now.duration_since(prev) < MIN_INTERVAL {
+            return;
+        }
+    }
+    *last_emit = Some(now);
+
+    let percent = if total == 0 {
+        0.0
+    } else {
+        (done as f64 / total as f64) * 100.0
+    };
+    let elapsed = started.elapsed().as_secs_f64();
+    let fps = if elapsed > 0.0 { done as f64 / elapsed } else { 0.0 };
+    eprintln!(
+        "[j2v-progress] {{\"frame\":{},\"total\":{},\"percent\":{:.2},\"fps\":{:.1}}}",
+        done,
+        total,
+        percent.min(100.0),
+        fps
+    );
 }
 
 fn main() {
@@ -1142,6 +1181,16 @@ fn main() {
                 None
             };
 
+            // Machine-readable progress for wrappers (e.g. j2v-server) that
+            // capture a `--json` render. Opt-in via J2V_PROGRESS=1 so stdout
+            // stays pure JSON and default CLI behaviour is unchanged.
+            // Emitted to stderr as one line per throttled tick.
+            let progress_json = json
+                && std::env::var("J2V_PROGRESS")
+                    .map(|v| v != "0")
+                    .unwrap_or(false);
+            let mut last_progress: Option<std::time::Instant> = None;
+
             let profile = std::env::var("J2V_PROFILE").is_ok();
             let prof_write = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
             // Debug aid: dump the raw frames the encoder receives.
@@ -1217,6 +1266,14 @@ fn main() {
                     }
                     if let Some(ref bar) = pb_c {
                         bar.inc(1);
+                    }
+                    if progress_json {
+                        emit_render_progress(
+                            &mut last_progress,
+                            _index as u64 + 1,
+                            total_frames,
+                            start,
+                        );
                     }
                     Ok(())
                 },

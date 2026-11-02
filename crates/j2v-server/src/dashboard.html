@@ -805,12 +805,20 @@
       } else {
         activeBody.innerHTML = active.map(function(j) {
           const pct = Math.round(j.progress * 100);
-          const elapsed = j.elapsedSeconds ? j.elapsedSeconds.toFixed(1) + 's' : '-';
+          let elapsed = '-';
+          if (j.status === 'rendering' && j.startedAt) {
+            elapsed = Math.max(0, (Date.now() - new Date(j.startedAt).getTime()) / 1000).toFixed(1) + 's';
+          } else if (j.elapsedSeconds) {
+            elapsed = j.elapsedSeconds.toFixed(1) + 's';
+          }
+          const frames = (j.totalFrames > 0)
+            ? '<div style="font-size: 11px; color: var(--text-muted); font-family: var(--mono);">' + j.currentFrame + ' / ' + j.totalFrames + ' frames</div>'
+            : '';
           return '<tr>' +
             '<td class="job-id">' + j.id + '</td>' +
             '<td><strong>' + escapeHtml(j.title) + '</strong></td>' +
             '<td><span class="badge badge-' + j.status + '">' + j.status + '</span></td>' +
-            '<td><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:' + pct + '%;"></div></div> ' + pct + '%</td>' +
+            '<td><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:' + pct + '%;"></div></div> ' + pct + '%' + frames + '</td>' +
             '<td style="font-family: var(--mono); font-size: 12px;">' + elapsed + '</td>' +
             '<td><button class="btn-danger" onclick="cancelJob(\'' + j.id + '\')">Cancel</button></td>' +
           '</tr>';

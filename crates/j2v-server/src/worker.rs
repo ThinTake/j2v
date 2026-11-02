@@ -41,6 +41,47 @@ pub fn start_worker_pool(queue: JobQueue, mut notify_rx: tokio::sync::mpsc::Rece
     });
 }
 
+#[derive(Debug, Clone, Copy)]
+struct CliProgress {
+    frame: u64,
+    total: u64,
+    fps: f64,
+}
+
+/// Parse a `[j2v-progress] {"frame":..,"total":..,"percent":..,"fps":..}`
+/// line emitted by `j2v render --json` when `J2V_PROGRESS=1` is set.
+fn parse_progress_line(line: &str) -> Option<CliProgress> {
+    let rest = line.trim().strip_prefix("[j2v-progress]")?.trim();
+    let val: serde_json::Value = serde_json::from_str(rest).ok()?;
+    Some(CliProgress {
+        frame: val.get("frame")?.as_u64()?,
+        total: val.get("total")?.as_u64()?,
+        fps: val.get("fps").and_then(|v| v.as_f64()).unwrap_or(0.0),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_progress_line() {
+        let p = parse_progress_line(
+            "[j2v-progress] {\"frame\":30,\"total\":120,\"percent\":25.0,\"fps\":42.5}",
+        )
+        .expect("progress line should parse");
+        assert_eq!(p.frame, 30);
+        assert_eq!(p.total, 120);
+        assert!((p.fps - 42.5).abs() < 0.01);
+
+        // Non-progress lines (errors, warnings) must not be mistaken for progress.
+        assert!(parse_progress_line("Render failed: boom").is_none());
+        assert!(parse_progress_line("[j2v warning] Element overflow").is_none());
+        assert!(parse_progress_line("[j2v-progress] not-json").is_none());
+        assert!(parse_progress_line("[j2v-progress] {\"frame\":1}").is_none());
+    }
+}
+
 async fn run_render_job(queue: JobQueue, job_id: String) {
     queue.active_renders.fetch_add(1, Ordering::SeqCst);
 
@@ -59,7 +100,11 @@ async fn run_render_job(queue: JobQueue, job_id: String) {
 
         job.status = JobStatus::Rendering;
         job.started_at = Some(Utc::now());
-        job.progress = 0.05; // 5% starting progress
+        // Real progress arrives from the CLI's frame counter; this is just
+        // the "spawned, not yet rendering" floor.
+        job.progress = 0.01;
+        job.current_frame = 0;
+        job.total_frames = 0;
 
         let job_dir = crate::queue::to_absolute_path(queue.artifacts_dir.join(&job_id));
         std::fs::create_dir_all(&job_dir).ok();
@@ -102,6 +147,8 @@ async fn run_render_job(queue: JobQueue, job_id: String) {
     if params.alpha.unwrap_or(false) {
         cmd.arg("--alpha");
     }
+    // Ask the CLI for machine-readable progress lines on stderr.
+    cmd.env("J2V_PROGRESS", "1");
 
     // Configure timeout (default: 10 minutes)
     let timeout_secs = params.timeout_seconds.unwrap_or(600);
@@ -148,12 +195,47 @@ async fn run_render_job(queue: JobQueue, job_id: String) {
         })
     });
 
-    let stderr_fut = child.stderr.take().map(|mut err| {
+    // stderr is streamed line-by-line: the CLI emits `[j2v-progress] {...}`
+    // lines while frames are produced, which we turn into live job progress.
+    // Any other line is kept for the failure message.
+    let stderr_fut = child.stderr.take().map(|err| {
+        let queue = queue.clone();
+        let job_id = job_id.clone();
         tokio::spawn(async move {
-            use tokio::io::AsyncReadExt;
-            let mut buf = Vec::new();
-            let _ = err.read_to_end(&mut buf).await;
-            buf
+            use tokio::io::{AsyncBufReadExt, BufReader};
+            let mut lines = BufReader::new(err).lines();
+            let mut kept = String::new();
+
+            while let Ok(Some(line)) = lines.next_line().await {
+                if let Some(p) = parse_progress_line(&line) {
+                    if p.total > 0 {
+                        let mut jobs = queue.jobs.write().await;
+                        if let Some(j) = jobs.get_mut(&job_id) {
+                            // Cap below 1.0: 100% is only reported once the
+                            // process exits and the artifact exists.
+                            j.progress =
+                                (p.frame as f32 / p.total as f32).clamp(0.0, 0.99);
+                            j.current_frame = p.frame;
+                            j.total_frames = p.total;
+                            if p.fps > 0.0 {
+                                j.fps = p.fps;
+                            }
+                            if let Some(started) = j.started_at {
+                                j.elapsed_seconds =
+                                    (Utc::now() - started).num_milliseconds().max(0) as f64
+                                        / 1000.0;
+                            }
+                        }
+                    }
+                    continue;
+                }
+                if !kept.is_empty() {
+                    kept.push('\n');
+                }
+                kept.push_str(&line);
+            }
+
+            kept.into_bytes()
         })
     });
 
