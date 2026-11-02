@@ -21,7 +21,7 @@ flowchart TD
     end
 
     subgraph Storage ["Persistent Named Volumes"]
-        DataVol["j2v-data<br/>• /app/data/artifacts (Rendered MP4s)<br/>• /app/data/assets (Uploaded Media)"]
+        DataVol["j2v-data<br/>• /app/data/artifacts (Rendered MP4s)<br/>• /app/data/assets (Uploaded Media)<br/>• /app/data/projects (Project Workspaces)"]
         HfVol["j2v-hf-cache<br/>• /root/.cache/huggingface (Cached Weights)"]
     end
 
@@ -232,6 +232,7 @@ j2v-aligner      j2v-aligner:latest     "uvicorn server:app …"   aligner      
 | **`J2V_TTL_HOURS`** | `24` | Auto-purge retention period for generated videos and temporary frames. |
 | **`J2V_ARTIFACTS_DIR`** | `/app/data/artifacts` | Container path for rendered video storage (persisted via `j2v-data`). |
 | **`J2V_ASSETS_DIR`** | `/app/data/assets` | Container path for uploaded media assets (persisted via `j2v-data`). |
+| **`J2V_PROJECTS_DIR`** | `/app/data/projects` | Container path for project workspaces (persisted via `j2v-data`). Must live on the data volume, otherwise project files land in the container's writable layer and are lost on recreate. |
 | **`SUPERTONIC_ENDPOINT`**| `http://supertonic:7788/v1/tts` | Internal URL for Supertonic neural TTS requests. |
 | **`SUPERTONIC_TIMEOUT`** | `30000` | Supertonic synthesis HTTP timeout in milliseconds. |
 | **`SUPERTONIC_THREADS`** | `4` | CPU inference threads for Supertonic. |
@@ -258,10 +259,35 @@ The stack uses two named Docker volumes:
 - Subdirectories:
   - `/app/data/artifacts`: Stores rendered `.mp4` and `.webm` videos, diagnostic logs, and frame snapshots.
   - `/app/data/assets`: Stores user-uploaded media files (images, audio, SVGs, 3D models).
+  - `/app/data/projects`: Stores project workspaces (all uploaded/edited project files).
 - **Backup Command**:
   ```bash
   docker run --rm -v j2v-data:/data -v $(pwd):/backup alpine tar czf /backup/j2v-data-backup.tar.gz /data
   ```
+
+> [!IMPORTANT]
+> **Upgrading from a release that predates `J2V_PROJECTS_DIR`**
+> Older images kept project workspaces at `/data/projects` (relative to the
+> image `WORKDIR /data`), which Docker backs with an *anonymous* volume rather
+> than `j2v-data`. Upgrade steps:
+>
+> ```bash
+> # 1. Back up the named volume AND the legacy anonymous volume.
+> docker run --rm -v j2v-data:/data -v $(pwd):/backup \
+>   alpine tar czf /backup/j2v-data-backup.tar.gz /data
+> docker run --rm --volumes-from j2v-server -v $(pwd):/backup \
+>   alpine tar czf /backup/j2v-legacy-projects.tar.gz /data/projects
+>
+> # 2. Copy legacy projects into the named volume (old container still running).
+> docker run --rm --volumes-from j2v-server -v j2v-data:/to \
+>   alpine sh -c 'mkdir -p /to/projects && cp -a /data/projects/. /to/projects/'
+>
+> # 3. Deploy the new image/stack, then verify.
+> docker exec j2v-server ls /app/data/projects
+> ```
+>
+> Without step 2 the projects still exist on disk, but the new server looks in
+> `/app/data/projects` and will show an empty project list.
 
 ### 2. `j2v-hf-cache`
 - Mount path: `/root/.cache/huggingface` inside `supertonic` and `aligner`.

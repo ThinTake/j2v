@@ -18,6 +18,7 @@ services:
       - J2V_TTL_HOURS=${J2V_TTL_HOURS:-24}
       - J2V_ARTIFACTS_DIR=/app/data/artifacts
       - J2V_ASSETS_DIR=/app/data/assets
+      - J2V_PROJECTS_DIR=/app/data/projects
 
       # Text-To-Speech (Supertonic 3 & Sarvam AI)
       - SUPERTONIC_ENDPOINT=${SUPERTONIC_ENDPOINT:-http://supertonic:7788/v1/tts}

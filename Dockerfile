@@ -105,7 +105,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # Setup application and data directories
 WORKDIR /app
-RUN mkdir -p /app/extensions /app/assets /data/artifacts /data/assets
+RUN mkdir -p /app/extensions /app/assets /data/artifacts /data/assets /data/projects
 
 # Copy binaries and dynamic extension plugins (staged to /out by the builder,
 # since the Cargo target dir is a cache mount and not addressable here)
@@ -124,6 +124,7 @@ ENV J2V_HOST="0.0.0.0" \
     J2V_BIN="/app/j2v" \
     J2V_ARTIFACTS_DIR="/data/artifacts" \
     J2V_ASSETS_DIR="/data/assets" \
+    J2V_PROJECTS_DIR="/data/projects" \
     J2V_MATH_PLUGIN="/app/extensions/libj2v_math.so" \
     J2V_3D_PLUGIN="/app/extensions/libj2v_3d.so"
 
