@@ -461,6 +461,7 @@
         </div>
         <div style="display: flex; gap: 8px;">
           <button class="btn-secondary" onclick="validateCurrentWorkspace()">Validate</button>
+          <button class="btn-secondary" onclick="downloadCurrentWorkspace()">Download</button>
           <button onclick="renderCurrentWorkspace()">Render Video</button>
           <button class="btn-secondary" onclick="closeWorkspaceModal()">Close</button>
         </div>
@@ -1049,6 +1050,7 @@
             '<button class="btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="openWorkspace(\'' + escapeHtml(p.id) + '\', \'' + escapeHtml(p.title) + '\')">Explore / Edit</button> ' +
             '<button class="btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="validateProject(\'' + escapeHtml(p.id) + '\')">Validate</button> ' +
             '<button style="padding: 4px 10px; font-size: 12px;" onclick="renderProject(\'' + escapeHtml(p.id) + '\')">Render</button> ' +
+            '<button class="btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="downloadProject(\'' + escapeHtml(p.id) + '\')">Download</button> ' +
             '<button class="btn-danger" style="padding: 4px 8px; font-size: 12px;" onclick="deleteProject(\'' + escapeHtml(p.id) + '\')">Delete</button>' +
           '</td>' +
         '</tr>';
@@ -1147,6 +1149,31 @@
         fetchJobs();
       } catch (e) {
         alert("Error submitting render: " + e.message);
+      }
+    }
+
+    async function downloadProject(id) {
+      try {
+        const res = await fetch('/api/projects/' + encodeURIComponent(id) + '/download', {
+          headers: getAuthHeaders()
+        });
+        if (!res.ok) {
+          let msg = res.statusText;
+          try { const err = await res.json(); msg = err.error || msg; } catch (e) {}
+          alert("Download failed: " + msg);
+          return;
+        }
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = id + '.zip';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+      } catch (e) {
+        alert("Error downloading project: " + e.message);
       }
     }
 
@@ -1352,6 +1379,12 @@
     async function renderCurrentWorkspace() {
       if (currentWorkspaceId) {
         await renderProject(currentWorkspaceId);
+      }
+    }
+
+    async function downloadCurrentWorkspace() {
+      if (currentWorkspaceId) {
+        await downloadProject(currentWorkspaceId);
       }
     }
 

@@ -171,6 +171,7 @@ pub fn create_router(
         .route("/api/projects/{id}/render", post(project_render_handler))
         .route("/api/projects/{id}/validate", post(project_validate_handler))
         .route("/api/projects/{id}/frame", post(project_frame_handler))
+        .route("/api/projects/{id}/download", get(download_project_handler))
         .route("/api/validate", post(validate_handler))
         .route("/api/frame", post(frame_handler))
         .route("/api/assets", get(list_assets_handler).post(upload_asset_json_handler))
@@ -1029,6 +1030,44 @@ async fn project_frame_handler(
     Json(tool_res).into_response()
 }
 
+async fn download_project_handler(
+    State(queue): State<JobQueue>,
+    Path(id): Path<String>,
+) -> Response {
+    match crate::projects::build_project_zip(&queue.projects_dir, &id).await {
+        Ok(bytes) => {
+            // Safe attachment filename derived from the sanitized project id.
+            let safe: String = id
+                .chars()
+                .map(|c| {
+                    if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                        c
+                    } else {
+                        '_'
+                    }
+                })
+                .collect();
+            let name = if safe.trim().is_empty() { "project".to_string() } else { safe };
+            (
+                [
+                    (header::CONTENT_TYPE, "application/zip".to_string()),
+                    (
+                        header::CONTENT_DISPOSITION,
+                        format!("attachment; filename=\"{}.zip\"", name),
+                    ),
+                ],
+                bytes,
+            )
+                .into_response()
+        }
+        Err(e) => (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": e })),
+        )
+            .into_response(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1323,7 +1362,56 @@ mod tests {
             .unwrap();
         assert_eq!(res.status(), StatusCode::OK);
 
-        // 6. Delete project
+        // 6. Download project as zip
+        let res = router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/projects/route-test-proj/download")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        assert_eq!(
+            res.headers()
+                .get(header::CONTENT_TYPE)
+                .and_then(|v| v.to_str().ok()),
+            Some("application/zip")
+        );
+        let disposition = res
+            .headers()
+            .get(header::CONTENT_DISPOSITION)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .to_string();
+        assert!(
+            disposition.contains("route-test-proj.zip"),
+            "content-disposition: {}",
+            disposition
+        );
+        let body = axum::body::to_bytes(res.into_body(), 8 * 1024 * 1024)
+            .await
+            .unwrap();
+        assert!(body.len() > 100, "zip body too small: {}", body.len());
+        // Zip magic bytes PK..
+        assert_eq!(&body[0..2], b"PK");
+
+        // 7. Missing project download is 404
+        let res = router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/projects/does-not-exist/download")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::NOT_FOUND);
+
+        // 8. Delete project
         let res = router
             .clone()
             .oneshot(

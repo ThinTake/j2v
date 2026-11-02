@@ -688,9 +688,76 @@ pub async fn delete_project_file(
     Ok(true)
 }
 
-/// Deletes an entire project workspace and all its contents.
-pub async fn delete_project(projects_dir: &Path, project_id: &str) -> Result<bool, String> {
+/// Packages an entire project workspace as a zip archive (relative paths).
+/// Used by `GET /api/projects/{id}/download` so the web UI can download
+/// the full workspace (project.json, templates, scenes, scripts, assets).
+pub async fn build_project_zip(
+    projects_dir: &Path,
+    project_id: &str,
+) -> Result<Vec<u8>, String> {
     let sanitized_id = sanitize_project_id(project_id)?;
+    let proj_dir = projects_dir.join(&sanitized_id);
+
+    if !proj_dir.is_dir() {
+        return Err(format!("Project '{}' not found", sanitized_id));
+    }
+
+    // Collect file bytes first (async I/O), then zip synchronously.
+    let files = list_project_files(projects_dir, &sanitized_id, None).await?;
+    if files.is_empty() {
+        return Err(format!("Project '{}' has no files to download", sanitized_id));
+    }
+    let mut payloads: Vec<(String, Vec<u8>)> = Vec::with_capacity(files.len());
+    for f in &files {
+        let rel = sanitize_project_rel_path(&f.path)?;
+        let target = proj_dir.join(&rel);
+        // Containment check against canonical paths.
+        if let (Ok(base), Ok(canon)) = (proj_dir.canonicalize(), target.canonicalize()) {
+            if !canon.starts_with(&base) || !canon.is_file() {
+                return Err(format!("File '{}' resolves outside project workspace", f.path));
+            }
+        }
+        let bytes = tokio::fs::read(&target)
+            .await
+            .map_err(|e| format!("Failed to read file '{}': {}", f.path, e))?;
+        payloads.push((rel.to_string_lossy().replace('\\', "/"), bytes));
+    }
+
+    // Zip on a blocking thread: compression is CPU-bound.
+    let zip_bytes = tokio::task::spawn_blocking(move || -> Result<Vec<u8>, String> {
+        use std::io::{Cursor, Write};
+        let cursor = Cursor::new(Vec::new());
+        let mut writer = zip::ZipWriter::new(cursor);
+        let options = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Deflated)
+            .unix_permissions(0o644);
+        for (name, bytes) in &payloads {
+            writer
+                .start_file(name, options)
+                .map_err(|e| format!("Failed to add '{}' to zip: {}", name, e))?;
+            writer
+                .write_all(bytes)
+                .map_err(|e| format!("Failed to write '{}' to zip: {}", name, e))?;
+        }
+        let cursor = writer
+            .finish()
+            .map_err(|e| format!("Failed to finalize zip archive: {}", e))?;
+        Ok(cursor.into_inner())
+    })
+    .await
+    .map_err(|e| format!("Zip task failed: {}", e))??;
+
+    info!(
+        "Packaged project workspace '{}' as zip ({} files, {} bytes)",
+        sanitized_id,
+        files.len(),
+        zip_bytes.len()
+    );
+    Ok(zip_bytes)
+}
+
+/// Deletes an entire project workspace and all its contents.
+pub async fn delete_project(projects_dir: &Path, project_id: &str) -> Result<bool, String> {    let sanitized_id = sanitize_project_id(project_id)?;
     let proj_dir = projects_dir.join(&sanitized_id);
 
     if !proj_dir.is_dir() {
