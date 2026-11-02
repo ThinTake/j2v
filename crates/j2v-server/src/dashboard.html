@@ -668,6 +668,29 @@
 
     refreshMe();
 
+    // Delegated click handler for dynamically rendered rows.
+    // NOTE: never build inline onclick="fn('...')" strings with interpolated
+    // data — a single quote/apostrophe (e.g. "Bob's video") breaks JS parsing
+    // with "missing ) after argument list". data-* attributes are HTML-escaped
+    // via escapeHtml and decoded by the browser, so they are quote-safe.
+    document.addEventListener('click', function(e) {
+      const el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+      if (!el) return;
+      const act = el.getAttribute('data-act');
+      switch (act) {
+        case 'cancel-job': cancelJob(el.getAttribute('data-id')); break;
+        case 'preview': openPreview(el.getAttribute('data-title') || '', el.getAttribute('data-url') || ''); break;
+        case 'copy': copyText(el.getAttribute('data-text') || ''); break;
+        case 'del-asset': deleteAsset(el.getAttribute('data-path') || ''); break;
+        case 'open-ws': openWorkspace(el.getAttribute('data-id') || '', el.getAttribute('data-title') || ''); break;
+        case 'proj-validate': validateProject(el.getAttribute('data-id') || ''); break;
+        case 'proj-render': renderProject(el.getAttribute('data-id') || ''); break;
+        case 'proj-download': downloadProject(el.getAttribute('data-id') || ''); break;
+        case 'proj-delete': deleteProject(el.getAttribute('data-id') || ''); break;
+        case 'sel-file': selectProjectFile(el.getAttribute('data-path') || ''); break;
+      }
+    });
+
     async function fetchJobs() {
       try {
         const statsRes = await fetch('/api/stats', { headers: getAuthHeaders() });
@@ -820,7 +843,7 @@
             '<td><span class="badge badge-' + j.status + '">' + j.status + '</span></td>' +
             '<td><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:' + pct + '%;"></div></div> ' + pct + '%' + frames + '</td>' +
             '<td style="font-family: var(--mono); font-size: 12px;">' + elapsed + '</td>' +
-            '<td><button class="btn-danger" onclick="cancelJob(\'' + j.id + '\')">Cancel</button></td>' +
+            '<td><button class="btn-danger" data-act="cancel-job" data-id="' + escapeHtml(j.id) + '">Cancel</button></td>' +
           '</tr>';
         }).join('');
       }
@@ -835,8 +858,8 @@
           const size = j.videoSizeBytes ? (j.videoSizeBytes / 1024 / 1024).toFixed(2) + ' MB' : '-';
           const fps = j.fps ? j.fps.toFixed(1) + ' fps' : '-';
           const actions = j.videoUrl
-            ? '<button class="btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="openPreview(\'' + escapeHtml(j.title) + '\', \'' + j.videoUrl + '\')">Play</button> ' +
-              '<a href="' + j.videoUrl + '" download><button style="padding: 4px 10px; font-size: 12px;">Download</button></a>'
+            ? '<button class="btn-secondary" style="padding: 4px 10px; font-size: 12px;" data-act="preview" data-title="' + escapeHtml(j.title) + '" data-url="' + escapeHtml(j.videoUrl) + '">Play</button> ' +
+              '<a href="' + escapeHtml(j.videoUrl) + '" download><button style="padding: 4px 10px; font-size: 12px;">Download</button></a>'
             : (j.error ? '<span style="color: var(--danger); font-size: 11px;">' + escapeHtml(j.error.slice(0, 40)) + '...</span>' : '-');
 
           return '<tr>' +
@@ -975,12 +998,12 @@
 
         return '<tr>' +
           '<td><strong>' + escapeHtml(a.filename) + '</strong></td>' +
-          '<td><code style="font-family: var(--mono); color: var(--primary);">' + escapeHtml(a.path) + '</code> <button class="btn-secondary" style="padding: 2px 8px; font-size: 11px; margin-left: 6px;" onclick="copyText(\'' + escapeHtml(a.path) + '\')">Copy</button></td>' +
+          '<td><code style="font-family: var(--mono); color: var(--primary);">' + escapeHtml(a.path) + '</code> <button class="btn-secondary" style="padding: 2px 8px; font-size: 11px; margin-left: 6px;" data-act="copy" data-text="' + escapeHtml(a.path) + '">Copy</button></td>' +
           '<td style="color: var(--text-muted); font-size: 12px;">' + escapeHtml(a.mimeType) + '</td>' +
           '<td style="font-family: var(--mono); font-size: 12px;">' + sizeStr + '</td>' +
           '<td>' +
-            '<a href="' + a.url + '" target="_blank"><button class="btn-secondary" style="padding: 4px 10px; font-size: 12px;">View</button></a> ' +
-            '<button class="btn-danger" style="padding: 4px 10px; font-size: 12px;" onclick="deleteAsset(\'' + escapeHtml(a.path) + '\')">Delete</button>' +
+            '<a href="' + escapeHtml(a.url) + '" target="_blank"><button class="btn-secondary" style="padding: 4px 10px; font-size: 12px;">View</button></a> ' +
+            '<button class="btn-danger" style="padding: 4px 10px; font-size: 12px;" data-act="del-asset" data-path="' + escapeHtml(a.path) + '">Delete</button>' +
           '</td>' +
         '</tr>';
       }).join('');
@@ -1055,11 +1078,11 @@
           '<td><span class="badge badge-queued" style="font-size: 11px;">' + fileCountStr + '</span></td>' +
           '<td style="color: var(--text-muted); font-size: 12px;">' + modified + '</td>' +
           '<td>' +
-            '<button class="btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="openWorkspace(\'' + escapeHtml(p.id) + '\', \'' + escapeHtml(p.title) + '\')">Explore / Edit</button> ' +
-            '<button class="btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="validateProject(\'' + escapeHtml(p.id) + '\')">Validate</button> ' +
-            '<button style="padding: 4px 10px; font-size: 12px;" onclick="renderProject(\'' + escapeHtml(p.id) + '\')">Render</button> ' +
-            '<button class="btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="downloadProject(\'' + escapeHtml(p.id) + '\')">Download</button> ' +
-            '<button class="btn-danger" style="padding: 4px 8px; font-size: 12px;" onclick="deleteProject(\'' + escapeHtml(p.id) + '\')">Delete</button>' +
+            '<button class="btn-secondary" style="padding: 4px 10px; font-size: 12px;" data-act="open-ws" data-id="' + escapeHtml(p.id) + '" data-title="' + escapeHtml(p.title) + '">Explore / Edit</button> ' +
+            '<button class="btn-secondary" style="padding: 4px 10px; font-size: 12px;" data-act="proj-validate" data-id="' + escapeHtml(p.id) + '">Validate</button> ' +
+            '<button style="padding: 4px 10px; font-size: 12px;" data-act="proj-render" data-id="' + escapeHtml(p.id) + '">Render</button> ' +
+            '<button class="btn-secondary" style="padding: 4px 10px; font-size: 12px;" data-act="proj-download" data-id="' + escapeHtml(p.id) + '">Download</button> ' +
+            '<button class="btn-danger" style="padding: 4px 8px; font-size: 12px;" data-act="proj-delete" data-id="' + escapeHtml(p.id) + '">Delete</button>' +
           '</td>' +
         '</tr>';
       }).join('');
@@ -1239,7 +1262,7 @@
           html += '<div class="category-header">' + cat.toUpperCase() + 'S</div>';
           inCat.forEach(function(f) {
             const isActive = currentEditingFile === f.path ? ' active' : '';
-            html += '<div class="file-item' + isActive + '" onclick="selectProjectFile(\'' + escapeHtml(f.path) + '\')">' +
+            html += '<div class="file-item' + isActive + '" data-act="sel-file" data-path="' + escapeHtml(f.path) + '">' +
               '<span>' + escapeHtml(f.path) + '</span>' +
             '</div>';
           });
