@@ -16,7 +16,7 @@
 
     Build caching: the Dockerfile uses BuildKit cache mounts for the Cargo
     registry and target dir, so repeat builds only recompile changed crates.
-    Do NOT run 'docker builder prune' if you want fast rebuilds — it wipes
+    Do NOT run 'docker builder prune' if you want fast rebuilds - it wipes
     these caches. -RegistryCache additionally shares layer cache via the
     registry (useful for CI / other machines; cache mounts themselves are
     local-only and never exported).

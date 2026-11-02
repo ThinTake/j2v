@@ -68,9 +68,15 @@ pub fn create_router(
     cancel_token: CancellationToken,
 ) -> Router {
     // 1. Initialize Streamable HTTP MCP Service with host/origin validation.
+    // Stateless plain-JSON transport only (no SSE sessions): every reply is
+    // a bare `application/json` body so minimal HTTP clients can parse it
+    // without an event-stream parser.
     let mcp_server = J2vServerMcpServer::new(queue.clone());
     let mut mcp_config = StreamableHttpServerConfig::default();
     mcp_config.cancellation_token = cancel_token;
+    mcp_config = mcp_config
+        .with_legacy_session_mode(false)
+        .with_json_response(true);
     if security.allowed_hosts.is_empty() {
         // Preserve previous LAN/Docker behavior when nothing is configured,
         // but warn: production should set J2V_ALLOWED_HOSTS.
@@ -284,9 +290,17 @@ async fn mcp_gate(state: &AppState, request: Request<Body>, next: Next) -> Respo
     let principal = match state.auth.authenticate_mcp(&parts.headers).await {
         Ok(p) => p,
         Err(e) => {
-            // Debug-level: reason only, never token material (AuthError
-            // carries reason strings, not credentials).
-            tracing::debug!(path = "/mcp", error = %e, "MCP authentication failed");
+            // Missing credentials are routine (new clients discovering);
+            // anything else means a token was presented and rejected.
+            if matches!(e, crate::auth::AuthError::Missing) {
+                tracing::debug!(
+                    method = %parts.method,
+                    user_agent = ?parts.headers.get(header::USER_AGENT),
+                    "MCP request without credentials"
+                );
+            } else {
+                tracing::info!(path = "/mcp", error = %e, "MCP authentication failed");
+            }
             return e.into_401(
                 &state.auth.resource_metadata_url(&parts.headers),
                 &state.auth.scope_hint(),
@@ -296,12 +310,16 @@ async fn mcp_gate(state: &AppState, request: Request<Body>, next: Next) -> Respo
 
     // Scope check for tools/call (single + batch). Other methods
     // (initialize, tools/list, ping) require only a valid token.
+    // Legacy scopeless tokens (allow-listed clients that cannot request API
+    // permissions) are exempt; scoped tokens are enforced normally.
     if parts.method == Method::POST {
         if let Some(names) = crate::scopes::tool_names_from_jsonrpc_body(&bytes) {
             let mut missing: Vec<String> = Vec::new();
             for name in &names {
                 let required = crate::scopes::required_scope_for_tool(name);
-                if !principal.has_scope(required) && !missing.iter().any(|s| s == required) {
+                if !principal.satisfies(required)
+                    && !missing.iter().any(|s| s == required)
+                {
                     missing.push(required.to_string());
                 }
             }
@@ -311,9 +329,64 @@ async fn mcp_gate(state: &AppState, request: Request<Body>, next: Next) -> Respo
         }
     }
 
-    let _ = parts.extensions.insert(AuthenticatedPrincipal(principal));
+    let _ = parts.extensions.insert(AuthenticatedPrincipal(principal.clone()));
+    let method_str = parts.method.to_string();
+    let user_agent = parts
+        .headers
+        .get(header::USER_AGENT)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("-")
+        .to_string();
+    let subject = principal.subject.clone();
+    // JSON-RPC method names (initialize, tools/list, notifications/...) tell
+    // us how far a client gets; only method names are logged, never params.
+    let rpc_methods = jsonrpc_method_names(&bytes);
     let request = Request::from_parts(parts, Body::from(bytes));
-    next.run(request).await
+    let response = next.run(request).await;
+    tracing::info!(
+        path = "/mcp",
+        method = %method_str,
+        status = %response.status(),
+        subject = %subject,
+        user_agent = %user_agent,
+        rpc_methods = ?rpc_methods,
+        "MCP request completed"
+    );
+    response
+}
+
+/// Extract JSON-RPC method names from a request body for logging.
+/// Returns method names only — params are never inspected.
+fn jsonrpc_method_names(body: &[u8]) -> Vec<String> {
+    // Empty bodies (e.g. GET probes with no payload) carry no method names;
+    // log them as empty rather than as invalid JSON.
+    if body.iter().all(|b| b.is_ascii_whitespace()) {
+        return Vec::new();
+    }
+    let value: serde_json::Value = match serde_json::from_slice(body) {
+        Ok(v) => v,
+        Err(_) => return vec!["<invalid-json>".to_string()],
+    };
+    let mut out = Vec::new();
+    match &value {
+        serde_json::Value::Array(items) => {
+            for item in items {
+                if let Some(m) = item.get("method").and_then(|m| m.as_str()) {
+                    out.push(m.to_string());
+                }
+            }
+        }
+        serde_json::Value::Object(_) => {
+            if let Some(m) = value.get("method").and_then(|m| m.as_str()) {
+                out.push(m.to_string());
+            }
+        }
+        _ => {}
+    }
+    if out.is_empty() {
+        out.push("<no-method>".to_string());
+    }
+    out
 }
 
 async fn api_gate(
@@ -326,7 +399,16 @@ async fn api_gate(
     let (principal, session_claims) = match state.auth.authenticate_api(request.headers()).await {
         Ok(v) => v,
         Err(e) => {
-            tracing::debug!(path = %path, error = %e, "API authentication failed");
+            if matches!(e, crate::auth::AuthError::Missing) {
+                tracing::debug!(
+                    method = %method,
+                    path = %path,
+                    user_agent = ?request.headers().get(header::USER_AGENT),
+                    "API request without credentials"
+                );
+            } else {
+                tracing::info!(path = %path, error = %e, "API authentication failed");
+            }
             return e.into_401(
                 &state.auth.resource_metadata_url(request.headers()),
                 &state.auth.scope_hint(),
@@ -363,7 +445,7 @@ async fn api_gate(
         }
         _ => {
             let required = crate::scopes::required_scope_for_rest(method.as_str(), path);
-            principal.has_scope(required)
+            principal.satisfies(required)
         }
     };
     if !authorized {
@@ -386,8 +468,25 @@ async fn api_gate(
     }
 
     let mut request = request;
+    let subject = principal.subject.clone();
+    let user_agent = request
+        .headers()
+        .get(header::USER_AGENT)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("-")
+        .to_string();
     request.extensions_mut().insert(AuthenticatedPrincipal(principal));
-    next.run(request).await
+    let response = next.run(request).await;
+    // Access log: method/path/status/subject only, never tokens or bodies.
+    tracing::info!(
+        path = %path,
+        method = %method,
+        status = %response.status(),
+        subject = %subject,
+        user_agent = %user_agent,
+        "API request completed"
+    );
+    response
 }
 
 fn insufficient_scope(auth: &AuthConfig, headers: &HeaderMap, required: Vec<String>) -> Response {
@@ -426,7 +525,10 @@ impl std::ops::Deref for AuthenticatedPrincipal {
 // RFC 9728 Protected Resource Metadata
 // ---------------------------------------------------------------------------
 
-async fn protected_resource_handler(State(auth): State<AuthConfig>) -> Response {
+async fn protected_resource_handler(
+    State(auth): State<AuthConfig>,
+    headers: HeaderMap,
+) -> Response {
     if !auth.mode.allows_oidc() {
         return (
             StatusCode::NOT_FOUND,
@@ -449,6 +551,12 @@ async fn protected_resource_handler(State(auth): State<AuthConfig>) -> Response 
         .as_ref()
         .map(|v| v.config().issuer.clone())
         .unwrap_or_default();
+    // Discovery fetches are rare; logging the caller UA shows which clients
+    // (ChatGPT, Gemini, n8n, inspector) actually perform OAuth discovery.
+    tracing::info!(
+        user_agent = ?headers.get(header::USER_AGENT),
+        "served OAuth protected-resource metadata"
+    );
     Json(json!({
         "resource": format!("{}/mcp", base.trim_end_matches('/')),
         "authorization_servers": [issuer],
@@ -1060,6 +1168,21 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
+    }
+
+    #[test]
+    fn test_jsonrpc_method_names_extraction() {
+        let single = br#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}"#;
+        assert_eq!(jsonrpc_method_names(single), vec!["initialize"]);
+        let batch = br#"[{"method":"initialize"},{"method":"notifications/initialized"},{"method":"tools/list"}]"#;
+        assert_eq!(
+            jsonrpc_method_names(batch),
+            vec!["initialize", "notifications/initialized", "tools/list"]
+        );
+        assert_eq!(jsonrpc_method_names(b"not json"), vec!["<invalid-json>"]);
+        assert_eq!(jsonrpc_method_names(br#"{"jsonrpc":"2.0","id":1}"#), vec!["<no-method>"]);
+        assert!(jsonrpc_method_names(b"").is_empty());
+        assert!(jsonrpc_method_names(b"   ").is_empty());
     }
 
     #[tokio::test]

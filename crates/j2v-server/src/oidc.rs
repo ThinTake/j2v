@@ -206,6 +206,10 @@ pub struct OidcPrincipal {
     pub issuer: String,
     pub client_id: Option<String>,
     pub scopes: Vec<String>,
+    /// True when the token came in on a legacy additional audience AND
+    /// carries no scopes. Scope requirements are lifted for such tokens
+    /// (signature, issuer, expiry and subject are still verified).
+    pub legacy_unscoped: bool,
     pub email: Option<String>,
     pub preferred_username: Option<String>,
     pub name: Option<String>,
@@ -557,7 +561,8 @@ impl OidcValidator {
         if claims.sub.trim().is_empty() {
             return Err(OidcError::InvalidToken("token has no subject".into()));
         }
-        match self.match_audience(&claims.aud) {
+        let audience_match = self.match_audience(&claims.aud);
+        match audience_match {
             AudienceMatch::Resource => {}
             AudienceMatch::Legacy => {
                 warn!(
@@ -572,12 +577,20 @@ impl OidcValidator {
             }
         }
         let scopes = claims.scopes();
-        for required in &self.config.required_scopes {
-            if !crate::scopes::principal_has_scope(&scopes, required) {
-                return Err(OidcError::InvalidToken(format!(
-                    "token is missing required scope '{}'",
-                    required
-                )));
+        // Legacy clients (e.g. Gemini Web) cannot request API permissions, so
+        // their tokens carry no scopes. When such a token is scopeless, scope
+        // requirements are lifted for it (signature/issuer/expiry/subject are
+        // still verified); when it does carry scopes, they are enforced.
+        let legacy_unscoped =
+            audience_match == AudienceMatch::Legacy && scopes.is_empty();
+        if !legacy_unscoped {
+            for required in &self.config.required_scopes {
+                if !crate::scopes::principal_has_scope(&scopes, required) {
+                    return Err(OidcError::InvalidToken(format!(
+                        "token is missing required scope '{}'",
+                        required
+                    )));
+                }
             }
         }
         Ok(OidcPrincipal {
@@ -585,6 +598,7 @@ impl OidcValidator {
             issuer: claims.iss,
             client_id: claims.client_id.or(claims.azp),
             scopes,
+            legacy_unscoped,
             email: claims.email,
             preferred_username: claims.preferred_username,
             name: claims.name,
@@ -640,6 +654,10 @@ impl OidcValidator {
                 ));
             }
         }
+        let legacy = matches!(
+            aud_claim.as_ref().map(|a| self.match_audience(a)),
+            Some(AudienceMatch::Legacy)
+        );
         let sub = body
             .get("sub")
             .and_then(|v| v.as_str())
@@ -650,6 +668,19 @@ impl OidcValidator {
         }
         let scopes =
             parse_scope_claim(body.get("scope").unwrap_or(&serde_json::Value::Null));
+        // Same legacy rule as JWT path: scopeless legacy tokens skip scope
+        // requirements; scoped tokens are enforced normally.
+        let legacy_unscoped = legacy && scopes.is_empty();
+        if !legacy_unscoped {
+            for required in &self.config.required_scopes {
+                if !crate::scopes::principal_has_scope(&scopes, required) {
+                    return Err(OidcError::InvalidToken(format!(
+                        "token is missing required scope '{}'",
+                        required
+                    )));
+                }
+            }
+        }
         Ok(OidcPrincipal {
             subject: sub,
             issuer: body
@@ -662,6 +693,7 @@ impl OidcValidator {
                 .and_then(|v| v.as_str())
                 .map(|s| s.to_string()),
             scopes,
+            legacy_unscoped,
             email: body
                 .get("email")
                 .and_then(|v| v.as_str())
@@ -805,6 +837,57 @@ mod tests {
         assert!(v
             .principal_from_claims(mk(AudClaim::Single("some-other-client".into())))
             .is_err());
+    }
+
+    #[test]
+    fn test_legacy_scopeless_skips_requirements() {
+        let mut config = OidcConfig::new(
+            "https://id.example.com".into(),
+            "https://video.example.com/mcp".into(),
+        );
+        config.additional_audiences = vec!["gemini-legacy-client".into()];
+        config.required_scopes = vec!["mcp".into(), "mcp:admin".into()];
+        let v = OidcValidator::new(config, reqwest::Client::new());
+        // Scopeless legacy token: required scopes lifted, flag set.
+        let p = v
+            .principal_from_claims(AccessTokenClaims {
+                sub: "user-1".into(),
+                iss: "https://id.example.com".into(),
+                aud: AudClaim::Single("gemini-legacy-client".into()),
+                exp: 9_999_999_999,
+                nbf: None,
+                iat: None,
+                scope: ScopeClaim::Missing,
+                scp: None,
+                client_id: None,
+                azp: None,
+                email: None,
+                preferred_username: None,
+                name: None,
+                groups: None,
+            })
+            .expect("legacy scopeless token should pass");
+        assert!(p.legacy_unscoped);
+        assert!(p.scopes.is_empty());
+        // Legacy token WITH scopes: required scopes still enforced.
+        let scoped = AccessTokenClaims {
+            sub: "user-1".into(),
+            iss: "https://id.example.com".into(),
+            aud: AudClaim::Single("gemini-legacy-client".into()),
+            exp: 9_999_999_999,
+            nbf: None,
+            iat: None,
+            scope: ScopeClaim::SpaceDelimited("mcp:read".into()),
+            scp: None,
+            client_id: None,
+            azp: None,
+            email: None,
+            preferred_username: None,
+            name: None,
+            groups: None,
+        };
+        let err = v.principal_from_claims(scoped).unwrap_err();
+        assert!(matches!(err, OidcError::InvalidToken(_)));
     }
 
     #[test]

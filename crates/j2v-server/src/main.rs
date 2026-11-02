@@ -318,8 +318,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         if !cfg.additional_audiences.is_empty() {
             warn!(
                 "J2V_OIDC_ADDITIONAL_AUDIENCES is set ({} entries): tokens with these \
-                 legacy audiences are accepted alongside the MCP resource. This weakens \
-                 RFC 8707 audience binding; prefer fixing clients to send `resource`.",
+                 legacy audiences are accepted alongside the MCP resource, and scope \
+                 checks are lifted for scopeless legacy tokens (signature, issuer, \
+                 expiry and subject are still verified). This weakens RFC 8707 \
+                 audience binding; prefer fixing clients to send `resource`.",
                 cfg.additional_audiences.len()
             );
         }
@@ -343,6 +345,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             .filter(|s| !s.trim().is_empty());
         let v = OidcValidator::new(cfg, http.clone());
         v.discover().await;
+        // Effective config at INFO so URL/issuer drift (e.g. after a domain
+        // move) is visible in logs without needing debug level.
+        info!(
+            issuer = %v.config().issuer,
+            audience = %v.config().audience,
+            additional_audiences = v.config().additional_audiences.len(),
+            required_scopes = ?v.config().required_scopes,
+            "OIDC resource-server validation active"
+        );
         Some(v)
     } else {
         None

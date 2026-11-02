@@ -255,7 +255,7 @@ provider issuing JWT access tokens with a configurable audience works.
 | **Authentik / Zitadel** | Provider-specific audience/API config | Check DCR support per version | Tested pattern identical: discovery URL + audience. |
 | **Google** | — | — | **Not suitable** as the MCP resource AS: Google access tokens are opaque and not audience-bound to your API. |
 
-### Strict RFC 8707 — and the Gemini Web exception
+### Strict RFC 8707
 
 By default the server accepts **only** tokens whose `aud` contains the exact
 `J2V_OIDC_AUDIENCE` value. There is intentionally no client-ID fallback.
@@ -263,30 +263,54 @@ By default the server accepts **only** tokens whose `aud` contains the exact
 A client that does not send the `resource` parameter (RFC 8707) during
 authorization receives a token with `aud` = its own client ID, which is
 rejected with `401 invalid_token`. Such clients must either be updated to
-send `resource`, or use the API-key bearer as break-glass. Claude Code/Desktop
-send `resource` correctly and work with strict validation.
+send `resource`, be allow-listed below, or use the API-key bearer as
+break-glass. Claude Code/Desktop send `resource` correctly and work with
+strict validation.
 
-**Gemini Web** does not send `resource`: its access tokens carry `aud` = the
-Gemini client ID, so strict mode rejects them and Gemini reports *"We had
-trouble connecting to this server."* Two things are required to make Gemini
-work:
+### Gemini Web (Google Connected Apps Platform)
 
-1. **Allow-list the Gemini client ID** (explicit opt-in, logged as a warning
-   at startup):
-   ```env
-   J2V_OIDC_ADDITIONAL_AUDIENCES=64fa0743-cba5-439f-81bf-2755a7d442cd
-   ```
-   Use one entry per legacy client ID, comma-separated. This weakens audience
-   binding for those tokens only — everything else stays strict.
-2. **Pocket ID checklist for the Gemini OIDC client** (Administration → OIDC
-   Clients → your Gemini client):
-   - **Access tab → API access → Add API**: grant the `J2V MCP` API with the
-     `mcp` permission (user-delegated). Without this, Gemini's tokens carry
-     no `mcp` scope and every tool call fails with `403 insufficient_scope`.
-   - **Callbacks**: register Gemini's OAuth redirect URI exactly, otherwise
-     Pocket ID refuses the login.
-   - If you ever pasted the client secret into a chat or log, **rotate it**
-     (Credentials tab) — it is a password-equivalent secret.
+Gemini follows Google's [OAuth 2.1 guide](https://developers.google.com/connected-apps/mcp/oauth)
+and [MCP flow](https://developers.google.com/connected-apps/mcp/mcp-flow)
+(verified against the live server; Gemini identifies with `User-Agent: Google`).
+What Gemini requires and how this server matches it:
+
+| Gemini requirement | Status |
+|---|---|
+| PRM discovery (`/.well-known/oauth-protected-resource`) | ✅ served |
+| AS discovery, first `/.well-known/oauth-authorization-server`, then `openid-configuration` | ✅ Pocket ID serves both with HTTP 200 |
+| `authorization_endpoint`, `token_endpoint`, `response_types_supported: ["code"]` | ✅ present |
+| PKCE S256 on authorize + `code_verifier` on token exchange | ✅ Pocket ID supports S256 |
+| Redirect URIs under `oauth-redirect.googleusercontent.com` (`/r/*`, `/a/*`, plus `-sandbox`/`-test` variants) | ⚠️ **you must register these** in the Pocket ID client's callback URLs (wildcards supported) |
+| `registration_endpoint` (DCR, RFC 7591) in discovery JSON | ❌ Pocket ID has none (manual Client ID + Secret in Gemini is the documented alternative; if Gemini still refuses before showing login, this is why) |
+| Token `aud` = MCP resource (RFC 8707 `resource` param — **not mentioned** in Google's authorize flow) | ⚠️ Gemini tokens carry `aud` = its client ID → set `J2V_OIDC_ADDITIONAL_AUDIENCES=<gemini-client-id>` |
+| Token scopes | ⚠️ Gemini requests console-configured OIDC scopes (`openid`, `profile`, `email`), never API permissions → its tokens are scopeless |
+
+Because of the last two rows, tokens arriving on a legacy additional audience
+with **empty scopes** skip scope enforcement (signature, issuer, expiry and
+subject are still verified; any scopes present are enforced normally). This
+is the only way a client that cannot request API permissions can work, and
+it is active solely for explicitly allow-listed client IDs:
+
+```env
+J2V_OIDC_ADDITIONAL_AUDIENCES=64fa0743-cba5-439f-81bf-2755a7d442cd
+```
+
+Pocket ID checklist for the Gemini OIDC client (Administration → OIDC Clients):
+- **Callbacks**: register `https://oauth-redirect.googleusercontent.com/*`
+  (plus `-sandbox`/`-test` variants if used), otherwise Pocket ID refuses
+  the login.
+- If you ever pasted the client secret into a chat or log, **rotate it**
+  (Credentials tab) — it is a password-equivalent secret.
+
+If Gemini never shows the Pocket ID login screen, work through this order:
+1. Confirm the callback patterns above are registered on the Pocket ID client.
+2. Remove and re-add the server in Gemini (clears cached discovery).
+3. Check Pocket ID's container logs during a retry (`invalid redirect_uri`
+   prints the exact URI to register).
+4. If it still stops before login with manual credentials configured, Gemini
+   is hard-requiring `registration_endpoint` — Pocket ID cannot provide one.
+   Use Keycloak (supports RFC 7591 DCR) as the IdP for Gemini, or the n8n
+   proxy pattern, until Google relaxes this.
 
 To see the exact server-side reason for a Gemini failure, run the server with
 `RUST_LOG=j2v_server=debug` — auth failures are logged with the reason

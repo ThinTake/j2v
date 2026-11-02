@@ -73,6 +73,9 @@ pub struct Principal {
     #[allow(dead_code)]
     pub subject: String,
     pub scopes: Vec<String>,
+    /// True for legacy-audience tokens carrying no scopes: scope
+    /// requirements are lifted (identity is still verified).
+    pub legacy_unscoped: bool,
     #[allow(dead_code)]
     pub email: Option<String>,
     #[allow(dead_code)]
@@ -91,6 +94,7 @@ impl Principal {
             kind: PrincipalKind::ApiKey,
             subject: "api-key".into(),
             scopes: vec!["mcp".into()],
+            legacy_unscoped: false,
             email: None,
             name: Some("API key".into()),
             role: Some(DashboardRole::Admin),
@@ -101,6 +105,13 @@ impl Principal {
 
     pub fn has_scope(&self, required: &str) -> bool {
         crate::scopes::principal_has_scope(&self.scopes, required)
+    }
+
+    /// True when this principal satisfies a scope requirement: either it
+    /// holds the scope, or it is a legacy allow-listed token carrying no
+    /// scopes at all (identity verified, permissions unrequestable).
+    pub fn satisfies(&self, required: &str) -> bool {
+        self.has_scope(required) || self.legacy_unscoped
     }
 
     #[allow(dead_code)]
@@ -131,6 +142,7 @@ impl From<SessionClaims> for Principal {
             subject: s.sub,
             // REST authorization for sessions is role-based, not scope-based.
             scopes: Vec::new(),
+            legacy_unscoped: false,
             email: s.email,
             name: s.name.or(s.preferred_username),
             role: Some(s.role),
@@ -355,6 +367,7 @@ impl AuthConfig {
                             kind: PrincipalKind::Bearer,
                             subject: p.subject,
                             scopes: p.scopes,
+                            legacy_unscoped: p.legacy_unscoped,
                             email: p.email,
                             name: p.name.or(p.preferred_username),
                             role: None,
@@ -415,6 +428,7 @@ impl AuthConfig {
                                         kind: PrincipalKind::Bearer,
                                         subject: p.subject,
                                         scopes: p.scopes,
+                                        legacy_unscoped: p.legacy_unscoped,
                                         email: p.email,
                                         name: p.name.or(p.preferred_username),
                                         role: None,

@@ -10,6 +10,7 @@ PowerShell (`.ps1`) twin with the same flags and behavior.
 | [`package.sh` / `package.ps1`](#packaging--packagesh--packageps1) | Compile binaries + assemble a portable ZIP/tarball in `dist/` | `.sh`: Linux/macOS/WSL · `.ps1`: Windows |
 | [`selfcheck.sh`](#verification--selfchecksh) | Build `j2v-cli`, run workspace tests, validate every `examples/*.json` | Linux/macOS/WSL (Bash) |
 | [`docker-push.sh` / `docker-push.ps1`](#docker--docker-pushsh--docker-pushps1) | Build the production image and push it to a custom registry | Both |
+| [`bump-version.sh` / `bump-version.ps1`](#release--bump-versionsh--bump-versionps1) | Bump workspace version + re-sync `Cargo.lock` | Both |
 
 All Bash scripts use `set -euo pipefail` (fail fast); all PowerShell scripts
 use `$ErrorActionPreference = "Stop"`. Run them from anywhere — each script
@@ -163,6 +164,28 @@ services:
 
 Full server configuration (OIDC, env vars, volumes) is documented in
 `DEPLOYMENT.md` and `docs/how-to/configure-oidc-pocket-id.md`.
+
+---
+
+## Release — `bump-version.sh` / `bump-version.ps1`
+
+Bumps `[workspace.package] version` in the root `Cargo.toml`, then runs
+`cargo update --workspace` (offline first, network fallback) so `Cargo.lock`
+stays in sync. Verifies the result with `cargo metadata --locked` and prints
+the `git add` / `commit` to run next.
+
+Always bump via this script instead of editing `Cargo.toml` by hand:
+`docker-push` derives the image tag from `Cargo.toml`, while the Dockerfile
+builds with `--locked` and refuses to build on a stale lockfile. Commit both
+files together (`git add Cargo.toml Cargo.lock`).
+
+```bash
+./scripts/bump-version.sh 0.1.2
+```
+
+```powershell
+.\scripts\bump-version.ps1 0.1.2
+```
 
 ---
 
