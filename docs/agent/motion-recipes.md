@@ -65,6 +65,11 @@ Instead of showing an empty half-screen at `t = 0s` OR cluttering Frame 0 with e
 
 Supporting cards, diagram layers, and terminal windows must **not** exist on screen before the narrator introduces them. Mount each node at its spoken keyword with an energetic `animationIn` preset (`popIn`, `slideInRight`, `fadeInUp` with `distance: 48`):
 
+> **Trigger placement rules**:
+> - Content reveals must use `@word:` anchors (`"triggerBy": "vo@word:<token>"`), never time offsets (`vo@start + 4.5s`). Time offsets drift away from the spoken idea whenever TTS pacing differs from your estimate; only the hero dock move (Pattern 1) may use a `vo@start + Ns` offset since it is relative to scene start by design.
+> - Pick a keyword early enough to leave **dwell time**: the mounted card should hold for **≥ 3.0s** before the scene ends. Never anchor a mount on one of the narrator's last 2–3 words (the card flashes with no time to read it) — if the idea is introduced late, anchor on the sentence that *leads into* it instead.
+> - Keep one base child mounted with the parent container (schedule card, code pane, first topic card) so the stage frame never slides in visibly empty while all its children wait on later beats.
+
 ```json
 {
   "tag": "div",
@@ -155,6 +160,7 @@ Self-checks:
 - [ ] Strip frames at `@15%`, `@50%`, `@85%` show **three different node counts/positions** — not the same layout at three brightnesses.
 - [ ] Frame 0 shows text at **full contrast** (never `opacity < 0.6`, never an `animationIn` on the hero).
 - [ ] No node that the narrator has not reached yet is legible on screen.
+- [ ] Every mount trigger leaves **≥ 3.0s of dwell**: no card mounts on the narrator's final words, and every `@word:` anchor sits well before `voice@end` (check settled frames, not trigger instants).
 - [ ] Every incremental mount is `position: "absolute"` inside a `position: "relative"` stage (no Flexbox reflow jumps).
 - [ ] At least one visual keeps moving after it lands (camera drift, `={{ }}` float, `codeSteps`, `counter`, `compare`).
 - [ ] `j2v validate` reports **0 errors, 0 warnings** (faded-spoiler lint included).
