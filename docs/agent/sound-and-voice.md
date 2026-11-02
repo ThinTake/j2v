@@ -40,9 +40,10 @@ Each `'narrator'` builds a word-timestamp table before the timeline DAG resolves
   - Unique word: `voice1@word:millisecond` (start of word) or `voice1@word:millisecond~end` (end of word) or `~50%`.
   - Duplicate word disambiguation (bare duplicates fail validation): `voice1@word:the#2`, `voice1@word:the#last`, quoted phrase `voice1@word:"half a millisecond"`, or 0-based token index `voice1@word:7`.
 - **Mandatory Verbatim Check**: Every `@word:<token>` **must exist verbatim** in that narrator's `attrs.text`. Never reference a synonym that isn't in the script.
-- **Skeleton vs. Activation Rule**:
-  - Mount structural containers (`scene-shell`, split columns, comparison cards, bottom dock) at `"0s"` or `"voice1@start + 0.15s"`.
-  - Use `@word:` to trigger **focal activations** (counter rolls, active card highlights, callout badges, code step morphs) — never leave half the screen blank waiting for word #25.
+- **Shell vs. Content Rule**:
+  - Mount non-readable **chrome** at `"0s"`: backdrop, rules/hairlines, header strap, chyron frame, ticker rail, decorative `svg` scaffolding. These fill the canvas without spoiling the story.
+  - **Never** mount readable **text cards, bullets, diagram layers, or takeaways** at `0s` in a faded state — that is the PowerPoint-slide anti-pattern (see `agent/motion-recipes` §1). Mount them on `@word:` anchors with `animationIn`, or pre-seed only the Hero Title's position with `animations[]` `"from"`.
+  - Use `@word:` to trigger **focal activations** (counter rolls, callout badges, code step morphs) on nodes that are already on screen, and node-level `triggerBy` to mount new content.
 - **Long-Animation Rule**: If a typing block or chart animation outlasts the narrator, hold the scene with `duration: "until:animNode@end + 0.4s"` so the cut doesn't chop the visual.
 
 ## 3. Audio Mix Levels by Genre

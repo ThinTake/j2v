@@ -18,8 +18,7 @@ Use `animations: [...]` to choreograph focus shifts, spotlight ignitions, row hi
     "duration": "0.6s",
     "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
     "properties": {
-      "opacity": {"from": 0.28, "to": 1.0},
-      "transform": {"from": "scale(0.95) translateY(16px)", "to": "scale(1.02) translateY(0px)"},
+      "transform": {"from": "translate(420px, 280px) scale(1.38)", "to": "translate(0px, 0px) scale(1.0)"},
       "backgroundColor": {"from": "#111a2e", "to": "#162642"},
       "borderColor": {"from": "#23304a", "to": "#38bdf8"},
       "boxShadow": {"from": "0 0px 0px rgba(56,189,248,0)", "to": "0 24px 56px rgba(56,189,248,0.24)"}
@@ -30,14 +29,15 @@ Use `animations: [...]` to choreograph focus shifts, spotlight ignitions, row hi
     "duration": "0.5s",
     "easing": "easeOutCubic",
     "properties": {
-      "transform": {"from": "scale(1.02) translateY(0px)", "to": "scale(1.0) translateY(0px)"}
+      "opacity": {"from": 1.0, "to": 0.45},
+      "transform": {"from": "scale(1.0)", "to": "scale(0.96)"}
     }
   }
 ]
 ```
 
 - **Triggering**: `triggerBy` accepts any relative or word expression (`"vo@word:skia"`, `"vo@word:skia~end + 0.2s"`, `["step1@end", "vo@word:next"]`). Omitting both `triggerBy` and `trigger` chains the keyframe immediately after the previous keyframe in the array.
-- **Pre-Trigger Seeding**: On the first keyframe for a property, providing `"from"` seeds the node's initial state at `t = 0s` before `triggerBy` fires.
+- **Pre-Trigger Seeding**: On the first keyframe for a property, providing `"from"` seeds the node's initial state at `t = 0s` before `triggerBy` fires. Use seeding for **Hero dock moves** (`transform: "translate(420px,280px) scale(1.38)" → "translate(0,0) scale(1.0)"`) and **camera pull-backs** (`zoom: 1.35 → 1.0`) — NEVER to pre-mount unread text cards at `opacity: 0.28` (spoiler anti-pattern; see `agent/motion-recipes` §1). Dimming (`1.0 → 0.45`) is only for receding already-read cards. `j2v validate` warns on any node on screen at scene start whose later-triggered `opacity.from < 0.6`.
 - **Animatable Targets**:
   - **CSS Style**: `opacity`, `transform` (`translateX/Y`, `scale`, `rotate`), `backgroundColor`, `borderColor`, `color`, `boxShadow`, `width`, `height`, `borderRadius`, `filter`, `backdropFilter`, `zIndex`. (Colors interpolate in perceptual **Oklab** space).
   - **Camera Attrs**: `zoom`, `panX`, `panY`, `rotation`, `pitch`, `yaw`, `dolly`, `fov`, `vignette`, `blur`.

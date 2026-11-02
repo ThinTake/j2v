@@ -1,132 +1,160 @@
-# Motion Recipes, Word-Synced Choreography & The 7 Motion Laws
+# Motion Recipes, Progressive Spatial Choreography & The 7 Motion Laws
 
-A J2V video is **NOT a static PowerPoint slide deck** with a voiceover track. Every scene must combine an **Attentive Visual Centerpiece** (`img`, multi-layer `svg`, `chart`, `compare`, `math`, or `rich-code`) with **Word-Synced Keyframe Choreography (`animations: [...]`)** triggered on `@word:` anchors.
-
----
-
-## 1. Visual Centerpiece Choreography (Animating Photos, SVGs, Sliders & Charts on `@word:`)
-
-1. **Documentary Photo Ken Burns + Spotlight `callout` (`news-brief`, `explainer`, `vertical-short`)**:
-   - Wrap `img` in `camera` with a smooth push-in (`zoom: 1.0 → 1.08`, `panX: "0px" → "-20px"`), and trigger `callout` pins (`triggerBy: "voice@word:..."`) to point out exact locations or details on the photograph!
-2. **Animated `compare` Split Wipe (`explainer`, `promo-launch`, `business-data`)**:
-   - Sweep the divider across two visual states (`[before, after]`) on the exact spoken pivot word:
-   ```json
-   {
-     "tag": "compare",
-     "id": "visual-wipe",
-     "start": "0s",
-     "duration": "until:voice@end + 0.5s",
-     "style": {"width": "100%", "height": "580px", "borderRadius": "16px", "overflow": "hidden"},
-     "attrs": {"position": 0.18, "direction": "horizontal", "beforeLabel": "COAL BASELINE", "afterLabel": "MOLTEN SALT STORAGE", "dividerColor": "#D94E28", "dividerWidth": 4},
-     "animations": [
-       {
-         "triggerBy": "voice@word:storage",
-         "duration": "1.2s",
-         "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
-         "properties": {
-           "attrs.position": {"from": 0.18, "to": 0.82}
-         }
-       }
-     ],
-     "children": [
-       {"tag": "svg", "content": "<svg viewBox='0 0 800 500'>...</svg>", "style": {"width": "100%", "height": "100%"}},
-       {"tag": "svg", "content": "<svg viewBox='0 0 800 500'>...</svg>", "style": {"width": "100%", "height": "100%"}}
-     ]
-   }
-   ```
-3. **Progressive Multi-Layer `svg` Ignition (`explainer`, `stem-lecture`, `news-brief`)**:
-   - Stack 2–3 `svg` layers with matching `viewBox` inside a `position: "relative"` stage. Keep Layer 1 (base map/axes/outline) at `opacity: 1.0` from `0s`, and ignite Layer 2 (active vectors, heat paths, locator rings) from `opacity: 0.15 → 1.0` via `animations[]` on `voice@word:<concept>`.
+A J2V video is **NOT a static PowerPoint slide deck** where all boxes sit on screen at `t = 0s` waiting to be brightened. Every scene must evolve through **3 to 4 distinct spatial compositions** driven by spoken `@word:` anchors, combining **Center-to-Corner Hero Docking**, **Incremental Node Mounting (`animationIn`)**, **Stage-Slot Replacement (`animationOut` → `animationIn`)**, and **Continuous Camera / Rhai Micro-Motion**.
 
 ---
 
-## 2. The Dormant-to-Spotlight Pattern (Zero Empty Holes + High-Impact Word Sync)
+## 1. BANNED: The "Faded PowerPoint Slide" Anti-Pattern
 
-Instead of leaving half the canvas empty OR showing everything static at `t=0`, mount secondary/upcoming cards, steps, or table rows at scene start in a **dormant, receded state** (`opacity: 0.28`, `transform: "scale(0.95)"`) and **ignite** them on the exact spoken word using `animations: [...]` while dimming the previous element:
+- **NEVER mount upcoming cards, steps, or takeaways at `t = 0s` in a faded state (`opacity: 0.28`)!**
+  If a viewer can read all 4 cards at `t = 0s`, their brain processes the entire scene in 1.5 seconds and tunes out for the remaining 12 seconds of voiceover.
+- **When `opacity` dimming IS allowed**: You may only dim a card **after** it has already entered and been spoken about (`opacity: 1.0 → 0.42`, `scale(1.0) → scale(0.96)`) to push it into the background while a newly mounted card takes the spotlight.
+- **Mechanically enforced**: `j2v validate` emits a warning on any node that is on screen at the scene start with a later-triggered opacity keyframe `from < 0.6` (`/scenes/<n>/nodes/<i>/animations/<j>/properties/opacity/from`). Treat it as a hard failure — clear every warning before rendering.
+
+---
+
+## 2. The 5 Progressive Spatial Choreography Patterns (Use in Every Scene!)
+
+### Pattern 1: Center-Stage Hero Anchor → Dock & Expand (Eliminates Empty Screens at `t = 0s`!)
+
+Instead of showing an empty half-screen at `t = 0s` OR cluttering Frame 0 with every card, open the scene with **only the Kicker + Hero Title + Lead** positioned in its final top-left coordinates (`left: "104px", top: "64px"`), but seeded at the **center of the 1920×1080 stage at `1.38×` scale** using `animations[]` `"from"`. When the narrator speaks the first pivot word, smoothly glide the title into its top-left corner while the Visual Centerpiece slides in!
+
+> **Do NOT put `animationIn` on the hero anchor.** Every `animationIn` preset starts at `opacity: 0` (and most start at `scale: 0`), so an `animationIn` on a node mounted at `0s` renders an **empty Frame 0** — the exact defect this pattern exists to prevent. The hero is fully composed at `t = 0s` because of the pre-trigger `"from"` seeding; it needs no entrance animation. Use `animationIn` only on nodes that mount later.
 
 ```json
 {
   "tag": "div",
-  "id": "step-card-2",
+  "id": "hero-title-anchor",
   "start": "0s",
   "duration": "until:voice1@end + 0.5s",
   "style": {
-    "backgroundColor": "${surface}", "borderRadius": "16px", "padding": "36px",
-    "borderLeft": "6px solid ${accent}"
+    "position": "absolute",
+    "left": "104px",
+    "top": "64px",
+    "width": "600px",
+    "display": "flex",
+    "flexDirection": "column",
+    "gap": "14px",
+    "transformOrigin": "top left"
   },
   "animations": [
     {
-      "triggerBy": "voice1@word:second",
-      "duration": "0.6s",
-      "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
-      "properties": {
-        "opacity": {"from": 0.28, "to": 1.0},
-        "transform": {"from": "scale(0.95) translateY(14px)", "to": "scale(1.02) translateY(0px)"}
-      }
-    }
-  ]
-}
-```
-
-> **How `animations[]` seeding works**: When the first keyframe on a property specifies `"from": 0.28`, the engine automatically holds that property at `0.28` from `t = 0s` until `"triggerBy": "voice1@word:second"` fires, then interpolates smoothly to `"to": 1.0` in Oklab / matrix space!
-
----
-
-## 3. Word-Synced `camera` Focus Choreography
-
-Wrap your scene shell or visual stage inside `camera` and pan/zoom between active regions of the layout as the narrator speaks:
-
-```json
-{
-  "tag": "camera",
-  "id": "scene-cam",
-  "start": "0s",
-  "duration": "until:voice1@end + 0.5s",
-  "attrs": {"zoom": 1.0, "panX": "0px", "panY": "0px"},
-  "animations": [
-    {
-      "triggerBy": "voice1@word:first",
-      "duration": "0.8s",
-      "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
-      "properties": {
-        "zoom": {"from": 1.0, "to": 1.06},
-        "panX": {"from": "0px", "to": "80px"},
-        "panY": {"from": "0px", "to": "-16px"}
-      }
-    },
-    {
-      "triggerBy": "voice1@word:overall",
+      "triggerBy": "voice1@word:partial",
       "duration": "0.75s",
       "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
       "properties": {
-        "zoom": {"from": 1.06, "to": 1.0},
-        "panX": {"from": "80px", "to": "0px"},
-        "panY": {"from": "-16px", "to": "0px"}
+        "transform": {
+          "from": "translate(420px, 280px) scale(1.38)",
+          "to": "translate(0px, 0px) scale(1.0)"
+        }
       }
     }
+  ],
+  "children": [
+    {"tag": "p", "style": {"fontSize": "16px", "fontWeight": 800, "letterSpacing": "2px", "color": "#FAB387"}, "content": "SHIPS NOVEMBER 19 · FEATURE #01"},
+    {"tag": "h1", "style": {"fontSize": "68px", "fontWeight": 800, "lineHeight": 1.0, "letterSpacing": "-2px", "color": "#CDD6F4"}, "content": "Partial Function Application"},
+    {"tag": "p", "style": {"fontSize": "26px", "lineHeight": 1.4, "color": "#A6ADC8"}, "content": "Prefill arguments with ? or ... and get back a typed Closure."}
   ]
 }
 ```
 
+> **Tuning the seeding translate**: the `"from"` offset is what carries the group from its docked position to the visual centre, so it depends on the group's width/height. For a `600px`-wide group docked at `left: 104px` on a `1920×1080` stage, `translate(420px, 280px)` lands it roughly mid-stage; shrink the X offset for wider groups and grow it for narrower ones. Always keep `transformOrigin: "top left"` so the dock transform resolves into the corner instead of drifting.
+
+
+### Pattern 2: Incremental Word-Synced Node Mounting (`triggerBy: "vo@word:..."` + `animationIn`)
+
+Supporting cards, diagram layers, and terminal windows must **not** exist on screen before the narrator introduces them. Mount each node at its spoken keyword with an energetic `animationIn` preset (`popIn`, `slideInRight`, `fadeInUp` with `distance: 48`):
+
+```json
+{
+  "tag": "div",
+  "id": "step-card-1",
+  "triggerBy": "voice1@word:question",
+  "duration": "until:voice1@end + 0.5s",
+  "animationIn": {
+    "preset": "popIn",
+    "duration": "0.5s"
+  },
+  "animations": [
+    {
+      "triggerBy": "voice1@word:pipe",
+      "duration": "0.45s",
+      "easing": "easeOutCubic",
+      "properties": {
+        "opacity": {"from": 1.0, "to": 0.48},
+        "transform": {"from": "scale(1.0)", "to": "scale(0.96)"}
+      }
+    }
+  ],
+  "style": {
+    "position": "absolute", "left": "104px", "top": "420px", "width": "600px",
+    "boxSizing": "border-box", "backgroundColor": "#1E1E2E", "borderRadius": "14px",
+    "padding": "22px 26px", "borderLeft": "6px solid #FAB387"
+  }
+}
+```
+
+> **Syntax Guardrail (`triggerBy` vs `start` / `trigger`)**:
+> - On a **Node**: Use `"triggerBy": "vo1@word:question"` or `"duration": "until:vo1@end + 0.5s"` **only** when referencing a node ID. For raw numeric timestamps on a node, use `"start": "2.0s"` and `"end": "8.0s"` (never `"triggerBy": "2.0s"` or `"duration": "until:8s"`).
+> - Inside **`animations[]`**: Use `"triggerBy": "vo1@word:question"` for node/word anchors, or `"trigger": "2.0s"` for numeric time offsets.
+
+### Pattern 3: Stage-Slot Replacement (`animationOut` → Next Node `animationIn`)
+
+When a scene covers 2–3 sequential examples or steps, do **not** cram 3 tiny cards into a column. Dedicate one generous focal slot (`left: "104px", top: "440px", width: "600px", height: "320px"`) and cycle cards through it:
+- **Card A**: `"triggerBy": "vo1@word:first"`, `"duration": "until:card-b@start"`, `"animationIn": {"preset": "popIn", "duration": "0.5s"}`, `"animationOut": {"preset": "slideOutUp", "duration": "0.35s", "distance": 40}`
+- **Card B**: `"id": "card-b"`, `"triggerBy": "vo1@word:second"`, `"duration": "until:vo1@end + 0.5s"`, `"animationIn": {"preset": "popIn", "duration": "0.5s"}`
+
+Both cards must share the **identical** `position: "absolute"`, `left`, `top`, `width`, `height` so the swap reads as one slot changing content. Because the outgoing card ends exactly at `card-b@start`, its `animationOut` and the next card's `animationIn` overlap into a single crossfade instead of a black gap. If a scene needs three items, add `Card C` with `"triggerBy": "vo1@word:third"` and give Card B `"duration": "until:card-c@start"`.
+
+### Pattern 4: Camera Macro-to-Wide Pull-Back & Focus Travel (`<camera>`)
+
+Wrap your scene stage in `<camera>` to create cinematic lens movement across beats:
+- **Macro Opening → Wide Reveal**: Seed `<camera>` zoomed in on the opening hero element (`"attrs.zoom": {"from": 1.35, "to": 1.0}`, `"attrs.panX": {"from": "240px", "to": "0px"}` on `triggerBy: "vo@word:..."`).
+- **Focal Push-In**: When a `<terminal>` or `<chart>` outlier activates late in the scene, pan and zoom `<camera>` (`1.0 → 1.12`) toward that quadrant.
+
+### Pattern 5: Continuous Frame Alive-ness (`={{ }}` Rhai Micro-Motion)
+
+Never let a landed visual centerpiece sit 100% frozen like a static screenshot. Add a paint-only Rhai expression on the centerpiece container or floating badge so the frame breathes continuously:
+
+```json
+"style": {
+  "transform": "={{ `translateY(${round(sin(t * 2.4) * 5.0, 2)}px)` }}"
+}
+```
+
+> Paint-only micro-motion (`transform`, `opacity`) never invalidates the Taffy layout cache. Never animate `width`, `height`, `top`, `left`, or `fontSize` per-frame.
+
 ---
 
-## 4. Mandatory Kinetic Verbs (Minimum 3 `@word:` Motion Beats Per Scene)
+## 3. The 7 Invariant Motion Laws
 
-| Spoken Content | Banned Static Slide Pattern | Required J2V Kinetic Verb |
-| :--- | :--- | :--- |
-| **A Real-World Event / Place** | Plain text box describing a city/event | Real `img` photo with `camera` Ken Burns zoom (`1.0 → 1.08`) OR multi-layer `svg` locator map with pulsing target ring + `callout` pin on `@word:<location>` |
-| **A Physical / System Mechanism** | 3 plain text cards in a row | Rich 12+ element `svg` schematic where active pathways/vectors ignite on `@word:` + `callout` leader lines pointing to exact components |
-| **A Before / After Transformation** | Two static text columns | `compare` split slider tweening `attrs.position` from `0.15 → 0.85` on `vo@word:<pivot>`, or Dormant-to-Spotlight `animations[]` ignition |
-| **A Metric or Number** | Static 'p' ("93.4%") | `counter` rolling `from: 0, to: 93.4` (`attrs.duration: "1.2s"`, node `duration: "until:vo@end + 0.5s"`) + `chart` or `progress` bar |
-| **A Mathematical Law** | Plain text equation in a card | Plotted `svg` geometric curve/vector stage + native `math` derivation steps igniting sequentially on `@word:` |
+1. **Progressive Spatial Evolution**: Every scene must pass through at least **3 visibly distinct spatial layouts** (`@15%` Hero Focus → `@50%` Split Stage + First Reveal → `@85%` Full Stage / Slot Swap).
+2. **Zero `t = 0s` Faded Spoilers**: Never pre-mount unread text cards at low opacity at `t = 0s`. Mount nodes when spoken!
+3. **Frame 0 Must Be Composed & Singular**: Frame 0 must feature one bold, high-contrast focal point (the centered Hero Title or full-bleed Visual Hook) — never a blank black frame, and never a cluttered 6-card grid.
+4. **Spatial Absolute Anchoring for Multi-Beat Scenes**: Use `position: "absolute"` coordinates inside a `position: "relative"` stage when mounting nodes incrementally so existing elements never jump due to Flexbox reflow.
+5. **Pair Entrance + Post-Landing Life**: Combine `animationIn` (`popIn`, `slideInRight`, `fadeInUp`) with `codeSteps` morphing, `compare` wipes, `counter` rolls, or `={{ sin(t) }}` micro-float.
+6. **Recede Only What Was Already Read**: Dimming (`opacity: 1.0 → 0.45`) is strictly for pushing *completed* steps into the background when a new step mounts.
+7. **0.5s Transition Handles**: Hold scenes `until:voice@end + 0.5s` so transitions never clip the final spoken word.
 
 ---
 
-## 5. The 7 Invariant Motion Laws
+## 4. Scene Choreography Checklist (run before writing JSON, and again at QA)
 
-1. **Every Spoken Beat Drives a Visual Verb**: Distribute 3–4 `@word:` triggers across the sentence (early ~20%, middle ~50%, payoff ~75%).
-2. **Move Only What Is Actively Referenced**: Hold landed text dead still while the viewer reads it.
-3. **Frame 0 Must Be Composed**: The scene backdrop, header, and initial visual stage must be present at `t = 0s` (never open on a blank black frame).
-4. **Overlap, Don't Queue**: Stagger sibling entrances by **`60ms – 100ms`**.
-5. **One Idea Per Move**: Combine at most two unified properties (`translateY + opacity` or `scale + opacity`).
-6. **No Spring Overshoot on Numbers**: Never apply spring bounce to `'counter'`, `'text'`, or `opacity`.
-7. **0.5s Transition Handles**: Always hold scenes `until:voice@end + 0.5s` so transitions never clip the punchline.
+For every scene, write this 4-line beat plan in words first, then encode it:
+
+```
+FRAME 0        : <the one centred Hero Title / Visual Hook that owns the frame>   (no animationIn!)
+@~20% voice    : <hero docks to table-left | right stage doors open>              trigger: vo@word:<w1>
+@~50% voice    : <first card / chart / code window mounts>                        trigger: vo@word:<w2>
+@~85% voice    : <second card mounts, or slot swaps card A -> card B>             trigger: vo@word:<w3>
+POST-LANDING   : <slow camera drift / ={{ sin(t) }} float on the centrepiece>
+```
+
+Self-checks:
+
+- [ ] Strip frames at `@15%`, `@50%`, `@85%` show **three different node counts/positions** — not the same layout at three brightnesses.
+- [ ] Frame 0 shows text at **full contrast** (never `opacity < 0.6`, never an `animationIn` on the hero).
+- [ ] No node that the narrator has not reached yet is legible on screen.
+- [ ] Every incremental mount is `position: "absolute"` inside a `position: "relative"` stage (no Flexbox reflow jumps).
+- [ ] At least one visual keeps moving after it lands (camera drift, `={{ }}` float, `codeSteps`, `counter`, `compare`).
+- [ ] `j2v validate` reports **0 errors, 0 warnings** (faded-spoiler lint included).

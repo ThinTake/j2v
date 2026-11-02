@@ -1,3 +1,4 @@
+pub mod choreography;
 pub mod fuzzy;
 pub mod issue;
 pub mod nodes;

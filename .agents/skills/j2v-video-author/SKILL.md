@@ -8,15 +8,14 @@ description: Author broadcast-quality videos with the J2V JSON-to-Video engine. 
 Describe the video as JSON (scenes, nodes, styles — like HTML/CSS) and J2V renders broadcast MP4 via native Rust + Google Skia. Narration drives the clock: anchor visuals to speech with relative time expressions, never hardcoded timestamps.
 
 > Single-source docs: every guide lives inside the `j2v` binary and is served by
-> docs tools. **Prefer the tools over guessing.**
-> - **Single-Call Discovery**: Use `get_project_schema` (or CLI `j2v schema`) to inspect the complete project structure, all 54 node tags with key attribute schemas, animation/transition presets, easings, and timeline grammar in a single call. You can filter by section using `section: 'nodes' | 'animations' | 'timeline' | 'styles' | 'project'`.
-> - **Targeted Docs / Search**: If MCP tools are available, use `get_project_schema` / `search_docs` / `get_doc` / `list_nodes` / `get_node` / `search_styles`.
-> Otherwise use the CLI: `j2v schema …`, `j2v docs search …`, `j2v docs show …`, `j2v nodes …`,
+> docs tools. **Prefer the tools over guessing.** If MCP tools are available, use
+> `search_docs` / `get_doc` / `list_nodes` / `get_node` / `search_styles`.
+> Otherwise use the CLI: `j2v docs search …`, `j2v docs show …`, `j2v nodes …`,
 > `j2v styles …`. Run `j2v docs list --audience agent` for the full catalog.
 
 ## Tool Access (MCP first, CLI fallback)
 
-- If MCP tools are available (`get_project_schema`, `validate_project`, `capture_frame`, `search_docs`, `get_doc`, …), prefer them — no shell needed.
+- If MCP tools are available (`validate_project`, `capture_frame`, `search_docs`, `get_doc`, …), prefer them — no shell needed.
 - Otherwise use the `j2v` CLI. Resolve it in this order: `J2V_BIN` env var if set → `j2v` on `PATH` → `./j2v` / `./j2v.exe` next to the project. Never hardcode install paths.
 - PowerShell: `PATH` commands run directly (`j2v validate …`); env-var paths need `&` (`& $env:J2V_BIN validate …`).
 - Put all scratch outputs and downloaded assets in `.j2v/` (create `.j2v/assets` if missing).
@@ -39,17 +38,18 @@ Describe the video as JSON (scenes, nodes, styles — like HTML/CSS) and J2V ren
      - **Real-World / News / History / Geography / Public Figures (`news-brief`, factual explainers/recaps)**: **NEVER use AI-generated images.** When web/fetch/shell tools are available, download real public-domain / Wikimedia Commons / Wikipedia REST API (`https://en.wikipedia.org/api/rest_v1/page/summary/<Topic>`) photos into `.j2v/assets/`, verify file size `>5KB`, frame with 'img' (`objectFit: "cover"`) + 'camera' Ken Burns slow push-in (`zoom: 1.0 → 1.08`), and display a mandatory `PHOTO / SOURCE:` credit. When offline or no real photo exists for a metric beat, use a custom 'svg' locator map, 'chart', or official document pull-quote — never fabricated imagery.
      - **Conceptual / Product / Creative Topics**: Use image generation or search tools only if available (saving to `.j2v/assets/`), or craft multi-layered inline 'svg' illustrations (cross-sections, schematics, vector metaphors) + 'callout' pins + 'compare' sliders.
    - **68%–82% Screen Occupancy & Zero Neon/Grid Clichés**: Fill 68–82% of the safe frame. **NEVER** use blue/purple neon glows or full-screen `pattern:grid` / `pattern:blueprint` across videos.
-4. **Speech-First Timing & Word-Synced Motion Choreography (No Static Slides!).** Read `get_doc agent/story-and-pacing` + `get_doc agent/motion-recipes`. Write narration first — one 'narrator' per idea (1–3 natural sentences; never split sentences across narrator nodes).
-   - **Minimum 3 `@word:` Motion Beats Per Scene**: Choreograph at least 3 word-synced events across ~20%, ~50%, and ~75% of the narration.
-   - **Dormant-to-Spotlight Pattern (`animations[]` + `@word:`)**: Mount secondary cards, diagram nodes, or table rows at `0s` in a dormant state (`opacity: 0.28, transform: "scale(0.95)"`) via `animations[]` `"from"`, then ignite them on the spoken pivot word (`"triggerBy": "vo@word:..."`, `opacity: 0.28 → 1.0`, `transform: "scale(1.02)"`) while dimming prior elements (`1.0 → 0.45`).
-   - **Kinetic Visual Verbs**: Drive 'camera' pan/zoom (`1.0 → 1.08`), 'compare' slider wipes (`attrs.position: 0.15 → 0.85`), 'callout' target pins, 'counter' rolls (`attrs.duration: "1.2s"`), 'progress' fills, 'rich-code' (`typing: true`), and 'terminal' execution directly from `vo@word:<token>`.
+4. **Speech-First Timing & Progressive Spatial Choreography (No Static Slides!).** Read `get_doc agent/story-and-pacing` + `get_doc agent/motion-recipes`. Write narration first — one 'narrator' per idea (1–3 natural sentences; never split sentences across narrator nodes).
+   - **Minimum 3 `@word:` Spatial Beats Per Scene**: Every scene must pass through 3 distinct spatial layouts (`@15%` Hero Focus → `@50%` Split Stage + First Reveal → `@85%` Full Stage / Slot Swap).
+   - **Center-Stage Hero Anchor → Dock & Expand**: Open at `0s` with ONLY the Hero Title group seeded large and centered (`animations[]` `"from": "translate(420px, 280px) scale(1.38)"`, `transformOrigin: "top left"`, and **no `animationIn` on the hero** — entrance presets start at `opacity: 0` and would blank Frame 0). On the first pivot word (`"triggerBy": "vo@word:..."`), dock it to its top-left slot (`"to": "translate(0px, 0px) scale(1.0)"`) while the Visual Centerpiece enters (`slideInRight` / `scaleIn`).
+   - **Incremental Mounting, Never Faded Spoilers**: Mount supporting cards/diagram layers/terminals at their spoken keyword (`"triggerBy": "vo@word:<token>"` + `animationIn: {"preset": "popIn"}` / `fadeInUp` / `slideInRight`). **NEVER** mount unread cards at `0s` with `opacity: 0.28` — dimming (`1.0 → 0.45`) is only for receding already-read cards. Use absolute `left`/`top` inside a `position: "relative"` stage so incremental mounts never trigger flex reflow jumps; or cycle 2–3 steps through one focal slot (`animationOut: slideOutUp` → next `animationIn`).
+   - **Kinetic Visual Verbs + Continuous Life**: Drive 'camera' macro-to-wide pull-backs (`zoom: 1.35 → 1.0` on Beat 1, push `1.0 → 1.12` on late outliers), 'compare' slider wipes (`attrs.position: 0.15 → 0.85`), 'callout' target pins, 'counter' rolls (`attrs.duration: "1.2s"`), 'progress' fills, 'rich-code' (`typing: true`), and 'terminal' execution directly from `vo@word:<token>`. Keep landed centerpieces alive with paint-only `={{ sin(t) }}` micro-float and voice-reactive `audio.rms` pulses.
    - **Anchor Closing CTA Early**: Trigger final takeaway/CTA bars by `voice@start + 0.4s` (hold ≥3.0s).
 5. **Genre-Authentic Layout & Bulletproof CSS.** Read `get_doc agent/css-styles` + `get_node containers`.
    - Wrap every scene in a full-viewport container (`width: "100%", height: "100%", boxSizing: "border-box", padding: "72px 112px"` on 16:9 or `"180px 64px 340px 64px"` on 9:16).
    - Rotate framings across scenes (`40/60 Visual Stage` → `Full-Bleed Media + Chyron` → `3-Tier Data/Diagram Command Center` → `Color-Chapter Payoff`).
 6. **Motion Laws & Audio Mix.** Read `get_doc agent/motion-recipes`.
-   - Frame 0 composed (no black opening frame). Entrances `cubic-bezier(0.16,1,0.3,1)` (`0.55s`), exits `0.3s` `easeIn`, stagger `60–100ms`. Leave `~0.5s` handles for scene transitions.
-7. **Settled-State Visual Audit Gate (Mandatory).** Read `get_doc agent/review-and-qa`. Run `validate` (0 errors, 0 warnings) → `strip` → `frame` at **settled timestamps** (`scene_id@75%` or `vo@word:target~end + 0.6s`) → inspect the PNGs visually to verify genre authenticity, non-text visual centerpiece, and zero text overlap → `render`.
+   - Frame 0 composed (no black opening frame): the hero/hook is fully opaque at `0s` (no `animationIn` on the first node). Entrances `cubic-bezier(0.16,1,0.3,1)` (`0.55s`), exits `0.3s` `easeIn`, stagger `60–100ms`. Leave `~0.5s` handles for scene transitions.
+7. **Settled-State Visual Audit Gate (Mandatory).** Read `get_doc agent/review-and-qa`. Run `validate` (0 errors, 0 warnings) → `strip` → `frame` at **settled timestamps** (`scene_id@75%` or `vo@word:target~end + 0.6s`) → inspect the PNGs visually to verify genre authenticity, non-text visual centerpiece, **progressive spatial evolution across `@15%`/`@50%`/`@85%`**, and zero text overlap → `render`.
 
 ## Hard Contract Rules & Engine Invariants
 
@@ -60,7 +60,7 @@ Describe the video as JSON (scenes, nodes, styles — like HTML/CSS) and J2V ren
 - **Typography floors**: Hero `68–96px` (≤2 lines, ≤36 chars @1080p / ≤24 chars @9:16, `letterSpacing: "-2px"`), section head `48–60px`, body `≥28px`, card/table cells `22–26px`, code/terminal `20–24px` (`tabular-nums` on all counters/numbers). Max 3 font sizes per scene.
 - **Node lifecycle traps**:
   - Pin every scripted 'terminal' with `"duration": "until:voice@end"` (otherwise it auto-unmounts when typing finishes).
-  - On 'counter' and 'progress', put the roll time in `"attrs": {"from": 0, "to": 159, "duration": "1.2s"}` and keep node-level `"duration": "until:voice@end + 0.5s"` (putting `"duration": "1.2s"` on the node unmounts it after 1.2s!). Never put a late `@word:` `triggerBy` on an inner 'counter' inside an already-mounted dock card (leaves the card half-empty); instead animate the dock card wrapper with `animations[]` (`opacity: 0.38 → 1.0`).
+  - On 'counter' and 'progress', put the roll time in `"attrs": {"from": 0, "to": 159, "duration": "1.2s"}` and keep node-level `"duration": "until:voice@end + 0.5s"` (putting `"duration": "1.2s"` on the node unmounts it after 1.2s!). Mount the dock card wrapper itself at its spoken keyword (`"triggerBy": "vo@word:..."` + `animationIn: {"preset": "popIn"}`) so the card never sits half-empty.
   - Place 'cursor' and 'callout' at `scene.nodes[]` root (never nested inside a child card!). 'callout' `x, y, labelX, labelY` are always in global `1920x1080` screen pixels — keep `y >= 350` and `labelY >= 290` so bubbles never collide with top scene headers.
   - Inside inline 'svg' `content` strings, write literal `#hex` colors (`${var}` does not expand inside SVG markup) and `stroke-width >= 3`.
   - With `${var}` border colors, use longhands (`borderWidth`, `borderStyle`, `borderColor`), never `"border": "2px solid ${border}"`.

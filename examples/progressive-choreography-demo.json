@@ -1,0 +1,384 @@
+{
+ "version": "1.0",
+ "meta": {
+  "title": "Progressive Spatial Choreography Demo",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "background": "#11111B"
+ },
+ "tts": {
+  "align": {
+   "mode": "auto",
+   "provider": "auto",
+   "endpoint": "http://127.0.0.1:7799/align",
+   "modelId": "mms-300m-1130-forced-aligner-ONNX",
+   "timeoutSecs": 60
+  }
+ },
+ "scenes": [
+  {
+   "id": "progressive-stage",
+   "background": "#11111B",
+   "nodes": [
+    {
+     "tag": "narrator",
+     "id": "vo",
+     "start": "0.4s",
+     "attrs": {
+      "text": "Scroll-linked motion used to be fragile and hard to reason about. Now a single spring drives every card into place. Watch the pipeline rebuild itself in real time.",
+      "lang": "en",
+      "voice": "M1",
+      "pace": 1.0
+     }
+    },
+    {
+     "tag": "camera",
+     "id": "scene-camera",
+     "start": "0s",
+     "duration": "until:vo@end + 0.5s",
+     "attrs": {
+      "zoom": 1.0,
+      "panX": "0px",
+      "panY": "0px"
+     },
+     "animations": [
+      {
+       "triggerBy": "vo@word:pipeline",
+       "duration": "2.4s",
+       "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
+       "properties": {
+        "zoom": {
+         "from": 1.0,
+         "to": 1.045
+        },
+        "panX": {
+         "from": "0px",
+         "to": "-18px"
+        }
+       }
+      }
+     ],
+     "children": [
+      {
+       "tag": "div",
+       "id": "stage",
+       "style": {
+        "position": "relative",
+        "width": "100%",
+        "height": "100%",
+        "boxSizing": "border-box",
+        "overflow": "hidden"
+       },
+       "children": [
+        {
+         "tag": "div",
+         "id": "hero-title-anchor",
+         "start": "0s",
+         "duration": "until:vo@end + 0.5s",
+         "style": {
+          "position": "absolute",
+          "left": "104px",
+          "top": "64px",
+          "width": "720px",
+          "display": "flex",
+          "flexDirection": "column",
+          "gap": "16px",
+          "transformOrigin": "top left"
+         },
+         "animations": [
+          {
+           "triggerBy": "vo@word:fragile",
+           "duration": "0.78s",
+           "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
+           "properties": {
+            "transform": {
+             "from": "translate(360px, 300px) scale(1.34)",
+             "to": "translate(0px, 0px) scale(1.0)"
+            }
+           }
+          }
+         ],
+         "children": [
+          {
+           "tag": "p",
+           "style": {
+            "fontSize": "16px",
+            "fontWeight": 800,
+            "letterSpacing": "2px",
+            "color": "#FAB387"
+           },
+           "content": "MOTION ARCHITECTURE"
+          },
+          {
+           "tag": "h1",
+           "style": {
+            "fontSize": "68px",
+            "fontWeight": 800,
+            "lineHeight": 1.0,
+            "letterSpacing": "-2px",
+            "color": "#CDD6F4"
+           },
+           "content": "Springs Replace Keyframes"
+          },
+          {
+           "tag": "p",
+           "style": {
+            "fontSize": "26px",
+            "lineHeight": 1.4,
+            "color": "#A6ADC8"
+           },
+           "content": "One physical model drives every entrance, dock, and recede."
+          }
+         ]
+        },
+        {
+         "tag": "div",
+         "id": "visual-centerpiece",
+         "triggerBy": "vo@word:fragile",
+         "duration": "until:vo@end + 0.5s",
+         "animationIn": {
+          "preset": "slideInRight",
+          "duration": "0.6s",
+          "distance": 84
+         },
+         "style": {
+          "position": "absolute",
+          "left": "876px",
+          "top": "64px",
+          "width": "940px",
+          "height": "600px",
+          "backgroundColor": "#1E1E2E",
+          "borderRadius": "18px",
+          "padding": "32px",
+          "boxSizing": "border-box",
+          "borderWidth": "2px",
+          "borderStyle": "solid",
+          "borderColor": "#313244",
+          "display": "flex",
+          "flexDirection": "column",
+          "justifyContent": "spaceBetween"
+         },
+         "children": [
+          {
+           "tag": "div",
+           "style": {
+            "display": "flex",
+            "flexDirection": "row",
+            "justifyContent": "spaceBetween",
+            "alignItems": "center",
+            "width": "100%"
+           },
+           "children": [
+            {
+             "tag": "p",
+             "style": {
+              "fontSize": "18px",
+              "fontWeight": 700,
+              "letterSpacing": "1.5px",
+              "color": "#A6ADC8"
+             },
+             "content": "FRAME COST PER ARCHITECTURE"
+            },
+            {
+             "tag": "div",
+             "attrs": {
+              "audioId": "vo"
+             },
+             "style": {
+              "backgroundColor": "#FAB387",
+              "color": "#11111B",
+              "padding": "8px 16px",
+              "borderRadius": "999px",
+              "fontSize": "16px",
+              "fontWeight": 800,
+              "letterSpacing": "1px",
+              "whiteSpace": "nowrap",
+              "flexShrink": 0,
+              "transform": "={{ `translateY(${round(sin(t * 2.4) * 5.0, 2)}px)` }}"
+             },
+             "content": "LIVE CAPTURE"
+            }
+           ]
+          },
+          {
+           "tag": "chart",
+           "style": {
+            "width": "100%",
+            "height": "440px",
+            "fontSize": "20px"
+           },
+           "attrs": {
+            "type": "bar",
+            "showValues": true,
+            "showLabels": true,
+            "showGrid": true,
+            "textColor": "#A6ADC8",
+            "valueColor": "#CDD6F4",
+            "gridColor": "rgba(205, 214, 244, 0.10)",
+            "radius": 8,
+            "gap": 40,
+            "data": [
+             {
+              "label": "J2V + Skia",
+              "value": 78,
+              "color": "#A6E3A1"
+             },
+             {
+              "label": "GPU Worker Pool",
+              "value": 54,
+              "color": "#FAB387"
+             },
+             {
+              "label": "Node + Chromium",
+              "value": 31,
+              "color": "#6C7086"
+             }
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "tag": "div",
+         "id": "step-card-1",
+         "triggerBy": "vo@word:spring",
+         "duration": "until:vo@end + 0.5s",
+         "animationIn": {
+          "preset": "popIn",
+          "duration": "0.5s"
+         },
+         "style": {
+          "position": "absolute",
+          "left": "104px",
+          "top": "470px",
+          "width": "720px",
+          "height": "170px",
+          "backgroundColor": "#181825",
+          "borderRadius": "14px",
+          "padding": "24px 28px",
+          "boxSizing": "border-box",
+          "borderLeft": "6px solid #A6E3A1",
+          "display": "flex",
+          "flexDirection": "column",
+          "justifyContent": "center",
+          "gap": "10px"
+         },
+         "children": [
+          {
+           "tag": "p",
+           "style": {
+            "fontSize": "16px",
+            "fontWeight": 800,
+            "letterSpacing": "2px",
+            "color": "#A6E3A1"
+           },
+           "content": "BEAT 02 \u00b7 PHYSICS"
+          },
+          {
+           "tag": "p",
+           "style": {
+            "fontSize": "26px",
+            "lineHeight": 1.35,
+            "color": "#CDD6F4"
+           },
+           "content": "Stiffness and damping replace hand-tuned bezier curves."
+          }
+         ]
+        },
+        {
+         "tag": "div",
+         "id": "step-card-2",
+         "triggerBy": "vo@word:pipeline",
+         "duration": "until:vo@end + 0.5s",
+         "animationIn": {
+          "preset": "fadeInUp",
+          "duration": "0.5s",
+          "distance": 48
+         },
+         "style": {
+          "position": "absolute",
+          "left": "104px",
+          "top": "668px",
+          "width": "720px",
+          "height": "170px",
+          "backgroundColor": "#181825",
+          "borderRadius": "14px",
+          "padding": "24px 28px",
+          "boxSizing": "border-box",
+          "borderLeft": "6px solid #FAB387",
+          "display": "flex",
+          "flexDirection": "column",
+          "justifyContent": "center",
+          "gap": "10px"
+         },
+         "children": [
+          {
+           "tag": "p",
+           "style": {
+            "fontSize": "16px",
+            "fontWeight": 800,
+            "letterSpacing": "2px",
+            "color": "#FAB387"
+           },
+           "content": "BEAT 03 \u00b7 PAYOFF"
+          },
+          {
+           "tag": "p",
+           "style": {
+            "fontSize": "26px",
+            "lineHeight": 1.35,
+            "color": "#CDD6F4"
+           },
+           "content": "The whole pipeline rebuilds without a single reflow jump."
+          }
+         ]
+        },
+        {
+         "tag": "div",
+         "id": "chrome-footer-rail",
+         "start": "0s",
+         "duration": "until:vo@end + 0.5s",
+         "style": {
+          "position": "absolute",
+          "left": "104px",
+          "top": "900px",
+          "width": "1712px",
+          "height": "96px",
+          "borderTop": "1px solid #313244",
+          "display": "flex",
+          "flexDirection": "row",
+          "justifyContent": "spaceBetween",
+          "alignItems": "center"
+         },
+         "children": [
+          {
+           "tag": "p",
+           "style": {
+            "fontSize": "18px",
+            "fontWeight": 700,
+            "letterSpacing": "2px",
+            "color": "#6C7086"
+           },
+           "content": "J2V \u00b7 PROGRESSIVE CHOREOGRAPHY REFERENCE"
+          },
+          {
+           "tag": "p",
+           "style": {
+            "fontSize": "18px",
+            "fontWeight": 700,
+            "letterSpacing": "1px",
+            "color": "#6C7086"
+           },
+           "content": "1920 \u00d7 1080 \u00b7 30 FPS"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

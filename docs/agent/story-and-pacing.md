@@ -34,22 +34,24 @@ Match narration pace (`attrs.pace`) and sentence length to the cognitive load of
 3. **Verbatim `@word:` Token Verification**:
    - Every `vo@word:<token>` reference **must exist verbatim** in that narrator's `attrs.text`. If you edit narration copy, immediately audit every `@word:` selector in that scene.
 
-## 4. The Skeleton-First vs. Word-Reveal Law (Eliminating Half-Empty Screens)
+## 4. The Progressive Stage Law (Eliminating Both Empty Holes AND Static Slide Spoilers)
 
-The #1 cause of broken, empty video frames is attaching the `triggerBy` of an **entire structural card or layout column** to a word spoken 5–8 seconds into a scene.
+Two opposite mistakes ruin video retention:
+1. **The Static Slide Spoiler Trap**: Mounting every card, bullet, and diagram at `t = 0s` (even at `opacity: 0.28`) turns the video into a PowerPoint slide. Viewers read ahead in 2 seconds and lose interest.
+2. **The Off-Center Hole Trap**: Mounting a small top-left title in a corner at `t = 0s` while leaving 75% of the screen blank for 6 seconds looks broken.
 
-1. **Mount Structural Containers at Scene Start (`0s` or `voice@start + 0.15s`)**:
-   - The scene shell, header, split-screen panes, comparison columns, and bottom telemetry dock must be present from the opening beat so the 1920×1080 canvas is visually balanced immediately.
-2. **Use `@word:` Anchors for Focal Activations**:
-   - Bind `vo@word:<keyword>` to:
-     - Rolling a `'counter'` or `'kpi'` value,
-     - Highlighting or popping a badge, callout, or table row,
-     - Advancing `codeSteps` or starting terminal command output,
-     - Revealing tightly grouped `[Connector Arrow + Step Card]` pairs in a flow diagram.
-3. **Never Leave Orphaned Flex Dividers**:
-   - In a step flow (`[Step 1] → [Step 2] → [Step 3]`), **never** leave the `→` arrow untimed while delaying `[Step 2]`. Either mount all 3 step boxes at `voice@start + 0.2s` and highlight each step on its spoken word, OR wrap `[→ + Step 2]` inside one flex wrapper that triggers together on `vo@word:second`.
-4. **Closing CTA & Takeaway Dwell Rule**:
-   - Never anchor a closing CTA banner or summary dock to the final word of the voiceover (which leaves it visible for <0.5s). Anchor closing CTAs no later than `voice@start + 0.4s` or the first sentence (`vo@word:<early_word>`) so the viewer has **≥ 3.0s** to read the CTA.
+### How to Solve Both: Center-Stage Anchor → Progressive Spatial Build
+
+1. **Open Big & Centered at `0s` (`0.0s – 2.5s`)**:
+   - At `t = 0s`, display **only** the Hero Title group (or the primary Visual Hook) scaled up and centered in the viewport via `animations[]` pre-trigger seeding (`"from": "translate(420px, 280px) scale(1.38)"`, `transformOrigin: "top left"`). The screen feels 100% intentional, bold, and cinematic with zero spoilers!
+   - **Give the hero no `animationIn`**: every entrance preset starts at `opacity: 0`, so animating the hero's entrance at `0s` produces a blank Frame 0. The seeded `"from"` is the entrance.
+   - Keep the hero inside a `position: "relative"` stage with `position: "absolute"` coordinates for every later node, so mounting Card 1 does not reflow the hero or the visual centerpiece.
+2. **Dock Title & Reveal Visual Centerpiece on Beat 1 (`~20%` of voiceover)**:
+   - On the first spoken pivot word (`"triggerBy": "vo@word:<pivot1>"`), animate the Hero Title to its top-left dock (`"to": "translate(0px, 0px) scale(1.0)"`) while the right-hand **Visual Centerpiece** (`rich-code`, `svg` schematic, `compare` slider, or `chart`) enters with `slideInRight` or `scaleIn`.
+3. **Mount Supporting Cards Incrementally on Beats 2 & 3 (`~50%` and `~75%` of voiceover)**:
+   - Mount Card 1 on `"triggerBy": "vo@word:<pivot2>"` (`animationIn: {"preset": "popIn"}`) and Card 2 / Terminal on `"triggerBy": "vo@word:<pivot3>"` (`animationIn: {"preset": "fadeInUp", "distance": 48}`), or swap Card 2 into Card 1's slot using `animationOut: {"preset": "slideOutUp"}`.
+4. **Anchor Closing Takeaway Early in the Final Scene**:
+   - In the closing scene, trigger the final CTA bar at least `3.0s` before `voice@end` so viewers have time to read and act on it.
 
 ## 5. The 5-Slot Micro-Beat Grammar
 

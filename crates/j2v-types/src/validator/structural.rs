@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 use serde_json::Value;
 
+use super::choreography::validate_scene_choreography;
 use super::issue::{ValidationError, ValidationReport, ValidationSeverity, ValidationSummary};
 use super::nodes::validate_node;
 use super::pointer::JsonPointer;
@@ -391,6 +392,9 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
 
         // Validate timeline references and timing
         validate_scene_timeline_and_refs(scene_val, &scene_ptr, s_idx, &mut issues);
+
+        // Progressive-choreography lints (faded spoilers pre-mounted at 0s)
+        validate_scene_choreography(scene_val, &scene_ptr, s_idx, scene_id, &mut issues);
     }
 
     // Validate overlay IDs uniqueness and check collisions with scene IDs

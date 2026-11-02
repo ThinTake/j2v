@@ -180,3 +180,52 @@ Distributes height across **Tier 1: Verdict Header (~16%)**, **Tier 2: Primary V
 ## Blueprint 4: High-Contrast Color-Chapter & Interactive Comparison Stage
 
 Use for act breaks, `compare` before/after wipes, or closing payoff scenes. Step the scene `background` to a bold contrasting chapter color (`#D94E28`, `#990F3D`, `#122620`, or `#111113`) with a full-width visual centerpiece + early-anchored takeaway bar.
+
+---
+
+## Blueprint 5: Progressive Spatial Stage (Absolute Anchoring for Multi-Beat Scenes)
+
+When a scene mounts cards incrementally on `@word:` beats, **never** use a `justifyContent: "spaceBetween"` flex column — Taffy snaps sibling positions on the single frame a new child mounts (1-frame layout jump). Use a `position: "relative"` stage with explicit absolute slots so each node enters without reflow:
+
+```json
+{
+  "tag": "div",
+  "id": "progressive-stage",
+  "style": {
+    "position": "relative", "width": "100%", "height": "100%",
+    "boxSizing": "border-box", "overflow": "hidden"
+  },
+  "children": [
+    {
+      "tag": "div", "id": "hero-title-anchor",
+      "start": "0s", "duration": "until:voice1@end + 0.5s",
+      "animations": [
+        {"triggerBy": "voice1@word:partial", "duration": "0.75s",
+         "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
+         "properties": {"transform": {"from": "translate(420px, 280px) scale(1.38)", "to": "translate(0px, 0px) scale(1.0)"}}}
+      ],
+      "style": {"position": "absolute", "left": "104px", "top": "64px", "width": "600px", "transformOrigin": "top left"}
+    },
+    {
+      "tag": "div", "id": "visual-centerpiece",
+      "triggerBy": "voice1@word:partial", "duration": "until:voice1@end + 0.5s",
+      "animationIn": {"preset": "slideInRight", "duration": "0.55s", "distance": 80},
+      "style": {"position": "absolute", "left": "760px", "top": "64px", "width": "1056px", "height": "640px"}
+    },
+    {
+      "tag": "div", "id": "step-card-1",
+      "triggerBy": "voice1@word:question", "duration": "until:voice1@end + 0.5s",
+      "animationIn": {"preset": "popIn", "duration": "0.5s"},
+      "style": {"position": "absolute", "left": "104px", "top": "440px", "width": "600px"}
+    },
+    {
+      "tag": "div", "id": "step-card-2",
+      "triggerBy": "voice1@word:pipe", "duration": "until:voice1@end + 0.5s",
+      "animationIn": {"preset": "fadeInUp", "duration": "0.5s", "distance": 48},
+      "style": {"position": "absolute", "left": "104px", "top": "700px", "width": "600px"}
+    }
+  ]
+}
+```
+
+Rules: hero at `0s` seeded center-scale → dock on Beat 1 (**no `animationIn` on the hero** — it would blank Frame 0); centerpiece + cards mount via `triggerBy: "vo@word:..."` + `animationIn` (never `start: "0s"` + `opacity: 0.28`); for 2–3 sequential examples reuse one focal slot with `animationOut: {"preset": "slideOutUp"}` → next `animationIn`. Keep landed centerpieces alive with paint-only `={{ sin(t) }}` float (never per-frame `width`/`top`). `j2v validate` warns on any faded node pre-mounted at `0s`, so treat a clean validate as the gate.
