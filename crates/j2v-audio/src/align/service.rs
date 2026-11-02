@@ -187,6 +187,10 @@ fn run_pipeline(
             "project uses word-level timing (@word:) but alignment mode is \"none\"".to_string(),
         ));
     }
+    if eff.mode == AlignMode::Estimate {
+        estimate_all_words(project, project.meta.fps.max(1), &mut report);
+        return Ok(report);
+    }
     if !eff.use_http || eff.endpoint.is_none() {
         return Err(AlignError::Provider {
             provider: "http".to_string(),
@@ -248,6 +252,99 @@ fn collect_narrators<'a>(node: &'a mut Node, out: &mut Vec<*mut Node>) {
     for child in node.children.iter_mut() {
         collect_narrators(child, out);
     }
+}
+
+/// Fills `words` for every narrator that has none yet by distributing the
+/// narrator's effective duration across transcript tokens (weighted by token
+/// length plus punctuation pauses). Used by [`AlignMode::Estimate`] so `@word:`
+/// refs resolve deterministically with no TTS audio, aligner service, or cache.
+fn estimate_all_words(project: &mut Project, fps: u32, report: &mut AlignReport) {
+    let mut nodes: Vec<*mut Node> = Vec::new();
+    for scene in project.scenes.iter_mut() {
+        for node in scene.nodes.iter_mut() {
+            collect_narrators(node, &mut nodes);
+        }
+    }
+    for node in project.overlays.iter_mut() {
+        collect_narrators(node, &mut nodes);
+    }
+
+    for ptr in nodes {
+        // SAFETY: disjoint narrator subtrees; collected once, no reallocation
+        // of `project` while iterating.
+        let node = unsafe { &mut *ptr };
+        if !node.words.is_empty() {
+            continue;
+        }
+        let text = narrator_text(node);
+        if text.is_empty() {
+            continue;
+        }
+        let pace = narrator_pace(node);
+        let duration = narrator_effective_duration(node, &text, pace, fps);
+        let words = estimate_word_spans(&text, duration);
+        if words.is_empty() {
+            continue;
+        }
+        node.words = words;
+        report.narrators_aligned += 1;
+    }
+    if report.narrators_aligned > 0 {
+        report.warnings.push(format!(
+            "alignment mode is \"estimate\": synthesized word timings for {} narrator(s) from \
+             transcript length (previews only — render with the aligner for exact word sync)",
+            report.narrators_aligned
+        ));
+    }
+}
+
+/// Distributes `duration` seconds across `text`'s whitespace tokens. Longer
+/// tokens take proportionally longer; trailing punctuation adds a read pause.
+fn estimate_word_spans(text: &str, duration: f64) -> Vec<WordTiming> {
+    let tokens: Vec<&str> = text.split_whitespace().collect();
+    if tokens.is_empty() || !duration.is_finite() || duration <= 0.0 {
+        return Vec::new();
+    }
+
+    let weights: Vec<f64> = tokens
+        .iter()
+        .map(|t| {
+            let chars = t.chars().filter(|c| c.is_alphanumeric()).count().max(1) as f64;
+            let pause = t
+                .chars()
+                .next_back()
+                .map(|c| match c {
+                    ',' | ';' | ':' => 0.9,
+                    '.' | '!' | '?' | '…' => 1.6,
+                    _ => 0.0,
+                })
+                .unwrap_or(0.0);
+            chars + pause
+        })
+        .collect();
+    let total: f64 = weights.iter().sum();
+    if total <= 0.0 {
+        return Vec::new();
+    }
+
+    let mut out = Vec::with_capacity(tokens.len());
+    let mut cursor = 0.0f64;
+    for (token, weight) in tokens.iter().zip(weights.iter()) {
+        let start = cursor;
+        let end = (cursor + duration * (weight / total)).min(duration);
+        out.push(WordTiming {
+            text: (*token).to_string(),
+            start: round3(start),
+            end: round3(end.max(start)),
+            score: 0.0,
+            estimated: true,
+        });
+        cursor = end;
+    }
+    if let Some(last) = out.last_mut() {
+        last.end = round3(duration.max(last.start));
+    }
+    out
 }
 
 pub fn narrator_text(node: &Node) -> String {
@@ -580,5 +677,62 @@ mod tests {
         let eff = resolve_effective_config(&project, &AlignOverrides::none());
         assert_eq!(eff.mode, AlignMode::Auto);
         assert!(!eff.use_http);
+    }
+
+    #[test]
+    fn estimate_mode_is_parsed_and_resolved() {
+        assert_eq!(AlignMode::parse("estimate"), AlignMode::Estimate);
+        assert_eq!(AlignMode::parse("offline"), AlignMode::Estimate);
+        assert_eq!(AlignMode::parse("none"), AlignMode::None);
+
+        let project = Project {
+            version: "1.0".to_string(),
+            meta: j2v_types::ProjectMeta {
+                tts: Some(j2v_types::TtsConfig {
+                    align: Some(j2v_types::AlignConfig {
+                        mode: Some("estimate".to_string()),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let eff = resolve_effective_config(&project, &AlignOverrides::none());
+        assert_eq!(eff.mode, AlignMode::Estimate);
+    }
+
+    #[test]
+    fn estimated_word_spans_cover_transcript_monotonically() {
+        let words = estimate_word_spans("Ninety percent. In half a millisecond!", 3.0);
+        assert_eq!(words.len(), 6);
+        assert!(words.iter().all(|w| w.estimated));
+        assert!((words[0].start - 0.0).abs() < 1e-6);
+        assert!((words.last().unwrap().end - 3.0).abs() < 1e-6);
+        for pair in words.windows(2) {
+            assert!(
+                pair[0].end <= pair[1].start + 1e-6,
+                "spans must be monotonic: {:?} -> {:?}",
+                pair[0],
+                pair[1]
+            );
+        }
+        // Punctuation should earn the token extra dwell time.
+        let percent = &words[1];
+        let in_word = &words[3];
+        assert!(
+            (percent.end - percent.start) > (in_word.end - in_word.start),
+            "sentence-final token should hold longer: {:?} vs {:?}",
+            percent,
+            in_word
+        );
+    }
+
+    #[test]
+    fn estimated_word_spans_are_empty_for_bad_input() {
+        assert!(estimate_word_spans("", 2.0).is_empty());
+        assert!(estimate_word_spans("hello", 0.0).is_empty());
+        assert!(estimate_word_spans("hello", f64::NAN).is_empty());
     }
 }

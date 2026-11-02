@@ -554,7 +554,7 @@ async fn test_mcp_get_project_schema() {
         _ => panic!("Expected text block"),
     };
     let val: serde_json::Value = serde_json::from_str(text).unwrap();
-    assert_eq!(val["version"], "0.1.0");
+    assert_eq!(val["version"], env!("CARGO_PKG_VERSION"));
     assert!(val.get("nodes").is_some());
     assert!(val.get("animations").is_some());
     assert!(val.get("timelineSyntax").is_some());

@@ -158,3 +158,5 @@ Self-checks:
 - [ ] Every incremental mount is `position: "absolute"` inside a `position: "relative"` stage (no Flexbox reflow jumps).
 - [ ] At least one visual keeps moving after it lands (camera drift, `={{ }}` float, `codeSteps`, `counter`, `compare`).
 - [ ] `j2v validate` reports **0 errors, 0 warnings** (faded-spoiler lint included).
+
+> **Reference implementation**: [`examples/progressive-choreography-demo.json`](../../examples/progressive-choreography-demo.json) applies every rule above in one scene (hero dock → chart entrance → two word-synced cards → camera pull → `={{ }}` float). Run `j2v strip examples/progressive-choreography-demo.json -n 6 -c 3 -o .j2v/strip.png` and compare the frames before writing your own scene.

@@ -369,6 +369,10 @@ pub enum AlignMode {
     /// Scan for `@word:` refs; align when found. If aligner is not enabled or offline, fails with an error.
     #[default]
     Auto,
+    /// Never call the aligner: synthesize word spans from the transcript and the
+    /// narrator's estimated duration. Deterministic and offline — ideal for
+    /// previews, CI, and agent iteration loops.
+    Estimate,
     /// Never align (error if word refs exist).
     None,
     /// Force alignment via forced aligner service; fail loudly when the aligner is unreachable.
@@ -380,6 +384,7 @@ impl AlignMode {
         match s.trim().to_ascii_lowercase().as_str() {
             "none" | "off" => AlignMode::None,
             "forced" | "required" => AlignMode::Forced,
+            "estimate" | "estimated" | "estimator" | "heuristic" | "offline" => AlignMode::Estimate,
             _ => AlignMode::Auto,
         }
     }

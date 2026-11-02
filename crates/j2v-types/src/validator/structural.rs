@@ -140,16 +140,16 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
     if let Some(mode_val) = align_mode_val {
         if let Some(mode_str) = mode_val.as_str() {
             let lower = mode_str.trim().to_ascii_lowercase();
-            if !matches!(lower.as_str(), "auto" | "none" | "forced" | "off" | "required") {
+            if !matches!(lower.as_str(), "auto" | "none" | "forced" | "off" | "required" | "estimate" | "estimator" | "heuristic" | "offline") {
                 issues.push(ValidationError {
                     path: "/tts/align/mode".to_string(),
                     message: format!(
-                        "Invalid alignment mode '{}'. Supported modes are: 'auto', 'none', 'forced'",
+                        "Invalid alignment mode '{}'. Supported modes are: 'auto', 'none', 'forced', 'estimate'",
                         mode_str
                     ),
                     severity: ValidationSeverity::Warning,
                     suggestion: Some(
-                        "Set 'tts.align.mode' to 'auto' (default), 'none' (disabled), or 'forced' (fails if aligner offline)."
+                        "Set 'tts.align.mode' to 'auto' (default), 'estimate' (offline heuristic word spans), 'none' (disabled), or 'forced' (fails if aligner offline)."
                             .to_string(),
                     ),
                     scene: None,

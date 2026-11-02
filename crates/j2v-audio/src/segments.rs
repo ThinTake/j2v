@@ -208,6 +208,9 @@ mod tests {
             script: None,
             baked_frames: None,
             words: Default::default(),
+            allow_overflow: None,
+            raw: None,
+            unprocessed: None,
         }
     }
 

@@ -147,6 +147,6 @@ Use for executive metric updates, Q3/Q4 pipeline reviews, financial reports, mar
 
 ## 3. Business & Data Rules Checklist
 
-1. **NEVER LEAVE DOCK CARDS HALF-BLANK**: In the Tier-3 bottom 3-metric dock, keep `'counter'` mounted from `0s` (no late `triggerBy` on the inner `'counter'` alone, which leaves the card half-empty until that word!). To highlight a dock metric on a spoken word, put `animations[]` (`opacity: 0.40 → 1.0, transform: "scale(0.96) → scale(1.02)"`) on the dock card `'div'` itself!
+1. **MOUNT EACH DOCK METRIC ON ITS OWN BEAT**: In the Tier-3 bottom 3-metric dock, mount each card (and its inner `'counter'`) **together** on the spoken word — card wrapper + counter share the same `"triggerBy": "voice@word:<metric>"` + `animationIn` (`popIn` / `fadeInUp`). Never pre-mount the three dock cards at `0s` in a faded state (the viewer reads all three metrics before you introduce them) and never put a late `triggerBy` on the inner `'counter'` alone (that leaves the card half-empty).
 2. **EXPLICIT CHART TEXT COLORS**: On light surfaces (`#FFFFFF`), always set `"textColor": "#57534E", "valueColor": "#111827", "gridColor": "rgba(17, 24, 39, 0.12)"` inside `'chart'` `attrs`.
 3. **SAFE `callout` COORDINATES**: When adding a `'callout'` on a chart (`x, y` in global `1920x1080` coordinates), always keep `y >= 420` and pass explicit `labelX` and `labelY` so the bubble never collides with the Tier-1 headline.

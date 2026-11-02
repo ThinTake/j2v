@@ -31,6 +31,7 @@
   }
   ```
 - **Warm Cache Rule**: Before running `j2v strip` or `j2v frame` to judge timing on TTS projects, ensure TTS audio is synthesized or cached so scene durations reflect real WAV lengths rather than offline heuristics.
+- **Offline Preview Mode (`estimate`)**: Set `"tts": {"align": {"mode": "estimate"}}` (or pass `--align-mode estimate`) to synthesize deterministic word spans from transcript length with no TTS audio, aligner service, or cache. This lets you iterate on framing, `@word:` choreography, and `strip` contact sheets fully offline; switch back to `auto` for the final render so word sync matches the real voiceover.
 
 ## 2. Word-Level Timing (`@word:` Anchors)
 
