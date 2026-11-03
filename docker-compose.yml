@@ -22,14 +22,14 @@ services:
 
       # Text-To-Speech (Supertonic 3 & Sarvam AI)
       - SUPERTONIC_ENDPOINT=${SUPERTONIC_ENDPOINT:-http://supertonic:7788/v1/tts}
-      - SUPERTONIC_TIMEOUT=${SUPERTONIC_TIMEOUT:-30000}
+      - SUPERTONIC_TIMEOUT=${SUPERTONIC_TIMEOUT:-120000}
       - SARVAM_API_KEY=${SARVAM_API_KEY:-}
 
       # Forced Word-Level Alignment (MMS Aligner)
       # Modes: auto (align when @word: refs exist), off, required, estimate
       - J2V_ALIGN_MODE=${J2V_ALIGN_MODE:-auto}
       - J2V_ALIGN_ENDPOINT=${J2V_ALIGN_ENDPOINT:-http://aligner:7799/align}
-      - J2V_ALIGN_TIMEOUT=${J2V_ALIGN_TIMEOUT:-60}
+      - J2V_ALIGN_TIMEOUT=${J2V_ALIGN_TIMEOUT:-120}
       - J2V_ALIGN_API_KEY=${J2V_ALIGN_API_KEY:-}
 
       # OIDC Resource Server (MCP + dashboard login).
@@ -80,7 +80,7 @@ services:
     build:
       context: ./services/supertonic
       dockerfile: Dockerfile
-    image: j2v-supertonic:latest
+    image: registry.092001.xyz/j2v-supertonic:v0.1.8
     container_name: j2v-supertonic
     restart: unless-stopped
     expose:
@@ -115,7 +115,7 @@ services:
     build:
       context: ./services/aligner
       dockerfile: Dockerfile
-    image: j2v-aligner:latest
+    image: registry.092001.xyz/j2v-aligner:v0.1.8
     container_name: j2v-aligner
     restart: unless-stopped
     expose:

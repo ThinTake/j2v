@@ -16,7 +16,15 @@ impl SupertonicTtsProvider {
             .filter(|s| !s.trim().is_empty())
             .or(endpoint)
             .unwrap_or_else(|| "http://127.0.0.1:7788/v1/tts".to_string());
-        let timeout = Duration::from_millis(timeout_ms.unwrap_or(30_000));
+
+        let env_timeout = env::var("SUPERTONIC_TIMEOUT")
+            .ok()
+            .and_then(|s| s.trim().parse::<u64>().ok());
+        let timeout = Duration::from_millis(
+            env_timeout
+                .or(timeout_ms)
+                .unwrap_or(120_000),
+        );
 
         Self {
             endpoint: ep,

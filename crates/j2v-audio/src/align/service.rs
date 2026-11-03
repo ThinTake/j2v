@@ -115,7 +115,7 @@ pub fn resolve_effective_config(project: &Project, overrides: &AlignOverrides) -
                 .and_then(|s| s.trim().parse::<u64>().ok())
         })
         .or_else(|| cfg.as_ref().and_then(|c| c.timeout_secs))
-        .unwrap_or(60);
+        .unwrap_or(120);
 
     let model_id = cfg
         .as_ref()

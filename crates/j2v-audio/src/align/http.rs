@@ -75,7 +75,7 @@ impl HttpAligner {
         }
         let response = req.body(body).send().map_err(|e| AlignError::Provider {
             provider: "http".to_string(),
-            reason: format!("POST {} failed: {}", self.endpoint, e),
+            reason: format!("POST {} failed: {:#}", self.endpoint, e),
         })?;
 
         let status = response.status();

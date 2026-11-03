@@ -51,7 +51,7 @@ pub struct TtsRequest {
 
 #[derive(Debug, thiserror::Error)]
 pub enum TtsError {
-    #[error("Network error calling TTS provider: {0}")]
+    #[error("Network error calling TTS provider: {0:#}")]
     Network(#[from] reqwest::Error),
 
     #[error("Provider '{provider}' error (status {status}): {message}")]
