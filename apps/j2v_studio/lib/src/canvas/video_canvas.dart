@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../assets/asset_palette_view.dart';
 import '../bridge/j2v_bridge.dart';
 import 'selection_overlay_painter.dart';
 import 'snapping_engine.dart';
@@ -20,6 +22,8 @@ class VideoCanvas extends StatefulWidget {
   final void Function(double projectX, double projectY)? onTapProjectPoint;
   final void Function(double projectX, double projectY)? onHoverProjectPoint;
   final void Function(String patchJson, String description)? onTransformCommitted;
+  final void Function(PaletteItemPayload payload, double px, double py)? onItemDropped;
+  final void Function(List<String> filePaths, double px, double py)? onExternalFilesDropped;
 
   const VideoCanvas({
     super.key,
@@ -35,6 +39,8 @@ class VideoCanvas extends StatefulWidget {
     this.onTapProjectPoint,
     this.onHoverProjectPoint,
     this.onTransformCommitted,
+    this.onItemDropped,
+    this.onExternalFilesDropped,
   });
 
   @override
@@ -49,6 +55,7 @@ class _VideoCanvasState extends State<VideoCanvas> {
   Rect? _currentDragProjectRect;
   double? _currentRotationDeg;
   List<SnapGuideLine> _activeGuides = const [];
+  bool _isDesktopDraggingOver = false;
 
   @override
   Widget build(BuildContext context) {
@@ -162,75 +169,190 @@ class _VideoCanvasState extends State<VideoCanvas> {
                   final scaleX = constraints.maxWidth / widget.projectWidth;
                   final scaleY = constraints.maxHeight / widget.projectHeight;
 
-                  return Listener(
-                    onPointerDown: (event) {
-                      _handlePointerDown(event.localPosition, scaleX, scaleY);
+                  return DropTarget(
+                    onDragEntered: (_) =>
+                        setState(() => _isDesktopDraggingOver = true),
+                    onDragExited: (_) =>
+                        setState(() => _isDesktopDraggingOver = false),
+                    onDragDone: (details) {
+                      setState(() => _isDesktopDraggingOver = false);
+                      if (widget.onExternalFilesDropped != null &&
+                          scaleX > 0 &&
+                          scaleY > 0) {
+                        final local = details.localPosition;
+                        final px = (local.dx / scaleX)
+                            .clamp(0.0, widget.projectWidth.toDouble());
+                        final py = (local.dy / scaleY)
+                            .clamp(0.0, widget.projectHeight.toDouble());
+                        final paths = details.files.map((f) => f.path).toList();
+                        widget.onExternalFilesDropped!(paths, px, py);
+                      }
                     },
-                    child: MouseRegion(
-                      cursor: TransformGizmo.cursorForHandle(
-                          _activeHandle != GizmoHandle.none
-                              ? _activeHandle
-                              : _hoverHandle),
-                      onHover: (event) {
-                        _handleHover(event.localPosition, scaleX, scaleY);
-                      },
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onPanStart: (details) {
-                          _handlePanStart(details.localPosition, scaleX, scaleY);
-                        },
-                        onPanUpdate: (details) {
-                          _handlePanUpdate(details.localPosition, scaleX, scaleY);
-                        },
-                        onPanEnd: (details) {
-                          _handlePanEnd();
-                        },
-                        onTapUp: (details) {
-                          if (_activeHandle == GizmoHandle.none &&
-                              _hoverHandle == GizmoHandle.none) {
-                            if (widget.onTapProjectPoint != null &&
-                                constraints.maxWidth > 0 &&
-                                constraints.maxHeight > 0) {
-                              final px = details.localPosition.dx /
-                                  constraints.maxWidth *
-                                  widget.projectWidth;
-                              final py = details.localPosition.dy /
-                                  constraints.maxHeight *
-                                  widget.projectHeight;
-                              widget.onTapProjectPoint!(px, py);
-                            }
+                    child: DragTarget<PaletteItemPayload>(
+                      onWillAcceptWithDetails: (_) => true,
+                      onAcceptWithDetails: (details) {
+                        if (widget.onItemDropped != null &&
+                            scaleX > 0 &&
+                            scaleY > 0) {
+                          final renderBox =
+                              context.findRenderObject() as RenderBox?;
+                          if (renderBox != null) {
+                            final local =
+                                renderBox.globalToLocal(details.offset);
+                            final px = (local.dx / scaleX)
+                                .clamp(0.0, widget.projectWidth.toDouble());
+                            final py = (local.dy / scaleY)
+                                .clamp(0.0, widget.projectHeight.toDouble());
+                            widget.onItemDropped!(details.data, px, py);
                           }
-                        },
-                        child: Stack(
+                        }
+                      },
+                      builder: (dragContext, candidateData, rejectedData) {
+                        final isPaletteDragOver = candidateData.isNotEmpty;
+
+                        return Stack(
                           fit: StackFit.expand,
                           children: [
-                            if (widget.showCheckerboard)
-                              const CustomPaint(
-                                painter: CheckerboardPainter(
-                                  squareSize: 20.0,
-                                  color1: Color(0xFF14171D),
-                                  color2: Color(0xFF202530),
+                            Listener(
+                              onPointerDown: (event) {
+                                _handlePointerDown(
+                                    event.localPosition, scaleX, scaleY);
+                              },
+                              child: MouseRegion(
+                                cursor: TransformGizmo.cursorForHandle(
+                                    _activeHandle != GizmoHandle.none
+                                        ? _activeHandle
+                                        : _hoverHandle),
+                                onHover: (event) {
+                                  _handleHover(
+                                      event.localPosition, scaleX, scaleY);
+                                },
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onPanStart: (details) {
+                                    _handlePanStart(
+                                        details.localPosition, scaleX, scaleY);
+                                  },
+                                  onPanUpdate: (details) {
+                                    _handlePanUpdate(
+                                        details.localPosition, scaleX, scaleY);
+                                  },
+                                  onPanEnd: (details) {
+                                    _handlePanEnd();
+                                  },
+                                  onTapUp: (details) {
+                                    if (_activeHandle == GizmoHandle.none &&
+                                        _hoverHandle == GizmoHandle.none) {
+                                      if (widget.onTapProjectPoint != null &&
+                                          constraints.maxWidth > 0 &&
+                                          constraints.maxHeight > 0) {
+                                        final px = details.localPosition.dx /
+                                            constraints.maxWidth *
+                                            widget.projectWidth;
+                                        final py = details.localPosition.dy /
+                                            constraints.maxHeight *
+                                            widget.projectHeight;
+                                        widget.onTapProjectPoint!(px, py);
+                                      }
+                                    }
+                                  },
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      if (widget.showCheckerboard)
+                                        const CustomPaint(
+                                          painter: CheckerboardPainter(
+                                            squareSize: 20.0,
+                                            color1: Color(0xFF14171D),
+                                            color2: Color(0xFF202530),
+                                          ),
+                                        ),
+                                      RawImage(
+                                        image: widget.image,
+                                        fit: BoxFit.contain,
+                                        filterQuality: FilterQuality.medium,
+                                      ),
+                                      CustomPaint(
+                                        painter: SelectionOverlayPainter(
+                                          selectedBounds: widget.selectedBounds,
+                                          hoveredBounds: widget.hoveredBounds,
+                                          dragProjectRect:
+                                              _currentDragProjectRect,
+                                          dragRotationDeg: _currentRotationDeg,
+                                          activeGuides: _activeGuides,
+                                          projectWidth:
+                                              widget.projectWidth.toDouble(),
+                                          projectHeight:
+                                              widget.projectHeight.toDouble(),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                            RawImage(
-                              image: widget.image,
-                              fit: BoxFit.contain,
-                              filterQuality: FilterQuality.medium,
                             ),
-                            CustomPaint(
-                              painter: SelectionOverlayPainter(
-                                selectedBounds: widget.selectedBounds,
-                                hoveredBounds: widget.hoveredBounds,
-                                dragProjectRect: _currentDragProjectRect,
-                                dragRotationDeg: _currentRotationDeg,
-                                activeGuides: _activeGuides,
-                                projectWidth: widget.projectWidth.toDouble(),
-                                projectHeight: widget.projectHeight.toDouble(),
+
+                            // Drag-over visual feedback on canvas
+                            if (isPaletteDragOver || _isDesktopDraggingOver)
+                              Positioned.fill(
+                                child: IgnorePointer(
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      border: Border.all(
+                                        color: const Color(0xFF00E5FF),
+                                        width: 2.5,
+                                      ),
+                                    ),
+                                    child: Center(
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 16, vertical: 10),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF101318)
+                                              .withValues(alpha: 0.9),
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: const Color(0xFF00E5FF),
+                                            width: 1,
+                                          ),
+                                          boxShadow: const [
+                                            BoxShadow(
+                                              color: Colors.black54,
+                                              blurRadius: 16,
+                                              offset: Offset(0, 4),
+                                            ),
+                                          ],
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Icon(
+                                              Icons.add_location_alt_rounded,
+                                              color: Color(0xFF00E5FF),
+                                              size: 20,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              isPaletteDragOver
+                                                  ? 'Drop to insert item at position'
+                                                  : 'Drop files to import & insert',
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
                           ],
-                        ),
-                      ),
+                        );
+                      },
                     ),
                   );
                 },

@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:ui' as ui;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import 'src/assets/asset_palette_view.dart';
 import 'src/bridge/j2v_bridge.dart';
 import 'src/canvas/video_canvas.dart';
 import 'src/inspector/inspector_view.dart';
@@ -13,6 +15,11 @@ import 'src/services/services_config.dart';
 import 'src/services/services_dialog.dart';
 import 'src/timeline/timeline_view.dart';
 import 'src/transport/playback_bar.dart';
+
+enum LeftSidebarMode {
+  outliner,
+  assets,
+}
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -71,6 +78,7 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
   double _outlinerWidth = 260.0;
   double _inspectorWidth = 310.0;
   double _timelineHeight = 220.0;
+  LeftSidebarMode _leftSidebarMode = LeftSidebarMode.outliner;
 
   double _currentTime = 0.0;
   bool _isPlaying = false;
@@ -610,6 +618,97 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
     _applyPatch(patch, desc);
   }
 
+  void _handleInsertPaletteItem(
+      PaletteItemPayload payload, double? px, double? py) {
+    final session = _session;
+    final meta = _session?.metadata;
+    if (session == null || meta == null) return;
+
+    // 1. Determine active scene index
+    int activeSceneIndex = 0;
+    if (_timelineData != null && _timelineData!.scenes.isNotEmpty) {
+      for (int i = 0; i < _timelineData!.scenes.length; i++) {
+        final s = _timelineData!.scenes[i];
+        if (_currentTime >= s.startTime &&
+            _currentTime <= (s.startTime + s.duration)) {
+          activeSceneIndex = i;
+          break;
+        }
+      }
+    }
+
+    // 2. Determine target position
+    final double targetX;
+    final double targetY;
+    if (px != null && py != null) {
+      targetX = px;
+      targetY = py;
+    } else {
+      // Center of canvas
+      targetX = (meta.width * 0.25).clamp(40.0, meta.width - 400.0);
+      targetY = (meta.height * 0.25).clamp(40.0, meta.height - 300.0);
+    }
+
+    // 3. Prepare style with absolute coordinates
+    final style = Map<String, dynamic>.from(payload.defaultStyle);
+    style['position'] = 'absolute';
+    style['left'] = '${targetX.round()}px';
+    style['top'] = '${targetY.round()}px';
+
+    // 4. Construct node JSON
+    final node = <String, dynamic>{
+      'tag': payload.tag,
+      if (payload.defaultContent != null) 'content': payload.defaultContent,
+      if (payload.defaultAttrs.isNotEmpty)
+        'attrs': Map<String, dynamic>.from(payload.defaultAttrs),
+      'style': style,
+    };
+
+    final nodeJson = jsonEncode(node);
+    final patch =
+        '[{"op": "add", "path": "/scenes/$activeSceneIndex/nodes/-", "value": $nodeJson}]';
+    _applyPatch(patch, 'Insert <${payload.tag}> into scene $activeSceneIndex');
+  }
+
+  void _handleExternalFilesDropped(
+      List<String> filePaths, double px, double py) {
+    final session = _session;
+    if (session == null || filePaths.isEmpty) return;
+
+    double currentX = px;
+    double currentY = py;
+
+    for (final filePath in filePaths) {
+      try {
+        final info = session.importAsset(filePath);
+        final payload = PaletteItemPayload(
+          kind: 'asset',
+          tag: info.assetType == 'video'
+              ? 'video'
+              : info.assetType == 'audio'
+                  ? 'audio'
+                  : 'image',
+          name: info.name,
+          relativePath: info.relativePath,
+          assetType: info.assetType,
+          defaultAttrs: {
+            'src': info.relativePath,
+          },
+          defaultStyle: info.assetType == 'video'
+              ? {'width': '640px', 'height': '360px'}
+              : info.assetType == 'image'
+                  ? {'width': '400px', 'height': 'auto'}
+                  : {},
+        );
+        _handleInsertPaletteItem(payload, currentX, currentY);
+        currentX += 30;
+        currentY += 30;
+      } catch (e) {
+        debugPrint('[Main] Error importing dropped file $filePath: $e');
+      }
+    }
+  }
+
   void _onTimelineScrub(double time) {
     final session = _session;
     if (session == null) return;
@@ -787,16 +886,63 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
                 Expanded(
                   child: Row(
                     children: [
-                      // Left Drawer: Scene & Layer Outliner
+                      // Left Drawer: Scene & Layer Outliner / Assets & Palette
                       if (_showOutliner) ...[
                         SizedBox(
                           width: _outlinerWidth,
-                          child: OutlinerView(
-                            timelineData: _timelineData,
-                            currentTime: _currentTime,
-                            selectedNodeId: _selectedNodeId,
-                            onSelectNode: (nodeId) => _selectNode(nodeId),
-                            onSeekTo: (time) => _seekAndRender(time, syncAudio: true),
+                          child: Container(
+                            color: const Color(0xFF161920),
+                            child: Column(
+                              children: [
+                                // Left Drawer Tab Switcher
+                                Container(
+                                  height: 32,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFF12151B),
+                                    border: Border(
+                                      bottom: BorderSide(
+                                          color: Color(0xFF2A2E39), width: 1),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: _buildSidebarTabButton(
+                                          mode: LeftSidebarMode.outliner,
+                                          label: 'Outliner',
+                                          icon: Icons.account_tree_outlined,
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: _buildSidebarTabButton(
+                                          mode: LeftSidebarMode.assets,
+                                          label: 'Assets',
+                                          icon: Icons.auto_awesome_mosaic_rounded,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                // Active View
+                                Expanded(
+                                  child: _leftSidebarMode == LeftSidebarMode.outliner
+                                      ? OutlinerView(
+                                          timelineData: _timelineData,
+                                          currentTime: _currentTime,
+                                          selectedNodeId: _selectedNodeId,
+                                          onSelectNode: (nodeId) =>
+                                              _selectNode(nodeId),
+                                          onSeekTo: (time) =>
+                                              _seekAndRender(time, syncAudio: true),
+                                        )
+                                      : AssetPaletteView(
+                                          session: _session,
+                                          onInsertItem: _handleInsertPaletteItem,
+                                          onRefresh: () => setState(() {}),
+                                        ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                         _buildVerticalSplitter(
@@ -827,6 +973,8 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
                                 onTapProjectPoint: _onCanvasTap,
                                 onHoverProjectPoint: _onCanvasHover,
                                 onTransformCommitted: _applyPatch,
+                                onItemDropped: _handleInsertPaletteItem,
+                                onExternalFilesDropped: _handleExternalFilesDropped,
                               ),
                             ),
 
@@ -1292,6 +1440,59 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
                 fontSize: 11,
                 fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
                 color: isActive ? Colors.white : const Color(0xFF8F9BB3),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSidebarTabButton({
+    required LeftSidebarMode mode,
+    required String label,
+    required IconData icon,
+  }) {
+    final isActive = _leftSidebarMode == mode;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        setState(() {
+          _leftSidebarMode = mode;
+        });
+      },
+      child: Container(
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: isActive ? const Color(0xFF1E2430) : Colors.transparent,
+          border: Border(
+            bottom: BorderSide(
+              color: isActive ? const Color(0xFF2979FF) : Colors.transparent,
+              width: 2,
+            ),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 13,
+              color:
+                  isActive ? const Color(0xFF00E5FF) : const Color(0xFF9EA3AE),
+            ),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+                  color: isActive ? Colors.white : const Color(0xFF9EA3AE),
+                ),
               ),
             ),
           ],

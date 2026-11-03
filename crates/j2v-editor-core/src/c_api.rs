@@ -588,3 +588,71 @@ pub unsafe extern "C" fn j2v_session_save_project(session_ptr: *mut EditorSessio
         }
     }
 }
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_get_assets(session_ptr: *mut EditorSession) -> *mut c_char {
+    if session_ptr.is_null() {
+        return ptr::null_mut();
+    }
+    let session = &*session_ptr;
+    let assets = session.get_project_assets();
+    match serde_json::to_string(&assets) {
+        Ok(json) => match CString::new(json) {
+            Ok(c_str) => c_str.into_raw(),
+            Err(_) => ptr::null_mut(),
+        },
+        Err(_) => ptr::null_mut(),
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_get_templates(session_ptr: *mut EditorSession) -> *mut c_char {
+    if session_ptr.is_null() {
+        return ptr::null_mut();
+    }
+    let session = &*session_ptr;
+    let templates = session.get_project_templates();
+    match serde_json::to_string(&templates) {
+        Ok(json) => match CString::new(json) {
+            Ok(c_str) => c_str.into_raw(),
+            Err(_) => ptr::null_mut(),
+        },
+        Err(_) => ptr::null_mut(),
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_import_asset(
+    session_ptr: *mut EditorSession,
+    src_path_ptr: *const c_char,
+    subfolder_ptr: *const c_char,
+) -> *mut c_char {
+    if session_ptr.is_null() || src_path_ptr.is_null() {
+        return ptr::null_mut();
+    }
+    let src_str = match CStr::from_ptr(src_path_ptr).to_str() {
+        Ok(s) => s,
+        Err(_) => return ptr::null_mut(),
+    };
+    let subfolder = if !subfolder_ptr.is_null() {
+        CStr::from_ptr(subfolder_ptr).to_str().ok()
+    } else {
+        None
+    };
+
+    let session = &*session_ptr;
+    match session.import_asset(Path::new(src_str), subfolder) {
+        Ok(info) => match serde_json::to_string(&info) {
+            Ok(json) => match CString::new(json) {
+                Ok(c_str) => c_str.into_raw(),
+                Err(_) => ptr::null_mut(),
+            },
+            Err(_) => ptr::null_mut(),
+        },
+        Err(err) => {
+            eprintln!("[j2v-editor-core] Import asset failed: {}", err);
+            set_last_error(err);
+            ptr::null_mut()
+        }
+    }
+}

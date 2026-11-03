@@ -468,3 +468,54 @@ fn test_phase4_interactive_timeline_and_split() {
     // 5. Test audio scrub without panics
     session.audio_scrub(1.25);
 }
+
+#[test]
+fn test_phase5_asset_manager_and_templates() {
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let project_path = manifest_dir
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .join("examples")
+        .join("narrator-demo.json");
+
+    let session = EditorSession::open(&project_path).expect("Failed to open narrator-demo");
+
+    // 1. Discover assets
+    let assets = session.get_project_assets();
+    assert!(!assets.is_empty(), "Should discover media assets in project");
+    let has_image_or_audio = assets.iter().any(|a| a.asset_type == "image" || a.asset_type == "audio");
+    assert!(has_image_or_audio, "Discovered assets should include audio or image files");
+
+    // 2. Discover templates
+    let templates = session.get_project_templates();
+    println!("Found {} templates in narrator-demo", templates.len());
+
+    // 3. Test import asset into temporary directory
+    let temp_dir = std::env::temp_dir().join("j2v_test_asset_proj");
+    let _ = std::fs::remove_dir_all(&temp_dir);
+    std::fs::create_dir_all(&temp_dir).unwrap();
+    let temp_proj = temp_dir.join("project.json");
+    std::fs::write(&temp_proj, r#"{"meta": {"width": 1920, "height": 1080, "fps": 30}, "scenes": [{"id": "s1", "duration": "5s", "nodes": []}]}"#).unwrap();
+
+    let temp_session = EditorSession::open(&temp_proj).expect("Failed to open temp project");
+
+    // Create a dummy source asset outside project
+    let dummy_source = std::env::temp_dir().join("sample_source_badge.png");
+    std::fs::write(&dummy_source, b"fake png bytes").unwrap();
+
+    let imported = temp_session.import_asset(&dummy_source, None).expect("Import asset should succeed");
+    assert_eq!(imported.name, "sample_source_badge.png");
+    assert_eq!(imported.asset_type, "image");
+    assert_eq!(imported.relative_path, "assets/images/sample_source_badge.png");
+    assert!(Path::new(&imported.absolute_path).exists());
+
+    // Verify it appears in get_project_assets()
+    let refreshed_assets = temp_session.get_project_assets();
+    assert_eq!(refreshed_assets.len(), 1);
+    assert_eq!(refreshed_assets[0].name, "sample_source_badge.png");
+
+    let _ = std::fs::remove_file(&dummy_source);
+    let _ = std::fs::remove_dir_all(&temp_dir);
+}

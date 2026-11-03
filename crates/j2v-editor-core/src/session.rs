@@ -278,6 +278,29 @@ pub struct ComputedNodeDetails {
     pub content: Option<String>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectAssetInfo {
+    pub name: String,
+    pub relative_path: String,
+    pub absolute_path: String,
+    pub asset_type: String, // "image", "audio", "video", "font", "lottie", "other"
+    pub size_bytes: u64,
+    pub extension: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectTemplateInfo {
+    pub tag: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub params: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_path: Option<String>,
+}
+
 fn lp_to_f32(val: &j2v_types::values::LengthPercentage) -> f32 {
     match val {
         j2v_types::values::LengthPercentage::Points(p) => *p,
@@ -1240,5 +1263,276 @@ impl EditorSession {
         let json = self.get_project_json();
         std::fs::write(&self.project_path, json)
             .map_err(|e| format!("Failed to save project to {:?}: {}", self.project_path, e))
+    }
+
+    /// Scans the project directory (including `assets/`, `fonts/`, `images/`, `audio/`, `videos/`, `media/`)
+    /// and classifies discovered media files for the editor asset browser.
+    pub fn get_project_assets(&self) -> Vec<ProjectAssetInfo> {
+        let mut assets = Vec::new();
+        let project_dir = match self.project_path.parent() {
+            Some(p) => p,
+            None => return assets,
+        };
+
+        let scan_subdirs = ["assets", "fonts", "images", "audio", "videos", "media", "components"];
+        let mut scanned_paths = std::collections::HashSet::new();
+
+        fn classify_ext(ext: &str) -> &'static str {
+            match ext.to_lowercase().as_str() {
+                "png" | "jpg" | "jpeg" | "webp" | "gif" | "svg" | "bmp" | "ico" => "image",
+                "mp3" | "wav" | "aac" | "ogg" | "flac" | "m4a" | "opus" => "audio",
+                "mp4" | "webm" | "mov" | "mkv" | "avi" => "video",
+                "ttf" | "otf" | "woff" | "woff2" => "font",
+                "lottie" => "lottie",
+                "json" => "json",
+                _ => "other",
+            }
+        }
+
+        fn scan_dir_recursive(
+            dir: &Path,
+            project_dir: &Path,
+            assets: &mut Vec<ProjectAssetInfo>,
+            scanned: &mut std::collections::HashSet<PathBuf>,
+        ) {
+            if !dir.is_dir() {
+                return;
+            }
+            if let Ok(entries) = std::fs::read_dir(dir) {
+                for entry in entries.flatten() {
+                    let path = entry.path();
+                    if path.is_dir() {
+                        if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
+                            if name.starts_with('.')
+                                || name == "target"
+                                || name == "build"
+                                || name == "node_modules"
+                            {
+                                continue;
+                            }
+                        }
+                        scan_dir_recursive(&path, project_dir, assets, scanned);
+                    } else if path.is_file() {
+                        let ext = path
+                            .extension()
+                            .and_then(|e| e.to_str())
+                            .unwrap_or("")
+                            .to_lowercase();
+                        let kind = classify_ext(&ext);
+                        if kind == "other" && ext != "rhai" {
+                            continue;
+                        }
+                        if scanned.insert(path.clone()) {
+                            let rel = path
+                                .strip_prefix(project_dir)
+                                .unwrap_or(&path)
+                                .to_string_lossy()
+                                .replace('\\', "/");
+                            let name = path
+                                .file_name()
+                                .and_then(|n| n.to_str())
+                                .unwrap_or("")
+                                .to_string();
+                            let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+                            assets.push(ProjectAssetInfo {
+                                name,
+                                relative_path: rel,
+                                absolute_path: path.to_string_lossy().replace('\\', "/"),
+                                asset_type: kind.to_string(),
+                                size_bytes: size,
+                                extension: ext,
+                            });
+                        }
+                    }
+                }
+            }
+        }
+
+        // 1. Scan subdirectories
+        for sub in scan_subdirs {
+            let p = project_dir.join(sub);
+            if p.exists() {
+                scan_dir_recursive(&p, project_dir, &mut assets, &mut scanned_paths);
+            }
+        }
+
+        // 2. Scan project root directory for media files
+        if let Ok(entries) = std::fs::read_dir(project_dir) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.is_file() {
+                    let ext = path
+                        .extension()
+                        .and_then(|e| e.to_str())
+                        .unwrap_or("")
+                        .to_lowercase();
+                    let kind = classify_ext(&ext);
+                    if matches!(kind, "image" | "audio" | "video" | "font") {
+                        if scanned_paths.insert(path.clone()) {
+                            let rel = path
+                                .strip_prefix(project_dir)
+                                .unwrap_or(&path)
+                                .to_string_lossy()
+                                .replace('\\', "/");
+                            let name = path
+                                .file_name()
+                                .and_then(|n| n.to_str())
+                                .unwrap_or("")
+                                .to_string();
+                            let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+                            assets.push(ProjectAssetInfo {
+                                name,
+                                relative_path: rel,
+                                absolute_path: path.to_string_lossy().replace('\\', "/"),
+                                asset_type: kind.to_string(),
+                                size_bytes: size,
+                                extension: ext,
+                            });
+                        }
+                    }
+                }
+            }
+        }
+
+        assets.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+        assets
+    }
+
+    /// Extracts all declared reusable component templates from `project_value["templates"]` and `project.templates`.
+    pub fn get_project_templates(&self) -> Vec<ProjectTemplateInfo> {
+        let mut list = Vec::new();
+
+        // 1. Check raw project_value templates
+        if let Some(templates_obj) = self.project_value.get("templates").and_then(|v| v.as_object()) {
+            for (tag, val) in templates_obj {
+                let mut params = Vec::new();
+                let mut desc = None;
+                let mut src = None;
+
+                if let Some(s) = val.as_str() {
+                    src = Some(s.to_string());
+                } else if let Some(obj) = val.as_object() {
+                    if let Some(s) = obj.get("src").and_then(|v| v.as_str()) {
+                        src = Some(s.to_string());
+                    }
+                    if let Some(d) = obj.get("description").and_then(|v| v.as_str()) {
+                        desc = Some(d.to_string());
+                    }
+                    if let Some(p_arr) = obj.get("params").and_then(|v| v.as_array()) {
+                        for p in p_arr {
+                            if let Some(p_str) = p.as_str() {
+                                params.push(p_str.to_string());
+                            }
+                        }
+                    }
+                }
+
+                list.push(ProjectTemplateInfo {
+                    tag: tag.clone(),
+                    description: desc,
+                    params,
+                    source_path: src,
+                });
+            }
+        }
+
+        // 2. Also check parsed project.templates if not already present
+        for (tag, source) in &self.project.templates {
+            if !list.iter().any(|t| t.tag == *tag) {
+                let src = match source {
+                    j2v_types::TemplateSource::Path(p) => Some(p.clone()),
+                    j2v_types::TemplateSource::Detailed { src, .. } => Some(src.clone()),
+                };
+                list.push(ProjectTemplateInfo {
+                    tag: tag.clone(),
+                    description: None,
+                    params: Vec::new(),
+                    source_path: src,
+                });
+            }
+        }
+
+        list.sort_by(|a, b| a.tag.cmp(&b.tag));
+        list
+    }
+
+    /// Copies an external media file into the project directory under `assets/<type>/` (or a custom subfolder)
+    /// and returns its `ProjectAssetInfo` with clean relative path.
+    pub fn import_asset(
+        &self,
+        source_path: &Path,
+        target_subfolder: Option<&str>,
+    ) -> Result<ProjectAssetInfo, String> {
+        if !source_path.exists() {
+            return Err(format!("Source asset file not found: {}", source_path.display()));
+        }
+        let project_dir = self
+            .project_path
+            .parent()
+            .ok_or_else(|| "Project path has no parent directory".to_string())?;
+
+        let file_name = source_path
+            .file_name()
+            .ok_or_else(|| "Source path has no file name".to_string())?
+            .to_string_lossy();
+
+        let ext = source_path
+            .extension()
+            .and_then(|e| e.to_str())
+            .unwrap_or("")
+            .to_lowercase();
+
+        let subfolder = if let Some(sf) = target_subfolder {
+            sf.to_string()
+        } else {
+            match ext.as_str() {
+                "png" | "jpg" | "jpeg" | "webp" | "gif" | "svg" | "bmp" => {
+                    "assets/images".to_string()
+                }
+                "mp3" | "wav" | "aac" | "ogg" | "flac" | "m4a" => "assets/audio".to_string(),
+                "mp4" | "webm" | "mov" | "mkv" => "assets/videos".to_string(),
+                "ttf" | "otf" | "woff" | "woff2" => "fonts".to_string(),
+                _ => "assets".to_string(),
+            }
+        };
+
+        let dest_dir = project_dir.join(&subfolder);
+        std::fs::create_dir_all(&dest_dir).map_err(|e| {
+            format!("Failed to create asset directory {}: {}", dest_dir.display(), e)
+        })?;
+
+        let dest_path = dest_dir.join(&*file_name);
+        std::fs::copy(source_path, &dest_path).map_err(|e| {
+            format!(
+                "Failed to copy asset from {} to {}: {}",
+                source_path.display(),
+                dest_path.display(),
+                e
+            )
+        })?;
+
+        let rel = dest_path
+            .strip_prefix(project_dir)
+            .unwrap_or(&dest_path)
+            .to_string_lossy()
+            .replace('\\', "/");
+
+        let size = std::fs::metadata(&dest_path).map(|m| m.len()).unwrap_or(0);
+        let kind = match ext.as_str() {
+            "png" | "jpg" | "jpeg" | "webp" | "gif" | "svg" | "bmp" => "image",
+            "mp3" | "wav" | "aac" | "ogg" | "flac" | "m4a" => "audio",
+            "mp4" | "webm" | "mov" | "mkv" => "video",
+            "ttf" | "otf" | "woff" | "woff2" => "font",
+            _ => "other",
+        };
+
+        Ok(ProjectAssetInfo {
+            name: file_name.to_string(),
+            relative_path: rel,
+            absolute_path: dest_path.to_string_lossy().replace('\\', "/"),
+            asset_type: kind.to_string(),
+            size_bytes: size,
+            extension: ext,
+        })
     }
 }

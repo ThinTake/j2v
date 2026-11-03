@@ -142,6 +142,17 @@ typedef _J2vSessionSplitNodeC = Int32 Function(
 typedef _J2vSessionSplitNodeDart = int Function(
     Pointer<Void>, Pointer<Utf8>, double, bool);
 
+typedef _J2vSessionGetAssetsC = Pointer<Utf8> Function(Pointer<Void>);
+typedef _J2vSessionGetAssetsDart = Pointer<Utf8> Function(Pointer<Void>);
+
+typedef _J2vSessionGetTemplatesC = Pointer<Utf8> Function(Pointer<Void>);
+typedef _J2vSessionGetTemplatesDart = Pointer<Utf8> Function(Pointer<Void>);
+
+typedef _J2vSessionImportAssetC = Pointer<Utf8> Function(
+    Pointer<Void>, Pointer<Utf8>, Pointer<Utf8>);
+typedef _J2vSessionImportAssetDart = Pointer<Utf8> Function(
+    Pointer<Void>, Pointer<Utf8>, Pointer<Utf8>);
+
 class _OpenProjectParams {
   final String dylibPath;
   final String projectPath;
@@ -627,6 +638,69 @@ class ComputedNodeDetails {
   }
 }
 
+class ProjectAssetInfo {
+  final String name;
+  final String relativePath;
+  final String absolutePath;
+  final String assetType; // image, audio, video, font, lottie, other
+  final int sizeBytes;
+  final String extension;
+
+  const ProjectAssetInfo({
+    required this.name,
+    required this.relativePath,
+    required this.absolutePath,
+    required this.assetType,
+    required this.sizeBytes,
+    required this.extension,
+  });
+
+  factory ProjectAssetInfo.fromJson(Map<String, dynamic> json) {
+    return ProjectAssetInfo(
+      name: json['name'] as String? ?? '',
+      relativePath: json['relativePath'] as String? ?? '',
+      absolutePath: json['absolutePath'] as String? ?? '',
+      assetType: json['assetType'] as String? ?? 'other',
+      sizeBytes: (json['sizeBytes'] as num?)?.toInt() ?? 0,
+      extension: json['extension'] as String? ?? '',
+    );
+  }
+
+  String get formattedSize {
+    if (sizeBytes < 1024) return '$sizeBytes B';
+    if (sizeBytes < 1024 * 1024) {
+      return '${(sizeBytes / 1024).toStringAsFixed(1)} KB';
+    }
+    return '${(sizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+}
+
+class ProjectTemplateInfo {
+  final String tag;
+  final String? description;
+  final List<String> params;
+  final String? sourcePath;
+
+  const ProjectTemplateInfo({
+    required this.tag,
+    this.description,
+    this.params = const [],
+    this.sourcePath,
+  });
+
+  factory ProjectTemplateInfo.fromJson(Map<String, dynamic> json) {
+    return ProjectTemplateInfo(
+      tag: json['tag'] as String? ?? '',
+      description: json['description'] as String?,
+      params: (json['params'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
+      sourcePath: json['sourcePath'] as String?,
+    );
+  }
+}
+
 class J2vSession {
   static DynamicLibrary? _dylib;
   static String? _resolvedDylibPath;
@@ -814,6 +888,18 @@ class J2vSession {
   static _J2vSessionSplitNodeDart get _splitNodeFn =>
       dylib.lookupFunction<_J2vSessionSplitNodeC, _J2vSessionSplitNodeDart>(
           'j2v_session_split_node');
+
+  static _J2vSessionGetAssetsDart get _getAssetsFn =>
+      dylib.lookupFunction<_J2vSessionGetAssetsC, _J2vSessionGetAssetsDart>(
+          'j2v_session_get_assets');
+
+  static _J2vSessionGetTemplatesDart get _getTemplatesFn =>
+      dylib.lookupFunction<_J2vSessionGetTemplatesC, _J2vSessionGetTemplatesDart>(
+          'j2v_session_get_templates');
+
+  static _J2vSessionImportAssetDart get _importAssetFn =>
+      dylib.lookupFunction<_J2vSessionImportAssetC, _J2vSessionImportAssetDart>(
+          'j2v_session_import_asset');
 
   final Pointer<Void> _handle;
   final ProjectMetadata metadata;
@@ -1155,6 +1241,56 @@ class J2vSession {
     if (code != 0) {
       final err = getLastError() ?? 'Unknown error';
       throw StateError('Failed to save project: $err');
+    }
+  }
+
+  List<ProjectAssetInfo> getProjectAssets() {
+    final ptr = _getAssetsFn(_handle);
+    if (ptr == nullptr) return [];
+    try {
+      final jsonStr = ptr.toDartString();
+      final list = jsonDecode(jsonStr) as List<dynamic>;
+      return list
+          .map((e) => ProjectAssetInfo.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } finally {
+      _freeStringFn(ptr);
+    }
+  }
+
+  List<ProjectTemplateInfo> getProjectTemplates() {
+    final ptr = _getTemplatesFn(_handle);
+    if (ptr == nullptr) return [];
+    try {
+      final jsonStr = ptr.toDartString();
+      final list = jsonDecode(jsonStr) as List<dynamic>;
+      return list
+          .map((e) => ProjectTemplateInfo.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } finally {
+      _freeStringFn(ptr);
+    }
+  }
+
+  ProjectAssetInfo importAsset(String sourcePath, {String? targetSubfolder}) {
+    final srcPtr = sourcePath.toNativeUtf8();
+    final subPtr = targetSubfolder != null ? targetSubfolder.toNativeUtf8() : nullptr;
+    try {
+      final ptr = _importAssetFn(_handle, srcPtr, subPtr);
+      if (ptr == nullptr) {
+        final err = getLastError() ?? 'Unknown error';
+        throw StateError('Failed to import asset: $err');
+      }
+      try {
+        final jsonStr = ptr.toDartString();
+        return ProjectAssetInfo.fromJson(
+            jsonDecode(jsonStr) as Map<String, dynamic>);
+      } finally {
+        _freeStringFn(ptr);
+      }
+    } finally {
+      calloc.free(srcPtr);
+      if (subPtr != nullptr) calloc.free(subPtr);
     }
   }
 }
