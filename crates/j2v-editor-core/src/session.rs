@@ -163,6 +163,8 @@ pub struct NodeBoundsInfo {
     pub node_id: String,
     pub tag: String,
     pub scene_id: String,
+    #[serde(default)]
+    pub json_pointer: String,
     pub x: f32,
     pub y: f32,
     pub width: f32,
@@ -177,6 +179,8 @@ pub struct TimelineNodeInfo {
     pub id: String,
     pub tag: String,
     pub scene_id: String,
+    #[serde(default)]
+    pub json_pointer: String,
     pub start: f64,
     pub end: f64,
     pub global_start: f64,
@@ -188,6 +192,14 @@ pub struct TimelineNodeInfo {
     pub words: Vec<WordTiming>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub content: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trigger_by: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duration_expr: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start_expr: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub until_target: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<TimelineNodeInfo>,
 }
@@ -225,6 +237,8 @@ pub struct ComputedNodeDetails {
     pub node_id: String,
     pub tag: String,
     pub scene_id: String,
+    #[serde(default)]
+    pub json_pointer: String,
     pub active_interval: (f64, f64),
     pub computed_x: f32,
     pub computed_y: f32,
@@ -296,9 +310,12 @@ fn convert_resolved_node(
     scene_id: &str,
     scene_start: f64,
     depth: usize,
+    json_pointer: &str,
 ) -> TimelineNodeInfo {
-    let key = j2v_render::layout_bridge::get_node_key(node);
-    let id = node.id.clone().unwrap_or_else(|| key);
+    let _key = j2v_render::layout_bridge::get_node_key(node);
+    let id = node.id.clone().unwrap_or_else(|| {
+        json_pointer.trim_start_matches('/').replace('/', "_")
+    });
     let is_container = !node.children.is_empty()
         || matches!(
             node.tag.as_str(),
@@ -309,13 +326,33 @@ fn convert_resolved_node(
     let children = node
         .children
         .iter()
-        .map(|c| convert_resolved_node(c, scene_id, scene_start, depth + 1))
+        .enumerate()
+        .map(|(c_idx, c)| {
+            let child_pointer = format!("{}/children/{}", json_pointer, c_idx);
+            convert_resolved_node(c, scene_id, scene_start, depth + 1, &child_pointer)
+        })
         .collect();
+
+    let until_target = if let Some(dur) = &node.node.duration {
+        if dur.starts_with("until:") {
+            let after_until = dur.trim_start_matches("until:").trim();
+            after_until
+                .split(['@', '|'])
+                .next()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+        } else {
+            None
+        }
+    } else {
+        None
+    };
 
     TimelineNodeInfo {
         id,
         tag: node.tag.clone(),
         scene_id: scene_id.to_string(),
+        json_pointer: json_pointer.to_string(),
         start: node.resolved_start,
         end: node.resolved_end,
         global_start: scene_start + node.resolved_start,
@@ -325,6 +362,10 @@ fn convert_resolved_node(
         has_audio,
         words: node.node.words.clone(),
         content: node.node.content.clone(),
+        trigger_by: node.node.trigger_by.as_ref().map(|t| t.to_vec()),
+        duration_expr: node.node.duration.clone(),
+        start_expr: node.node.start.clone(),
+        until_target,
         children,
     }
 }
@@ -332,6 +373,8 @@ fn convert_resolved_node(
 pub struct EditorSession {
     pub project_path: PathBuf,
     pub project: Project,
+    pub project_value: serde_json::Value,
+    pub history: crate::patch::UndoRedoHistory,
     pub resolved: ResolvedProject,
     pub font_registry: FontRegistry,
     pub image_cache: ImageCache,
@@ -485,11 +528,15 @@ impl EditorSession {
         // 9. Build master audio mix and initialize AudioPlayer
         let audio_segments = j2v_audio::collect_audio_segments(&project, &resolved);
         let audio_player = AudioPlayer::new(&audio_segments, &audio_cache, resolved.total_duration);
+        let project_value = serde_json::to_value(&project)
+            .map_err(|e| format!("Failed to serialize project AST to Value: {}", e))?;
         on_progress(7, 1.0);
 
         Ok(Self {
             project_path: path,
             project,
+            project_value,
+            history: crate::patch::UndoRedoHistory::default(),
             resolved,
             font_registry: font_reg,
             image_cache,
@@ -629,6 +676,10 @@ impl EditorSession {
         self.audio_player.seek(sec);
     }
 
+    pub fn audio_scrub(&mut self, sec: f64) {
+        self.audio_player.scrub(sec);
+    }
+
     pub fn audio_set_volume(&mut self, volume: f32) {
         self.audio_player.set_volume(volume);
     }
@@ -647,11 +698,15 @@ impl EditorSession {
             .scenes
             .iter()
             .enumerate()
-            .map(|(i, s)| {
+            .map(|(s_idx, s)| {
                 let nodes = s
                     .nodes
                     .iter()
-                    .map(|n| convert_resolved_node(n, &s.id, s.start_time, 0))
+                    .enumerate()
+                    .map(|(n_idx, n)| {
+                        let base_pointer = format!("/scenes/{}/nodes/{}", s_idx, n_idx);
+                        convert_resolved_node(n, &s.id, s.start_time, 0, &base_pointer)
+                    })
                     .collect();
                 let (transition_kind, transition_duration) = s
                     .transition
@@ -661,7 +716,7 @@ impl EditorSession {
 
                 TimelineSceneInfo {
                     id: s.id.clone(),
-                    index: i,
+                    index: s_idx,
                     start_time: s.start_time,
                     duration: s.duration,
                     background: s.background.clone(),
@@ -690,6 +745,7 @@ impl EditorSession {
             let scene = &active_scene.scene;
             let scene_local_time = active_scene.local_time;
             let scene_nodes: Vec<&ResolvedNode> = scene.nodes.iter().collect();
+            let s_idx = self.resolved.scenes.iter().position(|s| s.id == scene.id).unwrap_or(0);
 
             let layout = self.render_context.layout_cache.get_or_compute_at(
                 &scene.id,
@@ -706,11 +762,14 @@ impl EditorSession {
                 scene_id: &str,
                 scene_local_time: f64,
                 depth: usize,
+                json_pointer: &str,
                 layout: &j2v_render::layout_bridge::ComputedSceneLayout,
                 out: &mut Vec<NodeBoundsInfo>,
             ) {
                 let key = j2v_render::layout_bridge::get_node_key(node);
-                let id = node.id.clone().unwrap_or_else(|| key.clone());
+                let id = node.id.clone().unwrap_or_else(|| {
+                    json_pointer.trim_start_matches('/').replace('/', "_")
+                });
 
                 let is_active = scene_local_time >= node.resolved_start
                     && scene_local_time <= node.resolved_end;
@@ -725,6 +784,7 @@ impl EditorSession {
                             node_id: id,
                             tag: node.tag.clone(),
                             scene_id: scene_id.to_string(),
+                            json_pointer: json_pointer.to_string(),
                             x: rect.x0 as f32,
                             y: rect.y0 as f32,
                             width: rect.width() as f32,
@@ -745,13 +805,15 @@ impl EditorSession {
                     }
                 }
 
-                for child in &node.children {
-                    collect_bounds(child, scene_id, scene_local_time, depth + 1, layout, out);
+                for (c_idx, child) in node.children.iter().enumerate() {
+                    let child_pointer = format!("{}/children/{}", json_pointer, c_idx);
+                    collect_bounds(child, scene_id, scene_local_time, depth + 1, &child_pointer, layout, out);
                 }
             }
 
-            for node in &scene.nodes {
-                collect_bounds(node, &scene.id, scene_local_time, 0, &layout, &mut results);
+            for (n_idx, node) in scene.nodes.iter().enumerate() {
+                let node_pointer = format!("/scenes/{}/nodes/{}", s_idx, n_idx);
+                collect_bounds(node, &scene.id, scene_local_time, 0, &node_pointer, &layout, &mut results);
             }
         }
 
@@ -769,26 +831,30 @@ impl EditorSession {
     }
 
     pub fn get_node_details(&self, node_id: &str, time: f64) -> Option<ComputedNodeDetails> {
-        for scene in &self.resolved.scenes {
+        for (s_idx, scene) in self.resolved.scenes.iter().enumerate() {
             fn find_node<'a>(
                 node: &'a ResolvedNode,
                 target_id: &str,
-            ) -> Option<&'a ResolvedNode> {
+                current_pointer: &str,
+            ) -> Option<(&'a ResolvedNode, String)> {
                 let key = j2v_render::layout_bridge::get_node_key(node);
-                let id = node.id.as_deref().unwrap_or(&key);
-                if id == target_id || key == target_id {
-                    return Some(node);
+                let fallback_id = current_pointer.trim_start_matches('/').replace('/', "_");
+                let id = node.id.as_deref().unwrap_or(&fallback_id);
+                if id == target_id || key == target_id || fallback_id == target_id || current_pointer == target_id {
+                    return Some((node, current_pointer.to_string()));
                 }
-                for child in &node.children {
-                    if let Some(found) = find_node(child, target_id) {
+                for (c_idx, child) in node.children.iter().enumerate() {
+                    let child_pointer = format!("{}/children/{}", current_pointer, c_idx);
+                    if let Some(found) = find_node(child, target_id, &child_pointer) {
                         return Some(found);
                     }
                 }
                 None
             }
 
-            for root_node in &scene.nodes {
-                if let Some(target) = find_node(root_node, node_id) {
+            for (n_idx, root_node) in scene.nodes.iter().enumerate() {
+                let root_pointer = format!("/scenes/{}/nodes/{}", s_idx, n_idx);
+                if let Some((target, json_pointer)) = find_node(root_node, node_id, &root_pointer) {
                     let scene_local_time = (time - scene.start_time).clamp(0.0, scene.duration);
                     let scene_nodes: Vec<&ResolvedNode> = scene.nodes.iter().collect();
                     let layout = self.render_context.layout_cache.get_or_compute_at(
@@ -869,6 +935,7 @@ impl EditorSession {
                         node_id: node_id.to_string(),
                         tag: target.tag.clone(),
                         scene_id: scene.id.clone(),
+                        json_pointer,
                         active_interval: (scene.start_time + target.resolved_start, scene.start_time + target.resolved_end),
                         computed_x: x,
                         computed_y: y,
@@ -896,5 +963,282 @@ impl EditorSession {
             }
         }
         None
+    }
+
+    pub fn apply_patch(&mut self, patch_json: &str, description: &str) -> Result<(), String> {
+        let raw_patch: json_patch::Patch = serde_json::from_str(patch_json)
+            .map_err(|e| format!("Invalid RFC 6902 patch JSON: {}", e))?;
+
+        let old_value = self.project_value.clone();
+        let effective_patch = crate::patch::ensure_parent_paths_exist(&mut self.project_value, &raw_patch);
+
+        json_patch::patch(&mut self.project_value, &effective_patch)
+            .map_err(|e| {
+                self.project_value = old_value.clone();
+                format!("Patch application failed: {}", e)
+            })?;
+
+        let updated_project: Project = serde_json::from_value(self.project_value.clone())
+            .map_err(|e| {
+                self.project_value = old_value.clone();
+                format!("Project validation failed after patch: {}", e)
+            })?;
+
+        let inverse_patch = json_patch::diff(&self.project_value, &old_value);
+
+        let mut resolved = j2v_timeline::resolve_project(&updated_project)
+            .map_err(|e| {
+                self.project_value = old_value.clone();
+                format!("Timeline re-resolution failed after patch: {}", e)
+            })?;
+
+        let _ = j2v_template::bake_resolved_project(&mut resolved, &self.audio_cache);
+        self.render_context.layout_cache.clear();
+        self.project = updated_project;
+        self.resolved = resolved;
+
+        self.history.push(crate::patch::HistoryItem {
+            description: description.to_string(),
+            forward_patch: effective_patch,
+            inverse_patch,
+        });
+
+        Ok(())
+    }
+
+    pub fn undo(&mut self) -> Result<bool, String> {
+        let item = match self.history.undo_stack.pop() {
+            Some(item) => item,
+            None => return Ok(false),
+        };
+
+        let old_value = self.project_value.clone();
+        if let Err(e) = json_patch::patch(&mut self.project_value, &item.inverse_patch) {
+            self.project_value = old_value;
+            self.history.undo_stack.push(item);
+            return Err(format!("Undo failed to apply inverse patch: {}", e));
+        }
+
+        let updated_project: Project = match serde_json::from_value(self.project_value.clone()) {
+            Ok(p) => p,
+            Err(e) => {
+                self.project_value = old_value;
+                self.history.undo_stack.push(item);
+                return Err(format!("Undo project validation failed: {}", e));
+            }
+        };
+
+        let mut resolved = match j2v_timeline::resolve_project(&updated_project) {
+            Ok(r) => r,
+            Err(e) => {
+                self.project_value = old_value;
+                self.history.undo_stack.push(item);
+                return Err(format!("Undo timeline resolution failed: {}", e));
+            }
+        };
+
+        let _ = j2v_template::bake_resolved_project(&mut resolved, &self.audio_cache);
+        self.render_context.layout_cache.clear();
+        self.project = updated_project;
+        self.resolved = resolved;
+
+        self.history.redo_stack.push(item);
+        Ok(true)
+    }
+
+    pub fn redo(&mut self) -> Result<bool, String> {
+        let item = match self.history.redo_stack.pop() {
+            Some(item) => item,
+            None => return Ok(false),
+        };
+
+        let old_value = self.project_value.clone();
+        if let Err(e) = json_patch::patch(&mut self.project_value, &item.forward_patch) {
+            self.project_value = old_value;
+            self.history.redo_stack.push(item);
+            return Err(format!("Redo failed to apply forward patch: {}", e));
+        }
+
+        let updated_project: Project = match serde_json::from_value(self.project_value.clone()) {
+            Ok(p) => p,
+            Err(e) => {
+                self.project_value = old_value;
+                self.history.redo_stack.push(item);
+                return Err(format!("Redo project validation failed: {}", e));
+            }
+        };
+
+        let mut resolved = match j2v_timeline::resolve_project(&updated_project) {
+            Ok(r) => r,
+            Err(e) => {
+                self.project_value = old_value;
+                self.history.redo_stack.push(item);
+                return Err(format!("Redo timeline resolution failed: {}", e));
+            }
+        };
+
+        let _ = j2v_template::bake_resolved_project(&mut resolved, &self.audio_cache);
+        self.render_context.layout_cache.clear();
+        self.project = updated_project;
+        self.resolved = resolved;
+
+        self.history.undo_stack.push(item);
+        Ok(true)
+    }
+
+    pub fn can_undo(&self) -> bool {
+        self.history.can_undo()
+    }
+
+    pub fn can_redo(&self) -> bool {
+        self.history.can_redo()
+    }
+
+    pub fn get_undo_description(&self) -> Option<String> {
+        self.history.undo_description().map(str::to_string)
+    }
+
+    pub fn get_redo_description(&self) -> Option<String> {
+        self.history.redo_description().map(str::to_string)
+    }
+
+    pub fn get_node_json_pointer(&self, node_id: &str) -> Option<String> {
+        crate::patch::find_node_json_pointer(&self.project_value, node_id)
+    }
+
+    pub fn split_node(
+        &mut self,
+        node_id_or_pointer: &str,
+        split_time: f64,
+        is_global: bool,
+    ) -> Result<(), String> {
+        let pointer = if node_id_or_pointer.starts_with('/') {
+            node_id_or_pointer.to_string()
+        } else {
+            self.get_node_json_pointer(node_id_or_pointer)
+                .ok_or_else(|| format!("Node not found: {}", node_id_or_pointer))?
+        };
+
+        let node_val = self
+            .project_value
+            .pointer(&pointer)
+            .ok_or_else(|| format!("Target pointer not found in project: {}", pointer))?
+            .clone();
+
+        let last_slash = pointer
+            .rfind('/')
+            .ok_or_else(|| "Invalid pointer: root cannot be split".to_string())?;
+        let (parent_path, index_str) = pointer.split_at(last_slash);
+        let index: usize = index_str[1..]
+            .parse()
+            .map_err(|_| "Target pointer does not point to an array element".to_string())?;
+
+        // Determine scene start offset and find resolved timing
+        let mut target_resolved: Option<(f64, f64, String, f64)> = None;
+        for (s_idx, s) in self.resolved.scenes.iter().enumerate() {
+            fn find_res(
+                n: &j2v_timeline::types::ResolvedNode,
+                ptr: &str,
+                cur_ptr: &str,
+                scene_start: f64,
+            ) -> Option<(f64, f64, String, f64)> {
+                let id = n.id.clone().unwrap_or_default();
+                if cur_ptr == ptr {
+                    return Some((n.resolved_start, n.resolved_end, id, scene_start));
+                }
+                for (c_idx, c) in n.children.iter().enumerate() {
+                    let child_ptr = format!("{}/children/{}", cur_ptr, c_idx);
+                    if let Some(found) = find_res(c, ptr, &child_ptr, scene_start) {
+                        return Some(found);
+                    }
+                }
+                None
+            }
+            for (n_idx, n) in s.nodes.iter().enumerate() {
+                let base_ptr = format!("/scenes/{}/nodes/{}", s_idx, n_idx);
+                if let Some(found) = find_res(n, &pointer, &base_ptr, s.start_time) {
+                    target_resolved = Some(found);
+                    break;
+                }
+            }
+            if target_resolved.is_some() {
+                break;
+            }
+        }
+
+        let (res_start, res_end, orig_id, scene_start) = target_resolved
+            .ok_or_else(|| format!("Target node timing not found for pointer {}", pointer))?;
+
+        let split_time_scene = if is_global {
+            split_time - scene_start
+        } else {
+            split_time
+        };
+
+        if split_time_scene <= res_start + 0.03 || split_time_scene >= res_end - 0.03 {
+            return Err(format!(
+                "Split time {:.2}s is outside or too close to node active interval ({:.2}s..{:.2}s)",
+                split_time_scene, res_start, res_end
+            ));
+        }
+
+        let part1_duration = split_time_scene - res_start;
+        let part2_duration = res_end - split_time_scene;
+
+        let mut part2_val = node_val.clone();
+        if let Some(obj) = part2_val.as_object_mut() {
+            let p2_id = if !orig_id.is_empty() {
+                format!("{}_part2", orig_id)
+            } else {
+                format!("node_part2_{}", index + 1)
+            };
+            obj.insert("id".to_string(), serde_json::Value::String(p2_id));
+            obj.insert(
+                "start".to_string(),
+                serde_json::Value::String(format!("{:.3}s", split_time_scene)),
+            );
+            obj.insert(
+                "duration".to_string(),
+                serde_json::Value::String(format!("{:.3}s", part2_duration)),
+            );
+            obj.remove("end");
+            obj.remove("triggerBy");
+            obj.remove("animationIn");
+        }
+
+        let insert_path = format!("{}/{}", parent_path, index + 1);
+        let patch_ops = vec![
+            serde_json::json!({
+                "op": "add",
+                "path": format!("{}/duration", pointer),
+                "value": format!("{:.3}s", part1_duration)
+            }),
+            serde_json::json!({
+                "op": "add",
+                "path": insert_path,
+                "value": part2_val
+            }),
+        ];
+
+        let patch_json = serde_json::to_string(&patch_ops)
+            .map_err(|e| format!("Failed to serialize split patch: {}", e))?;
+
+        let desc = if !orig_id.is_empty() {
+            format!("Split '{}' at {:.2}s", orig_id, split_time_scene)
+        } else {
+            format!("Split node at {:.2}s", split_time_scene)
+        };
+
+        self.apply_patch(&patch_json, &desc)
+    }
+
+    pub fn get_project_json(&self) -> String {
+        serde_json::to_string_pretty(&self.project_value).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    pub fn save_project(&self) -> Result<(), String> {
+        let json = self.get_project_json();
+        std::fs::write(&self.project_path, json)
+            .map_err(|e| format!("Failed to save project to {:?}: {}", self.project_path, e))
     }
 }

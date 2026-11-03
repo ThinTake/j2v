@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use j2v_editor_core::EditorSession;
 
 #[test]
@@ -313,4 +313,158 @@ fn test_phase2_inspection_and_outliner() {
     let d = details.unwrap();
     assert_eq!(d.node_id, first_node.id);
     assert_eq!(d.scene_id, first_scene.id);
+    assert!(!d.json_pointer.is_empty(), "Details should contain json_pointer");
+}
+
+#[test]
+fn test_phase3_patch_undo_redo() {
+    let demo_path = Path::new("../../examples/text-showcase-test.json");
+    if !demo_path.exists() {
+        return;
+    }
+
+    let mut session = EditorSession::open(demo_path).expect("Failed to open session");
+    assert!(!session.can_undo(), "Initial session should not have undo");
+    assert!(!session.can_redo(), "Initial session should not have redo");
+
+    let bounds = session.get_visible_node_bounds(0.5);
+    assert!(!bounds.is_empty());
+    for (i, b) in bounds.iter().enumerate() {
+        println!("  bound[{}]: tag={}, id={}, pointer={}, w={}", i, b.tag, b.node_id, b.json_pointer, b.width);
+    }
+    let target = &bounds[0];
+    let pointer = target.json_pointer.clone();
+    assert!(!pointer.is_empty(), "Bound info must include json_pointer");
+
+    let orig_width = target.width;
+
+    // 1. Apply resize patch
+    let patch_json = format!(
+        r#"[{{ "op": "add", "path": "{}/style/width", "value": "777px" }}]"#,
+        pointer
+    );
+    session
+        .apply_patch(&patch_json, "Resize width to 777px")
+        .expect("Failed to apply resize patch");
+
+    assert!(session.can_undo());
+    assert!(!session.can_redo());
+    assert_eq!(
+        session.get_undo_description().as_deref(),
+        Some("Resize width to 777px")
+    );
+
+    // Verify changed bound (777px width + 160px horizontal padding = 937px outer box)
+    let updated_bounds = session.get_visible_node_bounds(0.5);
+    let updated_target = updated_bounds
+        .iter()
+        .find(|b| b.json_pointer == pointer || b.node_id == target.node_id)
+        .expect("Target node should exist after patch");
+    assert_eq!(updated_target.width, 777.0 + 160.0);
+
+    // 2. Undo
+    let undone = session.undo().expect("Undo failed");
+    assert!(undone);
+    assert!(!session.can_undo());
+    assert!(session.can_redo());
+
+    let reverted_bounds = session.get_visible_node_bounds(0.5);
+    let reverted_target = reverted_bounds
+        .iter()
+        .find(|b| b.json_pointer == pointer || b.node_id == target.node_id)
+        .expect("Target node should exist after undo");
+    assert_eq!(reverted_target.width, orig_width);
+
+    // 3. Redo
+    let redone = session.redo().expect("Redo failed");
+    assert!(redone);
+    assert!(session.can_undo());
+    assert!(!session.can_redo());
+
+    let redone_bounds = session.get_visible_node_bounds(0.5);
+    let redone_target = redone_bounds
+        .iter()
+        .find(|b| b.json_pointer == pointer || b.node_id == target.node_id)
+        .expect("Target node should exist after redo");
+    assert_eq!(redone_target.width, 777.0 + 160.0);
+
+    // 4. Verify project json serialization
+    let json_str = session.get_project_json();
+    assert!(json_str.contains("777px"));
+}
+
+#[test]
+fn test_phase4_interactive_timeline_and_split() {
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let project_path = manifest_dir
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .join("examples")
+        .join("narrator-demo.json");
+
+    let mut session = EditorSession::open(&project_path).expect("Failed to open narrator-demo");
+
+    // 1. Verify timeline data contains DAG triggers, duration expressions, and word chips
+    let timeline = session.get_timeline_data();
+    assert!(!timeline.scenes.is_empty());
+    let scene = &timeline.scenes[0];
+    assert!(!scene.nodes.is_empty());
+
+    // Check if any node has trigger_by or duration_expr
+    let has_any_timing_expr = scene.nodes.iter().any(|n| {
+        n.trigger_by.is_some() || n.duration_expr.is_some() || n.start_expr.is_some()
+    });
+    assert!(has_any_timing_expr, "Timeline nodes should have duration/start/trigger expressions");
+
+    // 2. Test split node
+    // Pick the first non-container node with non-trivial duration
+    let target_node = scene.nodes.iter().find(|n| (n.end - n.start) >= 1.0)
+        .expect("Should find a node with duration >= 1.0s");
+
+    let split_time = target_node.start + 0.5;
+    let initial_node_count = scene.nodes.len();
+    let target_pointer = target_node.json_pointer.clone();
+    let target_id = target_node.id.clone();
+
+    // Split the node
+    session.split_node(&target_pointer, split_time, false)
+        .expect("Split node should succeed");
+
+    // Verify timeline has 1 more node in that scene
+    let updated_timeline = session.get_timeline_data();
+    let updated_scene = &updated_timeline.scenes[0];
+    assert_eq!(updated_scene.nodes.len(), initial_node_count + 1);
+
+    // Verify part 1 duration is ~0.5s
+    let part1 = updated_scene.nodes.iter().find(|n| n.id == target_id)
+        .expect("Part 1 node should exist");
+    assert!((part1.end - part1.start - 0.5).abs() < 0.05);
+
+    // Verify part 2 exists right after
+    let part2_id = format!("{}_part2", target_id);
+    let part2 = updated_scene.nodes.iter().find(|n| n.id == part2_id)
+        .expect("Part 2 continuation node should exist");
+    assert!((part2.start - split_time).abs() < 0.05);
+
+    // 3. Test undo split
+    assert!(session.can_undo());
+    let undone = session.undo().expect("Undo split failed");
+    assert!(undone);
+
+    let reverted_timeline = session.get_timeline_data();
+    let reverted_scene = &reverted_timeline.scenes[0];
+    assert_eq!(reverted_scene.nodes.len(), initial_node_count);
+
+    // 4. Test redo split
+    assert!(session.can_redo());
+    let redone = session.redo().expect("Redo split failed");
+    assert!(redone);
+
+    let redone_timeline = session.get_timeline_data();
+    assert_eq!(redone_timeline.scenes[0].nodes.len(), initial_node_count + 1);
+
+    // 5. Test audio scrub without panics
+    session.audio_scrub(1.25);
 }

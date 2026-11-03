@@ -279,12 +279,15 @@ pub fn convert_style_with_context(
     };
 
     // 8. Positioning
-    let has_xy = style.x.is_some() || style.y.is_some();
+    let has_coords = style.x.is_some()
+        || style.y.is_some()
+        || style.left.is_some()
+        || style.top.is_some();
     tf_style.position = match style.position {
         Some(j2v_style::Position::Absolute) => tf::Position::Absolute,
         Some(j2v_style::Position::Relative) => tf::Position::Relative,
         None => {
-            if has_xy {
+            if has_coords {
                 tf::Position::Absolute
             } else {
                 tf::Position::Relative
@@ -697,6 +700,19 @@ mod tests {
         assert_eq!(tf_style.position, tf::Position::Absolute);
         assert_eq!(tf_style.inset.left, tf::LengthPercentageAuto::Length(120.0));
         assert_eq!(tf_style.inset.top, tf::LengthPercentageAuto::Length(80.0));
+    }
+
+    #[test]
+    fn test_left_top_positioning_fallback() {
+        let style = j2v_style::Style {
+            left: Some(LengthPercentageAuto::Points(240.0)),
+            top: Some(LengthPercentageAuto::Points(160.0)),
+            ..Default::default()
+        };
+        let tf_style = convert_style(&style);
+        assert_eq!(tf_style.position, tf::Position::Absolute);
+        assert_eq!(tf_style.inset.left, tf::LengthPercentageAuto::Length(240.0));
+        assert_eq!(tf_style.inset.top, tf::LengthPercentageAuto::Length(160.0));
     }
 
     #[test]

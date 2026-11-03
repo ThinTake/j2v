@@ -212,6 +212,18 @@ impl AudioPlayer {
         }
     }
 
+    pub fn scrub(&mut self, sec: f64) {
+        if !self.ensure_device_open() {
+            return;
+        }
+        let start_ms = (sec * 1000.0).max(0.0).round() as u64;
+        let end_ms = start_ms + 80;
+        #[cfg(windows)]
+        {
+            let _ = winmm::send_command(&format!("play {} from {} to {}", self.alias, start_ms, end_ms));
+        }
+    }
+
     pub fn set_volume(&mut self, volume: f32) {
         self.volume = volume.clamp(0.0, 1.0);
         if !self.ensure_device_open() {

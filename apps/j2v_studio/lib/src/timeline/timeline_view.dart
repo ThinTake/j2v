@@ -1,13 +1,20 @@
+import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../bridge/j2v_bridge.dart';
+import 'dag_overlay_painter.dart';
+import 'timeline_clip_widget.dart';
+import 'timeline_snapping.dart';
 
 class TimelineView extends StatefulWidget {
   final ProjectTimelineData? timelineData;
   final double currentTime;
   final String? selectedNodeId;
   final ValueChanged<double> onSeek;
+  final ValueChanged<double>? onScrub;
   final ValueChanged<String> onSelectNode;
+  final Function(String patchJson, String description)? onApplyPatch;
+  final Function(String nodeIdOrPointer, double splitTime)? onSplitNode;
 
   const TimelineView({
     super.key,
@@ -15,7 +22,10 @@ class TimelineView extends StatefulWidget {
     required this.currentTime,
     required this.selectedNodeId,
     required this.onSeek,
+    this.onScrub,
     required this.onSelectNode,
+    this.onApplyPatch,
+    this.onSplitNode,
   });
 
   @override
@@ -25,6 +35,24 @@ class TimelineView extends StatefulWidget {
 class _TimelineViewState extends State<TimelineView> {
   final ScrollController _scrollController = ScrollController();
   double _pixelsPerSecond = 80.0; // Zoom factor
+  bool _snappingEnabled = true;
+
+  // Active interaction state
+  String? _hoveredNodeId;
+  TimelineSnapResult? _activeSnap;
+  double? _dragStartGlobal;
+  double? _dragNodeOriginalStart;
+  double? _dragNodeOriginalDuration;
+
+  // Drag-to-bind DAG anchor state
+  String? _dragAnchorSourceId;
+  bool _dragAnchorIsEnd = false;
+  Offset? _dragBindingFrom;
+  Offset? _dragBindingTo;
+
+  // Screen layout geometry for DAG lines & drop targets
+  final Map<String, Rect> _nodeRects = {};
+  final Map<String, Rect> _wordRects = {};
 
   @override
   void dispose() {
@@ -48,17 +76,88 @@ class _TimelineViewState extends State<TimelineView> {
     }
   }
 
+  TimelineNodeInfo? _getSelectedNode() {
+    final selectedId = widget.selectedNodeId;
+    if (selectedId == null || widget.timelineData == null) return null;
+
+    for (final s in widget.timelineData!.scenes) {
+      TimelineNodeInfo? search(TimelineNodeInfo n) {
+        if (n.id == selectedId) return n;
+        for (final c in n.children) {
+          final res = search(c);
+          if (res != null) return res;
+        }
+        return null;
+      }
+
+      for (final n in s.nodes) {
+        final res = search(n);
+        if (res != null) return res;
+      }
+    }
+    return null;
+  }
+
+  bool _canSplitAtPlayhead() {
+    final selected = _getSelectedNode();
+    if (selected == null) return false;
+    return widget.currentTime > (selected.globalStart + 0.05) &&
+        widget.currentTime < (selected.globalEnd - 0.05);
+  }
+
+  void _handleSplitAtPlayhead() {
+    final selected = _getSelectedNode();
+    if (selected == null) return;
+
+    if (!_canSplitAtPlayhead()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Playhead must be inside the selected clip to split it.'),
+          duration: Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    if (widget.onSplitNode != null) {
+      final target = selected.jsonPointer.isNotEmpty ? selected.jsonPointer : selected.id;
+      widget.onSplitNode!(target, widget.currentTime);
+    }
+  }
+
+  void _seekWithScrub(double time) {
+    final totalDuration = widget.timelineData?.totalDuration ?? 0.0;
+    double targetTime = time.clamp(0.0, totalDuration);
+
+    if (_snappingEnabled) {
+      final snap = TimelineSnappingEngine.computeSnap(
+        targetTime: targetTime,
+        pixelsPerSecond: _pixelsPerSecond,
+        playheadTime: widget.currentTime,
+        timelineData: widget.timelineData,
+      );
+      if (snap.didSnap) {
+        targetTime = snap.snappedTime;
+      }
+    }
+
+    widget.onSeek(targetTime);
+    widget.onScrub?.call(targetTime);
+  }
+
   @override
   Widget build(BuildContext context) {
     final timeline = widget.timelineData;
     final totalDuration = timeline?.totalDuration ?? 0.0;
     final contentWidth = math.max(totalDuration * _pixelsPerSecond, 400.0);
+    final canSplit = _canSplitAtPlayhead();
 
     return Container(
       color: const Color(0xFF14171D),
       child: Column(
         children: [
-          // Timeline Controls Header
+          // Timeline Controls Header Toolbar
           Container(
             height: 38,
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -81,7 +180,7 @@ class _TimelineViewState extends State<TimelineView> {
                     color: Color(0xFFE0E6F0),
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 14),
 
                 // Current Timecode Pill
                 Container(
@@ -100,6 +199,35 @@ class _TimelineViewState extends State<TimelineView> {
                       color: Color(0xFF00E5FF),
                     ),
                   ),
+                ),
+
+                const SizedBox(width: 12),
+                const VerticalDivider(width: 1, indent: 8, endIndent: 8, color: Color(0xFF2E3544)),
+                const SizedBox(width: 12),
+
+                // Razor / Split Tool Button
+                IconButton(
+                  icon: const Icon(Icons.content_cut_rounded, size: 16),
+                  color: canSplit ? const Color(0xFFFFD600) : const Color(0xFF5E6778),
+                  tooltip: canSplit
+                      ? 'Razor Tool: Split Selected Clip at Playhead (S / Ctrl+K)'
+                      : 'Split at Playhead (Select a clip intersecting playhead)',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                  onPressed: canSplit ? _handleSplitAtPlayhead : null,
+                ),
+
+                // Magnetic Snapping Toggle
+                IconButton(
+                  icon: Icon(
+                    _snappingEnabled ? Icons.flash_on_rounded : Icons.flash_off_rounded,
+                    size: 16,
+                  ),
+                  color: _snappingEnabled ? const Color(0xFF00E5FF) : const Color(0xFF5E6778),
+                  tooltip: _snappingEnabled ? 'Magnetic Snapping: Enabled (N)' : 'Magnetic Snapping: Disabled (N)',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                  onPressed: () => setState(() => _snappingEnabled = !_snappingEnabled),
                 ),
 
                 const Spacer(),
@@ -171,7 +299,7 @@ class _TimelineViewState extends State<TimelineView> {
                               controller: _scrollController,
                               scrollDirection: Axis.horizontal,
                               child: SizedBox(
-                                width: contentWidth + 60,
+                                width: contentWidth + 80,
                                 child: Stack(
                                   children: [
                                     // Track lanes content
@@ -198,6 +326,29 @@ class _TimelineViewState extends State<TimelineView> {
                                         ),
                                       ],
                                     ),
+
+                                    // Dynamic DAG Topological Overlay Layer
+                                    Positioned.fill(
+                                      child: IgnorePointer(
+                                        ignoring: _dragBindingFrom == null,
+                                        child: CustomPaint(
+                                          painter: DagOverlayPainter(
+                                            timelineData: timeline,
+                                            pixelsPerSecond: _pixelsPerSecond,
+                                            selectedNodeId: widget.selectedNodeId,
+                                            hoveredNodeId: _hoveredNodeId,
+                                            nodeRects: _nodeRects,
+                                            wordRects: _wordRects,
+                                            dragBindingFrom: _dragBindingFrom,
+                                            dragBindingTo: _dragBindingTo,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+
+                                    // Magnetic Snapping Guide Line & Badge
+                                    if (_activeSnap != null && _activeSnap!.didSnap)
+                                      _buildSnapGuideOverlay(_activeSnap!),
 
                                     // Playhead Line Overlay
                                     _buildPlayhead(totalDuration),
@@ -263,9 +414,12 @@ class _TimelineViewState extends State<TimelineView> {
                 children: [
                   Icon(Icons.layers_rounded, size: 13, color: Color(0xFF8F9BB3)),
                   SizedBox(width: 5),
-                  Text(
-                    'Visual Layers',
-                    style: TextStyle(fontSize: 10.5, color: Color(0xFF8F9BB3)),
+                  Expanded(
+                    child: Text(
+                      'Visual Layers',
+                      style: TextStyle(fontSize: 10.5, color: Color(0xFF8F9BB3)),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ],
               ),
@@ -307,11 +461,11 @@ class _TimelineViewState extends State<TimelineView> {
     return GestureDetector(
       onTapDown: (details) {
         final time = (details.localPosition.dx / _pixelsPerSecond).clamp(0.0, totalDuration);
-        widget.onSeek(time);
+        _seekWithScrub(time);
       },
       onHorizontalDragUpdate: (details) {
         final time = (details.localPosition.dx / _pixelsPerSecond).clamp(0.0, totalDuration);
-        widget.onSeek(time);
+        _seekWithScrub(time);
       },
       child: Container(
         height: 26,
@@ -429,6 +583,7 @@ class _TimelineViewState extends State<TimelineView> {
         if (node.words.isNotEmpty) {
           for (final w in node.words) {
             allWords.add(_WordItem(
+              nodeId: node.id,
               word: w,
               globalStart: node.globalStart + w.start,
               globalEnd: node.globalStart + w.end,
@@ -465,6 +620,10 @@ class _TimelineViewState extends State<TimelineView> {
                 final width = duration * _pixelsPerSecond;
                 final isCurrent = widget.currentTime >= item.globalStart &&
                     widget.currentTime <= item.globalEnd;
+
+                // Cache word screen rect for DAG connections (e.g. "vo:freight")
+                final wordKey = '${item.nodeId}:${item.word.text.toLowerCase()}';
+                _wordRects[wordKey] = Rect.fromLTWH(left, 104, width, 28); // 104 = ruler (26) + scene (34) + audio (44)
 
                 return Positioned(
                   left: left,
@@ -523,6 +682,8 @@ class _TimelineViewState extends State<TimelineView> {
       }
     }
 
+    double currentTrackY = 140.0; // ruler(26) + scene(34) + audio(44) + speech(36)
+
     return Column(
       children: layers.map((node) {
         final left = node.globalStart * _pixelsPerSecond;
@@ -531,6 +692,10 @@ class _TimelineViewState extends State<TimelineView> {
         final isSelected = widget.selectedNodeId == node.id;
         final isActive =
             widget.currentTime >= node.globalStart && widget.currentTime <= node.globalEnd;
+
+        // Record screen rect for DAG overlay
+        _nodeRects[node.id] = Rect.fromLTWH(left, currentTrackY, width, 26);
+        currentTrackY += 31.0; // 28 height + 3 margin
 
         return Container(
           height: 28,
@@ -542,53 +707,315 @@ class _TimelineViewState extends State<TimelineView> {
                 top: 1,
                 bottom: 1,
                 width: math.max(width, 24.0),
-                child: InkWell(
-                  onTap: () => widget.onSelectNode(node.id),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    alignment: Alignment.centerLeft,
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? const Color(0xFF00E5FF).withValues(alpha: 0.3)
-                          : isActive
-                              ? const Color(0xFF2979FF).withValues(alpha: 0.22)
-                              : const Color(0xFF242A36),
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(
-                        color: isSelected
-                            ? const Color(0xFF00E5FF)
-                            : isActive
-                                ? const Color(0xFF2979FF)
-                                : const Color(0xFF384050),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Text(
-                          node.tag,
-                          style: TextStyle(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.bold,
-                            color: isSelected ? const Color(0xFF00E5FF) : const Color(0xFF8F9BB3),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            node.id,
-                            style: const TextStyle(fontSize: 9.5, color: Colors.white),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                child: TimelineClipWidget(
+                  node: node,
+                  pixelsPerSecond: _pixelsPerSecond,
+                  isSelected: isSelected,
+                  isActive: isActive,
+                  onSelect: () => widget.onSelectNode(node.id),
+                  onDragMove: (deltaSec) => _handleClipMove(node, deltaSec),
+                  onDragMoveEnd: () => _commitClipMove(node),
+                  onTrimLeft: (deltaSec) => _handleClipTrimLeft(node, deltaSec),
+                  onTrimLeftEnd: () => _commitClipTrimLeft(node),
+                  onTrimRight: (deltaSec) => _handleClipTrimRight(node, deltaSec),
+                  onTrimRightEnd: () => _commitClipTrimRight(node),
+                  onPinDragStart: (nodeId, isEnd, globalPos) {
+                    setState(() {
+                      _dragAnchorSourceId = nodeId;
+                      _dragAnchorIsEnd = isEnd;
+                      final local = _globalToLocal(globalPos);
+                      _dragBindingFrom = local;
+                      _dragBindingTo = local;
+                    });
+                  },
+                  onPinDragUpdate: (globalPos) {
+                    setState(() {
+                      _dragBindingTo = _globalToLocal(globalPos);
+                    });
+                  },
+                  onPinDragEnd: (_) => _finishPinDrag(node),
                 ),
               ),
             ],
           ),
         );
       }).toList(),
+    );
+  }
+
+  Offset _globalToLocal(Offset globalPos) {
+    final renderBox = context.findRenderObject() as RenderBox?;
+    if (renderBox != null) {
+      final localInWidget = renderBox.globalToLocal(globalPos);
+      final scrollOffset = _scrollController.hasClients ? _scrollController.offset : 0.0;
+      return Offset(localInWidget.dx - 110.0 + scrollOffset, localInWidget.dy - 38.0);
+    }
+    return globalPos;
+  }
+
+  void _handleClipMove(TimelineNodeInfo node, double deltaSec) {
+    _dragStartGlobal ??= node.globalStart;
+    final candidateGlobal = _dragStartGlobal! + deltaSec;
+
+    if (_snappingEnabled) {
+      final snap = TimelineSnappingEngine.computeSnap(
+        targetTime: candidateGlobal,
+        pixelsPerSecond: _pixelsPerSecond,
+        playheadTime: widget.currentTime,
+        timelineData: widget.timelineData,
+        ignoreNodeId: node.id,
+      );
+      setState(() {
+        _activeSnap = snap;
+      });
+    }
+  }
+
+  void _commitClipMove(TimelineNodeInfo node) {
+    if (widget.onApplyPatch == null || node.jsonPointer.isEmpty) {
+      setState(() {
+        _activeSnap = null;
+        _dragStartGlobal = null;
+      });
+      return;
+    }
+
+    final finalGlobal = _activeSnap?.didSnap == true
+        ? _activeSnap!.snappedTime
+        : (_dragStartGlobal ?? node.globalStart);
+
+    // Calculate scene-relative start
+    final scene = widget.timelineData?.scenes.firstWhere(
+      (s) => s.id == node.sceneId,
+      orElse: () => widget.timelineData!.scenes[0],
+    );
+    final sceneStart = scene?.startTime ?? 0.0;
+    final newSceneLocalStart = math.max(finalGlobal - sceneStart, 0.0);
+
+    final patchJson = json.encode([
+      {
+        'op': 'add',
+        'path': '${node.jsonPointer}/start',
+        'value': '${newSceneLocalStart.toStringAsFixed(3)}s',
+      }
+    ]);
+
+    setState(() {
+      _activeSnap = null;
+      _dragStartGlobal = null;
+    });
+
+    widget.onApplyPatch!(patchJson, 'Move ${node.id} to ${newSceneLocalStart.toStringAsFixed(2)}s');
+  }
+
+  void _handleClipTrimRight(TimelineNodeInfo node, double deltaSec) {
+    _dragNodeOriginalDuration ??= (node.end - node.start);
+    final candidateDuration = math.max(_dragNodeOriginalDuration! + deltaSec, 0.1);
+    final candidateEnd = node.globalStart + candidateDuration;
+
+    if (_snappingEnabled) {
+      final snap = TimelineSnappingEngine.computeSnap(
+        targetTime: candidateEnd,
+        pixelsPerSecond: _pixelsPerSecond,
+        playheadTime: widget.currentTime,
+        timelineData: widget.timelineData,
+        ignoreNodeId: node.id,
+      );
+      setState(() {
+        _activeSnap = snap;
+      });
+    }
+  }
+
+  void _commitClipTrimRight(TimelineNodeInfo node) {
+    if (widget.onApplyPatch == null || node.jsonPointer.isEmpty) {
+      setState(() {
+        _activeSnap = null;
+        _dragNodeOriginalDuration = null;
+      });
+      return;
+    }
+
+    double finalDuration;
+    if (_activeSnap?.didSnap == true) {
+      finalDuration = math.max(_activeSnap!.snappedTime - node.globalStart, 0.1);
+    } else {
+      finalDuration = _dragNodeOriginalDuration ?? (node.end - node.start);
+    }
+
+    final patchJson = json.encode([
+      {
+        'op': 'add',
+        'path': '${node.jsonPointer}/duration',
+        'value': '${finalDuration.toStringAsFixed(3)}s',
+      }
+    ]);
+
+    setState(() {
+      _activeSnap = null;
+      _dragNodeOriginalDuration = null;
+    });
+
+    widget.onApplyPatch!(patchJson, 'Trim ${node.id} duration to ${finalDuration.toStringAsFixed(2)}s');
+  }
+
+  void _handleClipTrimLeft(TimelineNodeInfo node, double deltaSec) {
+    _dragNodeOriginalStart ??= node.start;
+    _dragNodeOriginalDuration ??= (node.end - node.start);
+    final candidateGlobalStart = node.globalStart + deltaSec;
+
+    if (_snappingEnabled) {
+      final snap = TimelineSnappingEngine.computeSnap(
+        targetTime: candidateGlobalStart,
+        pixelsPerSecond: _pixelsPerSecond,
+        playheadTime: widget.currentTime,
+        timelineData: widget.timelineData,
+        ignoreNodeId: node.id,
+      );
+      setState(() {
+        _activeSnap = snap;
+      });
+    }
+  }
+
+  void _commitClipTrimLeft(TimelineNodeInfo node) {
+    if (widget.onApplyPatch == null || node.jsonPointer.isEmpty) {
+      setState(() {
+        _activeSnap = null;
+        _dragNodeOriginalStart = null;
+        _dragNodeOriginalDuration = null;
+      });
+      return;
+    }
+
+    final origStart = _dragNodeOriginalStart ?? node.start;
+    final origDur = _dragNodeOriginalDuration ?? (node.end - node.start);
+    final origEnd = origStart + origDur;
+
+    double newStart;
+    if (_activeSnap?.didSnap == true) {
+      final scene = widget.timelineData?.scenes.firstWhere(
+        (s) => s.id == node.sceneId,
+        orElse: () => widget.timelineData!.scenes[0],
+      );
+      final sceneStart = scene?.startTime ?? 0.0;
+      newStart = math.max(_activeSnap!.snappedTime - sceneStart, 0.0);
+    } else {
+      newStart = origStart;
+    }
+
+    final newDuration = math.max(origEnd - newStart, 0.1);
+
+    final patchJson = json.encode([
+      {
+        'op': 'add',
+        'path': '${node.jsonPointer}/start',
+        'value': '${newStart.toStringAsFixed(3)}s',
+      },
+      {
+        'op': 'add',
+        'path': '${node.jsonPointer}/duration',
+        'value': '${newDuration.toStringAsFixed(3)}s',
+      }
+    ]);
+
+    setState(() {
+      _activeSnap = null;
+      _dragNodeOriginalStart = null;
+      _dragNodeOriginalDuration = null;
+    });
+
+    widget.onApplyPatch!(patchJson, 'Trim in-point of ${node.id}');
+  }
+
+  void _finishPinDrag(TimelineNodeInfo node) {
+    final dropPos = _dragBindingTo;
+    final srcId = _dragAnchorSourceId;
+
+    if (dropPos != null && srcId != null && widget.onApplyPatch != null) {
+      // 1. Check if dropped over a speech word chip
+      for (final entry in _wordRects.entries) {
+        if (entry.value.contains(dropPos)) {
+          final wordAnchor = entry.key; // e.g. "vo:freight"
+          final parts = wordAnchor.split(':');
+          if (parts.length >= 2) {
+            final triggerExpr = '${parts[0]}@word:${parts[1]}';
+            _bindDependency(node, triggerExpr);
+          }
+          break;
+        }
+      }
+
+      // 2. Check if dropped over a sibling clip
+      for (final entry in _nodeRects.entries) {
+        if (entry.key != srcId && entry.value.contains(dropPos)) {
+          final targetClipId = entry.key;
+          final anchor = (dropPos.dx - entry.value.left) < entry.value.width * 0.5 ? 'start' : 'end';
+          final triggerExpr = '$targetClipId@$anchor';
+          _bindDependency(node, triggerExpr);
+          break;
+        }
+      }
+    }
+
+    setState(() {
+      _dragAnchorSourceId = null;
+      _dragBindingFrom = null;
+      _dragBindingTo = null;
+    });
+  }
+
+  void _bindDependency(TimelineNodeInfo node, String anchorExpr) {
+    if (node.jsonPointer.isEmpty || widget.onApplyPatch == null) return;
+
+    final patchJson = json.encode([
+      {
+        'op': 'add',
+        'path': '${node.jsonPointer}/triggerBy',
+        'value': anchorExpr,
+      }
+    ]);
+
+    widget.onApplyPatch!(patchJson, 'Bind ${node.id} triggerBy: $anchorExpr');
+  }
+
+  Widget _buildSnapGuideOverlay(TimelineSnapResult snap) {
+    return Positioned(
+      left: snap.snapX - 1.0,
+      top: 0,
+      bottom: 0,
+      child: IgnorePointer(
+        child: Column(
+          children: [
+            // Snap Label Pill Badge
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFD600),
+                borderRadius: BorderRadius.circular(3),
+                boxShadow: const [
+                  BoxShadow(color: Colors.black54, blurRadius: 4),
+                ],
+              ),
+              child: Text(
+                snap.snapLabel ?? 'Snap',
+                style: const TextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black,
+                ),
+              ),
+            ),
+            // Vertical Guideline
+            Expanded(
+              child: Container(
+                width: 1.5,
+                color: const Color(0xFFFFD600),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -630,11 +1057,13 @@ class _TimelineViewState extends State<TimelineView> {
 }
 
 class _WordItem {
+  final String nodeId;
   final WordTiming word;
   final double globalStart;
   final double globalEnd;
 
   _WordItem({
+    required this.nodeId,
     required this.word,
     required this.globalStart,
     required this.globalEnd,

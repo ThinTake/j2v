@@ -415,19 +415,341 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
     _seekAndRender(_currentTime + dt, syncAudio: true);
   }
 
+  Future<void> _applyPatch(String patchJson, String description) async {
+    final session = _session;
+    if (session == null) return;
+
+    try {
+      session.applyPatch(patchJson, description);
+
+      final updatedTimeline = session.getTimelineData();
+      final updatedBounds = session.getNodeBounds(_currentTime);
+
+      NodeBoundsInfo? selectedBounds;
+      ComputedNodeDetails? selectedDetails;
+      if (_selectedNodeId != null) {
+        for (final b in updatedBounds) {
+          if (b.nodeId == _selectedNodeId || (_selectedBounds != null && b.jsonPointer == _selectedBounds!.jsonPointer)) {
+            selectedBounds = b;
+            break;
+          }
+        }
+        selectedDetails = session.getNodeDetails(_selectedNodeId!, _currentTime);
+      }
+
+      setState(() {
+        _timelineData = updatedTimeline;
+        _currentVisibleBounds = updatedBounds;
+        _selectedBounds = selectedBounds;
+        _selectedNodeDetails = selectedDetails;
+      });
+
+      await _seekAndRender(_currentTime, syncAudio: false);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Patch failed: $e'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _handleUndo() async {
+    final session = _session;
+    if (session == null || !session.canUndo()) return;
+
+    try {
+      final undone = session.undo();
+      if (undone) {
+        final updatedTimeline = session.getTimelineData();
+        final updatedBounds = session.getNodeBounds(_currentTime);
+
+        NodeBoundsInfo? selectedBounds;
+        ComputedNodeDetails? selectedDetails;
+        if (_selectedNodeId != null) {
+          for (final b in updatedBounds) {
+            if (b.nodeId == _selectedNodeId || (_selectedBounds != null && b.jsonPointer == _selectedBounds!.jsonPointer)) {
+              selectedBounds = b;
+              break;
+            }
+          }
+          selectedDetails = session.getNodeDetails(_selectedNodeId!, _currentTime);
+        }
+
+        setState(() {
+          _timelineData = updatedTimeline;
+          _currentVisibleBounds = updatedBounds;
+          _selectedBounds = selectedBounds;
+          _selectedNodeDetails = selectedDetails;
+        });
+
+        await _seekAndRender(_currentTime, syncAudio: false);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Undo failed: $e'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _handleRedo() async {
+    final session = _session;
+    if (session == null || !session.canRedo()) return;
+
+    try {
+      final redone = session.redo();
+      if (redone) {
+        final updatedTimeline = session.getTimelineData();
+        final updatedBounds = session.getNodeBounds(_currentTime);
+
+        NodeBoundsInfo? selectedBounds;
+        ComputedNodeDetails? selectedDetails;
+        if (_selectedNodeId != null) {
+          for (final b in updatedBounds) {
+            if (b.nodeId == _selectedNodeId || (_selectedBounds != null && b.jsonPointer == _selectedBounds!.jsonPointer)) {
+              selectedBounds = b;
+              break;
+            }
+          }
+          selectedDetails = session.getNodeDetails(_selectedNodeId!, _currentTime);
+        }
+
+        setState(() {
+          _timelineData = updatedTimeline;
+          _currentVisibleBounds = updatedBounds;
+          _selectedBounds = selectedBounds;
+          _selectedNodeDetails = selectedDetails;
+        });
+
+        await _seekAndRender(_currentTime, syncAudio: false);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Redo failed: $e'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _handleSave() async {
+    final session = _session;
+    if (session == null) return;
+
+    try {
+      session.saveProject();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Project saved successfully.'),
+            backgroundColor: Color(0xFF2E7D32),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to save project: $e'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    }
+  }
+
+  Offset _findParentOffset(String pointer) {
+    final lastChildrenIdx = pointer.lastIndexOf('/children/');
+    if (lastChildrenIdx != -1) {
+      final parentPointer = pointer.substring(0, lastChildrenIdx);
+      for (final b in _currentVisibleBounds) {
+        if (b.jsonPointer == parentPointer) {
+          return Offset(b.x, b.y);
+        }
+      }
+    }
+    return Offset.zero;
+  }
+
+  void _handleNudge(double dx, double dy) {
+    if (_selectedBounds == null || _session == null) return;
+    final pointer = _selectedBounds!.jsonPointer.isNotEmpty
+        ? _selectedBounds!.jsonPointer
+        : '/scenes/0/nodes/${_selectedBounds!.nodeId}';
+    final parentOffset = _findParentOffset(pointer);
+    final targetX = (_selectedBounds!.x + dx) - parentOffset.dx;
+    final targetY = (_selectedBounds!.y + dy) - parentOffset.dy;
+    final patch = '[{"op": "add", "path": "$pointer/style/position", "value": "absolute"}, '
+        '{"op": "add", "path": "$pointer/style/left", "value": "${targetX.round()}px"}, '
+        '{"op": "add", "path": "$pointer/style/top", "value": "${targetY.round()}px"}, '
+        '{"op": "remove", "path": "$pointer/style/right"}, '
+        '{"op": "remove", "path": "$pointer/style/bottom"}]';
+    _applyPatch(patch, 'Nudge ${_selectedBounds!.tag} #${_selectedBounds!.nodeId}');
+  }
+
+  void _handleDeleteSelected() {
+    if (_selectedBounds == null || _session == null) return;
+    final pointer = _selectedBounds!.jsonPointer.isNotEmpty
+        ? _selectedBounds!.jsonPointer
+        : '/scenes/0/nodes/${_selectedBounds!.nodeId}';
+    final desc = 'Delete <${_selectedBounds!.tag}> #${_selectedBounds!.nodeId}';
+    final patch = '[{"op": "remove", "path": "$pointer"}]';
+    _selectNode(null);
+    _applyPatch(patch, desc);
+  }
+
+  void _onTimelineScrub(double time) {
+    final session = _session;
+    if (session == null) return;
+    session.audioScrub(time);
+    _seekAndRender(time, syncAudio: false);
+  }
+
+  Future<void> _handleSplitNode(String nodeIdOrPointer, double splitTime) async {
+    final session = _session;
+    if (session == null) return;
+
+    try {
+      session.splitNode(nodeIdOrPointer, splitTime);
+
+      final updatedTimeline = session.getTimelineData();
+      final updatedBounds = session.getNodeBounds(_currentTime);
+
+      NodeBoundsInfo? selectedBounds;
+      ComputedNodeDetails? selectedDetails;
+      if (_selectedNodeId != null) {
+        for (final b in updatedBounds) {
+          if (b.nodeId == _selectedNodeId) {
+            selectedBounds = b;
+            break;
+          }
+        }
+        selectedDetails = session.getNodeDetails(_selectedNodeId!, _currentTime);
+      }
+
+      setState(() {
+        _timelineData = updatedTimeline;
+        _currentVisibleBounds = updatedBounds;
+        _selectedBounds = selectedBounds;
+        _selectedNodeDetails = selectedDetails;
+      });
+
+      await _seekAndRender(_currentTime, syncAudio: false);
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Node split successfully at playhead.'),
+            duration: Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to split node: $e'),
+            backgroundColor: Colors.redAccent,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
+  void _handleSplitCurrent() {
+    final selectedId = _selectedNodeId;
+    if (selectedId == null || _session == null) return;
+    _handleSplitNode(selectedId, _currentTime);
+  }
+
   void _handleKeyEvent(KeyEvent event) {
     if (event is! KeyDownEvent) return;
 
+    final isCtrlPressed = HardwareKeyboard.instance.isControlPressed ||
+        HardwareKeyboard.instance.isMetaPressed;
+    final isShiftPressed = HardwareKeyboard.instance.isShiftPressed;
+
+    if (isCtrlPressed) {
+      if (event.logicalKey == LogicalKeyboardKey.keyZ) {
+        if (isShiftPressed) {
+          _handleRedo();
+        } else {
+          _handleUndo();
+        }
+        return;
+      } else if (event.logicalKey == LogicalKeyboardKey.keyY) {
+        _handleRedo();
+        return;
+      } else if (event.logicalKey == LogicalKeyboardKey.keyS) {
+        _handleSave();
+        return;
+      } else if (event.logicalKey == LogicalKeyboardKey.keyK) {
+        _handleSplitCurrent();
+        return;
+      }
+    }
+
+    if (!isCtrlPressed && event.logicalKey == LogicalKeyboardKey.keyS) {
+      _handleSplitCurrent();
+      return;
+    }
+
+    if (event.logicalKey == LogicalKeyboardKey.escape) {
+      _selectNode(null);
+      return;
+    }
+
+    if (event.logicalKey == LogicalKeyboardKey.delete ||
+        event.logicalKey == LogicalKeyboardKey.backspace) {
+      if (_selectedBounds != null) {
+        _handleDeleteSelected();
+        return;
+      }
+    }
+
+    // Arrow keys nudge selected element if one is selected
+    if (_selectedBounds != null && !isCtrlPressed) {
+      final step = isShiftPressed ? 10.0 : 1.0;
+      if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
+        _handleNudge(-step, 0.0);
+        return;
+      } else if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
+        _handleNudge(step, 0.0);
+        return;
+      } else if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+        _handleNudge(0.0, -step);
+        return;
+      } else if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+        _handleNudge(0.0, step);
+        return;
+      }
+    }
+
+    // Default timeline navigation
     if (event.logicalKey == LogicalKeyboardKey.space) {
       _togglePlayPause();
     } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
-      if (HardwareKeyboard.instance.isShiftPressed) {
+      if (isShiftPressed) {
         _seekAndRender(_currentTime - 1.0, syncAudio: true);
       } else {
         _stepFrame(-1);
       }
     } else if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
-      if (HardwareKeyboard.instance.isShiftPressed) {
+      if (isShiftPressed) {
         _seekAndRender(_currentTime + 1.0, syncAudio: true);
       } else {
         _stepFrame(1);
@@ -501,8 +823,10 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
                                 showCheckerboard: _showCheckerboard,
                                 selectedBounds: _selectedBounds,
                                 hoveredBounds: _hoveredBounds,
+                                allVisibleBounds: _currentVisibleBounds,
                                 onTapProjectPoint: _onCanvasTap,
                                 onHoverProjectPoint: _onCanvasHover,
+                                onTransformCommitted: _applyPatch,
                               ),
                             ),
 
@@ -522,7 +846,11 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
                                   currentTime: _currentTime,
                                   selectedNodeId: _selectedNodeId,
                                   onSeek: (time) => _seekAndRender(time, syncAudio: true),
+                                  onScrub: (time) => _onTimelineScrub(time),
                                   onSelectNode: (nodeId) => _selectNode(nodeId),
+                                  onApplyPatch: _applyPatch,
+                                  onSplitNode: (nodeIdOrPointer, splitTime) =>
+                                      _handleSplitNode(nodeIdOrPointer, splitTime),
                                 ),
                               ),
                             ],
@@ -546,6 +874,7 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
                             projectMetadata: meta,
                             currentFrameInfo: frame,
                             onDeselect: () => _selectNode(null),
+                            onApplyPatch: _applyPatch,
                           ),
                         ),
                       ],
@@ -710,7 +1039,52 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
             ),
           ),
 
-          const SizedBox(width: 16),
+          const SizedBox(width: 8),
+
+          // Save Project Button
+          if (_session != null)
+            OutlinedButton.icon(
+              onPressed: _handleSave,
+              icon: const Icon(Icons.save_rounded, size: 15, color: Color(0xFF00E5FF)),
+              label: const Text('Save'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFFD6DBE6),
+                side: const BorderSide(color: Color(0xFF383E4C)),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                ),
+              ),
+            ),
+
+          const SizedBox(width: 8),
+
+          // Undo / Redo Buttons
+          if (_session != null) ...[
+            IconButton(
+              icon: const Icon(Icons.undo_rounded, size: 17),
+              color: _session!.canUndo() ? const Color(0xFF00E5FF) : const Color(0xFF4E5666),
+              tooltip: _session!.canUndo()
+                  ? 'Undo (Ctrl+Z): ${_session!.getUndoDescription() ?? ""}'
+                  : 'Undo (Ctrl+Z)',
+              onPressed: _session!.canUndo() ? _handleUndo : null,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            ),
+            IconButton(
+              icon: const Icon(Icons.redo_rounded, size: 17),
+              color: _session!.canRedo() ? const Color(0xFF00E5FF) : const Color(0xFF4E5666),
+              tooltip: _session!.canRedo()
+                  ? 'Redo (Ctrl+Y): ${_session!.getRedoDescription() ?? ""}'
+                  : 'Redo (Ctrl+Y)',
+              onPressed: _session!.canRedo() ? _handleRedo : null,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            ),
+            const SizedBox(width: 8),
+          ],
+
+          const SizedBox(width: 8),
 
           // Panel Toggles Divider
           Container(height: 20, width: 1, color: const Color(0xFF2E3442)),

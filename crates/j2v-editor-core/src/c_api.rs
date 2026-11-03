@@ -276,6 +276,16 @@ pub unsafe extern "C" fn j2v_session_audio_seek(session_ptr: *mut EditorSession,
 }
 
 #[no_mangle]
+pub unsafe extern "C" fn j2v_session_audio_scrub(session_ptr: *mut EditorSession, sec: f64) -> i32 {
+    if session_ptr.is_null() {
+        return -1;
+    }
+    let session = &mut *session_ptr;
+    session.audio_scrub(sec);
+    0
+}
+
+#[no_mangle]
 pub unsafe extern "C" fn j2v_session_audio_set_volume(session_ptr: *mut EditorSession, volume: f32) -> i32 {
     if session_ptr.is_null() {
         return -1;
@@ -385,5 +395,196 @@ pub unsafe extern "C" fn j2v_session_hit_test(
         }
     } else {
         ptr::null_mut()
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_apply_patch(
+    session_ptr: *mut EditorSession,
+    patch_json_ptr: *const c_char,
+    description_ptr: *const c_char,
+) -> i32 {
+    if session_ptr.is_null() || patch_json_ptr.is_null() {
+        return -1;
+    }
+    let patch_json = match CStr::from_ptr(patch_json_ptr).to_str() {
+        Ok(s) => s,
+        Err(_) => return -1,
+    };
+    let description = if !description_ptr.is_null() {
+        CStr::from_ptr(description_ptr).to_str().unwrap_or("Edit")
+    } else {
+        "Edit"
+    };
+
+    let session = &mut *session_ptr;
+    match session.apply_patch(patch_json, description) {
+        Ok(()) => 0,
+        Err(err) => {
+            eprintln!("[j2v-editor-core] Apply patch failed: {}", err);
+            set_last_error(err);
+            -1
+        }
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_undo(session_ptr: *mut EditorSession) -> i32 {
+    if session_ptr.is_null() {
+        return -1;
+    }
+    let session = &mut *session_ptr;
+    match session.undo() {
+        Ok(true) => 1,
+        Ok(false) => 0,
+        Err(err) => {
+            eprintln!("[j2v-editor-core] Undo failed: {}", err);
+            set_last_error(err);
+            -1
+        }
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_redo(session_ptr: *mut EditorSession) -> i32 {
+    if session_ptr.is_null() {
+        return -1;
+    }
+    let session = &mut *session_ptr;
+    match session.redo() {
+        Ok(true) => 1,
+        Ok(false) => 0,
+        Err(err) => {
+            eprintln!("[j2v-editor-core] Redo failed: {}", err);
+            set_last_error(err);
+            -1
+        }
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_can_undo(session_ptr: *mut EditorSession) -> i32 {
+    if session_ptr.is_null() {
+        return 0;
+    }
+    let session = &*session_ptr;
+    if session.can_undo() { 1 } else { 0 }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_can_redo(session_ptr: *mut EditorSession) -> i32 {
+    if session_ptr.is_null() {
+        return 0;
+    }
+    let session = &*session_ptr;
+    if session.can_redo() { 1 } else { 0 }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_get_undo_description(session_ptr: *mut EditorSession) -> *mut c_char {
+    if session_ptr.is_null() {
+        return ptr::null_mut();
+    }
+    let session = &*session_ptr;
+    if let Some(desc) = session.get_undo_description() {
+        match CString::new(desc) {
+            Ok(c_str) => c_str.into_raw(),
+            Err(_) => ptr::null_mut(),
+        }
+    } else {
+        ptr::null_mut()
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_get_redo_description(session_ptr: *mut EditorSession) -> *mut c_char {
+    if session_ptr.is_null() {
+        return ptr::null_mut();
+    }
+    let session = &*session_ptr;
+    if let Some(desc) = session.get_redo_description() {
+        match CString::new(desc) {
+            Ok(c_str) => c_str.into_raw(),
+            Err(_) => ptr::null_mut(),
+        }
+    } else {
+        ptr::null_mut()
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_get_node_json_pointer(
+    session_ptr: *mut EditorSession,
+    node_id_ptr: *const c_char,
+) -> *mut c_char {
+    if session_ptr.is_null() || node_id_ptr.is_null() {
+        return ptr::null_mut();
+    }
+    let node_id = match CStr::from_ptr(node_id_ptr).to_str() {
+        Ok(s) => s,
+        Err(_) => return ptr::null_mut(),
+    };
+    let session = &*session_ptr;
+    if let Some(pointer) = session.get_node_json_pointer(node_id) {
+        match CString::new(pointer) {
+            Ok(c_str) => c_str.into_raw(),
+            Err(_) => ptr::null_mut(),
+        }
+    } else {
+        ptr::null_mut()
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_get_project_json(session_ptr: *mut EditorSession) -> *mut c_char {
+    if session_ptr.is_null() {
+        return ptr::null_mut();
+    }
+    let session = &*session_ptr;
+    let json = session.get_project_json();
+    match CString::new(json) {
+        Ok(c_str) => c_str.into_raw(),
+        Err(_) => ptr::null_mut(),
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_split_node(
+    session_ptr: *mut EditorSession,
+    node_id_or_ptr: *const c_char,
+    split_time: f64,
+    is_global: bool,
+) -> i32 {
+    if session_ptr.is_null() || node_id_or_ptr.is_null() {
+        return -1;
+    }
+    let target = match CStr::from_ptr(node_id_or_ptr).to_str() {
+        Ok(s) => s,
+        Err(_) => return -1,
+    };
+    let session = &mut *session_ptr;
+    match session.split_node(target, split_time, is_global) {
+        Ok(()) => 0,
+        Err(err) => {
+            eprintln!("[j2v-editor-core] Split node failed: {}", err);
+            set_last_error(err);
+            -1
+        }
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_save_project(session_ptr: *mut EditorSession) -> i32 {
+    if session_ptr.is_null() {
+        return -1;
+    }
+    let session = &*session_ptr;
+    match session.save_project() {
+        Ok(()) => 0,
+        Err(err) => {
+            eprintln!("[j2v-editor-core] Save project failed: {}", err);
+            set_last_error(err);
+            -1
+        }
     }
 }

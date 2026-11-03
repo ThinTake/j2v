@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../bridge/j2v_bridge.dart';
 
@@ -6,6 +7,7 @@ class InspectorView extends StatelessWidget {
   final ProjectMetadata? projectMetadata;
   final FrameInfo? currentFrameInfo;
   final VoidCallback onDeselect;
+  final void Function(String patchJson, String description)? onApplyPatch;
 
   const InspectorView({
     super.key,
@@ -13,6 +15,7 @@ class InspectorView extends StatelessWidget {
     required this.projectMetadata,
     required this.currentFrameInfo,
     required this.onDeselect,
+    this.onApplyPatch,
   });
 
   @override
@@ -169,12 +172,25 @@ class InspectorView extends StatelessWidget {
               _buildPropRow('Position (X, Y)',
                   '${details.computedX.round()}px,  ${details.computedY.round()}px'),
               const Divider(color: Color(0xFF242A36), height: 12),
-              _buildPropRow('Size (W × H)',
-                  '${details.computedWidth.round()} × ${details.computedHeight.round()} px'),
-              if (details.opacity != null) ...[
-                const Divider(color: Color(0xFF242A36), height: 12),
-                _buildPropRow('Opacity', '${(details.opacity! * 100).round()}%'),
-              ],
+              _buildEditableNumberRow(
+                'Width',
+                details.computedWidth,
+                10.0,
+                (val) => _patchProperty(details, 'width', '${val.round()}px', 'Change width to ${val.round()}px'),
+              ),
+              const Divider(color: Color(0xFF242A36), height: 12),
+              _buildEditableNumberRow(
+                'Height',
+                details.computedHeight,
+                10.0,
+                (val) => _patchProperty(details, 'height', '${val.round()}px', 'Change height to ${val.round()}px'),
+              ),
+              const Divider(color: Color(0xFF242A36), height: 12),
+              _buildSliderRow(
+                'Opacity',
+                details.opacity ?? 1.0,
+                (val) => _patchProperty(details, 'opacity', val, 'Set opacity to ${(val * 100).round()}%'),
+              ),
             ],
           ),
         ),
@@ -197,7 +213,12 @@ class InspectorView extends StatelessWidget {
                   _buildPropRow('Font Family', details.fontFamily!),
                 if (details.fontSize != null) ...[
                   const Divider(color: Color(0xFF242A36), height: 12),
-                  _buildPropRow('Font Size', '${details.fontSize!.round()}px'),
+                  _buildEditableNumberRow(
+                    'Font Size',
+                    details.fontSize!,
+                    2.0,
+                    (val) => _patchProperty(details, 'fontSize', '${val.round()}px', 'Change font size to ${val.round()}px'),
+                  ),
                 ],
                 if (details.fontWeight != null) ...[
                   const Divider(color: Color(0xFF242A36), height: 12),
@@ -228,21 +249,23 @@ class InspectorView extends StatelessWidget {
                 _buildPropRow('Background', details.background!),
                 const Divider(color: Color(0xFF242A36), height: 12),
               ],
-              if (details.borderRadius != null) ...[
-                _buildPropRow('Border Radius', '${details.borderRadius!.round()}px'),
-                const Divider(color: Color(0xFF242A36), height: 12),
-              ],
+              _buildEditableNumberRow(
+                'Border Radius',
+                details.borderRadius ?? 0.0,
+                2.0,
+                (val) => _patchProperty(details, 'borderRadius', '${val.round()}px', 'Change border radius to ${val.round()}px'),
+              ),
               if (details.display != null) ...[
-                _buildPropRow('Display', details.display!),
                 const Divider(color: Color(0xFF242A36), height: 12),
+                _buildPropRow('Display', details.display!),
               ],
               if (details.flexDirection != null) ...[
-                _buildPropRow('Flex Direction', details.flexDirection!),
                 const Divider(color: Color(0xFF242A36), height: 12),
+                _buildPropRow('Flex Direction', details.flexDirection!),
               ],
               if (details.justifyContent != null) ...[
-                _buildPropRow('Justify Content', details.justifyContent!),
                 const Divider(color: Color(0xFF242A36), height: 12),
+                _buildPropRow('Justify Content', details.justifyContent!),
               ],
               if (details.alignItems != null)
                 _buildPropRow('Align Items', details.alignItems!),
@@ -338,7 +361,153 @@ class InspectorView extends StatelessWidget {
             ),
           ),
         ],
+
+        const SizedBox(height: 16),
+
+        // Actions: Delete Node
+        SizedBox(
+          width: double.infinity,
+          height: 36,
+          child: OutlinedButton.icon(
+            onPressed: () => _deleteNode(details),
+            icon: const Icon(Icons.delete_outline_rounded, size: 16, color: Color(0xFFFF5252)),
+            label: Text(
+              'Delete <${details.tag}> #${details.nodeId}',
+              style: const TextStyle(fontSize: 12, color: Color(0xFFFF5252), fontWeight: FontWeight.bold),
+              overflow: TextOverflow.ellipsis,
+            ),
+            style: OutlinedButton.styleFrom(
+              side: const BorderSide(color: Color(0xFF5A2A2A)),
+              backgroundColor: const Color(0xFF26181A),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
       ],
+    );
+  }
+
+  void _patchProperty(ComputedNodeDetails details, String propPath, dynamic value, String desc) {
+    if (onApplyPatch == null) return;
+    final pointer = details.jsonPointer.isNotEmpty
+        ? details.jsonPointer
+        : '/scenes/0/nodes/${details.nodeId}';
+    final valJson = value is num || value is bool ? '$value' : '"$value"';
+    final patch = '[{"op": "add", "path": "$pointer/style/$propPath", "value": $valJson}]';
+    onApplyPatch!(patch, desc);
+  }
+
+  void _deleteNode(ComputedNodeDetails details) {
+    if (onApplyPatch == null) return;
+    final pointer = details.jsonPointer.isNotEmpty
+        ? details.jsonPointer
+        : '/scenes/0/nodes/${details.nodeId}';
+    final patch = '[{"op": "remove", "path": "$pointer"}]';
+    onApplyPatch!(patch, 'Delete <${details.tag}> #${details.nodeId}');
+    onDeselect();
+  }
+
+  Widget _buildEditableNumberRow(
+    String label,
+    double currentValue,
+    double step,
+    void Function(double) onChanged,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Text(
+            label,
+            style: const TextStyle(fontSize: 12, color: Color(0xFF8F9BB3)),
+          ),
+          const Spacer(),
+          IconButton(
+            icon: const Icon(Icons.remove, size: 13, color: Color(0xFF8F9BB3)),
+            onPressed: () {
+              final next = math.max(0.0, currentValue - step);
+              onChanged(next);
+            },
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: const Color(0xFF14171D),
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(color: const Color(0xFF2E3544)),
+            ),
+            child: Text(
+              '${currentValue.round()}px',
+              style: const TextStyle(
+                fontSize: 11,
+                fontFamily: 'monospace',
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF00E5FF),
+              ),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.add, size: 13, color: Color(0xFF8F9BB3)),
+            onPressed: () {
+              onChanged(currentValue + step);
+            },
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSliderRow(
+    String label,
+    double currentValue,
+    void Function(double) onChanged,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Text(
+            label,
+            style: const TextStyle(fontSize: 12, color: Color(0xFF8F9BB3)),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: SliderTheme(
+              data: SliderThemeData(
+                activeTrackColor: const Color(0xFF00E5FF),
+                inactiveTrackColor: const Color(0xFF242A36),
+                thumbColor: Colors.white,
+                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+                trackHeight: 3,
+                overlayShape: SliderComponentShape.noOverlay,
+              ),
+              child: Slider(
+                value: currentValue.clamp(0.0, 1.0),
+                min: 0.0,
+                max: 1.0,
+                onChanged: (val) {
+                  onChanged((val * 100).round() / 100.0);
+                },
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            '${(currentValue * 100).round()}%',
+            style: const TextStyle(
+              fontSize: 11,
+              fontFamily: 'monospace',
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF00E5FF),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

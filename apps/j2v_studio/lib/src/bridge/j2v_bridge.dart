@@ -100,6 +100,48 @@ typedef _J2vSessionHitTestC = Pointer<Utf8> Function(
 typedef _J2vSessionHitTestDart = Pointer<Utf8> Function(
     Pointer<Void>, double, double, double);
 
+typedef _J2vSessionApplyPatchC = Int32 Function(
+    Pointer<Void>, Pointer<Utf8>, Pointer<Utf8>);
+typedef _J2vSessionApplyPatchDart = int Function(
+    Pointer<Void>, Pointer<Utf8>, Pointer<Utf8>);
+
+typedef _J2vSessionUndoC = Int32 Function(Pointer<Void>);
+typedef _J2vSessionUndoDart = int Function(Pointer<Void>);
+
+typedef _J2vSessionRedoC = Int32 Function(Pointer<Void>);
+typedef _J2vSessionRedoDart = int Function(Pointer<Void>);
+
+typedef _J2vSessionCanUndoC = Int32 Function(Pointer<Void>);
+typedef _J2vSessionCanUndoDart = int Function(Pointer<Void>);
+
+typedef _J2vSessionCanRedoC = Int32 Function(Pointer<Void>);
+typedef _J2vSessionCanRedoDart = int Function(Pointer<Void>);
+
+typedef _J2vSessionGetUndoDescC = Pointer<Utf8> Function(Pointer<Void>);
+typedef _J2vSessionGetUndoDescDart = Pointer<Utf8> Function(Pointer<Void>);
+
+typedef _J2vSessionGetRedoDescC = Pointer<Utf8> Function(Pointer<Void>);
+typedef _J2vSessionGetRedoDescDart = Pointer<Utf8> Function(Pointer<Void>);
+
+typedef _J2vSessionGetNodeJsonPointerC = Pointer<Utf8> Function(
+    Pointer<Void>, Pointer<Utf8>);
+typedef _J2vSessionGetNodeJsonPointerDart = Pointer<Utf8> Function(
+    Pointer<Void>, Pointer<Utf8>);
+
+typedef _J2vSessionGetProjectJsonC = Pointer<Utf8> Function(Pointer<Void>);
+typedef _J2vSessionGetProjectJsonDart = Pointer<Utf8> Function(Pointer<Void>);
+
+typedef _J2vSessionSaveProjectC = Int32 Function(Pointer<Void>);
+typedef _J2vSessionSaveProjectDart = int Function(Pointer<Void>);
+
+typedef _J2vSessionAudioScrubC = Int32 Function(Pointer<Void>, Double);
+typedef _J2vSessionAudioScrubDart = int Function(Pointer<Void>, double);
+
+typedef _J2vSessionSplitNodeC = Int32 Function(
+    Pointer<Void>, Pointer<Utf8>, Double, Bool);
+typedef _J2vSessionSplitNodeDart = int Function(
+    Pointer<Void>, Pointer<Utf8>, double, bool);
+
 class _OpenProjectParams {
   final String dylibPath;
   final String projectPath;
@@ -299,6 +341,7 @@ class TimelineNodeInfo {
   final String id;
   final String tag;
   final String sceneId;
+  final String jsonPointer;
   final double start;
   final double end;
   final double globalStart;
@@ -308,12 +351,17 @@ class TimelineNodeInfo {
   final bool hasAudio;
   final List<WordTiming> words;
   final String? content;
+  final List<String> triggerBy;
+  final String? durationExpr;
+  final String? startExpr;
+  final String? untilTarget;
   final List<TimelineNodeInfo> children;
 
   TimelineNodeInfo({
     required this.id,
     required this.tag,
     required this.sceneId,
+    this.jsonPointer = '',
     required this.start,
     required this.end,
     required this.globalStart,
@@ -323,6 +371,10 @@ class TimelineNodeInfo {
     required this.hasAudio,
     required this.words,
     this.content,
+    this.triggerBy = const [],
+    this.durationExpr,
+    this.startExpr,
+    this.untilTarget,
     required this.children,
   });
 
@@ -333,11 +385,15 @@ class TimelineNodeInfo {
     final childrenList = (json['children'] as List? ?? [])
         .map((c) => TimelineNodeInfo.fromJson(c as Map<String, dynamic>))
         .toList();
+    final triggerByList = (json['triggerBy'] as List? ?? [])
+        .map((e) => e.toString())
+        .toList();
 
     return TimelineNodeInfo(
       id: json['id'] as String? ?? '',
       tag: json['tag'] as String? ?? '',
       sceneId: json['sceneId'] as String? ?? '',
+      jsonPointer: json['jsonPointer'] as String? ?? '',
       start: (json['start'] as num?)?.toDouble() ?? 0.0,
       end: (json['end'] as num?)?.toDouble() ?? 0.0,
       globalStart: (json['globalStart'] as num?)?.toDouble() ?? 0.0,
@@ -347,6 +403,10 @@ class TimelineNodeInfo {
       hasAudio: json['hasAudio'] as bool? ?? false,
       words: wordsList,
       content: json['content'] as String?,
+      triggerBy: triggerByList,
+      durationExpr: json['durationExpr'] as String?,
+      startExpr: json['startExpr'] as String?,
+      untilTarget: json['untilTarget'] as String?,
       children: childrenList,
     );
   }
@@ -431,6 +491,7 @@ class NodeBoundsInfo {
   final String nodeId;
   final String tag;
   final String sceneId;
+  final String jsonPointer;
   final double x;
   final double y;
   final double width;
@@ -442,6 +503,7 @@ class NodeBoundsInfo {
     required this.nodeId,
     required this.tag,
     required this.sceneId,
+    this.jsonPointer = '',
     required this.x,
     required this.y,
     required this.width,
@@ -455,6 +517,7 @@ class NodeBoundsInfo {
       nodeId: json['nodeId'] as String? ?? '',
       tag: json['tag'] as String? ?? '',
       sceneId: json['sceneId'] as String? ?? '',
+      jsonPointer: json['jsonPointer'] as String? ?? '',
       x: (json['x'] as num?)?.toDouble() ?? 0.0,
       y: (json['y'] as num?)?.toDouble() ?? 0.0,
       width: (json['width'] as num?)?.toDouble() ?? 0.0,
@@ -469,6 +532,7 @@ class ComputedNodeDetails {
   final String nodeId;
   final String tag;
   final String sceneId;
+  final String jsonPointer;
   final List<double> activeInterval;
   final double computedX;
   final double computedY;
@@ -496,6 +560,7 @@ class ComputedNodeDetails {
     required this.nodeId,
     required this.tag,
     required this.sceneId,
+    this.jsonPointer = '',
     required this.activeInterval,
     required this.computedX,
     required this.computedY,
@@ -535,6 +600,7 @@ class ComputedNodeDetails {
       nodeId: json['nodeId'] as String? ?? '',
       tag: json['tag'] as String? ?? '',
       sceneId: json['sceneId'] as String? ?? '',
+      jsonPointer: json['jsonPointer'] as String? ?? '',
       activeInterval: activeList,
       computedX: (json['computedX'] as num?)?.toDouble() ?? 0.0,
       computedY: (json['computedY'] as num?)?.toDouble() ?? 0.0,
@@ -555,7 +621,7 @@ class ComputedNodeDetails {
       alignItems: json['alignItems'] as String?,
       animationIn: json['animationIn'] as String?,
       animationOut: json['animationOut'] as String?,
-      attrs: (json['attrs'] as Map<String, dynamic>?) ?? {},
+      attrs: (json['attrs'] as Map?)?.cast<String, dynamic>() ?? {},
       content: json['content'] as String?,
     );
   }
@@ -628,6 +694,21 @@ class J2vSession {
       dylib.lookupFunction<_J2vSessionFreeStringC, _J2vSessionFreeStringDart>(
           'j2v_session_free_string');
 
+  static String? getLastError() {
+    try {
+      final getLastErrorFn = dylib.lookupFunction<
+          Pointer<Utf8> Function(),
+          Pointer<Utf8> Function()>('j2v_session_get_last_error');
+      final errPtr = getLastErrorFn();
+      if (errPtr != nullptr) {
+        final msg = errPtr.toDartString();
+        _freeStringFn(errPtr);
+        return msg;
+      }
+    } catch (_) {}
+    return null;
+  }
+
   static _J2vSessionRenderFrameRgbaDart get _renderFrameFn =>
       dylib.lookupFunction<_J2vSessionRenderFrameRgbaC,
           _J2vSessionRenderFrameRgbaDart>('j2v_session_render_frame_rgba');
@@ -643,6 +724,10 @@ class J2vSession {
   static _J2vSessionAudioSeekDart get _audioSeekFn =>
       dylib.lookupFunction<_J2vSessionAudioSeekC, _J2vSessionAudioSeekDart>(
           'j2v_session_audio_seek');
+
+  static _J2vSessionAudioScrubDart get _audioScrubFn =>
+      dylib.lookupFunction<_J2vSessionAudioScrubC, _J2vSessionAudioScrubDart>(
+          'j2v_session_audio_scrub');
 
   static _J2vSessionAudioSetVolumeDart get _audioSetVolumeFn =>
       dylib.lookupFunction<_J2vSessionAudioSetVolumeC,
@@ -683,6 +768,52 @@ class J2vSession {
   static _J2vSessionHitTestDart get _hitTestFn =>
       dylib.lookupFunction<_J2vSessionHitTestC, _J2vSessionHitTestDart>(
           'j2v_session_hit_test');
+
+  static _J2vSessionApplyPatchDart get _applyPatchFn =>
+      dylib.lookupFunction<_J2vSessionApplyPatchC, _J2vSessionApplyPatchDart>(
+          'j2v_session_apply_patch');
+
+  static _J2vSessionUndoDart get _undoFn =>
+      dylib.lookupFunction<_J2vSessionUndoC, _J2vSessionUndoDart>(
+          'j2v_session_undo');
+
+  static _J2vSessionRedoDart get _redoFn =>
+      dylib.lookupFunction<_J2vSessionRedoC, _J2vSessionRedoDart>(
+          'j2v_session_redo');
+
+  static _J2vSessionCanUndoDart get _canUndoFn =>
+      dylib.lookupFunction<_J2vSessionCanUndoC, _J2vSessionCanUndoDart>(
+          'j2v_session_can_undo');
+
+  static _J2vSessionCanRedoDart get _canRedoFn =>
+      dylib.lookupFunction<_J2vSessionCanRedoC, _J2vSessionCanRedoDart>(
+          'j2v_session_can_redo');
+
+  static _J2vSessionGetUndoDescDart get _getUndoDescFn =>
+      dylib.lookupFunction<_J2vSessionGetUndoDescC, _J2vSessionGetUndoDescDart>(
+          'j2v_session_get_undo_description');
+
+  static _J2vSessionGetRedoDescDart get _getRedoDescFn =>
+      dylib.lookupFunction<_J2vSessionGetRedoDescC, _J2vSessionGetRedoDescDart>(
+          'j2v_session_get_redo_description');
+
+  static _J2vSessionGetNodeJsonPointerDart get _getNodeJsonPointerFn =>
+      dylib.lookupFunction<_J2vSessionGetNodeJsonPointerC,
+          _J2vSessionGetNodeJsonPointerDart>(
+          'j2v_session_get_node_json_pointer');
+
+  static _J2vSessionGetProjectJsonDart get _getProjectJsonFn =>
+      dylib.lookupFunction<_J2vSessionGetProjectJsonC,
+          _J2vSessionGetProjectJsonDart>(
+          'j2v_session_get_project_json');
+
+  static _J2vSessionSaveProjectDart get _saveProjectFn =>
+      dylib.lookupFunction<_J2vSessionSaveProjectC, _J2vSessionSaveProjectDart>(
+          'j2v_session_save_project');
+
+  static _J2vSessionSplitNodeDart get _splitNodeFn =>
+      dylib.lookupFunction<_J2vSessionSplitNodeC, _J2vSessionSplitNodeDart>(
+          'j2v_session_split_node');
 
   final Pointer<Void> _handle;
   final ProjectMetadata metadata;
@@ -848,6 +979,10 @@ class J2vSession {
     _audioSeekFn(_handle, seconds);
   }
 
+  void audioScrub(double seconds) {
+    _audioScrubFn(_handle, seconds);
+  }
+
   void audioSetVolume(double volume) {
     _audioSetVolumeFn(_handle, volume);
   }
@@ -912,6 +1047,114 @@ class J2vSession {
       return ptr.toDartString();
     } finally {
       _freeStringFn(ptr);
+    }
+  }
+
+  void applyPatch(String patchJson, [String description = 'Edit']) {
+    final patchPtr = patchJson.toNativeUtf8();
+    final descPtr = description.toNativeUtf8();
+    try {
+      final code = _applyPatchFn(_handle, patchPtr, descPtr);
+      if (code != 0) {
+        final err = getLastError() ?? 'Unknown error';
+        throw StateError('Failed to apply RFC 6902 patch: $err');
+      }
+    } finally {
+      calloc.free(patchPtr);
+      calloc.free(descPtr);
+    }
+  }
+
+  bool undo() {
+    final code = _undoFn(_handle);
+    if (code < 0) {
+      final err = getLastError() ?? 'Unknown error';
+      throw StateError('Failed to undo: $err');
+    }
+    return code == 1;
+  }
+
+  bool redo() {
+    final code = _redoFn(_handle);
+    if (code < 0) {
+      final err = getLastError() ?? 'Unknown error';
+      throw StateError('Failed to redo: $err');
+    }
+    return code == 1;
+  }
+
+  bool canUndo() {
+    return _canUndoFn(_handle) != 0;
+  }
+
+  bool canRedo() {
+    return _canRedoFn(_handle) != 0;
+  }
+
+  String? getUndoDescription() {
+    final ptr = _getUndoDescFn(_handle);
+    if (ptr == nullptr) return null;
+    try {
+      return ptr.toDartString();
+    } finally {
+      _freeStringFn(ptr);
+    }
+  }
+
+  String? getRedoDescription() {
+    final ptr = _getRedoDescFn(_handle);
+    if (ptr == nullptr) return null;
+    try {
+      return ptr.toDartString();
+    } finally {
+      _freeStringFn(ptr);
+    }
+  }
+
+  String? getNodeJsonPointer(String nodeId) {
+    final idPtr = nodeId.toNativeUtf8();
+    try {
+      final ptr = _getNodeJsonPointerFn(_handle, idPtr);
+      if (ptr == nullptr) return null;
+      try {
+        return ptr.toDartString();
+      } finally {
+        _freeStringFn(ptr);
+      }
+    } finally {
+      calloc.free(idPtr);
+    }
+  }
+
+  String getProjectJson() {
+    final ptr = _getProjectJsonFn(_handle);
+    if (ptr == nullptr) return '{}';
+    try {
+      return ptr.toDartString();
+    } finally {
+      _freeStringFn(ptr);
+    }
+  }
+
+  void splitNode(String nodeIdOrPointer, double splitTime,
+      {bool isGlobal = true}) {
+    final targetPtr = nodeIdOrPointer.toNativeUtf8();
+    try {
+      final code = _splitNodeFn(_handle, targetPtr, splitTime, isGlobal);
+      if (code != 0) {
+        final err = getLastError() ?? 'Unknown error';
+        throw StateError('Failed to split node: $err');
+      }
+    } finally {
+      calloc.free(targetPtr);
+    }
+  }
+
+  void saveProject() {
+    final code = _saveProjectFn(_handle);
+    if (code != 0) {
+      final err = getLastError() ?? 'Unknown error';
+      throw StateError('Failed to save project: $err');
     }
   }
 }
