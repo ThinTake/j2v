@@ -199,3 +199,17 @@ fn test_open_with_progress_stages() {
     assert_eq!(recorded.last().unwrap().1, 1.0, "Final progress should be 1.0");
     assert!(session.audio_has_audio());
 }
+
+#[test]
+fn test_open_project_with_word_refs_fallback() {
+    let php_path = Path::new("C:REPO_ROOT/Downloads/php-86-whats-new/project.json");
+    if !php_path.exists() {
+        return;
+    }
+
+    let session = EditorSession::open(php_path).expect("Failed to open php-86-whats-new with word refs");
+    let meta = session.get_metadata();
+    assert!(meta.duration > 0.0);
+    assert_eq!(meta.scenes.len(), 5);
+    println!("Successfully loaded php-86-whats-new: {} scenes, {:.2}s duration", meta.scenes.len(), meta.duration);
+}

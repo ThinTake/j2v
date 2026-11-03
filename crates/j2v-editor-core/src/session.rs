@@ -90,7 +90,15 @@ impl EditorSession {
         let tts = TtsManager::with_config(&project, base_dir, align.config_path.as_deref());
         tts.inject_cached_durations(&mut project);
         let _ = tts.synthesize_project(&mut project);
-        let _ = ensure_word_timings(&mut project, base_dir, &align);
+        if let Err(e) = ensure_word_timings(&mut project, base_dir, &align) {
+            eprintln!(
+                "[j2v-editor-core] Warning: Word alignment failed ({}); falling back to estimated word timings for studio preview.",
+                e
+            );
+            let mut fallback_align = align.clone();
+            fallback_align.mode = Some("estimate".to_string());
+            let _ = ensure_word_timings(&mut project, base_dir, &fallback_align);
+        }
 
         on_progress(3, 0.55);
         // 4. Resolve timeline DAG

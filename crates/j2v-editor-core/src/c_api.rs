@@ -5,6 +5,29 @@ use std::ptr;
 
 use crate::session::EditorSession;
 
+static LAST_ERROR: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+fn set_last_error(msg: String) {
+    if let Ok(mut lock) = LAST_ERROR.lock() {
+        *lock = Some(msg);
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_get_last_error() -> *mut c_char {
+    let msg = match LAST_ERROR.lock() {
+        Ok(guard) => guard.clone().unwrap_or_default(),
+        Err(_) => String::new(),
+    };
+    if msg.is_empty() {
+        return ptr::null_mut();
+    }
+    match CString::new(msg) {
+        Ok(c_str) => c_str.into_raw(),
+        Err(_) => ptr::null_mut(),
+    }
+}
+
 pub type J2vProgressCallback = unsafe extern "C" fn(
     stage_id: u32,
     progress: f32,
@@ -36,6 +59,7 @@ pub unsafe extern "C" fn j2v_session_open_with_progress(
         Ok(session) => Box::into_raw(Box::new(session)),
         Err(err) => {
             eprintln!("[j2v-editor-core] Failed to open project: {}", err);
+            set_last_error(err);
             ptr::null_mut()
         }
     }

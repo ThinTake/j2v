@@ -104,7 +104,22 @@ int _openProjectWorker(_OpenProjectParams params) {
         : nullptr;
     final handle = openWithProgress(pathPtr, cbPtr, nullptr);
     if (handle == nullptr) {
-      throw StateError('Failed to open J2V project at ${params.projectPath}');
+      String reason = '';
+      try {
+        final getLastError = dylib.lookupFunction<
+            Pointer<Utf8> Function(),
+            Pointer<Utf8> Function()>('j2v_session_get_last_error');
+        final freeStr = dylib.lookupFunction<
+            Void Function(Pointer<Utf8>),
+            void Function(Pointer<Utf8>)>('j2v_session_free_string');
+        final errPtr = getLastError();
+        if (errPtr != nullptr) {
+          reason = errPtr.toDartString();
+          freeStr(errPtr);
+        }
+      } catch (_) {}
+      final extra = reason.isNotEmpty ? ': $reason' : '';
+      throw StateError('Failed to open J2V project at ${params.projectPath}$extra');
     }
     return handle.address;
   } finally {
