@@ -1,5 +1,7 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../bridge/j2v_bridge.dart';
+import 'selection_overlay_painter.dart';
 
 class VideoCanvas extends StatelessWidget {
   final ui.Image? image;
@@ -8,6 +10,10 @@ class VideoCanvas extends StatelessWidget {
   final VoidCallback onOpenProject;
   final TransformationController transformationController;
   final bool showCheckerboard;
+  final NodeBoundsInfo? selectedBounds;
+  final NodeBoundsInfo? hoveredBounds;
+  final void Function(double projectX, double projectY)? onTapProjectPoint;
+  final void Function(double projectX, double projectY)? onHoverProjectPoint;
 
   const VideoCanvas({
     super.key,
@@ -17,6 +23,10 @@ class VideoCanvas extends StatelessWidget {
     required this.onOpenProject,
     required this.transformationController,
     this.showCheckerboard = true,
+    this.selectedBounds,
+    this.hoveredBounds,
+    this.onTapProjectPoint,
+    this.onHoverProjectPoint,
   });
 
   @override
@@ -70,7 +80,7 @@ class VideoCanvas extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               const Text(
-                'Open a J2V project JSON to preview and inspect animations in real-time.',
+                'Open a J2V project JSON to preview, inspect, and arrange timeline animations.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,
@@ -123,23 +133,66 @@ class VideoCanvas extends StatelessWidget {
           child: AspectRatio(
             aspectRatio: aspectRatio,
             child: ClipRect(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (showCheckerboard)
-                    const CustomPaint(
-                      painter: CheckerboardPainter(
-                        squareSize: 20.0,
-                        color1: Color(0xFF14171D),
-                        color2: Color(0xFF202530),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapUp: (details) {
+                      if (onTapProjectPoint != null &&
+                          constraints.maxWidth > 0 &&
+                          constraints.maxHeight > 0) {
+                        final px = details.localPosition.dx /
+                            constraints.maxWidth *
+                            projectWidth;
+                        final py = details.localPosition.dy /
+                            constraints.maxHeight *
+                            projectHeight;
+                        onTapProjectPoint!(px, py);
+                      }
+                    },
+                    child: MouseRegion(
+                      onHover: (event) {
+                        if (onHoverProjectPoint != null &&
+                            constraints.maxWidth > 0 &&
+                            constraints.maxHeight > 0) {
+                          final px = event.localPosition.dx /
+                              constraints.maxWidth *
+                              projectWidth;
+                          final py = event.localPosition.dy /
+                              constraints.maxHeight *
+                              projectHeight;
+                          onHoverProjectPoint!(px, py);
+                        }
+                      },
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (showCheckerboard)
+                            const CustomPaint(
+                              painter: CheckerboardPainter(
+                                squareSize: 20.0,
+                                color1: Color(0xFF14171D),
+                                color2: Color(0xFF202530),
+                              ),
+                            ),
+                          RawImage(
+                            image: image,
+                            fit: BoxFit.contain,
+                            filterQuality: FilterQuality.medium,
+                          ),
+                          CustomPaint(
+                            painter: SelectionOverlayPainter(
+                              selectedBounds: selectedBounds,
+                              hoveredBounds: hoveredBounds,
+                              projectWidth: projectWidth.toDouble(),
+                              projectHeight: projectHeight.toDouble(),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  RawImage(
-                    image: image,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.medium,
-                  ),
-                ],
+                  );
+                },
               ),
             ),
           ),

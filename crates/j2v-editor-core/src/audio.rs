@@ -75,6 +75,7 @@ pub struct AudioPlayer {
     alias: String,
     volume: f32,
     is_playing: bool,
+    waveform_peaks: Vec<f32>,
 }
 
 impl AudioPlayer {
@@ -86,6 +87,7 @@ impl AudioPlayer {
             alias,
             volume: 1.0,
             is_playing: false,
+            waveform_peaks: Vec::new(),
         };
 
         if segments.is_empty() {
@@ -95,6 +97,24 @@ impl AudioPlayer {
         // Mix all audio segments into a preview WAV file at 48kHz
         match mix_segments(segments, cache, total_duration, 48000) {
             Ok(bus) => {
+                // Compute downsampled RMS envelope peaks (100 samples per second)
+                // At 48000 Hz, 100 peaks/sec is 480 frames = 960 interleaved stereo samples.
+                let samples_per_peak = 480 * 2;
+                let mut peaks = Vec::with_capacity(bus.len() / samples_per_peak + 1);
+                let mut i = 0;
+                while i < bus.len() {
+                    let end = (i + samples_per_peak).min(bus.len());
+                    let window = &bus[i..end];
+                    let mut sum_sq = 0.0f32;
+                    for &s in window {
+                        sum_sq += s * s;
+                    }
+                    let rms = (sum_sq / window.len() as f32).sqrt();
+                    peaks.push((rms * 2.2).min(1.0));
+                    i = end;
+                }
+                player.waveform_peaks = peaks;
+
                 let timestamp = std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
                     .map(|d| d.as_millis())
@@ -209,6 +229,10 @@ impl AudioPlayer {
 
     pub fn has_audio(&self) -> bool {
         self.mix_wav.is_some()
+    }
+
+    pub fn get_waveform_peaks(&self) -> &[f32] {
+        &self.waveform_peaks
     }
 }
 

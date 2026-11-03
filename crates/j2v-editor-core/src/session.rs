@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
@@ -6,8 +7,8 @@ use j2v_render::{
     render_project_frame, FontRegistry, ImageCache, LottieCache, MathCache, QrMatrixCache,
     RenderContext, SvgCache, VideoCache,
 };
-use j2v_timeline::types::ResolvedProject;
-use j2v_types::{Project, TtsConfig};
+use j2v_timeline::types::{ResolvedNode, ResolvedProject};
+use j2v_types::{Project, TtsConfig, WordTiming};
 use serde::{Deserialize, Serialize};
 
 use crate::audio::AudioPlayer;
@@ -154,6 +155,178 @@ pub struct FrameInfo {
     pub primary_scene_id: Option<String>,
     pub primary_scene_local_time: Option<f64>,
     pub is_in_transition: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NodeBoundsInfo {
+    pub node_id: String,
+    pub tag: String,
+    pub scene_id: String,
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+    pub is_container: bool,
+    pub depth: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TimelineNodeInfo {
+    pub id: String,
+    pub tag: String,
+    pub scene_id: String,
+    pub start: f64,
+    pub end: f64,
+    pub global_start: f64,
+    pub global_end: f64,
+    pub depth: usize,
+    pub is_container: bool,
+    pub has_audio: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub words: Vec<WordTiming>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub children: Vec<TimelineNodeInfo>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TimelineSceneInfo {
+    pub id: String,
+    pub index: usize,
+    pub start_time: f64,
+    pub duration: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub background: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transition_kind: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transition_duration: Option<f64>,
+    pub nodes: Vec<TimelineNodeInfo>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectTimelineData {
+    pub scenes: Vec<TimelineSceneInfo>,
+    pub total_duration: f64,
+    pub fps: f64,
+    pub width: u32,
+    pub height: u32,
+    pub waveform: Vec<f32>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ComputedNodeDetails {
+    pub node_id: String,
+    pub tag: String,
+    pub scene_id: String,
+    pub active_interval: (f64, f64),
+    pub computed_x: f32,
+    pub computed_y: f32,
+    pub computed_width: f32,
+    pub computed_height: f32,
+    pub margin: (f32, f32, f32, f32), // top, right, bottom, left
+    pub padding: (f32, f32, f32, f32), // top, right, bottom, left
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub font_family: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub font_size: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub font_weight: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_color: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub background: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub border_radius: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opacity: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flex_direction: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub justify_content: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub align_items: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub animation_in: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub animation_out: Option<String>,
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub attrs: HashMap<String, serde_json::Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content: Option<String>,
+}
+
+fn lp_to_f32(val: &j2v_types::values::LengthPercentage) -> f32 {
+    match val {
+        j2v_types::values::LengthPercentage::Points(p) => *p,
+        j2v_types::values::LengthPercentage::Percent(p) => *p * 100.0,
+        _ => 0.0,
+    }
+}
+
+fn lp_auto_to_f32(val: &j2v_types::values::LengthPercentageAuto) -> f32 {
+    match val {
+        j2v_types::values::LengthPercentageAuto::Points(p) => *p,
+        j2v_types::values::LengthPercentageAuto::Percent(p) => *p * 100.0,
+        _ => 0.0,
+    }
+}
+
+fn color_to_string(c: j2v_types::values::Color) -> String {
+    let r = (c.r.clamp(0.0, 1.0) * 255.0).round() as u8;
+    let g = (c.g.clamp(0.0, 1.0) * 255.0).round() as u8;
+    let b = (c.b.clamp(0.0, 1.0) * 255.0).round() as u8;
+    if c.a >= 0.999 {
+        format!("#{:02X}{:02X}{:02X}", r, g, b)
+    } else {
+        format!("rgba({}, {}, {}, {:.2})", r, g, b, c.a)
+    }
+}
+
+fn convert_resolved_node(
+    node: &ResolvedNode,
+    scene_id: &str,
+    scene_start: f64,
+    depth: usize,
+) -> TimelineNodeInfo {
+    let key = j2v_render::layout_bridge::get_node_key(node);
+    let id = node.id.clone().unwrap_or_else(|| key);
+    let is_container = !node.children.is_empty()
+        || matches!(
+            node.tag.as_str(),
+            "container" | "card" | "box" | "flex" | "div" | "grid" | "section"
+        );
+    let has_audio = matches!(node.tag.as_str(), "audio" | "narrator");
+
+    let children = node
+        .children
+        .iter()
+        .map(|c| convert_resolved_node(c, scene_id, scene_start, depth + 1))
+        .collect();
+
+    TimelineNodeInfo {
+        id,
+        tag: node.tag.clone(),
+        scene_id: scene_id.to_string(),
+        start: node.resolved_start,
+        end: node.resolved_end,
+        global_start: scene_start + node.resolved_start,
+        global_end: scene_start + node.resolved_end,
+        depth,
+        is_container,
+        has_audio,
+        words: node.node.words.clone(),
+        content: node.node.content.clone(),
+        children,
+    }
 }
 
 pub struct EditorSession {
@@ -466,5 +639,262 @@ impl EditorSession {
 
     pub fn audio_has_audio(&self) -> bool {
         self.audio_player.has_audio()
+    }
+
+    pub fn get_timeline_data(&self) -> ProjectTimelineData {
+        let scenes = self
+            .resolved
+            .scenes
+            .iter()
+            .enumerate()
+            .map(|(i, s)| {
+                let nodes = s
+                    .nodes
+                    .iter()
+                    .map(|n| convert_resolved_node(n, &s.id, s.start_time, 0))
+                    .collect();
+                let (transition_kind, transition_duration) = s
+                    .transition
+                    .as_ref()
+                    .map(|t| (Some(format!("{:?}", t.preset)), Some(t.duration)))
+                    .unwrap_or((None, None));
+
+                TimelineSceneInfo {
+                    id: s.id.clone(),
+                    index: i,
+                    start_time: s.start_time,
+                    duration: s.duration,
+                    background: s.background.clone(),
+                    transition_kind,
+                    transition_duration,
+                    nodes,
+                }
+            })
+            .collect();
+
+        ProjectTimelineData {
+            scenes,
+            total_duration: self.resolved.total_duration,
+            fps: self.resolved.fps as f64,
+            width: self.resolved.width,
+            height: self.resolved.height,
+            waveform: self.audio_player.get_waveform_peaks().to_vec(),
+        }
+    }
+
+    pub fn get_visible_node_bounds(&self, time: f64) -> Vec<NodeBoundsInfo> {
+        let frame_state = self.resolved.get_frame_state(time);
+        let mut results = Vec::new();
+
+        for active_scene in &frame_state.active_scenes {
+            let scene = &active_scene.scene;
+            let scene_local_time = active_scene.local_time;
+            let scene_nodes: Vec<&ResolvedNode> = scene.nodes.iter().collect();
+
+            let layout = self.render_context.layout_cache.get_or_compute_at(
+                &scene.id,
+                &scene_nodes,
+                self.resolved.width as f32,
+                self.resolved.height as f32,
+                &self.font_registry,
+                scene_local_time,
+                self.resolved.fps,
+            );
+
+            fn collect_bounds(
+                node: &ResolvedNode,
+                scene_id: &str,
+                scene_local_time: f64,
+                depth: usize,
+                layout: &j2v_render::layout_bridge::ComputedSceneLayout,
+                out: &mut Vec<NodeBoundsInfo>,
+            ) {
+                let key = j2v_render::layout_bridge::get_node_key(node);
+                let id = node.id.clone().unwrap_or_else(|| key.clone());
+
+                let is_active = scene_local_time >= node.resolved_start
+                    && scene_local_time <= node.resolved_end;
+
+                if is_active {
+                    if let Some(rect) = layout
+                        .abs_node_bounds
+                        .get(&key)
+                        .or_else(|| layout.abs_node_bounds.get(&id))
+                    {
+                        out.push(NodeBoundsInfo {
+                            node_id: id,
+                            tag: node.tag.clone(),
+                            scene_id: scene_id.to_string(),
+                            x: rect.x0 as f32,
+                            y: rect.y0 as f32,
+                            width: rect.width() as f32,
+                            height: rect.height() as f32,
+                            is_container: !node.children.is_empty()
+                                || matches!(
+                                    node.tag.as_str(),
+                                    "container"
+                                        | "card"
+                                        | "box"
+                                        | "flex"
+                                        | "div"
+                                        | "grid"
+                                        | "section"
+                                ),
+                            depth,
+                        });
+                    }
+                }
+
+                for child in &node.children {
+                    collect_bounds(child, scene_id, scene_local_time, depth + 1, layout, out);
+                }
+            }
+
+            for node in &scene.nodes {
+                collect_bounds(node, &scene.id, scene_local_time, 0, &layout, &mut results);
+            }
+        }
+
+        results
+    }
+
+    pub fn hit_test(&self, time: f64, x: f32, y: f32) -> Option<String> {
+        let bounds = self.get_visible_node_bounds(time);
+        for b in bounds.iter().rev() {
+            if x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height {
+                return Some(b.node_id.clone());
+            }
+        }
+        None
+    }
+
+    pub fn get_node_details(&self, node_id: &str, time: f64) -> Option<ComputedNodeDetails> {
+        for scene in &self.resolved.scenes {
+            fn find_node<'a>(
+                node: &'a ResolvedNode,
+                target_id: &str,
+            ) -> Option<&'a ResolvedNode> {
+                let key = j2v_render::layout_bridge::get_node_key(node);
+                let id = node.id.as_deref().unwrap_or(&key);
+                if id == target_id || key == target_id {
+                    return Some(node);
+                }
+                for child in &node.children {
+                    if let Some(found) = find_node(child, target_id) {
+                        return Some(found);
+                    }
+                }
+                None
+            }
+
+            for root_node in &scene.nodes {
+                if let Some(target) = find_node(root_node, node_id) {
+                    let scene_local_time = (time - scene.start_time).clamp(0.0, scene.duration);
+                    let scene_nodes: Vec<&ResolvedNode> = scene.nodes.iter().collect();
+                    let layout = self.render_context.layout_cache.get_or_compute_at(
+                        &scene.id,
+                        &scene_nodes,
+                        self.resolved.width as f32,
+                        self.resolved.height as f32,
+                        &self.font_registry,
+                        scene_local_time,
+                        self.resolved.fps,
+                    );
+
+                    let key = j2v_render::layout_bridge::get_node_key(target);
+                    let rect = layout
+                        .abs_node_bounds
+                        .get(&key)
+                        .or_else(|| layout.abs_node_bounds.get(node_id));
+
+                    let (x, y, w, h) = if let Some(r) = rect {
+                        (r.x0 as f32, r.y0 as f32, r.width() as f32, r.height() as f32)
+                    } else {
+                        (0.0, 0.0, 0.0, 0.0)
+                    };
+
+                    let style = target.node.style.as_ref();
+
+                    let mut margin = (0.0f32, 0.0f32, 0.0f32, 0.0f32);
+                    let mut padding = (0.0f32, 0.0f32, 0.0f32, 0.0f32);
+
+                    if let Some(s) = style {
+                        if let Some(ref m) = s.margin {
+                            let v = lp_auto_to_f32(m);
+                            margin = (v, v, v, v);
+                        }
+                        if let Some(ref val) = s.margin_top { margin.0 = lp_auto_to_f32(val); }
+                        if let Some(ref val) = s.margin_right { margin.1 = lp_auto_to_f32(val); }
+                        if let Some(ref val) = s.margin_bottom { margin.2 = lp_auto_to_f32(val); }
+                        if let Some(ref val) = s.margin_left { margin.3 = lp_auto_to_f32(val); }
+
+                        if let Some(ref p) = s.padding {
+                            padding = (
+                                lp_to_f32(&p.top),
+                                lp_to_f32(&p.right),
+                                lp_to_f32(&p.bottom),
+                                lp_to_f32(&p.left),
+                            );
+                        }
+                        if let Some(ref val) = s.padding_top { padding.0 = lp_to_f32(val); }
+                        if let Some(ref val) = s.padding_right { padding.1 = lp_to_f32(val); }
+                        if let Some(ref val) = s.padding_bottom { padding.2 = lp_to_f32(val); }
+                        if let Some(ref val) = s.padding_left { padding.3 = lp_to_f32(val); }
+                    }
+
+                    let font_family = style.and_then(|s| s.font_family.clone());
+                    let font_size = style.and_then(|s| s.font_size.map(|v| match v {
+                        j2v_types::values::LengthPercentage::Points(pt) => pt,
+                        j2v_types::values::LengthPercentage::Percent(pct) => pct * 16.0,
+                        _ => 16.0,
+                    }));
+                    let font_weight = style.and_then(|s| s.font_weight.map(|w| w.to_u16()));
+                    let text_color = style.and_then(|s| s.color.map(color_to_string));
+                    let background = style.and_then(|s| {
+                        s.background.clone().or_else(|| s.background_color.map(color_to_string))
+                    });
+                    let border_radius = style.and_then(|s| s.border_radius.map(|v| match v {
+                        j2v_types::values::LengthPercentage::Points(pt) => pt,
+                        _ => 0.0,
+                    }));
+                    let opacity = style.and_then(|s| s.opacity);
+                    let display = style.and_then(|s| s.display.map(|d| format!("{:?}", d)));
+                    let flex_direction = style.and_then(|s| s.flex_direction.map(|d| format!("{:?}", d)));
+                    let justify_content = style.and_then(|s| s.justify_content.map(|d| format!("{:?}", d)));
+                    let align_items = style.and_then(|s| s.align_items.map(|d| format!("{:?}", d)));
+                    let animation_in = target.node.animation_in.as_ref().map(|a| format!("{:?}", a.preset));
+                    let animation_out = target.node.animation_out.as_ref().map(|a| format!("{:?}", a.preset));
+
+                    return Some(ComputedNodeDetails {
+                        node_id: node_id.to_string(),
+                        tag: target.tag.clone(),
+                        scene_id: scene.id.clone(),
+                        active_interval: (scene.start_time + target.resolved_start, scene.start_time + target.resolved_end),
+                        computed_x: x,
+                        computed_y: y,
+                        computed_width: w,
+                        computed_height: h,
+                        margin,
+                        padding,
+                        font_family,
+                        font_size,
+                        font_weight,
+                        text_color,
+                        background,
+                        border_radius,
+                        opacity,
+                        display,
+                        flex_direction,
+                        justify_content,
+                        align_items,
+                        animation_in,
+                        animation_out,
+                        attrs: target.node.attrs.clone(),
+                        content: target.node.content.clone(),
+                    });
+                }
+            }
+        }
+        None
     }
 }

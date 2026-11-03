@@ -268,3 +268,49 @@ fn test_open_with_service_options_override() {
         Some("http://127.0.0.1:7799/align")
     );
 }
+
+#[test]
+fn test_phase2_inspection_and_outliner() {
+    let demo_path = Path::new("../../examples/text-showcase-test.json");
+    if !demo_path.exists() {
+        return;
+    }
+
+    let session = EditorSession::open(demo_path).expect("Failed to open session");
+
+    // 1. Project Timeline Data & Hierarchy
+    let timeline_data = session.get_timeline_data();
+    assert!(!timeline_data.scenes.is_empty(), "Should contain scenes");
+    assert!(timeline_data.total_duration > 0.0);
+    assert!(timeline_data.fps > 0.0);
+    assert!(timeline_data.width > 0);
+    assert!(timeline_data.height > 0);
+
+    let first_scene = &timeline_data.scenes[0];
+    assert!(!first_scene.id.is_empty());
+    assert!(!first_scene.nodes.is_empty(), "First scene should contain nodes");
+
+    let first_node = &first_scene.nodes[0];
+    assert!(!first_node.id.is_empty());
+    assert!(!first_node.tag.is_empty());
+
+    // 2. Visible Node Bounds
+    let bounds = session.get_visible_node_bounds(0.5);
+    assert!(!bounds.is_empty(), "Should have visible node bounds at 0.5s");
+    let first_bound = &bounds[0];
+    assert!(first_bound.width > 0.0);
+    assert!(first_bound.height > 0.0);
+
+    // 3. Hit-testing
+    let hit_x = first_bound.x + first_bound.width / 2.0;
+    let hit_y = first_bound.y + first_bound.height / 2.0;
+    let hit_node_id = session.hit_test(0.5, hit_x, hit_y);
+    assert!(hit_node_id.is_some(), "Hit-test should find node at its center");
+
+    // 4. Node Details for Inspector
+    let details = session.get_node_details(&first_node.id, 0.5);
+    assert!(details.is_some(), "Should find details for node: {}", first_node.id);
+    let d = details.unwrap();
+    assert_eq!(d.node_id, first_node.id);
+    assert_eq!(d.scene_id, first_scene.id);
+}

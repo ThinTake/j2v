@@ -302,3 +302,88 @@ pub unsafe extern "C" fn j2v_session_audio_has_audio(session_ptr: *mut EditorSes
     let session = &*session_ptr;
     if session.audio_has_audio() { 1 } else { 0 }
 }
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_get_project_timeline_json(
+    session_ptr: *mut EditorSession,
+) -> *mut c_char {
+    if session_ptr.is_null() {
+        return ptr::null_mut();
+    }
+    let session = &*session_ptr;
+    let data = session.get_timeline_data();
+    match serde_json::to_string(&data) {
+        Ok(json_str) => match CString::new(json_str) {
+            Ok(c_str) => c_str.into_raw(),
+            Err(_) => ptr::null_mut(),
+        },
+        Err(_) => ptr::null_mut(),
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_get_node_bounds_json(
+    session_ptr: *mut EditorSession,
+    time: f64,
+) -> *mut c_char {
+    if session_ptr.is_null() {
+        return ptr::null_mut();
+    }
+    let session = &*session_ptr;
+    let bounds = session.get_visible_node_bounds(time);
+    match serde_json::to_string(&bounds) {
+        Ok(json_str) => match CString::new(json_str) {
+            Ok(c_str) => c_str.into_raw(),
+            Err(_) => ptr::null_mut(),
+        },
+        Err(_) => ptr::null_mut(),
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_get_node_details_json(
+    session_ptr: *mut EditorSession,
+    node_id_ptr: *const c_char,
+    time: f64,
+) -> *mut c_char {
+    if session_ptr.is_null() || node_id_ptr.is_null() {
+        return ptr::null_mut();
+    }
+    let node_id = match CStr::from_ptr(node_id_ptr).to_str() {
+        Ok(s) => s,
+        Err(_) => return ptr::null_mut(),
+    };
+    let session = &*session_ptr;
+    if let Some(details) = session.get_node_details(node_id, time) {
+        match serde_json::to_string(&details) {
+            Ok(json_str) => match CString::new(json_str) {
+                Ok(c_str) => c_str.into_raw(),
+                Err(_) => ptr::null_mut(),
+            },
+            Err(_) => ptr::null_mut(),
+        }
+    } else {
+        ptr::null_mut()
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_hit_test(
+    session_ptr: *mut EditorSession,
+    time: f64,
+    x: f32,
+    y: f32,
+) -> *mut c_char {
+    if session_ptr.is_null() {
+        return ptr::null_mut();
+    }
+    let session = &*session_ptr;
+    if let Some(node_id) = session.hit_test(time, x, y) {
+        match CString::new(node_id) {
+            Ok(c_str) => c_str.into_raw(),
+            Err(_) => ptr::null_mut(),
+        }
+    } else {
+        ptr::null_mut()
+    }
+}

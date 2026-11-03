@@ -7,8 +7,11 @@ import 'package:flutter/services.dart';
 
 import 'src/bridge/j2v_bridge.dart';
 import 'src/canvas/video_canvas.dart';
+import 'src/inspector/inspector_view.dart';
+import 'src/outliner/outliner_view.dart';
 import 'src/services/services_config.dart';
 import 'src/services/services_dialog.dart';
+import 'src/timeline/timeline_view.dart';
 import 'src/transport/playback_bar.dart';
 
 void main() {
@@ -52,6 +55,22 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
   String? _currentProjectPath;
   ServicesConfig _servicesConfig = ServicesConfig.defaults();
   ui.Image? _currentFrameImage;
+
+  // Timeline & Inspection data
+  ProjectTimelineData? _timelineData;
+  List<NodeBoundsInfo> _currentVisibleBounds = [];
+  String? _selectedNodeId;
+  ComputedNodeDetails? _selectedNodeDetails;
+  NodeBoundsInfo? _selectedBounds;
+  NodeBoundsInfo? _hoveredBounds;
+
+  // Panel Docking State
+  bool _showOutliner = true;
+  bool _showInspector = true;
+  bool _showTimeline = true;
+  double _outlinerWidth = 260.0;
+  double _inspectorWidth = 310.0;
+  double _timelineHeight = 220.0;
 
   double _currentTime = 0.0;
   bool _isPlaying = false;
@@ -139,11 +158,21 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
       );
       newSession.audioSetVolume(_isMuted ? 0.0 : _volume);
       newSession.setRenderScale(_previewQuality);
+
+      final timelineData = newSession.getTimelineData();
+      final bounds = newSession.getNodeBounds(0.0);
+
       _session?.dispose();
       _currentFrameImage?.dispose();
 
       setState(() {
         _session = newSession;
+        _timelineData = timelineData;
+        _currentVisibleBounds = bounds;
+        _selectedNodeId = null;
+        _selectedNodeDetails = null;
+        _selectedBounds = null;
+        _hoveredBounds = null;
         _currentTime = 0.0;
         _currentFrameImage = null;
         _isLoadingProject = false;
@@ -211,6 +240,59 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
     _seekAndRender(_currentTime, syncAudio: false);
   }
 
+  void _selectNode(String? nodeId) {
+    if (_session == null || nodeId == null) {
+      setState(() {
+        _selectedNodeId = null;
+        _selectedNodeDetails = null;
+        _selectedBounds = null;
+      });
+      return;
+    }
+
+    NodeBoundsInfo? bounds;
+    for (final b in _currentVisibleBounds) {
+      if (b.nodeId == nodeId) {
+        bounds = b;
+        break;
+      }
+    }
+    final details = _session!.getNodeDetails(nodeId, _currentTime);
+
+    setState(() {
+      _selectedNodeId = nodeId;
+      _selectedBounds = bounds;
+      _selectedNodeDetails = details;
+    });
+  }
+
+  void _onCanvasTap(double px, double py) {
+    final session = _session;
+    if (session == null) return;
+
+    final hitNode = session.hitTest(_currentTime, px, py);
+    _selectNode(hitNode);
+  }
+
+  void _onCanvasHover(double px, double py) {
+    if (_currentVisibleBounds.isEmpty) return;
+
+    NodeBoundsInfo? hit;
+    for (int i = _currentVisibleBounds.length - 1; i >= 0; i--) {
+      final b = _currentVisibleBounds[i];
+      if (px >= b.x && px <= b.x + b.width && py >= b.y && py <= b.y + b.height) {
+        hit = b;
+        break;
+      }
+    }
+
+    if (_hoveredBounds?.nodeId != hit?.nodeId) {
+      setState(() {
+        _hoveredBounds = hit;
+      });
+    }
+  }
+
   Future<void> _seekAndRender(double targetTime, {bool syncAudio = false}) async {
     final session = _session;
     if (session == null || _isRenderingFrame) return;
@@ -221,6 +303,20 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
     _isRenderingFrame = true;
     try {
       final frameInfo = session.seek(clamped);
+      final bounds = session.getNodeBounds(clamped);
+
+      NodeBoundsInfo? selectedBounds;
+      ComputedNodeDetails? selectedDetails = _selectedNodeDetails;
+      if (_selectedNodeId != null) {
+        for (final b in bounds) {
+          if (b.nodeId == _selectedNodeId) {
+            selectedBounds = b;
+            break;
+          }
+        }
+        selectedDetails = session.getNodeDetails(_selectedNodeId!, clamped);
+      }
+
       final img = await session.renderFrameImage(
         clamped,
         onLatency: (latency) {
@@ -243,6 +339,9 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
           _currentFrameImage = img;
           _currentSceneName = frameInfo.primarySceneId;
           _currentFrameNumber = frameInfo.frameNumber.toInt();
+          _currentVisibleBounds = bounds;
+          _selectedBounds = selectedBounds;
+          _selectedNodeDetails = selectedDetails;
         });
         old?.dispose();
       } else {
@@ -348,6 +447,7 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
   @override
   Widget build(BuildContext context) {
     final meta = _session?.metadata;
+    final frame = _session?.getFrameInfo(_currentTime);
 
     return KeyboardListener(
       focusNode: _keyboardFocusNode,
@@ -357,309 +457,505 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
         body: Stack(
           children: [
             Column(
-          children: [
-            // Top Navigation / Controls Bar
-            Container(
-              height: 52,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: const BoxDecoration(
-                color: Color(0xFF16181D),
-                border: Border(
-                  bottom: BorderSide(color: Color(0xFF262A33), width: 1.5),
-                ),
-              ),
-              child: Row(
-                children: [
-                  // Logo
-                  Row(
+              children: [
+                // Top Navigation & Controls Bar
+                _buildTopBar(meta),
+
+                // Main Workbench Docking Area (Outliner + Center Canvas/Timeline + Inspector)
+                Expanded(
+                  child: Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFF2979FF), Color(0xFF00E5FF)],
+                      // Left Drawer: Scene & Layer Outliner
+                      if (_showOutliner) ...[
+                        SizedBox(
+                          width: _outlinerWidth,
+                          child: OutlinerView(
+                            timelineData: _timelineData,
+                            currentTime: _currentTime,
+                            selectedNodeId: _selectedNodeId,
+                            onSelectNode: (nodeId) => _selectNode(nodeId),
+                            onSeekTo: (time) => _seekAndRender(time, syncAudio: true),
                           ),
-                          borderRadius: BorderRadius.circular(6),
                         ),
-                        child: const Icon(
-                          Icons.play_circle_fill_rounded,
-                          size: 18,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      const Text(
-                        'J2V STUDIO',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 14,
-                          letterSpacing: 1.2,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(width: 24),
-
-                  // Open Project Button
-                  OutlinedButton.icon(
-                    onPressed: () => _openProjectFile(),
-                    icon: const Icon(Icons.folder_open_rounded, size: 16),
-                    label: const Text('Open Project'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFD6DBE6),
-                      side: const BorderSide(color: Color(0xFF383E4C)),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(width: 10),
-
-                  // Services & Overrides Button
-                  OutlinedButton.icon(
-                    onPressed: _openServicesDialog,
-                    icon: Icon(
-                      Icons.cloud_sync_rounded,
-                      size: 16,
-                      color: _servicesConfig.overrideProjectConfig
-                          ? const Color(0xFF00E5FF)
-                          : const Color(0xFFBAC0CD),
-                    ),
-                    label: Text(
-                      _servicesConfig.overrideProjectConfig
-                          ? 'Services (Override)'
-                          : 'Services',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: _servicesConfig.overrideProjectConfig
-                            ? FontWeight.bold
-                            : FontWeight.normal,
-                        color: _servicesConfig.overrideProjectConfig
-                            ? const Color(0xFF00E5FF)
-                            : const Color(0xFFBAC0CD),
-                      ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFD6DBE6),
-                      side: BorderSide(
-                        color: _servicesConfig.overrideProjectConfig
-                            ? const Color(0xFF00E5FF).withValues(alpha: 0.6)
-                            : const Color(0xFF383E4C),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 10),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                    ),
-                  ),
-
-                  const Spacer(),
-
-                  // Transparency Grid Toggle
-                  IconButton(
-                    icon: Icon(
-                      _showCheckerboard
-                          ? Icons.grid_on_rounded
-                          : Icons.grid_off_rounded,
-                      size: 18,
-                      color: _showCheckerboard
-                          ? const Color(0xFF00E5FF)
-                          : const Color(0xFF7F8796),
-                    ),
-                    tooltip: _showCheckerboard
-                        ? 'Transparency Grid: ON'
-                        : 'Transparency Grid: OFF',
-                    onPressed: () {
-                      setState(() {
-                        _showCheckerboard = !_showCheckerboard;
-                      });
-                    },
-                  ),
-                  const SizedBox(width: 8),
-
-                  // Project Specs Pill
-                  if (meta != null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF222731),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFF303644)),
-                      ),
-                      child: Text(
-                        _previewQuality == 1.0
-                            ? '${meta.width} × ${meta.height}  @  ${meta.fps.toInt()} FPS'
-                            : '${meta.width} × ${meta.height}  @  ${meta.fps.toInt()} FPS (${_session?.renderWidth}×${_session?.renderHeight})',
-                        style: const TextStyle(
-                          fontFamily: 'monospace',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF00E5FF),
-                        ),
-                      ),
-                    ),
-
-                  const SizedBox(width: 8),
-
-                  // Preview Quality Selector
-                  if (meta != null)
-                    PopupMenuButton<double>(
-                      tooltip: 'Preview Quality (Playback Resolution)',
-                      color: const Color(0xFF222731),
-                      onSelected: _setPreviewQuality,
-                      itemBuilder: (context) => [
-                        const PopupMenuItem(
-                          value: 1.0,
-                          child: Text('Full Quality (100% Native)'),
-                        ),
-                        const PopupMenuItem(
-                          value: 0.5,
-                          child: Text('Half Quality (50% Low Resource)'),
-                        ),
-                        const PopupMenuItem(
-                          value: 0.25,
-                          child: Text('Quarter Quality (25% Fastest Draft)'),
+                        _buildVerticalSplitter(
+                          onDelta: (dx) {
+                            setState(() {
+                              _outlinerWidth = (_outlinerWidth + dx).clamp(180.0, 480.0);
+                            });
+                          },
                         ),
                       ],
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF1E222A),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: const Color(0xFF303644)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
+
+                      // Center Work Area: Video Viewport Canvas + Bottom Multi-Track Timeline
+                      Expanded(
+                        child: Column(
                           children: [
-                            const Icon(Icons.tune_rounded,
-                                size: 14, color: Color(0xFF00E5FF)),
-                            const SizedBox(width: 5),
-                            Text(
-                              _previewQuality == 1.0
-                                  ? 'Full'
-                                  : _previewQuality == 0.5
-                                      ? 'Half (½)'
-                                      : 'Quarter (¼)',
-                              style: const TextStyle(
-                                fontFamily: 'monospace',
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFFBAC0CD),
+                            // Interactive Video Canvas
+                            Expanded(
+                              child: VideoCanvas(
+                                image: _currentFrameImage,
+                                projectWidth: meta?.width ?? 1920,
+                                projectHeight: meta?.height ?? 1080,
+                                onOpenProject: () => _openProjectFile(),
+                                transformationController: _transformController,
+                                showCheckerboard: _showCheckerboard,
+                                selectedBounds: _selectedBounds,
+                                hoveredBounds: _hoveredBounds,
+                                onTapProjectPoint: _onCanvasTap,
+                                onHoverProjectPoint: _onCanvasHover,
                               ),
                             ),
-                            const SizedBox(width: 2),
-                            const Icon(Icons.arrow_drop_down,
-                                size: 16, color: Color(0xFF7F8796)),
+
+                            // Bottom Drawer: Multi-Track Timeline
+                            if (_showTimeline && meta != null) ...[
+                              _buildHorizontalSplitter(
+                                onDelta: (dy) {
+                                  setState(() {
+                                    _timelineHeight = (_timelineHeight - dy).clamp(120.0, 500.0);
+                                  });
+                                },
+                              ),
+                              SizedBox(
+                                height: _timelineHeight,
+                                child: TimelineView(
+                                  timelineData: _timelineData,
+                                  currentTime: _currentTime,
+                                  selectedNodeId: _selectedNodeId,
+                                  onSeek: (time) => _seekAndRender(time, syncAudio: true),
+                                  onSelectNode: (nodeId) => _selectNode(nodeId),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
-                    ),
 
-                  const SizedBox(width: 12),
-
-                  // Zoom Controls
-                  IconButton(
-                    icon: const Icon(Icons.fit_screen_rounded),
-                    iconSize: 18,
-                    tooltip: 'Fit to Window (100%)',
-                    color: const Color(0xFFBAC0CD),
-                    onPressed: _resetZoomToFit,
-                  ),
-                  PopupMenuButton<double>(
-                    tooltip: 'Zoom Level',
-                    color: const Color(0xFF222731),
-                    icon: const Icon(Icons.zoom_in_rounded,
-                        size: 20, color: Color(0xFFBAC0CD)),
-                    onSelected: _setZoomLevel,
-                    itemBuilder: (context) => [
-                      const PopupMenuItem(value: 0.25, child: Text('25%')),
-                      const PopupMenuItem(value: 0.50, child: Text('50%')),
-                      const PopupMenuItem(value: 1.00, child: Text('100%')),
-                      const PopupMenuItem(value: 1.50, child: Text('150%')),
-                      const PopupMenuItem(value: 2.00, child: Text('200%')),
+                      // Right Drawer: Properties & Style Inspector
+                      if (_showInspector) ...[
+                        _buildVerticalSplitter(
+                          onDelta: (dx) {
+                            setState(() {
+                              _inspectorWidth = (_inspectorWidth - dx).clamp(220.0, 520.0);
+                            });
+                          },
+                        ),
+                        SizedBox(
+                          width: _inspectorWidth,
+                          child: InspectorView(
+                            selectedNodeDetails: _selectedNodeDetails,
+                            projectMetadata: meta,
+                            currentFrameInfo: frame,
+                            onDeselect: () => _selectNode(null),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
-                ],
-              ),
-            ),
+                ),
 
-            // Center Interactive Video Canvas
-            Expanded(
-              child: VideoCanvas(
-                image: _currentFrameImage,
-                projectWidth: meta?.width ?? 1920,
-                projectHeight: meta?.height ?? 1080,
-                onOpenProject: () => _openProjectFile(),
-                transformationController: _transformController,
-                showCheckerboard: _showCheckerboard,
-              ),
+                // Bottom Transport & Playback Bar
+                if (meta != null)
+                  PlaybackBar(
+                    currentTime: _currentTime,
+                    duration: meta.duration,
+                    isPlaying: _isPlaying,
+                    isLooping: _isLooping,
+                    currentScene: _currentSceneName,
+                    currentFrame: _currentFrameNumber,
+                    totalFrames: meta.totalFrames,
+                    fps: meta.fps,
+                    renderMs: _lastRenderMs,
+                    volume: _volume,
+                    isMuted: _isMuted,
+                    onPlayPause: _togglePlayPause,
+                    onSeek: (time) => _seekAndRender(time, syncAudio: true),
+                    onStepFrame: _stepFrame,
+                    onJumpStart: () => _seekAndRender(0.0, syncAudio: true),
+                    onJumpEnd: () => _seekAndRender(meta.duration, syncAudio: true),
+                    onToggleLoop: () {
+                      setState(() {
+                        _isLooping = !_isLooping;
+                      });
+                    },
+                    onVolumeChanged: (vol) {
+                      setState(() {
+                        _volume = vol.clamp(0.0, 1.0);
+                        if (_volume > 0.0) {
+                          _isMuted = false;
+                          _preMuteVolume = _volume;
+                        } else {
+                          _isMuted = true;
+                        }
+                      });
+                      _session?.audioSetVolume(_isMuted ? 0.0 : _volume);
+                    },
+                    onToggleMute: () {
+                      setState(() {
+                        if (_isMuted) {
+                          _isMuted = false;
+                          _volume = _preMuteVolume > 0.0 ? _preMuteVolume : 1.0;
+                        } else {
+                          _preMuteVolume = _volume > 0.0 ? _volume : 1.0;
+                          _isMuted = true;
+                          _volume = 0.0;
+                        }
+                      });
+                      _session?.audioSetVolume(_isMuted ? 0.0 : _volume);
+                    },
+                  ),
+              ],
             ),
-
-            // Bottom Transport Bar
-            if (meta != null)
-              PlaybackBar(
-                currentTime: _currentTime,
-                duration: meta.duration,
-                isPlaying: _isPlaying,
-                isLooping: _isLooping,
-                currentScene: _currentSceneName,
-                currentFrame: _currentFrameNumber,
-                totalFrames: meta.totalFrames,
-                fps: meta.fps,
-                renderMs: _lastRenderMs,
-                volume: _volume,
-                isMuted: _isMuted,
-                onPlayPause: _togglePlayPause,
-                onSeek: (time) => _seekAndRender(time, syncAudio: true),
-                onStepFrame: _stepFrame,
-                onJumpStart: () => _seekAndRender(0.0, syncAudio: true),
-                onJumpEnd: () => _seekAndRender(meta.duration, syncAudio: true),
-                onToggleLoop: () {
-                  setState(() {
-                    _isLooping = !_isLooping;
-                  });
-                },
-                onVolumeChanged: (vol) {
-                  setState(() {
-                    _volume = vol.clamp(0.0, 1.0);
-                    if (_volume > 0.0) {
-                      _isMuted = false;
-                      _preMuteVolume = _volume;
-                    } else {
-                      _isMuted = true;
-                    }
-                  });
-                  _session?.audioSetVolume(_isMuted ? 0.0 : _volume);
-                },
-                onToggleMute: () {
-                  setState(() {
-                    if (_isMuted) {
-                      _isMuted = false;
-                      _volume = _preMuteVolume > 0.0 ? _preMuteVolume : 1.0;
-                    } else {
-                      _preMuteVolume = _volume > 0.0 ? _volume : 1.0;
-                      _isMuted = true;
-                      _volume = 0.0;
-                    }
-                  });
-                  _session?.audioSetVolume(_isMuted ? 0.0 : _volume);
-                },
-              ),
+            if (_isLoadingProject) _buildLoadingOverlay(),
           ],
         ),
-        if (_isLoadingProject)
-          _buildLoadingOverlay(),
-      ],
-    ),
-  ),
-);
+      ),
+    );
+  }
+
+  Widget _buildTopBar(ProjectMetadata? meta) {
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: const BoxDecoration(
+        color: Color(0xFF16181D),
+        border: Border(
+          bottom: BorderSide(color: Color(0xFF262A33), width: 1.5),
+        ),
+      ),
+      child: Row(
+        children: [
+          // Brand Logo
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF2979FF), Color(0xFF00E5FF)],
+                  ),
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: const Icon(
+                  Icons.play_circle_fill_rounded,
+                  size: 16,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Text(
+                'J2V STUDIO',
+                style: TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 13,
+                  letterSpacing: 1.1,
+                  color: Colors.white,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(width: 18),
+
+          // Open Project Button
+          OutlinedButton.icon(
+            onPressed: () => _openProjectFile(),
+            icon: const Icon(Icons.folder_open_rounded, size: 15),
+            label: const Text('Open Project'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFFD6DBE6),
+              side: const BorderSide(color: Color(0xFF383E4C)),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(6),
+              ),
+            ),
+          ),
+
+          const SizedBox(width: 8),
+
+          // Services & Overrides Button
+          OutlinedButton.icon(
+            onPressed: _openServicesDialog,
+            icon: Icon(
+              Icons.cloud_sync_rounded,
+              size: 15,
+              color: _servicesConfig.overrideProjectConfig
+                  ? const Color(0xFF00E5FF)
+                  : const Color(0xFFBAC0CD),
+            ),
+            label: Text(
+              _servicesConfig.overrideProjectConfig
+                  ? 'Services (Override)'
+                  : 'Services',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: _servicesConfig.overrideProjectConfig
+                    ? FontWeight.bold
+                    : FontWeight.normal,
+                color: _servicesConfig.overrideProjectConfig
+                    ? const Color(0xFF00E5FF)
+                    : const Color(0xFFBAC0CD),
+              ),
+            ),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFFD6DBE6),
+              side: BorderSide(
+                color: _servicesConfig.overrideProjectConfig
+                    ? const Color(0xFF00E5FF).withValues(alpha: 0.6)
+                    : const Color(0xFF383E4C),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(6),
+              ),
+            ),
+          ),
+
+          const SizedBox(width: 16),
+
+          // Panel Toggles Divider
+          Container(height: 20, width: 1, color: const Color(0xFF2E3442)),
+          const SizedBox(width: 8),
+
+          // Panel Toggle: Outliner
+          _buildPanelToggleButton(
+            label: 'Outliner',
+            icon: Icons.account_tree_rounded,
+            isActive: _showOutliner,
+            onToggle: () {
+              setState(() {
+                _showOutliner = !_showOutliner;
+              });
+            },
+          ),
+          const SizedBox(width: 4),
+
+          // Panel Toggle: Timeline
+          _buildPanelToggleButton(
+            label: 'Timeline',
+            icon: Icons.view_timeline_rounded,
+            isActive: _showTimeline,
+            onToggle: () {
+              setState(() {
+                _showTimeline = !_showTimeline;
+              });
+            },
+          ),
+          const SizedBox(width: 4),
+
+          // Panel Toggle: Inspector
+          _buildPanelToggleButton(
+            label: 'Inspector',
+            icon: Icons.tune_rounded,
+            isActive: _showInspector,
+            onToggle: () {
+              setState(() {
+                _showInspector = !_showInspector;
+              });
+            },
+          ),
+
+          const Spacer(),
+
+          // Transparency Grid Toggle
+          IconButton(
+            icon: Icon(
+              _showCheckerboard
+                  ? Icons.grid_on_rounded
+                  : Icons.grid_off_rounded,
+              size: 17,
+              color: _showCheckerboard
+                  ? const Color(0xFF00E5FF)
+                  : const Color(0xFF7F8796),
+            ),
+            tooltip: _showCheckerboard
+                ? 'Transparency Grid: ON'
+                : 'Transparency Grid: OFF',
+            onPressed: () {
+              setState(() {
+                _showCheckerboard = !_showCheckerboard;
+              });
+            },
+          ),
+          const SizedBox(width: 6),
+
+          // Project Specs Pill
+          if (meta != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+              decoration: BoxDecoration(
+                color: const Color(0xFF222731),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: const Color(0xFF303644)),
+              ),
+              child: Text(
+                _previewQuality == 1.0
+                    ? '${meta.width} × ${meta.height}  @  ${meta.fps.toInt()} FPS'
+                    : '${meta.width} × ${meta.height}  @  ${meta.fps.toInt()} FPS (${_session?.renderWidth}×${_session?.renderHeight})',
+                style: const TextStyle(
+                  fontFamily: 'monospace',
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF00E5FF),
+                ),
+              ),
+            ),
+
+          const SizedBox(width: 6),
+
+          // Preview Quality Selector
+          if (meta != null)
+            PopupMenuButton<double>(
+              tooltip: 'Preview Quality',
+              color: const Color(0xFF222731),
+              onSelected: _setPreviewQuality,
+              itemBuilder: (context) => [
+                const PopupMenuItem(
+                  value: 1.0,
+                  child: Text('Full Quality (100% Native)'),
+                ),
+                const PopupMenuItem(
+                  value: 0.5,
+                  child: Text('Half Quality (50% Low Resource)'),
+                ),
+                const PopupMenuItem(
+                  value: 0.25,
+                  child: Text('Quarter Quality (25% Fastest Draft)'),
+                ),
+              ],
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1E222A),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: const Color(0xFF303644)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.speed_rounded,
+                        size: 13, color: Color(0xFF00E5FF)),
+                    const SizedBox(width: 4),
+                    Text(
+                      _previewQuality == 1.0
+                          ? '100%'
+                          : _previewQuality == 0.5
+                              ? '50%'
+                              : '25%',
+                      style: const TextStyle(
+                        fontFamily: 'monospace',
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFFBAC0CD),
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    const Icon(Icons.arrow_drop_down,
+                        size: 15, color: Color(0xFF7F8796)),
+                  ],
+                ),
+              ),
+            ),
+
+          const SizedBox(width: 8),
+
+          // Zoom Controls
+          IconButton(
+            icon: const Icon(Icons.fit_screen_rounded),
+            iconSize: 17,
+            tooltip: 'Fit to Window (100%)',
+            color: const Color(0xFFBAC0CD),
+            onPressed: _resetZoomToFit,
+          ),
+          PopupMenuButton<double>(
+            tooltip: 'Zoom Level',
+            color: const Color(0xFF222731),
+            icon: const Icon(Icons.zoom_in_rounded,
+                size: 19, color: Color(0xFFBAC0CD)),
+            onSelected: _setZoomLevel,
+            itemBuilder: (context) => [
+              const PopupMenuItem(value: 0.25, child: Text('25%')),
+              const PopupMenuItem(value: 0.50, child: Text('50%')),
+              const PopupMenuItem(value: 1.00, child: Text('100%')),
+              const PopupMenuItem(value: 1.50, child: Text('150%')),
+              const PopupMenuItem(value: 2.00, child: Text('200%')),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPanelToggleButton({
+    required String label,
+    required IconData icon,
+    required bool isActive,
+    required VoidCallback onToggle,
+  }) {
+    return InkWell(
+      onTap: onToggle,
+      borderRadius: BorderRadius.circular(6),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        decoration: BoxDecoration(
+          color: isActive ? const Color(0xFF222834) : Colors.transparent,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(
+            color: isActive ? const Color(0xFF00E5FF).withValues(alpha: 0.5) : const Color(0xFF262C3A),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 13,
+              color: isActive ? const Color(0xFF00E5FF) : const Color(0xFF7E8B9F),
+            ),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+                color: isActive ? Colors.white : const Color(0xFF8F9BB3),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildVerticalSplitter({
+    required ValueChanged<double> onDelta,
+  }) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.resizeColumn,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onHorizontalDragUpdate: (details) => onDelta(details.delta.dx),
+        child: Container(
+          width: 4,
+          color: const Color(0xFF1E222C),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHorizontalSplitter({
+    required ValueChanged<double> onDelta,
+  }) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.resizeRow,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onVerticalDragUpdate: (details) => onDelta(details.delta.dy),
+        child: Container(
+          height: 4,
+          color: const Color(0xFF1E222C),
+        ),
+      ),
+    );
   }
 
   Widget _buildLoadingOverlay() {

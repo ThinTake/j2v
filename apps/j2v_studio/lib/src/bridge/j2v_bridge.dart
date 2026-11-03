@@ -84,6 +84,22 @@ typedef _J2vSessionGetRenderDimensionsC = Int32 Function(
 typedef _J2vSessionGetRenderDimensionsDart = int Function(
     Pointer<Void>, Pointer<Uint32>, Pointer<Uint32>);
 
+typedef _J2vSessionGetProjectTimelineJsonC = Pointer<Utf8> Function(Pointer<Void>);
+typedef _J2vSessionGetProjectTimelineJsonDart = Pointer<Utf8> Function(Pointer<Void>);
+
+typedef _J2vSessionGetNodeBoundsJsonC = Pointer<Utf8> Function(Pointer<Void>, Double);
+typedef _J2vSessionGetNodeBoundsJsonDart = Pointer<Utf8> Function(Pointer<Void>, double);
+
+typedef _J2vSessionGetNodeDetailsJsonC = Pointer<Utf8> Function(
+    Pointer<Void>, Pointer<Utf8>, Double);
+typedef _J2vSessionGetNodeDetailsJsonDart = Pointer<Utf8> Function(
+    Pointer<Void>, Pointer<Utf8>, double);
+
+typedef _J2vSessionHitTestC = Pointer<Utf8> Function(
+    Pointer<Void>, Double, Float, Float);
+typedef _J2vSessionHitTestDart = Pointer<Utf8> Function(
+    Pointer<Void>, double, double, double);
+
 class _OpenProjectParams {
   final String dylibPath;
   final String projectPath;
@@ -253,6 +269,298 @@ class FrameInfo {
   }
 }
 
+class WordTiming {
+  final String text;
+  final double start;
+  final double end;
+  final double score;
+  final bool estimated;
+
+  WordTiming({
+    required this.text,
+    required this.start,
+    required this.end,
+    this.score = 1.0,
+    this.estimated = false,
+  });
+
+  factory WordTiming.fromJson(Map<String, dynamic> json) {
+    return WordTiming(
+      text: json['text'] as String? ?? '',
+      start: (json['start'] as num?)?.toDouble() ?? 0.0,
+      end: (json['end'] as num?)?.toDouble() ?? 0.0,
+      score: (json['score'] as num?)?.toDouble() ?? 1.0,
+      estimated: json['estimated'] as bool? ?? false,
+    );
+  }
+}
+
+class TimelineNodeInfo {
+  final String id;
+  final String tag;
+  final String sceneId;
+  final double start;
+  final double end;
+  final double globalStart;
+  final double globalEnd;
+  final int depth;
+  final bool isContainer;
+  final bool hasAudio;
+  final List<WordTiming> words;
+  final String? content;
+  final List<TimelineNodeInfo> children;
+
+  TimelineNodeInfo({
+    required this.id,
+    required this.tag,
+    required this.sceneId,
+    required this.start,
+    required this.end,
+    required this.globalStart,
+    required this.globalEnd,
+    required this.depth,
+    required this.isContainer,
+    required this.hasAudio,
+    required this.words,
+    this.content,
+    required this.children,
+  });
+
+  factory TimelineNodeInfo.fromJson(Map<String, dynamic> json) {
+    final wordsList = (json['words'] as List? ?? [])
+        .map((w) => WordTiming.fromJson(w as Map<String, dynamic>))
+        .toList();
+    final childrenList = (json['children'] as List? ?? [])
+        .map((c) => TimelineNodeInfo.fromJson(c as Map<String, dynamic>))
+        .toList();
+
+    return TimelineNodeInfo(
+      id: json['id'] as String? ?? '',
+      tag: json['tag'] as String? ?? '',
+      sceneId: json['sceneId'] as String? ?? '',
+      start: (json['start'] as num?)?.toDouble() ?? 0.0,
+      end: (json['end'] as num?)?.toDouble() ?? 0.0,
+      globalStart: (json['globalStart'] as num?)?.toDouble() ?? 0.0,
+      globalEnd: (json['globalEnd'] as num?)?.toDouble() ?? 0.0,
+      depth: (json['depth'] as num?)?.toInt() ?? 0,
+      isContainer: json['isContainer'] as bool? ?? false,
+      hasAudio: json['hasAudio'] as bool? ?? false,
+      words: wordsList,
+      content: json['content'] as String?,
+      children: childrenList,
+    );
+  }
+}
+
+class TimelineSceneInfo {
+  final String id;
+  final int index;
+  final double startTime;
+  final double duration;
+  final String? background;
+  final String? transitionKind;
+  final double? transitionDuration;
+  final List<TimelineNodeInfo> nodes;
+
+  TimelineSceneInfo({
+    required this.id,
+    required this.index,
+    required this.startTime,
+    required this.duration,
+    this.background,
+    this.transitionKind,
+    this.transitionDuration,
+    required this.nodes,
+  });
+
+  factory TimelineSceneInfo.fromJson(Map<String, dynamic> json) {
+    final nodesList = (json['nodes'] as List? ?? [])
+        .map((n) => TimelineNodeInfo.fromJson(n as Map<String, dynamic>))
+        .toList();
+
+    return TimelineSceneInfo(
+      id: json['id'] as String? ?? '',
+      index: (json['index'] as num?)?.toInt() ?? 0,
+      startTime: (json['startTime'] as num?)?.toDouble() ?? 0.0,
+      duration: (json['duration'] as num?)?.toDouble() ?? 0.0,
+      background: json['background'] as String?,
+      transitionKind: json['transitionKind'] as String?,
+      transitionDuration: (json['transitionDuration'] as num?)?.toDouble(),
+      nodes: nodesList,
+    );
+  }
+}
+
+class ProjectTimelineData {
+  final List<TimelineSceneInfo> scenes;
+  final double totalDuration;
+  final double fps;
+  final int width;
+  final int height;
+  final List<double> waveform;
+
+  ProjectTimelineData({
+    required this.scenes,
+    required this.totalDuration,
+    required this.fps,
+    required this.width,
+    required this.height,
+    required this.waveform,
+  });
+
+  factory ProjectTimelineData.fromJson(Map<String, dynamic> json) {
+    final scenesList = (json['scenes'] as List? ?? [])
+        .map((s) => TimelineSceneInfo.fromJson(s as Map<String, dynamic>))
+        .toList();
+    final waveformList = (json['waveform'] as List? ?? [])
+        .map((w) => (w as num).toDouble())
+        .toList();
+
+    return ProjectTimelineData(
+      scenes: scenesList,
+      totalDuration: (json['totalDuration'] as num?)?.toDouble() ?? 0.0,
+      fps: (json['fps'] as num?)?.toDouble() ?? 30.0,
+      width: (json['width'] as num?)?.toInt() ?? 1920,
+      height: (json['height'] as num?)?.toInt() ?? 1080,
+      waveform: waveformList,
+    );
+  }
+}
+
+class NodeBoundsInfo {
+  final String nodeId;
+  final String tag;
+  final String sceneId;
+  final double x;
+  final double y;
+  final double width;
+  final double height;
+  final bool isContainer;
+  final int depth;
+
+  NodeBoundsInfo({
+    required this.nodeId,
+    required this.tag,
+    required this.sceneId,
+    required this.x,
+    required this.y,
+    required this.width,
+    required this.height,
+    required this.isContainer,
+    required this.depth,
+  });
+
+  factory NodeBoundsInfo.fromJson(Map<String, dynamic> json) {
+    return NodeBoundsInfo(
+      nodeId: json['nodeId'] as String? ?? '',
+      tag: json['tag'] as String? ?? '',
+      sceneId: json['sceneId'] as String? ?? '',
+      x: (json['x'] as num?)?.toDouble() ?? 0.0,
+      y: (json['y'] as num?)?.toDouble() ?? 0.0,
+      width: (json['width'] as num?)?.toDouble() ?? 0.0,
+      height: (json['height'] as num?)?.toDouble() ?? 0.0,
+      isContainer: json['isContainer'] as bool? ?? false,
+      depth: (json['depth'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class ComputedNodeDetails {
+  final String nodeId;
+  final String tag;
+  final String sceneId;
+  final List<double> activeInterval;
+  final double computedX;
+  final double computedY;
+  final double computedWidth;
+  final double computedHeight;
+  final List<double> margin;
+  final List<double> padding;
+  final String? fontFamily;
+  final double? fontSize;
+  final int? fontWeight;
+  final String? textColor;
+  final String? background;
+  final double? borderRadius;
+  final double? opacity;
+  final String? display;
+  final String? flexDirection;
+  final String? justifyContent;
+  final String? alignItems;
+  final String? animationIn;
+  final String? animationOut;
+  final Map<String, dynamic> attrs;
+  final String? content;
+
+  ComputedNodeDetails({
+    required this.nodeId,
+    required this.tag,
+    required this.sceneId,
+    required this.activeInterval,
+    required this.computedX,
+    required this.computedY,
+    required this.computedWidth,
+    required this.computedHeight,
+    required this.margin,
+    required this.padding,
+    this.fontFamily,
+    this.fontSize,
+    this.fontWeight,
+    this.textColor,
+    this.background,
+    this.borderRadius,
+    this.opacity,
+    this.display,
+    this.flexDirection,
+    this.justifyContent,
+    this.alignItems,
+    this.animationIn,
+    this.animationOut,
+    required this.attrs,
+    this.content,
+  });
+
+  factory ComputedNodeDetails.fromJson(Map<String, dynamic> json) {
+    final activeList = (json['activeInterval'] as List? ?? [0.0, 0.0])
+        .map((v) => (v as num).toDouble())
+        .toList();
+    final marginList = (json['margin'] as List? ?? [0.0, 0.0, 0.0, 0.0])
+        .map((v) => (v as num).toDouble())
+        .toList();
+    final paddingList = (json['padding'] as List? ?? [0.0, 0.0, 0.0, 0.0])
+        .map((v) => (v as num).toDouble())
+        .toList();
+
+    return ComputedNodeDetails(
+      nodeId: json['nodeId'] as String? ?? '',
+      tag: json['tag'] as String? ?? '',
+      sceneId: json['sceneId'] as String? ?? '',
+      activeInterval: activeList,
+      computedX: (json['computedX'] as num?)?.toDouble() ?? 0.0,
+      computedY: (json['computedY'] as num?)?.toDouble() ?? 0.0,
+      computedWidth: (json['computedWidth'] as num?)?.toDouble() ?? 0.0,
+      computedHeight: (json['computedHeight'] as num?)?.toDouble() ?? 0.0,
+      margin: marginList,
+      padding: paddingList,
+      fontFamily: json['fontFamily'] as String?,
+      fontSize: (json['fontSize'] as num?)?.toDouble(),
+      fontWeight: (json['fontWeight'] as num?)?.toInt(),
+      textColor: json['textColor'] as String?,
+      background: json['background'] as String?,
+      borderRadius: (json['borderRadius'] as num?)?.toDouble(),
+      opacity: (json['opacity'] as num?)?.toDouble(),
+      display: json['display'] as String?,
+      flexDirection: json['flexDirection'] as String?,
+      justifyContent: json['justifyContent'] as String?,
+      alignItems: json['alignItems'] as String?,
+      animationIn: json['animationIn'] as String?,
+      animationOut: json['animationOut'] as String?,
+      attrs: (json['attrs'] as Map<String, dynamic>?) ?? {},
+      content: json['content'] as String?,
+    );
+  }
+}
+
 class J2vSession {
   static DynamicLibrary? _dylib;
   static String? _resolvedDylibPath;
@@ -356,6 +664,25 @@ class J2vSession {
       dylib.lookupFunction<_J2vSessionGetRenderDimensionsC,
           _J2vSessionGetRenderDimensionsDart>(
           'j2v_session_get_render_dimensions');
+
+  static _J2vSessionGetProjectTimelineJsonDart get _getProjectTimelineFn =>
+      dylib.lookupFunction<_J2vSessionGetProjectTimelineJsonC,
+          _J2vSessionGetProjectTimelineJsonDart>(
+          'j2v_session_get_project_timeline_json');
+
+  static _J2vSessionGetNodeBoundsJsonDart get _getNodeBoundsFn =>
+      dylib.lookupFunction<_J2vSessionGetNodeBoundsJsonC,
+          _J2vSessionGetNodeBoundsJsonDart>(
+          'j2v_session_get_node_bounds_json');
+
+  static _J2vSessionGetNodeDetailsJsonDart get _getNodeDetailsFn =>
+      dylib.lookupFunction<_J2vSessionGetNodeDetailsJsonC,
+          _J2vSessionGetNodeDetailsJsonDart>(
+          'j2v_session_get_node_details_json');
+
+  static _J2vSessionHitTestDart get _hitTestFn =>
+      dylib.lookupFunction<_J2vSessionHitTestC, _J2vSessionHitTestDart>(
+          'j2v_session_hit_test');
 
   final Pointer<Void> _handle;
   final ProjectMetadata metadata;
@@ -531,5 +858,60 @@ class J2vSession {
 
   bool audioHasAudio() {
     return _audioHasAudioFn(_handle) != 0;
+  }
+
+  ProjectTimelineData getTimelineData() {
+    final ptr = _getProjectTimelineFn(_handle);
+    if (ptr == nullptr) {
+      throw StateError('Failed to get project timeline data');
+    }
+    try {
+      final jsonStr = ptr.toDartString();
+      final map = json.decode(jsonStr) as Map<String, dynamic>;
+      return ProjectTimelineData.fromJson(map);
+    } finally {
+      _freeStringFn(ptr);
+    }
+  }
+
+  List<NodeBoundsInfo> getNodeBounds(double timeSeconds) {
+    final ptr = _getNodeBoundsFn(_handle, timeSeconds);
+    if (ptr == nullptr) return const [];
+    try {
+      final jsonStr = ptr.toDartString();
+      final list = json.decode(jsonStr) as List? ?? [];
+      return list
+          .map((item) => NodeBoundsInfo.fromJson(item as Map<String, dynamic>))
+          .toList();
+    } finally {
+      _freeStringFn(ptr);
+    }
+  }
+
+  ComputedNodeDetails? getNodeDetails(String nodeId, double timeSeconds) {
+    final nodeIdPtr = nodeId.toNativeUtf8();
+    try {
+      final ptr = _getNodeDetailsFn(_handle, nodeIdPtr, timeSeconds);
+      if (ptr == nullptr) return null;
+      try {
+        final jsonStr = ptr.toDartString();
+        final map = json.decode(jsonStr) as Map<String, dynamic>;
+        return ComputedNodeDetails.fromJson(map);
+      } finally {
+        _freeStringFn(ptr);
+      }
+    } finally {
+      calloc.free(nodeIdPtr);
+    }
+  }
+
+  String? hitTest(double timeSeconds, double x, double y) {
+    final ptr = _hitTestFn(_handle, timeSeconds, x, y);
+    if (ptr == nullptr) return null;
+    try {
+      return ptr.toDartString();
+    } finally {
+      _freeStringFn(ptr);
+    }
   }
 }
