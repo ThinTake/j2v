@@ -307,6 +307,19 @@ Environment overrides: `J2V_ALIGN_MODE`, `J2V_ALIGN_ENDPOINT`,
   of falling back to the estimator.
 - `mode: "estimate"` always uses the heuristic (fast previews, CI, offline).
 
+> [!TIP]
+> **Draft with `"estimate"`, render with `"auto"`.** During iteration —
+> `validate`, `frame`, `strip`, `inspect`, or MCP `validate_project` /
+> `capture_frame` before TTS audio exists — set `"tts": {"align":
+> {"mode": "estimate"}}` (or pass `--align-mode estimate` /
+> `J2V_ALIGN_MODE=estimate`). Word timings then resolve instantly from
+> conversational-pace heuristics (~150 WPM) with no TTS audio, aligner
+> service, or cache. Switch back to `"auto"` for the final render so word
+> sync matches the real voiceover. If you see *"word-level alignment is
+> required for narrator ... but narrator audio is unavailable"*, it means
+> pre-render validation ran before synthesis — this mode flag (not a network
+> fix) is the intended remedy.
+
 ### HTTP aligner contract
 
 ```text

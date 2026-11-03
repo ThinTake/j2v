@@ -31,8 +31,9 @@ Match narration pace (`attrs.pace`) and sentence length to the cognitive load of
    - Write one `'narrator'` node per scene (1–3 natural sentences). Let commas, periods, and em-dashes create dramatic pauses — **never** chop a sentence into multiple narrator nodes to fake timing (chopping ruins TTS prosody).
 2. **Maximum On-Screen Word Budget**:
    - Never display more than **35 written words simultaneously** on a single screen (excluding code/table data). Paraphrase spoken sentences into crisp 3–6 word visual headlines and metric labels.
-3. **Verbatim `@word:` Token Verification**:
+3. **Verbatim `@word:` Token Verification + Duplicate Pre-Flight Check**:
    - Every `vo@word:<token>` reference **must exist verbatim** in that narrator's `attrs.text`. If you edit narration copy, immediately audit every `@word:` selector in that scene.
+   - Before writing triggers, scan `attrs.text` for repeated words: a bare `vo@word:<token>` with 2+ occurrences is a DAG validation error. If `<token>` repeats, use indexed notation immediately — `vo@word:<token>#1`, `vo@word:<token>#2`, `vo@word:<token>#last`, a quoted phrase (`vo@word:"half a millisecond"`), or a 0-based token index (`vo@word:7`). See `agent/sound-and-voice` §2 for the full selector table.
 
 ## 4. The Progressive Stage Law (Eliminating Both Empty Holes AND Static Slide Spoilers)
 
@@ -44,7 +45,7 @@ Two opposite mistakes ruin video retention:
 
 1. **Open Big & Centered at `0s` (`0.0s – 2.5s`)**:
    - At `t = 0s`, display **only** the Hero Title group (or the primary Visual Hook) scaled up and centered in the viewport via `animations[]` pre-trigger seeding (`"from": "translate(420px, 280px) scale(1.38)"`, `transformOrigin: "top left"`). The screen feels 100% intentional, bold, and cinematic with zero spoilers!
-   - **Give the hero no `animationIn`**: every entrance preset starts at `opacity: 0`, so animating the hero's entrance at `0s` produces a blank Frame 0. The seeded `"from"` is the entrance.
+   - **Give the Scene-1 hero no `animationIn`**: every entrance preset starts at `opacity: 0`, so animating the Scene-1 hero's entrance at `0s` produces a blank Frame 0. The seeded `"from"` is the entrance. (Scenes 2+ SHOULD use `animationIn` entrances — the incoming transition covers the cut; see `agent/motion-recipes` §1.)
    - Keep the hero inside a `position: "relative"` stage with `position: "absolute"` coordinates for every later node, so mounting Card 1 does not reflow the hero or the visual centerpiece.
 2. **Dock Title & Reveal Visual Centerpiece on Beat 1 (`~20%` of voiceover)**:
    - On the first spoken pivot word (`"triggerBy": "vo@word:<pivot1>"`), animate the Hero Title to its top-left dock (`"to": "translate(0px, 0px) scale(1.0)"`) while the right-hand **Visual Centerpiece** (`rich-code`, `svg` schematic, `compare` slider, or `chart`) enters with `slideInRight` or `scaleIn`.

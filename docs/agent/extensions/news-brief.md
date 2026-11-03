@@ -137,24 +137,14 @@ Use for breaking news briefs, policy/market updates, historical/geographical rep
             {
               "tag": "div",
               "id": "corridor-map-card",
-              "start": "0s",
+              "triggerBy": "voice1@word:corridor",
               "duration": "until:voice1@end + 0.5s",
+              "animationIn": {"preset": "popIn", "duration": "0.55s"},
               "style": {
                 "flex": "1 1 0%", "backgroundColor": "#FFFFFF", "padding": "20px", "boxSizing": "border-box",
                 "borderWidth": "1px", "borderStyle": "solid", "borderColor": "#CBD5E1",
                 "display": "flex", "flexDirection": "column", "justifyContent": "spaceBetween"
               },
-              "animations": [
-                {
-                  "triggerBy": "voice1@word:corridor",
-                  "duration": "0.55s",
-                  "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
-                  "properties": {
-                    "opacity": {"from": 0.35, "to": 1.0},
-                    "transform": {"from": "scale(0.96)", "to": "scale(1.0)"}
-                  }
-                }
-              ],
               "children": [
                 {"tag": "p", "style": {"fontSize": "15px", "fontWeight": 800, "letterSpacing": "1.5px", "color": "#005A9C"}, "content": "CORRIDOR LOCATOR MAP"},
                 {
@@ -197,3 +187,21 @@ Use for breaking news briefs, policy/market updates, historical/geographical rep
   ]
 }
 ```
+
+## 4. Karaoke Captions for Verbatim Quotes (Policy: ON)
+
+News captions policy is **ON for verbatim quotes** (`agent/story-and-pacing` §2). Mount one `<captions>` node per scene bound to the narrator's word table — no `cues` needed:
+
+```json
+{
+  "tag": "captions",
+  "id": "quote-captions",
+  "triggerBy": "voice1@start",
+  "duration": "until:voice1@end",
+  "attrs": {"audioId": "voice1", "wordHighlight": true, "highlightColor": "#C8102E", "maxLines": 2},
+  "style": {"position": "absolute", "left": "360px", "top": "880px", "width": "1200px", "height": "75px", "fontSize": "26px", "fontWeight": 800, "color": "#0F141C"}
+}
+```
+
+- **Clearance**: keep the captions band at least `16px–24px` above the bottom chyron/ticker stack so pills never overlap the lower third. If the scene has no chyron, dock the band to the lower safe area instead.
+- **Base pattern**: the `fact-card-1` node above stays mounted at `0s` fully opaque (no faded `opacity` keyframe) as the always-legible base; the locator-map card mounts on its spoken keyword (`triggerBy` + `animationIn: popIn`) — never pre-mount readable cards at `0s` in a faded state (see `agent/motion-recipes` §1).

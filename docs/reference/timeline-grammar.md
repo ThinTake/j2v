@@ -87,6 +87,13 @@ Word anchors work everywhere a time expression is accepted: `start`, `end`,
 `duration` (`until:vo@word:"that's all"~end | 0.4s`), `triggerBy`, and
 animation `trigger`s (resolved to node-local seconds).
 
+> [!TIP]
+> **Pre-flight duplicate check**: before writing triggers, search the
+> narrator's `attrs.text` for each planned `<token>`. A bare `vo@word:hello`
+> with 2+ occurrences is a validation error — write the indexed form
+> (`vo@word:hello#1`, `vo@word:hello#last`), a quoted phrase, or `word:<index>`
+> from the start instead of discovering the collision at `validate` time.
+
 > [!NOTE]
 > **Timing source**: word tables come from the alignment pipeline
 > (sidecar cache → HTTP aligner → proportional estimator). Run

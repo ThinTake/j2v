@@ -209,7 +209,7 @@ fn run_pipeline(
     if !eff.use_http || eff.endpoint.is_none() {
         return Err(AlignError::Provider {
             provider: "http".to_string(),
-            reason: "word-level alignment is required but aligner service is not enabled (set tts.align.endpoint or J2V_ALIGN_ENDPOINT)".to_string(),
+            reason: "word-level alignment is required but aligner service is not enabled (set tts.align.endpoint or J2V_ALIGN_ENDPOINT; for offline pre-flight validation use tts.align.mode \"estimate\" or --align-mode estimate)".to_string(),
         });
     }
     if eff.local_requested {
@@ -536,7 +536,7 @@ fn align_one_narrator(
         return Err(AlignError::Provider {
             provider: "http".to_string(),
             reason: format!(
-                "word-level alignment is required for narrator '{}' but narrator audio is unavailable (TTS speech synthesis previously failed; check TTS provider connection and logs)",
+                "word-level alignment is required for narrator '{}' but narrator audio is unavailable (TTS speech synthesis previously failed; check TTS provider connection and logs. For offline pre-flight validation without TTS audio, use tts.align.mode \"estimate\" or --align-mode estimate)",
                 node.id.as_deref().unwrap_or("narrator")
             ),
         });
@@ -559,7 +559,7 @@ fn align_one_narrator(
     if !eff.use_http || eff.endpoint.is_none() {
         return Err(AlignError::Provider {
             provider: "http".to_string(),
-            reason: "word-level alignment is required but aligner service is not enabled (set tts.align.endpoint or J2V_ALIGN_ENDPOINT)".to_string(),
+            reason: "word-level alignment is required but aligner service is not enabled (set tts.align.endpoint or J2V_ALIGN_ENDPOINT; for offline pre-flight validation use tts.align.mode \"estimate\" or --align-mode estimate)".to_string(),
         });
     }
 
@@ -567,7 +567,7 @@ fn align_one_narrator(
         return Err(AlignError::Provider {
             provider: "http".to_string(),
             reason: format!(
-                "word-level alignment is required for narrator '{}' but no cached alignment was found and network is disabled",
+                "word-level alignment is required for narrator '{}' but no cached alignment was found and network is disabled (for offline pre-flight validation use tts.align.mode \"estimate\" or --align-mode estimate)",
                 node.id.as_deref().unwrap_or("narrator")
             ),
         });

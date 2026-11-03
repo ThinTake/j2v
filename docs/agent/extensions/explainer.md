@@ -92,20 +92,10 @@ Use for "How X Works", mechanism breakdowns, historical/scientific explainers, a
             {
               "tag": "div",
               "id": "explain-step-2",
-              "start": "0s",
+              "triggerBy": "voice1@word:turbine",
               "duration": "until:voice1@end + 0.5s",
+              "animationIn": {"preset": "popIn", "duration": "0.6s"},
               "style": {"backgroundColor": "#FFFDF9", "borderRadius": "16px", "padding": "28px 32px", "borderLeft": "6px solid #D94E28", "borderWidth": "1px", "borderStyle": "solid", "borderColor": "#D8CEBE", "display": "flex", "flexDirection": "column", "gap": "8px"},
-              "animations": [
-                {
-                  "triggerBy": "voice1@word:turbine",
-                  "duration": "0.6s",
-                  "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
-                  "properties": {
-                    "opacity": {"from": 0.30, "to": 1.0},
-                    "transform": {"from": "scale(0.95) translateY(12px)", "to": "scale(1.02) translateY(0px)"}
-                  }
-                }
-              ],
               "children": [
                 {"tag": "p", "style": {"fontSize": "15px", "fontWeight": 800, "letterSpacing": "1.5px", "color": "#D94E28"}, "content": "02 · PEAK GRAVITY DISPATCH"},
                 {"tag": "p", "style": {"fontSize": "22px", "lineHeight": 1.4, "color": "#1C1917", "fontWeight": 600}, "content": "At sunset, gravity drives water down the penstock to spin the reversible turbine."}
@@ -130,5 +120,21 @@ Use for "How X Works", mechanism breakdowns, historical/scientific explainers, a
       ]
     }
   ]
+}
+```
+
+## 3. Captions Policy & Mounting Rule (OFF by Default on 16:9)
+
+- **Policy**: captions are **OFF on 16:9 explainers** — diagrams, schematics, and `compare` wipes carry clarity (`agent/story-and-pacing` §2). Enable the standard `<captions>` recipe below only for quote-heavy scenes (historical testimony, sourced claims) where verbatim retention matters.
+- **Mounting rule**: `explain-step-1` above stays mounted at `0s` fully opaque as the always-legible base; `explain-step-2` mounts on its spoken keyword (`triggerBy: "voice1@word:turbine"` + `animationIn: popIn`) — never pre-mount readable cards at `0s` in a faded state (see `agent/motion-recipes` §1).
+- **Standard recipe** (when enabled; keep `16px–24px` clear of the bottom metric rail):
+
+```json
+{
+  "tag": "captions",
+  "triggerBy": "voice1@start",
+  "duration": "until:voice1@end",
+  "attrs": {"audioId": "voice1", "wordHighlight": true, "highlightColor": "#D94E28", "maxLines": 2},
+  "style": {"width": "100%", "height": "110px"}
 }
 ```

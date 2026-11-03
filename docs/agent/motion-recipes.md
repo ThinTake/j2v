@@ -10,6 +10,7 @@ A J2V video is **NOT a static PowerPoint slide deck** where all boxes sit on scr
   If a viewer can read all 4 cards at `t = 0s`, their brain processes the entire scene in 1.5 seconds and tunes out for the remaining 12 seconds of voiceover.
 - **When `opacity` dimming IS allowed**: You may only dim a card **after** it has already entered and been spoken about (`opacity: 1.0 → 0.42`, `scale(1.0) → scale(0.96)`) to push it into the background while a newly mounted card takes the spotlight.
 - **Mechanically enforced**: `j2v validate` emits a warning on any node that is on screen at the scene start with a later-triggered opacity keyframe `from < 0.6` (`/scenes/<n>/nodes/<i>/animations/<j>/properties/opacity/from`). Treat it as a hard failure — clear every warning before rendering.
+- **Scope of the Frame-0 rule**: the blank-Frame-0 invariant applies to **Scene 1 at `t = 0.0s`** (the video thumbnail and player start must never be blank). Scene transitions (`wipeLeft`, `fade`, `slideLeft`, …) already carry visual continuity across cuts, so **Scenes 2+ SHOULD open with energetic `animationIn` entrances** (`slideInUp`, `fadeInUp`, `popIn` from `start: "0.1s"`) — static cold opens in later scenes read as low-energy, not safe.
 
 ---
 
@@ -19,7 +20,22 @@ A J2V video is **NOT a static PowerPoint slide deck** where all boxes sit on scr
 
 Instead of showing an empty half-screen at `t = 0s` OR cluttering Frame 0 with every card, open the scene with **only the Kicker + Hero Title + Lead** positioned in its final top-left coordinates (`left: "104px", top: "64px"`), but seeded at the **center of the 1920×1080 stage at `1.38×` scale** using `animations[]` `"from"`. When the narrator speaks the first pivot word, smoothly glide the title into its top-left corner while the Visual Centerpiece slides in!
 
-> **Do NOT put `animationIn` on the hero anchor.** Every `animationIn` preset starts at `opacity: 0` (and most start at `scale: 0`), so an `animationIn` on a node mounted at `0s` renders an **empty Frame 0** — the exact defect this pattern exists to prevent. The hero is fully composed at `t = 0s` because of the pre-trigger `"from"` seeding; it needs no entrance animation. Use `animationIn` only on nodes that mount later.
+> **Do NOT put `animationIn` on the Scene-1 hero anchor.** Every `animationIn` preset starts at `opacity: 0` (and most start at `scale: 0`), so an `animationIn` on a node mounted at `0s` in Scene 1 renders an **empty Frame 0** — the exact defect this pattern exists to prevent. The hero is fully composed at `t = 0s` because of the pre-trigger `"from"` seeding; it needs no entrance animation. Use `animationIn` only on nodes that mount later. (In Scenes 2+, the incoming-scene transition covers the cut, so hero/title nodes there SHOULD use `animationIn` entrances from `start: "0.1s"`.)
+>
+> **Staggered child reveal (Scene 1 without blanking Frame 0)**: when the hero container mounts at `0s`, keep **at least one anchor child free of `animationIn`** (kicker badge or headline at full opacity) so Frame 0 stays composed, and stagger only the *remaining* children with short `delay`s:
+> ```json
+> {
+>   "id": "hero-container",
+>   "tag": "div",
+>   "start": "0s",
+>   "children": [
+>     { "tag": "div", "content": "KICKER BADGE" },
+>     { "tag": "h1", "animationIn": { "preset": "fadeInUp", "duration": "0.5s", "delay": "0.1s", "distance": 35 }, "content": "Hero Headline" },
+>     { "tag": "p", "animationIn": { "preset": "fadeInUp", "duration": "0.5s", "delay": "0.25s", "distance": 25 }, "content": "Supporting lead description." }
+>   ]
+> }
+> ```
+> Every child carrying `animationIn` is transparent at `enter_progress: 0` — if *all* children animate, Frame 0 is blank despite the mounted container. One static anchor child guarantees a composed first frame while the siblings gain kinetic energy.
 
 ```json
 {
@@ -129,13 +145,44 @@ Never let a landed visual centerpiece sit 100% frozen like a static screenshot. 
 
 > Paint-only micro-motion (`transform`, `opacity`) never invalidates the Taffy layout cache. Never animate `width`, `height`, `top`, `left`, or `fontSize` per-frame.
 
+### Pattern 6: Persistent Karaoke Captions Layer (`<captions>` + `audioId`)
+
+Word-by-word highlighted captions are a retention multiplier on web, social, and broadcast. Bind a native zero-overhead `<captions>` node directly to the narrator's word table (`audioId: "vo"`, no `cues` needed — cues auto-generate from the narrator in ≤8-word groups):
+
+```json
+{
+  "id": "live-captions",
+  "tag": "captions",
+  "triggerBy": "voice1@start",
+  "duration": "until:voice1@end",
+  "attrs": {
+    "audioId": "voice1",
+    "wordHighlight": true,
+    "highlightColor": "#F97316",
+    "maxLines": 2
+  },
+  "style": {
+    "position": "absolute",
+    "left": "360px",
+    "top": "900px",
+    "width": "1200px",
+    "height": "75px",
+    "fontSize": "26px",
+    "fontWeight": 800,
+    "color": "#F8FAFC"
+  }
+}
+```
+
+> **Layout clearance**: keep the captions band at least `16px–24px` above lower-third chyrons or bottom tickers so bounding boxes never overlap. Captions are paint-level pills — they never trigger layout reflow. See `agent/sound-and-voice` §4 for the full recipe and per-genre policy (`agent/story-and-pacing` §2: ALWAYS ON for `vertical-short`, ON for quotes in `news-brief`, OFF on 16:9 `explainer` diagrams).
+
 ---
 
 ## 3. The 7 Invariant Motion Laws
 
 1. **Progressive Spatial Evolution**: Every scene must pass through at least **3 visibly distinct spatial layouts** (`@15%` Hero Focus → `@50%` Split Stage + First Reveal → `@85%` Full Stage / Slot Swap).
 2. **Zero `t = 0s` Faded Spoilers**: Never pre-mount unread text cards at low opacity at `t = 0s`. Mount nodes when spoken!
-3. **Frame 0 Must Be Composed & Singular**: Frame 0 must feature one bold, high-contrast focal point (the centered Hero Title or full-bleed Visual Hook) — never a blank black frame, and never a cluttered 6-card grid.
+3. **Frame 0 Must Be Composed & Singular**: Scene-1 Frame 0 must feature one bold, high-contrast focal point (the centered Hero Title or full-bleed Visual Hook) — never a blank black frame, and never a cluttered 6-card grid.
 4. **Spatial Absolute Anchoring for Multi-Beat Scenes**: Use `position: "absolute"` coordinates inside a `position: "relative"` stage when mounting nodes incrementally so existing elements never jump due to Flexbox reflow.
 5. **Pair Entrance + Post-Landing Life**: Combine `animationIn` (`popIn`, `slideInRight`, `fadeInUp`) with `codeSteps` morphing, `compare` wipes, `counter` rolls, or `={{ sin(t) }}` micro-float.
 6. **Recede Only What Was Already Read**: Dimming (`opacity: 1.0 → 0.45`) is strictly for pushing *completed* steps into the background when a new step mounts.
@@ -148,7 +195,7 @@ Never let a landed visual centerpiece sit 100% frozen like a static screenshot. 
 For every scene, write this 4-line beat plan in words first, then encode it:
 
 ```
-FRAME 0        : <the one centred Hero Title / Visual Hook that owns the frame>   (no animationIn!)
+FRAME 0        : <the one centred Hero Title / Visual Hook that owns the frame>   (Scene 1: no animationIn!)
 @~20% voice    : <hero docks to table-left | right stage doors open>              trigger: vo@word:<w1>
 @~50% voice    : <first card / chart / code window mounts>                        trigger: vo@word:<w2>
 @~85% voice    : <second card mounts, or slot swaps card A -> card B>             trigger: vo@word:<w3>
@@ -158,7 +205,7 @@ POST-LANDING   : <slow camera drift / ={{ sin(t) }} float on the centrepiece>
 Self-checks:
 
 - [ ] Strip frames at `@15%`, `@50%`, `@85%` show **three different node counts/positions** — not the same layout at three brightnesses.
-- [ ] Frame 0 shows text at **full contrast** (never `opacity < 0.6`, never an `animationIn` on the hero).
+- [ ] Scene-1 Frame 0 shows text at **full contrast** (never `opacity < 0.6`, never an `animationIn` on the Scene-1 hero at `0s`); Scenes 2+ open with `animationIn` entrances from `0.1s`.
 - [ ] No node that the narrator has not reached yet is legible on screen.
 - [ ] Every mount trigger leaves **≥ 3.0s of dwell**: no card mounts on the narrator's final words, and every `@word:` anchor sits well before `voice@end` (check settled frames, not trigger instants).
 - [ ] Every incremental mount is `position: "absolute"` inside a `position: "relative"` stage (no Flexbox reflow jumps).

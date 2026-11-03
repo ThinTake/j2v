@@ -40,6 +40,7 @@ Each `'narrator'` builds a word-timestamp table before the timeline DAG resolves
 - **Selectors**:
   - Unique word: `voice1@word:millisecond` (start of word) or `voice1@word:millisecond~end` (end of word) or `~50%`.
   - Duplicate word disambiguation (bare duplicates fail validation): `voice1@word:the#2`, `voice1@word:the#last`, quoted phrase `voice1@word:"half a millisecond"`, or 0-based token index `voice1@word:7`.
+- **Pre-flight scripting tip**: before writing any `triggerBy`, scan the narrator's `attrs.text` for the tokens you plan to anchor on. If a token appears more than once, write the indexed form (`#1` / `#2` / `#last`) or quoted phrase from the start — a bare duplicate token fails DAG validation after you have authored the whole scene.
 - **Mandatory Verbatim Check**: Every `@word:<token>` **must exist verbatim** in that narrator's `attrs.text`. Never reference a synonym that isn't in the script.
 - **Shell vs. Content Rule**:
   - Mount non-readable **chrome** at `"0s"`: backdrop, rules/hairlines, header strap, chyron frame, ticker rail, decorative `svg` scaffolding. These fill the canvas without spoiling the story.
@@ -118,3 +119,6 @@ Bind directly to `audioId: "<narrator-id>"` with `wordHighlight: true` (omit `cu
   "attrs": {"audioId": "voice1", "wordHighlight": true, "highlightColor": "#38bdf8", "maxLines": 2}
 }
 ```
+
+- **Layout clearance**: reserve a dedicated captions band and keep it at least `16px–24px` above lower-third chyrons, bottom tickers, or CTA bars so pill bounding boxes never overlap. On 16:9 scenes with absolute positioning, pin the band explicitly (e.g. `left: "360px", top: "900px", width: "1200px", height: "75px"`).
+- **Genre policy**: follow the Captions Policy in `agent/story-and-pacing` §2 (ALWAYS ON for `vertical-short`, ON for verbatim quotes in `news-brief`, OFF on 16:9 `explainer` diagrams where visuals carry clarity).
