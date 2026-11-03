@@ -698,8 +698,13 @@ fn main() {
             if let Some(ref cfg_path) = cli.config {
                 align.config_path = Some(cfg_path.clone());
             }
-            let loaded = j2v_cli::project_load::load_and_resolve_with_align(&project, None, json, &align)
-                .unwrap_or_else(|e| panic!("Failed to load project: {}", e));
+            let loaded = match j2v_cli::project_load::load_and_resolve_with_align(&project, None, json, &align) {
+                Ok(l) => l,
+                Err(e) => {
+                    eprintln!("\x1b[1;31m✕ Failed to load project: {}\x1b[0m", e);
+                    std::process::exit(1);
+                }
+            };
             let resolved = loaded.resolved;
 
             if timings {
@@ -900,8 +905,13 @@ fn main() {
                 }
             }
 
-            let mut resolved = resolve_project(&proj)
-                .unwrap_or_else(|e| panic!("Timeline resolution error: {}", e));
+            let mut resolved = match resolve_project(&proj) {
+                Ok(res) => res,
+                Err(e) => {
+                    eprintln!("\x1b[1;31m✕ Timeline resolution error: {}\x1b[0m", e);
+                    std::process::exit(1);
+                }
+            };
 
             if let Some(custom_fps) = fps {
                 resolved.fps = custom_fps;
@@ -1134,10 +1144,13 @@ fn main() {
                     std::process::exit(1);
                 });
 
-            let mut ffmpeg_stdin = ffmpeg
-                .stdin
-                .take()
-                .expect("Failed to open FFmpeg stdin pipe");
+            let mut ffmpeg_stdin = match ffmpeg.stdin.take() {
+                Some(stdin) => stdin,
+                None => {
+                    eprintln!("\x1b[1;31m✕ Failed to open FFmpeg stdin pipe\x1b[0m");
+                    std::process::exit(1);
+                }
+            };
 
             // The default 64 KB pipe buffer forces the encoder and the
             // renderer to ping-pong in tiny chunks: a 1080p RGBA frame
@@ -1146,8 +1159,13 @@ fn main() {
             // throughput.
             enlarge_pipe_buffer(&ffmpeg_stdin, 1024 * 1024);
 
-            let ctx = RenderContext::new(width as i32, height as i32)
-                .unwrap_or_else(|e| panic!("Failed to initialize render context: {}", e));
+            let ctx = match RenderContext::new(width as i32, height as i32) {
+                Ok(c) => c,
+                Err(e) => {
+                    eprintln!("\x1b[1;31m✕ Failed to initialize render context: {}\x1b[0m", e);
+                    std::process::exit(1);
+                }
+            };
             let base_dir = project.parent().unwrap_or_else(|| std::path::Path::new("."));
             let mut font_reg = FontRegistry::new();
             font_reg.load_project_fonts(&proj, base_dir);
@@ -1364,12 +1382,27 @@ fn main() {
             // fully self-contained primitive project (no custom tags left).
             let in_path = project.clone();
             let base_dir = in_path.parent().unwrap_or_else(|| std::path::Path::new("."));
-            let raw = fs::read_to_string(&in_path)
-                .unwrap_or_else(|e| panic!("Failed to read project '{:?}': {}", project, e));
-            let raw_val: serde_json::Value = serde_json::from_str(&raw)
-                .unwrap_or_else(|e| panic!("Invalid JSON in '{:?}': {}", project, e));
-            let mut bundled_val = j2v_types::bundle_project_value(&raw_val, base_dir)
-                .unwrap_or_else(|e| panic!("Failed to bundle project '{:?}': {}", project, e));
+            let raw = match fs::read_to_string(&in_path) {
+                Ok(r) => r,
+                Err(e) => {
+                    eprintln!("\x1b[1;31m✕ Failed to read project '{:?}': {}\x1b[0m", project, e);
+                    std::process::exit(1);
+                }
+            };
+            let raw_val: serde_json::Value = match serde_json::from_str(&raw) {
+                Ok(v) => v,
+                Err(e) => {
+                    eprintln!("\x1b[1;31m✕ Invalid JSON in '{:?}': {}\x1b[0m", project, e);
+                    std::process::exit(1);
+                }
+            };
+            let mut bundled_val = match j2v_types::bundle_project_value(&raw_val, base_dir) {
+                Ok(b) => b,
+                Err(e) => {
+                    eprintln!("\x1b[1;31m✕ Failed to bundle project '{:?}': {}\x1b[0m", project, e);
+                    std::process::exit(1);
+                }
+            };
             let (mut expanded_bundled, stats) = match j2v_template::expand_project_value_full(bundled_val, base_dir) {
                 Ok(res) => res,
                 Err(e) => {
@@ -1394,8 +1427,10 @@ fn main() {
                 }
             }
             let json_str = serde_json::to_string_pretty(&bundled_val).unwrap();
-            fs::write(&output, json_str)
-                .unwrap_or_else(|e| panic!("Failed to write bundled project to '{:?}': {}", output, e));
+            if let Err(e) = fs::write(&output, json_str) {
+                eprintln!("\x1b[1;31m✕ Failed to write bundled project to '{:?}': {}\x1b[0m", output, e);
+                std::process::exit(1);
+            }
             let scene_count = bundled_val
                 .get("scenes")
                 .and_then(|s| s.as_array())
@@ -1421,14 +1456,20 @@ fn main() {
             output,
         } => {
             let start = Instant::now();
-            let raw_project = load_raw_project_file(&project)
-                .unwrap_or_else(|e| panic!("Failed to read/parse project '{:?}': {}", project, e));
+            let raw_project = match load_raw_project_file(&project) {
+                Ok(p) => p,
+                Err(e) => {
+                    eprintln!("\x1b[1;31m✕ Failed to read/parse project '{:?}': {}\x1b[0m", project, e);
+                    std::process::exit(1);
+                }
+            };
 
             let project_dir = project.parent().unwrap_or_else(|| std::path::Path::new("."));
             let target_scenes_dir = project_dir.join(&dir);
-            fs::create_dir_all(&target_scenes_dir).unwrap_or_else(|e| {
-                panic!("Failed to create scenes directory '{:?}': {}", target_scenes_dir, e)
-            });
+            if let Err(e) = fs::create_dir_all(&target_scenes_dir) {
+                eprintln!("\x1b[1;31m✕ Failed to create scenes directory '{:?}': {}\x1b[0m", target_scenes_dir, e);
+                std::process::exit(1);
+            }
 
             let mut new_scenes = Vec::with_capacity(raw_project.scenes.len());
             let mut split_count = 0;
@@ -1439,8 +1480,10 @@ fn main() {
                         let filename = format!("{:02}-{}.json", idx + 1, scene.id);
                         let scene_path = target_scenes_dir.join(&filename);
                         let scene_json = serde_json::to_string_pretty(&scene).unwrap();
-                        fs::write(&scene_path, scene_json)
-                            .unwrap_or_else(|e| panic!("Failed to write scene file '{:?}': {}", scene_path, e));
+                        if let Err(e) = fs::write(&scene_path, scene_json) {
+                            eprintln!("\x1b[1;31m✕ Failed to write scene file '{:?}': {}\x1b[0m", scene_path, e);
+                            std::process::exit(1);
+                        }
 
                         let rel_path = format!("{}/{}", dir.display(), filename);
                         new_scenes.push(SceneItem::Reference(SceneReference {
@@ -1474,8 +1517,10 @@ fn main() {
 
             let target_output = output.unwrap_or_else(|| project.clone());
             let updated_json = serde_json::to_string_pretty(&updated_project).unwrap();
-            fs::write(&target_output, updated_json)
-                .unwrap_or_else(|e| panic!("Failed to write updated project to '{:?}': {}", target_output, e));
+            if let Err(e) = fs::write(&target_output, updated_json) {
+                eprintln!("\x1b[1;31m✕ Failed to write updated project to '{:?}': {}\x1b[0m", target_output, e);
+                std::process::exit(1);
+            }
 
             let elapsed = start.elapsed().as_secs_f64() * 1000.0;
             println!(
