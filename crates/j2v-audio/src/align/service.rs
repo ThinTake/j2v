@@ -536,7 +536,7 @@ fn align_one_narrator(
         return Err(AlignError::Provider {
             provider: "http".to_string(),
             reason: format!(
-                "word-level alignment is required for narrator '{}' but narrator audio is unavailable",
+                "word-level alignment is required for narrator '{}' but narrator audio is unavailable (TTS speech synthesis previously failed; check TTS provider connection and logs)",
                 node.id.as_deref().unwrap_or("narrator")
             ),
         });

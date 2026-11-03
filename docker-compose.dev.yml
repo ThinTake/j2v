@@ -56,9 +56,9 @@ services:
       - j2v-data:/app/data
     depends_on:
       supertonic:
-        condition: service_started
+        condition: service_healthy
       aligner:
-        condition: service_started
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-f", "http://127.0.0.1:8080/health"]
       interval: 15s
@@ -87,6 +87,7 @@ services:
       - "7788"
     environment:
       - HF_TOKEN=${HF_TOKEN:-}
+      - SUPERTONIC_CACHE_DIR=/root/.cache/supertonic3
       - HF_HOME=/root/.cache/huggingface
       - HF_HUB_CACHE=/root/.cache/huggingface/hub
       - TRANSFORMERS_CACHE=/root/.cache/huggingface/hub
@@ -94,11 +95,11 @@ services:
     volumes:
       - hf-cache:/root/.cache/huggingface
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://127.0.0.1:7788/docs"]
-      interval: 20s
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7788/docs')"]
+      interval: 15s
       timeout: 5s
       retries: 5
-      start_period: 30s
+      start_period: 15s
     networks:
       - j2v-network
     deploy:
@@ -130,11 +131,11 @@ services:
     volumes:
       - hf-cache:/root/.cache/huggingface
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://127.0.0.1:7799/health"]
-      interval: 20s
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7799/health')"]
+      interval: 15s
       timeout: 5s
       retries: 5
-      start_period: 30s
+      start_period: 15s
     networks:
       - j2v-network
     deploy:

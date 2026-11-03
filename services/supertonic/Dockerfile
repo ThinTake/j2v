@@ -14,6 +14,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir 'supertonic[serve]'
 
+# Pre-bake Supertonic 3 model weights directly into container image to eliminate runtime downloads
+ENV SUPERTONIC_CACHE_DIR=/root/.cache/supertonic3
+RUN python -c "from supertonic.pipeline import TTS; TTS(model='supertonic-3')"
+
 # Expose the default port (7788)
 EXPOSE 7788
 
