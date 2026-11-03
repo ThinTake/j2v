@@ -7,12 +7,125 @@ use j2v_render::{
     RenderContext, SvgCache, VideoCache,
 };
 use j2v_timeline::types::ResolvedProject;
-use j2v_types::Project;
+use j2v_types::{Project, TtsConfig};
 use serde::{Deserialize, Serialize};
 
 use crate::audio::AudioPlayer;
 
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EditorSessionOptions {
+    #[serde(default)]
+    pub tts: Option<TtsConfig>,
+    #[serde(default)]
+    pub override_project_config: bool,
+    #[serde(default)]
+    pub align_mode: Option<String>,
+}
+
+fn merge_tts_override(target: &mut TtsConfig, source: &TtsConfig) {
+    if let Some(ref svc) = source.default_service {
+        target.default_service = Some(svc.clone());
+    }
+    for (k, v) in &source.languages {
+        target.languages.insert(k.clone(), v.clone());
+    }
+    if let Some(ref src_sarvam) = source.sarvam {
+        let s = target.sarvam.get_or_insert_with(Default::default);
+        if let Some(ref val) = src_sarvam.api_key {
+            s.api_key = Some(val.clone());
+        }
+        if let Some(ref val) = src_sarvam.base_url {
+            s.base_url = Some(val.clone());
+        }
+        if let Some(ref val) = src_sarvam.model {
+            s.model = Some(val.clone());
+        }
+        if let Some(ref val) = src_sarvam.speaker {
+            s.speaker = Some(val.clone());
+        }
+        if let Some(val) = src_sarvam.pace {
+            s.pace = Some(val);
+        }
+        if let Some(ref val) = src_sarvam.output_audio_codec {
+            s.output_audio_codec = Some(val.clone());
+        }
+        if let Some(val) = src_sarvam.timeout {
+            s.timeout = Some(val);
+        }
+    }
+    if let Some(ref src_st) = source.supertonic {
+        let st = target.supertonic.get_or_insert_with(Default::default);
+        if let Some(ref val) = src_st.endpoint {
+            st.endpoint = Some(val.clone());
+        }
+        if let Some(val) = src_st.timeout {
+            st.timeout = Some(val);
+        }
+    }
+    if let Some(ref cd) = source.cache_dir {
+        target.cache_dir = Some(cd.clone());
+    }
+    if source.no_cache {
+        target.no_cache = true;
+    }
+    if let Some(ref src_align) = source.align {
+        let al = target.align.get_or_insert_with(Default::default);
+        if let Some(ref val) = src_align.mode {
+            al.mode = Some(val.clone());
+        }
+        if let Some(ref val) = src_align.provider {
+            al.provider = Some(val.clone());
+        }
+        if let Some(ref val) = src_align.endpoint {
+            al.endpoint = Some(val.clone());
+        }
+        if let Some(ref val) = src_align.api_key {
+            al.api_key = Some(val.clone());
+        }
+        if let Some(val) = src_align.timeout_secs {
+            al.timeout_secs = Some(val);
+        }
+    }
+}
+
+fn fill_tts_defaults(target: &mut TtsConfig, defaults: &TtsConfig) {
+    if target.default_service.is_none() {
+        target.default_service = defaults.default_service.clone();
+    }
+    for (k, v) in &defaults.languages {
+        target.languages.entry(k.clone()).or_insert_with(|| v.clone());
+    }
+    if let Some(ref def_sarvam) = defaults.sarvam {
+        let s = target.sarvam.get_or_insert_with(Default::default);
+        if s.api_key.is_none() { s.api_key = def_sarvam.api_key.clone(); }
+        if s.base_url.is_none() { s.base_url = def_sarvam.base_url.clone(); }
+        if s.model.is_none() { s.model = def_sarvam.model.clone(); }
+        if s.speaker.is_none() { s.speaker = def_sarvam.speaker.clone(); }
+        if s.pace.is_none() { s.pace = def_sarvam.pace; }
+        if s.output_audio_codec.is_none() { s.output_audio_codec = def_sarvam.output_audio_codec.clone(); }
+        if s.timeout.is_none() { s.timeout = def_sarvam.timeout; }
+    }
+    if let Some(ref def_st) = defaults.supertonic {
+        let st = target.supertonic.get_or_insert_with(Default::default);
+        if st.endpoint.is_none() { st.endpoint = def_st.endpoint.clone(); }
+        if st.timeout.is_none() { st.timeout = def_st.timeout; }
+    }
+    if target.cache_dir.is_none() {
+        target.cache_dir = defaults.cache_dir.clone();
+    }
+    if let Some(ref def_align) = defaults.align {
+        let al = target.align.get_or_insert_with(Default::default);
+        if al.mode.is_none() { al.mode = def_align.mode.clone(); }
+        if al.provider.is_none() { al.provider = def_align.provider.clone(); }
+        if al.endpoint.is_none() { al.endpoint = def_align.endpoint.clone(); }
+        if al.api_key.is_none() { al.api_key = def_align.api_key.clone(); }
+        if al.timeout_secs.is_none() { al.timeout_secs = def_align.timeout_secs; }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SceneMetadata {
     pub id: String,
     pub index: usize,
@@ -21,6 +134,7 @@ pub struct SceneMetadata {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ProjectMetadata {
     pub project_path: String,
     pub width: u32,
@@ -32,6 +146,7 @@ pub struct ProjectMetadata {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct FrameInfo {
     pub current_time: f64,
     pub frame_number: u64,
@@ -61,11 +176,19 @@ pub struct EditorSession {
 
 impl EditorSession {
     pub fn open(project_path: &Path) -> Result<Self, String> {
-        Self::open_with_progress(project_path, &|_, _| {})
+        Self::open_with_progress_and_options(project_path, None, &|_, _| {})
     }
 
     pub fn open_with_progress(
         project_path: &Path,
+        on_progress: &dyn Fn(u32, f32),
+    ) -> Result<Self, String> {
+        Self::open_with_progress_and_options(project_path, None, on_progress)
+    }
+
+    pub fn open_with_progress_and_options(
+        project_path: &Path,
+        options: Option<&EditorSessionOptions>,
         on_progress: &dyn Fn(u32, f32),
     ) -> Result<Self, String> {
         let path = project_path.to_path_buf();
@@ -75,6 +198,60 @@ impl EditorSession {
 
         let base_dir = path.parent().unwrap_or_else(|| Path::new("."));
         let mut align = AlignOverrides::from_env();
+
+        on_progress(0, 0.1);
+        // 1. Load project and expand templates
+        let (mut project, _template_stats) = j2v_template::load_project_with_templates(&path)
+            .map_err(|e| format!("Template expansion error: {}", e))?;
+
+        // 1b. Apply service & TTS options/overrides
+        if let Some(opts) = options {
+            if let Some(ref custom_tts) = opts.tts {
+                if opts.override_project_config {
+                    if let Some(ref mut p_tts) = project.tts {
+                        merge_tts_override(p_tts, custom_tts);
+                    } else if project.meta.tts.is_none() {
+                        project.tts = Some(custom_tts.clone());
+                    }
+                    if let Some(ref mut m_tts) = project.meta.tts {
+                        merge_tts_override(m_tts, custom_tts);
+                    }
+                } else {
+                    if let Some(ref mut p_tts) = project.tts {
+                        fill_tts_defaults(p_tts, custom_tts);
+                    } else if let Some(ref mut m_tts) = project.meta.tts {
+                        fill_tts_defaults(m_tts, custom_tts);
+                    } else {
+                        project.tts = Some(custom_tts.clone());
+                    }
+                }
+
+                if let Some(ref al) = custom_tts.align {
+                    if opts.override_project_config || align.endpoint.is_none() {
+                        if let Some(ref ep) = al.endpoint {
+                            if !ep.trim().is_empty() {
+                                align.endpoint = Some(ep.clone());
+                            }
+                        }
+                    }
+                    if opts.override_project_config || align.mode.is_none() {
+                        if let Some(ref m) = al.mode {
+                            if !m.trim().is_empty() {
+                                align.mode = Some(m.clone());
+                            }
+                        }
+                    }
+                }
+            }
+
+            if let Some(ref mode) = opts.align_mode {
+                if !mode.trim().is_empty() {
+                    align.mode = Some(mode.clone());
+                }
+            }
+        }
+
+        // Auto-detect local Docker aligner on 127.0.0.1:7799 if still not set
         if align.endpoint.is_none() {
             if let Ok(stream) = std::net::TcpStream::connect_timeout(
                 &std::net::SocketAddr::from(([127, 0, 0, 1], 7799)),
@@ -84,11 +261,6 @@ impl EditorSession {
                 align.endpoint = Some("http://127.0.0.1:7799/align".to_string());
             }
         }
-
-        on_progress(0, 0.1);
-        // 1. Load project and expand templates
-        let (mut project, _template_stats) = j2v_template::load_project_with_templates(&path)
-            .map_err(|e| format!("Template expansion error: {}", e))?;
 
         on_progress(1, 0.2);
         // 2. Apply stylesheets to typed tree

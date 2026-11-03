@@ -3,7 +3,7 @@ use std::os::raw::c_char;
 use std::path::Path;
 use std::ptr;
 
-use crate::session::EditorSession;
+use crate::session::{EditorSession, EditorSessionOptions};
 
 static LAST_ERROR: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
@@ -35,8 +35,9 @@ pub type J2vProgressCallback = unsafe extern "C" fn(
 );
 
 #[no_mangle]
-pub unsafe extern "C" fn j2v_session_open_with_progress(
+pub unsafe extern "C" fn j2v_session_open_with_options(
     path_ptr: *const c_char,
+    options_json_ptr: *const c_char,
     callback: Option<J2vProgressCallback>,
     user_data: *mut std::ffi::c_void,
 ) -> *mut EditorSession {
@@ -49,13 +50,31 @@ pub unsafe extern "C" fn j2v_session_open_with_progress(
         Err(_) => return ptr::null_mut(),
     };
 
+    let options: Option<EditorSessionOptions> = if !options_json_ptr.is_null() {
+        if let Ok(opts_str) = CStr::from_ptr(options_json_ptr).to_str() {
+            if !opts_str.trim().is_empty() {
+                serde_json::from_str(opts_str).ok()
+            } else {
+                None
+            }
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+
     let on_progress = |stage_id: u32, p: f32| {
         if let Some(cb) = callback {
             cb(stage_id, p, user_data);
         }
     };
 
-    match EditorSession::open_with_progress(Path::new(c_str), &on_progress) {
+    match EditorSession::open_with_progress_and_options(
+        Path::new(c_str),
+        options.as_ref(),
+        &on_progress,
+    ) {
         Ok(session) => Box::into_raw(Box::new(session)),
         Err(err) => {
             eprintln!("[j2v-editor-core] Failed to open project: {}", err);
@@ -66,8 +85,17 @@ pub unsafe extern "C" fn j2v_session_open_with_progress(
 }
 
 #[no_mangle]
+pub unsafe extern "C" fn j2v_session_open_with_progress(
+    path_ptr: *const c_char,
+    callback: Option<J2vProgressCallback>,
+    user_data: *mut std::ffi::c_void,
+) -> *mut EditorSession {
+    j2v_session_open_with_options(path_ptr, ptr::null(), callback, user_data)
+}
+
+#[no_mangle]
 pub unsafe extern "C" fn j2v_session_open(path_ptr: *const c_char) -> *mut EditorSession {
-    j2v_session_open_with_progress(path_ptr, None, ptr::null_mut())
+    j2v_session_open_with_options(path_ptr, ptr::null(), None, ptr::null_mut())
 }
 
 #[no_mangle]
@@ -138,7 +166,7 @@ pub unsafe extern "C" fn j2v_session_get_metadata_json(
     let meta = session.get_metadata();
     match serde_json::to_string(&meta) {
         Ok(json_str) => match CString::new(json_str) {
-            Ok(c_string) => c_string.into_raw(),
+            Ok(c_str) => c_str.into_raw(),
             Err(_) => ptr::null_mut(),
         },
         Err(_) => ptr::null_mut(),
@@ -157,7 +185,7 @@ pub unsafe extern "C" fn j2v_session_get_frame_info_json(
     let info = session.get_frame_info(time);
     match serde_json::to_string(&info) {
         Ok(json_str) => match CString::new(json_str) {
-            Ok(c_string) => c_string.into_raw(),
+            Ok(c_str) => c_str.into_raw(),
             Err(_) => ptr::null_mut(),
         },
         Err(_) => ptr::null_mut(),
@@ -165,9 +193,21 @@ pub unsafe extern "C" fn j2v_session_get_frame_info_json(
 }
 
 #[no_mangle]
-pub unsafe extern "C" fn j2v_session_free_string(s: *mut c_char) {
-    if !s.is_null() {
-        drop(CString::from_raw(s));
+pub unsafe extern "C" fn j2v_session_seek(
+    session_ptr: *mut EditorSession,
+    time: f64,
+) -> *mut c_char {
+    if session_ptr.is_null() {
+        return ptr::null_mut();
+    }
+    let session = &mut *session_ptr;
+    let info = session.seek(time);
+    match serde_json::to_string(&info) {
+        Ok(json_str) => match CString::new(json_str) {
+            Ok(c_str) => c_str.into_raw(),
+            Err(_) => ptr::null_mut(),
+        },
+        Err(_) => ptr::null_mut(),
     }
 }
 
@@ -175,27 +215,33 @@ pub unsafe extern "C" fn j2v_session_free_string(s: *mut c_char) {
 pub unsafe extern "C" fn j2v_session_render_frame_rgba(
     session_ptr: *mut EditorSession,
     time: f64,
-    out_buffer: *mut u8,
+    buffer_ptr: *mut u8,
     buffer_len: usize,
     out_render_ms: *mut f64,
 ) -> i32 {
-    if session_ptr.is_null() || out_buffer.is_null() {
+    if session_ptr.is_null() || buffer_ptr.is_null() {
         return -1;
     }
     let session = &mut *session_ptr;
-    let slice = std::slice::from_raw_parts_mut(out_buffer, buffer_len);
-
-    match session.render_frame_rgba(time, slice) {
-        Ok(ms) => {
+    let buffer = std::slice::from_raw_parts_mut(buffer_ptr, buffer_len);
+    match session.render_frame_rgba(time, buffer) {
+        Ok(elapsed_ms) => {
             if !out_render_ms.is_null() {
-                *out_render_ms = ms;
+                *out_render_ms = elapsed_ms;
             }
             0
         }
         Err(err) => {
-            eprintln!("[j2v-editor-core] Render error: {}", err);
-            -1
+            eprintln!("[j2v-editor-core] render_frame_rgba error: {}", err);
+            -2
         }
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_free_string(s: *mut c_char) {
+    if !s.is_null() {
+        drop(CString::from_raw(s));
     }
 }
 

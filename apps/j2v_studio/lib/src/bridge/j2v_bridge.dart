@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:ffi/ffi.dart';
 
@@ -19,6 +20,11 @@ const List<String> kLoadingStageNames = [
   'Building 48kHz master audio mix bus...',
   'Ready',
 ];
+
+typedef _J2vSessionOpenWithOptionsC = Pointer<Void> Function(
+    Pointer<Utf8>, Pointer<Utf8>, Pointer<Void>, Pointer<Void>);
+typedef _J2vSessionOpenWithOptionsDart = Pointer<Void> Function(
+    Pointer<Utf8>, Pointer<Utf8>, Pointer<Void>, Pointer<Void>);
 
 typedef _J2vSessionOpenWithProgressC = Pointer<Void> Function(
     Pointer<Utf8>, Pointer<Void>, Pointer<Void>);
@@ -82,27 +88,51 @@ class _OpenProjectParams {
   final String dylibPath;
   final String projectPath;
   final int callbackAddr;
+  final String? optionsJson;
 
   const _OpenProjectParams({
     required this.dylibPath,
     required this.projectPath,
     required this.callbackAddr,
+    this.optionsJson,
   });
 }
 
 int _openProjectWorker(_OpenProjectParams params) {
   final dylib = DynamicLibrary.open(params.dylibPath);
-  final openWithProgress = dylib.lookupFunction<
-      _J2vSessionOpenWithProgressC,
-      _J2vSessionOpenWithProgressDart>(
-    'j2v_session_open_with_progress',
-  );
   final pathPtr = params.projectPath.toNativeUtf8();
+  Pointer<Utf8>? optionsPtr;
+  if (params.optionsJson != null && params.optionsJson!.isNotEmpty) {
+    optionsPtr = params.optionsJson!.toNativeUtf8();
+  }
+
   try {
     final cbPtr = params.callbackAddr != 0
         ? Pointer<Void>.fromAddress(params.callbackAddr)
         : nullptr;
-    final handle = openWithProgress(pathPtr, cbPtr, nullptr);
+
+    Pointer<Void> handle = nullptr;
+    try {
+      final openWithOptions = dylib.lookupFunction<
+          _J2vSessionOpenWithOptionsC,
+          _J2vSessionOpenWithOptionsDart>(
+        'j2v_session_open_with_options',
+      );
+      handle = openWithOptions(
+        pathPtr,
+        optionsPtr ?? nullptr,
+        cbPtr,
+        nullptr,
+      );
+    } catch (_) {
+      final openWithProgress = dylib.lookupFunction<
+          _J2vSessionOpenWithProgressC,
+          _J2vSessionOpenWithProgressDart>(
+        'j2v_session_open_with_progress',
+      );
+      handle = openWithProgress(pathPtr, cbPtr, nullptr);
+    }
+
     if (handle == nullptr) {
       String reason = '';
       try {
@@ -124,6 +154,9 @@ int _openProjectWorker(_OpenProjectParams params) {
     return handle.address;
   } finally {
     calloc.free(pathPtr);
+    if (optionsPtr != null) {
+      calloc.free(optionsPtr);
+    }
   }
 }
 
@@ -146,9 +179,9 @@ class SceneMetadata {
 
   factory SceneMetadata.fromJson(Map<String, dynamic> json) {
     return SceneMetadata(
-      id: json['id'] as String? ?? 'scene_${json['index']}',
-      index: json['index'] as int? ?? 0,
-      startTime: (json['start_time'] as num?)?.toDouble() ?? 0.0,
+      id: json['id'] as String? ?? '',
+      index: (json['index'] as num?)?.toInt() ?? 0,
+      startTime: ((json['startTime'] ?? json['start_time']) as num?)?.toDouble() ?? 0.0,
       duration: (json['duration'] as num?)?.toDouble() ?? 0.0,
     );
   }
@@ -174,17 +207,18 @@ class ProjectMetadata {
   });
 
   factory ProjectMetadata.fromJson(Map<String, dynamic> json) {
-    final rawScenes = json['scenes'] as List<dynamic>? ?? [];
+    final scenesList = (json['scenes'] as List? ?? [])
+        .map((s) => SceneMetadata.fromJson(s as Map<String, dynamic>))
+        .toList();
+
     return ProjectMetadata(
-      projectPath: json['project_path'] as String? ?? '',
-      width: json['width'] as int? ?? 1920,
-      height: json['height'] as int? ?? 1080,
-      fps: (json['fps'] as num?)?.toDouble() ?? 60.0,
+      projectPath: (json['projectPath'] ?? json['project_path']) as String? ?? '',
+      width: (json['width'] as num?)?.toInt() ?? 1920,
+      height: (json['height'] as num?)?.toInt() ?? 1080,
+      fps: (json['fps'] as num?)?.toDouble() ?? 30.0,
       duration: (json['duration'] as num?)?.toDouble() ?? 0.0,
-      totalFrames: json['total_frames'] as int? ?? 0,
-      scenes: rawScenes
-          .map((s) => SceneMetadata.fromJson(s as Map<String, dynamic>))
-          .toList(),
+      totalFrames: ((json['totalFrames'] ?? json['total_frames']) as num?)?.toInt() ?? 0,
+      scenes: scenesList,
     );
   }
 }
@@ -208,13 +242,13 @@ class FrameInfo {
 
   factory FrameInfo.fromJson(Map<String, dynamic> json) {
     return FrameInfo(
-      currentTime: (json['current_time'] as num?)?.toDouble() ?? 0.0,
-      frameNumber: json['frame_number'] as int? ?? 0,
-      primarySceneIndex: json['primary_scene_index'] as int?,
-      primarySceneId: json['primary_scene_id'] as String?,
+      currentTime: (json['currentTime'] as num).toDouble(),
+      frameNumber: json['frameNumber'] as int,
+      primarySceneIndex: json['primarySceneIndex'] as int?,
+      primarySceneId: json['primarySceneId'] as String?,
       primarySceneLocalTime:
-          (json['primary_scene_local_time'] as num?)?.toDouble(),
-      isInTransition: json['is_in_transition'] as bool? ?? false,
+          (json['primarySceneLocalTime'] as num?)?.toDouble(),
+      isInTransition: json['isInTransition'] as bool,
     );
   }
 }
@@ -226,7 +260,7 @@ class J2vSession {
   static String get resolvedDylibPath {
     if (_resolvedDylibPath != null) return _resolvedDylibPath!;
 
-    final candidatePaths = <String>[
+    final candidatePaths = [
       'j2v_editor_core.dll',
       r'C:\rust\target\debug\j2v_editor_core.dll',
       r'C:\rust\target\release\j2v_editor_core.dll',
@@ -346,6 +380,7 @@ class J2vSession {
   static Future<J2vSession> open(
     String projectPath, {
     void Function(String stage, double progress)? onProgress,
+    String? optionsJson,
   }) async {
     final dylibPath = resolvedDylibPath;
 
@@ -369,146 +404,121 @@ class J2vSession {
           dylibPath: dylibPath,
           projectPath: projectPath,
           callbackAddr: callbackAddr,
+          optionsJson: optionsJson,
         ),
       );
-
       final handle = Pointer<Void>.fromAddress(handleAddr);
-      final jsonPtr = _getMetadataFn(handle);
-      if (jsonPtr == nullptr) {
+      final metaPtr = _getMetadataFn(handle);
+      if (metaPtr == nullptr) {
         _closeFn(handle);
-        throw StateError('Failed to read project metadata from $projectPath');
+        throw StateError('Failed to get project metadata');
       }
+      final metaJson = metaPtr.toDartString();
+      _freeStringFn(metaPtr);
+      final metaMap = json.decode(metaJson) as Map<String, dynamic>;
+      final metadata = ProjectMetadata.fromJson(metaMap);
 
-      final jsonString = jsonPtr.toDartString();
-      _freeStringFn(jsonPtr);
-
-      final metadata =
-          ProjectMetadata.fromJson(jsonDecode(jsonString) as Map<String, dynamic>);
       return J2vSession._(handle, metadata);
     } finally {
       nativeCallable?.close();
     }
   }
 
-  static J2vSession openSync(String projectPath) {
-    final pathPtr = projectPath.toNativeUtf8();
-    try {
-      final handle = _openFn(pathPtr);
-      if (handle == nullptr) {
-        throw StateError('Failed to open J2V project at $projectPath');
-      }
-
-      final jsonPtr = _getMetadataFn(handle);
-      if (jsonPtr == nullptr) {
-        _closeFn(handle);
-        throw StateError('Failed to read project metadata from $projectPath');
-      }
-
-      final jsonString = jsonPtr.toDartString();
-      _freeStringFn(jsonPtr);
-
-      final metadata =
-          ProjectMetadata.fromJson(jsonDecode(jsonString) as Map<String, dynamic>);
-      return J2vSession._(handle, metadata);
-    } finally {
-      calloc.free(pathPtr);
-    }
-  }
-
-  ({int width, int height}) getDimensions() {
-    final wPtr = calloc<Uint32>();
-    final hPtr = calloc<Uint32>();
-    try {
-      _getDimensionsFn(_handle, wPtr, hPtr);
-      return (width: wPtr.value, height: hPtr.value);
-    } finally {
-      calloc.free(wPtr);
-      calloc.free(hPtr);
-    }
-  }
-
-  FrameInfo getFrameInfo(double time) {
-    final jsonPtr = _getFrameInfoFn(_handle, time);
-    if (jsonPtr == nullptr) {
-      return FrameInfo(currentTime: time, frameNumber: 0, isInTransition: false);
-    }
-    final jsonString = jsonPtr.toDartString();
-    _freeStringFn(jsonPtr);
-    return FrameInfo.fromJson(jsonDecode(jsonString) as Map<String, dynamic>);
-  }
-
-  /// Renders a frame at [time] and returns a hardware GPU `ui.Image` with elapsed render ms.
-  Future<({ui.Image image, double renderMs})> renderFrameImage(double time) async {
-    if (_pixelBuffer == null) {
-      throw StateError('Session already disposed');
-    }
-
-    final code = _renderFrameFn(
-      _handle,
-      time,
-      _pixelBuffer!,
-      _bufferSize,
-      _renderMsPtr,
-    );
-
-    if (code != 0) {
-      throw StateError('Frame rendering failed at time $time');
-    }
-
-    final renderMs = _renderMsPtr.value;
-    final bytes = _pixelBuffer!.asTypedList(_bufferSize);
-
-    // Fast GPU decode of RGBA pixels into ui.Image
-    final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
-    final descriptor = ui.ImageDescriptor.raw(
-      buffer,
-      width: _renderWidth,
-      height: _renderHeight,
-      pixelFormat: ui.PixelFormat.rgba8888,
-    );
-    final codec = await descriptor.instantiateCodec();
-    final frame = await codec.getNextFrame();
-    buffer.dispose();
-    descriptor.dispose();
-    codec.dispose();
-
-    return (image: frame.image, renderMs: renderMs);
-  }
-
   void setRenderScale(double scale) {
-    _setRenderScaleFn(_handle, scale);
-    _renderScale = scale;
+    _renderScale = scale.clamp(0.1, 1.0);
+    _setRenderScaleFn(_handle, _renderScale);
+
     final wPtr = calloc<Uint32>();
     final hPtr = calloc<Uint32>();
     try {
       _getRenderDimensionsFn(_handle, wPtr, hPtr);
       _renderWidth = wPtr.value;
       _renderHeight = hPtr.value;
+      final requiredSize = _renderWidth * _renderHeight * 4;
+      if (_pixelBuffer == null || _bufferSize < requiredSize) {
+        if (_pixelBuffer != null) {
+          calloc.free(_pixelBuffer!);
+        }
+        _bufferSize = requiredSize;
+        _pixelBuffer = calloc<Uint8>(_bufferSize);
+      }
     } finally {
       calloc.free(wPtr);
       calloc.free(hPtr);
     }
-
-    final newSize = _renderWidth * _renderHeight * 4;
-    if (_bufferSize != newSize) {
-      if (_pixelBuffer != null) {
-        calloc.free(_pixelBuffer!);
-      }
-      _bufferSize = newSize;
-      _pixelBuffer = calloc<Uint8>(_bufferSize);
-    }
   }
 
-  void audioPlay(double startTime) {
-    _audioPlayFn(_handle, startTime);
+  void close() {
+    if (_pixelBuffer != null) {
+      calloc.free(_pixelBuffer!);
+      _pixelBuffer = null;
+    }
+    calloc.free(_renderMsPtr);
+    _closeFn(_handle);
+  }
+
+  void dispose() => close();
+
+  FrameInfo seek(double timeSeconds) {
+    final infoPtr = _getFrameInfoFn(_handle, timeSeconds);
+    if (infoPtr == nullptr) {
+      throw StateError('Failed to get frame info');
+    }
+    final infoJson = infoPtr.toDartString();
+    _freeStringFn(infoPtr);
+    final infoMap = json.decode(infoJson) as Map<String, dynamic>;
+    return FrameInfo.fromJson(infoMap);
+  }
+
+  FrameInfo getFrameInfo(double timeSeconds) {
+    return seek(timeSeconds);
+  }
+
+  Future<ui.Image> renderFrameImage(double timeSeconds,
+      {Function(double latencyMs)? onLatency}) async {
+    if (_pixelBuffer == null) {
+      throw StateError('Session closed or unallocated buffer');
+    }
+
+    final code = _renderFrameFn(
+      _handle,
+      timeSeconds,
+      _pixelBuffer!,
+      _bufferSize,
+      _renderMsPtr,
+    );
+
+    if (code != 0) {
+      throw StateError('Rust render_frame_rgba failed with error code $code');
+    }
+
+    if (onLatency != null) {
+      onLatency(_renderMsPtr.value);
+    }
+
+    final bytes = _pixelBuffer!.asTypedList(_renderWidth * _renderHeight * 4);
+    final descriptor = ui.ImageDescriptor.raw(
+      await ui.ImmutableBuffer.fromUint8List(Uint8List.fromList(bytes)),
+      width: _renderWidth,
+      height: _renderHeight,
+      pixelFormat: ui.PixelFormat.rgba8888,
+    );
+
+    final codec = await descriptor.instantiateCodec();
+    final frame = await codec.getNextFrame();
+    return frame.image;
+  }
+
+  void audioPlay(double startSeconds) {
+    _audioPlayFn(_handle, startSeconds);
   }
 
   void audioPause() {
     _audioPauseFn(_handle);
   }
 
-  void audioSeek(double time) {
-    _audioSeekFn(_handle, time);
+  void audioSeek(double seconds) {
+    _audioSeekFn(_handle, seconds);
   }
 
   void audioSetVolume(double volume) {
@@ -519,14 +529,7 @@ class J2vSession {
     return _audioGetVolumeFn(_handle);
   }
 
-  bool get hasAudio => _audioHasAudioFn(_handle) != 0;
-
-  void dispose() {
-    if (_pixelBuffer != null) {
-      calloc.free(_pixelBuffer!);
-      _pixelBuffer = null;
-    }
-    calloc.free(_renderMsPtr);
-    _closeFn(_handle);
+  bool audioHasAudio() {
+    return _audioHasAudioFn(_handle) != 0;
   }
 }

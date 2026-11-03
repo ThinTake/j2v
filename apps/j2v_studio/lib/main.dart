@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 
 import 'src/bridge/j2v_bridge.dart';
 import 'src/canvas/video_canvas.dart';
+import 'src/services/services_config.dart';
+import 'src/services/services_dialog.dart';
 import 'src/transport/playback_bar.dart';
 
 void main() {
@@ -47,6 +49,8 @@ class EditorHomeScreen extends StatefulWidget {
 class _EditorHomeScreenState extends State<EditorHomeScreen>
     with SingleTickerProviderStateMixin {
   J2vSession? _session;
+  String? _currentProjectPath;
+  ServicesConfig _servicesConfig = ServicesConfig.defaults();
   ui.Image? _currentFrameImage;
 
   double _currentTime = 0.0;
@@ -76,6 +80,13 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
   void initState() {
     super.initState();
     _playbackTicker = createTicker(_onPlaybackTick);
+    ServicesConfig.loadFromDisk().then((cfg) {
+      if (mounted) {
+        setState(() {
+          _servicesConfig = cfg;
+        });
+      }
+    });
   }
 
   @override
@@ -100,6 +111,7 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
     }
     if (path == null) return;
 
+    _currentProjectPath = path;
     final fileName = path.split(RegExp(r'[/\\]')).last;
     setState(() {
       _isLoadingProject = true;
@@ -115,6 +127,7 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
 
       final newSession = await J2vSession.open(
         path,
+        optionsJson: _servicesConfig.toJsonString(),
         onProgress: (stage, progress) {
           if (mounted) {
             setState(() {
@@ -153,6 +166,32 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
     }
   }
 
+  Future<void> _openServicesDialog() async {
+    final updated = await ServicesDialog.show(context, _servicesConfig);
+    if (updated != null) {
+      setState(() {
+        _servicesConfig = updated;
+      });
+      if (_currentProjectPath != null && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: const Color(0xFF222731),
+            content: const Text(
+              'Services configuration updated. Reload project with new settings?',
+              style: TextStyle(color: Colors.white),
+            ),
+            action: SnackBarAction(
+              label: 'Reload',
+              textColor: const Color(0xFF00E5FF),
+              onPressed: () => _openProjectFile(_currentProjectPath),
+            ),
+            duration: const Duration(seconds: 6),
+          ),
+        );
+      }
+    }
+  }
+
   void _resetZoomToFit() {
     _transformController.value = Matrix4.identity();
   }
@@ -179,101 +218,130 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
     final duration = session.metadata.duration;
     final clamped = targetTime.clamp(0.0, duration > 0 ? duration : 0.0);
 
-    if (syncAudio) {
-      session.audioSeek(clamped);
-    }
-
     _isRenderingFrame = true;
     try {
-      final frameInfo = session.getFrameInfo(clamped);
-      final renderResult = await session.renderFrameImage(clamped);
+      final frameInfo = session.seek(clamped);
+      final img = await session.renderFrameImage(
+        clamped,
+        onLatency: (latency) {
+          if (mounted) {
+            setState(() {
+              _lastRenderMs = latency;
+            });
+          }
+        },
+      );
+
+      if (syncAudio) {
+        session.audioSeek(clamped);
+      }
 
       if (mounted) {
-        final oldImage = _currentFrameImage;
+        final old = _currentFrameImage;
         setState(() {
           _currentTime = clamped;
-          _currentFrameImage = renderResult.image;
-          _lastRenderMs = renderResult.renderMs;
+          _currentFrameImage = img;
           _currentSceneName = frameInfo.primarySceneId;
-          _currentFrameNumber = frameInfo.frameNumber;
+          _currentFrameNumber = frameInfo.frameNumber.toInt();
         });
-        oldImage?.dispose();
+        old?.dispose();
+      } else {
+        img.dispose();
       }
-    } catch (e) {
-      debugPrint('Render frame error: $e');
     } finally {
       _isRenderingFrame = false;
     }
   }
 
-  void _togglePlayPause() {
-    final session = _session;
-    if (session == null) return;
-    setState(() {
-      _isPlaying = !_isPlaying;
-    });
-
-    if (_isPlaying) {
-      _lastTickTime = DateTime.now();
-      _playbackTicker?.start();
-      session.audioPlay(_currentTime);
-    } else {
-      _playbackTicker?.stop();
-      session.audioPause();
-    }
-  }
-
   void _onPlaybackTick(Duration elapsed) {
-    if (!_isPlaying || _session == null) return;
+    final session = _session;
+    if (session == null || !_isPlaying) return;
 
     final now = DateTime.now();
-    final dt = _lastTickTime != null
-        ? now.difference(_lastTickTime!).inMicroseconds / 1000000.0
-        : 1.0 / _session!.metadata.fps;
+    if (_lastTickTime == null) {
+      _lastTickTime = now;
+      return;
+    }
+
+    final dt = now.difference(_lastTickTime!).inMicroseconds / 1000000.0;
     _lastTickTime = now;
 
-    var nextTime = _currentTime + dt;
-    final duration = _session!.metadata.duration;
+    final duration = session.metadata.duration;
+    double nextTime = _currentTime + dt;
 
     if (nextTime >= duration) {
       if (_isLooping) {
         nextTime = 0.0;
-        _session?.audioSeek(0.0);
+        session.audioSeek(0.0);
       } else {
         nextTime = duration;
         _togglePlayPause();
+        return;
       }
     }
 
     _seekAndRender(nextTime, syncAudio: false);
   }
 
-  void _stepFrame(int deltaFrames) {
-    if (_session == null) return;
-    final fps = _session!.metadata.fps;
-    final dt = deltaFrames / fps;
+  void _togglePlayPause() {
+    final session = _session;
+    if (session == null) return;
+
+    setState(() {
+      _isPlaying = !_isPlaying;
+    });
+
+    if (_isPlaying) {
+      if (_currentTime >= session.metadata.duration) {
+        _currentTime = 0.0;
+        session.audioSeek(0.0);
+      }
+      _lastTickTime = DateTime.now();
+      session.audioPlay(_currentTime);
+      _playbackTicker?.start();
+    } else {
+      session.audioPause();
+      _playbackTicker?.stop();
+      _lastTickTime = null;
+    }
+  }
+
+  void _stepFrame(int frames) {
+    final session = _session;
+    if (session == null) return;
+    if (_isPlaying) {
+      _togglePlayPause();
+    }
+    final dt = frames / session.metadata.fps;
     _seekAndRender(_currentTime + dt, syncAudio: true);
   }
 
   void _handleKeyEvent(KeyEvent event) {
     if (event is! KeyDownEvent) return;
 
-    switch (event.logicalKey) {
-      case LogicalKeyboardKey.space:
-        _togglePlayPause();
-        break;
-      case LogicalKeyboardKey.arrowLeft:
+    if (event.logicalKey == LogicalKeyboardKey.space) {
+      _togglePlayPause();
+    } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
+      if (HardwareKeyboard.instance.isShiftPressed) {
+        _seekAndRender(_currentTime - 1.0, syncAudio: true);
+      } else {
         _stepFrame(-1);
-        break;
-      case LogicalKeyboardKey.arrowRight:
+      }
+    } else if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
+      if (HardwareKeyboard.instance.isShiftPressed) {
+        _seekAndRender(_currentTime + 1.0, syncAudio: true);
+      } else {
         _stepFrame(1);
-        break;
-      case LogicalKeyboardKey.home:
-        _seekAndRender(0.0, syncAudio: true);
-        break;
-      case LogicalKeyboardKey.end:
-        if (_session != null) _seekAndRender(_session!.metadata.duration, syncAudio: true);
-        break;
+      }
+    } else if (event.logicalKey == LogicalKeyboardKey.home) {
+      _seekAndRender(0.0, syncAudio: true);
+    } else if (event.logicalKey == LogicalKeyboardKey.end) {
+      final duration = _session?.metadata.duration ?? 0.0;
+      _seekAndRender(duration, syncAudio: true);
+    } else if (event.logicalKey == LogicalKeyboardKey.keyL) {
+      setState(() {
+        _isLooping = !_isLooping;
+      });
     }
   }
 
@@ -343,6 +411,47 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
                       side: const BorderSide(color: Color(0xFF383E4C)),
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(width: 10),
+
+                  // Services & Overrides Button
+                  OutlinedButton.icon(
+                    onPressed: _openServicesDialog,
+                    icon: Icon(
+                      Icons.cloud_sync_rounded,
+                      size: 16,
+                      color: _servicesConfig.overrideProjectConfig
+                          ? const Color(0xFF00E5FF)
+                          : const Color(0xFFBAC0CD),
+                    ),
+                    label: Text(
+                      _servicesConfig.overrideProjectConfig
+                          ? 'Services (Override)'
+                          : 'Services',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: _servicesConfig.overrideProjectConfig
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                        color: _servicesConfig.overrideProjectConfig
+                            ? const Color(0xFF00E5FF)
+                            : const Color(0xFFBAC0CD),
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFD6DBE6),
+                      side: BorderSide(
+                        color: _servicesConfig.overrideProjectConfig
+                            ? const Color(0xFF00E5FF).withValues(alpha: 0.6)
+                            : const Color(0xFF383E4C),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(6),
                       ),

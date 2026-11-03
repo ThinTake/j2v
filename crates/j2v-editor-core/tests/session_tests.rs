@@ -213,3 +213,58 @@ fn test_open_project_with_word_refs_fallback() {
     assert_eq!(meta.scenes.len(), 5);
     println!("Successfully loaded php-86-whats-new: {} scenes, {:.2}s duration", meta.scenes.len(), meta.duration);
 }
+
+#[test]
+fn test_open_with_service_options_override() {
+    use j2v_editor_core::EditorSessionOptions;
+    use j2v_types::{AlignConfig, SupertonicConfig, TtsConfig};
+
+    let demo_path = Path::new("../../examples/text-showcase-test.json");
+    if !demo_path.exists() {
+        return;
+    }
+
+    let custom_tts = TtsConfig {
+        default_service: Some("supertonic".to_string()),
+        supertonic: Some(SupertonicConfig {
+            endpoint: Some("http://127.0.0.1:7788/v1/tts".to_string()),
+            timeout: Some(30),
+        }),
+        align: Some(AlignConfig {
+            endpoint: Some("http://127.0.0.1:7799/align".to_string()),
+            mode: Some("auto".to_string()),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+
+    let options = EditorSessionOptions {
+        tts: Some(custom_tts),
+        override_project_config: true,
+        align_mode: Some("auto".to_string()),
+    };
+
+    let session = EditorSession::open_with_progress_and_options(
+        demo_path,
+        Some(&options),
+        &|_, _| {},
+    )
+    .expect("Failed to open session with custom options override");
+
+    let tts_cfg = session.project.get_tts_config().expect("Should have tts config");
+    assert_eq!(tts_cfg.default_service.as_deref(), Some("supertonic"));
+    assert_eq!(
+        tts_cfg
+            .supertonic
+            .as_ref()
+            .and_then(|s| s.endpoint.as_deref()),
+        Some("http://127.0.0.1:7788/v1/tts")
+    );
+    assert_eq!(
+        tts_cfg
+            .align
+            .as_ref()
+            .and_then(|a| a.endpoint.as_deref()),
+        Some("http://127.0.0.1:7799/align")
+    );
+}
