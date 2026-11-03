@@ -74,7 +74,16 @@ impl EditorSession {
         }
 
         let base_dir = path.parent().unwrap_or_else(|| Path::new("."));
-        let align = AlignOverrides::from_env();
+        let mut align = AlignOverrides::from_env();
+        if align.endpoint.is_none() {
+            if let Ok(stream) = std::net::TcpStream::connect_timeout(
+                &std::net::SocketAddr::from(([127, 0, 0, 1], 7799)),
+                std::time::Duration::from_millis(50),
+            ) {
+                drop(stream);
+                align.endpoint = Some("http://127.0.0.1:7799/align".to_string());
+            }
+        }
 
         on_progress(0, 0.1);
         // 1. Load project and expand templates

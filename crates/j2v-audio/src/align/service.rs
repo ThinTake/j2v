@@ -191,6 +191,21 @@ fn run_pipeline(
         estimate_all_words(project, project.meta.fps.max(1), &mut report);
         return Ok(report);
     }
+    let mut eff = eff;
+    if !eff.use_http || eff.endpoint.is_none() {
+        // If word alignment is required but no endpoint was explicitly configured,
+        // auto-detect if the standard local J2V MMS aligner service is running on 127.0.0.1:7799.
+        if allow_network {
+            if let Ok(stream) = std::net::TcpStream::connect_timeout(
+                &std::net::SocketAddr::from(([127, 0, 0, 1], 7799)),
+                std::time::Duration::from_millis(50),
+            ) {
+                drop(stream);
+                eff.use_http = true;
+                eff.endpoint = Some("http://127.0.0.1:7799/align".to_string());
+            }
+        }
+    }
     if !eff.use_http || eff.endpoint.is_none() {
         return Err(AlignError::Provider {
             provider: "http".to_string(),
