@@ -382,7 +382,14 @@ impl VideoCache {
 }
 
 fn probe_metadata(path: &str) -> Result<VideoMetadata, String> {
-    let output = Command::new("ffprobe")
+    let mut cmd = Command::new("ffprobe");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    let output = cmd
         .arg("-v")
         .arg("error")
         .arg("-select_streams")
@@ -459,6 +466,12 @@ fn spawn_stream_once(
     opts: &VideoDecodeOptions,
 ) -> Result<ActiveStream, String> {
     let mut cmd = Command::new("ffmpeg");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
     for arg in build_decode_prefix_args(opts) {
         cmd.arg(arg);
     }
@@ -549,6 +562,12 @@ fn extract_single_frame_once(
     opts: &VideoDecodeOptions,
 ) -> Result<Vec<u8>, String> {
     let mut cmd = Command::new("ffmpeg");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
     for arg in build_decode_prefix_args(opts) {
         cmd.arg(arg);
     }

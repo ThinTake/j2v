@@ -1876,6 +1876,12 @@ impl EditorSession {
 
         // Spawn FFmpeg streaming process
         let mut cmd = Command::new("ffmpeg");
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x08000000;
+            cmd.creation_flags(CREATE_NO_WINDOW);
+        }
         cmd.arg("-y");
         encoder_plan.apply_prefix_args(&mut cmd);
         cmd.arg("-f")

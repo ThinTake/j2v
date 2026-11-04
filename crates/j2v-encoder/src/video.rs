@@ -487,6 +487,12 @@ fn run_ffmpeg_encoder_probe(kind: VideoEncoderKind) -> Result<(), String> {
     let plan = build_concrete_plan(kind, kind, &dummy_req, None);
 
     let mut cmd = Command::new("ffmpeg");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
     cmd.arg("-hide_banner").arg("-loglevel").arg("error");
     plan.apply_prefix_args(&mut cmd);
     cmd.arg("-f")
