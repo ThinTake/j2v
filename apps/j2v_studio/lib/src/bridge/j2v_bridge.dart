@@ -284,6 +284,62 @@ Future<int> _runOpenWorkerInIsolate(_OpenProjectParams params) {
   return Isolate.run(() => _openProjectWorker(params));
 }
 
+class _RenderVideoParams {
+  final String dylibPath;
+  final int handleAddr;
+  final String configJson;
+  final int callbackAddr;
+  final int cancelAddr;
+
+  const _RenderVideoParams({
+    required this.dylibPath,
+    required this.handleAddr,
+    required this.configJson,
+    required this.callbackAddr,
+    required this.cancelAddr,
+  });
+}
+
+String _renderVideoWorker(_RenderVideoParams params) {
+  final dylib = DynamicLibrary.open(params.dylibPath);
+  final renderFn = dylib.lookupFunction<_J2vSessionRenderVideoC,
+      _J2vSessionRenderVideoDart>('j2v_session_render_video');
+  final freeFn = dylib.lookupFunction<_J2vSessionFreeStringC,
+      _J2vSessionFreeStringDart>('j2v_session_free_string');
+  final getErrFn = dylib.lookupFunction<Pointer<Utf8> Function(),
+      Pointer<Utf8> Function()>('j2v_session_get_last_error');
+
+  final handle = Pointer<Void>.fromAddress(params.handleAddr);
+  final cancelPtr = params.cancelAddr != 0
+      ? Pointer<Void>.fromAddress(params.cancelAddr)
+      : Pointer<Void>.fromAddress(0);
+  final cbPtr = params.callbackAddr != 0
+      ? Pointer<NativeFunction<_J2vRenderProgressCallbackC>>.fromAddress(
+          params.callbackAddr)
+      : Pointer<NativeFunction<_J2vRenderProgressCallbackC>>.fromAddress(0);
+
+  final configPtr = params.configJson.toNativeUtf8();
+  try {
+    final resPtr = renderFn(handle, configPtr, cbPtr, nullptr, cancelPtr);
+    if (resPtr == nullptr) {
+      final errPtr = getErrFn();
+      final err =
+          errPtr != nullptr ? errPtr.toDartString() : 'Video render failed';
+      if (errPtr != nullptr) freeFn(errPtr);
+      throw StateError(err);
+    }
+    final res = resPtr.toDartString();
+    freeFn(resPtr);
+    return res;
+  } finally {
+    calloc.free(configPtr);
+  }
+}
+
+Future<String> _runRenderWorkerInIsolate(_RenderVideoParams params) {
+  return Isolate.run(() => _renderVideoWorker(params));
+}
+
 class SceneMetadata {
   final String id;
   final int index;
@@ -1695,45 +1751,16 @@ class J2vSession {
       callbackAddr = nativeCallable.nativeFunction.address;
     }
 
+    final params = _RenderVideoParams(
+      dylibPath: dylibPath,
+      handleAddr: handleAddr,
+      configJson: configJson,
+      callbackAddr: callbackAddr,
+      cancelAddr: cancelAddr,
+    );
+
     try {
-      return await Isolate.run(() {
-        final dylib = DynamicLibrary.open(dylibPath);
-        final renderFn = dylib.lookupFunction<_J2vSessionRenderVideoC,
-            _J2vSessionRenderVideoDart>('j2v_session_render_video');
-        final freeFn = dylib.lookupFunction<_J2vSessionFreeStringC,
-            _J2vSessionFreeStringDart>('j2v_session_free_string');
-        final getErrFn = dylib.lookupFunction<Pointer<Utf8> Function(),
-            Pointer<Utf8> Function()>('j2v_session_get_last_error');
-
-        final handle = Pointer<Void>.fromAddress(handleAddr);
-        final cancelPtr = cancelAddr != 0
-            ? Pointer<Void>.fromAddress(cancelAddr)
-            : Pointer<Void>.fromAddress(0);
-        final cbPtr = callbackAddr != 0
-            ? Pointer<NativeFunction<_J2vRenderProgressCallbackC>>.fromAddress(
-                callbackAddr)
-            : Pointer<NativeFunction<_J2vRenderProgressCallbackC>>.fromAddress(
-                0);
-
-        final configPtr = configJson.toNativeUtf8();
-        try {
-          final resPtr =
-              renderFn(handle, configPtr, cbPtr, nullptr, cancelPtr);
-          if (resPtr == nullptr) {
-            final errPtr = getErrFn();
-            final err = errPtr != nullptr
-                ? errPtr.toDartString()
-                : 'Video render failed';
-            if (errPtr != nullptr) freeFn(errPtr);
-            throw StateError(err);
-          }
-          final res = resPtr.toDartString();
-          freeFn(resPtr);
-          return res;
-        } finally {
-          calloc.free(configPtr);
-        }
-      });
+      return await _runRenderWorkerInIsolate(params);
     } finally {
       nativeCallable?.close();
     }
