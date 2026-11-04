@@ -31,6 +31,11 @@ pub struct ValidationError {
     /// Node tag (e.g., "video", "h1")
     #[serde(skip_serializing_if = "Option::is_none")]
     pub node_tag: Option<String>,
+    /// Origin file for the issue (project file or referenced scene file,
+    /// e.g. "project.json" or "scenes/intro.json"). `None` when unknown
+    /// (legacy callers that don't provide file context).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

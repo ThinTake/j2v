@@ -1,6 +1,5 @@
 use std::fs;
 use std::path::Path;
-use j2v_types::validate_project_value;
 
 pub fn run_validate_command(project_path: &Path, json: bool) {
     if !project_path.exists() {
@@ -60,36 +59,30 @@ pub fn run_validate_command(project_path: &Path, json: bool) {
     };
 
     let base_dir = project_path.parent().unwrap_or_else(|| Path::new("."));
-    let bundle_err = match j2v_types::bundle_project_value(&val, base_dir) {
-        Ok(_) => None,
-        Err(e) => Some(e),
-    };
+    let main_file = crate::project_load::main_file_label(project_path);
 
     // ---- template-aware checks (usage + expansion) ----
-    // `prepare_validation_tree_from_value` bundles, checks template usage,
-    // and expands; core validation then runs on the expanded tree (custom
-    // tags gone, pure primitives), with template diagnostics merged in.
-    let tree = crate::project_load::prepare_validation_tree_from_value(&val, base_dir);
-    let mut report = validate_project_value(&tree.target);
+    // `prepare_validation_tree_from_value_with_files` bundles `$ref`s
+    // best-effort (per-scene errors, never all-or-nothing), checks template
+    // usage, and expands; core validation then runs on the expanded tree
+    // (custom tags gone, pure primitives) with per-scene file provenance,
+    // and template/bundle diagnostics are merged in.
+    let tree = crate::project_load::prepare_validation_tree_from_value_with_files(
+        &val,
+        base_dir,
+        main_file.as_deref(),
+    );
+    let mut report = j2v_types::validate_project_value_with_sources(
+        &tree.target,
+        &tree.scene_sources,
+        main_file.as_deref(),
+    );
     report = crate::project_load::merge_validation_report(
         report,
         &tree,
         base_dir,
         &j2v_audio::AlignOverrides::from_env(),
     );
-    if let Some(e) = bundle_err {
-        report.errors.push(j2v_types::ValidationError {
-            path: "/scenes".to_string(),
-            message: format!("Modular scene reference error: {}", e),
-            severity: j2v_types::ValidationSeverity::Error,
-            suggestion: Some("Ensure all referenced scene files exist and contain valid JSON.".to_string()),
-            scene: None,
-            scene_index: None,
-            node_id: None,
-            node_tag: None,
-        });
-        report.success = false;
-    }
 
     if json {
         println!("{}", serde_json::to_string_pretty(&report).unwrap());
@@ -161,6 +154,11 @@ fn issue_node_suffix(issue: &j2v_types::ValidationError) -> String {
 
 fn print_issue_details(issue: &j2v_types::ValidationError) {
     let mut loc_parts = Vec::new();
+    if let Some(file) = &issue.file {
+        if !file.trim().is_empty() {
+            loc_parts.push(format!("file: {}", file.trim()));
+        }
+    }
     if let Some(s_idx) = issue.scene_index {
         if let Some(s_name) = &issue.scene {
             loc_parts.push(format!("scene[{}]: {}", s_idx, s_name));

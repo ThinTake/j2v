@@ -163,16 +163,27 @@ fn expand_value_with_templates(
 // ---------------------------------------------------------------------------
 
 pub fn handle_validate_project(params: ValidateProjectParams) -> CallToolResult {
-    let (val, base_dir, _source_file) = match resolve_raw_value_and_dir(
+    let (val, base_dir, source_file) = match resolve_raw_value_and_dir(
         params.project.as_ref(),
         params.project_path.as_deref(),
     ) {
         Ok(res) => res,
         Err(e) => return tool_error(e),
     };
+    let main_file = source_file
+        .as_ref()
+        .and_then(|p| crate::project_load::main_file_label(p));
 
-    let tree = crate::project_load::prepare_validation_tree_from_value(&val, &base_dir);
-    let mut report = validate_project_value(&tree.target);
+    let tree = crate::project_load::prepare_validation_tree_from_value_with_files(
+        &val,
+        &base_dir,
+        main_file.as_deref(),
+    );
+    let mut report = j2v_types::validate_project_value_with_sources(
+        &tree.target,
+        &tree.scene_sources,
+        main_file.as_deref(),
+    );
     report = crate::project_load::merge_validation_report(
         report,
         &tree,

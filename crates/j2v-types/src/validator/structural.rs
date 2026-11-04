@@ -37,6 +37,7 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
                 scene_index: None,
                 node_id: None,
                 node_tag: None,
+                file: None,
             });
 
             return ValidationReport::new(
@@ -64,6 +65,7 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
                 scene_index: None,
                 node_id: None,
                 node_tag: None,
+                file: None,
             });
         }
     }
@@ -115,6 +117,7 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
             scene_index: None,
             node_id: None,
             node_tag: None,
+            file: None,
         });
     }
 
@@ -156,6 +159,7 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
                     scene_index: None,
                     node_id: None,
                     node_tag: None,
+                    file: None,
                 });
             }
         }
@@ -176,6 +180,7 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
                             scene_index: None,
                             node_id: None,
                             node_tag: None,
+                            file: None,
                         });
                     }
                 }
@@ -191,6 +196,7 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
                     scene_index: None,
                     node_id: None,
                     node_tag: None,
+                    file: None,
                 });
             }
         }
@@ -215,6 +221,7 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
                                 scene_index: None,
                                 node_id: node_val.get("id").and_then(|v| v.as_str()).map(|s| s.to_string()),
                                 node_tag: Some("narrator".to_string()),
+                                file: None,
                             });
                         }
                     }
@@ -232,6 +239,7 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
                     scene_index: None,
                     node_id: None,
                     node_tag: None,
+                    file: None,
                 });
             }
         }
@@ -250,6 +258,7 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
                 scene_index: None,
                 node_id: None,
                 node_tag: None,
+                file: None,
             });
 
             return ValidationReport::new(
@@ -275,6 +284,7 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
             scene_index: None,
             node_id: None,
             node_tag: None,
+            file: None,
         });
     }
 
@@ -297,6 +307,7 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
                     scene_index: Some(s_idx),
                     node_id: None,
                     node_tag: None,
+                    file: None,
                 });
                 continue;
             }
@@ -317,6 +328,7 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
                     scene_index: Some(s_idx),
                     node_id: None,
                     node_tag: None,
+                    file: None,
                 });
             } else {
                 scene_ids.insert(id.to_string());
@@ -331,6 +343,7 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
                 scene_index: Some(s_idx),
                 node_id: None,
                 node_tag: None,
+                file: None,
             });
         }
 
@@ -351,6 +364,7 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
                     scene_index: Some(s_idx),
                     node_id: None,
                     node_tag: None,
+                    file: None,
                 });
             }
         } else {
@@ -364,6 +378,7 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
                     scene_index: Some(s_idx),
                     node_id: None,
                     node_tag: None,
+                    file: None,
                 });
             }
         }
@@ -387,6 +402,7 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
                 scene_index: Some(s_idx),
                 node_id: None,
                 node_tag: None,
+                file: None,
             });
         }
 
@@ -413,6 +429,7 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
                         scene_index: None,
                         node_id: Some(id.to_string()),
                         node_tag: tag.clone(),
+                        file: None,
                     });
                 } else {
                     overlay_ids.insert(id.to_string());
@@ -428,6 +445,7 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
                         scene_index: None,
                         node_id: Some(id.to_string()),
                         node_tag: tag,
+                        file: None,
                     });
                 }
             }

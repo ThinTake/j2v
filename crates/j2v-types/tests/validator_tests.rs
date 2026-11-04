@@ -720,3 +720,128 @@ fn test_node_type_alias_supported() {
     assert_eq!(node.id.as_deref(), Some("my-title"));
 }
 
+// --- Modular scene file provenance ----------------------------------------
+
+fn write_scene(dir: &std::path::Path, name: &str, content: &str) {
+    std::fs::write(dir.join(name), content).expect("write scene fixture");
+}
+
+fn modular_dir(name: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("j2v_val_prov_{}_{}", name, std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("create temp dir");
+    dir
+}
+
+#[test]
+fn test_provenance_points_at_referenced_scene_file() {
+    let dir = modular_dir("ref");
+    write_scene(
+        &dir,
+        "intro.json",
+        r#"{"id": "intro", "nodes": [{"tag": "video", "id": "hero"}]}"#,
+    );
+    let raw = serde_json::json!({
+        "meta": {"title": "mod"},
+        "scenes": [
+            {"$ref": "intro.json"},
+            {"id": "inline", "nodes": [{"tag": "h1", "content": "ok"}]}
+        ]
+    });
+
+    let bundled = j2v_types::bundle_project_value_with_provenance(&raw, &dir);
+    assert_eq!(
+        bundled.scene_sources,
+        vec![Some("intro.json".to_string()), None]
+    );
+    assert!(bundled.issues.is_empty());
+
+    let report =
+        j2v_types::validate_project_value_with_sources(&bundled.value, &bundled.scene_sources, Some("project.json"));
+    assert!(!report.success);
+    let err = report
+        .errors
+        .iter()
+        .find(|e| e.path == "/scenes/0/nodes/0/attrs")
+        .expect("expected missing src error");
+    assert_eq!(err.file.as_deref(), Some("intro.json"));
+    assert_eq!(err.scene_index, Some(0));
+    // Fully-inline single-file projects still name the project file.
+    let inline_report = j2v_types::validate_project_value_with_sources(
+        &serde_json::json!({"scenes": [{"id": "s", "nodes": [{"tag": "video", "id": "v"}]}]}),
+        &[None],
+        Some("project.json"),
+    );
+    let inline_err = inline_report
+        .errors
+        .iter()
+        .find(|e| e.path == "/scenes/0/nodes/0/attrs")
+        .expect("expected inline error");
+    assert_eq!(inline_err.file.as_deref(), Some("project.json"));
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_failed_ref_does_not_hide_other_scene_errors() {
+    let dir = modular_dir("partial");
+    write_scene(
+        &dir,
+        "good.json",
+        r#"{"id": "good", "nodes": [{"tag": "video", "id": "broken"}]}"#,
+    );
+    let raw = serde_json::json!({
+        "scenes": [
+            {"$ref": "missing.json"},
+            {"$ref": "good.json"}
+        ]
+    });
+
+    let bundled = j2v_types::bundle_project_value_with_provenance(&raw, &dir);
+    assert_eq!(bundled.scene_sources.len(), 2);
+    assert_eq!(bundled.issues.len(), 1);
+    assert_eq!(bundled.issues[0].scene_index, Some(0));
+    assert!(bundled.issues[0].message.contains("missing.json"));
+
+    // The good scene was still bundled and its inner error is intact.
+    assert_eq!(
+        bundled.value["scenes"][1]["id"],
+        serde_json::Value::String("good".to_string())
+    );
+    let mut report = j2v_types::validate_project_value_with_sources(
+        &bundled.value,
+        &bundled.scene_sources,
+        Some("project.json"),
+    );
+    for mut issue in bundled.issues {
+        if issue.file.is_none() {
+            issue.file = Some("project.json".to_string());
+        }
+        report.errors.push(issue);
+        report.success = false;
+    }
+    assert!(report.errors.iter().any(|e| e.path == "/scenes/0" && e.file.as_deref() == Some("project.json")));
+    let inner = report
+        .errors
+        .iter()
+        .find(|e| e.path == "/scenes/1/nodes/0/attrs")
+        .expect("inner error of good.json must survive a sibling failure");
+    assert_eq!(inner.file.as_deref(), Some("good.json"));
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_legacy_validate_leaves_file_empty() {
+    // Backward compatibility: callers without file context see no `file`
+    // key in JSON output.
+    let report = validate_project_value(&json!({
+        "scenes": [{"id": "s", "nodes": [{"tag": "video", "id": "v"}]}]
+    }));
+    assert!(!report.success);
+    let err = &report.errors[0];
+    assert_eq!(err.file, None);
+    let json = serde_json::to_value(&report).unwrap();
+    assert!(json["errors"][0].get("file").is_none());
+}
+

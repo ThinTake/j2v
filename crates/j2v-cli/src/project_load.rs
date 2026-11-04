@@ -27,21 +27,42 @@ pub struct ValidationTree {
     pub registry: j2v_template::TemplateRegistry,
     /// Whether the registry loaded cleanly.
     pub registry_ok: bool,
+    /// Per-scene origin files parallel to `target["scenes"]`:
+    /// `Some("scenes/foo.json")` for inlined `$ref`s, `None` for inline
+    /// scenes (which live in `main_file`).
+    pub scene_sources: Vec<Option<String>>,
+    /// Project file name (e.g. `"project.json"`) used as the origin file
+    /// for inline scenes and project-level issues.
+    pub main_file: Option<String>,
+}
+
+/// File name of a project path for `file` provenance
+/// (e.g. `.../project.json` -> `"project.json"`).
+pub fn main_file_label(path: &Path) -> Option<String> {
+    path.file_name()
+        .and_then(|n| n.to_str())
+        .map(|s| s.to_string())
 }
 
 /// Bundles `$ref`s, loads the template registry, checks template usage,
 /// and expands (always — `={{ }}`/`onFrame` hoisting must run so typed
 /// fields parse). Used by `validate` and by the `frame`/`strip`
 /// pre-validation so all commands agree on what "valid" means.
-pub fn prepare_validation_tree_from_value(
+///
+/// `main_file` is the project file name recorded as the origin of inline
+/// scenes and project-level issues (pass `main_file_label(path)`).
+pub fn prepare_validation_tree_from_value_with_files(
     val: &serde_json::Value,
     base_dir: &Path,
+    main_file: Option<&str>,
 ) -> ValidationTree {
-    let target_val = j2v_types::bundle_project_value(val, base_dir)
-        .unwrap_or_else(|_| val.clone());
+    let bundled = j2v_types::bundle_project_value_with_provenance(val, base_dir);
+    let target_val = bundled.value;
+    let mut scene_sources = bundled.scene_sources;
+    let main = main_file.map(|s| s.to_string());
 
     let engine = j2v_template::create_engine();
-    let mut template_issues = Vec::new();
+    let mut template_issues = bundled.issues;
     let mut expanded_val = None;
 
     let explicit: std::collections::HashMap<String, j2v_types::TemplateSource> =
@@ -79,6 +100,7 @@ pub fn prepare_validation_tree_from_value(
                         scene_index: None,
                         node_id: None,
                         node_tag: None,
+                        file: None,
                     });
                 }
                 expanded_val = Some(to_expand);
@@ -99,23 +121,130 @@ pub fn prepare_validation_tree_from_value(
     }
 
     let target = expanded_val.clone().unwrap_or_else(|| target_val.clone());
-    ValidationTree {
+    if expanded_val.is_some() {
+        scene_sources = remap_sources(&target, &target_val, &scene_sources);
+    }
+    let mut tree = ValidationTree {
         target,
         expanded: expanded_val,
         template_issues,
         registry,
         registry_ok,
-    }
+        scene_sources,
+        main_file: main.clone(),
+    };
+    // Disjoint field borrows: issues mutably, provenance immutably.
+    annotate_issues_in_place(
+        &mut tree.template_issues,
+        &tree.target,
+        &tree.scene_sources,
+        &tree.main_file,
+    );
+    tree
+}
+
+/// Legacy entry point (no file provenance for inline scenes).
+pub fn prepare_validation_tree_from_value(
+    val: &serde_json::Value,
+    base_dir: &Path,
+) -> ValidationTree {
+    prepare_validation_tree_from_value_with_files(val, base_dir, None)
 }
 
 /// File-based wrapper around [`prepare_validation_tree_from_value`].
+/// Records the project file name so inline-scene issues carry `file`.
 pub fn prepare_validation_tree(path: &Path) -> Result<ValidationTree, String> {
     let raw = std::fs::read_to_string(path)
         .map_err(|e| format!("Failed to read project file: {}", e))?;
     let val: serde_json::Value =
         serde_json::from_str(&raw).map_err(|e| format!("Invalid JSON: {}", e))?;
     let base_dir = path.parent().unwrap_or_else(|| Path::new("."));
-    Ok(prepare_validation_tree_from_value(&val, base_dir))
+    Ok(prepare_validation_tree_from_value_with_files(
+        &val,
+        base_dir,
+        main_file_label(path).as_deref(),
+    ))
+}
+
+/// Re-aligns per-scene sources after template expansion. Expansion
+/// preserves scene order, so same-length trees reuse sources as-is;
+/// otherwise sources are remapped by scene `id` (new scenes without a
+/// match fall back to the main file).
+fn remap_sources(
+    expanded: &serde_json::Value,
+    bundled: &serde_json::Value,
+    sources: &[Option<String>],
+) -> Vec<Option<String>> {
+    let bundled_scenes = bundled.get("scenes").and_then(|v| v.as_array());
+    let expanded_scenes = expanded.get("scenes").and_then(|v| v.as_array());
+    let (Some(b), Some(e)) = (bundled_scenes, expanded_scenes) else {
+        return sources.to_vec();
+    };
+    if b.len() == e.len() {
+        return sources.to_vec();
+    }
+    let mut by_id: std::collections::HashMap<&str, Option<String>> =
+        std::collections::HashMap::new();
+    for (scene, src) in b.iter().zip(sources.iter()) {
+        if let Some(id) = scene.get("id").and_then(|v| v.as_str()) {
+            by_id.insert(id, src.clone());
+        }
+    }
+    e.iter()
+        .map(|scene| {
+            scene
+                .get("id")
+                .and_then(|v| v.as_str())
+                .and_then(|id| by_id.get(id).cloned())
+                .unwrap_or(None)
+        })
+        .collect()
+}
+
+/// Leading `/scenes/N` index of a JSON-pointer path, if present.
+fn scene_index_from_path(path: &str) -> Option<usize> {
+    let rest = path.strip_prefix("/scenes/")?;
+    rest.split('/').next()?.parse::<usize>().ok()
+}
+
+/// Index of the scene with this `id` in `target["scenes"]`.
+fn scene_index_by_id(target: &serde_json::Value, id: &str) -> Option<usize> {
+    target
+        .get("scenes")?
+        .as_array()?
+        .iter()
+        .position(|s| s.get("id").and_then(|v| v.as_str()) == Some(id))
+}
+
+/// Stamps `file` (and missing `scene_index`) on issues that lack them:
+/// scene-scoped issues resolve via `scene_sources`, project-level issues
+/// via the main file. Never overwrites an existing `file`.
+fn annotate_issues_in_place(
+    issues: &mut [j2v_types::ValidationError],
+    target: &serde_json::Value,
+    scene_sources: &[Option<String>],
+    main_file: &Option<String>,
+) {
+    for issue in issues.iter_mut() {
+        if issue.scene_index.is_none() {
+            if let Some(idx) = scene_index_from_path(&issue.path) {
+                issue.scene_index = Some(idx);
+            } else if let Some(scene_id) = issue.scene.clone() {
+                if let Some(idx) = scene_index_by_id(target, &scene_id) {
+                    issue.scene_index = Some(idx);
+                }
+            }
+        }
+        if issue.file.is_none() {
+            if let Some(idx) = issue.scene_index {
+                if let Some(Some(src)) = scene_sources.get(idx) {
+                    issue.file = Some(src.clone());
+                    continue;
+                }
+            }
+            issue.file = main_file.clone();
+        }
+    }
 }
 
 /// Merges template diagnostics into a core validation report, suppressing
@@ -185,8 +314,21 @@ pub fn merge_validation_report(
                     scene_index: None,
                     node_id: None,
                     node_tag: None,
+                    file: None,
                 });
                 report.success = false;
+                annotate_issues_in_place(
+                    &mut report.errors,
+                    &tree.target,
+                    &tree.scene_sources,
+                    &tree.main_file,
+                );
+                annotate_issues_in_place(
+                    &mut report.warnings,
+                    &tree.target,
+                    &tree.scene_sources,
+                    &tree.main_file,
+                );
                 return report;
             }
             match j2v_timeline::resolve_project(&project) {
@@ -201,6 +343,7 @@ pub fn merge_validation_report(
                             scene_index: None,
                             node_id: tw.node_id.clone(),
                             node_tag: None,
+                            file: None,
                         });
                     }
 
@@ -224,6 +367,7 @@ pub fn merge_validation_report(
                         scene_index: None,
                         node_id: None,
                         node_tag: None,
+                        file: None,
                     });
                     report.success = false;
                 }
@@ -231,6 +375,18 @@ pub fn merge_validation_report(
         }
     }
 
+    annotate_issues_in_place(
+        &mut report.errors,
+        &tree.target,
+        &tree.scene_sources,
+        &tree.main_file,
+    );
+    annotate_issues_in_place(
+        &mut report.warnings,
+        &tree.target,
+        &tree.scene_sources,
+        &tree.main_file,
+    );
     report
 }
 
@@ -274,6 +430,7 @@ fn append_stylesheet_issues(
                 scene_index: None,
                 node_id: None,
                 node_tag: None,
+                file: None,
             });
         }
     }
@@ -318,6 +475,7 @@ fn append_stylesheet_issues(
                         scene_index,
                         node_id: node_id.map(|s| s.to_string()),
                         node_tag: node_tag.map(|s| s.to_string()),
+                        file: None,
                     });
                 }
             }

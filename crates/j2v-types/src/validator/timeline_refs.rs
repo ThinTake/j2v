@@ -151,6 +151,7 @@ pub fn check_time_string(
         scene_index,
         node_id: node_id.map(|s| s.to_string()),
         node_tag: node_tag.map(|s| s.to_string()),
+        file: None,
     });
 }
 
@@ -223,6 +224,7 @@ fn check_word_ref_target(
             scene_index: Some(scene_index),
             node_id: node_id.map(|s| s.to_string()),
             node_tag: Some(node_tag.to_string()),
+            file: None,
         }),
         None => {}
     }
@@ -266,6 +268,7 @@ pub fn validate_scene_timeline_and_refs(
                     scene_index: Some(scene_index),
                     node_id: None,
                     node_tag: None,
+                    file: None,
                 });
             }
         }
@@ -301,6 +304,7 @@ pub fn validate_scene_timeline_and_refs(
                     scene_index: Some(scene_index),
                     node_id: Some(id.to_string()),
                     node_tag: Some(node.tag.to_string()),
+                    file: None,
                 });
             } else {
                 defined_ids.insert(id, (node.path.clone(), 1));
@@ -420,6 +424,7 @@ pub fn validate_scene_timeline_and_refs(
                         scene_index: Some(scene_index),
                         node_id: Some(b.id.to_string()),
                         node_tag: Some("narrator".to_string()),
+                        file: None,
                     });
                 }
             }
@@ -460,6 +465,7 @@ pub fn validate_scene_timeline_and_refs(
                         scene_index: Some(scene_index),
                         node_id: node.id.map(|s| s.to_string()),
                         node_tag: Some(node.tag.to_string()),
+                        file: None,
                     });
                 }
             }
@@ -497,6 +503,7 @@ pub fn validate_scene_timeline_and_refs(
                         scene_index: Some(scene_index),
                         node_id: node.id.map(|s| s.to_string()),
                         node_tag: Some(node.tag.to_string()),
+                        file: None,
                     });
                 }
             }
@@ -543,6 +550,7 @@ pub fn validate_scene_timeline_and_refs(
                         scene_index: Some(scene_index),
                         node_id: node.id.map(|s| s.to_string()),
                         node_tag: Some(node.tag.to_string()),
+                        file: None,
                     });
                 }
             };
@@ -600,6 +608,7 @@ pub fn validate_scene_timeline_and_refs(
                             scene_index: Some(scene_index),
                             node_id: node.id.map(|s| s.to_string()),
                             node_tag: Some(node.tag.to_string()),
+                            file: None,
                         });
                     }
 
@@ -614,6 +623,7 @@ pub fn validate_scene_timeline_and_refs(
                             scene_index: Some(scene_index),
                             node_id: node.id.map(|s| s.to_string()),
                             node_tag: Some(node.tag.to_string()),
+                            file: None,
                         });
                     }
                 }
@@ -635,6 +645,7 @@ pub fn validate_scene_timeline_and_refs(
                             scene_index: Some(scene_index),
                             node_id: node.id.map(|s| s.to_string()),
                             node_tag: Some(node.tag.to_string()),
+                            file: None,
                         });
                     }
                 }

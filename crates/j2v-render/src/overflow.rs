@@ -273,6 +273,7 @@ fn check_node_overflow_recursive(
                     scene_index,
                     node_id: node.id.clone().or_else(|| node.node.id.clone()),
                     node_tag: Some(node.tag.clone()),
+                    file: None,
                 });
 
                 // Suppress duplicate warnings on the same edges for descendants
@@ -334,6 +335,7 @@ fn check_node_overflow_recursive(
                         scene_index,
                         node_id: node.id.clone().or_else(|| node.node.id.clone()),
                         node_tag: Some(node.tag.clone()),
+                        file: None,
                     });
 
                     // Suppress duplicate warnings on the same edges for descendants

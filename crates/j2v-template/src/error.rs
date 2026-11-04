@@ -131,6 +131,7 @@ impl TemplateError {
             scene_index: None,
             node_id: None,
             node_tag: None,
+            file: None,
         }
     }
 

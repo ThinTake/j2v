@@ -387,5 +387,6 @@ fn mk(
         scene_index,
         node_id: node_id.map(|s| s.to_string()),
         node_tag: node_tag.map(|s| s.to_string()),
+        file: None,
     }
 }

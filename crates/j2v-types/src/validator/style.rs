@@ -41,6 +41,7 @@ pub fn validate_style_object(
                 scene_index,
                 node_id: node_id.map(|s| s.to_string()),
                 node_tag: node_tag.map(|s| s.to_string()),
+                file: None,
             });
             return;
         }
@@ -61,6 +62,7 @@ pub fn validate_style_object(
                 scene_index,
                 node_id: node_id.map(|s| s.to_string()),
                 node_tag: node_tag.map(|s| s.to_string()),
+                file: None,
             });
             continue;
         }
@@ -81,6 +83,7 @@ const IGNORED_OR_UNSUPPORTED_CSS_PROPERTIES: &[(&str, &str)] = &[
                 scene_index,
                 node_id: node_id.map(|s| s.to_string()),
                 node_tag: node_tag.map(|s| s.to_string()),
+                file: None,
             });
         } else if !KNOWN_CSS_PROPERTIES.contains(&key.as_str()) {
             let suggestion = if let Some(best) = find_best_match(key, KNOWN_CSS_PROPERTIES, 3) {
@@ -98,6 +101,7 @@ const IGNORED_OR_UNSUPPORTED_CSS_PROPERTIES: &[(&str, &str)] = &[
                 scene_index,
                 node_id: node_id.map(|s| s.to_string()),
                 node_tag: node_tag.map(|s| s.to_string()),
+                file: None,
             });
         }
 
@@ -112,6 +116,7 @@ const IGNORED_OR_UNSUPPORTED_CSS_PROPERTIES: &[(&str, &str)] = &[
                 scene_index,
                 node_id: node_id.map(|s| s.to_string()),
                 node_tag: node_tag.map(|s| s.to_string()),
+                file: None,
             });
             continue;
         }
@@ -173,6 +178,7 @@ fn validate_style_string(
                 scene_index,
                 node_id: node_id.map(|s| s.to_string()),
                 node_tag: node_tag.map(|s| s.to_string()),
+                file: None,
             });
             continue;
         };
@@ -204,6 +210,7 @@ fn validate_style_string(
                 scene_index,
                 node_id: node_id.map(|s| s.to_string()),
                 node_tag: node_tag.map(|s| s.to_string()),
+                file: None,
             });
             continue;
         }
@@ -236,6 +243,7 @@ fn validate_style_string(
             scene_index,
             node_id: node_id.map(|s| s.to_string()),
             node_tag: node_tag.map(|s| s.to_string()),
+            file: None,
         });
     }
 }
@@ -270,6 +278,7 @@ fn check_unsupported_units(
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),
                     node_tag: node_tag.map(|s| s.to_string()),
+                    file: None,
                 });
                 break;
             }

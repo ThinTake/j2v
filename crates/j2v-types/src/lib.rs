@@ -130,6 +130,181 @@ pub fn bundle_project_value(
     Ok(bundled)
 }
 
+/// Bundled project plus per-scene file provenance.
+///
+/// `scene_sources[i]` parallels `value["scenes"][i]`: `Some("scenes/foo.json")`
+/// when that scene was inlined from an external `$ref`/`src` file (the ref
+/// path as written in the project, forward slashes), `None` when the scene
+/// is inline in the main project file. `issues` holds non-fatal per-scene
+/// bundle failures (missing file, invalid JSON, non-object) so validation
+/// can still report errors for every other scene instead of failing
+/// all-or-nothing.
+pub struct BundledProject {
+    pub value: serde_json::Value,
+    pub scene_sources: Vec<Option<String>>,
+    pub issues: Vec<ValidationError>,
+}
+
+/// Best-effort per-scene bundling: inline every resolvable external scene,
+/// keep unresolvable `$ref` stubs in place, and return one
+/// [`ValidationError`] per failure (path `/scenes/N`, `scene_index: N`)
+/// instead of aborting with `Err`.
+pub fn bundle_project_value_with_provenance(
+    raw_val: &serde_json::Value,
+    base_dir: &std::path::Path,
+) -> BundledProject {
+    let mut bundled = raw_val.clone();
+    let mut scene_sources: Vec<Option<String>> = Vec::new();
+    let mut issues: Vec<ValidationError> = Vec::new();
+
+    if let Some(scenes_arr) = bundled
+        .get_mut("scenes")
+        .and_then(|v| v.as_array_mut())
+    {
+        for (idx, item) in scenes_arr.iter_mut().enumerate() {
+            let ref_path_opt = item
+                .as_object()
+                .and_then(|o| o.get("$ref").or_else(|| o.get("src")))
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string());
+            match ref_path_opt {
+                None => scene_sources.push(None),
+                Some(ref_path) => {
+                    let display = ref_path.replace('\\', "/");
+                    let full_ref_path = base_dir.join(&ref_path);
+                    let loaded: Result<serde_json::Value, String> =
+                        std::fs::read_to_string(&full_ref_path)
+                            .map_err(|e| {
+                                format!(
+                                    "Failed to read referenced scene file '{}': {}",
+                                    display, e
+                                )
+                            })
+                            .and_then(|raw| {
+                                serde_json::from_str(&raw).map_err(|e| {
+                                    format!(
+                                        "Invalid JSON in referenced scene file '{}': {}",
+                                        display, e
+                                    )
+                                })
+                            });
+                    match loaded {
+                        Err(msg) => {
+                            issues.push(ValidationError {
+                                path: format!("/scenes/{}", idx),
+                                message: format!("Modular scene reference error: {}", msg),
+                                severity: crate::validator::ValidationSeverity::Error,
+                                suggestion: Some(format!(
+                                    "Ensure '{}' exists relative to the project file and contains a valid scene JSON object with \"id\" and \"nodes\".",
+                                    display
+                                )),
+                                scene: item
+                                    .get("id")
+                                    .and_then(|v| v.as_str())
+                                    .map(|s| s.to_string()),
+                                scene_index: Some(idx),
+                                node_id: None,
+                                node_tag: None,
+                                file: None,
+                            });
+                            // Keep the stub so structural validation still
+                            // checks the reference wrapper itself.
+                            scene_sources.push(None);
+                        }
+                        Ok(mut loaded_scene) => {
+                            let is_obj = loaded_scene.as_object().is_some();
+                            if !is_obj {
+                                issues.push(ValidationError {
+                                    path: format!("/scenes/{}", idx),
+                                    message: format!(
+                                        "Modular scene reference error: referenced scene file '{}' must be a JSON object",
+                                        display
+                                    ),
+                                    severity: crate::validator::ValidationSeverity::Error,
+                                    suggestion: Some(
+                                        "Scene files must be objects like {\"id\": \"...\", \"nodes\": [...]}.".to_string(),
+                                    ),
+                                    scene: None,
+                                    scene_index: Some(idx),
+                                    node_id: None,
+                                    node_tag: None,
+                                    file: None,
+                                });
+                                scene_sources.push(None);
+                                continue;
+                            }
+                            if let (Some(dst), Some(src)) =
+                                (loaded_scene.as_object_mut(), item.as_object())
+                            {
+                                for (k, v) in src {
+                                    if k != "$ref" && k != "src" {
+                                        dst.insert(k.clone(), v.clone());
+                                    }
+                                }
+                            }
+                            *item = loaded_scene;
+                            scene_sources.push(Some(display));
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        // No scenes array — nothing to bundle; the structural validator
+        // reports the missing array itself.
+    }
+
+    BundledProject {
+        value: bundled,
+        scene_sources,
+        issues,
+    }
+}
+
+/// Annotates a [`ValidationReport`] with origin files: scene-scoped issues
+/// (those with `scene_index`) get `file = scene_sources[idx]` when that
+/// scene came from an external file, otherwise `file = main_file`;
+/// project-level issues get `file = main_file`. Existing `file` values are
+/// never overwritten. Pass `main_file` as the project file name
+/// (e.g. `"project.json"`) so single-file (fully bundled) projects still
+/// identify the file to fix.
+pub fn annotate_report_with_sources(
+    mut report: crate::validator::ValidationReport,
+    scene_sources: &[Option<String>],
+    main_file: Option<&str>,
+) -> crate::validator::ValidationReport {
+    let main = main_file.map(|s| s.to_string());
+    let fix = |issue: &mut ValidationError| {
+        if issue.file.is_some() {
+            return;
+        }
+        if let Some(idx) = issue.scene_index {
+            if let Some(Some(src)) = scene_sources.get(idx) {
+                issue.file = Some(src.clone());
+                return;
+            }
+        }
+        issue.file = main.clone();
+    };
+    for issue in report.errors.iter_mut().chain(report.warnings.iter_mut()) {
+        fix(issue);
+    }
+    report
+}
+
+/// Validates a (possibly bundled) project value and stamps every issue with
+/// its origin file. `scene_sources` parallels `root["scenes"]` (see
+/// [`bundle_project_value_with_provenance`]); `main_file` is the project
+/// file name used for inline scenes and project-level issues.
+pub fn validate_project_value_with_sources(
+    root: &serde_json::Value,
+    scene_sources: &[Option<String>],
+    main_file: Option<&str>,
+) -> crate::validator::ValidationReport {
+    let report = crate::validator::validate_project_structure(root);
+    annotate_report_with_sources(report, scene_sources, main_file)
+}
+
 /// Bundles a modular project file into a single monolithic Project JSON file where all external
 /// scenes are inlined. Preserves exact node attributes, styles, and custom formatting.
 pub fn bundle_project_file(

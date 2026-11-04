@@ -172,6 +172,7 @@ fn lint_faded_spoilers(
                 scene_index: Some(scene_idx),
                 node_id: node_id.map(|s| s.to_string()),
                 node_tag: node_tag.map(|s| s.to_string()),
+                file: None,
             });
             // One warning per node is enough signal; the rest are the same fix.
             return;

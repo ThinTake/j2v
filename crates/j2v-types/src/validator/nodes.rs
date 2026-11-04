@@ -57,6 +57,7 @@ pub fn validate_node(
                 scene_index,
                 node_id: None,
                 node_tag: None,
+                file: None,
             });
             return;
         }
@@ -82,6 +83,7 @@ pub fn validate_node(
                 scene_index,
                 node_id: node_id.map(|s| s.to_string()),
                 node_tag: None,
+                file: None,
             });
             return;
         }
@@ -112,6 +114,7 @@ pub fn validate_node(
             scene_index,
             node_id: node_id.map(|s| s.to_string()),
             node_tag: Some(tag.to_string()),
+            file: None,
         });
     }
 
@@ -134,6 +137,7 @@ pub fn validate_node(
                 scene_index,
                 node_id: node_id.map(|s| s.to_string()),
                 node_tag: Some(tag.to_string()),
+                file: None,
             });
             continue;
         }
@@ -149,6 +153,7 @@ pub fn validate_node(
                 scene_index,
                 node_id: node_id.map(|s| s.to_string()),
                 node_tag: Some(tag.to_string()),
+                file: None,
             });
             continue;
         }
@@ -163,6 +168,7 @@ pub fn validate_node(
                 scene_index,
                 node_id: node_id.map(|s| s.to_string()),
                 node_tag: Some(tag.to_string()),
+                file: None,
             });
             continue;
         }
@@ -177,6 +183,7 @@ pub fn validate_node(
             scene_index,
             node_id: node_id.map(|s| s.to_string()),
             node_tag: Some(tag.to_string()),
+            file: None,
         });
     }
 
@@ -198,6 +205,7 @@ pub fn validate_node(
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),
                     node_tag: Some(tag.to_string()),
+                    file: None,
                 });
             }
         }
@@ -213,6 +221,7 @@ pub fn validate_node(
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),
                     node_tag: Some(tag.to_string()),
+                    file: None,
                 });
             }
         }
@@ -229,6 +238,7 @@ pub fn validate_node(
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),
                     node_tag: Some(tag.to_string()),
+                    file: None,
                 });
             }
         }
@@ -254,6 +264,7 @@ pub fn validate_node(
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),
                     node_tag: Some(tag.to_string()),
+                    file: None,
                 });
             } else if let Some(formula) = formula_opt {
                 // Check for common Typst syntax pitfalls
@@ -267,6 +278,7 @@ pub fn validate_node(
                         scene_index,
                         node_id: node_id.map(|s| s.to_string()),
                         node_tag: Some(tag.to_string()),
+                        file: None,
                     });
                 }
                 if formula.contains('\\') {
@@ -294,6 +306,7 @@ pub fn validate_node(
                             scene_index,
                             node_id: node_id.map(|s| s.to_string()),
                             node_tag: Some(tag.to_string()),
+                            file: None,
                         });
                     }
                 }
@@ -307,6 +320,7 @@ pub fn validate_node(
                         scene_index,
                         node_id: node_id.map(|s| s.to_string()),
                         node_tag: Some(tag.to_string()),
+                        file: None,
                     });
                 }
             }
@@ -330,6 +344,7 @@ pub fn validate_node(
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),
                     node_tag: Some(tag.to_string()),
+                    file: None,
                 });
             }
         }
@@ -347,6 +362,7 @@ pub fn validate_node(
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),
                     node_tag: Some(tag.to_string()),
+                    file: None,
                 });
             }
         }
@@ -370,6 +386,7 @@ pub fn validate_node(
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),
                     node_tag: Some(tag.to_string()),
+                    file: None,
                 });
             }
             if let Some(a) = attrs {
@@ -384,6 +401,7 @@ pub fn validate_node(
                             scene_index,
                             node_id: node_id.map(|s| s.to_string()),
                             node_tag: Some(tag.to_string()),
+                            file: None,
                         });
                     }
                 }
@@ -398,6 +416,7 @@ pub fn validate_node(
                             scene_index,
                             node_id: node_id.map(|s| s.to_string()),
                             node_tag: Some(tag.to_string()),
+                            file: None,
                         });
                     }
                 }
@@ -414,6 +433,7 @@ pub fn validate_node(
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),
                     node_tag: Some(tag.to_string()),
+                    file: None,
                 });
             }
         }
@@ -431,6 +451,7 @@ pub fn validate_node(
                                 scene_index,
                                 node_id: node_id.map(|s| s.to_string()),
                                 node_tag: Some(tag.to_string()),
+                                file: None,
                             });
                         }
                     }
@@ -449,6 +470,7 @@ pub fn validate_node(
                         scene_index,
                         node_id: node_id.map(|s| s.to_string()),
                         node_tag: Some(tag.to_string()),
+                        file: None,
                     });
                 }
             }
@@ -467,6 +489,7 @@ pub fn validate_node(
                                 scene_index,
                                 node_id: node_id.map(|s| s.to_string()),
                                 node_tag: Some(tag.to_string()),
+                                file: None,
                             });
                         }
                     }
@@ -484,6 +507,7 @@ pub fn validate_node(
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),
                     node_tag: Some(tag.to_string()),
+                    file: None,
                 });
             }
             if children.map(|c| !c.is_empty()).unwrap_or(false) {
@@ -496,6 +520,7 @@ pub fn validate_node(
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),
                     node_tag: Some(tag.to_string()),
+                    file: None,
                 });
             }
             if let Some(attrs_obj) = attrs {
@@ -512,6 +537,7 @@ pub fn validate_node(
                                     scene_index,
                                     node_id: node_id.map(|s| s.to_string()),
                                     node_tag: Some(tag.to_string()),
+                                    file: None,
                                 });
                                 break;
                             }
@@ -530,6 +556,7 @@ pub fn validate_node(
                             scene_index,
                             node_id: node_id.map(|s| s.to_string()),
                             node_tag: Some(tag.to_string()),
+                            file: None,
                         });
                     }
                 }
@@ -546,6 +573,7 @@ pub fn validate_node(
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),
                     node_tag: Some(tag.to_string()),
+                    file: None,
                 });
             }
             if children.map(|c| !c.is_empty()).unwrap_or(false) {
@@ -558,6 +586,7 @@ pub fn validate_node(
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),
                     node_tag: Some(tag.to_string()),
+                    file: None,
                 });
             }
             let has_src = attrs.and_then(|a| a.get("src")).and_then(|v| v.as_str()).map(|s| !s.trim().is_empty()).unwrap_or(false);
@@ -574,6 +603,7 @@ pub fn validate_node(
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),
                     node_tag: Some(tag.to_string()),
+                    file: None,
                 });
             }
             if let Some(cmd_arr) = attrs.and_then(|a| a.get("commands")).and_then(|v| v.as_array()) {
@@ -589,6 +619,7 @@ pub fn validate_node(
                             scene_index,
                             node_id: node_id.map(|s| s.to_string()),
                             node_tag: Some(tag.to_string()),
+                            file: None,
                         });
                     }
                 }
@@ -609,6 +640,7 @@ pub fn validate_node(
                 scene_index,
                 node_id: node_id.map(|s| s.to_string()),
                 node_tag: Some(tag.to_string()),
+                file: None,
             });
         }
     }
