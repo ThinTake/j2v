@@ -153,6 +153,57 @@ typedef _J2vSessionImportAssetC = Pointer<Utf8> Function(
 typedef _J2vSessionImportAssetDart = Pointer<Utf8> Function(
     Pointer<Void>, Pointer<Utf8>, Pointer<Utf8>);
 
+typedef _J2vCancelHandleNewC = Pointer<Void> Function();
+typedef _J2vCancelHandleNewDart = Pointer<Void> Function();
+
+typedef _J2vCancelHandleCancelC = Void Function(Pointer<Void>);
+typedef _J2vCancelHandleCancelDart = void Function(Pointer<Void>);
+
+typedef _J2vCancelHandleFreeC = Void Function(Pointer<Void>);
+typedef _J2vCancelHandleFreeDart = void Function(Pointer<Void>);
+
+typedef _J2vSessionExportJsonC = Pointer<Utf8> Function(
+    Pointer<Void>, Pointer<Utf8>);
+typedef _J2vSessionExportJsonDart = Pointer<Utf8> Function(
+    Pointer<Void>, Pointer<Utf8>);
+
+typedef _J2vSessionBundleProjectC = Pointer<Utf8> Function(
+    Pointer<Void>, Pointer<Utf8>);
+typedef _J2vSessionBundleProjectDart = Pointer<Utf8> Function(
+    Pointer<Void>, Pointer<Utf8>);
+
+typedef _J2vSessionSplitProjectC = Int32 Function(
+    Pointer<Void>, Pointer<Utf8>, Pointer<Utf8>);
+typedef _J2vSessionSplitProjectDart = int Function(
+    Pointer<Void>, Pointer<Utf8>, Pointer<Utf8>);
+
+typedef _J2vSessionValidateJsonC = Pointer<Utf8> Function(Pointer<Utf8>);
+typedef _J2vSessionValidateJsonDart = Pointer<Utf8> Function(Pointer<Utf8>);
+
+typedef _J2vSessionApplyRawJsonC = Bool Function(
+    Pointer<Void>, Pointer<Utf8>, Pointer<Utf8>);
+typedef _J2vSessionApplyRawJsonDart = bool Function(
+    Pointer<Void>, Pointer<Utf8>, Pointer<Utf8>);
+
+typedef _J2vSessionGetRawJsonC = Pointer<Utf8> Function(Pointer<Void>);
+typedef _J2vSessionGetRawJsonDart = Pointer<Utf8> Function(Pointer<Void>);
+
+typedef _J2vRenderProgressCallbackC = Void Function(
+    Uint64, Uint64, Double, Double, Double, Pointer<Utf8>, Pointer<Void>);
+
+typedef _J2vSessionRenderVideoC = Pointer<Utf8> Function(
+    Pointer<Void>,
+    Pointer<Utf8>,
+    Pointer<NativeFunction<_J2vRenderProgressCallbackC>>,
+    Pointer<Void>,
+    Pointer<Void>);
+typedef _J2vSessionRenderVideoDart = Pointer<Utf8> Function(
+    Pointer<Void>,
+    Pointer<Utf8>,
+    Pointer<NativeFunction<_J2vRenderProgressCallbackC>>,
+    Pointer<Void>,
+    Pointer<Void>);
+
 class _OpenProjectParams {
   final String dylibPath;
   final String projectPath;
@@ -701,6 +752,171 @@ class ProjectTemplateInfo {
   }
 }
 
+class RenderJobConfig {
+  final String outputPath;
+  final int? fps;
+  final int? width;
+  final int? height;
+  final String? preset;
+  final String? encoder;
+  final String? encoderPreset;
+  final int? crf;
+  final String? bitrate;
+  final bool alpha;
+  final bool noAudio;
+  final int? threads;
+
+  const RenderJobConfig({
+    required this.outputPath,
+    this.fps,
+    this.width,
+    this.height,
+    this.preset,
+    this.encoder,
+    this.encoderPreset,
+    this.crf,
+    this.bitrate,
+    this.alpha = false,
+    this.noAudio = false,
+    this.threads,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'outputPath': outputPath,
+        if (fps != null) 'fps': fps,
+        if (width != null) 'width': width,
+        if (height != null) 'height': height,
+        if (preset != null) 'preset': preset,
+        if (encoder != null) 'encoder': encoder,
+        if (encoderPreset != null) 'encoderPreset': encoderPreset,
+        if (crf != null) 'crf': crf,
+        if (bitrate != null) 'bitrate': bitrate,
+        'alpha': alpha,
+        'noAudio': noAudio,
+        if (threads != null) 'threads': threads,
+      };
+}
+
+class RenderProgressEvent {
+  final int currentFrame;
+  final int totalFrames;
+  final double percent;
+  final double fps;
+  final double etaSeconds;
+  final String activeScene;
+
+  const RenderProgressEvent({
+    required this.currentFrame,
+    required this.totalFrames,
+    required this.percent,
+    required this.fps,
+    required this.etaSeconds,
+    required this.activeScene,
+  });
+
+  factory RenderProgressEvent.fromJson(Map<String, dynamic> json) =>
+      RenderProgressEvent(
+        currentFrame:
+            (json['currentFrame'] ?? json['frame']) as int? ?? 0,
+        totalFrames: json['totalFrames'] as int? ?? 0,
+        percent: ((json['percent'] ?? json['progress']) as num?)?.toDouble() ??
+            0.0,
+        fps: (json['fps'] as num?)?.toDouble() ?? 0.0,
+        etaSeconds: (json['etaSeconds'] as num?)?.toDouble() ?? 0.0,
+        activeScene: (json['activeScene'] ?? json['stage']) as String? ?? '',
+      );
+
+  String get progressPercent => '${(percent * 100).toStringAsFixed(1)}%';
+
+  String get formattedEta {
+    if (etaSeconds <= 0 || etaSeconds.isInfinite || etaSeconds.isNaN) {
+      return '00:00';
+    }
+    final totalSec = etaSeconds.round();
+    final mins = totalSec ~/ 60;
+    final secs = totalSec % 60;
+    return '${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
+  }
+}
+
+class ValidationIssue {
+  final String path;
+  final String message;
+  final String severity; // 'error' or 'warning'
+  final String? suggestion;
+  final int? line;
+  final int? column;
+
+  const ValidationIssue({
+    required this.path,
+    required this.message,
+    required this.severity,
+    this.suggestion,
+    this.line,
+    this.column,
+  });
+
+  factory ValidationIssue.fromJson(Map<String, dynamic> json) =>
+      ValidationIssue(
+        path: json['path'] as String? ?? '',
+        message: json['message'] as String? ?? '',
+        severity: json['severity'] as String? ?? 'error',
+        suggestion: json['suggestion'] as String?,
+        line: (json['line'] as num?)?.toInt(),
+        column: (json['column'] as num?)?.toInt(),
+      );
+}
+
+class ValidationReport {
+  final bool success;
+  final List<ValidationIssue> errors;
+  final List<ValidationIssue> warnings;
+
+  const ValidationReport({
+    required this.success,
+    this.errors = const [],
+    this.warnings = const [],
+  });
+
+  factory ValidationReport.fromJson(Map<String, dynamic> json) {
+    final errList = (json['errors'] as List<dynamic>? ?? [])
+        .map((e) => ValidationIssue.fromJson(e as Map<String, dynamic>))
+        .toList();
+    final warnList = (json['warnings'] as List<dynamic>? ?? [])
+        .map((e) => ValidationIssue.fromJson(e as Map<String, dynamic>))
+        .toList();
+
+    return ValidationReport(
+      success: json['success'] as bool? ?? errList.isEmpty,
+      errors: errList,
+      warnings: warnList,
+    );
+  }
+}
+
+class J2vCancelHandle {
+  Pointer<Void>? _handle;
+
+  J2vCancelHandle() {
+    _handle = J2vSession._cancelHandleNewFn();
+  }
+
+  Pointer<Void>? get handle => _handle;
+
+  void cancel() {
+    if (_handle != null) {
+      J2vSession._cancelHandleCancelFn(_handle!);
+    }
+  }
+
+  void dispose() {
+    if (_handle != null) {
+      J2vSession._cancelHandleFreeFn(_handle!);
+      _handle = null;
+    }
+  }
+}
+
 class J2vSession {
   static DynamicLibrary? _dylib;
   static String? _resolvedDylibPath;
@@ -900,6 +1116,42 @@ class J2vSession {
   static _J2vSessionImportAssetDart get _importAssetFn =>
       dylib.lookupFunction<_J2vSessionImportAssetC, _J2vSessionImportAssetDart>(
           'j2v_session_import_asset');
+
+  static _J2vCancelHandleNewDart get _cancelHandleNewFn =>
+      dylib.lookupFunction<_J2vCancelHandleNewC, _J2vCancelHandleNewDart>(
+          'j2v_cancel_handle_new');
+
+  static _J2vCancelHandleCancelDart get _cancelHandleCancelFn =>
+      dylib.lookupFunction<_J2vCancelHandleCancelC, _J2vCancelHandleCancelDart>(
+          'j2v_cancel_handle_cancel');
+
+  static _J2vCancelHandleFreeDart get _cancelHandleFreeFn =>
+      dylib.lookupFunction<_J2vCancelHandleFreeC, _J2vCancelHandleFreeDart>(
+          'j2v_cancel_handle_free');
+
+  static _J2vSessionExportJsonDart get _exportJsonFn =>
+      dylib.lookupFunction<_J2vSessionExportJsonC, _J2vSessionExportJsonDart>(
+          'j2v_session_export_json');
+
+  static _J2vSessionBundleProjectDart get _bundleProjectFn =>
+      dylib.lookupFunction<_J2vSessionBundleProjectC,
+          _J2vSessionBundleProjectDart>('j2v_session_bundle_project');
+
+  static _J2vSessionSplitProjectDart get _splitProjectFn =>
+      dylib.lookupFunction<_J2vSessionSplitProjectC,
+          _J2vSessionSplitProjectDart>('j2v_session_split_project');
+
+  static _J2vSessionValidateJsonDart get _validateJsonFn =>
+      dylib.lookupFunction<_J2vSessionValidateJsonC,
+          _J2vSessionValidateJsonDart>('j2v_session_validate_json');
+
+  static _J2vSessionApplyRawJsonDart get _applyRawJsonFn =>
+      dylib.lookupFunction<_J2vSessionApplyRawJsonC,
+          _J2vSessionApplyRawJsonDart>('j2v_session_apply_raw_json');
+
+  static _J2vSessionGetRawJsonDart get _getRawJsonFn =>
+      dylib.lookupFunction<_J2vSessionGetRawJsonC, _J2vSessionGetRawJsonDart>(
+          'j2v_session_get_raw_json');
 
   final Pointer<Void> _handle;
   final ProjectMetadata metadata;
@@ -1291,6 +1543,199 @@ class J2vSession {
     } finally {
       calloc.free(srcPtr);
       if (subPtr != nullptr) calloc.free(subPtr);
+    }
+  }
+
+  String exportProjectJson([String? outputPath]) {
+    final outPathPtr = outputPath != null ? outputPath.toNativeUtf8() : nullptr;
+    try {
+      final ptr = _exportJsonFn(_handle, outPathPtr);
+      if (ptr == nullptr) {
+        final err = getLastError() ?? 'Unknown error';
+        throw StateError('Failed to export project JSON: $err');
+      }
+      try {
+        return ptr.toDartString();
+      } finally {
+        _freeStringFn(ptr);
+      }
+    } finally {
+      if (outPathPtr != nullptr) calloc.free(outPathPtr);
+    }
+  }
+
+  String bundleProject(String outputPath) {
+    final outPathPtr = outputPath.toNativeUtf8();
+    try {
+      final ptr = _bundleProjectFn(_handle, outPathPtr);
+      if (ptr == nullptr) {
+        final err = getLastError() ?? 'Unknown error';
+        throw StateError('Failed to bundle project: $err');
+      }
+      try {
+        return ptr.toDartString();
+      } finally {
+        _freeStringFn(ptr);
+      }
+    } finally {
+      calloc.free(outPathPtr);
+    }
+  }
+
+  int splitProject(String scenesFolder, String outputProjectPath) {
+    final folderPtr = scenesFolder.toNativeUtf8();
+    final outPathPtr = outputProjectPath.toNativeUtf8();
+    try {
+      final count = _splitProjectFn(_handle, folderPtr, outPathPtr);
+      if (count < 0) {
+        final err = getLastError() ?? 'Unknown error';
+        throw StateError('Failed to split project: $err');
+      }
+      return count;
+    } finally {
+      calloc.free(folderPtr);
+      calloc.free(outPathPtr);
+    }
+  }
+
+  static ValidationReport validateJson(String rawJson) {
+    try {
+      final jsonPtr = rawJson.toNativeUtf8();
+      try {
+        final ptr = _validateJsonFn(jsonPtr);
+        if (ptr == nullptr) {
+          return const ValidationReport(success: false);
+        }
+        try {
+          final jsonStr = ptr.toDartString();
+          return ValidationReport.fromJson(
+              jsonDecode(jsonStr) as Map<String, dynamic>);
+        } finally {
+          _freeStringFn(ptr);
+        }
+      } finally {
+        calloc.free(jsonPtr);
+      }
+    } catch (_) {
+      // Fallback for tests or environments without native C dylib loaded
+      try {
+        jsonDecode(rawJson);
+        return const ValidationReport(success: true);
+      } catch (e) {
+        return ValidationReport(
+          success: false,
+          errors: [
+            ValidationIssue(
+              path: '',
+              message: 'Invalid JSON: $e',
+              severity: 'error',
+            ),
+          ],
+        );
+      }
+    }
+  }
+
+  void applyRawJson(String rawJson, {String description = 'Edit JSON'}) {
+    final jsonPtr = rawJson.toNativeUtf8();
+    final descPtr = description.toNativeUtf8();
+    try {
+      final success = _applyRawJsonFn(_handle, jsonPtr, descPtr);
+      if (!success) {
+        final err = getLastError() ?? 'Unknown error';
+        throw StateError('Failed to apply raw JSON: $err');
+      }
+    } finally {
+      calloc.free(jsonPtr);
+      calloc.free(descPtr);
+    }
+  }
+
+  String getRawJson() {
+    final ptr = _getRawJsonFn(_handle);
+    if (ptr == nullptr) {
+      final err = getLastError() ?? 'Unknown error';
+      throw StateError('Failed to get raw JSON: $err');
+    }
+    try {
+      return ptr.toDartString();
+    } finally {
+      _freeStringFn(ptr);
+    }
+  }
+
+  Future<String> renderVideo(
+    RenderJobConfig config, {
+    void Function(RenderProgressEvent)? onProgress,
+    J2vCancelHandle? cancelHandle,
+  }) async {
+    final dylibPath = resolvedDylibPath;
+    final handleAddr = _handle.address;
+    final configJson = jsonEncode(config.toJson());
+    final cancelAddr = cancelHandle?.handle?.address ?? 0;
+
+    NativeCallable<_J2vRenderProgressCallbackC>? nativeCallable;
+    int callbackAddr = 0;
+    if (onProgress != null) {
+      nativeCallable = NativeCallable<_J2vRenderProgressCallbackC>.listener(
+        (int currentFrame, int totalFrames, double percent, double fps,
+            double etaSeconds, Pointer<Utf8> activeScene, Pointer<Void> _) {
+          final scene =
+              activeScene != nullptr ? activeScene.toDartString() : 'Scene';
+          onProgress(RenderProgressEvent(
+            currentFrame: currentFrame,
+            totalFrames: totalFrames,
+            percent: percent,
+            fps: fps,
+            etaSeconds: etaSeconds,
+            activeScene: scene,
+          ));
+        },
+      );
+      callbackAddr = nativeCallable.nativeFunction.address;
+    }
+
+    try {
+      return await Isolate.run(() {
+        final dylib = DynamicLibrary.open(dylibPath);
+        final renderFn = dylib.lookupFunction<_J2vSessionRenderVideoC,
+            _J2vSessionRenderVideoDart>('j2v_session_render_video');
+        final freeFn = dylib.lookupFunction<_J2vSessionFreeStringC,
+            _J2vSessionFreeStringDart>('j2v_session_free_string');
+        final getErrFn = dylib.lookupFunction<Pointer<Utf8> Function(),
+            Pointer<Utf8> Function()>('j2v_session_get_last_error');
+
+        final handle = Pointer<Void>.fromAddress(handleAddr);
+        final cancelPtr = cancelAddr != 0
+            ? Pointer<Void>.fromAddress(cancelAddr)
+            : Pointer<Void>.fromAddress(0);
+        final cbPtr = callbackAddr != 0
+            ? Pointer<NativeFunction<_J2vRenderProgressCallbackC>>.fromAddress(
+                callbackAddr)
+            : Pointer<NativeFunction<_J2vRenderProgressCallbackC>>.fromAddress(
+                0);
+
+        final configPtr = configJson.toNativeUtf8();
+        try {
+          final resPtr =
+              renderFn(handle, configPtr, cbPtr, nullptr, cancelPtr);
+          if (resPtr == nullptr) {
+            final errPtr = getErrFn();
+            final err = errPtr != nullptr
+                ? errPtr.toDartString()
+                : 'Video render failed';
+            if (errPtr != nullptr) freeFn(errPtr);
+            throw StateError(err);
+          }
+          final res = resPtr.toDartString();
+          freeFn(resPtr);
+          return res;
+        } finally {
+          calloc.free(configPtr);
+        }
+      });
+    } finally {
+      nativeCallable?.close();
     }
   }
 }

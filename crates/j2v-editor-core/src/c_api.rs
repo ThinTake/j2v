@@ -656,3 +656,256 @@ pub unsafe extern "C" fn j2v_session_import_asset(
         }
     }
 }
+
+// --- PHASE 6 C-FFI: BUNDLE, SPLIT, CODE SYNC & VIDEO RENDERING ---
+
+pub struct J2vCancelHandle {
+    pub flag: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_cancel_handle_new() -> *mut J2vCancelHandle {
+    Box::into_raw(Box::new(J2vCancelHandle {
+        flag: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+    }))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_cancel_handle_cancel(handle_ptr: *mut J2vCancelHandle) {
+    if !handle_ptr.is_null() {
+        (*handle_ptr)
+            .flag
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_cancel_handle_free(handle_ptr: *mut J2vCancelHandle) {
+    if !handle_ptr.is_null() {
+        drop(Box::from_raw(handle_ptr));
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_export_json(
+    session_ptr: *mut EditorSession,
+    out_path_ptr: *const c_char,
+) -> *mut c_char {
+    if session_ptr.is_null() {
+        return ptr::null_mut();
+    }
+    let session = &*session_ptr;
+    let out_path = if !out_path_ptr.is_null() {
+        CStr::from_ptr(out_path_ptr).to_str().ok().map(Path::new)
+    } else {
+        None
+    };
+
+    match session.export_project_json(out_path) {
+        Ok(json) => match CString::new(json) {
+            Ok(c_str) => c_str.into_raw(),
+            Err(_) => ptr::null_mut(),
+        },
+        Err(err) => {
+            eprintln!("[j2v-editor-core] Export JSON failed: {}", err);
+            set_last_error(err);
+            ptr::null_mut()
+        }
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_bundle_project(
+    session_ptr: *mut EditorSession,
+    out_path_ptr: *const c_char,
+) -> *mut c_char {
+    if session_ptr.is_null() || out_path_ptr.is_null() {
+        return ptr::null_mut();
+    }
+    let out_path_str = match CStr::from_ptr(out_path_ptr).to_str() {
+        Ok(s) => s,
+        Err(_) => return ptr::null_mut(),
+    };
+
+    let session = &*session_ptr;
+    match session.bundle_project(Path::new(out_path_str)) {
+        Ok(msg) => match CString::new(msg) {
+            Ok(c_str) => c_str.into_raw(),
+            Err(_) => ptr::null_mut(),
+        },
+        Err(err) => {
+            eprintln!("[j2v-editor-core] Bundle failed: {}", err);
+            set_last_error(err);
+            ptr::null_mut()
+        }
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_split_project(
+    session_ptr: *mut EditorSession,
+    scenes_folder_ptr: *const c_char,
+    out_project_path_ptr: *const c_char,
+) -> i32 {
+    if session_ptr.is_null() || scenes_folder_ptr.is_null() || out_project_path_ptr.is_null() {
+        return -1;
+    }
+    let scenes_folder = match CStr::from_ptr(scenes_folder_ptr).to_str() {
+        Ok(s) => s,
+        Err(_) => return -1,
+    };
+    let out_project_path = match CStr::from_ptr(out_project_path_ptr).to_str() {
+        Ok(s) => s,
+        Err(_) => return -1,
+    };
+
+    let session = &mut *session_ptr;
+    match session.split_project(scenes_folder, Path::new(out_project_path)) {
+        Ok(count) => count as i32,
+        Err(err) => {
+            eprintln!("[j2v-editor-core] Split project failed: {}", err);
+            set_last_error(err);
+            -1
+        }
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_validate_json(raw_json_ptr: *const c_char) -> *mut c_char {
+    if raw_json_ptr.is_null() {
+        return ptr::null_mut();
+    }
+    let raw_json = match CStr::from_ptr(raw_json_ptr).to_str() {
+        Ok(s) => s,
+        Err(_) => return ptr::null_mut(),
+    };
+
+    let report = EditorSession::validate_json(raw_json);
+    match CString::new(report) {
+        Ok(c_str) => c_str.into_raw(),
+        Err(_) => ptr::null_mut(),
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_apply_raw_json(
+    session_ptr: *mut EditorSession,
+    raw_json_ptr: *const c_char,
+    desc_ptr: *const c_char,
+) -> bool {
+    if session_ptr.is_null() || raw_json_ptr.is_null() {
+        return false;
+    }
+    let raw_json = match CStr::from_ptr(raw_json_ptr).to_str() {
+        Ok(s) => s,
+        Err(_) => return false,
+    };
+    let desc = if !desc_ptr.is_null() {
+        CStr::from_ptr(desc_ptr).to_str().unwrap_or("Edit JSON")
+    } else {
+        "Edit JSON"
+    };
+
+    let session = &mut *session_ptr;
+    match session.apply_raw_json(raw_json, desc) {
+        Ok(()) => true,
+        Err(err) => {
+            eprintln!("[j2v-editor-core] Apply raw JSON failed: {}", err);
+            set_last_error(err);
+            false
+        }
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_get_raw_json(session_ptr: *mut EditorSession) -> *mut c_char {
+    if session_ptr.is_null() {
+        return ptr::null_mut();
+    }
+    let session = &*session_ptr;
+    match session.get_raw_json() {
+        Ok(json) => match CString::new(json) {
+            Ok(c_str) => c_str.into_raw(),
+            Err(_) => ptr::null_mut(),
+        },
+        Err(err) => {
+            set_last_error(err);
+            ptr::null_mut()
+        }
+    }
+}
+
+pub type J2vRenderProgressCallback = unsafe extern "C" fn(
+    current_frame: u64,
+    total_frames: u64,
+    percent: f64,
+    fps: f64,
+    eta_seconds: f64,
+    active_scene: *const c_char,
+    user_data: *mut std::ffi::c_void,
+);
+
+#[no_mangle]
+pub unsafe extern "C" fn j2v_session_render_video(
+    session_ptr: *mut EditorSession,
+    config_json_ptr: *const c_char,
+    progress_cb: Option<J2vRenderProgressCallback>,
+    user_data: *mut std::ffi::c_void,
+    cancel_handle_ptr: *mut J2vCancelHandle,
+) -> *mut c_char {
+    if session_ptr.is_null() || config_json_ptr.is_null() {
+        return ptr::null_mut();
+    }
+    let config_str = match CStr::from_ptr(config_json_ptr).to_str() {
+        Ok(s) => s,
+        Err(_) => return ptr::null_mut(),
+    };
+
+    let config: crate::session::RenderJobConfig = match serde_json::from_str(config_str) {
+        Ok(c) => c,
+        Err(e) => {
+            let msg = format!("Invalid render config JSON: {}", e);
+            set_last_error(msg);
+            return ptr::null_mut();
+        }
+    };
+
+    let cancel_flag = if !cancel_handle_ptr.is_null() {
+        (*cancel_handle_ptr).flag.clone()
+    } else {
+        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false))
+    };
+
+    let session = &*session_ptr;
+
+    let user_data_addr = user_data as usize;
+
+    let on_progress = move |p: crate::session::RenderProgressEvent| {
+        if let Some(cb) = progress_cb {
+            let scene_cstr = CString::new(p.active_scene).unwrap_or_default();
+            unsafe {
+                cb(
+                    p.current_frame,
+                    p.total_frames,
+                    p.percent,
+                    p.fps,
+                    p.eta_seconds,
+                    scene_cstr.as_ptr(),
+                    user_data_addr as *mut std::ffi::c_void,
+                );
+            }
+        }
+    };
+
+    match session.render_video(config, on_progress, cancel_flag) {
+        Ok(msg) => match CString::new(msg) {
+            Ok(c_str) => c_str.into_raw(),
+            Err(_) => ptr::null_mut(),
+        },
+        Err(err) => {
+            eprintln!("[j2v-editor-core] Video render failed: {}", err);
+            set_last_error(err);
+            ptr::null_mut()
+        }
+    }
+}

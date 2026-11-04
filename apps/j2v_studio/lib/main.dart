@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +10,9 @@ import 'package:flutter/services.dart';
 import 'src/assets/asset_palette_view.dart';
 import 'src/bridge/j2v_bridge.dart';
 import 'src/canvas/video_canvas.dart';
+import 'src/code/code_editor_view.dart';
+import 'src/export/project_bundle_dialog.dart';
+import 'src/export/render_dialog.dart';
 import 'src/inspector/inspector_view.dart';
 import 'src/outliner/outliner_view.dart';
 import 'src/services/services_config.dart';
@@ -19,6 +23,12 @@ import 'src/transport/playback_bar.dart';
 enum LeftSidebarMode {
   outliner,
   assets,
+}
+
+enum StudioWorkbenchMode {
+  visual,
+  split,
+  code,
 }
 
 void main() {
@@ -78,7 +88,9 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
   double _outlinerWidth = 260.0;
   double _inspectorWidth = 310.0;
   double _timelineHeight = 220.0;
+  double _codePaneWidth = 520.0;
   LeftSidebarMode _leftSidebarMode = LeftSidebarMode.outliner;
+  StudioWorkbenchMode _workbenchMode = StudioWorkbenchMode.visual;
 
   double _currentTime = 0.0;
   bool _isPlaying = false;
@@ -775,6 +787,71 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
     _handleSplitNode(selectedId, _currentTime);
   }
 
+  Future<void> _handleLiveCodeApplied(String code) async {
+    final session = _session;
+    if (session == null) return;
+    try {
+      session.applyRawJson(code, description: 'Live Code Edit');
+      final updatedTimeline = session.getTimelineData();
+      final updatedBounds = session.getNodeBounds(_currentTime);
+      setState(() {
+        _timelineData = updatedTimeline;
+        _currentVisibleBounds = updatedBounds;
+      });
+      await _seekAndRender(_currentTime, syncAudio: false);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to apply JSON: $e'),
+            backgroundColor: const Color(0xFFFF5252),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _exportCleanJson() async {
+    final session = _session;
+    if (session == null) return;
+    final defaultName = _currentProjectPath != null
+        ? File(_currentProjectPath!).uri.pathSegments.last
+        : 'project.json';
+    final parentDir = _currentProjectPath != null
+        ? File(_currentProjectPath!).parent.path
+        : null;
+
+    final selected = await FilePicker.platform.saveFile(
+      dialogTitle: 'Export Clean Project JSON',
+      fileName: defaultName,
+      initialDirectory: parentDir,
+      type: FileType.custom,
+      allowedExtensions: ['json'],
+    );
+    if (selected != null) {
+      try {
+        session.exportProjectJson(selected);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Exported project JSON to $selected'),
+              backgroundColor: const Color(0xFF00E676),
+            ),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Export failed: $e'),
+              backgroundColor: const Color(0xFFFF5252),
+            ),
+          );
+        }
+      }
+    }
+  }
+
   void _handleKeyEvent(KeyEvent event) {
     if (event is! KeyDownEvent) return;
 
@@ -882,151 +959,47 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
                 // Top Navigation & Controls Bar
                 _buildTopBar(meta),
 
-                // Main Workbench Docking Area (Outliner + Center Canvas/Timeline + Inspector)
+                // Main Workbench Docking Area (Outliner + Center Canvas/Timeline + Inspector / Code Editor)
                 Expanded(
-                  child: Row(
-                    children: [
-                      // Left Drawer: Scene & Layer Outliner / Assets & Palette
-                      if (_showOutliner) ...[
-                        SizedBox(
-                          width: _outlinerWidth,
-                          child: Container(
-                            color: const Color(0xFF161920),
-                            child: Column(
-                              children: [
-                                // Left Drawer Tab Switcher
-                                Container(
-                                  height: 32,
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFF12151B),
-                                    border: Border(
-                                      bottom: BorderSide(
-                                          color: Color(0xFF2A2E39), width: 1),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: _buildSidebarTabButton(
-                                          mode: LeftSidebarMode.outliner,
-                                          label: 'Outliner',
-                                          icon: Icons.account_tree_outlined,
-                                        ),
-                                      ),
-                                      Expanded(
-                                        child: _buildSidebarTabButton(
-                                          mode: LeftSidebarMode.assets,
-                                          label: 'Assets',
-                                          icon: Icons.auto_awesome_mosaic_rounded,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                // Active View
-                                Expanded(
-                                  child: _leftSidebarMode == LeftSidebarMode.outliner
-                                      ? OutlinerView(
-                                          timelineData: _timelineData,
-                                          currentTime: _currentTime,
-                                          selectedNodeId: _selectedNodeId,
-                                          onSelectNode: (nodeId) =>
-                                              _selectNode(nodeId),
-                                          onSeekTo: (time) =>
-                                              _seekAndRender(time, syncAudio: true),
-                                        )
-                                      : AssetPaletteView(
-                                          session: _session,
-                                          onInsertItem: _handleInsertPaletteItem,
-                                          onRefresh: () => setState(() {}),
-                                        ),
-                                ),
-                              ],
+                  child: Builder(
+                    builder: (context) {
+                      if (_session == null ||
+                          _workbenchMode == StudioWorkbenchMode.visual) {
+                        return _buildVisualWorkbench(meta, frame);
+                      }
+                      if (_workbenchMode == StudioWorkbenchMode.code) {
+                        return CodeEditorView(
+                          session: _session,
+                          onApplyCode: (code) => _handleLiveCodeApplied(code),
+                          onRefresh: () => setState(() {}),
+                        );
+                      }
+                      // Split Mode: Visual on Left, Code Editor on Right
+                      return Row(
+                        children: [
+                          Expanded(
+                            child: _buildVisualWorkbench(meta, frame),
+                          ),
+                          _buildVerticalSplitter(
+                            onDelta: (dx) {
+                              setState(() {
+                                _codePaneWidth =
+                                    (_codePaneWidth - dx).clamp(320.0, 900.0);
+                              });
+                            },
+                          ),
+                          SizedBox(
+                            width: _codePaneWidth,
+                            child: CodeEditorView(
+                              session: _session,
+                              onApplyCode: (code) =>
+                                  _handleLiveCodeApplied(code),
+                              onRefresh: () => setState(() {}),
                             ),
                           ),
-                        ),
-                        _buildVerticalSplitter(
-                          onDelta: (dx) {
-                            setState(() {
-                              _outlinerWidth = (_outlinerWidth + dx).clamp(180.0, 480.0);
-                            });
-                          },
-                        ),
-                      ],
-
-                      // Center Work Area: Video Viewport Canvas + Bottom Multi-Track Timeline
-                      Expanded(
-                        child: Column(
-                          children: [
-                            // Interactive Video Canvas
-                            Expanded(
-                              child: VideoCanvas(
-                                image: _currentFrameImage,
-                                projectWidth: meta?.width ?? 1920,
-                                projectHeight: meta?.height ?? 1080,
-                                onOpenProject: () => _openProjectFile(),
-                                transformationController: _transformController,
-                                showCheckerboard: _showCheckerboard,
-                                selectedBounds: _selectedBounds,
-                                hoveredBounds: _hoveredBounds,
-                                allVisibleBounds: _currentVisibleBounds,
-                                onTapProjectPoint: _onCanvasTap,
-                                onHoverProjectPoint: _onCanvasHover,
-                                onTransformCommitted: _applyPatch,
-                                onItemDropped: _handleInsertPaletteItem,
-                                onExternalFilesDropped: _handleExternalFilesDropped,
-                              ),
-                            ),
-
-                            // Bottom Drawer: Multi-Track Timeline
-                            if (_showTimeline && meta != null) ...[
-                              _buildHorizontalSplitter(
-                                onDelta: (dy) {
-                                  setState(() {
-                                    _timelineHeight = (_timelineHeight - dy).clamp(120.0, 500.0);
-                                  });
-                                },
-                              ),
-                              SizedBox(
-                                height: _timelineHeight,
-                                child: TimelineView(
-                                  timelineData: _timelineData,
-                                  currentTime: _currentTime,
-                                  selectedNodeId: _selectedNodeId,
-                                  onSeek: (time) => _seekAndRender(time, syncAudio: true),
-                                  onScrub: (time) => _onTimelineScrub(time),
-                                  onSelectNode: (nodeId) => _selectNode(nodeId),
-                                  onApplyPatch: _applyPatch,
-                                  onSplitNode: (nodeIdOrPointer, splitTime) =>
-                                      _handleSplitNode(nodeIdOrPointer, splitTime),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-
-                      // Right Drawer: Properties & Style Inspector
-                      if (_showInspector) ...[
-                        _buildVerticalSplitter(
-                          onDelta: (dx) {
-                            setState(() {
-                              _inspectorWidth = (_inspectorWidth - dx).clamp(220.0, 520.0);
-                            });
-                          },
-                        ),
-                        SizedBox(
-                          width: _inspectorWidth,
-                          child: InspectorView(
-                            selectedNodeDetails: _selectedNodeDetails,
-                            projectMetadata: meta,
-                            currentFrameInfo: frame,
-                            onDeselect: () => _selectNode(null),
-                            onApplyPatch: _applyPatch,
-                          ),
-                        ),
-                      ],
-                    ],
+                        ],
+                      );
+                    },
                   ),
                 ),
 
@@ -1086,6 +1059,155 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildVisualWorkbench(ProjectMetadata? meta, FrameInfo? frame) {
+    return Row(
+      children: [
+        // Left Drawer: Scene & Layer Outliner / Assets & Palette
+        if (_showOutliner) ...[
+          SizedBox(
+            width: _outlinerWidth,
+            child: Container(
+              color: const Color(0xFF161920),
+              child: Column(
+                children: [
+                  // Left Drawer Tab Switcher
+                  Container(
+                    height: 32,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF12151B),
+                      border: Border(
+                        bottom: BorderSide(
+                            color: Color(0xFF2A2E39), width: 1),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _buildSidebarTabButton(
+                            mode: LeftSidebarMode.outliner,
+                            label: 'Outliner',
+                            icon: Icons.account_tree_outlined,
+                          ),
+                        ),
+                        Expanded(
+                          child: _buildSidebarTabButton(
+                            mode: LeftSidebarMode.assets,
+                            label: 'Assets',
+                            icon: Icons.auto_awesome_mosaic_rounded,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Active View
+                  Expanded(
+                    child: _leftSidebarMode == LeftSidebarMode.outliner
+                        ? OutlinerView(
+                            timelineData: _timelineData,
+                            currentTime: _currentTime,
+                            selectedNodeId: _selectedNodeId,
+                            onSelectNode: (nodeId) => _selectNode(nodeId),
+                            onSeekTo: (time) =>
+                                _seekAndRender(time, syncAudio: true),
+                          )
+                        : AssetPaletteView(
+                            session: _session,
+                            onInsertItem: _handleInsertPaletteItem,
+                            onRefresh: () => setState(() {}),
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          _buildVerticalSplitter(
+            onDelta: (dx) {
+              setState(() {
+                _outlinerWidth =
+                    (_outlinerWidth + dx).clamp(180.0, 480.0);
+              });
+            },
+          ),
+        ],
+
+        // Center Work Area: Video Viewport Canvas + Bottom Multi-Track Timeline
+        Expanded(
+          child: Column(
+            children: [
+              // Interactive Video Canvas
+              Expanded(
+                child: VideoCanvas(
+                  image: _currentFrameImage,
+                  projectWidth: meta?.width ?? 1920,
+                  projectHeight: meta?.height ?? 1080,
+                  onOpenProject: () => _openProjectFile(),
+                  transformationController: _transformController,
+                  showCheckerboard: _showCheckerboard,
+                  selectedBounds: _selectedBounds,
+                  hoveredBounds: _hoveredBounds,
+                  allVisibleBounds: _currentVisibleBounds,
+                  onTapProjectPoint: _onCanvasTap,
+                  onHoverProjectPoint: _onCanvasHover,
+                  onTransformCommitted: _applyPatch,
+                  onItemDropped: _handleInsertPaletteItem,
+                  onExternalFilesDropped: _handleExternalFilesDropped,
+                ),
+              ),
+
+              // Bottom Drawer: Multi-Track Timeline
+              if (_showTimeline && meta != null) ...[
+                _buildHorizontalSplitter(
+                  onDelta: (dy) {
+                    setState(() {
+                      _timelineHeight =
+                          (_timelineHeight - dy).clamp(120.0, 500.0);
+                    });
+                  },
+                ),
+                SizedBox(
+                  height: _timelineHeight,
+                  child: TimelineView(
+                    timelineData: _timelineData,
+                    currentTime: _currentTime,
+                    selectedNodeId: _selectedNodeId,
+                    onSeek: (time) => _seekAndRender(time, syncAudio: true),
+                    onScrub: (time) => _onTimelineScrub(time),
+                    onSelectNode: (nodeId) => _selectNode(nodeId),
+                    onApplyPatch: _applyPatch,
+                    onSplitNode: (nodeIdOrPointer, splitTime) =>
+                        _handleSplitNode(nodeIdOrPointer, splitTime),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+
+        // Right Drawer: Properties & Style Inspector
+        if (_showInspector) ...[
+          _buildVerticalSplitter(
+            onDelta: (dx) {
+              setState(() {
+                _inspectorWidth =
+                    (_inspectorWidth - dx).clamp(220.0, 520.0);
+              });
+            },
+          ),
+          SizedBox(
+            width: _inspectorWidth,
+            child: InspectorView(
+              selectedNodeDetails: _selectedNodeDetails,
+              projectMetadata: meta,
+              currentFrameInfo: frame,
+              onDeselect: () => _selectNode(null),
+              onApplyPatch: _applyPatch,
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -1205,6 +1327,69 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
               ),
             ),
 
+          // Project Packaging Menu Button (Export Clean JSON, Bundle, Split)
+          if (_session != null) ...[
+            const SizedBox(width: 4),
+            PopupMenuButton<String>(
+              tooltip: 'Project Actions & Packaging',
+              color: const Color(0xFF222731),
+              icon: const Icon(Icons.inventory_2_outlined,
+                  size: 16, color: Color(0xFFBAC0CD)),
+              onSelected: (val) {
+                if (val == 'export_json') {
+                  _exportCleanJson();
+                } else if (val == 'bundle') {
+                  ProjectBundleDialog.showBundle(
+                    context,
+                    session: _session!,
+                    projectPath: _currentProjectPath ?? '',
+                  );
+                } else if (val == 'split') {
+                  ProjectBundleDialog.showSplit(
+                    context,
+                    session: _session!,
+                    projectPath: _currentProjectPath ?? '',
+                  );
+                }
+              },
+              itemBuilder: (context) => [
+                const PopupMenuItem(
+                  value: 'export_json',
+                  child: Row(
+                    children: [
+                      Icon(Icons.file_download_outlined,
+                          size: 16, color: Color(0xFF00E5FF)),
+                      SizedBox(width: 8),
+                      Text('Export Clean JSON...'),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'bundle',
+                  child: Row(
+                    children: [
+                      Icon(Icons.archive_outlined,
+                          size: 16, color: Color(0xFF00E676)),
+                      SizedBox(width: 8),
+                      Text('Bundle Project (Self-contained)...'),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'split',
+                  child: Row(
+                    children: [
+                      Icon(Icons.call_split_rounded,
+                          size: 16, color: Color(0xFFFFB74D)),
+                      SizedBox(width: 8),
+                      Text('Split into Scenes (\$ref)...'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+
           const SizedBox(width: 8),
 
           // Undo / Redo Buttons
@@ -1275,6 +1460,42 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
               });
             },
           ),
+
+          const SizedBox(width: 8),
+
+          // Workbench Mode Switcher (Visual / Split / Code)
+          if (_session != null) ...[
+            Container(height: 20, width: 1, color: const Color(0xFF2E3442)),
+            const SizedBox(width: 8),
+            Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFF161A22),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: const Color(0xFF2A2E39)),
+              ),
+              padding: const EdgeInsets.all(2),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildWorkbenchButton(
+                    mode: StudioWorkbenchMode.visual,
+                    icon: Icons.dashboard_outlined,
+                    tooltip: 'Visual Workbench',
+                  ),
+                  _buildWorkbenchButton(
+                    mode: StudioWorkbenchMode.split,
+                    icon: Icons.vertical_split_rounded,
+                    tooltip: 'Split View (Visual + Code)',
+                  ),
+                  _buildWorkbenchButton(
+                    mode: StudioWorkbenchMode.code,
+                    icon: Icons.code_rounded,
+                    tooltip: 'Code Only (Live Dual-Mode)',
+                  ),
+                ],
+              ),
+            ),
+          ],
 
           const Spacer(),
 
@@ -1402,7 +1623,72 @@ class _EditorHomeScreenState extends State<EditorHomeScreen>
               const PopupMenuItem(value: 2.00, child: Text('200%')),
             ],
           ),
+
+          // Export Video Button
+          if (_session != null && meta != null) ...[
+            const SizedBox(width: 10),
+            ElevatedButton.icon(
+              onPressed: () => RenderDialog.show(
+                context,
+                session: _session!,
+                projectPath: _currentProjectPath ?? '',
+              ),
+              icon: const Icon(Icons.movie_creation_outlined,
+                  size: 15, color: Colors.white),
+              label: const Text(
+                'Export Video',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF2979FF),
+                foregroundColor: Colors.white,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                ),
+              ),
+            ),
+          ],
         ],
+      ),
+    );
+  }
+
+  Widget _buildWorkbenchButton({
+    required StudioWorkbenchMode mode,
+    required IconData icon,
+    required String tooltip,
+  }) {
+    final isSelected = _workbenchMode == mode;
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            _workbenchMode = mode;
+          });
+        },
+        borderRadius: BorderRadius.circular(4),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: isSelected ? const Color(0xFF222834) : Colors.transparent,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Icon(
+            icon,
+            size: 15,
+            color: isSelected
+                ? const Color(0xFF00E5FF)
+                : const Color(0xFF7E8B9F),
+          ),
+        ),
       ),
     );
   }

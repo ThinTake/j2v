@@ -28,3 +28,9 @@ docs-old/
 
 # Distribution packages
 dist/
+
+# Dynamic libraries
+*.dll
+*.so
+*.dylib
+

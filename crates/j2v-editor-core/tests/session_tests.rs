@@ -519,3 +519,99 @@ fn test_phase5_asset_manager_and_templates() {
     let _ = std::fs::remove_file(&dummy_source);
     let _ = std::fs::remove_dir_all(&temp_dir);
 }
+
+#[test]
+fn test_phase6_export_bundle_split_and_code_sync() {
+    let temp_dir = std::env::temp_dir().join("j2v_test_phase6_proj");
+    let _ = std::fs::remove_dir_all(&temp_dir);
+    std::fs::create_dir_all(&temp_dir).unwrap();
+
+    let project_path = temp_dir.join("project.json");
+    let initial_json = r#"{
+        "meta": { "width": 1920, "height": 1080, "fps": 30 },
+        "scenes": [
+            {
+                "id": "scene-intro",
+                "duration": "3s",
+                "nodes": [
+                    { "id": "heading", "tag": "text", "content": "Welcome to J2V" }
+                ]
+            },
+            {
+                "id": "scene-features",
+                "duration": "4s",
+                "nodes": [
+                    { "id": "feature-box", "tag": "div", "style": { "width": "400px" } }
+                ]
+            }
+        ]
+    }"#;
+    std::fs::write(&project_path, initial_json).unwrap();
+
+    let mut session = EditorSession::open(&project_path).expect("Failed to open test project");
+
+    // 1. Test export_project_json
+    let exported_str = session.export_project_json(None).expect("Export JSON failed");
+    assert!(exported_str.contains("Welcome to J2V"));
+    let export_file = temp_dir.join("exported_copy.json");
+    session.export_project_json(Some(&export_file)).expect("Export to file failed");
+    assert!(export_file.exists());
+
+    // 2. Test validate_json
+    let valid_report = EditorSession::validate_json(&exported_str);
+    assert!(valid_report.contains("\"success\": true"));
+
+    let syntax_err_report = EditorSession::validate_json(r#"{ "meta": { "width": 1920, invalid }"#);
+    assert!(syntax_err_report.contains("\"success\": false"));
+    assert!(syntax_err_report.contains("\"line\""));
+
+    // 3. Test apply_raw_json (Code editor dual-sync & undo)
+    let modified_json = r#"{
+        "meta": { "width": 1920, "height": 1080, "fps": 60 },
+        "scenes": [
+            {
+                "id": "scene-intro",
+                "duration": "5s",
+                "nodes": [
+                    { "id": "heading", "tag": "text", "content": "Updated Live Code Title" }
+                ]
+            }
+        ]
+    }"#;
+    session
+        .apply_raw_json(modified_json, "Live Code Edit: Update Title & 60 FPS")
+        .expect("Apply raw JSON should succeed");
+
+    assert_eq!(session.resolved.fps, 60);
+    assert!(session.can_undo());
+    assert_eq!(
+        session.get_undo_description().as_deref(),
+        Some("Live Code Edit: Update Title & 60 FPS")
+    );
+
+    // Test undoing the code edit
+    session.undo().expect("Undo should succeed");
+    assert_eq!(session.resolved.fps, 30);
+    assert_eq!(session.resolved.scenes.len(), 2);
+
+    // Redo the code edit
+    session.redo().expect("Redo should succeed");
+    assert_eq!(session.resolved.fps, 60);
+
+    // 4. Test bundle_project
+    let bundle_file = temp_dir.join("bundled_distribution.json");
+    let bundle_msg = session.bundle_project(&bundle_file).expect("Bundle should succeed");
+    assert!(bundle_file.exists());
+    assert!(bundle_msg.contains("Successfully bundled"));
+
+    // 5. Test split_project
+    let split_root_file = temp_dir.join("split_project.json");
+    let split_count = session
+        .split_project("scenes", &split_root_file)
+        .expect("Split should succeed");
+    assert_eq!(split_count, 1); // 1 scene in currently applied modified_json
+    assert!(split_root_file.exists());
+    assert!(temp_dir.join("scenes").join("01-scene-intro.json").exists());
+
+    let _ = std::fs::remove_dir_all(&temp_dir);
+}

@@ -1,8 +1,15 @@
 use std::collections::HashMap;
+use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::Instant;
 
 use j2v_audio::{ensure_word_timings, AlignOverrides, AudioCache, TtsManager};
+use j2v_render::parallel::{
+    render_frames_parallel, FramePixelFormat, ParallelRenderOptions, RenderResources,
+};
 use j2v_render::{
     render_project_frame, FontRegistry, ImageCache, LottieCache, MathCache, QrMatrixCache,
     RenderContext, SvgCache, VideoCache,
@@ -299,6 +306,45 @@ pub struct ProjectTemplateInfo {
     pub params: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_path: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RenderJobConfig {
+    pub output_path: String,
+    #[serde(default)]
+    pub fps: Option<u32>,
+    #[serde(default)]
+    pub width: Option<u32>,
+    #[serde(default)]
+    pub height: Option<u32>,
+    #[serde(default)]
+    pub preset: Option<String>,
+    #[serde(default)]
+    pub encoder: Option<String>,
+    #[serde(default)]
+    pub encoder_preset: Option<String>,
+    #[serde(default)]
+    pub crf: Option<u8>,
+    #[serde(default)]
+    pub bitrate: Option<String>,
+    #[serde(default)]
+    pub alpha: bool,
+    #[serde(default)]
+    pub no_audio: bool,
+    #[serde(default)]
+    pub threads: Option<usize>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RenderProgressEvent {
+    pub current_frame: u64,
+    pub total_frames: u64,
+    pub percent: f64,
+    pub fps: f64,
+    pub eta_seconds: f64,
+    pub active_scene: String,
 }
 
 fn lp_to_f32(val: &j2v_types::values::LengthPercentage) -> f32 {
@@ -1534,5 +1580,476 @@ impl EditorSession {
             size_bytes: size,
             extension: ext,
         })
+    }
+
+    // --- PHASE 6: PROJECT EXPORT, BUNDLING, DUAL-MODE CODE SYNC & RENDERING ---
+
+    /// Returns the formatted JSON representation of the current project,
+    /// optionally writing it to `output_path`.
+    pub fn export_project_json(&self, output_path: Option<&Path>) -> Result<String, String> {
+        let json_str = serde_json::to_string_pretty(&self.project_value)
+            .map_err(|e| format!("Failed to format project JSON: {}", e))?;
+        if let Some(path) = output_path {
+            if let Some(parent) = path.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            std::fs::write(path, &json_str)
+                .map_err(|e| format!("Failed to write project to {}: {}", path.display(), e))?;
+        }
+        Ok(json_str)
+    }
+
+    /// Bundles external `$ref`s and reusable templates into a standalone,
+    /// self-contained project JSON written to `output_path`.
+    pub fn bundle_project(&self, output_path: &Path) -> Result<String, String> {
+        let base_dir = self.project_path.parent().unwrap_or(Path::new("."));
+        let bundled_val = j2v_types::bundle_project_value(&self.project_value, base_dir)
+            .map_err(|e| format!("Bundle error: {}", e))?;
+
+        let (mut expanded, stats) = j2v_template::expand_project_value_full(bundled_val, base_dir)
+            .map_err(|e| format!("Template expansion error: {}", e))?;
+
+        if let Some(obj) = expanded.as_object_mut() {
+            obj.remove("templates");
+        }
+
+        let json_str = serde_json::to_string_pretty(&expanded)
+            .map_err(|e| format!("Failed to format bundled JSON: {}", e))?;
+
+        if let Some(parent) = output_path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        std::fs::write(output_path, &json_str)
+            .map_err(|e| format!("Failed to write bundled project to {}: {}", output_path.display(), e))?;
+
+        let scene_count = expanded
+            .get("scenes")
+            .and_then(|s| s.as_array())
+            .map(|a| a.len())
+            .unwrap_or(0);
+        Ok(format!(
+            "Successfully bundled project ({} scenes, {} templates expanded) to {}",
+            scene_count,
+            stats.templates_expanded,
+            output_path.display()
+        ))
+    }
+
+    /// Splits inline scenes into modular separate files within `scenes_folder`
+    /// (e.g. "scenes/01-intro.json") and updates the root project file at `output_project_path`.
+    pub fn split_project(
+        &mut self,
+        scenes_folder: &str,
+        output_project_path: &Path,
+    ) -> Result<usize, String> {
+        let base_dir = self.project_path.parent().unwrap_or(Path::new("."));
+        let scenes_dir = base_dir.join(scenes_folder);
+        std::fs::create_dir_all(&scenes_dir)
+            .map_err(|e| format!("Failed to create scenes directory: {}", e))?;
+
+        let scenes = self
+            .project_value
+            .get_mut("scenes")
+            .and_then(|s| s.as_array_mut())
+            .ok_or_else(|| "No scenes array found in project".to_string())?;
+
+        let mut split_count = 0;
+        for (idx, scene_val) in scenes.iter_mut().enumerate() {
+            if scene_val.get("$ref").is_none() {
+                let scene_id = scene_val
+                    .get("id")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("scene");
+                let safe_id: String = scene_id
+                    .chars()
+                    .map(|c| if c.is_alphanumeric() || c == '-' || c == '_' { c } else { '_' })
+                    .collect();
+                let filename = format!("{:02}-{}.json", idx + 1, safe_id);
+                let scene_path = scenes_dir.join(&filename);
+                let scene_str = serde_json::to_string_pretty(&scene_val)
+                    .map_err(|e| format!("Failed to serialize scene: {}", e))?;
+                std::fs::write(&scene_path, &scene_str)
+                    .map_err(|e| format!("Failed to write scene file {}: {}", scene_path.display(), e))?;
+
+                let rel_ref = format!("{}/{}", scenes_folder.trim_matches('/'), filename);
+                *scene_val = serde_json::json!({ "$ref": rel_ref });
+                split_count += 1;
+            }
+        }
+
+        let root_str = serde_json::to_string_pretty(&self.project_value)
+            .map_err(|e| format!("Failed to format project JSON: {}", e))?;
+        if let Some(parent) = output_project_path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        std::fs::write(output_project_path, &root_str)
+            .map_err(|e| format!("Failed to write root project to {}: {}", output_project_path.display(), e))?;
+
+        Ok(split_count)
+    }
+
+    /// Validates raw JSON string without mutating the project state,
+    /// returning a serialized `ValidationReport` or JSON syntax error.
+    pub fn validate_json(raw_json: &str) -> String {
+        let val: Result<serde_json::Value, _> = serde_json::from_str(raw_json);
+        match val {
+            Ok(v) => {
+                let report = j2v_types::validator::validate_project_value(&v);
+                serde_json::to_string_pretty(&report).unwrap_or_else(|_| "{}".to_string())
+            }
+            Err(e) => {
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "success": false,
+                    "summary": {
+                        "title": "Invalid JSON Syntax",
+                        "scenes": 0,
+                        "resolution": "0x0",
+                        "fps": 0,
+                        "audioTracks": 0
+                    },
+                    "errors": [{
+                        "path": "",
+                        "message": e.to_string(),
+                        "severity": "error",
+                        "line": e.line(),
+                        "column": e.column()
+                    }],
+                    "warnings": []
+                }))
+                .unwrap_or_else(|_| "{}".to_string())
+            }
+        }
+    }
+
+    /// Applies raw JSON directly into the editor session from the live code editor,
+    /// generating an RFC 6902 undo diff and re-resolving timeline & layout.
+    pub fn apply_raw_json(&mut self, raw_json: &str, description: &str) -> Result<(), String> {
+        let new_value: serde_json::Value = serde_json::from_str(raw_json)
+            .map_err(|e| format!("Invalid JSON syntax (line {}, col {}): {}", e.line(), e.column(), e))?;
+
+        let updated_project: Project = serde_json::from_value(new_value.clone())
+            .map_err(|e| format!("Project schema validation failed: {}", e))?;
+
+        let mut resolved = j2v_timeline::resolve_project(&updated_project)
+            .map_err(|e| format!("Timeline resolution error: {}", e))?;
+
+        let _ = j2v_template::bake_resolved_project(&mut resolved, &self.audio_cache);
+
+        // Record undo history item
+        let forward_patch = json_patch::diff(&self.project_value, &new_value);
+        let reverse_patch = json_patch::diff(&new_value, &self.project_value);
+
+        self.history.undo_stack.push(crate::patch::HistoryItem {
+            description: description.to_string(),
+            forward_patch,
+            inverse_patch: reverse_patch,
+        });
+        self.history.redo_stack.clear();
+
+        self.project_value = new_value;
+        self.project = updated_project;
+        self.resolved = resolved;
+        self.render_context.layout_cache.clear();
+
+        Ok(())
+    }
+
+    /// Returns the formatted JSON of the current project.
+    pub fn get_raw_json(&self) -> Result<String, String> {
+        serde_json::to_string_pretty(&self.project_value)
+            .map_err(|e| format!("Failed to format project JSON: {}", e))
+    }
+
+    /// Renders the video to disk using hardware acceleration, streaming planar frames
+    /// to an FFmpeg stdin memory pipe with real-time progress callbacks and cancellation support.
+    pub fn render_video<F>(
+        &self,
+        config: RenderJobConfig,
+        mut on_progress: F,
+        cancel_flag: Arc<AtomicBool>,
+    ) -> Result<String, String>
+    where
+        F: FnMut(RenderProgressEvent) + Send + 'static,
+    {
+        if cancel_flag.load(Ordering::SeqCst) {
+            return Err("Rendering was cancelled by user.".to_string());
+        }
+
+        let out_path = PathBuf::from(&config.output_path);
+        if config.alpha {
+            let is_webm = out_path
+                .extension()
+                .and_then(|e| e.to_str())
+                .is_some_and(|e| e.eq_ignore_ascii_case("webm"));
+            if !is_webm {
+                return Err("Alpha output requires a .webm file container.".to_string());
+            }
+        }
+
+        if let Some(parent) = out_path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+
+        let mut resolved = self.resolved.clone();
+        if let Some(fps) = config.fps {
+            resolved.fps = fps;
+        }
+        if let Some(w) = config.width {
+            resolved.width = w;
+        }
+        if let Some(h) = config.height {
+            resolved.height = h;
+        }
+
+        let width = resolved.width;
+        let height = resolved.height;
+        let total_frames = ((resolved.total_duration * resolved.fps as f64).round() as u64).max(1);
+
+        let _ = j2v_template::bake_resolved_project(&mut resolved, &self.audio_cache);
+
+        // Encoder planning
+        let requested_kind = j2v_encoder::VideoEncoderKind::resolve(config.encoder.as_deref())
+            .map_err(|e| e.to_string())?;
+
+        let encoder_plan = j2v_encoder::plan_video_encoder(&j2v_encoder::VideoEncodeRequest {
+            kind: requested_kind,
+            preset: config.preset.clone().unwrap_or_else(|| "medium".to_string()),
+            encoder_preset: config.encoder_preset.clone(),
+            crf: config.crf.unwrap_or(23),
+            bitrate: config.bitrate.clone(),
+            alpha: config.alpha,
+            width,
+            height,
+        })
+        .map_err(|e| e.to_string())?;
+
+        // Audio mixdown (48kHz WAV)
+        let mix_wav: Option<PathBuf> = if config.no_audio {
+            None
+        } else {
+            let segments = j2v_audio::collect_audio_segments(&self.project, &resolved);
+            if segments.is_empty() {
+                None
+            } else {
+                match j2v_audio::mix_segments(&segments, &self.audio_cache, resolved.total_duration, 48000) {
+                    Ok(bus) => {
+                        let tmp = std::env::temp_dir().join(format!(
+                            "j2v_render_mix_{}_{}.wav",
+                            std::process::id(),
+                            std::time::SystemTime::now()
+                                .duration_since(std::time::UNIX_EPOCH)
+                                .map(|d| d.as_millis())
+                                .unwrap_or(0)
+                        ));
+                        if j2v_audio::write_stereo_f32_wav(&tmp, &bus, 48000).is_ok() {
+                            Some(tmp)
+                        } else {
+                            None
+                        }
+                    }
+                    Err(_) => None,
+                }
+            }
+        };
+
+        // Determine pixel format and FFmpeg pipe format
+        let use_yuv420p = !config.alpha
+            && width % 2 == 0
+            && height % 2 == 0
+            && std::env::var("J2V_PIXEL_FORMAT").as_deref() != Ok("rgba");
+
+        let input_pix_fmt = if config.alpha {
+            "yuva420p"
+        } else if use_yuv420p {
+            "yuv420p"
+        } else {
+            "rgba"
+        };
+
+        let frame_format = if config.alpha {
+            FramePixelFormat::Yuva420p
+        } else if use_yuv420p {
+            FramePixelFormat::Yuv420p
+        } else {
+            FramePixelFormat::Rgba8888
+        };
+
+        // Spawn FFmpeg streaming process
+        let mut cmd = Command::new("ffmpeg");
+        cmd.arg("-y");
+        encoder_plan.apply_prefix_args(&mut cmd);
+        cmd.arg("-f")
+            .arg("rawvideo")
+            .arg("-pix_fmt")
+            .arg(input_pix_fmt)
+            .arg("-s")
+            .arg(format!("{}x{}", width, height))
+            .arg("-r")
+            .arg(resolved.fps.to_string())
+            .arg("-i")
+            .arg("-");
+
+        if let Some(ref wav) = mix_wav {
+            cmd.arg("-i").arg(wav);
+        }
+
+        cmd.arg("-map").arg("0:v");
+        if mix_wav.is_some() {
+            let audio_codec = if config.alpha { "libopus" } else { "aac" };
+            cmd.arg("-map")
+                .arg("1:a")
+                .arg("-c:a")
+                .arg(audio_codec)
+                .arg("-b:a")
+                .arg("320k")
+                .arg("-ar")
+                .arg("48000")
+                .arg("-ac")
+                .arg("2");
+        }
+
+        encoder_plan.apply_codec_args(&mut cmd);
+        cmd.arg(&out_path);
+        cmd.stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped());
+
+        let mut child = cmd.spawn().map_err(|e| {
+            format!(
+                "Failed to spawn FFmpeg process: {}. Please ensure FFmpeg is installed and accessible on PATH.",
+                e
+            )
+        })?;
+
+        let mut stdin = child
+            .stdin
+            .take()
+            .ok_or_else(|| "Failed to capture FFmpeg stdin".to_string())?;
+
+        let dt = 1.0 / resolved.fps as f64;
+        let frame_times: Vec<f64> = (0..total_frames).map(|i| i as f64 * dt).collect();
+
+        let threads = config.threads.unwrap_or_else(|| {
+            std::thread::available_parallelism()
+                .map(|n| (n.get() / 2).max(1))
+                .unwrap_or(1)
+        });
+
+        let opts = ParallelRenderOptions {
+            threads,
+            queue_depth: (threads * 2).max(4),
+            pixel_format: frame_format,
+        };
+
+        let shared_fonts = j2v_render::fonts::SharedFontRegistry::new(self.font_registry.clone());
+        let resources = RenderResources {
+            fonts: &shared_fonts,
+            images: &self.image_cache,
+            videos: &self.video_cache,
+            lotties: &self.lottie_cache,
+            svgs: &self.svg_cache,
+            qrs: &self.qr_cache,
+            audios: &self.audio_cache,
+            maths: &self.math_cache,
+        };
+
+        let cancel_clone = cancel_flag.clone();
+        let start_time = Instant::now();
+        let mut last_progress = Instant::now();
+
+        let render_res = render_frames_parallel(
+            &resolved,
+            &frame_times,
+            &resources,
+            width as i32,
+            height as i32,
+            &self.render_context.layout_cache,
+            &self.render_context.paragraph_cache,
+            &self.render_context.background_cache,
+            &opts,
+            |frame_idx, frame_bytes| {
+                if cancel_clone.load(Ordering::SeqCst) {
+                    return Err("Render cancelled by user".to_string());
+                }
+
+                stdin
+                    .write_all(frame_bytes)
+                    .map_err(|e| format!("FFmpeg write error: {}", e))?;
+
+                let now = Instant::now();
+                let is_last = frame_idx + 1 == total_frames as usize;
+                if is_last
+                    || now.duration_since(last_progress) >= std::time::Duration::from_millis(150)
+                {
+                    last_progress = now;
+                    let elapsed = start_time.elapsed().as_secs_f64();
+                    let current_fps = if elapsed > 0.0 {
+                        (frame_idx + 1) as f64 / elapsed
+                    } else {
+                        0.0
+                    };
+                    let remaining = total_frames.saturating_sub((frame_idx + 1) as u64);
+                    let eta = if current_fps > 0.0 {
+                        remaining as f64 / current_fps
+                    } else {
+                        0.0
+                    };
+                    let percent = ((frame_idx + 1) as f64 / total_frames as f64) * 100.0;
+                    let t = frame_times[frame_idx];
+                    let active_scene = resolved
+                        .scenes
+                        .iter()
+                        .find(|s| t >= s.start_time && t <= s.start_time + s.duration)
+                        .map(|s| s.id.clone())
+                        .unwrap_or_else(|| "Scene".to_string());
+
+                    on_progress(RenderProgressEvent {
+                        current_frame: (frame_idx + 1) as u64,
+                        total_frames,
+                        percent,
+                        fps: current_fps,
+                        eta_seconds: eta,
+                        active_scene,
+                    });
+                }
+                Ok(())
+            },
+        );
+
+        drop(stdin);
+
+        if cancel_flag.load(Ordering::SeqCst) || render_res.is_err() {
+            let _ = child.kill();
+            let _ = child.wait();
+            if let Some(ref wav) = mix_wav {
+                let _ = std::fs::remove_file(wav);
+            }
+            if let Err(e) = render_res {
+                return Err(format!("Render error: {}", e));
+            }
+            return Err("Rendering was cancelled by user.".to_string());
+        }
+
+        let status = child
+            .wait()
+            .map_err(|e| format!("Failed to wait for FFmpeg completion: {}", e))?;
+
+        if let Some(ref wav) = mix_wav {
+            let _ = std::fs::remove_file(wav);
+        }
+
+        if !status.success() {
+            return Err(format!("FFmpeg exited with error status {:?}", status.code()));
+        }
+
+        let total_time = start_time.elapsed().as_secs_f64();
+        let avg_fps = total_frames as f64 / total_time.max(0.001);
+        Ok(format!(
+            "Successfully rendered {} frames in {:.2}s ({:.1} FPS) to {}",
+            total_frames,
+            total_time,
+            avg_fps,
+            out_path.display()
+        ))
     }
 }

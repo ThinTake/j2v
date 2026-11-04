@@ -2917,6 +2917,7 @@ dependencies = [
  "image",
  "j2v-audio",
  "j2v-css",
+ "j2v-encoder",
  "j2v-layout",
  "j2v-render",
  "j2v-template",
