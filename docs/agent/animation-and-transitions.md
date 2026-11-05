@@ -47,7 +47,7 @@ Use `animations: [...]` to choreograph focus shifts, spotlight ignitions, row hi
 
 ## 2. `animationIn` Presets (24)
 
-`fadeIn`(`fade`), `fadeInUp`, `fadeInDown`, `fadeInLeft`, `fadeInRight`, `slideInUp`(`slideUp`), `slideInDown`, `slideInLeft`, `slideInRight`, `scaleIn`(`scale`,`zoomIn`,`zoom`: 0.8→1.0), `scaleInX`(`flip`,`flipX`), `scaleInY`(`flipY`), `popIn`(`pop`: spring overshoot), `bounceIn`, `bounce`, `rotateIn`(`spin`: -20°→0°), `blurIn`(`blur`), `typing`(`typewriter`: monotonic char reveal), `dropIn`(`drop`: gravity fall with air-stretch, then squash-and-settle land; `distance` scales the fall height, default `320px` floor), `wipeInLeft/Right/Up/Down`(`wipeLeft/Right/Up/Down`, `wipe`: edge wipe reveal, no keyframes needed), `circleIn`(`circle`: center bloom reveal).
+`fadeIn`(`fade`), `fadeInUp`, `fadeInDown`, `fadeInLeft`, `fadeInRight`, `slideInUp`(`slideUp`), `slideInDown`, `slideInLeft`, `slideInRight`, `scaleIn`(`scale`,`zoomIn`,`zoom`: 0.8→1.0), `scaleInX`(`flip`,`flipX`), `scaleInY`(`flipY`), `popIn`(`pop`: spring overshoot), `bounceIn`, `bounce`, `rotateIn`(`spin`: -20°→0°), `blurIn`(`blur`), `typing`(`typewriter`: monotonic char reveal), `dropIn`(`drop`: gravity fall with air-stretch, then squash-and-settle land; `distance` scales the fall height, default `320px` floor), `wipeInLeft/Right/Up/Down`(`wipeLeft/Right/Up/Down`, `wipeIn`, `wipe`: edge wipe reveal, no keyframes needed), `circleIn`(`circle`: center bloom reveal).
 
 ```json
 {"animationIn": {"preset": "fadeInUp", "duration": "0.55s", "delay": "0.1s", "easing": "cubic-bezier(0.16, 1, 0.3, 1)", "distance": 32}}
@@ -95,7 +95,7 @@ Copy the pattern that fits: transitions for fast chapter cuts, in-scene recipes 
 
 Two complementary tools for the classic text/image wipe:
 
-- **One-line mount/unmount** — `animationIn: {"preset": "wipeInLeft"}` (or `wipeInRight/Up/Down`, `circleIn`) reveals any node from an edge or the center; `animationOut: {"preset": "circleOut"}` (or `wipeOut…`) exits the same way. No keyframes, works on text, cards, and images. See `07-wipe-preset-showcase.json`.
+- **One-line mount/unmount** — `animationIn: {"preset": "wipeInLeft"}` (or `wipeInRight/Up/Down`, generic `wipeIn`, `circleIn`) reveals any node from an edge or the center; `animationOut: {"preset": "circleOut"}` (or `wipeOut…`) exits the same way. No keyframes, works on text, cards, and images. The wipe edge honors the animation's `easing` curve (`easeInOutCubic` for a slow-fast-slow reveal). See `07-wipe-preset-showcase.json`.
 - **`clipPath` keyframes in `animations[]`** — for choreographed wipes synced to `@word:` beats or trailing a passing block: `{"properties": {"clipPath": {"from": "inset(0% 100% 0% 0%)", "to": "inset(0% 0% 0% 0%)"}}}`. Keep `from`/`to` the same function and units (`inset`↔`inset`, `%`↔`%`); mismatched shapes snap at the midpoint. The classic bar-reveals-text combo (band sweeps while the headline wipes in behind it) is `06-bar-reveals-text.json`; plain directional wipes are `05-text-wipe-reveal.json`.
 
 > Both paths are paint-only (no layout reflow): the clip re-parses per frame against the node's settled box.

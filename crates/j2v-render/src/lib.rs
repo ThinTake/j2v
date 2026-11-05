@@ -497,6 +497,93 @@ mod tests {
     }
 
     #[test]
+    fn test_wipein_alias_resolves_and_easing_applies() {
+        use crate::painter::paint_node;
+        use crate::{ImageCache, SvgCache, VideoCache};
+        use j2v_types::style::Style;
+        use j2v_types::{AnimationIn, Node};
+        use kurbo::Rect as KurboRect;
+
+        fn alpha_at(preset: &str, easing: Option<&str>, enter: f32, x: usize) -> u8 {
+            let mut ctx = RenderContext::new(200, 200).unwrap();
+            let canvas = ctx.surface.canvas();
+            let node = Node {
+                tag: "div".to_string(),
+                style: Some(Style {
+                    background_color: Some(j2v_types::values::Color::new(1.0, 0.0, 0.0, 1.0)),
+                    ..Default::default()
+                }),
+                animation_in: Some(AnimationIn {
+                    preset: preset.to_string(),
+                    duration: "0.6s".to_string(),
+                    delay: None,
+                    easing: easing.map(|s| s.to_string()),
+                    distance: None,
+                    speed: None,
+                    typing: None,
+                    caret: None,
+                }),
+                ..Default::default()
+            };
+            let resolved = j2v_timeline::types::ResolvedNode {
+                id: None,
+                tag: "div".to_string(),
+                resolved_start: 0.0,
+                resolved_end: 5.0,
+                node,
+                children: vec![],
+            };
+            let active = ActiveNodeState {
+                node: &resolved,
+                local_time: 0.15,
+                progress: 0.03,
+                enter_progress: enter,
+                exit_progress: 0.0,
+            };
+            paint_node(
+                canvas,
+                &resolved,
+                &active,
+                KurboRect::new(0.0, 0.0, 200.0, 200.0),
+                None,
+                None,
+                &FontRegistry::new(),
+                &ImageCache::new(),
+                &VideoCache::new(),
+                &crate::lottie_node::LottieCache::new(),
+                &SvgCache::new(),
+                &crate::qrcode_node::QrMatrixCache::new(),
+                None,
+                &j2v_audio::AudioCache::new(),
+                &crate::math_node::MathCache::new(),
+            );
+            let info = skia_safe::ImageInfo::new(
+                (200, 200),
+                skia_safe::ColorType::RGBA8888,
+                skia_safe::AlphaType::Premul,
+                None,
+            );
+            let mut buf = vec![0u8; 200 * 200 * 4];
+            assert!(ctx.surface.read_pixels(&info, &mut buf, 200 * 4, (0, 0)));
+            buf[(100 * 200 + x) * 4 + 3]
+        }
+
+        // "wipeIn" must clip, not silently fall back to an opacity fade:
+        // with easeInOutCubic at enter 0.25 the edge sits at ~31px, so x=40
+        // is fully transparent while the revealed sliver is fully opaque.
+        // (Linear progress would put the edge at 50px; a fade would leave
+        // x=40 partially covered.)
+        assert_eq!(alpha_at("wipeIn", Some("easeInOutCubic"), 0.25, 10), 255);
+        assert_eq!(alpha_at("wipeIn", Some("easeInOutCubic"), 0.25, 40), 0);
+        // Default easing is EaseOut (fast start): at enter 0.4 the edge has
+        // passed 100px; linear progress would still be at 80px.
+        assert_eq!(alpha_at("wipeInLeft", None, 0.4, 100), 255);
+        // Explicit linear easing is honored exactly.
+        assert_eq!(alpha_at("wipeInLeft", Some("linear"), 0.4, 100), 0);
+        assert_eq!(alpha_at("wipeInLeft", Some("linear"), 0.4, 60), 255);
+    }
+
+    #[test]
     fn test_phase4_background_textures_and_patterns() {
         use crate::background::*;
         use crate::painter::paint_node;

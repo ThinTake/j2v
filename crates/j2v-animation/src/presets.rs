@@ -108,7 +108,7 @@ pub fn evaluate_preset_in(
             transform: Mat4::IDENTITY,
         },
         "wipeinleft" | "wipeinright" | "wipeinup" | "wipeindown" | "wipeleft" | "wiperight"
-        | "wipeup" | "wipedown" | "wipe" | "circlein" | "circle" => AnimatedTransformState {
+        | "wipeup" | "wipedown" | "wipein" | "wipe" | "circlein" | "circle" => AnimatedTransformState {
             // Reveal is performed by the painter as an animated clip-path
             // (see the matching arms next to the typewriter clipping); the
             // transform channel stays settled.
@@ -342,6 +342,7 @@ mod tests {
             "wipeInUp",
             "wipeInDown",
             "wipe",
+            "wipeIn",
             "circleIn",
             "circle",
         ] {

@@ -981,8 +981,8 @@ mod benches {
                 skia_safe::AlphaType::Premul,
                 None,
             );
-            let mut buf = vec![0u8; (w as usize * h as usize * 4)];
-            assert!(surf.read_pixels(&info, &mut buf, (w as usize * 4), (0, 0)));
+            let mut buf = vec![0u8; w as usize * h as usize * 4];
+            assert!(surf.read_pixels(&info, &mut buf, w as usize * 4, (0, 0)));
             let i = ((y * w as u32 + x) * 4) as usize;
             (buf[i], buf[i + 1], buf[i + 2])
         };
@@ -1019,8 +1019,8 @@ mod benches {
                 skia_safe::AlphaType::Premul,
                 None,
             );
-            let mut buf = vec![0u8; (w as usize * h as usize * 4)];
-            assert!(surf.read_pixels(&info, &mut buf, (w as usize * 4), (0, 0)));
+            let mut buf = vec![0u8; w as usize * h as usize * 4];
+            assert!(surf.read_pixels(&info, &mut buf, w as usize * 4, (0, 0)));
             let i = ((y * w as u32 + x) * 4) as usize;
             (buf[i], buf[i + 1], buf[i + 2])
         };
