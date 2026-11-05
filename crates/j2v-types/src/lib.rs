@@ -19,7 +19,7 @@ pub use computed::{compute_node_styles, StyleContext, DEFAULT_ROOT_FONT_SIZE};
 pub use config::{ConfigError, J2vConfig};
 pub use data_uri::{DataUri, DataUriError};
 pub use node::{BakedNodeFrames, FrameOverride, Node, TemplateSource, TriggerBy, WordTiming};
-pub use project::{AlignConfig, AlignMode, AudioTracks, FontDefinition, Project, ProjectAudioTrack, ProjectMeta, RawProject, SarvamConfig, SupertonicConfig, TtsConfig};
+pub use project::{AlignConfig, AlignMode, AudioTracks, DuckingSetting, FontDefinition, Project, ProjectAudioTrack, ProjectMeta, RawProject, SarvamConfig, SupertonicConfig, TtsConfig};
 pub use scene::{Scene, SceneItem, SceneReference, SceneTransition, TransitionKind};
 pub use schema_spec::get_project_spec;
 pub use style::{

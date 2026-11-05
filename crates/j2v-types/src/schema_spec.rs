@@ -37,7 +37,8 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
                 "src": "string (path to background music / audio track, e.g. 'audio/bgm.mp3')",
                 "volume": "number (0.0 to 1.0, default: 1.0)",
                 "start": "string (playback start offset, default: '0s')",
-                "loop": "boolean (default: false)"
+                "loop": "boolean (default: false)",
+                "ducking": "true (=defaults) or {depth 0..1 (target gain under voice, default 0.2), attack s (fade-down, default 0.4), release s (fade-up, default 0.9)} — music dips while any narrator is active"
             }
         ],
         "tts": {

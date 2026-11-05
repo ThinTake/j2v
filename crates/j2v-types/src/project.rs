@@ -245,10 +245,31 @@ pub struct ProjectAudioTrack {
     pub pan: f32,
     #[serde(default)]
     pub muted: bool,
+    /// Sidechain ducking under narration: `true` (defaults) or
+    /// `{"depth": 0.2, "attack": 0.4, "release": 0.9}`. While any narrator
+    /// segment is active the track gain eases toward `depth` (target
+    /// multiplier) with `attack` seconds fade-down and `release` seconds
+    /// fade-up. Absent/false = no ducking.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ducking: Option<DuckingSetting>,
 }
 
 fn default_volume() -> f32 {
     1.0
+}
+
+/// JSON surface for sidechain ducking (`project.audio[]` tracks and `audio`
+/// node `attrs.ducking`). All fields optional; see `j2v_audio::DuckConfig`
+/// for the resolved defaults and clamping.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct DuckingSetting {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub depth: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attack: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub release: Option<f32>,
 }
 
 impl ProjectAudioTrack {

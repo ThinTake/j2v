@@ -58,6 +58,23 @@ Each `'narrator'` builds a word-timestamp table before the timeline DAG resolves
   - `news-brief`: `0.06 – 0.08` (or omit entirely)
 - **Transient SFX (`'audio'` in scene)**: `0.75 – 0.85` on focal counter pops or UI clicks. Notice: top-level `project.audio[]` entries **must** include a valid `src` or be omitted entirely.
 
+### 3a. Sidechain Ducking (Music Dips Under Voice)
+
+Set `"ducking": true` on a music track (or `"ducking": {"depth": 0.15, "attack": 0.3, "release": 0.8}`) and the bed eases down to 15% gain while any `'narrator'` node is active, then fades back up — no manual volume keyframes, no clicks (one-pole attack/release smoothing):
+
+```json
+"audio": {
+  "src": "assets/duck-music.wav",
+  "volume": 0.5,
+  "loop": true,
+  "ducking": { "depth": 0.15, "attack": 0.3, "release": 0.8 }
+}
+```
+
+- Works identically on scene-level `'audio'` nodes (`"attrs": {"src": "…", "ducking": true}`).
+- The key signal is the narrator **segment window** (TTS or `src`), so ducking is sample-deterministic and works in `estimate` mode too.
+- `j2v validate` warns when ducking is configured but the project has no narrator. See `examples/ducking-demo.json` (runnable: a real TTS voiceover at 1–5.8s over a looped music bed that dips to 15%).
+
 ## 4. Safe `'waveform'` & `'captions'` Recipes
 
 ### Contained Waveform Visualizer (Avoids Full-Bleed Top-Pinning & Mashed Labels)

@@ -460,5 +460,81 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
         audio_tracks,
     };
 
+    check_ducking_has_narrator(root_obj, scenes_arr, &mut issues);
+
     ValidationReport::new(summary, issues)
+}
+
+/// Warn when sidechain ducking is configured but no narrator exists to duck
+/// under: `project.audio[]` tracks or `audio` nodes with a truthy `ducking`
+/// key while no scene contains a `narrator` node.
+fn check_ducking_has_narrator(root: &serde_json::Map<String, Value>, scenes: &[Value], issues: &mut Vec<ValidationError>) {
+    fn truthy_ducking(v: &Value) -> bool {
+        match v.get("ducking") {
+            Some(Value::Bool(b)) => *b,
+            Some(Value::Object(_)) => true,
+            _ => false,
+        }
+    }
+    fn walk(nodes: &Value, has_narrator: &mut bool, has_ducking: &mut bool, duck_path: &mut Option<String>, path: &str) {
+        let arr = match nodes.as_array() {
+            Some(a) => a,
+            None => return,
+        };
+        for (i, n) in arr.iter().enumerate() {
+            let tag = n.get("tag").and_then(|v| v.as_str()).unwrap_or("");
+            if tag == "narrator" {
+                *has_narrator = true;
+            }
+            if tag == "audio" {
+                if let Some(attrs) = n.get("attrs") {
+                    if truthy_ducking(attrs) && duck_path.is_none() {
+                        *has_ducking = true;
+                        *duck_path = Some(format!("{}/{}/attrs/ducking", path, i));
+                    }
+                }
+            }
+            if let Some(children) = n.get("children") {
+                walk(children, has_narrator, has_ducking, duck_path, &format!("{}/{}/children", path, i));
+            }
+        }
+    }
+
+    let mut has_narrator = false;
+    let mut has_ducking = false;
+    let mut duck_path: Option<String> = None;
+
+    // Project-level tracks.
+    let tracks: Vec<&Value> = match root.get("audio") {
+        Some(Value::Array(arr)) => arr.iter().collect(),
+        Some(obj @ Value::Object(_)) => vec![obj],
+        _ => vec![],
+    };
+    for (i, t) in tracks.iter().enumerate() {
+        if truthy_ducking(t) && duck_path.is_none() {
+            has_ducking = true;
+            duck_path = Some(format!("/audio/{}/ducking", i));
+        }
+    }
+
+    // Scene nodes (narrators live here; overlays forbid them).
+    for (s_idx, scene) in scenes.iter().enumerate() {
+        if let Some(nodes) = scene.get("nodes") {
+            walk(nodes, &mut has_narrator, &mut has_ducking, &mut duck_path, &format!("/scenes/{}/nodes", s_idx));
+        }
+    }
+
+    if has_ducking && !has_narrator {
+        issues.push(ValidationError {
+            path: duck_path.unwrap_or_else(|| "/audio".to_string()),
+            message: "Sidechain ducking is configured but no 'narrator' node exists — nothing will trigger the dip".to_string(),
+            severity: ValidationSeverity::Warning,
+            suggestion: Some("Add a 'narrator' node (voiceover) to the scene, or remove the 'ducking' key if the bed should play flat.".to_string()),
+            scene: None,
+            scene_index: None,
+            node_id: None,
+            node_tag: None,
+            file: None,
+        });
+    }
 }

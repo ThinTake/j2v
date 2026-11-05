@@ -1,0 +1,121 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Sidechain ducking demo",
+    "width": 1280,
+    "height": 720,
+    "fps": 30
+  },
+  "audio": {
+    "src": "assets/duck-music.wav",
+    "volume": 0.5,
+    "loop": true,
+    "ducking": {
+      "depth": 0.15,
+      "attack": 0.3,
+      "release": 0.8
+    }
+  },
+  "scenes": [
+    {
+      "id": "duck",
+      "duration": "7s",
+      "background": "#0b1020",
+      "nodes": [
+        {
+          "tag": "narrator",
+          "id": "voice1",
+          "start": "1s",
+          "duration": "4.8s",
+          "attrs": {
+            "src": "assets/duck-voice.wav",
+            "volume": 1.0
+          }
+        },
+        {
+          "tag": "div",
+          "start": "0s",
+          "duration": "7s",
+          "style": {
+            "position": "absolute",
+            "left": "0px",
+            "top": "120px",
+            "width": "1280px",
+            "boxSizing": "border-box",
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "textAlign": "center"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "SIDECHAIN DUCKING",
+              "style": {
+                "fontSize": "20px",
+                "fontWeight": 800,
+                "letterSpacing": "6px",
+                "color": "#38bdf8",
+                "textAlign": "center"
+              }
+            },
+            {
+              "tag": "h1",
+              "content": "The music dips under the voice",
+              "style": {
+                "color": "#e2e8f0",
+                "fontSize": "56px",
+                "textAlign": "center"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "\u201cWelcome to the next generation of video synthesis with native Rust speed.\u201d",
+              "style": {
+                "color": "#94a3b8",
+                "fontSize": "24px",
+                "fontStyle": "italic",
+                "textAlign": "center"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "start": "1s",
+          "duration": "4.8s",
+          "animationIn": {
+            "preset": "popIn",
+            "duration": "0.4s"
+          },
+          "animationOut": {
+            "preset": "fadeOut",
+            "duration": "0.3s"
+          },
+          "style": {
+            "position": "absolute",
+            "left": "490px",
+            "top": "520px",
+            "width": "300px",
+            "boxSizing": "border-box",
+            "backgroundColor": "#C8102E",
+            "borderRadius": "12px",
+            "textAlign": "center"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "VOICE ON \u00b7 DUCKED",
+              "style": {
+                "color": "#ffffff",
+                "fontSize": "24px",
+                "fontWeight": 800,
+                "textAlign": "center"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

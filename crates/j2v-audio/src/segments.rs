@@ -1,6 +1,59 @@
 use j2v_timeline::{parse_time_value, ResolvedNode, TimeValue};
 use j2v_types::Project;
 
+/// Resolved sidechain-ducking behavior for one segment: while any narrator
+/// segment is active, the segment gain eases toward `depth` (target
+/// multiplier) with an `attack`-second fade-down and a `release`-second
+/// fade-up (one-pole smoothing, so no clicks at the boundaries).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DuckConfig {
+    /// Target gain multiplier while voice is active (0.2 = duck to 20%).
+    pub depth: f32,
+    /// Fade-down time in seconds.
+    pub attack: f32,
+    /// Fade-up time in seconds.
+    pub release: f32,
+}
+
+impl Default for DuckConfig {
+    fn default() -> Self {
+        Self { depth: 0.2, attack: 0.4, release: 0.9 }
+    }
+}
+
+impl DuckConfig {
+    /// Resolve explicit parts into a config with defaults + clamping.
+    pub fn from_parts(depth: Option<f32>, attack: Option<f32>, release: Option<f32>) -> DuckConfig {
+        let d = DuckConfig::default();
+        DuckConfig {
+            depth: depth.unwrap_or(d.depth).clamp(0.0, 1.0),
+            attack: attack.unwrap_or(d.attack).clamp(0.02, 5.0),
+            release: release.unwrap_or(d.release).clamp(0.02, 5.0),
+        }
+    }
+
+    /// Resolve user JSON (`true` = defaults, map = overrides) into a config.
+    /// `false`/missing/unparseable = `None` (no ducking).
+    pub fn parse(value: Option<&serde_json::Value>) -> Option<DuckConfig> {
+        match value {
+            None => None,
+            Some(serde_json::Value::Bool(true)) => Some(DuckConfig::default()),
+            Some(serde_json::Value::Bool(false)) => None,
+            Some(serde_json::Value::Object(map)) => {
+                let num = |k: &str| map.get(k).and_then(|v| v.as_f64()).map(|v| v as f32);
+                // Bare `{}` opts into defaults; explicit depth 0 mutes under voice.
+                Some(DuckConfig::from_parts(num("depth"), num("attack"), num("release")))
+            }
+            _ => None,
+        }
+    }
+
+    /// Resolve a typed track setting (`None` = no ducking).
+    pub fn from_setting(setting: Option<&j2v_types::DuckingSetting>) -> Option<DuckConfig> {
+        setting.map(|s| DuckConfig::from_parts(s.depth, s.attack, s.release))
+    }
+}
+
 /// One playable audio occurrence on the global timeline.
 /// Mirrors the JS `AudioSegment` built in `packages/core/src/encoder/encoder.ts`
 /// (segment splitting on >0.5s playback jumps), but computed analytically from
@@ -23,6 +76,10 @@ pub struct AudioSegment {
     pub loop_: bool,
     /// Source seconds advanced per timeline second (JS `playbackRate`).
     pub playback_rate: f64,
+    /// Duck under narration while any narrator segment is active.
+    pub duck: Option<DuckConfig>,
+    /// Narrator segments are the ducking key sources.
+    pub is_voice: bool,
 }
 
 impl AudioSegment {
@@ -63,6 +120,7 @@ fn node_segment(
     resolved_end: f64,
     scene_start: f64,
     fps: u32,
+    is_voice: bool,
 ) -> Option<AudioSegment> {
     let src = node.attrs.get("src")?.as_str()?.to_string();
     if src.trim().is_empty() {
@@ -90,6 +148,8 @@ fn node_segment(
         pan: attr_f64(&node.attrs, "pan", 0.0).clamp(-1.0, 1.0) as f32,
         loop_: attr_bool(&node.attrs, "loop", false),
         playback_rate: attr_f64(&node.attrs, "playbackRate", 1.0).clamp(0.1, 10.0),
+        duck: DuckConfig::parse(node.attrs.get("ducking")),
+        is_voice,
     })
 }
 
@@ -101,7 +161,9 @@ fn walk_nodes(
 ) {
     for n in nodes {
         if n.tag == "audio" || n.tag == "video" || n.tag == "narrator" {
-            if let Some(seg) = node_segment(&n.node, n.resolved_start, n.resolved_end, scene_start, fps) {
+            if let Some(seg) =
+                node_segment(&n.node, n.resolved_start, n.resolved_end, scene_start, fps, n.tag == "narrator")
+            {
                 out.push(seg);
             }
         }
@@ -169,6 +231,8 @@ pub fn collect_audio_segments(
                 pan: t.effective_pan(),
                 loop_: t.loop_,
                 playback_rate: 1.0,
+                duck: DuckConfig::from_setting(t.ducking.as_ref()),
+                is_voice: false,
             });
         }
     }
@@ -411,6 +475,7 @@ mod tests {
             offset: 2.0,
             pan: 0.5,
             muted: false,
+            ducking: None,
         };
         let (p, r) = project_with(vec![], Some(AudioTracks::Single(track)));
         let segs = collect_audio_segments(&p, &r);
@@ -437,6 +502,7 @@ mod tests {
             offset: 0.0,
             pan: 0.0,
             muted: true,
+            ducking: None,
         };
         let (p, r) = project_with(vec![], Some(AudioTracks::Single(track)));
         assert!(collect_audio_segments(&p, &r).is_empty());
@@ -469,5 +535,78 @@ mod tests {
         assert_eq!(segs[0].global_start, 2.0);
         assert_eq!(segs[0].global_end, 5.5);
         assert_eq!(segs[0].volume, 0.8);
+    }
+
+    #[test]
+    fn test_narrator_marks_voice_source() {
+        let (p, r) = project_with(
+            vec![node("narrator", &[("src", serde_json::json!("speech.wav"))])],
+            None,
+        );
+        let segs = collect_audio_segments(&p, &r);
+        assert_eq!(segs.len(), 1);
+        assert!(segs[0].is_voice);
+        assert_eq!(segs[0].duck, None);
+
+        let (p2, r2) = project_with(
+            vec![node("audio", &[("src", serde_json::json!("music.wav"))])],
+            None,
+        );
+        let segs2 = collect_audio_segments(&p2, &r2);
+        assert!(!segs2[0].is_voice);
+    }
+
+    #[test]
+    fn test_audio_node_ducking_attr_parsed() {
+        let (p, r) = project_with(
+            vec![node("audio", &[
+                ("src", serde_json::json!("music.wav")),
+                ("ducking", serde_json::json!(true)),
+            ])],
+            None,
+        );
+        let segs = collect_audio_segments(&p, &r);
+        assert_eq!(segs[0].duck, Some(DuckConfig::default()));
+
+        let (p2, r2) = project_with(
+            vec![node("audio", &[
+                ("src", serde_json::json!("music.wav")),
+                ("ducking", serde_json::json!({"depth": 0.3, "attack": 0.2})),
+            ])],
+            None,
+        );
+        let d = collect_audio_segments(&p2, &r2)[0].duck.unwrap();
+        assert_eq!(d.depth, 0.3);
+        assert_eq!(d.attack, 0.2);
+        assert_eq!(d.release, DuckConfig::default().release);
+
+        let (p3, r3) = project_with(
+            vec![node("audio", &[("src", serde_json::json!("music.wav"))])],
+            None,
+        );
+        assert_eq!(collect_audio_segments(&p3, &r3)[0].duck, None);
+    }
+
+    #[test]
+    fn test_project_track_ducking_setting_flows_through() {
+        use j2v_types::{AudioTracks, DuckingSetting, ProjectAudioTrack};
+        let track = ProjectAudioTrack {
+            id: None,
+            src: "music.wav".to_string(),
+            start: None,
+            duration: None,
+            volume: 0.5,
+            loop_: true,
+            offset: 0.0,
+            pan: 0.0,
+            muted: false,
+            ducking: Some(DuckingSetting { depth: Some(0.35), attack: None, release: None }),
+        };
+        let (p, r) = project_with(vec![], Some(AudioTracks::Single(track)));
+        let segs = collect_audio_segments(&p, &r);
+        let d = segs[0].duck.unwrap();
+        assert_eq!(d.depth, 0.35);
+        assert_eq!(d.attack, DuckConfig::default().attack);
+        assert!(!segs[0].is_voice);
     }
 }
