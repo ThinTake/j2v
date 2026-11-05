@@ -36,5 +36,6 @@ This directory is the **canonical home of agent-oriented J2V knowledge**.
 | `project-schema.md` | Project/scene schema + relative/word time grammar cheatsheet |
 | `sound-and-voice.md` | Narrator schema, `@word:` rules, mix levels, contained `'waveform'` & `'captions'` recipes |
 | `animation-and-transitions.md` | Preset & easing catalog cheatsheet |
+| `assets.md` | Licensed photo fetch, voice previews, bundled music beds |
 | `review-and-qa.md` | Settled-state spot-checks, 7-Point Visual, Genre & Spatial Audit, defect triage |
 | `nodes/*.md` | Per-node-group cheatsheets (`containers.md` holds the 4 Full-Viewport Scene Blueprints) |

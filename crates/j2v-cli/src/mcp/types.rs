@@ -283,4 +283,51 @@ pub struct GetProjectSchemaParams {
     pub section: Option<String>,
 }
 
+// --- Agent asset tooling (mirrors `j2v assets …`) ---
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct FetchPhotoParams {
+    #[schemars(description = "Search query, e.g. 'tokyo skyline at night'. Wikimedia Commons, freely-licensed only.")]
+    pub query: String,
+    #[schemars(description = "Photos to download (default 1, max 5).")]
+    pub limit: Option<usize>,
+    #[serde(alias = "output_dir")]
+    #[schemars(description = "Destination directory (default: .j2v/assets).")]
+    pub output_dir: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct PreviewVoiceParams {
+    #[schemars(description = "Sample text, max 200 chars. Uses the exact render TTS routing and warms the shared cache.")]
+    pub text: String,
+    #[schemars(description = "Language code (default: 'en').")]
+    pub lang: Option<String>,
+    #[schemars(description = "Voice id (default: provider default). Discover via list_voices.")]
+    pub voice: Option<String>,
+    #[schemars(description = "Speech pace multiplier (default: 1.0).")]
+    pub pace: Option<f64>,
+    #[schemars(description = "Speech pitch offset (default: 0.0).")]
+    pub pitch: Option<f64>,
+    #[serde(alias = "project_path")]
+    #[schemars(description = "Optional project file for TTS provider routing + cache dir.")]
+    pub project_path: Option<String>,
+    #[serde(alias = "output_dir")]
+    #[schemars(description = "Destination directory (default: .j2v).")]
+    pub output_dir: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SuggestMusicParams {
+    #[schemars(description = "Mood: 'promo', 'explainer', 'news', or 'short' (default: 'explainer'). Omit with list=true to see all.")]
+    pub mood: Option<String>,
+    #[schemars(description = "List moods with genre mix levels instead of copying (default: false).")]
+    pub list: Option<bool>,
+    #[serde(alias = "output_dir")]
+    #[schemars(description = "Destination directory (default: .j2v/assets).")]
+    pub output_dir: Option<String>,
+}
+
 

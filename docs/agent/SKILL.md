@@ -35,7 +35,7 @@ Describe the video as JSON (scenes, nodes, styles — like HTML/CSS) and J2V ren
 3. **Director SPEC, Attentive Visuals & Image Sourcing Policy.** Read `get_doc agent/spec` + `get_doc agent/design-and-typography`.
    - **Mandatory Visual Centerpiece (`≥45%` of Stage)**: Every scene MUST feature an attentive non-text visual centerpiece ('img' photo, rich multi-element 'svg' diagram/illustration with ≥8 vector shapes, 'chart', 'compare' wipe, 'rich-code'+'terminal', or 'math'+'3d'). **Scenes made only of 'div' cards, 'p' text, and 'counter' numbers are BANNED.**
    - **Image Sourcing & Authenticity Rules**:
-     - **Real-World / News / History / Geography / Public Figures (`news-brief`, factual explainers/recaps)**: **NEVER use AI-generated images.** When web/fetch/shell tools are available, download real public-domain / Wikimedia Commons / Wikipedia REST API (`https://en.wikipedia.org/api/rest_v1/page/summary/<Topic>`) photos into `.j2v/assets/`, verify file size `>5KB`, frame with 'img' (`objectFit: "cover"`) + 'camera' Ken Burns slow push-in (`zoom: 1.0 → 1.08`), and display a mandatory `PHOTO / SOURCE:` credit. When offline or no real photo exists for a metric beat, use a custom 'svg' locator map, 'chart', or official document pull-quote — never fabricated imagery.
+     - **Real-World / News / History / Geography / Public Figures (`news-brief`, factual explainers/recaps)**: **NEVER use AI-generated images. Fetch real photos with the asset tooling** — `fetch_photo` / `j2v assets fetch-photo "topic" --out .j2v/assets` (Wikimedia Commons, license-gated, verified `>5KB`, returns the `img` snippet + mandatory `PHOTO:` credit) — frame with 'img' (`objectFit: "cover"`) + 'camera' slow push-in (`zoom: 1.0 → 1.08`), and display the returned credit. When offline or no real photo exists for a metric beat, use a custom 'svg' locator map, 'chart', or official document pull-quote — never fabricated imagery.
      - **Conceptual / Product / Creative Topics**: Use image generation or search tools only if available (saving to `.j2v/assets/`), or craft multi-layered inline 'svg' illustrations (cross-sections, schematics, vector metaphors) + 'callout' pins + 'compare' sliders.
    - **68%–82% Screen Occupancy & Zero Neon/Grid Clichés**: Fill 68–82% of the safe frame. **NEVER** use blue/purple neon glows or full-screen `pattern:grid` / `pattern:blueprint` across videos.
 4. **Speech-First Timing & Progressive Spatial Choreography (No Static Slides!).** Read `get_doc agent/story-and-pacing` + `get_doc agent/motion-recipes`. Write narration first — one 'narrator' per idea (1–3 natural sentences; never split sentences across narrator nodes).
@@ -99,6 +99,9 @@ Describe the video as JSON (scenes, nodes, styles — like HTML/CSS) and J2V ren
 
 ```powershell
 New-Item -ItemType Directory -Force -Path .j2v/assets | Out-Null
+j2v assets fetch-photo "tokyo tower at night" --out .j2v/assets  # real photo + PHOTO: credit
+j2v assets preview-voice --text "Pipeline covers Q3…" --lang en --voice M1  # hear the persona, warms TTS cache
+j2v assets music --mood news --out .j2v/assets                  # bed + ducking snippet
 j2v validate project.json --json                          # must be 0 errors, 0 warnings
 j2v inspect project.json --timings --json                 # verify @word: spans
 j2v strip project.json -n 8 -c 4 -o .j2v/strip.png        # 8-frame contact sheet

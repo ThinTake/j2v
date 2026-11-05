@@ -30,6 +30,7 @@
     "cacheDir": ".j2v/cache/tts"
   }
   ```
+- **Hear the persona first**: `j2v assets preview-voice --text "…" --lang en --voice M1` (MCP: `preview_voice`) synthesizes a ≤200-char sample through the exact render routing and warms the shared TTS cache. Copy the returned `narratorAttrs` verbatim into the scene narrator.
 - **Warm Cache Rule**: Before running `j2v strip` or `j2v frame` to judge timing on TTS projects, ensure TTS audio is synthesized or cached so scene durations reflect real WAV lengths rather than offline heuristics.
 - **Offline Preview Mode (`estimate`)**: Set `"tts": {"align": {"mode": "estimate"}}` (or pass `--align-mode estimate`) to synthesize deterministic word spans from transcript length with no TTS audio, aligner service, or cache. This lets you iterate on framing, `@word:` choreography, and `strip` contact sheets fully offline; switch back to `auto` for the final render so word sync matches the real voiceover.
 
@@ -73,6 +74,7 @@ Set `"ducking": true` on a music track (or `"ducking": {"depth": 0.15, "attack":
 
 - Works identically on scene-level `'audio'` nodes (`"attrs": {"src": "…", "ducking": true}`).
 - The key signal is the narrator **segment window** (TTS or `src`), so ducking is sample-deterministic and works in `estimate` mode too.
+- **Get a bed**: `j2v assets music --mood news --out .j2v/assets` (MCP: `suggest_music`) copies a bundled royalty-free 8s loop and prints the `audioSnippet` with genre volume + ducking pre-filled — merge it into `project.audio`. `j2v assets music --list` shows all moods.
 - `j2v validate` warns when ducking is configured but the project has no narrator. See `examples/ducking-demo.json` (runnable: a real TTS voiceover at 1–5.8s over a looped music bed that dips to 15%).
 
 ## 4. Safe `'waveform'` & `'captions'` Recipes

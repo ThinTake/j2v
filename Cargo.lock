@@ -2888,6 +2888,7 @@ dependencies = [
  "j2v-types",
  "json-patch",
  "libc",
+ "reqwest",
  "rmcp",
  "serde",
  "serde_json",

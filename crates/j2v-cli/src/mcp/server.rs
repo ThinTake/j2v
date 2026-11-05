@@ -125,6 +125,40 @@ impl J2vMcpServer {
         handle_list_languages(params)
     }
 
+    // --- Agent Assets (mirrors `j2v assets …`) ---
+    #[tool(
+        name = "fetch_photo",
+        description = "Fetch a freely-licensed real-world photo (Wikimedia Commons, Wikipedia fallback) into .j2v/assets/. Verifies size/decodability and returns a paste-ready img snippet + PHOTO credit. Never fabricate imagery for news/real-world videos."
+    )]
+    pub async fn fetch_photo(
+        &self,
+        Parameters(params): Parameters<FetchPhotoParams>,
+    ) -> CallToolResult {
+        handle_fetch_photo(params)
+    }
+
+    #[tool(
+        name = "preview_voice",
+        description = "Synthesize a short voice sample (max 200 chars) through the exact render TTS routing. Warms the shared TTS cache so the next render reuses it. Returns the WAV path, duration, and narrator attrs to reuse verbatim."
+    )]
+    pub async fn preview_voice(
+        &self,
+        Parameters(params): Parameters<PreviewVoiceParams>,
+    ) -> CallToolResult {
+        handle_preview_voice(params)
+    }
+
+    #[tool(
+        name = "suggest_music",
+        description = "Copy a bundled royalty-free loopable music bed (promo/explainer/news/short) into .j2v/assets/ with genre mix levels + ducking preset. Use list=true to see all moods."
+    )]
+    pub async fn suggest_music(
+        &self,
+        Parameters(params): Parameters<SuggestMusicParams>,
+    ) -> CallToolResult {
+        handle_suggest_music(params)
+    }
+
     // --- Embedded Docs (single-source agent knowledge) ---
     #[tool(
         name = "list_docs",

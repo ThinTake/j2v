@@ -505,6 +505,9 @@ async fn test_mcp_schema_portability() {
         "get_node",
         "list_styles",
         "search_styles",
+        "fetch_photo",
+        "preview_voice",
+        "suggest_music",
         "get_project_schema",
     ];
 
@@ -571,6 +574,75 @@ async fn test_mcp_get_project_schema() {
     let val_nodes: serde_json::Value = serde_json::from_str(text_nodes).unwrap();
     assert!(val_nodes.get("nodes").is_some());
     assert!(val_nodes.get("animations").is_none());
+}
+
+fn mcp_text(res: &rmcp::model::CallToolResult) -> serde_json::Value {
+    assert_eq!(res.is_error, Some(false));
+    let text = match &res.content[0] {
+        rmcp::model::ContentBlock::Text(t) => &t.text,
+        _ => panic!("Expected text block"),
+    };
+    serde_json::from_str(text).unwrap()
+}
+
+fn mcp_text_expect_error(res: &rmcp::model::CallToolResult) -> String {
+    assert_eq!(res.is_error, Some(true));
+    match &res.content[0] {
+        rmcp::model::ContentBlock::Text(t) => t.text.clone(),
+        _ => panic!("Expected text block"),
+    }
+}
+
+#[tokio::test]
+async fn test_mcp_suggest_music_list_and_copy() {
+    let val = mcp_text(&handle_suggest_music(SuggestMusicParams {
+        mood: None,
+        list: Some(true),
+        output_dir: None,
+    }));
+    assert_eq!(val["moods"].as_array().unwrap().len(), 4);
+
+    let dir = std::env::temp_dir().join(format!("j2v_mcp_music_{}", std::process::id()));
+    let val = mcp_text(&handle_suggest_music(SuggestMusicParams {
+        mood: Some("promo".to_string()),
+        list: None,
+        output_dir: Some(dir.to_string_lossy().to_string()),
+    }));
+    assert_eq!(val["mood"], "promo");
+    assert_eq!(val["audioSnippet"]["loop"], true);
+    assert!(std::path::Path::new(val["path"].as_str().unwrap()).exists());
+    let _ = std::fs::remove_dir_all(&dir);
+
+    let err = mcp_text_expect_error(&handle_suggest_music(SuggestMusicParams {
+        mood: Some("lofi".to_string()),
+        list: None,
+        output_dir: None,
+    }));
+    assert!(err.contains("unknown mood"), "unexpected: {}", err);
+}
+
+#[tokio::test]
+async fn test_mcp_preview_voice_rejects_long_text() {
+    let err = mcp_text_expect_error(&handle_preview_voice(PreviewVoiceParams {
+        text: "x".repeat(250),
+        lang: None,
+        voice: None,
+        pace: None,
+        pitch: None,
+        project_path: None,
+        output_dir: None,
+    }));
+    assert!(err.contains("200"), "unexpected: {}", err);
+}
+
+#[tokio::test]
+async fn test_mcp_fetch_photo_rejects_empty_query() {
+    let err = mcp_text_expect_error(&handle_fetch_photo(FetchPhotoParams {
+        query: "   ".to_string(),
+        limit: None,
+        output_dir: None,
+    }));
+    assert!(err.contains("must not be empty"), "unexpected: {}", err);
 }
 
 

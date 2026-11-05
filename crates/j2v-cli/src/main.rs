@@ -356,6 +356,12 @@ pub enum Commands {
         json: bool,
     },
 
+    /// Fetch licensed photos, preview TTS voices, and vend music beds
+    Assets {
+        #[command(subcommand)]
+        action: commands::assets::AssetsAction,
+    },
+
     /// Query the embedded single-source docs (same knowledge as the MCP docs tools)
     Docs {
         #[command(subcommand)]
@@ -1547,6 +1553,12 @@ fn main() {
                 json,
                 cli.config,
             ) {
+                eprintln!("Error: {}", e);
+                std::process::exit(1);
+            }
+        }
+        Commands::Assets { action } => {
+            if let Err(e) = commands::assets::run_assets(action, cli.config) {
                 eprintln!("Error: {}", e);
                 std::process::exit(1);
             }

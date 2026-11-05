@@ -1258,6 +1258,70 @@ pub fn handle_list_languages(params: ListLanguagesParams) -> CallToolResult {
 
 // --- Embedded Docs (single-source agent knowledge) ---
 
+pub fn handle_fetch_photo(params: FetchPhotoParams) -> CallToolResult {
+    let out = params
+        .output_dir
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(".j2v/assets"));
+    match crate::commands::assets::fetch_photo_to_dir(
+        &params.query,
+        params.limit.unwrap_or(1),
+        &out,
+        false,
+    ) {
+        Ok(v) => tool_success(&v),
+        Err(e) => tool_error(e),
+    }
+}
+
+pub fn handle_preview_voice(params: PreviewVoiceParams) -> CallToolResult {
+    let out = params
+        .output_dir
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(".j2v"));
+    match crate::commands::assets::preview_voice_to_dir(
+        &params.text,
+        params.lang.as_deref().unwrap_or("en"),
+        params.voice.as_deref(),
+        params.pace.unwrap_or(1.0),
+        params.pitch.unwrap_or(0.0),
+        params.project_path.as_deref().map(Path::new),
+        &out,
+        None,
+    ) {
+        Ok(v) => tool_success(&v),
+        Err(e) => tool_error(e),
+    }
+}
+
+pub fn handle_suggest_music(params: SuggestMusicParams) -> CallToolResult {
+    if params.list.unwrap_or(false) {
+        let rows: Vec<serde_json::Value> = crate::commands::assets::all_moods()
+            .iter()
+            .map(|m| {
+                serde_json::json!({
+                    "mood": m.mood, "genres": m.genres,
+                    "volume": m.volume,
+                    "ducking": { "depth": m.depth, "attack": m.attack, "release": m.release },
+                })
+            })
+            .collect();
+        return tool_success(&serde_json::json!({ "moods": rows }));
+    }
+    let out = params
+        .output_dir
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(".j2v/assets"));
+    match crate::commands::assets::music_to_dir(
+        params.mood.as_deref().unwrap_or("explainer"),
+        &out,
+        false,
+    ) {
+        Ok(v) => tool_success(&v),
+        Err(e) => tool_error(e),
+    }
+}
+
 pub fn handle_list_docs(params: ListDocsParams) -> CallToolResult {
     let docs = j2v_docs::list_docs(params.audience.as_deref());
     let output = serde_json::json!({
