@@ -107,6 +107,40 @@ pub fn evaluate_preset_in(
             opacity: 1.0,
             transform: Mat4::IDENTITY,
         },
+        "wipeinleft" | "wipeinright" | "wipeinup" | "wipeindown" | "wipeleft" | "wiperight"
+        | "wipeup" | "wipedown" | "wipe" | "circlein" | "circle" => AnimatedTransformState {
+            // Reveal is performed by the painter as an animated clip-path
+            // (see the matching arms next to the typewriter clipping); the
+            // transform channel stays settled.
+            opacity: 1.0,
+            transform: Mat4::IDENTITY,
+        },
+        "dropin" | "drop" => {
+            // Gravity fall with air-stretch, then a squash-and-settle land.
+            // The settle branch starts slightly past the fall branch's end
+            // pose so the impact frame reads as a squash, not a snap.
+            let fall = (d * 6.0).max(320.0);
+            if progress < 0.65 {
+                let t = (progress / 0.65).clamp(0.0, 1.0);
+                let eased = t * t;
+                AnimatedTransformState {
+                    opacity: (progress / 0.15).clamp(0.0, 1.0),
+                    transform: Mat4::from_translation(Vec3::new(0.0, -fall * (1.0 - eased), 0.0))
+                        * Mat4::from_scale(Vec3::new(1.0 - 0.06 * eased, 1.0 + 0.15 * eased, 1.0)),
+                }
+            } else {
+                let t = ((progress - 0.65) / 0.35).clamp(0.0, 1.0);
+                let eased = Easing::EaseOut.evaluate(t);
+                AnimatedTransformState {
+                    opacity: 1.0,
+                    transform: Mat4::from_scale(Vec3::new(
+                        0.90 + 0.10 * eased,
+                        1.18 - 0.18 * eased,
+                        1.0,
+                    )),
+                }
+            }
+        }
         "blur" | "blurin" => AnimatedTransformState {
             opacity: eased,
             transform: Mat4::IDENTITY,
@@ -209,6 +243,33 @@ pub fn evaluate_preset_out(
             opacity: 1.0,
             transform: Mat4::IDENTITY,
         },
+        "wipeoutleft" | "wipeoutright" | "wipeoutup" | "wipeoutdown" | "wipeout" | "circleout" => {
+            // Exit reveal is performed by the painter as an animated
+            // clip-path; the transform channel stays settled.
+            AnimatedTransformState {
+                opacity: 1.0,
+                transform: Mat4::IDENTITY,
+            }
+        }
+        "dropout" | "drop" => {
+            // Anticipation squash, then a gravity fall with fade.
+            let fall = (d * 6.0).max(320.0);
+            if progress < 0.3 {
+                let t = (progress / 0.3).clamp(0.0, 1.0);
+                AnimatedTransformState {
+                    opacity: 1.0,
+                    transform: Mat4::from_scale(Vec3::new(1.0 + 0.10 * t, 1.0 - 0.10 * t, 1.0)),
+                }
+            } else {
+                let t = ((progress - 0.3) / 0.7).clamp(0.0, 1.0);
+                let eased = t * t;
+                AnimatedTransformState {
+                    opacity: 1.0 - eased,
+                    transform: Mat4::from_translation(Vec3::new(0.0, fall * eased, 0.0))
+                        * Mat4::from_scale(Vec3::new(1.10 - 0.10 * eased, 0.90 + 0.10 * eased, 1.0)),
+                }
+            }
+        }
         "blur" | "blurout" => AnimatedTransformState {
             opacity: 1.0 - eased,
             transform: Mat4::IDENTITY,
@@ -244,6 +305,66 @@ mod tests {
         let state_out = evaluate_preset_out("blurOut", 0.5, Some("linear"), None);
         assert!((state_out.opacity - 0.5).abs() < 1e-4);
         assert_eq!(state_out.transform, Mat4::IDENTITY);
+    }
+
+    #[test]
+    fn test_drop_presets_endpoints() {        // dropIn: transparent above the frame at start, settled identity at end.
+        let start = evaluate_preset_in("dropIn", 0.0, None, None);
+        assert_eq!(start.opacity, 0.0);
+        let mid = evaluate_preset_in("dropIn", 0.05, None, None);
+        assert!(mid.opacity > 0.0 && mid.opacity < 1.0);
+        let fallen = evaluate_preset_in("dropIn", 0.3, None, None);
+        assert_eq!(fallen.opacity, 1.0);
+        let end = evaluate_preset_in("dropIn", 1.0, None, None);
+        assert_eq!(end.opacity, 1.0);
+        let max_diff: f32 = end
+            .transform
+            .to_cols_array()
+            .iter()
+            .zip(Mat4::IDENTITY.to_cols_array())
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0, f32::max);
+        assert!(max_diff < 1e-4, "settle must be identity, diff {}", max_diff);
+        // dropOut: opaque at start, gone at end.
+        let o_start = evaluate_preset_out("dropOut", 0.0, None, None);
+        assert_eq!(o_start.opacity, 1.0);
+        let o_end = evaluate_preset_out("dropOut", 1.0, None, None);
+        assert_eq!(o_end.opacity, 0.0);
+    }
+
+    #[test]
+    fn test_wipe_presets_hold_opacity_and_settle() {
+        // Wipe/circle presets reveal via painter clips: opacity stays 1 and
+        // the transform stays settled through the whole entrance/exit.
+        for name in [
+            "wipeInLeft",
+            "wipeInRight",
+            "wipeInUp",
+            "wipeInDown",
+            "wipe",
+            "circleIn",
+            "circle",
+        ] {
+            for p in [0.0, 0.5, 1.0] {
+                let s = evaluate_preset_in(name, p, None, None);
+                assert_eq!(s.opacity, 1.0, "{} @ {}", name, p);
+                assert_eq!(s.transform, Mat4::IDENTITY, "{} @ {}", name, p);
+            }
+        }
+        for name in [
+            "wipeOutLeft",
+            "wipeOutRight",
+            "wipeOutUp",
+            "wipeOutDown",
+            "wipeOut",
+            "circleOut",
+        ] {
+            for p in [0.0, 0.5, 1.0] {
+                let s = evaluate_preset_out(name, p, None, None);
+                assert_eq!(s.opacity, 1.0, "{} @ {}", name, p);
+                assert_eq!(s.transform, Mat4::IDENTITY, "{} @ {}", name, p);
+            }
+        }
     }
 }
 

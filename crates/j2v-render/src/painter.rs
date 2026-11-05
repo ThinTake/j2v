@@ -492,6 +492,77 @@ fn layer_paint_bounds(
     )
 }
 
+/// Clip for wipe/circle entrance presets at progress `e` (0 = hidden, 1 =
+/// fully revealed). Coordinates are node-local; the canvas is already
+/// translated to the node origin when this runs.
+fn wipe_clip(canvas: &Canvas, preset: &str, e: f32, w: f32, h: f32) {
+    let e = e.clamp(0.0, 1.0);
+    match preset.to_ascii_lowercase().as_str() {
+        "wipeinleft" | "wipeleft" | "wipe" => {
+            canvas.clip_rect(Rect::from_xywh(0.0, 0.0, w * e, h), skia_safe::ClipOp::Intersect, true);
+        }
+        "wipeinright" | "wiperight" => {
+            canvas.clip_rect(
+                Rect::from_xywh(w * (1.0 - e), 0.0, w * e, h),
+                skia_safe::ClipOp::Intersect,
+                true,
+            );
+        }
+        "wipeinup" | "wipeup" => {
+            canvas.clip_rect(
+                Rect::from_xywh(0.0, h * (1.0 - e), w, h * e),
+                skia_safe::ClipOp::Intersect,
+                true,
+            );
+        }
+        "wipeindown" | "wipedown" => {
+            canvas.clip_rect(Rect::from_xywh(0.0, 0.0, w, h * e), skia_safe::ClipOp::Intersect, true);
+        }
+        "circlein" | "circle" => {
+            let cover = (w * w + h * h).sqrt() * 0.5;
+            let mut builder = skia_safe::PathBuilder::new();
+            builder.add_circle(Point::new(w * 0.5, h * 0.5), cover * e, None);
+            canvas.clip_path(&builder.detach(), skia_safe::ClipOp::Intersect, true);
+        }
+        _ => {}
+    }
+}
+
+/// Clip for wipe/circle exit presets at exit progress `e` (0 = fully shown,
+/// 1 = gone).
+fn wipe_clip_out(canvas: &Canvas, preset: &str, e: f32, w: f32, h: f32) {
+    let r = (1.0 - e).clamp(0.0, 1.0);
+    match preset.to_ascii_lowercase().as_str() {
+        "wipeoutleft" | "wipeout" => {
+            canvas.clip_rect(Rect::from_xywh(0.0, 0.0, w * r, h), skia_safe::ClipOp::Intersect, true);
+        }
+        "wipeoutright" => {
+            canvas.clip_rect(
+                Rect::from_xywh(w * (1.0 - r), 0.0, w * r, h),
+                skia_safe::ClipOp::Intersect,
+                true,
+            );
+        }
+        "wipeoutup" => {
+            canvas.clip_rect(Rect::from_xywh(0.0, 0.0, w, h * r), skia_safe::ClipOp::Intersect, true);
+        }
+        "wipeoutdown" => {
+            canvas.clip_rect(
+                Rect::from_xywh(0.0, h * (1.0 - r), w, h * r),
+                skia_safe::ClipOp::Intersect,
+                true,
+            );
+        }
+        "circleout" => {
+            let cover = (w * w + h * h).sqrt() * 0.5;
+            let mut builder = skia_safe::PathBuilder::new();
+            builder.add_circle(Point::new(w * 0.5, h * 0.5), cover * r, None);
+            canvas.clip_path(&builder.detach(), skia_safe::ClipOp::Intersect, true);
+        }
+        _ => {}
+    }
+}
+
 pub fn paint_node(
     canvas: &Canvas,
     resolved: &ResolvedNode,
@@ -618,6 +689,32 @@ pub fn paint_node(
         if anim_out.preset.eq_ignore_ascii_case("typewriter") && active_state.exit_progress > 0.001 {
             let clip_w = w * (1.0 - active_state.exit_progress).max(0.0);
             canvas.clip_rect(Rect::from_xywh(0.0, 0.0, clip_w, h), skia_safe::ClipOp::Intersect, true);
+        }
+    }
+
+    // Wipe preset reveal clipping (edge + circle reveals). The matching
+    // `animationIn`/`animationOut` arms in `j2v-animation::presets` keep
+    // opacity at 1 and the transform settled; all motion happens here.
+    if let Some(ref anim_in) = node.animation_in {
+        if active_state.enter_progress < 0.999 {
+            wipe_clip(
+                canvas,
+                &anim_in.preset,
+                active_state.enter_progress.max(0.0),
+                w,
+                h,
+            );
+        }
+    }
+    if let Some(ref anim_out) = node.animation_out {
+        if active_state.exit_progress > 0.001 {
+            wipe_clip_out(
+                canvas,
+                &anim_out.preset,
+                active_state.exit_progress.clamp(0.0, 1.0),
+                w,
+                h,
+            );
         }
     }
 

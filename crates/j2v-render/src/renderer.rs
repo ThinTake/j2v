@@ -583,6 +583,9 @@ mod tests {
             (r#"{"preset": "glitch", "duration": "0.5s"}"#, false),
             (r#"{"preset": "glitchReveal", "duration": "0.5s"}"#, false),
             (r#"{"preset": "pageTurn", "duration": "0.5s"}"#, false),
+            (r##"{"preset": "inkDrop", "duration": "0.5s", "color": "#C8102E"}"##, false),
+            (r##"{"preset": "inkDrop", "duration": "0.5s"}"##, false),
+            (r##"{"preset": "blockReveal", "duration": "0.5s", "color": "#C8102E"}"##, false),
         ];
         for (preset_json, is_cut) in cases {
             let resolved = two_scene_project(preset_json);

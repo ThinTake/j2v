@@ -98,6 +98,7 @@ The `SceneTransition` struct (`crates/j2v-types/src/scene.rs`) defines the JSON 
 | `feather` | `number` | `0.15` | $0.0 \le f \le 1.0$ | Soft-edge gradient blur width for `diagonalWipe`. |
 | `direction` | `string` | `"horizontal"` | `"horizontal"` \| `"vertical"` | Orientation for `blinds` slats. |
 | `intensity` | `number` | `0.7` | $0.0 \le i \le 1.0$ | Distortion amplitude for `glitch`, `glitchReveal`, and `liquidStreaks`. |
+| `color` | `string` | Per preset | CSS color (`#rrggbb`, named, `rgb()`) | Solid paint for `inkDrop` (falling drop + rim) and `blockReveal` (band/block). Without it, `inkDrop` renders a clean incoming-scene bubble and `blockReveal` falls back to `#111111`. |
 | `seed` | `integer` | Scene ID hash | 64-bit unsigned | Deterministic seed for procedural shaders and geometric layouts. |
 
 ---
@@ -151,6 +152,8 @@ Procedural transitions use mathematical geometries and pseudo-random noise field
 | `glitch` | `linear` | `intensity` (0–1, def: 0.7), `count` (4–128, def: 24), `seed` | Horizontal slice displacement, red/cyan chromatic aberration ghosts, and scanline noise. Ramps in intensity and snaps to clean Scene B. |
 | `glitchReveal` | `linear` | `intensity` (0–1, def: 0.7), `count` (4–128, def: 24), `seed` | Symmetrical glitch chaos peaking at $p=0.5$ and resolving to clean frames at both endpoints ($p=0$ and $p=1$). |
 | `pageTurn` | `easeInOut` | — | 2D corner curl geometry traveling diagonally from top-right to bottom-left, complete with fold shadow and backface flap. |
+| `inkDrop` | `linear` (timing is choreographed; `easing` is ignored) | `color`, `seed` | A single hero drop falls with a gravity ease from above the frame, lands at ~42% height, then expands as a circle until it covers the frame. `color` paints the falling drop and a thin rim; without it the bubble shows the incoming scene directly. |
+| `blockReveal` | `linear` (timing is choreographed; `easing` is ignored) | `color` | A solid band sweeps in from the left at heading height, expands vertically to a fullscreen color hold, then slides off to the right revealing the incoming scene beneath. Defaults to `#111111` without `color`. |
 
 ---
 
@@ -158,20 +161,22 @@ Procedural transitions use mathematical geometries and pseudo-random noise field
 
 The table below summarizes which optional parameters apply to each transition preset:
 
-| Preset | `count` | `direction` | `angle` | `feather` | `intensity` | `seed` |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `cut`, `fade`, `crossfade`, `dissolve` | — | — | — | — | — | — |
-| `fadeToBlack`, `zoomIn`, `zoomOut` | — | — | — | — | — | — |
-| `slideLeft`, `slideRight`, `slideUp`, `slideDown` | — | — | — | — | — | — |
-| `wipeLeft`, `wipeRight`, `wipeUp`, `wipeDown` | — | — | — | — | — | — |
-| `diagonalWipe` / `wipeDiagonal` | — | — | **Yes** | **Yes** | — | — |
-| `blinds` | **Yes** (slats) | **Yes** | — | — | — | — |
-| `pixelate` | — | — | — | — | — | **Yes** |
-| `paintBrush` | **Yes** (bands) | — | — | — | — | **Yes** |
-| `liquidStreaks` | — | — | — | — | **Yes** | **Yes** |
-| `liquidDrops` | **Yes** (drops) | — | — | — | — | **Yes** |
-| `glitch` / `glitchReveal` | **Yes** (slices)| — | — | — | **Yes** | **Yes** |
-| `pageTurn` | — | — | — | — | — | — |
+| Preset | `count` | `direction` | `angle` | `feather` | `intensity` | `color` | `seed` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `cut`, `fade`, `crossfade`, `dissolve` | — | — | — | — | — | — | — |
+| `fadeToBlack`, `zoomIn`, `zoomOut` | — | — | — | — | — | — | — |
+| `slideLeft`, `slideRight`, `slideUp`, `slideDown` | — | — | — | — | — | — | — |
+| `wipeLeft`, `wipeRight`, `wipeUp`, `wipeDown` | — | — | — | — | — | — | — |
+| `diagonalWipe` / `wipeDiagonal` | — | — | **Yes** | **Yes** | — | — | — |
+| `blinds` | **Yes** (slats) | **Yes** | — | — | — | — | — |
+| `pixelate` | — | — | — | — | — | — | **Yes** |
+| `paintBrush` | **Yes** (bands) | — | — | — | — | — | **Yes** |
+| `liquidStreaks` | — | — | — | — | **Yes** | — | **Yes** |
+| `liquidDrops` | **Yes** (drops) | — | — | — | — | — | **Yes** |
+| `glitch` / `glitchReveal` | **Yes** (slices)| — | — | — | **Yes** | — | **Yes** |
+| `pageTurn` | — | — | — | — | — | — | — |
+| `inkDrop` | — | — | — | — | — | **Yes** | **Yes** |
+| `blockReveal` | — | — | — | — | — | **Yes** | — |
 
 ---
 

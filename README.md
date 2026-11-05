@@ -648,6 +648,7 @@ For complete schema details and key aliases, see [`CONFIG.md`](CONFIG.md).
   - `blinds` (`count` slats, `direction: horizontal|vertical`, staggered).
   - `pixelate` (block-mosaic dissolve), `paintBrush` (procedural brush-stroke reveal, `count` strokes), `liquidStreaks` (`intensity`), `liquidDrops` (`count`).
   - `glitch` (RGB-split slice displacement, ends with a punch), `glitchReveal` (resolves clean), `pageTurn` (2D corner curl with shadow + backface).
+  - Cover reveals: `inkDrop` (paint drop falls, then expands to fullscreen; `color` for the drop + rim), `blockReveal` (heading-height band sweeps in, expands to fullscreen, slides off; `color`). See `examples/animations/` for runnable demos.
   - During a cut both scenes render to reused scratch surfaces and composite once; steady-state frames keep the direct-draw fast path. All procedural noise is seeded (`seed` param, default hashes the scene id) so renders are reproducible. See `examples/transition-showcase.json` (all presets) and `examples/transition-demo.json` + `examples/assets/transition-demo.mp4` (45s demo covering every preset and option, labeled on screen).
 - **Persistent Overlay Nodes (`overlays: []`):**
   - Project-level visual elements (watermarks, brand logos, lower-third speaker badges, persistent progress bars, HUDs) that render on top of all scenes and persist across scene transitions.

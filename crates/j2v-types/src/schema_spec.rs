@@ -24,7 +24,7 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
                 "id": "string (unique scene ID required, e.g. 'intro')",
                 "duration": "string (scene duration, e.g. '5s', '500ms', 'until:vo@end')",
                 "transition": {
-                    "preset": "string (cut, fade, dissolve, slideLeft, slideRight, slideUp, slideDown, wipeLeft, wipeRight, diagonalWipe, blinds, pixelate, paintBrush, liquidStreaks, glitch, pageTurn, zoomIn)",
+                    "preset": "string (cut, fade, dissolve, slideLeft, slideRight, slideUp, slideDown, wipeLeft, wipeRight, wipeUp, wipeDown, diagonalWipe, blinds, pixelate, paintBrush, liquidStreaks, liquidDrops, inkDrop, blockReveal, glitch, pageTurn, zoomIn)",
                     "duration": "string (default: '0.5s')"
                 },
                 "nodes": "array of visual/audio Node objects rendered in this scene"

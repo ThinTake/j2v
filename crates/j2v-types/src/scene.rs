@@ -87,6 +87,13 @@ pub struct SceneTransition {
     /// Effect strength 0..1 (glitch, liquid turbulence).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub intensity: Option<f32>,
+    /// Solid paint color for `inkDrop` and `blockReveal` (`#rrggbb`).
+    /// When set, the travelling drop/block is painted in this color (with a
+    /// thin rim where it meets the incoming scene); when absent, `inkDrop`
+    /// reveals the incoming scene directly through a clean bubble mask and
+    /// `blockReveal` falls back to `#111111`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
     /// Deterministic seed for procedural masks/noise. Defaults to a hash of
     /// the scene id so renders are reproducible frame-to-frame.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -104,6 +111,7 @@ impl Default for SceneTransition {
             feather: None,
             direction: None,
             intensity: None,
+            color: None,
             seed: None,
         }
     }
@@ -120,6 +128,13 @@ impl SceneTransition {
 
     pub fn drops(&self) -> u32 {
         self.count.unwrap_or(7).clamp(1, 64)
+    }
+
+    /// Paint color for `inkDrop` / `blockReveal`. Falls back to near-black
+    /// for the block wipe; `inkDrop` without a color renders a clean
+    /// incoming-scene bubble instead (handled by the renderer).
+    pub fn paint_color(&self) -> &str {
+        self.color.as_deref().unwrap_or("#111111")
     }
 
     pub fn angle_deg(&self) -> f32 {
@@ -176,6 +191,17 @@ pub enum TransitionKind {
     LiquidStreaks,
     /// Expanding droplet reveals.
     LiquidDrops,
+    /// Single hero drop falls from above (gravity ease) then splashes into
+    /// an expanding circle that reveals the incoming scene. Optional `color`
+    /// paints the falling drop and a thin rim; without it the bubble shows
+    /// the incoming scene directly. Choreographed on raw cut progress
+    /// (`easing` is ignored).
+    InkDrop,
+    /// Solid `color` band sweeps in from the left at heading height, expands
+    /// vertically to a full-screen cover, then slides off to the right
+    /// revealing the incoming scene. Defaults to `#111111` without `color`.
+    /// Choreographed on raw cut progress (`easing` is ignored).
+    BlockReveal,
     /// RGB-split slice displacement, ends with a punch.
     Glitch,
     /// Same as glitch but resolves to a clean frame.
@@ -190,6 +216,9 @@ impl TransitionKind {
         match self {
             TransitionKind::Cut => "linear",
             TransitionKind::Glitch | TransitionKind::GlitchReveal => "linear",
+            // Choreographed on raw cut progress; easing would only warp the
+            // fixed beats, so these default to linear (and ignore the value).
+            TransitionKind::InkDrop | TransitionKind::BlockReveal => "linear",
             TransitionKind::Pixelate | TransitionKind::Dissolve => "easeOut",
             _ => "easeInOut",
         }
@@ -253,6 +282,8 @@ mod tests {
             "liquidDrops",
             "glitch",
             "glitchReveal",
+            "inkDrop",
+            "blockReveal",
         ] {
             let json = format!(r#"{{"preset": "{}"}}"#, name);
             let t: SceneTransition = serde_json::from_str(&json)
@@ -270,5 +301,18 @@ mod tests {
         assert_eq!(t.slats(), 64);
         assert_eq!(t.feather01(), 1.0);
         assert_eq!(t.intensity01(), 0.0);
+    }
+
+    #[test]
+    fn test_cover_presets_parse_with_color() {
+        for name in ["inkDrop", "blockReveal"] {
+            let json = format!(r##"{{"preset": "{}", "duration": "0.8s", "color": "#C8102E"}}"##, name);
+            let t: SceneTransition = serde_json::from_str(&json)
+                .unwrap_or_else(|e| panic!("preset {} failed: {}", name, e));
+            assert_eq!(t.paint_color(), "#C8102E");
+        }
+        let plain: SceneTransition = serde_json::from_str(r#"{"preset": "inkDrop"}"#).unwrap();
+        assert_eq!(plain.paint_color(), "#111111");
+        assert_eq!(plain.color, None);
     }
 }

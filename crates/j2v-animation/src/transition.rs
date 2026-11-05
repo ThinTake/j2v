@@ -134,6 +134,109 @@ pub fn liquid_drops(p: f32, count: u32, seed: u64, w: f32, h: f32) -> Vec<Drop> 
 }
 
 // ---------------------------------------------------------------------------
+// Ink drop (single hero drop falls, then expands to cover)
+// ---------------------------------------------------------------------------
+
+/// Cut-progress point where the falling drop lands and expansion begins.
+pub const INK_DROP_IMPACT_AT: f32 = 0.35;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct InkDrop {
+    /// Impact center, frame-width units.
+    pub x: f32,
+    /// Current disc center, frame-height units.
+    pub y: f32,
+    /// Current disc radius, frame-height units.
+    pub r: f32,
+    /// True once the drop has landed (expansion phase).
+    pub landed: bool,
+}
+
+/// Single hero drop choreography on raw cut progress 0..1 (phase timing is
+/// fixed, so the outer easing is intentionally bypassed): the drop falls
+/// with a gravity ease from above the frame, lands at ~42% height, then
+/// expands as a circle until it covers the frame. The impact x jitters
+/// deterministically around center via `seed`.
+pub fn ink_drop(p: f32, seed: u64, w: f32, h: f32) -> InkDrop {
+    let p = p.clamp(0.0, 1.0);
+    let x = 0.5 + (hash01(seed, 0, 501) - 0.5) * 0.3;
+    let impact_y: f32 = 0.42;
+    // Exact cover radius from the impact point to the farthest corner.
+    let aspect = if h > 0.0 { w / h } else { 16.0 / 9.0 };
+    let dx = x.max(1.0 - x) * aspect;
+    let dy = impact_y.max(1.0 - impact_y);
+    let cover_r = (dx * dx + dy * dy).sqrt() + 0.04;
+    if p < INK_DROP_IMPACT_AT {
+        let t = p / INK_DROP_IMPACT_AT;
+        InkDrop {
+            x,
+            y: -0.12 + (impact_y + 0.12) * t * t,
+            r: 0.035 + 0.025 * t,
+            landed: false,
+        }
+    } else {
+        let t = (p - INK_DROP_IMPACT_AT) / (1.0 - INK_DROP_IMPACT_AT);
+        let eased = 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t);
+        InkDrop {
+            x,
+            y: impact_y,
+            r: 0.06 + (cover_r - 0.06) * eased,
+            landed: true,
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Block reveal (band sweeps in, expands to cover, slides off)
+// ---------------------------------------------------------------------------
+
+/// Cut-progress points: band fully swept in / fullscreen color hold.
+pub const BLOCK_SWEEP_END: f32 = 0.30;
+pub const BLOCK_COVER_END: f32 = 0.55;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BlockReveal {
+    /// Solid color rect, frame units 0..1.
+    pub x0: f32,
+    pub y0: f32,
+    pub x1: f32,
+    pub y1: f32,
+    /// True during the exit phase (block slides off, B shows beneath).
+    pub covering: bool,
+}
+
+fn smooth01(t: f32) -> f32 {
+    let t = t.clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
+/// Solid-block wipe choreography on raw cut progress 0..1: a full-width band
+/// at heading height sweeps in from the left, expands vertically to a
+/// fullscreen color hold, then slides off to the right revealing the incoming
+/// scene beneath. Endpoints are pixel-clean (empty rect at p=0 and p=1).
+pub fn block_reveal(p: f32) -> BlockReveal {
+    let p = p.clamp(0.0, 1.0);
+    let band_h = 0.24;
+    let band_y0 = 0.5 - band_h / 2.0;
+    if p < BLOCK_SWEEP_END {
+        let e = smooth01(p / BLOCK_SWEEP_END);
+        BlockReveal { x0: 0.0, y0: band_y0, x1: e, y1: band_y0 + band_h, covering: false }
+    } else if p < BLOCK_COVER_END {
+        let e = smooth01((p - BLOCK_SWEEP_END) / (BLOCK_COVER_END - BLOCK_SWEEP_END));
+        BlockReveal {
+            x0: 0.0,
+            y0: band_y0 * (1.0 - e),
+            x1: 1.0,
+            y1: band_y0 + band_h + (1.0 - (band_y0 + band_h)) * e,
+            covering: false,
+        }
+    } else {
+        let e = smooth01((p - BLOCK_COVER_END) / (1.0 - BLOCK_COVER_END));
+        BlockReveal { x0: e, y0: 0.0, x1: 1.0, y1: 1.0, covering: true }
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Liquid streaks
 // ---------------------------------------------------------------------------
 
@@ -365,5 +468,56 @@ mod tests {
         assert_eq!(eased_progress("", "linear", 0.5), 0.5);
         let e = eased_progress("", "easeInOut", 0.5);
         assert!((e - 0.5).abs() < 1e-3);
+    }
+
+    #[test]
+    fn test_ink_drop_falls_then_covers() {
+        // Falls from above the frame with a small radius.
+        let top = ink_drop(0.0, 7, 1920.0, 1080.0);
+        assert!(!top.landed);
+        assert!(top.y < 0.0);
+        assert!(top.r < 0.05);
+        // Lands at the impact point with a deterministic x near center.
+        let hit = ink_drop(INK_DROP_IMPACT_AT, 7, 1920.0, 1080.0);
+        assert!((hit.y - 0.42).abs() < 1e-5);
+        assert!((hit.x - 0.5).abs() <= 0.15);
+        // Monotonic growth after landing, ending past cover radius.
+        let mut prev = 0.0;
+        for i in 1..=10 {
+            let d = ink_drop(INK_DROP_IMPACT_AT + (1.0 - INK_DROP_IMPACT_AT) * i as f32 / 10.0, 7, 1920.0, 1080.0);
+            assert!(d.landed && d.r >= prev);
+            prev = d.r;
+        }
+        let end = ink_drop(1.0, 7, 1920.0, 1080.0);
+        assert!(end.r > 1.0, "cover radius must exceed frame height, got {}", end.r);
+        // Same seed, same layout (deterministic).
+        assert_eq!(ink_drop(0.6, 7, 1920.0, 1080.0), ink_drop(0.6, 7, 1920.0, 1080.0));
+    }
+
+    #[test]
+    fn test_block_reveal_sweep_cover_exit() {
+        // Empty at p=0 (full A), empty at p=1 (full B).
+        let s = block_reveal(0.0);
+        assert!((s.x1 - s.x0).abs() < 1e-6);
+        assert!(!s.covering);
+        let e = block_reveal(1.0);
+        assert!((e.x1 - e.x0).abs() < 1e-6);
+        assert!(e.covering);
+        // Band phase: heading-height strip, full height not yet covered.
+        let band = block_reveal(0.29);
+        assert!((band.y1 - band.y0 - 0.24).abs() < 1e-4);
+        assert!(band.x1 > 0.9);
+        // Hold point: fullscreen color.
+        let hold = block_reveal(BLOCK_COVER_END);
+        assert!((hold.x0 - 0.0).abs() < 1e-5 && (hold.x1 - 1.0).abs() < 1e-5);
+        assert!((hold.y0 - 0.0).abs() < 1e-5 && (hold.y1 - 1.0).abs() < 1e-5);
+        // Exit: block slides right, area shrinks monotonically.
+        let mut prev = 1.0;
+        for i in 1..=8 {
+            let b = block_reveal(BLOCK_COVER_END + (1.0 - BLOCK_COVER_END) * i as f32 / 8.0);
+            let area = (b.x1 - b.x0).max(0.0);
+            assert!(area <= prev + 1e-6);
+            prev = area;
+        }
     }
 }

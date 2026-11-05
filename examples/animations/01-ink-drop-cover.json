@@ -1,0 +1,158 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Ink drop cover (in-scene)",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
+  },
+  "scenes": [
+    {
+      "id": "ink-cover",
+      "duration": "7s",
+      "background": "#F5EFE6",
+      "nodes": [
+        {
+          "tag": "div",
+          "id": "hero",
+          "start": "0s",
+          "duration": "7s",
+          "style": {
+            "position": "absolute",
+            "left": "104px",
+            "top": "120px",
+            "width": "640px",
+            "boxSizing": "border-box"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "MOTION STUDY \u00b7 01",
+              "style": {
+                "fontSize": "16px",
+                "fontWeight": 800,
+                "letterSpacing": "2px",
+                "color": "#D94E28"
+              }
+            },
+            {
+              "tag": "h1",
+              "content": "A single drop can own the frame",
+              "style": {
+                "fontSize": "76px",
+                "fontWeight": 800,
+                "lineHeight": 1.02,
+                "letterSpacing": "-2px",
+                "color": "#1C1917"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "It falls with gravity, splashes, and expands into a full-screen cover.",
+              "style": {
+                "fontSize": "26px",
+                "lineHeight": 1.4,
+                "color": "#57534E"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "id": "drop-fall",
+          "start": "0.8s",
+          "duration": "0.75s",
+          "allowOverflow": true,
+          "animationIn": {
+            "preset": "dropIn",
+            "duration": "0.7s",
+            "distance": 320
+          },
+          "style": {
+            "position": "absolute",
+            "left": "885px",
+            "top": "300px",
+            "width": "150px",
+            "height": "150px",
+            "boxSizing": "border-box",
+            "backgroundColor": "#C8102E",
+            "borderRadius": "75px"
+          }
+        },
+        {
+          "tag": "div",
+          "id": "drop-grow",
+          "start": "1.5s",
+          "duration": "5.5s",
+          "allowOverflow": true,
+          "animations": [
+            {
+              "duration": "1.0s",
+              "easing": "easeInOutCubic",
+              "properties": {
+                "transform": {
+                  "from": "scale(1.0)",
+                  "to": "scale(16.0)"
+                }
+              }
+            }
+          ],
+          "style": {
+            "position": "absolute",
+            "left": "885px",
+            "top": "300px",
+            "width": "150px",
+            "height": "150px",
+            "boxSizing": "border-box",
+            "backgroundColor": "#C8102E",
+            "borderRadius": "75px",
+            "transformOrigin": "center"
+          }
+        },
+        {
+          "tag": "div",
+          "id": "cover-title",
+          "start": "2.8s",
+          "duration": "4.2s",
+          "animationIn": {
+            "preset": "popIn",
+            "duration": "0.5s"
+          },
+          "style": {
+            "position": "absolute",
+            "left": "0px",
+            "top": "400px",
+            "width": "1920px",
+            "boxSizing": "border-box",
+            "textAlign": "center",
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Ink drop cover",
+              "style": {
+                "fontSize": "120px",
+                "fontWeight": 800,
+                "letterSpacing": "-3px",
+                "color": "#FFFFFF"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "fall \u00b7 splash \u00b7 expand \u00b7 reveal",
+              "style": {
+                "fontSize": "30px",
+                "fontWeight": 700,
+                "letterSpacing": "6px",
+                "color": "#FFD9DE"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

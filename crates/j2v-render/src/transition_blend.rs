@@ -469,6 +469,50 @@ pub fn blend_transition(
         TransitionKind::PageTurn => {
             draw_page_turn(canvas, img_a, img_b, e, w, h);
         }
+        TransitionKind::InkDrop => {
+            // Choreographed on raw cut progress: fixed fall/expand timing.
+            draw_full(canvas, img_a, None);
+            let d = tr::ink_drop(p, spec.seed, w, h);
+            let r_px = d.r * h;
+            if r_px > 0.0 {
+                let center = Point::new(d.x * w, d.y * h);
+                if !d.landed && spec.color.is_some() {
+                    // Falling paint drop.
+                    let paint = paint_for_hex(spec.color.as_deref(), (0.78, 0.06, 0.18));
+                    canvas.draw_circle(center, r_px, &paint);
+                } else {
+                    // Expanding reveal: optional color underlay peeks out as
+                    // a thin rim; without color the bubble is a clean mask.
+                    if d.landed {
+                        if spec.color.is_some() {
+                            let paint = paint_for_hex(spec.color.as_deref(), (0.78, 0.06, 0.18));
+                            canvas.draw_circle(center, r_px + 0.02 * h, &paint);
+                        }
+                    }
+                    let mut builder = PathBuilder::new();
+                    builder.add_circle(center, r_px, None);
+                    let mask = builder.detach();
+                    canvas.save();
+                    canvas.clip_path(&mask, None, true);
+                    draw_full(canvas, img_b, None);
+                    canvas.restore();
+                }
+            }
+        }
+        TransitionKind::BlockReveal => {
+            // Choreographed on raw cut progress: band sweep -> fullscreen
+            // color hold -> slide-off revealing B beneath.
+            draw_full(canvas, img_a, None);
+            let b = tr::block_reveal(p);
+            if b.covering {
+                draw_full(canvas, img_b, None);
+            }
+            let (x0, y0, x1, y1) = (b.x0 * w, b.y0 * h, b.x1 * w, b.y1 * h);
+            if x1 > x0 && y1 > y0 {
+                let paint = paint_for_hex(spec.color.as_deref(), (0.07, 0.07, 0.07));
+                canvas.draw_rect(Rect::from_xywh(x0, y0, x1 - x0, y1 - y0), &paint);
+            }
+        }
     }
 }
 
@@ -486,6 +530,22 @@ fn alpha_paint(alpha: f32) -> Paint {
     let mut p = Paint::default();
     p.set_anti_alias(true);
     p.set_color4f(Color4f::new(1.0, 1.0, 1.0, alpha.clamp(0.0, 1.0)), None);
+    p
+}
+
+/// Opaque paint from a CSS color string (`#rrggbb`, named, `rgb()`, ...),
+/// falling back to `fallback` rgb when absent or unparseable.
+fn paint_for_hex(color: Option<&str>, fallback: (f32, f32, f32)) -> Paint {
+    let (r, g, b) = color
+        .and_then(|s| {
+            j2v_types::values::Color::parse_color4(s)
+                .or_else(|| j2v_types::values::Color::from_hex(s))
+        })
+        .map(|c| (c.r, c.g, c.b))
+        .unwrap_or(fallback);
+    let mut p = Paint::default();
+    p.set_anti_alias(true);
+    p.set_color4f(Color4f::new(r, g, b, 1.0), None);
     p
 }
 
@@ -837,6 +897,7 @@ mod benches {
             feather: None,
             direction: None,
             intensity: None,
+            color: None,
             seed: 1234,
         }
     }
@@ -903,5 +964,80 @@ mod benches {
         blend_transition(surf.canvas(), &a, &b, &s, 1.0, 1, w, h);
         let snap_1 = surf.image_snapshot();
         assert_eq!(snap_1.width(), 320);
+    }
+
+    #[test]
+    fn test_ink_drop_endpoints_and_mid() {
+        let (w, h) = (320.0, 180.0);
+        let a = solid(w, h, 1.0, 0.0, 0.0); // red
+        let b = solid(w, h, 0.0, 0.0, 1.0); // blue
+        let mut surf = skia_safe::surfaces::raster_n32_premul((w as i32, h as i32)).unwrap();
+        let s = spec(TransitionKind::InkDrop);
+
+        let px = |surf: &mut skia_safe::Surface, x: u32, y: u32| -> (u8, u8, u8) {
+            let info = skia_safe::ImageInfo::new(
+                (w as i32, h as i32),
+                skia_safe::ColorType::RGBA8888,
+                skia_safe::AlphaType::Premul,
+                None,
+            );
+            let mut buf = vec![0u8; (w as usize * h as usize * 4)];
+            assert!(surf.read_pixels(&info, &mut buf, (w as usize * 4), (0, 0)));
+            let i = ((y * w as u32 + x) * 4) as usize;
+            (buf[i], buf[i + 1], buf[i + 2])
+        };
+
+        // p=0: drop is above the frame, full A (red) everywhere.
+        blend_transition(surf.canvas(), &a, &b, &s, 0.0, 1, w, h);
+        let c0 = px(&mut surf, 160, 90);
+        assert!(c0.0 > 200 && c0.2 < 80, "p=0 should be A red, got {:?}", c0);
+
+        // p=1: cover radius fills the frame, full B (blue).
+        blend_transition(surf.canvas(), &a, &b, &s, 1.0, 1, w, h);
+        let c1 = px(&mut surf, 10, 10);
+        assert!(c1.2 > 200 && c1.0 < 80, "p=1 corner should be B blue, got {:?}", c1);
+
+        // p=0.6 (expand phase): center is B, corners still A.
+        blend_transition(surf.canvas(), &a, &b, &s, 0.6, 1, w, h);
+        let cc = px(&mut surf, 160, 76); // near impact (0.5w, 0.42h)
+        assert!(cc.2 > 150, "impact center should be B blue, got {:?}", cc);
+    }
+
+    #[test]
+    fn test_block_reveal_endpoints_and_hold() {
+        let (w, h) = (320.0, 180.0);
+        let a = solid(w, h, 1.0, 0.0, 0.0); // red
+        let b = solid(w, h, 0.0, 0.0, 1.0); // blue
+        let mut surf = skia_safe::surfaces::raster_n32_premul((w as i32, h as i32)).unwrap();
+        let mut s = spec(TransitionKind::BlockReveal);
+        s.color = Some("#C8102E".to_string());
+
+        let px = |surf: &mut skia_safe::Surface, x: u32, y: u32| -> (u8, u8, u8) {
+            let info = skia_safe::ImageInfo::new(
+                (w as i32, h as i32),
+                skia_safe::ColorType::RGBA8888,
+                skia_safe::AlphaType::Premul,
+                None,
+            );
+            let mut buf = vec![0u8; (w as usize * h as usize * 4)];
+            assert!(surf.read_pixels(&info, &mut buf, (w as usize * 4), (0, 0)));
+            let i = ((y * w as u32 + x) * 4) as usize;
+            (buf[i], buf[i + 1], buf[i + 2])
+        };
+
+        // p=0: full A (red).
+        blend_transition(surf.canvas(), &a, &b, &s, 0.0, 1, w, h);
+        let c0 = px(&mut surf, 160, 90);
+        assert!(c0.0 > 200 && c0.2 < 80, "p=0 should be A red, got {:?}", c0);
+
+        // Hold point: fullscreen crimson block.
+        blend_transition(surf.canvas(), &a, &b, &s, tr::BLOCK_COVER_END, 1, w, h);
+        let ch = px(&mut surf, 160, 90);
+        assert!(ch.0 > 150 && ch.1 < 80 && ch.2 < 100, "hold should be crimson, got {:?}", ch);
+
+        // p=1: full B (blue).
+        blend_transition(surf.canvas(), &a, &b, &s, 1.0, 1, w, h);
+        let c1 = px(&mut surf, 160, 90);
+        assert!(c1.2 > 200 && c1.0 < 80, "p=1 should be B blue, got {:?}", c1);
     }
 }

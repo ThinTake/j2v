@@ -1,0 +1,158 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Wipe preset showcase",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
+  },
+  "scenes": [
+    {
+      "id": "wipe-show",
+      "duration": "6s",
+      "background": "#F5EFE6",
+      "nodes": [
+        {
+          "tag": "div",
+          "id": "card-a",
+          "start": "0.3s",
+          "duration": "5.7s",
+          "animationIn": {
+            "preset": "wipeInLeft",
+            "duration": "0.6s",
+            "easing": "easeInOutCubic"
+          },
+          "style": {
+            "position": "absolute",
+            "left": "104px",
+            "top": "300px",
+            "width": "520px",
+            "height": "420px",
+            "boxSizing": "border-box",
+            "backgroundColor": "#D94E28",
+            "borderRadius": "24px",
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "wipeInLeft",
+              "style": {
+                "fontSize": "40px",
+                "fontWeight": 800,
+                "color": "#FFFFFF",
+                "textAlign": "center"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "id": "card-b",
+          "start": "1.1s",
+          "duration": "3.4s",
+          "animationIn": {
+            "preset": "wipeInUp",
+            "duration": "0.6s",
+            "easing": "easeInOutCubic"
+          },
+          "animationOut": {
+            "preset": "circleOut",
+            "duration": "0.5s"
+          },
+          "style": {
+            "position": "absolute",
+            "left": "700px",
+            "top": "300px",
+            "width": "520px",
+            "height": "420px",
+            "boxSizing": "border-box",
+            "backgroundColor": "#1E56A0",
+            "borderRadius": "24px",
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "wipeInUp in, circleOut exit",
+              "style": {
+                "fontSize": "34px",
+                "fontWeight": 800,
+                "color": "#FFFFFF",
+                "textAlign": "center"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "id": "card-c",
+          "start": "1.9s",
+          "duration": "4.1s",
+          "animationIn": {
+            "preset": "circleIn",
+            "duration": "0.7s",
+            "easing": "easeInOutCubic"
+          },
+          "style": {
+            "position": "absolute",
+            "left": "1296px",
+            "top": "300px",
+            "width": "520px",
+            "height": "420px",
+            "boxSizing": "border-box",
+            "backgroundColor": "#14213D",
+            "borderRadius": "24px",
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "circleIn",
+              "style": {
+                "fontSize": "40px",
+                "fontWeight": 800,
+                "color": "#FFFFFF",
+                "textAlign": "center"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "id": "cap",
+          "start": "0s",
+          "duration": "6s",
+          "style": {
+            "position": "absolute",
+            "left": "104px",
+            "top": "120px",
+            "width": "900px",
+            "boxSizing": "border-box"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "MOTION STUDY \u00b7 07 \u2014 one-line mount reveals, no keyframes needed",
+              "style": {
+                "fontSize": "20px",
+                "fontWeight": 700,
+                "letterSpacing": "2px",
+                "color": "#57534E"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

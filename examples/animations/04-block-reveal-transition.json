@@ -1,0 +1,126 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Block reveal transitions",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
+  },
+  "scenes": [
+    {
+      "id": "block-a",
+      "duration": "2s",
+      "background": "#FAF7F0",
+      "nodes": [
+        {
+          "tag": "div",
+          "start": "0s",
+          "duration": "2s",
+          "style": {
+            "position": "absolute",
+            "left": "0px",
+            "top": "440px",
+            "width": "1920px",
+            "boxSizing": "border-box",
+            "textAlign": "center",
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "ALPHA",
+              "style": {
+                "fontSize": "160px",
+                "fontWeight": 800,
+                "letterSpacing": "-4px",
+                "color": "#14213D"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "block-b",
+      "duration": "2s",
+      "background": "#0A0A0C",
+      "transition": {
+        "preset": "blockReveal",
+        "duration": "0.9s",
+        "color": "#FF4F00"
+      },
+      "nodes": [
+        {
+          "tag": "div",
+          "start": "0s",
+          "duration": "2s",
+          "style": {
+            "position": "absolute",
+            "left": "0px",
+            "top": "440px",
+            "width": "1920px",
+            "boxSizing": "border-box",
+            "textAlign": "center",
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "BETA",
+              "style": {
+                "fontSize": "160px",
+                "fontWeight": 800,
+                "letterSpacing": "-4px",
+                "color": "#F7F7F5"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "block-c",
+      "duration": "2s",
+      "background": "#122620",
+      "transition": {
+        "preset": "blockReveal",
+        "duration": "0.9s",
+        "color": "#0F766E"
+      },
+      "nodes": [
+        {
+          "tag": "div",
+          "start": "0s",
+          "duration": "2s",
+          "style": {
+            "position": "absolute",
+            "left": "0px",
+            "top": "440px",
+            "width": "1920px",
+            "boxSizing": "border-box",
+            "textAlign": "center",
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "GAMMA",
+              "style": {
+                "fontSize": "160px",
+                "fontWeight": 800,
+                "letterSpacing": "-4px",
+                "color": "#FAF6EE"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

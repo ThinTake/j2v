@@ -472,6 +472,8 @@ Defines the cut or blend between scenes. J2V enforces a single cut model: the in
 | `glitch` | Channel Displacement| `linear` | RGB-split slice horizontal displacement with analog noise punch. |
 | `glitchReveal` | Channel Displacement| `linear` | Glitch displacement resolving into a crisp incoming frame. |
 | `pageTurn` | 2.5D Curl | `easeInOut` | Corner-curl page turn simulation with drop-shadow and backface. |
+| `inkDrop` | Cover Reveal | `linear` | Paint drop falls from above, lands, and expands to fullscreen (`color` for drop + rim; clean bubble without it). |
+| `blockReveal` | Cover Reveal | `linear` | Heading-height band sweeps in, expands to a fullscreen hold, then slides off (`color`, defaults to `#111111`). |
 
 ---
 

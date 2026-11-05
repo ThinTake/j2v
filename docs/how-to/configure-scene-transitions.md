@@ -75,6 +75,8 @@ Configure transitions using the `transition` object on a scene:
 - `glitch`: RGB channel separation, horizontal slice displacements, and scanlines snapping into clean Scene B.
 - `glitchReveal`: Mid-cut glitch chaos settling to clean frames on both boundaries.
 - `pageTurn`: Simulated 2D corner curl with shadow and backface flap.
+- `inkDrop`: A single paint drop falls from above, lands, and expands to cover the frame. Pass `color` (e.g. `"#C8102E"`) for the drop + rim; without it the bubble reveals Scene B directly.
+- `blockReveal`: A solid `color` band sweeps in at heading height, expands to a fullscreen hold, then slides off revealing Scene B. See `examples/animations/` for runnable demos.
 
 ---
 

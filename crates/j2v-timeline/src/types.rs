@@ -116,6 +116,8 @@ pub struct ResolvedTransition {
     pub direction: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub intensity: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
     pub seed: u64,
 }
 
@@ -137,6 +139,7 @@ impl ResolvedTransition {
             feather: spec.feather,
             direction: spec.direction.clone(),
             intensity: spec.intensity,
+            color: spec.color.clone(),
             seed: spec.seed.unwrap_or(fallback_seed),
         }
     }
@@ -151,6 +154,7 @@ impl ResolvedTransition {
             feather: self.feather,
             direction: self.direction.clone(),
             intensity: self.intensity,
+            color: self.color.clone(),
             seed: Some(self.seed),
         }
     }

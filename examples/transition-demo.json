@@ -989,6 +989,68 @@
           }
         }
       ]
+    },
+    {
+      "id": "s32_ink-drop",
+      "duration": "2.2s",
+      "background": "#C8102E",
+      "transition": {
+        "preset": "inkDrop",
+        "duration": "1.0s",
+        "color": "#C8102E"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "inkDrop",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "drop falls, lands, expands to fullscreen",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s33_block-reveal",
+      "duration": "2.2s",
+      "background": "#FF4F00",
+      "transition": {
+        "preset": "blockReveal",
+        "duration": "1.0s",
+        "color": "#FF4F00"
+      },
+      "nodes": [
+        {
+          "tag": "h1",
+          "content": "blockReveal",
+          "style": {
+            "color": "#ffffff",
+            "fontSize": "64px",
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "p",
+          "content": "band sweeps in, expands, slides off",
+          "style": {
+            "color": "rgba(255,255,255,0.75)",
+            "fontSize": "30px",
+            "textAlign": "center",
+            "marginTop": "16px"
+          }
+        }
+      ]
     }
   ]
 }

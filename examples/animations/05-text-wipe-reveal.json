@@ -1,0 +1,160 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Text wipe reveal (clip-path)",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
+  },
+  "scenes": [
+    {
+      "id": "text-wipe",
+      "duration": "7s",
+      "background": "#F5EFE6",
+      "nodes": [
+        {
+          "tag": "div",
+          "id": "hero",
+          "start": "0s",
+          "duration": "7s",
+          "animations": [
+            {
+              "duration": "0.8s",
+              "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
+              "properties": {
+                "clipPath": {
+                  "from": "inset(0% 100% 0% 0%)",
+                  "to": "inset(0% 0% 0% 0%)"
+                }
+              }
+            }
+          ],
+          "style": {
+            "position": "absolute",
+            "left": "104px",
+            "top": "180px",
+            "width": "900px",
+            "boxSizing": "border-box",
+            "clipPath": "inset(0% 100% 0% 0%)"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "MOTION STUDY \u00b7 05",
+              "style": {
+                "fontSize": "16px",
+                "fontWeight": 800,
+                "letterSpacing": "2px",
+                "color": "#D94E28"
+              }
+            },
+            {
+              "tag": "h1",
+              "content": "Headlines that wipe themselves in",
+              "style": {
+                "fontSize": "88px",
+                "fontWeight": 800,
+                "lineHeight": 1.02,
+                "letterSpacing": "-2px",
+                "color": "#1C1917"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "id": "subline",
+          "start": "0.7s",
+          "duration": "6.3s",
+          "animations": [
+            {
+              "duration": "0.7s",
+              "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
+              "properties": {
+                "clipPath": {
+                  "from": "inset(100% 0% 0% 0%)",
+                  "to": "inset(0% 0% 0% 0%)"
+                }
+              }
+            }
+          ],
+          "style": {
+            "position": "absolute",
+            "left": "104px",
+            "top": "560px",
+            "width": "700px",
+            "boxSizing": "border-box",
+            "clipPath": "inset(100% 0% 0% 0%)"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "No masks, no extra nodes: one clipPath keyframe per reveal direction.",
+              "style": {
+                "fontSize": "26px",
+                "lineHeight": 1.4,
+                "color": "#57534E"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "id": "caption-card",
+          "start": "1.6s",
+          "duration": "5.4s",
+          "animations": [
+            {
+              "duration": "0.7s",
+              "easing": "easeOutCubic",
+              "properties": {
+                "clipPath": {
+                  "from": "circle(0% at 50% 50%)",
+                  "to": "circle(75% at 50% 50%)"
+                }
+              }
+            }
+          ],
+          "style": {
+            "position": "absolute",
+            "left": "1210px",
+            "top": "300px",
+            "width": "560px",
+            "height": "420px",
+            "boxSizing": "border-box",
+            "backgroundColor": "#1E56A0",
+            "borderRadius": "24px",
+            "clipPath": "circle(0% at 50% 50%)",
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "CIRCLE WIPE",
+              "style": {
+                "fontSize": "20px",
+                "fontWeight": 800,
+                "letterSpacing": "6px",
+                "color": "#BFDBFE",
+                "textAlign": "center"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "Cards bloom from center",
+              "style": {
+                "fontSize": "34px",
+                "fontWeight": 800,
+                "color": "#FFFFFF",
+                "textAlign": "center"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
