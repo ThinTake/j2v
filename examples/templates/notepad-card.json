@@ -1,0 +1,133 @@
+{
+  "name": "notepad-card",
+  "description": "Lined legal pad notepad paper card with vertical red margin and badge header.",
+  "props": {
+    "width": { "type": "string", "default": "660px" },
+    "title": { "type": "string", "default": "STAFF ATTENDANCE" },
+    "date": { "type": "string", "default": "OCT 24" },
+    "badge": { "type": "string", "default": "DAILY REGISTER" },
+    "paperColor": { "type": "color", "default": "#FBFBFD" },
+    "lineColor": { "type": "color", "default": "rgba(148, 163, 184, 0.25)" },
+    "marginColor": { "type": "color", "default": "rgba(239, 68, 68, 0.45)" }
+  },
+  "root": {
+    "tag": "div",
+    "id": "notepad_root",
+    "style": {
+      "display": "flex",
+      "flexDirection": "column",
+      "width": "{{ props.width }}",
+      "backgroundColor": "{{ props.paperColor }}",
+      "borderRadius": "20px",
+      "padding": "28px 32px 36px 32px",
+      "border": "1px solid rgba(226, 232, 240, 0.8)",
+      "boxShadow": "0 24px 48px rgba(15, 23, 42, 0.12), 0 4px 12px rgba(15, 23, 42, 0.05)",
+      "position": "relative",
+      "overflow": "hidden"
+    },
+    "children": [
+      {
+        "tag": "div",
+        "id": "red_margin_rule",
+        "style": {
+          "position": "absolute",
+          "left": "78px",
+          "top": "0",
+          "bottom": "0",
+          "width": "2px",
+          "backgroundColor": "{{ props.marginColor }}"
+        }
+      },
+      {
+        "tag": "div",
+        "id": "notepad_header",
+        "style": {
+          "display": "flex",
+          "flexDirection": "row",
+          "justifyContent": "space-between",
+          "alignItems": "center",
+          "paddingLeft": "64px",
+          "marginBottom": "20px",
+          "borderBottom": "2px solid {{ props.lineColor }}",
+          "paddingBottom": "16px"
+        },
+        "children": [
+          {
+            "tag": "div",
+            "style": {
+              "display": "flex",
+              "flexDirection": "column",
+              "gap": "4px"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "style": {
+                  "backgroundColor": "rgba(234, 88, 12, 0.1)",
+                  "border": "1px solid rgba(234, 88, 12, 0.3)",
+                  "borderRadius": "6px",
+                  "padding": "2px 8px",
+                  "alignSelf": "flex-start"
+                },
+                "children": [
+                  {
+                    "tag": "span",
+                    "content": "{{ props.badge }}",
+                    "style": {
+                      "color": "#ea580c",
+                      "fontSize": "11px",
+                      "fontWeight": 700,
+                      "letterSpacing": "1px"
+                    }
+                  }
+                ]
+              },
+              {
+                "tag": "h2",
+                "content": "{{ props.title }}",
+                "style": {
+                  "color": "#0f172a",
+                  "fontSize": "26px",
+                  "fontWeight": 800,
+                  "fontFamily": "Inter, sans-serif"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "p",
+            "content": "{{ props.date }}",
+            "style": {
+              "color": "#64748b",
+              "fontSize": "16px",
+              "fontWeight": 700
+            }
+          }
+        ]
+      },
+      {
+        "tag": "div",
+        "id": "notepad_content_area",
+        "style": {
+          "display": "flex",
+          "flexDirection": "column",
+          "paddingLeft": "64px",
+          "gap": "14px"
+        },
+        "children": [
+          {
+            "tag": "slot",
+            "attrs": { "name": "lines" },
+            "children": [
+              {
+                "tag": "p",
+                "content": "No roster items",
+                "style": { "color": "#94a3b8", "fontSize": "18px" }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

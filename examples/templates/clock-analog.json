@@ -1,0 +1,121 @@
+{
+  "name": "clock-analog",
+  "description": "Analog clock face with hour marks, center pinion, and rotating hands.",
+  "props": {
+    "size": { "type": "string", "default": "220px" },
+    "hourAngle": { "type": "number", "default": 270 },
+    "minuteAngle": { "type": "number", "default": 0 },
+    "dialColor": { "type": "color", "default": "#ffffff" },
+    "rimColor": { "type": "color", "default": "#0f172a" },
+    "handColor": { "type": "color", "default": "#ea580c" }
+  },
+  "root": {
+    "tag": "div",
+    "id": "clock_face",
+    "style": {
+      "width": "{{ props.size }}",
+      "height": "{{ props.size }}",
+      "borderRadius": "50%",
+      "backgroundColor": "{{ props.dialColor }}",
+      "border": "6px solid {{ props.rimColor }}",
+      "boxShadow": "0 20px 40px rgba(15, 23, 42, 0.2)",
+      "position": "relative",
+      "display": "flex",
+      "alignItems": "center",
+      "justifyContent": "center"
+    },
+    "children": [
+      {
+        "tag": "div",
+        "id": "mark_12",
+        "style": {
+          "position": "absolute",
+          "top": "8px",
+          "width": "4px",
+          "height": "14px",
+          "backgroundColor": "#0f172a",
+          "borderRadius": "2px"
+        }
+      },
+      {
+        "tag": "div",
+        "id": "mark_6",
+        "style": {
+          "position": "absolute",
+          "bottom": "8px",
+          "width": "4px",
+          "height": "14px",
+          "backgroundColor": "#0f172a",
+          "borderRadius": "2px"
+        }
+      },
+      {
+        "tag": "div",
+        "id": "mark_3",
+        "style": {
+          "position": "absolute",
+          "right": "8px",
+          "width": "14px",
+          "height": "4px",
+          "backgroundColor": "#0f172a",
+          "borderRadius": "2px"
+        }
+      },
+      {
+        "tag": "div",
+        "id": "mark_9",
+        "style": {
+          "position": "absolute",
+          "left": "8px",
+          "width": "14px",
+          "height": "4px",
+          "backgroundColor": "#0f172a",
+          "borderRadius": "2px"
+        }
+      },
+      {
+        "tag": "div",
+        "id": "hour_hand",
+        "style": {
+          "position": "absolute",
+          "top": "28%",
+          "left": "calc(50% - 3px)",
+          "width": "6px",
+          "height": "46px",
+          "backgroundColor": "#0f172a",
+          "borderRadius": "3px",
+          "transformOrigin": "bottom center",
+          "transform": "rotate({{ props.hourAngle }}deg)"
+        }
+      },
+      {
+        "tag": "div",
+        "id": "minute_hand",
+        "style": {
+          "position": "absolute",
+          "top": "16%",
+          "left": "calc(50% - 2px)",
+          "width": "4px",
+          "height": "72px",
+          "backgroundColor": "{{ props.handColor }}",
+          "borderRadius": "2px",
+          "transformOrigin": "bottom center",
+          "transform": "rotate({{ props.minuteAngle }}deg)"
+        }
+      },
+      {
+        "tag": "div",
+        "id": "center_pinion",
+        "style": {
+          "position": "absolute",
+          "width": "14px",
+          "height": "14px",
+          "borderRadius": "50%",
+          "backgroundColor": "{{ props.handColor }}",
+          "border": "2px solid #ffffff",
+          "boxShadow": "0 2px 4px rgba(0,0,0,0.3)"
+        }
+      }
+    ]
+  }
+}

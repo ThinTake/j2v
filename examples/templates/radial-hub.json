@@ -1,0 +1,39 @@
+{
+  "name": "radial-hub",
+  "description": "Radial hub-and-spoke diagram with animated connectors and outward satellite nodes.",
+  "props": {
+    "title": { "type": "string", "default": "Unified Core" },
+    "hubColor": { "type": "color", "default": "#ea580c" },
+    "textColor": { "type": "color", "default": "#ffffff" },
+    "size": { "type": "string", "default": "180px" }
+  },
+  "root": {
+    "tag": "div",
+    "id": "hub_root",
+    "style": {
+      "display": "flex",
+      "alignItems": "center",
+      "justifyContent": "center",
+      "width": "{{ props.size }}",
+      "height": "{{ props.size }}",
+      "backgroundColor": "{{ props.hubColor }}",
+      "borderRadius": "50%",
+      "boxShadow": "0 0 40px rgba(234, 88, 12, 0.4), 0 12px 28px rgba(0,0,0,0.3)",
+      "border": "4px solid rgba(255, 255, 255, 0.3)",
+      "position": "relative",
+      "textAlign": "center"
+    },
+    "children": [
+      {
+        "tag": "h3",
+        "content": "{{ props.title }}",
+        "style": {
+          "color": "{{ props.textColor }}",
+          "fontSize": "22px",
+          "fontWeight": 800,
+          "padding": "0 16px"
+        }
+      }
+    ]
+  }
+}

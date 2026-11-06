@@ -42,6 +42,14 @@ impl TextBoxPlacement {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WordHighlightParams {
+    pub progress: f32,
+    pub highlight_color: Color4f,
+    pub dim_color: Color4f,
+    pub cumulative: bool,
+}
+
 #[derive(Debug, Clone)]
 pub struct TextRenderParams<'a> {
     pub text: &'a str,
@@ -73,6 +81,7 @@ pub struct TextRenderParams<'a> {
     pub baseline_shift: Option<f32>,
     pub word_break: Option<j2v_types::style::WordBreak>,
     pub overflow_wrap: Option<j2v_types::style::OverflowWrap>,
+    pub word_highlight: Option<WordHighlightParams>,
 }
 
 impl<'a> Default for TextRenderParams<'a> {
@@ -107,6 +116,7 @@ impl<'a> Default for TextRenderParams<'a> {
             baseline_shift: None,
             word_break: None,
             overflow_wrap: None,
+            word_highlight: None,
         }
     }
 }
@@ -296,11 +306,13 @@ pub fn apply_font_feature_settings(text_style: &mut TextStyle, s: &str) {
 
 /// Rounded-pill highlight for one `<code>`/`<kbd>` run, as UTF-16 offsets into
 /// the shaped paragraph text (`Paragraph::get_rects_for_range` indexing).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct MonoHighlight {
     pub start: usize,
     pub end: usize,
     pub kbd: bool,
+    pub mark: bool,
+    pub mark_color: Option<Color4f>,
 }
 
 pub fn create_paragraph(
@@ -540,13 +552,25 @@ pub fn create_rich_paragraph(
         _ => Slant::Upright,
     };
 
-    let is_mono = params.font_family.eq_ignore_ascii_case("monospace")
-        || params.font_family.eq_ignore_ascii_case("ui-monospace")
-        || params.font_family.eq_ignore_ascii_case("noto sans mono");
+    let parsed_families: Vec<&str> = params
+        .font_family
+        .split(',')
+        .map(|s| s.trim().trim_matches(|c| c == '\'' || c == '"').trim())
+        .filter(|s| !s.is_empty())
+        .collect();
 
-    let families: Vec<&str> = if is_mono {
-        vec![
-            params.font_family,
+    let is_mono = parsed_families.iter().any(|f| {
+        f.eq_ignore_ascii_case("monospace")
+            || f.eq_ignore_ascii_case("ui-monospace")
+            || f.eq_ignore_ascii_case("noto sans mono")
+    });
+
+    let mut families: Vec<&str> = Vec::new();
+    for fam in &parsed_families {
+        families.push(*fam);
+    }
+    if is_mono {
+        families.extend_from_slice(&[
             "Noto Sans Mono",
             "monospace",
             "ui-monospace",
@@ -561,10 +585,9 @@ pub fn create_rich_paragraph(
             "Noto Sans Symbols 2",
             "DejaVu Sans Mono",
             "Liberation Mono",
-        ]
+        ]);
     } else {
-        vec![
-            params.font_family,
+        families.extend_from_slice(&[
             "Google Sans",
             "sans-serif",
             "system-ui",
@@ -577,8 +600,8 @@ pub fn create_rich_paragraph(
             "Noto Sans Symbols 2",
             "DejaVu Sans",
             "Liberation Sans",
-        ]
-    };
+        ]);
+    }
     let mut base_text_style = TextStyle::new();
     base_text_style.set_font_size(params.font_size);
     if let Some(ref stroke_paint) = params.stroke_paint {
@@ -686,7 +709,12 @@ pub fn create_rich_paragraph(
     };
 
     let text_with_breaks = apply_word_break_strategy(&text_to_format, params.word_break, params.overflow_wrap);
-    let segments = parse_segments(&text_with_breaks);
+    let raw_segments = parse_segments(&text_with_breaks);
+    let segments = if let Some(ref wh) = params.word_highlight {
+        apply_word_highlights(&raw_segments, wh, params.color)
+    } else {
+        raw_segments
+    };
     let mut builder = ParagraphBuilder::new(&para_style, font_registry.collection.clone());
     let (mono_highlights, runs) = build_rich_content(
         &mut builder,
@@ -850,9 +878,6 @@ fn draw_mono_pills(
     if highlights.is_empty() {
         return;
     }
-    // Horizontal breathing must stay well inside one inter-word space
-    // (proportional space ≈ 0.25em) so pills never touch surrounding words
-    // nor overlap a sibling pill across their shared space.
     let pad_x = font_size * 0.12;
     let pad_y = font_size * 0.14;
     let radius = (font_size * 0.28).clamp(3.0, 9.0);
@@ -867,11 +892,19 @@ fn draw_mono_pills(
         );
         let mut paint = skia_safe::Paint::default();
         paint.set_anti_alias(true);
-        if hl.kbd {
+        if hl.mark {
+            let col = hl.mark_color.unwrap_or_else(|| Color4f::new(0.996, 0.941, 0.541, 0.95));
+            paint.set_color(col.to_color());
+        } else if hl.kbd {
             paint.set_color(skia_safe::Color::from_argb(71, 148, 163, 184));
         } else {
             paint.set_color(skia_safe::Color::from_argb(51, 148, 163, 184));
         }
+
+        let curr_pad_x = if hl.mark { font_size * 0.08 } else { pad_x };
+        let curr_pad_y = if hl.mark { font_size * 0.04 } else { pad_y };
+        let curr_radius = if hl.mark { (font_size * 0.15).clamp(2.0, 6.0) } else { radius };
+
         for tb in &boxes {
             let r = tb.rect;
             if r.width() <= 0.0 || r.height() <= 0.0 {
@@ -879,13 +912,13 @@ fn draw_mono_pills(
             }
             let rr = skia_safe::RRect::new_rect_xy(
                 skia_safe::Rect::from_ltrb(
-                    r.left() + origin.x - pad_x,
-                    r.top() + origin.y - pad_y,
-                    r.right() + origin.x + pad_x,
-                    r.bottom() + origin.y + pad_y,
+                    r.left() + origin.x - curr_pad_x,
+                    r.top() + origin.y - curr_pad_y,
+                    r.right() + origin.x + curr_pad_x,
+                    r.bottom() + origin.y + curr_pad_y,
                 ),
-                radius,
-                radius,
+                curr_radius,
+                curr_radius,
             );
             canvas.draw_rrect(rr, &paint);
         }
@@ -1209,7 +1242,8 @@ fn render_cached_paragraph_internal(
     paragraph_cache: Option<&ParagraphCache>,
 ) {
     let is_typing = params.typing_progress.is_some();
-    let can_cache = paragraph_cache.is_some() && !is_typing && params.foreground_shader.is_none();
+    let is_highlighting = params.word_highlight.is_some();
+    let can_cache = paragraph_cache.is_some() && !is_typing && !is_highlighting && params.foreground_shader.is_none();
 
     let resolve_origin = |paragraph: &Paragraph| -> Point {
         let origin = match fixed_origin {
@@ -1273,6 +1307,8 @@ struct ActiveSpanState {
     color: Option<Color4f>,
     mono: bool,
     kbd: bool,
+    mark: bool,
+    mark_color: Option<Color4f>,
     pre: bool,
     /// `<sub>` / `<sup>` cumulative shift, in em of the run's font size.
     /// Positive raises (`sup`), negative lowers (`sub`); nested tags add up.
@@ -1314,6 +1350,7 @@ fn scaled_font_size(base_fs: f32, state: &ActiveSpanState) -> f32 {
 }
 
 /// One clean-text run with a uniform span state, from [`parse_segments`].
+#[derive(Clone)]
 struct Seg {
     text: String,
     state: ActiveSpanState,
@@ -1616,6 +1653,8 @@ fn parse_segments(raw_content: &str) -> Vec<Seg> {
         color: None,
         mono: false,
         kbd: false,
+        mark: false,
+        mark_color: None,
         pre: false,
         shift: 0.0,
         small_depth: 0,
@@ -1726,8 +1765,14 @@ fn parse_segments(raw_content: &str) -> Vec<Seg> {
                         }
                         "mark" => {
                             let mut next_state = state_stack.last().unwrap().clone();
-                            next_state.color = Some(Color4f::new(0.99, 0.94, 0.54, 1.0));
-                            next_state.bold = true;
+                            next_state.mark = true;
+                            let custom_bg = parse_tag_background_color(tag_trimmed)
+                                .or_else(|| parse_tag_color(tag_trimmed));
+                            next_state.mark_color = Some(custom_bg.unwrap_or_else(|| Color4f::new(0.996, 0.941, 0.541, 0.95)));
+                            let is_light_color = next_state.color.map_or(false, |c| (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) > 0.5);
+                            if next_state.color.is_none() || is_light_color {
+                                next_state.color = Some(Color4f::new(0.06, 0.09, 0.16, 1.0));
+                            }
                             state_stack.push(next_state);
                         }
                         "span" => {
@@ -1791,41 +1836,76 @@ fn parse_segments(raw_content: &str) -> Vec<Seg> {
 /// stream past. Ranges split wherever the pill style changes — including at
 /// base/run boundaries — so each paragraph owns ranges in its own coordinates.
 /// Unclosed runs extend to end of input.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum PillKind {
+    Code,
+    Kbd,
+    Mark(Color4f),
+}
+
 #[derive(Default)]
 struct PillTracker {
-    open: Option<(usize, bool)>,
+    open: Option<(usize, PillKind)>,
     out: Vec<MonoHighlight>,
 }
 
 impl PillTracker {
-    fn observe(&mut self, pos: usize, pill: bool, kbd: bool) {
-        match (self.open, pill) {
-            (Some((_, open_kbd)), true) if open_kbd == kbd => {}
-            (Some((start, open_kbd)), _) => {
+    fn observe(&mut self, pos: usize, kind: Option<PillKind>) {
+        match (self.open, kind) {
+            (Some((_, open_kind)), Some(k)) if open_kind == k => {}
+            (Some((start, open_kind)), _) => {
                 if pos > start {
-                    self.out.push(MonoHighlight { start, end: pos, kbd: open_kbd });
+                    self.out.push(MonoHighlight {
+                        start,
+                        end: pos,
+                        kbd: open_kind == PillKind::Kbd,
+                        mark: matches!(open_kind, PillKind::Mark(_)),
+                        mark_color: match open_kind {
+                            PillKind::Mark(c) => Some(c),
+                            _ => None,
+                        },
+                    });
                 }
-                self.open = if pill { Some((pos, kbd)) } else { None };
+                self.open = kind.map(|k| (pos, k));
             }
-            (None, true) => {
-                self.open = Some((pos, kbd));
+            (None, Some(k)) => {
+                self.open = Some((pos, k));
             }
-            (None, false) => {}
+            (None, None) => {}
         }
     }
 
     fn finish(mut self, end: usize) -> Vec<MonoHighlight> {
-        if let Some((start, kbd)) = self.open.take() {
+        if let Some((start, open_kind)) = self.open.take() {
             if end > start {
-                self.out.push(MonoHighlight { start, end, kbd });
+                self.out.push(MonoHighlight {
+                    start,
+                    end,
+                    kbd: open_kind == PillKind::Kbd,
+                    mark: matches!(open_kind, PillKind::Mark(_)),
+                    mark_color: match open_kind {
+                        PillKind::Mark(c) => Some(c),
+                        _ => None,
+                    },
+                });
             }
         }
         self.out
     }
 }
 
-fn pill_key(state: &ActiveSpanState) -> (bool, bool) {
-    (state.mono && !state.pre, state.kbd)
+fn pill_key(state: &ActiveSpanState) -> Option<PillKind> {
+    if state.mark {
+        Some(PillKind::Mark(state.mark_color.unwrap_or_else(|| Color4f::new(0.996, 0.941, 0.541, 0.95))))
+    } else if state.mono && !state.pre {
+        if state.kbd {
+            Some(PillKind::Kbd)
+        } else {
+            Some(PillKind::Code)
+        }
+    } else {
+        None
+    }
 }
 
 /// Builds the base paragraph content from [`parse_segments`] output: plain
@@ -1851,8 +1931,7 @@ fn build_rich_content(
             let seg = &segments[i];
             apply_span_style(builder, base_style, font_family, &seg.state);
             builder.add_text(&seg.text);
-            let (pill, kbd) = pill_key(&seg.state);
-            base_tracker.observe(base_pos, pill, kbd);
+            base_tracker.observe(base_pos, pill_key(&seg.state));
             base_pos += utf16_len(&seg.text);
             i += 1;
         } else {
@@ -1876,8 +1955,7 @@ fn build_rich_content(
                 run_state.shift = 0.0;
                 apply_span_style(&mut run_builder, base_style, font_family, &run_state);
                 run_builder.add_text(&seg.text);
-                let (pill, kbd) = pill_key(&seg.state);
-                run_tracker.observe(run_pos, pill, kbd);
+                run_tracker.observe(run_pos, pill_key(&seg.state));
                 run_pos += utf16_len(&seg.text);
             }
             let mut run_para = run_builder.build();
@@ -1916,6 +1994,160 @@ fn build_rich_content(
     }
 
     (base_tracker.finish(base_pos), runs)
+}
+
+
+fn parse_tag_background_color(raw_tag: &str) -> Option<Color4f> {
+    for prefix in &["bg=", "background="] {
+        if let Some(idx) = raw_tag.find(prefix) {
+            let after = raw_tag[idx + prefix.len()..].trim_start();
+            if let Some(q) = after.chars().next() {
+                if q == '"' || q == '\'' {
+                    let inner = &after[1..];
+                    if let Some(end_q) = inner.find(q) {
+                        let col_str = &inner[..end_q];
+                        return j2v_types::values::Color::from_hex(col_str)
+                            .or_else(|| j2v_types::values::Color::from_rgb_str(col_str))
+                            .map(|c| Color4f::new(c.r, c.g, c.b, c.a));
+                    }
+                }
+            }
+        }
+    }
+    if let Some(s_idx) = raw_tag.find("style=") {
+        let after_s = raw_tag[s_idx + 6..].trim_start();
+        if let Some(q) = after_s.chars().next() {
+            if q == '"' || q == '\'' {
+                let inner_s = &after_s[1..];
+                if let Some(end_q) = inner_s.find(q) {
+                    let css_style = &inner_s[..end_q];
+                    for decl in css_style.split(';') {
+                        if let Some((k, v)) = decl.split_once(':') {
+                            let k = k.trim().to_ascii_lowercase();
+                            if k == "background" || k == "background-color" {
+                                let col_str = v.trim();
+                                return j2v_types::values::Color::from_hex(col_str)
+                                    .or_else(|| j2v_types::values::Color::from_rgb_str(col_str))
+                                    .map(|c| Color4f::new(c.r, c.g, c.b, c.a));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+fn apply_word_highlights(
+    segments: &[Seg],
+    wh: &WordHighlightParams,
+    base_color: Color4f,
+) -> Vec<Seg> {
+    let mut total_words = 0;
+    for seg in segments {
+        for word in seg.text.split_whitespace() {
+            if !word.is_empty() {
+                total_words += 1;
+            }
+        }
+    }
+    if total_words == 0 {
+        return segments.to_vec();
+    }
+
+    let mut result = Vec::new();
+    let mut word_idx = 0;
+
+    for seg in segments {
+        let text = &seg.text;
+        let mut curr_token = String::new();
+        let mut in_whitespace: Option<bool> = None;
+
+        for ch in text.chars() {
+            let is_ws = ch.is_whitespace();
+            match in_whitespace {
+                Some(ws) if ws == is_ws => {
+                    curr_token.push(ch);
+                }
+                Some(_) => {
+                    if !curr_token.is_empty() {
+                        if in_whitespace == Some(true) {
+                            result.push(Seg {
+                                text: curr_token.clone(),
+                                state: seg.state.clone(),
+                            });
+                        } else {
+                            let w_start = (word_idx as f32) / (total_words as f32);
+                            let w_end = ((word_idx + 1) as f32) / (total_words as f32);
+
+                            let mut state = seg.state.clone();
+                            if wh.progress <= 0.0 {
+                                state.color = Some(wh.dim_color);
+                            } else if wh.progress >= w_end {
+                                if wh.cumulative {
+                                    state.color = Some(wh.highlight_color);
+                                } else {
+                                    state.color = seg.state.color.or(Some(base_color));
+                                }
+                            } else if wh.progress >= w_start {
+                                state.color = Some(wh.highlight_color);
+                                state.bold = true;
+                            } else {
+                                state.color = Some(wh.dim_color);
+                            }
+                            result.push(Seg {
+                                text: curr_token.clone(),
+                                state,
+                            });
+                            word_idx += 1;
+                        }
+                        curr_token.clear();
+                    }
+                    in_whitespace = Some(is_ws);
+                    curr_token.push(ch);
+                }
+                None => {
+                    in_whitespace = Some(is_ws);
+                    curr_token.push(ch);
+                }
+            }
+        }
+        if !curr_token.is_empty() {
+            if in_whitespace == Some(true) {
+                result.push(Seg {
+                    text: curr_token,
+                    state: seg.state.clone(),
+                });
+            } else {
+                let w_start = (word_idx as f32) / (total_words as f32);
+                let w_end = ((word_idx + 1) as f32) / (total_words as f32);
+
+                let mut state = seg.state.clone();
+                if wh.progress <= 0.0 {
+                    state.color = Some(wh.dim_color);
+                } else if wh.progress >= w_end {
+                    if wh.cumulative {
+                        state.color = Some(wh.highlight_color);
+                    } else {
+                        state.color = seg.state.color.or(Some(base_color));
+                    }
+                } else if wh.progress >= w_start {
+                    state.color = Some(wh.highlight_color);
+                    state.bold = true;
+                } else {
+                    state.color = Some(wh.dim_color);
+                }
+                result.push(Seg {
+                    text: curr_token,
+                    state,
+                });
+                word_idx += 1;
+            }
+        }
+    }
+
+    result
 }
 
 fn parse_tag_color(raw_tag: &str) -> Option<Color4f> {
@@ -2608,6 +2840,101 @@ mod tests {
         let joined: String = segs.iter().map(|s| s.text.as_str()).collect();
         assert_eq!(joined, "Vec<u8>");
     }
+
+    #[test]
+    fn test_font_family_comma_split() {
+        let font_reg = FontRegistry::new();
+        let params = TextRenderParams {
+            text: "Hello World",
+            font_family: "Caveat, 'Segoe UI', cursive",
+            font_size: 32.0,
+            ..Default::default()
+        };
+        let rich = create_rich_paragraph(&params, &font_reg, 500.0);
+        assert!(rich.paragraph.height() > 10.0);
+        assert!(rich.paragraph.line_number() >= 1);
+    }
+
+    #[test]
+    fn test_mark_highlight_pill() {
+        let font_reg = FontRegistry::new();
+        let params = TextRenderParams {
+            text: "Plain <mark>highlighted text</mark> plain",
+            font_family: "Google Sans",
+            font_size: 24.0,
+            ..Default::default()
+        };
+        let rich = create_rich_paragraph(&params, &font_reg, 600.0);
+        assert_eq!(rich.mono_highlights.len(), 1);
+        let hl = &rich.mono_highlights[0];
+        assert!(hl.mark);
+        assert!(!hl.kbd);
+        assert!(hl.mark_color.is_some());
+        assert!(hl.end > hl.start);
+
+        // Test custom mark color
+        let custom_params = TextRenderParams {
+            text: "Notice: <mark color=\"#fed7aa\">urgent</mark>",
+            font_family: "Google Sans",
+            font_size: 24.0,
+            ..Default::default()
+        };
+        let custom_rich = create_rich_paragraph(&custom_params, &font_reg, 600.0);
+        assert_eq!(custom_rich.mono_highlights.len(), 1);
+        let custom_hl = &custom_rich.mono_highlights[0];
+        assert!(custom_hl.mark);
+        let col = custom_hl.mark_color.unwrap();
+        // #fed7aa in float rgb
+        assert!((col.r - 0.996).abs() < 0.05);
+    }
+
+    #[test]
+    fn test_word_highlight_progression() {
+        let segs = parse_segments("Stop manual attendance tracking");
+        let base_col = Color4f::new(1.0, 1.0, 1.0, 1.0);
+        let hl_col = Color4f::new(0.96, 0.62, 0.04, 1.0);
+        let dim_col = Color4f::new(1.0, 1.0, 1.0, 0.35);
+
+        // At progress 0.0, all words are dim
+        let wh0 = WordHighlightParams {
+            progress: 0.0,
+            highlight_color: hl_col,
+            dim_color: dim_col,
+            cumulative: false,
+        };
+        let r0 = apply_word_highlights(&segs, &wh0, base_col);
+        let word_segs0: Vec<_> = r0.iter().filter(|s| !s.text.trim().is_empty()).collect();
+        assert_eq!(word_segs0.len(), 4);
+        for s in word_segs0 {
+            assert_eq!(s.state.color, Some(dim_col));
+        }
+
+        // At progress 0.35 (word 1 "manual" active)
+        let wh35 = WordHighlightParams {
+            progress: 0.35,
+            highlight_color: hl_col,
+            dim_color: dim_col,
+            cumulative: false,
+        };
+        let r35 = apply_word_highlights(&segs, &wh35, base_col);
+        let word_segs35: Vec<_> = r35.iter().filter(|s| !s.text.trim().is_empty()).collect();
+        assert_eq!(word_segs35[0].state.color, Some(base_col)); // "Stop" is spoken
+        assert_eq!(word_segs35[1].state.color, Some(hl_col));   // "manual" is current
+        assert!(word_segs35[1].state.bold);
+        assert_eq!(word_segs35[2].state.color, Some(dim_col));  // "attendance" is future
+        assert_eq!(word_segs35[3].state.color, Some(dim_col));  // "tracking" is future
+
+        // At progress 1.0 (all spoken)
+        let wh1 = WordHighlightParams {
+            progress: 1.0,
+            highlight_color: hl_col,
+            dim_color: dim_col,
+            cumulative: false,
+        };
+        let r1 = apply_word_highlights(&segs, &wh1, base_col);
+        let word_segs1: Vec<_> = r1.iter().filter(|s| !s.text.trim().is_empty()).collect();
+        for s in word_segs1 {
+            assert_eq!(s.state.color, Some(base_col));
+        }
+    }
 }
-
-

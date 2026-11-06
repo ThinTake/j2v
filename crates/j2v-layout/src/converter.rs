@@ -36,10 +36,11 @@ pub fn convert_style_with_context(
         Some(j2v_style::FlexDirection::RowReverse) => tf::FlexDirection::RowReverse,
         Some(j2v_style::FlexDirection::ColumnReverse) => tf::FlexDirection::ColumnReverse,
         None => {
-            if matches!(style.display, Some(j2v_style::Display::Block)) {
-                tf::FlexDirection::Column
-            } else {
+            if matches!(style.display, Some(j2v_style::Display::Flex)) {
                 tf::FlexDirection::Row
+            } else {
+                // In CSS document flow and block elements, children stack vertically by default
+                tf::FlexDirection::Column
             }
         }
     };
@@ -603,6 +604,25 @@ mod tests {
         let tf_style = convert_style(&style);
         assert_eq!(tf_style.display, tf::Display::Flex);
         assert_eq!(tf_style.flex_direction, tf::FlexDirection::Column);
+    }
+
+    #[test]
+    fn test_default_display_omitted_defaults_to_column() {
+        let style = j2v_style::Style::default();
+        let tf_style = convert_style(&style);
+        assert_eq!(tf_style.display, tf::Display::Flex);
+        assert_eq!(tf_style.flex_direction, tf::FlexDirection::Column);
+    }
+
+    #[test]
+    fn test_explicit_display_flex_defaults_to_row() {
+        let style = j2v_style::Style {
+            display: Some(j2v_style::Display::Flex),
+            ..Default::default()
+        };
+        let tf_style = convert_style(&style);
+        assert_eq!(tf_style.display, tf::Display::Flex);
+        assert_eq!(tf_style.flex_direction, tf::FlexDirection::Row);
     }
 
     #[test]

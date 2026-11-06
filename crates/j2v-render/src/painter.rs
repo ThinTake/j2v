@@ -1006,6 +1006,59 @@ pub fn paint_node(
                     None
                 };
 
+                let is_word_highlight = attrs
+                    .get("wordHighlight")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false)
+                    || node
+                        .animation_in
+                        .as_ref()
+                        .map(|a| a.preset.eq_ignore_ascii_case("wordHighlight") || a.preset.eq_ignore_ascii_case("karaoke"))
+                        .unwrap_or(false);
+
+                let word_highlight = if is_word_highlight {
+                    let progress = if node
+                        .animation_in
+                        .as_ref()
+                        .map(|a| a.preset.eq_ignore_ascii_case("wordHighlight") || a.preset.eq_ignore_ascii_case("karaoke"))
+                        .unwrap_or(false)
+                    {
+                        active_state.enter_progress
+                    } else if let Some(prog) = attrs.get("progress").and_then(|v| v.as_f64()).map(|f| f as f32) {
+                        prog
+                    } else {
+                        active_state.progress
+                    };
+
+                    let hl_color = attrs
+                        .get("highlightColor")
+                        .and_then(|v| v.as_str())
+                        .and_then(|s| j2v_types::values::Color::parse(s))
+                        .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+                        .unwrap_or_else(|| Color4f::new(0.96, 0.62, 0.04, 1.0));
+
+                    let dim_color = attrs
+                        .get("dimColor")
+                        .and_then(|v| v.as_str())
+                        .and_then(|s| j2v_types::values::Color::parse(s))
+                        .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+                        .unwrap_or_else(|| Color4f::new(color.r, color.g, color.b, color.a * 0.35));
+
+                    let cumulative = attrs
+                        .get("cumulative")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false);
+
+                    Some(crate::text::WordHighlightParams {
+                        progress: progress.clamp(0.0, 1.0),
+                        highlight_color: hl_color,
+                        dim_color,
+                        cumulative,
+                    })
+                } else {
+                    None
+                };
+
                 let foreground_shader = if is_bg_clip_text {
                     if let Some(ref grad) = bg_gradient {
                         crate::gradient::create_gradient_shader(grad, local_rect)
@@ -1072,6 +1125,7 @@ pub fn paint_node(
                     baseline_shift: style.and_then(|s| s.baseline_shift_px()),
                     word_break: style.and_then(|s| s.word_break),
                     overflow_wrap: style.and_then(|s| s.overflow_wrap),
+                    word_highlight,
                 };
 
                 let node_key = crate::layout_bridge::get_node_key(resolved);

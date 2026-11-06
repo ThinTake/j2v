@@ -63,7 +63,6 @@ impl BackgroundCache {
         if width <= 0 || height <= 0 {
             return None;
         }
-        let spec = crate::gradient::parse_gradient(bg)?;
         let key = format!("{}|{}x{}", bg, width, height);
 
         if let Ok(mut inner) = self.entries.lock() {
@@ -72,6 +71,37 @@ impl BackgroundCache {
                 return Some(img);
             }
         }
+
+        if let Some(tile_img) = create_procedural_texture(bg) {
+            let mut surface = surfaces::raster_n32_premul((width, height))?;
+            {
+                let canvas = surface.canvas();
+                canvas.clear(Color4f::new(0.0, 0.0, 0.0, 0.0));
+                let mut paint = Paint::default();
+                paint.set_anti_alias(true);
+
+                let tile_w = tile_img.width() as f32;
+                let tile_h = tile_img.height() as f32;
+                if tile_w > 0.0 && tile_h > 0.0 {
+                    let mut y = 0.0;
+                    while y < height as f32 {
+                        let mut x = 0.0;
+                        while x < width as f32 {
+                            canvas.draw_image(&tile_img, (x, y), Some(&paint));
+                            x += tile_w;
+                        }
+                        y += tile_h;
+                    }
+                }
+            }
+            let image = surface.image_snapshot();
+            if let Ok(mut inner) = self.entries.lock() {
+                inner.insert(key, image.clone());
+            }
+            return Some(image);
+        }
+
+        let spec = crate::gradient::parse_gradient(bg)?;
 
         let rect = Rect::from_wh(width as f32, height as f32);
         let shader = crate::gradient::create_gradient_shader(&spec, rect)?;
@@ -142,6 +172,17 @@ pub fn extract_image_url(bg_image: Option<&str>, bg: Option<&str>) -> Option<Str
     if let Some(bg_str) = bg {
         if let Some(url) = parse_url_token(bg_str) {
             return Some(url);
+        }
+        for token in bg_str.split_whitespace() {
+            if token.starts_with("pattern:")
+                || token.starts_with("dots")
+                || token.starts_with("grid")
+                || token.starts_with("blueprint")
+                || token.starts_with("stripes")
+                || token.starts_with("checkerboard")
+            {
+                return Some(token.to_string());
+            }
         }
     }
 
@@ -360,62 +401,171 @@ fn parse_pos_coord(token: &str, container_size: f32, tile_size: f32) -> f32 {
     }
 }
 
+fn parse_pattern_signature(name: &str) -> (String, Vec<String>) {
+    let trimmed = name.trim();
+    if let Some(open) = trimmed.find('(') {
+        if let Some(close) = trimmed.rfind(')') {
+            if close > open {
+                let base = trimmed[..open].trim().to_lowercase();
+                let inner = &trimmed[open + 1..close];
+                let mut args = Vec::new();
+                let mut current = String::new();
+                let mut depth = 0;
+                for c in inner.chars() {
+                    match c {
+                        '(' => {
+                            depth += 1;
+                            current.push(c);
+                        }
+                        ')' => {
+                            if depth > 0 { depth -= 1; }
+                            current.push(c);
+                        }
+                        ',' if depth == 0 => {
+                            let arg = current.trim().to_string();
+                            if !arg.is_empty() {
+                                args.push(arg);
+                            }
+                            current.clear();
+                        }
+                        _ => current.push(c),
+                    }
+                }
+                let arg = current.trim().to_string();
+                if !arg.is_empty() {
+                    args.push(arg);
+                }
+                return (base, args);
+            }
+        }
+    }
+    (trimmed.to_lowercase(), Vec::new())
+}
+
 /// Creates procedural in-memory patterns for high-tech HUDs, grids, blueprints, and textures.
+/// Supports parameterized color, sizing, and stroke width (e.g. `pattern:dots(#000000, 1.5, 28)` or `pattern:grid(rgba(0,0,0,0.08))`).
 pub fn create_procedural_texture(name: &str) -> Option<Image> {
-    let lower = name.trim().to_lowercase();
-    match lower.as_str() {
+    let (base_name, args) = parse_pattern_signature(name);
+    match base_name.as_str() {
         "pattern:grid" | "grid" => {
-            // 40x40 grid tile with border and center crosshair
-            let mut surface = surfaces::raster_n32_premul((40, 40))?;
+            let mut color = Color4f::new(1.0, 1.0, 1.0, 0.25);
+            let mut stroke_width = 1.5f32;
+            let mut size = 40.0f32;
+
+            if let Some(arg) = args.get(0) {
+                if let Some(c) = j2v_types::values::Color::parse(arg) {
+                    color = Color4f::new(c.r, c.g, c.b, c.a);
+                }
+            }
+            if let Some(arg) = args.get(1) {
+                if let Ok(w) = arg.parse::<f32>() {
+                    stroke_width = w;
+                }
+            }
+            if let Some(arg) = args.get(2) {
+                if let Ok(s) = arg.parse::<f32>() {
+                    size = s.max(4.0);
+                }
+            }
+
+            let sz_i = size.round().max(4.0) as i32;
+            let mut surface = surfaces::raster_n32_premul((sz_i, sz_i))?;
             let canvas = surface.canvas();
             canvas.clear(Color4f::new(0.0, 0.0, 0.0, 0.0));
 
             let mut paint = Paint::default();
-            paint.set_color4f(Color4f::new(1.0, 1.0, 1.0, 0.25), None);
+            paint.set_color4f(color, None);
             paint.set_style(PaintStyle::Stroke);
-            paint.set_stroke_width(1.5);
+            paint.set_stroke_width(stroke_width);
+            paint.set_anti_alias(true);
 
-            canvas.draw_rect(Rect::from_xywh(0.0, 0.0, 40.0, 40.0), &paint);
-            canvas.draw_line(Point::new(0.0, 20.0), Point::new(40.0, 20.0), &paint);
-            canvas.draw_line(Point::new(20.0, 0.0), Point::new(20.0, 40.0), &paint);
+            let half = size / 2.0;
+            canvas.draw_rect(Rect::from_xywh(0.0, 0.0, size, size), &paint);
+            canvas.draw_line(Point::new(0.0, half), Point::new(size, half), &paint);
+            canvas.draw_line(Point::new(half, 0.0), Point::new(half, size), &paint);
             Some(surface.image_snapshot())
         }
         "pattern:checkerboard" | "checkerboard" => {
-            // 32x32 checkerboard tile
-            let mut surface = surfaces::raster_n32_premul((32, 32))?;
+            let mut color = Color4f::new(1.0, 1.0, 1.0, 0.2);
+            let mut size = 32.0f32;
+
+            if let Some(arg) = args.get(0) {
+                if let Some(c) = j2v_types::values::Color::parse(arg) {
+                    color = Color4f::new(c.r, c.g, c.b, c.a);
+                }
+            }
+            if let Some(arg) = args.get(1) {
+                if let Ok(s) = arg.parse::<f32>() {
+                    size = s.max(4.0);
+                }
+            }
+
+            let sz_i = size.round().max(4.0) as i32;
+            let mut surface = surfaces::raster_n32_premul((sz_i, sz_i))?;
             let canvas = surface.canvas();
             canvas.clear(Color4f::new(0.0, 0.0, 0.0, 0.0));
 
             let mut paint = Paint::default();
-            paint.set_color4f(Color4f::new(1.0, 1.0, 1.0, 0.2), None);
+            paint.set_color4f(color, None);
             paint.set_style(PaintStyle::Fill);
 
-            canvas.draw_rect(Rect::from_xywh(0.0, 0.0, 16.0, 16.0), &paint);
-            canvas.draw_rect(Rect::from_xywh(16.0, 16.0, 16.0, 16.0), &paint);
+            let half = size / 2.0;
+            canvas.draw_rect(Rect::from_xywh(0.0, 0.0, half, half), &paint);
+            canvas.draw_rect(Rect::from_xywh(half, half, half, half), &paint);
             Some(surface.image_snapshot())
         }
         "pattern:dots" | "dots" => {
-            // 24x24 dot matrix tile
-            let mut surface = surfaces::raster_n32_premul((24, 24))?;
+            let mut color = Color4f::new(1.0, 1.0, 1.0, 0.3);
+            let mut radius = 2.0f32;
+            let mut size = 24.0f32;
+
+            if let Some(arg) = args.get(0) {
+                if let Some(c) = j2v_types::values::Color::parse(arg) {
+                    color = Color4f::new(c.r, c.g, c.b, c.a);
+                }
+            }
+            if let Some(arg) = args.get(1) {
+                if let Ok(r) = arg.parse::<f32>() {
+                    radius = r.max(0.5);
+                }
+            }
+            if let Some(arg) = args.get(2) {
+                if let Ok(s) = arg.parse::<f32>() {
+                    size = s.max(4.0);
+                }
+            }
+
+            let sz_i = size.round().max(4.0) as i32;
+            let mut surface = surfaces::raster_n32_premul((sz_i, sz_i))?;
             let canvas = surface.canvas();
             canvas.clear(Color4f::new(0.0, 0.0, 0.0, 0.0));
 
             let mut paint = Paint::default();
-            paint.set_color4f(Color4f::new(1.0, 1.0, 1.0, 0.3), None);
+            paint.set_color4f(color, None);
             paint.set_style(PaintStyle::Fill);
             paint.set_anti_alias(true);
 
-            canvas.draw_circle(Point::new(12.0, 12.0), 2.0, &paint);
+            let half = size / 2.0;
+            canvas.draw_circle(Point::new(half, half), radius, &paint);
             Some(surface.image_snapshot())
         }
         "pattern:blueprint" | "blueprint" => {
-            // 50x50 blueprint tile with primary and sub-grid lines
+            let mut main_color = Color4f::new(0.2, 0.8, 1.0, 0.35);
+            let mut sub_color = Color4f::new(0.2, 0.8, 1.0, 0.12);
+
+            if let Some(arg) = args.get(0) {
+                if let Some(c) = j2v_types::values::Color::parse(arg) {
+                    main_color = Color4f::new(c.r, c.g, c.b, c.a * 0.35);
+                    sub_color = Color4f::new(c.r, c.g, c.b, c.a * 0.12);
+                }
+            }
+
             let mut surface = surfaces::raster_n32_premul((50, 50))?;
             let canvas = surface.canvas();
             canvas.clear(Color4f::new(0.0, 0.0, 0.0, 0.0));
 
             let mut sub_paint = Paint::default();
-            sub_paint.set_color4f(Color4f::new(0.2, 0.8, 1.0, 0.12), None);
+            sub_paint.set_color4f(sub_color, None);
             sub_paint.set_style(PaintStyle::Stroke);
             sub_paint.set_stroke_width(1.0);
 
@@ -423,7 +573,7 @@ pub fn create_procedural_texture(name: &str) -> Option<Image> {
             canvas.draw_line(Point::new(0.0, 25.0), Point::new(50.0, 25.0), &sub_paint);
 
             let mut main_paint = Paint::default();
-            main_paint.set_color4f(Color4f::new(0.2, 0.8, 1.0, 0.35), None);
+            main_paint.set_color4f(main_color, None);
             main_paint.set_style(PaintStyle::Stroke);
             main_paint.set_stroke_width(1.5);
 
@@ -432,19 +582,41 @@ pub fn create_procedural_texture(name: &str) -> Option<Image> {
             Some(surface.image_snapshot())
         }
         "pattern:stripes" | "stripes" => {
-            // 32x32 diagonal 45deg stripes
-            let mut surface = surfaces::raster_n32_premul((32, 32))?;
+            let mut color = Color4f::new(1.0, 1.0, 1.0, 0.15);
+            let mut stroke_width = 6.0f32;
+            let mut size = 32.0f32;
+
+            if let Some(arg) = args.get(0) {
+                if let Some(c) = j2v_types::values::Color::parse(arg) {
+                    color = Color4f::new(c.r, c.g, c.b, c.a);
+                }
+            }
+            if let Some(arg) = args.get(1) {
+                if let Ok(w) = arg.parse::<f32>() {
+                    stroke_width = w;
+                }
+            }
+            if let Some(arg) = args.get(2) {
+                if let Ok(s) = arg.parse::<f32>() {
+                    size = s.max(4.0);
+                }
+            }
+
+            let sz_i = size.round().max(4.0) as i32;
+            let mut surface = surfaces::raster_n32_premul((sz_i, sz_i))?;
             let canvas = surface.canvas();
             canvas.clear(Color4f::new(0.0, 0.0, 0.0, 0.0));
 
             let mut paint = Paint::default();
-            paint.set_color4f(Color4f::new(1.0, 1.0, 1.0, 0.15), None);
+            paint.set_color4f(color, None);
             paint.set_style(PaintStyle::Stroke);
-            paint.set_stroke_width(6.0);
+            paint.set_stroke_width(stroke_width);
+            paint.set_anti_alias(true);
 
-            canvas.draw_line(Point::new(-8.0, 8.0), Point::new(8.0, -8.0), &paint);
-            canvas.draw_line(Point::new(0.0, 32.0), Point::new(32.0, 0.0), &paint);
-            canvas.draw_line(Point::new(24.0, 40.0), Point::new(40.0, 24.0), &paint);
+            let offset = size * 0.25;
+            canvas.draw_line(Point::new(-offset, offset), Point::new(offset, -offset), &paint);
+            canvas.draw_line(Point::new(0.0, size), Point::new(size, 0.0), &paint);
+            canvas.draw_line(Point::new(size - offset, size + offset), Point::new(size + offset, size - offset), &paint);
             Some(surface.image_snapshot())
         }
         _ => None,
@@ -647,6 +819,10 @@ mod tests {
         assert!(create_procedural_texture("pattern:dots").is_some());
         assert!(create_procedural_texture("pattern:blueprint").is_some());
         assert!(create_procedural_texture("pattern:stripes").is_some());
+        assert!(create_procedural_texture("pattern:dots(rgba(15, 23, 42, 0.08), 2.0, 32.0)").is_some());
+        assert!(create_procedural_texture("pattern:grid(#000000, 1.0, 50.0)").is_some());
+        assert!(create_procedural_texture("pattern:checkerboard(#112233, 20.0)").is_some());
+        assert!(create_procedural_texture("pattern:stripes(#445566, 3.0, 24.0)").is_some());
         assert!(create_procedural_texture("unknown").is_none());
     }
 

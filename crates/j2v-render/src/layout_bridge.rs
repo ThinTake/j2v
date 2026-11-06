@@ -462,6 +462,7 @@ fn compute_scene_layout_impl(
                         baseline_shift: context.baseline_shift,
                         word_break: context.word_break,
                         overflow_wrap: context.overflow_wrap,
+                        word_highlight: None,
                     };
 
                     let dummy_reg = FontRegistry::from_collection(font_collection.clone());
@@ -976,7 +977,7 @@ fn build_taffy_node_inner(
         );
         let is_col = match style.flex_direction {
             Some(j2v_types::style::FlexDirection::Column) | Some(j2v_types::style::FlexDirection::ColumnReverse) => true,
-            None => matches!(style.display, Some(j2v_types::style::Display::Block)),
+            None => !matches!(style.display, Some(j2v_types::style::Display::Flex)),
             _ => false,
         };
         let is_flex_column = is_flex && is_col;

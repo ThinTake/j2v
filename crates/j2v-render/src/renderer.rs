@@ -281,7 +281,7 @@ fn paint_scene_background(
     }
 
     let trimmed = bg.trim();
-    if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("none") {
+    if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("none") || trimmed.starts_with("pattern:") {
         return;
     }
     let bg_color = match j2v_types::values::Color::parse(trimmed) {
