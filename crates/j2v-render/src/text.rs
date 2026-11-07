@@ -4,6 +4,7 @@ use skia_safe::textlayout::{
     RectWidthStyle, TextAlign, TextBaseline, TextStyle, TextShadow, TextDecorationStyle as SkDecorationStyle,
 };
 use skia_safe::{Canvas, Color4f, FontStyle as SkFontStyle, Point};
+use crate::annotate::AnnotationSpec;
 use crate::fonts::FontRegistry;
 
 /// Horizontal placement of a paragraph inside a layout box.
@@ -82,6 +83,13 @@ pub struct TextRenderParams<'a> {
     pub word_break: Option<j2v_types::style::WordBreak>,
     pub overflow_wrap: Option<j2v_types::style::OverflowWrap>,
     pub word_highlight: Option<WordHighlightParams>,
+    /// Node-local clock (seconds since the text node became active) driving
+    /// `<mark annotate>` reveals. `None` draws annotations fully (static
+    /// contexts: table cells, badges, layout measuring).
+    pub annotation_clock: Option<f32>,
+    /// Node-level annotation defaults (`annotate="circle"` + `annotateAt=…`
+    /// attrs); marks with their own `annotate` attrs win.
+    pub annotation_default: Option<AnnotationSpec>,
 }
 
 impl<'a> Default for TextRenderParams<'a> {
@@ -117,6 +125,8 @@ impl<'a> Default for TextRenderParams<'a> {
             word_break: None,
             overflow_wrap: None,
             word_highlight: None,
+            annotation_clock: None,
+            annotation_default: None,
         }
     }
 }
@@ -304,8 +314,10 @@ pub fn apply_font_feature_settings(text_style: &mut TextStyle, s: &str) {
     }
 }
 
-/// Rounded-pill highlight for one `<code>`/`<kbd>` run, as UTF-16 offsets into
-/// the shaped paragraph text (`Paragraph::get_rects_for_range` indexing).
+/// Rounded-pill highlight for one `<code>`/`<kbd>`/`<mark>` run, as UTF-16
+/// offsets into the shaped paragraph text (`Paragraph::get_rects_for_range`
+/// indexing). `annotation` is `Some` for `<mark annotate="...">` ranges and
+/// is painted progressively in [`render_rich_paragraph`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct MonoHighlight {
     pub start: usize,
@@ -313,6 +325,7 @@ pub struct MonoHighlight {
     pub kbd: bool,
     pub mark: bool,
     pub mark_color: Option<Color4f>,
+    pub annotation: Option<AnnotationSpec>,
 }
 
 pub fn create_paragraph(
@@ -709,7 +722,7 @@ pub fn create_rich_paragraph(
     };
 
     let text_with_breaks = apply_word_break_strategy(&text_to_format, params.word_break, params.overflow_wrap);
-    let raw_segments = parse_segments(&text_with_breaks);
+    let raw_segments = parse_segments_with_default(&text_with_breaks, params.annotation_default.as_ref());
     let segments = if let Some(ref wh) = params.word_highlight {
         apply_word_highlights(&raw_segments, wh, params.color)
     } else {
@@ -778,7 +791,19 @@ pub fn render_text_paragraph(
     paragraph.paint(canvas, origin);
 }
 
-/// Paints rounded slate pills behind `<code>`/`<kbd>` runs, then the text.
+/// Paint context for `<mark annotate>` reveals. `clock` is the node-local time
+/// in seconds; `None` draws every annotation fully (static contexts). The
+/// node-level `default` applies to marks without their own `annotate` attrs;
+/// `text_color` resolves stroke `currentColor`.
+#[derive(Debug, Clone)]
+pub struct AnnotationPaintCtx {
+    pub clock: Option<f32>,
+    pub default: Option<AnnotationSpec>,
+    pub text_color: Color4f,
+}
+
+/// Paints rounded slate pills behind `<code>`/`<kbd>` runs, animated
+/// hand-drawn annotations behind `<mark annotate>` runs, then the text.
 /// `font_size` is the paragraph base size — pill padding and corner radius
 /// scale from it so pills stay proportional at any text size.
 ///
@@ -792,8 +817,9 @@ pub fn render_rich_paragraph(
     overline: Option<OverlineSpec>,
     origin: Point,
     font_size: f32,
+    annotation: Option<&AnnotationPaintCtx>,
 ) {
-    draw_mono_pills(canvas, paragraph, highlights, origin, font_size);
+    draw_mono_pills(canvas, paragraph, highlights, origin, font_size, annotation);
     paragraph.paint(canvas, origin);
     draw_manual_overline(canvas, paragraph, overline, origin);
     for run in runs {
@@ -804,7 +830,14 @@ pub fn render_rich_paragraph(
         );
         let Some(slot) = boxes.first() else { continue };
         let run_origin = Point::new(origin.x + slot.rect.left(), origin.y + slot.rect.top());
-        draw_mono_pills(canvas, &run.paragraph, &run.highlights, run_origin, run.font_size);
+        draw_mono_pills(
+            canvas,
+            &run.paragraph,
+            &run.highlights,
+            run_origin,
+            run.font_size,
+            annotation,
+        );
         run.paragraph.paint(canvas, run_origin);
     }
 }
@@ -874,6 +907,7 @@ fn draw_mono_pills(
     highlights: &[MonoHighlight],
     origin: Point,
     font_size: f32,
+    annotation: Option<&AnnotationPaintCtx>,
 ) {
     if highlights.is_empty() {
         return;
@@ -890,6 +924,47 @@ fn draw_mono_pills(
             RectHeightStyle::Tight,
             RectWidthStyle::Tight,
         );
+        // Animated annotation: node-level default fills in when the mark has
+        // no own `annotate` attrs. A disabled spec (`annotate="none"`) keeps
+        // the static pill and blocks the node default. Progress comes from
+        // the node-local clock; without a clock (static contexts) the mark
+        // draws fully. `p <= 0` draws nothing — the reveal hasn't started.
+        let spec = match hl.annotation.clone() {
+            Some(s) if !s.enabled => None,
+            Some(s) => Some(s),
+            None => annotation.and_then(|a| a.default.clone()).filter(|s| s.enabled),
+        };
+        if hl.mark && spec.is_some() {
+            let spec = spec.unwrap_or_default();
+            let abs_boxes: Vec<skia_safe::Rect> = boxes
+                .iter()
+                .map(|tb| {
+                    skia_safe::Rect::from_ltrb(
+                        tb.rect.left() + origin.x,
+                        tb.rect.top() + origin.y,
+                        tb.rect.right() + origin.x,
+                        tb.rect.bottom() + origin.y,
+                    )
+                })
+                .collect();
+            let clock = annotation.and_then(|a| a.clock);
+            let p = match clock {
+                Some(t) => crate::annotate::eased_annotation_progress(&spec, t),
+                None => 1.0,
+            };
+            if p > 0.0 {
+                let pill = hl
+                    .mark_color
+                    .unwrap_or_else(|| Color4f::new(0.996, 0.941, 0.541, 0.95));
+                let text_color = annotation
+                    .map(|a| a.text_color)
+                    .unwrap_or_else(|| Color4f::new(1.0, 1.0, 1.0, 1.0));
+                crate::annotate::paint_annotation(
+                    canvas, &abs_boxes, &spec, p, font_size, pill, text_color,
+                );
+            }
+            continue;
+        }
         let mut paint = skia_safe::Paint::default();
         paint.set_anti_alias(true);
         if hl.mark {
@@ -1151,8 +1226,58 @@ pub fn hash_paragraph_key(node_key: &str, params: &TextRenderParams<'_>, width: 
     if let Some(tdt) = params.text_decoration_thickness {
         tdt.to_bits().hash(&mut h);
     }
+    // Node-level annotation defaults change the paint (cached paragraphs are
+    // reused across frames); the per-frame clock is deliberately excluded.
+    if let Some(ref annot) = params.annotation_default {
+        hash_annotation_spec(annot, &mut h);
+    }
     (width.round() as i32).hash(&mut h);
     h.finish()
+}
+
+/// Hashes an [`AnnotationSpec`][crate::annotate::AnnotationSpec] for the
+/// paragraph cache key. The per-frame clock is paint-time only and excluded.
+fn hash_annotation_spec(spec: &crate::annotate::AnnotationSpec, h: &mut FastHasher) {
+    use crate::annotate::AnnotationType;
+    let kind = match spec.kind {
+        AnnotationType::Highlight => 0u8,
+        AnnotationType::Underline => 1u8,
+        AnnotationType::StrikeThrough => 2u8,
+        AnnotationType::Box => 3u8,
+        AnnotationType::Circle => 4u8,
+        AnnotationType::CrossedOff => 5u8,
+        AnnotationType::Bracket => 6u8,
+    };
+    kind.hash(h);
+    spec.enabled.hash(h);
+    if let Some(c) = spec.color {
+        c.r.to_bits().hash(h);
+        c.g.to_bits().hash(h);
+        c.b.to_bits().hash(h);
+        c.a.to_bits().hash(h);
+    }
+    if let Some(w) = spec.stroke_width {
+        w.to_bits().hash(h);
+    }
+    spec.roughness.to_bits().hash(h);
+    spec.seed.hash(h);
+    if let Some(p) = spec.padding {
+        p.to_bits().hash(h);
+    }
+    spec.iterations.hash(h);
+    spec.curve.to_bits().hash(h);
+    for side in &spec.brackets {
+        (*side as u8).hash(h);
+    }
+    spec.multiline.hash(h);
+    spec.at.to_bits().hash(h);
+    spec.duration.to_bits().hash(h);
+    format!("{:?}", spec.easing).hash(h);
+    spec.rtl.hash(h);
+    spec.kind_explicit.hash(h);
+    spec.at_explicit.hash(h);
+    spec.duration_explicit.hash(h);
+    spec.easing_explicit.hash(h);
 }
 
 pub fn render_cached_paragraph_or_create(
@@ -1265,6 +1390,14 @@ fn render_cached_paragraph_internal(
     if can_cache {
         let cache_ref = paragraph_cache.unwrap();
         let key = hash_paragraph_key(node_key, params, layout_width);
+        // Annotation geometry is static per text; only the clock-driven
+        // reveal changes per frame, so cached paragraphs are reused and the
+        // paint context is rebuilt from current params on every frame.
+        let annot_ctx = AnnotationPaintCtx {
+            clock: params.annotation_clock,
+            default: params.annotation_default.clone(),
+            text_color: params.color,
+        };
         cache_ref.with_cached_rich_or_create(
             key,
             params,
@@ -1280,12 +1413,18 @@ fn render_cached_paragraph_internal(
                     rich.overline,
                     origin,
                     rich.pill_font_size,
+                    Some(&annot_ctx),
                 );
             },
         );
     } else {
         let rich = create_rich_paragraph(params, font_registry, layout_width);
         let origin = resolve_origin(&rich.paragraph);
+        let annot_ctx = AnnotationPaintCtx {
+            clock: params.annotation_clock,
+            default: params.annotation_default.clone(),
+            text_color: params.color,
+        };
         render_rich_paragraph(
             canvas,
             &rich.paragraph,
@@ -1294,6 +1433,7 @@ fn render_cached_paragraph_internal(
             rich.overline,
             origin,
             params.font_size,
+            Some(&annot_ctx),
         );
     }
 }
@@ -1309,6 +1449,7 @@ struct ActiveSpanState {
     kbd: bool,
     mark: bool,
     mark_color: Option<Color4f>,
+    annotation: Option<AnnotationSpec>,
     pre: bool,
     /// `<sub>` / `<sup>` cumulative shift, in em of the run's font size.
     /// Positive raises (`sup`), negative lowers (`sub`); nested tags add up.
@@ -1644,7 +1785,18 @@ fn decode_html_entity(body: &str) -> Option<String> {
 /// Parses inline HTML into clean-text segments. Unknown tags round-trip as
 /// literal text; unclosed tags extend to end of input. Pill ranges are NOT
 /// computed here — see [`PillTracker`].
+#[cfg(test)]
 fn parse_segments(raw_content: &str) -> Vec<Seg> {
+    parse_segments_with_default(raw_content, None)
+}
+
+/// `default_annotation` is the node-level `annotate="…"` default: it decides
+/// pill-contrast for bare marks and lends its kind/style to marks that carry
+/// only timing attrs (`annotate-at="…"`).
+fn parse_segments_with_default(
+    raw_content: &str,
+    default_annotation: Option<&crate::annotate::AnnotationSpec>,
+) -> Vec<Seg> {
     let mut state_stack = vec![ActiveSpanState {
         bold: false,
         italic: false,
@@ -1655,6 +1807,7 @@ fn parse_segments(raw_content: &str) -> Vec<Seg> {
         kbd: false,
         mark: false,
         mark_color: None,
+        annotation: None,
         pre: false,
         shift: 0.0,
         small_depth: 0,
@@ -1768,6 +1921,54 @@ fn parse_segments(raw_content: &str) -> Vec<Seg> {
                             next_state.mark = true;
                             let bg_explicit = parse_tag_background_color(tag_trimmed);
                             let text_explicit = parse_tag_color(tag_trimmed);
+                            // Resolve annotation: own attrs win; a mark with
+                            // only timing attrs (`annotate-at="…"`) inherits
+                            // the node default kind/style but keeps its own
+                            // timing — the node sets the style, marks set the
+                            // timing. A bare mark inherits everything.
+                            let mut annot = crate::annotate::parse_mark_annotation(tag_trimmed);
+                            if let Some(ref mut spec) = annot {
+                                if !spec.kind_explicit {
+                                    if let Some(def) = default_annotation {
+                                        if def.enabled {
+                                            let (at, at_set) = (spec.at, spec.at_explicit);
+                                            let (dur, dur_set) =
+                                                (spec.duration, spec.duration_explicit);
+                                            let (ease, ease_set) =
+                                                (spec.easing, spec.easing_explicit);
+                                            *spec = def.clone();
+                                            if at_set {
+                                                spec.at = at;
+                                            }
+                                            if dur_set {
+                                                spec.duration = dur;
+                                            }
+                                            if ease_set {
+                                                spec.easing = ease;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            let inherits_stroke = annot.is_none()
+                                && default_annotation.map_or(false, |d| {
+                                    d.enabled
+                                        && d.kind
+                                            != crate::annotate::AnnotationType::Highlight
+                                });
+                            let is_stroke_annot = annot.as_ref().map_or(false, |s| {
+                                s.enabled && s.kind != crate::annotate::AnnotationType::Highlight
+                            }) || inherits_stroke;
+                            if is_stroke_annot {
+                                // Keep the inherited text color; an explicit
+                                // `color=` always wins (a lone `color=` acts
+                                // as the stroke `currentColor` here since no
+                                // pill is painted).
+                                if let Some(text_col) = text_explicit {
+                                    next_state.color = Some(text_col);
+                                }
+                                next_state.mark_color = Some(bg_explicit.unwrap_or_else(|| Color4f::new(0.996, 0.941, 0.541, 0.95)));
+                            } else {
                             // `bg=` / `background=` / `style="background: ..."` sets the
                             // highlight pill. A lone `color="..."` is kept as a legacy
                             // background fallback (existing templates rely on it), but
@@ -1811,6 +2012,21 @@ fn parse_segments(raw_content: &str) -> Vec<Seg> {
                                         next_state.color = Some(Color4f::new(1.0, 1.0, 1.0, 1.0));
                                     }
                                 }
+                            }
+                            }
+                            // Animated annotation (`annotate="circle"` …): the
+                            // spec color defaults to the pill background for
+                            // highlight fills and to the span text color for
+                            // strokes (`currentColor`).
+                            if let Some(mut spec) = annot {
+                                if spec.color.is_none() {
+                                    spec.color = Some(if spec.kind == crate::annotate::AnnotationType::Highlight {
+                                        next_state.mark_color.unwrap()
+                                    } else {
+                                        next_state.color.unwrap_or_else(|| Color4f::new(1.0, 1.0, 1.0, 1.0))
+                                    });
+                                }
+                                next_state.annotation = Some(spec);
                             }
                             state_stack.push(next_state);
                         }
@@ -1884,38 +2100,46 @@ enum PillKind {
 
 #[derive(Default)]
 struct PillTracker {
-    open: Option<(usize, PillKind)>,
+    open: Option<(usize, PillKind, Option<AnnotationSpec>)>,
     out: Vec<MonoHighlight>,
 }
 
 impl PillTracker {
-    fn observe(&mut self, pos: usize, kind: Option<PillKind>) {
-        match (self.open, kind) {
-            (Some((_, open_kind)), Some(k)) if open_kind == k => {}
-            (Some((start, open_kind)), _) => {
-                if pos > start {
-                    self.out.push(MonoHighlight {
-                        start,
-                        end: pos,
-                        kbd: open_kind == PillKind::Kbd,
-                        mark: matches!(open_kind, PillKind::Mark(_)),
-                        mark_color: match open_kind {
-                            PillKind::Mark(c) => Some(c),
-                            _ => None,
-                        },
-                    });
-                }
-                self.open = kind.map(|k| (pos, k));
+    fn observe(
+        &mut self,
+        pos: usize,
+        kind: Option<PillKind>,
+        annotation: Option<AnnotationSpec>,
+    ) {
+        let continues = match (&self.open, &kind) {
+            (Some((_, open_kind, open_annot)), Some(k)) => {
+                open_kind == k && open_annot == &annotation
             }
-            (None, Some(k)) => {
-                self.open = Some((pos, k));
-            }
-            (None, None) => {}
+            _ => false,
+        };
+        if continues {
+            return;
         }
+        if let Some((start, open_kind, open_annot)) = self.open.take() {
+            if pos > start {
+                self.out.push(MonoHighlight {
+                    start,
+                    end: pos,
+                    kbd: open_kind == PillKind::Kbd,
+                    mark: matches!(open_kind, PillKind::Mark(_)),
+                    mark_color: match open_kind {
+                        PillKind::Mark(c) => Some(c),
+                        _ => None,
+                    },
+                    annotation: open_annot,
+                });
+            }
+        }
+        self.open = kind.map(|k| (pos, k, annotation));
     }
 
     fn finish(mut self, end: usize) -> Vec<MonoHighlight> {
-        if let Some((start, open_kind)) = self.open.take() {
+        if let Some((start, open_kind, open_annot)) = self.open.take() {
             if end > start {
                 self.out.push(MonoHighlight {
                     start,
@@ -1926,6 +2150,7 @@ impl PillTracker {
                         PillKind::Mark(c) => Some(c),
                         _ => None,
                     },
+                    annotation: open_annot,
                 });
             }
         }
@@ -1942,6 +2167,16 @@ fn pill_key(state: &ActiveSpanState) -> Option<PillKind> {
         } else {
             Some(PillKind::Code)
         }
+    } else {
+        None
+    }
+}
+
+/// Annotation attached to a `<mark>` span, if any. Only mark spans carry
+/// annotations; code/kbd pills never do.
+fn annotation_key(state: &ActiveSpanState) -> Option<AnnotationSpec> {
+    if state.mark {
+        state.annotation.clone()
     } else {
         None
     }
@@ -1970,7 +2205,7 @@ fn build_rich_content(
             let seg = &segments[i];
             apply_span_style(builder, base_style, font_family, &seg.state);
             builder.add_text(&seg.text);
-            base_tracker.observe(base_pos, pill_key(&seg.state));
+            base_tracker.observe(base_pos, pill_key(&seg.state), annotation_key(&seg.state));
             base_pos += utf16_len(&seg.text);
             i += 1;
         } else {
@@ -1994,7 +2229,7 @@ fn build_rich_content(
                 run_state.shift = 0.0;
                 apply_span_style(&mut run_builder, base_style, font_family, &run_state);
                 run_builder.add_text(&seg.text);
-                run_tracker.observe(run_pos, pill_key(&seg.state));
+                run_tracker.observe(run_pos, pill_key(&seg.state), annotation_key(&seg.state));
                 run_pos += utf16_len(&seg.text);
             }
             let mut run_para = run_builder.build();
@@ -2036,9 +2271,32 @@ fn build_rich_content(
 }
 
 
+/// Finds `key=` in inline tag source, skipping matches that are a suffix of
+/// a longer hyphenated name: `annotate-color=` must not satisfy `color=`.
+fn find_tag_attr(raw_tag: &str, key: &str) -> Option<usize> {
+    let needle = format!("{key}=");
+    let mut from = 0;
+    while let Some(rel) = raw_tag[from..].find(&needle) {
+        let idx = from + rel;
+        let is_suffix = raw_tag[..idx]
+            .chars()
+            .next_back()
+            .map_or(false, |c| c == '-' || c == '_' || c.is_alphanumeric());
+        if !is_suffix {
+            return Some(idx);
+        }
+        from = idx + 1;
+        if from >= raw_tag.len() {
+            break;
+        }
+    }
+    None
+}
+
 fn parse_tag_background_color(raw_tag: &str) -> Option<Color4f> {
     for prefix in &["bg=", "background="] {
-        if let Some(idx) = raw_tag.find(prefix) {
+        let key = &prefix[..prefix.len() - 1];
+        if let Some(idx) = find_tag_attr(raw_tag, key) {
             let after = raw_tag[idx + prefix.len()..].trim_start();
             if let Some(q) = after.chars().next() {
                 if q == '"' || q == '\'' {
@@ -2052,7 +2310,7 @@ fn parse_tag_background_color(raw_tag: &str) -> Option<Color4f> {
             }
         }
     }
-    if let Some(s_idx) = raw_tag.find("style=") {
+    if let Some(s_idx) = find_tag_attr(raw_tag, "style") {
         let after_s = raw_tag[s_idx + 6..].trim_start();
         if let Some(q) = after_s.chars().next() {
             if q == '"' || q == '\'' {
@@ -2188,7 +2446,7 @@ fn apply_word_highlights(
 }
 
 fn parse_tag_color(raw_tag: &str) -> Option<Color4f> {
-    if let Some(idx) = raw_tag.find("color=") {
+    if let Some(idx) = find_tag_attr(raw_tag, "color") {
         let after = raw_tag[idx + 6..].trim_start();
         if let Some(q) = after.chars().next() {
             if q == '"' || q == '\'' {
@@ -2201,7 +2459,7 @@ fn parse_tag_color(raw_tag: &str) -> Option<Color4f> {
             }
         }
     }
-    if let Some(s_idx) = raw_tag.find("style=") {
+    if let Some(s_idx) = find_tag_attr(raw_tag, "style") {
         let after_s = raw_tag[s_idx + 6..].trim_start();
         if let Some(q) = after_s.chars().next() {
             if q == '"' || q == '\'' {
@@ -2673,7 +2931,7 @@ mod tests {
             };
             let rich = create_rich_paragraph(&params, &font_reg, 600.0);
             let mut surface = surfaces::raster_n32_premul((400, 100)).unwrap();
-            render_rich_paragraph(surface.canvas(), &rich.paragraph, &rich.mono_highlights, &rich.runs, rich.overline, Point::new(10.0, 10.0), 40.0);
+            render_rich_paragraph(surface.canvas(), &rich.paragraph, &rich.mono_highlights, &rich.runs, rich.overline, Point::new(10.0, 10.0), 40.0, None);
             let info = skia_safe::ImageInfo::new((400, 100), skia_safe::ColorType::RGBA8888, skia_safe::AlphaType::Unpremul, None);
             let mut buf = vec![0u8; 400*100*4];
             assert!(surface.read_pixels(&info, &mut buf, 400*4, (0,0)));
@@ -2948,6 +3206,105 @@ mod tests {
         // Legacy lone `color=` still drives the pill background (compat).
         let legacy = parse_segments("<mark color=\"#fed7aa\">urgent</mark>");
         assert!(legacy[0].state.mark);
+    }
+
+    #[test]
+    fn test_mark_annotation_spec_resolution() {
+        use crate::annotate::AnnotationType;
+        // Stroke kinds keep the inherited text color (no pill is painted, so
+        // the legacy pill auto-contrast must not fire).
+        let segs = parse_segments("<mark annotate=\"circle\">hi</mark>");
+        assert_eq!(segs.len(), 1);
+        assert!(segs[0].state.color.is_none());
+        let spec = segs[0].state.annotation.clone().unwrap();
+        assert_eq!(spec.kind, AnnotationType::Circle);
+        assert!(spec.enabled);
+        assert_eq!(spec.color, Some(Color4f::new(1.0, 1.0, 1.0, 1.0)));
+        // Highlight fills default to the pill background (dark text contrast).
+        let segs = parse_segments("<mark annotate>hi</mark>");
+        let spec = segs[0].state.annotation.clone().unwrap();
+        assert_eq!(spec.kind, AnnotationType::Highlight);
+        assert_eq!(spec.color, segs[0].state.mark_color);
+        assert_eq!(
+            segs[0].state.color,
+            Some(Color4f::new(0.06, 0.09, 0.16, 1.0))
+        );
+        // Explicit color wins.
+        let segs = parse_segments("<mark annotate=\"underline\" annotate-color=\"#f97316\">hi</mark>");
+        let spec = segs[0].state.annotation.clone().unwrap();
+        assert_eq!(spec.kind, AnnotationType::Underline);
+        assert!((spec.color.unwrap().r - 0.976).abs() < 0.05);
+        // A lone `color=` acts as the stroke text color (no pill painted).
+        let segs = parse_segments("<mark annotate=\"circle\" color=\"#f97316\">hi</mark>");
+        assert!((segs[0].state.color.unwrap().r - 0.976).abs() < 0.05);
+        // Opt-out keeps the static pill and blocks inheritance.
+        let segs = parse_segments("<mark annotate=\"none\">hi</mark>");
+        let spec = segs[0].state.annotation.clone().unwrap();
+        assert!(!spec.enabled);
+        // No attrs: no annotation (node default may still apply at paint).
+        let segs = parse_segments("<mark>hi</mark>");
+        assert!(segs[0].state.annotation.is_none());
+    }
+
+    #[test]
+    fn test_mark_annotation_ranges_split_on_spec_change() {
+        let params = TextRenderParams {
+            text: "<mark annotate=\"circle\">a</mark><mark annotate=\"box\">b</mark><mark>c</mark>",
+            font_family: "Google Sans",
+            font_size: 24.0,
+            ..Default::default()
+        };
+        let font_reg = FontRegistry::new();
+        let rich = create_rich_paragraph(&params, &font_reg, 600.0);
+        assert_eq!(rich.mono_highlights.len(), 3);
+        assert!(rich.mono_highlights[0].annotation.as_ref().map_or(false, |s| {
+            s.kind == crate::annotate::AnnotationType::Circle
+        }));
+        assert!(rich.mono_highlights[1].annotation.as_ref().map_or(false, |s| {
+            s.kind == crate::annotate::AnnotationType::Box
+        }));
+        assert!(rich.mono_highlights[2].annotation.is_none());
+    }
+
+    #[test]
+    fn test_annotate_color_does_not_leak_into_text_color() {
+        // `annotate-color=` must not satisfy the legacy `color=` lookup.
+        assert!(parse_tag_color("mark annotate=\"circle\" annotate-color=\"#f97316\"").is_none());
+        assert!(parse_tag_color("mark color=\"#f97316\"").is_some());
+        // Full pipeline: stroke text stays inherited, spec takes the color.
+        let segs = parse_segments("<mark annotate=\"circle\" annotate-color=\"#f97316\">hi</mark>");
+        assert!(segs[0].state.color.is_none());
+        assert!((segs[0].state.annotation.clone().unwrap().color.unwrap().r - 0.976).abs() < 0.05);
+    }
+
+    #[test]
+    fn test_timing_only_mark_inherits_node_default_kind() {
+        use crate::annotate::{AnnotationSpec, AnnotationType};
+        let mut def = AnnotationSpec::default();
+        def.kind = AnnotationType::Underline;
+        def.color = Some(Color4f::new(0.98, 0.8, 0.08, 1.0));
+        def.duration = 0.6;
+        // Timing-only mark: node kind/style, own `at`.
+        let segs = parse_segments_with_default("<mark annotate-at=\"0.5s\">hi</mark>", Some(&def));
+        let spec = segs[0].state.annotation.clone().unwrap();
+        assert_eq!(spec.kind, AnnotationType::Underline);
+        assert_eq!(spec.duration, 0.6);
+        assert_eq!(spec.at, 0.5);
+        // Stroke inheritance keeps the inherited (white) text: no pill force.
+        assert!(segs[0].state.color.is_none());
+        // Bare mark under a stroke default also keeps inherited text.
+        let segs = parse_segments_with_default("<mark>hi</mark>", Some(&def));
+        assert!(segs[0].state.annotation.is_none());
+        assert!(segs[0].state.color.is_none());
+        // Own type wins over the node default.
+        let segs = parse_segments_with_default(
+            "<mark annotate=\"box\">hi</mark>",
+            Some(&def),
+        );
+        assert_eq!(
+            segs[0].state.annotation.clone().unwrap().kind,
+            AnnotationType::Box
+        );
     }
 
     #[test]

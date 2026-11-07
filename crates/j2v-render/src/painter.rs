@@ -1125,6 +1125,14 @@ pub fn paint_node(
                     word_break: style.and_then(|s| s.word_break),
                     overflow_wrap: style.and_then(|s| s.overflow_wrap),
                     word_highlight,
+                    // Animated annotations: node-level `triggerBy` positions
+                    // the text node on the timeline; the node-local clock
+                    // drives each `<mark annotate>` reveal window (`at` /
+                    // `duration` offsets within the node, svelte `at`/`span`
+                    // semantics). Node-level `annotate="…"` attrs apply to
+                    // marks without their own `annotate` attrs.
+                    annotation_clock: Some(active_state.local_time as f32),
+                    annotation_default: crate::annotate::parse_node_annotation(attrs),
                 };
 
                 let node_key = crate::layout_bridge::get_node_key(resolved);

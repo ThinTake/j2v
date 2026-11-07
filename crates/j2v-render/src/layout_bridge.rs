@@ -463,6 +463,10 @@ fn compute_scene_layout_impl(
                         word_break: context.word_break,
                         overflow_wrap: context.overflow_wrap,
                         word_highlight: None,
+                        // Layout measuring only shapes text; annotations are
+                        // paint-time and draw fully without a clock.
+                        annotation_clock: None,
+                        annotation_default: None,
                     };
 
                     let dummy_reg = FontRegistry::from_collection(font_collection.clone());

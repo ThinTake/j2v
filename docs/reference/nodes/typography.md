@@ -114,7 +114,7 @@ J2V supports rich text formatting via an inline HTML parser ([`text.rs`](file://
 | `<i>`, `<em>` | — | Synthesizes italic font slant. | *Italic Text* |
 | `<u>` | — | Draws solid underline using current text color. | <u>Underlined Text</u> |
 | `<s>`, `<del>`, `<strike>` | `<del>`, `<strike>` | Draws strikethrough line across run center. | ~~Strikethrough Text~~ |
-| `<mark>` | — | Renders a golden rounded pill highlight with bold text. | Highlighted token |
+| `<mark>` | — | Renders a golden rounded pill highlight with bold text. Add `annotate="…"` for a hand-drawn animated reveal (see below). | Highlighted token |
 | `<small>` | — | Multiplies font size by `0.75×` (compounds if nested). | Reduced point size |
 | `<sup>` | — | Raised by `-0.35em` relative offset and scaled to `0.75×` size via baseline slot. | $E = mc^2$ |
 | `<sub>` | — | Lowered by `+0.25em` relative offset and scaled to `0.75×` size via baseline slot. | $\text{H}_2\text{O}$ |
@@ -128,6 +128,39 @@ J2V supports rich text formatting via an inline HTML parser ([`text.rs`](file://
 1. **Attributes**: Only the `color` attribute is extracted from `<span>` tags (e.g. `<span color="#38bdf8">` or `<span style="color: #38bdf8;">`). Other CSS properties inside inline `style` attributes (such as `font-weight`) are ignored. Use semantic tags like `<strong>`.
 2. **Safe Passthrough**: Any XML/HTML tag not in the allowlist (such as `<component>` or mathematical comparisons `x < y`) is treated as literal plain text without raising errors.
 3. **Unclosed Tags**: If an inline tag is left unclosed (e.g. `<b>bold to the end`), the formatting spans automatically to the end of the text without throwing an error.
+
+### Animated Text Annotations (`<mark annotate>`)
+
+Hand-drawn annotation reveals drawn progressively behind/around marked words — highlight bands that drag on like a marker, underlines that sweep, sketchy boxes, circles, cross-offs, and brackets. Strokes default to the span text color (`currentColor`); highlight fills default to the mark pill background.
+
+```json
+{
+  "id": "punchline",
+  "tag": "text",
+  "triggerBy": "voice@word:forty",
+  "duration": "3s",
+  "content": "Stop relying on <mark annotate=\"underline\" annotate-color=\"#f97316\" annotate-at=\"0.2s\" annotate-duration=\"0.8s\">manual books</mark> every morning."
+}
+```
+
+**Timing model.** Node-level `triggerBy` positions the text node on the timeline; per-mark `annotate-at` / `annotate-duration` are offsets in node-local seconds (svelte `at` / `span` window semantics) with easing. Chain nodes with `triggerBy: "prev@start + 0.6s"` to choreograph reveals; stagger marks inside one node with increasing `annotate-at` values.
+
+**Annotation types** (`annotate="…"`):
+
+| Type | Aliases | Draws |
+| :--- | :--- | :--- |
+| `highlight` (default) | `mark`, `marker` | Wavy marker band wiped left-to-right with a streak second pass. |
+| `underline` | `under` | Wavy horizontal stroke below the baseline. |
+| `strike` | `strike-through`, `line-through`, `del` | Wavy horizontal stroke through the midline. |
+| `box` | `rect`, `sketchout` | Jittered rectangle loop drawn around the word. |
+| `circle` | `ellipse`, `oval` | Hand-drawn superellipse (`annotate-curve`: `0` = rectangular, `1` = ellipse). |
+| `crossed-off` | `cross`, `x` | Two diagonal strokes drawn in sequence. |
+| `bracket` | `brackets` | One bracket per listed side, drawn in order. |
+| `none` | `off`, `static` | Opts out: keeps the static pill, ignores any node default. |
+
+**Per-mark attrs** (`annotate-*`, quoted or bare values): `annotate-color` (any `Color`), `annotate-at` / `annotate-duration` / `annotate-span` (seconds, e.g. `"0.5s"`, `"800ms"`), `annotate-delay` (shifts `at`), `annotate-roughness` (`0` = straight, default `1.6`), `annotate-seed` (fixed so repaints don't reshuffle, default `7`), `annotate-stroke-width` (px, else scaled from font size), `annotate-padding` (px, default `5`, `12` for brackets), `annotate-iterations` (stroke passes, default `2`), `annotate-curve` (circle roundness, default `0.5`), `annotate-brackets` (e.g. `"left, right"`), `annotate-multiline` (per-line marks instead of one box), `annotate-easing` (default `easeInOutQuad`), `annotate-rtl` (wipe right-to-left).
+
+**Node-level defaults** (camelCase attrs, apply to marks without their own `annotate`): `annotate`, `annotateType`, `annotateColor`, `annotateAt`, `annotateDuration` / `annotateSpan`, `annotateDelay`, `annotateRoughness`, `annotateSeed`, `annotateStrokeWidth`, `annotatePadding`, `annotateIterations`, `annotateCurve`, `annotateBrackets`, `annotateMultiline`, `annotateEasing`, `annotateRtl`. Example: `"attrs": {"annotate": "underline", "annotateColor": "#facc15", "annotateDuration": "0.6s"}` with `<mark annotate-at="0.1s">one</mark> <mark annotate-at="0.5s">two</mark>` drawing in sequence. A mark with only timing attrs inherits the node kind/style; `annotate="none"` opts a mark out.
 
 ---
 
