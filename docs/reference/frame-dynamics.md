@@ -1,6 +1,6 @@
 # Frame Dynamics Reference: Reactive Expressions and Rhai Scripting
 
-> **Agent summary:** `{{ }}` runs once at load (text/styles/ids/data loops), `={{ }}` runs every active frame (single prop: content/style.<p>/attrs.<p>, one level deep), `onFrame` (string or `file:`) for multi-property/stateful logic (returns `#{content,style,attrs}`/String/`()`). Phase table + gotchas: `j2v docs show agent/frame-dynamics`. Never nest `={{ }}`, never mix into strings, never animate `width` (use `scaleX` + `transformOrigin`), never `transition`/`animation` CSS keys. Banned on table internals — put dynamics on `'table'` or inner spans.
+> **Agent summary:** `{{ }}` runs once at load (text/styles/ids/data loops), `={{ }}` runs every active frame (single prop: content/style.<p>/attrs.<p>, one level deep), `onFrame` (string or `file:`) for multi-property/stateful logic (returns `#{content,style,attrs}`/String/`()`). Animated `svg` diagrams use paint-only `attrs` (`step progress reveal draw drawIds visibleIds highlightIds dimOpacity`) — Rhai emits numbers, never rebuilt markup. Phase table + gotchas: `j2v docs show agent/frame-dynamics`. Never nest `={{ }}`, never mix into strings, never animate `width` (use `scaleX` + `transformOrigin`), never `transition`/`animation` CSS keys. Banned on table internals — put dynamics on `'table'` or inner spans.
 
 Frame dynamics enable procedural motion, mathematical counters, physics simulations, and audio-reactive visuals across the J2V video timeline. Rather than executing a scripting engine inside the per-frame render loop, J2V utilizes an ahead-of-time pre-baking architecture: scripts compile at project load time, pre-bake property overrides across each node's active lifespan after timeline resolution, and allow multi-threaded Skia render workers to look up pre-computed frame states in $O(1)$ time with zero locks.
 
@@ -351,7 +351,7 @@ Modifying node styles at frame time affects rendering performance depending on w
 
 | Property Category | Properties | Engine Impact |
 | :--- | :--- | :--- |
-| **Paint-Only** *(Fast)* | `transform`, `opacity`, `backgroundColor`, `color`, `boxShadow`, `filter`, `zIndex`, `visibility` | Reuses cached Taffy layout. Workers blit directly to Skia surfaces in sub-milliseconds. |
+| **Paint-Only** *(Fast)* | `transform`, `opacity`, `backgroundColor`, `color`, `boxShadow`, `filter`, `zIndex`, `visibility`, SVG `step`, `progress`, `reveal`, `draw`/`drawProgress`, `drawIds`/`drawId`, `visibleIds`, `highlightIds`/`highlight`, `dimOpacity` | Reuses cached Taffy layout. Workers blit directly to Skia surfaces in sub-milliseconds. SVG diagram attrs filter at draw time from a single cached parse. |
 | **Layout-Affecting** *(Slow)* | `width`, `height`, `margin*`, `padding*`, `gap`, `top`, `left`, `fontSize`, `lineHeight`, `display`, `flexDirection`, `content` | Sets `affects_layout = true`. Forces Taffy to recompute layout geometry and HarfBuzz text shaping for that frame. |
 
 > [!TIP]

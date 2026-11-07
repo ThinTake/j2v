@@ -516,7 +516,9 @@ fn bake_one_node(
                     style_patches.insert(key, json);
                 }
                 SiteTarget::Attrs(key) => {
-                    affects_layout = true;
+                    if !crate::is_paint_only_anim_attr(&key) {
+                        affects_layout = true;
+                    }
                     attr_patches.insert(key.clone(), json);
                 }
             }
@@ -572,6 +574,21 @@ fn bake_one_node(
     stats.nodes_baked += 1;
     stats.frames_baked += count as u64;
     Ok(())
+}
+
+/// Attribute keys that animate presentation without affecting layout.
+/// SVG diagram keys (`step`/`progress`/`draw`/…) and the equivalent shape
+/// trim keys stay paint-only so the Taffy `SceneLayoutCache` stays hot.
+pub fn is_paint_only_anim_attr(key: &str) -> bool {
+    // SVG diagram animation keys (mirrors
+    // j2v_render::svg::is_paint_only_svg_anim_attr; duplicated here to avoid
+    // pulling Skia into the template crate).
+    matches!(
+        key,
+        "step" | "progress" | "reveal" | "draw" | "drawProgress" | "drawIds" | "drawId"
+            | "visibleIds" | "highlightIds" | "highlight" | "dimOpacity"
+            | "trimStart" | "trimEnd" | "trim" | "position" | "zoom" | "panX" | "panY"
+    )
 }
 
 fn normalize_baked_style_key(key: &str, node: &str, at: &str) -> Result<String, TemplateError> {
@@ -652,8 +669,10 @@ fn apply_hook_map(
                     }
                 })?;
                 if let Value::Object(m) = obj {
-                    *affects_layout = true;
                     for (ak, av) in m {
+                        if !crate::is_paint_only_anim_attr(&ak) {
+                            *affects_layout = true;
+                        }
                         attr_patches.insert(ak, av);
                     }
                 }

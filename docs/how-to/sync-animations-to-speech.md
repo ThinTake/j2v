@@ -196,3 +196,6 @@ j2v frame project.json -t "step-narration@end" -o speech-end.png
    - When anchoring exit animations (`animationOut`) or scene cuts to `@end`, leave a 0.3s to 0.5s buffer (`step-narration@end + 0.5s`) so the final syllable does not overlap an abrupt visual cut.
 3. **Pace Adjustments**:
    - To make speech faster or slower, tune `"attrs": { "pace": 1.2 }` on the `'narrator'` node. All dependent visual timings scale automatically.
+4. **Word-Synced SVG Diagrams**:
+   - Reveal diagram steps per spoken word with one `svg` node (`#{ attrs: #{ step: word.index + 1 } }`, `attrs.audioId` on the narrator) or stacked `triggerBy: "vo@word:<token>"` layers — see `examples/svg-animations-demo.json` scenes 09/11.
+   - Without an aligner/TTS service, add `"tts": { "align": { "mode": "estimate" } }` so `@word:` anchors resolve from transcript pacing (previews only — render with the aligner for exact sync).

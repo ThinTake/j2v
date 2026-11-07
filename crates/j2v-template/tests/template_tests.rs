@@ -464,6 +464,30 @@ fn bakes_reactive_expressions_and_content() {
 }
 
 #[test]
+fn bakes_svg_diagram_anim_attrs_as_paint_only() {
+    // Incremental-diagram pattern: onFrame outputs numbers only (step/draw),
+    // never rebuilt SVG strings. Must bake per frame and stay paint-only so
+    // the Taffy SceneLayoutCache is not invalidated.
+    let mut resolved = resolved_project_with_dynamic(json!({
+        "tag": "svg",
+        "id": "arch",
+        "start": "0s",
+        "duration": "2s",
+        "attrs": { "src": "<svg viewBox='0 0 200 100'><g id='a'/><g id='b'/></svg>" },
+        "onFrame": "#{ attrs: #{ step: floor(progress * 2.0), draw: progress } }"
+    }));
+    let audio = j2v_audio::AudioCache::new();
+    bake_resolved_project(&mut resolved, &audio).unwrap();
+    let baked = resolved.scenes[0].nodes[0].node.baked_frames.as_ref().unwrap();
+    assert_eq!(baked.frames.len(), 60);
+    assert!(!baked.affects_layout, "svg step/draw must be paint-only");
+    assert_eq!(baked.frames[0].attr_patches["step"], serde_json::json!(0.0));
+    assert_eq!(baked.frames[59].attr_patches["step"], serde_json::json!(1.0));
+    let draw_end = baked.frames[59].attr_patches["draw"].as_f64().unwrap();
+    assert!((draw_end - 59.0 / 60.0).abs() < 0.02, "got {}", draw_end);
+}
+
+#[test]
 fn bake_is_deterministic_and_parallel_safe() {
     let mk = || {
         let mut r = resolved_project_with_dynamic(json!({

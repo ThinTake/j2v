@@ -147,6 +147,64 @@ Renders full SVG 1.1 / 2.0 vector documents with linear/radial gradients, clippi
 | `objectPosition` | `style` | `string` | `"center"` | CSS alignment position (e.g. `"center"`, `"left top"`). |
 | `width` / `height` | `style` | `length` | `auto` | Layout dimensions. When omitted, derives from SVG intrinsic dimensions. |
 
+### C. SVG Animation Attributes (Incremental Diagrams)
+
+Static SVGs render frozen. For step-by-step builds, wrap each step in a
+top-level `<g id="...">` and drive these **paint-only** `attrs` (numbers, not
+markup — the document parses once and stays cached). All are bakeable via
+`onFrame` / `={{ }}` and never set `affects_layout`:
+
+| Attribute | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `step` | `integer` | *all* | Count of visible top-level groups (`0` hides all, `3` shows the first three). |
+| `progress` | `0.0 – 1.0` | *all* | Continuous reveal across top-level groups (`round(progress × total)` visible). |
+| `reveal` | `string` | `"cut"` | `"fade"` gives the boundary group fractional opacity instead of a hard cut. |
+| `draw` / `drawProgress` | `0.0 – 1.0` | *none* | Stroke draw-on amount (dash window over measured path length). Fill-only shapes fade instead of popping. |
+| `drawIds` / `drawId` | `string` \| `string[]` | *all strokes* | Comma-separated ids (or array) limiting draw-on to matching `<g>`/`<path>` ids. Author dashes are replaced while drawing. |
+| `visibleIds` | `string` \| `string[]` | *none* | Explicit allowlist of group ids (overrides `step`/`progress`). Empty-id nodes stay visible. |
+| `highlightIds` / `highlight` | `string` \| `string[]` | *none* | Ids to keep at full opacity; everything else dims to `dimOpacity`. |
+| `dimOpacity` | `number` | `0.25` | Dim level for non-highlighted groups. |
+
+```json
+{
+  "tag": "svg",
+  "attrs": { "drawIds": "route-path", "reveal": "fade" },
+  "style": { "width": "1200px", "height": "440px" },
+  "content": "<svg viewBox='0 0 300 110' xmlns='http://www.w3.org/2000/svg'><g id='base'>…</g><g id='s1'>…</g><g id='s2'>…</g><path id='route-path' d='M5 90 L295 90' stroke='#38bdf8' stroke-width='6' fill='none'/></svg>",
+  "onFrame": "#{ attrs: #{ step: 1 + floor(progress * 2.99), draw: clamp((progress - 0.5) * 2.0, 0.0, 1.0) } }"
+}
+```
+
+Rules of thumb: `step` for discrete word/state beats, `progress` (+`reveal: fade`)
+for smooth sweeps, `draw` (+`drawIds`) for path tracing, `visibleIds` for
+non-linear or branching reveals, `highlightIds` for focus tours. Combine freely
+— e.g. steps mount while a connector draws in the second half (see
+`examples/svg-animations-demo.json` scenes 01–08).
+
+### D. Word-Synced Incremental Builds
+
+For narration-driven reveals you have two patterns:
+
+1. **Param-driven (one node):** a single `<svg>` with `step`/`visibleIds`
+   computed from `word.index` in `onFrame`
+   (`#{ attrs: #{ step: word.index + 1 } }` with `attrs.audioId` on a narrator).
+2. **Layered DAG (no Rhai):** split the SVG by `<g id>` into stacked `<svg>`
+   nodes with identical `viewBox`, `position: absolute` in a relative stage,
+   each with `triggerBy: "vo@word:<token>"` + `animationIn: popIn`
+   (see `examples/svg-animations-demo.json` scene 09, and the narration-track
+   scene 11 which mixes both).
+
+Word anchors need an aligner; for offline work set
+`"tts": { "align": { "mode": "estimate" } }` so `@word:` resolves from
+transcript pacing (see [Audio & TTS](audio-and-tts.md)).
+
+### E. Escape Hatch: Per-Frame `src` Rewrites
+
+`onFrame` may return `#{ attrs: #{ src: "<svg … fill='${mix_color(a, b, progress)}'>…" } }`
+to morph arbitrary markup per frame. It works (content-hash cache + LRU bound
+keep it correct), but re-parses every distinct frame — reserve it for small
+art (<64KB) and prefer Section C parameters for large diagrams.
+
 ---
 
 ## 4. `shape` Node

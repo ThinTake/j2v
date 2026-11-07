@@ -24,7 +24,9 @@ use crate::lottie_node::{render_lottie_node, LottieCache};
 use crate::progress_node::render_progress_node;
 use crate::qrcode_node::{render_qr_node, QrMatrixCache};
 use crate::shapes::{parse_box_shadows, render_box_decoration, render_shape_node, BoxStyle};
-use crate::svg::{is_svg_source, render_usvg_tree_in_box, SvgCache};
+use crate::svg::{
+    is_svg_source, parse_svg_anim, render_usvg_tree_in_box_anim, SvgCache,
+};
 use crate::text::{parse_text_stroke, TextRenderParams};
 use crate::ticker_node::render_ticker_node;
 use crate::video::VideoCache;
@@ -1176,10 +1178,18 @@ pub fn paint_node(
             }
         }
         "img" | "image" => {
-            let src = attrs
+            // Baked frame scripts may rewrite `src` (via attrs) or inline
+            // markup (via content) per frame — both must be honored here.
+            let animated_src = animated_content.clone();
+            let src_owned: Option<String> = attrs
                 .get("src")
                 .and_then(|v| v.as_str())
-                .or(node.content.as_deref());
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(|s| s.to_string())
+                .or(animated_src)
+                .or_else(|| node.content.clone());
+            let src = src_owned.as_deref();
 
             if let Some(src) = src.map(str::trim).filter(|s| !s.is_empty()) {
                 if is_svg_source(src) {
@@ -1193,7 +1203,8 @@ pub fn paint_node(
                             .and_then(|s| s.object_fit)
                             .unwrap_or(j2v_types::style::ObjectFit::Contain);
                         let pos = style.and_then(|s| s.object_position.as_deref());
-                        render_usvg_tree_in_box(canvas, &tree, local_rect, fit, pos);
+                        let anim = parse_svg_anim(attrs);
+                        render_usvg_tree_in_box_anim(canvas, &tree, local_rect, fit, pos, anim.as_ref());
                         canvas.restore();
                     }
                 } else if let Ok(img) = image_cache.get_or_load(src) {
@@ -1212,6 +1223,10 @@ pub fn paint_node(
             }
         }
         "svg" => {
+            // Baked `content` overrides (onFrame `#{content: ...}` / `={{ }}`)
+            // must win over the static node content; otherwise per-frame SVG
+            // rewrites silently render the first frame forever.
+            let effective_content = animated_content.as_deref().or(node.content.as_deref());
             let src = attrs
                 .get("src")
                 .and_then(|v| v.as_str())
@@ -1220,7 +1235,7 @@ pub fn paint_node(
 
             let tree_res = if let Some(src) = src {
                 svg_cache.get_or_load(src)
-            } else if let Some(content) = node.content.as_deref() {
+            } else if let Some(content) = effective_content {
                 let key = node.id.as_deref().unwrap_or(content);
                 svg_cache.get_or_parse_str(key, content)
             } else {
@@ -1237,7 +1252,8 @@ pub fn paint_node(
                     .and_then(|s| s.object_fit)
                     .unwrap_or(j2v_types::style::ObjectFit::Contain);
                 let pos = style.and_then(|s| s.object_position.as_deref());
-                render_usvg_tree_in_box(canvas, &tree, local_rect, fit, pos);
+                let anim = parse_svg_anim(attrs);
+                render_usvg_tree_in_box_anim(canvas, &tree, local_rect, fit, pos, anim.as_ref());
                 canvas.restore();
             }
         }

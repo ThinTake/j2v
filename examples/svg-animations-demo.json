@@ -1,0 +1,881 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "SVG Animation Showcase — diagrams, draw-on, narration sync, live route map",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
+  },
+  "tts": {
+    "align": {
+      "mode": "estimate"
+    }
+  },
+  "scenes": [
+    {
+      "id": "s1-step",
+      "duration": "4s",
+      "background": "#0b0f19",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "14px"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "01 · STEP REVEAL — discrete counts",
+              "style": { "color": "#38bdf8", "fontSize": "22px", "fontWeight": 700 }
+            },
+            {
+              "tag": "h1",
+              "content": "attrs.step shows whole groups",
+              "style": { "color": "#f8fafc", "fontSize": "56px", "fontWeight": 800 }
+            },
+            {
+              "tag": "p",
+              "content": "onFrame emits one number per frame: 1 + floor(progress * 2.99). Zero string rebuilds, one cached parse.",
+              "style": { "color": "#94a3b8", "fontSize": "24px" }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "backgroundColor": "#111c30",
+                "border": "1px solid #1e293b",
+                "borderRadius": "24px",
+                "padding": "32px"
+              },
+              "children": [
+                {
+                  "tag": "svg",
+                  "id": "s1-diagram",
+                  "style": { "width": "1200px", "height": "440px" },
+                  "content": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 110'><g id='base'><rect x='5' y='5' width='85' height='60' rx='10' fill='#38bdf8'/><text x='47' y='42' text-anchor='middle' font-size='16' font-weight='700' fill='#06283d' font-family='sans-serif'>BASE</text></g><g id='s1'><rect x='108' y='5' width='85' height='60' rx='10' fill='#f43f5e'/><text x='150' y='42' text-anchor='middle' font-size='16' font-weight='700' fill='#3d0612' font-family='sans-serif'>STEP1</text></g><g id='s2'><rect x='210' y='5' width='85' height='60' rx='10' fill='#a855f7'/><text x='252' y='42' text-anchor='middle' font-size='16' font-weight='700' fill='#25063d' font-family='sans-serif'>STEP2</text></g><path id='link' d='M47 82 L150 82 L252 82' stroke='#e2e8f0' stroke-width='5' stroke-linecap='round' fill='none'/></svg>",
+                  "onFrame": "#{ attrs: #{ step: 1 + floor(progress * 2.99) } }"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s2-progress",
+      "duration": "4s",
+      "background": "#0b0f19",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "14px"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "02 · SMOOTH PROGRESS — continuous reveal",
+              "style": { "color": "#38bdf8", "fontSize": "22px", "fontWeight": 700 }
+            },
+            {
+              "tag": "h1",
+              "content": "attrs.progress sweeps all groups",
+              "style": { "color": "#f8fafc", "fontSize": "56px", "fontWeight": 800 }
+            },
+            {
+              "tag": "p",
+              "content": "progress 0→1 maps to 0→N groups. Same SVG as scene 01, no XML edits.",
+              "style": { "color": "#94a3b8", "fontSize": "24px" }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "backgroundColor": "#111c30",
+                "border": "1px solid #1e293b",
+                "borderRadius": "24px",
+                "padding": "32px"
+              },
+              "children": [
+                {
+                  "tag": "svg",
+                  "id": "s2-diagram",
+                  "style": { "width": "1200px", "height": "440px" },
+                  "content": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 110'><g id='base'><rect x='5' y='5' width='85' height='60' rx='10' fill='#38bdf8'/><text x='47' y='42' text-anchor='middle' font-size='16' font-weight='700' fill='#06283d' font-family='sans-serif'>BASE</text></g><g id='s1'><rect x='108' y='5' width='85' height='60' rx='10' fill='#f43f5e'/><text x='150' y='42' text-anchor='middle' font-size='16' font-weight='700' fill='#3d0612' font-family='sans-serif'>STEP1</text></g><g id='s2'><rect x='210' y='5' width='85' height='60' rx='10' fill='#a855f7'/><text x='252' y='42' text-anchor='middle' font-size='16' font-weight='700' fill='#25063d' font-family='sans-serif'>STEP2</text></g><path id='link' d='M47 82 L150 82 L252 82' stroke='#e2e8f0' stroke-width='5' stroke-linecap='round' fill='none'/></svg>",
+                  "onFrame": "#{ attrs: #{ progress: progress } }"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s3-fade",
+      "duration": "4s",
+      "background": "#0b0f19",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "14px"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "03 · FADE BOUNDARY — soft entrances",
+              "style": { "color": "#38bdf8", "fontSize": "22px", "fontWeight": 700 }
+            },
+            {
+              "tag": "h1",
+              "content": "reveal: fade cross-fades the edge",
+              "style": { "color": "#f8fafc", "fontSize": "56px", "fontWeight": 800 }
+            },
+            {
+              "tag": "p",
+              "content": "Static attrs reveal=fade; onFrame only moves progress. The incoming group fades in instead of popping.",
+              "style": { "color": "#94a3b8", "fontSize": "24px" }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "backgroundColor": "#111c30",
+                "border": "1px solid #1e293b",
+                "borderRadius": "24px",
+                "padding": "32px"
+              },
+              "children": [
+                {
+                  "tag": "svg",
+                  "id": "s3-diagram",
+                  "attrs": { "reveal": "fade" },
+                  "style": { "width": "1200px", "height": "440px" },
+                  "content": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 110'><g id='base'><rect x='5' y='5' width='85' height='60' rx='10' fill='#38bdf8'/><text x='47' y='42' text-anchor='middle' font-size='16' font-weight='700' fill='#06283d' font-family='sans-serif'>BASE</text></g><g id='s1'><rect x='108' y='5' width='85' height='60' rx='10' fill='#f43f5e'/><text x='150' y='42' text-anchor='middle' font-size='16' font-weight='700' fill='#3d0612' font-family='sans-serif'>STEP1</text></g><g id='s2'><rect x='210' y='5' width='85' height='60' rx='10' fill='#a855f7'/><text x='252' y='42' text-anchor='middle' font-size='16' font-weight='700' fill='#25063d' font-family='sans-serif'>STEP2</text></g><path id='link' d='M47 82 L150 82 L252 82' stroke='#e2e8f0' stroke-width='5' stroke-linecap='round' fill='none'/></svg>",
+                  "onFrame": "#{ attrs: #{ progress: progress } }"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s4-allowlist",
+      "duration": "4s",
+      "background": "#0b0f19",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "14px"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "04 · ALLOWLIST — non-linear order",
+              "style": { "color": "#38bdf8", "fontSize": "22px", "fontWeight": 700 }
+            },
+            {
+              "tag": "h1",
+              "content": "attrs.visibleIds picks any subset",
+              "style": { "color": "#f8fafc", "fontSize": "56px", "fontWeight": 800 }
+            },
+            {
+              "tag": "p",
+              "content": "Comma-separated ids beat counting when steps branch or skip. Try s2 before s1.",
+              "style": { "color": "#94a3b8", "fontSize": "24px" }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "backgroundColor": "#111c30",
+                "border": "1px solid #1e293b",
+                "borderRadius": "24px",
+                "padding": "32px"
+              },
+              "children": [
+                {
+                  "tag": "svg",
+                  "id": "s4-diagram",
+                  "style": { "width": "1200px", "height": "440px" },
+                  "content": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 110'><g id='base'><rect x='5' y='5' width='85' height='60' rx='10' fill='#38bdf8'/><text x='47' y='42' text-anchor='middle' font-size='16' font-weight='700' fill='#06283d' font-family='sans-serif'>BASE</text></g><g id='s1'><rect x='108' y='5' width='85' height='60' rx='10' fill='#f43f5e'/><text x='150' y='42' text-anchor='middle' font-size='16' font-weight='700' fill='#3d0612' font-family='sans-serif'>STEP1</text></g><g id='s2'><rect x='210' y='5' width='85' height='60' rx='10' fill='#a855f7'/><text x='252' y='42' text-anchor='middle' font-size='16' font-weight='700' fill='#25063d' font-family='sans-serif'>STEP2</text></g><path id='link' d='M47 82 L150 82 L252 82' stroke='#e2e8f0' stroke-width='5' stroke-linecap='round' fill='none'/></svg>",
+                  "onFrame": "if progress < 0.33 { #{ attrs: #{ visibleIds: \"base\" } } } else if progress < 0.66 { #{ attrs: #{ visibleIds: \"base,s2\" } } } else { #{ attrs: #{ visibleIds: \"base,s1,s2\" } } }"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s5-draw",
+      "duration": "4s",
+      "background": "#0b0f19",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "14px"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "05 · DRAW-ON — stroke reveal",
+              "style": { "color": "#38bdf8", "fontSize": "22px", "fontWeight": 700 }
+            },
+            {
+              "tag": "h1",
+              "content": "attrs.draw traces the path",
+              "style": { "color": "#f8fafc", "fontSize": "56px", "fontWeight": 800 }
+            },
+            {
+              "tag": "p",
+              "content": "Path length is measured natively; a dash window reveals 0→100%. Fill-only shapes fade instead of popping.",
+              "style": { "color": "#94a3b8", "fontSize": "24px" }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "backgroundColor": "#111c30",
+                "border": "1px solid #1e293b",
+                "borderRadius": "24px",
+                "padding": "32px"
+              },
+              "children": [
+                {
+                  "tag": "svg",
+                  "id": "s5-trace",
+                  "style": { "width": "1200px", "height": "440px" },
+                  "content": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 110'><path id='trace' d='M12 85 C 70 20, 130 20, 170 55 S 250 95, 288 25' stroke='#38bdf8' stroke-width='8' stroke-linecap='round' fill='none'/><circle cx='12' cy='85' r='9' fill='#f43f5e'/><circle cx='288' cy='25' r='9' fill='#a855f7'/></svg>",
+                  "onFrame": "#{ attrs: #{ draw: progress } }"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s6-selective-draw",
+      "duration": "4s",
+      "background": "#0b0f19",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "14px"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "06 · SELECTIVE DRAW — drawIds filter",
+              "style": { "color": "#38bdf8", "fontSize": "22px", "fontWeight": 700 }
+            },
+            {
+              "tag": "h1",
+              "content": "Only the main route animates",
+              "style": { "color": "#f8fafc", "fontSize": "56px", "fontWeight": 800 }
+            },
+            {
+              "tag": "p",
+              "content": "Static drawIds=main. The alternate dashed route stays fully drawn while main traces.",
+              "style": { "color": "#94a3b8", "fontSize": "24px" }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "backgroundColor": "#111c30",
+                "border": "1px solid #1e293b",
+                "borderRadius": "24px",
+                "padding": "32px"
+              },
+              "children": [
+                {
+                  "tag": "svg",
+                  "id": "s6-routes",
+                  "attrs": { "drawIds": "main" },
+                  "style": { "width": "1200px", "height": "440px" },
+                  "content": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 110'><path id='aux' d='M12 30 L288 30' stroke='#475569' stroke-width='6' stroke-dasharray='12 8' stroke-linecap='round' fill='none'/><path id='main' d='M12 80 C 80 40, 160 40, 288 75' stroke='#22c55e' stroke-width='7' stroke-linecap='round' fill='none'/></svg>",
+                  "onFrame": "#{ attrs: #{ draw: progress } }"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s7-highlight",
+      "duration": "4s",
+      "background": "#0b0f19",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "14px"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "07 · HIGHLIGHT — focus + dim",
+              "style": { "color": "#38bdf8", "fontSize": "22px", "fontWeight": 700 }
+            },
+            {
+              "tag": "h1",
+              "content": "Spotlight one step at a time",
+              "style": { "color": "#f8fafc", "fontSize": "56px", "fontWeight": 800 }
+            },
+            {
+              "tag": "p",
+              "content": "All groups stay visible; the focused id is full opacity, the rest dim to 0.15.",
+              "style": { "color": "#94a3b8", "fontSize": "24px" }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "backgroundColor": "#111c30",
+                "border": "1px solid #1e293b",
+                "borderRadius": "24px",
+                "padding": "32px"
+              },
+              "children": [
+                {
+                  "tag": "svg",
+                  "id": "s7-spot",
+                  "attrs": { "dimOpacity": 0.15 },
+                  "style": { "width": "1200px", "height": "440px" },
+                  "content": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 110'><g id='base'><rect x='5' y='5' width='85' height='60' rx='10' fill='#38bdf8'/><text x='47' y='42' text-anchor='middle' font-size='16' font-weight='700' fill='#06283d' font-family='sans-serif'>BASE</text></g><g id='s1'><rect x='108' y='5' width='85' height='60' rx='10' fill='#f43f5e'/><text x='150' y='42' text-anchor='middle' font-size='16' font-weight='700' fill='#3d0612' font-family='sans-serif'>STEP1</text></g><g id='s2'><rect x='210' y='5' width='85' height='60' rx='10' fill='#a855f7'/><text x='252' y='42' text-anchor='middle' font-size='16' font-weight='700' fill='#25063d' font-family='sans-serif'>STEP2</text></g></svg>",
+                  "onFrame": "if progress < 0.33 { #{ attrs: #{ step: 3, highlight: \"base\" } } } else if progress < 0.66 { #{ attrs: #{ step: 3, highlight: \"s1\" } } } else { #{ attrs: #{ step: 3, highlight: \"s2\" } } }"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s8-combined",
+      "duration": "5s",
+      "background": "#0b0f19",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "14px"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "08 · COMBINED — steps plus connector draw",
+              "style": { "color": "#38bdf8", "fontSize": "22px", "fontWeight": 700 }
+            },
+            {
+              "tag": "h1",
+              "content": "Boxes mount, then the link traces",
+              "style": { "color": "#f8fafc", "fontSize": "56px", "fontWeight": 800 }
+            },
+            {
+              "tag": "p",
+              "content": "step reveals groups while draw (scoped to link) traces the connector in the second half.",
+              "style": { "color": "#94a3b8", "fontSize": "24px" }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "backgroundColor": "#111c30",
+                "border": "1px solid #1e293b",
+                "borderRadius": "24px",
+                "padding": "32px"
+              },
+              "children": [
+                {
+                  "tag": "svg",
+                  "id": "s8-arch",
+                  "attrs": { "drawIds": "link" },
+                  "style": { "width": "1200px", "height": "440px" },
+                  "content": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 110'><g id='base'><rect x='5' y='5' width='85' height='60' rx='10' fill='#38bdf8'/><text x='47' y='42' text-anchor='middle' font-size='16' font-weight='700' fill='#06283d' font-family='sans-serif'>BASE</text></g><g id='s1'><rect x='108' y='5' width='85' height='60' rx='10' fill='#f43f5e'/><text x='150' y='42' text-anchor='middle' font-size='16' font-weight='700' fill='#3d0612' font-family='sans-serif'>STEP1</text></g><g id='s2'><rect x='210' y='5' width='85' height='60' rx='10' fill='#a855f7'/><text x='252' y='42' text-anchor='middle' font-size='16' font-weight='700' fill='#25063d' font-family='sans-serif'>STEP2</text></g><path id='link' d='M47 82 L150 82 L252 82' stroke='#e2e8f0' stroke-width='5' stroke-linecap='round' fill='none'/></svg>",
+                  "onFrame": "#{ attrs: #{ step: 1 + floor(progress * 2.99), draw: clamp((progress - 0.5) * 2.0, 0.0, 1.0) } }"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s9-layered",
+      "duration": "4s",
+      "background": "#0b0f19",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "14px"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "09 · LAYERED DAG — zero Rhai",
+              "style": { "color": "#38bdf8", "fontSize": "22px", "fontWeight": 700 }
+            },
+            {
+              "tag": "h1",
+              "content": "One layer per node, chained triggerBy",
+              "style": { "color": "#f8fafc", "fontSize": "56px", "fontWeight": 800 }
+            },
+            {
+              "tag": "p",
+              "content": "Split the SVG by <g id>; each layer mounts with popIn. Best for narration beats — no scripting at all.",
+              "style": { "color": "#94a3b8", "fontSize": "24px" }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "position": "relative",
+                "width": "1200px",
+                "height": "440px",
+                "backgroundColor": "#111c30",
+                "border": "1px solid #1e293b",
+                "borderRadius": "24px",
+                "padding": "32px"
+              },
+              "children": [
+                {
+                  "tag": "svg",
+                  "id": "s9-base",
+                  "start": "0.2s",
+                  "duration": "3.6s",
+                  "style": {
+                    "position": "absolute",
+                    "left": "32px",
+                    "top": "32px",
+                    "width": "1136px",
+                    "height": "376px"
+                  },
+                  "content": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 110'><g id='base'><rect x='5' y='5' width='85' height='60' rx='10' fill='#38bdf8'/><text x='47' y='42' text-anchor='middle' font-size='16' font-weight='700' fill='#06283d' font-family='sans-serif'>BASE</text></g><path id='link' d='M47 82 L252 82' stroke='#334155' stroke-width='5' stroke-linecap='round' fill='none'/></svg>"
+                },
+                {
+                  "tag": "svg",
+                  "id": "s9-l1",
+                  "triggerBy": "s9-base@start + 1.0s",
+                  "duration": "until:s9-l2@start",
+                  "animationIn": { "preset": "popIn", "duration": "0.4s" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "32px",
+                    "top": "32px",
+                    "width": "1136px",
+                    "height": "376px"
+                  },
+                  "content": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 110'><g id='s1'><rect x='108' y='5' width='85' height='60' rx='10' fill='#f43f5e'/><text x='150' y='42' text-anchor='middle' font-size='16' font-weight='700' fill='#3d0612' font-family='sans-serif'>STEP1</text></g></svg>"
+                },
+                {
+                  "tag": "svg",
+                  "id": "s9-l2",
+                  "triggerBy": "s9-l1@start + 1.0s",
+                  "duration": "until:s9-base@end",
+                  "animationIn": { "preset": "popIn", "duration": "0.4s" },
+                  "style": {
+                    "position": "absolute",
+                    "left": "32px",
+                    "top": "32px",
+                    "width": "1136px",
+                    "height": "376px"
+                  },
+                  "content": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 110'><g id='s2'><rect x='210' y='5' width='85' height='60' rx='10' fill='#a855f7'/><text x='252' y='42' text-anchor='middle' font-size='16' font-weight='700' fill='#25063d' font-family='sans-serif'>STEP2</text></g></svg>"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s10-live-src",
+      "duration": "4s",
+      "background": "#0b0f19",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "14px"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "10 · LIVE SRC — per-frame markup",
+              "style": { "color": "#38bdf8", "fontSize": "22px", "fontWeight": 700 }
+            },
+            {
+              "tag": "h1",
+              "content": "Morph fill via attrs.src rewrite",
+              "style": { "color": "#f8fafc", "fontSize": "56px", "fontWeight": 800 }
+            },
+            {
+              "tag": "p",
+              "content": "Escape hatch: rebuild the SVG string with mix_color. Content-hash cache keeps it correct; LRU cap bounds memory. Prefer params (01–08) for large art.",
+              "style": { "color": "#94a3b8", "fontSize": "24px" }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "backgroundColor": "#111c30",
+                "border": "1px solid #1e293b",
+                "borderRadius": "24px",
+                "padding": "32px"
+              },
+              "children": [
+                {
+                  "tag": "svg",
+                  "id": "s10-swatch",
+                  "style": { "width": "480px", "height": "360px" },
+                  "attrs": {
+                    "src": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='#38bdf8'/></svg>"
+                  },
+                  "onFrame": "#{ attrs: #{ src: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='${mix_color(\"#38bdf8\", \"#f43f5e\", progress)}'/></svg>` } }"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s11-narration-track",
+      "background": "#0b0f19",
+      "nodes": [
+        {
+          "id": "vo11",
+          "tag": "narrator",
+          "start": "0.4s",
+          "attrs": {
+            "text": "Follow the narration track as the hero title docks, the centerpiece graph builds word by word, and karaoke captions carry every line.",
+            "lang": "en",
+            "voice": "M1",
+            "pace": 1.0
+          }
+        },
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "12px"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "11 · REAL WORLD — narration sync map",
+              "style": { "color": "#38bdf8", "fontSize": "22px", "fontWeight": 700 }
+            },
+            {
+              "tag": "h1",
+              "content": "The timing diagram behind this video",
+              "style": { "color": "#f8fafc", "fontSize": "52px", "fontWeight": 800 }
+            },
+            {
+              "tag": "svg",
+              "id": "s11-track",
+              "style": { "width": "1280px", "height": "420px" },
+              "content": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 210'><g id='panel'><rect x='2' y='2' width='636' height='206' rx='16' fill='#0d1526' stroke='#1e293b' stroke-width='1.5'/><text x='18' y='27' font-size='13' fill='#7d8aa0' font-family='monospace' letter-spacing='2'>AUDIO NARRATION TRACK (48 kHz)</text></g><g id='wave'><path id='wave-line' d='M20,72 Q50,42 80,72 T140,72 T200,72 T260,72 T320,72 T380,72 T440,72 T500,72 T560,72 T620,72' stroke='#a3e635' stroke-width='3' fill='none' stroke-linecap='round'/><circle cx='140' cy='72' r='6' fill='#4ade80' stroke='#0b0f19' stroke-width='2'/><circle cx='320' cy='72' r='6' fill='#fb7185' stroke='#0b0f19' stroke-width='2'/><circle cx='500' cy='72' r='6' fill='#4ade80' stroke='#0b0f19' stroke-width='2'/></g><g id='marks'><line x1='140' y1='80' x2='140' y2='128' stroke='#4ade80' stroke-width='1.5' stroke-dasharray='5 5'/><line x1='320' y1='80' x2='320' y2='128' stroke='#fb7185' stroke-width='1.5' stroke-dasharray='5 5'/><line x1='500' y1='80' x2='500' y2='128' stroke='#4ade80' stroke-width='1.5' stroke-dasharray='5 5'/><rect x='70' y='132' width='140' height='30' rx='15' fill='#0f2b1d' stroke='#22c55e' stroke-width='1.5'/><text x='140' y='152' text-anchor='middle' font-size='13' fill='#4ade80' font-family='monospace'>vo@start + 0.4s</text><rect x='250' y='132' width='140' height='30' rx='15' fill='#2b1414' stroke='#f43f5e' stroke-width='1.5'/><text x='320' y='152' text-anchor='middle' font-size='13' fill='#fda4af' font-family='monospace'>vo@word:\"graph\"</text><rect x='445' y='132' width='110' height='30' rx='15' fill='#0f2b1d' stroke='#22c55e' stroke-width='1.5'/><text x='500' y='152' text-anchor='middle' font-size='13' fill='#4ade80' font-family='monospace'>until:vo@end</text><path d='M140,166 C140,182 120,184 112,196' stroke='#4ade80' stroke-width='2' fill='none'/><path d='M320,166 C320,182 320,184 320,196' stroke='#fb7185' stroke-width='2' fill='none'/><path d='M500,166 C500,182 520,184 528,196' stroke='#4ade80' stroke-width='2' fill='none'/></g></svg>",
+              "onFrame": "#{ attrs: #{ step: 1 + floor(progress * 2.99), draw: progress } }",
+              "attrs": { "drawIds": "wave-line" }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "center",
+                "gap": "24px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "id": "s11-hero",
+                  "triggerBy": "vo11@start + 0.4s",
+                  "duration": "until:vo11@word:graph",
+                  "animationIn": { "preset": "popIn", "duration": "0.4s" },
+                  "style": {
+                    "width": "430px",
+                    "backgroundColor": "#111c30",
+                    "border": "1px solid #1e293b",
+                    "borderRadius": "20px",
+                    "padding": "20px 24px",
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "4px"
+                  },
+                  "children": [
+                    { "tag": "p", "content": "Hero Title Node", "style": { "color": "#f8fafc", "fontSize": "26px", "fontWeight": 800 } },
+                    { "tag": "p", "content": "Center-Stage Dock", "style": { "color": "#94a3b8", "fontSize": "20px" } },
+                    { "tag": "p", "content": "Trigger: vo@start + 0.4s", "style": { "color": "#4ade80", "fontSize": "19px", "fontWeight": 700 } }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "id": "s11-center",
+                  "triggerBy": "vo11@word:graph",
+                  "duration": "until:vo11@end",
+                  "animationIn": { "preset": "popIn", "duration": "0.4s" },
+                  "style": {
+                    "width": "430px",
+                    "backgroundColor": "#111c30",
+                    "border": "2px solid #f43f5e",
+                    "borderRadius": "20px",
+                    "padding": "20px 24px",
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "4px"
+                  },
+                  "children": [
+                    { "tag": "p", "content": "Centerpiece SVG", "style": { "color": "#f8fafc", "fontSize": "26px", "fontWeight": 800 } },
+                    { "tag": "p", "content": "animationIn: popIn", "style": { "color": "#fda4af", "fontSize": "20px" } },
+                    {
+                      "tag": "svg",
+                      "id": "s11-mini",
+                      "style": { "width": "380px", "height": "122px" },
+                      "content": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 96'><g id='m-base'><rect x='5' y='8' width='88' height='56' rx='10' fill='#38bdf8'/></g><g id='m-s1'><rect x='106' y='8' width='88' height='56' rx='10' fill='#f43f5e'/></g><g id='m-s2'><rect x='207' y='8' width='88' height='56' rx='10' fill='#a855f7'/></g><path id='m-link' d='M49 80 L150 80 L251 80' stroke='#e2e8f0' stroke-width='5' stroke-linecap='round' fill='none'/></svg>",
+                      "attrs": { "drawIds": "m-link" },
+                      "onFrame": "#{ attrs: #{ step: 1 + floor(progress * 2.99), draw: progress } }"
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "id": "s11-caps-card",
+                  "triggerBy": "vo11@start + 0.4s",
+                  "duration": "until:vo11@end",
+                  "animationIn": { "preset": "popIn", "duration": "0.4s" },
+                  "style": {
+                    "width": "430px",
+                    "backgroundColor": "#111c30",
+                    "border": "1px solid #1e293b",
+                    "borderRadius": "20px",
+                    "padding": "20px 24px",
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "4px"
+                  },
+                  "children": [
+                    { "tag": "p", "content": "Karaoke Captions", "style": { "color": "#f8fafc", "fontSize": "26px", "fontWeight": 800 } },
+                    { "tag": "p", "content": "wordHighlight: true", "style": { "color": "#94a3b8", "fontSize": "20px" } },
+                    { "tag": "p", "content": "Live below — bound to vo11", "style": { "color": "#4ade80", "fontSize": "19px", "fontWeight": 700 } }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "captions",
+              "id": "s11-live-caps",
+              "start": "vo11@start",
+              "duration": "until:vo11@end + 0.3s",
+              "attrs": {
+                "audioId": "vo11",
+                "wordHighlight": true,
+                "highlightColor": "#a3e635",
+                "maxLines": 1
+              },
+              "style": {
+                "width": "1400px",
+                "fontSize": "30px",
+                "color": "#f8fafc",
+                "textAlign": "center"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s12-map-route",
+      "duration": "7s",
+      "background": "#0b0f19",
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "gap": "12px"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "12 · REAL WORLD — map / route progress",
+              "style": { "color": "#38bdf8", "fontSize": "22px", "fontWeight": 700 }
+            },
+            {
+              "tag": "h1",
+              "content": "Package en route: depot to airport",
+              "style": { "color": "#f8fafc", "fontSize": "52px", "fontWeight": 800 }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "position": "relative",
+                "width": "1240px",
+                "height": "640px"
+              },
+              "children": [
+                {
+                  "tag": "svg",
+                  "id": "s12-map",
+                  "attrs": { "drawIds": "route-path" },
+                  "style": { "width": "1240px", "height": "640px" },
+                  "content": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1240 640'><g><rect x='0' y='0' width='1240' height='640' rx='24' fill='#0d1626'/><path d='M0,140 L1240,140 M0,300 L1240,300 M0,470 L1240,470 M180,0 L180,640 M480,0 L480,640 M780,0 L780,640 M1040,0 L1040,640' stroke='#1c2942' stroke-width='2' fill='none'/><rect x='520' y='340' width='180' height='110' rx='10' fill='#12233a'/><rect x='840' y='80' width='150' height='90' rx='10' fill='#12233a'/></g><g><path d='M150,520 C260,480 320,440 420,420 S560,480 660,460 S800,340 900,300 S1000,200 1090,180' stroke='#334155' stroke-width='7' stroke-dasharray='14 12' stroke-linecap='round' fill='none'/></g><g><path id='route-path' d='M150,520 C260,480 320,440 420,420 S560,480 660,460 S800,340 900,300 S1000,200 1090,180' stroke='#22c55e' stroke-width='7' stroke-linecap='round' fill='none'/></g><g id='depot'><circle cx='150' cy='520' r='16' fill='#38bdf8' stroke='#0b0f19' stroke-width='4'/><text x='150' y='572' text-anchor='middle' font-size='24' font-weight='700' fill='#bae6fd' font-family='sans-serif'>Depot</text></g><g id='p1'><circle cx='420' cy='420' r='11' fill='#0d1626' stroke='#e2e8f0' stroke-width='4'/><text x='420' y='392' text-anchor='middle' font-size='22' font-weight='700' fill='#e2e8f0' font-family='sans-serif'>Riverside</text></g><g id='p2'><circle cx='660' cy='460' r='11' fill='#0d1626' stroke='#e2e8f0' stroke-width='4'/><text x='660' y='508' text-anchor='middle' font-size='22' font-weight='700' fill='#e2e8f0' font-family='sans-serif'>Old Market</text></g><g id='hub'><circle cx='1090' cy='180' r='16' fill='#a855f7' stroke='#0b0f19' stroke-width='4'/><text x='1090' y='228' text-anchor='middle' font-size='24' font-weight='700' fill='#d8b4fe' font-family='sans-serif'>Airport Hub</text></g></svg>",
+                  "onFrame": "let ids = \"depot\"; if progress > 0.2 { ids = ids + \",p1\"; } if progress > 0.45 { ids = ids + \",p2\"; } if progress > 0.72 { ids = ids + \",hub\"; } #{ attrs: #{ visibleIds: ids, draw: progress } }"
+                },
+                {
+                  "tag": "div",
+                  "id": "s12-marker",
+                  "start": "0s",
+                  "duration": "7s",
+                  "style": {
+                    "position": "absolute",
+                    "left": "0px",
+                    "top": "0px",
+                    "width": "34px",
+                    "height": "34px",
+                    "borderRadius": "17px",
+                    "backgroundColor": "#22c55e",
+                    "border": "3px solid #ffffff"
+                  },
+                  "onFrame": "let seg = progress * 4.0; let x = if seg < 1.0 { 150.0 + (420.0 - 150.0) * seg } else if seg < 2.0 { 420.0 + (660.0 - 420.0) * (seg - 1.0) } else if seg < 3.0 { 660.0 + (900.0 - 660.0) * (seg - 2.0) } else { 900.0 + (1090.0 - 900.0) * (seg - 3.0) }; let y = if seg < 1.0 { 520.0 + (420.0 - 520.0) * seg } else if seg < 2.0 { 420.0 + (460.0 - 420.0) * (seg - 1.0) } else if seg < 3.0 { 460.0 + (300.0 - 460.0) * (seg - 2.0) } else { 300.0 + (180.0 - 300.0) * (seg - 3.0) }; #{ style: #{ transform: `translate(${x - 17.0}px, ${y - 17.0}px)` } }"
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "center",
+                "gap": "24px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "width": "380px",
+                    "backgroundColor": "#111c30",
+                    "border": "1px solid #1e293b",
+                    "borderRadius": "16px",
+                    "padding": "12px 20px",
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "2px"
+                  },
+                  "children": [
+                    { "tag": "p", "content": "COMPLETE", "style": { "color": "#64748b", "fontSize": "16px", "fontWeight": 700 } },
+                    { "tag": "p", "content": "={{ `${round(progress * 100.0, 0)}%` }}", "style": { "color": "#f8fafc", "fontSize": "34px", "fontWeight": 800 } }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "width": "380px",
+                    "backgroundColor": "#111c30",
+                    "border": "1px solid #1e293b",
+                    "borderRadius": "16px",
+                    "padding": "12px 20px",
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "2px"
+                  },
+                  "children": [
+                    { "tag": "p", "content": "ETA", "style": { "color": "#64748b", "fontSize": "16px", "fontWeight": 700 } },
+                    { "tag": "p", "content": "={{ `${round((1.0 - progress) * 18.0, 0)} min` }}", "style": { "color": "#4ade80", "fontSize": "34px", "fontWeight": 800 } }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "width": "380px",
+                    "backgroundColor": "#111c30",
+                    "border": "1px solid #1e293b",
+                    "borderRadius": "16px",
+                    "padding": "12px 20px",
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "2px"
+                  },
+                  "children": [
+                    { "tag": "p", "content": "LAST STOP", "style": { "color": "#64748b", "fontSize": "16px", "fontWeight": 700 } },
+                    { "tag": "p", "content": "={{ if progress < 0.25 { \"Depot\" } else if progress < 0.5 { \"Riverside\" } else if progress < 0.75 { \"Old Market\" } else { \"Airport Hub\" } }}", "style": { "color": "#f8fafc", "fontSize": "34px", "fontWeight": 800 } }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

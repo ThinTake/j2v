@@ -612,6 +612,62 @@ j2v frame examples/plugins/05-file-hooks/project.json -t 2.5s -o file-hook-previ
 
 ---
 
+## Recipe 7: Animated SVG Diagrams (Steps, Draw-On, Map Markers)
+
+**Goal**: Build incremental diagrams from a single inline `<svg>` — groups mount step by step, a route traces itself, and a marker travels waypoints — with Rhai emitting numbers only (one parse, zero re-layout).
+
+Wrap each diagram step in a top-level `<g id="...">`. These paint-only attrs animate it:
+
+```json
+{
+  "tag": "svg",
+  "id": "arch",
+  "attrs": { "drawIds": "link", "reveal": "fade" },
+  "style": { "width": "1200px", "height": "440px" },
+  "content": "<svg viewBox='0 0 300 110' xmlns='http://www.w3.org/2000/svg'><g id='base'><rect x='5' y='5' width='85' height='60' rx='10' fill='#38bdf8'/></g><g id='s1'><rect x='108' y='5' width='85' height='60' rx='10' fill='#f43f5e'/></g><g id='s2'><rect x='210' y='5' width='85' height='60' rx='10' fill='#a855f7'/></g><path id='link' d='M47 82 L150 82 L252 82' stroke='#e2e8f0' stroke-width='5' stroke-linecap='round' fill='none'/></svg>",
+  "onFrame": "#{ attrs: #{ step: 1 + floor(progress * 2.99), draw: clamp((progress - 0.5) * 2.0, 0.0, 1.0) } }"
+}
+```
+
+| Technique | `onFrame` shape | Notes |
+| :--- | :--- | :--- |
+| Discrete steps | `#{ attrs: #{ step: 1 + floor(progress * 2.99) } }` | `step` = visible top-level group count. |
+| Smooth sweep | `#{ attrs: #{ progress: progress } }` | Add static `"reveal": "fade"` for soft edges. |
+| Branching order | `#{ attrs: #{ visibleIds: ids } }` | Build `ids` string in Rhai (`"base"`, then `ids = ids + ",s2"`). Overrides `step`. |
+| Draw-on | `#{ attrs: #{ draw: progress } }` | Static `drawIds: "link"` scopes tracing; others render whole. |
+| Focus tour | `#{ attrs: #{ step: 3, highlight: pick } }` | Static `dimOpacity: 0.15`; Rhai picks `pick` per third. |
+
+Word-sync the same node by binding the narrator (`"attrs": { "audioId": "vo" }`)
+and deriving from the `word` map: `#{ attrs: #{ step: word.index + 1 } }`.
+Offline, add `"tts": { "align": { "mode": "estimate" } }` so `@word:` anchors
+resolve from transcript pacing.
+
+**Moving marker (map / route progress):** drive a separate dot node with
+waypoint lerps while the route draws underneath:
+
+```json
+{
+  "tag": "div",
+  "id": "marker",
+  "style": { "position": "absolute", "left": "0px", "top": "0px", "width": "34px", "height": "34px", "borderRadius": "17px", "backgroundColor": "#22c55e", "border": "3px solid #ffffff" },
+  "onFrame": "let seg = progress * 4.0; let x = if seg < 1.0 { 150.0 + 270.0 * seg } else if seg < 2.0 { 420.0 + 240.0 * (seg - 1.0) } else if seg < 3.0 { 660.0 + 240.0 * (seg - 2.0) } else { 900.0 + 190.0 * (seg - 3.0) }; let y = if seg < 1.0 { 520.0 - 100.0 * seg } else if seg < 2.0 { 420.0 + 40.0 * (seg - 1.0) } else if seg < 3.0 { 460.0 - 160.0 * (seg - 2.0) } else { 300.0 - 120.0 * (seg - 3.0) }; #{ style: #{ transform: `translate(${x - 17.0}px, ${y - 17.0}px)` } }"
+}
+```
+
+**Key Techniques**
+- One parse: `step`/`progress`/`draw`/`visibleIds`/`highlightIds` filter at draw time — the content-hash `SvgCache` entry is reused every frame (LRU-capped at 32 for `src` rewrites).
+- Paint-only: these attrs never set `affects_layout`, so the Taffy layout cache stays hot.
+- Prefer param-driven over per-frame `src` string rebuilds (64KB string budget, re-parse per frame).
+
+### CLI Verification
+```powershell
+j2v validate examples/svg-animations-demo.json --json
+j2v frame examples/svg-animations-demo.json -t "s8-combined@50%" -o .j2v/spot.png
+j2v strip examples/svg-animations-demo.json -n 12 -c 4 -o .j2v/strip.png
+```
+
+---
+
 ## Verifying & Debugging Dynamics
 
 ### 1. Validate Syntax and AST Hoisting

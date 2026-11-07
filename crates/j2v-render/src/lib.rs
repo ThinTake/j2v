@@ -83,7 +83,9 @@ pub use progress_node::{evaluate_progress_ratio, render_progress_node};
 pub use qrcode_node::{render_qr_node, QrMatrix, QrMatrixCache};
 pub use renderer::{render_overlays_into, render_project_frame};
 pub use svg::{
-    is_svg_source, parse_svg, parse_svg_str, render_usvg_tree, render_usvg_tree_in_box, SvgCache,
+    is_paint_only_svg_anim_attr, is_svg_source, parse_svg, parse_svg_anim, parse_svg_str,
+    render_usvg_tree, render_usvg_tree_anim, render_usvg_tree_in_box,
+    render_usvg_tree_in_box_anim, SvgAnim, SvgCache, MAX_SVG_CACHE_ENTRIES,
 };
 pub use shapes::parse_box_shadows;
 pub use table_node::{
