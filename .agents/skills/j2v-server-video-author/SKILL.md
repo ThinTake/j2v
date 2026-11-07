@@ -43,7 +43,7 @@ Whenever a guide or reference mentions a CLI command or workflow, use the corres
 
 ## 2. The 7-Step Authoring Workflow on J2V Server
 
-Follow this loop in order for every video authored through the server:
+Follow this loop in order for every video authored through the server (3 phases: Foundation Steps 1-2, Story Steps 3-4, Polish Steps 5-7 — see `get_doc(id: "agent/storyboard")`):
 
 ```mermaid
 flowchart TD
@@ -76,7 +76,7 @@ Before creating nodes, check connected speech services to know whether word-leve
 
 ### Step 2: The One Thing & Genre Starting Point (Examples)
 Define one headline, one viewer task, and one concrete datum traveling hook → payoff.
-Load the genre extension guide via `get_doc` (e.g. `get_doc(id: "agent/extensions/news-brief")` or `explainer`, `stem-lecture`, `business-data`, `promo-launch`, `coding-tutorial`, `vertical-short`, `recap-digest`).
+Load the genre extension guide via `get_doc` (e.g. `get_doc(id: "agent/extensions/news-brief")` or `explainer`, `stem-lecture`, `business-data`, `promo-launch`, `coding-tutorial`, `vertical-short`, `recap-digest`). Then fill the `agent/storyboard` brief (title, viewer task, one datum, 3-7 chapters with visual proof per chapter, narration draft) and lock tokens + empty shells before story nodes.
 
 **Genre Starting Points (examples, remix freely — avoid default dark-blue/purple `#090d16` or full `pattern:grid` without a genre reason):**
 - **`news-brief` (BBC / Reuters)**: Daylight `#F4F5F7` + Ink `#0F141C` + Crimson `#C8102E`, sharp corners, real `img` photos only (`0` AI images), two-tier chyrons, `ticker`.
@@ -87,7 +87,7 @@ Load the genre extension guide via `get_doc` (e.g. `get_doc(id: "agent/extension
 - **`coding-tutorial` (Catppuccin / Gruvbox)**: Warm Espresso `#181825` + Peach `#FAB387`, architecture `svg` + live `rich-code` (`typing: true`) + pinned `terminal`.
 - **`vertical-short` (Reels / TikTok / Shorts)**: Platform-safe cage ($y \in [180..1480\text{px}]$), high-contrast Acid Lime `#BEF264` on Charcoal `#111113`, giant Zone-2 visual centerpiece + Zone-3 karaoke `captions`.
 
-### Step 3: Upload Project Assets
+### Step 3: Upload Project Assets (Abundance: 15-20 candidates, use strongest 70%)
 Upload any non-text visual centerpieces (real photos, company logos, background audio tracks, custom SVG icons) using `upload_asset`:
 ```json
 {
@@ -199,7 +199,7 @@ Once validated and visually audited:
 
 ## 3. Engine Invariants (hard) + Creative Examples (soft)
 
-Recipes in `motion-recipes`, `spec 1b`, `vertical-short §3` are examples (hero dock, incremental reflow with flex share, camera/compare/counter/float). Pick what serves the beat. Outcomes to pass: Frame 0 composed, validate 0/0, distinct strips, 2s-apart frames differ outside captions, `@30%` fewer cards than `@75%` for builds, CTA holds ≥3s.
+Recipes in `motion-recipes`, `spec 1b/2b`, `vertical-short`, `storyboard`, `story-and-pacing S6` are examples (hero dock, incremental reflow, param-driven `svg` step/draw/highlight, camera/compare/counter/float, chapter/subscene beats every 3-4s). Pick what serves the beat. Outcomes to pass: Frame 0 composed, validate 0/0, distinct strips, 2s-apart frames differ outside captions, `@30%` fewer cards than `@75%` for builds, every visual proves its sentence (self-critique 3 weakest frames, swap/split/cut), CTA holds 3s+.
 
 ## 3b. Critical Engine Invariants & Authoring Rules
 

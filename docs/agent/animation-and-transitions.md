@@ -99,3 +99,13 @@ Two complementary tools for the classic text/image wipe:
 - **`clipPath` keyframes in `animations[]`** — for choreographed wipes synced to `@word:` beats or trailing a passing block: `{"properties": {"clipPath": {"from": "inset(0% 100% 0% 0%)", "to": "inset(0% 0% 0% 0%)"}}}`. Keep `from`/`to` the same function and units (`inset`↔`inset`, `%`↔`%`); mismatched shapes snap at the midpoint. The classic bar-reveals-text combo (band sweeps while the headline wipes in behind it) is `06-bar-reveals-text.json`; plain directional wipes are `05-text-wipe-reveal.json`.
 
 > Both paths are paint-only (no layout reflow): the clip re-parses per frame against the node's settled box.
+
+## 8. Choosing Transitions (Evolution Over Cut)
+
+- **Chapter breaks (new idea):** cover/evolution (`inkDrop`, `blockReveal`,
+  heading-block expand, camera zoom-through + incoming mount on the same
+  `@word:`). The viewer feels one idea becoming the next.
+- **Inside-beat continuity (same idea):** plain `fade`/`cut`, `compare`
+  wipes, `counter` rolls, `svg` draw/highlight. The camera stays, the proof updates.
+- **Never** use `glitch`/`pixelate`/`liquidStreaks` in news/business/STEM —
+  reserve stylized transitions for launches/shorts beats that earn them.

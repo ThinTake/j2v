@@ -13,8 +13,10 @@ GENRE PALETTE (70-25-5 — NEVER default to #090d16 blue/purple grid!):
 TYPE PAIRING:
   Display: <Fraunces / Playfair Display / Cabinet Grotesk / Satoshi / Inter> 800 at 68–96px (lineHeight 0.96, letterSpacing -2px, ≤2 lines)
   Body & Labels: <Inter / DM Sans> 500/700 at 26–32px; Code/Numbers: JetBrains Mono / tabular-nums at 22–26px
-VISUAL CENTERPIECE & ASSET PLAN (MANDATORY — 0 text-only card scenes allowed!):
+VISUAL CENTERPIECE & ASSET PLAN (MANDATORY — see `agent/storyboard` S2-S3 — 0 text-only card scenes allowed!):
   Image Policy: [REAL verified Wikimedia/Wikipedia photos ONLY (news/real-world) | Generated/searched image (if tools available) | Bespoke multi-layer svg + chart + compare]
+  Asset Abundance: gather 15-20 candidates into `.j2v/assets/`, use strongest 70% (select, don't scrounge)
+  Chapter Map: 3-7 chapters x 2-3 beats (3-4s each); name visual proof per beat
   Scene 1: Framing <Split / Broadcast / 3-Tier> · Visual Centerpiece: exact 'img' photo / 12-element 'svg' schematic / 'compare' wipe · @word: beats: <w1, w2, w3>
   Scene 2: Framing <...> · Visual Centerpiece: exact 'chart' / 'svg' locator map / 'rich-code'+'terminal' · @word: beats: <w1, w2, w3>
   Scene 3: Framing <Color-Chapter Payoff> · Visual Centerpiece: exact '3d' / 'svg' / 'qrcode' / 'chart' · @word: beats: <w1, w2, w3>
@@ -67,6 +69,25 @@ The #1 AI video failure is rendering news, explainers, STEM lectures, and financ
      - Otherwise (or alongside images), craft **attentive multi-element inline `svg` illustrations** (≥8 vector paths/shapes: cross-sections, isometric diagrams, force vectors, signal flows) paired with `callout` leader lines and `compare` sliders.
 
 ---
+
+## 2b. Generic Quality Principles (Every Genre, Every Video)
+
+These are not style options — they are what separates video from slides:
+
+1. **Every visual earns its sentence.** If the photo/diagram/chart does not
+   prove the words spoken over it, swap the asset, split the beat, or cut
+   the sentence. Decorative filler is always the first thing cut in the
+   self-critique pass (`agent/storyboard` S3, `agent/review-and-qa` S7).
+2. **Evolution, not cuts.** Chapter breaks morph one idea into the next
+   (cover reveal, camera zoom-through + incoming mount on the same `@word:`,
+   `compare` wipe, `svg` draw/highlight). Plain `fade`/`cut` is for
+   inside-beat continuity only. See `agent/animation-and-transitions` S8.
+3. **Information density.** A new visual proof every 3–4s. One 9s monologue
+   over one layout fails even with perfect tokens — split into 2–3 beats
+   (photo -> map/chart/svg step -> payoff). See `agent/story-and-pacing` S6.
+4. **Select, don't scrounge.** 15–20 asset candidates gathered, strongest
+   70% used, spares kept for swaps. Two looping visuals across a whole
+   video fail QA check 10/11 even at 0 errors/0 warnings.
 
 ## 3. Hard Numeric Bans (Anti-AI-Slop Rules)
 

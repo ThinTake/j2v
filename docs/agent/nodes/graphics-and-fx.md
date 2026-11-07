@@ -15,11 +15,11 @@ When an explainer, STEM lecture, news map, or architecture breakdown needs an at
 }
 ```
 
-## 2. Progressive Multi-Layer `svg` Choreography (`@word:` Sync)
+## 2. Param-Driven `svg` Builds (Preferred) + Layered Choreography (When Entrances Differ)
 
-To animate parts of a diagram lighting up as the narrator speaks, stack 2–3 `svg` nodes with identical `viewBox='0 0 900 500'` inside a `position: "relative"` container (`position: "absolute", left: "0px", top: "0px", width: "100%", height: "100%"`), and trigger or `animations[]`-ignite each `svg` layer (e.g., Layer 1 base geometry at `0s`, Layer 2 active force/flow vectors on `vo@word:flow`, Layer 3 highlight annotations on `vo@word:peak`)!
+**Default — param-driven single node (no layer splitting):** keep ONE `svg` with each step wrapped in `<g id="step-N">` and drive paint-only attrs from `onFrame` — `step` (visible-group count), `progress` 0..1 (+ `reveal: "fade"`), `draw`/`drawIds` (stroke trace), `visibleIds` allowlist, `highlightIds` + `dimOpacity` (focus tours). Rhai emits numbers only, e.g. `#{ attrs: #{ step: 1 + floor(progress * 2.99), draw: progress } }` or `#{ attrs: #{ visibleIds: ids, draw: progress } }`. Single parse, zero re-layout, word-sync via `word.index` (`attrs.audioId` on the narrator). Full catalog: `examples/svg-animations-demo.json` scenes 01–08, 11–12 (steps, draw-on, highlight, narration-track sync, map route marker).
 
-**Alternative — param-driven single node (no layer splitting):** keep ONE `svg` with each step wrapped in `<g id="step-N">` and drive paint-only attrs from `onFrame` — `step` (visible-group count), `progress` 0..1 (+ `reveal: "fade"`), `draw`/`drawIds` (stroke trace), `visibleIds` allowlist, `highlightIds` + `dimOpacity` (focus tours). Rhai emits numbers only, e.g. `#{ attrs: #{ step: 1 + floor(progress * 2.99), draw: progress } }` or `#{ attrs: #{ visibleIds: ids, draw: progress } }`. Single parse, zero re-layout, word-sync via `word.index`. Full catalog: `examples/svg-animations-demo.json` scenes 01–08, 11–12.
+**Layered alternative — when beats need distinct entrances:** stack 2–3 `svg` nodes with identical `viewBox='0 0 900 500'` inside a `position: "relative"` container (`position: "absolute", left: "0px", top: "0px", width: "100%", height: "100%"`), and trigger or `animations[]`-ignite each `svg` layer (e.g., Layer 1 base geometry at `0s`, Layer 2 active force/flow vectors on `vo@word:flow`, Layer 3 highlight annotations on `vo@word:peak`). Use for per-layer `popIn`/`slideInRight`; use params for smooth draws/fades/highlights.
 
 ## 3. Other Graphics Nodes (`shape`, `qrcode`, `lottie`, `particles`)
 

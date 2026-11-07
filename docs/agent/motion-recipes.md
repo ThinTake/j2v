@@ -1,6 +1,6 @@
 # Motion Recipes, Progressive Spatial Choreography & The 7 Motion Laws
 
-A J2V video is **NOT a static PowerPoint slide deck** where all boxes sit on screen at `t = 0s` waiting to be brightened. Every scene must evolve through **3 to 4 distinct spatial compositions** driven by spoken `@word:` anchors, combining **Center-to-Corner Hero Docking**, **Incremental Node Mounting (`animationIn`)**, **Stage-Slot Replacement (`animationOut` → `animationIn`)**, and **Continuous Camera / Rhai Micro-Motion**.
+Every animation must communicate information — not decorate. A J2V video is **NOT a static PowerPoint slide deck** where all boxes sit on screen at `t = 0s` waiting to be brightened. Every scene must evolve through **3 to 4 distinct spatial compositions** driven by spoken `@word:` anchors, combining **Center-to-Corner Hero Docking**, **Incremental Node Mounting (`animationIn`)**, **Stage-Slot Replacement (`animationOut` → `animationIn`)**, and **Continuous Camera / Rhai Micro-Motion**.
 
 ---
 
@@ -139,6 +139,18 @@ For **inside-one-diagram builds**, prefer param-driven `svg` attrs over extra no
 > - On a **Node**: Use `"triggerBy": "vo1@word:question"` or `"duration": "until:vo1@end + 0.5s"` **only** when referencing a node ID. For raw numeric timestamps on a node, use `"start": "2.0s"` and `"end": "8.0s"` (never `"triggerBy": "2.0s"` or `"duration": "until:8s"`).
 > - Inside **`animations[]`**: Use `"triggerBy": "vo1@word:question"` for node/word anchors, or `"trigger": "2.0s"` for numeric time offsets.
 
+### Pattern 2b: Param-Driven SVG Builds (Preferred When Geometry Stays One Document)
+
+Keep ONE `svg` with each step wrapped in `<g id="step-N">` and drive
+paint-only attrs from `onFrame` + `word.index`: `step` (visible-group
+count), `progress` 0..1 (+ `reveal: "fade"`), `draw`/`drawIds` (stroke
+trace), `visibleIds` allowlist, `highlightIds` + `dimOpacity` (focus
+tours). Rhai emits numbers only, e.g. `#{ attrs: #{ step: 1 + floor(progress * 2.99), draw: progress } }`.
+Single parse, zero re-layout, layout cache stays hot, word-sync is exact.
+Use layered DAG mounts (Pattern 2) only when beats need distinct
+`animationIn` entrances per layer. Full catalog: `examples/svg-animations-demo.json`
+scenes 01-08, 11-12 (steps, draw-on, highlight, narration-track sync, map route marker).
+
 ### Pattern 3: Stage-Slot Replacement (`animationOut` → Next Node `animationIn`)
 
 When a scene covers 2–3 sequential examples or steps, do **not** cram 3 tiny cards into a column. Dedicate one generous focal slot (`left: "104px", top: "440px", width: "600px", height: "320px"`) and cycle cards through it:
@@ -231,6 +243,6 @@ Self-checks:
 - [ ] Every incremental mount is `position: "absolute"` inside a `position: "relative"` stage (no Flexbox reflow jumps).
 - [ ] At least one visual keeps moving after it lands (camera drift, `={{ }}` float, `codeSteps`, `counter`, `compare`).
 - [ ] `j2v validate` reports **0 errors, 0 warnings** (faded-spoiler lint included).
-- [ ] For chapter breaks, prefer a cover reveal (`inkDrop` / `blockReveal` transition, or the in-scene recipes in `examples/animations/`) over a plain `fade` — see `agent/animation-and-transitions` §6.
+- [ ] For chapter breaks, prefer an evolution over a plain cut: cover reveal (`inkDrop` / `blockReveal`, or in-scene recipes in `examples/animations/`) or a shared-element push (camera zoom-through + incoming visual mounting on the same `@word:`). Reserve plain `fade`/`cut` for inside-beat continuity — see `agent/animation-and-transitions` §8.
 
 > **Reference implementation**: [`examples/progressive-choreography-demo.json`](../../examples/progressive-choreography-demo.json) applies every rule above in one scene (hero dock → chart entrance → two word-synced cards → camera pull → `={{ }}` float). Run `j2v strip examples/progressive-choreography-demo.json -n 6 -c 3 -o .j2v/strip.png` and compare the frames before writing your own scene.

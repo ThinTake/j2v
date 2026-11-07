@@ -41,13 +41,23 @@ Before running `j2v render`, visually inspect your `strip.png` and settled `fram
 | **6** | **Component Liveness & Sizing** | `terminal` and `counter` stay visible until scene end; code/terminal windows aren't 70% empty; tables/charts have readable labels (`≥ 20px`). | Pin `terminal` and `counter` with `duration: "until:voice@end + 0.5s"` (put count roll duration in `attrs.duration: "1.2s"`!). |
 | **8** | **Distinct Silhouettes (Anti-Clone)** | Strip thumbnails are distinguishable at a glance — different framing + centerpiece per scene, 1 monument + 1 full-bleed moment | Reshoot one scene with alternate framing/centerpiece; change palette token |
 | **9** | **Motion + Build (outcome check)** | Lively scenes often have continuous motion + incremental reveals; flag if `@30%` has fewer cards than `@75%`; 2s-apart settled frames differ outside captions | Split single SVG into layers (base + pin/card per @word); add camera/compare/counter/float |
+| **10** | **Every Visual Earns Its Sentence** | No decorative filler: each photo/diagram/chart proves the sentence spoken over it | List 3 weakest frames, swap asset / split beat / cut sentence, re-strip |
+| **11** | **Information Density (New Proof Every 3-4s)** | Chapters hold 2-3 beats; 2s-apart settled frames differ outside captions; no 9s monologue over one layout | Split chapter into subscene slot-swaps or `svg` step/draw/highlight beats |
 | **7** | **Closing CTA / Payoff Dwell** | The final scene's takeaway / CTA bar is visible in the settled strip frame and holds for `≥ 3.0s`. | Anchor the closing takeaway/CTA to `voice@start + 0.4s`, never the last word of the voiceover. |
 
-## 5. Final Render
+## 5. Editorial Self-Critique Pass (Before Final Render)
+
+Technical QA passing is not enough. After the 10/11-check table:
+
+1. Write down the 3 weakest strip frames (which visual fails to prove its sentence?).
+2. For each: swap the asset (you over-gathered spares in `agent/storyboard` S3), split one beat into two sub-beats, or cut the sentence.
+3. Re-run `strip` + settled `frame` checks. Ship only when every frame earns its place.
+
+## 6. Final Render
 
 `render_video` · `j2v render project.json -o .j2v/final.mp4` (transparent overlay: project background `"transparent"` + `-o .j2v/out.webm --alpha`).
 
-## 6. Defect Triage Quick Reference
+## 7. Defect Triage Quick Reference
 
 | Symptom | Root Cause & Exact Fix |
 | :--- | :--- |

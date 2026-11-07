@@ -78,3 +78,21 @@ j2v assets music --mood news --out .j2v/assets --json
 
 - `validate` warns when ducking is configured with no narrator — keep at
   least one `narrator` node in the project.
+
+## 4. Asset Abundance Workflow (Select, Don't Scrounge)
+
+Weak videos reuse 2-3 visuals on loop. Strong videos gather 15-20
+candidates and use the strongest 70%.
+
+1. **Over-gather first:** `fetch-photo "<topic>" --limit 5` per chapter
+   (or bespoke `svg` studies for abstract topics) into `.j2v/assets/`.
+   Aim for 15-20 files before writing scene JSON.
+2. **Circle the winners in the storyboard brief** (`agent/storyboard` S1):
+   2-3 per chapter, each tied to a narration beat. The rest are spares
+   for the self-critique swap pass.
+3. **Treat, don't drop:** `camera` push-in on photos, `compare` on
+   before/after, `callout` on diagram hotspots, `PHOTO:`/`SOURCE:` credit
+   always. Untreated full-bleed images with text floating on top fail QA.
+4. **Fallback chain (offline/no photo):** real photo -> custom `svg` locator
+   map / `chart` / document pull-quote. Never AI-generate real people,
+   places, or events; never leave a beat with text cards only.

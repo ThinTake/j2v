@@ -166,3 +166,30 @@ A video made only of `div` rectangles and text is a slide deck, not a video. **E
    - **Bespoke Multi-Layer `svg` Illustrations (Always Available & High-Impact)**:
      Never draw a lazy 1-rectangle SVG! A centerpiece `svg` must contain **10–25 vector primitives** (`<defs><linearGradient>`, layered `<rect>`/`<circle>`/`<path>` shapes, dashed signal lines `stroke-dasharray='8 6'`, vector icons, coordinate curves, and embedded labels) with **literal `#hex` colors** (remember: `${var}` does not expand inside `svg` `content`!) and `stroke-width >= 3`.
    - **Layer `callout` Pointers Over Your Visuals**: Place a full-bleed `callout` node (`attrs: {x, y, labelX, labelY, text, color}`) triggered on `vo@word:<keyword>` to spotlight exact parts of your `img`, `svg` schematic, `chart`, or `rich-code`!
+
+## 6. Generic Composition Quality (Applies to Every Genre)
+
+Genre palettes set the costume; these rules set the craft. Apply to all
+videos regardless of archetype:
+
+1. **Scale contrast, not same-size boxes.** Hero : body : kicker should read
+   ~4:2:1 (e.g. 84px display / 28px lead / 16px kicker). Three same-size
+   cards in a row always read as a slide — make one element dominant.
+2. **One dominant anchor per frame.** Every frame has a single visual boss
+   (photo, diagram, number, headline). If two elements compete at equal
+   weight, shrink or recede one (`opacity 1.0 -> 0.45`, `scale 0.96`).
+3. **Align to something.** Left edges, baselines, and gutters share 1-2
+   vertical lines per scene. Centered hero openers dock to the grid on
+   Beat 1 (see `agent/motion-recipes` Pattern 1) — never float half-aligned.
+4. **Whitespace is a frame, not a desert.** 68-82% occupancy; regroup empty
+   halves with a bottom dock, side proof rail, or full-bleed image — don't
+   leave 400px+ voids. Voids under 28% that isolate the hero are intentional;
+   voids that swallow half the canvas are broken shells (fix in Phase 1).
+5. **Image treatment beats raw placement.** Full-bleed photos get a scrim or
+   side dock for legibility; editorial photos get Ken Burns `camera`
+   (`zoom 1.0 -> 1.07`); diagrams get paper/ink texture via subtle
+   `pattern:dots` at `opacity 0.10` — never full-screen `pattern:grid`.
+6. **Stagger headlines, don't fade paragraphs.** Headline words/lines enter
+   with 60-100ms stagger (`animationIn` + `delay` per child, one static
+   anchor child keeps Frame 0 composed); body copy is 3-6 word visual
+   phrases, never duplicated narration paragraphs (35-word on-screen max).

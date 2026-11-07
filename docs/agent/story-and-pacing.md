@@ -62,3 +62,21 @@ Before writing JSON for a scene, specify each focal beat with 5 concrete slots:
 - **`[layout]`**: Exact slot in the scene blueprint (`right 60% stage`, `tier-3 bottom dock col 2`)
 - **`[style]`**: Concrete tokens (`bg #131c2e`, `accent #38bdf8`, `64px tabular-nums`)
 - **`[timing]`**: Speech anchor + hold (`triggerBy: "vo@word:faster"`, `duration: "until:vo@end + 0.5s"`)
+
+## 6. Chapter / Subscene Pacing (Information Density Wins)
+
+One 9s monologue over one layout always loses to three 3s supporting
+visuals. Structure every video as 3-7 chapters; each chapter holds 2-3
+beats at ~3-4s each:
+
+- Beat chain example: photo (context) -> map/chart/svg step (mechanism) ->
+  number/pull-quote (payoff). Or: svg base -> draw-on/highlight -> payoff.
+- Encode beats as slot swaps (`animationOut` -> `animationIn` on one focal
+  slot), param-driven `svg` steps (`step`/`draw`/`highlightIds` from
+  `word.index`), or `compare`/`counter` evolutions — not as 3 tiny cards
+  crammed in one frame. See `agent/motion-recipes` Patterns 2-3.
+- New visual proof every 3-4s of narration. If a beat has no new visual,
+  split the sentence or cut the beat. The strip must show it: 2s-apart
+  settled frames differ outside captions.
+- Narration script first (draft in `agent/storyboard` S1), then triggers.
+  Never stretch one sentence across two narrators to fake timing.
