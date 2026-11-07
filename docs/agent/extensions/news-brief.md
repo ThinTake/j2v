@@ -16,7 +16,7 @@ Use for breaking news briefs, policy/market updates, historical/geographical rep
    - Frame every real `img` with a slow **Ken Burns `camera` push-in (`zoom: 1.0 → 1.08`)**, a `PHOTO: WIKIMEDIA COMMONS` attribution tag, and word-synced `callout` pins.
    - If a scene covers pure statistical/regional data where no real photo applies, build a **custom multi-layer `svg` regional locator map** or `chart` — never a plain text box!
 3. **SHARP BROADCAST GEOMETRY (Zero Blue/Purple SaaS Cards!)**:
-   - **BANNED**: Dark blue/purple `#090d16` backgrounds, `pattern:grid`, and `20px–24px` bubbly rounded corners.
+   - **Avoid (example):** Dark blue/purple `#090d16` backgrounds, `pattern:grid`, and `20px–24px` bubbly rounded corners.
    - **REQUIRED**: Crisp `0px–4px` sharp corners, solid crimson (`#C8102E`) `BREAKING` / `LIVE REPORT` bugs, deep ink (`#0F141C`) lower-third chyrons, and a live scrolling `ticker` crawl at the bottom of the screen.
 
 ## 2. Locked Broadcast Palette & Typography

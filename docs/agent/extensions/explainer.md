@@ -5,7 +5,7 @@ Use for "How X Works", mechanism breakdowns, historical/scientific explainers, a
 ## 1. Visual Identity & Anti-Slop Laws (Read First!)
 
 1. **WARM EDITORIAL PAPER PALETTE (Never Default to Dark Blue/Purple!)**:
-   - **BANNED**: `#090d16` dark-blue cyber void, `pattern:grid`, neon cyan/purple glows, fake browser chrome, or 3 plain text cards in a row.
+   - **Example — avoid:** `#090d16` dark-blue cyber void, `pattern:grid`, neon cyan/purple glows, fake browser chrome, or 3 plain text cards in a row.
    - **LOCKED PALETTE**:
      ```json
      "fonts": ["Playfair Display", "Inter"],
@@ -16,7 +16,7 @@ Use for "How X Works", mechanism breakdowns, historical/scientific explainers, a
      }
      ```
 2. **BESPOKE VISUAL CENTERPIECE IN EVERY SCENE (`≥50%` of Stage)**:
-   - Every scene in an explainer MUST center on a **rich visual representation of the concept**:
+   - Every scene in an explainer Example: center on a **rich visual representation of the concept**:
      - **Scene Type A (Mechanism Anatomy)**: A multi-layered inline `svg` schematic (12–20 vector primitives: cross-sections, reservoirs, lenses, signal arrows, heat gradients) where active components ignite on `@word:` triggers and `callout` leader lines point to key parts.
      - **Scene Type B (Before vs. After Transformation)**: An animated `compare` split slider (`attrs.position` tweened from `0.18 → 0.82` on `vo@word:<pivot>`) comparing two rich `svg` or `img` visual plates.
      - **Scene Type C (Real-World / Archival Context)**: If explaining a real physical invention, place, or historical phenomenon and web tools are available, fetch a real Wikimedia/Wikipedia photograph into `.j2v/assets/` (or use image generation tools only if available and only for abstract/conceptual metaphors).

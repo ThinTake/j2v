@@ -5,7 +5,7 @@ Use for product launches, SaaS feature tours, developer tool promos, and interac
 ## 1. High-Craft Product Identity (Apple Bento & Daylight Alabaster — No Generic Blue Grid!)
 
 1. **PALETTE & SURFACE PROGRESSION**:
-   - **BANNED**: Making every promo a dark-blue `#090d16` + `#38bdf8` cyan grid!
+   - **Example — avoid:** Making every promo a dark-blue `#090d16` + `#38bdf8` cyan grid!
    - **DEFAULT — Daylight Alabaster & International Orange (Linear / Stripe / Teenage Engineering Vibe)**:
      ```json
      "fonts": ["Outfit", "Inter", "JetBrains Mono"],

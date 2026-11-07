@@ -5,7 +5,7 @@ Use for university-style lectures, physics/thermodynamics explainers, mathematic
 ## 1. The "Geometry Before Algebra" Law & Anti-Slop Rules
 
 1. **SHOW THE GEOMETRY FIRST, EQUATION SECOND**:
-   - **BANNED**: Rendering a STEM lecture as SaaS dashboard cards on a `#090d16` blue/purple grid!
+   - **Example — avoid:** Rendering a STEM lecture as SaaS dashboard cards on a `#090d16` blue/purple grid!
    - **REQUIRED**: Dedicate **55%–60% of the stage** to a live **Geometric / Physical Canvas** (an inline `svg` coordinate plane with plotted curves, tangent lines, phase circles, force vectors, optics rays, or circuit schematics, OR a `3d` geometric solid / `chart` (`type: "line"`) plot), and **40% of the stage** to the **Pedagogical Derivation Stack** (native `math` Typst formulas + color-matched variable legend).
 2. **COLOR = MATHEMATICAL MEANING**:
    - Assign a consistent color to each physical quantity across both the `svg` geometry and the `math` cards:

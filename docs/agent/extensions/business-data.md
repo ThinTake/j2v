@@ -5,7 +5,7 @@ Use for executive metric updates, Q3/Q4 pipeline reviews, financial reports, mar
 ## 1. Financial Times / Economist Editorial Identity (No Cyberpunk Grids!)
 
 1. **EDITORIAL SALMON OR CRISPY ECONOMIST WHITE**:
-   - **BANNED**: Dark blue `#090d16` backgrounds, glowing cyan/purple SaaS cards, and `pattern:grid`!
+   - **Example — avoid:** Dark blue `#090d16` backgrounds, glowing cyan/purple SaaS cards, and `pattern:grid`!
    - **LOCKED DEFAULT PALETTE (Financial Times Warm Salmon & Claret)**:
      ```json
      "fonts": ["Playfair Display", "Inter"],

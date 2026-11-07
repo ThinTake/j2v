@@ -5,7 +5,7 @@ Use for "Top 5" countdowns, week-in-review digests, changelog roundups, and mult
 ## 1. Swiss Editorial Magazine Identity (Zero Dark-Blue Grid!)
 
 1. **LOCKED PALETTE (Swiss Warm Stone & Crisp Ink Borders)**:
-   - **BANNED**: Dark-blue `#090d16` + `pattern:grid` or random rainbow background swaps.
+   - **Example — avoid:** Dark-blue `#090d16` + `pattern:grid` or random rainbow background swaps.
    - **LOCKED PALETTE**:
      ```json
      "fonts": ["Playfair Display", "Inter", "JetBrains Mono"],

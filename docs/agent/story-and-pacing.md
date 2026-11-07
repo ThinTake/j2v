@@ -43,7 +43,7 @@ Two opposite mistakes ruin video retention:
 
 ### How to Solve Both: Center-Stage Anchor → Progressive Spatial Build
 
-1. **Open Big & Centered at `0s` (`0.0s – 2.5s`)**:
+1. **Open Big & Centered at `0s` (then Reflow, Never Dump) (`0.0s – 2.5s`)**:
    - At `t = 0s`, display **only** the Hero Title group (or the primary Visual Hook) scaled up and centered in the viewport via `animations[]` pre-trigger seeding (`"from": "translate(420px, 280px) scale(1.38)"`, `transformOrigin: "top left"`). The screen feels 100% intentional, bold, and cinematic with zero spoilers!
    - **Give the Scene-1 hero no `animationIn`**: every entrance preset starts at `opacity: 0`, so animating the Scene-1 hero's entrance at `0s` produces a blank Frame 0. The seeded `"from"` is the entrance. (Scenes 2+ SHOULD use `animationIn` entrances — the incoming transition covers the cut; see `agent/motion-recipes` §1.)
    - Keep the hero inside a `position: "relative"` stage with `position: "absolute"` coordinates for every later node, so mounting Card 1 does not reflow the hero or the visual centerpiece.

@@ -43,12 +43,21 @@ The #1 AI video failure is rendering news, explainers, STEM lectures, and financ
 
 ---
 
+## 1b. Creative Examples (Anti-Clone Ideas)
+
+1. **Example — varied silhouettes:** try not to let two scenes share the same framing, card grid, or centerpiece type. Rotate Split / Full-Bleed / 3-Tier / Color-Chapter.
+2. **Example — monument moment:** at least one scene opens on a giant numeral, word, or full-bleed image (120px+ or full-stage `img`).
+3. **Example — full-bleed moment:** at least one 9:16 scene uses edge-to-edge `img` or bold color field, not inset cards.
+4. **Example — remix 1 token:** change at least one palette token or corner language from the extension default so the video does not clone the example.
+
+---
+
 ## 2. The Visual Centerpiece & Image Authenticity Contract
 
-1. **Zero Text-Only Scenes**:
+1. **Example — avoid text-only scenes**:
    - Every scene MUST dedicate **45%–65% of the stage** to a visual, graphical, or media node (`img`, `video`, multi-element `svg`, `chart`, `compare`, `rich-code`+`terminal`, `math`+`3d`).
-   - Never build a scene out of only `div` containers, `p`/`h1` text, and `counter` numbers.
-2. **Real vs. Generated Images (Strict Journalism & Authenticity Rule)**:
+   - Example: scenes of only `div`/`p`/`h1`/`counter` tend to read as slides — prefer a visual anchor.
+2. **Real vs. Generated Images (journalism rule + creative examples)**:
    - **News, Documentary, History, Geography, Real People & Organizations**:
      - **NEVER use AI-generated images.** Fabricated photos in news or factual videos are strictly prohibited.
      - **When web search / fetch / shell tools are available**: Download real, verifiable public-domain or Creative Commons photographs (e.g., via the Wikipedia REST API `https://en.wikipedia.org/api/rest_v1/page/summary/<Topic>` or Wikimedia Commons API) into `.j2v/assets/`. Verify the file decodes cleanly, apply a subtle Ken Burns `camera` push-in (`zoom: 1.0 → 1.08`), and display a visible `PHOTO / SOURCE:` credit.

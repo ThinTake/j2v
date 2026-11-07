@@ -11,7 +11,7 @@ Use for YouTube Shorts, TikToks, Instagram Reels, and punchy mobile social clips
      `bg: "#FAF6F0"`, `surface: "#FFFFFF"`, `surfaceAlt: "#EFE8D8"`, `text: "#141413"`, `muted: "#57534E"`, `accent: "#FF4D2D"`, `accent2: "#111113"`, `border: "#141413"`.
 2. **MANDATORY ZONE-2 VISUAL CENTERPIECE (`y = 440..1260px`)**:
    - Never fill Zone 2 with a paragraph of text (Zone 3 karaoke `captions` already displays the spoken words!).
-   - Zone 2 (`height: "700px"`) MUST hold a giant visual focal point:
+   - Zone 2 (`height: "700px"`) Example: hold a giant visual focal point (~650px+) — one big idea beats tiny grids:
      - A real verified `img` photograph with `camera` Ken Burns zoom (`1.0 → 1.08`) + bold overlay badge, OR
      - A bespoke multi-element `svg` visual illustration / diagram + `120px` `counter`, OR
      - An animated `compare` vertical/horizontal split wipe, OR
@@ -79,3 +79,10 @@ Use for YouTube Shorts, TikToks, Instagram Reels, and punchy mobile social clips
   ]
 }
 ```
+
+## 3. Creativity Unlock (Anti-Clone Rules for Shorts)
+
+1. **Remix 1 token:** change bg, accent, or corner radius from Palette A/B so you do not clone the example (e.g. cream + lime, carbon + coral, 6px sharp instead of 28px).
+2. **1 monument + 1 full-bleed per video:** one scene cold-opens on `120px+` numeral/word, one scene uses edge-to-edge `img` or color field (no inset card).
+3. **Zone-2 must be 1 big idea:** `height 650px+`, single `chart`/`compare`/`img`/`counter` — never 3 tiny cards side-by-side as the centerpiece.
+4. **Vary camera:** alternate push-in (`1.0 → 1.08`) and pull-back (`1.25 → 1.0`) across scenes; keep `={{ sin(t) }}` float on only 1-2 scenes.

@@ -74,11 +74,11 @@ Before creating nodes, check connected speech services to know whether word-leve
    - `"square"`: 1080x1080 Square (Instagram / LinkedIn)
    - `"empty"`: Blank canvas
 
-### Step 2: The One Thing & Genre-Locked Identity
+### Step 2: The One Thing & Genre Starting Point (Examples)
 Define one headline, one viewer task, and one concrete datum traveling hook → payoff.
 Load the genre extension guide via `get_doc` (e.g. `get_doc(id: "agent/extensions/news-brief")` or `explainer`, `stem-lecture`, `business-data`, `promo-launch`, `coding-tutorial`, `vertical-short`, `recap-digest`).
 
-**Mandatory Genre Palettes (NEVER default to dark blue/purple `#090d16` or `pattern:grid`):**
+**Genre Starting Points (examples, remix freely — avoid default dark-blue/purple `#090d16` or full `pattern:grid` without a genre reason):**
 - **`news-brief` (BBC / Reuters)**: Daylight `#F4F5F7` + Ink `#0F141C` + Crimson `#C8102E`, sharp corners, real `img` photos only (`0` AI images), two-tier chyrons, `ticker`.
 - **`explainer` (Vox / Kurzgesagt)**: Warm Paper `#F5EFE6` + Terracotta `#D94E28` + Cobalt `#1E56A0`, serif headings (`Fraunces`), bespoke `svg` vector diagrams, `compare` wipes, `callout` leader pins.
 - **`stem-lecture` (3Blue1Brown / MIT)**: Forest Chalkboard `#122620` (Chalk `#FAF6EE`, Amber `#F59E0B`) or Textbook Ivory `#FAF7F0`, coordinate plots, `chart`, color-matched `math` Typst formulas.
@@ -103,7 +103,7 @@ The asset is automatically saved to `projects/explainer-quantum-v1/assets/quantu
 > [!IMPORTANT]
 > **Modular Scenes Threshold**:
 > - **1 to 2 scenes with $\le 10$ nodes per scene**: Can remain inline within `project.json`.
-> - **$\ge 3$ scenes OR any scene with $> 10$ nodes**: **MUST** be authored as modular scene files (`scenes/01-hook.json`, `scenes/02-problem.json`, etc.) referenced via `"$ref"` in `project.json`.
+> - **$\ge 3$ scenes OR any scene with $> 10$ nodes**: prefer modular scene files (recommended — avoids token truncation) (`scenes/01-hook.json`, `scenes/02-problem.json`, etc.) referenced via `"$ref"` in `project.json`.
 
 #### Why Modular Scenes are Critical for Agents:
 1. **Context Window & Output Token Protection**: Multi-scene broadcast videos with rich SVG vector graphics, typography, and animation keyframes quickly reach 800–2,000 lines of JSON. Inlining everything into one file risks output token exhaustion, syntax truncation, and bracket mismatches. Modular scenes keep individual scene files compact (50–150 lines).
@@ -176,7 +176,7 @@ Visual inspection is mandatory before triggering long encodes:
    Always sample at **settled timestamps** (`scene_id@75%` or `vo@word:target~end + 0.6s`), not during entrance fades at `0.1s`.
    Check the tool response: if elements exceed the stage, `capture_frame` returns boundary overflow diagnostics in `warnings`.
 2. Verify:
-   - Visual Centerpiece is attentive and occupies $\ge 45\%$ of the frame.
+   - Visual Centerpiece example: one bold anchor (~45%+) so strips differ; text-only grids tend to read flat.
    - Text does not wrap awkwardly or overlap.
    - Contrast and typography conform strictly to the chosen genre.
 
@@ -197,7 +197,11 @@ Once validated and visually audited:
 
 ---
 
-## 3. Critical Engine Invariants & Authoring Rules
+## 3. Engine Invariants (hard) + Creative Examples (soft)
+
+Recipes in `motion-recipes`, `spec 1b`, `vertical-short §3` are examples (hero dock, incremental reflow with flex share, camera/compare/counter/float). Pick what serves the beat. Outcomes to pass: Frame 0 composed, validate 0/0, distinct strips, 2s-apart frames differ outside captions, `@30%` fewer cards than `@75%` for builds, CTA holds ≥3s.
+
+## 3b. Critical Engine Invariants & Authoring Rules
 
 1. **camelCase JSON Only**:
    - Node attributes, tag names, and style properties use camelCase: `fontSize`, `boxSizing`, `backgroundColor`, `borderRadius`, `alignItems`, `justifyContent`.
@@ -206,15 +210,15 @@ Once validated and visually audited:
    - Always supply units: `"2.5s"`, `"500ms"`, `"90f"`, `"1m"`, or `"0"`. Bare numbers like `2.5` or `10` are parsed as node ID references!
 3. **Box Sizing Contract**:
    - Always include `"boxSizing": "border-box"` when specifying `width: "100%"` or `height: "100%"` alongside `padding` or `border`.
-4. **Attentive Visual Centerpiece ($\ge 45\%$ of Stage)**:
-   - Text-only slides with bullet points or simple card grids are **BANNED**.
-   - Every scene MUST contain a primary visual anchor: real `img` photo with Ken Burns push-in, rich multi-element `svg` vector diagram ($\ge 8$ shapes), `chart`, `compare` before/after wipe, live typing `rich-code`, or `math` derivation.
+4. **Visual Centerpiece Example (~45%+):**
+   - Example: text-only bullet slides tend to underperform — prefer a photo/diagram/chart/compare/code anchor.
+   - Examples of anchors: real `img` photo with Ken Burns push-in, rich multi-element `svg` vector diagram ($\ge 8$ shapes), `chart`, `compare` before/after wipe, live typing `rich-code`, or `math` derivation.
 5. **Real-World Photos & Authenticity**:
-   - For `news-brief`, history, science, geography, and real public figures: **Zero AI-generated imagery**.
+   - For news/history/real figures: prefer real photos (no AI-generated imagery).
    - Download authentic public-domain or Wikimedia Commons photos, verify they are $>5\text{ KB}$, and always provide a `PHOTO:` / `SOURCE:` attribution credit.
 6. **Word-Level Speech Synchronization**:
-   - Always bind dynamic visual entrances, color highlights, camera zooms, and chart rollups to speech via `vo@word:<token>`.
-   - Avoid hardcoded absolute timestamps that break when narration tempo changes.
+   - Example: bind dynamic entrances, color highlights, camera zooms, and chart rollups to speech via `vo@word:<token>`.
+   - Avoid hardcoded timestamps where possible — they break when tempo shifts.
 7. **Typography Floors**:
    - Hero headlines: `68–96px` (maximum 2 lines).
    - Section headers: `48–60px`.

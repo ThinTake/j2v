@@ -14,6 +14,22 @@ A J2V video is **NOT a static PowerPoint slide deck** where all boxes sit on scr
 
 ---
 
+### Pattern 1b: Bold Alternative Openers (Monument / Full-Bleed)
+
+When the hook is a number or image, cold-open on it: monument `counter` at `120px+` centered at `0s` (no `animationIn`), or full-bleed `img` with chyron overlay. Dock/shrink on Beat 1 the same way as Pattern 1. Use for promos, shorts, and data reveals — any opener is valid if Frame 0 is full-contrast and singular.
+
+### Pattern 1c: Incremental Build with Reflow (No Empty Screen, No Single-Shot Dump)
+
+Example approach for diagrams/DAGs/timelines/tables:
+
+1. Hero starts big centered at 0s (no animationIn), docks to top on first pivot word with translate+scale.
+2. First element mounts oversized to fill the void (flex:1 takes full row, or height 500px+). It is intentionally larger than final size.
+3. Second element mounts on next @word: in shared flex row/container — existing element reflows/shrinks automatically (flex share, no per-frame width tween). Use popIn/slideInRight.
+4. Third element mounts on third @word:, old ones recede (opacity 1.0->0.45, scale 0.96) or share space. Never show all 3 at 0s.
+5. Split single SVG schematics into layers: base track (0s) + pin1/card1 (@word1) + pin2/card2 (@word2) + pin3/resolver (@word3). Each layer is its own node with triggerBy.
+
+Example pitfall: a single SVG with the whole diagram fading in at once often reads static even with camera/float — try splitting into base + per-beat layers if it fits the story.
+
 ## 2. The 5 Progressive Spatial Choreography Patterns (Use in Every Scene!)
 
 ### Pattern 1: Center-Stage Hero Anchor → Dock & Expand (Eliminates Empty Screens at `t = 0s`!)
@@ -135,7 +151,7 @@ Wrap your scene stage in `<camera>` to create cinematic lens movement across bea
 
 ### Pattern 5: Continuous Frame Alive-ness (`={{ }}` Rhai Micro-Motion)
 
-Never let a landed visual centerpiece sit 100% frozen like a static screenshot. Add a paint-only Rhai expression on the centerpiece container or floating badge so the frame breathes continuously:
+Never let a landed visual centerpiece sit 100% frozen like a static screenshot — this is the #1 shorts killer. Example: keep one motion running where it helps (pick cheapest safe one). Add a paint-only Rhai expression on the centerpiece container or floating badge so the frame breathes continuously:
 
 ```json
 "style": {

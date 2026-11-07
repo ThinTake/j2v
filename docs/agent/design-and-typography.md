@@ -7,7 +7,7 @@ Every headline must fit on **at most 2 lines**. Viewers cannot pause to decipher
 | Level | 1920×1080 (16:9) | 1080×1920 (9:16) | Line Height | Letter Spacing | Character / Word Budget |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Monument / Stat Hero** | `110px – 168px` | `84px – 128px` | `0.88 – 0.94` | `-3px` to `-6px` | 1–3 words or KPI (`240 FPS`, `13.2×`) |
-| **Display Hero Title** | `68px – 96px` | `56px – 76px` | `0.96 – 1.05` | `-1.5px` to `-3px` | Max 6 words/line, **≤ 36 chars total** (≤24 @9:16) |
+| **Display Hero Title** | `68px – 96px` | `72px – 110px` (use `100px+` for 1 monument hook per short) | `0.96 – 1.05` | `-1.5px` to `-3px` | Max 6 words/line, **≤ 36 chars total** (≤24 @9:16) |
 | **Section Header** | `48px – 60px` | `40px – 48px` | `1.08 – 1.15` | `-1px` to `-1.5px` | Max 8 words, single clear thought |
 | **Narrative Lead / Subhead** | `28px – 34px` | `26px – 30px` | `1.35 – 1.45` | `0px` | Max measure `680px–820px` (45–60 chars/line) |
 | **Card Body / Table Cell** | `22px – 26px` | `22px – 24px` | `1.45` | `0px` | Floor for data rows, bullets, descriptions |

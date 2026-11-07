@@ -5,7 +5,7 @@ Use for product launches, SaaS feature tours, developer tool promos, and interac
 ## 1. High-Craft Product Identity (Apple Bento & Daylight Alabaster — No Generic Blue Grid!)
 
 1. **PALETTE & SURFACE PROGRESSION**:
-   - **BANNED**: Making every promo a dark-blue `#090d16` + `#38bdf8` cyan grid!
+   - **Example — avoid:** Making every promo a dark-blue `#090d16` + `#38bdf8` cyan grid!
    - **DEFAULT — Daylight Alabaster & International Orange (Linear / Stripe / Teenage Engineering Vibe)**:
      ```json
      "fonts": ["Outfit", "Inter", "JetBrains Mono"],
@@ -16,6 +16,17 @@ Use for product launches, SaaS feature tours, developer tool promos, and interac
      }
      ```
    - **CONTRAST CHAPTER — Pure Carbon Matte (`#111113` ground, `#1C1C20` surface, `#FF4F00` or `#10B981` accent)**: Step to Carbon Matte on the UI demo or closing monument scene so the video has dramatic daylight-to-carbon contrast!
+3. **CAPTIONS POLICY (OFF by Default — UI & Hero Typography Lead)**:
+    - Promo captions are **OFF** per `agent/story-and-pacing` §2. Enable the standard `<captions>` recipe below only for testimonial or quote-driven beats, keeping the band `16px–24px` clear of CTA bars:
+    ```json
+    {
+      "tag": "captions",
+      "triggerBy": "voice1@start",
+      "duration": "until:voice1@end",
+      "attrs": {"audioId": "voice1", "wordHighlight": true, "highlightColor": "#FF4F00", "maxLines": 2},
+      "style": {"width": "100%", "height": "110px"}
+    }
+    ```
 2. **MANDATORY ATTENTIVE VISUALS**:
    - **Scene 1 (The Bottleneck vs. Breakthrough)**: Use an animated `compare` split slider (`attrs.position: 0.15 → 0.85` on `vo@word:<product>`) or a Center-Hero → Split-Stage build: Hero Title docks top-left on Beat 1 while 2 Bento cards mount incrementally (`triggerBy: "vo@word:..."` + `animationIn: popIn`) with custom `svg` workflow graphics inside the cards.
    - **Scene 2 (Interactive Product Demo)**: Full-stage OS/App Window (`height: "660px"`) with internal UI controls, a root-level `cursor` moving along curved waypoints to click a button (`action: "click"`), and `camera` zooming in (`1.0 → 1.12`) on the activated UI panel!
