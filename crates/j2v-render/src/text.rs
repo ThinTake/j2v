@@ -2006,8 +2006,7 @@ fn parse_tag_background_color(raw_tag: &str) -> Option<Color4f> {
                     let inner = &after[1..];
                     if let Some(end_q) = inner.find(q) {
                         let col_str = &inner[..end_q];
-                        return j2v_types::values::Color::from_hex(col_str)
-                            .or_else(|| j2v_types::values::Color::from_rgb_str(col_str))
+                        return j2v_types::values::Color::parse(col_str)
                             .map(|c| Color4f::new(c.r, c.g, c.b, c.a));
                     }
                 }
@@ -2026,8 +2025,7 @@ fn parse_tag_background_color(raw_tag: &str) -> Option<Color4f> {
                             let k = k.trim().to_ascii_lowercase();
                             if k == "background" || k == "background-color" {
                                 let col_str = v.trim();
-                                return j2v_types::values::Color::from_hex(col_str)
-                                    .or_else(|| j2v_types::values::Color::from_rgb_str(col_str))
+                                return j2v_types::values::Color::parse(col_str)
                                     .map(|c| Color4f::new(c.r, c.g, c.b, c.a));
                             }
                         }
@@ -2158,8 +2156,7 @@ fn parse_tag_color(raw_tag: &str) -> Option<Color4f> {
                 let inner = &after[1..];
                 if let Some(end_q) = inner.find(q) {
                     let col_str = &inner[..end_q];
-                    return j2v_types::values::Color::from_hex(col_str)
-                        .or_else(|| j2v_types::values::Color::from_rgb_str(col_str))
+                    return j2v_types::values::Color::parse(col_str)
                         .map(|c| Color4f::new(c.r, c.g, c.b, c.a));
                 }
             }
@@ -2176,8 +2173,7 @@ fn parse_tag_color(raw_tag: &str) -> Option<Color4f> {
                         if let Some((k, v)) = decl.split_once(':') {
                             if k.trim().eq_ignore_ascii_case("color") {
                                 let col_str = v.trim();
-                                return j2v_types::values::Color::from_hex(col_str)
-                                    .or_else(|| j2v_types::values::Color::from_rgb_str(col_str))
+                                return j2v_types::values::Color::parse(col_str)
                                     .map(|c| Color4f::new(c.r, c.g, c.b, c.a));
                             }
                         }
@@ -2282,7 +2278,7 @@ mod tests {
 
         let (w2, c2) = parse_text_stroke("2.5px #6366f1").unwrap();
         assert_eq!(w2, 2.5);
-        assert_eq!(c2, j2v_types::values::Color::from_hex("#6366f1").unwrap());
+        assert_eq!(c2, j2v_types::values::Color::parse("#6366f1").unwrap());
 
         let (w3, c3) = parse_text_stroke("rgba(0,0,0,0.8) 4px").unwrap();
         assert_eq!(w3, 4.0);
@@ -2291,7 +2287,7 @@ mod tests {
         // A lone color defaults the width to 1px.
         let (w4, c4) = parse_text_stroke("#38bdf8").unwrap();
         assert_eq!(w4, 1.0);
-        assert_eq!(c4, j2v_types::values::Color::from_hex("#38bdf8").unwrap());
+        assert_eq!(c4, j2v_types::values::Color::parse("#38bdf8").unwrap());
 
         // A lone width defaults the color to white.
         let (w5, c5) = parse_text_stroke("4px").unwrap();
@@ -2311,7 +2307,7 @@ mod tests {
         assert_eq!(shadows[1].offset_x, 0.0);
         assert_eq!(shadows[1].offset_y, 0.0);
         assert_eq!(shadows[1].blur_radius, 20.0);
-        assert_eq!(shadows[1].color, j2v_types::values::Color::from_hex("#38bdf8").unwrap());
+        assert_eq!(shadows[1].color, j2v_types::values::Color::parse("#38bdf8").unwrap());
     }
 
     #[test]

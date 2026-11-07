@@ -60,9 +60,13 @@ SaaS reels marry two distinct typographic voices:
    ```
 
 3. **High-Contrast Text Highlighting**:
-   Use native `<mark>` tags for authentic yellow highlighter strokes:
+   Use native `<mark>` tags for authentic yellow highlighter strokes.
+   Use `bg=` (or `background=` / `style="background: ..."`) for a custom
+   highlight color; `color=` sets the text color:
    ```html
    Stop relying on <mark>manual register books</mark> every morning.
+   <!-- custom highlight: -->
+   <!-- <mark bg="#fed7aa">urgent</mark> -->
    ```
    Or use kinetic progressive word highlighting on hero headings:
    ```json
@@ -177,7 +181,7 @@ flowchart LR
 3. **Act 3: The Punch Cut Pivot (18s – 26s)**
    - Dramatic visual contrast: Ground cuts to vibrant Terracotta `#EA580C` or Carbon `#0F172A`.
    - Massive kinetic typography: `fontSize: "64px"`, high contrast white text.
-   - `<mark color="#ffffff">` or word-highlight pop.
+   - `<mark bg="#ffffff">` or word-highlight pop.
 
 4. **Act 4: The Pocket Solution & CTA (26s – 45s)**
    - Ground returns to Daylight Cream.

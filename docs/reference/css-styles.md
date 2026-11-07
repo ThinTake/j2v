@@ -411,6 +411,8 @@ J2V includes high-performance procedural vector patterns rendered directly on th
 | `"pattern:stripes"` or `"stripes"` | 32×32px 45-degree diagonal hazard/accent stripes | Warning ribbons, accent bars, progress trackers |
 | `"pattern:checkerboard"` or `"checkerboard"` | 32×32px alpha transparency checkerboard | Transparency testing, graphic design overlays |
 
+Patterns accept optional parameterized styling — `pattern:dots(color, radius, size)`, `pattern:grid(color, strokeWidth, size)`, `pattern:stripes(color, strokeWidth, size)`, `pattern:checkerboard(color, size)` — with any valid color string (named, hex, `rgb()`/`rgba()`). The full token including `rgba(...)` args with spaces/commas is preserved, e.g. `"pattern:dots(rgba(15, 23, 42, 0.08), 2.0, 32.0)"`. Combine with `backgroundColor` for a tinted ground plus pattern overlay; for scenes, set the project background to the base color and the scene background to the pattern (translucent patterns composite over the project background).
+
 ---
 
 ## 8. Borders & Outlines

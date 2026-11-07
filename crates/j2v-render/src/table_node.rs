@@ -2852,7 +2852,7 @@ mod tests {
         let inherits = g.cells.iter().find(|c| c.text.as_deref() == Some("inherits")).unwrap();
         assert_eq!(inherits.effective.font_size, Some(LengthPercentage::Points(28.0)));
         assert_eq!(inherits.effective.font_family.as_deref(), Some("Inter"));
-        assert_eq!(inherits.effective.color, Some(J2vColor::from_hex("#123456").unwrap()));
+        assert_eq!(inherits.effective.color, Some(J2vColor::parse("#123456").unwrap()));
         // td inherits text-align from the table (th would be centered by UA).
         assert_eq!(inherits.align, TextAlign::Right);
         assert_eq!(inherits.valign, VerticalAlign::Top);

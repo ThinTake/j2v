@@ -57,8 +57,8 @@ impl BackgroundCache {
 
     /// Returns the shaded background image for `bg` at `width`x`height`,
     /// rendering (and caching) it on first use. Returns `None` when the
-    /// background is not a gradient, in which case the caller paints it
-    /// directly (solid colors are a cheap fill).
+    /// background is neither a gradient nor a procedural pattern, in which
+    /// case the caller paints it directly (solid colors are a cheap fill).
     pub fn get_or_shaded(&self, bg: &str, width: i32, height: i32) -> Option<Image> {
         if width <= 0 || height <= 0 {
             return None;
@@ -151,19 +151,21 @@ impl BackgroundCacheInner {
 }
 
 /// Extracts an image path or URL from `background-image` or `background` properties.
-/// Handles `url("...")`, `url('...')`, `url(...)`, and raw paths.
+/// Handles `url("...")`, `url('...')`, `url(...)`, procedural patterns
+/// (including parameterized `pattern:dots(...)` with spaces/commas), and raw paths.
 pub fn extract_image_url(bg_image: Option<&str>, bg: Option<&str>) -> Option<String> {
     if let Some(img_str) = bg_image {
         if let Some(url) = parse_url_token(img_str) {
             return Some(url);
         }
         let trimmed = img_str.trim();
+        let lower = trimmed.to_lowercase();
         if !trimmed.is_empty()
             && !trimmed.eq_ignore_ascii_case("none")
-            && !trimmed.starts_with("linear-gradient(")
-            && !trimmed.starts_with("radial-gradient(")
-            && !trimmed.starts_with("conic-gradient(")
-            && !trimmed.starts_with("sweep-gradient(")
+            && !lower.starts_with("linear-gradient(")
+            && !lower.starts_with("radial-gradient(")
+            && !lower.starts_with("conic-gradient(")
+            && !lower.starts_with("sweep-gradient(")
         {
             return Some(trimmed.to_string());
         }
@@ -173,20 +175,102 @@ pub fn extract_image_url(bg_image: Option<&str>, bg: Option<&str>) -> Option<Str
         if let Some(url) = parse_url_token(bg_str) {
             return Some(url);
         }
-        for token in bg_str.split_whitespace() {
-            if token.starts_with("pattern:")
-                || token.starts_with("dots")
-                || token.starts_with("grid")
-                || token.starts_with("blueprint")
-                || token.starts_with("stripes")
-                || token.starts_with("checkerboard")
-            {
-                return Some(token.to_string());
-            }
+        if let Some(pattern) = extract_pattern_token(bg_str) {
+            return Some(pattern);
         }
     }
 
     None
+}
+
+/// Extracts a procedural pattern token (e.g. `pattern:dots(...)`) from a
+/// `background` shorthand string, paren-aware so parameterized patterns
+/// containing spaces/commas (e.g. `pattern:dots(rgba(15, 23, 42, 0.08), 2.0, 32.0)`)
+/// survive intact. A naive `split_whitespace` would truncate at the first space.
+fn extract_pattern_token(s: &str) -> Option<String> {
+    // Longest first so `pattern:*` wins over bare names.
+    const BASES: &[&str] = &[
+        "pattern:checkerboard",
+        "pattern:blueprint",
+        "pattern:stripes",
+        "pattern:grid",
+        "pattern:dots",
+        "checkerboard",
+        "blueprint",
+        "stripes",
+        "grid",
+        "dots",
+    ];
+    let lower = s.to_lowercase();
+    let bytes = lower.as_bytes();
+    let orig = s.as_bytes();
+
+    let mut best: Option<(usize, usize)> = None;
+    for base in BASES {
+        let mut search_from = 0;
+        while let Some(rel) = lower[search_from..].find(base) {
+            let start = search_from + rel;
+            let end_base = start + base.len();
+            // Boundary checks: don't match inside longer words (e.g. `gridlock`).
+            let prev_ok = start == 0
+                || matches!(
+                    bytes[start - 1],
+                    b' ' | b'\t' | b'\n' | b'\r' | b',' | b';' | b'(' | b'"' | b'\''
+                );
+            let next = bytes.get(end_base).copied().unwrap_or(b' ');
+            let next_ok = matches!(next, b' ' | b'\t' | b'\n' | b'\r' | b',' | b';' | b')' | b'(')
+                || end_base >= bytes.len();
+            // Bare names must not swallow the `pattern:` prefix form twice;
+            // `pattern:` variants already matched above, so skip a bare match
+            // whose preceding char is `:` (part of `pattern:`).
+            let is_bare = !base.starts_with("pattern:");
+            let prefix_ok = !is_bare || start == 0 || bytes[start - 1] != b':';
+            if prev_ok && next_ok && prefix_ok {
+                if best.map_or(true, |(bs, _)| start < bs) {
+                    best = Some((start, end_base));
+                }
+                break;
+            }
+            search_from = start + 1;
+            if search_from >= lower.len() {
+                break;
+            }
+        }
+    }
+
+    let (start, end_base) = best?;
+    // If followed by `(`, consume the balanced paren group (handles nested
+    // `rgba(...)` args). Otherwise the token is the bare name.
+    let mut end = end_base;
+    if orig.get(end) == Some(&b'(') {
+        let mut depth = 0;
+        for (i, &b) in orig.iter().enumerate().skip(end) {
+            if b == b'(' {
+                depth += 1;
+            } else if b == b')' {
+                depth -= 1;
+                if depth == 0 {
+                    end = i + 1;
+                    break;
+                }
+            }
+        }
+        // Unbalanced: fall back to the bare name so the caller gets a
+        // recognizable token instead of a truncated fragment.
+        if depth != 0 {
+            end = end_base;
+        }
+    }
+    let mut token = s[start..end].trim().to_string();
+    // Strip trailing shorthand separators (`pattern:grid,`).
+    while token.ends_with(',') || token.ends_with(';') {
+        token.pop();
+    }
+    if token.is_empty() {
+        None
+    } else {
+        Some(token)
+    }
 }
 
 fn parse_url_token(s: &str) -> Option<String> {
@@ -753,6 +837,48 @@ mod tests {
         assert_eq!(
             extract_image_url(Some("URL(\"data:image/png;base64,AA==\")"), None),
             Some("data:image/png;base64,AA==".to_string())
+        );
+    }
+
+    #[test]
+    fn test_extract_parameterized_pattern_with_spaces() {
+        // Parameterized patterns contain spaces/commas and must not truncate.
+        assert_eq!(
+            extract_image_url(
+                None,
+                Some("pattern:dots(rgba(15, 23, 42, 0.08), 2.0, 32.0)")
+            ),
+            Some("pattern:dots(rgba(15, 23, 42, 0.08), 2.0, 32.0)".to_string())
+        );
+        assert_eq!(
+            extract_image_url(
+                None,
+                Some("pattern:dots(rgba(15,23,42,0.08), 2.0, 32.0)")
+            ),
+            Some("pattern:dots(rgba(15,23,42,0.08), 2.0, 32.0)".to_string())
+        );
+        assert_eq!(
+            extract_image_url(None, Some("pattern:grid(#000000, 1.0, 50.0)")),
+            Some("pattern:grid(#000000, 1.0, 50.0)".to_string())
+        );
+        // Pattern embedded in a background shorthand with position/repeat.
+        assert_eq!(
+            extract_image_url(
+                None,
+                Some("pattern:dots(rgba(15, 23, 42, 0.08), 2.0, 32.0) no-repeat center")
+            ),
+            Some("pattern:dots(rgba(15, 23, 42, 0.08), 2.0, 32.0)".to_string())
+        );
+        // Bare names still resolve.
+        assert_eq!(
+            extract_image_url(None, Some("dots")),
+            Some("dots".to_string())
+        );
+        // Non-pattern backgrounds still return None.
+        assert_eq!(extract_image_url(None, Some("red")), None);
+        assert_eq!(
+            extract_image_url(None, Some("linear-gradient(90deg, #fff, #000)")),
+            None
         );
     }
 

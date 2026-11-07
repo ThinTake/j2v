@@ -764,14 +764,23 @@ mod tests {
 
         let resolved = resolve_borders(Some(&style));
         // The base longhand wins over the `border` shorthand color...
+        // (Expected colors go through `Color::parse` like the code path —
+        // manual `255` division differs in the last float bit.)
+        let expected_right = Color::parse("#ec4899").unwrap();
         assert_eq!(
             resolved.right.color,
-            Color4f::new(236.0 / 255.0, 72.0 / 255.0, 153.0 / 255.0, 1.0)
+            Color4f::new(
+                expected_right.r,
+                expected_right.g,
+                expected_right.b,
+                expected_right.a
+            )
         );
         // ...and per-side longhands win as well.
+        let expected_top = Color::parse("#38bdf8").unwrap();
         assert_eq!(
             resolved.top.color,
-            Color4f::new(56.0 / 255.0, 189.0 / 255.0, 248.0 / 255.0, 1.0)
+            Color4f::new(expected_top.r, expected_top.g, expected_top.b, expected_top.a)
         );
 
         let mut outline_style = Style::default();
@@ -780,7 +789,12 @@ mod tests {
         let outline = resolve_outline(Some(&outline_style)).unwrap();
         assert_eq!(
             outline.color,
-            Color4f::new(236.0 / 255.0, 72.0 / 255.0, 153.0 / 255.0, 1.0)
+            Color4f::new(
+                expected_right.r,
+                expected_right.g,
+                expected_right.b,
+                expected_right.a
+            )
         );
     }
 

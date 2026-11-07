@@ -813,8 +813,7 @@ pub fn paint_node(
             .or_else(|| {
                 if bg_gradient.is_none() {
                     s.background.as_ref().and_then(|b| {
-                        j2v_types::values::Color::from_hex(b)
-                            .or_else(|| j2v_types::values::Color::from_rgb_str(b))
+                        j2v_types::values::Color::parse(b)
                             .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
                     })
                 } else {

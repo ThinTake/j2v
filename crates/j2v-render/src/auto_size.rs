@@ -609,15 +609,17 @@ mod tests {
             .collect::<Vec<_>>()
             .join("\n");
         let big = node_with("rich-code", Some(&big_src), &[]);
-        let (_, big_h) = rich_code_natural_size(&big);
+        let (big_w, big_h) = rich_code_natural_size(&big);
         assert!(
             big_h > 350.0,
             "40 lines must exceed the old 350px cap: {big_h}"
         );
 
         // Wrapping shrinks width to the offer and grows rows.
+        // Shrink-to-fit: width never exceeds the offer, but stays natural
+        // when content is narrower (here natural ~247px < 300px offer).
         let (ww, wh) = measure_rich_code(&big, None, None, Some(300.0), Some(1080.0));
-        assert!((ww - 300.0).abs() < 1.0, "{ww}");
+        assert!((ww - big_w.min(300.0)).abs() < 1.0, "{ww} vs natural {big_w}");
         assert!(wh > big_h.min(1080.0) * 0.5, "{wh}");
 
         // Explicit dims always win.
