@@ -506,7 +506,7 @@ fn parse_pattern_signature(name: &str) -> (String, Vec<String>) {
                             current.push(c);
                         }
                         ',' if depth == 0 => {
-                            let arg = current.trim().to_string();
+                            let arg = strip_pattern_arg(&current);
                             if !arg.is_empty() {
                                 args.push(arg);
                             }
@@ -515,7 +515,7 @@ fn parse_pattern_signature(name: &str) -> (String, Vec<String>) {
                         _ => current.push(c),
                     }
                 }
-                let arg = current.trim().to_string();
+                let arg = strip_pattern_arg(&current);
                 if !arg.is_empty() {
                     args.push(arg);
                 }
@@ -524,6 +524,36 @@ fn parse_pattern_signature(name: &str) -> (String, Vec<String>) {
         }
     }
     (trimmed.to_lowercase(), Vec::new())
+}
+
+/// Trims whitespace and surrounding single/double quotes from a pattern
+/// argument so `pattern:dots('#000000', 1.5, 32)` and
+/// `pattern:grid("rgba(0,0,0,0.1)")` parse instead of falling back.
+fn strip_pattern_arg(arg: &str) -> String {
+    arg.trim()
+        .trim_matches(|c| c == '\'' || c == '"')
+        .trim()
+        .to_string()
+}
+
+/// Returns true when `name` is a procedural pattern spec (bare or
+/// `pattern:`-prefixed, with or without `(args)`). Used to avoid painting
+/// an opaque black fallback for unrenderable pattern strings.
+pub fn is_procedural_pattern(name: &str) -> bool {
+    let (base, _) = parse_pattern_signature(name);
+    matches!(
+        base.as_str(),
+        "pattern:grid"
+            | "grid"
+            | "pattern:checkerboard"
+            | "checkerboard"
+            | "pattern:dots"
+            | "dots"
+            | "pattern:blueprint"
+            | "blueprint"
+            | "pattern:stripes"
+            | "stripes"
+    )
 }
 
 /// Creates procedural in-memory patterns for high-tech HUDs, grids, blueprints, and textures.
@@ -880,6 +910,25 @@ mod tests {
             extract_image_url(None, Some("linear-gradient(90deg, #fff, #000)")),
             None
         );
+    }
+
+    #[test]
+    fn test_pattern_quoted_args_and_bare_guard() {
+        // Quoted color args strip quotes instead of falling back to defaults.
+        let (base, args) = parse_pattern_signature("pattern:dots('#000000', 1.5, 32)");
+        assert_eq!(base, "pattern:dots");
+        assert_eq!(args, vec!["#000000".to_string(), "1.5".to_string(), "32".to_string()]);
+        let (base2, args2) = parse_pattern_signature("pattern:grid(\"rgba(0,0,0,0.1)\")");
+        assert_eq!(base2, "pattern:grid");
+        assert_eq!(args2, vec!["rgba(0,0,0,0.1)".to_string()]);
+        assert!(create_procedural_texture("pattern:dots('#000000', 1.5, 32)").is_some());
+        assert!(create_procedural_texture("pattern:grid(\"rgba(0,0,0,0.1)\")").is_some());
+        // Bare names count as patterns so the scene guard never paints black.
+        assert!(is_procedural_pattern("dots"));
+        assert!(is_procedural_pattern("grid"));
+        assert!(is_procedural_pattern("pattern:dots(rgba(1,2,3,0.5), 2, 24)"));
+        assert!(!is_procedural_pattern("red"));
+        assert!(!is_procedural_pattern("linear-gradient(90deg, #fff, #000)"));
     }
 
     #[test]

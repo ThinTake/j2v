@@ -1766,12 +1766,51 @@ fn parse_segments(raw_content: &str) -> Vec<Seg> {
                         "mark" => {
                             let mut next_state = state_stack.last().unwrap().clone();
                             next_state.mark = true;
-                            let custom_bg = parse_tag_background_color(tag_trimmed)
-                                .or_else(|| parse_tag_color(tag_trimmed));
-                            next_state.mark_color = Some(custom_bg.unwrap_or_else(|| Color4f::new(0.996, 0.941, 0.541, 0.95)));
-                            let is_light_color = next_state.color.map_or(false, |c| (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) > 0.5);
-                            if next_state.color.is_none() || is_light_color {
-                                next_state.color = Some(Color4f::new(0.06, 0.09, 0.16, 1.0));
+                            let bg_explicit = parse_tag_background_color(tag_trimmed);
+                            let text_explicit = parse_tag_color(tag_trimmed);
+                            // `bg=` / `background=` / `style="background: ..."` sets the
+                            // highlight pill. A lone `color="..."` is kept as a legacy
+                            // background fallback (existing templates rely on it), but
+                            // when both are present `color=` sets the text color.
+                            let (mark_bg, legacy_bg_fallback) = match (bg_explicit, text_explicit) {
+                                (Some(bg), Some(_)) => (Some(bg), false),
+                                (Some(bg), None) => (Some(bg), false),
+                                (None, Some(c)) => (Some(c), true),
+                                (None, None) => (None, false),
+                            };
+                            next_state.mark_color = Some(mark_bg.unwrap_or_else(|| Color4f::new(0.996, 0.941, 0.541, 0.95)));
+                            if let (Some(text_col), false) = (text_explicit, legacy_bg_fallback) {
+                                // Explicit text color alongside an explicit background:
+                                // honor it verbatim (e.g. white text on a dark pill).
+                                // A lone `color=` was consumed as the legacy background
+                                // above, so it must not also drive the text here.
+                                if bg_explicit.is_some() {
+                                    next_state.color = Some(text_col);
+                                } else if next_state.color.is_none() {
+                                    next_state.color = Some(Color4f::new(0.06, 0.09, 0.16, 1.0));
+                                }
+                            } else {
+                                // Auto-contrast against the pill background: dark pill
+                                // needs light text, light pill needs dark text. Keep an
+                                // inherited color that already contrasts.
+                                let bg = next_state.mark_color.unwrap();
+                                let bg_lum = 0.299 * bg.r + 0.587 * bg.g + 0.114 * bg.b;
+                                let fg_lum = next_state.color.map(|c| 0.299 * c.r + 0.587 * c.g + 0.114 * c.b);
+                                let needs_fix = match (bg_lum > 0.5, fg_lum) {
+                                    // Light pill: force dark unless already dark.
+                                    (true, None) => true,
+                                    (true, Some(l)) => l > 0.5,
+                                    // Dark pill: force white unless already light.
+                                    (false, None) => true,
+                                    (false, Some(l)) => l <= 0.5,
+                                };
+                                if needs_fix {
+                                    if bg_lum > 0.5 {
+                                        next_state.color = Some(Color4f::new(0.06, 0.09, 0.16, 1.0));
+                                    } else {
+                                        next_state.color = Some(Color4f::new(1.0, 1.0, 1.0, 1.0));
+                                    }
+                                }
                             }
                             state_stack.push(next_state);
                         }
@@ -2882,6 +2921,33 @@ mod tests {
         let col = custom_hl.mark_color.unwrap();
         // #fed7aa in float rgb
         assert!((col.r - 0.996).abs() < 0.05);
+    }
+
+    #[test]
+    fn test_mark_explicit_text_color_and_dark_bg_contrast() {
+        // Explicit `bg=` + `color=`: text color honored verbatim (white on dark).
+        let segs = parse_segments("<mark bg=\"#0f172a\" color=\"#ffffff\">hi</mark>");
+        assert_eq!(segs.len(), 1);
+        assert!(segs[0].state.mark);
+        let white = Color4f::new(1.0, 1.0, 1.0, 1.0);
+        assert_eq!(segs[0].state.color, Some(white));
+
+        // Dark pill without explicit text: auto-contrast forces white text.
+        let dark = parse_segments("<mark bg=\"#0f172a\">hi</mark>");
+        assert_eq!(dark.len(), 1);
+        assert_eq!(dark[0].state.color, Some(white));
+
+        // Light pill without explicit text: auto-contrast forces dark text.
+        let light = parse_segments("<mark bg=\"#fef08a\">hi</mark>");
+        assert_eq!(light.len(), 1);
+        assert_eq!(
+            light[0].state.color,
+            Some(Color4f::new(0.06, 0.09, 0.16, 1.0))
+        );
+
+        // Legacy lone `color=` still drives the pill background (compat).
+        let legacy = parse_segments("<mark color=\"#fed7aa\">urgent</mark>");
+        assert!(legacy[0].state.mark);
     }
 
     #[test]

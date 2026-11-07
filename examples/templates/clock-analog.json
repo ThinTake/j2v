@@ -79,7 +79,8 @@
         "style": {
           "position": "absolute",
           "top": "28%",
-          "left": "calc(50% - 3px)",
+          "left": "50%",
+          "marginLeft": "-3px",
           "width": "6px",
           "height": "46px",
           "backgroundColor": "#0f172a",
@@ -94,7 +95,8 @@
         "style": {
           "position": "absolute",
           "top": "16%",
-          "left": "calc(50% - 2px)",
+          "left": "50%",
+          "marginLeft": "-2px",
           "width": "4px",
           "height": "72px",
           "backgroundColor": "{{ props.handColor }}",
