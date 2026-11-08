@@ -1,0 +1,159 @@
+{
+  "name": "laptop",
+  "description": "Modern laptop / MacBook mockup with display lid, webcam notch, aluminum hinge, lower keyboard chassis deck, and trackpad.",
+  "props": {
+    "theme": { "type": "string", "default": "dark" },
+    "chassisColor": { "type": "color", "default": "#1e293b" },
+    "screenBg": { "type": "color", "default": "#0f172a" },
+    "webcam": { "type": "bool", "default": true },
+    "notch": { "type": "bool", "default": true },
+    "width": { "type": "number", "default": 820 },
+    "height": { "type": "number", "default": 480 }
+  },
+  "root": {
+    "tag": "div",
+    "style": {
+      "width": "{{ props.width }}px",
+      "display": "flex",
+      "flexDirection": "column",
+      "alignItems": "center"
+    },
+    "children": [
+      {
+        "tag": "div",
+        "id": "display_lid",
+        "style": {
+          "width": "92%",
+          "height": "{{ props.height }}px",
+          "boxSizing": "border-box",
+          "border": "10px solid {{ props.chassisColor }}",
+          "borderRadius": "14px 14px 2px 2px",
+          "backgroundColor": "{{ props.screenBg }}",
+          "boxShadow": "0 25px 60px -10px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.1)",
+          "position": "relative",
+          "overflow": "hidden",
+          "display": "flex",
+          "flexDirection": "column"
+        },
+        "children": [
+          {
+            "tag": "div",
+            "id": "camera_notch",
+            "style": {
+              "position": "absolute",
+              "top": "0px",
+              "left": "50%",
+              "transform": "translateX(-50%)",
+              "width": "46px",
+              "height": "16px",
+              "borderRadius": "0 0 8px 8px",
+              "backgroundColor": "{{ props.chassisColor }}",
+              "display": "{{ if props.notch { \"flex\" } else { \"none\" } }}",
+              "alignItems": "center",
+              "justifyContent": "center",
+              "zIndex": 20
+            },
+            "children": [
+              {
+                "tag": "div",
+                "style": {
+                  "width": "6px",
+                  "height": "6px",
+                  "borderRadius": "3px",
+                  "backgroundColor": "#020617",
+                  "border": "1px solid #475569",
+                  "display": "{{ if props.webcam { \"block\" } else { \"none\" } }}"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "div",
+            "id": "screen_viewport",
+            "style": {
+              "flexGrow": 1,
+              "minHeight": "0px",
+              "width": "100%",
+              "boxSizing": "border-box",
+              "position": "relative",
+              "overflow": "hidden",
+              "display": "flex",
+              "flexDirection": "column"
+            },
+            "children": [
+              {
+                "tag": "slot",
+                "attrs": { "name": "screen" },
+                "children": [
+                  {
+                    "tag": "div",
+                    "style": {
+                      "flexGrow": 1,
+                      "width": "100%",
+                      "boxSizing": "border-box",
+                      "display": "flex",
+                      "flexDirection": "column",
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "padding": "40px",
+                      "backgroundColor": "{{ props.screenBg }}"
+                    },
+                    "children": [
+                      {
+                        "tag": "h2",
+                        "content": "Laptop Screen",
+                        "style": {
+                          "fontSize": "30px",
+                          "fontWeight": 700,
+                          "color": "#f8fafc",
+                          "margin": "0 0 14px 0",
+                          "textAlign": "center"
+                        }
+                      },
+                      {
+                        "tag": "p",
+                        "content": "High-DPI laptop display for code demos and app showcases.",
+                        "style": {
+                          "fontSize": "15px",
+                          "color": "#94a3b8",
+                          "textAlign": "center"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tag": "div",
+        "id": "chassis_base",
+        "style": {
+          "width": "100%",
+          "height": "22px",
+          "boxSizing": "border-box",
+          "borderRadius": "0 0 16px 16px",
+          "backgroundColor": "{{ props.chassisColor }}",
+          "boxShadow": "0 20px 40px -5px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.15)",
+          "display": "flex",
+          "justifyContent": "center",
+          "alignItems": "flex-start"
+        },
+        "children": [
+          {
+            "tag": "div",
+            "id": "thumb_groove",
+            "style": {
+              "width": "120px",
+              "height": "6px",
+              "borderRadius": "0 0 6px 6px",
+              "backgroundColor": "rgba(0, 0, 0, 0.35)"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

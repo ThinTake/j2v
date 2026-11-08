@@ -244,6 +244,40 @@ impl J2vMcpServer {
     ) -> CallToolResult {
         handle_get_project_schema(params)
     }
+
+    // --- Template Discovery & Inspection ---
+    #[tool(
+        name = "list_templates",
+        description = "List all available reusable node templates across project, user, and bundled search locations."
+    )]
+    pub async fn list_templates(
+        &self,
+        Parameters(params): Parameters<ListTemplatesParams>,
+    ) -> CallToolResult {
+        handle_list_templates(params)
+    }
+
+    #[tool(
+        name = "search_templates",
+        description = "Search reusable node templates by keyword matching tag name, description, props, or slots."
+    )]
+    pub async fn search_templates(
+        &self,
+        Parameters(params): Parameters<SearchTemplatesParams>,
+    ) -> CallToolResult {
+        handle_search_templates(params)
+    }
+
+    #[tool(
+        name = "get_template",
+        description = "Get full specification, props, defaults, and slots for a reusable template tag."
+    )]
+    pub async fn get_template(
+        &self,
+        Parameters(params): Parameters<GetTemplateParams>,
+    ) -> CallToolResult {
+        handle_get_template(params)
+    }
 }
 
 #[tool_handler(name = "j2v", version = "0.1.0", instructions = "Native J2V JSON-to-Video Engine MCP Server")]

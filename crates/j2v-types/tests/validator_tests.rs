@@ -61,9 +61,17 @@ fn test_misplaced_attribute_at_node_root() {
 
     let report = validate_project_value(&project);
     assert!(!report.success);
-    let misplaced = report.errors.iter().find(|e| e.path == "/scenes/0/nodes/0/src");
+    let misplaced = report
+        .errors
+        .iter()
+        .find(|e| e.path == "/scenes/0/nodes/0/src");
     assert!(misplaced.is_some());
-    assert!(misplaced.unwrap().suggestion.as_ref().unwrap().contains("attrs"));
+    assert!(misplaced
+        .unwrap()
+        .suggestion
+        .as_ref()
+        .unwrap()
+        .contains("attrs"));
 }
 
 #[test]
@@ -87,7 +95,10 @@ fn test_kebab_case_style_property() {
 
     let report = validate_project_value(&project);
     assert!(!report.success);
-    let font_size_err = report.errors.iter().find(|e| e.path == "/scenes/0/nodes/0/style/font-size");
+    let font_size_err = report
+        .errors
+        .iter()
+        .find(|e| e.path == "/scenes/0/nodes/0/style/font-size");
     assert!(font_size_err.is_some());
     assert_eq!(
         font_size_err.unwrap().suggestion.as_deref(),
@@ -115,9 +126,15 @@ fn test_unsupported_css_unit() {
 
     let report = validate_project_value(&project);
     assert!(!report.success);
-    let unit_err = report.errors.iter().find(|e| e.path == "/scenes/0/nodes/0/style/fontSize");
+    let unit_err = report
+        .errors
+        .iter()
+        .find(|e| e.path == "/scenes/0/nodes/0/style/fontSize");
     assert!(unit_err.is_some());
-    assert!(unit_err.unwrap().message.contains("Unsupported CSS unit 'ch'"));
+    assert!(unit_err
+        .unwrap()
+        .message
+        .contains("Unsupported CSS unit 'ch'"));
 }
 
 #[test]
@@ -175,9 +192,15 @@ fn test_unknown_referenced_node_id() {
 
     let report = validate_project_value(&project);
     assert!(!report.success);
-    let ref_err = report.errors.iter().find(|e| e.path == "/scenes/0/nodes/1/triggerBy");
+    let ref_err = report
+        .errors
+        .iter()
+        .find(|e| e.path == "/scenes/0/nodes/1/triggerBy");
     assert!(ref_err.is_some());
-    assert!(ref_err.unwrap().message.contains("Unknown node ID 'missing-id'"));
+    assert!(ref_err
+        .unwrap()
+        .message
+        .contains("Unknown node ID 'missing-id'"));
 }
 
 #[test]
@@ -196,7 +219,10 @@ fn test_duplicate_node_id() {
 
     let report = validate_project_value(&project);
     assert!(!report.success);
-    let dup_err = report.errors.iter().find(|e| e.message.contains("Duplicate node ID 'card'"));
+    let dup_err = report
+        .errors
+        .iter()
+        .find(|e| e.message.contains("Duplicate node ID 'card'"));
     assert!(dup_err.is_some());
     assert_eq!(dup_err.unwrap().severity, ValidationSeverity::Error);
 }
@@ -241,7 +267,8 @@ fn test_style_with_css_length_strings_and_ratios() {
     assert_eq!(report.errors.len(), 0);
 
     // Ensure it also deserializes into RawProject and Scene
-    let raw: j2v_types::RawProject = serde_json::from_value(project).expect("Failed to deserialize RawProject");
+    let raw: j2v_types::RawProject =
+        serde_json::from_value(project).expect("Failed to deserialize RawProject");
     assert_eq!(raw.scenes.len(), 1);
 }
 
@@ -256,14 +283,14 @@ fn test_qrcode_with_attrs_text_and_value() {
                         "tag": "qrcode",
                         "id": "qr1",
                         "attrs": {
-                            "text": "https://j2v.dev"
+                            "text": "https://thintake.in"
                         }
                     },
                     {
                         "tag": "qrcode",
                         "id": "qr2",
                         "attrs": {
-                            "value": "https://j2v.dev"
+                            "value": "https://thintake.in"
                         }
                     }
                 ]
@@ -391,7 +418,11 @@ fn test_known_css_properties_invariants() {
     // Assert that the remaining non-visual properties are excluded from KNOWN_CSS_PROPERTIES
     let phantoms = ["pointerEvents", "userSelect"];
     for p in phantoms {
-        assert!(!KNOWN_CSS_PROPERTIES.contains(&p), "Phantom property '{}' should not be in KNOWN_CSS_PROPERTIES", p);
+        assert!(
+            !KNOWN_CSS_PROPERTIES.contains(&p),
+            "Phantom property '{}' should not be in KNOWN_CSS_PROPERTIES",
+            p
+        );
     }
 
     // Assert that renderer properties are present
@@ -454,9 +485,21 @@ fn test_unsupported_css_property_warning() {
         ]
     });
     let report = validate_project_value(&project);
-    let warn = report.warnings.iter().find(|w| w.message.contains("'pointerEvents'"));
-    assert!(warn.is_some(), "Expected warning for unsupported property 'pointerEvents', got: {:?}", report.warnings);
-    assert!(warn.unwrap().suggestion.as_ref().unwrap().contains("Interactive property 'pointerEvents' is ignored"));
+    let warn = report
+        .warnings
+        .iter()
+        .find(|w| w.message.contains("'pointerEvents'"));
+    assert!(
+        warn.is_some(),
+        "Expected warning for unsupported property 'pointerEvents', got: {:?}",
+        report.warnings
+    );
+    assert!(warn
+        .unwrap()
+        .suggestion
+        .as_ref()
+        .unwrap()
+        .contains("Interactive property 'pointerEvents' is ignored"));
 }
 
 #[test]
@@ -482,10 +525,18 @@ fn test_table_sections_valid() {
     });
     let report = validate_project_value(&project);
     assert!(report.success, "Errors: {:?}", report.errors);
-    let table_warnings: Vec<_> = report.warnings.iter().filter(|w| w.message.contains("Direct children of")).collect();
-    assert_eq!(table_warnings.len(), 0, "Unexpected table child warnings: {:?}", table_warnings);
+    let table_warnings: Vec<_> = report
+        .warnings
+        .iter()
+        .filter(|w| w.message.contains("Direct children of"))
+        .collect();
+    assert_eq!(
+        table_warnings.len(),
+        0,
+        "Unexpected table child warnings: {:?}",
+        table_warnings
+    );
 }
-
 
 #[test]
 fn test_string_style_unknown_property_warns_like_object_form() {
@@ -504,7 +555,10 @@ fn test_string_style_unknown_property_warns_like_object_form() {
         report.warnings
     );
     assert!(
-        report.warnings.iter().any(|w| w.suggestion.as_deref().unwrap_or("").contains("color")),
+        report
+            .warnings
+            .iter()
+            .any(|w| w.suggestion.as_deref().unwrap_or("").contains("color")),
         "expected a 'did you mean color' suggestion, got: {:?}",
         report.warnings
     );
@@ -522,7 +576,10 @@ fn test_string_style_kebab_case_is_legal() {
     });
     let report = validate_project_value(&project);
     assert!(
-        !report.warnings.iter().any(|w| w.message.contains("camelCase")),
+        !report
+            .warnings
+            .iter()
+            .any(|w| w.message.contains("camelCase")),
         "kebab-case must not warn in string styles, got: {:?}",
         report.warnings
     );
@@ -620,27 +677,48 @@ fn test_node_id_in_errors_and_warnings() {
     assert!(!report.success);
 
     // Verify error has node_id and tag#id in message
-    let img_err = report.errors.iter().find(|e| e.path == "/scenes/0/nodes/0/attrs");
+    let img_err = report
+        .errors
+        .iter()
+        .find(|e| e.path == "/scenes/0/nodes/0/attrs");
     assert!(img_err.is_some());
     let err = img_err.unwrap();
     assert_eq!(err.node_id.as_deref(), Some("hero-avatar"));
     assert_eq!(err.node_tag.as_deref(), Some("img"));
-    assert!(err.message.contains("img#hero-avatar"), "Actual message: {}", err.message);
+    assert!(
+        err.message.contains("img#hero-avatar"),
+        "Actual message: {}",
+        err.message
+    );
 
     // Verify warnings have node_id and tag#id in message
-    let extra_prop_warn = report.warnings.iter().find(|w| w.path == "/scenes/0/nodes/1/extraProp");
+    let extra_prop_warn = report
+        .warnings
+        .iter()
+        .find(|w| w.path == "/scenes/0/nodes/1/extraProp");
     assert!(extra_prop_warn.is_some());
     let warn = extra_prop_warn.unwrap();
     assert_eq!(warn.node_id.as_deref(), Some("banner-box"));
     assert_eq!(warn.node_tag.as_deref(), Some("div"));
-    assert!(warn.message.contains("div#banner-box"), "Actual message: {}", warn.message);
+    assert!(
+        warn.message.contains("div#banner-box"),
+        "Actual message: {}",
+        warn.message
+    );
 
-    let style_warn = report.warnings.iter().find(|w| w.path == "/scenes/0/nodes/1/style/unknownProp");
+    let style_warn = report
+        .warnings
+        .iter()
+        .find(|w| w.path == "/scenes/0/nodes/1/style/unknownProp");
     assert!(style_warn.is_some());
     let sw = style_warn.unwrap();
     assert_eq!(sw.node_id.as_deref(), Some("banner-box"));
     assert_eq!(sw.node_tag.as_deref(), Some("div"));
-    assert!(sw.message.contains("div#banner-box"), "Actual message: {}", sw.message);
+    assert!(
+        sw.message.contains("div#banner-box"),
+        "Actual message: {}",
+        sw.message
+    );
 }
 
 #[test]
@@ -662,12 +740,19 @@ fn test_tagless_node_with_id_reports_node_id() {
     let report = validate_project_value(&project);
     assert!(!report.success);
 
-    let tag_err = report.errors.iter().find(|e| e.path == "/scenes/0/nodes/0/tag");
+    let tag_err = report
+        .errors
+        .iter()
+        .find(|e| e.path == "/scenes/0/nodes/0/tag");
     assert!(tag_err.is_some());
     let err = tag_err.unwrap();
     assert_eq!(err.node_id.as_deref(), Some("orphan-box"));
     assert_eq!(err.node_tag, None);
-    assert!(err.message.contains("#orphan-box"), "Actual message: {}", err.message);
+    assert!(
+        err.message.contains("#orphan-box"),
+        "Actual message: {}",
+        err.message
+    );
 }
 
 #[test]
@@ -693,19 +778,33 @@ fn test_style_error_reports_node_id_and_label() {
     let report = validate_project_value(&project);
     assert!(!report.success);
 
-    let kebab_err = report.errors.iter().find(|e| e.path == "/scenes/0/nodes/0/style/font-size");
+    let kebab_err = report
+        .errors
+        .iter()
+        .find(|e| e.path == "/scenes/0/nodes/0/style/font-size");
     assert!(kebab_err.is_some());
     let k_err = kebab_err.unwrap();
     assert_eq!(k_err.node_id.as_deref(), Some("headline"));
     assert_eq!(k_err.node_tag.as_deref(), Some("h1"));
-    assert!(k_err.message.contains("h1#headline"), "Actual message: {}", k_err.message);
+    assert!(
+        k_err.message.contains("h1#headline"),
+        "Actual message: {}",
+        k_err.message
+    );
 
-    let unit_err = report.errors.iter().find(|e| e.path == "/scenes/0/nodes/0/style/lineHeight");
+    let unit_err = report
+        .errors
+        .iter()
+        .find(|e| e.path == "/scenes/0/nodes/0/style/lineHeight");
     assert!(unit_err.is_some());
     let u_err = unit_err.unwrap();
     assert_eq!(u_err.node_id.as_deref(), Some("headline"));
     assert_eq!(u_err.node_tag.as_deref(), Some("h1"));
-    assert!(u_err.message.contains("h1#headline"), "Actual message: {}", u_err.message);
+    assert!(
+        u_err.message.contains("h1#headline"),
+        "Actual message: {}",
+        u_err.message
+    );
 }
 
 #[test]
@@ -715,7 +814,8 @@ fn test_node_type_alias_supported() {
         "id": "my-title",
         "content": "Hello"
     });
-    let node: j2v_types::Node = serde_json::from_value(json).expect("failed to deserialize node with type");
+    let node: j2v_types::Node =
+        serde_json::from_value(json).expect("failed to deserialize node with type");
     assert_eq!(node.tag, "h1");
     assert_eq!(node.id.as_deref(), Some("my-title"));
 }
@@ -756,8 +856,11 @@ fn test_provenance_points_at_referenced_scene_file() {
     );
     assert!(bundled.issues.is_empty());
 
-    let report =
-        j2v_types::validate_project_value_with_sources(&bundled.value, &bundled.scene_sources, Some("project.json"));
+    let report = j2v_types::validate_project_value_with_sources(
+        &bundled.value,
+        &bundled.scene_sources,
+        Some("project.json"),
+    );
     assert!(!report.success);
     let err = report
         .errors
@@ -820,7 +923,10 @@ fn test_failed_ref_does_not_hide_other_scene_errors() {
         report.errors.push(issue);
         report.success = false;
     }
-    assert!(report.errors.iter().any(|e| e.path == "/scenes/0" && e.file.as_deref() == Some("project.json")));
+    assert!(report
+        .errors
+        .iter()
+        .any(|e| e.path == "/scenes/0" && e.file.as_deref() == Some("project.json")));
     let inner = report
         .errors
         .iter()
@@ -844,4 +950,3 @@ fn test_legacy_validate_leaves_file_empty() {
     let json = serde_json::to_value(&report).unwrap();
     assert!(json["errors"][0].get("file").is_none());
 }
-

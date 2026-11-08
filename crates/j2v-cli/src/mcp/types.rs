@@ -330,4 +330,34 @@ pub struct SuggestMusicParams {
     pub output_dir: Option<String>,
 }
 
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ListTemplatesParams {
+    #[serde(alias = "project_path")]
+    #[schemars(description = "Optional project directory or project file to discover local project templates.")]
+    pub project_path: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchTemplatesParams {
+    #[schemars(description = "Query string matching template tag, name, description, props, or slots.")]
+    pub query: String,
+    #[serde(alias = "project_path")]
+    #[schemars(description = "Optional project directory or project file to discover local project templates.")]
+    pub project_path: Option<String>,
+    #[schemars(description = "Maximum results to return (default 20).")]
+    pub limit: Option<usize>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct GetTemplateParams {
+    #[schemars(description = "Template tag name (e.g. 'iphone', 'card').")]
+    pub tag: String,
+    #[serde(alias = "project_path")]
+    #[schemars(description = "Optional project directory or project file to discover local project templates.")]
+    pub project_path: Option<String>,
+}
+
 

@@ -1,0 +1,175 @@
+{
+  "name": "browser",
+  "description": "Clean browser / desktop window mockup with traffic lights, URL address bar, and content viewport slot.",
+  "props": {
+    "url": { "type": "string", "default": "https://thintake.in" },
+    "theme": { "type": "string", "default": "dark" },
+    "headerBg": { "type": "color", "default": "#1e293b" },
+    "screenBg": { "type": "color", "default": "#0f172a" },
+    "width": { "type": "number", "default": 800 },
+    "height": { "type": "number", "default": 500 }
+  },
+  "root": {
+    "tag": "div",
+    "style": {
+      "width": "{{ props.width }}px",
+      "height": "{{ props.height }}px",
+      "boxSizing": "border-box",
+      "borderRadius": "12px",
+      "backgroundColor": "{{ props.screenBg }}",
+      "border": "1px solid rgba(255, 255, 255, 0.1)",
+      "boxShadow": "0 25px 60px -10px rgba(0, 0, 0, 0.7)",
+      "display": "flex",
+      "flexDirection": "column",
+      "overflow": "hidden"
+    },
+    "children": [
+      {
+        "tag": "div",
+        "id": "browser_header",
+        "style": {
+          "height": "44px",
+          "boxSizing": "border-box",
+          "backgroundColor": "{{ props.headerBg }}",
+          "borderBottom": "1px solid rgba(255, 255, 255, 0.08)",
+          "display": "flex",
+          "alignItems": "center",
+          "padding": "0 16px",
+          "gap": "14px",
+          "zIndex": 10
+        },
+        "children": [
+          {
+            "tag": "div",
+            "id": "traffic_lights",
+            "style": {
+              "display": "flex",
+              "gap": "8px",
+              "alignItems": "center"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "style": {
+                  "width": "12px",
+                  "height": "12px",
+                  "borderRadius": "6px",
+                  "backgroundColor": "#ef4444"
+                }
+              },
+              {
+                "tag": "div",
+                "style": {
+                  "width": "12px",
+                  "height": "12px",
+                  "borderRadius": "6px",
+                  "backgroundColor": "#f59e0b"
+                }
+              },
+              {
+                "tag": "div",
+                "style": {
+                  "width": "12px",
+                  "height": "12px",
+                  "borderRadius": "6px",
+                  "backgroundColor": "#10b981"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "div",
+            "id": "address_bar",
+            "style": {
+              "flexGrow": 1,
+              "height": "28px",
+              "borderRadius": "6px",
+              "backgroundColor": "rgba(0, 0, 0, 0.3)",
+              "border": "1px solid rgba(255, 255, 255, 0.05)",
+              "display": "flex",
+              "alignItems": "center",
+              "padding": "0 12px",
+              "gap": "8px"
+            },
+            "children": [
+              {
+                "tag": "span",
+                "content": "https://",
+                "style": {
+                  "fontSize": "11px",
+                  "color": "#64748b"
+                }
+              },
+              {
+                "tag": "span",
+                "content": "{{ props.url }}",
+                "style": {
+                  "fontSize": "12px",
+                  "color": "#94a3b8"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tag": "div",
+        "id": "screen_viewport",
+        "style": {
+          "flexGrow": 1,
+          "minHeight": "0px",
+          "width": "100%",
+          "boxSizing": "border-box",
+          "position": "relative",
+          "overflow": "hidden",
+          "display": "flex",
+          "flexDirection": "column"
+        },
+        "children": [
+          {
+            "tag": "slot",
+            "attrs": { "name": "screen" },
+            "children": [
+              {
+                "tag": "div",
+                "style": {
+                  "flexGrow": 1,
+                  "width": "100%",
+                  "boxSizing": "border-box",
+                  "display": "flex",
+                  "flexDirection": "column",
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "padding": "40px",
+                  "backgroundColor": "{{ props.screenBg }}"
+                },
+                "children": [
+                  {
+                    "tag": "h2",
+                    "content": "Browser Viewport",
+                    "style": {
+                      "fontSize": "28px",
+                      "fontWeight": 700,
+                      "color": "#f8fafc",
+                      "margin": "0 0 12px 0",
+                      "textAlign": "center"
+                    }
+                  },
+                  {
+                    "tag": "p",
+                    "content": "Interactive web app or landing page viewport.",
+                    "style": {
+                      "fontSize": "15px",
+                      "color": "#94a3b8",
+                      "textAlign": "center"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

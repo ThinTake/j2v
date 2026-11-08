@@ -65,9 +65,7 @@ impl QrMatrix {
     pub fn is_finder_zone(&self, x: usize, y: usize) -> bool {
         let n = self.size as i64;
         let (x, y) = (x as i64, y as i64);
-        let in_corner = |r0: i64, c0: i64| {
-            x >= c0 && x < c0 + 7 && y >= r0 && y < r0 + 7
-        };
+        let in_corner = |r0: i64, c0: i64| x >= c0 && x < c0 + 7 && y >= r0 && y < r0 + 7;
         in_corner(0, 0) || in_corner(0, n - 7) || in_corner(n - 7, 0)
     }
 
@@ -90,11 +88,7 @@ impl QrMatrixCache {
     }
 
     /// Encode `text`, reusing a previously encoded symbol when possible.
-    pub fn get_or_encode(
-        &self,
-        text: &str,
-        ec: &str,
-    ) -> Result<Arc<QrMatrix>, String> {
+    pub fn get_or_encode(&self, text: &str, ec: &str) -> Result<Arc<QrMatrix>, String> {
         let key = format!("{}\u{1}{ec}", text);
         if let Ok(map) = self.cache.lock() {
             if let Some(m) = map.get(&key) {
@@ -293,11 +287,7 @@ pub fn render_qr_node(
                 // 1:1:3:1:1 finder ratio; a stroked rect would bleed into the
                 // separator zone and break detection.
                 let mut path = PathBuilder::new();
-                path.add_rect(
-                    Rect::from_xywh(mx, my, 7.0 * unit, 7.0 * unit),
-                    None,
-                    None,
-                );
+                path.add_rect(Rect::from_xywh(mx, my, 7.0 * unit, 7.0 * unit), None, None);
                 path.add_rect(
                     Rect::from_xywh(mx + unit, my + unit, 5.0 * unit, 5.0 * unit),
                     None,
@@ -307,16 +297,14 @@ pub fn render_qr_node(
                 canvas.draw_path(&path.detach(), &corner_paint);
             }
             ty => {
-                let (rx, r2) = if ty == "rounded" { (1.4f32, 0.8f32) } else { (2.2, 1.4) };
+                let (rx, r2) = if ty == "rounded" {
+                    (1.4f32, 0.8f32)
+                } else {
+                    (2.2, 1.4)
+                };
                 let mut path = PathBuilder::new();
                 append_rounded_ring(&mut path, mx, my, 7.0 * unit, rx * unit);
-                append_rounded_ring(
-                    &mut path,
-                    mx + unit,
-                    my + unit,
-                    5.0 * unit,
-                    r2 * unit,
-                );
+                append_rounded_ring(&mut path, mx + unit, my + unit, 5.0 * unit, r2 * unit);
                 path.set_fill_type(PathFillType::EvenOdd);
                 canvas.draw_path(&path.detach(), &corner_paint);
             }
@@ -331,11 +319,7 @@ pub fn render_qr_node(
                 p.set_style(PaintStyle::Fill);
                 p.set_color4f(corners_color, None);
                 p.set_anti_alias(true);
-                canvas.draw_circle(
-                    Point::new(ix + 1.5 * unit, iy + 1.5 * unit),
-                    1.3 * unit,
-                    &p,
-                );
+                canvas.draw_circle(Point::new(ix + 1.5 * unit, iy + 1.5 * unit), 1.3 * unit, &p);
             }
             ty => {
                 let r = if ty == "rounded" { 0.7 } else { 0.0 } * unit;
@@ -450,11 +434,7 @@ fn append_dot(path: &mut PathBuilder, dots_type: &str, x: f32, y: f32, unit: f32
             let s = 0.84 * unit;
             let r = 0.14 * unit;
             path.add_rrect(
-                skia_safe::RRect::new_rect_xy(
-                    square(x + 0.08 * unit, y + 0.08 * unit, s),
-                    r,
-                    r,
-                ),
+                skia_safe::RRect::new_rect_xy(square(x + 0.08 * unit, y + 0.08 * unit, s), r, r),
                 None,
                 None,
             );
@@ -538,7 +518,7 @@ mod tests {
     #[test]
     fn test_matrix_is_square_and_has_dark_modules() {
         let cache = QrMatrixCache::new();
-        let m = cache.get_or_encode("https://j2v.dev", "M").unwrap();
+        let m = cache.get_or_encode("https://thintake.in", "M").unwrap();
         assert_eq!(m.size % 4, 1, "QR size must be 4v+17");
         assert!(m.size >= 21);
         let dark = (0..m.size)
@@ -551,11 +531,13 @@ mod tests {
     #[test]
     fn test_cache_is_reused_and_deterministic() {
         let cache = QrMatrixCache::new();
-        let a = cache.get_or_encode("https://j2v.dev", "M").unwrap();
-        let b = cache.get_or_encode("https://j2v.dev", "M").unwrap();
+        let a = cache.get_or_encode("https://thintake.in", "M").unwrap();
+        let b = cache.get_or_encode("https://thintake.in", "M").unwrap();
         assert!(Arc::ptr_eq(&a, &b), "second call must hit the cache");
         // Same input, different cache instance -> identical symbol.
-        let fresh = QrMatrixCache::new().get_or_encode("https://j2v.dev", "M").unwrap();
+        let fresh = QrMatrixCache::new()
+            .get_or_encode("https://thintake.in", "M")
+            .unwrap();
         assert_eq!(a.modules, fresh.modules, "encoding must be deterministic");
     }
 
@@ -574,7 +556,7 @@ mod tests {
     #[test]
     fn test_boost_is_disabled_so_level_is_exact() {
         let cache = QrMatrixCache::new();
-        let text = "https://j2v.dev";
+        let text = "https://thintake.in";
         let via_cache = cache.get_or_encode(text, "M").unwrap();
         let direct = Encoder::new(ErrorCorrection::Medium)
             .boost_error_correction(false)
@@ -586,7 +568,7 @@ mod tests {
     #[test]
     fn test_finder_zone_covers_three_corners() {
         let cache = QrMatrixCache::new();
-        let m = cache.get_or_encode("https://j2v.dev", "M").unwrap();
+        let m = cache.get_or_encode("https://thintake.in", "M").unwrap();
         assert!(m.is_finder_zone(0, 0));
         assert!(m.is_finder_zone(6, 6));
         assert!(m.is_finder_zone(m.size - 1, 0));
@@ -617,7 +599,7 @@ mod tests {
         let cache = QrMatrixCache::new();
         let images = ImageCache::new();
         let a = attrs(&[
-            ("text", serde_json::json!("https://j2v.dev")),
+            ("text", serde_json::json!("https://thintake.in")),
             ("dotsType", serde_json::json!("classy-rounded")),
             ("cornersSquareType", serde_json::json!("rounded")),
             ("dotsColor", serde_json::json!("#1e293b")),
@@ -638,20 +620,31 @@ mod tests {
         let cache = QrMatrixCache::new();
         let images = ImageCache::new();
         let dot_types = [
-            "square", "rounded", "dots", "extra-rounded", "classy", "classy-rounded",
+            "square",
+            "rounded",
+            "dots",
+            "extra-rounded",
+            "classy",
+            "classy-rounded",
         ];
         let corner_types = ["square", "rounded", "dots", "extra-rounded"];
 
         for d in dot_types {
             for c in corner_types {
                 let a = attrs(&[
-                    ("text", serde_json::json!("https://j2v.dev")),
+                    ("text", serde_json::json!("https://thintake.in")),
                     ("dotsType", serde_json::json!(d)),
                     ("cornersSquareType", serde_json::json!(c)),
                     ("cornersDotType", serde_json::json!("extra-rounded")),
                     ("backgroundColor", serde_json::json!("#ffffff")),
                 ]);
-                let px = render_pixels(256, Rect::from_xywh(8.0, 8.0, 240.0, 240.0), &a, &cache, &images);
+                let px = render_pixels(
+                    256,
+                    Rect::from_xywh(8.0, 8.0, 240.0, 240.0),
+                    &a,
+                    &cache,
+                    &images,
+                );
                 assert!(
                     px.iter().any(|&v| v > 0),
                     "dotsType={d} cornersSquareType={c} drew nothing"
@@ -666,10 +659,16 @@ mod tests {
         let images = ImageCache::new();
         for m in [0, 2, 4, 8, 16] {
             let a = attrs(&[
-                ("text", serde_json::json!("https://j2v.dev")),
+                ("text", serde_json::json!("https://thintake.in")),
                 ("margin", serde_json::json!(m)),
             ]);
-            let px = render_pixels(256, Rect::from_xywh(8.0, 8.0, 240.0, 240.0), &a, &cache, &images);
+            let px = render_pixels(
+                256,
+                Rect::from_xywh(8.0, 8.0, 240.0, 240.0),
+                &a,
+                &cache,
+                &images,
+            );
             assert!(px.iter().any(|&v| v > 0), "margin={m} drew nothing");
         }
     }
@@ -679,7 +678,13 @@ mod tests {
         let cache = QrMatrixCache::new();
         let images = ImageCache::new();
         let a = attrs(&[("text", serde_json::json!(""))]);
-        let px = render_pixels(200, Rect::from_xywh(0.0, 0.0, 200.0, 200.0), &a, &cache, &images);
+        let px = render_pixels(
+            200,
+            Rect::from_xywh(0.0, 0.0, 200.0, 200.0),
+            &a,
+            &cache,
+            &images,
+        );
         assert!(px.iter().all(|&v| v == 0));
     }
 
@@ -688,7 +693,13 @@ mod tests {
         let cache = QrMatrixCache::new();
         let images = ImageCache::new();
         let a = attrs(&[("dotsType", serde_json::json!("dots"))]);
-        let px = render_pixels(200, Rect::from_xywh(0.0, 0.0, 200.0, 200.0), &a, &cache, &images);
+        let px = render_pixels(
+            200,
+            Rect::from_xywh(0.0, 0.0, 200.0, 200.0),
+            &a,
+            &cache,
+            &images,
+        );
         assert!(px.iter().all(|&v| v == 0));
     }
 
@@ -727,12 +738,18 @@ mod tests {
         let cache = QrMatrixCache::new();
         let images = ImageCache::new();
         let a = attrs(&[
-            ("text", serde_json::json!("https://j2v.dev")),
+            ("text", serde_json::json!("https://thintake.in")),
             ("logo", serde_json::json!(tiny_png_data_uri())),
             ("logoSize", serde_json::json!(0.25)),
             ("backgroundColor", serde_json::json!("#ffffff")),
         ]);
-        let px = render_pixels(400, Rect::from_xywh(0.0, 0.0, 400.0, 400.0), &a, &cache, &images);
+        let px = render_pixels(
+            400,
+            Rect::from_xywh(0.0, 0.0, 400.0, 400.0),
+            &a,
+            &cache,
+            &images,
+        );
 
         // Without the logo the centre is white backdrop; with it, the source red
         // must appear. Check the central region only.
@@ -749,11 +766,11 @@ mod tests {
     #[test]
     fn test_logo_bumps_error_correction_to_high() {
         let cache = QrMatrixCache::new();
-        let m_plain = cache.get_or_encode("https://j2v.dev", "M").unwrap();
-        let m_bumped = cache.get_or_encode("https://j2v.dev", "H").unwrap();
+        let m_plain = cache.get_or_encode("https://thintake.in", "M").unwrap();
+        let m_bumped = cache.get_or_encode("https://thintake.in", "H").unwrap();
         // A logo forces H, which needs a different (larger) symbol than M for a
         // payload long enough to force the version up.
-        let long = "https://j2v.dev/".repeat(12);
+        let long = "https://thintake.in/".repeat(12);
         let l_m = cache.get_or_encode(&long, "M").unwrap();
         let l_h = cache.get_or_encode(&long, "H").unwrap();
         assert!(l_h.size >= l_m.size, "H should not be smaller than M");

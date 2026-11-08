@@ -1,0 +1,122 @@
+{
+  "name": "tablet",
+  "description": "Modern tablet / iPad mockup with slim uniform bezels, front camera, home indicator bar, and screen slot.",
+  "props": {
+    "theme": { "type": "string", "default": "dark" },
+    "frameColor": { "type": "color", "default": "#1e293b" },
+    "screenBg": { "type": "color", "default": "#0f172a" },
+    "camera": { "type": "bool", "default": true },
+    "homeIndicator": { "type": "bool", "default": true },
+    "width": { "type": "number", "default": 720 },
+    "height": { "type": "number", "default": 520 }
+  },
+  "root": {
+    "tag": "div",
+    "style": {
+      "width": "{{ props.width }}px",
+      "height": "{{ props.height }}px",
+      "boxSizing": "border-box",
+      "border": "14px solid {{ props.frameColor }}",
+      "borderRadius": "32px",
+      "backgroundColor": "{{ props.screenBg }}",
+      "boxShadow": "0 30px 60px -15px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.1)",
+      "position": "relative",
+      "overflow": "hidden",
+      "display": "flex",
+      "flexDirection": "column"
+    },
+    "children": [
+      {
+        "tag": "div",
+        "id": "tablet_camera",
+        "style": {
+          "position": "absolute",
+          "top": "-10px",
+          "left": "50%",
+          "transform": "translateX(-50%)",
+          "width": "8px",
+          "height": "8px",
+          "borderRadius": "4px",
+          "backgroundColor": "#020617",
+          "border": "1px solid #475569",
+          "display": "{{ if props.camera { \"block\" } else { \"none\" } }}",
+          "zIndex": 20
+        }
+      },
+      {
+        "tag": "div",
+        "id": "screen_viewport",
+        "style": {
+          "flexGrow": 1,
+          "minHeight": "0px",
+          "width": "100%",
+          "boxSizing": "border-box",
+          "position": "relative",
+          "overflow": "hidden",
+          "display": "flex",
+          "flexDirection": "column"
+        },
+        "children": [
+          {
+            "tag": "slot",
+            "attrs": { "name": "screen" },
+            "children": [
+              {
+                "tag": "div",
+                "style": {
+                  "flexGrow": 1,
+                  "width": "100%",
+                  "boxSizing": "border-box",
+                  "display": "flex",
+                  "flexDirection": "column",
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "padding": "36px",
+                  "backgroundColor": "{{ props.screenBg }}"
+                },
+                "children": [
+                  {
+                    "tag": "h2",
+                    "content": "Tablet Screen",
+                    "style": {
+                      "fontSize": "28px",
+                      "fontWeight": 700,
+                      "color": "#f8fafc",
+                      "margin": "0 0 12px 0",
+                      "textAlign": "center"
+                    }
+                  },
+                  {
+                    "tag": "p",
+                    "content": "Generous touch canvas for charts, dashboards, and media.",
+                    "style": {
+                      "fontSize": "15px",
+                      "color": "#94a3b8",
+                      "textAlign": "center"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tag": "div",
+        "id": "home_indicator",
+        "style": {
+          "position": "absolute",
+          "bottom": "8px",
+          "left": "50%",
+          "transform": "translateX(-50%)",
+          "width": "160px",
+          "height": "5px",
+          "borderRadius": "3px",
+          "backgroundColor": "{{ if props.theme == \"light\" { \"rgba(0, 0, 0, 0.4)\" } else { \"rgba(255, 255, 255, 0.45)\" } }}",
+          "display": "{{ if props.homeIndicator { \"block\" } else { \"none\" } }}",
+          "zIndex": 20
+        }
+      }
+    ]
+  }
+}

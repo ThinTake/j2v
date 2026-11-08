@@ -118,6 +118,9 @@ COPY --from=builder /out/libj2v_3d.so /app/extensions/
 COPY assets/fonts /app/assets/fonts
 RUN fc-cache -f /app/assets/fonts
 
+# Copy bundled templates (device mockups: iphone, android, desktop, etc.)
+COPY templates/ /app/templates/
+
 # Configure default server environment
 ENV J2V_HOST="0.0.0.0" \
     J2V_PORT="8080" \

@@ -121,7 +121,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "backgroundColor": "#ffffff"
                       },
                       "style": {
@@ -241,7 +241,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "mailto:hello@j2v.dev",
+                        "text": "mailto:hello@thintake.in",
                         "backgroundColor": "#ffffff"
                       },
                       "style": {
@@ -537,7 +537,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "dotsType": "square",
                         "dotsColor": "#0f172a",
                         "cornersColor": "#2563eb",
@@ -586,7 +586,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "dotsType": "rounded",
                         "dotsColor": "#0f172a",
                         "cornersColor": "#7c3aed",
@@ -635,7 +635,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "dotsType": "dots",
                         "dotsColor": "#0f172a",
                         "cornersColor": "#059669",
@@ -684,7 +684,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "dotsType": "extra-rounded",
                         "dotsColor": "#0f172a",
                         "cornersColor": "#ea580c",
@@ -733,7 +733,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "dotsType": "classy",
                         "dotsColor": "#0f172a",
                         "cornersColor": "#db2777",
@@ -782,7 +782,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "dotsType": "classy-rounded",
                         "dotsColor": "#0f172a",
                         "cornersColor": "#0891b2",
@@ -923,7 +923,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "cornersSquareType": "square",
                         "cornersDotType": "square",
                         "dotsColor": "#0f172a",
@@ -964,7 +964,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "cornersSquareType": "square",
                         "cornersDotType": "extra-rounded",
                         "dotsColor": "#0f172a",
@@ -1005,7 +1005,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "cornersSquareType": "rounded",
                         "cornersDotType": "square",
                         "dotsColor": "#0f172a",
@@ -1046,7 +1046,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "cornersSquareType": "rounded",
                         "cornersDotType": "extra-rounded",
                         "dotsColor": "#0f172a",
@@ -1087,7 +1087,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "cornersSquareType": "dots",
                         "cornersDotType": "square",
                         "dotsColor": "#0f172a",
@@ -1128,7 +1128,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "cornersSquareType": "dots",
                         "cornersDotType": "extra-rounded",
                         "dotsColor": "#0f172a",
@@ -1169,7 +1169,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "cornersSquareType": "extra-rounded",
                         "cornersDotType": "square",
                         "dotsColor": "#0f172a",
@@ -1210,7 +1210,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "cornersSquareType": "extra-rounded",
                         "cornersDotType": "extra-rounded",
                         "dotsColor": "#0f172a",
@@ -1251,7 +1251,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "cornersSquareType": "rounded",
                         "cornersDotType": "dots",
                         "dotsColor": "#334155",
@@ -1393,7 +1393,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "margin": 0,
                         "backgroundColor": "#ffffff"
                       },
@@ -1440,7 +1440,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "margin": 1,
                         "backgroundColor": "#ffffff"
                       },
@@ -1487,7 +1487,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "margin": 2,
                         "backgroundColor": "#ffffff"
                       },
@@ -1534,7 +1534,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "margin": 4,
                         "backgroundColor": "#ffffff"
                       },
@@ -1581,7 +1581,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "margin": 8,
                         "backgroundColor": "#ffffff"
                       },
@@ -1628,7 +1628,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "margin": 16,
                         "backgroundColor": "#ffffff"
                       },
@@ -1675,7 +1675,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "backgroundColor": "transparent",
                         "dotsType": "classy-rounded",
                         "cornersColor": "#22d3ee"
@@ -1723,7 +1723,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "dotsType": "rounded",
                         "cornersColor": "#a78bfa"
                       },
@@ -1770,7 +1770,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "backgroundColor": "#fef3c7",
                         "dotsColor": "#78350f",
                         "cornersColor": "#b45309"
@@ -1910,7 +1910,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "backgroundColor": "#ffffff"
                       },
                       "style": {
@@ -1956,7 +1956,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "logo": "assets/logo.png",
                         "backgroundColor": "#ffffff"
                       },
@@ -2003,7 +2003,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAAEsCAIAAAD2HxkiAAAACXBIWXMAAAABAAAAAQBPJcTWAAADWUlEQVR4nO3TMQ0AIADAMEjwhHmEcSJjB62CPZv73AF0Vh0AvzMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCDETQsyEEDMhxEwIMRNCzIQQMyHETAgxE0LMhBAzIcRMCLEHyakGmQvEjhsAAAAASUVORK5CYII=",
                         "backgroundColor": "#ffffff"
                       },
@@ -2050,7 +2050,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "logo": "assets/logo.png",
                         "logoSize": 0.05,
                         "backgroundColor": "#ffffff"
@@ -2098,7 +2098,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "logo": "assets/logo.png",
                         "logoSize": 0.2,
                         "backgroundColor": "#ffffff"
@@ -2146,7 +2146,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "logo": "assets/logo.png",
                         "logoSize": 0.28,
                         "backgroundColor": "#ffffff"
@@ -2194,7 +2194,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "logo": "assets/logo.png",
                         "logoSize": 0.2,
                         "logoMargin": 0,
@@ -2243,7 +2243,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "logo": "assets/logo.png",
                         "logoSize": 0.2,
                         "logoMargin": 0.06,
@@ -2292,7 +2292,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "logo": "assets/logo.png",
                         "logoSize": 0.3,
                         "backgroundColor": "#ffffff"
@@ -2340,7 +2340,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev",
+                        "text": "https://thintake.in",
                         "logo": "assets/logo.png",
                         "logoSize": 0.2,
                         "logoMargin": 0.12,
@@ -2481,7 +2481,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/",
+                        "text": "https://thintake.in/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/",
                         "errorCorrection": "L",
                         "backgroundColor": "#ffffff"
                       },
@@ -2528,7 +2528,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/",
+                        "text": "https://thintake.in/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/",
                         "errorCorrection": "M",
                         "backgroundColor": "#ffffff"
                       },
@@ -2575,7 +2575,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/",
+                        "text": "https://thintake.in/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/",
                         "errorCorrection": "Q",
                         "backgroundColor": "#ffffff"
                       },
@@ -2622,7 +2622,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/",
+                        "text": "https://thintake.in/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/",
                         "errorCorrection": "H",
                         "backgroundColor": "#ffffff"
                       },
@@ -2669,7 +2669,7 @@
                     {
                       "tag": "qrcode",
                       "attrs": {
-                        "text": "https://j2v.dev/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/",
+                        "text": "https://thintake.in/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/spec/",
                         "errorCorrection": "M",
                         "logo": "assets/logo.png",
                         "logoSize": 0.18,

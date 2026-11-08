@@ -124,15 +124,21 @@ impl StyleContext {
         }
     }
 
-    /// `lineHeight` is passed to Skia as a multiplier, so relative units are
-    /// converted to the equivalent multiplier rather than to pixels.
+    /// `lineHeight` is passed to Skia as a multiplier, so relative units and
+    /// pixel values (> 3.0) are converted to the equivalent multiplier.
     fn resolve_line_height(
         &self,
         length: LengthPercentage,
         own_font_size: f32,
     ) -> LengthPercentage {
         let multiplier = match length {
-            LengthPercentage::Points(value) => return LengthPercentage::Points(value),
+            LengthPercentage::Points(value) => {
+                if value > 3.0 && own_font_size > 0.0 {
+                    value / own_font_size
+                } else {
+                    value
+                }
+            }
             LengthPercentage::Percent(pct) => pct,
             LengthPercentage::Relative(rel) => match rel.unit {
                 RelativeUnit::Em => rel.value,
@@ -1068,6 +1074,23 @@ mod tests {
             nodes[0].children[0].style.as_ref().unwrap().font_size,
             Some(LengthPercentage::Points(16.0))
         );
+    }
+
+    #[test]
+    fn resolves_pixel_line_height_to_multiplier() {
+        let mut nodes = vec![node(Style {
+            font_size: Some(LengthPercentage::Points(18.0)),
+            line_height: Some(LengthPercentage::Points(28.0)),
+            ..Default::default()
+        })];
+        compute_node_styles(&mut nodes, &ctx());
+        let lh = nodes[0].style.as_ref().unwrap().line_height.unwrap();
+        match lh {
+            LengthPercentage::Points(mult) => {
+                assert!((mult - (28.0 / 18.0)).abs() < 1e-4, "expected 28/18 multiplier, got {mult}");
+            }
+            other => panic!("expected Points multiplier, got {:?}", other),
+        }
     }
 
     #[test]

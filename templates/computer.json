@@ -1,0 +1,254 @@
+{
+  "name": "computer",
+  "description": "Workstation computer setup mockup with a widescreen monitor, aluminum stand, and matching desktop tower chassis with glowing LED.",
+  "props": {
+    "theme": { "type": "string", "default": "dark" },
+    "frameColor": { "type": "color", "default": "#1e293b" },
+    "standColor": { "type": "color", "default": "#64748b" },
+    "chassisColor": { "type": "color", "default": "#0f172a" },
+    "ledColor": { "type": "color", "default": "#38bdf8" },
+    "screenBg": { "type": "color", "default": "#020617" },
+    "webcam": { "type": "bool", "default": true },
+    "width": { "type": "number", "default": 960 },
+    "height": { "type": "number", "default": 540 }
+  },
+  "root": {
+    "tag": "div",
+    "style": {
+      "width": "{{ props.width }}px",
+      "display": "flex",
+      "flexDirection": "row",
+      "alignItems": "flex-end",
+      "justifyContent": "center",
+      "gap": "28px"
+    },
+    "children": [
+      {
+        "tag": "div",
+        "id": "monitor_assembly",
+        "style": {
+          "flexGrow": 1,
+          "display": "flex",
+          "flexDirection": "column",
+          "alignItems": "center"
+        },
+        "children": [
+          {
+            "tag": "div",
+            "id": "display_panel",
+            "style": {
+              "width": "100%",
+              "height": "{{ props.height }}px",
+              "boxSizing": "border-box",
+              "border": "12px solid {{ props.frameColor }}",
+              "borderRadius": "16px",
+              "backgroundColor": "{{ props.screenBg }}",
+              "boxShadow": "0 30px 70px -15px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.1)",
+              "position": "relative",
+              "overflow": "hidden",
+              "display": "flex",
+              "flexDirection": "column"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "id": "webcam",
+                "style": {
+                  "position": "absolute",
+                  "top": "-9px",
+                  "left": "50%",
+                  "transform": "translateX(-50%)",
+                  "width": "8px",
+                  "height": "8px",
+                  "borderRadius": "4px",
+                  "backgroundColor": "#020617",
+                  "border": "1px solid #334155",
+                  "display": "{{ if props.webcam { \"block\" } else { \"none\" } }}",
+                  "zIndex": 20
+                }
+              },
+              {
+                "tag": "div",
+                "id": "screen_viewport",
+                "style": {
+                  "flexGrow": 1,
+                  "minHeight": "0px",
+                  "width": "100%",
+                  "boxSizing": "border-box",
+                  "position": "relative",
+                  "overflow": "hidden",
+                  "display": "flex",
+                  "flexDirection": "column"
+                },
+                "children": [
+                  {
+                    "tag": "slot",
+                    "attrs": { "name": "screen" },
+                    "children": [
+                      {
+                        "tag": "div",
+                        "style": {
+                          "flexGrow": 1,
+                          "width": "100%",
+                          "boxSizing": "border-box",
+                          "display": "flex",
+                          "flexDirection": "column",
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "padding": "40px",
+                          "backgroundColor": "{{ props.screenBg }}"
+                        },
+                        "children": [
+                          {
+                            "tag": "h2",
+                            "content": "Computer Workstation",
+                            "style": {
+                              "fontSize": "30px",
+                              "fontWeight": 700,
+                              "color": "#f8fafc",
+                              "margin": "0 0 16px 0",
+                              "textAlign": "center"
+                            }
+                          },
+                          {
+                            "tag": "p",
+                            "content": "Professional desktop computer environment.",
+                            "style": {
+                              "fontSize": "15px",
+                              "color": "#94a3b8",
+                              "textAlign": "center"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "tag": "div",
+            "id": "stand_neck",
+            "style": {
+              "width": "110px",
+              "height": "50px",
+              "backgroundColor": "{{ props.standColor }}",
+              "boxShadow": "inset 0 3px 5px rgba(0, 0, 0, 0.25)"
+            }
+          },
+          {
+            "tag": "div",
+            "id": "stand_base",
+            "style": {
+              "width": "220px",
+              "height": "12px",
+              "borderRadius": "4px 4px 0 0",
+              "backgroundColor": "{{ props.standColor }}",
+              "boxShadow": "0 12px 24px -5px rgba(0, 0, 0, 0.5)"
+            }
+          }
+        ]
+      },
+      {
+        "tag": "div",
+        "id": "desktop_tower",
+        "style": {
+          "width": "150px",
+          "height": "460px",
+          "boxSizing": "border-box",
+          "borderRadius": "12px",
+          "backgroundColor": "{{ props.chassisColor }}",
+          "border": "3px solid #334155",
+          "boxShadow": "0 25px 50px -10px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.05)",
+          "display": "flex",
+          "flexDirection": "column",
+          "alignItems": "center",
+          "padding": "24px 16px",
+          "gap": "18px"
+        },
+        "children": [
+          {
+            "tag": "div",
+            "id": "power_button",
+            "style": {
+              "width": "20px",
+              "height": "20px",
+              "borderRadius": "10px",
+              "backgroundColor": "#1e293b",
+              "border": "2px solid {{ props.ledColor }}",
+              "boxShadow": "0 0 12px {{ props.ledColor }}",
+              "display": "flex",
+              "alignItems": "center",
+              "justifyContent": "center"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "style": {
+                  "width": "6px",
+                  "height": "6px",
+                  "borderRadius": "3px",
+                  "backgroundColor": "{{ props.ledColor }}"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "div",
+            "id": "front_ports",
+            "style": {
+              "display": "flex",
+              "gap": "10px",
+              "alignItems": "center"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "style": {
+                  "width": "14px",
+                  "height": "6px",
+                  "borderRadius": "2px",
+                  "backgroundColor": "#020617",
+                  "border": "1px solid #475569"
+                }
+              },
+              {
+                "tag": "div",
+                "style": {
+                  "width": "14px",
+                  "height": "6px",
+                  "borderRadius": "2px",
+                  "backgroundColor": "#020617",
+                  "border": "1px solid #475569"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "div",
+            "id": "grille_mesh",
+            "style": {
+              "flexGrow": 1,
+              "width": "100%",
+              "borderRadius": "8px",
+              "backgroundColor": "#020617",
+              "border": "1px solid #1e293b",
+              "display": "flex",
+              "flexDirection": "column",
+              "justifyContent": "space-evenly",
+              "padding": "12px 10px"
+            },
+            "children": [
+              { "tag": "div", "style": { "height": "2px", "backgroundColor": "#1e293b" } },
+              { "tag": "div", "style": { "height": "2px", "backgroundColor": "#1e293b" } },
+              { "tag": "div", "style": { "height": "2px", "backgroundColor": "#1e293b" } },
+              { "tag": "div", "style": { "height": "2px", "backgroundColor": "#1e293b" } },
+              { "tag": "div", "style": { "height": "2px", "backgroundColor": "#1e293b" } }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

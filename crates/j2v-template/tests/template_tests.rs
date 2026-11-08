@@ -1298,3 +1298,110 @@ fn raw_and_unprocessed_nodes_preserve_template_and_frame_expressions_verbatim() 
     );
     assert_eq!(stats.templates_expanded, 0);
 }
+
+#[test]
+fn test_builtin_device_mockups_expand_and_slot() {
+    let raw = json!({
+        "version": "1.0",
+        "meta": { "title": "Mockup Test", "width": 1920, "height": 1080, "fps": 30 },
+        "scenes": [{
+            "id": "s1",
+            "duration": "3s",
+            "nodes": [
+                {
+                    "tag": "iphone",
+                    "id": "phone_demo",
+                    "attrs": { "time": "9:41", "theme": "dark" },
+                    "children": [
+                        { "tag": "div", "id": "app_view", "slot": "screen", "content": "Hello iPhone" }
+                    ]
+                },
+                {
+                    "tag": "android",
+                    "id": "android_demo",
+                    "attrs": { "time": "10:08" },
+                    "children": [
+                        { "tag": "div", "id": "android_view", "content": "Hello Android" }
+                    ]
+                },
+                {
+                    "tag": "desktop",
+                    "id": "desktop_demo",
+                    "children": [
+                        { "tag": "div", "id": "desktop_view", "content": "Hello Desktop" }
+                    ]
+                },
+                {
+                    "tag": "computer",
+                    "id": "pc_demo",
+                    "children": [
+                        { "tag": "div", "id": "pc_view", "content": "Hello PC" }
+                    ]
+                },
+                {
+                    "tag": "laptop",
+                    "id": "laptop_demo",
+                    "children": [
+                        { "tag": "div", "id": "laptop_view", "content": "Hello Laptop" }
+                    ]
+                },
+                {
+                    "tag": "tablet",
+                    "id": "tablet_demo",
+                    "children": [
+                        { "tag": "div", "id": "tablet_view", "content": "Hello Tablet" }
+                    ]
+                },
+                {
+                    "tag": "browser",
+                    "id": "browser_demo",
+                    "attrs": { "url": "https://example.com" },
+                    "children": [
+                        { "tag": "div", "id": "web_view", "content": "Hello Web" }
+                    ]
+                }
+            ]
+        }]
+    });
+
+    let (expanded, stats) = j2v_template::expand_project_value_full(raw, Path::new(".")).unwrap();
+    assert_eq!(stats.templates_expanded, 7);
+    let scene_nodes = expanded["scenes"][0]["nodes"].as_array().unwrap();
+    assert_eq!(scene_nodes.len(), 7);
+
+    // Verify root IDs match instance IDs
+    assert_eq!(scene_nodes[0]["id"], "phone_demo");
+    assert_eq!(scene_nodes[1]["id"], "android_demo");
+    assert_eq!(scene_nodes[2]["id"], "desktop_demo");
+    assert_eq!(scene_nodes[3]["id"], "pc_demo");
+    assert_eq!(scene_nodes[4]["id"], "laptop_demo");
+    assert_eq!(scene_nodes[5]["id"], "tablet_demo");
+    assert_eq!(scene_nodes[6]["id"], "browser_demo");
+}
+
+#[test]
+fn test_template_discovery_and_search() {
+    let e = engine();
+    let all = TemplateRegistry::discover_all(None, &e);
+    assert!(all.len() >= 7, "Must discover at least 7 mockup templates");
+
+    let tags: Vec<String> = all.iter().map(|t| t.tag.clone()).collect();
+    assert!(tags.contains(&"iphone".to_string()));
+    assert!(tags.contains(&"android".to_string()));
+    assert!(tags.contains(&"desktop".to_string()));
+    assert!(tags.contains(&"computer".to_string()));
+    assert!(tags.contains(&"laptop".to_string()));
+    assert!(tags.contains(&"tablet".to_string()));
+    assert!(tags.contains(&"browser".to_string()));
+
+    // Search query
+    let search_phone = TemplateRegistry::search("phone", None, &e);
+    assert!(!search_phone.is_empty());
+    assert!(search_phone.iter().any(|t| t.tag == "iphone"));
+
+    // Find info
+    let iphone_info = TemplateRegistry::find_info("iphone", None, &e).expect("iphone template info");
+    assert_eq!(iphone_info.tag, "iphone");
+    assert!(iphone_info.slots.contains(&"screen".to_string()));
+    assert!(iphone_info.props.iter().any(|p| p.name == "time"));
+}

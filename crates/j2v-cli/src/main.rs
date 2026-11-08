@@ -380,6 +380,12 @@ pub enum Commands {
         action: StylesAction,
     },
 
+    /// Discover, list, search, and inspect reusable node templates across all search paths
+    Templates {
+        #[command(subcommand)]
+        action: TemplatesAction,
+    },
+
     /// Manage J2V configuration (endpoints, API keys, default services)
     Config {
         #[command(subcommand)]
@@ -521,6 +527,61 @@ pub enum SkillAction {
         /// Which skill stub to print (default: j2v-video-author)
         #[arg(long)]
         skill: Option<String>,
+
+        /// Output results in JSON format
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand, Debug, Clone)]
+pub enum TemplatesAction {
+    /// List all available templates across all supported paths and built-ins
+    List {
+        /// Optional project directory to include local project templates
+        #[arg(short, long)]
+        project: Option<PathBuf>,
+
+        /// Output results in JSON format
+        #[arg(long)]
+        json: bool,
+    },
+    /// Search templates by keyword matching tag, name, description, props, and slots
+    Search {
+        /// Search query keywords
+        #[arg(num_args = 1..)]
+        query: Vec<String>,
+
+        /// Optional project directory to include local project templates
+        #[arg(short, long)]
+        project: Option<PathBuf>,
+
+        /// Maximum results to return
+        #[arg(long, default_value_t = 20)]
+        top_k: usize,
+
+        /// Output results in JSON format
+        #[arg(long)]
+        json: bool,
+    },
+    /// Show full definition, props, slots, and usage details of a template
+    Show {
+        /// Template tag name (e.g. iphone, android, desktop, computer, laptop, tablet, browser)
+        tag: String,
+
+        /// Optional project directory to search in
+        #[arg(short, long)]
+        project: Option<PathBuf>,
+
+        /// Output results in JSON format
+        #[arg(long)]
+        json: bool,
+    },
+    /// Show all supported search directories for templates on this machine
+    Paths {
+        /// Optional project directory
+        #[arg(short, long)]
+        project: Option<PathBuf>,
 
         /// Output results in JSON format
         #[arg(long)]
@@ -1605,6 +1666,23 @@ fn main() {
                 json,
             } => commands::docs::skill_install(dir, skill, force, json),
             SkillAction::Show { skill, json } => commands::docs::skill_show(skill, json),
+        },
+        Commands::Templates { action } => match action {
+            TemplatesAction::List { project, json } => {
+                commands::templates::templates_list(project, json)
+            }
+            TemplatesAction::Search {
+                query,
+                project,
+                top_k,
+                json,
+            } => commands::templates::templates_search(query.join(" "), project, top_k, json),
+            TemplatesAction::Show { tag, project, json } => {
+                commands::templates::templates_show(tag, project, json)
+            }
+            TemplatesAction::Paths { project, json } => {
+                commands::templates::templates_paths(project, json)
+            }
         },
         Commands::Schema { section } => {
             let spec = j2v_types::get_project_spec(section.as_deref());

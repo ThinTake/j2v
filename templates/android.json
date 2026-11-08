@@ -1,0 +1,188 @@
+{
+  "name": "android",
+  "description": "Modern Android flagship smartphone mockup with slim symmetrical bezels, centered punch-hole camera, and screen slot.",
+  "props": {
+    "theme": { "type": "string", "default": "dark" },
+    "frameColor": { "type": "color", "default": "#1e2022" },
+    "screenBg": { "type": "color", "default": "#0b0f19" },
+    "time": { "type": "string", "default": "10:08" },
+    "statusBar": { "type": "bool", "default": true },
+    "cameraPunch": { "type": "bool", "default": true },
+    "navBar": { "type": "bool", "default": true },
+    "width": { "type": "number", "default": 375 },
+    "height": { "type": "number", "default": 812 }
+  },
+  "root": {
+    "tag": "div",
+    "style": {
+      "width": "{{ props.width }}px",
+      "height": "{{ props.height }}px",
+      "boxSizing": "border-box",
+      "border": "10px solid {{ props.frameColor }}",
+      "borderRadius": "44px",
+      "backgroundColor": "{{ props.screenBg }}",
+      "boxShadow": "0 25px 60px -15px rgba(0, 0, 0, 0.7), inset 0 0 0 2px rgba(255, 255, 255, 0.08)",
+      "position": "relative",
+      "overflow": "hidden",
+      "display": "flex",
+      "flexDirection": "column"
+    },
+    "children": [
+      {
+        "tag": "div",
+        "id": "status_bar",
+        "style": {
+          "position": "absolute",
+          "top": "0px",
+          "left": "0px",
+          "right": "0px",
+          "height": "40px",
+          "display": "{{ if props.statusBar { \"flex\" } else { \"none\" } }}",
+          "justifyContent": "space-between",
+          "alignItems": "center",
+          "padding": "0 20px",
+          "zIndex": 20
+        },
+        "children": [
+          {
+            "tag": "span",
+            "content": "{{ props.time }}",
+            "style": {
+              "fontSize": "13px",
+              "fontWeight": 500,
+              "color": "{{ if props.theme == \"light\" { \"#0f172a\" } else { \"#f1f5f9\" } }}"
+            }
+          },
+          {
+            "tag": "div",
+            "id": "punch_hole",
+            "style": {
+              "width": "14px",
+              "height": "14px",
+              "borderRadius": "7px",
+              "backgroundColor": "#020617",
+              "border": "2px solid #0f172a",
+              "display": "{{ if props.cameraPunch { \"flex\" } else { \"none\" } }}",
+              "alignItems": "center",
+              "justifyContent": "center"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "style": {
+                  "width": "4px",
+                  "height": "4px",
+                  "borderRadius": "2px",
+                  "backgroundColor": "#1e3a8a"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "div",
+            "style": {
+              "display": "flex",
+              "alignItems": "center",
+              "gap": "6px"
+            },
+            "children": [
+              {
+                "tag": "span",
+                "content": "LTE",
+                "style": {
+                  "fontSize": "11px",
+                  "fontWeight": 700,
+                  "color": "{{ if props.theme == \"light\" { \"#0f172a\" } else { \"#f1f5f9\" } }}"
+                }
+              },
+              {
+                "tag": "span",
+                "content": "98%",
+                "style": {
+                  "fontSize": "12px",
+                  "fontWeight": 500,
+                  "color": "{{ if props.theme == \"light\" { \"#0f172a\" } else { \"#f1f5f9\" } }}"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tag": "div",
+        "id": "screen_viewport",
+        "style": {
+          "flexGrow": 1,
+          "minHeight": "0px",
+          "width": "100%",
+          "boxSizing": "border-box",
+          "position": "relative",
+          "overflow": "hidden",
+          "display": "flex",
+          "flexDirection": "column"
+        },
+        "children": [
+          {
+            "tag": "slot",
+            "attrs": { "name": "screen" },
+            "children": [
+              {
+                "tag": "div",
+                "style": {
+                  "flexGrow": 1,
+                  "width": "100%",
+                  "boxSizing": "border-box",
+                  "display": "flex",
+                  "flexDirection": "column",
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "padding": "32px",
+                  "backgroundColor": "{{ props.screenBg }}"
+                },
+                "children": [
+                  {
+                    "tag": "h2",
+                    "content": "Android Screen",
+                    "style": {
+                      "fontSize": "24px",
+                      "fontWeight": 700,
+                      "color": "#f8fafc",
+                      "margin": "0 0 12px 0",
+                      "textAlign": "center"
+                    }
+                  },
+                  {
+                    "tag": "p",
+                    "content": "Android UI container ready for your custom app views.",
+                    "style": {
+                      "fontSize": "14px",
+                      "color": "#94a3b8",
+                      "textAlign": "center",
+                      "lineHeight": "20px"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tag": "div",
+        "id": "nav_bar",
+        "style": {
+          "position": "absolute",
+          "bottom": "6px",
+          "left": "50%",
+          "transform": "translateX(-50%)",
+          "width": "90px",
+          "height": "4px",
+          "borderRadius": "2px",
+          "backgroundColor": "{{ if props.theme == \"light\" { \"rgba(0, 0, 0, 0.4)\" } else { \"rgba(255, 255, 255, 0.45)\" } }}",
+          "display": "{{ if props.navBar { \"block\" } else { \"none\" } }}",
+          "zIndex": 20
+        }
+      }
+    ]
+  }
+}

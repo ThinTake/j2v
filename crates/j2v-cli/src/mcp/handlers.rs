@@ -1437,4 +1437,79 @@ pub fn handle_get_project_schema(params: GetProjectSchemaParams) -> CallToolResu
     tool_success(&spec)
 }
 
+pub fn handle_list_templates(params: ListTemplatesParams) -> CallToolResult {
+    let base_dir = params.project_path.as_deref().map(|p| {
+        let path = Path::new(p);
+        if path.is_file() {
+            path.parent().unwrap_or(path)
+        } else {
+            path
+        }
+    });
+
+    let engine = j2v_template::create_engine();
+    let templates = j2v_template::TemplateRegistry::discover_all(base_dir, &engine);
+    let search_dirs = j2v_template::standard_template_search_dirs(base_dir);
+
+    tool_success(&serde_json::json!({
+        "count": templates.len(),
+        "searchPaths": search_dirs.iter().map(|(p, k)| serde_json::json!({
+            "path": p.display().to_string(),
+            "source": k.to_string(),
+            "exists": p.is_dir()
+        })).collect::<Vec<_>>(),
+        "templates": templates
+    }))
+}
+
+pub fn handle_search_templates(params: SearchTemplatesParams) -> CallToolResult {
+    let base_dir = params.project_path.as_deref().map(|p| {
+        let path = Path::new(p);
+        if path.is_file() {
+            path.parent().unwrap_or(path)
+        } else {
+            path
+        }
+    });
+
+    let limit = params.limit.unwrap_or(20);
+    let engine = j2v_template::create_engine();
+    let mut hits = j2v_template::TemplateRegistry::search(&params.query, base_dir, &engine);
+    if hits.len() > limit {
+        hits.truncate(limit);
+    }
+
+    tool_success(&serde_json::json!({
+        "query": params.query,
+        "count": hits.len(),
+        "hits": hits
+    }))
+}
+
+pub fn handle_get_template(params: GetTemplateParams) -> CallToolResult {
+    let base_dir = params.project_path.as_deref().map(|p| {
+        let path = Path::new(p);
+        if path.is_file() {
+            path.parent().unwrap_or(path)
+        } else {
+            path
+        }
+    });
+
+    let engine = j2v_template::create_engine();
+    match j2v_template::TemplateRegistry::find_info(&params.tag, base_dir, &engine) {
+        Some(info) => tool_success(&serde_json::json!(info)),
+        None => {
+            let all = j2v_template::TemplateRegistry::discover_all(base_dir, &engine);
+            let tag_names: Vec<&str> = all.iter().map(|t| t.tag.as_str()).collect();
+            let suggestion = j2v_template::error::best_match(&params.tag, &tag_names, 3);
+            tool_error(&format!(
+                "Template '{}' not found.{}",
+                params.tag,
+                suggestion.map(|s| format!(" Did you mean '{}'?", s)).unwrap_or_default()
+            ))
+        }
+    }
+}
+
 

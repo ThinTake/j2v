@@ -390,7 +390,7 @@ fn side_widths(borders: &BorderSides) -> [f32; 4] {
 
 /// Clamps per-side widths so opposite sides never overlap: CSS scales the inner
 /// border edge down rather than letting it collapse.
-fn clamp_widths(rect: Rect, widths: [f32; 4]) -> [f32; 4] {
+pub fn clamp_widths(rect: Rect, widths: [f32; 4]) -> [f32; 4] {
     let mut w = widths.map(|x| x.max(0.0));
     let vertical = w[0] + w[2];
     if vertical > rect.height() && vertical > 0.0 {
@@ -411,7 +411,7 @@ fn clamp_widths(rect: Rect, widths: [f32; 4]) -> [f32; 4] {
 /// each corner radius shrinking by the inset applied on its own axis. The inner
 /// curve turns elliptical whenever the two sides meeting at a corner differ in
 /// width — exactly what a browser paints.
-fn inset_rrect(rect: Rect, radii: [f32; 4], insets: [f32; 4]) -> Option<RRect> {
+pub fn inset_rrect(rect: Rect, radii: [f32; 4], insets: [f32; 4]) -> Option<RRect> {
     let inner = Rect::from_ltrb(
         rect.left + insets[3],
         rect.top + insets[0],

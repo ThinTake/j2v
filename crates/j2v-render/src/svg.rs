@@ -1,9 +1,11 @@
 use j2v_types::data_uri;
 use j2v_types::style::ObjectFit;
 use skia_safe::{
-    canvas::SaveLayerRec, gradient::{self, Colors, Gradient, Interpolation}, BlendMode, Canvas,
-    Color4f, Data, Image, Matrix, Paint, PaintCap, PaintJoin, PaintStyle, Path as SkiaPath,
-    PathBuilder as SkiaPathBuilder, PathEffect, PathFillType, Point, Rect, TileMode,
+    canvas::SaveLayerRec,
+    gradient::{self, Colors, Gradient, Interpolation},
+    BlendMode, Canvas, Color4f, Data, Image, Matrix, Paint, PaintCap, PaintJoin, PaintStyle,
+    Path as SkiaPath, PathBuilder as SkiaPathBuilder, PathEffect, PathFillType, Point, Rect,
+    TileMode,
 };
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::hash::{Hash, Hasher};
@@ -158,7 +160,8 @@ impl SvgCache {
         // hash keys under the LRU cap instead of colliding on node id.
         if data_uri::is_data_uri(src) || inline.starts_with('<') {
             let bytes = if data_uri::is_data_uri(src) {
-                data_uri::decode(src).map_err(|e| format!("Failed to decode SVG data URI: {}", e))?
+                data_uri::decode(src)
+                    .map_err(|e| format!("Failed to decode SVG data URI: {}", e))?
             } else {
                 inline.as_bytes().to_vec()
             };
@@ -197,7 +200,7 @@ impl SvgCache {
                 }
             }
             let client = reqwest::blocking::Client::builder()
-                .user_agent("J2V-Engine/1.0 (https://j2v.dev)")
+                .user_agent("J2V-Engine/1.0 (https://thintake.in)")
                 .timeout(std::time::Duration::from_secs(15))
                 .build()
                 .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
@@ -445,7 +448,11 @@ fn anim_id_set(v: &serde_json::Value) -> Option<HashSet<String>> {
                     set.insert(n.to_string());
                 }
             }
-            if set.is_empty() { None } else { Some(set) }
+            if set.is_empty() {
+                None
+            } else {
+                Some(set)
+            }
         }
         serde_json::Value::String(s) => {
             let set: HashSet<String> = s
@@ -454,7 +461,11 @@ fn anim_id_set(v: &serde_json::Value) -> Option<HashSet<String>> {
                 .filter(|p| !p.is_empty())
                 .map(|p| p.to_string())
                 .collect();
-            if set.is_empty() { None } else { Some(set) }
+            if set.is_empty() {
+                None
+            } else {
+                Some(set)
+            }
         }
         _ => None,
     }
@@ -467,7 +478,11 @@ fn anim_id_list(v: &serde_json::Value) -> Vec<String> {
             .filter_map(|item| {
                 if let Some(s) = item.as_str() {
                     let s = s.trim().trim_start_matches('#').trim();
-                    if s.is_empty() { None } else { Some(s.to_string()) }
+                    if s.is_empty() {
+                        None
+                    } else {
+                        Some(s.to_string())
+                    }
                 } else {
                     None
                 }
@@ -485,9 +500,20 @@ fn anim_id_list(v: &serde_json::Value) -> Vec<String> {
 /// Builds an [`SvgAnim`] from baked node attrs. Returns `None` for static
 /// SVGs (zero render-path overhead).
 pub fn parse_svg_anim(attrs: &HashMap<String, serde_json::Value>) -> Option<SvgAnim> {
-    let has_anim_key = ["step", "progress", "draw", "drawProgress", "drawIds", "drawId", "visibleIds", "highlightIds", "highlight", "reveal"]
-        .iter()
-        .any(|k| attrs.contains_key(*k));
+    let has_anim_key = [
+        "step",
+        "progress",
+        "draw",
+        "drawProgress",
+        "drawIds",
+        "drawId",
+        "visibleIds",
+        "highlightIds",
+        "highlight",
+        "reveal",
+    ]
+    .iter()
+    .any(|k| attrs.contains_key(*k));
     if !has_anim_key {
         return None;
     }
@@ -504,7 +530,11 @@ pub fn parse_svg_anim(attrs: &HashMap<String, serde_json::Value>) -> Option<SvgA
     if let Some(v) = attrs.get("reveal").and_then(|v| v.as_str()) {
         anim.reveal_fade = v.trim().eq_ignore_ascii_case("fade");
     }
-    if let Some(v) = attrs.get("draw").and_then(anim_number).or_else(|| attrs.get("drawProgress").and_then(anim_number)) {
+    if let Some(v) = attrs
+        .get("draw")
+        .and_then(anim_number)
+        .or_else(|| attrs.get("drawProgress").and_then(anim_number))
+    {
         anim.draw = Some(v.clamp(0.0, 1.0) as f32);
     }
     if let Some(v) = attrs.get("drawIds").or_else(|| attrs.get("drawId")) {
@@ -513,7 +543,11 @@ pub fn parse_svg_anim(attrs: &HashMap<String, serde_json::Value>) -> Option<SvgA
     if let Some(set) = attrs.get("visibleIds").and_then(anim_id_set) {
         anim.visible_ids = Some(set);
     }
-    if let Some(set) = attrs.get("highlightIds").and_then(anim_id_set).or_else(|| attrs.get("highlight").and_then(anim_id_set)) {
+    if let Some(set) = attrs
+        .get("highlightIds")
+        .and_then(anim_id_set)
+        .or_else(|| attrs.get("highlight").and_then(anim_id_set))
+    {
         anim.highlight_ids = Some(set);
     }
     if let Some(v) = attrs.get("dimOpacity").and_then(anim_number) {
@@ -531,8 +565,17 @@ pub fn parse_svg_anim(attrs: &HashMap<String, serde_json::Value>) -> Option<SvgA
 pub fn is_paint_only_svg_anim_attr(key: &str) -> bool {
     matches!(
         key,
-        "step" | "progress" | "reveal" | "draw" | "drawProgress" | "drawIds" | "drawId"
-            | "visibleIds" | "highlightIds" | "highlight" | "dimOpacity"
+        "step"
+            | "progress"
+            | "reveal"
+            | "draw"
+            | "drawProgress"
+            | "drawIds"
+            | "drawId"
+            | "visibleIds"
+            | "highlightIds"
+            | "highlight"
+            | "dimOpacity"
     )
 }
 
@@ -703,9 +746,7 @@ fn render_root_anim(canvas: &Canvas, root: &usvg::Group, anim: Option<&SvgAnim>)
 fn highlight_dim_for(child: &usvg::Node, anim: &SvgAnim) -> f32 {
     match anim.highlight_ids.as_ref() {
         Some(ids) => {
-            if child.id().is_empty()
-                || ids.contains(child.id())
-                || node_subtree_has_id(child, ids)
+            if child.id().is_empty() || ids.contains(child.id()) || node_subtree_has_id(child, ids)
             {
                 1.0
             } else {
@@ -737,7 +778,9 @@ fn render_node_anim(
             let child_draw_scope = draw_scope || anim.draw_ids.iter().any(|id| id == group.id());
             render_group(canvas, group, Some(anim), child_draw_scope, opacity_mul)
         }
-        usvg::Node::Path(ref path) => render_path(canvas, path, Some(anim), draw_scope, opacity_mul),
+        usvg::Node::Path(ref path) => {
+            render_path(canvas, path, Some(anim), draw_scope, opacity_mul)
+        }
         usvg::Node::Image(ref img) => render_image_node(canvas, img),
         usvg::Node::Text(ref text) => render_text_node(canvas, text),
     }
@@ -755,11 +798,7 @@ fn render_group(
     // 1. Group Transform
     let ts = group.transform();
     if ts != usvg::Transform::identity() {
-        let matrix = Matrix::new_all(
-            ts.sx, ts.kx, ts.tx,
-            ts.ky, ts.sy, ts.ty,
-            0.0, 0.0, 1.0,
-        );
+        let matrix = Matrix::new_all(ts.sx, ts.kx, ts.tx, ts.ky, ts.sy, ts.ty, 0.0, 0.0, 1.0);
         canvas.concat(&matrix);
     }
 
@@ -786,8 +825,7 @@ fn render_group(
     for child in group.children() {
         match anim {
             Some(a) => {
-                let child_draw_scope =
-                    draw_scope || a.draw_ids.iter().any(|id| id == group.id());
+                let child_draw_scope = draw_scope || a.draw_ids.iter().any(|id| id == group.id());
                 // Nested highlight: dim only subtrees without any highlighted id.
                 let child_mul = match a.highlight_ids.as_ref() {
                     Some(ids) => {
@@ -857,7 +895,11 @@ fn render_path(
                 }
                 _ => true,
             };
-            if applies { Some(d.clamp(0.0, 1.0)) } else { None }
+            if applies {
+                Some(d.clamp(0.0, 1.0))
+            } else {
+                None
+            }
         }
         None => None,
     };
@@ -920,8 +962,7 @@ fn render_path(
 
             if let Some(d) = draw_amount {
                 if d < 0.999 {
-                    let mut measure =
-                        skia_safe::PathMeasure::new(skia_path, false, None);
+                    let mut measure = skia_safe::PathMeasure::new(skia_path, false, None);
                     let len = measure.length().max(1.0);
                     let visible = (len * d).max(0.0);
                     let gap = (len - visible).max(1.0) + 10.0;
@@ -969,10 +1010,7 @@ fn apply_paint(paint: &mut Paint, usvg_paint: &usvg::Paint, opacity: f32) {
             paint.set_color4f(col, None);
         }
         usvg::Paint::LinearGradient(ref lg) => {
-            let pts = (
-                Point::new(lg.x1(), lg.y1()),
-                Point::new(lg.x2(), lg.y2()),
-            );
+            let pts = (Point::new(lg.x1(), lg.y1()), Point::new(lg.x2(), lg.y2()));
 
             let colors: Vec<Color4f> = lg
                 .stops()
@@ -995,12 +1033,7 @@ fn apply_paint(paint: &mut Paint, usvg_paint: &usvg::Paint, opacity: f32) {
                 usvg::SpreadMethod::Repeat => TileMode::Repeat,
             };
 
-            let colors_spec = Colors::new(
-                &colors,
-                Some(positions.as_slice()),
-                tile_mode,
-                None,
-            );
+            let colors_spec = Colors::new(&colors, Some(positions.as_slice()), tile_mode, None);
             let grad = Gradient::new(colors_spec, Interpolation::default());
             let shader = gradient::shaders::linear_gradient(pts, &grad, None);
             paint.set_shader(shader);
@@ -1030,12 +1063,7 @@ fn apply_paint(paint: &mut Paint, usvg_paint: &usvg::Paint, opacity: f32) {
                 usvg::SpreadMethod::Repeat => TileMode::Repeat,
             };
 
-            let colors_spec = Colors::new(
-                &colors,
-                Some(positions.as_slice()),
-                tile_mode,
-                None,
-            );
+            let colors_spec = Colors::new(&colors, Some(positions.as_slice()), tile_mode, None);
             let grad = Gradient::new(colors_spec, Interpolation::default());
             let shader = gradient::shaders::radial_gradient((center, radius), &grad, None);
             paint.set_shader(shader);
@@ -1050,11 +1078,7 @@ fn apply_paint(paint: &mut Paint, usvg_paint: &usvg::Paint, opacity: f32) {
 fn apply_clip_path(canvas: &Canvas, clip: &usvg::ClipPath) {
     let ts = clip.transform();
     if ts != usvg::Transform::identity() {
-        let matrix = Matrix::new_all(
-            ts.sx, ts.kx, ts.tx,
-            ts.ky, ts.sy, ts.ty,
-            0.0, 0.0, 1.0,
-        );
+        let matrix = Matrix::new_all(ts.sx, ts.kx, ts.tx, ts.ky, ts.sy, ts.ty, 0.0, 0.0, 1.0);
         canvas.concat(&matrix);
     }
 
@@ -1272,7 +1296,11 @@ mod tests {
         let info = skia_safe::ImageInfo::new_n32_premul((200, 80), None);
         assert!(surface.read_pixels(&info, &mut pixels, 200 * 4, (0, 0)));
         let non_empty = pixels.chunks_exact(4).filter(|px| px[3] > 0).count();
-        assert!(non_empty > 40, "SVG <text> must render visible glyph pixels, got {}", non_empty);
+        assert!(
+            non_empty > 40,
+            "SVG <text> must render visible glyph pixels, got {}",
+            non_empty
+        );
     }
 
     fn two_step_svg() -> String {
@@ -1289,8 +1317,7 @@ mod tests {
 
     fn render_stepped(svg: &str, attrs_json: serde_json::Value) -> usize {
         let tree = parse_svg_str(svg).expect("parse stepped svg");
-        let attrs: HashMap<String, serde_json::Value> =
-            serde_json::from_value(attrs_json).unwrap();
+        let attrs: HashMap<String, serde_json::Value> = serde_json::from_value(attrs_json).unwrap();
         let anim = parse_svg_anim(&attrs);
         let mut surface = surfaces::raster_n32_premul((200, 100)).expect("surface");
         surface.canvas().clear(skia_safe::Color::TRANSPARENT);
@@ -1312,8 +1339,18 @@ mod tests {
         let one = render_stepped(&svg, serde_json::json!({"step": 1}));
         let all = render_stepped(&svg, serde_json::json!({"step": 5}));
         assert!(none < 200, "step 0 must hide diagram groups, got {}", none);
-        assert!(one > none, "step 1 must show more than step 0 ({} vs {})", one, none);
-        assert!(all > one, "full steps must show both groups ({} vs {})", all, one);
+        assert!(
+            one > none,
+            "step 1 must show more than step 0 ({} vs {})",
+            one,
+            none
+        );
+        assert!(
+            all > one,
+            "full steps must show both groups ({} vs {})",
+            all,
+            one
+        );
     }
 
     #[test]
@@ -1321,12 +1358,23 @@ mod tests {
         let svg = two_step_svg();
         let start = render_stepped(&svg, serde_json::json!({"progress": 0.0}));
         let end = render_stepped(&svg, serde_json::json!({"progress": 1.0}));
-        assert!(end > start, "progress 1 must exceed progress 0 ({} vs {})", end, start);
+        assert!(
+            end > start,
+            "progress 1 must exceed progress 0 ({} vs {})",
+            end,
+            start
+        );
 
         let only_base = render_stepped(&svg, serde_json::json!({"visibleIds": "base"}));
         let only_step = render_stepped(&svg, serde_json::json!({"visibleIds": "step-1"}));
         let both = render_stepped(&svg, serde_json::json!({"visibleIds": "base, step-1"}));
-        assert!(both > only_base && both > only_step, "allowlist of both must exceed either alone ({}, {}, {})", only_base, only_step, both);
+        assert!(
+            both > only_base && both > only_step,
+            "allowlist of both must exceed either alone ({}, {}, {})",
+            only_base,
+            only_step,
+            both
+        );
     }
 
     #[test]
@@ -1336,7 +1384,13 @@ mod tests {
         let partial = render_stepped(svg, serde_json::json!({"draw": 0.5}));
         let full = render_stepped(svg, serde_json::json!({"draw": 1.0}));
         assert!(hidden < 200, "draw 0 must hide the stroke, got {}", hidden);
-        assert!(full > partial && partial >= hidden, "draw must grow monotonically ({} <= {} <= {})", hidden, partial, full);
+        assert!(
+            full > partial && partial >= hidden,
+            "draw must grow monotonically ({} <= {} <= {})",
+            hidden,
+            partial,
+            full
+        );
     }
 
     #[test]
@@ -1348,15 +1402,24 @@ mod tests {
         // not return stale red pixels.
         let first = cache.get_or_parse_str("anim-node", red).expect("red");
         let second = cache.get_or_parse_str("anim-node", blue).expect("blue");
-        assert!(!Arc::ptr_eq(&first, &second), "hash mismatch must invalidate cache entry");
+        assert!(
+            !Arc::ptr_eq(&first, &second),
+            "hash mismatch must invalidate cache entry"
+        );
         assert_eq!(cache.len(), 1, "replacement must not grow the cache");
 
         // Distinct per-frame inline strings stay bounded by the LRU cap.
         for i in 0..(MAX_SVG_CACHE_ENTRIES + 10) {
-            let svg = format!(r##"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="#{i:06x}"/></svg>"##);
+            let svg = format!(
+                r##"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="#{i:06x}"/></svg>"##
+            );
             cache.get_or_load(&svg).expect("inline load");
         }
-        assert!(cache.len() <= MAX_SVG_CACHE_ENTRIES, "LRU cap must bound animated rewrites, got {}", cache.len());
+        assert!(
+            cache.len() <= MAX_SVG_CACHE_ENTRIES,
+            "LRU cap must bound animated rewrites, got {}",
+            cache.len()
+        );
     }
 
     #[test]
@@ -1374,7 +1437,10 @@ mod tests {
         let anim = parse_svg_anim(&attrs).expect("anim parses");
         assert_eq!(anim.step, Some(2));
         assert_eq!(anim.draw, Some(0.5));
-        assert_eq!(anim.draw_ids, vec!["line".to_string(), "path-main".to_string()]);
+        assert_eq!(
+            anim.draw_ids,
+            vec!["line".to_string(), "path-main".to_string()]
+        );
         assert!(anim.visible_ids.unwrap().contains("a"));
         assert!(anim.reveal_fade);
         assert!((anim.dim_opacity - 0.1).abs() < 1e-6);

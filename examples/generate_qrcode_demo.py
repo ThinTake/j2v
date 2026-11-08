@@ -32,7 +32,7 @@ CARD_BORDER = "1px solid #1f2937"
 MUTED = "#94a3b8"
 
 # A small payload per scene keeps the symbol compact and fast to scan on video.
-URL = "https://j2v.dev"
+URL = "https://thintake.in"
 
 # `logo` is resolved relative to the project file (the CLI's base_dir), so a
 # bare relative path works as-is.
@@ -167,7 +167,7 @@ s1 = scene(
         cell("URL", {"text": URL, "backgroundColor": "#ffffff"}),
         cell("WiFi join", {"text": WIFI, "backgroundColor": "#ffffff"}),
         cell("vCard", {"text": VCARD, "backgroundColor": "#ffffff"}, note="scans as a contact"),
-        cell("mailto", {"text": "mailto:hello@j2v.dev", "backgroundColor": "#ffffff"}),
+        cell("mailto", {"text": "mailto:hello@thintake.in", "backgroundColor": "#ffffff"}),
         cell("tel", {"text": "tel:+15551234567", "backgroundColor": "#ffffff"}),
         cell("geo", {"text": "geo:37.7749,-122.4194?q=j2v", "backgroundColor": "#ffffff"}),
         cell("UTF-8", {"text": "caf\u00e9 \u2615 na\u00efve", "backgroundColor": "#ffffff"},
@@ -287,7 +287,7 @@ s5 = scene(
     ],
 )
 
-EC_LONG = "https://j2v.dev/" + "spec/" * 12
+EC_LONG = "https://thintake.in/" + "spec/" * 12
 
 s6 = scene(
     "s6_ec", "6s",

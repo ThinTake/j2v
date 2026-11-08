@@ -196,6 +196,7 @@ if (Test-Path $StagingDir) {
 
 New-Item -ItemType Directory -Force -Path "$StagingDir\extensions" | Out-Null
 New-Item -ItemType Directory -Force -Path "$StagingDir\assets" | Out-Null
+New-Item -ItemType Directory -Force -Path "$StagingDir\templates" | Out-Null
 New-Item -ItemType Directory -Force -Path "$StagingDir\examples" | Out-Null
 New-Item -ItemType Directory -Force -Path "$StagingDir\docs" | Out-Null
 
@@ -233,6 +234,12 @@ if (Test-Path "$RepoRoot\assets\fonts") {
 } else {
     Write-Error "assets\fonts directory is missing from repository!"
     exit 1
+}
+
+# Copy bundled templates
+if (Test-Path "$RepoRoot\templates") {
+    Copy-Item -Recurse "$RepoRoot\templates\*" "$StagingDir\templates\"
+    Write-Host "  [+] templates (Device mockups: iphone, android, desktop, computer, laptop, tablet, browser)" -ForegroundColor Gray
 }
 
 # Copy LICENSE
@@ -293,6 +300,7 @@ $PackageName/
 │   └── $ThreeDLibName
 ├── assets/
 │   └── fonts/          # Bundled zero-copy variable fonts (Google Sans, Noto Mono, CJK, Emoji)
+├── templates/           # Bundled device mockups & reusable templates (iphone, android, desktop, etc.)
 ├── examples/            # Ready-to-run demo projects
 ├── docs/                # Comprehensive documentation, API references, and tutorials
 ├── QUICKSTART.md        # This file

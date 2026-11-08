@@ -49,13 +49,22 @@ impl SlotAssignment {
                 }
             }
             let name = caller_slot(child);
-            // Route default-targeted children to `body` when the template
-            // only declares a body slot (common single-slot shorthand).
-            let name = if name == "default"
-                && !declared.iter().any(|s| s == "default")
-                && declared.iter().any(|s| s == "body")
+            // Route default-targeted children to `body` or `screen` when the template
+            // declares that slot and no `default` slot. Conversely, route `screen`/`body`
+            // to `default` if the template only declares `default`.
+            let name = if name == "default" && !declared.iter().any(|s| s == "default") {
+                if declared.iter().any(|s| s == "screen") {
+                    "screen".to_string()
+                } else if declared.iter().any(|s| s == "body") {
+                    "body".to_string()
+                } else {
+                    name
+                }
+            } else if (name == "screen" || name == "body")
+                && !declared.iter().any(|s| s == &name)
+                && declared.iter().any(|s| s == "default")
             {
-                "body".to_string()
+                "default".to_string()
             } else {
                 name
             };

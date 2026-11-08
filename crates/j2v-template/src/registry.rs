@@ -2,20 +2,85 @@
 //!
 //! Resolution order (highest priority first):
 //! 1. Explicit `"templates"` map in `project.json` (`tag -> path | {src, script}`).
-//! 2. `<project_dir>/templates/<tag>.json` (auto-discovered).
-//! 3. `<exe_dir>/templates/<tag>.json` (shipped with the `j2v` binary).
+//! 2. `<project_dir>/templates/<tag>.json` (project auto-discovered).
+//! 3. `J2V_TEMPLATES_DIR` environment variable.
+//! 4. `<exe_dir>/templates/<tag>.json` (shipped next to the `j2v` binary).
+//! 5. `<exe_dir>/assets/templates/<tag>.json`.
+//! 6. User data directory (`~/.local/share/j2v/templates` or `%LOCALAPPDATA%/j2v/templates`).
+//! 7. Built-in embedded fallback templates (`iphone`, `android`, `desktop`, `computer`, `laptop`, `tablet`, `browser`).
 //!
 //! A companion Rhai script is loaded from the `"script"` field when present,
 //! otherwise from a sibling `<stem>.rhai` file when it exists.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 
 use rhai::AST;
+use serde::{Deserialize, Serialize};
 
 use crate::engine::compile_script;
 use crate::error::{best_match, TemplateError, TemplateResult};
 use crate::schema::TemplateDefinition;
+
+/// Describes where a template was resolved from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TemplateSourceKind {
+    Explicit,
+    Project,
+    Env,
+    Bundled,
+    User,
+    Workspace,
+    Builtin,
+}
+
+impl std::fmt::Display for TemplateSourceKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            TemplateSourceKind::Explicit => write!(f, "explicit"),
+            TemplateSourceKind::Project => write!(f, "project"),
+            TemplateSourceKind::Env => write!(f, "env"),
+            TemplateSourceKind::Bundled => write!(f, "bundled"),
+            TemplateSourceKind::User => write!(f, "user"),
+            TemplateSourceKind::Workspace => write!(f, "workspace"),
+            TemplateSourceKind::Builtin => write!(f, "builtin"),
+        }
+    }
+}
+
+/// Metadata about a template prop for introspection and CLI output.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TemplatePropInfo {
+    pub name: String,
+    pub prop_type: String,
+    pub required: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub default: Option<serde_json::Value>,
+}
+
+/// Discovered template metadata for listing, searching, and MCP tooling.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TemplateDiscoveryInfo {
+    pub tag: String,
+    pub name: String,
+    pub description: String,
+    pub source_kind: TemplateSourceKind,
+    pub source_path: String,
+    pub props: Vec<TemplatePropInfo>,
+    pub slots: Vec<String>,
+}
+
+/// Embedded fallback templates compiled directly into the binary.
+pub static BUILTIN_TEMPLATES: &[(&str, &str)] = &[
+    ("iphone", include_str!("../../../templates/iphone.json")),
+    ("android", include_str!("../../../templates/android.json")),
+    ("desktop", include_str!("../../../templates/desktop.json")),
+    ("computer", include_str!("../../../templates/computer.json")),
+    ("laptop", include_str!("../../../templates/laptop.json")),
+    ("tablet", include_str!("../../../templates/tablet.json")),
+    ("browser", include_str!("../../../templates/browser.json")),
+];
 
 /// One loaded template: definition + compiled Rhai helper script (if any).
 #[derive(Clone, Debug)]
@@ -47,17 +112,121 @@ impl LoadedTemplate {
             Some(combined)
         }
     }
+
+    pub fn to_discovery_info(&self, tag: &str, source_kind: TemplateSourceKind) -> TemplateDiscoveryInfo {
+        let mut props: Vec<TemplatePropInfo> = self
+            .def
+            .props
+            .iter()
+            .map(|(name, spec)| TemplatePropInfo {
+                name: name.clone(),
+                prop_type: spec.prop_type.name().to_string(),
+                required: spec.required,
+                default: spec.default.clone(),
+            })
+            .collect();
+        props.sort_by(|a, b| a.name.cmp(&b.name));
+
+        TemplateDiscoveryInfo {
+            tag: tag.to_string(),
+            name: self.def.name.clone(),
+            description: self.def.description.clone(),
+            source_kind,
+            source_path: self.source.clone(),
+            props,
+            slots: self.def.declared_slots(),
+        }
+    }
+}
+
+/// Resolves the list of candidate search directories in priority order.
+pub fn standard_template_search_dirs(project_dir: Option<&Path>) -> Vec<(PathBuf, TemplateSourceKind)> {
+    let mut candidates = Vec::new();
+
+    // 1. Project-local directory
+    if let Some(p) = project_dir {
+        candidates.push((p.join("templates"), TemplateSourceKind::Project));
+    }
+
+    // 2. Explicit environment variable
+    if let Ok(dir) = std::env::var("J2V_TEMPLATES_DIR") {
+        let trimmed = dir.trim();
+        if !trimmed.is_empty() {
+            candidates.push((PathBuf::from(trimmed), TemplateSourceKind::Env));
+        }
+    }
+
+    // 3. Adjacent to executable and executable subdirectories
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(exe_dir) = exe.parent() {
+            candidates.push((exe_dir.join("templates"), TemplateSourceKind::Bundled));
+            candidates.push((exe_dir.join("assets").join("templates"), TemplateSourceKind::Bundled));
+            // Target build directories during development
+            candidates.push((exe_dir.join("..").join("templates"), TemplateSourceKind::Workspace));
+            candidates.push((exe_dir.join("..").join("..").join("templates"), TemplateSourceKind::Workspace));
+        }
+    }
+
+    // 4. Current working directory
+    if let Ok(cwd) = std::env::current_dir() {
+        candidates.push((cwd.join("templates"), TemplateSourceKind::Workspace));
+    }
+
+    // 5. Cargo manifest root
+    let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    candidates.push((manifest_dir.join("../../templates"), TemplateSourceKind::Workspace));
+    candidates.push((manifest_dir.join("../../assets/templates"), TemplateSourceKind::Workspace));
+
+    // 6. User / OS data directories
+    if let Ok(appdata) = std::env::var("LOCALAPPDATA") {
+        let trimmed = appdata.trim();
+        if !trimmed.is_empty() {
+            candidates.push((PathBuf::from(trimmed).join("j2v").join("templates"), TemplateSourceKind::User));
+        }
+    }
+    if let Ok(xdg) = std::env::var("XDG_DATA_HOME") {
+        let trimmed = xdg.trim();
+        if !trimmed.is_empty() {
+            candidates.push((PathBuf::from(trimmed).join("j2v").join("templates"), TemplateSourceKind::User));
+        }
+    }
+    if let Ok(home) = std::env::var("HOME") {
+        let trimmed = home.trim();
+        if !trimmed.is_empty() {
+            candidates.push((PathBuf::from(trimmed).join(".local").join("share").join("j2v").join("templates"), TemplateSourceKind::User));
+            candidates.push((PathBuf::from(trimmed).join("Library").join("Application Support").join("j2v").join("templates"), TemplateSourceKind::User));
+        }
+    }
+
+    // Deduplicate existing directories while preserving priority order
+    let mut unique_dirs = Vec::new();
+    let mut seen_canonical = HashSet::new();
+
+    for (dir, kind) in candidates {
+        if dir.is_dir() {
+            if let Ok(can) = dir.canonicalize() {
+                if seen_canonical.insert(can) {
+                    unique_dirs.push((dir, kind));
+                }
+            } else {
+                unique_dirs.push((dir, kind));
+            }
+        }
+    }
+
+    unique_dirs
 }
 
 /// Registry of all templates available to a project load.
 #[derive(Clone, Debug, Default)]
 pub struct TemplateRegistry {
     pub templates: HashMap<String, LoadedTemplate>,
+    pub builtins: HashMap<String, LoadedTemplate>,
 }
 
 impl TemplateRegistry {
     pub fn is_empty(&self) -> bool {
-        self.templates.is_empty()
+        self.templates.is_empty() && self.builtins.is_empty()
     }
 
     pub fn len(&self) -> usize {
@@ -65,20 +234,24 @@ impl TemplateRegistry {
     }
 
     pub fn get(&self, tag: &str) -> Option<&LoadedTemplate> {
-        self.templates.get(tag)
+        self.templates.get(tag).or_else(|| self.builtins.get(tag))
     }
 
     /// Sorted tag names (for suggestions and `inspect` output).
     pub fn tags(&self) -> Vec<String> {
-        let mut tags: Vec<String> = self.templates.keys().cloned().collect();
+        let mut set = HashSet::new();
+        set.extend(self.templates.keys().cloned());
+        set.extend(self.builtins.keys().cloned());
+        let mut tags: Vec<String> = set.into_iter().collect();
         tags.sort();
         tags
     }
 
     /// Suggests the closest known template tag for a typo.
     pub fn suggest(&self, tag: &str) -> Option<String> {
-        let tags: Vec<&str> = self.templates.keys().map(|s| s.as_str()).collect();
-        best_match(tag, &tags, 3).map(|s| s.to_string())
+        let tags = self.tags();
+        let tag_refs: Vec<&str> = tags.iter().map(|s| s.as_str()).collect();
+        best_match(tag, &tag_refs, 3).map(|s| s.to_string())
     }
 
     /// Loads templates for a project.
@@ -119,7 +292,15 @@ impl TemplateRegistry {
         let project_templates = project_dir.join("templates");
         discover_dir(engine, &project_templates, &mut registry, &explicit_paths)?;
 
-        // 3. Auto-discover <exe_dir>/templates/ (shipped standard library).
+        // 3. Auto-discover J2V_TEMPLATES_DIR if set
+        if let Ok(dir) = std::env::var("J2V_TEMPLATES_DIR") {
+            let p = PathBuf::from(dir.trim());
+            if p.is_dir() && p != project_templates {
+                discover_dir(engine, &p, &mut registry, &explicit_paths)?;
+            }
+        }
+
+        // 4. Auto-discover <exe_dir>/templates/ (shipped standard library).
         if let Ok(exe) = std::env::current_exe() {
             if let Some(exe_dir) = exe.parent() {
                 let exe_templates = exe_dir.join("templates");
@@ -129,7 +310,102 @@ impl TemplateRegistry {
             }
         }
 
+        // 5. Load built-in embedded fallback templates into `builtins`.
+        for (tag, raw_json) in BUILTIN_TEMPLATES {
+            if !registry.templates.contains_key(*tag) {
+                if let Ok(loaded) = load_template_str(engine, tag, raw_json, &format!("<builtin>:{}", tag)) {
+                    registry.builtins.insert(tag.to_string(), loaded);
+                }
+            }
+        }
+
         Ok(registry)
+    }
+
+    /// Discovers all available templates across all supported paths and built-ins.
+    pub fn discover_all(project_dir: Option<&Path>, engine: &rhai::Engine) -> Vec<TemplateDiscoveryInfo> {
+        let mut results = Vec::new();
+        let mut seen_tags = HashSet::new();
+
+        let search_dirs = standard_template_search_dirs(project_dir);
+        for (dir, kind) in search_dirs {
+            let entries = match std::fs::read_dir(&dir) {
+                Ok(e) => e,
+                Err(_) => continue,
+            };
+            let mut paths: Vec<PathBuf> = entries.filter_map(|e| e.ok().map(|x| x.path())).collect();
+            paths.sort();
+
+            for path in paths {
+                let (candidate, stem) = if path.is_dir() {
+                    let sub = path.join("template.json");
+                    if sub.is_file() {
+                        if let Some(stem) = path.file_name().and_then(|s| s.to_str()) {
+                            (sub, stem.to_string())
+                        } else {
+                            continue;
+                        }
+                    } else {
+                        continue;
+                    }
+                } else if path.extension().and_then(|e| e.to_str()) == Some("json") {
+                    if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
+                        if stem.is_empty() || stem.starts_with('.') {
+                            continue;
+                        }
+                        (path.clone(), stem.to_string())
+                    } else {
+                        continue;
+                    }
+                } else {
+                    continue;
+                };
+
+                if seen_tags.insert(stem.clone()) {
+                    if let Ok(loaded) = load_template_file(engine, &stem, &candidate, None, &dir) {
+                        results.push(loaded.to_discovery_info(&stem, kind));
+                    }
+                }
+            }
+        }
+
+        // Add built-in fallbacks not shadowed by on-disk templates
+        for (tag, raw_json) in BUILTIN_TEMPLATES {
+            if seen_tags.insert(tag.to_string()) {
+                if let Ok(loaded) = load_template_str(engine, tag, raw_json, &format!("<builtin>:{}", tag)) {
+                    results.push(loaded.to_discovery_info(tag, TemplateSourceKind::Builtin));
+                }
+            }
+        }
+
+        results.sort_by(|a, b| a.tag.cmp(&b.tag));
+        results
+    }
+
+    /// Search available templates matching a query against tag, name, description, props, and slots.
+    pub fn search(query: &str, project_dir: Option<&Path>, engine: &rhai::Engine) -> Vec<TemplateDiscoveryInfo> {
+        let all = Self::discover_all(project_dir, engine);
+        let q = query.trim().to_lowercase();
+        if q.is_empty() {
+            return all;
+        }
+
+        all.into_iter()
+            .filter(|info| {
+                info.tag.to_lowercase().contains(&q)
+                    || info.name.to_lowercase().contains(&q)
+                    || info.description.to_lowercase().contains(&q)
+                    || info.props.iter().any(|p| p.name.to_lowercase().contains(&q))
+                    || info.slots.iter().any(|s| s.to_lowercase().contains(&q))
+            })
+            .collect()
+    }
+
+    /// Inspect a single template by tag across all supported paths and built-ins.
+    pub fn find_info(tag: &str, project_dir: Option<&Path>, engine: &rhai::Engine) -> Option<TemplateDiscoveryInfo> {
+        let all = Self::discover_all(project_dir, engine);
+        let tag_lower = tag.trim().to_lowercase();
+        all.into_iter().find(|info| info.tag.to_lowercase() == tag_lower)
     }
 }
 
@@ -192,6 +468,46 @@ fn shadowed(tag: &str, candidate: &Path, claimed: &HashMap<String, PathBuf>) -> 
     false
 }
 
+/// Parses and compiles a template from raw JSON string (e.g. for built-in templates).
+fn load_template_str(
+    engine: &rhai::Engine,
+    tag: &str,
+    raw: &str,
+    source_label: &str,
+) -> TemplateResult<LoadedTemplate> {
+    let value: serde_json::Value =
+        serde_json::from_str(raw).map_err(|e| TemplateError::InvalidJson {
+            path: source_label.to_string(),
+            reason: e.to_string(),
+        })?;
+    let def = TemplateDefinition::parse(&value, tag, source_label)?;
+
+    let mut combined = String::new();
+    if let Some(inline) = &def.inline_script {
+        combined.push_str(inline);
+        combined.push('\n');
+    }
+    if let Some(src) = &def.script_source {
+        combined.push_str(src);
+        combined.push('\n');
+    }
+    let script_ast = if combined.trim().is_empty() {
+        None
+    } else {
+        let script_label = def
+            .script_path
+            .clone()
+            .unwrap_or_else(|| format!("{}:inlineScript", def.path));
+        Some(compile_script(engine, &combined, &script_label, &def.path)?)
+    };
+
+    Ok(LoadedTemplate {
+        def,
+        script_ast,
+        source: source_label.to_string(),
+    })
+}
+
 /// Loads + validates one template file, compiling its Rhai helpers.
 fn load_template_file(
     engine: &rhai::Engine,
@@ -211,10 +527,6 @@ fn load_template_file(
         })?;
     let mut def =
         TemplateDefinition::parse(&value, tag, &path.display().to_string())?;
-
-    // Apply project-level ${variables} inside the template file now, so
-    // template authors can share the project theme.
-    // (Done by the caller via `apply_variables`; kept here as a no-op hook.)
 
     // Resolve the companion Rhai script.
     let script_path: Option<PathBuf> = if let Some(s) = script_override {
@@ -278,14 +590,11 @@ fn load_template_file(
 }
 
 /// Joins `rel` onto `base`, rejecting absolute paths and `..` escapes.
-/// Returns the joined path (not necessarily canonicalized — callers
-/// canonicalize when the file must exist).
 pub(crate) fn join_contained(base: &Path, rel: &str) -> Option<PathBuf> {
     let rel_path = Path::new(rel);
     if rel_path.is_absolute() {
         return None;
     }
-    // Lexical containment check: no `..` may escape the base.
     let mut depth: i32 = 0;
     for comp in rel_path.components() {
         match comp {

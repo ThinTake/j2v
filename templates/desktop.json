@@ -1,0 +1,139 @@
+{
+  "name": "desktop",
+  "description": "Desktop monitor / iMac / Studio Display mockup with slim display bezel, aluminum stand, base foot, and screen slot.",
+  "props": {
+    "theme": { "type": "string", "default": "dark" },
+    "frameColor": { "type": "color", "default": "#18181b" },
+    "standColor": { "type": "color", "default": "#64748b" },
+    "screenBg": { "type": "color", "default": "#0f172a" },
+    "webcam": { "type": "bool", "default": true },
+    "width": { "type": "number", "default": 860 },
+    "height": { "type": "number", "default": 540 }
+  },
+  "root": {
+    "tag": "div",
+    "style": {
+      "width": "{{ props.width }}px",
+      "display": "flex",
+      "flexDirection": "column",
+      "alignItems": "center"
+    },
+    "children": [
+      {
+        "tag": "div",
+        "id": "display_panel",
+        "style": {
+          "width": "100%",
+          "height": "{{ props.height }}px",
+          "boxSizing": "border-box",
+          "border": "14px solid {{ props.frameColor }}",
+          "borderRadius": "18px",
+          "backgroundColor": "{{ props.screenBg }}",
+          "boxShadow": "0 30px 70px -15px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.1)",
+          "position": "relative",
+          "overflow": "hidden",
+          "display": "flex",
+          "flexDirection": "column"
+        },
+        "children": [
+          {
+            "tag": "div",
+            "id": "webcam",
+            "style": {
+              "position": "absolute",
+              "top": "-10px",
+              "left": "50%",
+              "transform": "translateX(-50%)",
+              "width": "8px",
+              "height": "8px",
+              "borderRadius": "4px",
+              "backgroundColor": "#020617",
+              "border": "1px solid #334155",
+              "display": "{{ if props.webcam { \"block\" } else { \"none\" } }}",
+              "zIndex": 20
+            }
+          },
+          {
+            "tag": "div",
+            "id": "screen_viewport",
+            "style": {
+              "flexGrow": 1,
+              "minHeight": "0px",
+              "width": "100%",
+              "boxSizing": "border-box",
+              "position": "relative",
+              "overflow": "hidden",
+              "display": "flex",
+              "flexDirection": "column"
+            },
+            "children": [
+              {
+                "tag": "slot",
+                "attrs": { "name": "screen" },
+                "children": [
+                  {
+                    "tag": "div",
+                    "style": {
+                      "flexGrow": 1,
+                      "width": "100%",
+                      "boxSizing": "border-box",
+                      "display": "flex",
+                      "flexDirection": "column",
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "padding": "40px",
+                      "backgroundColor": "{{ props.screenBg }}"
+                    },
+                    "children": [
+                      {
+                        "tag": "h2",
+                        "content": "Desktop Display",
+                        "style": {
+                          "fontSize": "32px",
+                          "fontWeight": 700,
+                          "color": "#f8fafc",
+                          "margin": "0 0 16px 0",
+                          "textAlign": "center"
+                        }
+                      },
+                      {
+                        "tag": "p",
+                        "content": "16:9 Widescreen display ready for video playback, web dashboards, or software demos.",
+                        "style": {
+                          "fontSize": "16px",
+                          "color": "#94a3b8",
+                          "textAlign": "center"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tag": "div",
+        "id": "stand_neck",
+        "style": {
+          "width": "130px",
+          "height": "60px",
+          "backgroundColor": "{{ props.standColor }}",
+          "boxShadow": "inset 0 4px 6px rgba(0, 0, 0, 0.25)"
+        }
+      },
+      {
+        "tag": "div",
+        "id": "stand_base",
+        "style": {
+          "width": "260px",
+          "height": "14px",
+          "borderRadius": "4px 4px 0 0",
+          "backgroundColor": "{{ props.standColor }}",
+          "boxShadow": "0 15px 30px -5px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.2)"
+        }
+      }
+    ]
+  }
+}

@@ -913,26 +913,63 @@ pub fn paint_node(
     );
 
     if clip_x && clip_y {
-        let [tl, tr, br, bl] = border_radii;
-        let rrect = if tl == tr && tr == br && br == bl {
-            skia_safe::RRect::new_rect_xy(local_rect, tl, tl)
+        let clip_rrect = if borders.has_border() {
+            let widths = crate::borders::clamp_widths(local_rect, [
+                borders.top.width,
+                borders.right.width,
+                borders.bottom.width,
+                borders.left.width,
+            ]);
+            crate::borders::inset_rrect(local_rect, border_radii, widths)
+        } else if border_width > 0.0 {
+            let widths = crate::borders::clamp_widths(local_rect, [border_width; 4]);
+            crate::borders::inset_rrect(local_rect, border_radii, widths)
         } else {
-            skia_safe::RRect::new_rect_radii(
-                local_rect,
-                &[
-                    skia_safe::Point::new(tl, tl),
-                    skia_safe::Point::new(tr, tr),
-                    skia_safe::Point::new(br, br),
-                    skia_safe::Point::new(bl, bl),
-                ],
-            )
+            None
         };
+
+        let rrect = clip_rrect.unwrap_or_else(|| {
+            let [tl, tr, br, bl] = border_radii;
+            if tl == tr && tr == br && br == bl {
+                skia_safe::RRect::new_rect_xy(local_rect, tl, tl)
+            } else {
+                skia_safe::RRect::new_rect_radii(
+                    local_rect,
+                    &[
+                        skia_safe::Point::new(tl, tl),
+                        skia_safe::Point::new(tr, tr),
+                        skia_safe::Point::new(br, br),
+                        skia_safe::Point::new(bl, bl),
+                    ],
+                )
+            }
+        });
         canvas.clip_rrect(rrect, skia_safe::ClipOp::Intersect, true);
     } else if clip_x {
-        let clip_rect = skia_safe::Rect::from_ltrb(local_rect.left, -1e6, local_rect.right, 1e6);
+        let left = if borders.has_border() {
+            local_rect.left + borders.left.width
+        } else {
+            local_rect.left + border_width
+        };
+        let right = if borders.has_border() {
+            local_rect.right - borders.right.width
+        } else {
+            local_rect.right - border_width
+        };
+        let clip_rect = skia_safe::Rect::from_ltrb(left, -1e6, right, 1e6);
         canvas.clip_rect(clip_rect, skia_safe::ClipOp::Intersect, true);
     } else if clip_y {
-        let clip_rect = skia_safe::Rect::from_ltrb(-1e6, local_rect.top, 1e6, local_rect.bottom);
+        let top = if borders.has_border() {
+            local_rect.top + borders.top.width
+        } else {
+            local_rect.top + border_width
+        };
+        let bottom = if borders.has_border() {
+            local_rect.bottom - borders.bottom.width
+        } else {
+            local_rect.bottom - border_width
+        };
+        let clip_rect = skia_safe::Rect::from_ltrb(-1e6, top, 1e6, bottom);
         canvas.clip_rect(clip_rect, skia_safe::ClipOp::Intersect, true);
     }
 

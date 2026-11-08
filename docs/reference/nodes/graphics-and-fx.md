@@ -23,7 +23,7 @@ The `qrcode` node generates scannable QR codes (ISO/IEC 18004 standard) with cus
 {
   "tag": "qrcode",
   "attrs": {
-    "text": "https://j2v.dev",
+    "text": "https://thintake.in",
     "dotsType": "rounded",
     "cornersSquareType": "extra-rounded",
     "cornersDotType": "dots",

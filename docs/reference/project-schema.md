@@ -14,7 +14,7 @@ The root of every `.json` file passed to J2V represents a `Project`.
 
 ```json
 {
-  "$schema": "https://json.j2v.dev/v1/project.json",
+  "$schema": "https://json.thintake.in/v1/project.json",
   "version": "1.0",
   "meta": {
     "title": "Product Walkthrough",
@@ -535,7 +535,7 @@ The following is a complete, production-ready, multi-scene J2V project utilizing
 
 ```json
 {
-  "$schema": "https://json.j2v.dev/v1/project.json",
+  "$schema": "https://json.thintake.in/v1/project.json",
   "version": "1.0",
   "meta": {
     "title": "J2V Product Announcement",

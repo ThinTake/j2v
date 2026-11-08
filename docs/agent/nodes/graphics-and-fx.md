@@ -24,7 +24,7 @@ When an explainer, STEM lecture, news map, or architecture breakdown needs an at
 ## 3. Other Graphics Nodes (`shape`, `qrcode`, `lottie`, `particles`)
 
 ```json
-{"tag": "qrcode", "attrs": {"text": "https://j2v.dev", "dotsType": "rounded", "dotsColor": "#1C1917", "backgroundColor": "#FFFDF9"}, "style": {"width": "260px", "height": "260px"}}
+{"tag": "qrcode", "attrs": {"text": "https://thintake.in", "dotsType": "rounded", "dotsColor": "#1C1917", "backgroundColor": "#FFFDF9"}, "style": {"width": "260px", "height": "260px"}}
 {"tag": "shape", "attrs": {"kind": "path", "d": "M10 80 Q 95 10 180 80 T 350 80", "fill": "transparent", "stroke": "#D94E28", "strokeWidth": 5}, "style": {"width": "360px", "height": "120px"}}
 {"tag": "lottie", "attrs": {"src": "assets/check.json", "loop": false}, "style": {"width": "280px", "height": "280px"}}
 {"tag": "particles", "attrs": {"preset": "confetti", "count": 80, "origin": [0.5, 0.4], "loop": false}, "style": {"width": "1920px", "height": "1080px"}}

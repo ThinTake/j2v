@@ -138,6 +138,7 @@ echo "--> Assembling distribution tree at: ${STAGING_DIR}"
 rm -rf "${STAGING_DIR}"
 mkdir -p "${STAGING_DIR}/extensions"
 mkdir -p "${STAGING_DIR}/assets"
+mkdir -p "${STAGING_DIR}/templates"
 mkdir -p "${STAGING_DIR}/examples"
 mkdir -p "${STAGING_DIR}/docs"
 
@@ -173,6 +174,11 @@ fi
 # Copy fonts
 if [ -d "assets/fonts" ]; then
   cp -r assets/fonts "${STAGING_DIR}/assets/"
+fi
+
+# Copy templates
+if [ -d "templates" ]; then
+  cp -r templates/* "${STAGING_DIR}/templates/"
 fi
 
 # Copy license and docs
