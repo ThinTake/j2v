@@ -10,6 +10,7 @@ use std::collections::HashSet;
 
 use serde_json::Value;
 
+use j2v_types::validator::KNOWN_TAGS;
 use j2v_types::{format_node_label, JsonPointer, ValidationError, ValidationSeverity};
 
 use crate::registry::TemplateRegistry;
@@ -111,8 +112,10 @@ fn check_node(
             recurse_children(obj, ptr, scene, scene_index, registry, seen_tags, issues, tag, node_id);
             // Unknown tags are reported by the core validator with fuzzy
             // matching; here we only add template-aware hints when the tag
-            // is close to a known template.
-            if !seen_tags.contains(tag) {
+            // is close to a known template. Native engine tags never warn
+            // here (e.g. `compare` is close to builtin template `computer`
+            // but is a first-class node).
+            if !KNOWN_TAGS.contains(&tag) && !seen_tags.contains(tag) {
                 seen_tags.insert(tag.to_string());
                 if let Some(similar) = registry.suggest(tag) {
                     issues.push(mk(

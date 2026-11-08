@@ -620,6 +620,29 @@ fn template_usage_validation_reports_actionable_issues() {
     assert!(warnings.iter().any(|w| w.message.contains("weird")), "{:?}", warnings);
 }
 
+#[test]
+fn native_tags_never_warn_in_template_usage_check() {
+    // `compare` is close to builtin template `computer` but is a
+    // first-class native node: the template check must stay silent and let
+    // the core validator own unknown-tag reporting.
+    let dir = tempfile::tempdir().unwrap();
+    let registry = TemplateRegistry::load(&engine(), &HashMap::new(), dir.path()).unwrap();
+    let raw = json!({
+        "version": "1.0",
+        "meta": { "title": "t" },
+        "scenes": [{ "id": "s", "nodes": [
+            { "tag": "compare", "id": "c1", "children": [
+                { "tag": "div", "id": "before" },
+                { "tag": "div", "id": "after" }
+            ]},
+            { "tag": "captions", "id": "cap" },
+            { "tag": "callout", "id": "co" }
+        ]}]
+    });
+    let issues = check_template_usage(&raw, &registry);
+    assert!(issues.is_empty(), "{:?}", issues);
+}
+
 // ---------------------------------------------------------------------------
 // End-to-end: showcase project (loader -> resolve -> bake)
 // ---------------------------------------------------------------------------

@@ -1648,6 +1648,10 @@ pub fn paint_node(
             // size inner content explicitly.
             let pos = crate::compare_node::compare_position(attrs);
             let vertical = crate::compare_node::compare_vertical(attrs);
+            // Seam gutter: inset each layer from the divider so glyphs are
+            // never sliced mid-stroke at rest frames. The gutter collapses
+            // at the edges so pos 0/1 stay full-bleed single-layer frames.
+            let gutter = crate::compare_node::compare_gutter(attrs);
             canvas.save();
             canvas.clip_rect(local_rect, skia_safe::ClipOp::Intersect, true);
             let full_bleed = KurboRect::new(0.0, 0.0, w as f64, h as f64);
@@ -1657,9 +1661,13 @@ pub fn paint_node(
                     if let Some(st) = active_map_ref.get(&key) {
                         canvas.save();
                         let after_region = if vertical {
-                            Rect::from_xywh(0.0, h * pos, w, h * (1.0 - pos))
+                            let y = h * pos;
+                            let g = gutter.clamp(0.0, y.min(h - y).max(0.0));
+                            Rect::from_xywh(0.0, y + g, w, (h - y - g).max(0.0))
                         } else {
-                            Rect::from_xywh(w * pos, 0.0, w * (1.0 - pos), h)
+                            let x = w * pos;
+                            let g = gutter.clamp(0.0, x.min(w - x).max(0.0));
+                            Rect::from_xywh(x + g, 0.0, (w - x - g).max(0.0), h)
                         };
                         canvas.clip_rect(after_region, skia_safe::ClipOp::Intersect, true);
                         paint_node(
@@ -1687,9 +1695,13 @@ pub fn paint_node(
                     if let Some(st) = active_map_ref.get(&key) {
                         canvas.save();
                         let region = if vertical {
-                            Rect::from_xywh(0.0, 0.0, w, h * pos)
+                            let y = h * pos;
+                            let g = gutter.clamp(0.0, y.min(h - y).max(0.0));
+                            Rect::from_xywh(0.0, 0.0, w, (y - g).max(0.0))
                         } else {
-                            Rect::from_xywh(0.0, 0.0, w * pos, h)
+                            let x = w * pos;
+                            let g = gutter.clamp(0.0, x.min(w - x).max(0.0));
+                            Rect::from_xywh(0.0, 0.0, (x - g).max(0.0), h)
                         };
                         canvas.clip_rect(region, skia_safe::ClipOp::Intersect, true);
                         paint_node(

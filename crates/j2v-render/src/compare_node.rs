@@ -71,6 +71,15 @@ pub fn compare_vertical(attrs: &HashMap<String, serde_json::Value>) -> bool {
     attr_str(attrs, "direction") == Some("vertical")
 }
 
+/// Seam gutter half-width in px: each layer insets this far from the
+/// divider so display glyphs are never sliced mid-stroke at rest frames.
+/// Default 8.0; set `"gutter": 0` for a hard edge-to-edge wipe.
+pub fn compare_gutter(attrs: &HashMap<String, serde_json::Value>) -> f32 {
+    attr_f64(attrs, "gutter")
+        .map(|v| (v as f32).max(0.0))
+        .unwrap_or(8.0)
+}
+
 fn fill_paint(color: Color4f) -> Paint {
     let mut p = Paint::default();
     p.set_style(PaintStyle::Fill);
@@ -422,8 +431,9 @@ mod tests {
             "center_with={:?}",
             center_with
         );
-        // Opt-out: no handle disc, no divider line → the midpoint shows a
-        // layer instead of chrome (clean edge for text/code comparisons).
+        // Opt-out: no handle disc, no divider line, no gutter channel → the
+        // midpoint shows a layer instead of chrome/background (clean edge
+        // for text/code comparisons).
         let without = render_compare_pixels(
             200,
             100,
@@ -431,6 +441,7 @@ mod tests {
                 ("position", serde_json::json!(0.5)),
                 ("showHandle", serde_json::json!(false)),
                 ("dividerWidth", serde_json::json!(0)),
+                ("gutter", serde_json::json!(0)),
             ]),
         );
         let center_without = px_at(&without, 200, 100, 50);
@@ -471,5 +482,70 @@ mod tests {
             ]),
         );
         assert_eq!(px, again);
+    }
+
+    #[test]
+    fn test_gutter_default_and_override() {
+        assert_eq!(compare_gutter(&attrs(&[])), 8.0);
+        assert_eq!(
+            compare_gutter(&attrs(&[("gutter", serde_json::json!(0))])),
+            0.0
+        );
+        assert_eq!(
+            compare_gutter(&attrs(&[("gutter", serde_json::json!(14))])),
+            14.0
+        );
+        // Negative gutters clamp to a hard edge-to-edge wipe.
+        assert_eq!(
+            compare_gutter(&attrs(&[("gutter", serde_json::json!(-5))])),
+            0.0
+        );
+    }
+
+    #[test]
+    fn test_seam_gutter_keeps_channel_clear() {
+        // pos=0.5 on 200x100: divider chrome covers x∈[98.5,101.5] plus the
+        // 34px handle disc around y=50. Sample y=90 (below the disc): the
+        // ±8px gutter channel must show the (transparent) box background,
+        // not sliced layer content.
+        let px = render_compare_pixels(200, 100, attrs(&[("position", serde_json::json!(0.5))]));
+        let left_edge = px_at(&px, 200, 94, 90);
+        assert_eq!(left_edge[3], 0, "left_edge={:?}", left_edge);
+        let right_edge = px_at(&px, 200, 106, 90);
+        assert_eq!(right_edge[3], 0, "right_edge={:?}", right_edge);
+        // Layers still fill outside the channel.
+        let left = px_at(&px, 200, 50, 90);
+        assert!(left[0] > 180 && left[1] < 80, "left={:?}", left);
+        let right = px_at(&px, 200, 150, 90);
+        assert!(right[2] > 180 && right[0] < 80, "right={:?}", right);
+    }
+
+    #[test]
+    fn test_gutter_zero_restores_hard_edge() {
+        let px = render_compare_pixels(
+            200,
+            100,
+            attrs(&[
+                ("position", serde_json::json!(0.5)),
+                ("gutter", serde_json::json!(0)),
+            ]),
+        );
+        // No channel: content reaches the divider on both sides.
+        let left = px_at(&px, 200, 94, 90);
+        assert!(left[0] > 180 && left[1] < 80, "left={:?}", left);
+        let right = px_at(&px, 200, 106, 90);
+        assert!(right[2] > 180 && right[0] < 80, "right={:?}", right);
+    }
+
+    #[test]
+    fn test_gutter_collapses_at_edges() {
+        // pos=0 → full after layer, no background sliver.
+        let px0 = render_compare_pixels(200, 100, attrs(&[("position", serde_json::json!(0.0))]));
+        let edge0 = px_at(&px0, 200, 4, 90);
+        assert!(edge0[2] > 180, "pos=0 edge={:?}", edge0);
+        // pos=1 → full before layer, no background sliver.
+        let px1 = render_compare_pixels(200, 100, attrs(&[("position", serde_json::json!(1.0))]));
+        let edge1 = px_at(&px1, 200, 195, 90);
+        assert!(edge1[0] > 180 && edge1[2] < 80, "pos=1 edge={:?}", edge1);
     }
 }

@@ -51,7 +51,7 @@ pub use camera_node::CameraAttrs;
 pub use chart_node::{render_chart_node, render_kpi_node};
 pub use clip_path::parse_clip_path;
 pub use code_node::render_code_node;
-pub use compare_node::{compare_position, compare_vertical, render_compare_chrome};
+pub use compare_node::{compare_gutter, compare_position, compare_vertical, render_compare_chrome};
 pub use context::{RenderContext, RenderSurfaceMode};
 pub use captions_node::{
     active_cues, bound_words_to_caption_words, extract_vtt_words, inline_cues_to_runtime,

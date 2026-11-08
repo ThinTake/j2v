@@ -270,12 +270,13 @@ The `compare` node composites two child scenes with an interactive before/after 
 | `dividerColor` | `string` | `"#ffffff"` | Fill color for the divider line and central handle disc. |
 | `dividerWidth` | `number` | `3` | Thickness of the divider line in pixels. `0` hides the line while keeping the handle disc. |
 | `showHandle` | `boolean` | `true` | Draw the 34px handle disc with chevrons at the divider position. Set `false` (optionally with `dividerWidth: 0` and no labels) for a perfectly clean wipe edge — nothing covers text/code layers. |
+| `gutter` | `number` | `8` | Seam gutter half-width in px: each layer insets this far from the divider so glyphs are never sliced mid-stroke at rest frames. Collapses automatically at `position` 0/1 (full-bleed single-layer frames). Set `0` for a hard edge-to-edge wipe. |
 
 ### C. Layer Compositing & Animated Split Wipes
 
 The `compare` node requires **exactly two child nodes** `[before, after]`:
 1. The **after** child renders full-bleed into the container.
-2. The **before** child renders into the container clipped by the divider threshold (`[0, width * position]` horizontally).
+2. The **before** child renders into the container clipped by the divider threshold (`[0, width * position]` horizontally), minus the `gutter` inset on each side of the seam.
 3. Divider chrome (line, 34px handle disc with chevrons `◂ ▸`, and corner pills) is drawn on top.
 
 To create an animated split reveal, tween `attrs.position`:
