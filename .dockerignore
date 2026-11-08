@@ -27,8 +27,9 @@ build/
 
 # Excluded from the Docker build context (verified: not read at compile
 # time or by the runtime image build). Trims ~940 MB -> ~80 MB context.
-# NOTE: docs/ and assets/ MUST stay included — j2v-docs embeds docs/ via
-# build.rs and the runtime stage copies assets/fonts.
+# NOTE: docs/, templates/, and assets/ MUST stay included — j2v-docs embeds docs/ via
+# build.rs, j2v-template embeds templates/ via include_str!, and the runtime stage
+# copies assets/fonts and templates/.
 apps/
 examples/
 services/

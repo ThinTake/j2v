@@ -67,6 +67,7 @@ COPY Cargo.toml Cargo.lock ./
 COPY crates/ crates/
 COPY vendor/ vendor/
 COPY docs/ docs/
+COPY templates/ templates/
 
 # Build release binaries (CLI & HTTP Server) and dynamic extensions (Typst Math & 3D).
 # --locked keeps the build reproducible from Cargo.lock.
