@@ -15,6 +15,7 @@ services:
       - J2V_HOST=0.0.0.0
       - J2V_PORT=8080
       - J2V_CONCURRENCY=${J2V_CONCURRENCY:-2}
+      - J2V_RENDER_TIMEOUT=${J2V_RENDER_TIMEOUT:-1800}
       - J2V_API_KEY=${J2V_API_KEY:-}
       - J2V_TTL_HOURS=${J2V_TTL_HOURS:-24}
       - J2V_ARTIFACTS_DIR=/app/data/artifacts

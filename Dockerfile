@@ -125,6 +125,7 @@ COPY templates/ /app/templates/
 # Configure default server environment
 ENV J2V_HOST="0.0.0.0" \
     J2V_PORT="8080" \
+    J2V_RENDER_TIMEOUT="1800" \
     J2V_BIN="/app/j2v" \
     J2V_ARTIFACTS_DIR="/data/artifacts" \
     J2V_ASSETS_DIR="/data/assets" \

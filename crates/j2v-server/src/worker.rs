@@ -150,8 +150,8 @@ async fn run_render_job(queue: JobQueue, job_id: String) {
     // Ask the CLI for machine-readable progress lines on stderr.
     cmd.env("J2V_PROGRESS", "1");
 
-    // Configure timeout (default: 10 minutes)
-    let timeout_secs = params.timeout_seconds.unwrap_or(600);
+    // Configure timeout (default: 30 minutes / J2V_RENDER_TIMEOUT, overridden by job params)
+    let timeout_secs = params.timeout_seconds.unwrap_or(queue.default_render_timeout);
     let timeout_duration = Duration::from_secs(timeout_secs);
 
     let start_instant = std::time::Instant::now();

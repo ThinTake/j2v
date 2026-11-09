@@ -114,7 +114,7 @@ pub struct StartRenderParams {
     pub preset: Option<String>,
     #[schemars(description = "Render transparent WebM (VP9 + alpha) instead of MP4.")]
     pub alpha: Option<bool>,
-    #[schemars(description = "Hard timeout in seconds before watchdog terminates job (default: 600).")]
+    #[schemars(description = "Hard timeout in seconds before watchdog terminates job (default: 1800 or J2V_RENDER_TIMEOUT).")]
     pub timeout_seconds: Option<u64>,
 }
 

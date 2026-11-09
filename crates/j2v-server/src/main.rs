@@ -48,6 +48,10 @@ pub struct ServerCli {
     #[arg(short, long, default_value_t = 1, env = "J2V_CONCURRENCY")]
     pub concurrency: usize,
 
+    /// Default render watchdog timeout in seconds before terminating a job
+    #[arg(long, default_value_t = 1800, env = "J2V_RENDER_TIMEOUT")]
+    pub render_timeout: u64,
+
     /// Optional API key for minimal authentication (enforced via
     /// 'x-api-key' header or 'Authorization: Bearer <key>')
     #[arg(long, env = "J2V_API_KEY")]
@@ -483,7 +487,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         auth.clone(),
         notify_tx,
         j2v_binary,
-    );
+    )
+    .with_render_timeout(args.render_timeout);
 
     // Start background render worker pool
     start_worker_pool(queue.clone(), notify_rx);
@@ -514,6 +519,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("║  • MCP endpoint  : http://{}:{}/mcp                         ║", args.host, args.port);
     println!("║  • Health Probe  : http://{}:{}/health                      ║", args.host, args.port);
     println!("║  • Concurrency   : {} render worker(s)                       ║", args.concurrency);
+    println!("║  • Render Timeout: {}s (watchdog)                           ║", args.render_timeout);
     println!("║  • Auth Mode     : {:?}                                      ║", mode);
     println!("║  • TTL Cleaner   : Retention {}h                              ║", args.ttl_hours);
     println!("╚════════════════════════════════════════════════════════════════╝\n");

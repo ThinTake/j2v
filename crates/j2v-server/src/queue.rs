@@ -27,6 +27,7 @@ pub struct JobQueue {
     pub notify_tx: tokio::sync::mpsc::Sender<()>,
     pub j2v_binary: PathBuf,
     pub job_object: Arc<Option<crate::job_object::ServerJobObject>>,
+    pub default_render_timeout: u64,
 }
 
 pub fn to_absolute_path(p: impl AsRef<Path>) -> PathBuf {
@@ -59,6 +60,11 @@ impl JobQueue {
 
         let j2v_bin = to_absolute_path(j2v_binary);
         let job_obj = Arc::new(crate::job_object::ServerJobObject::new());
+        let default_timeout = std::env::var("J2V_RENDER_TIMEOUT")
+            .ok()
+            .and_then(|v| v.parse::<u64>().ok())
+            .unwrap_or(1800)
+            .max(10);
 
         Self {
             jobs: Arc::new(RwLock::new(HashMap::new())),
@@ -75,7 +81,14 @@ impl JobQueue {
             notify_tx,
             j2v_binary: j2v_bin,
             job_object: job_obj,
+            default_render_timeout: default_timeout,
         }
+    }
+
+    /// Set default render watchdog timeout in seconds
+    pub fn with_render_timeout(mut self, timeout: u64) -> Self {
+        self.default_render_timeout = timeout.max(10);
+        self
     }
 
     /// Cancel all currently rendering jobs (e.g. during server shutdown).
