@@ -612,6 +612,12 @@ pub fn preview_voice_to_dir(
     let cache_dir: PathBuf = tts_cfg
         .and_then(|c| c.cache_dir.as_deref())
         .map(PathBuf::from)
+        .or_else(|| {
+            std::env::var("J2V_TTS_CACHE_DIR")
+                .ok()
+                .filter(|s| !s.trim().is_empty())
+                .map(PathBuf::from)
+        })
         .unwrap_or_else(|| base_dir.join(".j2v/cache/tts"));
     let cache = j2v_audio::TtsCache::new(&cache_dir);
     let key = j2v_audio::TtsCache::compute_key(

@@ -203,6 +203,13 @@ impl JobQueue {
             }
         }
 
+        // 4b. Stage project audio/TTS & aligner cache into job_dir if present
+        let project_cache = base_dir.join(".j2v").join("cache");
+        if project_cache.is_dir() {
+            let dst_cache = job_dir.join(".j2v").join("cache");
+            let _ = copy_dir_all(&project_cache, &dst_cache);
+        }
+
         // 5. If global assets_dir exists, stage any assets into job_dir/assets that aren't already present
         if self.assets_dir.is_dir() {
             let dst_assets = job_dir.join("assets");
@@ -216,6 +223,12 @@ impl JobQueue {
                 }
             }
         }
+
+        let project_dir_opt = if req.project_id.is_some() || base_dir.is_dir() {
+            Some(base_dir.clone())
+        } else {
+            None
+        };
 
         let record = JobRecord {
             id: job_id.clone(),
@@ -235,6 +248,7 @@ impl JobQueue {
             error: None,
             params: req.params,
             output_filename,
+            project_dir: project_dir_opt,
         };
 
         // Insert into storage
@@ -357,7 +371,7 @@ impl JobQueue {
     }
 }
 
-fn copy_dir_all(src: &Path, dst: &Path) -> std::io::Result<()> {
+pub(crate) fn copy_dir_all(src: &Path, dst: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(dst)?;
     for entry in std::fs::read_dir(src)? {
         let entry = entry?;

@@ -86,7 +86,7 @@ async fn run_render_job(queue: JobQueue, job_id: String) {
     queue.active_renders.fetch_add(1, Ordering::SeqCst);
 
     // Update job to Rendering
-    let (job_dir, output_file, params, output_filename) = {
+    let (job_dir, output_file, params, output_filename, project_dir) = {
         let mut jobs = queue.jobs.write().await;
         let Some(job) = jobs.get_mut(&job_id) else {
             queue.active_renders.fetch_sub(1, Ordering::SeqCst);
@@ -110,7 +110,7 @@ async fn run_render_job(queue: JobQueue, job_id: String) {
         std::fs::create_dir_all(&job_dir).ok();
         let output_file = job_dir.join(&job.output_filename);
 
-        (job_dir, output_file, job.params.clone(), job.output_filename.clone())
+        (job_dir, output_file, job.params.clone(), job.output_filename.clone(), job.project_dir.clone())
     };
 
     // Setup cancellation channel
@@ -312,6 +312,15 @@ async fn run_render_job(queue: JobQueue, job_id: String) {
                     }
 
                     info!("Job '{}' completed successfully in {:.2}s ({:.1} fps)", job_id, elapsed, j.fps);
+
+                    // Sync newly generated TTS audio and word sidecar cache back to project workspace
+                    if let Some(ref proj_dir) = project_dir {
+                        let job_cache = job_dir.join(".j2v").join("cache");
+                        if job_cache.is_dir() {
+                            let dest_cache = proj_dir.join(".j2v").join("cache");
+                            let _ = crate::queue::copy_dir_all(&job_cache, &dest_cache);
+                        }
+                    }
                 } else {
                     let err_msg = if !stderr_str.trim().is_empty() {
                         stderr_str.trim().to_string()

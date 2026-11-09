@@ -65,6 +65,12 @@ impl TtsManager {
         let cache_dir = tts_config
             .and_then(|c| c.cache_dir.as_deref())
             .map(PathBuf::from)
+            .or_else(|| {
+                std::env::var("J2V_TTS_CACHE_DIR")
+                    .ok()
+                    .filter(|s| !s.trim().is_empty())
+                    .map(PathBuf::from)
+            })
             .unwrap_or_else(|| base_dir.join(".j2v/cache/tts"));
 
         let no_cache = tts_config.map(|c| c.no_cache).unwrap_or(false);

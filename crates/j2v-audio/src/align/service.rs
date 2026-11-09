@@ -466,6 +466,12 @@ pub fn tts_cache_dir(project: &Project, base_dir: &Path) -> PathBuf {
         .get_tts_config()
         .and_then(|c| c.cache_dir.as_deref())
         .map(PathBuf::from)
+        .or_else(|| {
+            std::env::var("J2V_TTS_CACHE_DIR")
+                .ok()
+                .filter(|s| !s.trim().is_empty())
+                .map(PathBuf::from)
+        })
         .unwrap_or_else(|| base_dir.join(".j2v/cache/tts"))
 }
 
@@ -688,8 +694,10 @@ mod tests {
 
     #[test]
     fn default_config_is_auto_without_network() {
+        std::env::set_var("J2V_CONFIG", "nonexistent_test_config.json");
         let project = Project::default();
         let eff = resolve_effective_config(&project, &AlignOverrides::none());
+        std::env::remove_var("J2V_CONFIG");
         assert_eq!(eff.mode, AlignMode::Auto);
         assert!(!eff.use_http);
     }

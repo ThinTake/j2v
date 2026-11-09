@@ -55,6 +55,8 @@ pub struct JobRecord {
     pub error: Option<String>,
     pub params: RenderJobParams,
     pub output_filename: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub project_dir: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
