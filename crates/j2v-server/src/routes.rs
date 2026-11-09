@@ -583,7 +583,7 @@ async fn ui_handler(State(state): State<AppState>) -> Response {
 async fn health_handler(State(queue): State<JobQueue>) -> impl IntoResponse {
     let stats = queue.get_stats().await;
     let checker = crate::services_health::ServicesHealthChecker::new();
-    let services = checker.check_all().await;
+    let services = checker.check_all_cached().await;
 
     let overall_status = if services.aligner.status == crate::services_health::ServiceStatusKind::Unreachable
         || services.supertonic.status == crate::services_health::ServiceStatusKind::Unreachable
@@ -606,7 +606,7 @@ async fn health_handler(State(queue): State<JobQueue>) -> impl IntoResponse {
 
 async fn services_handler() -> impl IntoResponse {
     let checker = crate::services_health::ServicesHealthChecker::new();
-    let services = checker.check_all().await;
+    let services = checker.check_all_cached().await;
     Json(services)
 }
 
@@ -623,7 +623,7 @@ async fn schema_handler(Query(query): Query<SchemaQuery>) -> impl IntoResponse {
 async fn stats_handler(State(queue): State<JobQueue>) -> Json<crate::models::ServerStats> {
     let mut stats = queue.get_stats().await;
     let checker = crate::services_health::ServicesHealthChecker::new();
-    stats.services = Some(checker.check_all().await);
+    stats.services = Some(checker.check_all_cached().await);
     Json(stats)
 }
 

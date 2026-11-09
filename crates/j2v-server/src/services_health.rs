@@ -62,6 +62,11 @@ impl Default for ServiceProbeResult {
     }
 }
 
+const SERVICES_CACHE_TTL: Duration = Duration::from_secs(10);
+
+static CACHED_SERVICES_REPORT: tokio::sync::RwLock<Option<(ConnectedServicesReport, Instant)>> =
+    tokio::sync::RwLock::const_new(None);
+
 pub struct ServicesHealthChecker {
     client: Client,
 }
@@ -69,11 +74,41 @@ pub struct ServicesHealthChecker {
 impl ServicesHealthChecker {
     pub fn new() -> Self {
         let client = Client::builder()
-            .timeout(Duration::from_millis(1500))
-            .connect_timeout(Duration::from_millis(1500))
+            .timeout(Duration::from_secs(5))
+            .connect_timeout(Duration::from_secs(5))
             .build()
             .unwrap_or_default();
         Self { client }
+    }
+
+    /// Resolves active configuration and probes all services concurrently with a 10s TTL cache.
+    pub async fn check_all_cached(&self) -> ConnectedServicesReport {
+        {
+            let read = CACHED_SERVICES_REPORT.read().await;
+            if let Some((ref report, ref updated_at)) = *read {
+                if updated_at.elapsed() < SERVICES_CACHE_TTL {
+                    return report.clone();
+                }
+            }
+        }
+
+        let mut write = CACHED_SERVICES_REPORT.write().await;
+        if let Some((ref report, ref updated_at)) = *write {
+            if updated_at.elapsed() < SERVICES_CACHE_TTL {
+                return report.clone();
+            }
+        }
+
+        let fresh = self.check_all().await;
+        *write = Some((fresh.clone(), Instant::now()));
+        fresh
+    }
+
+    #[cfg(test)]
+    #[allow(dead_code)]
+    pub async fn clear_cache() {
+        let mut write = CACHED_SERVICES_REPORT.write().await;
+        *write = None;
     }
 
     /// Resolves active configuration and probes all services concurrently.
@@ -176,7 +211,7 @@ impl ServicesHealthChecker {
                 let err_msg = if e.is_connect() {
                     "Connection refused — aligner service is not running".to_string()
                 } else if e.is_timeout() {
-                    "Connection timed out (1500ms limit reached)".to_string()
+                    "Connection timed out (5s limit reached)".to_string()
                 } else {
                     format!("Connection error: {}", e)
                 };
@@ -275,7 +310,7 @@ impl ServicesHealthChecker {
                 let err_msg = if e.is_connect() {
                     "Connection refused — Supertonic service is not running".to_string()
                 } else if e.is_timeout() {
-                    "Connection timed out (1500ms limit reached)".to_string()
+                    "Connection timed out (5s limit reached)".to_string()
                 } else {
                     format!("Connection error: {}", e)
                 };

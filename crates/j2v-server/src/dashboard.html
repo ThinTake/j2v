@@ -713,9 +713,6 @@
           const secs = stats.uptimeSeconds % 60;
           document.getElementById('statUptime').innerText = mins + 'm ' + secs + 's';
 
-          if (stats.services) {
-            updateServicesUI(stats.services);
-          }
         }
 
         if (jobsRes.ok) {
@@ -724,6 +721,18 @@
         }
       } catch (e) {
         console.error("Failed to poll jobs:", e);
+      }
+    }
+
+    async function fetchServices() {
+      try {
+        const res = await fetch('/api/services', { headers: getAuthHeaders() });
+        if (res.ok) {
+          const s = await res.json();
+          updateServicesUI(s);
+        }
+      } catch (e) {
+        console.error("Failed to poll services:", e);
       }
     }
 
@@ -1028,6 +1037,7 @@
       fetchJobs();
       fetchAssets();
       fetchProjects();
+      fetchServices();
     }
 
     function escapeHtml(str) {
@@ -1423,6 +1433,7 @@
     setInterval(fetchJobs, 1500);
     setInterval(fetchAssets, 5000);
     setInterval(fetchProjects, 5000);
+    setInterval(fetchServices, 10000);
   </script>
 </body>
 </html>
