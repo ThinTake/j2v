@@ -75,6 +75,7 @@ pub fn tool_scope_map() -> &'static HashMap<&'static str, &'static str> {
         m.insert("get_project", SCOPE_READ);
         m.insert("delete_project", SCOPE_ADMIN);
         m.insert("write_project_file", SCOPE_WRITE);
+        m.insert("batch_write_project_files", SCOPE_WRITE);
         m.insert("read_project_file", SCOPE_READ);
         m.insert("patch_project_file", SCOPE_WRITE);
         m.insert("delete_project_file", SCOPE_ADMIN);
@@ -82,6 +83,7 @@ pub fn tool_scope_map() -> &'static HashMap<&'static str, &'static str> {
         // Inspection / analysis (read-only)
         m.insert("validate_project", SCOPE_READ);
         m.insert("inspect_timeline", SCOPE_READ);
+        m.insert("inspect_narrator_tokens", SCOPE_READ);
         m.insert("get_duration", SCOPE_READ);
         m.insert("capture_frame", SCOPE_READ);
         m.insert("capture_strip", SCOPE_READ);

@@ -13,6 +13,7 @@ pub async fn run_mcp_stdio() -> Result<(), Box<dyn std::error::Error + Send + Sy
     eprintln!("[j2v-mcp] Listening for MCP requests on stdio. Tools registered:");
     eprintln!("  - validate_project");
     eprintln!("  - inspect_timeline");
+    eprintln!("  - inspect_narrator_tokens");
     eprintln!("  - get_duration");
     eprintln!("  - capture_frame");
     eprintln!("  - capture_strip");

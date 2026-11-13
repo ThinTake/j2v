@@ -316,43 +316,102 @@ pub fn is_svg_source(src: &str) -> bool {
     src[..cut].to_ascii_lowercase().ends_with(".svg")
 }
 
-fn shared_svg_fontdb() -> Arc<usvg::fontdb::Database> {
-    static FONTDB: std::sync::OnceLock<Arc<usvg::fontdb::Database>> = std::sync::OnceLock::new();
-    FONTDB
-        .get_or_init(|| {
-            let _guard = crate::fonts::font_lock();
-            let mut db = usvg::fontdb::Database::new();
-            db.load_system_fonts();
-            let cache_dir = crate::fonts::default_font_cache_dir();
-            if cache_dir.exists() {
-                db.load_fonts_dir(&cache_dir);
+fn load_fonts_dir_recursive(db: &mut usvg::fontdb::Database, dir: &Path) {
+    if !dir.is_dir() {
+        return;
+    }
+    db.load_fonts_dir(dir);
+    if let Ok(entries) = std::fs::read_dir(dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                load_fonts_dir_recursive(db, &path);
             }
-            if db
-                .query(&usvg::fontdb::Query {
-                    families: &[usvg::fontdb::Family::Name("Inter")],
-                    ..Default::default()
-                })
-                .is_some()
-            {
-                db.set_sans_serif_family("Inter");
-            } else {
-                db.set_sans_serif_family("Arial");
-            }
-            db.set_serif_family("Georgia");
-            if db
-                .query(&usvg::fontdb::Query {
-                    families: &[usvg::fontdb::Family::Name("JetBrains Mono")],
-                    ..Default::default()
-                })
-                .is_some()
-            {
-                db.set_monospace_family("JetBrains Mono");
-            } else {
-                db.set_monospace_family("Consolas");
-            }
-            Arc::new(db)
+        }
+    }
+}
+
+static SVG_FONTDB: std::sync::OnceLock<std::sync::RwLock<Arc<usvg::fontdb::Database>>> = std::sync::OnceLock::new();
+
+fn init_svg_fontdb() -> std::sync::RwLock<Arc<usvg::fontdb::Database>> {
+    let _guard = crate::fonts::font_lock();
+    let mut db = usvg::fontdb::Database::new();
+    db.load_system_fonts();
+    let cache_dir = crate::fonts::default_font_cache_dir();
+    if cache_dir.exists() {
+        load_fonts_dir_recursive(&mut db, &cache_dir);
+    }
+    if let Some(bundled_dir) = crate::asset_fonts::resolve_bundled_fonts_dir() {
+        load_fonts_dir_recursive(&mut db, &bundled_dir);
+    }
+
+    if db
+        .query(&usvg::fontdb::Query {
+            families: &[usvg::fontdb::Family::Name("Google Sans")],
+            ..Default::default()
         })
-        .clone()
+        .is_some()
+    {
+        db.set_sans_serif_family("Google Sans");
+    } else if db
+        .query(&usvg::fontdb::Query {
+            families: &[usvg::fontdb::Family::Name("Inter")],
+            ..Default::default()
+        })
+        .is_some()
+    {
+        db.set_sans_serif_family("Inter");
+    } else {
+        db.set_sans_serif_family("Arial");
+    }
+
+    db.set_serif_family("Georgia");
+    if db
+        .query(&usvg::fontdb::Query {
+            families: &[usvg::fontdb::Family::Name("Noto Sans Mono")],
+            ..Default::default()
+        })
+        .is_some()
+    {
+        db.set_monospace_family("Noto Sans Mono");
+    } else if db
+        .query(&usvg::fontdb::Query {
+            families: &[usvg::fontdb::Family::Name("JetBrains Mono")],
+            ..Default::default()
+        })
+        .is_some()
+    {
+        db.set_monospace_family("JetBrains Mono");
+    } else {
+        db.set_monospace_family("Consolas");
+    }
+
+    std::sync::RwLock::new(Arc::new(db))
+}
+
+pub fn shared_svg_fontdb() -> Arc<usvg::fontdb::Database> {
+    let lock = SVG_FONTDB.get_or_init(init_svg_fontdb);
+    lock.read().unwrap().clone()
+}
+
+pub fn register_svg_font_file(file: impl AsRef<Path>) {
+    let lock = SVG_FONTDB.get_or_init(init_svg_fontdb);
+    let _guard = crate::fonts::font_lock();
+    if let Ok(mut write_guard) = lock.write() {
+        let mut new_db = (**write_guard).clone();
+        let _ = new_db.load_font_file(file);
+        *write_guard = Arc::new(new_db);
+    }
+}
+
+pub fn register_svg_font_data(data: Vec<u8>) {
+    let lock = SVG_FONTDB.get_or_init(init_svg_fontdb);
+    let _guard = crate::fonts::font_lock();
+    if let Ok(mut write_guard) = lock.write() {
+        let mut new_db = (**write_guard).clone();
+        new_db.load_font_data(data);
+        *write_guard = Arc::new(new_db);
+    }
 }
 
 /// Parses raw SVG byte data into a normalized `usvg::Tree`.

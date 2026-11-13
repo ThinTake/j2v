@@ -222,6 +222,51 @@ async fn test_mcp_inspect_timeline() {
 }
 
 #[tokio::test]
+async fn test_mcp_inspect_narrator_tokens() {
+    let proj = serde_json::json!({
+        "version": "1.0",
+        "meta": { "title": "Narrator Test", "width": 1920, "height": 1080, "fps": 30 },
+        "scenes": [
+            {
+                "id": "scene-1",
+                "duration": "5s",
+                "nodes": [
+                    {
+                        "id": "vo1",
+                        "tag": "narrator",
+                        "attrs": { "text": "What if you could generate video?" }
+                    }
+                ]
+            }
+        ]
+    });
+
+    let res = handle_inspect_narrator_tokens(InspectNarratorTokensParams {
+        project_id: None,
+        project: Some(proj),
+        project_path: None,
+        scene: None,
+        narrator_id: None,
+    });
+
+    assert_eq!(res.is_error, Some(false));
+    let text = match &res.content[0] {
+        rmcp::model::ContentBlock::Text(t) => &t.text,
+        _ => panic!("Expected text content"),
+    };
+    let val: serde_json::Value = serde_json::from_str(text).unwrap();
+    assert_eq!(val["success"], true);
+    let narrators = val["narrators"].as_array().expect("narrators array");
+    assert_eq!(narrators.len(), 1);
+    assert_eq!(narrators[0]["id"], "vo1");
+    let tokens = narrators[0]["tokens"].as_array().expect("tokens array");
+    assert!(!tokens.is_empty());
+    assert_eq!(tokens[0]["word"], "What");
+    assert_eq!(tokens[0]["anchorStart"], "vo1@word:what");
+    assert_eq!(tokens[0]["anchorEnd"], "vo1@word:what~end");
+}
+
+#[tokio::test]
 async fn test_mcp_get_duration() {
     let proj = create_sample_project();
     let res = handle_get_duration(GetDurationParams {
@@ -260,11 +305,14 @@ async fn test_mcp_capture_frame() {
         width: Some(320),
         format: Some("png".to_string()),
         quality: None,
+        return_image: Some(true),
     });
 
     assert_eq!(res.is_error, Some(false));
     assert!(out_file.exists());
     assert!(out_file.metadata().unwrap().len() > 100);
+    // Verify direct image content block is returned
+    assert!(res.content.iter().any(|c| matches!(c, rmcp::model::ContentBlock::Image { .. })));
 }
 
 #[tokio::test]
@@ -289,11 +337,14 @@ async fn test_mcp_capture_strip() {
         pad: Some(8),
         label_style: Some("badge".to_string()),
         output_path: Some(out_file.to_string_lossy().to_string()),
+        return_image: Some(true),
     });
 
     assert_eq!(res.is_error, Some(false));
     assert!(out_file.exists());
     assert!(out_file.metadata().unwrap().len() > 100);
+    // Verify direct image content block is returned
+    assert!(res.content.iter().any(|c| matches!(c, rmcp::model::ContentBlock::Image { .. })));
 }
 
 #[tokio::test]

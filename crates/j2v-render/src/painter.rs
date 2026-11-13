@@ -692,17 +692,37 @@ pub fn paint_node(
         }
     }
 
-    // Typewriter preset reveal clipping
-    if let Some(ref anim_in) = node.animation_in {
-        if anim_in.preset.eq_ignore_ascii_case("typewriter") && active_state.enter_progress < 0.999 {
-            let clip_w = w * active_state.enter_progress.max(0.0);
-            canvas.clip_rect(Rect::from_xywh(0.0, 0.0, clip_w, h), skia_safe::ClipOp::Intersect, true);
+    // Typewriter preset reveal clipping for non-text container/shape nodes.
+    // Text nodes format their reveal character-by-character via typing_progress,
+    // which completes line 1 before revealing line 2 on multi-line paragraphs.
+    let is_text_content = matches!(
+        node.tag.as_str(),
+        "p" | "span" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "text" | "label"
+    ) || ((animated_content.is_some() || node.content.is_some())
+        && !matches!(
+            node.tag.as_str(),
+            "chart" | "rich-code" | "lottie" | "skottie" | "kpi" | "qrcode"
+                | "video" | "img" | "image" | "svg" | "shape" | "camera" | "narrator"
+                | "progress" | "counter" | "ticker"
+                | "callout" | "cursor" | "compare"
+                | "waveform" | "captions" | "table"
+                | "math" | "typst"
+                | "3d"
+                | "particles" | "terminal"
+        ));
+
+    if !is_text_content {
+        if let Some(ref anim_in) = node.animation_in {
+            if anim_in.preset.eq_ignore_ascii_case("typewriter") && active_state.enter_progress < 0.999 {
+                let clip_w = w * active_state.enter_progress.max(0.0);
+                canvas.clip_rect(Rect::from_xywh(0.0, 0.0, clip_w, h), skia_safe::ClipOp::Intersect, true);
+            }
         }
-    }
-    if let Some(ref anim_out) = node.animation_out {
-        if anim_out.preset.eq_ignore_ascii_case("typewriter") && active_state.exit_progress > 0.001 {
-            let clip_w = w * (1.0 - active_state.exit_progress).max(0.0);
-            canvas.clip_rect(Rect::from_xywh(0.0, 0.0, clip_w, h), skia_safe::ClipOp::Intersect, true);
+        if let Some(ref anim_out) = node.animation_out {
+            if anim_out.preset.eq_ignore_ascii_case("typewriter") && active_state.exit_progress > 0.001 {
+                let clip_w = w * (1.0 - active_state.exit_progress).max(0.0);
+                canvas.clip_rect(Rect::from_xywh(0.0, 0.0, clip_w, h), skia_safe::ClipOp::Intersect, true);
+            }
         }
     }
 
@@ -1034,10 +1054,12 @@ pub fn paint_node(
                 let is_typing_preset = node
                     .animation_in
                     .as_ref()
-                    .map(|a| a.preset.eq_ignore_ascii_case("typing"))
+                    .map(|a| a.preset.eq_ignore_ascii_case("typing") || a.preset.eq_ignore_ascii_case("typewriter"))
                     .unwrap_or(false);
                 let typing_progress = if is_typing_preset {
                     Some(active_state.enter_progress)
+                } else if node.animation_out.as_ref().map(|a| a.preset.eq_ignore_ascii_case("typing") || a.preset.eq_ignore_ascii_case("typewriter")).unwrap_or(false) && active_state.exit_progress > 0.001 {
+                    Some(1.0 - active_state.exit_progress)
                 } else if attrs.get("typing") == Some(&serde_json::Value::Bool(true)) {
                     Some(active_state.progress)
                 } else {

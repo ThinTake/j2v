@@ -167,6 +167,7 @@ pub fn create_router(
         .route("/api/projects", get(list_projects_handler).post(create_project_handler))
         .route("/api/projects/{id}", get(get_project_handler).delete(delete_project_handler))
         .route("/api/projects/{id}/files", get(list_project_files_handler).post(write_project_file_handler))
+        .route("/api/projects/{id}/files/batch", post(batch_write_project_files_handler))
         .route("/api/projects/{id}/files/{*path}", get(read_project_file_handler).patch(patch_project_file_handler).delete(delete_project_file_handler))
         .route("/api/projects/{id}/render", post(project_render_handler))
         .route("/api/projects/{id}/validate", post(project_validate_handler))
@@ -953,6 +954,17 @@ async fn write_project_file_handler(
 ) -> Response {
     match crate::projects::write_project_file(&queue.projects_dir, &id, payload).await {
         Ok(info) => (StatusCode::CREATED, Json(info)).into_response(),
+        Err(e) => (StatusCode::BAD_REQUEST, Json(json!({ "error": e }))).into_response(),
+    }
+}
+
+async fn batch_write_project_files_handler(
+    State(queue): State<JobQueue>,
+    Path(id): Path<String>,
+    Json(payload): Json<crate::models::BatchWriteProjectFilesRequest>,
+) -> Response {
+    match crate::projects::batch_write_project_files(&queue.projects_dir, &id, payload.files).await {
+        Ok(res) => (StatusCode::CREATED, Json(res)).into_response(),
         Err(e) => (StatusCode::BAD_REQUEST, Json(json!({ "error": e }))).into_response(),
     }
 }

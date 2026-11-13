@@ -10,8 +10,12 @@ where
     match v {
         None | Some(serde_json::Value::Null) => Ok(None),
         Some(serde_json::Value::Object(map)) => {
+            let mut clean_map = serde_json::Map::with_capacity(map.len());
+            for (k, v) in map {
+                clean_map.insert(k.trim().to_string(), v);
+            }
             let style: Style =
-                serde_json::from_value(serde_json::Value::Object(map)).map_err(D::Error::custom)?;
+                serde_json::from_value(serde_json::Value::Object(clean_map)).map_err(D::Error::custom)?;
             if style.is_empty() {
                 Ok(None)
             } else {

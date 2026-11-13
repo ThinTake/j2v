@@ -42,6 +42,17 @@ impl J2vMcpServer {
         handle_inspect_timeline(params)
     }
 
+    #[tool(
+        name = "inspect_narrator_tokens",
+        description = "Inspect word-level timing tokens, speech alignment, and generated '@word:<token>' anchor syntax targets for narrator nodes."
+    )]
+    pub async fn inspect_narrator_tokens(
+        &self,
+        Parameters(params): Parameters<InspectNarratorTokensParams>,
+    ) -> CallToolResult {
+        handle_inspect_narrator_tokens(params)
+    }
+
     // --- Duration ---
     #[tool(
         name = "get_duration",

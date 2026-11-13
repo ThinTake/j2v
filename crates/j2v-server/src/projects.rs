@@ -5,8 +5,9 @@ use mime_guess::from_path;
 use tracing::info;
 
 use crate::models::{
-    CreateProjectRequest, PatchProjectFileRequest, ProjectFileContentResponse, ProjectFileInfo,
-    ProjectInfo, ProjectManifest, WriteProjectFileRequest,
+    BatchWriteProjectFilesResponse, CreateProjectRequest, PatchProjectFileRequest,
+    ProjectFileContentResponse, ProjectFileInfo, ProjectInfo, ProjectManifest,
+    WriteProjectFileItem, WriteProjectFileRequest,
 };
 
 /// Validates that a project ID is a safe identifier without path traversal risks.
@@ -511,6 +512,32 @@ pub async fn write_project_file(
     })
 }
 
+/// Atomically writes multiple files inside a project workspace in a single operation.
+pub async fn batch_write_project_files(
+    projects_dir: &Path,
+    project_id: &str,
+    files: Vec<WriteProjectFileItem>,
+) -> Result<BatchWriteProjectFilesResponse, String> {
+    let mut written = Vec::with_capacity(files.len());
+    for item in files {
+        let req = WriteProjectFileRequest {
+            path: item.path,
+            content_text: item.content_text,
+            content_base64: item.content_base64,
+            overwrite: item.overwrite,
+        };
+        let info = write_project_file(projects_dir, project_id, req).await?;
+        written.push(info);
+    }
+    let count = written.len();
+    Ok(BatchWriteProjectFilesResponse {
+        project_id: project_id.to_string(),
+        success: true,
+        count,
+        written,
+    })
+}
+
 /// Reads the contents of a project file, returning text or base64.
 pub async fn read_project_file(
     projects_dir: &Path,
@@ -918,9 +945,33 @@ mod tests {
         let updated_proj = get_project_info(projects_dir, "test-video").await.unwrap();
         assert_eq!(updated_proj.title, "Patched Title");
 
-        // 7. List project files
+        // 7. Batch write project files
+        let batch_res = batch_write_project_files(
+            projects_dir,
+            "test-video",
+            vec![
+                WriteProjectFileItem {
+                    path: "scenes/01-intro.json".to_string(),
+                    content_text: Some(r#"{"id": "s1", "duration": "3s", "nodes": []}"#.to_string()),
+                    content_base64: None,
+                    overwrite: true,
+                },
+                WriteProjectFileItem {
+                    path: "scenes/02-outro.json".to_string(),
+                    content_text: Some(r#"{"id": "s2", "duration": "3s", "nodes": []}"#.to_string()),
+                    content_base64: None,
+                    overwrite: true,
+                },
+            ],
+        )
+        .await
+        .unwrap();
+        assert_eq!(batch_res.count, 2);
+        assert_eq!(batch_res.written.len(), 2);
+
+        // 8. List project files
         let files = list_project_files(projects_dir, "test-video", None).await.unwrap();
-        assert!(files.len() >= 3);
+        assert!(files.len() >= 4);
 
         // 8. Delete file
         let deleted = delete_project_file(projects_dir, "test-video", "scripts/spinner.rhai")

@@ -204,6 +204,35 @@ pub struct WriteProjectFileRequest {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct WriteProjectFileItem {
+    pub path: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub content_text: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub content_base64: Option<String>,
+    #[serde(default = "default_true")]
+    pub overwrite: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchWriteProjectFilesRequest {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<String>,
+    pub files: Vec<WriteProjectFileItem>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchWriteProjectFilesResponse {
+    pub project_id: String,
+    pub success: bool,
+    pub count: usize,
+    pub written: Vec<ProjectFileInfo>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PatchProjectFileRequest {
     pub path: String,
     #[serde(skip_serializing_if = "Option::is_none")]

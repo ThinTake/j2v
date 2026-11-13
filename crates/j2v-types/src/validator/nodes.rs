@@ -267,62 +267,7 @@ pub fn validate_node(
                     file: None,
                 });
             } else if let Some(formula) = formula_opt {
-                // Check for common Typst syntax pitfalls
-                if formula.contains("frac(") || formula.contains("\\frac") {
-                    issues.push(ValidationError {
-                        path: format!("{}/attrs/math", ptr.to_rfc6902()),
-                        message: "Typst math syntax does not use 'frac(...)'. Use division '/' instead (e.g. '(a) / (b)')".to_string(),
-                        severity: ValidationSeverity::Warning,
-                        suggestion: Some("Replace 'frac(numerator, denominator)' with '(numerator) / (denominator)'.".to_string()),
-                        scene: scene.map(|s| s.to_string()),
-                        scene_index,
-                        node_id: node_id.map(|s| s.to_string()),
-                        node_tag: Some(tag.to_string()),
-                        file: None,
-                    });
-                }
-                if formula.contains('\\') {
-                    // Check for common LaTeX backslash symbols
-                    let latex_symbols = [
-                        "\\partial", "\\alpha", "\\beta", "\\gamma", "\\theta", "\\lambda",
-                        "\\pi", "\\sigma", "\\psi", "\\Psi", "\\omega", "\\Omega", "\\sum",
-                        "\\int", "\\times", "\\hbar", "\\hat", "\\vec", "\\sqrt", "\\infty",
-                    ];
-                    let matched = latex_symbols.iter().find(|&&s| formula.contains(s));
-                    if let Some(sym) = matched {
-                        let plain = sym.trim_start_matches('\\');
-                        issues.push(ValidationError {
-                            path: format!("{}/attrs/math", ptr.to_rfc6902()),
-                            message: format!(
-                                "Typst math syntax uses plain identifiers without backslashes (use '{}' instead of '{}')",
-                                plain, sym
-                            ),
-                            severity: ValidationSeverity::Warning,
-                            suggestion: Some(format!(
-                                "Remove backslashes: Typst natively supports '{}', 'sum', 'integral', 'partial', etc.",
-                                plain
-                            )),
-                            scene: scene.map(|s| s.to_string()),
-                            scene_index,
-                            node_id: node_id.map(|s| s.to_string()),
-                            node_tag: Some(tag.to_string()),
-                            file: None,
-                        });
-                    }
-                }
-                if formula.contains("\\text{") || formula.contains("\\mathrm{") {
-                    issues.push(ValidationError {
-                        path: format!("{}/attrs/math", ptr.to_rfc6902()),
-                        message: "Typst math syntax uses double quotes for text: '\"text\"' instead of '\\text{...}'".to_string(),
-                        severity: ValidationSeverity::Warning,
-                        suggestion: Some("Wrap text in double quotes inside the formula: '\"text\"'.".to_string()),
-                        scene: scene.map(|s| s.to_string()),
-                        scene_index,
-                        node_id: node_id.map(|s| s.to_string()),
-                        node_tag: Some(tag.to_string()),
-                        file: None,
-                    });
-                }
+                validate_math_formula(formula, ptr, scene, scene_index, node_id, tag, issues);
             }
         }
         "3d" => {
@@ -390,6 +335,7 @@ pub fn validate_node(
                 });
             }
             if let Some(a) = attrs {
+                validate_narrator_voice(a, ptr, scene, scene_index, node_id, tag, issues);
                 if let Some(pace) = a.get("pace").and_then(|v| v.as_f64()) {
                     if pace < 0.1 || pace > 5.0 {
                         issues.push(ValidationError {
@@ -663,6 +609,213 @@ pub fn validate_node(
             child_ptr.push_index(i);
             validate_node(child_val, &child_ptr, scene, scene_index, issues);
             child_ptr.pop();
+        }
+    }
+}
+
+fn validate_math_formula(
+    formula: &str,
+    ptr: &JsonPointer,
+    scene: Option<&str>,
+    scene_index: Option<usize>,
+    node_id: Option<&str>,
+    tag: &str,
+    issues: &mut Vec<ValidationError>,
+) {
+    let math_path = format!("{}/attrs/math", ptr.to_rfc6902());
+
+    // Check for frac(...) warning
+    if formula.contains("frac(") {
+        issues.push(ValidationError {
+            path: math_path.clone(),
+            message: "Typst math syntax does not use 'frac(...)'. Use division '/' instead (e.g. '(a) / (b)')".to_string(),
+            severity: ValidationSeverity::Warning,
+            suggestion: Some("Replace 'frac(numerator, denominator)' with '(numerator) / (denominator)'.".to_string()),
+            scene: scene.map(|s| s.to_string()),
+            scene_index,
+            node_id: node_id.map(|s| s.to_string()),
+            node_tag: Some(tag.to_string()),
+            file: None,
+        });
+    }
+
+    if formula.contains('\\') {
+        // Find all backslash macro occurrences like \quad, \cdot, \alpha
+        let mut i = 0;
+        let bytes = formula.as_bytes();
+        let mut seen = std::collections::HashSet::new();
+        while i < bytes.len() {
+            if bytes[i] == b'\\' {
+                let start = i;
+                i += 1;
+                while i < bytes.len() && (bytes[i].is_ascii_alphabetic() || bytes[i] == b'_') {
+                    i += 1;
+                }
+                if i > start + 1 {
+                    let macro_str = &formula[start..i];
+                    let macro_name = &formula[start + 1..i];
+                    if seen.insert(macro_name.to_lowercase()) {
+                        let (message, suggestion) = match macro_name.to_lowercase().as_str() {
+                            "quad" => (
+                                "Typst math syntax does not use '\\quad'. Use 'quad' or space instead".to_string(),
+                                "Replace '\\quad' with 'quad' or whitespace: 'x quad y'.".to_string(),
+                            ),
+                            "qquad" => (
+                                "Typst math syntax does not use '\\qquad'. Use 'space.quad' or multiple spaces instead".to_string(),
+                                "Replace '\\qquad' with 'space.quad' or multiple spaces.".to_string(),
+                            ),
+                            "cdot" => (
+                                "Typst math syntax does not use '\\cdot'. Use 'dot' or 'cdot' without backslash".to_string(),
+                                "Replace '\\cdot' with 'dot' or 'cdot': 'a dot b'.".to_string(),
+                            ),
+                            "cdots" => (
+                                "Typst math syntax does not use '\\cdots'. Use 'dots.c' instead".to_string(),
+                                "Replace '\\cdots' with 'dots.c'.".to_string(),
+                            ),
+                            "ldots" => (
+                                "Typst math syntax does not use '\\ldots'. Use 'dots.h' or '...' instead".to_string(),
+                                "Replace '\\ldots' with 'dots.h' or '...'.".to_string(),
+                            ),
+                            "frac" => (
+                                "Typst math syntax does not use '\\frac'. Use division '/' instead".to_string(),
+                                "Replace '\\frac{a}{b}' with '(a) / (b)'.".to_string(),
+                            ),
+                            "times" => (
+                                "Typst math syntax does not use '\\times'. Use 'times' without backslash".to_string(),
+                                "Replace '\\times' with 'times'.".to_string(),
+                            ),
+                            "sqrt" => (
+                                "Typst math syntax does not use '\\sqrt'. Use 'sqrt(...)' function call".to_string(),
+                                "Replace '\\sqrt{x}' with 'sqrt(x)'.".to_string(),
+                            ),
+                            "text" | "mathrm" => (
+                                "Typst math syntax does not use '\\text{...}'. Use double quotes for text".to_string(),
+                                "Wrap text in double quotes inside the formula: '\"text\"'.".to_string(),
+                            ),
+                            "mathbf" => (
+                                "Typst math syntax does not use '\\mathbf{...}'. Use 'bold(...)'".to_string(),
+                                "Replace '\\mathbf{x}' with 'bold(x)'.".to_string(),
+                            ),
+                            "mathit" => (
+                                "Typst math syntax does not use '\\mathit{...}'. Use 'italic(...)'".to_string(),
+                                "Replace '\\mathit{x}' with 'italic(x)'.".to_string(),
+                            ),
+                            "left" | "right" => (
+                                "Typst math automatically sizes delimiters; remove '\\left' and '\\right'".to_string(),
+                                "Remove '\\left' and '\\right': Typst natively sizes parentheses, brackets, and braces.".to_string(),
+                            ),
+                            "int" => (
+                                "Typst math syntax uses 'integral' instead of '\\int'".to_string(),
+                                "Replace '\\int' with 'integral'.".to_string(),
+                            ),
+                            "sum" => (
+                                "Typst math syntax uses 'sum' instead of '\\sum'".to_string(),
+                                "Replace '\\sum' with 'sum'.".to_string(),
+                            ),
+                            "prod" => (
+                                "Typst math syntax uses 'product' instead of '\\prod'".to_string(),
+                                "Replace '\\prod' with 'product'.".to_string(),
+                            ),
+                            "infty" => (
+                                "Typst math syntax uses 'infinity' or 'oo' instead of '\\infty'".to_string(),
+                                "Replace '\\infty' with 'infinity' or 'oo'.".to_string(),
+                            ),
+                            "partial" => (
+                                "Typst math syntax uses 'partial' instead of '\\partial'".to_string(),
+                                "Replace '\\partial' with 'partial'.".to_string(),
+                            ),
+                            name => (
+                                format!("Typst math syntax uses plain identifiers without backslashes (found '{}')", macro_str),
+                                format!("Remove backslash: Typst natively supports '{}' without '\\'.", name),
+                            ),
+                        };
+                        issues.push(ValidationError {
+                            path: math_path.clone(),
+                            message,
+                            severity: ValidationSeverity::Error,
+                            suggestion: Some(suggestion),
+                            scene: scene.map(|s| s.to_string()),
+                            scene_index,
+                            node_id: node_id.map(|s| s.to_string()),
+                            node_tag: Some(tag.to_string()),
+                            file: None,
+                        });
+                    }
+                }
+            } else {
+                i += 1;
+            }
+        }
+    }
+}
+
+fn validate_narrator_voice(
+    attrs: &serde_json::Map<String, Value>,
+    ptr: &JsonPointer,
+    scene: Option<&str>,
+    scene_index: Option<usize>,
+    node_id: Option<&str>,
+    tag: &str,
+    issues: &mut Vec<ValidationError>,
+) {
+    let voice = attrs.get("voice").and_then(|v| v.as_str());
+    let lang = attrs.get("lang").or_else(|| attrs.get("language")).and_then(|v| v.as_str());
+
+    let Some(voice) = voice else { return; };
+    let voice_clean = voice.trim();
+
+    // Catalog of known Sarvam voices and supported languages
+    let sarvam_v4_voices: &[(&str, &[&str])] = &[
+        // Hindi only
+        ("aparna_hi_customer", &["hi-in", "hi"]),
+        ("shubh_hi_customer", &["hi-in", "hi"]),
+        ("simran_hi_recovery", &["hi-in", "hi"]),
+        // Bilingual Hindi + English
+        ("shubh_enhi_ads", &["hi-in", "hi", "en-in", "en"]),
+        ("simran_enhi_customer", &["hi-in", "hi", "en-in", "en"]),
+        // English only
+        ("simran_en_customer", &["en-in", "en"]),
+        ("aparna_en_companion", &["en-in", "en"]),
+        ("simran_en_sales", &["en-in", "en"]),
+        ("shubh_en_recovery", &["en-in", "en"]),
+        ("sunny_en_social", &["en-in", "en"]),
+        // Regional languages
+        ("roopa_bn_conversational", &["bn-in", "bn"]),
+        ("arnab_bn_conversation", &["bn-in", "bn"]),
+        ("bhavik_gu_conversation", &["gu-in", "gu"]),
+        ("chaitra_kn_conversation", &["kn-in", "kn"]),
+        ("ishita_mr_conversational", &["mr-in", "mr"]),
+        ("anand_pa_conversation", &["pa-in", "pa"]),
+        ("gokul_ta_narration", &["ta-in", "ta"]),
+        ("aravind_ta_ads", &["ta-in", "ta"]),
+        ("kavitha_te_conversation", &["te-in", "te"]),
+    ];
+
+    if let Some((_, supported_langs)) = sarvam_v4_voices.iter().find(|(v, _)| v.eq_ignore_ascii_case(voice_clean)) {
+        if let Some(lang) = lang {
+            let l_clean = lang.trim().replace('_', "-").to_lowercase();
+            let base_lang = l_clean.split('-').next().unwrap_or(&l_clean);
+            let supported = supported_langs.iter().any(|&sl| sl == l_clean || sl == base_lang);
+            if !supported {
+                let suggestion = if l_clean.starts_with("en") {
+                    "Use bilingual voices 'shubh_enhi_ads' or 'simran_enhi_customer' for English/Hinglish narration, or 'simran_en_customer' for pure English."
+                } else if l_clean.starts_with("hi") {
+                    "Use Hindi voices 'shubh_hi_customer', 'aparna_hi_customer', or bilingual 'shubh_enhi_ads'."
+                } else {
+                    "Choose a voice matching the target language code, or use a bulbul:v3 voice like 'shubh' which supports all 11 Indian languages."
+                };
+                issues.push(ValidationError {
+                    path: format!("{}/attrs/voice", ptr.to_rfc6902()),
+                    message: format!("Sarvam voice '{}' does not support language '{}'", voice_clean, lang),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some(suggestion.to_string()),
+                    scene: scene.map(|s| s.to_string()),
+                    scene_index,
+                    node_id: node_id.map(|s| s.to_string()),
+                    node_tag: Some(tag.to_string()),
+                    file: None,
+                });
+            }
         }
     }
 }

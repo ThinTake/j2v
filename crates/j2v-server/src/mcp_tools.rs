@@ -220,6 +220,32 @@ pub struct WriteProjectFileParams {
 
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+pub struct BatchWriteProjectFileItem {
+    #[serde(alias = "filePath", alias = "file_path")]
+    #[schemars(description = "Relative path within the project workspace (e.g. 'project.json', 'templates/ui-card.json', 'scenes/s1.json', 'scripts/anim.rhai', 'assets/icon.svg').")]
+    pub path: String,
+    #[serde(alias = "content_text")]
+    #[schemars(description = "UTF-8 text content for JSON, Rhai, SVG, CSS, or text files.")]
+    pub content_text: Option<String>,
+    #[serde(alias = "content_base64")]
+    #[schemars(description = "Base64 encoded binary content for images, audio tracks, fonts, or video files.")]
+    pub content_base64: Option<String>,
+    #[schemars(description = "Whether to overwrite if file already exists (default: true).")]
+    pub overwrite: Option<bool>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchWriteProjectFilesParams {
+    #[serde(alias = "project_id")]
+    #[schemars(description = "Project ID (e.g. 'my-video').")]
+    pub project_id: String,
+    #[schemars(description = "List of files to write into the project workspace.")]
+    pub files: Vec<BatchWriteProjectFileItem>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct ReadProjectFileParams {
     #[serde(alias = "project_id")]
     #[schemars(description = "Project ID (e.g. 'my-video').")]
@@ -591,6 +617,34 @@ impl J2vServerMcpServer {
     }
 
     #[tool(
+        name = "batch_write_project_files",
+        description = "Atomically write multiple files in a project workspace in a single round-trip (e.g. project.json and modular scenes/*.json) with automatic syntax validation."
+    )]
+    pub async fn batch_write_project_files(
+        &self,
+        Parameters(params): Parameters<BatchWriteProjectFilesParams>,
+    ) -> CallToolResult {
+        let files = params
+            .files
+            .into_iter()
+            .map(|f| crate::models::WriteProjectFileItem {
+                path: f.path,
+                content_text: f.content_text,
+                content_base64: f.content_base64,
+                overwrite: f.overwrite.unwrap_or(true),
+            })
+            .collect();
+        match crate::projects::batch_write_project_files(&self.queue.projects_dir, &params.project_id, files).await {
+            Ok(res) => CallToolResult::success(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&res).unwrap(),
+            )]),
+            Err(e) => CallToolResult::error(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&serde_json::json!({ "error": e })).unwrap(),
+            )]),
+        }
+    }
+
+    #[tool(
         name = "read_project_file",
         description = "Read the contents of a file from a project workspace. Text files (JSON, Rhai, SVG) return UTF-8 text; binary files return base64."
     )]
@@ -707,6 +761,23 @@ impl J2vServerMcpServer {
             }
         }
         handle_inspect_timeline(params)
+    }
+
+    #[tool(
+        name = "inspect_narrator_tokens",
+        description = "Inspect the aligned word tokens and timing bounds for narrators in a project or specific scene/node, useful for accurate @word:<token> timeline references."
+    )]
+    pub async fn inspect_narrator_tokens(
+        &self,
+        Parameters(mut params): Parameters<InspectNarratorTokensParams>,
+    ) -> CallToolResult {
+        if params.project.is_none() && params.project_path.is_none() {
+            if let Some(ref pid) = params.project_id {
+                let p_file = self.queue.projects_dir.join(pid).join("project.json");
+                params.project_path = Some(p_file.to_string_lossy().to_string());
+            }
+        }
+        handle_inspect_narrator_tokens(params)
     }
 
     #[tool(
@@ -954,6 +1025,7 @@ mod tests {
             "get_project",
             "delete_project",
             "write_project_file",
+            "batch_write_project_files",
             "read_project_file",
             "patch_project_file",
             "delete_project_file",
@@ -962,6 +1034,7 @@ mod tests {
             "check_render_job",
             "validate_project",
             "inspect_timeline",
+            "inspect_narrator_tokens",
             "get_duration",
             "capture_frame",
             "capture_strip",

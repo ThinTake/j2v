@@ -250,6 +250,29 @@ pub fn handle_inspect_timeline(params: InspectTimelineParams) -> CallToolResult 
                 let frames = ((s.duration * resolved.fps as f64).round() as u64).max(1);
                 scene_obj["frames"] = serde_json::json!(frames);
             }
+
+            let narrators: Vec<serde_json::Value> = s.nodes.iter().filter_map(|rn| {
+                if rn.tag == "narrator" {
+                    let text = rn.node.attrs.get("text").and_then(|v| v.as_str())
+                        .or_else(|| rn.node.content.as_deref());
+                    let mut obj = serde_json::json!({
+                        "id": rn.id.as_deref().unwrap_or("narrator"),
+                        "start": rn.resolved_start,
+                        "duration": rn.resolved_end - rn.resolved_start,
+                        "text": text,
+                    });
+                    if !rn.node.words.is_empty() {
+                        obj["words"] = serde_json::to_value(&rn.node.words).unwrap_or(serde_json::Value::Null);
+                    }
+                    Some(obj)
+                } else {
+                    None
+                }
+            }).collect();
+            if !narrators.is_empty() {
+                scene_obj["narrators"] = serde_json::json!(narrators);
+            }
+
             scene_obj
         })
         .collect::<Vec<_>>();
@@ -301,6 +324,125 @@ pub fn handle_inspect_timeline(params: InspectTimelineParams) -> CallToolResult 
     }
 
     payload["warnings"] = serde_json::to_value(&resolved.warnings).unwrap();
+
+    tool_success(&payload)
+}
+
+pub fn handle_inspect_narrator_tokens(params: InspectNarratorTokensParams) -> CallToolResult {
+    let (raw_val, base_dir, _source_file) = match resolve_raw_value_and_dir(
+        params.project.as_ref(),
+        params.project_path.as_deref(),
+    ) {
+        Ok(res) => res,
+        Err(e) => return tool_error(e),
+    };
+
+    let validation = validate_project_value(&raw_val);
+    if !validation.success {
+        return tool_validation_error("Project validation failed", &serde_json::to_value(&validation).unwrap());
+    }
+
+    let mut resolved_input = match resolve_project_input(
+        params.project.as_ref(),
+        params.project_path.as_deref(),
+    ) {
+        Ok(r) => r,
+        Err(e) => return tool_error(e),
+    };
+
+    // Ensure word timings are synthesized or loaded from sidecars
+    let mut align = j2v_audio::AlignOverrides::from_env();
+    if align.mode.is_none() {
+        align.mode = Some("estimate".to_string());
+    }
+    let _ = j2v_audio::inject_cached_words(&mut resolved_input.project, &base_dir, &align);
+    let _ = j2v_audio::ensure_word_timings(&mut resolved_input.project, &base_dir, &align);
+
+    let resolved = match resolve_and_bake(&resolved_input) {
+        Ok(r) => r,
+        Err(e) => return tool_error(e),
+    };
+
+    let mut narrators_out = Vec::new();
+    for scene in &resolved.scenes {
+        if let Some(ref filter_scene) = params.scene {
+            let matches_scene = if let Ok(idx) = filter_scene.parse::<usize>() {
+                resolved.scenes.get(idx).map(|s| s.id == scene.id).unwrap_or(false)
+            } else {
+                scene.id.eq_ignore_ascii_case(filter_scene)
+            };
+            if !matches_scene {
+                continue;
+            }
+        }
+        for rn in &scene.nodes {
+            if rn.tag != "narrator" {
+                continue;
+            }
+            let nid = rn.id.as_deref().unwrap_or("narrator");
+            if let Some(ref filter_nid) = params.narrator_id {
+                if !nid.eq_ignore_ascii_case(filter_nid) {
+                    continue;
+                }
+            }
+
+            let text = rn.node.attrs.get("text").and_then(|v| v.as_str())
+                .or_else(|| rn.node.content.as_deref())
+                .unwrap_or("");
+
+            let tokens: Vec<serde_json::Value> = if !rn.node.words.is_empty() {
+                rn.node.words.iter().enumerate().map(|(idx, w)| {
+                    let clean = w.text.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase();
+                    serde_json::json!({
+                        "index": idx + 1,
+                        "word": w.text,
+                        "clean": clean,
+                        "start": w.start,
+                        "end": w.end,
+                        "estimated": w.estimated,
+                        "anchorStart": format!("{}@word:{}", nid, if clean.is_empty() { format!("{}", idx + 1) } else { clean.clone() }),
+                        "anchorEnd": format!("{}@word:{}~end", nid, if clean.is_empty() { format!("{}", idx + 1) } else { clean }),
+                    })
+                }).collect()
+            } else if !text.is_empty() {
+                let words: Vec<&str> = text.split_whitespace().collect();
+                let dur = (rn.resolved_end - rn.resolved_start).max(0.1);
+                let per_word = dur / (words.len().max(1) as f64);
+                words.iter().enumerate().map(|(idx, &w)| {
+                    let clean = w.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase();
+                    let s = idx as f64 * per_word;
+                    let e = (idx + 1) as f64 * per_word;
+                    serde_json::json!({
+                        "index": idx + 1,
+                        "word": w,
+                        "clean": clean,
+                        "start": (s * 1000.0).round() / 1000.0,
+                        "end": (e * 1000.0).round() / 1000.0,
+                        "estimated": true,
+                        "anchorStart": format!("{}@word:{}", nid, if clean.is_empty() { format!("{}", idx + 1) } else { clean.clone() }),
+                        "anchorEnd": format!("{}@word:{}~end", nid, if clean.is_empty() { format!("{}", idx + 1) } else { clean }),
+                    })
+                }).collect()
+            } else {
+                Vec::new()
+            };
+
+            narrators_out.push(serde_json::json!({
+                "id": nid,
+                "sceneId": scene.id,
+                "start": rn.resolved_start,
+                "duration": rn.resolved_end - rn.resolved_start,
+                "text": text,
+                "tokensCount": tokens.len(),
+                "tokens": tokens,
+            }));
+        }
+    }
+
+    let payload = serde_json::json!({
+        "success": true,
+        "narrators": narrators_out,
+    });
 
     tool_success(&payload)
 }
@@ -547,7 +689,24 @@ pub fn handle_capture_frame(params: CaptureFrameParams) -> CallToolResult {
         payload["warnings"] = serde_json::to_value(&overflow_warnings).unwrap();
     }
 
-    tool_success(&payload)
+    let mut blocks = vec![ContentBlock::text(
+        serde_json::to_string_pretty(&payload).unwrap(),
+    )];
+
+    if params.return_image.unwrap_or(true) {
+        if let Ok(bytes) = fs::read(&final_output) {
+            use base64::Engine;
+            let mime_type = match ext {
+                "jpeg" | "jpg" => "image/jpeg",
+                "webp" => "image/webp",
+                _ => "image/png",
+            };
+            let b64 = base64::prelude::BASE64_STANDARD.encode(&bytes);
+            blocks.push(ContentBlock::image(b64, mime_type));
+        }
+    }
+
+    CallToolResult::success(blocks)
 }
 
 pub fn handle_capture_strip(params: CaptureStripParams) -> CallToolResult {
@@ -723,7 +882,17 @@ pub fn handle_capture_strip(params: CaptureStripParams) -> CallToolResult {
         payload["warnings"] = serde_json::to_value(&overflow_warnings).unwrap();
     }
 
-    tool_success(&payload)
+    let mut blocks = vec![ContentBlock::text(
+        serde_json::to_string_pretty(&payload).unwrap(),
+    )];
+
+    if params.return_image.unwrap_or(true) {
+        use base64::Engine;
+        let b64 = base64::prelude::BASE64_STANDARD.encode(&png_bytes);
+        blocks.push(ContentBlock::image(b64, "image/png"));
+    }
+
+    CallToolResult::success(blocks)
 }
 
 pub fn handle_patch_project(params: PatchProjectParams) -> CallToolResult {

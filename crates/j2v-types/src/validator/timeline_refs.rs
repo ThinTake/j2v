@@ -330,14 +330,33 @@ pub fn validate_scene_timeline_and_refs(
             let raw_start = obj.and_then(|o| o.get("start")).and_then(|v| v.as_str());
             let start_num = obj.and_then(|o| o.get("start")).and_then(|v| v.as_f64());
 
-            // Check if chained from another narrator e.g. "vo1@end"
-            let chains_from = raw_start.and_then(|s| {
-                if s.contains("@end") {
-                    parse_relative_ref_id(s)
-                } else {
-                    None
-                }
-            });
+            // Check triggerBy / trigger_by as well
+            let trigger_by_str = obj
+                .and_then(|o| o.get("triggerBy").or_else(|| o.get("trigger_by")));
+            let trigger_by_refs: Vec<&str> = match trigger_by_str {
+                Some(serde_json::Value::String(s)) => vec![s.as_str()],
+                Some(serde_json::Value::Array(arr)) => arr.iter().filter_map(|x| x.as_str()).collect(),
+                _ => Vec::new(),
+            };
+
+            // Check if chained from another narrator e.g. "vo1@end" via start or triggerBy
+            let chains_from = raw_start
+                .and_then(|s| {
+                    if s.contains("@end") {
+                        parse_relative_ref_id(s)
+                    } else {
+                        None
+                    }
+                })
+                .or_else(|| {
+                    trigger_by_refs.iter().find_map(|s| {
+                        if s.contains("@end") {
+                            parse_relative_ref_id(s)
+                        } else {
+                            None
+                        }
+                    })
+                });
 
             let parsed_start = if let Some(n) = start_num {
                 Some(n)
@@ -349,6 +368,8 @@ pub fn validate_scene_timeline_and_refs(
                 } else {
                     None
                 }
+            } else if chains_from.is_some() || !trigger_by_refs.is_empty() {
+                None // Start is dynamically resolved via triggerBy / chains_from at runtime
             } else {
                 Some(0.0) // default start is 0s
             };

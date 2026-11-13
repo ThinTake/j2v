@@ -50,6 +50,22 @@ pub fn validate_style_object(
     for (key, val) in map {
         let prop_ptr = ptr.join(key);
 
+        // 0. Check for leading/trailing whitespace
+        if key != key.trim() {
+            let trimmed = key.trim();
+            issues.push(ValidationError {
+                path: prop_ptr.clone(),
+                message: format!("Style property '{}' on {} has leading or trailing whitespace", key, node_label),
+                severity: ValidationSeverity::Warning,
+                suggestion: Some(format!("Remove whitespace from property key: use '{}' instead of '{}'.", trimmed, key)),
+                scene: scene.map(|s| s.to_string()),
+                scene_index,
+                node_id: node_id.map(|s| s.to_string()),
+                node_tag: node_tag.map(|s| s.to_string()),
+                file: None,
+            });
+        }
+
         // 1. Check for kebab-case or snake_case
         if key.contains('-') || key.contains('_') {
             let camel = kebab_to_camel(key);

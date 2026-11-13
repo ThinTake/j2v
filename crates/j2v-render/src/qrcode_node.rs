@@ -353,15 +353,36 @@ pub fn render_qr_node(
 
             let total = units as f32 * unit;
             let px = total * frac;
-            let pad = pad_frac * total;
-            let x0 = (total - px) / 2.0;
-            let back_rx = (pad * 0.6).max(0.5 * unit);
+            let mut pad = pad_frac * total;
 
-            let backdrop = if is_visible_background(bg) {
+            // Compute logo dimensions from natural aspect ratio of the image
+            let (img_w, img_h) = (img.width() as f32, img.height() as f32);
+            let ar = if img_h > 0.0 && img_w > 0.0 { img_w / img_h } else { 1.0 };
+            let (logo_w, logo_h) = if ar >= 1.0 {
+                (px, px / ar)
+            } else {
+                (px * ar, px)
+            };
+
+            // Custom logo background attribute support ("logoBackground" or "logoBg")
+            let custom_logo_bg = attr_str(attrs, "logoBackground").or_else(|| attr_str(attrs, "logoBg"));
+            let backdrop = if let Some(lbg) = custom_logo_bg {
+                parse_color(Some(lbg), WHITE)
+            } else if is_visible_background(bg) {
                 parse_color(bg, WHITE)
             } else {
                 WHITE
             };
+
+            // Custom logo padding attribute support ("logoPadding" or "logoPad")
+            if let Some(p) = attr_f64(attrs, "logoPadding").or_else(|| attr_f64(attrs, "logoPad")) {
+                pad = (p as f32).max(0.0);
+            }
+
+            let x0 = (total - logo_w) / 2.0;
+            let y0 = (total - logo_h) / 2.0;
+            let back_rx = (pad * 0.6).max(0.5 * unit);
+
             let mut bp = Paint::default();
             bp.set_style(PaintStyle::Fill);
             bp.set_color4f(backdrop, None);
@@ -370,9 +391,9 @@ pub fn render_qr_node(
                 skia_safe::RRect::new_rect_xy(
                     Rect::from_xywh(
                         origin_x + x0 - pad,
-                        origin_y + x0 - pad,
-                        px + pad * 2.0,
-                        px + pad * 2.0,
+                        origin_y + y0 - pad,
+                        logo_w + pad * 2.0,
+                        logo_h + pad * 2.0,
                     ),
                     back_rx,
                     back_rx,
@@ -384,7 +405,7 @@ pub fn render_qr_node(
             render_image(
                 canvas,
                 &img,
-                Rect::from_xywh(origin_x + x0, origin_y + x0, px, px),
+                Rect::from_xywh(origin_x + x0, origin_y + y0, logo_w, logo_h),
                 ObjectFit::Contain,
                 None,
             );

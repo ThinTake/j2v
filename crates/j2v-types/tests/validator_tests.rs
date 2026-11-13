@@ -950,3 +950,158 @@ fn test_legacy_validate_leaves_file_empty() {
     let json = serde_json::to_value(&report).unwrap();
     assert!(json["errors"][0].get("file").is_none());
 }
+
+#[test]
+fn test_sequential_narrators_trigger_by_no_overlap_warning() {
+    let project = json!({
+        "scenes": [
+            {
+                "id": "scene-multilang",
+                "nodes": [
+                    {
+                        "tag": "narrator",
+                        "id": "vo_hinglish",
+                        "attrs": {
+                            "text": "Hello world welcome to J2V"
+                        }
+                    },
+                    {
+                        "tag": "narrator",
+                        "id": "vo_hindi",
+                        "triggerBy": "vo_hinglish@end + 0.15s",
+                        "attrs": {
+                            "text": "नमस्ते दोस्तों आपका स्वागत है"
+                        }
+                    }
+                ]
+            }
+        ]
+    });
+
+    let report = validate_project_value(&project);
+    let overlap_warning = report
+        .warnings
+        .iter()
+        .find(|w| w.message.contains("Overlapping narrator nodes"));
+    assert!(
+        overlap_warning.is_none(),
+        "Expected no overlapping narrator warning for triggerBy sequential sequencing, got: {:?}",
+        overlap_warning
+    );
+}
+
+#[test]
+fn test_math_typst_latex_macro_detection() {
+    let project = json!({
+        "scenes": [
+            {
+                "id": "scene-math",
+                "nodes": [
+                    {
+                        "tag": "math",
+                        "id": "formula-1",
+                        "attrs": {
+                            "math": "x = \\quad \\frac{a}{b} + \\cdot"
+                        }
+                    }
+                ]
+            }
+        ]
+    });
+
+    let report = validate_project_value(&project);
+    assert!(!report.success, "Expected validation failure for LaTeX macros in math");
+    let quad_err = report.errors.iter().find(|e| e.message.contains("\\quad"));
+    assert!(quad_err.is_some(), "Expected error for \\quad");
+    assert!(quad_err.unwrap().suggestion.as_ref().unwrap().contains("quad"));
+
+    let cdot_err = report.errors.iter().find(|e| e.message.contains("\\cdot"));
+    assert!(cdot_err.is_some(), "Expected error for \\cdot");
+
+    let frac_err = report.errors.iter().find(|e| e.message.contains("frac"));
+    assert!(frac_err.is_some(), "Expected error for frac");
+}
+
+#[test]
+fn test_sarvam_voice_lang_validation() {
+    let bad_project = json!({
+        "scenes": [
+            {
+                "id": "scene-voice",
+                "nodes": [
+                    {
+                        "tag": "narrator",
+                        "id": "vo-bad",
+                        "attrs": {
+                            "text": "Hello this is English",
+                            "voice": "shubh_hi_customer",
+                            "lang": "en-IN"
+                        }
+                    }
+                ]
+            }
+        ]
+    });
+
+    let report = validate_project_value(&bad_project);
+    assert!(!report.success);
+    let voice_err = report.errors.iter().find(|e| e.message.contains("shubh_hi_customer"));
+    assert!(voice_err.is_some(), "Expected voice mismatch error");
+    let suggestion = voice_err.unwrap().suggestion.as_ref().unwrap();
+    assert!(suggestion.contains("shubh_enhi_ads") || suggestion.contains("simran_enhi_customer"));
+
+    let good_project = json!({
+        "scenes": [
+            {
+                "id": "scene-voice",
+                "nodes": [
+                    {
+                        "tag": "narrator",
+                        "id": "vo-good",
+                        "attrs": {
+                            "text": "Hello this is English",
+                            "voice": "shubh_enhi_ads",
+                            "lang": "en-IN"
+                        }
+                    }
+                ]
+            }
+        ]
+    });
+    let good_report = validate_project_value(&good_project);
+    assert!(good_report.success);
+}
+
+#[test]
+fn test_whitespace_padded_style_keys_warn_and_deserialize() {
+    let project_json = json!({
+        "scenes": [
+            {
+                "id": "scene-style",
+                "nodes": [
+                    {
+                        "tag": "div",
+                        "id": "box",
+                        "style": {
+                            " justifyContent": "center",
+                            "alignItems ": "center"
+                        }
+                    }
+                ]
+            }
+        ]
+    });
+
+    let report = validate_project_value(&project_json);
+    let ws_warn = report
+        .warnings
+        .iter()
+        .find(|w| w.message.contains("leading or trailing whitespace"));
+    assert!(ws_warn.is_some(), "Expected whitespace warning on style key");
+
+    // Also verify deserialization auto-trims keys
+    let project: j2v_types::Project = serde_json::from_value(project_json).expect("deserialize");
+    let style = project.scenes[0].nodes[0].style.as_ref().expect("has style");
+    assert!(style.justify_content.is_some(), "justify_content must be deserialized");
+    assert!(style.align_items.is_some(), "align_items must be deserialized");
+}

@@ -87,6 +87,9 @@ pub struct CaptureFrameParams {
     pub format: Option<String>,
     #[schemars(description = "Compression quality (1-100) for jpeg and webp (default: 90).")]
     pub quality: Option<u8>,
+    #[serde(alias = "return_image")]
+    #[schemars(description = "Return rendered image bytes directly as an MCP Image content block in the tool result (default: true).")]
+    pub return_image: Option<bool>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
@@ -127,6 +130,27 @@ pub struct CaptureStripParams {
     #[serde(alias = "output_path")]
     #[schemars(description = "Destination PNG file (default: ./<title>-strip.png).")]
     pub output_path: Option<String>,
+    #[serde(alias = "return_image")]
+    #[schemars(description = "Return rendered contact sheet image bytes directly as an MCP Image content block in the tool result (default: true).")]
+    pub return_image: Option<bool>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct InspectNarratorTokensParams {
+    #[serde(alias = "project_id")]
+    #[schemars(description = "Optional ID of project workspace stored on server (e.g. 'my-video').")]
+    pub project_id: Option<String>,
+    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this, projectId, or projectPath.")]
+    pub project: Option<serde_json::Value>,
+    #[serde(alias = "project_path")]
+    #[schemars(description = "Path to a project JSON file on disk. Provide either this, projectId, or project.")]
+    pub project_path: Option<String>,
+    #[schemars(description = "Optional scene ID or 0-based index to inspect.")]
+    pub scene: Option<String>,
+    #[serde(alias = "narrator_id")]
+    #[schemars(description = "Optional specific narrator node ID (e.g. 'vo_english').")]
+    pub narrator_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]

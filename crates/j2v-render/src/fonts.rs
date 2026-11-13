@@ -666,6 +666,7 @@ impl FontRegistry {
         self.font_provider.register_typeface(typeface, Some(family));
         self.loaded_families.insert(family.to_string());
         self.generation.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        crate::svg::register_svg_font_data(data.to_vec());
         Ok(())
     }
 
