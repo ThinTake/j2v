@@ -380,11 +380,21 @@ j2v inspect project.json --json
 J2V includes a built-in stdio-based Model Context Protocol (MCP) server. When hooked up to AI assistants (Claude Desktop, Cursor, Antigravity, OpenCode), the AI can natively validate specs, extract visual verification keyframes, check duration, query CSS styles, and render filmstrips during code generation.
 
 ```bash
-# Start MCP server over stdio
+# Start MCP server over stdio (file-editing tools disabled by default for coding agents)
 j2v mcp
 # or:
 j2v --mcp
+
+# Enable workspace file-editing/patching tools (for remote/sandboxed agents):
+j2v mcp --enable-file-tools
+# or set environment variable:
+export J2V_ENABLE_FILE_TOOLS=true
 ```
+
+> [!NOTE]
+> **Streamlined Tool Surface for Coding Agents**:
+> By default, workspace file editing and patching tools (`patch_project`, `write_project_file`, `batch_write_project_files`, `patch_project_file`, `delete_project_file`, `read_project_file`) are hidden from MCP.
+> Coding agents already have native filesystem capabilities (`write_file`, `edit_file`, `read_file`), so keeping redundant file tools disabled saves context tokens and prevents tool confusion. Pass `--enable-file-tools` to re-enable them for remote or web agents.
 
 #### MCP Integration Configuration
 
@@ -418,6 +428,7 @@ For team servers, cloud containers, or remote agents connecting over LAN/Interne
   or `Authorization: Bearer <J2V_API_KEY>`)
 - Full OIDC setup (Pocket ID, Keycloak, ...):
   [`docs/how-to/configure-oidc-pocket-id.md`](docs/how-to/configure-oidc-pocket-id.md)
+- *Note*: If remote agents need workspace file editing tools, start `j2v-server` with `--enable-file-tools` or `J2V_ENABLE_FILE_TOOLS=true`.
 
 ---
 

@@ -22,15 +22,16 @@ Whenever a guide or reference mentions a CLI command or workflow, use the corres
 | CLI Concept in Docs | Remote Server MCP Tool | Purpose & Notes |
 | :--- | :--- | :--- |
 | `New-Item -ItemType Directory ...` | `create_project` | Initializes an isolated project workspace on the server with standard folders (`templates/`, `scenes/`, `scripts/`, `assets/`) and initial `project.json`. |
-| `j2v bundle ...` / `j2v split ...` | `write_project_file` (Auto-bundled) | Create or update `templates/*.json`, `scenes/*.json`, `scripts/*.rhai`, or `project.json` directly on the server. Server automatically resolves and inlines `$ref` scenes on-the-fly during validation, frame capture, and rendering. Dedicated bundle/split tools are not needed in MCP. |
+| `j2v bundle ...` / `j2v split ...` | `batch_write_project_files` / `write_project_file` | Create or update `project.json`, `scenes/*.json`, `templates/*.json`, or `scripts/*.rhai` directly on the server. **Prefer `batch_write_project_files`** to stage `project.json` and all modular scenes in one atomic round-trip. Server automatically resolves and inlines `$ref` scenes on-the-fly. |
 | Downloading / saving assets locally | `upload_asset` | Upload PNG, JPG, WebP, SVG, MP3, WAV, TTF, or GLB assets directly into `projects/<projectId>/assets/<filename>` via base64 or text. |
 | Patching files with jq / editor | `patch_project_file` | Apply atomic RFC 6902 JSON patch operations or exact target-string replacement to any project file on the server. |
 | Reading project files | `read_project_file` | Read the UTF-8 text or base64 representation of any file in a project workspace. |
 | `j2v validate project.json` | `validate_project` | Validate project syntax, node hierarchy, styles, timeline references, and external scene files (`projectId: "..."`). Returns RFC 6902 JSON pointer errors and warnings. |
 | `j2v inspect project.json` | `inspect_timeline` | Inspect the resolved DAG timeline: scene intervals, active node start/end times, and speech alignment verification without rendering. |
+| Word token alignment inspection | `inspect_narrator_tokens` | Verify exact aligned word tokens and generated `@word:<token>` syntax anchors for narrator nodes without guessing. |
 | `j2v duration project.json` | `get_duration` | Calculate instant total project duration and individual scene intervals in seconds and frames. |
-| `j2v frame project.json -t ...` | `capture_frame` | Extract and render a single keyframe at a settled timestamp (e.g. `scene@75%` or `vo@word:target~end + 0.6s`) to visually inspect layout, colors, and typography. |
-| `j2v strip project.json ...` | `capture_strip` | Generate an evenly spaced filmstrip / contact sheet across scenes. |
+| `j2v frame project.json -t ...` | `capture_frame` | Extract and render a single keyframe at a settled timestamp. Returns the rendered image block directly (`returnImage: true`). |
+| `j2v strip project.json ...` | `capture_strip` | Generate an evenly spaced filmstrip / contact sheet across scenes. Returns the rendered contact sheet image directly. |
 | `j2v render project.json -o ...` | `start_render` | Enqueue a process-isolated video render task to the server's asynchronous task queue. Returns immediately with `jobId`. |
 | Polling render progress | `get_render_status` | Query active render progress, FPS, elapsed time, error diagnostics, and final video artifact URL (`/artifacts/<jobId>/<file>`). |
 | Terminating a render | `cancel_render` | Cancel a running or queued render task. |
@@ -113,6 +114,32 @@ The asset is automatically saved to `projects/explainer-quantum-v1/assets/quantu
 
 #### Step-by-Step Modular Authoring Pattern:
 
+**Fast Path: Batch Stage Everything via `batch_write_project_files` (Recommended)**:
+To avoid issuing multiple sequential HTTP tool calls and prevent connection timeouts, stage `project.json`, all scene files, and templates in a single round-trip:
+
+```json
+// batch_write_project_files
+{
+  "projectId": "explainer-quantum-v1",
+  "files": [
+    {
+      "path": "project.json",
+      "contentText": "{\n  \"version\": \"1.0\",\n  \"meta\": { \"title\": \"Quantum Computing\", \"width\": 1920, \"height\": 1080, \"fps\": 30 },\n  \"scenes\": [\n    { \"$ref\": \"scenes/01-hook.json\" },\n    { \"$ref\": \"scenes/02-problem.json\" }\n  ]\n}"
+    },
+    {
+      "path": "scenes/01-hook.json",
+      "contentText": "{\n  \"id\": \"scene-01-hook\",\n  \"duration\": \"6.5s\",\n  \"nodes\": [\n    { \"id\": \"vo\", \"tag\": \"narrator\", \"attrs\": { \"text\": \"Classical processors struggle with exponential combinations.\" } }\n  ]\n}"
+    },
+    {
+      "path": "scenes/02-problem.json",
+      "contentText": "{\n  \"id\": \"scene-02-problem\",\n  \"duration\": \"7.0s\",\n  \"nodes\": [\n    { \"id\": \"vo2\", \"tag\": \"narrator\", \"attrs\": { \"text\": \"Quantum bits leverage superposition.\" } }\n  ]\n}"
+    }
+  ]
+}
+```
+
+Or stage individual files incrementally using `write_project_file`:
+
 1. **Write the Root `project.json`** with executive metadata, fonts, global styles, and clean `$ref` pointers:
    ```json
    // write_project_file
@@ -174,7 +201,8 @@ Visual inspection is mandatory before triggering long encodes:
    }
    ```
    Always sample at **settled timestamps** (`scene_id@75%` or `vo@word:target~end + 0.6s`), not during entrance fades at `0.1s`.
-   Check the tool response: if elements exceed the stage, `capture_frame` returns boundary overflow diagnostics in `warnings`.
+   - **Direct Image Inspection**: `capture_frame` and `capture_strip` return the rendered PNG/WebP base64 image content block directly in the response (`returnImage: true` by default). You can immediately review the visual frame in your context without an extra `read_project_file` turn.
+   - If elements exceed the stage, `capture_frame` also returns boundary overflow diagnostics in `warnings`.
 2. Verify:
    - Visual Centerpiece example: one bold anchor (~45%+) so strips differ; text-only grids tend to read flat.
    - Text does not wrap awkwardly or overlap.

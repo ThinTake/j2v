@@ -34,6 +34,10 @@ pub struct Cli {
     #[arg(long)]
     pub mcp: bool,
 
+    /// Enable workspace file-editing and patching MCP tools (disabled by default)
+    #[arg(long, alias = "file-tools", env = "J2V_ENABLE_FILE_TOOLS")]
+    pub enable_file_tools: bool,
+
     /// Explicit path to a J2V configuration JSON file
     #[arg(long, global = true)]
     pub config: Option<PathBuf>,
@@ -323,7 +327,11 @@ pub enum Commands {
     },
 
     /// Start Model Context Protocol (MCP) server over stdio for AI agent pair programming
-    Mcp,
+    Mcp {
+        /// Enable workspace file-editing and patching MCP tools (disabled by default)
+        #[arg(long, alias = "file-tools", env = "J2V_ENABLE_FILE_TOOLS")]
+        enable_file_tools: bool,
+    },
 
     /// List available TTS voices for a language based on the enabled service provider
     Voices {
@@ -653,12 +661,18 @@ fn emit_render_progress(
 fn main() {
     let cli = Cli::parse();
 
-    if cli.mcp || matches!(cli.command, Some(Commands::Mcp)) {
+    let mcp_requested = cli.mcp || matches!(cli.command, Some(Commands::Mcp { .. }));
+    if mcp_requested {
+        let enable_file_tools = cli.enable_file_tools
+            || matches!(cli.command, Some(Commands::Mcp { enable_file_tools: true }))
+            || std::env::var("J2V_ENABLE_FILE_TOOLS")
+                .map(|v| v == "1" || v.eq_ignore_ascii_case("true") || v.eq_ignore_ascii_case("yes"))
+                .unwrap_or(false);
         let rt = tokio::runtime::Builder::new_multi_thread()
             .enable_all()
             .build()
             .expect("Failed to initialize Tokio runtime for MCP server");
-        if let Err(e) = rt.block_on(mcp::run_mcp_stdio()) {
+        if let Err(e) = rt.block_on(mcp::run_mcp_stdio_with_options(enable_file_tools)) {
             eprintln!("[j2v-mcp] Server error: {}", e);
             std::process::exit(1);
         }
@@ -676,7 +690,7 @@ fn main() {
     };
 
     match command {
-        Commands::Mcp => unreachable!(),
+        Commands::Mcp { .. } => unreachable!(),
         Commands::Duration { project, json, align_mode } => {
             let start = Instant::now();
             let mut align = j2v_audio::AlignOverrides::from_env();

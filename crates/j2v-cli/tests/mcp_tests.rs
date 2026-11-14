@@ -538,7 +538,7 @@ async fn test_mcp_render_video_encoder_and_metadata() {
 #[tokio::test]
 async fn test_mcp_schema_portability() {
     use rmcp::ServerHandler;
-    let server = J2vMcpServer::new();
+    let server = J2vMcpServer::new().with_file_tools(true);
 
     let tool_names = [
         "validate_project",
@@ -752,6 +752,27 @@ async fn test_mcp_template_tools() {
     let val_get: serde_json::Value = serde_json::from_str(text_get).unwrap();
     assert_eq!(val_get["tag"], "iphone");
     assert_eq!(val_get["slots"][0], "screen");
+}
+
+#[tokio::test]
+async fn test_mcp_file_tools_disabled_by_default() {
+    use rmcp::ServerHandler;
+    let server = J2vMcpServer::new();
+    // patch_project must be absent when file tools are disabled
+    assert!(server.get_tool("patch_project").is_none());
+    // core engine and doc tools must be present
+    assert!(server.get_tool("validate_project").is_some());
+    assert!(server.get_tool("capture_frame").is_some());
+    assert!(server.get_tool("render_video").is_some());
+    assert!(server.get_tool("get_project_schema").is_some());
+}
+
+#[tokio::test]
+async fn test_mcp_file_tools_enabled() {
+    use rmcp::ServerHandler;
+    let server = J2vMcpServer::new().with_file_tools(true);
+    assert!(server.get_tool("patch_project").is_some());
+    assert!(server.get_tool("validate_project").is_some());
 }
 
 

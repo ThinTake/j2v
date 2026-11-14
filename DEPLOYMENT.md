@@ -229,6 +229,7 @@ j2v-aligner      j2v-aligner:latest     "uvicorn server:app …"   aligner      
 | **`J2V_ALLOWED_ORIGINS`** | *(empty)* | Allowed browser Origin values (CORS + MCP transport). |
 | **`J2V_PUBLIC_ASSETS`** | `true` | Serve `/assets/*` without authentication. |
 | **`J2V_PUBLIC_ARTIFACTS`** | `false` | Serve `/artifacts/*` without authentication (not recommended). |
+| **`J2V_ENABLE_FILE_TOOLS`** | `false` | Enable workspace file editing/patching MCP tools (`patch_project`, `write_project_file`, `batch_write_project_files`, `patch_project_file`, `delete_project_file`, `read_project_file`). Disabled by default for coding agents; set `true` for remote agents. |
 | **`J2V_TTL_HOURS`** | `24` | Auto-purge retention period for generated videos and temporary frames. |
 | **`J2V_ARTIFACTS_DIR`** | `/app/data/artifacts` | Container path for rendered video storage (persisted via `j2v-data`). |
 | **`J2V_ASSETS_DIR`** | `/app/data/assets` | Container path for uploaded media assets (persisted via `j2v-data`). |

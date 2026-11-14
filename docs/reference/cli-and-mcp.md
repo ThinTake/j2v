@@ -40,6 +40,7 @@ j2v --mcp
 | Option | Shorthand | Description |
 | :--- | :--- | :--- |
 | `--mcp` | | Starts the Model Context Protocol (MCP) server over `stdio` (equivalent to `j2v mcp`). |
+| `--enable-file-tools` | `--file-tools` | Enables workspace file-editing and patching MCP tools (`patch_project`, `write_project_file`, `batch_write_project_files`, `patch_project_file`, `delete_project_file`, `read_project_file`). Disabled by default for coding agents. |
 | `--help` | `-h` | Prints usage synopsis and available options. |
 | `--version` | `-V` | Prints version information. |
 
@@ -47,6 +48,7 @@ j2v --mcp
 
 | Variable | Values | Description |
 | :--- | :--- | :--- |
+| `J2V_ENABLE_FILE_TOOLS` | `true`, `1`, `false` | Enables MCP file-editing tools when set to `true` (default: `false`). |
 | `J2V_PROFILE` | `1`, `0` | Enables microsecond-level stage timing breakdown (threads, encoder, decode, raster, readback, pipe). |
 | `J2V_PROGRESS` | `1`, `0` | Emits throttled `[j2v-progress] {json}` frame-progress lines on stderr during `--json` renders (used by `j2v-server` for live job progress). Stdout stays pure JSON. |
 | `J2V_ENCODER` | `software`, `auto`, `nvenc`, `qsv`, `amf`, `videotoolbox`, `vaapi` | Default video encoder selection. |
@@ -448,11 +450,16 @@ J2V embeds a native stdio Model Context Protocol (MCP) server powered by the off
 The server runs over standard I/O:
 
 ```bash
-# Option 1: Dedicated subcommand
+# Option 1: Dedicated subcommand (file-editing tools disabled by default)
 j2v mcp
 
 # Option 2: Global flag
 j2v --mcp
+
+# Option 3: Enable file-editing tools (for remote/sandboxed agents without filesystem access)
+j2v mcp --enable-file-tools
+# or set environment variable:
+export J2V_ENABLE_FILE_TOOLS=true
 ```
 
 ### 4.2 Claude Desktop / AI Agent Configuration
@@ -473,21 +480,35 @@ Add J2V to your `claude_desktop_config.json` (or matching client configuration):
 }
 ```
 
+> [!TIP]
+> **Tool Surface Optimization for Coding Agents**:
+> By default, workspace file editing and patching tools (`patch_project`, `write_project_file`, `batch_write_project_files`, `patch_project_file`, `delete_project_file`, `read_project_file`) are **disabled**.
+>
+> Coding agents (Antigravity, Cursor, Claude Code) already possess native filesystem tools (`write_file`, `edit_file`, `read_file`). Hiding duplicative tools saves ~2,500 prompt tokens per turn and prevents the model from attempting JSON patches when surgical code edits are preferred.
+>
+> To enable them for remote or web-based agents without native file tools, add `"args": ["mcp", "--enable-file-tools"]` or set `"J2V_ENABLE_FILE_TOOLS": "true"` in `env`.
+
 ### 4.3 Exported Tools & Parameter Schemas
 
 All MCP tools accept either an inline project JSON object/string via `project` or a local file path via `projectPath`.
 
+#### Core Engine Tools (Active by Default)
+
 | Tool Name | Description | Key Parameters |
 | :--- | :--- | :--- |
-| `validate_project` | Validates a project. Emits RFC 6902 pointers and actionable fixes. | `project`, `projectPath` |
-| `inspect_timeline` | Inspects DAG resolution, boundaries, and node lifespans. | `project`, `projectPath`, `scene`, `frames` |
-| `get_duration` | Instant duration query with scene breakdown. | `project`, `projectPath`, `scene`, `fps` |
-| `capture_frame` | Extracts a single frame without video encoding. | `project`, `projectPath`, `time`, `scene`, `outputPath`, `width`, `format`, `quality` |
-| `capture_strip` | Generates a contact sheet thumbnail grid. | `project`, `projectPath`, `count`, `every`, `times`, `scene`, `columns`, `thumbWidth`, `labelStyle`, `outputPath` |
-| `patch_project` | Applies RFC 6902 patch operations and re-validates. | `project`, `projectPath`, `patch`, `dryRun`, `outputPath` |
+| `validate_project` | Validates a project. Emits RFC 6902 pointers, fuzzy typo fixes, and speech/math checks. | `project`, `projectPath` |
+| `inspect_timeline` | Inspects DAG resolution, boundaries, node lifespans, and pre-flight timing anomalies. | `project`, `projectPath`, `scene`, `frames` |
+| `inspect_narrator_tokens` | Inspects word-level speech alignment tokens and generated `@word:<token>` anchor targets. | `project`, `projectPath`, `nodeId`, `scene` |
+| `get_duration` | Instant duration query with scene breakdown and frame counts. | `project`, `projectPath`, `scene`, `fps` |
+| `capture_frame` | Extracts a single frame without video encoding. Returns direct image block by default. | `project`, `projectPath`, `time`, `scene`, `outputPath`, `width`, `format`, `returnImage` |
+| `capture_strip` | Generates a contact sheet thumbnail grid. Returns direct image block by default. | `project`, `projectPath`, `count`, `every`, `times`, `scene`, `columns`, `thumbWidth`, `returnImage`, `outputPath` |
 | `render_video` | Stream-renders full MP4 or transparent WebM video. | `project`, `projectPath`, `outputPath`, `alpha`, `fps`, `threads`, `preset`, `crf`, `encoder`, `hwaccel` |
 | `list_voices` | Lists TTS voices for a language based on enabled provider. | `language`, `projectPath`, `gender`, `model`, `query` |
 | `list_languages` | Lists all supported TTS languages across enabled providers. | `projectPath`, `query` |
+| `preview_voice` | Synthesizes a brief audio preview of a TTS voice. | `voice`, `text`, `lang`, `service`, `outputPath` |
+| `fetch_photo` | Fetches licensed photos from Wikimedia Commons with attribution credit snippet. | `query`, `outputPath`, `minWidth` |
+| `suggest_music` | Recommends matching royalty-free background audio tracks by mood/genre. | `mood`, `genre`, `copyTo` |
+| `get_project_schema` | Complete single-call discovery of project schema, node tags, animation presets, and transitions. | `section` |
 | `list_docs` | Embedded docs catalog with token estimates. | `audience` |
 | `get_doc` | One embedded docs page, optional `## ` section + char cap. | `id`, `section`, `maxChars` |
 | `search_docs` | Ranked keyword search over all embedded docs. | `query`, `topK` |
@@ -495,6 +516,46 @@ All MCP tools accept either an inline project JSON object/string via `project` o
 | `get_node` | One node-group doc (cheatsheet + full-reference link). | `name`, `maxChars` |
 | `list_styles` | CSS doc sections with previews. | — |
 | `search_styles` | Section-scoped CSS search. | `query`, `topK` |
+| `list_templates` | Lists embedded and project component templates. | `category` |
+| `get_template` | Retrieves component template definition, props schema, and slots. | `name` |
+| `search_templates` | Keyword search across available component templates. | `query` |
+
+#### Workspace File Tools (Gated behind `--enable-file-tools`)
+
+| Tool Name | Server / CLI | Description | Key Parameters |
+| :--- | :--- | :--- | :--- |
+| `patch_project` | CLI & Server | Applies RFC 6902 patch operations to `project.json` and re-validates. | `project`, `projectPath`, `patch`, `dryRun`, `outputPath` |
+| `write_project_file` | Server | Writes a template, scene, script, or asset file to the project workspace. | `projectId`, `path`, `contentText`, `contentBase64`, `overwrite` |
+| `batch_write_project_files` | Server | Atomically writes multiple files to a project workspace in a single round-trip. | `projectId`, `files: [{path, contentText, ...}]` |
+| `patch_project_file` | Server | Applies RFC 6902 patch operations or string replacement to a workspace file. | `projectId`, `path`, `patch`, `target`, `replacement` |
+| `delete_project_file` | Server | Deletes a file from the project workspace. | `projectId`, `path` |
+| `read_project_file` | Server | Reads the contents of a file from the project workspace. | `projectId`, `path` |
+
+#### Tool Call Example: `inspect_narrator_tokens`
+
+```json
+{
+  "name": "inspect_narrator_tokens",
+  "arguments": {
+    "projectPath": "projects/promo.json",
+    "nodeId": "vo_intro"
+  }
+}
+```
+
+#### Tool Call Example: `capture_frame` (Direct Image Return)
+
+```json
+{
+  "name": "capture_frame",
+  "arguments": {
+    "projectPath": "projects/promo.json",
+    "time": "scene-chart@75%",
+    "width": 1280,
+    "returnImage": true
+  }
+}
+```
 
 #### Tool Call Example: `patch_project`
 

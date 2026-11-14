@@ -3,3 +3,8 @@
 # force = false ensures it can be overridden by any custom environment variable.
 [env]
 LIBCLANG_PATH = { value = "C:\\Program Files\\LLVM\\bin", force = false }
+
+# Increase default Windows MSVC main thread stack size from 1MB to 8MB to prevent stack overflow
+# during unoptimized debug builds with deep AST parsing/validation trees.
+[target.'cfg(target_env = "msvc")']
+rustflags = ["-C", "link-arg=/STACK:8388608"]

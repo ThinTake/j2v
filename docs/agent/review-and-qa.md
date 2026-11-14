@@ -14,6 +14,9 @@ Run in order (MCP tool or CLI — identical checks). Stop on any failure, fix th
 
 `capture_strip` · `j2v strip project.json -n 8 -c 4 -o .j2v/strip.png`
 
+> [!TIP]
+> In MCP environments, `capture_strip` and `capture_frame` return the rendered image block directly in the tool response (`returnImage: true` by default), allowing AI agents to audit layout visually in a single turn without separate file-reading operations.
+
 Inspect the filmstrip image visually against the **7-Point Visual, Genre & Spatial Audit** below before proceeding.
 
 ## 3. Settled-State Frame Spot-Checks (CRITICAL: Sample Settled States, Never Trigger Starts!)

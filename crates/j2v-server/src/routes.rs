@@ -59,6 +59,7 @@ pub struct ServerSecurityConfig {
     pub allowed_origins: Vec<String>,
     pub public_assets: bool,
     pub public_artifacts: bool,
+    pub enable_file_tools: bool,
 }
 
 pub fn create_router(
@@ -71,7 +72,7 @@ pub fn create_router(
     // Stateless plain-JSON transport only (no SSE sessions): every reply is
     // a bare `application/json` body so minimal HTTP clients can parse it
     // without an event-stream parser.
-    let mcp_server = J2vServerMcpServer::new(queue.clone());
+    let mcp_server = J2vServerMcpServer::new_with_options(queue.clone(), security.enable_file_tools);
     let mut mcp_config = StreamableHttpServerConfig::default();
     mcp_config.cancellation_token = cancel_token;
     mcp_config = mcp_config
@@ -1094,6 +1095,7 @@ mod tests {
             allowed_origins: Vec::new(),
             public_assets: true,
             public_artifacts: false,
+            enable_file_tools: false,
         }
     }
 

@@ -296,11 +296,29 @@ pub struct ListProjectFilesParams {
 #[derive(Clone)]
 pub struct J2vServerMcpServer {
     pub queue: JobQueue,
+    pub enable_file_tools: bool,
 }
 
 impl J2vServerMcpServer {
+    #[allow(dead_code)]
     pub fn new(queue: JobQueue) -> Self {
-        Self { queue }
+        Self {
+            queue,
+            enable_file_tools: false,
+        }
+    }
+
+    pub fn new_with_options(queue: JobQueue, enable_file_tools: bool) -> Self {
+        Self {
+            queue,
+            enable_file_tools,
+        }
+    }
+
+    #[allow(dead_code)]
+    pub fn with_file_tools(mut self, enable: bool) -> Self {
+        self.enable_file_tools = enable;
+        self
     }
 }
 
@@ -977,7 +995,11 @@ impl ServerHandler for J2vServerMcpServer {
         let supports_cache_hints = context.protocol_version().is_some_and(|version| {
             version >= rmcp::model::ProtocolVersion::V_2026_07_28
         });
-        let tools = j2v_cli::mcp::schema::sanitize_tools(Self::tool_router().list_all());
+        let mut tools = Self::tool_router().list_all();
+        if !self.enable_file_tools {
+            tools.retain(|t| !j2v_cli::mcp::is_file_editing_tool(&t.name));
+        }
+        let tools = j2v_cli::mcp::schema::sanitize_tools(tools);
         Ok(rmcp::model::ListToolsResult {
             result_type: Some(rmcp::model::ResultType::COMPLETE),
             tools,
@@ -989,9 +1011,31 @@ impl ServerHandler for J2vServerMcpServer {
     }
 
     fn get_tool(&self, name: &str) -> Option<rmcp::model::Tool> {
+        if !self.enable_file_tools && j2v_cli::mcp::is_file_editing_tool(name) {
+            return None;
+        }
         let mut tool = Self::tool_router().get(name).cloned()?;
         j2v_cli::mcp::schema::sanitize_tool(&mut tool);
         Some(tool)
+    }
+
+    async fn call_tool(
+        &self,
+        request: rmcp::model::CallToolRequestParams,
+        context: rmcp::service::RequestContext<rmcp::RoleServer>,
+    ) -> Result<rmcp::model::CallToolResponse, rmcp::ErrorData> {
+        if !self.enable_file_tools && j2v_cli::mcp::is_file_editing_tool(&request.name) {
+            return Err(rmcp::ErrorData::new(
+                rmcp::model::ErrorCode::METHOD_NOT_FOUND,
+                format!(
+                    "Tool '{}' is disabled. Start j2v-server with '--enable-file-tools' or set J2V_ENABLE_FILE_TOOLS=true to enable file editing tools.",
+                    request.name
+                ),
+                None,
+            ));
+        }
+        let tcc = rmcp::handler::server::tool::ToolCallContext::new(self, request, context);
+        Self::tool_router().call(tcc).await
     }
 }
 
@@ -1012,7 +1056,7 @@ mod tests {
             notify_tx,
             std::path::PathBuf::from("j2v"),
         );
-        let server = J2vServerMcpServer::new(queue);
+        let server = J2vServerMcpServer::new(queue).with_file_tools(true);
 
         let tool_names = [
             "start_render",
@@ -1128,6 +1172,63 @@ mod tests {
         });
         let pd: DeleteProjectFileParams = serde_json::from_value(json_del).unwrap();
         assert_eq!(pd.path, "templates/card.json");
+    }
+
+    #[tokio::test]
+    async fn test_server_file_tools_disabled_by_default() {
+        let (notify_tx, _) = tokio::sync::mpsc::channel(1);
+        let auth = crate::auth::AuthConfig::new(None);
+        let queue = JobQueue::new(
+            ".j2v/test_artifacts",
+            ".j2v/test_assets",
+            ".j2v/test_projects",
+            1,
+            auth,
+            notify_tx,
+            std::path::PathBuf::from("j2v"),
+        );
+        let server = J2vServerMcpServer::new(queue);
+        assert!(!server.enable_file_tools);
+
+        // Individual getters should return None for gated file tools
+        assert!(server.get_tool("patch_project").is_none());
+        assert!(server.get_tool("write_project_file").is_none());
+        assert!(server.get_tool("batch_write_project_files").is_none());
+        assert!(server.get_tool("read_project_file").is_none());
+        assert!(server.get_tool("patch_project_file").is_none());
+        assert!(server.get_tool("delete_project_file").is_none());
+
+        // Non-file tools should still be available
+        assert!(server.get_tool("validate_project").is_some());
+        assert!(server.get_tool("inspect_timeline").is_some());
+        assert!(server.get_tool("create_project").is_some());
+        assert!(server.get_tool("list_projects").is_some());
+        assert!(server.get_tool("list_project_files").is_some());
+        assert!(server.get_tool("start_render").is_some());
+    }
+
+    #[tokio::test]
+    async fn test_server_file_tools_enabled() {
+        let (notify_tx, _) = tokio::sync::mpsc::channel(1);
+        let auth = crate::auth::AuthConfig::new(None);
+        let queue = JobQueue::new(
+            ".j2v/test_artifacts",
+            ".j2v/test_assets",
+            ".j2v/test_projects",
+            1,
+            auth,
+            notify_tx,
+            std::path::PathBuf::from("j2v"),
+        );
+        let server = J2vServerMcpServer::new_with_options(queue, true);
+        assert!(server.enable_file_tools);
+
+        assert!(server.get_tool("patch_project").is_some());
+        assert!(server.get_tool("write_project_file").is_some());
+        assert!(server.get_tool("batch_write_project_files").is_some());
+        assert!(server.get_tool("read_project_file").is_some());
+        assert!(server.get_tool("patch_project_file").is_some());
+        assert!(server.get_tool("delete_project_file").is_some());
     }
 }
 

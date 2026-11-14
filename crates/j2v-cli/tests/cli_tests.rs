@@ -19,8 +19,8 @@ fn test_cli_validate_valid_project() {
         .output()
         .expect("failed to execute j2v binary");
 
-    assert!(output.status.success(), "Exit code should be 0 when no errors");
     let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(output.status.success(), "Exit code should be 0 when no errors: {}", String::from_utf8_lossy(&output.stderr));
     let v: serde_json::Value = serde_json::from_str(&stdout).expect("Output should be valid JSON");
     assert_eq!(v["success"].as_bool(), Some(true));
     assert!(v.get("errors").is_none() || v["errors"].as_array().unwrap().is_empty());
@@ -41,8 +41,8 @@ fn test_cli_patch_dry_run() {
         .output()
         .expect("failed to execute j2v binary");
 
-    assert!(output.status.success(), "Exit code should be 0 on valid patch");
     let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(output.status.success(), "Exit code should be 0 on valid patch: {}", String::from_utf8_lossy(&output.stderr));
     let v: serde_json::Value = serde_json::from_str(&stdout).expect("Output should be valid JSON");
     assert_eq!(v["success"].as_bool(), Some(true));
     assert_eq!(v["dryRun"].as_bool(), Some(true));

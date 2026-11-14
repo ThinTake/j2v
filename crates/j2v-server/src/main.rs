@@ -182,6 +182,11 @@ pub struct ServerCli {
     /// Serve /artifacts/* without authentication (NOT recommended)
     #[arg(long, default_value_t = false, env = "J2V_PUBLIC_ARTIFACTS")]
     pub public_artifacts: bool,
+
+    /// Enable workspace file editing/manipulation MCP tools (patch_project, write_project_file, batch_write_project_files, patch_project_file, delete_project_file, read_project_file).
+    /// Disabled by default to avoid cluttering toolsets for agents that already possess filesystem tools.
+    #[arg(long, alias = "file-tools", env = "J2V_ENABLE_FILE_TOOLS")]
+    pub enable_file_tools: bool,
 }
 
 fn resolve_j2v_binary(custom: Option<PathBuf>) -> PathBuf {
@@ -505,6 +510,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             allowed_origins,
             public_assets: args.public_assets,
             public_artifacts: args.public_artifacts,
+            enable_file_tools: args.enable_file_tools,
         },
         cancel_token.clone(),
     );

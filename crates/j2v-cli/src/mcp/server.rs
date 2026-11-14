@@ -8,11 +8,22 @@ use crate::mcp::handlers::*;
 use crate::mcp::types::*;
 
 #[derive(Debug, Clone, Default)]
-pub struct J2vMcpServer;
+pub struct J2vMcpServer {
+    pub enable_file_tools: bool,
+}
 
 impl J2vMcpServer {
     pub fn new() -> Self {
-        Self
+        Self { enable_file_tools: false }
+    }
+
+    pub fn new_with_options(enable_file_tools: bool) -> Self {
+        Self { enable_file_tools }
+    }
+
+    pub fn with_file_tools(mut self, enable: bool) -> Self {
+        self.enable_file_tools = enable;
+        self
     }
 }
 
@@ -301,7 +312,11 @@ impl ServerHandler for J2vMcpServer {
         let supports_cache_hints = context.protocol_version().is_some_and(|version| {
             version >= rmcp::model::ProtocolVersion::V_2026_07_28
         });
-        let tools = crate::mcp::schema::sanitize_tools(Self::tool_router().list_all());
+        let mut tools = Self::tool_router().list_all();
+        if !self.enable_file_tools {
+            tools.retain(|t| !crate::mcp::is_file_editing_tool(&t.name));
+        }
+        let tools = crate::mcp::schema::sanitize_tools(tools);
         Ok(rmcp::model::ListToolsResult {
             result_type: Some(rmcp::model::ResultType::COMPLETE),
             tools,
@@ -313,8 +328,30 @@ impl ServerHandler for J2vMcpServer {
     }
 
     fn get_tool(&self, name: &str) -> Option<rmcp::model::Tool> {
+        if !self.enable_file_tools && crate::mcp::is_file_editing_tool(name) {
+            return None;
+        }
         let mut tool = Self::tool_router().get(name).cloned()?;
         crate::mcp::schema::sanitize_tool(&mut tool);
         Some(tool)
+    }
+
+    async fn call_tool(
+        &self,
+        request: rmcp::model::CallToolRequestParams,
+        context: rmcp::service::RequestContext<rmcp::RoleServer>,
+    ) -> Result<rmcp::model::CallToolResponse, rmcp::ErrorData> {
+        if !self.enable_file_tools && crate::mcp::is_file_editing_tool(&request.name) {
+            return Err(rmcp::ErrorData::new(
+                rmcp::model::ErrorCode::METHOD_NOT_FOUND,
+                format!(
+                    "Tool '{}' is disabled. Start j2v MCP with '--enable-file-tools' or set J2V_ENABLE_FILE_TOOLS=true to enable file editing tools.",
+                    request.name
+                ),
+                None,
+            ));
+        }
+        let tcc = rmcp::handler::server::tool::ToolCallContext::new(self, request, context);
+        Self::tool_router().call(tcc).await
     }
 }

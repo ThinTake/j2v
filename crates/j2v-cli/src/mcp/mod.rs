@@ -6,23 +6,53 @@ pub mod types;
 use rmcp::ServiceExt;
 pub use server::J2vMcpServer;
 
+/// Returns true if the tool name corresponds to a workspace file-editing tool
+/// that duplicates native coding-agent filesystem capabilities (write_file, edit_file).
+pub fn is_file_editing_tool(name: &str) -> bool {
+    matches!(
+        name,
+        "patch_project"
+            | "write_project_file"
+            | "batch_write_project_files"
+            | "patch_project_file"
+            | "delete_project_file"
+            | "read_project_file"
+    )
+}
+
 pub async fn run_mcp_stdio() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    let enable_file_tools = std::env::var("J2V_ENABLE_FILE_TOOLS")
+        .map(|v| v == "1" || v.eq_ignore_ascii_case("true") || v.eq_ignore_ascii_case("yes"))
+        .unwrap_or(false);
+    run_mcp_stdio_with_options(enable_file_tools).await
+}
+
+pub async fn run_mcp_stdio_with_options(
+    enable_file_tools: bool,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     eprintln!("[j2v-mcp] Initializing J2V stdio MCP server (Rust native)...");
-    let server = J2vMcpServer::new();
+    let server = J2vMcpServer::new_with_options(enable_file_tools);
     let running = server.serve(rmcp::transport::stdio()).await?;
-    eprintln!("[j2v-mcp] Listening for MCP requests on stdio. Tools registered:");
+    eprintln!(
+        "[j2v-mcp] Listening for MCP requests on stdio. Tools registered (file_tools={}):",
+        enable_file_tools
+    );
     eprintln!("  - validate_project");
     eprintln!("  - inspect_timeline");
     eprintln!("  - inspect_narrator_tokens");
     eprintln!("  - get_duration");
     eprintln!("  - capture_frame");
     eprintln!("  - capture_strip");
-    eprintln!("  - patch_project");
+    if enable_file_tools {
+        eprintln!("  - patch_project");
+    }
     eprintln!("  - render_video");
     eprintln!("  - list_voices");
     eprintln!("  - list_languages");
     eprintln!("  - list_docs / get_doc / search_docs");
     eprintln!("  - list_nodes / get_node / list_styles / search_styles");
+    eprintln!("  - get_project_schema");
+    eprintln!("  - list_templates / search_templates / get_template");
 
     running.waiting().await?;
     eprintln!("[j2v-mcp] MCP server shutting down.");
