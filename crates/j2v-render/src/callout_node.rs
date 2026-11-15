@@ -17,6 +17,7 @@ use std::collections::HashMap;
 use j2v_timeline::query::ActiveNodeState;
 use j2v_types::style::Style;
 use j2v_types::values::Color as J2vColor;
+use kurbo::Rect as KurboRect;
 use skia_safe::{Canvas, Color4f, Paint, PaintStyle, Point, RRect, Rect};
 
 use crate::fonts::FontRegistry;
@@ -44,27 +45,107 @@ fn parse_color_opt(s: &str) -> Option<Color4f> {
         .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
 }
 
+fn attr_coord(attrs: &HashMap<String, serde_json::Value>, key: &str, base: f32) -> Option<f32> {
+    if let Some(v) = attrs.get(key) {
+        if let Some(n) = v.as_f64() {
+            return Some(n as f32);
+        } else if let Some(s) = v.as_str() {
+            let trimmed = s.trim();
+            if let Some(p) = trimmed.strip_suffix('%') {
+                if let Ok(pct) = p.trim().parse::<f32>() {
+                    return Some(base * (pct / 100.0));
+                }
+            }
+            return trimmed.parse::<f32>().ok();
+        }
+    }
+    None
+}
+
+fn attr_offset(attrs: &HashMap<String, serde_json::Value>) -> Option<(f32, f32)> {
+    if let Some(arr) = attrs.get("offset").and_then(|v| v.as_array()) {
+        if arr.len() >= 2 {
+            let dx = arr[0].as_f64().unwrap_or(0.0) as f32;
+            let dy = arr[1].as_f64().unwrap_or(0.0) as f32;
+            return Some((dx, dy));
+        }
+    }
+    let dx = attr_f64(attrs, "offsetX").unwrap_or(0.0) as f32;
+    let dy = attr_f64(attrs, "offsetY").unwrap_or(0.0) as f32;
+    if dx != 0.0 || dy != 0.0 {
+        Some((dx, dy))
+    } else {
+        None
+    }
+}
+
+fn resolve_target_anchor(rect: &KurboRect, anchor: &str) -> (f32, f32) {
+    let x0 = rect.x0 as f32;
+    let y0 = rect.y0 as f32;
+    let x1 = rect.x1 as f32;
+    let y1 = rect.y1 as f32;
+    let w = rect.width() as f32;
+    let h = rect.height() as f32;
+    match anchor.to_ascii_lowercase().as_str() {
+        "top-left" | "topleft" => (x0, y0),
+        "top" => (x0 + w * 0.5, y0),
+        "top-right" | "topright" => (x1, y0),
+        "left" => (x0, y0 + h * 0.5),
+        "center" => (x0 + w * 0.5, y0 + h * 0.5),
+        "right" => (x1, y0 + h * 0.5),
+        "bottom-left" | "bottomleft" => (x0, y1),
+        "bottom" => (x0 + w * 0.5, y1),
+        "bottom-right" | "bottomright" => (x1, y1),
+        _ => (x1, y0),
+    }
+}
+
 /// Resolved callout geometry in local px: `(target, label_anchor, below)`.
-///
-/// `below` is true when the label sits under the target (auto-flipped near
-/// the top edge, or an explicit `labelY` below the target) — the TS node
-/// switches the bubble transform in exactly this case (`ly > ty`).
+/// Supports `target: "#node_id"`, responsive percentage coordinates, and explicit pixels.
 #[allow(clippy::type_complexity)]
 pub fn callout_geometry(
     attrs: &HashMap<String, serde_json::Value>,
     scene_origin: Option<(f32, f32)>,
 ) -> Option<((f32, f32), (f32, f32), bool)> {
-    let x = attr_f64(attrs, "x")? as f32;
-    let y = attr_f64(attrs, "y")? as f32;
+    callout_geometry_with_bounds(attrs, scene_origin, None)
+}
+
+/// Resolved callout geometry with optional node bounds lookup for element targeting.
+#[allow(clippy::type_complexity)]
+pub fn callout_geometry_with_bounds(
+    attrs: &HashMap<String, serde_json::Value>,
+    scene_origin: Option<(f32, f32)>,
+    node_bounds: Option<&HashMap<String, KurboRect>>,
+) -> Option<((f32, f32), (f32, f32), bool)> {
     attr_str(attrs, "text").filter(|s| !s.is_empty())?;
+
+    // 1. Resolve target coordinate: explicit target element or x/y coordinates
+    let (x, y) = if let Some(target_val) = attrs.get("target").and_then(|v| v.as_str()) {
+        let target_id = target_val.trim_start_matches('#').trim();
+        if let Some(target_rect) = node_bounds.and_then(|m| m.get(target_id)) {
+            let anchor = attrs.get("anchor").and_then(|v| v.as_str()).unwrap_or("top-right");
+            let (ax, ay) = resolve_target_anchor(target_rect, anchor);
+            let (dx, dy) = attr_offset(attrs).unwrap_or((0.0, 0.0));
+            (ax + dx, ay + dy)
+        } else {
+            let x = attr_coord(attrs, "x", 1920.0)?;
+            let y = attr_coord(attrs, "y", 1080.0)?;
+            (x, y)
+        }
+    } else {
+        let x = attr_coord(attrs, "x", 1920.0)?;
+        let y = attr_coord(attrs, "y", 1080.0)?;
+        (x, y)
+    };
+
     let (ox, oy) = scene_origin.unwrap_or((0.0, 0.0));
     let tx = x - ox;
     let ty = y - oy;
 
-    let auto = attr_f64(attrs, "labelX").is_none() && attr_f64(attrs, "labelY").is_none();
-    let lx = attr_f64(attrs, "labelX").map(|v| v as f32 - ox).unwrap_or(tx);
-    let mut ly = attr_f64(attrs, "labelY")
-        .map(|v| v as f32 - oy)
+    let auto = attrs.get("labelX").is_none() && attrs.get("labelY").is_none();
+    let lx = attr_coord(attrs, "labelX", 1920.0).map(|v| v - ox).unwrap_or(tx);
+    let mut ly = attr_coord(attrs, "labelY", 1080.0)
+        .map(|v| v - oy)
         .unwrap_or(ty - 110.0);
     if auto && ty < 170.0 {
         ly = ty + 110.0;
@@ -101,13 +182,14 @@ pub fn render_callout_node(
     style: Option<&Style>,
     _active_state: &ActiveNodeState<'_>,
     scene_origin: Option<(f32, f32)>,
+    node_bounds: Option<&HashMap<String, KurboRect>>,
     font_registry: &FontRegistry,
     paragraph_cache: Option<&crate::text::ParagraphCache>,
 ) {
     if rect.width() <= 0.0 || rect.height() <= 0.0 {
         return;
     }
-    let Some(((tx, ty), (lx, ly), below)) = callout_geometry(attrs, scene_origin) else {
+    let Some(((tx, ty), (lx, ly), below)) = callout_geometry_with_bounds(attrs, scene_origin, node_bounds) else {
         return;
     };
     let text = attr_str(attrs, "text").unwrap_or("");
@@ -281,6 +363,7 @@ mod tests {
             None,
             &st,
             origin,
+            None,
             &fonts,
             None,
         );
@@ -402,5 +485,32 @@ mod tests {
         let a = attrs(&[("text", serde_json::json!("No target"))]);
         let px = render_pixels(200, 200, &a, None);
         assert!(px.iter().all(|&v| v == 0));
+    }
+
+    #[test]
+    fn test_callout_targeted_node_bounds() {
+        let mut bounds = HashMap::new();
+        bounds.insert("demo_laptop".to_string(), KurboRect::new(200.0, 150.0, 600.0, 450.0));
+        let a = attrs(&[
+            ("text", serde_json::json!("Sub-Pixel Geometry")),
+            ("target", serde_json::json!("#demo_laptop")),
+            ("anchor", serde_json::json!("top-right")),
+            ("offset", serde_json::json!([24, -16])),
+        ]);
+        // target top-right is (600, 150) + (24, -16) = (624, 134)
+        let ((tx, ty), _, _) = callout_geometry_with_bounds(&a, None, Some(&bounds)).unwrap();
+        assert_eq!((tx, ty), (624.0, 134.0));
+    }
+
+    #[test]
+    fn test_callout_percentage_coordinates() {
+        let a = attrs(&[
+            ("text", serde_json::json!("Responsive Pin")),
+            ("x", serde_json::json!("75%")),
+            ("y", serde_json::json!("40%")),
+        ]);
+        // 75% of 1920 = 1440, 40% of 1080 = 432
+        let ((tx, ty), _, _) = callout_geometry_with_bounds(&a, None, None).unwrap();
+        assert_eq!((tx, ty), (1440.0, 432.0));
     }
 }

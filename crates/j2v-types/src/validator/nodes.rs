@@ -335,6 +335,19 @@ pub fn validate_node(
                 });
             }
             if let Some(a) = attrs {
+                if a.contains_key("duration") {
+                    issues.push(ValidationError {
+                        path: format!("{}/attrs/duration", ptr.to_rfc6902()),
+                        message: format!("Deprecated 'attrs.duration' on {node_label}"),
+                        severity: ValidationSeverity::Warning,
+                        suggestion: Some("Use 'attrs.speechDuration' for explicit speech duration override.".to_string()),
+                        scene: scene.map(|s| s.to_string()),
+                        scene_index,
+                        node_id: node_id.map(|s| s.to_string()),
+                        node_tag: Some(tag.to_string()),
+                        file: None,
+                    });
+                }
                 validate_narrator_voice(a, ptr, scene, scene_index, node_id, tag, issues);
                 if let Some(pace) = a.get("pace").and_then(|v| v.as_f64()) {
                     if pace < 0.1 || pace > 5.0 {
@@ -368,13 +381,148 @@ pub fn validate_node(
                 }
             }
         }
+        "counter" => {
+            if let Some(a) = attrs {
+                if a.contains_key("duration") {
+                    issues.push(ValidationError {
+                        path: format!("{}/attrs/duration", ptr.to_rfc6902()),
+                        message: format!("Deprecated 'attrs.duration' on {node_label}"),
+                        severity: ValidationSeverity::Warning,
+                        suggestion: Some("Use 'attrs.rollDuration' for the count-up animation length (e.g. \"attrs\": {\"rollDuration\": \"1.2s\"}).".to_string()),
+                        scene: scene.map(|s| s.to_string()),
+                        scene_index,
+                        node_id: node_id.map(|s| s.to_string()),
+                        node_tag: Some(tag.to_string()),
+                        file: None,
+                    });
+                }
+            }
+            if let Some(dur_val) = node_obj.get("duration").and_then(|v| v.as_str()) {
+                if !dur_val.trim().starts_with("until:") && node_obj.get("animationOut").is_none() {
+                    issues.push(ValidationError {
+                        path: ptr.join("duration"),
+                        message: format!("Node {node_label} specifies root 'duration: {dur_val}' which will unmount it from the stage"),
+                        severity: ValidationSeverity::Warning,
+                        suggestion: Some("Did you mean 'attrs.rollDuration'? Set node 'duration: \"until:voice@end + 0.5s\"' or omit duration to keep the node on stage.".to_string()),
+                        scene: scene.map(|s| s.to_string()),
+                        scene_index,
+                        node_id: node_id.map(|s| s.to_string()),
+                        node_tag: Some(tag.to_string()),
+                        file: None,
+                    });
+                }
+            }
+        }
+        "progress" => {
+            if let Some(a) = attrs {
+                if a.contains_key("duration") {
+                    issues.push(ValidationError {
+                        path: format!("{}/attrs/duration", ptr.to_rfc6902()),
+                        message: format!("Deprecated 'attrs.duration' on {node_label}"),
+                        severity: ValidationSeverity::Warning,
+                        suggestion: Some("Use 'attrs.fillDuration' for the progress fill animation length (e.g. \"attrs\": {\"fillDuration\": \"1.5s\"}).".to_string()),
+                        scene: scene.map(|s| s.to_string()),
+                        scene_index,
+                        node_id: node_id.map(|s| s.to_string()),
+                        node_tag: Some(tag.to_string()),
+                        file: None,
+                    });
+                }
+            }
+            if let Some(dur_val) = node_obj.get("duration").and_then(|v| v.as_str()) {
+                if !dur_val.trim().starts_with("until:") && node_obj.get("animationOut").is_none() {
+                    issues.push(ValidationError {
+                        path: ptr.join("duration"),
+                        message: format!("Node {node_label} specifies root 'duration: {dur_val}' which will unmount it from the stage"),
+                        severity: ValidationSeverity::Warning,
+                        suggestion: Some("Did you mean 'attrs.fillDuration'? Set node 'duration: \"until:voice@end + 0.5s\"' or omit duration to keep the node on stage.".to_string()),
+                        scene: scene.map(|s| s.to_string()),
+                        scene_index,
+                        node_id: node_id.map(|s| s.to_string()),
+                        node_tag: Some(tag.to_string()),
+                        file: None,
+                    });
+                }
+            }
+        }
         "chart" => {
+            if let Some(a) = attrs {
+                if a.contains_key("duration") {
+                    issues.push(ValidationError {
+                        path: format!("{}/attrs/duration", ptr.to_rfc6902()),
+                        message: format!("Deprecated 'attrs.duration' on {node_label}"),
+                        severity: ValidationSeverity::Warning,
+                        suggestion: Some("Use 'attrs.drawDuration' for the chart draw animation length.".to_string()),
+                        scene: scene.map(|s| s.to_string()),
+                        scene_index,
+                        node_id: node_id.map(|s| s.to_string()),
+                        node_tag: Some(tag.to_string()),
+                        file: None,
+                    });
+                }
+            }
             if attrs.and_then(|a| a.get("src")).is_some() && attrs.and_then(|a| a.get("data")).is_none() {
                 issues.push(ValidationError {
                     path: format!("{}/attrs/src", ptr.to_rfc6902()),
                     message: format!("{} attrs.src is not supported in the native engine", node_label),
                     severity: ValidationSeverity::Warning,
                     suggestion: Some("Provide chart series inline using 'attrs.data': [{ label, value }, ...].".to_string()),
+                    scene: scene.map(|s| s.to_string()),
+                    scene_index,
+                    node_id: node_id.map(|s| s.to_string()),
+                    node_tag: Some(tag.to_string()),
+                    file: None,
+                });
+            }
+        }
+        "callout" => {
+            let has_text = attrs
+                .and_then(|a| a.get("text").and_then(|v| v.as_str()))
+                .map(|s| !s.trim().is_empty())
+                .unwrap_or(false)
+                || content.map(|s| !s.trim().is_empty()).unwrap_or(false);
+            if !has_text {
+                issues.push(ValidationError {
+                    path: ptr.join("attrs"),
+                    message: format!("Missing required attribute 'text' for {} node", node_label),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some("Provide 'attrs.text' with the callout message: \"attrs\": {\"text\": \"Label\", \"target\": \"#box\"}.".to_string()),
+                    scene: scene.map(|s| s.to_string()),
+                    scene_index,
+                    node_id: node_id.map(|s| s.to_string()),
+                    node_tag: Some(tag.to_string()),
+                    file: None,
+                });
+            }
+            let has_target = attrs.and_then(|a| a.get("target")).is_some();
+            let has_xy = attrs.and_then(|a| a.get("x")).is_some() && attrs.and_then(|a| a.get("y")).is_some();
+            if !has_target && !has_xy {
+                issues.push(ValidationError {
+                    path: ptr.join("attrs"),
+                    message: format!("{} node requires either 'target' (e.g. \"target\": \"#box\") or both 'x' and 'y' coordinates", node_label),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some("Add 'attrs.target' to anchor to an element, or specify 'attrs.x' and 'attrs.y'.".to_string()),
+                    scene: scene.map(|s| s.to_string()),
+                    scene_index,
+                    node_id: node_id.map(|s| s.to_string()),
+                    node_tag: Some(tag.to_string()),
+                    file: None,
+                });
+            }
+        }
+        "cursor" => {
+            let has_waypoints = attrs
+                .and_then(|a| a.get("waypoints").and_then(|v| v.as_array()))
+                .map(|w| !w.is_empty())
+                .unwrap_or(false);
+            let has_target = attrs.and_then(|a| a.get("target")).is_some();
+            let has_xy = attrs.and_then(|a| a.get("x")).is_some() || attrs.and_then(|a| a.get("y")).is_some();
+            if !has_waypoints && !has_target && !has_xy {
+                issues.push(ValidationError {
+                    path: ptr.join("attrs"),
+                    message: format!("{} has no waypoints, target, or x/y coordinates defined", node_label),
+                    severity: ValidationSeverity::Warning,
+                    suggestion: Some("Provide 'attrs.waypoints' with animation steps, or 'attrs.target' to anchor the cursor to an element.".to_string()),
                     scene: scene.map(|s| s.to_string()),
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),

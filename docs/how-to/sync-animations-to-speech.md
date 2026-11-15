@@ -27,7 +27,9 @@ You can anchor any node's `start`, `end`, or `triggerBy` property to a target no
 - `@start`: Timestamp when the target node becomes active.
 - `@end`: Timestamp when the target node concludes.
 - `@<percentage>%`: Percentage into the target's lifespan (e.g., `@25%`, `@50%`, `@75%`).
-- `@word:<selector>[~<sub>]`: Word-level anchor into a `'narrator'` — e.g. `vo@word:engine#2~end +0.2s`. See [Timeline Grammar](../reference/timeline-grammar.md#word-level-anchors-word) and [Word-Level Timing](../reference/audio-and-tts.md#10-word-level-timing-pluggable-forced-alignment). Duplicates must be disambiguated (`#2`, `#last`, `"phrase"`, index); bare words with multiple occurrences are a validation error.
+- `@word:<selector>[~<sub>]`: Word-level anchor into a `'narrator'` — e.g. `vo@word:engine#2~end +0.2s`. Duplicate words automatically default to instance `#1` with an informative notice.
+- `@phrase:"<phrase>"`: Phrase-level anchor matching a multi-word sequence — e.g. `vo@phrase:"our code runs"`.
+- `@after:<node_id>@word:<selector>`: Chronological anchor matching the first word occurrence after `node_id` — e.g. `vo@after:step1@word:frames`. See [Timeline Grammar](../reference/timeline-grammar.md#word-level-anchors-word) and [Word-Level Timing](../reference/audio-and-tts.md#10-word-level-timing-pluggable-forced-alignment).
 
 ### Supported Offset Units:
 - `s` (seconds): e.g. `+ 0.5s`, `- 1.2s`

@@ -5,7 +5,7 @@ use j2v_types::{compute_node_styles, StyleContext, DEFAULT_ROOT_FONT_SIZE};
 
 use crate::narrator::estimate_narrator_duration;
 use crate::parser::{parse_duration_value, parse_time_value};
-use crate::words::{describe_word_selector, match_word_span};
+use crate::words::{describe_word_selector, match_word_span_scoped};
 use crate::types::{
     DurationValue, ResolvedNode, ResolvedProject, ResolvedScene, ResolvedTransition, TimeAnchor,
     TimeValue, WordSelector, WordSubAnchor,
@@ -273,7 +273,7 @@ impl<'a> SceneResolver<'a> {
                 let ref_time = self.resolve_anchor(reference_id, anchor)?;
                 let off = offset_unit.to_seconds(*offset, self.fps);
                 let time = ref_time + off;
-                if matches!(anchor, TimeAnchor::Word { .. }) {
+                if matches!(anchor, TimeAnchor::Word { .. } | TimeAnchor::WordAfter { .. }) {
                     let start = self.resolve_start(reference_id)?;
                     let end = self.resolve_end(reference_id)?;
                     Ok(time.clamp(start.min(end), start.max(end)))
@@ -362,7 +362,13 @@ impl<'a> SceneResolver<'a> {
                 let e = self.resolve_end(id)?;
                 Ok(s + (e - s) * pct)
             }
-            TimeAnchor::Word { selector, sub } => self.resolve_word_anchor(id, selector, sub),
+            TimeAnchor::Word { selector, sub } => self.resolve_word_anchor(id, selector, sub, None),
+            TimeAnchor::WordAfter { after_node, selector, sub } => {
+                let after_end = self.resolve_end(after_node)?;
+                let narrator_start = self.resolve_start(id)?;
+                let local_after = (after_end - narrator_start).max(0.0);
+                self.resolve_word_anchor(id, selector, sub, Some(local_after))
+            }
         }
     }
 
@@ -375,6 +381,7 @@ impl<'a> SceneResolver<'a> {
         id: &str,
         selector: &WordSelector,
         sub: &WordSubAnchor,
+        after_time: Option<f64>,
     ) -> Result<f64, TimelineError> {
         let reference = format!("{}@word:{}", id, describe_word_selector(selector));
         let fail = |reason: String| TimelineError::WordAnchor {
@@ -396,7 +403,7 @@ impl<'a> SceneResolver<'a> {
                     "has no word timings (alignment service required)".to_string(),
                 ));
             }
-            let local = match_word_span(&entry.node.words, selector, sub).map_err(fail)?;
+            let local = match_word_span_scoped(&entry.node.words, selector, sub, after_time).map_err(fail)?;
             let start = self.resolve_start(id)?;
             let end = self.resolve_end(id)?;
             return Ok((start + local).clamp(start.min(end), start.max(end)));
@@ -409,7 +416,7 @@ impl<'a> SceneResolver<'a> {
                     "has no word timings (alignment service required)".to_string(),
                 ));
             }
-            let local = match_word_span(words, selector, sub).map_err(fail)?;
+            let local = match_word_span_scoped(words, selector, sub, after_time).map_err(fail)?;
             let start = self.resolve_start(id)?;
             let end = self.resolve_end(id)?;
             return Ok((start + local).clamp(start.min(end), start.max(end)));

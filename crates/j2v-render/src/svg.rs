@@ -427,6 +427,24 @@ pub fn parse_svg_str(svg_str: &str) -> Result<usvg::Tree, String> {
     parse_svg(svg_str.as_bytes())
 }
 
+/// Injects CSS color into the root `<svg>` tag if `currentColor` is used,
+/// allowing usvg to inherit the parent node's text color.
+pub fn inject_current_color(svg_text: &str, color: &str) -> String {
+    if !svg_text.contains("currentColor") {
+        return svg_text.to_string();
+    }
+    if let Some(idx) = svg_text.find("<svg") {
+        let after = idx + 4;
+        let mut res = String::with_capacity(svg_text.len() + 48);
+        res.push_str(&svg_text[..after]);
+        res.push_str(&format!(" style=\"color: {};\" ", color));
+        res.push_str(&svg_text[after..]);
+        res
+    } else {
+        svg_text.to_string()
+    }
+}
+
 /// Param-driven SVG animation state (single parse, zero string rebuilds).
 ///
 /// Authors drive these via `attrs` (all bakeable through `onFrame`, so Rhai
@@ -1506,5 +1524,14 @@ mod tests {
         assert!(is_paint_only_svg_anim_attr("step"));
         assert!(is_paint_only_svg_anim_attr("drawIds"));
         assert!(!is_paint_only_svg_anim_attr("src"));
+    }
+
+    #[test]
+    fn test_svg_current_color_injection() {
+        let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><rect fill="currentColor"/></svg>"#;
+        let injected = inject_current_color(svg, "#ff4f00");
+        assert!(injected.contains("style=\"color: #ff4f00;\""));
+        let tree = parse_svg_str(&injected);
+        assert!(tree.is_ok(), "injected currentColor SVG must parse cleanly: {:?}", tree.err());
     }
 }

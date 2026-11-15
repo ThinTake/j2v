@@ -586,6 +586,27 @@ fn test_string_style_kebab_case_is_legal() {
 }
 
 #[test]
+fn test_deprecated_attrs_duration_and_root_duration_warning() {
+    let project = json!({
+        "meta": { "title": "t", "width": 100, "height": 100, "fps": 30 },
+        "scenes": [{
+            "id": "s",
+            "duration": "5s",
+            "nodes": [
+                { "tag": "counter", "duration": "1.2s", "attrs": { "from": 0, "to": 100, "duration": "1.2s" } },
+                { "tag": "progress", "duration": "1.5s", "attrs": { "value": 50, "duration": "1.5s" } },
+                { "tag": "chart", "attrs": { "drawDuration": "2s", "duration": "2s", "data": [{ "label": "a", "value": 1 }] } }
+            ]
+        }]
+    });
+    let report = validate_project_value(&project);
+    assert!(report.warnings.iter().any(|w| w.message.contains("Deprecated 'attrs.duration'") && w.message.contains("counter")));
+    assert!(report.warnings.iter().any(|w| w.message.contains("will unmount it from the stage") && w.message.contains("counter")));
+    assert!(report.warnings.iter().any(|w| w.message.contains("Deprecated 'attrs.duration'") && w.message.contains("progress")));
+    assert!(report.warnings.iter().any(|w| w.message.contains("Deprecated 'attrs.duration'") && w.message.contains("chart")));
+}
+
+#[test]
 fn test_string_style_reactive_placeholders_do_not_error() {
     let project = json!({
         "meta": { "title": "t", "width": 100, "height": 100, "fps": 30 },

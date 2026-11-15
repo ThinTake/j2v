@@ -19,7 +19,7 @@ use crate::types::{DurationValue, TimeAnchor, TimeValue};
 fn value_uses_word(tv: &TimeValue) -> bool {
     match tv {
         TimeValue::Absolute { .. } => false,
-        TimeValue::Relative { anchor, .. } => matches!(anchor, TimeAnchor::Word { .. }),
+        TimeValue::Relative { anchor, .. } => matches!(anchor, TimeAnchor::Word { .. } | TimeAnchor::WordAfter { .. }),
     }
 }
 
@@ -27,13 +27,14 @@ fn duration_uses_word(dv: &DurationValue) -> bool {
     match dv {
         DurationValue::Value(tv) => value_uses_word(tv),
         DurationValue::Until { target_anchor, .. } => {
-            matches!(target_anchor, TimeAnchor::Word { .. })
+            matches!(target_anchor, TimeAnchor::Word { .. } | TimeAnchor::WordAfter { .. })
         }
     }
 }
 
 fn str_uses_word(s: &str) -> bool {
-    if !s.contains("@word:") && !s.contains("@WORD:") && !s.contains("@Word:") {
+    let lower = s.to_ascii_lowercase();
+    if !lower.contains("@word:") && !lower.contains("@phrase:") && !lower.contains("@after:") {
         return false;
     }
     parse_time_value(s).map(|tv| value_uses_word(&tv)).unwrap_or(false)

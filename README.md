@@ -214,6 +214,9 @@ j2v frame project.json -t "scene_hero@end-0.5s" -o hero_tail.png
 # Scale frame down for thumbnails (uses high-quality Lanczos3 filter)
 j2v frame project.json -t 3.0s -w 640 -o thumb.webp --format webp
 
+# Render frame with spatial inspect overlay (safe zones, 3D gizmos, node bounding boxes)
+j2v frame project.json -t 2.0s --inspect-overlay -o inspect.png
+
 # Output JSON metadata with resolved frame information
 j2v frame project.json -t "01:23.5" --json
 ```
@@ -622,6 +625,16 @@ j2v voices --language hi --config custom-config.json
 ```
 
 For complete schema details and key aliases, see [`CONFIG.md`](CONFIG.md).
+
+---
+
+### 11. `j2v studio` — Visual Desktop Preview & Hot-Reload
+
+Connects the Flutter-based J2V Studio GUI to a project with instant hot-reloading on JSON file save, or provides immediate headless visual inspector alternatives when running in headless or agent environments:
+
+```bash
+j2v studio project.json
+```
 
 ---
 

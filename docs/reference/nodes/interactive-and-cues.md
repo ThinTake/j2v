@@ -147,6 +147,11 @@ The `cursor` node simulates human mouse interactions: waypoint-driven motion, cu
 | `type` | `string` | `"default"` | Default cursor glyph (§D). Overridable per waypoint. |
 | `rippleColor` | `string` | `"rgba(56, 189, 248, 0.5)"` | Default click ripple color. |
 | `user` | `object` | `null` | Multiplayer user badge: `{ name: "Sarah", color: "#3b82f6" }`. |
+| `target` | `string` | `null` | Root target element ID (e.g. `"#cta_btn"` or `"cta_btn"`). Positions static cursor over element bounds. |
+| `anchor` | `string` | `"center"` | Anchor position on target: `"center"`, `"top-left"`, `"top-right"`, `"bottom-left"`, `"bottom-right"`, `"top"`, `"bottom"`, `"left"`, `"right"`. |
+| `offset` | `[number, number]` | `[0, 0]` | Coordinate pixel offset `[dx, dy]` from target anchor. |
+| `click` | `boolean` | `false` | Renders a click ripple at target anchor when using root targeting without waypoints. |
+| `x` / `y` | `number` \| `string` | `null` | Root coordinates in scene pixels or percentages (e.g. `"50%"`). |
 | `waypoints` | `array` | `[]` | Choreographed motion path and click actions (§C). |
 
 ### C. Waypoint Schema (`attrs.waypoints`)
@@ -154,7 +159,9 @@ The `cursor` node simulates human mouse interactions: waypoint-driven motion, cu
 | Field | Type | Required | Description |
 | :--- | :--- | :--- | :--- |
 | `time` | `string` \| `number` | **Yes** | Waypoint timestamp in node-local time (e.g. `"1.5s"`, `"45f"`, `1.5`). |
-| `x` / `y` | `number` | No | Scene coordinates (in pixels) for the cursor hotspot. Omit for action-only markers. |
+| `target` | `string` \| `object` | No | Target element (e.g. `"#submit"` or `{ "id": "submit", "anchor": "center" }`). Auto-resolves layout bounds. |
+| `x` / `y` | `number` \| `string` | No | Scene coordinates (in pixels or percentages e.g. `"75%"`) for the cursor hotspot. Omit for action-only markers. |
+| `offset` | `[number, number]` | No | Coordinate pixel offset `[dx, dy]` from resolved target or coordinates. |
 | `type` | `string` | No | Cursor glyph to switch to from this timestamp forward. |
 | `curve` | `number` | No | Path curvature between previous waypoint and this point (`0.0` = straight line, `0.3` = gentle arc). |
 | `easing` | `string` | No | Motion easing curve for this segment (defaults to `"easeInOut"`). |
@@ -188,15 +195,31 @@ The `cursor` node simulates human mouse interactions: waypoint-driven motion, cu
 
 The `callout` node renders spotlight annotations: a target dot with a pulsating halo ring, a leader line, and a text label bubble.
 
-### A. Minimal Example
+### A. Minimal Examples
 
+#### Direct Node Targeting
+```json
+{
+  "tag": "callout",
+  "attrs": {
+    "target": "#demo_card",
+    "anchor": "top-right",
+    "offset": [24, -16],
+    "title": "Sub-Pixel Geometry",
+    "text": "Anchored dynamically to #demo_card",
+    "color": "#38bdf8"
+  }
+}
+```
+
+#### Explicit / Percentage Coordinates
 ```json
 {
   "tag": "callout",
   "attrs": {
     "text": "Peak Revenue ($1.42M)",
-    "x": 840,
-    "y": 320,
+    "x": "75%",
+    "y": "40%",
     "color": "#38bdf8",
     "fontSize": 20
   }
@@ -208,8 +231,12 @@ The `callout` node renders spotlight annotations: a target dot with a pulsating 
 | Attribute | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `text` | `string` | *(required)* | Plain annotation text string. Bubbles automatically wrap long labels. |
-| `x` / `y` | `number` | *(required)* | Target point coordinates in scene pixels. |
-| `labelX` / `labelY`| `number` | *auto* | Label bubble anchor in scene pixels. If omitted, calculated relative to target (§C). |
+| `target` | `string` | `null` | Target element ID (e.g. `"#card_id"` or `"card_id"`). Resolves target pin coordinates dynamically from computed layout bounds. |
+| `anchor` | `string` | `"top-right"` | Pin location on target element: `"top-left"`, `"top-right"`, `"bottom-left"`, `"bottom-right"`, `"top"`, `"bottom"`, `"left"`, `"right"`, `"center"`. |
+| `offset` | `[number, number]` | `[0, 0]` | Coordinate pixel offset `[dx, dy]` from target anchor or coordinate. |
+| `x` / `y` | `number` \| `string` | *(required if no target)* | Target point coordinates in scene pixels or percentages (e.g. `"75%"`). |
+| `labelX` / `labelY`| `number` \| `string` | *auto* | Label bubble anchor in scene pixels or percentages. If omitted, calculated relative to target (§C). |
+| `title` | `string` | `""` | Optional bold heading displayed inside the bubble above `text`. |
 | `color` | `string` | `"#38bdf8"` | Accent color for leader line, target dot, halo ring, and bubble border. |
 | `lineWidth` | `number` | `2` | Leader line and halo ring stroke thickness in pixels. `0` disables the line. |
 | `dotRadius` | `number` | `6` | Radius in pixels for the center target dot. (Halo ring is `dotRadius + 5`). |

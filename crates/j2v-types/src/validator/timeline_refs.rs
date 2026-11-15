@@ -43,7 +43,9 @@ pub fn parse_word_ref_target(time_str: &str) -> Option<&str> {
         s = s[..pipe].trim();
     }
     let lower = s.to_ascii_lowercase();
-    let marker = lower.find("@word:")?;
+    let marker = lower.find("@word:")
+        .or_else(|| lower.find("@phrase:"))
+        .or_else(|| lower.find("@after:"))?;
     let id = s[..marker].trim();
     if id.is_empty() || id.contains(['@', ' ', '"', '\'']) {
         return None;

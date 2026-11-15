@@ -52,16 +52,18 @@ If the `@<anchor>` modifier is omitted, the reference **defaults to `@end`** wit
 | `node_id@50%` | Halfway point of target node | `target.start + (target.end - target.start) * 0.5` |
 | `node_id@25%` | Milestone at 25% duration | `target.start + (target.end - target.start) * 0.25` |
 | `node_id` | Shorthand for `@end` | `target.end` |
-| `vo@word:hello` | Start of the (only) word `hello` in narrator `vo` | `vo.start + word.start` |
+| `vo@word:hello` | Start of the word `hello` in narrator `vo` (defaults to instance #1 if repeated) | `vo.start + word.start` |
+| `vo@phrase:"our code"` | Start of exact contiguous phrase match | `vo.start + phrase.start` |
+| `vo@after:prev_node@word:code` | First occurrence of `code` chronologically following `prev_node` | `vo.start + word.start` (after `prev_node`) |
 | `vo@word:engine#2~end +0.2s` | 0.2s after the 2nd `engine` ends | `vo.start + word.end + 0.2` |
 
-### Word-Level Anchors (`@word:`)
+### Word-Level Anchors (`@word:` & `@phrase:`)
 
 A `'narrator'` node can drive sync at word granularity while narrating one
 continuous sentence — no mid-sentence splitting required:
 
 ```ebnf
-WordAnchor   ::= TargetId "@word:" WordSelector [ "~" WordSub ]
+WordAnchor   ::= TargetId ( "@word:" WordSelector | "@phrase:" QuotedPhrase | "@after:" AfterTarget "@word:" WordSelector ) [ "~" WordSub ]
 WordSelector ::= Word | Word "#" Occurrence | Index | QuotedPhrase [ "#" Occurrence ]
 Occurrence   ::= [0-9]+ | "last"
 WordSub      ::= "start" | "end" | Percentage
@@ -69,11 +71,12 @@ WordSub      ::= "start" | "end" | Percentage
 
 | Selector | Meaning |
 | :--- | :--- |
-| `vo@word:hello` | The word `hello` — resolves only when it occurs **once**; multiple occurrences are a validation error listing each one (pick `#n`) |
+| `vo@word:hello` | The word `hello` — when repeated, defaults to instance `#1` and emits an informative notice with suggestions (`#2`, `phrase:`, `after:`) |
 | `vo@word:hello#2` | 2nd occurrence (1-based) |
 | `vo@word:hello#last` | Final occurrence |
+| `vo@phrase:"new engine"` | Contiguous multi-word phrase anchor |
+| `vo@after:prev@word:code`| Chronological anchor: first `code` occurring after `prev` node timestamp |
 | `vo@word:12` | 12th whitespace token (stable for numbers/symbols the aligner drops) |
-| `vo@word:"new engine"` | Contiguous phrase run |
 | `vo@word:engine~end` | End of the word (default sub-anchor is start) |
 | `vo@word:engine~50%` | Midpoint (useful for karaoke-style wipes) |
 
@@ -88,11 +91,7 @@ Word anchors work everywhere a time expression is accepted: `start`, `end`,
 animation `trigger`s (resolved to node-local seconds).
 
 > [!TIP]
-> **Pre-flight duplicate check**: before writing triggers, search the
-> narrator's `attrs.text` for each planned `<token>`. A bare `vo@word:hello`
-> with 2+ occurrences is a validation error — write the indexed form
-> (`vo@word:hello#1`, `vo@word:hello#last`), a quoted phrase, or `word:<index>`
-> from the start instead of discovering the collision at `validate` time.
+> **Disambiguating Repeated Words**: When a spoken word repeats in narration, an unqualified bare anchor (`vo@word:code`) automatically resolves to instance `#1` and logs an informational hint. For explicit and future-proof targeting, prefer indexed occurrences (`vo@word:code#2`), scoped phrases (`vo@phrase:"our code runs"`), or sequential chronological anchors (`vo@after:badge@word:code`).
 
 > [!NOTE]
 > **Timing source**: word tables come from the alignment pipeline

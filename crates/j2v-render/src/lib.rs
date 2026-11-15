@@ -20,6 +20,7 @@ pub mod filters;
 pub mod fonts;
 pub mod gradient;
 pub mod image_node;
+pub mod inspect;
 pub mod layout_bridge;
 pub mod lottie_node;
 pub mod mask;
@@ -62,10 +63,14 @@ pub use counter_node::{evaluate_counter_value, format_counter_number, render_cou
 pub use waveform_node::{
     pcm_envelope, render_waveform_node, synthetic_frequencies, waveform_mode, waveform_values,
 };
-pub use cursor_node::{cursor_hotspot, cursor_svg_source, evaluate_cursor, recolor_cursor_svg, render_cursor_node, EvaluatedCursor};
+pub use cursor_node::{
+    cursor_hotspot, cursor_svg_source, evaluate_cursor, evaluate_cursor_with_bounds,
+    recolor_cursor_svg, render_cursor_node, EvaluatedCursor,
+};
 pub use filmstrip::{compose_contact_sheet, default_strip_columns, StripFrameItem, StripLabelStyle, StripOptions};
 pub use fonts::FontRegistry;
 pub use fonts::SharedFontRegistry;
+pub use inspect::{collect_frame_inspect_info, render_inspect_overlay, FrameInspectReport, NodeInspectInfo};
 pub use layout_bridge::SceneLayoutCache;
 pub use lottie_node::{render_lottie_node, LottieCache};
 pub use mask::render_mask;

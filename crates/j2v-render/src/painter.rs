@@ -1284,19 +1284,37 @@ pub fn paint_node(
         "svg" => {
             // Baked `content` overrides (onFrame `#{content: ...}` / `={{ }}`)
             // must win over the static node content; otherwise per-frame SVG
-            // rewrites silently render the first frame forever.
-            let effective_content = animated_content.as_deref().or(node.content.as_deref());
+            // rewrites silently render the first frame forever. Also check attrs.content.
+            let effective_content = animated_content
+                .as_deref()
+                .or(node.content.as_deref())
+                .or_else(|| attrs.get("content").and_then(|v| v.as_str()));
             let src = attrs
                 .get("src")
                 .and_then(|v| v.as_str())
                 .map(str::trim)
                 .filter(|s| !s.is_empty());
 
+            let css_color_str = style.and_then(|s| s.color).map(|c| c.to_string());
             let tree_res = if let Some(src) = src {
-                svg_cache.get_or_load(src)
+                if let Some(ref color) = css_color_str {
+                    if src.contains("currentColor") {
+                        let injected = crate::svg::inject_current_color(src, color);
+                        svg_cache.get_or_load(&injected)
+                    } else {
+                        svg_cache.get_or_load(src)
+                    }
+                } else {
+                    svg_cache.get_or_load(src)
+                }
             } else if let Some(content) = effective_content {
+                let final_content = if let Some(ref color) = css_color_str {
+                    crate::svg::inject_current_color(content, color)
+                } else {
+                    content.to_string()
+                };
                 let key = node.id.as_deref().unwrap_or(content);
-                svg_cache.get_or_parse_str(key, content)
+                svg_cache.get_or_parse_str(key, &final_content)
             } else {
                 Err("No SVG content or src provided".to_string())
             };
@@ -1322,16 +1340,24 @@ pub fn paint_node(
                 .and_then(|v| v.as_str())
                 .unwrap_or("rect");
 
+            let css_color = style.and_then(|s| s.color).map(|c| Color4f::new(c.r, c.g, c.b, c.a));
+
             let fill = attrs.get("fill").and_then(|v| v.as_str()).and_then(|f| {
-                j2v_types::values::Color::from_hex(f)
-                    .or_else(|| j2v_types::values::Color::from_rgb_str(f))
-                    .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+                if f.eq_ignore_ascii_case("currentColor") {
+                    css_color
+                } else {
+                    j2v_types::values::Color::parse(f)
+                        .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+                }
             });
 
             let stroke = attrs.get("stroke").and_then(|v| v.as_str()).and_then(|s| {
-                j2v_types::values::Color::from_hex(s)
-                    .or_else(|| j2v_types::values::Color::from_rgb_str(s))
-                    .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+                if s.eq_ignore_ascii_case("currentColor") {
+                    css_color
+                } else {
+                    j2v_types::values::Color::parse(s)
+                        .map(|c| Color4f::new(c.r, c.g, c.b, c.a))
+                }
             });
 
             let stroke_width = attrs
@@ -1631,6 +1657,7 @@ pub fn paint_node(
                     .get(&key)
                     .map(|b| (b.x0 as f32, b.y0 as f32))
             });
+            let node_bounds = layout.map(|l| &l.abs_node_bounds);
             render_callout_node(
                 canvas,
                 local_rect,
@@ -1638,6 +1665,7 @@ pub fn paint_node(
                 style,
                 active_state,
                 scene_origin,
+                node_bounds,
                 font_registry,
                 paragraph_cache,
             );
@@ -1650,6 +1678,7 @@ pub fn paint_node(
                     .get(&key)
                     .map(|b| (b.x0 as f32, b.y0 as f32))
             });
+            let node_bounds = layout.map(|l| &l.abs_node_bounds);
             render_cursor_node(
                 canvas,
                 local_rect,
@@ -1657,6 +1686,7 @@ pub fn paint_node(
                 style,
                 active_state,
                 scene_origin,
+                node_bounds,
                 font_registry,
                 svg_cache,
                 paragraph_cache,

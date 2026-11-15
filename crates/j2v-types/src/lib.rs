@@ -15,7 +15,7 @@ pub mod variables;
 
 pub use animation::{AnimationIn, AnimationOut, KeyframeProperty, PropertyAnimation};
 pub use baked::{apply_frame_override, is_layout_affecting_style_prop};
-pub use computed::{compute_node_styles, StyleContext, DEFAULT_ROOT_FONT_SIZE};
+pub use computed::{compute_node_styles, expand_style_shorthands, StyleContext, DEFAULT_ROOT_FONT_SIZE};
 pub use config::{ConfigError, J2vConfig};
 pub use data_uri::{DataUri, DataUriError};
 pub use node::{BakedNodeFrames, FrameOverride, Node, TemplateSource, TriggerBy, WordTiming};

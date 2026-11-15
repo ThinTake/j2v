@@ -23,6 +23,7 @@ pub struct FrameArgs<'a> {
     pub json: bool,
     pub align_mode: Option<String>,
     pub config: Option<&'a PathBuf>,
+    pub inspect_overlay: bool,
 }
 
 pub fn run_frame_command(args: FrameArgs) {
@@ -182,6 +183,24 @@ pub fn run_frame_command(args: FrameArgs) {
         &math_cache,
     );
 
+    let inspect_report = if args.inspect_overlay {
+        j2v_render::render_inspect_overlay(
+            ctx.surface.canvas(),
+            &resolved,
+            target_time,
+            &ctx.layout_cache,
+            &font_reg,
+        );
+        Some(j2v_render::collect_frame_inspect_info(
+            &resolved,
+            target_time,
+            &ctx.layout_cache,
+            &font_reg,
+        ))
+    } else {
+        None
+    };
+
     let buffer_size = (resolved.width * resolved.height * 4) as usize;
     let mut rgba_buffer = vec![0u8; buffer_size];
     if let Err(e) = ctx.extract_pixels(&mut rgba_buffer) {
@@ -261,6 +280,9 @@ pub fn run_frame_command(args: FrameArgs) {
         if !warnings.is_empty() {
             resp["warnings"] = serde_json::to_value(&warnings).unwrap();
         }
+        if let Some(ref report) = inspect_report {
+            resp["inspect"] = serde_json::to_value(report).unwrap();
+        }
         println!("{}", resp);
     } else {
         println!(
@@ -277,6 +299,14 @@ pub fn run_frame_command(args: FrameArgs) {
             final_h,
             file_bytes as f64 / 1024.0
         );
+        if let Some(ref report) = inspect_report {
+            println!("\x1b[35m  Inspector: {} active nodes tracked (Overlay rendered)\x1b[0m", report.nodes.len());
+            for n in &report.nodes {
+                let id_str = n.id.as_deref().unwrap_or("-");
+                let kind = if n.is_3d { " [3D]" } else { "" };
+                println!("  \x1b[35m•\x1b[0m <{}> #{} {} bounds=[{:.0}, {:.0}, {:.0}x{:.0}]", n.tag, id_str, kind, n.bounds[0], n.bounds[1], n.bounds[2], n.bounds[3]);
+            }
+        }
         if !warnings.is_empty() {
             println!("\x1b[33m  Warnings ({}):\x1b[0m", warnings.len());
             for w in &warnings {

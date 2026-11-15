@@ -419,6 +419,9 @@ Patterns accept optional parameterized styling — `pattern:dots(color, radius, 
 
 Borders render inside the border box and join seamlessly around rounded corners. Outlines render outside the box boundary without altering layout geometry.
 
+> [!TIP]
+> **Shorthand Decomposition & Variable Interpolation**: Composite shorthands (`border`, `outline`, and directional borders like `borderTop`) automatically decompose into their constituent width, style, and color components during AST computation. You can use variable interpolation directly inside composite strings: `"border": "2px solid ${accentColor}"`. Furthermore, vector nodes like `<svg>` and `<shape>` support dynamic `currentColor` inheritance from the node's CSS `color`.
+
 | Property | Type | Valid Values | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | `border` | Shorthand | `"2px solid #3b82f6"`, `"1px dashed rgba(255,255,255,0.3)"` | None | Uniform border width, style, and color shorthand. |

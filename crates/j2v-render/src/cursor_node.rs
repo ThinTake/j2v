@@ -20,6 +20,7 @@ use std::collections::HashMap;
 use j2v_timeline::query::ActiveNodeState;
 use j2v_types::style::Style;
 use j2v_types::values::Color as J2vColor;
+use kurbo::Rect as KurboRect;
 use skia_safe::{Canvas, Color4f, Paint, PaintStyle, Point, RRect, Rect};
 
 use crate::fonts::FontRegistry;
@@ -349,11 +350,94 @@ fn round2(v: f64) -> f64 {
     (v * 100.0).round() / 100.0
 }
 
+fn resolve_target_anchor(rect: &KurboRect, anchor: &str) -> (f32, f32) {
+    let x0 = rect.x0 as f32;
+    let y0 = rect.y0 as f32;
+    let x1 = rect.x1 as f32;
+    let y1 = rect.y1 as f32;
+    let w = rect.width() as f32;
+    let h = rect.height() as f32;
+    match anchor.to_ascii_lowercase().as_str() {
+        "top-left" | "topleft" => (x0, y0),
+        "top" => (x0 + w * 0.5, y0),
+        "top-right" | "topright" => (x1, y0),
+        "left" => (x0, y0 + h * 0.5),
+        "center" => (x0 + w * 0.5, y0 + h * 0.5),
+        "right" => (x1, y0 + h * 0.5),
+        "bottom-left" | "bottomleft" => (x0, y1),
+        "bottom" => (x0 + w * 0.5, y1),
+        "bottom-right" | "bottomright" => (x1, y1),
+        _ => (x0 + w * 0.5, y0 + h * 0.5),
+    }
+}
+
+fn parse_coord_value(v: Option<&serde_json::Value>, base: f32) -> Option<f64> {
+    if let Some(v) = v {
+        if let Some(n) = v.as_f64() {
+            return Some(n);
+        } else if let Some(s) = v.as_str() {
+            let trimmed = s.trim();
+            if let Some(p) = trimmed.strip_suffix('%') {
+                if let Ok(pct) = p.trim().parse::<f64>() {
+                    return Some((base as f64) * (pct / 100.0));
+                }
+            }
+            return trimmed.parse::<f64>().ok();
+        }
+    }
+    None
+}
+
+fn attr_offset_from_value(wp: &serde_json::Value) -> Option<(f32, f32)> {
+    if let Some(arr) = wp.get("offset").and_then(|v| v.as_array()) {
+        if arr.len() >= 2 {
+            let dx = arr[0].as_f64().unwrap_or(0.0) as f32;
+            let dy = arr[1].as_f64().unwrap_or(0.0) as f32;
+            return Some((dx, dy));
+        }
+    }
+    let dx = wp.get("offsetX").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+    let dy = wp.get("offsetY").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+    if dx != 0.0 || dy != 0.0 {
+        Some((dx, dy))
+    } else {
+        None
+    }
+}
+
+fn resolve_waypoint_coords(
+    wp: &serde_json::Value,
+    node_bounds: Option<&HashMap<String, KurboRect>>,
+) -> (Option<f64>, Option<f64>) {
+    if let Some(target_val) = wp.get("target").and_then(|v| v.as_str()) {
+        let target_id = target_val.trim_start_matches('#').trim();
+        if let Some(target_rect) = node_bounds.and_then(|m| m.get(target_id)) {
+            let anchor = wp.get("anchor").and_then(|v| v.as_str()).unwrap_or("center");
+            let (ax, ay) = resolve_target_anchor(target_rect, anchor);
+            let (dx, dy) = attr_offset_from_value(wp).unwrap_or((0.0, 0.0));
+            return (Some((ax + dx) as f64), Some((ay + dy) as f64));
+        }
+    }
+    let x = parse_coord_value(wp.get("x"), 1920.0);
+    let y = parse_coord_value(wp.get("y"), 1080.0);
+    (x, y)
+}
+
 pub fn evaluate_cursor(
     waypoints: &[serde_json::Value],
     local_time: f64,
     default_type: &str,
     default_ripple_color: &str,
+) -> EvaluatedCursor {
+    evaluate_cursor_with_bounds(waypoints, local_time, default_type, default_ripple_color, None)
+}
+
+pub fn evaluate_cursor_with_bounds(
+    waypoints: &[serde_json::Value],
+    local_time: f64,
+    default_type: &str,
+    default_ripple_color: &str,
+    node_bounds: Option<&HashMap<String, KurboRect>>,
 ) -> EvaluatedCursor {
     if waypoints.is_empty() {
         return EvaluatedCursor {
@@ -377,10 +461,11 @@ pub fn evaluate_cursor(
                 .get("clickDuration")
                 .map(parse_time_secs_value)
                 .unwrap_or(0.3);
+            let (x, y) = resolve_waypoint_coords(wp, node_bounds);
             ResolvedWaypoint {
                 time,
-                x: wp.get("x").and_then(|v| v.as_f64()),
-                y: wp.get("y").and_then(|v| v.as_f64()),
+                x,
+                y,
                 cursor_type: wp
                     .get("type")
                     .and_then(|v| v.as_str())
@@ -587,6 +672,7 @@ pub fn render_cursor_node(
     style: Option<&Style>,
     active_state: &ActiveNodeState<'_>,
     scene_origin: Option<(f32, f32)>,
+    node_bounds: Option<&HashMap<String, KurboRect>>,
     font_registry: &FontRegistry,
     svg_cache: &SvgCache,
     paragraph_cache: Option<&crate::text::ParagraphCache>,
@@ -605,7 +691,33 @@ pub fn render_cursor_node(
         .and_then(|v| v.as_array())
         .cloned()
         .unwrap_or_default();
-    let ev = evaluate_cursor(&waypoints, active_state.local_time, default_type, default_ripple);
+    let effective_waypoints: Vec<serde_json::Value> = if waypoints.is_empty() {
+        if attrs.get("target").is_some() || attrs.get("x").is_some() || attrs.get("y").is_some() {
+            let mut wp = serde_json::Map::new();
+            wp.insert("time".to_string(), serde_json::json!("0s"));
+            if let Some(target) = attrs.get("target") {
+                wp.insert("target".to_string(), target.clone());
+            }
+            if let Some(anchor) = attrs.get("anchor") {
+                wp.insert("anchor".to_string(), anchor.clone());
+            }
+            if let Some(offset) = attrs.get("offset") {
+                wp.insert("offset".to_string(), offset.clone());
+            }
+            if let Some(x) = attrs.get("x") {
+                wp.insert("x".to_string(), x.clone());
+            }
+            if let Some(y) = attrs.get("y") {
+                wp.insert("y".to_string(), y.clone());
+            }
+            vec![serde_json::Value::Object(wp)]
+        } else {
+            Vec::new()
+        }
+    } else {
+        waypoints
+    };
+    let ev = evaluate_cursor_with_bounds(&effective_waypoints, active_state.local_time, default_type, default_ripple, node_bounds);
 
     let (ox, oy) = scene_origin.unwrap_or((0.0, 0.0));
     let cx = ev.x as f32 - ox;
@@ -772,6 +884,7 @@ mod tests {
             None,
             &st,
             None,
+            None,
             &fonts,
             &svgs,
             None,
@@ -924,6 +1037,7 @@ mod tests {
                 &a,
                 None,
                 &st,
+                None,
                 None,
                 &fonts,
                 &svgs,
@@ -1107,6 +1221,70 @@ mod tests {
                 "{t} ink center ({ccx},{ccy}) must surround tip (160,120)"
             );
         }
+    }
+
+    #[test]
+    fn test_evaluate_cursor_with_target_bounds() {
+        let mut bounds = HashMap::new();
+        bounds.insert("btn".to_string(), KurboRect::new(100.0, 200.0, 300.0, 260.0));
+        let w = wp(serde_json::json!([
+            {"time": "0s", "target": "#btn", "anchor": "center"},
+            {"time": "1s", "target": "btn", "anchor": "top-right", "offset": [10, -5]}
+        ]));
+        // t=0 -> center: (100 + 200/2, 200 + 60/2) = (200, 230)
+        let ev0 = evaluate_cursor_with_bounds(&w, 0.0, "default", "blue", Some(&bounds));
+        assert_eq!((ev0.x, ev0.y), (200.0, 230.0));
+
+        // t=1 -> top-right + offset: (300 + 10, 200 - 5) = (310, 195)
+        let ev1 = evaluate_cursor_with_bounds(&w, 1.0, "default", "blue", Some(&bounds));
+        assert_eq!((ev1.x, ev1.y), (310.0, 195.0));
+    }
+
+    #[test]
+    fn test_evaluate_cursor_with_percentages() {
+        let w = wp(serde_json::json!([
+            {"time": "0s", "x": "50%", "y": "25%"}
+        ]));
+        // 50% of 1920 = 960, 25% of 1080 = 270
+        let ev = evaluate_cursor_with_bounds(&w, 0.0, "default", "blue", None);
+        assert_eq!((ev.x, ev.y), (960.0, 270.0));
+    }
+
+    #[test]
+    fn test_cursor_empty_waypoints_with_root_target() {
+        let mut bounds = HashMap::new();
+        bounds.insert("card".to_string(), KurboRect::new(50.0, 50.0, 250.0, 150.0));
+        let a = attrs(&[
+            ("target", serde_json::json!("#card")),
+            ("anchor", serde_json::json!("bottom-right")),
+            ("offset", serde_json::json!([5, 5])),
+        ]);
+        let fonts = FontRegistry::new();
+        let svgs = SvgCache::new();
+        let resolved = resolved_node();
+        let st = ActiveNodeState {
+            node: &resolved,
+            local_time: 0.0,
+            progress: 0.0,
+            enter_progress: 1.0,
+            exit_progress: 0.0,
+        };
+        let mut surface = surfaces::raster_n32_premul((400, 300)).unwrap();
+        let canvas = surface.canvas();
+        render_cursor_node(
+            canvas,
+            Rect::from_xywh(0.0, 0.0, 400.0, 300.0),
+            &a,
+            None,
+            &st,
+            None,
+            Some(&bounds),
+            &fonts,
+            &svgs,
+            None,
+        );
+        let px = read_rgba(&mut surface);
+        assert!(px.iter().any(|&v| v > 0), "cursor must render at targeted position");
     }
 
 

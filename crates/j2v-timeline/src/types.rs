@@ -30,6 +30,13 @@ pub enum TimeAnchor {
         selector: WordSelector,
         sub: WordSubAnchor,
     },
+    /// Word-level anchor occurring after another node:
+    /// `vo@after:staging@word:frames`.
+    WordAfter {
+        after_node: String,
+        selector: WordSelector,
+        sub: WordSubAnchor,
+    },
 }
 
 /// Selects one word (or phrase span) from a narrator's [`WordTiming`] table.

@@ -274,6 +274,57 @@ fn parse_word_selector(sel: &str) -> Result<WordSelector, String> {
     Ok(WordSelector::First(s.to_string()))
 }
 
+fn parse_phrase_selector(sel: &str) -> Result<WordSelector, String> {
+    let s = sel.trim();
+    if s.is_empty() {
+        return Err("Empty phrase selector after 'phrase:'".to_string());
+    }
+    if s.starts_with('"') {
+        parse_word_selector(s)
+    } else if let Some(hash) = s.rfind('#') {
+        let phrase_part = s[..hash].trim();
+        let occ = s[hash + 1..].trim();
+        let tokens: Vec<String> = phrase_part.split_whitespace().map(|t| t.to_string()).collect();
+        if tokens.is_empty() {
+            return Err("Empty phrase selector".to_string());
+        }
+        match occ.to_ascii_lowercase().as_str() {
+            "last" => Ok(WordSelector::PhraseLast(tokens)),
+            _ => {
+                let n = occ.parse::<usize>().map_err(|_| format!("Invalid occurrence '#{}'", occ))?;
+                if n == 0 {
+                    Err("Phrase occurrence is 1-based".to_string())
+                } else {
+                    Ok(WordSelector::PhraseNth(tokens, n))
+                }
+            }
+        }
+    } else {
+        let tokens: Vec<String> = s.split_whitespace().map(|t| t.to_string()).collect();
+        if tokens.is_empty() {
+            return Err("Empty phrase selector".to_string());
+        }
+        Ok(WordSelector::Phrase(tokens))
+    }
+}
+
+fn parse_word_or_phrase_anchor(body: &str) -> Result<(WordSelector, WordSubAnchor), String> {
+    let trimmed = body.trim();
+    if trimmed.get(..7).map(|p| p.eq_ignore_ascii_case("phrase:")).unwrap_or(false) {
+        let (sel_part, sub_part) = split_word_sub(&trimmed[7..]);
+        let sub = parse_word_sub(sub_part)?;
+        let selector = parse_phrase_selector(sel_part)?;
+        Ok((selector, sub))
+    } else {
+        let actual = if trimmed.get(..5).map(|p| p.eq_ignore_ascii_case("word:")).unwrap_or(false) {
+            &trimmed[5..]
+        } else {
+            trimmed
+        };
+        parse_word_anchor(actual)
+    }
+}
+
 /// Parses the body after a `word:` prefix (offset already stripped) into
 /// `(selector, sub-anchor)`.
 fn parse_word_anchor(body: &str) -> Result<(WordSelector, WordSubAnchor), String> {
@@ -295,6 +346,29 @@ fn parse_relative_components(s: &str) -> Result<(String, TimeAnchor, f64, TimeUn
             return Err("Empty reference id".to_string());
         }
         let rest = s[at_idx + 1..].trim();
+        // Scoped word anchor: `vo@after:staging@word:frames` or `vo@after:staging@phrase:dropped frames`
+        if rest.get(..6).map(|p| p.eq_ignore_ascii_case("after:")).unwrap_or(false) {
+            let after_body = rest.get(6..).unwrap_or("").trim();
+            let (after_node, target_part) = after_body.split_once('@').ok_or_else(|| {
+                "Expected '@' after 'after:<node_id>' (e.g. vo@after:staging@word:frames)".to_string()
+            })?;
+            let after_node = after_node.trim().to_string();
+            let (sel_body, offset, offset_unit) = split_word_offset(target_part.trim())?;
+            let (selector, sub) = parse_word_or_phrase_anchor(&sel_body)?;
+            return Ok((id, TimeAnchor::WordAfter { after_node, selector, sub }, offset, offset_unit));
+        }
+        // Direct phrase anchor: `vo@phrase:"zero dropped frames"` or `vo@phrase:zero dropped frames`
+        if rest.get(..7).map(|p| p.eq_ignore_ascii_case("phrase:")).unwrap_or(false) {
+            let body = rest.get(7..).unwrap_or("").trim();
+            if body.is_empty() {
+                return Err("Empty phrase selector after 'phrase:'".to_string());
+            }
+            let (sel_body, offset, offset_unit) = split_word_offset(body)?;
+            let (sel_part, sub_part) = split_word_sub(&sel_body);
+            let sub = parse_word_sub(sub_part)?;
+            let selector = parse_phrase_selector(sel_part)?;
+            return Ok((id, TimeAnchor::Word { selector, sub }, offset, offset_unit));
+        }
         // Word-level anchor: `vo@word:hello#2~end +0.2s`.
         // (`get(..5)` — never slice raw bytes; ids may be non-ASCII.)
         if rest.get(..5).map(|p| p.eq_ignore_ascii_case("word:")).unwrap_or(false) {
@@ -515,6 +589,33 @@ mod tests {
                 assert_eq!(selector, WordSelector::Index(12));
             }
             other => panic!("expected word anchor, got {:?}", other),
+        }
+
+        // Direct phrase anchor with quotes or unquoted.
+        match parse_time_value("vo@phrase:\"zero dropped frames\" +0.2s").unwrap() {
+            TimeValue::Relative { anchor: TimeAnchor::Word { selector, sub }, offset, .. } => {
+                assert_eq!(selector, WordSelector::Phrase(vec!["zero".to_string(), "dropped".to_string(), "frames".to_string()]));
+                assert_eq!(sub, WordSubAnchor::Start);
+                assert!((offset - 0.2).abs() < 1e-6);
+            }
+            other => panic!("expected phrase anchor, got {:?}", other),
+        }
+        match parse_time_value("vo@phrase:dropped frames~end").unwrap() {
+            TimeValue::Relative { anchor: TimeAnchor::Word { selector, sub }, .. } => {
+                assert_eq!(selector, WordSelector::Phrase(vec!["dropped".to_string(), "frames".to_string()]));
+                assert_eq!(sub, WordSubAnchor::End);
+            }
+            other => panic!("expected phrase anchor, got {:?}", other),
+        }
+
+        // Scoped after anchor.
+        match parse_time_value("vo@after:staging@word:frames").unwrap() {
+            TimeValue::Relative { anchor: TimeAnchor::WordAfter { after_node, selector, sub }, .. } => {
+                assert_eq!(after_node, "staging");
+                assert_eq!(selector, WordSelector::First("frames".to_string()));
+                assert_eq!(sub, WordSubAnchor::Start);
+            }
+            other => panic!("expected word-after anchor, got {:?}", other),
         }
 
         // until: with a word target.

@@ -7,7 +7,7 @@
 use crate::animation::PropertyAnimation;
 use crate::node::Node;
 use crate::style::{
-    ua_font_size_for_tag, ua_text_defaults, Direction, FontStyle, FontVariantNumeric, FontWeight,
+    ua_font_size_for_tag, ua_text_defaults, BorderStyle, Direction, FontStyle, FontVariantNumeric, FontWeight,
     OverflowWrap, Perspective, Style, TextAlign, TextTransform, Visibility, WhiteSpace, WordBreak,
     DEFAULT_TEXT_FONT_SIZE,
 };
@@ -545,6 +545,150 @@ fn resolve_style_lengths(style: &mut Style, ctx: &StyleContext, own_font_size: f
     if let Some(serde_json::Value::String(raw)) = style.flex.as_ref() {
         let normalized = normalize_relative_units(raw, ctx, own_font_size);
         style.flex = Some(serde_json::Value::String(normalized));
+    }
+
+    expand_style_shorthands(style);
+}
+
+fn split_css_tokens(s: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut depth = 0i32;
+    let mut in_s = false;
+    let mut in_d = false;
+    for ch in s.chars() {
+        if ch == '\'' && !in_d {
+            in_s = !in_s;
+            cur.push(ch);
+        } else if ch == '"' && !in_s {
+            in_d = !in_d;
+            cur.push(ch);
+        } else if !in_s && !in_d {
+            if ch == '(' {
+                depth += 1;
+                cur.push(ch);
+            } else if ch == ')' && depth > 0 {
+                depth -= 1;
+                cur.push(ch);
+            } else if ch.is_whitespace() && depth == 0 {
+                if !cur.trim().is_empty() {
+                    out.push(cur.trim().to_string());
+                    cur.clear();
+                }
+            } else {
+                cur.push(ch);
+            }
+        } else {
+            cur.push(ch);
+        }
+    }
+    if !cur.trim().is_empty() {
+        out.push(cur.trim().to_string());
+    }
+    out
+}
+
+fn split_border_shorthand(
+    raw: &str,
+) -> (
+    Option<LengthPercentage>,
+    Option<BorderStyle>,
+    Option<Color>,
+) {
+    let mut width = None;
+    let mut bstyle = None;
+    let mut color = None;
+    for tok in split_css_tokens(raw) {
+        if width.is_none() {
+            if let Ok(lp) = parse_length_token(&tok) {
+                width = Some(lp);
+                continue;
+            }
+            match tok.to_ascii_lowercase().as_str() {
+                "thin" => {
+                    width = Some(LengthPercentage::Points(1.0));
+                    continue;
+                }
+                "medium" => {
+                    width = Some(LengthPercentage::Points(3.0));
+                    continue;
+                }
+                "thick" => {
+                    width = Some(LengthPercentage::Points(5.0));
+                    continue;
+                }
+                _ => {}
+            }
+        }
+        if bstyle.is_none() {
+            if let Some(st) = BorderStyle::from_str_loose(&tok) {
+                bstyle = Some(st);
+                continue;
+            }
+        }
+        if color.is_none() {
+            if let Some(c) = Color::parse(&tok) {
+                color = Some(c);
+            }
+        }
+    }
+    (width, bstyle, color)
+}
+
+/// Automatically expands composite shorthands (`border: 2px solid #color`)
+/// into `borderWidth`, `borderStyle`, and `borderColor` AST properties.
+pub fn expand_style_shorthands(style: &mut Style) {
+    if let Some(border) = style.border.clone() {
+        let (w, s, c) = split_border_shorthand(&border);
+        if style.border_width.is_none() {
+            style.border_width = w;
+        }
+        if style.border_style.is_none() {
+            style.border_style = s;
+        }
+        if style.border_color.is_none() {
+            style.border_color = c;
+        }
+    }
+    let apply_dir = |raw: Option<String>,
+                         w: &mut Option<LengthPercentage>,
+                         c: &mut Option<Color>,
+                         s: &mut Option<BorderStyle>| {
+        if let Some(r) = raw {
+            let (bw, bs, bc) = split_border_shorthand(&r);
+            if w.is_none() {
+                *w = bw;
+            }
+            if s.is_none() {
+                *s = bs;
+            }
+            if c.is_none() {
+                *c = bc;
+            }
+        }
+    };
+    let (bt, br, bb, bl) = (
+        style.border_top.clone(),
+        style.border_right.clone(),
+        style.border_bottom.clone(),
+        style.border_left.clone(),
+    );
+    apply_dir(bt, &mut style.border_top_width, &mut style.border_top_color, &mut style.border_top_style);
+    apply_dir(br, &mut style.border_right_width, &mut style.border_right_color, &mut style.border_right_style);
+    apply_dir(bb, &mut style.border_bottom_width, &mut style.border_bottom_color, &mut style.border_bottom_style);
+    apply_dir(bl, &mut style.border_left_width, &mut style.border_left_color, &mut style.border_left_style);
+
+    if let Some(outline) = style.outline.clone() {
+        let (w, s, c) = split_border_shorthand(&outline);
+        if style.outline_width.is_none() {
+            style.outline_width = w;
+        }
+        if style.outline_style.is_none() {
+            style.outline_style = s;
+        }
+        if style.outline_color.is_none() {
+            style.outline_color = c;
+        }
     }
 }
 
@@ -1108,6 +1252,9 @@ mod tests {
         let style = nodes[0].style.as_ref().unwrap();
         assert_eq!(style.grid_template_columns.as_deref(), Some("40px 1fr"));
         assert_eq!(style.border.as_deref(), Some("2px solid #fff"));
+        assert_eq!(style.border_width, Some(LengthPercentage::Points(2.0)));
+        assert_eq!(style.border_style, Some(BorderStyle::Solid));
+        assert_eq!(style.border_color, Color::parse("#fff"));
         assert_eq!(
             style.transform.as_deref(),
             Some("translateX(40px) translateY(50px) translateZ(100px)")

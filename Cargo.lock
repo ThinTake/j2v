@@ -2981,6 +2981,7 @@ dependencies = [
  "qrcode-generator",
  "regex",
  "reqwest",
+ "serde",
  "serde_json",
  "skia-safe",
  "taffy",

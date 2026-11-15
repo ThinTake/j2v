@@ -57,13 +57,23 @@ fn word_point(
 }
 
 /// Matches `selector` against `words`, returning narrator-local seconds.
-/// A bare `word:the` with multiple occurrences is an error (never a silent
-/// first-match): the message lists every occurrence with its timestamp so
-/// the author can pick `#n`.
+/// Unqualified duplicate tokens default to the first occurrence (#1) with an
+/// informative hint so projects do not fail unexpectedly.
 pub fn match_word_span(
     words: &[WordTiming],
     selector: &WordSelector,
     sub: &WordSubAnchor,
+) -> Result<f64, String> {
+    match_word_span_scoped(words, selector, sub, None)
+}
+
+/// Matches `selector` against `words`, optionally restricted to occurrences
+/// starting after `after_time` (for `after:<node>@word:...` anchors).
+pub fn match_word_span_scoped(
+    words: &[WordTiming],
+    selector: &WordSelector,
+    sub: &WordSubAnchor,
+    after_time: Option<f64>,
 ) -> Result<f64, String> {
     match selector {
         WordSelector::Index(n) => {
@@ -88,13 +98,13 @@ pub fn match_word_span(
                     word
                 ));
             }
-            let hits: Vec<usize> = words
+            let all_hits: Vec<usize> = words
                 .iter()
                 .enumerate()
                 .filter(|(_, w)| token_key(&w.text) == key)
                 .map(|(i, _)| i)
                 .collect();
-            if hits.is_empty() {
+            if all_hits.is_empty() {
                 let vocab: Vec<&str> = words.iter().take(8).map(|w| w.text.as_str()).collect();
                 return Err(format!(
                     "word '{}' not found in narrator text ({} words starting: {})",
@@ -103,6 +113,26 @@ pub fn match_word_span(
                     vocab.join(" ")
                 ));
             }
+            let hits = if let Some(min_t) = after_time {
+                let filtered: Vec<usize> = all_hits
+                    .iter()
+                    .copied()
+                    .filter(|&i| words[i].start >= min_t - 0.001)
+                    .collect();
+                if filtered.is_empty() {
+                    return Err(format!(
+                        "word '{}' occurs {} time(s), but none after {:.3}s (last occurrence @ {:.3}s)",
+                        word,
+                        all_hits.len(),
+                        min_t,
+                        words[*all_hits.last().unwrap()].start
+                    ));
+                }
+                filtered
+            } else {
+                all_hits
+            };
+
             let idx = match selector {
                 WordSelector::First(_) => {
                     if hits.len() > 1 {
@@ -111,14 +141,13 @@ pub fn match_word_span(
                             .enumerate()
                             .map(|(k, &i)| format!("#{} {}", k + 1, context_snippet(words, i)))
                             .collect();
-                        return Err(format!(
-                            "word '{}' occurs {} times ({}); disambiguate with word:{}#<n>, word:{}#last, or word:<index>",
-                            word,
+                        eprintln!(
+                            "Info: Multiple matches ({}) for word '{}'; resolved to instance #1 ({}). Use '{}#2', phrase anchors, or 'after:' for explicit targeting.",
                             hits.len(),
-                            list.join(", "),
                             word,
+                            list.first().map(|s| s.as_str()).unwrap_or(""),
                             word
-                        ));
+                        );
                     }
                     hits[0]
                 }
@@ -147,20 +176,40 @@ pub fn match_word_span(
             }
             let word_keys: Vec<String> =
                 words.iter().map(|w| token_key(&w.text)).collect();
-            let mut hits: Vec<usize> = Vec::new();
+            let mut all_hits: Vec<usize> = Vec::new();
             if word_keys.len() >= keys.len() {
                 for i in 0..=(word_keys.len() - keys.len()) {
                     if word_keys[i..i + keys.len()] == keys[..] {
-                        hits.push(i);
+                        all_hits.push(i);
                     }
                 }
             }
-            if hits.is_empty() {
+            if all_hits.is_empty() {
                 return Err(format!(
                     "phrase \"{}\" not found in narrator text",
                     phrase.join(" ")
                 ));
             }
+            let hits = if let Some(min_t) = after_time {
+                let filtered: Vec<usize> = all_hits
+                    .iter()
+                    .copied()
+                    .filter(|&i| words[i].start >= min_t - 0.001)
+                    .collect();
+                if filtered.is_empty() {
+                    return Err(format!(
+                        "phrase \"{}\" occurs {} time(s), but none after {:.3}s (last occurrence @ {:.3}s)",
+                        phrase.join(" "),
+                        all_hits.len(),
+                        min_t,
+                        words[*all_hits.last().unwrap()].start
+                    ));
+                }
+                filtered
+            } else {
+                all_hits
+            };
+
             let idx = match selector {
                 WordSelector::Phrase(_) => {
                     if hits.len() > 1 {
@@ -169,12 +218,12 @@ pub fn match_word_span(
                             .enumerate()
                             .map(|(k, &i)| format!("#{} {}", k + 1, context_snippet(words, i)))
                             .collect();
-                        return Err(format!(
-                            "phrase \"{}\" occurs {} times ({}); disambiguate with #<n> or #last",
-                            phrase.join(" "),
+                        eprintln!(
+                            "Info: Multiple matches ({}) for phrase \"{}\"; resolved to instance #1 ({}). Use #<n> or #last for explicit targeting.",
                             hits.len(),
-                            list.join(", ")
-                        ));
+                            phrase.join(" "),
+                            list.first().map(|s| s.as_str()).unwrap_or("")
+                        );
                     }
                     hits[0]
                 }

@@ -187,7 +187,8 @@ j2v frame [project] [OPTIONS]
 | `-w`, `--width` | Integer | Project width | Target width in pixels. Height scales automatically using high-quality **Lanczos3** filtering. |
 | `--format` | String | `"png"` | Output format: `"png"`, `"jpeg"`, or `"webp"`. |
 | `-q`, `--quality` | Integer | `90` | Compression quality (`1`–`100`) for JPEG and WebP. |
-| `--json` | Flag | `false` | Outputs frame extraction metadata as JSON. |
+| `--inspect-overlay` | Flag | `false` | Renders SMPTE/EBU safe zones (5% action / 10% title), center crosshair, node bounding boxes, tag/id dimension chips, and 3D coordinate axis gizmos directly over the frame for spatial visual debugging. |
+| `--json` | Flag | `false` | Outputs frame extraction and spatial inspection metadata as JSON. |
 
 #### Time Selector Grammar
 
@@ -437,6 +438,28 @@ j2v skill install --skill j2v-rhai-templates
 j2v skill install --dir path/to/skills --force
 j2v skill show                         # print the video-author stub
 j2v skill show --skill j2v-rhai-templates
+```
+
+---
+
+### 3.12 `j2v studio`
+
+Launches the interactive J2V Studio desktop application with hot-reloading on JSON file save, or provides immediate headless visual inspector alternatives when running in non-GUI / AI-agent environments.
+
+```bash
+j2v studio [project] [OPTIONS]
+```
+
+#### Arguments & Options
+
+| Parameter | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `project` | Path | `project.json` | Path to target project JSON file. |
+| `--json` | Flag | `false` | Outputs launch status or headless fallback suggestions in JSON format. |
+
+When J2V Studio is not installed locally, `j2v studio` guides agents to use headless inspector mode:
+```bash
+j2v frame project.json -t 0s --inspect-overlay -o .j2v/inspect.png
 ```
 
 ---

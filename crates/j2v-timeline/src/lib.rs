@@ -11,7 +11,7 @@ pub use parser::{parse_duration_value, parse_time_value};
 pub use query::{ActiveNodeState, ActiveSceneState, FrameState, collect_active_nodes};
 pub use resolver::{resolve_project, SceneResolver, TimelineError};
 pub use scan::project_uses_word_refs;
-pub use words::{describe_word_selector, match_word_span};
+pub use words::{describe_word_selector, match_word_span, match_word_span_scoped};
 pub use types::{
     DurationValue, ResolvedNode, ResolvedProject, ResolvedScene, ResolvedTransition, TimeAnchor,
     TimeUnit, TimeValue, TimelineWarning, WordSelector, WordSubAnchor,
@@ -626,36 +626,37 @@ mod tests {
     fn test_word_anchors_resolve_and_disambiguate() {
         let p = word_project(&[
             ("c_cat", "vo@word:cat"),
+            ("c_the_first", "vo@word:the"),
             ("c_the2", "vo@word:the#2"),
             ("c_last_end", "vo@word:the#last~end"),
             ("c_idx", "vo@word:6"),
             ("c_phrase", "vo@word:\"the mat\""),
+            ("c_phrase_tag", "vo@phrase:\"the mat\""),
+            ("c_phrase_unquoted", "vo@phrase:the mat"),
             ("c_offset", "vo@word:cat +0.1s"),
             ("c_clamp", "vo@word:mat~end +5s"),
             ("c_mid", "vo@word:cat~50%"),
+            ("c_after", "vo@after:c_cat@word:the"),
         ]);
         assert_eq!(resolved_start_of(&p, "c_cat"), 0.3);
+        // Duplicate word defaults to first occurrence (#1)
+        assert_eq!(resolved_start_of(&p, "c_the_first"), 0.0);
         assert_eq!(resolved_start_of(&p, "c_the2"), 1.5);
         assert_eq!(resolved_start_of(&p, "c_last_end"), 1.9);
         assert_eq!(resolved_start_of(&p, "c_idx"), 1.9);
         assert_eq!(resolved_start_of(&p, "c_phrase"), 1.5);
+        assert_eq!(resolved_start_of(&p, "c_phrase_tag"), 1.5);
+        assert_eq!(resolved_start_of(&p, "c_phrase_unquoted"), 1.5);
         assert_eq!(resolved_start_of(&p, "c_offset"), 0.4);
         // Offset past the narrator end saturates at the narrator end (2.6s).
         assert_eq!(resolved_start_of(&p, "c_clamp"), 2.6);
         assert_eq!(resolved_start_of(&p, "c_mid"), 0.5);
+        // Scoped anchor after c_cat (ends at 0.3 + 0.5 = 0.8) finds second "the" at 1.5
+        assert_eq!(resolved_start_of(&p, "c_after"), 1.5);
     }
 
     #[test]
     fn test_word_anchor_errors_are_actionable() {
-        // Ambiguous bare word.
-        let err = resolve_project(&word_project(&[("x", "vo@word:the")])).unwrap_err();
-        match err {
-            TimelineError::WordAnchor { reason, .. } => {
-                assert!(reason.contains("occurs 2 times"), "{reason}");
-                assert!(reason.contains("#last"), "{reason}");
-            }
-            other => panic!("expected WordAnchor, got {:?}", other),
-        }
         // Unknown word.
         let err = resolve_project(&word_project(&[("x", "vo@word:zebra")])).unwrap_err();
         match err {
