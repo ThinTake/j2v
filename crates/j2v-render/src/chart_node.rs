@@ -263,7 +263,7 @@ fn render_bar_chart(
     let custom_gap = attrs.get("gap").and_then(|v| v.as_f64()).map(|g| g as f32);
 
     let delay = chart_seconds(attrs, "delay", 0.0);
-    let anim_duration = chart_seconds(attrs, "duration", 2.0).max(0.0001);
+    let anim_duration = chart_seconds(attrs, "drawDuration", 2.0).max(0.0001);
     let stagger = attrs
         .get("stagger")
         .map(|v| {
@@ -311,7 +311,7 @@ fn render_bar_chart(
     let total_gaps = (n - 1.0).max(0.0) * gap;
     let bar_w = ((rect.width() - total_gaps) / n).max(8.0);
 
-    // Staggered build-up animation, driven by `delay` / `duration` / `stagger`
+    // Staggered build-up animation, driven by `delay` / `drawDuration` / `stagger`
     // and `easing` (defaults match the TS chart node).
     let mut cur_x = rect.left();
     for (i, item) in items.iter().enumerate() {
@@ -457,7 +457,7 @@ fn render_line_area_chart(
     let dot_size = attrs.get("dotSize").and_then(|v| v.as_f64()).unwrap_or(5.0) as f32;
 
     let delay = chart_seconds(attrs, "delay", 0.0);
-    let anim_duration = chart_seconds(attrs, "duration", 2.0);
+    let anim_duration = chart_seconds(attrs, "drawDuration", 2.0);
     let ease = chart_easing(attrs, "easeOutCubic");
     let progress = if anim_duration > 0.0 {
         ((active_state.local_time - delay) / anim_duration).clamp(0.0, 1.0)
@@ -686,7 +686,7 @@ fn render_donut_chart(
     }
 
     let delay = chart_seconds(attrs, "delay", 0.0);
-    let anim_duration = chart_seconds(attrs, "duration", 2.0);
+    let anim_duration = chart_seconds(attrs, "drawDuration", 2.0);
     let ease = chart_easing(attrs, "easeOutCubic");
     let anim_progress = if anim_duration > 0.0 {
         ((active_state.local_time - delay) / anim_duration).clamp(0.0, 1.0)
@@ -794,7 +794,7 @@ fn render_kpi_card(
     let is_up = attrs.get("trendDirection").and_then(|v| v.as_str()).unwrap_or("up") == "up";
 
     let delay = chart_seconds(attrs, "delay", 0.0);
-    let anim_duration = chart_seconds(attrs, "duration", 1.2);
+    let anim_duration = chart_seconds(attrs, "drawDuration", 1.2);
     let ease = chart_easing(attrs, "easeOutCubic");
     let anim_prog = if anim_duration > 0.0 {
         ((active_state.local_time - delay) / anim_duration).clamp(0.0, 1.0)
@@ -941,13 +941,13 @@ mod tests {
     #[test]
     fn chart_timing_gradient_and_smooth_attrs_are_read() {
         let attrs = attrs(json!({
-            "duration": "1.25s",
+            "drawDuration": "1.25s",
             "delay": "250ms",
             "stagger": "0.05s",
             "smooth": false,
             "gradient": ["#38bdf8", "#a78bfa"]
         }));
-        assert!((chart_seconds(&attrs, "duration", 2.0) - 1.25).abs() < 1e-5);
+        assert!((chart_seconds(&attrs, "drawDuration", 2.0) - 1.25).abs() < 1e-5);
         assert!((chart_seconds(&attrs, "delay", 0.0) - 0.25).abs() < 1e-5);
         assert!((chart_seconds(&attrs, "stagger", 0.08) - 0.05).abs() < 1e-5);
         assert_eq!(attrs.get("smooth").and_then(|v| v.as_bool()), Some(false));

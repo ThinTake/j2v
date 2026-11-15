@@ -223,7 +223,7 @@ impl<'a> SceneResolver<'a> {
         } else if entry.node.tag == "narrator" {
             let dur = if let Some(d_val) = entry.node.attrs.get("_tts_duration").and_then(|v| v.as_f64()) {
                 d_val
-            } else if let Some(d_val) = entry.node.attrs.get("duration") {
+            } else if let Some(d_val) = entry.node.attrs.get("speechDuration") {
                 if let Some(n) = d_val.as_f64() {
                     n
                 } else if let Some(s) = d_val.as_str() {

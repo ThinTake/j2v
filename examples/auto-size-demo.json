@@ -97,7 +97,7 @@
             },
             {
               "tag": "counter",
-              "attrs": { "from": 0, "to": 142500.5, "duration": "3s", "format": "currency" },
+              "attrs": { "from": 0, "to": 142500.5, "rollDuration": "3s", "format": "currency" },
               "style": { "color": "#5eead4", "fontSize": "72px", "fontWeight": 800 }
             }
           ]
@@ -133,7 +133,7 @@
                 "mode": "linear",
                 "from": 0,
                 "to": 100,
-                "duration": "3s",
+                "fillDuration": "3s",
                 "easing": "linear",
                 "gradient": ["#38bdf8", "#6366f1"],
                 "trackColor": "#1e293b",
@@ -173,7 +173,7 @@
                 "mode": "circular",
                 "from": 0,
                 "to": 100,
-                "duration": "3s",
+                "fillDuration": "3s",
                 "easing": "linear",
                 "color": "#f59e0b",
                 "trackColor": "#1e293b",
@@ -522,7 +522,7 @@
             },
             {
               "tag": "counter",
-              "attrs": { "from": 0, "to": 500, "duration": "3s", "prefix": "$" },
+              "attrs": { "from": 0, "to": 500, "rollDuration": "3s", "prefix": "$" },
               "style": { "color": "#ffffff", "fontSize": "48px", "fontWeight": 800, "width": "900px", "height": "100px" }
             }
           ]

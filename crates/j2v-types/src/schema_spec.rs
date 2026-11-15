@@ -78,7 +78,7 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
             },
             "narrator": {
                 "required": ["attrs.text (speech script) or attrs.src (prerecorded audio)"],
-                "common": ["attrs.voice", "attrs.pace (0.1 - 5.0, 1.0 is normal)", "attrs.pitch (-1.0 - 1.0)", "attrs.lang (e.g. 'en', 'hi')"]
+                "common": ["attrs.voice", "attrs.speechDuration (explicit speech length override)", "attrs.pace (0.1 - 5.0, 1.0 is normal)", "attrs.pitch (-1.0 - 1.0)", "attrs.lang (e.g. 'en', 'hi')"]
             },
             "rich-code": {
                 "required": ["attrs.code or node content"],
@@ -98,11 +98,15 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
             },
             "chart": {
                 "required": ["attrs.data (array of { label, value, color })"],
-                "common": ["attrs.chartType ('bar', 'line', 'pie', 'donut')"]
+                "common": ["attrs.chartType ('bar', 'line', 'pie', 'donut')", "attrs.drawDuration (animation length, e.g. '2s')"]
             },
             "counter": {
                 "required": ["attrs.from", "attrs.to"],
-                "common": ["attrs.duration", "attrs.formatter (e.g. '$%d', '%d%%', '%.2f')"]
+                "common": ["attrs.rollDuration (count-up animation length)", "attrs.formatter (e.g. '$%d', '%d%%', '%.2f')"]
+            },
+            "progress": {
+                "required": ["attrs.to or attrs.value"],
+                "common": ["attrs.mode ('linear', 'circular', 'segmented')", "attrs.fillDuration (fill animation length)"]
             },
             "table": {
                 "structure": "Direct children must be <tr>, <thead>, <tbody>, <tfoot>, <caption>, <colgroup>, or <col>. Column spans use 'attrs.colspan' on <th> or <td> cells."

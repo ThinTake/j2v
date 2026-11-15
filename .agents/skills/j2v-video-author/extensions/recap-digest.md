@@ -45,7 +45,7 @@ Use for "Top 5" countdowns, week-in-review digests, changelog roundups, and mult
           "tag": "progress",
           "duration": "until:voice1@end + 0.5s",
           "style": {"flex": "1 1 0%", "height": "16px"},
-          "attrs": {"mode": "segmented", "segments": 3, "gap": 12, "from": 33, "to": 67, "duration": "0.6s", "color": "#E11D48", "trackColor": "#D6D0C4", "showValue": false}
+          "attrs": {"mode": "segmented", "segments": 3, "gap": 12, "from": 33, "to": 67, "fillDuration": "0.6s", "color": "#E11D48", "trackColor": "#D6D0C4", "showValue": false}
         }
       ]
     },
@@ -77,7 +77,7 @@ Use for "Top 5" countdowns, week-in-review digests, changelog roundups, and mult
               "style": {"paddingTop": "20px", "borderTop": "2px solid #111111", "display": "flex", "flexDirection": "row", "justifyContent": "spaceBetween", "alignItems": "center"},
               "children": [
                 {"tag": "span", "style": {"fontSize": "17px", "fontWeight": 800, "letterSpacing": "1.5px", "color": "#0D9488"}, "content": "CELL PACK COST"},
-                {"tag": "counter", "duration": "until:voice1@end + 0.5s", "style": {"fontSize": "44px", "fontWeight": 900, "color": "#111111", "fontVariantNumeric": "tabular-nums"}, "attrs": {"from": 110, "to": 42, "duration": "1.2s", "prefix": "$", "suffix": "/kWh"}}
+                {"tag": "counter", "duration": "until:voice1@end + 0.5s", "style": {"fontSize": "44px", "fontWeight": 900, "color": "#111111", "fontVariantNumeric": "tabular-nums"}, "attrs": {"from": 110, "to": 42, "rollDuration": "1.2s", "prefix": "$", "suffix": "/kWh"}}
               ]
             }
           ]

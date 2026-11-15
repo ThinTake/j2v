@@ -114,7 +114,7 @@ Use for "How X Works", mechanism breakdowns, historical/scientific explainers, a
           "style": {"backgroundColor": "#EAE0D0", "borderRadius": "14px", "padding": "20px 28px", "display": "flex", "flexDirection": "row", "justifyContent": "spaceBetween", "alignItems": "center"},
           "children": [
             {"tag": "span", "style": {"fontSize": "18px", "fontWeight": 700, "color": "#6B635B"}, "content": "ROUND-TRIP EFFICIENCY"},
-            {"tag": "counter", "duration": "until:voice1@end + 0.5s", "style": {"fontSize": "34px", "fontWeight": 900, "color": "#D94E28", "fontVariantNumeric": "tabular-nums"}, "attrs": {"from": 0, "to": 82, "duration": "1.2s", "suffix": "%"}}
+            {"tag": "counter", "duration": "until:voice1@end + 0.5s", "style": {"fontSize": "34px", "fontWeight": 900, "color": "#D94E28", "fontVariantNumeric": "tabular-nums"}, "attrs": {"from": 0, "to": 82, "rollDuration": "1.2s", "suffix": "%"}}
           ]
         }
       ]

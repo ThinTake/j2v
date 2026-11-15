@@ -37,7 +37,7 @@
                 "mode": "linear",
                 "from": 0,
                 "to": 100,
-                "duration": "3s",
+                "fillDuration": "3s",
                 "easing": "linear",
                 "gradient": ["#38bdf8", "#6366f1"],
                 "trackColor": "#1e293b",
@@ -55,7 +55,7 @@
                 "gap": 8,
                 "from": 0,
                 "to": 100,
-                "duration": "3s",
+                "fillDuration": "3s",
                 "easing": "linear",
                 "color": "#10b981",
                 "trackColor": "#1e293b",
@@ -70,7 +70,7 @@
                 "mode": "circular",
                 "from": 0,
                 "to": 100,
-                "duration": "3s",
+                "fillDuration": "3s",
                 "easing": "linear",
                 "color": "#f59e0b",
                 "trackColor": "#1e293b",
@@ -111,7 +111,7 @@
               "attrs": {
                 "from": 0,
                 "to": 142500.5,
-                "duration": "3s",
+                "rollDuration": "3s",
                 "easing": "linear",
                 "format": "currency"
               },
@@ -122,7 +122,7 @@
               "attrs": {
                 "from": 0,
                 "to": 45200000,
-                "duration": "3s",
+                "rollDuration": "3s",
                 "easing": "linear",
                 "format": "compact",
                 "decimals": 1,
@@ -132,7 +132,7 @@
             },
             {
               "tag": "counter",
-              "attrs": { "from": 3665, "to": 0, "duration": "3s", "easing": "linear", "format": "timer" },
+              "attrs": { "from": 3665, "to": 0, "rollDuration": "3s", "easing": "linear", "format": "timer" },
               "style": { "color": "#f59e0b", "fontSize": "56px", "fontWeight": 700, "width": "900px", "height": "80px" }
             }
           ]

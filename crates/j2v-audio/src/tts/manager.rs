@@ -253,16 +253,18 @@ impl TtsManager {
                     node.attrs.insert("_tts_duration".to_string(), serde_json::json!(exact_dur));
 
                     // If node has no explicit duration, set the synthesized duration
-                    if node.duration.is_none() && !node.attrs.contains_key("duration") {
-                        node.attrs.insert("duration".to_string(), serde_json::json!(exact_dur));
+                    if node.duration.is_none() && !node.attrs.contains_key("speechDuration") {
+                        node.attrs
+                            .insert("speechDuration".to_string(), serde_json::json!(exact_dur));
                     }
                 }
             } else if let Some(src) = node.attrs.get("src").and_then(|v| v.as_str()) {
                 // If local WAV src exists, measure duration if not already present
-                if node.duration.is_none() && !node.attrs.contains_key("duration") {
+                if node.duration.is_none() && !node.attrs.contains_key("speechDuration") {
                     let path = Path::new(src);
                     if let Some(dur) = read_wav_file_duration(path) {
-                        node.attrs.insert("duration".to_string(), serde_json::json!(dur));
+                        node.attrs
+                            .insert("speechDuration".to_string(), serde_json::json!(dur));
                         node.attrs.insert("_tts_duration".to_string(), serde_json::json!(dur));
                     }
                 }

@@ -40,7 +40,7 @@ Left column (`40%`) carries the kicker, 2-line display headline, concise narrati
           "style": {"padding": "28px 32px", "backgroundColor": "${surface}", "borderRadius": "16px", "borderLeft": "6px solid ${accent}", "display": "flex", "flexDirection": "column", "gap": "8px"},
           "children": [
             {"tag": "p", "style": {"fontSize": "16px", "fontWeight": 700, "letterSpacing": "1.5px", "color": "${accent}"}, "content": "ROUND-TRIP EFFICIENCY"},
-            {"tag": "counter", "duration": "until:voice@end + 0.5s", "style": {"fontSize": "52px", "fontWeight": 900, "color": "${text}", "fontVariantNumeric": "tabular-nums"}, "attrs": {"from": 0, "to": 93.4, "duration": "1.3s", "decimals": 1, "suffix": "%"}}
+            {"tag": "counter", "duration": "until:voice@end + 0.5s", "style": {"fontSize": "52px", "fontWeight": 900, "color": "${text}", "fontVariantNumeric": "tabular-nums"}, "attrs": {"from": 0, "to": 93.4, "rollDuration": "1.3s", "decimals": 1, "suffix": "%"}}
           ]
         }
       ]

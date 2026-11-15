@@ -95,8 +95,9 @@ Charts receive an array of data points inside `attrs.data`:
 ### E. Animation Timing
 
 Chart animations synchronize with the node's local timeline:
-- **Bar Charts**: Stagger column height reveals from left to right over the first `1.5s` using `easeOutCubic`.
-- **Line & Area Charts**: Progressively draw the curve from left to right across the canvas over `1.6s`.
+- **Draw timing**: `attrs.drawDuration` sets the animation length and `attrs.delay` offsets its start. Defaults are `2s` for bar/line/area/donut and `1.2s` for `kpi`.
+- **Bar Charts**: Stagger column height reveals from left to right over `drawDuration` (default `2s`) using `easeOutCubic`.
+- **Line & Area Charts**: Progressively draw the curve from left to right across the canvas over `drawDuration` (default `2s`).
 - **Donut Charts**: Sweep segment arcs clockwise starting from 12 o'clock (`-90°`).
 
 ---
@@ -135,6 +136,7 @@ The `kpi` node displays high-impact executive metrics with a headline label, pri
 | `value` | `string` | `"0"` | The primary prominent metric string (e.g. `"$1.42M"`, `"99.98%"`). (Alias: `content`). |
 | `trend` | `string` | `null` | Comparative delta text (e.g. `"+12.5%"`, `"-3.2s"`). |
 | `trendDirection` | `string` | `"up"` | `"up"` renders a green indicator (`▲`); `"down"` renders a red indicator (`▼`). |
+| `drawDuration` | `string` \| `number` | `"1.2s"` | Value reveal animation length. Distinct from node-level `duration`, which controls mounting. |
 
 ---
 
@@ -150,7 +152,7 @@ The `counter` node computes and displays animated tallies, count-ups, count-down
   "attrs": {
     "from": 0,
     "to": 142500,
-    "duration": "2.5s",
+    "rollDuration": "2.5s",
     "format": "currency",
     "prefix": "$"
   },
@@ -170,7 +172,7 @@ The `counter` node computes and displays animated tallies, count-ups, count-down
 | :--- | :--- | :--- | :--- |
 | `from` | `number` | `0` | Starting value. When `from > to`, counts down. |
 | `to` | `number` | `100` | Ending value. |
-| `duration` | `string` \| `number` | *node lifespan* | Sweep duration (e.g. `"2s"`, `"90f"`, `2.0`). |
+| `rollDuration` | `string` \| `number` | *node lifespan* | Count-up/count-down roll duration (e.g. `"2s"`, `"90f"`, `2.0`). Distinct from node-level `duration`, which controls how long the node stays mounted. |
 | `delay` | `string` \| `number` | `"0s"` | Hold time at `from` before the counter begins moving. |
 | `easing` | `string` | `"easeOutCubic"` | Interpolation curve name (e.g. `"linear"`, `"easeOutCubic"`, `"easeInOut"`, `"spring"`). |
 | `format` | `string` | `"standard"` | Formatting preset: `"standard"`, `"compact"`, `"timer"`, `"currency"`, `"percentage"`. |
@@ -227,7 +229,7 @@ The `progress` node renders animated completion meters: linear bars, circular ri
     "mode": "linear",
     "from": 0,
     "to": 100,
-    "duration": "3s",
+    "fillDuration": "3s",
     "gradient": ["#38bdf8", "#6366f1"],
     "trackColor": "#1e293b",
     "thickness": 20,
@@ -246,7 +248,7 @@ The `progress` node renders animated completion meters: linear bars, circular ri
     "mode": "circular",
     "from": 0,
     "to": 75,
-    "duration": "2.5s",
+    "fillDuration": "2.5s",
     "color": "#10b981",
     "trackColor": "#1e293b",
     "thickness": 14,
@@ -266,7 +268,7 @@ The `progress` node renders animated completion meters: linear bars, circular ri
 | `to` | `number` | `100` | Ending progress in data units. |
 | `min` | `number` | `0` | Data minimum corresponding to 0% fill. |
 | `max` | `number` | `100` | Data maximum corresponding to 100% fill. |
-| `duration` | `string` \| `number` | *node lifespan* | Sweep length. Defaults to the node's on-screen time. |
+| `fillDuration` | `string` \| `number` | *node lifespan* | Fill animation length. Defaults to the node's on-screen time. Distinct from node-level `duration`, which controls mounting. |
 | `delay` | `string` \| `number` | `"0s"` | Hold time before the progress sweep begins. |
 | `easing` | `string` | `"easeInOut"` | Interpolation curve name (e.g. `"linear"`, `"easeOutCubic"`, `"spring"`). |
 | `color` | `string` | `"#38bdf8"` | Solid fill color for the active indicator. |

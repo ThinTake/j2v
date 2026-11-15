@@ -2,7 +2,7 @@
 //!
 //! Port of `packages/core/src/nodes/counter.ts`. `evaluate_counter_value`
 //! and `format_counter_number` are parity ports of the TS helpers: same
-//! keyframe semantics, same `delay`/`duration` windowing, same default
+//! keyframe semantics, same `delay`/`rollDuration` windowing, same default
 //! easing (`easeOutCubic`), same `standard` / `compact` / `timer` /
 //! `currency` / `percentage` formatting rules.
 
@@ -275,7 +275,7 @@ pub fn evaluate_counter_value(
     let from = attr_f64(attrs, "from").unwrap_or(0.0);
     let to = attr_f64(attrs, "to").unwrap_or(100.0);
     let delay = parse_time_secs_attr(attrs, "delay").unwrap_or(0.0);
-    let anim_duration = parse_time_secs_attr(attrs, "duration")
+    let anim_duration = parse_time_secs_attr(attrs, "rollDuration")
         .unwrap_or_else(|| (node_duration - delay).max(0.01));
 
     if local_time <= delay {
@@ -556,7 +556,7 @@ mod tests {
         let a = attrs(&[
             ("from", serde_json::json!(0.0)),
             ("to", serde_json::json!(100.0)),
-            ("duration", serde_json::json!("2s")),
+            ("rollDuration", serde_json::json!("2s")),
             ("easing", serde_json::json!("linear")),
         ]);
         assert_eq!(evaluate_counter_value(0.0, &a, 2.0), 0.0);
@@ -662,7 +662,7 @@ mod tests {
         let a = attrs(&[
             ("from", serde_json::json!(0.0)),
             ("to", serde_json::json!(500.0)),
-            ("duration", serde_json::json!("2s")),
+            ("rollDuration", serde_json::json!("2s")),
             ("easing", serde_json::json!("linear")),
             ("prefix", serde_json::json!("$")),
         ]);

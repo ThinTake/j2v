@@ -32,21 +32,23 @@
   "triggerBy": "voice@start + 0.2s",
   "duration": "until:voice@end + 0.5s",
   "style": {"fontSize": "84px", "fontWeight": 900, "color": "${accent}", "fontVariantNumeric": "tabular-nums"},
-  "attrs": {"from": 0, "to": 13.2, "duration": "1.3s", "decimals": 1, "suffix": "×", "easing": "easeOutCubic"}
+  "attrs": {"from": 0, "to": 13.2, "rollDuration": "1.3s", "decimals": 1, "suffix": "×", "easing": "easeOutCubic"}
 }
 ```
 
 ```json
 {"tag": "kpi", "attrs": {"label": "P99 READ LATENCY", "value": "0.48ms", "trend": "-62% vs baseline", "trendDirection": "down"}}
-{"tag": "progress", "duration": "until:voice@end + 0.5s", "attrs": {"mode": "linear", "from": 0, "to": 100, "duration": "1.6s", "showValue": true}, "style": {"width": "100%", "height": "20px"}}
+{"tag": "progress", "duration": "until:voice@end + 0.5s", "attrs": {"mode": "linear", "from": 0, "to": 100, "fillDuration": "1.6s", "showValue": true}, "style": {"width": "100%", "height": "20px"}}
 {"tag": "ticker", "attrs": {"items": ["0.48ms p99", "159 FPS raster", "48kHz audio bus"], "speed": 110, "direction": "left", "separator": "  ///  "}}
 ```
 
 ## Critical Layout & Timing Rules
 
-1. **`attrs.duration` vs. Node `duration` (Never Let Counters Vanish!)**:
+1. **Component animation attrs vs. Node `duration` (Never Let Counters Vanish!)**:
    - On `counter` and `progress`, **node-level `"duration"`** controls how long the element stays mounted on screen (always set `"duration": "until:voice@end + 0.5s"`).
-   - **`attrs.duration`** (inside `"attrs": {"from": 0, "to": 159, "duration": "1.2s"}`) controls the 1.2s count-up/fill animation, after which the final number holds steady!
+   - **`attrs.rollDuration`** (on `counter`, e.g. `"attrs": {"from": 0, "to": 159, "rollDuration": "1.2s"}`) controls the count-up animation, after which the final number holds steady.
+   - **`attrs.fillDuration`** (on `progress`, e.g. `"attrs": {"from": 0, "to": 100, "fillDuration": "1.2s"}`) controls the fill animation.
+   - **`attrs.drawDuration`** (on `chart`/`kpi`) controls chart draw/stagger timing. On every component these are animation-only; the node stays mounted for its node-level `duration`.
 2. **NEVER LEAVE DOCK CARDS HALF-BLANK WAITING FOR A COUNTER**:
    - Give the card wrapper and its inner `counter` the **same** `"triggerBy": "voice@word:<metric>"` + `"animationIn": {"preset": "popIn"}`, so the card mounts already containing its rolling number.
    - Do **NOT** pre-mount the card at `0s` in a faded state and brighten it later — that is the faded-spoiler anti-pattern and `j2v validate` warns on it. Equally, never put a late `triggerBy` on the inner `counter` alone (the card shows an empty hole until that word).

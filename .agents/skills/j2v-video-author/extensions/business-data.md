@@ -111,7 +111,7 @@ Use for executive metric updates, Q3/Q4 pipeline reviews, financial reports, mar
               "style": {"display": "flex", "flexDirection": "column", "gap": "12px"},
               "children": [
                 {"tag": "p", "style": {"fontSize": "15px", "fontWeight": 800, "letterSpacing": "1.5px", "color": "#0F766E"}, "content": "KEY ANALYST TAKEAWAY"},
-                {"tag": "counter", "triggerBy": "voice1@word:double", "duration": "until:voice1@end + 0.5s", "style": {"fontSize": "72px", "fontWeight": 900, "color": "#990F3D", "fontVariantNumeric": "tabular-nums"}, "attrs": {"from": 0, "to": 2.5, "duration": "1.3s", "decimals": 1, "suffix": "×"}},
+                {"tag": "counter", "triggerBy": "voice1@word:double", "duration": "until:voice1@end + 0.5s", "style": {"fontSize": "72px", "fontWeight": 900, "color": "#990F3D", "fontVariantNumeric": "tabular-nums"}, "attrs": {"from": 0, "to": 2.5, "rollDuration": "1.3s", "decimals": 1, "suffix": "×"}},
                 {"tag": "p", "style": {"fontSize": "23px", "lineHeight": 1.45, "color": "#111827", "fontWeight": 600}, "content": "Eliminating headless browser overhead expands gross margin from 31% to 78%."}
               ]
             },
@@ -136,7 +136,7 @@ Use for executive metric updates, Q3/Q4 pipeline reviews, financial reports, mar
           "style": {"backgroundColor": "#F2DFCE", "borderRadius": "6px", "padding": "22px 28px", "display": "flex", "flexDirection": "row", "justifyContent": "spaceBetween", "alignItems": "center"},
           "children": [
             {"tag": "span", "style": {"fontSize": "17px", "fontWeight": 700, "color": "#57534E"}, "content": "UNIT MARGIN EXPANSION"},
-            {"tag": "counter", "duration": "until:voice1@end + 0.5s", "style": {"fontSize": "32px", "fontWeight": 900, "color": "#990F3D", "fontVariantNumeric": "tabular-nums"}, "attrs": {"from": 0, "to": 4700, "duration": "1.2s", "prefix": "+", "suffix": " bps"}}
+            {"tag": "counter", "duration": "until:voice1@end + 0.5s", "style": {"fontSize": "32px", "fontWeight": 900, "color": "#990F3D", "fontVariantNumeric": "tabular-nums"}, "attrs": {"from": 0, "to": 4700, "rollDuration": "1.2s", "prefix": "+", "suffix": " bps"}}
           ]
         }
       ]

@@ -153,7 +153,7 @@ Create a reusable metric card with customizable `title`, `subtitle`, and `accent
                 {
                   "slot": "body",
                   "tag": "counter",
-                  "attrs": { "from": 0, "to": 142500, "format": "currency", "duration": "2.5s" },
+                  "attrs": { "from": 0, "to": 142500, "format": "currency", "rollDuration": "2.5s" },
                   "style": { "color": "#10b981", "fontSize": "60px", "fontWeight": 800 }
                 }
               ]
@@ -174,7 +174,7 @@ Create a reusable metric card with customizable `title`, `subtitle`, and `accent
                 {
                   "slot": "body",
                   "tag": "counter",
-                  "attrs": { "from": 0, "to": 48210, "format": "compact", "decimals": 1, "duration": "2.5s" },
+                  "attrs": { "from": 0, "to": 48210, "format": "compact", "decimals": 1, "rollDuration": "2.5s" },
                   "style": { "color": "#f8fafc", "fontSize": "60px", "fontWeight": 800 }
                 }
               ]

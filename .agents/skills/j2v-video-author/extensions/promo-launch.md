@@ -30,7 +30,7 @@ Use for product launches, SaaS feature tours, developer tool promos, and interac
 2. **MANDATORY ATTENTIVE VISUALS**:
    - **Scene 1 (The Bottleneck vs. Breakthrough)**: Use an animated `compare` split slider (`attrs.position: 0.15 → 0.85` on `vo@word:<product>`) or a Center-Hero → Split-Stage build: Hero Title docks top-left on Beat 1 while 2 Bento cards mount incrementally (`triggerBy: "vo@word:..."` + `animationIn: popIn`) with custom `svg` workflow graphics inside the cards.
    - **Scene 2 (Interactive Product Demo)**: Full-stage OS/App Window (`height: "660px"`) with internal UI controls, a root-level `cursor` moving along curved waypoints to click a button (`action: "click"`), and `camera` zooming in (`1.0 → 1.12`) on the activated UI panel!
-   - **Scene 3 (Monument Bento Grid + Early CTA)**: 4-cell Bento grid with custom `svg` icons, `counter` rolls (`attrs.duration: "1.2s"`), and an early-anchored CTA command/URL bar (`voice@start + 0.4s`).
+   - **Scene 3 (Monument Bento Grid + Early CTA)**: 4-cell Bento grid with custom `svg` icons, `counter` rolls (`attrs.rollDuration: "1.2s"`), and an early-anchored CTA command/URL bar (`voice@start + 0.4s`).
 
 ## 2. Interactive App Window + `cursor` + `camera` Blueprint
 

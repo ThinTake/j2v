@@ -355,6 +355,7 @@ Elements synchronize dynamically using topological DAG references:
 | `pan` | `number` | `0.0` | Equal-power stereo panning (`-1.0` to `1.0`). |
 | `playbackRate` | `number` | `1.0` | Resampling playback speed. |
 | `offset` | `string` \| `number` | `0` | Skip into source audio file. |
+| `speechDuration` | `string` \| `number` | *(auto)* | Explicit speech-length override used when the node has no node-level `duration`. Normally left unset so the synthesized/estimated audio length wins. |
 
 ### D. Word Count Pace Estimation & Synthesis
 

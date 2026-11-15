@@ -63,7 +63,7 @@ Use for YouTube Shorts, TikToks, Instagram Reels, and punchy mobile social clips
           "style": {"width": "100%", "display": "flex", "flexDirection": "row", "justifyContent": "spaceBetween", "alignItems": "baseline", "paddingTop": "20px", "borderTop": "2px solid #3F3F46"},
           "children": [
             {"tag": "p", "style": {"fontSize": "26px", "fontWeight": 800, "color": "#A1A1AA"}, "content": "SPEEDUP FACTOR"},
-            {"tag": "counter", "triggerBy": "voice1@start + 0.4s", "duration": "until:voice1@end + 0.5s", "style": {"fontSize": "92px", "fontWeight": 900, "color": "#BEF264", "fontVariantNumeric": "tabular-nums"}, "attrs": {"from": 0, "to": 13.2, "duration": "1.2s", "decimals": 1, "suffix": "×"}}
+            {"tag": "counter", "triggerBy": "voice1@start + 0.4s", "duration": "until:voice1@end + 0.5s", "style": {"fontSize": "92px", "fontWeight": 900, "color": "#BEF264", "fontVariantNumeric": "tabular-nums"}, "attrs": {"from": 0, "to": 13.2, "rollDuration": "1.2s", "decimals": 1, "suffix": "×"}}
           ]
         }
       ]

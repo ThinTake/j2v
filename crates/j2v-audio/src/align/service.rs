@@ -415,7 +415,7 @@ fn narrator_rate(node: &Node) -> f64 {
 }
 
 /// Narrator length in timeline seconds: exact TTS duration → explicit
-/// `duration` attr → pace estimation. Mirrors the resolver's `resolve_end`
+/// `speechDuration` attr → pace estimation. Mirrors the resolver's `resolve_end`
 /// narrator branch so sidecar keys and clamping agree with resolution.
 fn narrator_effective_duration(node: &Node, text: &str, pace: f64, fps: u32) -> f64 {
     if let Some(d) = node.attrs.get("_tts_duration").and_then(|v| v.as_f64()) {
@@ -423,7 +423,7 @@ fn narrator_effective_duration(node: &Node, text: &str, pace: f64, fps: u32) -> 
             return d;
         }
     }
-    if let Some(d) = node.attrs.get("duration") {
+    if let Some(d) = node.attrs.get("speechDuration") {
         if let Some(n) = d.as_f64() {
             if n > 0.0 {
                 return n;

@@ -3,7 +3,7 @@
 //! Port of `packages/core/src/nodes/progress.ts`. Evaluation
 //! (`evaluate_progress_ratio`) is byte-parity with the TS helper: same
 //! defaults (`from 0`, `to 100`, `min 0`, `max 100`, easing `easeInOut`),
-//! same delay/duration windowing, same clamping. Rendering uses Skia
+//! same delay/fillDuration windowing, same clamping. Rendering uses Skia
 //! primitives (rounded rects, stroked arcs, per-segment rects) with optional
 //! horizontal gradient fills and percentage labels.
 
@@ -253,7 +253,7 @@ pub fn evaluate_progress_ratio(
     let from = attr_f64(attrs, "from").unwrap_or(0.0);
     let to = attr_f64(attrs, "to").unwrap_or(100.0);
     let delay = parse_time_secs_attr(attrs, "delay").unwrap_or(0.0);
-    let anim_duration = parse_time_secs_attr(attrs, "duration")
+    let anim_duration = parse_time_secs_attr(attrs, "fillDuration")
         .unwrap_or_else(|| (node_duration - delay).max(0.01));
 
     if local_time <= delay {
@@ -659,7 +659,7 @@ mod tests {
         let a = attrs(&[
             ("from", serde_json::json!(0.0)),
             ("to", serde_json::json!(100.0)),
-            ("duration", serde_json::json!("2s")),
+            ("fillDuration", serde_json::json!("2s")),
             ("easing", serde_json::json!("linear")),
         ]);
         assert_eq!(evaluate_progress_ratio(0.0, &a, 2.0), 0.0);
@@ -687,7 +687,7 @@ mod tests {
             ("from", serde_json::json!(0.0)),
             ("to", serde_json::json!(100.0)),
             ("delay", serde_json::json!("1s")),
-            ("duration", serde_json::json!("1s")),
+            ("fillDuration", serde_json::json!("1s")),
             ("easing", serde_json::json!("linear")),
         ]);
         assert_eq!(evaluate_progress_ratio(0.5, &a, 3.0), 0.0);
@@ -702,7 +702,7 @@ mod tests {
                 ("mode", serde_json::json!(mode)),
                 ("from", serde_json::json!(0.0)),
                 ("to", serde_json::json!(100.0)),
-                ("duration", serde_json::json!("2s")),
+                ("fillDuration", serde_json::json!("2s")),
                 ("easing", serde_json::json!("linear")),
                 ("color", serde_json::json!("#38bdf8")),
             ]);
@@ -726,7 +726,7 @@ mod tests {
             ("mode", serde_json::json!("linear")),
             ("from", serde_json::json!(0.0)),
             ("to", serde_json::json!(100.0)),
-            ("duration", serde_json::json!("2s")),
+            ("fillDuration", serde_json::json!("2s")),
             ("gradient", serde_json::json!(["#38bdf8", "#6366f1"])),
             ("showValue", serde_json::json!(true)),
         ]);

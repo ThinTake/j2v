@@ -130,7 +130,7 @@ Use for breaking news briefs, policy/market updates, historical/geographical rep
               },
               "children": [
                 {"tag": "p", "style": {"fontSize": "15px", "fontWeight": 800, "letterSpacing": "1.5px", "color": "#C8102E"}, "content": "APPROVED CAPITAL ALLOCATION"},
-                {"tag": "counter", "triggerBy": "voice1@start + 0.3s", "duration": "until:voice1@end + 0.5s", "style": {"fontSize": "56px", "fontWeight": 900, "color": "#0F141C", "fontVariantNumeric": "tabular-nums"}, "attrs": {"from": 0, "to": 14.8, "duration": "1.3s", "decimals": 1, "prefix": "€", "suffix": "B"}},
+                {"tag": "counter", "triggerBy": "voice1@start + 0.3s", "duration": "until:voice1@end + 0.5s", "style": {"fontSize": "56px", "fontWeight": 900, "color": "#0F141C", "fontVariantNumeric": "tabular-nums"}, "attrs": {"from": 0, "to": 14.8, "rollDuration": "1.3s", "decimals": 1, "prefix": "€", "suffix": "B"}},
                 {"tag": "p", "style": {"fontSize": "21px", "lineHeight": 1.4, "color": "#525866"}, "content": "Cross-border high-speed signaling and freight electrification through 2030."}
               ]
             },
