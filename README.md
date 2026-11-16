@@ -2,6 +2,9 @@
 
 High-performance native JSON-to-Video renderer implemented in pure Rust, eliminating the browser/Chromium dependency while supporting declarative JSON projects with familiar CSS properties and narration synchronization.
 
+> [!NOTE]
+> **Built with AI & Autonomous Agents**: J2V is co-authored and engineered with the extensive help of AI and autonomous coding agents (Claude, Gemini, Antigravity) alongside human developers. It is built from the ground up as an AI-first rendering engine specifically optimized for LLM tool-calling, automated code generation, and agentic workflows.
+
 ---
 
 ## 🚀 Quickstart: Portable Distribution (Zero Installation)
@@ -78,7 +81,11 @@ The native engine is structured into modular workspace crates:
 
 ## 2. 🎬 J2V Video Studio (Desktop Visual / GUI Editor)
 
-**J2V Studio** (`apps/j2v_studio`) is a modern desktop video editor for J2V projects built with **Flutter Desktop** and powered by the native Rust engine (`j2v-editor-core`):
+> [!WARNING]
+> **Status: Experimental, Untested & Preview-Only**:
+> J2V Studio is currently in an early experimental stage and is **untested**. At this time, its **only functional purpose is to preview the video before rendering**. Other visual editing features (such as interactive timeline manipulation, canvas transform gizmos, asset managers, and visual property editing) are either incomplete, non-functional, or may not work properly. For production validation, inspection, and rendering, always use the battle-tested standalone CLI (`j2v`) or native MCP server.
+
+**J2V Studio** (`apps/j2v_studio`) is an experimental desktop companion for J2V projects built with **Flutter Desktop** and powered by the native Rust engine (`j2v-editor-core`):
 
 - **Sub-8ms Near-Real-Time Preview**: Direct GPU-backed texture rendering via Google Skia with zero IPC overhead.
 - **Interactive Playback & Scrubbing**: Fluid 60 FPS playback, continuous playhead scrub slider, frame stepping (`Left`/`Right`), and loop mode.
@@ -1090,4 +1097,20 @@ jobs:
           name: ${{ matrix.artifact_name }}
           path: dist/*.${{ matrix.archive_ext }}
 ```
+
+---
+
+## 📄 Licensing & Third-Party Model Notices
+
+### J2V Engine License
+J2V is licensed under the **J2V Source-Available License & Community Trust Covenant** (see [LICENSE](LICENSE)).
+- **Free for Individuals & Small Teams ($\le 2$ people)**: Free to view, compile, study, and create videos for personal channels, portfolio, and freelance client work.
+- **Commercial License Required**: Any company, agency, studio, or organization with **3 or more people** (employees + contractors) or enterprise backend pipeline deployments requires a written commercial license from **ThinTake (OPC) Private Limited**.
+- **Community Trust Covenant**: Permanently guarantees that if ThinTake ever closes the source code or paywalls the free tier, the entire software automatically and irrevocably converts to the **GNU General Public License v3.0 (GPLv3)**.
+
+### Speech Aligner Model License (`mms-300m-1130-forced-aligner-ONNX`)
+- J2V supports optional sub-millisecond speech-to-text token alignment via the [`onnx-community/mms-300m-1130-forced-aligner-ONNX`](https://huggingface.co/onnx-community/mms-300m-1130-forced-aligner-ONNX) model family (derived from Meta's Massively Multilingual Speech project).
+- **License Notice**: Meta's MMS model weights and their derived ONNX exports are licensed under the **Creative Commons Attribution-NonCommercial 4.0 International (CC-BY-NC 4.0)** license.
+- **No Bundled Weights**: J2V **never bundles** these model weights into the engine binary, releases, or git repository. Users running the forced-alignment service (e.g. via `docker-compose.yml` or `examples/align-server/`) are responsible for ensuring compliance with Meta's CC-BY-NC 4.0 non-commercial terms, or substituting commercially permissive alignment models (e.g. Apache-2.0 whisper-based aligners) for commercial enterprise deployments.
+
 
