@@ -4,6 +4,7 @@ use serde_json::Value;
 use super::fuzzy::{find_best_match, KNOWN_ANIMATION_PRESETS, KNOWN_EASINGS};
 use super::issue::{format_node_label, ValidationError, ValidationSeverity};
 use super::pointer::JsonPointer;
+use crate::easing::{spring_out_of_range_note, EasingSpec};
 
 /// Extracts the base referenced node ID from an `until:<id>` string.
 pub fn parse_until_ref_id(duration: &str) -> Option<&str> {
@@ -276,6 +277,19 @@ pub fn validate_scene_timeline_and_refs(
         }
         if let Some(dur) = trans_obj.get("duration").and_then(|v| v.as_str()) {
             check_time_string(dur, &format!("{}/duration", trans_ptr), Some(scene_id), Some(scene_index), None, None, issues);
+        }
+        if let Some(easing) = trans_obj.get("easing").and_then(|v| v.as_str()) {
+            validate_easing_str(
+                easing,
+                format!("{}/easing", trans_ptr),
+                "scene transition",
+                scene_id,
+                scene_index,
+                None,
+                None,
+                issues,
+                true,
+            );
         }
     }
 
@@ -652,27 +666,158 @@ pub fn validate_scene_timeline_and_refs(
                 }
 
                 if let Some(easing) = anim_obj.get("easing").and_then(|v| v.as_str()) {
-                    if !KNOWN_EASINGS.contains(&easing) && !easing.starts_with("cubic-bezier") && !easing.starts_with("steps") {
-                        let suggestion = if let Some(best) = find_best_match(easing, KNOWN_EASINGS, 3) {
-                            Some(format!("Did you mean '{}'?", best))
-                        } else {
-                            Some("Valid easings: 'linear', 'ease', 'easeIn', 'easeOut', 'easeInOut', 'spring', or 'cubic-bezier(...)'. Fallback is 'easeInOut'.".to_string())
-                        };
+                    validate_easing_str(
+                        easing,
+                        format!("{}/easing", anim_ptr),
+                        &node_label,
+                        scene_id,
+                        scene_index,
+                        node.id.map(|s| s.to_string()),
+                        Some(node.tag.to_string()),
+                        issues,
+                        false,
+                    );
+                }
+            }
+        }
 
-                        issues.push(ValidationError {
-                            path: format!("{}/easing", anim_ptr),
-                            message: format!("Unknown easing curve '{}' on {}", easing, node_label),
-                            severity: ValidationSeverity::Warning,
-                            suggestion,
-                            scene: Some(scene_id.to_string()),
-                            scene_index: Some(scene_index),
-                            node_id: node.id.map(|s| s.to_string()),
-                            node_tag: Some(node.tag.to_string()),
-                            file: None,
-                        });
+        // Validate animations[].easing
+        if let Some(anims) = obj.get("animations").and_then(|v| v.as_array()) {
+            for (idx, anim_val) in anims.iter().enumerate() {
+                if let Some(anim_obj) = anim_val.as_object() {
+                    if let Some(easing) = anim_obj.get("easing").and_then(|v| v.as_str()) {
+                        validate_easing_str(
+                            easing,
+                            format!("{}/animations/{}/easing", node.path, idx),
+                            &node_label,
+                            scene_id,
+                            scene_index,
+                            node.id.map(|s| s.to_string()),
+                            Some(node.tag.to_string()),
+                            issues,
+                            false,
+                        );
                     }
                 }
             }
+        }
+
+        // Validate node-level transition.easing (cut/blend overshoot guard)
+        if let Some(trans_obj) = obj.get("transition").and_then(|v| v.as_object()) {
+            if let Some(easing) = trans_obj.get("easing").and_then(|v| v.as_str()) {
+                validate_easing_str(
+                    easing,
+                    format!("{}/transition/easing", node.path),
+                    &node_label,
+                    scene_id,
+                    scene_index,
+                    node.id.map(|s| s.to_string()),
+                    Some(node.tag.to_string()),
+                    issues,
+                    true,
+                );
+            }
+        }
+    }
+}
+
+/// Shared easing validation: strict parse via [`EasingSpec`], fuzzy suggestions
+/// for unknown names, clamp warnings for out-of-range spring args, and an
+/// overshoot guard for transitions.
+#[allow(clippy::too_many_arguments)]
+fn validate_easing_str(
+    easing: &str,
+    path: String,
+    node_label: &str,
+    scene_id: &str,
+    scene_index: usize,
+    node_id: Option<String>,
+    node_tag: Option<String>,
+    issues: &mut Vec<ValidationError>,
+    is_transition: bool,
+) {
+    match EasingSpec::parse(easing) {
+        Ok(EasingSpec::Named(name)) => {
+            if !KNOWN_EASINGS.contains(&name.as_str()) {
+                let suggestion = if let Some(best) = find_best_match(easing, KNOWN_EASINGS, 3) {
+                    Some(format!("Did you mean '{}'?", best))
+                } else {
+                    Some("Valid easings: 'linear', 'ease', 'easeIn', 'easeOut', 'easeInOut', 'spring', 'springSnappy', 'cubic-bezier(...)', 'steps(...)', or 'spring(stiffness: 120, damping: 14)'. Fallback is 'easeOut'.".to_string())
+                };
+                issues.push(ValidationError {
+                    path: path.clone(),
+                    message: format!("Unknown easing curve '{}' on {}", easing, node_label),
+                    severity: ValidationSeverity::Warning,
+                    suggestion,
+                    scene: Some(scene_id.to_string()),
+                    scene_index: Some(scene_index),
+                    node_id: node_id.clone(),
+                    node_tag: node_tag.clone(),
+                    file: None,
+                });
+            }
+        }
+        Ok(_) => {
+            if let Some(note) = spring_out_of_range_note(easing) {
+                issues.push(ValidationError {
+                    path: path.clone(),
+                    message: format!("Easing '{}' on {}: {}", easing, node_label, note),
+                    severity: ValidationSeverity::Warning,
+                    suggestion: Some("Values are clamped at render time; adjust them to be within range to silence this warning.".to_string()),
+                    scene: Some(scene_id.to_string()),
+                    scene_index: Some(scene_index),
+                    node_id: node_id.clone(),
+                    node_tag: node_tag.clone(),
+                    file: None,
+                });
+            }
+        }
+        Err(e) => {
+            let suggestion = if let Some(param) = &e.param {
+                if let Some(best) = find_best_match(param, KNOWN_EASINGS, 3) {
+                    // Param names are not easing names; prefer the parser hint.
+                    let _ = best;
+                    None::<String>
+                } else {
+                    None
+                }
+            } else {
+                None
+            };
+            let suggestion = suggestion.or_else(|| {
+                if e.param.is_some() {
+                    Some(format!("{} Valid spring params: stiffness(k), damping(c), mass(m), velocity(v). Example: 'spring(stiffness: 120, damping: 14)'.", e.reason))
+                } else {
+                    Some(format!("{}. Valid easings: 'linear', 'easeInOut', 'spring', 'springSnappy', 'cubic-bezier(0.25, 0.1, 0.25, 1)', 'steps(4)', or 'spring(120, 14)'. Fallback is 'easeOut'.", e.reason))
+                }
+            });
+            issues.push(ValidationError {
+                path: path.clone(),
+                message: format!("Invalid easing '{}' on {}: {}", easing, node_label, e.reason),
+                severity: ValidationSeverity::Warning,
+                suggestion,
+                scene: Some(scene_id.to_string()),
+                scene_index: Some(scene_index),
+                node_id: node_id.clone(),
+                node_tag: node_tag.clone(),
+                file: None,
+            });
+        }
+    }
+    if is_transition {
+        let lower = easing.to_ascii_lowercase();
+        if lower.contains("spring") || lower.contains("elastic") || lower.contains("back") {
+            issues.push(ValidationError {
+                path,
+                message: format!("Easing '{}' on {} can overshoot outside 0..1; transition blends clamp progress, which may flatten the spring feel", easing, node_label),
+                severity: ValidationSeverity::Warning,
+                suggestion: Some("Prefer 'easeInOut' / 'easeOut' for transitions, or keep the spring and verify the cut in a strip test.".to_string()),
+                scene: Some(scene_id.to_string()),
+                scene_index: Some(scene_index),
+                node_id,
+                node_tag,
+                file: None,
+            });
         }
     }
 }

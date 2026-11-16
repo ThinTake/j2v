@@ -63,7 +63,9 @@ Use `animations: [...]` to choreograph focus shifts, spotlight ignitions, row hi
 
 ## 4. Easings
 
-`linear, ease, easeIn, easeOut, easeInOut` + `Sine/Quad/Cubic/Quart/Quint/Expo/Circ/Back/Elastic/Bounce` (`In/Out/InOut`), `spring`, `cubic-bezier(x1,y1,x2,y2)`, `steps(n)`.
+`linear, ease, easeIn, easeOut, easeInOut` + `Sine/Quad/Cubic/Quart/Quint/Expo/Circ/Back/Elastic/Bounce` (`In/Out/InOut`), `spring`, `springSoft` / `springSnappy` / `springBouncy` / `springMolasses`, `spring(stiffness: 120, damping: 14)` (or `spring(120, 14, 1)` / `spring(120, 14, 1, 2.5)`), `cubic-bezier(x1,y1,x2,y2)`, `steps(n)`.
+
+Springs fill the animation's `duration` (wall-clock speed); `stiffness`/`damping`/`mass` control shape and the curve lands exactly on 1. Example: `{"animationIn": {"preset": "popIn", "duration": "0.9s", "easing": "spring(220, 14)"}}`.
 
 ## 5. Scene Transitions (25)
 

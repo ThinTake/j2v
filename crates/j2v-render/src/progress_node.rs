@@ -132,6 +132,11 @@ fn parse_steps(name: &str) -> Option<(usize, bool)> {
 /// exactly like the TS node.
 fn js_ease(name: &str, t: f32) -> f32 {
     let t = t.clamp(0.0, 1.0);
+    // Parameterized springs delegate to the shared solver. Bare "spring"
+    // keeps the legacy formula below for bit-compatible renders.
+    if name.trim().to_ascii_lowercase().starts_with("spring(") {
+        return j2v_animation::Easing::parse(name).evaluate(t);
+    }
     match name {
         "linear" => t,
         "easeIn" => t * t,

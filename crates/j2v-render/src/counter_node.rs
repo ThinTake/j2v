@@ -94,6 +94,11 @@ fn solve_cubic_bezier(x1: f32, y1: f32, x2: f32, y2: f32, x: f32) -> f32 {
 
 fn js_ease(name: &str, t: f32) -> f32 {
     let t = t.clamp(0.0, 1.0);
+    // Parameterized springs delegate to the shared solver. Bare "spring"
+    // keeps the legacy formula below for bit-compatible renders.
+    if name.trim().to_ascii_lowercase().starts_with("spring(") {
+        return j2v_animation::Easing::parse(name).evaluate(t);
+    }
     match name {
         "linear" => t,
         "easeIn" => t * t,

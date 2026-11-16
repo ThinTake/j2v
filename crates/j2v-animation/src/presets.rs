@@ -19,39 +19,39 @@ pub fn evaluate_preset_in(
 
     match preset.to_lowercase().as_str() {
         "fadein" | "fade" => AnimatedTransformState {
-            opacity: eased,
+            opacity: eased.clamp(0.0, 1.0),
             transform: Mat4::IDENTITY,
         },
         "fadeinup" => AnimatedTransformState {
-            opacity: eased,
+            opacity: eased.clamp(0.0, 1.0),
             transform: Mat4::from_translation(Vec3::new(0.0, d * (1.0 - eased), 0.0)),
         },
         "fadeindown" => AnimatedTransformState {
-            opacity: eased,
+            opacity: eased.clamp(0.0, 1.0),
             transform: Mat4::from_translation(Vec3::new(0.0, -d * (1.0 - eased), 0.0)),
         },
         "slideinleft" | "slideleft" => AnimatedTransformState {
-            opacity: eased,
+            opacity: eased.clamp(0.0, 1.0),
             transform: Mat4::from_translation(Vec3::new(-d * (1.0 - eased), 0.0, 0.0)),
         },
         "slideinright" | "slideright" => AnimatedTransformState {
-            opacity: eased,
+            opacity: eased.clamp(0.0, 1.0),
             transform: Mat4::from_translation(Vec3::new(d * (1.0 - eased), 0.0, 0.0)),
         },
         "fadeinleft" => AnimatedTransformState {
-            opacity: eased,
+            opacity: eased.clamp(0.0, 1.0),
             transform: Mat4::from_translation(Vec3::new(-d * (1.0 - eased), 0.0, 0.0)),
         },
         "fadeinright" => AnimatedTransformState {
-            opacity: eased,
+            opacity: eased.clamp(0.0, 1.0),
             transform: Mat4::from_translation(Vec3::new(d * (1.0 - eased), 0.0, 0.0)),
         },
         "scaleinx" | "flip" | "flipx" => AnimatedTransformState {
-            opacity: eased,
+            opacity: eased.clamp(0.0, 1.0),
             transform: Mat4::from_scale(Vec3::new(eased, 1.0, 1.0)),
         },
         "scaleiny" | "flipy" => AnimatedTransformState {
-            opacity: eased,
+            opacity: eased.clamp(0.0, 1.0),
             transform: Mat4::from_scale(Vec3::new(1.0, eased, 1.0)),
         },
         "bounce" => {
@@ -65,21 +65,27 @@ pub fn evaluate_preset_in(
         "zoomin" | "zoom" | "scalein" | "scale" => {
             let scale = 0.8 + 0.2 * eased;
             AnimatedTransformState {
-                opacity: eased,
+                opacity: eased.clamp(0.0, 1.0),
                 transform: Mat4::from_scale(Vec3::new(scale, scale, 1.0)),
             }
         }
         "bouncein" => {
-            let spring = Easing::Spring { stiffness: 180.0, damping: 12.0, mass: 1.0 };
-            let val = spring.evaluate(progress);
+            let val = if let Some(e) = easing {
+                Easing::parse(e).evaluate(progress)
+            } else {
+                Easing::Spring { stiffness: 180.0, damping: 12.0, mass: 1.0, velocity: 0.0 }.evaluate(progress)
+            };
             AnimatedTransformState {
                 opacity: progress.clamp(0.0, 1.0),
                 transform: Mat4::from_scale(Vec3::new(val, val, 1.0)),
             }
         }
         "popin" | "pop" => {
-            let spring = Easing::Spring { stiffness: 220.0, damping: 10.0, mass: 1.0 };
-            let val = spring.evaluate(progress);
+            let val = if let Some(e) = easing {
+                Easing::parse(e).evaluate(progress)
+            } else {
+                Easing::Spring { stiffness: 220.0, damping: 10.0, mass: 1.0, velocity: 0.0 }.evaluate(progress)
+            };
             AnimatedTransformState {
                 opacity: progress.clamp(0.0, 1.0),
                 transform: Mat4::from_scale(Vec3::new(val, val, 1.0)),
@@ -91,16 +97,16 @@ pub fn evaluate_preset_in(
             let rot = Mat4::from_rotation_z(angle);
             let sc = Mat4::from_scale(Vec3::new(scale, scale, 1.0));
             AnimatedTransformState {
-                opacity: eased,
+                opacity: eased.clamp(0.0, 1.0),
                 transform: rot * sc,
             }
         }
         "slideinup" | "slideup" => AnimatedTransformState {
-            opacity: eased,
+            opacity: eased.clamp(0.0, 1.0),
             transform: Mat4::from_translation(Vec3::new(0.0, d * (1.0 - eased), 0.0)),
         },
         "slideindown" | "slidedown" => AnimatedTransformState {
-            opacity: eased,
+            opacity: eased.clamp(0.0, 1.0),
             transform: Mat4::from_translation(Vec3::new(0.0, -d * (1.0 - eased), 0.0)),
         },
         "typing" | "typewriter" => AnimatedTransformState {
@@ -142,7 +148,7 @@ pub fn evaluate_preset_in(
             }
         }
         "blur" | "blurin" => AnimatedTransformState {
-            opacity: eased,
+            opacity: eased.clamp(0.0, 1.0),
             transform: Mat4::IDENTITY,
         },
         _ => AnimatedTransformState {
@@ -164,66 +170,69 @@ pub fn evaluate_preset_out(
 
     match preset.to_lowercase().as_str() {
         "fadeout" | "fade" => AnimatedTransformState {
-            opacity: 1.0 - eased,
+            opacity: (1.0 - eased).clamp(0.0, 1.0),
             transform: Mat4::IDENTITY,
         },
         "fadeoutdown" => AnimatedTransformState {
-            opacity: 1.0 - eased,
+            opacity: (1.0 - eased).clamp(0.0, 1.0),
             transform: Mat4::from_translation(Vec3::new(0.0, d * eased, 0.0)),
         },
         "fadeoutup" => AnimatedTransformState {
-            opacity: 1.0 - eased,
+            opacity: (1.0 - eased).clamp(0.0, 1.0),
             transform: Mat4::from_translation(Vec3::new(0.0, -d * eased, 0.0)),
         },
         "slideoutleft" | "slideleft" => AnimatedTransformState {
-            opacity: 1.0 - eased,
+            opacity: (1.0 - eased).clamp(0.0, 1.0),
             transform: Mat4::from_translation(Vec3::new(-d * eased, 0.0, 0.0)),
         },
         "slideoutright" | "slideright" => AnimatedTransformState {
-            opacity: 1.0 - eased,
+            opacity: (1.0 - eased).clamp(0.0, 1.0),
             transform: Mat4::from_translation(Vec3::new(d * eased, 0.0, 0.0)),
         },
         "slideoutup" | "slideup" => AnimatedTransformState {
-            opacity: 1.0 - eased,
+            opacity: (1.0 - eased).clamp(0.0, 1.0),
             transform: Mat4::from_translation(Vec3::new(0.0, -d * eased, 0.0)),
         },
         "slideoutdown" | "slidedown" => AnimatedTransformState {
-            opacity: 1.0 - eased,
+            opacity: (1.0 - eased).clamp(0.0, 1.0),
             transform: Mat4::from_translation(Vec3::new(0.0, d * eased, 0.0)),
         },
         "fadeoutleft" => AnimatedTransformState {
-            opacity: 1.0 - eased,
+            opacity: (1.0 - eased).clamp(0.0, 1.0),
             transform: Mat4::from_translation(Vec3::new(-d * eased, 0.0, 0.0)),
         },
         "fadeoutright" => AnimatedTransformState {
-            opacity: 1.0 - eased,
+            opacity: (1.0 - eased).clamp(0.0, 1.0),
             transform: Mat4::from_translation(Vec3::new(d * eased, 0.0, 0.0)),
         },
         "scaleoutx" | "flip" | "flipx" => AnimatedTransformState {
-            opacity: 1.0 - eased,
+            opacity: (1.0 - eased).clamp(0.0, 1.0),
             transform: Mat4::from_scale(Vec3::new(1.0 - eased, 1.0, 1.0)),
         },
         "scaleouty" | "flipy" => AnimatedTransformState {
-            opacity: 1.0 - eased,
+            opacity: (1.0 - eased).clamp(0.0, 1.0),
             transform: Mat4::from_scale(Vec3::new(1.0, 1.0 - eased, 1.0)),
         },
         "zoomout" | "zoom" | "scaleout" | "scale" => {
             let scale = 1.0 - 0.2 * eased;
             AnimatedTransformState {
-                opacity: 1.0 - eased,
+                opacity: (1.0 - eased).clamp(0.0, 1.0),
                 transform: Mat4::from_scale(Vec3::new(scale, scale, 1.0)),
             }
         }
         "popout" | "pop" => {
             let scale = (1.0 - eased).max(0.0);
             AnimatedTransformState {
-                opacity: 1.0 - eased,
+                opacity: (1.0 - eased).clamp(0.0, 1.0),
                 transform: Mat4::from_scale(Vec3::new(scale, scale, 1.0)),
             }
         }
         "bounceout" => {
-            let spring = Easing::Spring { stiffness: 180.0, damping: 12.0, mass: 1.0 };
-            let val = spring.evaluate(1.0 - progress).max(0.0);
+            let val = if let Some(e) = easing {
+                Easing::parse(e).evaluate(1.0 - progress).max(0.0)
+            } else {
+                Easing::Spring { stiffness: 180.0, damping: 12.0, mass: 1.0, velocity: 0.0 }.evaluate(1.0 - progress).max(0.0)
+            };
             AnimatedTransformState {
                 opacity: (1.0 - progress).clamp(0.0, 1.0),
                 transform: Mat4::from_scale(Vec3::new(val, val, 1.0)),
@@ -235,7 +244,7 @@ pub fn evaluate_preset_out(
             let rot = Mat4::from_rotation_z(angle);
             let sc = Mat4::from_scale(Vec3::new(scale, scale, 1.0));
             AnimatedTransformState {
-                opacity: 1.0 - eased,
+                opacity: (1.0 - eased).clamp(0.0, 1.0),
                 transform: rot * sc,
             }
         }
@@ -264,18 +273,18 @@ pub fn evaluate_preset_out(
                 let t = ((progress - 0.3) / 0.7).clamp(0.0, 1.0);
                 let eased = t * t;
                 AnimatedTransformState {
-                    opacity: 1.0 - eased,
+                    opacity: (1.0 - eased).clamp(0.0, 1.0),
                     transform: Mat4::from_translation(Vec3::new(0.0, fall * eased, 0.0))
                         * Mat4::from_scale(Vec3::new(1.10 - 0.10 * eased, 0.90 + 0.10 * eased, 1.0)),
                 }
             }
         }
         "blur" | "blurout" => AnimatedTransformState {
-            opacity: 1.0 - eased,
+            opacity: (1.0 - eased).clamp(0.0, 1.0),
             transform: Mat4::IDENTITY,
         },
         _ => AnimatedTransformState {
-            opacity: 1.0 - eased,
+            opacity: (1.0 - eased).clamp(0.0, 1.0),
             transform: Mat4::IDENTITY,
         },
     }
@@ -308,7 +317,27 @@ mod tests {
     }
 
     #[test]
-    fn test_drop_presets_endpoints() {        // dropIn: transparent above the frame at start, settled identity at end.
+    fn test_popin_honors_explicit_spring_and_clamps_opacity() {
+        let def = evaluate_preset_in("popIn", 0.5, None, None);
+        let custom = evaluate_preset_in("popIn", 0.5, Some("spring(120, 14)"), None);
+        let diff: f32 = def
+            .transform
+            .to_cols_array()
+            .iter()
+            .zip(custom.transform.to_cols_array())
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0, f32::max);
+        assert!(diff > 1e-4, "explicit spring should change the curve");
+        for t in [0.0, 0.25, 0.5, 0.75, 1.0] {
+            let s = evaluate_preset_in("popIn", t, Some("spring(220, 10)"), None);
+            assert!((0.0..=1.0).contains(&s.opacity), "opacity in range at {t}");
+            assert!(s.transform.to_cols_array().iter().all(|v| v.is_finite()));
+        }
+    }
+
+    #[test]
+    fn test_drop_presets_endpoints() {
+        // dropIn: transparent above the frame at start, settled identity at end.
         let start = evaluate_preset_in("dropIn", 0.0, None, None);
         assert_eq!(start.opacity, 0.0);
         let mid = evaluate_preset_in("dropIn", 0.05, None, None);

@@ -121,7 +121,14 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
     let animations = json!({
         "presets": KNOWN_ANIMATION_PRESETS,
         "sceneTransitions": KNOWN_TRANSITION_PRESETS,
-        "easings": KNOWN_EASINGS
+        "easings": KNOWN_EASINGS,
+        "easingsFunctional": {
+            "spring": "spring(stiffness: 120, damping: 14) or spring(120, 14, 1) or spring(120, 14, 1, 2.5); aliases k/c/m/v, separators , or ;, e.g. spring(k=220; c=10)",
+            "springPresets": ["springSoft (120, 20, 1)", "springSnappy (220, 14, 1)", "springBouncy (220, 10, 1)", "springMolasses (60, 18, 1)"],
+            "cubicBezier": "cubic-bezier(x1, y1, x2, y2)",
+            "steps": "steps(n[, start|end])"
+        },
+        "springSemantics": "A spring easing fills the animation's duration; it does not have an independent duration. duration controls wall-clock speed; stiffness/damping/mass control shape. evaluate(0)=0 and evaluate(1)=1 exactly."
     });
 
     let timeline_syntax = json!({

@@ -437,7 +437,7 @@ Defines the cut or blend between scenes. J2V enforces a single cut model: the in
 | :--- | :--- | :--- | :--- |
 | `preset` | `string` | `"fade"` | Cut preset name. Case-sensitive camelCase (see table below). |
 | `duration` | `string` | `"0.5s"` | Cut overlap window in seconds (e.g. `"0.8s"`, `"24f"`). Automatically clamped to at most half of the shorter adjacent scene duration. |
-| `easing` | `string` | *(preset default)* | Easing function applied across the 0..1 progress: `linear`, `ease`, `easeIn`, `easeOut`, `easeInOut`, or `cubic-bezier(x1, y1, x2, y2)`. |
+| `easing` | `string` | *(preset default)* | Easing function applied across the 0..1 progress: `linear`, `ease`, `easeIn`, `easeOut`, `easeInOut`, `spring`, `springSnappy`, `cubic-bezier(x1, y1, x2, y2)`, `steps(n)`, or parameterized `spring(stiffness: 120, damping: 14)` / `spring(120, 14, 1)`. Springs fill the `duration` and land exactly on 1. |
 | `count` | `integer` | *(preset default)* | Slat count for `blinds` (default `8`, clamped `2..64`), slice count for `glitch` (default `24`, clamped `4..128`), or droplet count for `liquidDrops` (default `7`, clamped `1..64`). |
 | `angle` | `number` | `45.0` | Direction of travel in degrees for `diagonalWipe`. |
 | `feather` | `number` | `0.15` | Edge softness for wipe and brush masks, clamped `0.0` (hard edge) to `1.0` (diffuse edge). |

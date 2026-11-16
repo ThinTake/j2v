@@ -3,6 +3,7 @@ pub mod baked;
 pub mod computed;
 pub mod config;
 pub mod data_uri;
+pub mod easing;
 pub mod node;
 pub mod project;
 pub mod scene;
@@ -14,6 +15,7 @@ pub mod values;
 pub mod variables;
 
 pub use animation::{AnimationIn, AnimationOut, KeyframeProperty, PropertyAnimation};
+pub use easing::{EasingParseError, EasingSpec, spring_out_of_range_note};
 pub use baked::{apply_frame_override, is_layout_affecting_style_prop};
 pub use computed::{compute_node_styles, expand_style_shorthands, StyleContext, DEFAULT_ROOT_FONT_SIZE};
 pub use config::{ConfigError, J2vConfig};

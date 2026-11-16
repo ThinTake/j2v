@@ -232,6 +232,34 @@ let envelope = (-zeta * omega0 * t).exp();
 1.0 - envelope * ((omega_d * t).cos() + (zeta * omega0 / omega_d) * (omega_d * t).sin())
 ```
 
+### 4b. Parameterized Springs (authorable)
+
+Any `easing` field (`animationIn.easing`, `animationOut.easing`, `animations[].easing`, `transition.easing`, cursor/counter/progress easing) accepts:
+
+```json
+"easing": "spring(stiffness: 120, damping: 14)"
+"easing": "spring(120, 14, 1)"
+"easing": "springSnappy"
+```
+
+| Param | Aliases | Default | Range | Meaning |
+| :--- | :--- | :--- | :--- | :--- |
+| `stiffness` | `k` | `180` | `1..1000` | Higher = faster, snappier |
+| `damping` | `c` | `12` | `0.1..200` | Higher = less oscillation |
+| `mass` | `m` | `1` | `0.1..10` | Higher = slower, heavier |
+| `velocity` | `v` | `0` | `-20..20` | Initial normalized velocity |
+
+- Separators `,` or `;`; named args accept `:` or `=`.
+- `"spring"` alone keeps the legacy simple curve for bit-compatible renders.
+- Presets: `springSoft (120, 20, 1)`, `springSnappy (220, 14, 1)`, `springBouncy (220, 10, 1)`, `springMolasses (60, 18, 1)`.
+- **Semantics: a spring fills the animation's `duration`; it does not have an independent duration.** The solver evaluates the physical spring at `τ = t * T_rest` (natural rest time, clamped to `[0.15s, 4.0s]`) and forces `evaluate(0) = 0`, `evaluate(1) = 1` exactly — no end-of-cut snap.
+- Out-of-range values are clamped at render time; `validate` warns.
+- Overshoot on `transition.easing` (`spring`/`elastic`/`back`) warns because blend masks clamp progress to `0..1`.
+
+```json
+{ "animationIn": { "preset": "popIn", "duration": "0.9s", "easing": "spring(220, 14)" } }
+```
+
 ---
 
 ## 5. CSS Transform Decomposition & Matrix Math

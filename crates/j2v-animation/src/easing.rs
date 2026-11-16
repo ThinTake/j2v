@@ -38,15 +38,28 @@ pub enum Easing {
     SpringSimple,
     Steps(usize, bool),
     CubicBezier(f32, f32, f32, f32),
-    Spring { stiffness: f32, damping: f32, mass: f32 },
+    Spring { stiffness: f32, damping: f32, mass: f32, velocity: f32 },
 }
 
 impl Easing {
     pub fn parse(s: &str) -> Self {
-        let trimmed = s.trim();
-        let clean = trimmed.to_lowercase().replace(['-', '_'], "");
-        match clean.as_str() {
-            "linear" => Easing::Linear,
+        // Shared authoring syntax lives in j2v-types (validator uses it too).
+        // Render keeps the historical silent-fallback to EaseOut for unknown
+        // strings; validation is where strictness lives.
+        match j2v_types::EasingSpec::parse(s) {
+            Ok(j2v_types::EasingSpec::Spring { stiffness, damping, mass, velocity }) => {
+                Easing::Spring { stiffness, damping, mass, velocity }
+            }
+            Ok(j2v_types::EasingSpec::CubicBezier(nums)) => {
+                Easing::CubicBezier(nums[0], nums[1], nums[2], nums[3])
+            }
+            Ok(j2v_types::EasingSpec::Steps { count, start }) => {
+                Easing::Steps(count, start)
+            }
+            Ok(j2v_types::EasingSpec::Named(name)) => {
+                let clean = name.to_lowercase().replace(['-', '_'], "");
+                match clean.as_str() {
+                    "linear" => Easing::Linear,
             "ease" => Easing::Ease,
             "easein" => Easing::EaseIn,
             "easeout" => Easing::EaseOut,
@@ -82,33 +95,10 @@ impl Easing {
             "easeoutbounce" => Easing::EaseOutBounce,
             "easeinoutbounce" => Easing::EaseInOutBounce,
             "spring" => Easing::SpringSimple,
-            _ => {
-                if trimmed.starts_with("cubic-bezier(") && trimmed.ends_with(')') {
-                    let inner = &trimmed[13..trimmed.len() - 1];
-                    let parts: Vec<&str> = inner.split(',').map(|p| p.trim()).collect();
-                    if parts.len() == 4 {
-                        if let (Ok(x1), Ok(y1), Ok(x2), Ok(y2)) = (
-                            parts[0].parse::<f32>(),
-                            parts[1].parse::<f32>(),
-                            parts[2].parse::<f32>(),
-                            parts[3].parse::<f32>(),
-                        ) {
-                            return Easing::CubicBezier(x1, y1, x2, y2);
-                        }
-                    }
+                    _ => Easing::EaseOut,
                 }
-                if trimmed.starts_with("steps(") && trimmed.ends_with(')') {
-                    let inner = &trimmed[6..trimmed.len() - 1];
-                    let parts: Vec<&str> = inner.split(',').map(|p| p.trim()).collect();
-                    if let Ok(n) = parts[0].parse::<usize>() {
-                        if n >= 1 {
-                            let is_start = parts.get(1).map(|p| p.eq_ignore_ascii_case("start") || p.eq_ignore_ascii_case("jump-start")).unwrap_or(false);
-                            return Easing::Steps(n, is_start);
-                        }
-                    }
-                }
-                Easing::EaseOut // Default
             }
+            Err(_) => Easing::EaseOut,
         }
     }
 
@@ -284,11 +274,95 @@ impl Easing {
                 }
             }
             Easing::CubicBezier(x1, y1, x2, y2) => solve_cubic_bezier(*x1, *y1, *x2, *y2, t),
-            Easing::Spring { stiffness, damping, mass } => {
-                solve_spring(*stiffness, *damping, *mass, t)
+            Easing::Spring { stiffness, damping, mass, velocity } => {
+                if t <= 0.0 {
+                    return 0.0;
+                }
+                if t >= 1.0 {
+                    return 1.0;
+                }
+                let rest = spring_rest_time(*stiffness, *damping, *mass);
+                solve_spring_physical(*stiffness, *damping, *mass, *velocity, t * rest)
             }
         }
     }
+}
+
+/// Natural rest time (seconds of spring-time) for the fill-the-window
+/// semantics. `duration` controls wall-clock speed; `k`/`c`/`m` control
+/// shape. Clamped to [0.15, 4.0] so extreme parameters stay sane.
+pub fn spring_rest_time(stiffness: f32, damping: f32, mass: f32) -> f32 {
+    let k = stiffness.clamp(1.0, 1000.0).max(0.001) as f64;
+    let c = damping.clamp(0.0, 200.0).max(0.0) as f64;
+    let m = mass.clamp(0.1, 10.0).max(0.001) as f64;
+    let omega0 = (k / m).sqrt();
+    if !omega0.is_finite() || omega0 <= 0.0 {
+        return 1.0;
+    }
+    let mut zeta = c / (2.0 * (k * m).sqrt());
+    if !zeta.is_finite() {
+        zeta = 1.0;
+    }
+    zeta = zeta.max(0.02);
+    let tol: f64 = 0.001;
+    let log = -tol.ln();
+    let rest = if (zeta - 1.0).abs() < 1e-4 {
+        log / omega0
+    } else if zeta < 1.0 {
+        log / (zeta * omega0)
+    } else {
+        let root = omega0 * (zeta - (zeta * zeta - 1.0).sqrt());
+        if root <= 1e-9 {
+            log / omega0
+        } else {
+            log / root
+        }
+    };
+    (rest * 1.2).clamp(0.15, 4.0) as f32
+}
+
+fn solve_spring_physical(
+    stiffness: f32,
+    damping: f32,
+    mass: f32,
+    velocity: f32,
+    tau: f32,
+) -> f32 {
+    let k = stiffness.clamp(1.0, 1000.0).max(0.001) as f64;
+    let c = damping.clamp(0.0, 200.0).max(0.0) as f64;
+    let m = mass.clamp(0.1, 10.0).max(0.001) as f64;
+    let v0 = (velocity as f64).clamp(-20.0, 20.0);
+    let t = tau.max(0.0) as f64;
+    let omega0 = (k / m).sqrt();
+    let mut zeta = c / (2.0 * (k * m).sqrt());
+    if !zeta.is_finite() {
+        zeta = 1.0;
+    }
+    zeta = zeta.max(0.02);
+    let x = if (zeta - 1.0).abs() < 1e-4 {
+        // Critically damped: x = 1 - e^{-wt}(1 + wt) + v0 t e^{-wt}.
+        1.0 - (-omega0 * t).exp() * (1.0 + omega0 * t) + v0 * t * (-omega0 * t).exp()
+    } else if zeta < 1.0 {
+        let wd = omega0 * (1.0 - zeta * zeta).sqrt();
+        if wd <= 1e-9 {
+            1.0 - (-zeta * omega0 * t).exp()
+        } else {
+            1.0 - (-zeta * omega0 * t).exp()
+                * ((wd * t).cos() + ((zeta * omega0 - v0) / wd) * (wd * t).sin())
+        }
+    } else {
+        let wd = omega0 * (zeta * zeta - 1.0).sqrt();
+        if wd <= 1e-9 {
+            1.0 - (-omega0 * t).exp() * (1.0 + omega0 * t)
+        } else {
+            1.0 - (-zeta * omega0 * t).exp()
+                * ((wd * t).cosh() + ((zeta * omega0 - v0) / wd) * (wd * t).sinh())
+        }
+    };
+    if !x.is_finite() {
+        return 1.0;
+    }
+    x as f32
 }
 
 fn bounce_out(mut t: f32) -> f32 {
@@ -329,21 +403,6 @@ fn solve_cubic_bezier(p1x: f32, p1y: f32, p2x: f32, p2y: f32, x: f32) -> f32 {
     3.0 * (1.0 - t).powi(2) * t * p1y
         + 3.0 * (1.0 - t) * t.powi(2) * p2y
         + t.powi(3)
-}
-
-fn solve_spring(stiffness: f32, damping: f32, mass: f32, t: f32) -> f32 {
-    let omega0 = (stiffness / mass).sqrt();
-    let zeta = damping / (2.0 * (stiffness * mass).sqrt());
-
-    if zeta < 1.0 {
-        // Under-damped spring
-        let omega_d = omega0 * (1.0 - zeta.powi(2)).sqrt();
-        let envelope = (-zeta * omega0 * t).exp();
-        1.0 - envelope * ((omega_d * t).cos() + (zeta * omega0 / omega_d) * (omega_d * t).sin())
-    } else {
-        // Critically / over-damped
-        1.0 - (-(omega0 * t)).exp() * (1.0 + omega0 * t)
-    }
 }
 
 #[cfg(test)]
@@ -411,5 +470,95 @@ mod tests {
         assert_eq!(Easing::parse("ease_out"), Easing::EaseOut);
         assert_eq!(Easing::parse("easeInOut"), Easing::EaseInOut);
         assert_eq!(Easing::parse("spring"), Easing::SpringSimple);
+    }
+
+    #[test]
+    fn test_parameterized_spring_parses() {
+        assert_eq!(
+            Easing::parse("spring(stiffness: 120, damping: 14)"),
+            Easing::Spring { stiffness: 120.0, damping: 14.0, mass: 1.0, velocity: 0.0 }
+        );
+        assert_eq!(
+            Easing::parse("spring(120, 14, 1)"),
+            Easing::Spring { stiffness: 120.0, damping: 14.0, mass: 1.0, velocity: 0.0 }
+        );
+        assert_eq!(
+            Easing::parse("springSnappy"),
+            Easing::Spring { stiffness: 220.0, damping: 14.0, mass: 1.0, velocity: 0.0 }
+        );
+        // Malformed springs keep the historical silent fallback.
+        assert_eq!(Easing::parse("spring(stiffness: nope)"), Easing::EaseOut);
+    }
+
+    #[test]
+    fn test_spring_endpoints_exact() {
+        for (k, c, m) in [(120.0, 14.0, 1.0), (220.0, 10.0, 1.0), (60.0, 18.0, 1.0), (300.0, 30.0, 0.5)] {
+            let e = Easing::Spring { stiffness: k, damping: c, mass: m, velocity: 0.0 };
+            assert_eq!(e.evaluate(0.0), 0.0, "k={k} c={c} m={m} at 0");
+            assert_eq!(e.evaluate(1.0), 1.0, "k={k} c={c} m={m} at 1");
+        }
+    }
+
+    #[test]
+    fn test_spring_regimes() {
+        // Under-damped overshoots above 1 at least once.
+        let under = Easing::Spring { stiffness: 220.0, damping: 10.0, mass: 1.0, velocity: 0.0 };
+        let mut overshoot = false;
+        for i in 0..=100 {
+            if under.evaluate(i as f32 / 100.0) > 1.0 {
+                overshoot = true;
+                break;
+            }
+        }
+        assert!(overshoot, "under-damped spring should overshoot");
+
+        // Critically / over-damped never overshoot.
+        for (k, c, m) in [(180.0, 30.0, 1.0), (60.0, 40.0, 1.0), (100.0, 60.0, 1.0)] {
+            let e = Easing::Spring { stiffness: k, damping: c, mass: m, velocity: 0.0 };
+            for i in 0..=100 {
+                let v = e.evaluate(i as f32 / 100.0);
+                assert!(v <= 1.0 + 1e-4, "no overshoot k={k} c={c} t={i}: {v}");
+                assert!(v.is_finite());
+            }
+        }
+
+        // Over-damped is monotonic (non-decreasing samples).
+        let over = Easing::Spring { stiffness: 100.0, damping: 60.0, mass: 1.0, velocity: 0.0 };
+        let mut prev = 0.0;
+        for i in 0..=100 {
+            let v = over.evaluate(i as f32 / 100.0);
+            assert!(v + 1e-4 >= prev, "monotonic at {i}: {prev} -> {v}");
+            prev = v;
+        }
+    }
+
+    #[test]
+    fn test_spring_rest_time_and_finiteness() {
+        assert!((spring_rest_time(180.0, 12.0, 1.0) - 1.0).is_finite());
+        assert!(spring_rest_time(180.0, 12.0, 1.0) >= 0.15);
+        assert!(spring_rest_time(180.0, 12.0, 1.0) <= 4.0);
+        assert!(spring_rest_time(1.0, 200.0, 10.0) <= 4.0);
+        assert!(spring_rest_time(1000.0, 0.1, 0.1) <= 4.0);
+        // Grid: no NaN/Inf.
+        for k in [1.0, 60.0, 180.0, 1000.0] {
+            for c in [0.1, 5.0, 12.0, 200.0] {
+                let e = Easing::Spring { stiffness: k, damping: c, mass: 1.0, velocity: 0.0 };
+                for i in 0..=20 {
+                    let v = e.evaluate(i as f32 / 20.0);
+                    assert!(v.is_finite(), "k={k} c={c} i={i}: {v}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_spring_velocity_initial_slope() {
+        let still = Easing::Spring { stiffness: 180.0, damping: 12.0, mass: 1.0, velocity: 0.0 };
+        let pushed = Easing::Spring { stiffness: 180.0, damping: 12.0, mass: 1.0, velocity: 5.0 };
+        assert_eq!(still.evaluate(0.0), 0.0);
+        assert_eq!(pushed.evaluate(0.0), 0.0);
+        // Positive initial velocity starts faster.
+        assert!(pushed.evaluate(0.02) > still.evaluate(0.02));
+        assert_eq!(pushed.evaluate(1.0), 1.0);
     }
 }

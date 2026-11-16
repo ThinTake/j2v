@@ -216,7 +216,7 @@ Word-by-word highlighted captions are a retention multiplier on web, social, and
 2. **Zero `t = 0s` Faded Spoilers**: Never pre-mount unread text cards at low opacity at `t = 0s`. Mount nodes when spoken!
 3. **Frame 0 Must Be Composed & Singular**: Scene-1 Frame 0 must feature one bold, high-contrast focal point (the centered Hero Title or full-bleed Visual Hook) — never a blank black frame, and never a cluttered 6-card grid.
 4. **Spatial Absolute Anchoring for Multi-Beat Scenes**: Use `position: "absolute"` coordinates inside a `position: "relative"` stage when mounting nodes incrementally so existing elements never jump due to Flexbox reflow.
-5. **Pair Entrance + Post-Landing Life**: Combine `animationIn` (`popIn`, `slideInRight`, `fadeInUp`) with `codeSteps` morphing, `compare` wipes, `counter` rolls, or `={{ sin(t) }}` micro-float.
+5. **Pair Entrance + Post-Landing Life**: Combine `animationIn` (`popIn`, `slideInRight`, `fadeInUp`) with `codeSteps` morphing, `compare` wipes, `counter` rolls, or `={{ sin(t) }}` micro-float. For kinetic card entrances use a parameterized spring: `{"preset": "popIn", "duration": "0.9s", "easing": "spring(220, 14)"}` (snappy), `"spring(220, 10)"` (bouncy), `"springSoft"` (gentle). Springs fill the `duration` and land exactly — see `examples/spring-demo.json`.
 6. **Recede Only What Was Already Read**: Dimming (`opacity: 1.0 → 0.45`) is strictly for pushing *completed* steps into the background when a new step mounts.
 7. **0.5s Transition Handles**: Hold scenes `until:voice@end + 0.5s` so transitions never clip the final spoken word.
 

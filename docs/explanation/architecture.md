@@ -140,7 +140,7 @@ flowchart TD
 - **HarfBuzz Intrinsic Text Measurement**: Measures natural text bounding boxes and multi-line paragraph wraps prior to layout solving without requiring an active raster surface.
 
 ### 4. `j2v-animation`
-- **Interpolation Curves ([`easing.rs`](file:///crates/j2v-animation/src/easing.rs))**: Cubic-bezier solver (`cubic-bezier(x1, y1, x2, y2)`), standard easing curves (`ease`, `ease-in`, `ease-out`, `ease-in-out`), and physical spring physics (`spring(mass, stiffness, damping)`).
+- **Interpolation Curves ([`easing.rs`](file:///crates/j2v-animation/src/easing.rs))**: Cubic-bezier solver (`cubic-bezier(x1, y1, x2, y2)`), standard easing curves (`ease`, `ease-in`, `ease-out`, `ease-in-out`), and physical spring physics (`spring(stiffness: 120, damping: 14)` / `spring(120, 14, 1)` with `mass`/`velocity`, plus `springSoft`/`springSnappy`/`springBouncy`/`springMolasses`). Springs fill the animation's `duration` and land exactly on target.
 - **Oklab Color Lerp ([`color.rs`](file:///crates/j2v-animation/src/color.rs))**: Interpolates colors in the Oklab color space, preventing desaturation, muddy brown midpoints, and hue shifts common in linear RGB lerps.
 - **Transforms & Transitions ([`transition.rs`](file:///crates/j2v-animation/src/transition.rs))**: Evaluates CSS transform matrices and procedural transition blend masks (`fade`, `dissolve`, `slideLeft`, `wipe`, `diagonalWipe`, `glitch`, `pixelate`, `liquidStreaks`, `pageTurn`).
 
