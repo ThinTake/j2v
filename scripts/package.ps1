@@ -248,6 +248,23 @@ if (Test-Path "$RepoRoot\LICENSE") {
     Write-Host "  [+] LICENSE" -ForegroundColor Gray
 }
 
+# Generate / Copy THIRD_PARTY_LICENSES.md
+$GenScript = Join-Path $RepoRoot "scripts\generate-third-party-licenses.py"
+if (Test-Path $GenScript) {
+    try {
+        & python $GenScript --output "$StagingDir\THIRD_PARTY_LICENSES.md" | Out-Null
+        Write-Host "  [+] THIRD_PARTY_LICENSES.md (generated)" -ForegroundColor Gray
+    } catch {
+        if (Test-Path "$RepoRoot\THIRD_PARTY_LICENSES.md") {
+            Copy-Item "$RepoRoot\THIRD_PARTY_LICENSES.md" "$StagingDir\THIRD_PARTY_LICENSES.md"
+            Write-Host "  [+] THIRD_PARTY_LICENSES.md (copied fallback)" -ForegroundColor Gray
+        }
+    }
+} elseif (Test-Path "$RepoRoot\THIRD_PARTY_LICENSES.md") {
+    Copy-Item "$RepoRoot\THIRD_PARTY_LICENSES.md" "$StagingDir\THIRD_PARTY_LICENSES.md"
+    Write-Host "  [+] THIRD_PARTY_LICENSES.md (copied)" -ForegroundColor Gray
+}
+
 # Copy documentation
 if (Test-Path "$RepoRoot\docs") {
     Copy-Item -Recurse "$RepoRoot\docs\*" "$StagingDir\docs\"
@@ -304,7 +321,8 @@ $PackageName/
 ├── examples/            # Ready-to-run demo projects
 ├── docs/                # Comprehensive documentation, API references, and tutorials
 ├── QUICKSTART.md        # This file
-└── LICENSE              # J2V License (ThinTake (OPC) Private Limited)
+├── LICENSE              # J2V License (ThinTake (OPC) Private Limited)
+└── THIRD_PARTY_LICENSES.md # Third-party notices and open-source licenses
 ````
 
 ---

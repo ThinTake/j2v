@@ -1114,4 +1114,8 @@ J2V is licensed under the **J2V Source-Available License & Community Trust Coven
 - **License Notice**: Meta's MMS model weights and their derived ONNX exports are licensed under the **Creative Commons Attribution-NonCommercial 4.0 International (CC-BY-NC 4.0)** license.
 - **No Bundled Weights**: J2V **never bundles** these model weights into the engine binary, releases, or git repository. Users running the forced-alignment service (e.g. via `docker-compose.yml` or `examples/align-server/`) are responsible for ensuring compliance with Meta's CC-BY-NC 4.0 non-commercial terms, or substituting commercially permissive alignment models (e.g. Apache-2.0 whisper-based aligners) for commercial enterprise deployments.
 
+### Third-Party Software, Fonts & Subsystems
+J2V incorporates open-source libraries, variable fonts, icon packs, and graphics subsystems under various permissive licenses (MIT, Apache-2.0, BSD-3-Clause, ISC, OFL-1.1) and weak copyleft (MPL-2.0).
+For complete attribution statements, MPL-2.0 source availability notices, Google Skia & FreeType copyright notices, font licenses, and an exhaustive inventory of all third-party Rust crates, see [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
+
 

@@ -8,6 +8,7 @@ PowerShell (`.ps1`) twin with the same flags and behavior.
 | Script | Purpose | Platforms |
 |--------|---------|-----------|
 | [`package.sh` / `package.ps1`](#packaging--packagesh--packageps1) | Compile binaries + assemble a portable ZIP/tarball in `dist/` | `.sh`: Linux/macOS/WSL · `.ps1`: Windows |
+| [`generate-third-party-licenses.py`](#third-party-licenses--generate-third-party-licensespy) | Inspect `cargo metadata` and generate standard `THIRD_PARTY_LICENSES.md` | Python 3 (Cross-platform) |
 | [`selfcheck.sh`](#verification--selfchecksh) | Build `j2v-cli`, run workspace tests, validate every `examples/*.json` | Linux/macOS/WSL (Bash) |
 | [`docker-push.sh` / `docker-push.ps1`](#docker--docker-pushsh--docker-pushps1) | Build the production image and push it to a custom registry | Both |
 | [`bump-version.sh` / `bump-version.ps1`](#release--bump-versionsh--bump-versionps1) | Bump workspace version + re-sync `Cargo.lock` | Both |
@@ -63,6 +64,31 @@ told otherwise.
 > **Windows note:** `package.ps1` sets short `CARGO_TARGET_DIR` /
 > `CARGO_HOME` paths (`C:\rust\...`) when available, to avoid `MAX_PATH`
 > (260-char) failures in deep dependency trees (Skia, HarfBuzz, WGPU).
+
+---
+
+## Third-Party Licenses — `generate-third-party-licenses.py`
+
+Inspects `cargo metadata` across all workspace crates and generates a comprehensive,
+standardized `THIRD_PARTY_LICENSES.md` file. It automatically catalogs all ~850 direct
+and transitive Rust dependencies, documents MPL-2.0 weak copyleft notices & source
+availability (Symphonia, LightningCSS), includes Google Skia & FreeType attributions,
+Kiss3d vendored BSD notices, bundled OFL fonts, icon pack terms, and AI model terms.
+
+Called automatically by `package.sh` and `package.ps1` during distribution packaging.
+
+**Prerequisites:** Python 3.
+
+```bash
+# Generate / refresh repo-level THIRD_PARTY_LICENSES.md
+python scripts/generate-third-party-licenses.py
+
+# Check if THIRD_PARTY_LICENSES.md is up to date (for CI)
+python scripts/generate-third-party-licenses.py --check
+
+# Output to a custom path
+python scripts/generate-third-party-licenses.py --output dist/THIRD_PARTY_LICENSES.md
+```
 
 ---
 

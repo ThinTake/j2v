@@ -186,6 +186,16 @@ fi
 [ -f "README.md" ] && cp "README.md" "${STAGING_DIR}/"
 [ -d "docs" ] && cp -r docs/* "${STAGING_DIR}/docs/"
 
+# Generate or copy THIRD_PARTY_LICENSES.md
+if [ -f "scripts/generate-third-party-licenses.py" ] && command -v python3 >/dev/null 2>&1; then
+  echo "--> Generating THIRD_PARTY_LICENSES.md..."
+  python3 scripts/generate-third-party-licenses.py --output "${STAGING_DIR}/THIRD_PARTY_LICENSES.md" || {
+    [ -f "THIRD_PARTY_LICENSES.md" ] && cp "THIRD_PARTY_LICENSES.md" "${STAGING_DIR}/"
+  }
+elif [ -f "THIRD_PARTY_LICENSES.md" ]; then
+  cp "THIRD_PARTY_LICENSES.md" "${STAGING_DIR}/"
+fi
+
 # Copy curated examples
 CURATED_EXAMPLES=(
   "showcase.json"
