@@ -623,6 +623,36 @@ pub fn validate_scene_timeline_and_refs(
             }
         }
 
+        // Validate audio `attrs.syncTo` (typing SFX target must exist).
+        if node.tag == "audio" {
+            if let Some(sync_to) = obj
+                .get("attrs")
+                .and_then(|v| v.as_object())
+                .and_then(|a| a.get("syncTo"))
+                .and_then(|v| v.as_str())
+            {
+                let sync_to = sync_to.trim();
+                if !sync_to.is_empty() && !defined_ids.contains_key(sync_to) {
+                    let suggestion = if let Some(best) = find_best_match(sync_to, &defined_id_keys, 3) {
+                        Some(format!("Did you mean '{}'? Available IDs in scene: {:?}", best, defined_id_keys))
+                    } else {
+                        Some(format!("Target node '{}' referenced in 'syncTo' does not exist in scene '{}'.", sync_to, scene_id))
+                    };
+                    issues.push(ValidationError {
+                        path: format!("{}/attrs/syncTo", node.path),
+                        message: format!("Unknown target node '{}' in 'syncTo' of {}", sync_to, node_label),
+                        severity: ValidationSeverity::Error,
+                        suggestion,
+                        scene: Some(scene_id.to_string()),
+                        scene_index: Some(scene_index),
+                        node_id: node.id.map(|s| s.to_string()),
+                        node_tag: Some(node.tag.to_string()),
+                        file: None,
+                    });
+                }
+            }
+        }
+
         // Validate animationIn / animationOut
         for anim_field in &["animationIn", "animationOut"] {
             if let Some(anim_obj) = obj.get(*anim_field).and_then(|v| v.as_object()) {

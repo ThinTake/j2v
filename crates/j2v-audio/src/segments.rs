@@ -1,5 +1,5 @@
 use j2v_timeline::{parse_time_value, ResolvedNode, TimeValue};
-use j2v_types::Project;
+use j2v_types::{Project, SfxSpec};
 
 /// Resolved sidechain-ducking behavior for one segment: while any narrator
 /// segment is active, the segment gain eases toward `depth` (target
@@ -60,8 +60,12 @@ impl DuckConfig {
 /// the resolved DAG instead of a per-frame DOM walk.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AudioSegment {
-    /// Asset key (`attrs.src` / track `src`).
+    /// Asset key (`attrs.src` / track `src`). Empty when this is a
+    /// procedural [`SfxSpec`] segment.
     pub src: String,
+    /// Procedural sound effect (authored via `attrs.sfx`). When `Some`, the
+    /// mixer synthesizes the clip instead of decoding `src`.
+    pub sfx: Option<SfxSpec>,
     /// Global start in seconds (scene start + node start, or track start).
     pub global_start: f64,
     /// Global end in seconds.
@@ -121,11 +125,8 @@ fn node_segment(
     scene_start: f64,
     fps: u32,
     is_voice: bool,
+    index: &std::collections::HashMap<&str, (&ResolvedNode, f64)>,
 ) -> Option<AudioSegment> {
-    let src = node.attrs.get("src")?.as_str()?.to_string();
-    if src.trim().is_empty() {
-        return None;
-    }
     // `playing: false` and `muted: true` both contribute silence: skip the
     // segment entirely (identical mix output, cheaper).
     if !attr_bool(&node.attrs, "playing", true) {
@@ -134,13 +135,63 @@ fn node_segment(
     if attr_bool(&node.attrs, "muted", false) {
         return None;
     }
+    // File source wins when both `src` and `sfx` are present (validation
+    // warns); otherwise fall through to the procedural path.
+    if let Some(src) = node.attrs.get("src").and_then(|v| v.as_str()) {
+        if !src.trim().is_empty() {
+            let global_start = scene_start + resolved_start;
+            let global_end = scene_start + resolved_end;
+            if global_end <= global_start {
+                return None;
+            }
+            return Some(AudioSegment {
+                src: src.to_string(),
+                sfx: None,
+                global_start,
+                global_end,
+                source_start: parse_offset(node.attrs.get("offset"), fps),
+                volume: attr_f64(&node.attrs, "volume", 1.0).clamp(0.0, 1.0) as f32,
+                pan: attr_f64(&node.attrs, "pan", 0.0).clamp(-1.0, 1.0) as f32,
+                loop_: attr_bool(&node.attrs, "loop", false),
+                playback_rate: attr_f64(&node.attrs, "playbackRate", 1.0).clamp(0.1, 10.0),
+                duck: DuckConfig::parse(node.attrs.get("ducking")),
+                is_voice,
+            });
+        }
+    }
+    // Procedural path: `attrs.sfx`. Malformed specs are skipped here (the
+    // validator reports them); only renderable specs reach the mixer.
+    let mut spec = SfxSpec::parse_attrs(&node.attrs).ok()??;
     let global_start = scene_start + resolved_start;
-    let global_end = scene_start + resolved_end;
+    // Scheduled `typing`: resolve `syncTo` against the scene/overlay index.
+    if spec.name == "typing" {
+        if let Some(target_id) = spec.sync_to.clone() {
+            if let Some((target, target_scene_start)) = index.get(target_id.as_str()).copied() {
+                if let Some(times) = scheduled_typing_times(
+                    target,
+                    target_scene_start,
+                    &spec,
+                    global_start,
+                ) {
+                    if !times.is_empty() {
+                        spec.tick_times = Some(times);
+                    }
+                }
+            }
+        }
+    }
+    let global_end = if node.duration.is_some() || node.end.is_some() {
+        scene_start + resolved_end
+    } else {
+        // No explicit window: the clip's own length is the segment.
+        global_start + spec.default_len() as f64
+    };
     if global_end <= global_start {
         return None;
     }
     Some(AudioSegment {
-        src,
+        src: String::new(),
+        sfx: Some(spec),
         global_start,
         global_end,
         source_start: parse_offset(node.attrs.get("offset"), fps),
@@ -153,22 +204,81 @@ fn node_segment(
     })
 }
 
+/// Tick schedule for `typing` + `syncTo`, clip-relative seconds.
+/// `None` = fall back to the `cps` metronome.
+fn scheduled_typing_times(
+    target: &ResolvedNode,
+    target_scene_start: f64,
+    spec: &SfxSpec,
+    sfx_global_start: f64,
+) -> Option<Vec<f32>> {
+    const TEXT_TAGS: &[&str] = &[
+        "h1", "h2", "h3", "h4", "h5", "h6", "p", "span", "text", "strong", "em",
+    ];
+    if target.tag == "rich-code" {
+        let reveal = crate::sfx::schedule::rich_code_reveal_times(&target.node.attrs)?;
+        let target_global = target_scene_start + target.resolved_start;
+        let times: Vec<f32> = reveal
+            .into_iter()
+            .map(|t| (target_global + t - sfx_global_start) as f32)
+            .filter(|t| *t >= 0.0)
+            .collect();
+        return Some(times);
+    }
+    if TEXT_TAGS.contains(&target.tag.as_str()) {
+        if let Some(content) = target.node.content.as_deref() {
+            if content.trim().is_empty() {
+                return None;
+            }
+            // Linear schedule over the playback window (mirrors the text
+            // typewriter's `chars.len() * progress` reveal).
+            let window = spec
+                .duration
+                .unwrap_or(spec.default_len())
+                .clamp(0.05, 5.0) as f64;
+            return Some(
+                crate::sfx::schedule::linear_reveal_times(content, window)
+                    .into_iter()
+                    .map(|t| t as f32)
+                    .collect(),
+            );
+        }
+    }
+    None
+}
+
+fn index_nodes<'a>(
+    nodes: &'a [ResolvedNode],
+    scene_start: f64,
+    map: &mut std::collections::HashMap<&'a str, (&'a ResolvedNode, f64)>,
+) {
+    for n in nodes {
+        if let Some(id) = n.node.id.as_deref() {
+            if !id.is_empty() {
+                map.entry(id).or_insert((n, scene_start));
+            }
+        }
+        index_nodes(&n.children, scene_start, map);
+    }
+}
+
 fn walk_nodes(
     nodes: &[ResolvedNode],
     scene_start: f64,
     fps: u32,
+    index: &std::collections::HashMap<&str, (&ResolvedNode, f64)>,
     out: &mut Vec<AudioSegment>,
 ) {
     for n in nodes {
         if n.tag == "audio" || n.tag == "video" || n.tag == "narrator" {
             if let Some(seg) =
-                node_segment(&n.node, n.resolved_start, n.resolved_end, scene_start, fps, n.tag == "narrator")
+                node_segment(&n.node, n.resolved_start, n.resolved_end, scene_start, fps, n.tag == "narrator", index)
             {
                 out.push(seg);
             }
         }
         if !n.children.is_empty() {
-            walk_nodes(&n.children, scene_start, fps, out);
+            walk_nodes(&n.children, scene_start, fps, index, out);
         }
     }
 }
@@ -183,10 +293,18 @@ pub fn collect_audio_segments(
     let fps = resolved.fps;
     let mut out = Vec::new();
 
+    // Index every node by id (scenes + overlays) for `syncTo` resolution.
+    let mut index: std::collections::HashMap<&str, (&ResolvedNode, f64)> =
+        std::collections::HashMap::new();
     for scene in &resolved.scenes {
-        walk_nodes(&scene.nodes, scene.start_time, fps, &mut out);
+        index_nodes(&scene.nodes, scene.start_time, &mut index);
     }
-    walk_nodes(&resolved.overlays, 0.0, fps, &mut out);
+    index_nodes(&resolved.overlays, 0.0, &mut index);
+
+    for scene in &resolved.scenes {
+        walk_nodes(&scene.nodes, scene.start_time, fps, &index, &mut out);
+    }
+    walk_nodes(&resolved.overlays, 0.0, fps, &index, &mut out);
 
     if let Some(tracks) = &project.audio {
         for t in tracks.iter() {
@@ -224,6 +342,7 @@ pub fn collect_audio_segments(
             }
             out.push(AudioSegment {
                 src: t.src.clone(),
+                sfx: None,
                 global_start: start,
                 global_end: end.min(resolved.total_duration),
                 source_start: t.offset.max(0.0),
@@ -585,6 +704,168 @@ mod tests {
             None,
         );
         assert_eq!(collect_audio_segments(&p3, &r3)[0].duck, None);
+    }
+
+    #[test]
+    fn test_sfx_node_collected_with_default_duration() {
+        let (p, r) = project_with(
+            vec![node("audio", &[("sfx", serde_json::json!("click"))])],
+            None,
+        );
+        let segs = collect_audio_segments(&p, &r);
+        assert_eq!(segs.len(), 1);
+        let s = &segs[0];
+        assert_eq!(s.src, "");
+        let spec = s.sfx.as_ref().expect("sfx segment");
+        assert_eq!(spec.name, "click");
+        assert!((s.duration() - 0.06).abs() < 1e-6, "{}", s.duration());
+        assert_eq!(s.volume, 1.0);
+    }
+
+    #[test]
+    fn test_sfx_explicit_node_duration_wins() {
+        let mut n = node("audio", &[("sfx", serde_json::json!("typing"))]);
+        n.start = Some("1s".to_string());
+        n.duration = Some("2s".to_string());
+        let (p, r) = project_with(vec![n], None);
+        let segs = collect_audio_segments(&p, &r);
+        assert_eq!(segs.len(), 1);
+        assert_eq!(segs[0].global_start, 1.0);
+        assert_eq!(segs[0].duration(), 2.0);
+    }
+
+    #[test]
+    fn test_src_wins_over_sfx() {
+        let (p, r) = project_with(
+            vec![node("audio", &[
+                ("src", serde_json::json!("a.wav")),
+                ("sfx", serde_json::json!("click")),
+            ])],
+            None,
+        );
+        let segs = collect_audio_segments(&p, &r);
+        assert_eq!(segs.len(), 1);
+        assert_eq!(segs[0].src, "a.wav");
+        assert!(segs[0].sfx.is_none());
+    }
+
+    #[test]
+    fn test_unknown_sfx_name_produces_no_segment() {
+        let (p, r) = project_with(
+            vec![node("audio", &[("sfx", serde_json::json!("whosh"))])],
+            None,
+        );
+        assert!(collect_audio_segments(&p, &r).is_empty());
+    }
+
+    #[test]
+    fn test_sfx_muted_or_not_playing_skipped() {
+        let (p, r) = project_with(
+            vec![node("audio", &[
+                ("sfx", serde_json::json!("click")),
+                ("muted", serde_json::json!(true)),
+            ])],
+            None,
+        );
+        assert!(collect_audio_segments(&p, &r).is_empty());
+        let (p2, r2) = project_with(
+            vec![node("audio", &[
+                ("sfx", serde_json::json!("click")),
+                ("playing", serde_json::json!(false)),
+            ])],
+            None,
+        );
+        assert!(collect_audio_segments(&p2, &r2).is_empty());
+    }
+
+    #[test]
+    fn test_sfx_volume_pan_loop_attrs_flow_through() {
+        let (p, r) = project_with(
+            vec![node("audio", &[
+                ("sfx", serde_json::json!("whoosh")),
+                ("volume", serde_json::json!(0.4)),
+                ("pan", serde_json::json!(-0.5)),
+                ("loop", serde_json::json!(true)),
+            ])],
+            None,
+        );
+        let segs = collect_audio_segments(&p, &r);
+        assert_eq!(segs.len(), 1);
+        assert_eq!(segs[0].volume, 0.4);
+        assert_eq!(segs[0].pan, -0.5);
+        assert!(segs[0].loop_);
+    }
+
+    fn typing_target() -> Node {
+        let mut n = node("rich-code", &[
+            ("code", serde_json::json!("ab cd")),
+            ("typing", serde_json::json!(true)),
+            ("typingSpeed", serde_json::json!(30.0)),
+        ]);
+        n.id = Some("code-1".to_string());
+        n.start = Some("1s".to_string());
+        n.duration = Some("5s".to_string());
+        n
+    }
+
+    #[test]
+    fn test_typing_sync_to_rich_code_schedules_ticks() {
+        let mut sfx = node("audio", &[
+            ("sfx", serde_json::json!("typing")),
+            ("syncTo", serde_json::json!("code-1")),
+        ]);
+        sfx.start = Some("1s".to_string());
+        let (p, r) = project_with(vec![typing_target(), sfx], None);
+        let segs = collect_audio_segments(&p, &r);
+        assert_eq!(segs.len(), 1);
+        let spec = segs[0].sfx.as_ref().expect("sfx segment");
+        let times = spec.tick_times.as_ref().expect("scheduled ticks");
+        // "ab cd" has 4 non-space chars.
+        assert_eq!(times.len(), 4, "{times:?}");
+        assert!(times.windows(2).all(|w| w[1] > w[0]));
+        // Segment starts with the target: first tick near t=0 of the clip,
+        // last tick near the reveal end; duration derives from the tail.
+        assert!(times[0] < 0.1, "{times:?}");
+        assert!((segs[0].duration() - (times[times.len() - 1] as f64 + 0.1)).abs() < 1e-6);
+    }
+
+    #[test]
+    fn test_typing_sync_to_missing_target_falls_back_to_metronome() {
+        let sfx = node("audio", &[
+            ("sfx", serde_json::json!("typing")),
+            ("syncTo", serde_json::json!("nope")),
+        ]);
+        let (p, r) = project_with(vec![sfx], None);
+        let segs = collect_audio_segments(&p, &r);
+        assert_eq!(segs.len(), 1);
+        assert!(segs[0].sfx.as_ref().unwrap().tick_times.is_none());
+    }
+
+    #[test]
+    fn test_typing_sync_to_non_typing_target_falls_back() {
+        let mut target = typing_target();
+        target.attrs.insert("typing".to_string(), serde_json::json!(false));
+        let sfx = node("audio", &[
+            ("sfx", serde_json::json!("typing")),
+            ("syncTo", serde_json::json!("code-1")),
+        ]);
+        let (p, r) = project_with(vec![target, sfx], None);
+        let segs = collect_audio_segments(&p, &r);
+        assert!(segs[0].sfx.as_ref().unwrap().tick_times.is_none());
+    }
+
+    #[test]
+    fn test_typing_explicit_duration_overrides_scheduled_tail() {
+        let mut sfx = node("audio", &[
+            ("sfx", serde_json::json!("typing")),
+            ("syncTo", serde_json::json!("code-1")),
+        ]);
+        sfx.start = Some("1s".to_string());
+        sfx.duration = Some("3s".to_string());
+        let (p, r) = project_with(vec![typing_target(), sfx], None);
+        let segs = collect_audio_segments(&p, &r);
+        assert_eq!(segs[0].duration(), 3.0);
+        assert!(segs[0].sfx.as_ref().unwrap().tick_times.is_some());
     }
 
     #[test]

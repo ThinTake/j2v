@@ -1143,6 +1143,10 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
             for seg in &segments {
                 // A video with no audio track is normal and stays silent;
                 // only real load/decode failures warn.
+                // Procedural SFX segments synthesize (no file to probe).
+                if seg.sfx.is_some() {
+                    continue;
+                }
                 if let Err(e) = audio_cache.probe_audio(&seg.src) {
                     eprintln!(
                         "Warning: audio source '{}' could not be decoded ({}); skipping at {:.2}s.",
@@ -1679,6 +1683,22 @@ pub fn handle_get_template(params: GetTemplateParams) -> CallToolResult {
             ))
         }
     }
+}
+
+// --- Procedural UI sound effects (`attrs.sfx` on `audio` nodes) ---
+
+pub fn handle_list_sfx() -> CallToolResult {
+    tool_success(&serde_json::json!({
+        "count": j2v_types::SFX_CATALOG.len(),
+        "usage": "{\"tag\": \"audio\", \"attrs\": {\"sfx\": \"whoosh\"}} — triggers on start/word anchors like any audio node; audition with `j2v sfx preview <name>`.",
+        "effects": j2v_types::SFX_CATALOG.iter().map(|info| serde_json::json!({
+            "name": info.name,
+            "aliases": info.aliases,
+            "description": info.description,
+            "defaultDuration": info.default_duration,
+            "tags": info.tags,
+        })).collect::<Vec<_>>(),
+    }))
 }
 
 // --- Built-in icon system ---

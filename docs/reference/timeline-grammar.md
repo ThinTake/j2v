@@ -88,7 +88,13 @@ them.
 
 Word anchors work everywhere a time expression is accepted: `start`, `end`,
 `duration` (`until:vo@word:"that's all"~end | 0.4s`), `triggerBy`, and
-animation `trigger`s (resolved to node-local seconds).
+animation `trigger`s (resolved to node-local seconds). Procedural SFX ride
+the same anchors — a click exactly on a spoken word needs no audio file:
+
+```json
+{ "tag": "audio", "start": "vo@word:launch", "attrs": { "sfx": "whoosh", "volume": 0.55 } }
+{ "tag": "audio", "start": "vo@word:pop", "attrs": { "sfx": "pop", "volume": 0.45 } }
+```
 
 > [!TIP]
 > **Disambiguating Repeated Words**: When a spoken word repeats in narration, an unqualified bare anchor (`vo@word:code`) automatically resolves to instance `#1` and logs an informational hint. For explicit and future-proof targeting, prefer indexed occurrences (`vo@word:code#2`), scoped phrases (`vo@phrase:"our code runs"`), or sequential chronological anchors (`vo@after:badge@word:code`).

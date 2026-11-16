@@ -2858,6 +2858,7 @@ dependencies = [
  "audioadapter-buffers",
  "base64 0.22.1",
  "hound",
+ "j2v-animation",
  "j2v-timeline",
  "j2v-types",
  "reqwest",

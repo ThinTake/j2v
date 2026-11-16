@@ -301,6 +301,14 @@ impl J2vMcpServer {
         handle_get_template(params)
     }
 
+    #[tool(
+        name = "list_sfx",
+        description = "List procedural UI sound effects (click, whoosh, typing, chime, …) for attrs.sfx on audio nodes. No external files needed."
+    )]
+    pub async fn list_sfx(&self) -> CallToolResult {
+        handle_list_sfx()
+    }
+
     // --- Built-in Icon System (`<icon set="lucide" name="terminal" />`) ---
     #[tool(
         name = "list_icon_sets",

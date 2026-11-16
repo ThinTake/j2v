@@ -692,6 +692,7 @@ j2v studio project.json
 - **Lossless-until-encode Audio:**
   - `audio` nodes + `video` audio streams + project-level `audio[]` tracks, each with `start`, `duration`, `volume`, `loop`, `offset`, `pan`, `muted` (`playbackRate` on nodes).
   - Symphonia decode-once (WAV/MP3/AAC/OGG/FLAC/ALAC), single rubato FFT resample to 48 kHz, `f32` mix bus with equal-power panning, one final AAC encode (`-b:a 320k` default, `-c:v copy` so video is untouched by the audio mux).
+  - Procedural UI SFX via `attrs.sfx` (`click`, `pop`, `tick`, `typing`, `whoosh`, `chime`, `success`, `error`, `thud`, `shutter`) — deterministic offline synthesis, no files; `syncTo` aligns typing ticks to code reveals. Audition: `j2v sfx list` / `j2v sfx preview whoosh`.
 - **Mathematical Notation (`math` / `typst`):**
   - Powered by [Typst](https://github.com/typst/typst) and rendered into native Skia vector paths with embedded New Computer Modern Math fonts.
   - Packaged as an independent dynamic extension (`libj2v_math.so` / `j2v_math.dll` / `libj2v_math.dylib`) loaded at runtime via `libloading` on demand. The core `j2v` binary has **zero** static or dynamic link-time dependencies on Typst.

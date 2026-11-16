@@ -165,7 +165,8 @@ Controls background music, voiceovers, and sound effects. `audio` nodes do not r
 
 | Attribute | Type | Default | Range | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `src` | `string` | *(required)* | Path, URL, Data URI | Path to audio file (`.mp3`, `.wav`, `.aac`, `.flac`, `.ogg`, `.m4a`), remote URL, or `data:` URI. |
+| `src` | `string` | *(required unless `sfx`)* | Path, URL, Data URI | Path to audio file (`.mp3`, `.wav`, `.aac`, `.flac`, `.ogg`, `.m4a`), remote URL, or `data:` URI. `src` wins if both `src` and `sfx` are set (warning). |
+| `sfx` | `string` | *(required unless `src`)* | `click`, `pop`, `tick`, `typing`, `whoosh`, `chime`, `success`, `error`, `thud`, `shutter` (+ aliases) | Procedural effect, synthesized offline at 48 kHz. No node `duration` = clip's own length; with `duration` the clip plays into that window. See `audio-and-tts.md` §3b. |
 | `volume` | `number` | `1.0` | `0.0` – `1.0` | Linear volume gain multiplier (`0.0` = silence, `1.0` = 100%). |
 | `pan` | `number` | `0.0` | `-1.0` – `1.0` | Stereo panning position (`-1.0` = full left, `0.0` = center, `1.0` = full right) using equal-power law. |
 | `offset` | `string` \| `number` | `"0s"` | Time value | Initial skip offset into the source audio file (e.g. `"1.5s"`, `"45f"`, `2.0`). |

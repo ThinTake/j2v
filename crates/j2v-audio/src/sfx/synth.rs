@@ -1,0 +1,366 @@
+//! Deterministic procedural synthesis for the v1 SFX catalog.
+//!
+//! Every recipe generates mono PCM directly at the target sample rate (no
+//! resampling step), then runs [`finalize`](super::dsp::finalize): DC-block,
+//! 1.5 ms fades, peak-normalize to −6 dBFS (0.5). `volume` scales from there.
+//!
+//! `pitch` multiplies oscillator frequencies and filter centers (never
+//! durations). All randomness comes from a [`Rng`](super::dsp::Rng) seeded by
+//! `spec.seed`, so the same [`SfxSpec`] renders identical samples on the same
+//! platform across runs.
+
+use j2v_types::{SfxError, SfxSpec};
+
+use super::dsp::{attack_ramp, exp_decay, finalize, Biquad, OnePole, Rng};
+use crate::decode::AudioClip;
+
+/// Synthesize `spec` at `sample_rate` Hz. `Ok` for every catalog name.
+pub fn synthesize(spec: &SfxSpec, sample_rate: u32) -> Result<AudioClip, SfxError> {
+    let sr = sample_rate.max(8000) as f64;
+    let mut rng = Rng::new(spec.seed as u64 ^ 0x9e3779b97f4a7c15);
+    let pitch = spec.pitch.clamp(0.25, 4.0) as f64;
+
+    let mut mono: Vec<f32> = match spec.name.as_str() {
+        "click" => voice_click(&mut rng, sr, pitch),
+        "pop" => voice_pop(&mut rng, sr, pitch),
+        "tick" => voice_tick(&mut rng, sr, pitch),
+        "typing" => voice_typing(&mut rng, sr, spec),
+        "whoosh" => voice_whoosh(&mut rng, sr, pitch, spec.default_len() as f64),
+        "chime" => voice_chime(&mut rng, sr, pitch, 880.0, 0.0, spec.default_len() as f64),
+        "success" => voice_success(&mut rng, sr, pitch),
+        "error" => voice_error(&mut rng, sr, pitch),
+        "thud" => voice_thud(&mut rng, sr, pitch),
+        "shutter" => voice_shutter(&mut rng, sr, pitch),
+        other => {
+            return Err(SfxError::UnknownName {
+                name: other.to_string(),
+                suggestion: String::new(),
+            });
+        }
+    };
+
+    finalize(&mut mono, sample_rate, 0.5);
+    let n = mono.len();
+    let duration = n as f64 / sample_rate as f64;
+    Ok(AudioClip {
+        sample_rate,
+        channels: 2,
+        duration,
+        frames: vec![mono.clone(), mono],
+    })
+}
+
+fn secs(sr: f64, len: f64) -> usize {
+    (len * sr).round().max(1.0) as usize
+}
+
+// ---------------------------------------------------------------------------
+// One-shot voices (each returns mono f32, pre-finalize)
+// ---------------------------------------------------------------------------
+
+/// Crisp button click: HP noise snap + 2.5 kHz resonator + 120 Hz thump.
+fn voice_click(rng: &mut Rng, sr: f64, pitch: f64) -> Vec<f32> {
+    let n = secs(sr, 0.06);
+    let mut bp = Biquad::bandpass(2500.0 * pitch, 1.4, sr);
+    let mut hp = Biquad::highpass(3000.0 * pitch, 0.707, sr);
+    let mut out = vec![0.0f32; n];
+    for i in 0..n {
+        let t = i as f64 / sr;
+        let snap = hp.tick(rng.sample()) * exp_decay(t, 0.0012) * 0.9;
+        let body = (2.0 * std::f64::consts::PI * 2500.0 * pitch * t).sin()
+            * exp_decay(t, 0.006);
+        let thump = (2.0 * std::f64::consts::PI * 120.0 * pitch * t).sin()
+            * exp_decay(t, 0.015)
+            * 0.7;
+        out[i] = (bp.tick(body) * 0.8 + snap * 0.5 + thump) as f32;
+    }
+    out
+}
+
+/// Soft bubble pop: 900→180 Hz sine glide + tiny click transient.
+fn voice_pop(rng: &mut Rng, sr: f64, pitch: f64) -> Vec<f32> {
+    let n = secs(sr, 0.10);
+    let mut out = vec![0.0f32; n];
+    let mut phase = 0.0;
+    for i in 0..n {
+        let t = i as f64 / sr;
+        let k = (t / 0.06).min(1.0);
+        // Exponential glide from 900 to 180 Hz.
+        let f = 900.0f64 * pitch * (180.0f64 / 900.0f64).powf(k);
+        phase += 2.0 * std::f64::consts::PI * f / sr;
+        let tone = phase.sin() * exp_decay(t, 0.03);
+        let click = if t < 0.002 { rng.sample() * 0.3 * exp_decay(t, 0.0006) } else { 0.0 };
+        out[i] = (tone + click) as f32;
+    }
+    out
+}
+
+/// Tiny tick: 1 ms HP noise burst + 8 ms resonance at 4 kHz.
+fn voice_tick(rng: &mut Rng, sr: f64, pitch: f64) -> Vec<f32> {
+    let n = secs(sr, 0.025);
+    let mut hp = Biquad::highpass(3500.0 * pitch, 0.707, sr);
+    let mut out = vec![0.0f32; n];
+    for i in 0..n {
+        let t = i as f64 / sr;
+        let burst = hp.tick(rng.sample()) * exp_decay(t, 0.0012) * 0.8;
+        let ring = (2.0 * std::f64::consts::PI * 4000.0 * pitch * t).sin()
+            * exp_decay(t, 0.005);
+        out[i] = (burst + ring * 0.6) as f32;
+    }
+    out
+}
+
+/// Single key grain used by `typing` (shorter/brighter than `tick`).
+fn grain(rng: &mut Rng, bp: &mut Biquad, hp: &mut Biquad, _sr: f64, pitch: f64, t: f64) -> f64 {
+    let burst = hp.tick(rng.sample()) * exp_decay(t, 0.0009) * 0.7;
+    let ring = (2.0 * std::f64::consts::PI * 3600.0 * pitch * t).sin()
+        * exp_decay(t, 0.0035);
+    burst + bp.tick(ring) * 0.6
+}
+
+fn stamp_grain(
+    out: &mut [f32],
+    rng: &mut Rng,
+    bp: &mut Biquad,
+    hp: &mut Biquad,
+    sr: f64,
+    pitch: f64,
+    start_time: f64,
+) {
+    let grain_len = secs(sr, 0.012);
+    let start = (start_time * sr).round() as usize;
+    for k in 0..grain_len {
+        let idx = start + k;
+        if idx >= out.len() {
+            break;
+        }
+        let t = k as f64 / sr;
+        out[idx] += grain(rng, bp, hp, sr, pitch, t) as f32 * 0.9;
+    }
+}
+
+/// Humanized key-tick pattern. Scheduled mode (`tick_times`) places grains
+/// exactly on the reveal times; otherwise a `cps` metronome with
+/// deterministic jitter is used.
+fn voice_typing(rng: &mut Rng, sr: f64, spec: &SfxSpec) -> Vec<f32> {
+    let pitch = spec.pitch.clamp(0.25, 4.0) as f64;
+    let len = spec.default_len().clamp(0.05, 5.0) as f64;
+    let n = secs(sr, len);
+    let mut out = vec![0.0f32; n];
+    let mut bp = Biquad::bandpass(3600.0 * pitch, 1.6, sr);
+    let mut hp = Biquad::highpass(3000.0 * pitch, 0.707, sr);
+    if let Some(times) = spec.tick_times.as_deref() {
+        for t in times {
+            stamp_grain(&mut out, rng, &mut bp, &mut hp, sr, pitch, *t as f64);
+        }
+        return out;
+    }
+    let cps = spec.cps.unwrap_or(SfxSpec::DEFAULT_CPS).clamp(1.0, 60.0) as f64;
+    let jitter = 0.2 * spec.humanize.clamp(0.0, 1.0) as f64;
+    let mut next = 0.0;
+    while next < len {
+        stamp_grain(&mut out, rng, &mut bp, &mut hp, sr, pitch, next);
+        // Deterministic ±jitter on the next interval.
+        let j = 1.0 + rng.range(-jitter, jitter);
+        next += (1.0 / cps) * j;
+    }
+    out
+}
+
+/// Airy sweep: noise through a bandpass gliding 400→3000→800 Hz.
+fn voice_whoosh(rng: &mut Rng, sr: f64, pitch: f64, len: f64) -> Vec<f32> {
+    let len = len.clamp(0.05, 5.0);
+    let n = secs(sr, len);
+    let mut out = vec![0.0f32; n];
+    for i in 0..n {
+        let t = i as f64 / sr;
+        let u = t / len;
+        // Rise for the first 40%, fall after.
+        let center = if u < 0.4 {
+            400.0 + (3000.0 - 400.0) * (u / 0.4)
+        } else {
+            3000.0 + (800.0 - 3000.0) * ((u - 0.4) / 0.6)
+        };
+        let mut bp = Biquad::bandpass(center * pitch, 1.1, sr);
+        let env = attack_ramp(t, len * 0.3) * exp_decay((t - len * 0.3).max(0.0), len * 0.28);
+        out[i] = (bp.tick(rng.sample()) * env * 1.6) as f32;
+    }
+    out
+}
+
+/// Bell voice starting at `delay`: inharmonic partials + strike transient.
+fn voice_chime(rng: &mut Rng, sr: f64, pitch: f64, base: f64, delay: f64, len: f64) -> Vec<f32> {
+    let len = len.clamp(0.1, 5.0);
+    let n = secs(sr, len);
+    let mut out = vec![0.0f32; n];
+    const PARTIALS: [(f64, f64, f64); 4] = [
+        (1.0, 1.0, 1.0),
+        (2.01, 0.5, 0.6),
+        (3.03, 0.3, 0.4),
+        (4.07, 0.18, 0.25),
+    ];
+    let start = (delay * sr).round() as usize;
+    for i in start..n {
+        let t = (i - start) as f64 / sr;
+        let mut v = 0.0;
+        for (ratio, gain, dec) in PARTIALS {
+            v += (2.0 * std::f64::consts::PI * base * pitch * ratio * t).sin()
+                * gain
+                * exp_decay(t, 0.45 * dec + 0.1);
+        }
+        if t < 0.004 {
+            v += rng.sample() * 0.25 * exp_decay(t, 0.001);
+        }
+        out[i] += v as f32 * 0.5;
+    }
+    out
+}
+
+/// Two-note positive motif (E5 → G#5 major third, 80 ms apart).
+fn voice_success(rng: &mut Rng, sr: f64, pitch: f64) -> Vec<f32> {
+    let len = 0.65;
+    let n = secs(sr, len);
+    let mut out = vec![0.0f32; n];
+    let a = voice_chime(rng, sr, pitch, 659.25, 0.0, len);
+    let b = voice_chime(rng, sr, pitch, 830.61, 0.08, len);
+    for i in 0..n {
+        out[i] = a[i] + b[i];
+    }
+    out
+}
+
+/// Low error buzz: 110 Hz + 3rd harmonic + lowpassed noise.
+fn voice_error(rng: &mut Rng, sr: f64, pitch: f64) -> Vec<f32> {
+    let n = secs(sr, 0.22);
+    let mut lp = OnePole::lowpass(800.0 * pitch, sr);
+    let mut out = vec![0.0f32; n];
+    for i in 0..n {
+        let t = i as f64 / sr;
+        let fund = (2.0 * std::f64::consts::PI * 110.0 * pitch * t).sin();
+        let third = (2.0 * std::f64::consts::PI * 330.0 * pitch * t).sin() * 0.4;
+        let noise = lp.tick(rng.sample()) * 0.5;
+        out[i] = ((fund + third + noise) * exp_decay(t, 0.07)) as f32 * 0.6;
+    }
+    out
+}
+
+/// Low impact: 70→40 Hz sine drop + lowpassed noise transient.
+fn voice_thud(rng: &mut Rng, sr: f64, pitch: f64) -> Vec<f32> {
+    let n = secs(sr, 0.16);
+    let mut lp = OnePole::lowpass(300.0 * pitch, sr);
+    let mut out = vec![0.0f32; n];
+    let mut phase = 0.0;
+    for i in 0..n {
+        let t = i as f64 / sr;
+        let k = (t / 0.15).min(1.0);
+        let f = (70.0 - 30.0 * k) * pitch;
+        phase += 2.0 * std::f64::consts::PI * f / sr;
+        let tone = phase.sin() * exp_decay(t, 0.05);
+        let hit = if t < 0.02 { lp.tick(rng.sample()) * exp_decay(t, 0.008) * 0.8 } else { 0.0 };
+        out[i] = (tone + hit) as f32;
+    }
+    out
+}
+
+/// Shutter: bright click now, softer click 60 ms later.
+fn voice_shutter(rng: &mut Rng, sr: f64, pitch: f64) -> Vec<f32> {
+    let n = secs(sr, 0.15);
+    let mut out = vec![0.0f32; n];
+    let first = voice_click(rng, sr, pitch * 1.2);
+    let second = voice_click(rng, sr, pitch * 0.9);
+    for (i, s) in first.iter().enumerate().take(n) {
+        out[i] += *s;
+    }
+    let off = (0.06 * sr).round() as usize;
+    for (i, s) in second.iter().enumerate() {
+        if off + i < n {
+            out[off + i] += *s * 0.7;
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    fn spec(name: &str) -> SfxSpec {
+        let mut attrs = HashMap::new();
+        attrs.insert("sfx".to_string(), serde_json::json!(name));
+        SfxSpec::parse_attrs(&attrs).unwrap().unwrap()
+    }
+
+    #[test]
+    fn every_catalog_entry_synthesizes() {
+        for info in j2v_types::SFX_CATALOG {
+            let s = spec(info.name);
+            let clip = synthesize(&s, 48000).unwrap();
+            assert_eq!(clip.channels, 2);
+            assert_eq!(clip.frames.len(), 2);
+            assert!(!clip.is_empty());
+            assert!(clip.frames[0].iter().any(|v| v.abs() > 0.05), "{}", info.name);
+            assert!(clip.frames[0].iter().all(|v| v.is_finite()), "{}", info.name);
+        }
+    }
+
+    #[test]
+    fn deterministic_same_spec() {
+        let s = spec("whoosh");
+        let a = synthesize(&s, 48000).unwrap();
+        let b = synthesize(&s, 48000).unwrap();
+        assert_eq!(a.frames, b.frames);
+    }
+
+    #[test]
+    fn first_last_samples_near_zero_and_peak_normalized() {
+        for name in ["click", "pop", "chime", "thud"] {
+            let clip = synthesize(&spec(name), 48000).unwrap();
+            let ch = &clip.frames[0];
+            assert!(ch[0].abs() < 0.05, "{name} fade-in");
+            assert!(ch[ch.len() - 1].abs() < 0.05, "{name} fade-out");
+            let peak = ch.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+            assert!((peak - 0.5).abs() < 0.02, "{name} peak {peak}");
+        }
+    }
+
+    #[test]
+    fn one_shot_lengths_match_spec() {
+        let clip = synthesize(&spec("click"), 48000).unwrap();
+        assert!((clip.duration - 0.06).abs() < 2.0 / 48000.0, "{}", clip.duration);
+        let clip = synthesize(&spec("thud"), 48000).unwrap();
+        assert!((clip.duration - 0.16).abs() < 2.0 / 48000.0, "{}", clip.duration);
+    }
+
+    #[test]
+    fn pitch_shifts_frequency_not_duration() {
+        let mut hi_attrs = HashMap::new();
+        hi_attrs.insert("sfx".to_string(), serde_json::json!("chime"));
+        hi_attrs.insert("pitch".to_string(), serde_json::json!(2.0));
+        let hi = SfxSpec::parse_attrs(&hi_attrs).unwrap().unwrap();
+        let lo = spec("chime");
+        let a = synthesize(&hi, 48000).unwrap();
+        let b = synthesize(&lo, 48000).unwrap();
+        assert_eq!(a.num_frames(), b.num_frames());
+        assert_ne!(a.frames, b.frames);
+    }
+
+    #[test]
+    fn scheduled_typing_places_grains_at_tick_times() {
+        let mut s = spec("typing");
+        s.tick_times = Some(vec![0.1, 0.3, 0.5]);
+        let clip = synthesize(&s, 48000).unwrap();
+        // Clip covers last tick + 0.1s tail.
+        assert!((clip.duration - 0.6).abs() < 2.0 / 48000.0, "{}", clip.duration);
+        let energy = |t: f64| {
+            let i = (t * 48000.0).round() as usize;
+            let ch = &clip.frames[0];
+            ch[i..(i + 480).min(ch.len())].iter().fold(0.0f32, |m, v| m.max(v.abs()))
+        };
+        for t in [0.1, 0.3, 0.5] {
+            assert!(energy(t) > 0.05, "tick at {t}");
+        }
+        // Gap between ticks is near-silence.
+        assert!(energy(0.2) < 0.02, "gap");
+    }
+}

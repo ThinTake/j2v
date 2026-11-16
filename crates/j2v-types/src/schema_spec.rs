@@ -1,5 +1,6 @@
 use serde_json::{json, Value};
 
+use crate::sfx::SFX_CATALOG;
 use crate::validator::{
     KNOWN_ANIMATION_PRESETS, KNOWN_CSS_PROPERTIES, KNOWN_TAGS, KNOWN_TRANSITION_PRESETS,
     KNOWN_EASINGS,
@@ -75,6 +76,10 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
             "video": {
                 "required": ["attrs.src"],
                 "common": ["attrs.playbackRate", "attrs.volume", "attrs.loop", "attrs.fit"]
+            },
+            "audio": {
+                "required": ["attrs.src (file) or attrs.sfx (procedural)"],
+                "common": ["attrs.sfx (see sfxCatalog: click, pop, tick, typing, whoosh, chime, success, error, thud, shutter)", "attrs.volume", "attrs.pan", "attrs.loop", "attrs.pitch (sfx frequency multiplier 0.25..4)", "attrs.seed", "attrs.cps (typing ticks/sec)", "attrs.syncTo (typing target node id)", "attrs.humanize", "attrs.duration (sfx length override)", "attrs.ducking"]
             },
             "narrator": {
                 "required": ["attrs.text (speech script) or attrs.src (prerecorded audio)"],
@@ -160,19 +165,36 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
         "supportedUnits": ["px (or numeric literal)", "%", "em", "rem", "vh", "vw", "vmin", "vmax"]
     });
 
+    let sfx_catalog: Value = Value::Array(
+        SFX_CATALOG
+            .iter()
+            .map(|info| {
+                json!({
+                    "name": info.name,
+                    "aliases": info.aliases,
+                    "description": info.description,
+                    "defaultDuration": info.default_duration,
+                    "tags": info.tags,
+                })
+            })
+            .collect(),
+    );
+
     match sec.as_str() {
         "project" | "projectstructure" => json!({ "projectStructure": project_structure }),
         "nodes" => json!({ "nodes": nodes }),
         "animations" => json!({ "animations": animations }),
         "timeline" | "timelinesyntax" => json!({ "timelineSyntax": timeline_syntax }),
         "styles" => json!({ "styles": styles }),
+        "sfx" | "sfxcatalog" => json!({ "sfxCatalog": sfx_catalog }),
         _ => json!({
             "version": env!("CARGO_PKG_VERSION"),
             "projectStructure": project_structure,
             "nodes": nodes,
             "animations": animations,
             "timelineSyntax": timeline_syntax,
-            "styles": styles
+            "styles": styles,
+            "sfxCatalog": sfx_catalog
         }),
     }
 }

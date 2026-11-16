@@ -170,6 +170,34 @@ impl AudioCache {
         Ok(stereo)
     }
 
+    /// Synthesized procedural clip, cached by spec. Generates directly at
+    /// `target_rate` (no resample step); one cache entry per unique spec per
+    /// render, so 200 typing ticks cost one synthesis.
+    pub fn get_or_synth_sfx(
+        &self,
+        spec: &j2v_types::SfxSpec,
+        target_rate: u32,
+    ) -> Result<AudioClip, AudioError> {
+        let key = format!("{}@{}", spec.cache_key(), target_rate);
+        {
+            let map = self.resampled.lock().map_err(|e| AudioError::Resample {
+                src: format!("sfx:{}", spec.name),
+                reason: e.to_string(),
+            })?;
+            if let Some(clip) = map.get(&key) {
+                return Ok(clip.clone());
+            }
+        }
+        let clip = crate::sfx::synthesize(spec, target_rate).map_err(|e| AudioError::Decode {
+            src: format!("sfx:{}", spec.name),
+            reason: e.to_string(),
+        })?;
+        if let Ok(mut map) = self.resampled.lock() {
+            map.insert(key, clip.clone());
+        }
+        Ok(clip)
+    }
+
     /// Duration of a source without forcing a resample. Returns `None` when
     /// the file cannot be decoded (caller treats it as silent).
     pub fn probe_duration(&self, src: &str) -> Option<f64> {

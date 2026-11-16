@@ -58,7 +58,20 @@ Each `'narrator'` builds a word-timestamp table before the timeline DAG resolves
   - `explainer` / `recap-digest`: `0.12 – 0.15`
   - `business-data` / `coding-tutorial` / `stem-lecture`: `0.08 – 0.10`
   - `news-brief`: `0.06 – 0.08` (or omit entirely)
-- **Transient SFX (`'audio'` in scene)**: `0.75 – 0.85` on focal counter pops or UI clicks. Notice: top-level `project.audio[]` entries **must** include a valid `src` or be omitted entirely.
+- **Transient SFX (`'audio'` in scene)**: `0.75 – 0.85` on focal counter pops or UI clicks. Prefer procedural `"attrs": {"sfx": "pop"}` — no files, deterministic, offline. Catalog: `click pop tick typing whoosh chime success error thud shutter` (+ aliases `button-click keyboard camera positive negative`). Audition: `j2v sfx list` / `j2v sfx preview whoosh` (MCP: `list_sfx`). Notice: top-level `project.audio[]` entries **must** include a valid `src` or be omitted entirely.
+
+### 3b. Procedural SFX Recipes
+
+```json
+{ "tag": "audio", "start": "vo@word:launch", "attrs": { "sfx": "whoosh", "volume": 0.55 } }
+{ "tag": "audio", "start": "feature-card@start + 0.15s", "attrs": { "sfx": "pop", "volume": 0.45 } }
+{ "tag": "audio", "start": "code-1@start",
+  "attrs": { "sfx": "typing", "syncTo": "code-1", "volume": 0.3 } }
+```
+
+- No `duration` = the clip's own length (`click` 0.06s, `whoosh` 0.40s, `chime` 1.0s…); with `duration` the clip plays into that window (`loop` repeats).
+- `typing` targets code reveals: `"syncTo": "code-1"` gives sample-accurate ticks on each revealed character (requires `typing: true` on the target; needs no `duration` — the segment follows the reveal tail). Without `syncTo`, a `cps` metronome is used. `pitch` (0.25–4) shifts frequency only, never duration.
+- Full example: `examples/sfx-demo.json`.
 
 ### 3a. Sidechain Ducking (Music Dips Under Voice)
 

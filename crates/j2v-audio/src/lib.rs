@@ -1,6 +1,7 @@
 pub mod decode;
 pub mod mix;
 pub mod segments;
+pub mod sfx;
 pub mod tts;
 pub mod align;
 

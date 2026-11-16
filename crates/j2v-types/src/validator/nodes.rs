@@ -210,19 +210,104 @@ pub fn validate_node(
             }
         }
         "audio" => {
-            let has_src = attrs.and_then(|a| a.get("src")).is_some();
-            if !has_src {
+            let has_src = attrs
+                .and_then(|a| a.get("src"))
+                .and_then(|v| v.as_str())
+                .map(|s| !s.trim().is_empty())
+                .unwrap_or(false);
+            let sfx_parse = attrs.map(|a| {
+                let map: std::collections::HashMap<String, serde_json::Value> = a
+                    .iter()
+                    .map(|(k, v)| (k.clone(), v.clone()))
+                    .collect();
+                crate::sfx::SfxSpec::parse_attrs(&map)
+            });
+            let sfx_spec = match sfx_parse {
+                Some(Ok(Some(spec))) => Some(spec),
+                Some(Err(e)) => {
+                    let suggestion = match &e {
+                        crate::sfx::SfxError::UnknownName { suggestion, .. } => {
+                            let valid = crate::sfx::sfx_names().join(", ");
+                            format!("Unknown sound effect.{} Valid: {}.", suggestion, valid)
+                        }
+                        crate::sfx::SfxError::InvalidParam { param, reason } => {
+                            format!("Invalid '{}': {}.", param, reason)
+                        }
+                    };
+                    issues.push(ValidationError {
+                        path: ptr.join("attrs"),
+                        message: format!("Invalid procedural sound effect on {}: {}", node_label, e),
+                        severity: ValidationSeverity::Error,
+                        suggestion: Some(suggestion),
+                        scene: scene.map(|s| s.to_string()),
+                        scene_index,
+                        node_id: node_id.map(|s| s.to_string()),
+                        node_tag: Some(tag.to_string()),
+                        file: None,
+                    });
+                    None
+                }
+                None | Some(Ok(None)) => None,
+            };
+            let has_sfx = sfx_spec.as_ref().is_some()
+                || attrs
+                    .and_then(|a| a.get("sfx"))
+                    .and_then(|v| v.as_str())
+                    .map(|s| !s.trim().is_empty())
+                    .unwrap_or(false);
+            if !has_src && sfx_spec.is_none() {
+                let sfx_mentioned = attrs
+                    .and_then(|a| a.get("sfx"))
+                    .is_some();
+                if sfx_mentioned {
+                    // Error already emitted above; skip the generic message.
+                } else {
+                    issues.push(ValidationError {
+                        path: ptr.join("attrs"),
+                        message: format!("Missing required attribute 'src' or 'sfx' for {} node", node_label),
+                        severity: ValidationSeverity::Error,
+                        suggestion: Some("Add a file source (\"attrs\": {\"src\": \"audio/track.mp3\"}) or a procedural effect (\"attrs\": {\"sfx\": \"whoosh\"}). Valid sfx: click, pop, tick, typing, whoosh, chime, success, error, thud, shutter.".to_string()),
+                        scene: scene.map(|s| s.to_string()),
+                        scene_index,
+                        node_id: node_id.map(|s| s.to_string()),
+                        node_tag: Some(tag.to_string()),
+                        file: None,
+                    });
+                }
+            }
+            if has_src && has_sfx {
                 issues.push(ValidationError {
                     path: ptr.join("attrs"),
-                    message: format!("Missing required attribute 'src' for {} node", node_label),
-                    severity: ValidationSeverity::Error,
-                    suggestion: Some("Add 'attrs.src' with the audio file path: \"attrs\": {\"src\": \"audio/track.mp3\"}".to_string()),
+                    message: format!("Both 'src' and 'sfx' on {} node; 'src' wins and 'sfx' is ignored", node_label),
+                    severity: ValidationSeverity::Warning,
+                    suggestion: Some("Remove one: keep 'src' for file audio or 'sfx' for procedural audio.".to_string()),
                     scene: scene.map(|s| s.to_string()),
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),
                     node_tag: Some(tag.to_string()),
                     file: None,
                 });
+            }
+            if sfx_spec.is_some() {
+                if let Some(note) = attrs.and_then(|a| {
+                    let map: std::collections::HashMap<String, serde_json::Value> = a
+                        .iter()
+                        .map(|(k, v)| (k.clone(), v.clone()))
+                        .collect();
+                    crate::sfx::sfx_out_of_range_note(&map)
+                }) {
+                    issues.push(ValidationError {
+                        path: ptr.join("attrs"),
+                        message: format!("Procedural sound effect on {}: {}", node_label, note),
+                        severity: ValidationSeverity::Warning,
+                        suggestion: Some("Values are clamped at render time; adjust them to be within range to silence this warning.".to_string()),
+                        scene: scene.map(|s| s.to_string()),
+                        scene_index,
+                        node_id: node_id.map(|s| s.to_string()),
+                        node_tag: Some(tag.to_string()),
+                        file: None,
+                    });
+                }
             }
         }
         "qrcode" => {

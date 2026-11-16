@@ -1160,8 +1160,7 @@ fn test_icon_valid_and_unknown() {
 }
 
 #[test]
-fn test_icon_variant_and_color_warnings() {
-    let project = json!({
+fn test_icon_variant_and_color_warnings() {    let project = json!({
         "meta": { "title": "icons", "width": 1920, "height": 1080, "fps": 30 },
         "scenes": [
             { "id": "s1", "duration": "3s", "nodes": [
@@ -1183,4 +1182,86 @@ fn test_icon_variant_and_color_warnings() {
         "strokeWidth: {all:?}");
     assert!(all.iter().any(|m| m.contains("not a valid color")),
         "color: {all:?}");
+}
+
+fn sfx_scene(nodes: serde_json::Value) -> serde_json::Value {
+    json!({
+        "meta": { "title": "sfx", "width": 1920, "height": 1080, "fps": 30 },
+        "scenes": [{ "id": "s1", "duration": "6s", "nodes": nodes }]
+    })
+}
+
+#[test]
+fn test_audio_sfx_validates_without_src() {
+    let report = validate_project_value(&sfx_scene(json!([
+        { "tag": "audio", "id": "s", "start": "1s", "duration": "1s",
+          "attrs": { "sfx": "whoosh", "volume": 0.5 } },
+    ])));
+    assert!(report.success, "Errors: {:?} Warnings: {:?}", report.errors, report.warnings);
+}
+
+#[test]
+fn test_audio_neither_src_nor_sfx_errors() {
+    let report = validate_project_value(&sfx_scene(json!([
+        { "tag": "audio", "id": "s", "start": "1s", "duration": "1s", "attrs": {} },
+    ])));
+    assert!(!report.success);
+    let err = report.errors.iter().find(|e| e.path == "/scenes/0/nodes/0/attrs").unwrap();
+    assert!(err.message.contains("'src' or 'sfx'"), "{}", err.message);
+}
+
+#[test]
+fn test_audio_unknown_sfx_errors_with_suggestion() {
+    let report = validate_project_value(&sfx_scene(json!([
+        { "tag": "audio", "id": "s", "start": "1s", "duration": "1s",
+          "attrs": { "sfx": "whosh" } },
+    ])));
+    assert!(!report.success);
+    let err = report.errors.iter().find(|e| e.path == "/scenes/0/nodes/0/attrs").unwrap();
+    assert!(err.message.contains("whosh"), "{}", err.message);
+    assert!(err.suggestion.as_ref().unwrap().contains("whoosh"), "{:?}", err.suggestion);
+}
+
+#[test]
+fn test_audio_src_and_sfx_warns_src_wins() {
+    let report = validate_project_value(&sfx_scene(json!([
+        { "tag": "audio", "id": "s", "start": "1s", "duration": "1s",
+          "attrs": { "src": "a.wav", "sfx": "click" } },
+    ])));
+    assert!(report.success, "Errors: {:?}", report.errors);
+    let warn = report.warnings.iter().find(|w| w.message.contains("'src' wins")).unwrap();
+    assert!(warn.suggestion.as_ref().unwrap().contains("Remove one"));
+}
+
+#[test]
+fn test_audio_sfx_out_of_range_warns() {
+    let report = validate_project_value(&sfx_scene(json!([
+        { "tag": "audio", "id": "s", "start": "1s", "duration": "1s",
+          "attrs": { "sfx": "click", "pitch": 99.0 } },
+    ])));
+    assert!(report.success, "Errors: {:?}", report.errors);
+    assert!(report.warnings.iter().any(|w| w.message.contains("'pitch'")), "{:?}", report.warnings);
+}
+
+#[test]
+fn test_audio_sync_to_missing_node_errors() {
+    let report = validate_project_value(&sfx_scene(json!([
+        { "tag": "rich-code", "id": "code-1", "start": "0s", "duration": "2s",
+          "attrs": { "code": "x = 1" } },
+        { "tag": "audio", "id": "t", "start": "0s", "duration": "2s",
+          "attrs": { "sfx": "typing", "syncTo": "nope" } },
+    ])));
+    assert!(!report.success);
+    assert!(report.errors.iter().any(|e| e.message.contains("'nope'")), "{:?}", report.errors);
+}
+
+#[test]
+fn test_audio_sync_to_existing_node_ok() {
+    let report = validate_project_value(&sfx_scene(json!([
+        { "tag": "rich-code", "id": "code-1", "start": "0s", "duration": "2s",
+          "attrs": { "code": "x = 1" } },
+        { "tag": "audio", "id": "t", "start": "0s", "duration": "2s",
+          "attrs": { "sfx": "typing", "syncTo": "code-1" } },
+    ])));
+    assert!(report.success, "Errors: {:?} Warnings: {:?}", report.errors, report.warnings);
 }

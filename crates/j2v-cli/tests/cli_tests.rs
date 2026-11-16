@@ -186,3 +186,36 @@ fn test_cli_split_and_bundle_roundtrip() {
     assert!(bundle_file.exists(), "Re-bundled project should exist");
 }
 
+#[test]
+fn test_cli_sfx_list_json() {
+    let output = Command::new(env!("CARGO_BIN_EXE_j2v"))
+        .args(&["sfx", "list", "--json"])
+        .output()
+        .expect("failed to execute j2v binary");
+
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    let v: serde_json::Value =
+        serde_json::from_str(&String::from_utf8_lossy(&output.stdout)).expect("valid JSON");
+    assert_eq!(v["count"].as_u64(), Some(10));
+    let names: Vec<&str> = v["effects"].as_array().unwrap().iter().filter_map(|e| e["name"].as_str()).collect();
+    for n in ["click", "typing", "whoosh", "chime", "success", "error", "thud", "shutter"] {
+        assert!(names.contains(&n), "{names:?}");
+    }
+}
+
+#[test]
+fn test_cli_sfx_preview_writes_wav() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let out = dir.path().join("click.wav");
+    let output = Command::new(env!("CARGO_BIN_EXE_j2v"))
+        .args(&["sfx", "preview", "click", "-o", out.to_str().unwrap(), "--json"])
+        .output()
+        .expect("failed to execute j2v binary");
+
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    assert!(out.exists(), "preview WAV must exist");
+    let v: serde_json::Value =
+        serde_json::from_str(&String::from_utf8_lossy(&output.stdout)).expect("valid JSON");
+    assert_eq!(v["name"].as_str(), Some("click"));
+}
+

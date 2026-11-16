@@ -1,0 +1,206 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Procedural SFX Showcase — one card per sound (audition: j2v sfx preview <name>)",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#0b0f19"
+  },
+  "scenes": [
+    {
+      "id": "sfx",
+      "duration": "10s",
+      "background": "#0b0f19",
+      "nodes": [
+        {
+          "id": "sfx-title",
+          "tag": "text",
+          "start": "0s",
+          "content": "Procedural SFX — each card plays its own sound on entrance",
+          "style": { "left": "160px", "top": "64px", "fontSize": "36px", "fontWeight": 800, "color": "#FAFAFA" }
+        },
+        {
+          "id": "card-click",
+          "tag": "div",
+          "start": "0.4s",
+          "style": { "left": "160px", "top": "170px", "width": "520px", "height": "170px", "backgroundColor": "#141418", "border": "1px solid #27272A", "borderRadius": "16px", "display": "flex", "flexDirection": "column", "justifyContent": "center", "padding": "20px 24px", "boxSizing": "border-box" },
+          "animationIn": { "preset": "popIn", "duration": "0.6s", "easing": "spring(220, 14)" },
+          "children": [
+            { "tag": "text", "content": "click", "style": { "fontSize": "34px", "fontWeight": 800, "color": "#FAFAFA" } },
+            { "tag": "text", "content": "Crisp UI button click", "style": { "fontSize": "20px", "color": "#A1A1AA" } }
+          ]
+        },
+        {
+          "tag": "audio",
+          "id": "sfx-click",
+          "start": "card-click@start + 0.15s",
+          "attrs": { "sfx": "click", "volume": 0.5 }
+        },
+        {
+          "id": "card-pop",
+          "tag": "div",
+          "start": "1.2s",
+          "style": { "left": "700px", "top": "170px", "width": "520px", "height": "170px", "backgroundColor": "#141418", "border": "1px solid #27272A", "borderRadius": "16px", "display": "flex", "flexDirection": "column", "justifyContent": "center", "padding": "20px 24px", "boxSizing": "border-box" },
+          "animationIn": { "preset": "popIn", "duration": "0.6s", "easing": "spring(220, 14)" },
+          "children": [
+            { "tag": "text", "content": "pop", "style": { "fontSize": "34px", "fontWeight": 800, "color": "#FAFAFA" } },
+            { "tag": "text", "content": "Soft bubble pop", "style": { "fontSize": "20px", "color": "#A1A1AA" } }
+          ]
+        },
+        {
+          "tag": "audio",
+          "id": "sfx-pop",
+          "start": "card-pop@start + 0.15s",
+          "attrs": { "sfx": "pop", "volume": 0.5 }
+        },
+        {
+          "id": "card-tick",
+          "tag": "div",
+          "start": "2.0s",
+          "style": { "left": "1240px", "top": "170px", "width": "520px", "height": "170px", "backgroundColor": "#141418", "border": "1px solid #27272A", "borderRadius": "16px", "display": "flex", "flexDirection": "column", "justifyContent": "center", "padding": "20px 24px", "boxSizing": "border-box" },
+          "animationIn": { "preset": "popIn", "duration": "0.6s", "easing": "spring(220, 14)" },
+          "children": [
+            { "tag": "text", "content": "tick", "style": { "fontSize": "34px", "fontWeight": 800, "color": "#FAFAFA" } },
+            { "tag": "text", "content": "Tiny keyboard tick", "style": { "fontSize": "20px", "color": "#A1A1AA" } }
+          ]
+        },
+        {
+          "tag": "audio",
+          "id": "sfx-tick",
+          "start": "card-tick@start + 0.15s",
+          "attrs": { "sfx": "tick", "volume": 0.5 }
+        },
+        {
+          "id": "card-whoosh",
+          "tag": "div",
+          "start": "2.8s",
+          "style": { "left": "160px", "top": "355px", "width": "520px", "height": "170px", "backgroundColor": "#141418", "border": "1px solid #27272A", "borderRadius": "16px", "display": "flex", "flexDirection": "column", "justifyContent": "center", "padding": "20px 24px", "boxSizing": "border-box" },
+          "animationIn": { "preset": "popIn", "duration": "0.6s", "easing": "spring(220, 14)" },
+          "children": [
+            { "tag": "text", "content": "whoosh", "style": { "fontSize": "34px", "fontWeight": 800, "color": "#FAFAFA" } },
+            { "tag": "text", "content": "Airy sweep", "style": { "fontSize": "20px", "color": "#A1A1AA" } }
+          ]
+        },
+        {
+          "tag": "audio",
+          "id": "sfx-whoosh",
+          "start": "card-whoosh@start + 0.15s",
+          "attrs": { "sfx": "whoosh", "volume": 0.55 }
+        },
+        {
+          "id": "card-chime",
+          "tag": "div",
+          "start": "3.6s",
+          "style": { "left": "700px", "top": "355px", "width": "520px", "height": "170px", "backgroundColor": "#141418", "border": "1px solid #27272A", "borderRadius": "16px", "display": "flex", "flexDirection": "column", "justifyContent": "center", "padding": "20px 24px", "boxSizing": "border-box" },
+          "animationIn": { "preset": "popIn", "duration": "0.6s", "easing": "spring(220, 14)" },
+          "children": [
+            { "tag": "text", "content": "chime", "style": { "fontSize": "34px", "fontWeight": 800, "color": "#FAFAFA" } },
+            { "tag": "text", "content": "Soft bell", "style": { "fontSize": "20px", "color": "#A1A1AA" } }
+          ]
+        },
+        {
+          "tag": "audio",
+          "id": "sfx-chime",
+          "start": "card-chime@start + 0.15s",
+          "attrs": { "sfx": "chime", "volume": 0.45 }
+        },
+        {
+          "id": "card-success",
+          "tag": "div",
+          "start": "4.4s",
+          "style": { "left": "1240px", "top": "355px", "width": "520px", "height": "170px", "backgroundColor": "#141418", "border": "1px solid #27272A", "borderRadius": "16px", "display": "flex", "flexDirection": "column", "justifyContent": "center", "padding": "20px 24px", "boxSizing": "border-box" },
+          "animationIn": { "preset": "popIn", "duration": "0.6s", "easing": "spring(220, 14)" },
+          "children": [
+            { "tag": "text", "content": "success", "style": { "fontSize": "34px", "fontWeight": 800, "color": "#FAFAFA" } },
+            { "tag": "text", "content": "Positive motif", "style": { "fontSize": "20px", "color": "#A1A1AA" } }
+          ]
+        },
+        {
+          "tag": "audio",
+          "id": "sfx-success",
+          "start": "card-success@start + 0.15s",
+          "attrs": { "sfx": "success", "volume": 0.5 }
+        },
+        {
+          "id": "card-error",
+          "tag": "div",
+          "start": "5.2s",
+          "style": { "left": "160px", "top": "540px", "width": "520px", "height": "170px", "backgroundColor": "#141418", "border": "1px solid #27272A", "borderRadius": "16px", "display": "flex", "flexDirection": "column", "justifyContent": "center", "padding": "20px 24px", "boxSizing": "border-box" },
+          "animationIn": { "preset": "popIn", "duration": "0.6s", "easing": "spring(220, 14)" },
+          "children": [
+            { "tag": "text", "content": "error", "style": { "fontSize": "34px", "fontWeight": 800, "color": "#FAFAFA" } },
+            { "tag": "text", "content": "Low error buzz", "style": { "fontSize": "20px", "color": "#A1A1AA" } }
+          ]
+        },
+        {
+          "tag": "audio",
+          "id": "sfx-error",
+          "start": "card-error@start + 0.15s",
+          "attrs": { "sfx": "error", "volume": 0.4 }
+        },
+        {
+          "id": "card-thud",
+          "tag": "div",
+          "start": "6.0s",
+          "style": { "left": "700px", "top": "540px", "width": "520px", "height": "170px", "backgroundColor": "#141418", "border": "1px solid #27272A", "borderRadius": "16px", "display": "flex", "flexDirection": "column", "justifyContent": "center", "padding": "20px 24px", "boxSizing": "border-box" },
+          "animationIn": { "preset": "popIn", "duration": "0.6s", "easing": "spring(220, 14)" },
+          "children": [
+            { "tag": "text", "content": "thud", "style": { "fontSize": "34px", "fontWeight": 800, "color": "#FAFAFA" } },
+            { "tag": "text", "content": "Low impact land", "style": { "fontSize": "20px", "color": "#A1A1AA" } }
+          ]
+        },
+        {
+          "tag": "audio",
+          "id": "sfx-thud",
+          "start": "card-thud@start + 0.15s",
+          "attrs": { "sfx": "thud", "volume": 0.5 }
+        },
+        {
+          "id": "card-shutter",
+          "tag": "div",
+          "start": "6.8s",
+          "style": { "left": "1240px", "top": "540px", "width": "520px", "height": "170px", "backgroundColor": "#141418", "border": "1px solid #27272A", "borderRadius": "16px", "display": "flex", "flexDirection": "column", "justifyContent": "center", "padding": "20px 24px", "boxSizing": "border-box" },
+          "animationIn": { "preset": "popIn", "duration": "0.6s", "easing": "spring(220, 14)" },
+          "children": [
+            { "tag": "text", "content": "shutter", "style": { "fontSize": "34px", "fontWeight": 800, "color": "#FAFAFA" } },
+            { "tag": "text", "content": "Camera click-clack", "style": { "fontSize": "20px", "color": "#A1A1AA" } }
+          ]
+        },
+        {
+          "tag": "audio",
+          "id": "sfx-shutter",
+          "start": "card-shutter@start + 0.15s",
+          "attrs": { "sfx": "shutter", "volume": 0.5 }
+        },
+        {
+          "id": "card-typing",
+          "tag": "div",
+          "start": "7.6s",
+          "style": { "left": "160px", "top": "725px", "width": "1600px", "height": "270px", "backgroundColor": "#141418", "border": "1px solid #27272A", "borderRadius": "16px", "display": "flex", "flexDirection": "column", "justifyContent": "center", "padding": "20px 24px", "boxSizing": "border-box" },
+          "animationIn": { "preset": "popIn", "duration": "0.6s", "easing": "spring(220, 14)" },
+          "children": [
+            { "tag": "text", "content": "typing — ticks follow the code reveal", "style": { "fontSize": "30px", "fontWeight": 800, "color": "#FAFAFA" } },
+            {
+              "id": "code-typing",
+              "tag": "rich-code",
+              "attrs": {
+                "code": "const total = items.reduce((a, b) => a + b.value, 0);",
+                "lang": "javascript",
+                "typing": true,
+                "typingSpeed": 30
+              },
+              "style": { "width": "1500px", "height": "120px" }
+            }
+          ]
+        },
+        {
+          "tag": "audio",
+          "id": "sfx-typing",
+          "start": "code-typing@start",
+          "attrs": { "sfx": "typing", "syncTo": "code-typing", "volume": 0.3 }
+        }
+      ]
+    }
+  ]
+}

@@ -8,7 +8,7 @@ pub const DEFAULT_SAMPLE_RATE: u32 = 48000;
 
 /// Human-readable list of supported audio options (used by CLI help).
 pub const ATTRS_DOC: &str =
-    "audio/video attrs: src*, volume 0..1, pan -1..1, loop, playing, offset (s|TimeValue), muted, playbackRate 0.1..10 (video/audio nodes), ducking true|{depth 0..1, attack s, release s} (audio nodes dip under narration); project audio tracks add start, duration";
+    "audio/video attrs: src* (or sfx*), sfx (click|pop|tick|typing|whoosh|chime|success|error|thud|shutter + aliases), volume 0..1, pan -1..1, loop, playing, offset (s|TimeValue), muted, playbackRate 0.1..10 (video/audio nodes), ducking true|{depth 0..1, attack s, release s} (audio nodes dip under narration); sfx params pitch 0.25..4, seed, cps 1..60, syncTo <node-id>, humanize 0..1, duration s; project audio tracks add start, duration";
 
 /// Equal-power stereo gains for `pan` in [-1, 1].
 /// Constant-power law (`cos² + sin² = 1`) keeps perceived loudness flat
@@ -71,9 +71,16 @@ pub fn mix_segments(
         if seg.volume <= 0.0 || seg.duration() <= 0.0 {
             continue;
         }
-        let clip = match cache.get_stereo(&seg.src, sample_rate) {
-            Ok(c) => c,
-            Err(_) => continue,
+        // Procedural SFX synthesize into the cache; file sources decode.
+        let clip = match &seg.sfx {
+            Some(spec) => match cache.get_or_synth_sfx(spec, sample_rate) {
+                Ok(c) => c,
+                Err(_) => continue,
+            },
+            None => match cache.get_stereo(&seg.src, sample_rate) {
+                Ok(c) => c,
+                Err(_) => continue,
+            },
         };
         if clip.is_empty() {
             continue;
@@ -211,6 +218,7 @@ mod tests {
     fn seg(src: &str, start: f64, end: f64) -> AudioSegment {
         AudioSegment {
             src: src.to_string(),
+            sfx: None,
             global_start: start,
             global_end: end,
             source_start: 0.0,
@@ -225,6 +233,67 @@ mod tests {
 
     fn left(mix: &[f32], frame: usize) -> f32 {
         mix[frame * 2]
+    }
+
+    fn sfx_seg(name: &str, start: f64, end: f64) -> AudioSegment {
+        use std::collections::HashMap;
+        let mut attrs = HashMap::new();
+        attrs.insert("sfx".to_string(), serde_json::json!(name));
+        let spec = j2v_types::SfxSpec::parse_attrs(&attrs).unwrap().unwrap();
+        AudioSegment {
+            src: String::new(),
+            sfx: Some(spec),
+            global_start: start,
+            global_end: end,
+            source_start: 0.0,
+            volume: 1.0,
+            pan: 0.0,
+            loop_: false,
+            playback_rate: 1.0,
+            duck: None,
+            is_voice: false,
+        }
+    }
+
+    #[test]
+    fn test_sfx_segment_mixes_at_offset() {
+        let cache = AudioCache::new();
+        // click is 0.06s: audible inside [1.0, 1.06), silent elsewhere.
+        let mix = mix_segments(&[sfx_seg("click", 1.0, 2.0)], &cache, 3.0, 48000).unwrap();
+        assert_eq!(left(&mix, 0), 0.0);
+        assert_eq!(left(&mix, 47999), 0.0);
+        let peak: f32 = mix[48000 * 2..(48000 + 3000) * 2]
+            .iter()
+            .fold(0.0, |m, s| m.max(s.abs()));
+        assert!(peak > 0.05, "peak {peak}");
+        // Past the 0.06s clip, no loop => silence.
+        assert_eq!(left(&mix, 48000 + 5000), 0.0);
+    }
+
+    #[test]
+    fn test_sfx_volume_and_pan_applied() {
+        let cache = AudioCache::new();
+        let mut s = sfx_seg("thud", 0.0, 1.0);
+        s.volume = 0.5;
+        s.pan = -1.0;
+        let mix = mix_segments(&[s], &cache, 1.0, 48000).unwrap();
+        // Hard left: right channel ~0, left carries the signal.
+        let l: f32 = mix[100 * 2..110 * 2].iter().step_by(2).fold(0.0, |m, v| m.max(v.abs()));
+        let r: f32 = mix[100 * 2 + 1..110 * 2].iter().step_by(2).fold(0.0, |m, v| m.max(v.abs()));
+        assert!(l > 0.05, "{l}");
+        assert!(r < 1e-4, "{r}");
+    }
+
+    #[test]
+    fn test_sfx_synth_cache_reused() {
+        use std::collections::HashMap;
+        let cache = AudioCache::new();
+        let mut attrs = HashMap::new();
+        attrs.insert("sfx".to_string(), serde_json::json!("chime"));
+        let spec = j2v_types::SfxSpec::parse_attrs(&attrs).unwrap().unwrap();
+        let a = cache.get_or_synth_sfx(&spec, 48000).unwrap();
+        let b = cache.get_or_synth_sfx(&spec, 48000).unwrap();
+        assert_eq!(a.frames, b.frames);
     }
 
     #[test]

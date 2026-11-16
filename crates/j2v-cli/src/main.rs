@@ -404,6 +404,12 @@ pub enum Commands {
         action: TemplatesAction,
     },
 
+    /// List and audition procedural UI sound effects (click, whoosh, typing, …)
+    Sfx {
+        #[command(subcommand)]
+        action: SfxAction,
+    },
+
     /// Manage J2V configuration (endpoints, API keys, default services)
     Config {
         #[command(subcommand)]
@@ -610,6 +616,37 @@ pub enum TemplatesAction {
         /// Optional project directory
         #[arg(short, long)]
         project: Option<PathBuf>,
+
+        /// Output results in JSON format
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand, Debug, Clone)]
+pub enum SfxAction {
+    /// List all procedural sound effects with descriptions and defaults
+    List {
+        /// Output results in JSON format
+        #[arg(long)]
+        json: bool,
+    },
+    /// Synthesize one effect and write a WAV file for auditioning
+    Preview {
+        /// Effect name (e.g. click, whoosh, typing, chime)
+        name: String,
+
+        /// Frequency multiplier 0.25..4 (default 1.0)
+        #[arg(long)]
+        pitch: Option<f32>,
+
+        /// Clip length in seconds 0.01..5 (default: catalog default)
+        #[arg(long)]
+        duration: Option<f32>,
+
+        /// Output WAV path (default: .j2v/sfx/<name>.wav)
+        #[arg(short, long)]
+        output: Option<PathBuf>,
 
         /// Output results in JSON format
         #[arg(long)]
@@ -1169,6 +1206,10 @@ fn main() {
                     for seg in &segments {
                         // A video with no audio track is normal and stays
                         // silent; only real load/decode failures warn.
+                        // Procedural SFX segments synthesize (no file to probe).
+                        if seg.sfx.is_some() {
+                            continue;
+                        }
                         if let Err(e) = audio_cache.probe_audio(&seg.src) {
                             eprintln!(
                                 "Warning: audio source '{}' could not be decoded ({}); skipping its segment at {:.2}s.",
@@ -1721,6 +1762,14 @@ fn main() {
             }
             TemplatesAction::Paths { project, json } => {
                 commands::templates::templates_paths(project, json)
+            }
+        },
+        Commands::Sfx { action } => match action {
+            SfxAction::List { json } => {
+                commands::sfx::sfx_list(json)
+            }
+            SfxAction::Preview { name, pitch, duration, output, json } => {
+                commands::sfx::sfx_preview(name, pitch, duration, output, json)
             }
         },
         Commands::Studio { project, json } => {

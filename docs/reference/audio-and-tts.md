@@ -93,7 +93,8 @@ Audio elements placed within scenes run relative to scene start time and can anc
 
 | Attribute | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `src` | `string` | *(required)* | Audio asset path, HTTP URL, or Data URI. |
+| `src` | `string` | *(required unless `sfx`)* | Audio asset path, HTTP URL, or Data URI. |
+| `sfx` | `string` | *(required unless `src`)* | Procedural effect name — see §3b. `src` wins if both are set (warning). |
 | `volume` | `number` | `1.0` | Volume gain from `0.0` (silent) to `1.0` (full). |
 | `pan` | `number` | `0.0` | Stereo panning from `-1.0` (left) to `1.0` (right). |
 | `playbackRate`| `number` | `1.0` | Playback speed multiplier clamped to `[0.1, 10.0]`. J2V uses linear fractional interpolation during mixing. |
@@ -101,6 +102,38 @@ Audio elements placed within scenes run relative to scene start time and can anc
 | `playing` | `boolean` | `true` | When `false`, contributes silence without reading samples. |
 | `muted` | `boolean` | `false` | When `true`, skips mix accumulation. |
 | `offset` | `number \| string`| `0.0` | Seek offset into audio asset (e.g. `1.5`, `"500ms"`, `"30f"`). |
+| `pitch` | `number` | `1.0` | SFX-only: frequency multiplier clamped to `[0.25, 4.0]` (never changes duration). |
+| `seed` | `integer` | *(name hash)* | SFX-only: deterministic synthesis seed. |
+| `cps` | `number` | `14` | SFX-only (`typing`): ticks per second, clamped to `[1, 60]`. |
+| `syncTo` | `string` | `null` | SFX-only (`typing`): node id whose typing reveal the ticks sync to (sample-accurate; falls back to `cps` metronome when unset). |
+| `humanize` | `number` | `0.7` | SFX-only (`typing`): timing jitter `0..1`. |
+| `duration` | `number` | *(catalog default)* | SFX-only: clip-length override in seconds, clamped to `[0.01, 5.0]`. |
+
+### 3b. Procedural UI Sound Effects (`attrs.sfx`)
+
+No audio files needed: the engine synthesizes UI sounds deterministically, offline, straight into the 48 kHz mix bus (peak-normalized to −6 dBFS; `volume` scales from there).
+
+```json
+{ "tag": "audio", "start": "vo@word:launch", "attrs": { "sfx": "whoosh", "volume": 0.55 } }
+{ "tag": "audio", "start": "feature-card@start + 0.15s", "attrs": { "sfx": "pop", "volume": 0.45 } }
+{ "tag": "audio", "start": "code-1@start", "duration": "3s",
+  "attrs": { "sfx": "typing", "syncTo": "code-1", "volume": 0.3 } }
+```
+
+| Name | Character | Default length | Aliases |
+| :--- | :--- | :--- | :--- |
+| `click` | Crisp UI button click | 0.06s | `button-click` |
+| `pop` | Soft bubble pop (card entrances) | 0.10s | — |
+| `tick` | Tiny keyboard/UI tick | 0.025s | — |
+| `typing` | Humanized key-tick pattern | 1.0s (`cps`/`syncTo`) | `keyboard` |
+| `whoosh` | Airy left-to-right sweep | 0.40s | — |
+| `chime` | Soft bell/chime | 1.0s | — |
+| `success` | Two-note positive motif | 0.65s | `positive` |
+| `error` | Low buzz/error tone | 0.22s | `negative` |
+| `thud` | Low impact/land thump | 0.16s | — |
+| `shutter` | Camera shutter click-clack | 0.15s | `camera` |
+
+Rules: with no explicit node `duration`, the segment lasts the clip's own length; with a `duration`, the clip plays into that window (`loop` repeats). Discover/audition: `j2v sfx list [--json]`, `j2v sfx preview <name> [-o .j2v/sfx/<name>.wav]`, MCP `list_sfx`. Full example: `examples/sfx-demo.json`.
 
 ### Audio from `video` Nodes
 `video` nodes automatically demux their embedded audio tracks. If a video asset has no audio stream, J2V skips audio mixing silently without logging errors or failing the render.

@@ -54,20 +54,21 @@ Declare background music tracks at the project root under the `audio` field. You
 
 ## 3. Scene-Level Sound Effects (`audio` Node)
 
-For pinpoint sound effects (e.g. card whooshes, button clicks, pop sounds), place `audio` nodes inside scenes. Their timestamps are scene-relative and integrate into the topological DAG:
+For pinpoint sound effects (e.g. card whooshes, button clicks, pop sounds), place `audio` nodes inside scenes. Their timestamps are scene-relative and integrate into the topological DAG. Prefer procedural SFX — no files to download, deterministic, offline:
 
 ```json
 {
   "tag": "audio",
   "id": "sfx-whoosh",
-  "start": "0.8s",
+  "start": "card@start",
   "attrs": {
-    "src": "assets/sfx/whoosh.wav",
-    "volume": 0.8,
-    "pan": -0.3
+    "sfx": "whoosh",
+    "volume": 0.55
   }
 }
 ```
+
+File-based SFX still work when you need a signature sound (`"attrs": {"src": "assets/sfx/whoosh.wav", "volume": 0.8, "pan": -0.3}`); `src` wins if both are set. Audition the catalog with `j2v sfx list` / `j2v sfx preview whoosh -o .j2v/sfx/whoosh.wav`.
 
 ---
 

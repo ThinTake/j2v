@@ -4,6 +4,7 @@ pub mod docs;
 pub mod frame;
 pub mod icons;
 pub mod patch;
+pub mod sfx;
 pub mod strip;
 pub mod templates;
 pub mod validate;
