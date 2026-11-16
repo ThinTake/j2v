@@ -1,0 +1,75 @@
+{
+  "name": "bento-cards",
+  "description": "Array-driven bento grid. Each entry in `items` becomes a card ({span, rowSpan, title, text, accent}); same grid container as <bento-grid>.",
+  "props": {
+    "items": { "type": "array", "required": true },
+    "columns": { "type": "number", "default": 3 },
+    "gap": { "type": "string", "default": "24px" },
+    "rowGap": { "type": "string", "default": "" },
+    "padding": { "type": "string", "default": "0px" },
+    "width": { "type": "string", "default": "100%" }
+  },
+  "inlineScript": "fn cells(items) {\n  let out = [];\n  for item in items {\n    let span = if item.span == () { 1 } else { item.span };\n    let row_span = if item.rowSpan == () { 1 } else { item.rowSpan };\n    let title = if item.title == () { \"\" } else { item.title };\n    let text = if item.text == () { \"\" } else { item.text };\n    let accent = if item.accent == () { \"#10B981\" } else { item.accent };\n    out.push(fragment(\"card\", #{ span: span, row_span: row_span, title: title, text: text, accent: accent }));\n  }\n  out\n}",
+  "root": {
+    "tag": "div",
+    "style": {
+      "display": "grid",
+      "gridTemplateColumns": "repeat({{ props.columns }}, 1fr)",
+      "gridAutoRows": "auto",
+      "columnGap": "{{ props.gap }}",
+      "rowGap": "{{ if props.rowGap == \"\" { props.gap } else { props.rowGap } }}",
+      "padding": "{{ props.padding }}",
+      "width": "{{ props.width }}",
+      "boxSizing": "border-box"
+    },
+    "children": ["{{ cells(props.items) }}"]
+  },
+  "fragments": {
+    "card": {
+      "tag": "div",
+      "style": {
+        "gridColumn": "span {{ span }}",
+        "gridRow": "span {{ row_span }}",
+        "backgroundColor": "#141418",
+        "border": "1px solid #27272A",
+        "borderRadius": "20px",
+        "padding": "24px",
+        "boxSizing": "border-box",
+        "display": "flex",
+        "flexDirection": "column",
+        "gap": "12px",
+        "overflow": "hidden"
+      },
+      "children": [
+        {
+          "tag": "div",
+          "content": "{{ title }}",
+          "style": {
+            "fontSize": "20px",
+            "fontWeight": 600,
+            "color": "#FAFAFA",
+            "lineHeight": 1.2
+          }
+        },
+        {
+          "tag": "div",
+          "style": {
+            "height": "4px",
+            "width": "48px",
+            "borderRadius": "2px",
+            "backgroundColor": "{{ accent }}"
+          }
+        },
+        {
+          "tag": "text",
+          "content": "{{ text }}",
+          "style": {
+            "fontSize": "32px",
+            "fontWeight": 700,
+            "color": "#FAFAFA"
+          }
+        }
+      ]
+    }
+  }
+}

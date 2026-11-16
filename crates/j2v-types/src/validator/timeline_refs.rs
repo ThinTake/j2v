@@ -233,6 +233,78 @@ fn check_word_ref_target(
     }
 }
 
+/// Validates that `@in:end` / `@out:start` anchors target a node carrying the
+/// matching animation. The resolver falls back to `@start` / `@end` when the
+/// animation is absent — this warns so the fallback is never silent.
+/// Unknown ids are skipped: the reference-existence checks report those.
+#[allow(clippy::too_many_arguments)]
+fn check_animation_anchor_target(
+    time_str: &str,
+    prop_ptr: String,
+    nodes: &[SceneNodeInfo],
+    scene_id: &str,
+    scene_index: usize,
+    node_id: Option<&str>,
+    node_tag: &str,
+    issues: &mut Vec<ValidationError>,
+) {
+    let lower = time_str.to_ascii_lowercase();
+    for (needle, field, fallback) in [
+        ("@in:end", "animationIn", "@start"),
+        ("@out:start", "animationOut", "@end"),
+    ] {
+        let mut search_from = 0;
+        while let Some(rel) = lower[search_from..].find(needle) {
+            let at = search_from + rel;
+            search_from = at + needle.len();
+            // Target id = token before '@' (handles "until:card@in:end | 0.4s").
+            let before = time_str[..at].trim();
+            let token = before
+                .rsplit(|c| c == ' ' || c == '\t' || c == ',' || c == '|')
+                .next()
+                .unwrap_or("")
+                .trim();
+            let target = token.strip_prefix("until:").unwrap_or(token);
+            if target.is_empty() {
+                continue;
+            }
+            let Some(node) = nodes.iter().find(|n| n.id == Some(target)) else {
+                continue;
+            };
+            let has_anim = node
+                .val
+                .as_object()
+                .and_then(|o| o.get(field))
+                .and_then(|v| v.as_object())
+                .is_some();
+            if !has_anim {
+                issues.push(ValidationError {
+                    path: prop_ptr.clone(),
+                    message: format!(
+                        "'{}' on {} targets '{}', which has no '{}'; resolves as '{}{}'",
+                        needle,
+                        format_node_label(Some(node_tag), node_id),
+                        target,
+                        field,
+                        target,
+                        fallback
+                    ),
+                    severity: ValidationSeverity::Warning,
+                    suggestion: Some(format!(
+                        "Add '{}' to '{}' or anchor to '{}{}' explicitly.",
+                        field, target, target, fallback
+                    )),
+                    scene: Some(scene_id.to_string()),
+                    scene_index: Some(scene_index),
+                    node_id: node_id.map(|s| s.to_string()),
+                    node_tag: Some(node_tag.to_string()),
+                    file: None,
+                });
+            }
+        }
+    }
+}
+
 pub fn validate_scene_timeline_and_refs(
     scene_val: &Value,
     scene_ptr: &JsonPointer,
@@ -508,8 +580,18 @@ pub fn validate_scene_timeline_and_refs(
             }
             check_word_ref_target(
                 start_str,
-                start_ptr,
+                start_ptr.clone(),
                 &id_to_tag,
+                scene_id,
+                scene_index,
+                node.id,
+                node.tag,
+                issues,
+            );
+            check_animation_anchor_target(
+                start_str,
+                start_ptr,
+                &collected,
                 scene_id,
                 scene_index,
                 node.id,
@@ -546,8 +628,18 @@ pub fn validate_scene_timeline_and_refs(
             }
             check_word_ref_target(
                 dur_str,
-                dur_ptr,
+                dur_ptr.clone(),
                 &id_to_tag,
+                scene_id,
+                scene_index,
+                node.id,
+                node.tag,
+                issues,
+            );
+            check_animation_anchor_target(
+                dur_str,
+                dur_ptr,
+                &collected,
                 scene_id,
                 scene_index,
                 node.id,
@@ -604,6 +696,16 @@ pub fn validate_scene_timeline_and_refs(
                     node.tag,
                     issues,
                 );
+                check_animation_anchor_target(
+                    s,
+                    trigger_ptr.clone(),
+                    &collected,
+                    scene_id,
+                    scene_index,
+                    node.id,
+                    node.tag,
+                    issues,
+                );
             } else if let Some(arr) = trigger_val.as_array() {
                 for item in arr {
                     if let Some(s) = item.as_str() {
@@ -612,6 +714,16 @@ pub fn validate_scene_timeline_and_refs(
                             s,
                             trigger_ptr.clone(),
                             &id_to_tag,
+                            scene_id,
+                            scene_index,
+                            node.id,
+                            node.tag,
+                            issues,
+                        );
+                        check_animation_anchor_target(
+                            s,
+                            trigger_ptr.clone(),
+                            &collected,
                             scene_id,
                             scene_index,
                             node.id,

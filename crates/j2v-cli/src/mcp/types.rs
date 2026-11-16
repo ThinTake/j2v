@@ -344,6 +344,20 @@ pub struct PreviewVoiceParams {
 
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+pub struct PreviewSfxParams {
+    #[schemars(description = "Effect name (e.g. click, whoosh, typing, swoosh, ding, riser, notification, keypress). Discover via list_sfx.")]
+    pub name: String,
+    #[schemars(description = "Frequency multiplier 0.25..4 (default 1.0).")]
+    pub pitch: Option<f32>,
+    #[schemars(description = "Clip length in seconds 0.01..5 (default: catalog default).")]
+    pub duration: Option<f32>,
+    #[serde(alias = "output_path")]
+    #[schemars(description = "Output WAV path (default: .j2v/sfx/<name>.wav).")]
+    pub output_path: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct SuggestMusicParams {
     #[schemars(description = "Mood: 'promo', 'explainer', 'news', or 'short' (default: 'explainer'). Omit with list=true to see all.")]
     pub mood: Option<String>,

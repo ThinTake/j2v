@@ -357,6 +357,8 @@ impl<'a> SceneResolver<'a> {
         match anchor {
             TimeAnchor::Start => self.resolve_start(id),
             TimeAnchor::End => self.resolve_end(id),
+            TimeAnchor::AnimationInEnd => self.resolve_animation_in_end(id),
+            TimeAnchor::AnimationOutStart => self.resolve_animation_out_start(id),
             TimeAnchor::Percent(pct) => {
                 let s = self.resolve_start(id)?;
                 let e = self.resolve_end(id)?;
@@ -369,6 +371,62 @@ impl<'a> SceneResolver<'a> {
                 let local_after = (after_end - narrator_start).max(0.0);
                 self.resolve_word_anchor(id, selector, sub, Some(local_after))
             }
+        }
+    }
+
+    /// End of a node's entrance animation (`node@in:end`). Without an
+    /// `animationIn`, falls back to the node start (the validator warns).
+    fn resolve_animation_in_end(&mut self, id: &str) -> Result<f64, TimelineError> {
+        let start = self.resolve_start(id)?;
+        let entry = self.nodes.get(id).cloned().ok_or_else(|| TimelineError::UnknownReference {
+            scene_id: self.scene_id.to_string(),
+            target_id: id.to_string(),
+        })?;
+        let anim = match entry.node.animation_in {
+            Some(a) => a,
+            None => return Ok(start),
+        };
+        let delay = match &anim.delay {
+            Some(d) => self.animation_offset_secs(id, d)?,
+            None => 0.0,
+        };
+        let dur = self.animation_offset_secs(id, &anim.duration)?;
+        Ok(start + delay + dur)
+    }
+
+    /// Start of a node's exit animation (`node@out:start`). Without an
+    /// `animationOut`, falls back to the node end (the validator warns).
+    fn resolve_animation_out_start(&mut self, id: &str) -> Result<f64, TimelineError> {
+        let end = self.resolve_end(id)?;
+        let entry = self.nodes.get(id).cloned().ok_or_else(|| TimelineError::UnknownReference {
+            scene_id: self.scene_id.to_string(),
+            target_id: id.to_string(),
+        })?;
+        let anim = match entry.node.animation_out {
+            Some(a) => a,
+            None => return Ok(end),
+        };
+        let dur = self.animation_offset_secs(id, &anim.duration)?;
+        Ok(end - dur)
+    }
+
+    /// Parse an `animationIn.delay` / `animationIn.duration` /
+    /// `animationOut.duration` value as absolute seconds. Relative values are
+    /// meaningless here and rejected.
+    fn animation_offset_secs(&mut self, id: &str, value: &str) -> Result<f64, TimelineError> {
+        let tv = parse_time_value(value).map_err(|reason| TimelineError::ParseError {
+            value: value.to_string(),
+            reason,
+        })?;
+        match tv {
+            TimeValue::Absolute { value, unit } => Ok(unit.to_seconds(value, self.fps)),
+            TimeValue::Relative { .. } => Err(TimelineError::ParseError {
+                value: value.to_string(),
+                reason: format!(
+                    "animation timing on '{}' must be an absolute duration (e.g. \"0.6s\", \"30f\")",
+                    id
+                ),
+            }),
         }
     }
 

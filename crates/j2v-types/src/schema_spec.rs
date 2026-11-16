@@ -79,7 +79,7 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
             },
             "audio": {
                 "required": ["attrs.src (file) or attrs.sfx (procedural)"],
-                "common": ["attrs.sfx (see sfxCatalog: click, pop, tick, typing, whoosh, chime, success, error, thud, shutter)", "attrs.volume", "attrs.pan", "attrs.loop", "attrs.pitch (sfx frequency multiplier 0.25..4)", "attrs.seed", "attrs.cps (typing ticks/sec)", "attrs.syncTo (typing target node id)", "attrs.humanize", "attrs.duration (sfx length override)", "attrs.ducking"]
+                "common": ["attrs.sfx (see sfxCatalog: click, pop, tick, typing, whoosh, chime, success, error, thud, shutter, swoosh, ding, riser, notification, keypress)", "attrs.volume", "attrs.pan", "attrs.loop", "attrs.pitch (sfx frequency multiplier 0.25..4)", "attrs.seed", "attrs.cps (typing ticks/sec)", "attrs.syncTo (typing target node id)", "attrs.humanize", "attrs.duration (sfx length override)", "attrs.ducking"]
             },
             "narrator": {
                 "required": ["attrs.text (speech script) or attrs.src (prerecorded audio)"],

@@ -24,6 +24,16 @@ pub enum TimeAnchor {
     Start,
     End,
     Percent(f64), // 0.0 to 1.0 (e.g. 0.5 for 50%)
+    /// End of the node's entrance animation:
+    /// `card@in:end` == `card@start + animationIn.delay + animationIn.duration`.
+    /// Falls back to `Start` (with a validation warning) when the node has no
+    /// `animationIn`.
+    AnimationInEnd,
+    /// Start of the node's exit animation:
+    /// `card@out:start` == `card@end - animationOut.duration`.
+    /// Falls back to `End` (with a validation warning) when the node has no
+    /// `animationOut`.
+    AnimationOutStart,
     /// Word-level anchor inside a `<narrator>` node:
     /// `vo@word:hello#2~end +0.2s`.
     Word {

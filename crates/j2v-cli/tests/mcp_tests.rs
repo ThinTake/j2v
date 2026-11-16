@@ -764,13 +764,49 @@ async fn test_mcp_list_sfx() {
         _ => panic!("Expected text content"),
     };
     let val: serde_json::Value = serde_json::from_str(text).unwrap();
-    assert_eq!(val["count"].as_u64(), Some(10));
+    assert_eq!(val["count"].as_u64(), Some(15));
     let names: Vec<&str> = val["effects"].as_array().unwrap().iter().filter_map(|e| e["name"].as_str()).collect();
-    for n in ["click", "typing", "whoosh", "chime", "success", "error", "thud", "shutter", "pop", "tick"] {
+    for n in ["click", "typing", "whoosh", "chime", "success", "error", "thud", "shutter", "pop", "tick", "swoosh", "ding", "riser", "notification", "keypress"] {
         assert!(names.contains(&n), "{names:?}");
     }
     let whoosh = val["effects"].as_array().unwrap().iter().find(|e| e["name"] == "whoosh").unwrap();
     assert!(whoosh["description"].as_str().unwrap().contains("sweep"));
+}
+
+#[tokio::test]
+async fn test_mcp_preview_sfx_writes_wav() {
+    use rmcp::handler::server::wrapper::Parameters;
+    let server = J2vMcpServer::new();
+    let dir = tempfile::tempdir().expect("temp dir");
+    let out = dir.path().join("ding.wav");
+    let res = server
+        .preview_sfx(Parameters(PreviewSfxParams {
+            name: "ding".to_string(),
+            pitch: None,
+            duration: None,
+            output_path: Some(out.to_str().unwrap().to_string()),
+        }))
+        .await;
+    assert_eq!(res.is_error, Some(false));
+    let text = match &res.content[0] {
+        rmcp::model::ContentBlock::Text(t) => &t.text,
+        _ => panic!("Expected text content"),
+    };
+    let val: serde_json::Value = serde_json::from_str(text).unwrap();
+    assert_eq!(val["name"].as_str(), Some("ding"));
+    assert!(out.exists(), "preview WAV must exist");
+    assert!(out.metadata().unwrap().len() > 100);
+
+    // Unknown name errors.
+    let res_err = server
+        .preview_sfx(Parameters(PreviewSfxParams {
+            name: "whosh".to_string(),
+            pitch: None,
+            duration: None,
+            output_path: None,
+        }))
+        .await;
+    assert_eq!(res_err.is_error, Some(true));
 }
 
 #[tokio::test]

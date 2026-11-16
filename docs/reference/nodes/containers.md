@@ -81,8 +81,8 @@ Flexbox layout is enabled by default on `div`, `flex`, `row`, `ul`, `ol`, and `l
 
 | Property | Type | Example Values | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `gridTemplateColumns` | string | `"repeat(3, 1fr)"`, `"240px 1fr 2fr"` | `null` | Defines column track sizing list. Supports `px`, `%`, `fr`, and `repeat(n, track)`. |
-| `gridTemplateRows` | string | `"auto 1fr auto"`, `"100px 200px"` | `null` | Defines row track sizing list. |
+| `gridTemplateColumns` | string | `"repeat(3, 1fr)"`, `"240px 1fr 2fr"`, `"minmax(100px, 1fr) 1fr 1fr"`, `"repeat(auto-fit, minmax(280px, 1fr))"` | `null` | Defines column track sizing list. Supports `px`, `%`, `fr`, `repeat(n, track)`, `minmax(min, max)`, and `repeat(auto-fit\|auto-fill, track-list)`. |
+| `gridTemplateRows` | string | `"auto 1fr auto"`, `"100px 200px"` | `null` | Defines row track sizing list (same track grammar as columns). |
 | `gridAutoFlow` | string | `"row"`, `"column"`, `"row-dense"`, `"column-dense"` | `"row"` | Placement algorithm for auto-placed child items. |
 | `gridAutoColumns` | string | `"200px"`, `"minmax(100px, auto)"` | `null` | Track size for auto-generated implicit columns. |
 | `gridAutoRows` | string | `"80px"`, `"auto"` | `null` | Track size for auto-generated implicit rows. |
@@ -103,6 +103,23 @@ Flexbox layout is enabled by default on `div`, `flex`, `row`, `ul`, `ol`, and `l
 | `gridArea` | string | `"sidebar"`, `"1 / 1 / 3 / 2"` | Named area target matching `gridTemplateAreas` or 4-line shorthand. |
 | `justifySelf` | string | `"flex-start"`, `"center"`, `"flex-end"`, `"stretch"` | Overrides container `justifyItems` for this item. |
 | `alignSelf` | string | `"flex-start"`, `"center"`, `"flex-end"`, `"stretch"` | Overrides container `alignItems` for this item. |
+
+### Responsive tracks (`minmax()` / `auto-fit` / `auto-fill`)
+
+`gridTemplateColumns` / `gridTemplateRows` (and `gridAutoColumns` / `gridAutoRows`) accept `minmax(<min>, <max>)` where each side is `px`, `%`, `fr`, `auto` (plus `min-content` / `max-content`). `fr` is CSS-invalid as a *minimum* and falls back to `1fr` for the whole track. Malformed forms (missing comma, empty arg, unknown unit) degrade to `fr(1.0)` — never a panic or layout abort.
+
+`repeat(auto-fit, <track-list>)` and `repeat(auto-fill, <track-list>)` resolve against the definite container size at layout time:
+
+```json
+{ "tag": "div", "style": {
+  "display": "grid",
+  "width": "1200px",
+  "gridTemplateColumns": "repeat(auto-fit, minmax(280px, 1fr))",
+  "gap": "24px"
+}}
+```
+
+Fixed-column `repeat(N, 1fr)` stays the recommended pattern: video is a fixed canvas, so the track count is deterministic across renders. Reach for `auto-fit` only when the child count varies and you want the engine to fit as many `≥280px` columns as the container holds. Empty auto-fit/auto-fill tracks collapse; every child still lands inside the container with positive size (covered by a layout unit test).
 
 ---
 
@@ -334,7 +351,18 @@ For dashboard-style bento grids prefer the built-in `<bento-grid>` / `<bento-car
 }
 ```
 
-Raw-CSS equivalent (no templates): use `"tag": "grid"` with `"gridTemplateColumns": "repeat(3, 1fr)"` and per-child `"gridColumn": "span 2"`. `minmax()`/`auto-fit` are unsupported; `columns` is an explicit fixed count (video is a fixed canvas).
+Raw-CSS equivalent (no templates): use `"tag": "grid"` with `"gridTemplateColumns": "repeat(3, 1fr)"` and per-child `"gridColumn": "span 2"`. Fixed-column `repeat(N, 1fr)` is the recommended video pattern (the canvas size is fixed and deterministic); `minmax()` / `repeat(auto-fit|auto-fill, …)` are supported as an opt-in escape hatch — see “Responsive tracks” below.
+
+Data-driven variant: `<bento-cards>` maps an `items` array to cards — same grid container, `span`/`rowSpan`/`title`/`text`/`accent` per item, missing keys use card defaults. Prefer it when cards come from data; prefer hand-authored `bento-grid` + `bento-card` when bodies hold counters, charts, or progress nodes:
+
+```json
+{ "tag": "bento-cards", "attrs": { "columns": 2, "items": [
+  { "span": 2, "title": "Revenue", "text": "$1.2M", "accent": "#FF4F00" },
+  { "title": "Latency", "text": "42ms" }
+]}}
+```
+
+Flex helpers: `<stack gap="12px">` (vertical column) and `<cluster gap="8px" justify="center">` (wrapping row) are thin `div` + flex-style wrappers with default slots. Full example: `examples/bento-cards-demo.json`.
 
 Cards are ordinary timeline nodes: each `<bento-card>` accepts `animationIn`/`animationOut`, `start`/`triggerBy`, and `duration`/`until:`. A card with a later `start` mounts mid-scene with a spring pop — see the `alerts-card` in `examples/bento-grid-demo.json` (`start: "2s"`, `popIn` + `spring(220, 10)`). Only the affected cards move: the grid gaps settle once at load and stay fixed, so hero/latency/uptime are pixel-static through the mount (verified: identical runs across frames).
 

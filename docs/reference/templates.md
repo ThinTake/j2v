@@ -448,11 +448,20 @@ In addition to the device mockups (`iphone`, `android`, `desktop`, `computer`, `
 
 - `<bento-grid columns={3} gap="24px" rowGap="" padding="0px" autoRows="auto" width="100%">` — `display: grid` container with `repeat(N, 1fr)` columns. Empty `rowGap` falls back to `gap`.
 - `<bento-card span={1} rowSpan={1} background="#141418" borderColor="#27272A" radius="20px" padding="24px" accent="#10B981" title="">` — surface card with `gridColumn: span N` / `gridRow: span N`, title, accent rule, and default slot body.
+- `<bento-cards items={[...]} columns={3} gap="24px" rowGap="" padding="0px" width="100%">` — array-driven variant: each item `{span, rowSpan, title, text, accent}` becomes a card (missing keys use card defaults). Same grid container as `bento-grid`; rich bodies (counters, charts) still need hand-authored `bento-card`.
+- `<stack gap="16px" padding="0px" align="stretch" width="100%">` — vertical flex column (`align` → `alignItems`).
+- `<cluster gap="16px" padding="0px" align="center" justify="flex-start" width="100%">` — horizontal wrapping flex row.
 
 ```json
 { "tag": "bento-grid", "attrs": { "columns": 3, "gap": "24px" }, "children": [
   { "tag": "bento-card", "attrs": { "span": 2, "title": "Revenue" } }
 ]}
+{ "tag": "bento-cards", "attrs": { "columns": 2, "items": [
+  { "span": 2, "title": "Revenue", "text": "$1.2M" },
+  { "title": "Latency", "text": "42ms" }
+]}}
+{ "tag": "stack", "attrs": { "gap": "12px" }, "children": [...] }
+{ "tag": "cluster", "attrs": { "gap": "8px", "justify": "center" }, "children": [...] }
 ```
 
-Project-local `templates/bento-grid.json` shadows the built-in. See `examples/bento-grid-demo.json` and `docs/reference/nodes/containers.md` Example 3.
+Project-local `templates/bento-grid.json` shadows the built-in. See `examples/bento-grid-demo.json`, `examples/bento-cards-demo.json`, and `docs/reference/nodes/containers.md` Example 3.

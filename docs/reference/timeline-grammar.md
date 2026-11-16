@@ -34,7 +34,7 @@ Relative time expressions anchor a node's start time, end time, or animation tri
 ```ebnf
 RelativeExpr     ::= TargetId [ "@" Anchor ] [ OffsetExpr ]
 TargetId         ::= [a-zA-Z0-9_\-]+
-Anchor           ::= "start" | "end" | Percentage
+Anchor           ::= "start" | "end" | "in:end" | "out:start" | Percentage
 Percentage       ::= [0-9]+ ( "." [0-9]+ )? "%"
 OffsetExpr       ::= ( "+" | "-" ) Duration
 Duration         ::= Number TimeUnit
@@ -56,6 +56,19 @@ If the `@<anchor>` modifier is omitted, the reference **defaults to `@end`** wit
 | `vo@phrase:"our code"` | Start of exact contiguous phrase match | `vo.start + phrase.start` |
 | `vo@after:prev_node@word:code` | First occurrence of `code` chronologically following `prev_node` | `vo.start + word.start` (after `prev_node`) |
 | `vo@word:engine#2~end +0.2s` | 0.2s after the 2nd `engine` ends | `vo.start + word.end + 0.2` |
+| `card@in:end` | End of `card`'s entrance animation (`animationIn.delay + animationIn.duration` after `card@start`); falls back to `card@start` with a validation warning when `animationIn` is absent | `card.start + delay + duration` |
+| `card@out:start` | Start of `card`'s exit animation (`animationOut.duration` before `card@end`); falls back to `card@end` with a validation warning when `animationOut` is absent | `card.end - duration` |
+
+### Animation-Event Anchors (`@in:end` & `@out:start`)
+
+Entrance/exit choreography without re-stating animation timing. Offsets compose (`card@in:end + 0.15s`), and the anchors work in `start`, `duration` (`until:card@in:end | 0.4s`), and `triggerBy`:
+
+```json
+{ "tag": "audio", "start": "card@in:end", "attrs": { "sfx": "pop", "volume": 0.45 } }
+{ "tag": "audio", "start": "card@out:start", "attrs": { "sfx": "click", "volume": 0.4 } }
+```
+
+The resolver reads the target's own `animationIn` (`delay` defaults to `0`) / `animationOut` fields, so lengthening the animation moves the SFX with it — one clock, no drift. Missing animations fall back (`@start` / `@end`) and `j2v validate` warns with the resolved time; unknown node ids are errors as usual.
 
 ### Word-Level Anchors (`@word:` & `@phrase:`)
 

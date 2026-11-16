@@ -1502,3 +1502,105 @@ fn test_builtin_bento_grid_and_card_expand() {
     assert!(tags.contains(&"bento-grid".to_string()), "{:?}", tags);
     assert!(tags.contains(&"bento-card".to_string()), "{:?}", tags);
 }
+
+#[test]
+fn test_builtin_bento_cards_stack_cluster_expand() {
+    let raw = json!({
+        "version": "1.0",
+        "meta": { "title": "M6 Test", "width": 1920, "height": 1080, "fps": 30 },
+        "scenes": [{
+            "id": "m6",
+            "duration": "3s",
+            "nodes": [
+                {
+                    "tag": "bento-cards",
+                    "id": "metrics",
+                    "attrs": {
+                        "columns": 3,
+                        "gap": "24px",
+                        "items": [
+                            { "span": 2, "title": "Revenue", "text": "$1.2M", "accent": "#FF4F00" },
+                            { "title": "Latency", "text": "42ms" },
+                            { "rowSpan": 2, "title": "Uptime", "text": "99.99%" },
+                            { "title": "Alerts" }
+                        ]
+                    },
+                    "style": { "width": "1600px", "height": "600px" }
+                },
+                {
+                    "tag": "stack",
+                    "id": "col",
+                    "attrs": { "gap": "12px" },
+                    "style": { "width": "400px" },
+                    "children": [
+                        { "tag": "text", "content": "one" },
+                        { "tag": "text", "content": "two" }
+                    ]
+                },
+                {
+                    "tag": "cluster",
+                    "id": "row",
+                    "attrs": { "gap": "8px", "justify": "center" },
+                    "children": [
+                        { "tag": "text", "content": "a" },
+                        { "tag": "text", "content": "b" }
+                    ]
+                }
+            ]
+        }]
+    });
+
+    let (expanded, stats) = j2v_template::expand_project_value_full(raw, Path::new(".")).unwrap();
+    assert!(stats.templates_expanded >= 3, "{:?}", stats);
+
+    // bento-cards: 4 items -> 4 card divs with spans, defaults applied.
+    let grid = &expanded["scenes"][0]["nodes"][0];
+    assert_eq!(grid["tag"], "div");
+    assert_eq!(grid["id"], "metrics");
+    assert_eq!(grid["style"]["display"], "grid");
+    assert_eq!(grid["style"]["gridTemplateColumns"], "repeat(3, 1fr)");
+    assert_eq!(grid["style"]["columnGap"], "24px");
+    assert_eq!(grid["style"]["rowGap"], "24px");
+    assert_eq!(grid["style"]["width"], "1600px");
+    let cards = grid["children"].as_array().unwrap();
+    assert_eq!(cards.len(), 4);
+    assert_eq!(cards[0]["style"]["gridColumn"], "span 2");
+    assert_eq!(cards[0]["style"]["gridRow"], "span 1");
+    assert_eq!(cards[1]["style"]["gridColumn"], "span 1");
+    assert_eq!(cards[2]["style"]["gridRow"], "span 2");
+    // Explicit accent wins; missing accent falls back to the default.
+    assert_eq!(cards[0]["children"][1]["style"]["backgroundColor"], "#FF4F00");
+    assert_eq!(cards[1]["children"][1]["style"]["backgroundColor"], "#10B981");
+    // Titles and values land in the card body.
+    assert_eq!(cards[0]["children"][0]["content"], "Revenue");
+    assert_eq!(cards[0]["children"][2]["content"], "$1.2M");
+    assert_eq!(cards[3]["children"][0]["content"], "Alerts");
+
+    // stack: vertical flex, slot children spliced, caller style wins.
+    let stack = &expanded["scenes"][0]["nodes"][1];
+    assert_eq!(stack["tag"], "div");
+    assert_eq!(stack["style"]["display"], "flex");
+    assert_eq!(stack["style"]["flexDirection"], "column");
+    assert_eq!(stack["style"]["gap"], "12px");
+    assert_eq!(stack["style"]["alignItems"], "stretch");
+    assert_eq!(stack["style"]["width"], "400px");
+    assert_eq!(stack["children"].as_array().unwrap().len(), 2);
+
+    // cluster: horizontal wrap flex with justify override.
+    let cluster = &expanded["scenes"][0]["nodes"][2];
+    assert_eq!(cluster["style"]["display"], "flex");
+    assert_eq!(cluster["style"]["flexDirection"], "row");
+    assert_eq!(cluster["style"]["flexWrap"], "wrap");
+    assert_eq!(cluster["style"]["justifyContent"], "center");
+    assert_eq!(cluster["children"].as_array().unwrap().len(), 2);
+
+    // Registry exposes all three new built-ins.
+    let e = engine();
+    let tags: Vec<String> = TemplateRegistry::discover_all(None, &e)
+        .iter()
+        .map(|t| t.tag.clone())
+        .collect();
+    for t in ["bento-cards", "stack", "cluster"] {
+        assert!(tags.contains(&t.to_string()), "{:?}", tags);
+    }
+}

@@ -1690,7 +1690,7 @@ pub fn handle_get_template(params: GetTemplateParams) -> CallToolResult {
 pub fn handle_list_sfx() -> CallToolResult {
     tool_success(&serde_json::json!({
         "count": j2v_types::SFX_CATALOG.len(),
-        "usage": "{\"tag\": \"audio\", \"attrs\": {\"sfx\": \"whoosh\"}} — triggers on start/word anchors like any audio node; audition with `j2v sfx preview <name>`.",
+        "usage": "{\"tag\": \"audio\", \"attrs\": {\"sfx\": \"whoosh\"}} — triggers on start/word anchors like any audio node; audition with `j2v sfx preview <name>` or the `preview_sfx` tool.",
         "effects": j2v_types::SFX_CATALOG.iter().map(|info| serde_json::json!({
             "name": info.name,
             "aliases": info.aliases,
@@ -1699,6 +1699,16 @@ pub fn handle_list_sfx() -> CallToolResult {
             "tags": info.tags,
         })).collect::<Vec<_>>(),
     }))
+}
+
+/// Synthesize one procedural SFX to a WAV file and return its path + metadata.
+/// Never returns binary blobs — the caller reads the file from disk.
+pub fn handle_preview_sfx(params: PreviewSfxParams) -> CallToolResult {
+    let out = params.output_path.map(std::path::PathBuf::from);
+    match crate::commands::sfx::synthesize_to_wav(&params.name, params.pitch, params.duration, out) {
+        Ok(v) => tool_success(&v),
+        Err(e) => tool_error(e),
+    }
 }
 
 // --- Built-in icon system ---

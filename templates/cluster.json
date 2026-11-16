@@ -1,0 +1,26 @@
+{
+  "name": "cluster",
+  "description": "Horizontal wrapping flex row with gap, padding, and alignment. Children flow left to right and wrap via the default slot.",
+  "props": {
+    "gap": { "type": "string", "default": "16px" },
+    "padding": { "type": "string", "default": "0px" },
+    "align": { "type": "string", "default": "center" },
+    "justify": { "type": "string", "default": "flex-start" },
+    "width": { "type": "string", "default": "100%" }
+  },
+  "root": {
+    "tag": "div",
+    "style": {
+      "display": "flex",
+      "flexDirection": "row",
+      "flexWrap": "wrap",
+      "gap": "{{ props.gap }}",
+      "padding": "{{ props.padding }}",
+      "alignItems": "{{ props.align }}",
+      "justifyContent": "{{ props.justify }}",
+      "width": "{{ props.width }}",
+      "boxSizing": "border-box"
+    },
+    "children": [{ "tag": "slot" }]
+  }
+}

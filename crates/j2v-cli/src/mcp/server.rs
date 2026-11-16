@@ -303,10 +303,21 @@ impl J2vMcpServer {
 
     #[tool(
         name = "list_sfx",
-        description = "List procedural UI sound effects (click, whoosh, typing, chime, …) for attrs.sfx on audio nodes. No external files needed."
+        description = "List procedural UI sound effects (click, whoosh, typing, chime, swoosh, ding, riser, notification, keypress, …) for attrs.sfx on audio nodes. No external files needed."
     )]
     pub async fn list_sfx(&self) -> CallToolResult {
         handle_list_sfx()
+    }
+
+    #[tool(
+        name = "preview_sfx",
+        description = "Synthesize one procedural sound effect to a WAV file (offline, deterministic). Returns the file path, duration, sample rate, and cache key — never a binary blob. Read the file from disk to audition."
+    )]
+    pub async fn preview_sfx(
+        &self,
+        Parameters(params): Parameters<PreviewSfxParams>,
+    ) -> CallToolResult {
+        handle_preview_sfx(params)
     }
 
     // --- Built-in Icon System (`<icon set="lucide" name="terminal" />`) ---

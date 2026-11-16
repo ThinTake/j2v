@@ -730,4 +730,126 @@ mod tests {
         // vo@word:cat is absolute 0.3s; card starts at 0.5s → clamps to 0.
         assert_eq!(card.node.animations[0].trigger, "0s");
     }
+
+    #[test]
+    fn test_animation_event_anchors_resolve() {
+        use j2v_types::{AnimationIn, AnimationOut};
+        let anim_in = AnimationIn {
+            preset: "popIn".to_string(),
+            duration: "0.6s".to_string(),
+            delay: Some("0.2s".to_string()),
+            easing: None,
+            distance: None,
+            speed: None,
+            typing: None,
+            caret: None,
+        };
+        let anim_out = AnimationOut {
+            preset: "fadeOut".to_string(),
+            duration: "0.5s".to_string(),
+            easing: None,
+            distance: None,
+        };
+        let node = |tag: &str, id: &str, start: &str, with_anim: bool| Node {
+            tag: tag.to_string(),
+            id: Some(id.to_string()),
+            start: Some(start.to_string()),
+            duration: Some("4s".to_string()),
+            animation_in: if with_anim { Some(anim_in.clone()) } else { None },
+            animation_out: if with_anim { Some(anim_out.clone()) } else { None },
+            ..Default::default()
+        };
+        let audio = |id: &str, start: &str| Node {
+            tag: "audio".to_string(),
+            id: Some(id.to_string()),
+            start: Some(start.to_string()),
+            duration: Some("0.2s".to_string()),
+            ..Default::default()
+        };
+        let project = Project {
+            version: "1.0".to_string(),
+            meta: ProjectMeta::default(),
+            scenes: vec![Scene {
+                id: "s".to_string(),
+                duration: Some("10s".to_string()),
+                background: None,
+                transition: None,
+                nodes: vec![
+                    node("div", "card", "1s", true),
+                    node("div", "bare", "0s", false),
+                    audio("sfx-in", "card@in:end"),
+                    audio("sfx-in-offset", "card@in:end + 0.1s"),
+                    audio("sfx-out", "card@out:start"),
+                    audio("sfx-bare-in", "bare@in:end"),
+                    audio("sfx-bare-out", "bare@out:start"),
+                ],
+            }],
+            ..Default::default()
+        };
+        let r = resolve_project(&project).expect("project should resolve");
+        let at = |id: &str| {
+            r.scenes[0]
+                .nodes
+                .iter()
+                .find(|n| n.id.as_deref() == Some(id))
+                .unwrap()
+                .resolved_start
+        };
+        // card: start 1, in:end = 1 + 0.2 + 0.6 = 1.8; out:start = 5 - 0.5 = 4.5.
+        assert_eq!(at("sfx-in"), 1.8);
+        assert_eq!(at("sfx-in-offset"), 1.9);
+        assert_eq!(at("sfx-out"), 4.5);
+        // Missing animations fall back with no error: start / end.
+        assert_eq!(at("sfx-bare-in"), 0.0);
+        assert_eq!(at("sfx-bare-out"), 4.0);
+    }
+
+    #[test]
+    fn test_animation_event_anchors_in_until() {
+        use j2v_types::AnimationIn;
+        let card = Node {
+            tag: "div".to_string(),
+            id: Some("card".to_string()),
+            start: Some("1s".to_string()),
+            duration: Some("4s".to_string()),
+            animation_in: Some(AnimationIn {
+                preset: "popIn".to_string(),
+                duration: "0.6s".to_string(),
+                delay: None,
+                easing: None,
+                distance: None,
+                speed: None,
+                typing: None,
+                caret: None,
+            }),
+            ..Default::default()
+        };
+        let hold = Node {
+            tag: "div".to_string(),
+            id: Some("hold".to_string()),
+            start: Some("0s".to_string()),
+            duration: Some("until:card@in:end | 0.4s".to_string()),
+            ..Default::default()
+        };
+        let project = Project {
+            version: "1.0".to_string(),
+            meta: ProjectMeta::default(),
+            scenes: vec![Scene {
+                id: "s".to_string(),
+                duration: Some("10s".to_string()),
+                background: None,
+                transition: None,
+                nodes: vec![card, hold],
+            }],
+            ..Default::default()
+        };
+        let r = resolve_project(&project).expect("project should resolve");
+        let hold = r.scenes[0]
+            .nodes
+            .iter()
+            .find(|n| n.id.as_deref() == Some("hold"))
+            .unwrap();
+        // until card@in:end (1.6) from 0 → duration 1.6.
+        assert_eq!(hold.resolved_end - hold.resolved_start, 1.6);
+    }
 }

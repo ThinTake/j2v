@@ -132,8 +132,13 @@ No audio files needed: the engine synthesizes UI sounds deterministically, offli
 | `error` | Low buzz/error tone | 0.22s | `negative` |
 | `thud` | Low impact/land thump | 0.16s | — |
 | `shutter` | Camera shutter click-clack | 0.15s | `camera` |
+| `swoosh` | Fast bright sweep (snappy transitions) | 0.28s | — |
+| `ding` | Short notification ding | 0.50s | — |
+| `riser` | Rising tension sweep (build-ups) | 1.20s | `rise` |
+| `notification` | Bell + high sparkle (alerts) | 0.80s | `notify` |
+| `keypress` | Single mechanical keypress grain | 0.03s | `key` |
 
-Rules: with no explicit node `duration`, the segment lasts the clip's own length; with a `duration`, the clip plays into that window (`loop` repeats). Discover/audition: `j2v sfx list [--json]`, `j2v sfx preview <name> [-o .j2v/sfx/<name>.wav]`, MCP `list_sfx`. Full example: `examples/sfx-demo.json`.
+Rules: with no explicit node `duration`, the segment lasts the clip's own length; with a `duration`, the clip plays into that window (`loop` repeats). Discover/audition: `j2v sfx list [--json]`, `j2v sfx preview <name> [-o .j2v/sfx/<name>.wav]`, MCP `list_sfx` / `preview_sfx` (returns the WAV path, never a binary blob). Full example: `examples/sfx-demo.json`.
 
 ### Audio from `video` Nodes
 `video` nodes automatically demux their embedded audio tracks. If a video asset has no audio stream, J2V skips audio mixing silently without logging errors or failing the render.

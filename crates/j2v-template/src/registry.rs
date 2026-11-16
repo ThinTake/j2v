@@ -82,6 +82,9 @@ pub static BUILTIN_TEMPLATES: &[(&str, &str)] = &[
     ("browser", include_str!("../../../templates/browser.json")),
     ("bento-grid", include_str!("../../../templates/bento-grid.json")),
     ("bento-card", include_str!("../../../templates/bento-card.json")),
+    ("bento-cards", include_str!("../../../templates/bento-cards.json")),
+    ("stack", include_str!("../../../templates/stack.json")),
+    ("cluster", include_str!("../../../templates/cluster.json")),
 ];
 
 /// One loaded template: definition + compiled Rhai helper script (if any).

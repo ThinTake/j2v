@@ -1,0 +1,152 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Data-Driven Bento + Flex Helpers Demo",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#0A0A0C"
+  },
+  "scenes": [
+    {
+      "id": "m6",
+      "duration": "4s",
+      "background": "#0A0A0C",
+      "nodes": [
+        {
+          "tag": "bento-grid",
+          "id": "hand-grid",
+          "start": "0.2s",
+          "duration": "3.6s",
+          "attrs": { "columns": 2, "gap": "24px" },
+          "style": { "width": "860px", "height": "800px", "left": "60px", "top": "140px" },
+          "children": [
+            {
+              "tag": "bento-card",
+              "attrs": { "span": 2, "title": "Hand-authored hero", "accent": "#FF4F00" },
+              "animationIn": { "preset": "popIn", "duration": "0.7s", "easing": "spring(220, 14)" },
+              "children": [
+                { "tag": "counter", "attrs": { "from": 0, "to": 128400, "formatter": "$%d" } }
+              ]
+            },
+            {
+              "tag": "bento-card",
+              "attrs": { "title": "Latency", "accent": "#10B981" },
+              "children": [
+                { "tag": "counter", "attrs": { "from": 0, "to": 42, "formatter": "%dms" } }
+              ]
+            },
+            {
+              "tag": "bento-card",
+              "attrs": { "title": "Uptime", "accent": "#38bdf8" },
+              "children": [
+                { "tag": "progress", "attrs": { "to": 99.99 } }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "bento-cards",
+          "id": "data-grid",
+          "start": "0.2s",
+          "duration": "3.6s",
+          "attrs": {
+            "columns": 2,
+            "gap": "24px",
+            "items": [
+              { "span": 2, "title": "Array-driven hero", "text": "$1.2M", "accent": "#FF4F00" },
+              { "title": "Signups", "text": "8,412" },
+              { "title": "Churn", "text": "0.4%", "accent": "#FACC15" }
+            ]
+          },
+          "style": { "width": "860px", "height": "800px", "left": "1000px", "top": "140px" }
+        }
+      ]
+    },
+    {
+      "id": "flex",
+      "duration": "3s",
+      "background": "#0A0A0C",
+      "nodes": [
+        {
+          "tag": "stack",
+          "id": "stack-col",
+          "start": "0.2s",
+          "duration": "2.6s",
+          "attrs": { "gap": "16px", "padding": "24px" },
+          "style": { "width": "800px", "height": "800px", "left": "60px", "top": "140px", "backgroundColor": "#101014", "borderRadius": "20px" },
+          "animationIn": { "preset": "fadeInUp", "duration": "0.6s", "easing": "easeOutCubic" },
+          "children": [
+            { "tag": "text", "content": "stack: a vertical flex column", "style": { "color": "#FAFAFA", "fontSize": "30px", "fontWeight": 700 } },
+            { "tag": "text", "content": "Children flow top to bottom through the default slot, spaced by gap.", "style": { "color": "#A1A1AA", "fontSize": "22px" } },
+            { "tag": "text", "content": "Caller style wins: this column is 800px wide with 24px padding.", "style": { "color": "#A1A1AA", "fontSize": "22px" } }
+          ]
+        },
+        {
+          "tag": "cluster",
+          "id": "cluster-row",
+          "start": "0.2s",
+          "duration": "2.6s",
+          "attrs": { "gap": "12px", "justify": "center" },
+          "style": { "width": "860px", "height": "800px", "left": "1000px", "top": "140px", "backgroundColor": "#101014", "borderRadius": "20px" },
+          "animationIn": { "preset": "fadeInUp", "duration": "0.6s", "easing": "easeOutCubic" },
+          "children": [
+            { "tag": "text", "content": "cluster: a wrapping flex row", "style": { "color": "#FAFAFA", "fontSize": "30px", "fontWeight": 700, "width": "100%" } },
+            { "tag": "text", "content": "alpha", "style": { "color": "#FAFAFA", "fontSize": "22px", "backgroundColor": "#1F2937", "padding": "10px 22px", "borderRadius": "999px" } },
+            { "tag": "text", "content": "beta", "style": { "color": "#FAFAFA", "fontSize": "22px", "backgroundColor": "#1F2937", "padding": "10px 22px", "borderRadius": "999px" } },
+            { "tag": "text", "content": "gamma", "style": { "color": "#FAFAFA", "fontSize": "22px", "backgroundColor": "#1F2937", "padding": "10px 22px", "borderRadius": "999px" } },
+            { "tag": "text", "content": "delta", "style": { "color": "#FAFAFA", "fontSize": "22px", "backgroundColor": "#1F2937", "padding": "10px 22px", "borderRadius": "999px" } },
+            { "tag": "text", "content": "Pills wrap onto new lines via flexWrap — no Rust tags, just div + style.", "style": { "color": "#A1A1AA", "fontSize": "22px" } }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "responsive",
+      "duration": "3s",
+      "background": "#0A0A0C",
+      "nodes": [
+        {
+          "id": "auto-title",
+          "tag": "text",
+          "start": "0s",
+          "content": "repeat(auto-fit, minmax(280px, 1fr)) — the engine fits as many 280px+ columns as the container holds",
+          "style": { "left": "160px", "top": "64px", "fontSize": "28px", "fontWeight": 700, "color": "#FAFAFA" }
+        },
+        {
+          "tag": "div",
+          "id": "auto-grid",
+          "start": "0.2s",
+          "duration": "2.6s",
+          "style": { "display": "grid", "width": "1600px", "left": "160px", "top": "140px", "gridTemplateColumns": "repeat(auto-fit, minmax(280px, 1fr))", "gap": "24px" },
+          "children": [
+            { "tag": "div", "style": { "backgroundColor": "#141418", "borderRadius": "16px", "padding": "24px" }, "children": [{ "tag": "text", "content": "A — minmax floor holds", "style": { "color": "#FAFAFA", "fontSize": "24px" } }] },
+            { "tag": "div", "style": { "backgroundColor": "#141418", "borderRadius": "16px", "padding": "24px" }, "children": [{ "tag": "text", "content": "B — tracks share leftover 1fr", "style": { "color": "#FAFAFA", "fontSize": "24px" } }] },
+            { "tag": "div", "style": { "backgroundColor": "#141418", "borderRadius": "16px", "padding": "24px" }, "children": [{ "tag": "text", "content": "C — empty tracks collapse", "style": { "color": "#FAFAFA", "fontSize": "24px" } }] },
+            { "tag": "div", "style": { "backgroundColor": "#141418", "borderRadius": "16px", "padding": "24px" }, "children": [{ "tag": "text", "content": "D — fixed canvas, fluid inside", "style": { "color": "#FAFAFA", "fontSize": "24px" } }] },
+            { "tag": "div", "style": { "backgroundColor": "#141418", "borderRadius": "16px", "padding": "24px" }, "children": [{ "tag": "text", "content": "E — five cards, five tracks", "style": { "color": "#FAFAFA", "fontSize": "24px" } }] }
+          ]
+        },
+        {
+          "id": "minmax-title",
+          "tag": "text",
+          "start": "0s",
+          "content": "minmax(100px, 1fr) 1fr 1fr — floors with flexible ceilings",
+          "style": { "left": "160px", "top": "470px", "fontSize": "28px", "fontWeight": 700, "color": "#FAFAFA" }
+        },
+        {
+          "tag": "div",
+          "id": "minmax-grid",
+          "start": "0.2s",
+          "duration": "2.6s",
+          "style": { "display": "grid", "width": "1600px", "left": "160px", "top": "540px", "gridTemplateColumns": "minmax(100px, 1fr) 1fr 1fr", "gap": "24px" },
+          "children": [
+            { "tag": "div", "style": { "backgroundColor": "#10201A", "border": "1px solid #10B981", "borderRadius": "16px", "padding": "24px" }, "children": [{ "tag": "text", "content": "Never narrower than 100px", "style": { "color": "#FAFAFA", "fontSize": "24px" } }] },
+            { "tag": "div", "style": { "backgroundColor": "#141418", "borderRadius": "16px", "padding": "24px" }, "children": [{ "tag": "text", "content": "1fr", "style": { "color": "#FAFAFA", "fontSize": "24px" } }] },
+            { "tag": "div", "style": { "backgroundColor": "#141418", "borderRadius": "16px", "padding": "24px" }, "children": [{ "tag": "text", "content": "1fr", "style": { "color": "#FAFAFA", "fontSize": "24px" } }] }
+          ]
+        }
+      ]
+    }
+  ]
+}

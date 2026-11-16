@@ -416,11 +416,14 @@ j2v icons sheet --icons lucide:terminal,simple:github,material:play_arrow
 ### 3.9c `j2v sfx` (procedural UI sound effects — CLI parity for `list_sfx`)
 
 ```bash
-j2v sfx list                          # 10 sounds, descriptions, defaults, aliases
+j2v sfx list                          # 15 sounds, descriptions, defaults, aliases
 j2v sfx list --json                   # machine-readable catalog
 j2v sfx preview whoosh                # synthesize to .j2v/sfx/whoosh.wav
 j2v sfx preview click --pitch 1.2 -o .j2v/sfx/click-hi.wav
+j2v sfx preview riser --duration 1.2  # explicit clip length
 ```
+
+MCP parity: `list_sfx` (catalog) + `preview_sfx` (synthesize to a WAV path; pass `name`, optional `pitch`/`duration`/`outputPath`). `preview_sfx` returns the file path, duration, sample rate, and cache key — never a binary blob.
 
 ---
 
@@ -562,7 +565,8 @@ All MCP tools accept either an inline project JSON object/string via `project` o
 | `list_styles` | CSS doc sections with previews. | — |
 | `search_styles` | Section-scoped CSS search. | `query`, `topK` |
 | `list_templates` | Lists embedded and project component templates. | `category` |
-| `list_sfx` | Lists procedural UI sound effects (click, whoosh, typing, …) for `attrs.sfx`. | — |
+| `list_sfx` | Lists procedural UI sound effects (click, whoosh, typing, swoosh, ding, riser, …) for `attrs.sfx`. | — |
+| `preview_sfx` | Synthesizes one SFX to a WAV file; returns path + metadata (never a blob). | `name`, `pitch`, `duration`, `outputPath` |
 | `get_template` | Retrieves component template definition, props schema, and slots. | `name` |
 | `search_templates` | Keyword search across available component templates. | `query` |
 | `list_icon_sets` | Vendored icon packs (lucide, tabler, simple, material) with counts/variants/licenses. | — |

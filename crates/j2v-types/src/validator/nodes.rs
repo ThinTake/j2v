@@ -266,7 +266,7 @@ pub fn validate_node(
                         path: ptr.join("attrs"),
                         message: format!("Missing required attribute 'src' or 'sfx' for {} node", node_label),
                         severity: ValidationSeverity::Error,
-                        suggestion: Some("Add a file source (\"attrs\": {\"src\": \"audio/track.mp3\"}) or a procedural effect (\"attrs\": {\"sfx\": \"whoosh\"}). Valid sfx: click, pop, tick, typing, whoosh, chime, success, error, thud, shutter.".to_string()),
+                        suggestion: Some("Add a file source (\"attrs\": {\"src\": \"audio/track.mp3\"}) or a procedural effect (\"attrs\": {\"sfx\": \"whoosh\"}). Valid sfx: click, pop, tick, typing, whoosh, chime, success, error, thud, shutter, swoosh, ding, riser, notification, keypress.".to_string()),
                         scene: scene.map(|s| s.to_string()),
                         scene_index,
                         node_id: node_id.map(|s| s.to_string()),

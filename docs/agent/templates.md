@@ -132,6 +132,8 @@ call 32, expr 128/64, string 64KB, array 4096, map 1024.
 ## Built-in layout templates
 
 - `<bento-grid columns={3} gap="24px">` + `<bento-card span={2} title="Revenue">` — no new Rust tag; expands to `div` grid primitives. Example: `examples/bento-grid-demo.json`.
+- `<bento-cards items={[{ "span": 2, "title": "Revenue", "text": "$1.2M" }]} columns={2}>` — array-driven grid; item keys `span`/`rowSpan`/`title`/`text`/`accent`, missing keys use card defaults. Example: `examples/bento-cards-demo.json`.
+- `<stack gap="12px">` (vertical flex) + `<cluster gap="8px" justify="center">` (wrapping horizontal flex) — thin flex helpers over `div` + style.
 - `j2v templates list` / `search` / MCP `list_templates` show props and slots.
 
 ## Validate and bundle

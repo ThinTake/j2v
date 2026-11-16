@@ -1,4 +1,4 @@
-//! Deterministic procedural synthesis for the v1 SFX catalog.
+//! Deterministic procedural synthesis for the full SFX catalog.
 //!
 //! Every recipe generates mono PCM directly at the target sample rate (no
 //! resampling step), then runs [`finalize`](super::dsp::finalize): DC-block,
@@ -31,6 +31,11 @@ pub fn synthesize(spec: &SfxSpec, sample_rate: u32) -> Result<AudioClip, SfxErro
         "error" => voice_error(&mut rng, sr, pitch),
         "thud" => voice_thud(&mut rng, sr, pitch),
         "shutter" => voice_shutter(&mut rng, sr, pitch),
+        "swoosh" => voice_swoosh(&mut rng, sr, pitch, spec.default_len() as f64),
+        "ding" => voice_ding(&mut rng, sr, pitch, spec.default_len() as f64),
+        "riser" => voice_riser(&mut rng, sr, pitch, spec.default_len() as f64),
+        "notification" => voice_notification(&mut rng, sr, pitch),
+        "keypress" => voice_keypress(&mut rng, sr, pitch),
         other => {
             return Err(SfxError::UnknownName {
                 name: other.to_string(),
@@ -280,6 +285,106 @@ fn voice_shutter(rng: &mut Rng, sr: f64, pitch: f64) -> Vec<f32> {
     out
 }
 
+/// Faster, brighter `whoosh`: sweep 800→5000→1500 Hz over ~0.28 s.
+fn voice_swoosh(rng: &mut Rng, sr: f64, pitch: f64, len: f64) -> Vec<f32> {
+    let len = len.clamp(0.05, 5.0);
+    let n = secs(sr, len);
+    let mut out = vec![0.0f32; n];
+    for i in 0..n {
+        let t = i as f64 / sr;
+        let u = t / len;
+        // Quicker rise (30%), brighter peak, snappier fall.
+        let center = if u < 0.3 {
+            800.0 + (5000.0 - 800.0) * (u / 0.3)
+        } else {
+            5000.0 + (1500.0 - 5000.0) * ((u - 0.3) / 0.7)
+        };
+        let mut bp = Biquad::bandpass(center * pitch, 1.4, sr);
+        let env = attack_ramp(t, len * 0.25) * exp_decay((t - len * 0.25).max(0.0), len * 0.22);
+        out[i] = (bp.tick(rng.sample()) * env * 1.6) as f32;
+    }
+    out
+}
+
+/// Short notification ding: fundamental + octave, 0.5 s decay.
+fn voice_ding(rng: &mut Rng, sr: f64, pitch: f64, len: f64) -> Vec<f32> {
+    let len = len.clamp(0.1, 5.0);
+    let n = secs(sr, len);
+    let mut out = vec![0.0f32; n];
+    const BASE: f64 = 1046.5; // C6
+    for i in 0..n {
+        let t = i as f64 / sr;
+        let fund = (2.0 * std::f64::consts::PI * BASE * pitch * t).sin() * exp_decay(t, 0.35);
+        let oct = (2.0 * std::f64::consts::PI * BASE * 2.0 * pitch * t).sin() * 0.5 * exp_decay(t, 0.22);
+        let fifth = (2.0 * std::f64::consts::PI * BASE * 3.0 * pitch * t).sin() * 0.18 * exp_decay(t, 0.12);
+        let strike = if t < 0.004 { rng.sample() * 0.22 * exp_decay(t, 0.001) } else { 0.0 };
+        out[i] = ((fund + oct + fifth) * 0.5 + strike) as f32;
+    }
+    out
+}
+
+/// Rising tension sweep: sine glide 200→2000 Hz + bandpassed noise, rising amplitude.
+fn voice_riser(rng: &mut Rng, sr: f64, pitch: f64, len: f64) -> Vec<f32> {
+    let len = len.clamp(0.2, 5.0);
+    let n = secs(sr, len);
+    let mut out = vec![0.0f32; n];
+    let mut phase = 0.0;
+    for i in 0..n {
+        let t = i as f64 / sr;
+        let u = (t / len).clamp(0.0, 1.0);
+        // Exponential glide 200 → 2000 Hz.
+        let f = 200.0f64 * pitch * (10.0f64).powf(u);
+        phase += 2.0 * std::f64::consts::PI * f / sr;
+        let mut bp = Biquad::bandpass((400.0 + 2600.0 * u) * pitch, 1.0, sr);
+        // Rising amplitude: swell into the end, slight ease at the very top.
+        let env = u.powf(1.6) * attack_ramp(t, 0.02);
+        let tone = phase.sin() * 0.6;
+        let noise = bp.tick(rng.sample()) * 0.7;
+        out[i] = ((tone + noise) * env) as f32;
+    }
+    out
+}
+
+/// Bell + high sparkle: `ding` body plus a delayed 4x shimmer partial.
+fn voice_notification(rng: &mut Rng, sr: f64, pitch: f64) -> Vec<f32> {
+    let len = 0.80;
+    let n = secs(sr, len);
+    let mut out = vec![0.0f32; n];
+    let body = voice_ding(rng, sr, pitch, len);
+    for (i, s) in body.iter().enumerate().take(n) {
+        out[i] += *s;
+    }
+    // Sparkle: high sine at 4x base, delayed 90 ms, fast decay.
+    const BASE: f64 = 1046.5;
+    let off = (0.09 * sr).round() as usize;
+    for i in off..n {
+        let t = (i - off) as f64 / sr;
+        let sparkle = (2.0 * std::f64::consts::PI * BASE * 4.0 * pitch * t).sin()
+            * exp_decay(t, 0.10)
+            * 0.30;
+        out[i] += sparkle as f32;
+    }
+    out
+}
+
+/// Single mechanical keypress: HP burst + 2.2 kHz body, 30 ms.
+fn voice_keypress(rng: &mut Rng, sr: f64, pitch: f64) -> Vec<f32> {
+    let n = secs(sr, 0.03);
+    let mut hp = Biquad::highpass(2200.0 * pitch, 0.8, sr);
+    let mut out = vec![0.0f32; n];
+    for i in 0..n {
+        let t = i as f64 / sr;
+        let burst = hp.tick(rng.sample()) * exp_decay(t, 0.0015) * 0.85;
+        let body = (2.0 * std::f64::consts::PI * 2200.0 * pitch * t).sin()
+            * exp_decay(t, 0.006);
+        let bottom = (2.0 * std::f64::consts::PI * 180.0 * pitch * t).sin()
+            * exp_decay(t, 0.010)
+            * 0.4;
+        out[i] = (burst + body * 0.7 + bottom) as f32;
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -314,7 +419,7 @@ mod tests {
 
     #[test]
     fn first_last_samples_near_zero_and_peak_normalized() {
-        for name in ["click", "pop", "chime", "thud"] {
+        for name in ["click", "pop", "chime", "thud", "swoosh", "ding", "riser", "notification", "keypress"] {
             let clip = synthesize(&spec(name), 48000).unwrap();
             let ch = &clip.frames[0];
             assert!(ch[0].abs() < 0.05, "{name} fade-in");

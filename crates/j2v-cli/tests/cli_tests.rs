@@ -196,9 +196,9 @@ fn test_cli_sfx_list_json() {
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
     let v: serde_json::Value =
         serde_json::from_str(&String::from_utf8_lossy(&output.stdout)).expect("valid JSON");
-    assert_eq!(v["count"].as_u64(), Some(10));
+    assert_eq!(v["count"].as_u64(), Some(15));
     let names: Vec<&str> = v["effects"].as_array().unwrap().iter().filter_map(|e| e["name"].as_str()).collect();
-    for n in ["click", "typing", "whoosh", "chime", "success", "error", "thud", "shutter"] {
+    for n in ["click", "typing", "whoosh", "chime", "success", "error", "thud", "shutter", "swoosh", "ding", "riser", "notification", "keypress"] {
         assert!(names.contains(&n), "{names:?}");
     }
 }

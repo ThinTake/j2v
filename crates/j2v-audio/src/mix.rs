@@ -8,7 +8,7 @@ pub const DEFAULT_SAMPLE_RATE: u32 = 48000;
 
 /// Human-readable list of supported audio options (used by CLI help).
 pub const ATTRS_DOC: &str =
-    "audio/video attrs: src* (or sfx*), sfx (click|pop|tick|typing|whoosh|chime|success|error|thud|shutter + aliases), volume 0..1, pan -1..1, loop, playing, offset (s|TimeValue), muted, playbackRate 0.1..10 (video/audio nodes), ducking true|{depth 0..1, attack s, release s} (audio nodes dip under narration); sfx params pitch 0.25..4, seed, cps 1..60, syncTo <node-id>, humanize 0..1, duration s; project audio tracks add start, duration";
+    "audio/video attrs: src* (or sfx*), sfx (click|pop|tick|typing|whoosh|chime|success|error|thud|shutter|swoosh|ding|riser|notification|keypress + aliases), volume 0..1, pan -1..1, loop, playing, offset (s|TimeValue), muted, playbackRate 0.1..10 (video/audio nodes), ducking true|{depth 0..1, attack s, release s} (audio nodes dip under narration); sfx params pitch 0.25..4, seed, cps 1..60, syncTo <node-id>, humanize 0..1, duration s; project audio tracks add start, duration";
 
 /// Equal-power stereo gains for `pan` in [-1, 1].
 /// Constant-power law (`cos² + sin² = 1`) keeps perceived loudness flat

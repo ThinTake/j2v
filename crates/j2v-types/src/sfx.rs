@@ -19,7 +19,7 @@ pub struct SfxInfo {
     pub tags: &'static [&'static str],
 }
 
-/// v1 catalog: the dominant UI-video vocabulary (10 sounds).
+/// Full catalog: the UI-video vocabulary (10 v1 sounds + 5 Phase-2 additions).
 pub static SFX_CATALOG: &[SfxInfo] = &[
     SfxInfo {
         name: "click",
@@ -90,6 +90,41 @@ pub static SFX_CATALOG: &[SfxInfo] = &[
         description: "Camera shutter click-clack",
         default_duration: 0.15,
         tags: &["camera", "shutter", "click"],
+    },
+    SfxInfo {
+        name: "swoosh",
+        aliases: &[],
+        description: "Fast bright sweep (snappy transitions)",
+        default_duration: 0.28,
+        tags: &["motion", "sweep", "transition", "fast"],
+    },
+    SfxInfo {
+        name: "ding",
+        aliases: &[],
+        description: "Short notification ding (fundamental + octave)",
+        default_duration: 0.50,
+        tags: &["bell", "notification", "ding"],
+    },
+    SfxInfo {
+        name: "riser",
+        aliases: &["rise"],
+        description: "Rising tension sweep (build-ups)",
+        default_duration: 1.20,
+        tags: &["motion", "riser", "tension", "build"],
+    },
+    SfxInfo {
+        name: "notification",
+        aliases: &["notify"],
+        description: "Bell + high sparkle (alerts)",
+        default_duration: 0.80,
+        tags: &["bell", "notification", "alert", "sparkle"],
+    },
+    SfxInfo {
+        name: "keypress",
+        aliases: &["key"],
+        description: "Single mechanical keypress grain",
+        default_duration: 0.03,
+        tags: &["ui", "keyboard", "key", "mechanical"],
     },
 ];
 
@@ -325,9 +360,10 @@ mod tests {
     }
 
     #[test]
-    fn catalog_has_v1_ten() {
-        assert_eq!(SFX_CATALOG.len(), 10);
-        for n in ["click", "pop", "tick", "typing", "whoosh", "chime", "success", "error", "thud", "shutter"] {
+    fn catalog_has_all_fifteen() {
+        assert_eq!(SFX_CATALOG.len(), 15);
+        for n in ["click", "pop", "tick", "typing", "whoosh", "chime", "success", "error", "thud", "shutter",
+                  "swoosh", "ding", "riser", "notification", "keypress"] {
             assert!(find_sfx(n).is_some(), "{n}");
         }
     }

@@ -53,25 +53,20 @@ pub fn sfx_list(json: bool) {
 }
 
 /// Synthesize one effect and write a WAV file.
-pub fn sfx_preview(name: String, pitch: Option<f32>, duration: Option<f32>, output: Option<PathBuf>, json: bool) {
-    let info = match find_sfx(&name) {
-        Some(info) => info,
-        None => {
-            let suggestion = j2v_types::suggest_sfx(&name)
-                .map(|s| format!(" Did you mean '{}'?", s))
-                .unwrap_or_default();
-            if json {
-                print_json(&json!({
-                    "error": format!("Unknown sound effect '{}'.{}", name, suggestion),
-                    "valid": sfx_names(),
-                }));
-            } else {
-                eprintln!("Error: Unknown sound effect '{}'.{}", name, suggestion);
-                eprintln!("Valid: {}", sfx_names().join(", "));
-            }
-            std::process::exit(1);
-        }
-    };
+/// Returns the JSON payload shared by the CLI `--json` output and the MCP
+/// `preview_sfx` tool (never a binary blob — just the file path + metadata).
+pub fn synthesize_to_wav(
+    name: &str,
+    pitch: Option<f32>,
+    duration: Option<f32>,
+    output: Option<PathBuf>,
+) -> Result<serde_json::Value, String> {
+    let info = find_sfx(name).ok_or_else(|| {
+        let suggestion = j2v_types::suggest_sfx(name)
+            .map(|s| format!(" Did you mean '{}'?", s))
+            .unwrap_or_default();
+        format!("Unknown sound effect '{}'.{} Valid: {}.", name, suggestion, sfx_names().join(", "))
+    })?;
 
     let mut attrs = HashMap::new();
     attrs.insert("sfx".to_string(), serde_json::json!(info.name));
@@ -81,25 +76,13 @@ pub fn sfx_preview(name: String, pitch: Option<f32>, duration: Option<f32>, outp
     if let Some(d) = duration {
         attrs.insert("duration".to_string(), serde_json::json!(d));
     }
-    let spec = SfxSpec::parse_attrs(&attrs).unwrap_or_else(|e| {
-        if json {
-            print_json(&json!({ "error": e.to_string() }));
-        } else {
-            eprintln!("Error: {}", e);
-        }
-        std::process::exit(1);
-    }).expect("sfx present");
+    let spec = SfxSpec::parse_attrs(&attrs)
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| format!("Unknown sound effect '{}'.", name))?;
     drop(attrs);
 
     let sample_rate = j2v_audio::DEFAULT_SAMPLE_RATE;
-    let clip = j2v_audio::sfx::synthesize(&spec, sample_rate).unwrap_or_else(|e| {
-        if json {
-            print_json(&json!({ "error": e.to_string() }));
-        } else {
-            eprintln!("Error synthesizing '{}': {}", info.name, e);
-        }
-        std::process::exit(1);
-    });
+    let clip = j2v_audio::sfx::synthesize(&spec, sample_rate).map_err(|e| e.to_string())?;
 
     let out = output.unwrap_or_else(|| PathBuf::from(format!(".j2v/sfx/{}.wav", info.name)));
     if let Some(parent) = out.parent() {
@@ -114,25 +97,36 @@ pub fn sfx_preview(name: String, pitch: Option<f32>, duration: Option<f32>, outp
         samples.push(clip.frames[0][i]);
         samples.push(clip.frames[1].get(i).copied().unwrap_or(clip.frames[0][i]));
     }
-    if let Err(e) = j2v_audio::write_stereo_f32_wav(&out, &samples, sample_rate) {
-        if json {
-            print_json(&json!({ "error": format!("Failed to write {}: {}", out.display(), e) }));
-        } else {
-            eprintln!("Error writing {}: {}", out.display(), e);
-        }
-        std::process::exit(1);
-    }
+    j2v_audio::write_stereo_f32_wav(&out, &samples, sample_rate)
+        .map_err(|e| format!("Failed to write {}: {}", out.display(), e))?;
 
-    if json {
-        print_json(&json!({
-            "name": info.name,
-            "file": out.display().to_string(),
-            "duration": clip.duration,
-            "sampleRate": sample_rate,
-            "cacheKey": spec.cache_key(),
-        }));
-    } else {
-        println!("\x1b[1;32m✓ Synthesized '{}' ({:.2}s @ {} Hz)\x1b[0m", info.name, clip.duration, sample_rate);
-        println!("  File: {}", out.display());
+    Ok(json!({
+        "name": info.name,
+        "file": out.display().to_string(),
+        "duration": clip.duration,
+        "sampleRate": sample_rate,
+        "cacheKey": spec.cache_key(),
+    }))
+}
+
+/// Synthesize one effect and write a WAV file.
+pub fn sfx_preview(name: String, pitch: Option<f32>, duration: Option<f32>, output: Option<PathBuf>, json: bool) {
+    match synthesize_to_wav(&name, pitch, duration, output) {
+        Ok(v) => {
+            if json {
+                print_json(&v);
+            } else {
+                println!("\x1b[1;32m✓ Synthesized '{}' ({:.2}s @ {} Hz)\x1b[0m", v["name"].as_str().unwrap_or(&name), v["duration"].as_f64().unwrap_or(0.0), v["sampleRate"].as_u64().unwrap_or(0));
+                println!("  File: {}", v["file"].as_str().unwrap_or(""));
+            }
+        }
+        Err(e) => {
+            if json {
+                print_json(&json!({ "error": e }));
+            } else {
+                eprintln!("Error: {}", e);
+            }
+            std::process::exit(1);
+        }
     }
 }

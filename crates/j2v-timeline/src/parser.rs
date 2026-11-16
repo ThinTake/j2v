@@ -106,6 +106,10 @@ fn parse_anchor(anchor_str: &str) -> Result<TimeAnchor, String> {
         Ok(TimeAnchor::Start)
     } else if anchor_str.eq_ignore_ascii_case("end") {
         Ok(TimeAnchor::End)
+    } else if anchor_str.eq_ignore_ascii_case("in:end") {
+        Ok(TimeAnchor::AnimationInEnd)
+    } else if anchor_str.eq_ignore_ascii_case("out:start") {
+        Ok(TimeAnchor::AnimationOutStart)
     } else if anchor_str.ends_with('%') {
         let pct = anchor_str[..anchor_str.len() - 1]
             .trim()
@@ -650,6 +654,57 @@ mod tests {
         assert!(parse_time_value("vo@word:hello#0").is_err());
         assert!(parse_time_value("vo@word:0").is_err());
         assert!(parse_time_value("vo@word:new engine").is_err());
+    }
+
+    #[test]
+    fn test_parse_animation_event_anchors() {
+        assert_eq!(
+            parse_time_value("card@in:end").unwrap(),
+            TimeValue::Relative {
+                reference_id: "card".to_string(),
+                anchor: TimeAnchor::AnimationInEnd,
+                offset: 0.0,
+                offset_unit: TimeUnit::Seconds,
+            }
+        );
+        assert_eq!(
+            parse_time_value("card@out:start").unwrap(),
+            TimeValue::Relative {
+                reference_id: "card".to_string(),
+                anchor: TimeAnchor::AnimationOutStart,
+                offset: 0.0,
+                offset_unit: TimeUnit::Seconds,
+            }
+        );
+        // Offsets compose.
+        assert_eq!(
+            parse_time_value("card@in:end + 0.15s").unwrap(),
+            TimeValue::Relative {
+                reference_id: "card".to_string(),
+                anchor: TimeAnchor::AnimationInEnd,
+                offset: 0.15,
+                offset_unit: TimeUnit::Seconds,
+            }
+        );
+        assert_eq!(
+            parse_time_value("card-1@out:start - 10f").unwrap(),
+            TimeValue::Relative {
+                reference_id: "card-1".to_string(),
+                anchor: TimeAnchor::AnimationOutStart,
+                offset: -10.0,
+                offset_unit: TimeUnit::Frames,
+            }
+        );
+        // Case-insensitive like start/end.
+        assert!(matches!(
+            parse_time_value("card@IN:END").unwrap(),
+            TimeValue::Relative { anchor: TimeAnchor::AnimationInEnd, .. }
+        ));
+        // Until-targets share the grammar.
+        match parse_duration_value("until:card@in:end | 0.4s").unwrap() {
+            DurationValue::Until { target_anchor: TimeAnchor::AnimationInEnd, .. } => {}
+            other => panic!("expected Until(AnimationInEnd), got {other:?}"),
+        }
     }
 
     #[test]

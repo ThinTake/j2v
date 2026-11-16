@@ -868,6 +868,55 @@ mod tests {
         assert!(segs[0].sfx.as_ref().unwrap().tick_times.is_some());
     }
 
+    fn animated_card() -> Node {
+        use j2v_types::{AnimationIn, AnimationOut};
+        let mut n = node("div", &[]);
+        n.id = Some("card".to_string());
+        n.start = Some("1s".to_string());
+        n.duration = Some("4s".to_string());
+        n.animation_in = Some(AnimationIn {
+            preset: "popIn".to_string(),
+            duration: "0.6s".to_string(),
+            delay: Some("0.2s".to_string()),
+            easing: None,
+            distance: None,
+            speed: None,
+            typing: None,
+            caret: None,
+        });
+        n.animation_out = Some(AnimationOut {
+            preset: "fadeOut".to_string(),
+            duration: "0.5s".to_string(),
+            easing: None,
+            distance: None,
+        });
+        n
+    }
+
+    #[test]
+    fn test_sfx_on_animation_anchors_matches_explicit_offsets() {
+        // card: 1..5, in:end = 1.8, out:start = 4.5.
+        let mut anchor_in = node("audio", &[("sfx", serde_json::json!("pop"))]);
+        anchor_in.start = Some("card@in:end".to_string());
+        let mut explicit_in = node("audio", &[("sfx", serde_json::json!("pop"))]);
+        explicit_in.start = Some("1.8s".to_string());
+        let mut anchor_out = node("audio", &[("sfx", serde_json::json!("click"))]);
+        anchor_out.start = Some("card@out:start".to_string());
+        let mut explicit_out = node("audio", &[("sfx", serde_json::json!("click"))]);
+        explicit_out.start = Some("4.5s".to_string());
+        let (p, r) = project_with(
+            vec![animated_card(), anchor_in, explicit_in, anchor_out, explicit_out],
+            None,
+        );
+        let segs = collect_audio_segments(&p, &r);
+        assert_eq!(segs.len(), 4);
+        // pop is 0.06s, click is 0.06s: anchor and explicit segments coincide.
+        assert!((segs[0].global_start - 1.8).abs() < 1e-9, "{}", segs[0].global_start);
+        assert!((segs[1].global_start - 1.8).abs() < 1e-9, "{}", segs[1].global_start);
+        assert!((segs[2].global_start - 4.5).abs() < 1e-9, "{}", segs[2].global_start);
+        assert!((segs[3].global_start - 4.5).abs() < 1e-9, "{}", segs[3].global_start);
+    }
+
     #[test]
     fn test_project_track_ducking_setting_flows_through() {
         use j2v_types::{AudioTracks, DuckingSetting, ProjectAudioTrack};

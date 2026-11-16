@@ -1265,3 +1265,74 @@ fn test_audio_sync_to_existing_node_ok() {
     ])));
     assert!(report.success, "Errors: {:?} Warnings: {:?}", report.errors, report.warnings);
 }
+
+fn anim_scene(nodes: serde_json::Value) -> serde_json::Value {
+    json!({
+        "meta": { "title": "anim", "width": 1920, "height": 1080, "fps": 30 },
+        "scenes": [{ "id": "s1", "duration": "6s", "nodes": nodes }]
+    })
+}
+
+#[test]
+fn test_in_end_with_animation_validates_clean() {
+    let report = validate_project_value(&anim_scene(json!([
+        { "tag": "div", "id": "card", "start": "1s", "duration": "4s",
+          "animationIn": { "preset": "popIn", "duration": "0.6s", "delay": "0.2s" },
+          "animationOut": { "preset": "fadeOut", "duration": "0.5s" } },
+        { "tag": "audio", "id": "s", "start": "card@in:end",
+          "attrs": { "sfx": "pop" } },
+        { "tag": "audio", "id": "s2", "start": "card@out:start + 0.1s",
+          "attrs": { "sfx": "click" } },
+    ])));
+    assert!(report.success, "Errors: {:?} Warnings: {:?}", report.errors, report.warnings);
+}
+
+#[test]
+fn test_in_end_missing_animation_warns() {
+    let report = validate_project_value(&anim_scene(json!([
+        { "tag": "div", "id": "card", "start": "1s", "duration": "4s" },
+        { "tag": "audio", "id": "s", "start": "card@in:end",
+          "attrs": { "sfx": "pop" } },
+    ])));
+    assert!(report.success, "Errors: {:?}", report.errors);
+    let warn = report.warnings.iter().find(|w| w.message.contains("@in:end")).unwrap();
+    assert!(warn.message.contains("card@start"), "{}", warn.message);
+}
+
+#[test]
+fn test_out_start_missing_animation_warns() {
+    let report = validate_project_value(&anim_scene(json!([
+        { "tag": "div", "id": "card", "start": "1s", "duration": "4s",
+          "animationIn": { "preset": "popIn", "duration": "0.6s" } },
+        { "tag": "audio", "id": "s", "start": "card@out:start",
+          "attrs": { "sfx": "click" } },
+    ])));
+    assert!(report.success, "Errors: {:?}", report.errors);
+    assert!(report.warnings.iter().any(|w| w.message.contains("@out:start") && w.message.contains("card@end")),
+        "{:?}", report.warnings);
+}
+
+#[test]
+fn test_animation_anchor_unknown_node_errors() {
+    let report = validate_project_value(&anim_scene(json!([
+        { "tag": "div", "id": "card", "start": "1s", "duration": "4s",
+          "animationIn": { "preset": "popIn", "duration": "0.6s" } },
+        { "tag": "audio", "id": "s", "start": "nope@in:end",
+          "attrs": { "sfx": "pop" } },
+    ])));
+    assert!(!report.success);
+    assert!(report.errors.iter().any(|e| e.message.contains("'nope'")), "{:?}", report.errors);
+}
+
+#[test]
+fn test_animation_anchor_in_until_and_trigger_by() {
+    let report = validate_project_value(&anim_scene(json!([
+        { "tag": "div", "id": "card", "start": "1s", "duration": "4s",
+          "animationIn": { "preset": "popIn", "duration": "0.6s" } },
+        { "tag": "div", "id": "hold", "start": "0s",
+          "duration": "until:card@in:end | 0.4s" },
+        { "tag": "audio", "id": "s", "triggerBy": "card@in:end",
+          "attrs": { "sfx": "pop" } },
+    ])));
+    assert!(report.success, "Errors: {:?} Warnings: {:?}", report.errors, report.warnings);
+}

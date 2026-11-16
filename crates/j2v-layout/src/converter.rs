@@ -389,7 +389,7 @@ fn parse_non_repeated_track(token: &str) -> tf::NonRepeatedTrackSizingFunction {
 }
 
 fn parse_auto_tracks(s: &str) -> Vec<tf::NonRepeatedTrackSizingFunction> {
-    s.split_whitespace().map(parse_non_repeated_track).collect()
+    split_track_tokens(s).iter().map(|t| parse_non_repeated_token(t)).collect()
 }
 
 fn parse_single_placement_val(val: &j2v_style::GridPlacementValue) -> tf::GridPlacement {
@@ -401,18 +401,196 @@ fn parse_single_placement_val(val: &j2v_style::GridPlacementValue) -> tf::GridPl
 
 fn parse_grid_template(s: &str) -> Vec<tf::TrackSizingFunction> {
     let trimmed = s.trim();
-    if trimmed.starts_with("repeat(") && trimmed.ends_with(')') {
+    // `repeat(<count | auto-fit | auto-fill>, <track-list>)`. The track list
+    // itself may contain `minmax()` (commas inside parens), so split only at
+    // paren depth 0.
+    if trimmed.len() > 8
+        && trimmed[..7].eq_ignore_ascii_case("repeat(")
+        && trimmed.ends_with(')')
+    {
         let inner = &trimmed[7..trimmed.len() - 1];
-        let parts: Vec<&str> = inner.split(',').map(|p| p.trim()).collect();
-        if parts.len() == 2 {
-            if let Ok(count) = parts[0].parse::<usize>() {
-                let track = parse_single_track(parts[1]);
-                return vec![track; count];
+        if let Some((rep_str, tracks_str)) = split_first_top_level_comma(inner) {
+            let rep_str = rep_str.trim();
+            let tracks_str = tracks_str.trim();
+            // `repeat(N, ...)` — integer count; each track in the list repeats.
+            if let Ok(count) = rep_str.parse::<usize>() {
+                let tracks = parse_non_repeated_list(tracks_str);
+                let count = count.clamp(1, 64);
+                let mut out = Vec::with_capacity(tracks.len() * count);
+                for _ in 0..count {
+                    out.extend(tracks.iter().map(|t| tf::TrackSizingFunction::Single(*t)));
+                }
+                return out;
+            }
+            // `repeat(auto-fit | auto-fill, ...)` — resolved by Taffy against
+            // the definite container size at layout time. Fixed-column
+            // `repeat(N, 1fr)` stays the recommended video pattern (see docs).
+            if rep_str.eq_ignore_ascii_case("auto-fit")
+                || rep_str.eq_ignore_ascii_case("auto-fill")
+            {
+                let tracks = parse_non_repeated_list(tracks_str);
+                if tracks.is_empty() {
+                    return vec![tf::fr(1.0f32)];
+                }
+                let rep = if rep_str.eq_ignore_ascii_case("auto-fit") {
+                    tf::GridTrackRepetition::AutoFit
+                } else {
+                    tf::GridTrackRepetition::AutoFill
+                };
+                return vec![tf::TrackSizingFunction::Repeat(rep, tracks)];
             }
         }
     }
 
-    trimmed.split_whitespace().map(parse_single_track).collect()
+    split_track_tokens(trimmed).iter().map(|t| parse_track_token(t)).collect()
+}
+
+/// Split a track list into tokens on whitespace/commas, keeping parenthesized
+/// functions (`minmax(280px, 1fr)`) intact.
+fn split_track_tokens(s: &str) -> Vec<String> {
+    let mut tokens = Vec::new();
+    let mut depth = 0usize;
+    let mut current = String::new();
+    for c in s.chars() {
+        match c {
+            '(' => {
+                depth += 1;
+                current.push(c);
+            }
+            ')' => {
+                depth = depth.saturating_sub(1);
+                current.push(c);
+            }
+            ',' | ' ' | '\t' | '\n' | '\r' if depth == 0 => {
+                let t = current.trim().to_string();
+                if !t.is_empty() {
+                    tokens.push(t);
+                }
+                current = String::new();
+            }
+            _ => current.push(c),
+        }
+    }
+    let t = current.trim().to_string();
+    if !t.is_empty() {
+        tokens.push(t);
+    }
+    tokens
+}
+
+/// Split at the first comma nested at paren depth 0 (for `repeat()` heads and
+/// `minmax()` args). Returns `None` when there is no such comma.
+fn split_first_top_level_comma(s: &str) -> Option<(&str, &str)> {
+    let mut depth = 0usize;
+    for (i, c) in s.char_indices() {
+        match c {
+            '(' => depth += 1,
+            ')' => depth = depth.saturating_sub(1),
+            ',' if depth == 0 => return Some((s[..i].trim(), s[i + 1..].trim())),
+            _ => {}
+        }
+    }
+    None
+}
+
+/// Parse a whitespace/comma-separated list of non-repeated tracks (for
+/// `repeat()` bodies). Unknown tokens fall back to `fr(1.0)` via
+/// [`parse_non_repeated_track`], exactly like the single-track path.
+fn parse_non_repeated_list(s: &str) -> Vec<tf::NonRepeatedTrackSizingFunction> {
+    split_track_tokens(s).iter().map(|t| parse_non_repeated_token(t)).collect()
+}
+
+fn parse_non_repeated_token(token: &str) -> tf::NonRepeatedTrackSizingFunction {
+    if let Some(mm) = parse_minmax_track(token) {
+        return mm;
+    }
+    parse_non_repeated_track(token)
+}
+
+/// Parse one track which may be `minmax()`; anything else delegates to the
+/// existing single-track parser (whose unknown-token path yields `fr(1.0)`).
+fn parse_track_token(token: &str) -> tf::TrackSizingFunction {
+    if let Some(mm) = parse_minmax_track(token) {
+        return tf::TrackSizingFunction::Single(mm);
+    }
+    parse_single_track(token)
+}
+
+/// Parse `minmax(<min>, <max>)` where each side is `px` / `%` / `fr` / `auto`
+/// (plus `min-content` / `max-content`). `fr` is CSS-invalid as a *minimum*,
+/// so it is rejected there; any malformed form returns `None` and the caller
+/// falls back to `fr(1.0)` — no panics, no layout abort.
+fn parse_minmax_track(token: &str) -> Option<tf::NonRepeatedTrackSizingFunction> {
+    let t = token.trim();
+    if t.len() > 8 && t[..7].eq_ignore_ascii_case("minmax(") && t.ends_with(')') {
+        let inner = &t[7..t.len() - 1];
+        if let Some((min_str, max_str)) = split_first_top_level_comma(inner) {
+            let min_str = min_str.trim();
+            let max_str = max_str.trim();
+            if !min_str.is_empty() && !max_str.is_empty() {
+                if let (Some(min), Some(max)) =
+                    (parse_min_track(min_str), parse_max_track(max_str))
+                {
+                    return Some(tf::minmax(min, max));
+                }
+            }
+        }
+    }
+    None
+}
+
+fn parse_min_track(token: &str) -> Option<tf::MinTrackSizingFunction> {
+    use taffy::style::MinTrackSizingFunction as Min;
+    let t = token.trim();
+    if t.eq_ignore_ascii_case("auto") {
+        Some(Min::Auto)
+    } else if t.eq_ignore_ascii_case("min-content") {
+        Some(Min::MinContent)
+    } else if t.eq_ignore_ascii_case("max-content") {
+        Some(Min::MaxContent)
+    } else if t.ends_with('%') {
+        t.trim_end_matches('%')
+            .parse::<f32>()
+            .ok()
+            .map(|p| Min::Fixed(tf::LengthPercentage::Percent(p / 100.0)))
+    } else if t.ends_with("px") {
+        t.trim_end_matches("px")
+            .parse::<f32>()
+            .ok()
+            .map(|px| Min::Fixed(tf::LengthPercentage::Length(px)))
+    } else if let Ok(num) = t.parse::<f32>() {
+        Some(Min::Fixed(tf::LengthPercentage::Length(num)))
+    } else {
+        None
+    }
+}
+
+fn parse_max_track(token: &str) -> Option<tf::MaxTrackSizingFunction> {
+    use taffy::style::MaxTrackSizingFunction as Max;
+    let t = token.trim();
+    if t.eq_ignore_ascii_case("auto") {
+        Some(Max::Auto)
+    } else if t.eq_ignore_ascii_case("min-content") {
+        Some(Max::MinContent)
+    } else if t.eq_ignore_ascii_case("max-content") {
+        Some(Max::MaxContent)
+    } else if t.ends_with("fr") {
+        t.trim_end_matches("fr").parse::<f32>().ok().map(Max::Fraction)
+    } else if t.ends_with('%') {
+        t.trim_end_matches('%')
+            .parse::<f32>()
+            .ok()
+            .map(|p| Max::Fixed(tf::LengthPercentage::Percent(p / 100.0)))
+    } else if t.ends_with("px") {
+        t.trim_end_matches("px")
+            .parse::<f32>()
+            .ok()
+            .map(|px| Max::Fixed(tf::LengthPercentage::Length(px)))
+    } else if let Ok(num) = t.parse::<f32>() {
+        Some(Max::Fixed(tf::LengthPercentage::Length(num)))
+    } else {
+        None
+    }
 }
 
 fn parse_single_track(token: &str) -> tf::TrackSizingFunction {
@@ -594,6 +772,144 @@ mod tests {
     use super::*;
     use j2v_types::style as j2v_style;
     use j2v_types::values::LengthPercentageAuto;
+
+    #[test]
+    fn test_repeat_count_still_expands() {
+        let tracks = parse_grid_template("repeat(3, 1fr)");
+        assert_eq!(tracks.len(), 3);
+        for t in &tracks {
+            assert_eq!(*t, tf::TrackSizingFunction::Single(tf::fr(1.0f32)));
+        }
+    }
+
+    #[test]
+    fn test_minmax_sides_parse() {
+        let tracks = parse_grid_template("minmax(100px, 1fr) 1fr 1fr");
+        assert_eq!(tracks.len(), 3);
+        match &tracks[0] {
+            tf::TrackSizingFunction::Single(mm) => {
+                assert_eq!(
+                    mm.min,
+                    tf::MinTrackSizingFunction::Fixed(tf::LengthPercentage::Length(100.0))
+                );
+                assert_eq!(mm.max, tf::MaxTrackSizingFunction::Fraction(1.0));
+            }
+            other => panic!("expected Single minmax, got {other:?}"),
+        }
+        // Plain tracks after a minmax still parse.
+        assert_eq!(tracks[1], tf::TrackSizingFunction::Single(tf::fr(1.0f32)));
+    }
+
+    #[test]
+    fn test_repeat_auto_fit_minmax() {
+        let tracks = parse_grid_template("repeat(auto-fit, minmax(280px, 1fr))");
+        assert_eq!(tracks.len(), 1);
+        match &tracks[0] {
+            tf::TrackSizingFunction::Repeat(rep, list) => {
+                assert_eq!(*rep, tf::GridTrackRepetition::AutoFit);
+                assert_eq!(list.len(), 1);
+            }
+            other => panic!("expected Repeat(auto-fit), got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn test_repeat_auto_fill_case_insensitive() {
+        let tracks = parse_grid_template("repeat(AUTO-FILL, minmax(10%, auto))");
+        match &tracks[0] {
+            tf::TrackSizingFunction::Repeat(rep, list) => {
+                assert_eq!(*rep, tf::GridTrackRepetition::AutoFill);
+                assert_eq!(list.len(), 1);
+            }
+            other => panic!("expected Repeat(auto-fill), got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn test_malformed_minmax_falls_back_to_fr() {
+        // Missing comma, empty arg, unknown unit, and `fr` as a minimum
+        // (CSS-invalid) all degrade to `fr(1.0)` — never a panic or abort.
+        for bad in [
+            "minmax(280px)",
+            "minmax(, 1fr)",
+            "minmax(280px, )",
+            "minmax(1fr, 2fr)",
+            "minmax(bogus, 1fr)",
+            "minmax(280px, bogus)",
+        ] {
+            let tracks = parse_grid_template(bad);
+            assert_eq!(tracks.len(), 1, "{bad}");
+            assert_eq!(
+                tracks[0],
+                tf::TrackSizingFunction::Single(tf::fr(1.0f32)),
+                "{bad}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_auto_fit_layout_resolves_sane_rects() {
+        // Empirical gate for Taffy's auto-fit on a fixed-size video canvas:
+        // 1200 px container, min 280 px tracks, 3 children. Must not panic
+        // and every child must land inside the container with positive size.
+        let mut tree: tf::TaffyTree<()> = tf::TaffyTree::new();
+        let kids: Vec<_> = (0..3)
+            .map(|_| tree.new_leaf(tf::Style::default()).unwrap())
+            .collect();
+        let root_style = tf::Style {
+            display: tf::Display::Grid,
+            size: tf::Size {
+                width: tf::Dimension::Length(1200.0),
+                height: tf::Dimension::Auto,
+            },
+            grid_template_columns: parse_grid_template("repeat(auto-fit, minmax(280px, 1fr))"),
+            ..Default::default()
+        };
+        let root = tree.new_with_children(root_style, &kids).unwrap();
+        tree.compute_layout(
+            root,
+            tf::Size {
+                width: tf::AvailableSpace::Definite(1200.0),
+                height: tf::AvailableSpace::MaxContent,
+            },
+        )
+        .unwrap();
+        for k in &kids {
+            let l = tree.layout(*k).unwrap();
+            assert!(l.size.width > 0.0, "{}", l.size.width);
+            assert!(l.location.x >= 0.0);
+            assert!(l.location.x + l.size.width <= 1200.5, "{l:?}");
+        }
+    }
+
+    #[test]
+    fn test_minmax_layout_splits_evenly() {
+        // `minmax(100px, 1fr) 1fr 1fr` in a 900 px container: each track ~300.
+        let mut tree: tf::TaffyTree<()> = tf::TaffyTree::new();
+        let kids: Vec<_> = (0..3)
+            .map(|_| tree.new_leaf(tf::Style::default()).unwrap())
+            .collect();
+        let root_style = tf::Style {
+            display: tf::Display::Grid,
+            size: tf::Size {
+                width: tf::Dimension::Length(900.0),
+                height: tf::Dimension::Auto,
+            },
+            grid_template_columns: parse_grid_template("minmax(100px, 1fr) 1fr 1fr"),
+            ..Default::default()
+        };
+        let root = tree.new_with_children(root_style, &kids).unwrap();
+        tree.compute_layout(
+            root,
+            tf::Size {
+                width: tf::AvailableSpace::Definite(900.0),
+                height: tf::AvailableSpace::MaxContent,
+            },
+        )
+        .unwrap();
+        let total: f32 = kids.iter().map(|k| tree.layout(*k).unwrap().size.width).sum();
+        assert!((total - 900.0).abs() < 1.0, "{total}");
+    }
 
     #[test]
     fn test_display_block_defaults_to_column() {
