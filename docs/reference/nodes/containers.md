@@ -302,3 +302,54 @@ Lists act as structured vertical layout blocks in the native offline renderer:
   ]
 }
 ```
+
+### Example 3: Bento Dashboard (built-in templates, no Rust changes)
+
+For dashboard-style bento grids prefer the built-in `<bento-grid>` / `<bento-card>` templates over hand-written grid styles. They expand to the same primitives above (`div` + `display: grid`, `repeat(N, 1fr)`, `span N`) and are discoverable via `j2v templates list` and MCP `list_templates`. Full example: `examples/bento-grid-demo.json`.
+
+```json
+{
+  "tag": "bento-grid",
+  "id": "dashboard",
+  "attrs": { "columns": 3, "gap": "24px" },
+  "style": { "width": "1600px", "height": "800px" },
+  "children": [
+    {
+      "tag": "bento-card",
+      "attrs": { "span": 2, "rowSpan": 2, "title": "Revenue", "accent": "#FF4F00" },
+      "animationIn": { "preset": "popIn", "duration": "0.7s", "easing": "spring(220, 14)" },
+      "children": [{ "tag": "counter", "attrs": { "from": 0, "to": 128400 } }]
+    },
+    {
+      "tag": "bento-card",
+      "attrs": { "title": "Latency" },
+      "children": [{ "tag": "counter", "attrs": { "from": 0, "to": 42 } }]
+    },
+    {
+      "tag": "bento-card",
+      "attrs": { "span": 3, "title": "Live" },
+      "children": [{ "tag": "text", "content": "Streaming metrics" }]
+    }
+  ]
+}
+```
+
+Raw-CSS equivalent (no templates): use `"tag": "grid"` with `"gridTemplateColumns": "repeat(3, 1fr)"` and per-child `"gridColumn": "span 2"`. `minmax()`/`auto-fit` are unsupported; `columns` is an explicit fixed count (video is a fixed canvas).
+
+Cards are ordinary timeline nodes: each `<bento-card>` accepts `animationIn`/`animationOut`, `start`/`triggerBy`, and `duration`/`until:`. A card with a later `start` mounts mid-scene with a spring pop — see the `alerts-card` in `examples/bento-grid-demo.json` (`start: "2s"`, `popIn` + `spring(220, 10)`). Only the affected cards move: the grid gaps settle once at load and stay fixed, so hero/latency/uptime are pixel-static through the mount (verified: identical runs across frames).
+
+No blank reserved cell: the `Live` card fills the full row (`span 3`) until the alerts card lands, then snaps to `span 2` on the exact same frame a spring `scaleX` cover starts — both driven by the card's own `progress`, i.e. one clock, so they agree by construction (two clocks can disagree by a frame; one clock cannot):
+
+```json
+"style": {
+  "gridColumn": "={{ if progress < 0.5 { \"span 3\" } else { \"span 2\" } }}",
+  "transform": "={{ `scaleX(${1 + (if progress < 0.5 { 0 } else { 0.5114 * (1 - spring(clamp((progress - 0.5) / 0.1944, 0, 1), 220, 14, 1)) })})` }}",
+  "transformOrigin": "left center"
+}
+```
+
+At the handoff the cell is ~1059px while the scale reads 1.5114, so the painted width is continuous (~1600px) and then squeezes with spring overshoot. Verified pixel-level on extracted frames: 1596 → 1594 → 1488 → 1282 → 982 (elastic dip) → ~1059 settle, monotonic, no blowout frame. (Constant assumes the 24px settled gap; recompute it if you change columns/gap: `1600 / ((1600 − 2·gap) / 3 · 2 + gap) − 1`.)
+
+Entrance transforms propagate to children through the canvas, but a fast spring + linear fade can still read as "box animates, text appears late." Standard fix, also in the demo: stagger the content — the alerts body text rides `fadeInUp` (`0.45s`, `delay: 0.1s`, `distance: 16`) so it flows up as the card lands.
+
+Layout-affecting `={{ }}` patches set `affects_layout`, so Taffy recomputes per frame; mount timing itself never reflows siblings (layout is built once from the full tree), so choreograph the shrink explicitly as above.

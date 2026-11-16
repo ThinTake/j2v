@@ -1,0 +1,52 @@
+{
+  "name": "bento-card",
+  "description": "Bento surface card with optional grid span, accent, title, and body slot.",
+  "props": {
+    "span": { "type": "number", "default": 1 },
+    "rowSpan": { "type": "number", "default": 1 },
+    "background": { "type": "color", "default": "#141418" },
+    "borderColor": { "type": "color", "default": "#27272A" },
+    "radius": { "type": "string", "default": "20px" },
+    "padding": { "type": "string", "default": "24px" },
+    "accent": { "type": "color", "default": "#10B981" },
+    "title": { "type": "string", "default": "" }
+  },
+  "root": {
+    "tag": "div",
+    "style": {
+      "gridColumn": "span {{ props.span }}",
+      "gridRow": "span {{ props.rowSpan }}",
+      "backgroundColor": "{{ props.background }}",
+      "border": "1px solid {{ props.borderColor }}",
+      "borderRadius": "{{ props.radius }}",
+      "padding": "{{ props.padding }}",
+      "boxSizing": "border-box",
+      "display": "flex",
+      "flexDirection": "column",
+      "gap": "12px",
+      "overflow": "hidden"
+    },
+    "children": [
+      {
+        "tag": "div",
+        "content": "{{ props.title }}",
+        "style": {
+          "fontSize": "20px",
+          "fontWeight": 600,
+          "color": "#FAFAFA",
+          "lineHeight": 1.2
+        }
+      },
+      {
+        "tag": "div",
+        "style": {
+          "height": "4px",
+          "width": "48px",
+          "borderRadius": "2px",
+          "backgroundColor": "{{ props.accent }}"
+        }
+      },
+      { "tag": "slot" }
+    ]
+  }
+}

@@ -129,6 +129,11 @@ Limits: `MAX_TEMPLATE_DEPTH 16` (cycle `A->B->A` → `RecursionLimit`),
 `MAX_EXPANDED_NODES 10000` (→ `NodeLimit`). Sandbox: 50k ops expand,
 call 32, expr 128/64, string 64KB, array 4096, map 1024.
 
+## Built-in layout templates
+
+- `<bento-grid columns={3} gap="24px">` + `<bento-card span={2} title="Revenue">` — no new Rust tag; expands to `div` grid primitives. Example: `examples/bento-grid-demo.json`.
+- `j2v templates list` / `search` / MCP `list_templates` show props and slots.
+
 ## Validate and bundle
 
 - Zero-warning gate: ship only output where `j2v validate` reports valid with

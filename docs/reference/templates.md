@@ -441,3 +441,18 @@ j2v bundle project.json -o bundled-project.json
 4. Preserves all reactive frame scripts (`onFrame`, `frameExprs`, `state`) so dynamic animations bake identically downstream.
 
 The output `bundled-project.json` is completely standalone and can be rendered by any J2V engine instance without access to original template files or external directories.
+
+## 10. Built-in Layout Templates
+
+In addition to the device mockups (`iphone`, `android`, `desktop`, `computer`, `laptop`, `tablet`, `browser`), the engine ships layout helpers:
+
+- `<bento-grid columns={3} gap="24px" rowGap="" padding="0px" autoRows="auto" width="100%">` — `display: grid` container with `repeat(N, 1fr)` columns. Empty `rowGap` falls back to `gap`.
+- `<bento-card span={1} rowSpan={1} background="#141418" borderColor="#27272A" radius="20px" padding="24px" accent="#10B981" title="">` — surface card with `gridColumn: span N` / `gridRow: span N`, title, accent rule, and default slot body.
+
+```json
+{ "tag": "bento-grid", "attrs": { "columns": 3, "gap": "24px" }, "children": [
+  { "tag": "bento-card", "attrs": { "span": 2, "title": "Revenue" } }
+]}
+```
+
+Project-local `templates/bento-grid.json` shadows the built-in. See `examples/bento-grid-demo.json` and `docs/reference/nodes/containers.md` Example 3.

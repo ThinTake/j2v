@@ -1,0 +1,26 @@
+{
+  "name": "bento-grid",
+  "description": "CSS-grid bento container. Children flow into equal columns; use <bento-card span={2}> for feature cells.",
+  "props": {
+    "columns": { "type": "number", "default": 3 },
+    "gap": { "type": "string", "default": "24px" },
+    "rowGap": { "type": "string", "default": "" },
+    "padding": { "type": "string", "default": "0px" },
+    "autoRows": { "type": "string", "default": "auto" },
+    "width": { "type": "string", "default": "100%" }
+  },
+  "root": {
+    "tag": "div",
+    "style": {
+      "display": "grid",
+      "gridTemplateColumns": "repeat({{ props.columns }}, 1fr)",
+      "gridAutoRows": "{{ props.autoRows }}",
+      "columnGap": "{{ props.gap }}",
+      "rowGap": "{{ if props.rowGap == \"\" { props.gap } else { props.rowGap } }}",
+      "padding": "{{ props.padding }}",
+      "width": "{{ props.width }}",
+      "boxSizing": "border-box"
+    },
+    "children": [{ "tag": "slot" }]
+  }
+}

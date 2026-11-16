@@ -80,6 +80,8 @@ pub static BUILTIN_TEMPLATES: &[(&str, &str)] = &[
     ("laptop", include_str!("../../../templates/laptop.json")),
     ("tablet", include_str!("../../../templates/tablet.json")),
     ("browser", include_str!("../../../templates/browser.json")),
+    ("bento-grid", include_str!("../../../templates/bento-grid.json")),
+    ("bento-card", include_str!("../../../templates/bento-card.json")),
 ];
 
 /// One loaded template: definition + compiled Rhai helper script (if any).

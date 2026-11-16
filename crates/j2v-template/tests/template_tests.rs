@@ -1428,3 +1428,77 @@ fn test_template_discovery_and_search() {
     assert!(iphone_info.slots.contains(&"screen".to_string()));
     assert!(iphone_info.props.iter().any(|p| p.name == "time"));
 }
+
+#[test]
+fn test_builtin_bento_grid_and_card_expand() {
+    let raw = json!({
+        "version": "1.0",
+        "meta": { "title": "Bento Test", "width": 1920, "height": 1080, "fps": 30 },
+        "scenes": [{
+            "id": "bento",
+            "duration": "3s",
+            "nodes": [
+                {
+                    "tag": "bento-grid",
+                    "id": "dashboard",
+                    "attrs": { "columns": 3, "gap": "24px" },
+                    "style": { "width": "1600px", "height": "800px" },
+                    "children": [
+                        {
+                            "tag": "bento-card",
+                            "id": "hero",
+                            "attrs": { "span": 2, "rowSpan": 2, "title": "Revenue" },
+                            "children": [
+                                { "tag": "text", "content": "body" }
+                            ]
+                        },
+                        {
+                            "tag": "bento-card",
+                            "id": "small",
+                            "attrs": { "title": "Latency" },
+                            "children": [
+                                { "tag": "text", "content": "42ms" }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }]
+    });
+
+    let (expanded, stats) = j2v_template::expand_project_value_full(raw, Path::new(".")).unwrap();
+    assert!(stats.templates_expanded >= 3, "{:?}", stats);
+    let grid = &expanded["scenes"][0]["nodes"][0];
+    assert_eq!(grid["tag"], "div");
+    assert_eq!(grid["id"], "dashboard");
+    let style = &grid["style"];
+    assert_eq!(style["display"], "grid");
+    assert_eq!(style["gridTemplateColumns"], "repeat(3, 1fr)");
+    assert_eq!(style["columnGap"], "24px");
+    // Empty rowGap falls back to gap.
+    assert_eq!(style["rowGap"], "24px");
+    // Caller style wins.
+    assert_eq!(style["height"], "800px");
+    assert_eq!(style["width"], "1600px");
+
+    let cards = grid["children"].as_array().unwrap();
+    assert_eq!(cards.len(), 2);
+    assert_eq!(cards[0]["tag"], "div");
+    assert_eq!(cards[0]["style"]["gridColumn"], "span 2");
+    assert_eq!(cards[0]["style"]["gridRow"], "span 2");
+    assert_eq!(cards[1]["style"]["gridColumn"], "span 1");
+    // Slot content is spliced into the card body.
+    let hero_kids = cards[0]["children"].as_array().unwrap();
+    assert!(hero_kids.iter().any(|c| c["content"] == "body"));
+    let small_kids = cards[1]["children"].as_array().unwrap();
+    assert!(small_kids.iter().any(|c| c["content"] == "42ms"));
+
+    // Registry exposes the new built-ins.
+    let e = engine();
+    let tags: Vec<String> = TemplateRegistry::discover_all(None, &e)
+        .iter()
+        .map(|t| t.tag.clone())
+        .collect();
+    assert!(tags.contains(&"bento-grid".to_string()), "{:?}", tags);
+    assert!(tags.contains(&"bento-card".to_string()), "{:?}", tags);
+}
