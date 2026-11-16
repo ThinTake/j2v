@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Packages J2V into a standalone portable ZIP distribution for the current platform.
 
@@ -304,7 +304,7 @@ $PackageName/
 ├── examples/            # Ready-to-run demo projects
 ├── docs/                # Comprehensive documentation, API references, and tutorials
 ├── QUICKSTART.md        # This file
-└── LICENSE              # MIT License
+└── LICENSE              # J2V License (ThinTake (OPC) Private Limited)
 ````
 
 ---
