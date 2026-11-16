@@ -576,6 +576,10 @@ pub enum TemplatesAction {
         #[arg(short, long)]
         project: Option<PathBuf>,
 
+        /// Filter by template category (e.g. devices, layout, general)
+        #[arg(long)]
+        category: Option<String>,
+
         /// Output results in JSON format
         #[arg(long)]
         json: bool,
@@ -1748,8 +1752,8 @@ fn main() {
             SkillAction::Show { skill, json } => commands::docs::skill_show(skill, json),
         },
         Commands::Templates { action } => match action {
-            TemplatesAction::List { project, json } => {
-                commands::templates::templates_list(project, json)
+            TemplatesAction::List { project, category, json } => {
+                commands::templates::templates_list(project, category, json)
             }
             TemplatesAction::Search {
                 query,

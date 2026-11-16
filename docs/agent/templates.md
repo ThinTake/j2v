@@ -19,6 +19,7 @@ of pure `fn`s. Top-level statements ignored.
 {
   "name": "leaderboard",
   "description": "...",
+  "category": "layout",
   "props": {
     "title": { "type": "string", "required": true },
     "accent": { "type": "color", "default": "#38bdf8" },
@@ -35,6 +36,9 @@ of pure `fn`s. Top-level statements ignored.
 ```
 
 - `name` defaults to file stem. `description` documents slots.
+- `category` (optional for your own templates, defaults `general`):
+  `devices` = device mockup with a screen slot, `layout` = grid/flex
+  primitive, `general` = anything else. Drives `--category` filtering.
 - `props` values: full `{type, required, default}` or shorthand `"string"`.
   Types: `string|number|bool|boolean|color|array|object|map`.
   `required:true` + `default` together → `InvalidDefinition`.
@@ -129,12 +133,37 @@ Limits: `MAX_TEMPLATE_DEPTH 16` (cycle `A->B->A` → `RecursionLimit`),
 `MAX_EXPANDED_NODES 10000` (→ `NodeLimit`). Sandbox: 50k ops expand,
 call 32, expr 128/64, string 64KB, array 4096, map 1024.
 
-## Built-in layout templates
+## Bundled template catalog — use these FIRST (never hand-build)
 
-- `<bento-grid columns={3} gap="24px">` + `<bento-card span={2} title="Revenue">` — no new Rust tag; expands to `div` grid primitives. Example: `examples/bento-grid-demo.json`.
-- `<bento-cards items={[{ "span": 2, "title": "Revenue", "text": "$1.2M" }]} columns={2}>` — array-driven grid; item keys `span`/`rowSpan`/`title`/`text`/`accent`, missing keys use card defaults. Example: `examples/bento-cards-demo.json`.
-- `<stack gap="12px">` (vertical flex) + `<cluster gap="8px" justify="center">` (wrapping horizontal flex) — thin flex helpers over `div` + style.
-- `j2v templates list` / `search` / MCP `list_templates` show props and slots.
+Before building any device frame, bento grid, or row/column layout from
+primitive `div`s, call `list_templates` (MCP) or `j2v templates list` (CLI) —
+a bundled template almost certainly exists. Then `get_template <tag>`
+(`j2v templates show <tag>`) for the exact props, slots, and snippet.
+
+Templates are grouped by `category` (each with a description in list output).
+Filter while browsing: `list_templates { "category": "devices" }` /
+`j2v templates list --category devices`.
+
+| Need | Use | Why |
+| :--- | :--- | :--- |
+| Phone frame | `<iphone>` / `<android>` (`devices`) | Titanium bezel / punch-hole camera, status bar, `screen` slot |
+| Laptop / desktop on stage | `<laptop>` / `<desktop>` / `<computer>` (`devices`) | Lid + hinge + chassis, monitor + stand, tower; `screen` slot |
+| Tablet / web window | `<tablet>` / `<browser>` (`devices`) | Slim bezels, traffic lights + URL bar, viewport slot |
+| Dashboard / stat grid | `<bento-grid>` + `<bento-card>` (`layout`) | `repeat(columns, 1fr)` grid, `span N` feature cells |
+| Data-driven card grid | `<bento-cards items={...}>` (`layout`) | Array-driven via `cells()`/`fragment()` — no `$for` needed |
+| Vertical stack / row | `<stack>` / `<cluster>` (`layout`) | Flex column / wrapping flex row, gap + alignment props |
+
+- `devices`: realistic device mockups with a customizable screen slot. Put
+  your app UI in the `screen` slot — never recreate bezels, notches, or
+  traffic lights from `div`s. Example: any `promo-launch` product shot.
+- `layout`: composable layout primitives (`bento-grid`, `bento-card`,
+  `bento-cards`, `stack`, `cluster`). They expand to plain `div` grid/flex
+  primitives — no new render node. Examples: `examples/bento-grid-demo.json`,
+  `examples/bento-cards-demo.json`.
+- `general`: fallback for project/user templates that declare no `category`.
+  Bundled templates always declare one explicitly.
+- `j2v templates list [--category <name>]` / `search` / MCP `list_templates`
+  (supports `category`) show props and slots grouped by category.
 
 ## Validate and bundle
 

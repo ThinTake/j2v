@@ -1,6 +1,7 @@
 {
   "name": "laptop",
   "description": "Modern laptop / MacBook mockup with display lid, webcam notch, aluminum hinge, lower keyboard chassis deck, and trackpad.",
+  "category": "devices",
   "props": {
     "theme": { "type": "string", "default": "dark" },
     "chassisColor": { "type": "color", "default": "#1e293b" },

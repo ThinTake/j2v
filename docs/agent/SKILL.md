@@ -53,7 +53,7 @@ Describe the video as JSON (scenes, nodes, styles — like HTML/CSS) and J2V ren
    - **Kinetic Visual Verbs + Continuous Life**: Drive 'camera' macro-to-wide pull-backs (`zoom: 1.35 → 1.0` on Beat 1, push `1.0 → 1.12` on late outliers), 'compare' slider wipes (`attrs.position: 0.15 → 0.85`), 'callout' target pins, 'counter' rolls (`attrs.rollDuration: "1.2s"`), 'progress' fills (`attrs.fillDuration: "1.6s"`), 'rich-code' (`typing: true`), `svg` diagram builds (`step`/`draw`/`visibleIds` from `onFrame`), and 'terminal' execution directly from `vo@word:<token>`. Keep landed centerpieces alive mandatorily with paint-only `={{ sin(t) }}` micro-float and voice-reactive `audio.rms` pulses.
    - **Motion examples (pick what fits story): most lively scenes have >=1 continuous motion (camera zoom/pan tween, compare position tween 0.15->0.85, counter roll, rich-code typing/codeSteps, or ={{ sin(t) }} float) PLUS >=2 `@word:`-triggered animations (mount + transform/compare/counter/callout). Example: a scene with only 1 mount + captions often feels static — add camera, compare, counter, or float if it serves the beat.
     - **Anchor Closing CTA Early**: Trigger final takeaway/CTA bars by `voice@start + 0.4s` (hold ≥3.0s).
-5. **Genre-Authentic Layout & Bulletproof CSS.** Read `get_doc agent/css-styles` + `get_node containers`.
+5. **Genre-Authentic Layout & Bulletproof CSS (+ bundled templates first).** Read `get_doc agent/css-styles` + `get_node containers`. **Templates first:** before hand-building any device frame or grid layout, call `list_templates` (`devices`, e.g. `iphone`; `layout`, e.g. `bento-grid`) + `get_template <tag>` — never recreate frames or grids from `div`s. Full catalog: `get_doc agent/templates`.
    - Wrap every scene in a full-viewport container (`width: "100%", height: "100%", boxSizing: "border-box", padding: "72px 112px"` on 16:9 or `"180px 64px 340px 64px"` on 9:16).
    - Vary framings so no two scenes share a silhouette (`40/60 Visual Stage` → `Full-Bleed Media + Chyron` → `3-Tier Data/Diagram Command Center` → `Color-Chapter Payoff`).
 6. **Motion Laws & Audio Mix.** Read `get_doc agent/motion-recipes`.
@@ -133,6 +133,15 @@ j2v docs show agent/review-and-qa                         # visual audit & genre
 
 For single glyphs and logos, **prefer `<icon set="lucide" name="terminal" size="24" color="${accent}" />`** over pasting raw `<svg>` path data. Search first (`search_icons` / `j2v icons search`), then `get_icon` for the exact SVG + node snippet, and `preview_icons` / `j2v icons sheet` to see candidates. Sets: `lucide` (default), `tabler` (`outline`|`filled`), `simple` (`brand` logos, `color: "brand"` for official hex), `material` (`outlined`|`rounded`|`sharp`, `snake_case` names). Full guide: `get_node icons`.
 
-## Reusable Components (`j2v-rhai-templates`)
+## Reusable Components (`j2v-rhai-templates` — templates FIRST, never hand-roll)
 
-If a video needs repeated data-driven components (stat cards, leaderboards, bar races) or per-frame reactive motion (`={{ }}` / `onFrame`), pair with the `j2v-rhai-templates` skill (`get_doc agent/templates` + `get_doc agent/frame-dynamics`).
+If a video needs a device frame or grid/stack layout, a bundled
+template already exists — check BEFORE writing `div`s. First call
+`list_templates` filtered by category (`devices`, e.g. `iphone`, for mockups;
+`layout`, e.g. `bento-grid`, for grids and flex rows/columns), then
+`get_template "<tag>"` for the paste-ready snippet
+(CLI: `j2v templates list --category devices`, `j2v templates show iphone`).
+The full need→tag catalog lives in `get_doc agent/templates`. For repeated data-driven
+components (stat cards, leaderboards, bar races) or per-frame reactive motion
+(`={{ }}` / `onFrame`), pair with the `j2v-rhai-templates` skill
+(`get_doc agent/templates` + `get_doc agent/frame-dynamics`).

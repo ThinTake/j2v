@@ -3,7 +3,8 @@
 
 use std::path::PathBuf;
 use j2v_template::{
-    create_engine, standard_template_search_dirs, TemplateRegistry,
+    category_description, category_counts, create_engine, standard_template_search_dirs,
+    TemplateDiscoveryInfo, TemplateRegistry,
 };
 use serde_json::json;
 
@@ -11,15 +12,59 @@ fn print_json(value: &serde_json::Value) {
     println!("{}", serde_json::to_string_pretty(value).unwrap());
 }
 
-/// List all available templates across all search directories and built-in templates.
-pub fn templates_list(project: Option<PathBuf>, json: bool) {
+/// List all available templates across all search directories and built-ins,
+/// optionally filtered by category (`devices`, `layout`, `general`, …).
+pub fn templates_list(project: Option<PathBuf>, category: Option<String>, json: bool) {
     let engine = create_engine();
-    let templates = TemplateRegistry::discover_all(project.as_deref(), &engine);
+    let all = TemplateRegistry::discover_all(project.as_deref(), &engine);
     let search_dirs = standard_template_search_dirs(project.as_deref());
+    let counts = category_counts(&all);
+
+    let filter = category
+        .as_deref()
+        .map(|c| c.trim().to_lowercase())
+        .filter(|c| !c.is_empty());
+    let templates: Vec<&TemplateDiscoveryInfo> = match filter.as_deref() {
+        Some(f) => all.iter().filter(|t| t.category == f).collect(),
+        None => all.iter().collect(),
+    };
+
+    if let Some(f) = filter.as_deref() {
+        if templates.is_empty() {
+            let known: Vec<String> = counts.iter().map(|(n, _)| n.clone()).collect();
+            if json {
+                print_json(&json!({
+                    "count": 0,
+                    "category": f,
+                    "categories": counts.iter().map(|(n, c)| json!({
+                        "name": n,
+                        "description": category_description(n),
+                        "count": c
+                    })).collect::<Vec<_>>(),
+                    "searchPaths": search_dirs.iter().map(|(p, k)| json!({
+                        "path": p.display().to_string(),
+                        "source": k.to_string(),
+                        "exists": p.is_dir()
+                    })).collect::<Vec<_>>(),
+                    "templates": Vec::<&TemplateDiscoveryInfo>::new(),
+                    "suggestion": format!("Unknown or empty category '{}'. Known categories: {}", f, known.join(", "))
+                }));
+                return;
+            }
+            eprintln!("No templates in category '{}'. Known categories: {}", f, known.join(", "));
+            return;
+        }
+    }
 
     if json {
         print_json(&json!({
             "count": templates.len(),
+            "category": filter,
+            "categories": counts.iter().map(|(n, c)| json!({
+                "name": n,
+                "description": category_description(n),
+                "count": c
+            })).collect::<Vec<_>>(),
             "searchPaths": search_dirs.iter().map(|(p, k)| json!({
                 "path": p.display().to_string(),
                 "source": k.to_string(),
@@ -30,33 +75,64 @@ pub fn templates_list(project: Option<PathBuf>, json: bool) {
         return;
     }
 
-    println!("Available J2V Templates ({})", templates.len());
+    match filter.as_deref() {
+        Some(f) => {
+            println!("Available J2V Templates [{}] ({})", f, templates.len());
+            println!("{}", category_description(f));
+        }
+        None => println!("Available J2V Templates ({})", templates.len()),
+    }
     println!();
-    println!(
-        "{:<14} {:<10} {:<6} {:<10} {}",
-        "TAG", "SOURCE", "PROPS", "SLOTS", "DESCRIPTION"
-    );
-    println!("{:-<85}", "");
 
+    // Group by category in catalog order so devices/layout read as sections.
+    let mut groups: Vec<(String, Vec<&TemplateDiscoveryInfo>)> = Vec::new();
     for t in &templates {
-        let slots_summary = if t.slots.is_empty() {
-            "-".to_string()
-        } else {
-            t.slots.join(",")
+        match groups.iter_mut().find(|(c, _)| c == &t.category) {
+            Some((_, items)) => items.push(*t),
+            None => groups.push((t.category.clone(), vec![*t])),
+        }
+    }
+    groups.sort_by(|a, b| {
+        let order = |c: &str| match c {
+            "devices" => 0,
+            "layout" => 1,
+            "general" => 2,
+            _ => 3,
         };
+        order(&a.0).cmp(&order(&b.0)).then_with(|| a.0.cmp(&b.0))
+    });
 
+    for (cat, items) in &groups {
+        if filter.is_none() {
+            println!("[{}] — {}", cat, category_description(cat));
+        }
         println!(
             "{:<14} {:<10} {:<6} {:<10} {}",
-            t.tag,
-            t.source_kind.to_string(),
-            t.props.len(),
-            slots_summary,
-            t.description
+            "TAG", "SOURCE", "PROPS", "SLOTS", "DESCRIPTION"
         );
+        println!("{:-<85}", "");
+        for t in items {
+            let slots_summary = if t.slots.is_empty() {
+                "-".to_string()
+            } else {
+                t.slots.join(",")
+            };
+            println!(
+                "{:<14} {:<10} {:<6} {:<10} {}",
+                t.tag,
+                t.source_kind.to_string(),
+                t.props.len(),
+                slots_summary,
+                t.description
+            );
+        }
+        println!();
     }
 
-    println!();
     println!("Tip: Run `j2v templates show <tag>` for props, slots, and snippet examples.");
+    if filter.is_none() {
+        println!("Tip: Run `j2v templates list --category <name>` to filter (e.g. devices, layout).");
+    }
 }
 
 /// Search templates by keyword matching tag, name, description, props, and slots.
@@ -138,6 +214,7 @@ pub fn templates_show(tag: String, project: Option<PathBuf>, json: bool) {
 
     println!("# Template: <{}>", info.tag);
     println!("Name        : {}", info.name);
+    println!("Category    : {} — {}", info.category, category_description(&info.category));
     println!("Source      : {} ({})", info.source_kind, info.source_path);
     println!("Description : {}", info.description);
     println!();
@@ -237,5 +314,5 @@ pub fn templates_paths(project: Option<PathBuf>, json: bool) {
         );
     }
     println!();
-    println!("Built-in fallback: yes (iphone, android, desktop, computer, laptop, tablet, browser)");
+    println!("Built-in fallback: yes (devices: iphone, android, desktop, computer, laptop, tablet, browser; layout: bento-grid, bento-card, bento-cards, stack, cluster)");
 }

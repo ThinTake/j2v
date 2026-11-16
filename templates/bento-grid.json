@@ -1,6 +1,7 @@
 {
   "name": "bento-grid",
   "description": "CSS-grid bento container. Children flow into equal columns; use <bento-card span={2}> for feature cells.",
+  "category": "layout",
   "props": {
     "columns": { "type": "number", "default": 3 },
     "gap": { "type": "string", "default": "24px" },

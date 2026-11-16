@@ -104,6 +104,9 @@ pub struct TemplateDefinition {
     /// Source file path (for diagnostics).
     pub path: String,
     pub description: String,
+    /// Discovery category (`"devices"`, `"layout"`, …; defaults to `"general"`).
+    /// Bundled templates must declare one explicitly; user templates may omit it.
+    pub category: String,
     pub props: HashMap<String, PropSpec>,
     /// Optional companion Rhai script path (as declared or auto-discovered).
     pub script_path: Option<String>,
@@ -136,6 +139,9 @@ impl TemplateDefinition {
             .and_then(|v| v.as_str())
             .unwrap_or("")
             .to_string();
+        let category = crate::registry::normalize_category(
+            obj.get("category").and_then(|v| v.as_str()),
+        );
 
         // ---- props ----
         let mut props = HashMap::new();
@@ -192,6 +198,7 @@ impl TemplateDefinition {
             name,
             path: path.to_string(),
             description,
+            category,
             props,
             script_path,
             script_source: None,

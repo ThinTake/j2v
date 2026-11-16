@@ -1,6 +1,7 @@
 {
   "name": "android",
   "description": "Modern Android flagship smartphone mockup with slim symmetrical bezels, centered punch-hole camera, and screen slot.",
+  "category": "devices",
   "props": {
     "theme": { "type": "string", "default": "dark" },
     "frameColor": { "type": "color", "default": "#1e2022" },

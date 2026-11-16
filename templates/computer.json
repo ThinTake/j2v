@@ -1,6 +1,7 @@
 {
   "name": "computer",
   "description": "Workstation computer setup mockup with a widescreen monitor, aluminum stand, and matching desktop tower chassis with glowing LED.",
+  "category": "devices",
   "props": {
     "theme": { "type": "string", "default": "dark" },
     "frameColor": { "type": "color", "default": "#1e293b" },

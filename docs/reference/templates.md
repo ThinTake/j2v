@@ -1,6 +1,6 @@
 # Reusable Node Templates Reference
 
-> **Agent summary:** reusable tags in `templates/<tag>.json` (needs `name, props{}, root`), registered under project `"templates": {"<tag>": "path"}`. Params pass via caller `attrs`; internal ids auto-prefix `<instance>__<id>`, never hardcode them. `{{ }}` = load-time (props/loops/conditionals), `={{ }}`/`onFrame` = per-frame pre-baked. Slots via `{tag:slot}` + caller `"slot": "name"`. Fast path: `j2v docs show agent/templates` + `agent/frame-dynamics`. MCP: `get_doc {id:"agent/templates"}`.
+> **Agent summary:** reusable tags in `templates/<tag>.json` (needs `name, props{}, root`; `category` = `devices`/`layout`/`general`). BEFORE hand-building any device frame or grid from `div`s, call MCP `list_templates` (`category` filter) or `j2v templates list --category <name>`, then `get_template <tag>` for the snippet. Registered under project `"templates": {"<tag>": "path"}`. Params pass via caller `attrs`; internal ids auto-prefix `<instance>__<id>`, never hardcode them. `{{ }}` = load-time (props/loops/conditionals), `={{ }}`/`onFrame` = per-frame pre-baked. Slots via `{tag:slot}` + caller `"slot": "name"`. Fast path: `j2v docs show agent/templates` + `agent/frame-dynamics`. MCP: `get_doc {id:"agent/templates"}`.
 
 This document provides a comprehensive technical reference for the J2V (JSON-to-Video) template engine implemented in [`j2v-template`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-template/). 
 
@@ -76,6 +76,7 @@ A template definition file must be a JSON object conforming to the [`TemplateDef
 {
   "name": "ui-card",
   "description": "Glassmorphic metric card with header and body slots.",
+  "category": "layout",
   "props": {
     "title": { "type": "string", "required": true },
     "subtitle": { "type": "string", "default": "" },
@@ -124,6 +125,7 @@ A template definition file must be a JSON object conforming to the [`TemplateDef
 | :--- | :--- | :--- | :--- |
 | `name` | `string` | Optional | Identifier for the template tag. If omitted, defaults to the file stem name. |
 | `description` | `string` | Optional | Author-facing documentation explaining the component's purpose and slot contracts. |
+| `category` | `string` | Optional (required for bundled templates) | Discovery category: `devices` (device mockups with a screen slot), `layout` (grid/flex composition primitives), or `general` (default when omitted). Powers `j2v templates list --category` / MCP `list_templates { category }` filtering. |
 | `props` | `object` | Optional | Map of property names to property specifications ([`PropSpec`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-template/src/schema.rs#L92-L97)). |
 | `script` | `string` | Optional | Path to companion Rhai script file, relative to the template JSON file. |
 | `inlineScript` | `string` | Optional | Inline Rhai script functions and helpers compiled into the template's AST. |

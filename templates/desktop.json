@@ -1,6 +1,7 @@
 {
   "name": "desktop",
   "description": "Desktop monitor / iMac / Studio Display mockup with slim display bezel, aluminum stand, base foot, and screen slot.",
+  "category": "devices",
   "props": {
     "theme": { "type": "string", "default": "dark" },
     "frameColor": { "type": "color", "default": "#18181b" },

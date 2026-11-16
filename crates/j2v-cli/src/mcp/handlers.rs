@@ -1621,11 +1621,28 @@ pub fn handle_list_templates(params: ListTemplatesParams) -> CallToolResult {
     });
 
     let engine = j2v_template::create_engine();
-    let templates = j2v_template::TemplateRegistry::discover_all(base_dir, &engine);
+    let all = j2v_template::TemplateRegistry::discover_all(base_dir, &engine);
     let search_dirs = j2v_template::standard_template_search_dirs(base_dir);
+    let counts = j2v_template::category_counts(&all);
+
+    let filter = params
+        .category
+        .as_deref()
+        .map(|c| c.trim().to_lowercase())
+        .filter(|c| !c.is_empty());
+    let templates: Vec<&j2v_template::TemplateDiscoveryInfo> = match filter.as_deref() {
+        Some(f) => all.iter().filter(|t| t.category == f).collect(),
+        None => all.iter().collect(),
+    };
 
     tool_success(&serde_json::json!({
         "count": templates.len(),
+        "category": filter,
+        "categories": counts.iter().map(|(n, c)| serde_json::json!({
+            "name": n,
+            "description": j2v_template::category_description(n),
+            "count": c
+        })).collect::<Vec<_>>(),
         "searchPaths": search_dirs.iter().map(|(p, k)| serde_json::json!({
             "path": p.display().to_string(),
             "source": k.to_string(),

@@ -1430,6 +1430,58 @@ fn test_template_discovery_and_search() {
 }
 
 #[test]
+fn test_template_categories() {
+    use j2v_template::{category_counts, category_description, normalize_category};
+
+    // Missing/blank categories fall back to general; values normalize.
+    assert_eq!(normalize_category(None), "general");
+    assert_eq!(normalize_category(Some("")), "general");
+    assert_eq!(normalize_category(Some("  Devices ")), "devices");
+
+    // Bundled templates must declare an explicit non-general category.
+    let e = engine();
+    let all = TemplateRegistry::discover_all(None, &e);
+    let mut by_tag = std::collections::HashMap::new();
+    for info in &all {
+        by_tag.insert(info.tag.as_str(), info.category.as_str());
+    }
+    for tag in ["iphone", "android", "browser", "computer", "desktop", "laptop", "tablet"] {
+        assert_eq!(by_tag.get(tag), Some(&"devices"), "{tag} must be devices");
+    }
+    for tag in ["bento-grid", "bento-card", "bento-cards", "stack", "cluster"] {
+        assert_eq!(by_tag.get(tag), Some(&"layout"), "{tag} must be layout");
+    }
+
+    // Category catalog carries agent-facing descriptions with counts.
+    let counts = category_counts(&all);
+    let names: Vec<&str> = counts.iter().map(|(n, _)| n.as_str()).collect();
+    assert!(names.contains(&"devices"));
+    assert!(names.contains(&"layout"));
+    let devices_n = counts.iter().find(|(n, _)| n == "devices").unwrap().1;
+    let layout_n = counts.iter().find(|(n, _)| n == "layout").unwrap().1;
+    assert_eq!(devices_n, 7);
+    assert_eq!(layout_n, 5);
+    assert!(category_description("devices").contains("screen slot"));
+    assert!(category_description("layout").contains("bento"));
+
+    // Schema parsing: explicit category kept, missing defaults to general.
+    let with_cat = TemplateDefinition::parse(
+        &json!({ "name": "x", "category": "Devices", "root": { "tag": "div" } }),
+        "x",
+        "x.json",
+    )
+    .unwrap();
+    assert_eq!(with_cat.category, "devices");
+    let no_cat = TemplateDefinition::parse(
+        &json!({ "name": "y", "root": { "tag": "div" } }),
+        "y",
+        "y.json",
+    )
+    .unwrap();
+    assert_eq!(no_cat.category, "general");
+}
+
+#[test]
 fn test_builtin_bento_grid_and_card_expand() {
     let raw = json!({
         "version": "1.0",

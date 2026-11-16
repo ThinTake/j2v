@@ -374,6 +374,8 @@ pub struct ListTemplatesParams {
     #[serde(alias = "project_path")]
     #[schemars(description = "Optional project directory or project file to discover local project templates.")]
     pub project_path: Option<String>,
+    #[schemars(description = "Filter by template category: 'devices' (phone/tablet/desktop/browser mockups with a screen slot), 'layout' (bento grids, cards, flex rows/columns), or 'general' (uncategorized). Omit to list everything grouped by category.")]
+    pub category: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]

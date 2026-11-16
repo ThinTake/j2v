@@ -1,6 +1,7 @@
 {
   "name": "cluster",
   "description": "Horizontal wrapping flex row with gap, padding, and alignment. Children flow left to right and wrap via the default slot.",
+  "category": "layout",
   "props": {
     "gap": { "type": "string", "default": "16px" },
     "padding": { "type": "string", "default": "0px" },

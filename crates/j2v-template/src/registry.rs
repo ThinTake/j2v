@@ -7,7 +7,7 @@
 //! 4. `<exe_dir>/templates/<tag>.json` (shipped next to the `j2v` binary).
 //! 5. `<exe_dir>/assets/templates/<tag>.json`.
 //! 6. User data directory (`~/.local/share/j2v/templates` or `%LOCALAPPDATA%/j2v/templates`).
-//! 7. Built-in embedded fallback templates (`iphone`, `android`, `desktop`, `computer`, `laptop`, `tablet`, `browser`).
+//! 7. Built-in embedded fallback templates (`devices`: iphone, android, desktop, computer, laptop, tablet, browser; `layout`: bento-grid, bento-card, bento-cards, stack, cluster).
 //!
 //! A companion Rhai script is loaded from the `"script"` field when present,
 //! otherwise from a sibling `<stem>.rhai` file when it exists.
@@ -65,10 +65,72 @@ pub struct TemplateDiscoveryInfo {
     pub tag: String,
     pub name: String,
     pub description: String,
+    /// Discovery category (`"devices"`, `"layout"`, or `"general"` fallback).
+    pub category: String,
     pub source_kind: TemplateSourceKind,
     pub source_path: String,
     pub props: Vec<TemplatePropInfo>,
     pub slots: Vec<String>,
+}
+
+/// Curated template categories with agent-facing descriptions.
+///
+/// Keep this vocabulary small: `devices` (device mockups with a screen slot),
+/// `layout` (grid/flex composition primitives), and `general` (fallback for
+/// user/project templates that declare no category).
+pub static TEMPLATE_CATEGORIES: &[(&str, &str)] = &[
+    (
+        "devices",
+        "Realistic device mockups with a customizable screen slot — phones, tablets, computers, and browser windows. Always prefer these over hand-building device frames from divs.",
+    ),
+    (
+        "layout",
+        "Composable layout primitives — bento grids, cards, and flex rows/columns. Always prefer these over hand-rolled grids or flex containers.",
+    ),
+    (
+        "general",
+        "Project-specific or uncategorized templates.",
+    ),
+];
+
+/// Normalizes a raw `"category"` template field: lowercase, trimmed,
+/// empty/missing → `"general"`.
+pub fn normalize_category(raw: Option<&str>) -> String {
+    match raw.map(|s| s.trim().to_lowercase()) {
+        Some(c) if !c.is_empty() => c,
+        _ => "general".to_string(),
+    }
+}
+
+/// Agent-facing description for a category (generic fallback for user-defined ones).
+pub fn category_description(category: &str) -> &'static str {
+    let key = category.trim().to_lowercase();
+    for (name, desc) in TEMPLATE_CATEGORIES {
+        if *name == key {
+            return desc;
+        }
+    }
+    "User-defined template category."
+}
+
+/// Counts of each known category over a discovery set, in catalog order
+/// (known categories first, then any user-defined ones alphabetically).
+pub fn category_counts(infos: &[TemplateDiscoveryInfo]) -> Vec<(String, usize)> {
+    use std::collections::HashMap;
+    let mut counts: HashMap<String, usize> = HashMap::new();
+    for info in infos {
+        *counts.entry(info.category.clone()).or_insert(0) += 1;
+    }
+    let mut ordered: Vec<(String, usize)> = Vec::new();
+    for (name, _) in TEMPLATE_CATEGORIES {
+        if let Some(n) = counts.remove(*name) {
+            ordered.push((name.to_string(), n));
+        }
+    }
+    let mut rest: Vec<(String, usize)> = counts.into_iter().collect();
+    rest.sort_by(|a, b| a.0.cmp(&b.0));
+    ordered.extend(rest);
+    ordered
 }
 
 /// Embedded fallback templates compiled directly into the binary.
@@ -136,6 +198,7 @@ impl LoadedTemplate {
             tag: tag.to_string(),
             name: self.def.name.clone(),
             description: self.def.description.clone(),
+            category: self.def.category.clone(),
             source_kind,
             source_path: self.source.clone(),
             props,

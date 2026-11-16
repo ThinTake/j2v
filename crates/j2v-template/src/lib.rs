@@ -26,8 +26,9 @@ pub use expander::{ExpandStats, TemplateWarning};
 pub use frame_baker::{bake_resolved_project, is_paint_only_anim_attr, BakeStats};
 pub use loader::{expand_project_value_full, load_project_with_templates, parse_project_with_templates, TemplateLoadStats};
 pub use registry::{
-    standard_template_search_dirs, LoadedTemplate, TemplateDiscoveryInfo, TemplatePropInfo,
-    TemplateRegistry, TemplateSourceKind, BUILTIN_TEMPLATES,
+    category_counts, category_description, normalize_category, standard_template_search_dirs,
+    LoadedTemplate, TemplateDiscoveryInfo, TemplatePropInfo, TemplateRegistry, TemplateSourceKind,
+    BUILTIN_TEMPLATES, TEMPLATE_CATEGORIES,
 };
 pub use schema::{PropSpec, PropType, TemplateDefinition};
 pub use validate::check_template_usage;

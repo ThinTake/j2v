@@ -1,6 +1,7 @@
 {
   "name": "bento-card",
   "description": "Bento surface card with optional grid span, accent, title, and body slot.",
+  "category": "layout",
   "props": {
     "span": { "type": "number", "default": 1 },
     "rowSpan": { "type": "number", "default": 1 },

@@ -1,6 +1,7 @@
 {
   "name": "stack",
   "description": "Vertical flex column with gap, padding, and cross-axis alignment. Children flow top to bottom via the default slot.",
+  "category": "layout",
   "props": {
     "gap": { "type": "string", "default": "16px" },
     "padding": { "type": "string", "default": "0px" },

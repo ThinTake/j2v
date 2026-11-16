@@ -270,7 +270,7 @@ impl J2vMcpServer {
     // --- Template Discovery & Inspection ---
     #[tool(
         name = "list_templates",
-        description = "List all available reusable node templates across project, user, and bundled search locations."
+        description = "ALWAYS call first before hand-building any device mockup (phone/tablet/laptop/browser), bento grid, or row/column layout from divs — a bundled template almost certainly exists. Returns templates grouped by category (devices, layout, general) with per-category descriptions; pass category to filter. Then get_template for the snippet."
     )]
     pub async fn list_templates(
         &self,
@@ -281,7 +281,7 @@ impl J2vMcpServer {
 
     #[tool(
         name = "search_templates",
-        description = "Search reusable node templates by keyword matching tag name, description, props, or slots."
+        description = "Search reusable node templates by keyword matching tag name, description, props, or slots. Prefer list_templates with a category filter when browsing; use this for keyword lookup. NEVER hand-build device frames or bento grids — search first."
     )]
     pub async fn search_templates(
         &self,
@@ -292,7 +292,7 @@ impl J2vMcpServer {
 
     #[tool(
         name = "get_template",
-        description = "Get full specification, props, defaults, and slots for a reusable template tag."
+        description = "Get full specification, props, defaults, slots, and a usage snippet for one reusable template tag. Call after list_templates/search_templates to get the exact paste-ready JSON for the template."
     )]
     pub async fn get_template(
         &self,

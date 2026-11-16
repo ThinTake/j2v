@@ -1,6 +1,7 @@
 {
   "name": "bento-cards",
   "description": "Array-driven bento grid. Each entry in `items` becomes a card ({span, rowSpan, title, text, accent}); same grid container as <bento-grid>.",
+  "category": "layout",
   "props": {
     "items": { "type": "array", "required": true },
     "columns": { "type": "number", "default": 3 },

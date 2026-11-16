@@ -706,6 +706,7 @@ async fn test_mcp_template_tools() {
         .list_templates(rmcp::handler::server::wrapper::Parameters(
             ListTemplatesParams {
                 project_path: None,
+                category: None,
             },
         ))
         .await;
@@ -752,6 +753,60 @@ async fn test_mcp_template_tools() {
     let val_get: serde_json::Value = serde_json::from_str(text_get).unwrap();
     assert_eq!(val_get["tag"], "iphone");
     assert_eq!(val_get["slots"][0], "screen");
+    assert_eq!(val_get["category"], "devices");
+}
+
+#[tokio::test]
+async fn test_mcp_list_templates_category_filter() {
+    let server = J2vMcpServer::new();
+
+    // Devices filter returns the 7 device mockups.
+    let res = server
+        .list_templates(rmcp::handler::server::wrapper::Parameters(
+            ListTemplatesParams {
+                project_path: None,
+                category: Some("devices".to_string()),
+            },
+        ))
+        .await;
+    assert_eq!(res.is_error, Some(false));
+    let text = match &res.content[0] {
+        rmcp::model::ContentBlock::Text(t) => &t.text,
+        _ => panic!("Expected text content"),
+    };
+    let val: serde_json::Value = serde_json::from_str(text).unwrap();
+    assert_eq!(val["category"], "devices");
+    let tags: Vec<&str> = val["templates"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|t| t["tag"].as_str())
+        .collect();
+    for expected in ["iphone", "android", "browser", "computer", "desktop", "laptop", "tablet"] {
+        assert!(tags.contains(&expected), "{tags:?}");
+    }
+    assert_eq!(val["count"].as_u64().unwrap(), tags.len() as u64);
+    // Category catalog carries descriptions.
+    let cats = val["categories"].as_array().unwrap();
+    let devices = cats.iter().find(|c| c["name"] == "devices").unwrap();
+    assert!(devices["description"].as_str().unwrap().contains("screen slot"));
+
+    // Unknown category yields an empty list (no error — agents can recover).
+    let res_empty = server
+        .list_templates(rmcp::handler::server::wrapper::Parameters(
+            ListTemplatesParams {
+                project_path: None,
+                category: Some("nope".to_string()),
+            },
+        ))
+        .await;
+    assert_eq!(res_empty.is_error, Some(false));
+    let text_empty = match &res_empty.content[0] {
+        rmcp::model::ContentBlock::Text(t) => &t.text,
+        _ => panic!("Expected text content"),
+    };
+    let val_empty: serde_json::Value = serde_json::from_str(text_empty).unwrap();
+    assert_eq!(val_empty["count"], 0);
 }
 
 #[tokio::test]

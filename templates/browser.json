@@ -1,6 +1,7 @@
 {
   "name": "browser",
   "description": "Clean browser / desktop window mockup with traffic lights, URL address bar, and content viewport slot.",
+  "category": "devices",
   "props": {
     "url": { "type": "string", "default": "https://thintake.in" },
     "theme": { "type": "string", "default": "dark" },
