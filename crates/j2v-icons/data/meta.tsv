@@ -1,5 +1,5 @@
 # set	title	license	default_variant	variants	upstream_ref
-lucide	Lucide	ISC	outline	outline	v0.545.0
+lucide	Lucide	ISC	outline	outline	0.545.0
 tabler	Tabler Icons	MIT	outline	outline,filled	v3.34.0
-simple	Simple Icons	CC0-1.0	brand	brand	v15.0.0
+simple	Simple Icons	CC0-1.0	brand	brand	15.0.0
 material	Material Symbols	Apache-2.0	outlined	outlined,rounded,sharp	master

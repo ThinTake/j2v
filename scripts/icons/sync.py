@@ -383,6 +383,7 @@ def run(cmd, cwd=None):
 def full_sync_icons(versions, wanted_set=None):
     tmp = tempfile.mkdtemp(prefix="j2v-icons-")
     icons = []
+    head_shas = {}
     try:
         for set_id in SETS:
             if wanted_set is not None and wanted_set != set_id:
@@ -391,15 +392,29 @@ def full_sync_icons(versions, wanted_set=None):
             repo = cfg["repo"]
             ref = cfg.get("ref", "main")
             subdirs = cfg.get("subdirs", [])
+            patterns = cfg.get("patterns", [])
             dest = os.path.join(tmp, set_id)
             os.makedirs(dest, exist_ok=True)
             run(["git", "clone", "--filter=blob:none", "--sparse", "--depth", "1",
                  "--branch", ref, repo, dest])
-            run(["git", "sparse-checkout", "set"] + subdirs, cwd=dest)
+            if patterns:
+                # Non-cone patterns (e.g. only *_24px.svg) keep huge trees
+                # like Material Symbols affordable to fetch.
+                run(["git", "sparse-checkout", "set", "--no-cone"] + patterns, cwd=dest)
+            else:
+                run(["git", "sparse-checkout", "set"] + subdirs, cwd=dest)
+            try:
+                sha = subprocess.run(
+                    ["git", "rev-parse", "HEAD"], cwd=dest,
+                    capture_output=True, text=True, check=True, timeout=60,
+                ).stdout.strip()
+                head_shas[set_id] = sha
+            except Exception as e:
+                print(f"  [{set_id}] rev-parse failed: {e}", file=sys.stderr)
             icons.extend(normalize_checkout(set_id, dest, versions))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    return icons
+    return icons, head_shas
 
 
 def normalize_checkout(set_id, dest, versions):
@@ -649,7 +664,8 @@ def build_pack(icon_rows, synonym_map):
     return pack, rows, alias_list
 
 
-def write_outputs(pack, rows, alias_list, source_label):
+def write_outputs(pack, rows, alias_list, source_label, head_shas=None):
+    head_shas = head_shas or {}
     os.makedirs(DATA_DIR, exist_ok=True)
     pack_path = os.path.join(DATA_DIR, "icons.pack")
     with open(pack_path, "wb") as f:
@@ -683,6 +699,7 @@ def write_outputs(pack, rows, alias_list, source_label):
                 "variants": SET_VARIANTS[s],
                 "defaultVariant": SET_DEFAULT_VARIANT[s],
                 "upstreamRef": versions.get(s, {}).get("ref", "?"),
+                "upstreamSha": head_shas.get(s, ""),
             }
             for s in SETS
         },
@@ -768,11 +785,12 @@ def main():
 
     if args.full:
         print("Full sync via git sparse checkout ...")
-        icons = full_sync_icons(versions, args.only_set)
-        label = "full"
+        icons, head_shas = full_sync_icons(versions, args.only_set)
+        label = "full" + (f":{args.only_set}" if args.only_set else "")
     else:
         print("Bootstrap sync via raw URLs ...")
         icons = bootstrap_icons(args.only_set)
+        head_shas = {}
         label = "bootstrap" + (f":{args.only_set}" if args.only_set else "")
 
     if not icons:
@@ -801,7 +819,7 @@ def main():
         print("Run without --set to regenerate everything.", file=sys.stderr)
         return 2
 
-    sha, size = write_outputs(pack, rows, alias_list, label)
+    sha, size = write_outputs(pack, rows, alias_list, label, head_shas)
     write_license_texts()
     with open(os.path.join(DATA_DIR, "manifest.json"), encoding="utf-8") as f:
         manifest = json.load(f)

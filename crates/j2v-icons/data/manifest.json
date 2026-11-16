@@ -1,23 +1,25 @@
 {
-  "bytes": 123214,
+  "bytes": 12579673,
   "format": 1,
   "sets": {
     "lucide": {
       "defaultVariant": "outline",
-      "icons": 63,
+      "icons": 1637,
       "license": "ISC",
       "title": "Lucide",
-      "upstreamRef": "v0.545.0",
+      "upstreamRef": "0.545.0",
+      "upstreamSha": "2811d60184abb0917b716da13d8841ded48d0c31",
       "variants": [
         "outline"
       ]
     },
     "material": {
       "defaultVariant": "outlined",
-      "icons": 147,
+      "icons": 12471,
       "license": "Apache-2.0",
       "title": "Material Symbols",
       "upstreamRef": "master",
+      "upstreamSha": "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7",
       "variants": [
         "outlined",
         "rounded",
@@ -26,28 +28,30 @@
     },
     "simple": {
       "defaultVariant": "brand",
-      "icons": 34,
+      "icons": 3291,
       "license": "CC0-1.0",
       "title": "Simple Icons",
-      "upstreamRef": "v15.0.0",
+      "upstreamRef": "15.0.0",
+      "upstreamSha": "43e5f038f228b3141d353d16a81ac6d6fbf231cf",
       "variants": [
         "brand"
       ]
     },
     "tabler": {
       "defaultVariant": "outline",
-      "icons": 74,
+      "icons": 5944,
       "license": "MIT",
       "title": "Tabler Icons",
       "upstreamRef": "v3.34.0",
+      "upstreamSha": "a33f5aec978c1450cf0e418491d8f06bbcd02e68",
       "variants": [
         "outline",
         "filled"
       ]
     }
   },
-  "sha256": "bef69b8457e20dbb0deaee47c20734e66417e67296cf294e163f50255f834381",
-  "source": "bootstrap",
-  "totalAliases": 393,
-  "totalIcons": 318
+  "sha256": "8efbd794a73a7a2f950d91d6f095b3e2042f6ccbf1fce3fadf8de34680d9483f",
+  "source": "full",
+  "totalAliases": 5185,
+  "totalIcons": 23343
 }
