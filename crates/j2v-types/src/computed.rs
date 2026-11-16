@@ -258,6 +258,7 @@ fn is_special_node_tag(tag: &str) -> bool {
             | "3d"
             | "particles"
             | "terminal"
+            | "icon"
     )
 }
 

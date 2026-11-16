@@ -129,6 +129,10 @@ j2v nodes show containers                                 # genre scene blueprin
 j2v docs show agent/review-and-qa                         # visual audit & genre authenticity gate
 ```
 
+## Icons (`<icon>` — prefer over hand-written SVG glyphs)
+
+For single glyphs and logos, **prefer `<icon set="lucide" name="terminal" size="24" color="${accent}" />`** over pasting raw `<svg>` path data. Search first (`search_icons` / `j2v icons search`), then `get_icon` for the exact SVG + node snippet, and `preview_icons` / `j2v icons sheet` to see candidates. Sets: `lucide` (default), `tabler` (`outline`|`filled`), `simple` (`brand` logos, `color: "brand"` for official hex), `material` (`outlined`|`rounded`|`sharp`, `snake_case` names). Full guide: `get_node icons`.
+
 ## Reusable Components (`j2v-rhai-templates`)
 
 If a video needs repeated data-driven components (stat cards, leaderboards, bar races) or per-frame reactive motion (`={{ }}` / `onFrame`), pair with the `j2v-rhai-templates` skill (`get_doc agent/templates` + `get_doc agent/frame-dynamics`).

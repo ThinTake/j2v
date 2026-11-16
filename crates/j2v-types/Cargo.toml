@@ -11,3 +11,4 @@ thiserror.workspace = true
 glam.workspace = true
 base64.workspace = true
 color.workspace = true
+j2v-icons.workspace = true

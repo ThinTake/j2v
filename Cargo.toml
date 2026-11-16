@@ -16,13 +16,15 @@ members = [
     "crates/j2v-docs",
     "crates/j2v-server",
     "crates/j2v-editor-core",
+    "crates/j2v-icons",
 ]
 
 [workspace.package]
 version = "0.1.9"
 edition = "2021"
 authors = ["Hardik", "Ai"]
-license = "MIT"
+license = "SEE LICENSE IN LICENSE"
+license-file = "LICENSE"
 
 [workspace.dependencies]
 serde = { version = "1.0", features = ["derive"] }
@@ -90,6 +92,7 @@ j2v-encoder = { path = "crates/j2v-encoder" }
 j2v-audio = { path = "crates/j2v-audio" }
 j2v-template = { path = "crates/j2v-template" }
 j2v-docs = { path = "crates/j2v-docs" }
+j2v-icons = { path = "crates/j2v-icons" }
 
 [profile.dev]
 debug = 1

@@ -521,6 +521,24 @@ pub fn measure_shape(known_w: Option<f32>, known_h: Option<f32>) -> (f32, f32) {
     )
 }
 
+pub fn icon_natural_size(node: &ResolvedNode) -> (f32, f32) {
+    crate::icon_node::icon_natural_size(&node.node.attrs, node.node.style.as_ref())
+}
+
+pub fn measure_icon(
+    node: &ResolvedNode,
+    known_w: Option<f32>,
+    known_h: Option<f32>,
+) -> (f32, f32) {
+    let (nw, nh) = icon_natural_size(node);
+    match (known_w, known_h) {
+        (Some(w), Some(h)) => (w.max(1.0), h.max(1.0)),
+        (Some(w), None) => (w.max(1.0), nh.max(1.0)),
+        (None, Some(h)) => (nw.max(1.0), h.max(1.0)),
+        (None, None) => (nw.max(1.0), nh.max(1.0)),
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Dispatch + table-cell helpers
 // ---------------------------------------------------------------------------
@@ -561,6 +579,7 @@ pub fn table_natural_size(node: &ResolvedNode, fonts: &FontRegistry) -> Option<(
         }
         "svg" => svg_natural_size(node).or(Some((400.0, 300.0))),
         "shape" => Some((100.0, 100.0)),
+        "icon" => Some(icon_natural_size(node)),
         _ => None,
     }
 }

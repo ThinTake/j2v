@@ -1,0 +1,176 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "icons-showcase",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#0B1220"
+  },
+  "variables": {
+    "accent": "#22D3EE",
+    "paper": "#F1F5F9"
+  },
+  "scenes": [
+    {
+      "id": "icon-grid",
+      "duration": "4s",
+      "nodes": [
+        {
+          "tag": "flex",
+          "id": "grid",
+          "style": {
+            "width": "100%",
+            "height": "100%",
+            "flexDirection": "column",
+            "justifyContent": "center",
+            "alignItems": "center",
+            "gap": "32px",
+            "padding": "72px 112px",
+            "boxSizing": "border-box"
+          },
+          "children": [
+            {
+              "tag": "h1",
+              "content": "Icon packs",
+              "style": { "color": "#F1F5F9", "fontSize": "72px" }
+            },
+            {
+              "tag": "flex",
+              "style": { "flexDirection": "row", "gap": "48px", "alignItems": "center" },
+              "children": [
+                { "tag": "icon", "id": "i-lucide", "attrs": { "set": "lucide", "name": "terminal", "size": 64, "color": "${accent}" }, "animationIn": { "preset": "popIn", "duration": "0.5s" } },
+                { "tag": "icon", "id": "i-tabler", "attrs": { "set": "tabler", "name": "brand-github", "size": 64, "color": "#E2E8F0" }, "animationIn": { "preset": "popIn", "duration": "0.5s", "delay": "0.1s" } },
+                { "tag": "icon", "id": "i-simple", "attrs": { "set": "simple", "name": "github", "size": 64, "color": "brand" }, "animationIn": { "preset": "popIn", "duration": "0.5s", "delay": "0.2s" } },
+                { "tag": "icon", "id": "i-material", "attrs": { "set": "material", "name": "play-arrow", "variant": "rounded", "size": 64, "color": "${accent}" }, "animationIn": { "preset": "popIn", "duration": "0.5s", "delay": "0.3s" } }
+              ]
+            },
+            {
+              "tag": "p",
+              "content": "lucide · tabler · simple · material",
+              "style": { "color": "#94A3B8", "fontSize": "28px" }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "draw-in",
+      "duration": "3s",
+      "nodes": [
+        {
+          "tag": "flex",
+          "style": {
+            "width": "100%",
+            "height": "100%",
+            "justifyContent": "center",
+            "alignItems": "center",
+            "gap": "64px"
+          },
+          "children": [
+            { "tag": "icon", "attrs": { "set": "lucide", "name": "rocket", "size": 120, "color": "${accent}", "draw": 1.0 } },
+            { "tag": "icon", "attrs": { "set": "lucide", "name": "zap", "size": 120, "color": "#F59E0B", "draw": 1.0 } },
+            { "tag": "icon", "attrs": { "set": "tabler", "name": "star", "size": 120, "color": "#E2E8F0" } }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "brand-wall",
+      "duration": "3s",
+      "nodes": [
+        {
+          "tag": "flex",
+          "style": {
+            "width": "100%",
+            "height": "100%",
+            "flexDirection": "column",
+            "justifyContent": "center",
+            "alignItems": "center",
+            "gap": "24px"
+          },
+          "children": [
+            {
+              "tag": "flex",
+              "style": { "flexDirection": "row", "gap": "24px" },
+              "children": [
+                { "tag": "icon", "attrs": { "set": "simple", "name": "github", "size": 56, "color": "brand" } },
+                { "tag": "icon", "attrs": { "set": "simple", "name": "youtube", "size": 56, "color": "brand" } },
+                { "tag": "icon", "attrs": { "set": "simple", "name": "discord", "size": 56, "color": "brand" } },
+                { "tag": "icon", "attrs": { "set": "simple", "name": "gmail", "size": 56, "color": "brand" } }
+              ]
+            },
+            {
+              "tag": "flex",
+              "style": { "flexDirection": "row", "gap": "24px" },
+              "children": [
+                { "tag": "icon", "attrs": { "set": "simple", "name": "github", "size": 56, "color": "${accent}" } },
+                { "tag": "icon", "attrs": { "set": "simple", "name": "youtube", "size": 56, "color": "${accent}" } },
+                { "tag": "icon", "attrs": { "set": "simple", "name": "discord", "size": 56, "color": "${accent}" } },
+                { "tag": "icon", "attrs": { "set": "simple", "name": "gmail", "size": 56, "color": "${accent}" } }
+              ]
+            },
+            {
+              "tag": "p",
+              "content": "brand hex (top) vs palette ${accent} (bottom)",
+              "style": { "color": "#94A3B8", "fontSize": "26px" }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leaderboard",
+      "duration": "4s",
+      "nodes": [
+        {
+          "tag": "flex",
+          "style": {
+            "width": "100%",
+            "height": "100%",
+            "justifyContent": "center",
+            "alignItems": "center"
+          },
+          "children": [
+            {
+              "tag": "flex",
+              "style": {
+                "flexDirection": "column",
+                "gap": "16px",
+                "background": "#111827",
+                "padding": "48px 64px",
+                "borderRadius": "24px"
+              },
+              "children": [
+                {
+                  "tag": "flex",
+                  "style": { "flexDirection": "row", "alignItems": "center", "gap": "16px" },
+                  "children": [
+                    { "tag": "icon", "attrs": { "set": "lucide", "name": "zap", "size": 28, "color": "#F59E0B" } },
+                    { "tag": "p", "content": "Ada — 9,842 pts", "style": { "color": "#F1F5F9", "fontSize": "30px" } }
+                  ]
+                },
+                {
+                  "tag": "flex",
+                  "style": { "flexDirection": "row", "alignItems": "center", "gap": "16px" },
+                  "children": [
+                    { "tag": "icon", "attrs": { "set": "lucide", "name": "star", "size": 28, "color": "#CBD5E1" } },
+                    { "tag": "p", "content": "Grace — 9,120 pts", "style": { "color": "#F1F5F9", "fontSize": "30px" } }
+                  ]
+                },
+                {
+                  "tag": "flex",
+                  "style": { "flexDirection": "row", "alignItems": "center", "gap": "16px" },
+                  "children": [
+                    { "tag": "icon", "attrs": { "set": "lucide", "name": "heart", "size": 28, "color": "#38BDF8" } },
+                    { "tag": "p", "content": "Linus — 8,455 pts", "style": { "color": "#F1F5F9", "fontSize": "30px" } }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

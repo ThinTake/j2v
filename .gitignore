@@ -34,3 +34,8 @@ dist/
 *.so
 *.dylib
 
+# Python (icon sync scripts)
+__pycache__/
+*.py[cod]
+.venv/
+

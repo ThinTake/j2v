@@ -1,6 +1,6 @@
 # Node Catalog & Universal Properties Reference
 
-This document serves as the master catalog index for all **54 supported node tags** in the J2V engine, detailing universal timing properties, animation contracts, layout integration, and tag categories.
+This document serves as the master catalog index for all **55 supported node tags** in the J2V engine, detailing universal timing properties, animation contracts, layout integration, and tag categories.
 
 ---
 
@@ -12,7 +12,7 @@ Every node in J2V shares a common core schema derived from the Rust AST definiti
 
 | Property | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `tag` | `string` | *(required)* | Identifies the node type. Must be one of the 54 supported tags (§2). |
+| `tag` | `string` | *(required)* | Identifies the node type. Must be one of the 55 supported tags (§2). |
 | `id` | `string` | `null` | Unique identifier for timeline dependencies, camera tracking, and relative triggers. |
 | `start` | `string` \| `number` | `"0s"` | Starting offset relative to the scene beginning (e.g. `"1.5s"`, `"45f"`, `"01:23.45"`). |
 | `duration` | `string` \| `number` | *auto* | Lifespan duration. Supports dynamic bounds (e.g. `"until:next_node@start\|1.5s"`). |
@@ -103,7 +103,7 @@ Enables arbitrary property tweening across the node's lifespan:
 
 ## 2. Master Catalog Index (All 54 Tags)
 
-The table below lists all 54 node tags recognized by the J2V engine, grouped by functional domain:
+The table below lists all 55 node tags recognized by the J2V engine, grouped by functional domain:
 
 | Tag | Category | Description | Reference Guide |
 | :--- | :--- | :--- | :--- |
@@ -123,6 +123,7 @@ The table below lists all 54 node tags recognized by the J2V engine, grouped by 
 | **`shape`** | Graphics & FX | Geometric vector primitives: rect, circle, ellipse, line, path | [`graphics-and-fx.md`](graphics-and-fx.md#4-shape-node) |
 | **`lottie`** | Graphics & FX | Bodymovin vector animation player powered by Skia Skottie | [`graphics-and-fx.md`](graphics-and-fx.md#5-lottie-node) |
 | **`particles`** | Graphics & FX | Mulberry32 PRNG 2D particle simulation (confetti, snow, embers) | [`graphics-and-fx.md`](graphics-and-fx.md#6-particles-node) |
+| **`icon`** | Graphics & FX | Vendored icon packs (lucide, tabler, simple, material) — `<icon set="lucide" name="terminal" />` | [`icons.md`](icons.md) |
 | **`math`** | Math & 3D | Typst mathematical notation, bundled New Computer Modern fonts | [`math-and-3d.md`](math-and-3d.md#2-math--typst-node) |
 | **`typst`** | Math & 3D | Interchangeable alias for `math` | [`math-and-3d.md`](math-and-3d.md#2-math--typst-node) |
 | **`3d`** | Math & 3D | Hardware WGPU/Kiss3d 3D scenes, primitives, glTF models, alpha transparency | [`math-and-3d.md`](math-and-3d.md#3-3d-node) |

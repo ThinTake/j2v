@@ -1126,3 +1126,61 @@ fn test_whitespace_padded_style_keys_warn_and_deserialize() {
     assert!(style.justify_content.is_some(), "justify_content must be deserialized");
     assert!(style.align_items.is_some(), "align_items must be deserialized");
 }
+
+#[test]
+fn test_icon_valid_and_unknown() {
+    let project = json!({
+        "meta": { "title": "icons", "width": 1920, "height": 1080, "fps": 30 },
+        "scenes": [
+            { "id": "s1", "duration": "3s", "nodes": [
+                { "tag": "icon", "id": "ok", "attrs": { "set": "lucide", "name": "terminal" } },
+                { "tag": "icon", "id": "bad-name", "attrs": { "set": "lucide", "name": "termnal" } },
+                { "tag": "icon", "id": "bad-set", "attrs": { "set": "nope", "name": "x" } },
+                { "tag": "icon", "id": "no-name", "attrs": { "set": "lucide" } },
+                { "tag": "icon", "id": "with-kids", "attrs": { "set": "lucide", "name": "heart" },
+                  "children": [{ "tag": "p", "content": "hi" }] },
+            ]}
+        ]
+    });
+    let report = validate_project_value(&project);
+    let errors: Vec<&str> = report.errors.iter().map(|e| e.message.as_str()).collect();
+    let suggestions: Vec<&str> = report.errors.iter()
+        .filter_map(|e| e.suggestion.as_deref()).collect();
+    assert!(suggestions.iter().any(|m| m.contains("terminal")),
+        "unknown name should suggest terminal: {suggestions:?}");
+    assert!(errors.iter().any(|m| m.contains("Unknown icon set")),
+        "unknown set: {errors:?}");
+    assert!(errors.iter().any(|m| m.contains("requires attrs.name")),
+        "missing name: {errors:?}");
+    assert!(errors.iter().any(|m| m.contains("leaf node")),
+        "children: {errors:?}");
+    // The valid node must not produce an error on its own id.
+    assert!(!report.errors.iter().any(|e| e.node_id.as_deref() == Some("ok")),
+        "valid icon flagged: {:?}", report.errors);
+}
+
+#[test]
+fn test_icon_variant_and_color_warnings() {
+    let project = json!({
+        "meta": { "title": "icons", "width": 1920, "height": 1080, "fps": 30 },
+        "scenes": [
+            { "id": "s1", "duration": "3s", "nodes": [
+                { "tag": "icon", "id": "bad-variant",
+                  "attrs": { "set": "tabler", "name": "heart", "variant": "rounded" } },
+                { "tag": "icon", "id": "stroke-on-fill",
+                  "attrs": { "set": "simple", "name": "github", "strokeWidth": 2 } },
+                { "tag": "icon", "id": "bad-color",
+                  "attrs": { "set": "lucide", "name": "heart", "color": "notacolor" } },
+            ]}
+        ]
+    });
+    let report = validate_project_value(&project);
+    let all: Vec<String> = report.errors.iter().chain(report.warnings.iter())
+        .map(|e| e.message.clone()).collect();
+    assert!(all.iter().any(|m| m.contains("Unknown variant")),
+        "variant: {all:?}");
+    assert!(all.iter().any(|m| m.contains("strokeWidth is ignored")),
+        "strokeWidth: {all:?}");
+    assert!(all.iter().any(|m| m.contains("not a valid color")),
+        "color: {all:?}");
+}

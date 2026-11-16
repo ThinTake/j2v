@@ -374,6 +374,12 @@ pub enum Commands {
         action: commands::assets::AssetsAction,
     },
 
+    /// Search, fetch, and preview vendored icons (lucide, tabler, simple, material)
+    Icons {
+        #[command(subcommand)]
+        action: commands::icons::IconsAction,
+    },
+
     /// Query the embedded single-source docs (same knowledge as the MCP docs tools)
     Docs {
         #[command(subcommand)]
@@ -1653,6 +1659,9 @@ fn main() {
                 eprintln!("Error: {}", e);
                 std::process::exit(1);
             }
+        }
+        Commands::Icons { action } => {
+            commands::icons::run_icons_command(action);
         }
         Commands::Config { action } => {
             if let Err(e) = commands::config::run_config(action, cli.config) {

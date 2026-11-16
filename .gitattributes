@@ -8,3 +8,7 @@
 Dockerfile text eol=lf
 *.yaml text eol=lf
 *.yml text eol=lf
+
+# Vendored icon pack: binary blob, do not diff.
+crates/j2v-icons/data/icons.pack binary
+

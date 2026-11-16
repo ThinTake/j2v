@@ -1681,4 +1681,253 @@ pub fn handle_get_template(params: GetTemplateParams) -> CallToolResult {
     }
 }
 
+// --- Built-in icon system ---
+
+pub fn handle_list_icon_sets() -> CallToolResult {
+    let total = j2v_icons::total_icons();
+    let sets: Vec<serde_json::Value> = j2v_icons::sets()
+        .iter()
+        .map(|m| {
+            serde_json::json!({
+                "set": m.id,
+                "title": m.title,
+                "icons": j2v_icons::count(m.id, None),
+                "variants": m.variants,
+                "defaultVariant": m.default_variant,
+                "license": m.license,
+                "style": if m.id == "simple" || m.id == "material" { "fill" } else { "stroke" },
+                "searchHint": format!("search_icons({{query:'terminal', set:'{}'}})", m.id),
+            })
+        })
+        .collect();
+    tool_success(&serde_json::json!({ "totalIcons": total, "sets": sets }))
+}
+
+fn icon_snippet(icon: &j2v_icons::Icon, color: Option<&str>, stroke_width: Option<f32>) -> serde_json::Value {
+    let mut attrs = serde_json::Map::new();
+    attrs.insert("set".to_string(), serde_json::Value::String(icon.set.to_string()));
+    attrs.insert("name".to_string(), serde_json::Value::String(icon.name.to_string()));
+    attrs.insert("variant".to_string(), serde_json::Value::String(icon.variant.to_string()));
+    if let Some(c) = color {
+        attrs.insert("color".to_string(), serde_json::Value::String(c.to_string()));
+    }
+    if let Some(sw) = stroke_width {
+        attrs.insert(
+            "strokeWidth".to_string(),
+            serde_json::Number::from_f64(sw as f64)
+                .map(serde_json::Value::Number)
+                .unwrap_or(serde_json::Value::String(sw.to_string())),
+        );
+    }
+    serde_json::json!({ "tag": "icon", "attrs": attrs })
+}
+
+pub fn handle_search_icons(params: SearchIconsParams) -> CallToolResult {
+    let query = params.query.as_deref().unwrap_or("");
+    let limit = params.limit.unwrap_or(20).clamp(1, 100);
+    let offset = params.offset.unwrap_or(0);
+    let include_snippet = params.include_snippet.unwrap_or(true);
+    let hits = j2v_icons::search(query, params.set.as_deref(), params.variant.as_deref(), limit, offset);
+    // Total matches uncapped (search() clamps pages to 100; empty queries use exact counts).
+    let total = if query.trim().is_empty() {
+        match params.set.as_deref() {
+            Some(s) => j2v_icons::count(s, params.variant.as_deref()),
+            None => j2v_icons::total_icons(),
+        }
+    } else {
+        j2v_icons::search(query, params.set.as_deref(), params.variant.as_deref(), 100, 0).len()
+    };
+    let icons: Vec<serde_json::Value> = hits
+        .iter()
+        .map(|h| {
+            let mut v = serde_json::json!({
+                "set": h.icon.set,
+                "name": h.icon.name,
+                "variant": h.icon.variant,
+                "score": h.score,
+            });
+            if let Some(a) = h.matched_alias {
+                v["matchedAlias"] = serde_json::Value::String(a.to_string());
+            }
+            if include_snippet {
+                v["snippet"] = icon_snippet(&h.icon, None, None);
+            }
+            v
+        })
+        .collect();
+    tool_success(&serde_json::json!({
+        "query": query,
+        "count": icons.len(),
+        "totalMatches": total,
+        "offset": offset,
+        "icons": icons,
+    }))
+}
+
+pub fn handle_get_icon(params: GetIconParams) -> CallToolResult {
+    let format = params.format.as_deref().unwrap_or("both");
+    if !["svg", "node", "both"].contains(&format) {
+        return tool_error(format!("Invalid format \"{format}\". Use 'svg', 'node', or 'both'."));
+    }
+    let icon = match j2v_icons::get(&params.set, &params.name, params.variant.as_deref()) {
+        Ok(i) => i,
+        Err(e) => return tool_error(e.to_string()),
+    };
+    let color_raw = params.color.as_deref().unwrap_or("#FFFFFF");
+    // Resolve the "brand" keyword against the pack's official hex (the render
+    // path does this in icon_node::resolve_color; j2v_icons::svg is literal).
+    let color = if color_raw.eq_ignore_ascii_case("brand") {
+        match icon.brand_hex {
+            Some(hex) => hex.to_string(),
+            None => {
+                return tool_error(format!(
+                    "Icon \"{}:{}\" has no brand color; set color explicitly.",
+                    icon.set, icon.name
+                ))
+            }
+        }
+    } else {
+        color_raw.to_string()
+    };
+    let svg_text = j2v_icons::svg(&icon, &color, params.stroke_width);
+    let mut payload = serde_json::json!({
+        "set": icon.set,
+        "name": icon.name,
+        "variant": icon.variant,
+        "viewBox": icon.view_box,
+        "style": if matches!(icon.style, j2v_icons::IconStyle::Fill) { "fill" } else { "stroke" },
+        "usage": format!("<icon set=\"{}\" name=\"{}\" />", icon.set, icon.name),
+    });
+    if let Some(hex) = icon.brand_hex {
+        payload["brandHex"] = serde_json::Value::String(hex.to_string());
+    }
+    if format != "node" {
+        payload["svg"] = serde_json::Value::String(svg_text.clone());
+    }
+    if format != "svg" {
+        payload["node"] = icon_snippet(&icon, params.color.as_deref(), params.stroke_width);
+    }
+    tool_success(&payload)
+}
+
+pub fn handle_preview_icons(params: PreviewIconsParams) -> CallToolResult {
+    let limit = params.limit.unwrap_or(24).clamp(1, 96);
+    let columns = params.columns.unwrap_or(6).clamp(1, 12);
+    let cell = params.size.unwrap_or(64).clamp(64, 256);
+    let color = params.color.as_deref().unwrap_or("#E2E8F0").to_string();
+    let background = params.background.as_deref().unwrap_or("#0B1220").to_string();
+
+    // Resolve item list.
+    let mut items: Vec<j2v_render::IconSheetItem> = Vec::new();
+    if let Some(list) = params.icons.as_deref() {
+        let variant_opt = params.variant.as_deref().filter(|v| !v.trim().is_empty());
+        for entry in list.iter().take(limit) {
+            let entry = entry.trim();
+            if entry.is_empty() {
+                continue;
+            }
+            let (prefix_set, rest) = j2v_icons::split_set_prefix(entry);
+            let (set, name): (String, String) = match prefix_set {
+                Some(s) => (s.to_string(), rest.trim().to_string()),
+                None => {
+                    if let Some(colon) = entry.find(':') {
+                        (entry[..colon].trim().to_string(), entry[colon + 1..].trim().to_string())
+                    } else if let Some(default_set) = params.set.as_deref() {
+                        (default_set.to_string(), entry.to_string())
+                    } else {
+                        // Bare name: resolve across all sets (first hit wins).
+                        let mut found: Option<(String, String)> = None;
+                        for m in j2v_icons::sets() {
+                            if let Ok(icon) = j2v_icons::get(m.id, entry, variant_opt) {
+                                found = Some((icon.set.to_string(), icon.name.to_string()));
+                                break;
+                            }
+                        }
+                        match found {
+                            Some(pair) => pair,
+                            None => continue,
+                        }
+                    }
+                }
+            };
+            if set.is_empty() || name.is_empty() {
+                continue;
+            }
+            if let Ok(icon) = j2v_icons::get(&set, &name, variant_opt) {
+                if color.trim().eq_ignore_ascii_case("brand") && icon.brand_hex.is_none() {
+                    continue;
+                }
+                items.push(j2v_render::IconSheetItem {
+                    set: icon.set.to_string(),
+                    name: icon.name.to_string(),
+                    variant: icon.variant.to_string(),
+                });
+            }
+        }
+    } else if let Some(query) = params.query.as_deref() {
+        let hits = j2v_icons::search(query, params.set.as_deref(), params.variant.as_deref(), limit, 0);
+        let brand_only = color.trim().eq_ignore_ascii_case("brand");
+        for h in hits {
+            if brand_only && h.icon.brand_hex.is_none() {
+                continue;
+            }
+            items.push(j2v_render::IconSheetItem {
+                set: h.icon.set.to_string(),
+                name: h.icon.name.to_string(),
+                variant: h.icon.variant.to_string(),
+            });
+        }
+    } else {
+        return tool_error("Provide either 'query' or 'icons'.".to_string());
+    }
+
+    if items.is_empty() {
+        return tool_error("No icons matched. Try a different query or check set:name spelling.".to_string());
+    }
+
+    let opts = j2v_render::IconSheetOptions {
+        columns,
+        cell,
+        gap: 12,
+        pad: 20,
+        color: color.clone(),
+        background: background.clone(),
+        labels: true,
+    };
+    let svg_cache = SvgCache::new();
+    let png = match j2v_render::render_icon_sheet(&items, &opts, &svg_cache) {
+        Ok(p) => p,
+        Err(e) => return tool_error(e),
+    };
+
+    let default_output = PathBuf::from(".j2v/icons-preview.png");
+    let final_output = params.output.as_ref().map(PathBuf::from).unwrap_or(default_output);
+    if let Some(parent) = final_output.parent() {
+        if !parent.as_os_str().is_empty() {
+            let _ = fs::create_dir_all(parent);
+        }
+    }
+    if let Err(e) = fs::write(&final_output, &png) {
+        return tool_error(format!("Failed to write {}: {e}", final_output.display()));
+    }
+
+    let payload = serde_json::json!({
+        "success": true,
+        "outputPath": final_output.to_string_lossy(),
+        "count": items.len(),
+        "columns": columns,
+        "cellSize": cell,
+        "bytes": png.len(),
+    });
+    let mut blocks = vec![ContentBlock::text(
+        serde_json::to_string_pretty(&payload).unwrap(),
+    )];
+    if params.return_image.unwrap_or(true) {
+        use base64::Engine;
+        let b64 = base64::prelude::BASE64_STANDARD.encode(&png);
+        blocks.push(ContentBlock::image(b64, "image/png"));
+    }
+    CallToolResult::success(blocks)
+}
+
 

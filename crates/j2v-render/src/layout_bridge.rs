@@ -812,7 +812,7 @@ fn build_taffy_node_inner(
         && matches!(
             tag_lower.as_str(),
             "table" | "math" | "typst" | "3d" | "terminal" | "rich-code" | "counter"
-                | "progress" | "ticker" | "waveform" | "captions" | "svg" | "shape"
+                | "progress" | "ticker" | "waveform" | "captions" | "svg" | "shape" | "icon"
         )
     {
         let mut snapshot = resolved.clone();
@@ -853,7 +853,7 @@ fn build_taffy_node_inner(
             "chart" | "rich-code" | "lottie" | "skottie" | "kpi" | "qrcode"
                 | "video" | "img" | "image" | "svg" | "shape" | "camera" | "narrator"
                 | "progress" | "counter" | "ticker" | "math" | "typst"
-                | "3d" | "particles" | "terminal"
+                | "3d" | "particles" | "terminal" | "icon"
                 | "callout" | "cursor" | "compare" | "waveform" | "captions"
         ));
 
@@ -948,6 +948,9 @@ fn build_taffy_node_inner(
         Some(LayoutMeasureContext::dynamic(DynamicMeasure::Shape(
             Box::new(measured_node.clone()),
         )))
+    } else if tag_lower == "icon" {
+        let (w, h) = crate::auto_size::icon_natural_size(measured_node);
+        Some(LayoutMeasureContext::leaf(Some((w, h)), None))
     } else {
         let intrinsic_size = crate::table_node::intrinsic_size_for_tag(&tag_lower);
 

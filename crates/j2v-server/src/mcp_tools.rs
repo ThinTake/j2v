@@ -940,7 +940,7 @@ impl J2vServerMcpServer {
 
     #[tool(
         name = "list_nodes",
-        description = "List all 54 supported J2V node tags grouped into categories."
+        description = "List all 55 supported J2V node tags grouped into categories."
     )]
     pub async fn list_nodes(
         &self,
@@ -978,6 +978,48 @@ impl J2vServerMcpServer {
         Parameters(params): Parameters<GetProjectSchemaParams>,
     ) -> CallToolResult {
         handle_get_project_schema(params)
+    }
+
+    #[tool(
+        name = "list_icon_sets",
+        description = "List vendored icon packs (lucide, tabler, simple, material) with counts, variants, and licenses."
+    )]
+    pub async fn list_icon_sets(&self) -> CallToolResult {
+        handle_list_icon_sets()
+    }
+
+    #[tool(
+        name = "search_icons",
+        description = "Search vendored icons by keyword. Returns set/name/variant plus a paste-ready icon node snippet."
+    )]
+    pub async fn search_icons(
+        &self,
+        Parameters(params): Parameters<SearchIconsParams>,
+    ) -> CallToolResult {
+        handle_search_icons(params)
+    }
+
+    #[tool(
+        name = "get_icon",
+        description = "Get one vendored icon as SVG and/or a paste-ready icon node."
+    )]
+    pub async fn get_icon(
+        &self,
+        Parameters(params): Parameters<GetIconParams>,
+    ) -> CallToolResult {
+        handle_get_icon(params)
+    }
+
+    #[tool(
+        name = "preview_icons",
+        description = "Render a labeled PNG contact sheet for a query or explicit set:name list."
+    )]
+    pub async fn preview_icons(
+        &self,
+        Parameters(params): Parameters<PreviewIconsParams>,
+    ) -> CallToolResult {
+        // Route output into the project workspace when a projectId is supplied.
+        handle_preview_icons(params)
     }
 }
 

@@ -708,7 +708,7 @@ pub fn paint_node(
                 | "waveform" | "captions" | "table"
                 | "math" | "typst"
                 | "3d"
-                | "particles" | "terminal"
+                | "particles" | "terminal" | "icon"
         ));
 
     if !is_text_content {
@@ -1333,6 +1333,19 @@ pub fn paint_node(
                 render_usvg_tree_in_box_anim(canvas, &tree, local_rect, fit, pos, anim.as_ref());
                 canvas.restore();
             }
+        }
+        "icon" => {
+            // Baked `attrs` (onFrame `#{attrs: …}` / `={{ }}`) already won
+            // above; resolve set/name/variant/color from the effective maps.
+            canvas.save();
+            if border_radius > 0.0 {
+                let rrect = skia_safe::RRect::new_rect_xy(local_rect, border_radius, border_radius);
+                canvas.clip_rrect(rrect, skia_safe::ClipOp::Intersect, true);
+            }
+            if let Err(err) = crate::icon_node::render_icon(canvas, attrs, style, local_rect, svg_cache) {
+                crate::icon_node::note_render_issue(node.id.as_deref(), &err);
+            }
+            canvas.restore();
         }
         "shape" => {
             let kind = attrs

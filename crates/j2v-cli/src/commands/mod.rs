@@ -2,6 +2,7 @@ pub mod assets;
 pub mod config;
 pub mod docs;
 pub mod frame;
+pub mod icons;
 pub mod patch;
 pub mod strip;
 pub mod templates;

@@ -73,5 +73,5 @@ Technical QA passing is not enough. After the 10/11-check table:
 | **Lower 400–600px of screen is empty** | Content used fixed `top` or short cards without a full-height flex shell. Use `height: "100%", boxSizing: "border-box", justifyContent: "spaceBetween"` + a Tier-3 bottom dock or chyron. |
 | **Pill badge text wraps & clips border** | Set `"alignSelf": "flex-start", "whiteSpace": "nowrap", "flexShrink": 0`, remove fixed `width`, keep ≤ 3 words. |
 | **`terminal` disappears mid-scene** | Scripted `terminal` auto-unmounts when typing finishes. Add `"duration": "until:voice@end + 0.5s"` on `terminal`. |
-| **Inline `svg` paths/strokes invisible** | `${variable}` does NOT expand inside inline `svg` `content` strings. Use literal `#hex` colors inside SVG markup and `stroke-width >= 3`. |
+| **Inline `svg` paths/strokes invisible** | Check `stroke-width >= 3` and valid color syntax. `${variable}` **does** expand inside inline `svg` `content`; `currentColor` follows `style.color`. For glyphs use `<icon>` with `color: "${accent}"`. |
 | **`border: "2px solid ${border}"` missing** | Shorthand border variable parsing trap. Use `"borderWidth": "2px", "borderStyle": "solid", "borderColor": "${border}"`. |

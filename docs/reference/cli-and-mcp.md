@@ -402,6 +402,19 @@ j2v voices -q "conversational"
 
 ---
 
+### 3.9b `j2v icons` (vendored icon packs — CLI parity for the icon MCP tools)
+
+```bash
+j2v icons list                                      # 4 packs, counts, variants, licenses
+j2v icons search terminal --set lucide --limit 20  # scored search
+j2v icons get lucide:terminal --color "#22D3EE"    # raw SVG to stdout
+j2v icons get simple:github --color brand --format node --json
+j2v icons sheet --query "arrow" --columns 6 -o .j2v/icons-sheet.png
+j2v icons sheet --icons lucide:terminal,simple:github,material:play_arrow
+```
+
+---
+
 ### 3.10 `j2v docs`, `j2v nodes`, `j2v styles` (embedded single-source docs)
 
 The same knowledge served by the MCP docs tools (`list_docs`, `get_doc`,
@@ -542,6 +555,10 @@ All MCP tools accept either an inline project JSON object/string via `project` o
 | `list_templates` | Lists embedded and project component templates. | `category` |
 | `get_template` | Retrieves component template definition, props schema, and slots. | `name` |
 | `search_templates` | Keyword search across available component templates. | `query` |
+| `list_icon_sets` | Vendored icon packs (lucide, tabler, simple, material) with counts/variants/licenses. | — |
+| `search_icons` | Scored icon search with paste-ready node snippets. | `query`, `set`, `variant`, `limit`, `offset`, `includeSnippet` |
+| `get_icon` | One icon as SVG and/or `{tag:'icon',attrs:{…}}` node. | `set`, `name`, `variant`, `color`, `strokeWidth`, `format` |
+| `preview_icons` | Labeled PNG contact sheet for a query or `set:name` list (+ Image block). | `query`, `icons`, `set`, `variant`, `limit`, `columns`, `size`, `color`, `background`, `output`, `returnImage` |
 
 #### Workspace File Tools (Gated behind `--enable-file-tools`)
 

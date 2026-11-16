@@ -300,6 +300,48 @@ impl J2vMcpServer {
     ) -> CallToolResult {
         handle_get_template(params)
     }
+
+    // --- Built-in Icon System (`<icon set="lucide" name="terminal" />`) ---
+    #[tool(
+        name = "list_icon_sets",
+        description = "List vendored icon packs (lucide, tabler, simple, material) with counts, variants, and licenses."
+    )]
+    pub async fn list_icon_sets(&self) -> CallToolResult {
+        handle_list_icon_sets()
+    }
+
+    #[tool(
+        name = "search_icons",
+        description = "Search vendored icons by keyword (e.g. 'terminal', 'arrow left', 'github'). Returns set/name/variant plus a paste-ready icon node snippet. Search first, then get_icon for the exact SVG."
+    )]
+    pub async fn search_icons(
+        &self,
+        Parameters(params): Parameters<SearchIconsParams>,
+    ) -> CallToolResult {
+        handle_search_icons(params)
+    }
+
+    #[tool(
+        name = "get_icon",
+        description = "Get one vendored icon as SVG and/or a paste-ready {tag:'icon',attrs:{…}} node. Use after search_icons to lock the exact set/name/variant."
+    )]
+    pub async fn get_icon(
+        &self,
+        Parameters(params): Parameters<GetIconParams>,
+    ) -> CallToolResult {
+        handle_get_icon(params)
+    }
+
+    #[tool(
+        name = "preview_icons",
+        description = "Render a labeled PNG contact sheet for a query or an explicit set:name list so you can SEE icons before committing. Returns outputPath + bytes and (by default) an MCP Image block."
+    )]
+    pub async fn preview_icons(
+        &self,
+        Parameters(params): Parameters<PreviewIconsParams>,
+    ) -> CallToolResult {
+        handle_preview_icons(params)
+    }
 }
 
 #[tool_handler(name = "j2v", version = "0.1.0", instructions = "Native J2V JSON-to-Video Engine MCP Server")]

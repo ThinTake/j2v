@@ -384,4 +384,68 @@ pub struct GetTemplateParams {
     pub project_path: Option<String>,
 }
 
+// --- Built-in icon system (mirrors `j2v icons …`) ---
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchIconsParams {
+    #[schemars(description = "Search query, e.g. 'terminal', 'arrow left', 'github'. Empty + set paginates a pack.")]
+    pub query: Option<String>,
+    #[schemars(description = "Icon set filter: 'lucide' | 'tabler' | 'simple' | 'material'.")]
+    pub set: Option<String>,
+    #[schemars(description = "Variant filter (tabler: outline|filled; material: outlined|rounded|sharp).")]
+    pub variant: Option<String>,
+    #[schemars(description = "Maximum results (default 20, max 100).")]
+    pub limit: Option<usize>,
+    #[schemars(description = "Result offset for pagination (default 0).")]
+    pub offset: Option<usize>,
+    #[schemars(description = "Include a paste-ready {tag:'icon',attrs:{…}} snippet per hit (default true).")]
+    pub include_snippet: Option<bool>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct GetIconParams {
+    #[schemars(description = "Icon set: 'lucide' | 'tabler' | 'simple' | 'material'.")]
+    pub set: String,
+    #[schemars(description = "Icon name, e.g. 'terminal'. Accepts set:name, _/space/camelCase input.")]
+    pub name: String,
+    #[schemars(description = "Variant (tabler: outline|filled; material: outlined|rounded|sharp).")]
+    pub variant: Option<String>,
+    #[schemars(description = "Color override (#hex, ${var}, or 'brand' for Simple Icons).")]
+    pub color: Option<String>,
+    #[schemars(description = "Stroke width for stroke sets (default 2).")]
+    pub stroke_width: Option<f32>,
+    #[schemars(description = "Response format: 'svg' | 'node' | 'both' (default 'both').")]
+    pub format: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct PreviewIconsParams {
+    #[schemars(description = "Search query to preview (mutually exclusive with icons).")]
+    pub query: Option<String>,
+    #[schemars(description = "Explicit icons as 'set:name' entries (mutually exclusive with query).")]
+    pub icons: Option<Vec<String>>,
+    #[schemars(description = "Icon set filter for query mode.")]
+    pub set: Option<String>,
+    #[schemars(description = "Variant filter for query mode.")]
+    pub variant: Option<String>,
+    #[schemars(description = "Max icons (default 24, max 96).")]
+    pub limit: Option<usize>,
+    #[schemars(description = "Grid columns (default 6).")]
+    pub columns: Option<usize>,
+    #[schemars(description = "Cell size in px (default 64, clamped 64-256 for grid legibility).")]
+    pub size: Option<u32>,
+    #[schemars(description = "Icon color (default '#E2E8F0').")]
+    pub color: Option<String>,
+    #[schemars(description = "Sheet background (default '#0B1220').")]
+    pub background: Option<String>,
+    #[serde(alias = "output_path")]
+    #[schemars(description = "Destination PNG file (default: ./.j2v/icons-preview.png).")]
+    pub output: Option<String>,
+    #[schemars(description = "Return rendered PNG bytes as an MCP Image block (default true).")]
+    pub return_image: Option<bool>,
+}
+
 

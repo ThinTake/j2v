@@ -2882,6 +2882,7 @@ dependencies = [
  "j2v-css",
  "j2v-docs",
  "j2v-encoder",
+ "j2v-icons",
  "j2v-layout",
  "j2v-render",
  "j2v-template",
@@ -2942,6 +2943,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "j2v-icons"
+version = "0.1.9"
+
+[[package]]
 name = "j2v-layout"
 version = "0.1.9"
 dependencies = [
@@ -2971,6 +2976,7 @@ dependencies = [
  "image",
  "j2v-animation",
  "j2v-audio",
+ "j2v-icons",
  "j2v-layout",
  "j2v-template",
  "j2v-timeline",
@@ -3056,6 +3062,7 @@ dependencies = [
  "base64 0.22.1",
  "color",
  "glam 0.29.3",
+ "j2v-icons",
  "serde",
  "serde_json",
  "thiserror 2.0.21",

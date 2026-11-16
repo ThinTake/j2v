@@ -254,6 +254,7 @@ pub const KNOWN_TAGS: &[&str] = &[
     "rich-code", "terminal",
     // Data & Graphics
     "counter", "progress", "qrcode", "math", "typst", "3d", "lottie", "svg", "shape", "particles",
+    "icon",
     // Tables
     "table", "thead", "tbody", "tfoot", "caption", "colgroup", "col", "tr", "th", "td",
     // Specialized

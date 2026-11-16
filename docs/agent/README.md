@@ -20,7 +20,7 @@ This directory is the **canonical home of agent-oriented J2V knowledge**.
 | `extensions/coding-tutorial.md` | Code & terminal walkthroughs, `'terminal'` duration pinning, 50/50 split stage |
 | `extensions/business-data.md` | Executive KPI grids, benchmark tables/charts, 3-tier command center, semantic status colors |
 | `extensions/vertical-short.md` | 9:16 Shorts/Reels/TikToks, platform-safe cage ($y \in [180..1480\text{px}]$), karaoke captions |
-| `extensions/stem-lecture.md` | Math/physics/engineering lectures, Chalk/Blueprint palettes, `'math'`, SVG literal hex rule |
+| `extensions/stem-lecture.md` | Math/physics/engineering lectures, Chalk/Blueprint palettes, `'math'`, `<icon>` glyphs |
 | `extensions/news-brief.md` | Breaking news briefs, inverted pyramid, sourced fact cards, lower thirds |
 | `extensions/recap-digest.md` | Top-N countdowns, week-in-review roundups, segmented progress rail |
 | `rhai-templates.md` | Install template for `j2v-rhai-templates` |
@@ -38,4 +38,4 @@ This directory is the **canonical home of agent-oriented J2V knowledge**.
 | `animation-and-transitions.md` | Preset & easing catalog cheatsheet |
 | `assets.md` | Licensed photo fetch, voice previews, bundled music beds |
 | `review-and-qa.md` | Settled-state spot-checks, 7-Point Visual, Genre & Spatial Audit, defect triage |
-| `nodes/*.md` | Per-node-group cheatsheets (`containers.md` holds the 4 Full-Viewport Scene Blueprints) |
+| `nodes/*.md` | Per-node-group cheatsheets (`containers.md` holds the 4 Full-Viewport Scene Blueprints; `icons.md` covers `<icon>` search/fetch/preview) |

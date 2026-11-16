@@ -164,7 +164,7 @@ A video made only of `div` rectangles and text is a slide deck, not a video. **E
 2. **Conceptual Explainers, Product Promos & Abstract Topics (`explainer`, `promo-launch`, `vertical-short`)**:
    - **If Image Generation or Image Search Tools Are Available**: You may generate bespoke conceptual illustrations or fetch product/lifestyle photography into `.j2v/assets/` and mount them via `img` (with `compare` before/after sliders or `camera` Ken Burns motion).
    - **Bespoke Multi-Layer `svg` Illustrations (Always Available & High-Impact)**:
-     Never draw a lazy 1-rectangle SVG! A centerpiece `svg` must contain **10–25 vector primitives** (`<defs><linearGradient>`, layered `<rect>`/`<circle>`/`<path>` shapes, dashed signal lines `stroke-dasharray='8 6'`, vector icons, coordinate curves, and embedded labels) with **literal `#hex` colors** (remember: `${var}` does not expand inside `svg` `content`!) and `stroke-width >= 3`.
+     Never draw a lazy 1-rectangle SVG! A centerpiece `svg` must contain **10–25 vector primitives** (`<defs><linearGradient>`, layered `<rect>`/`<circle>`/`<path>` shapes, dashed signal lines `stroke-dasharray='8 6'`, vector icons, coordinate curves, and embedded labels) with palette `${var}` colors (variable substitution **does** expand inside `svg` `content`, and `currentColor` follows `style.color`) and `stroke-width >= 3`. For single glyphs/logos prefer `<icon>` (see `agent/nodes/icons`).
    - **Layer `callout` Pointers Over Your Visuals**: Place a full-bleed `callout` node (`attrs: {x, y, labelX, labelY, text, color}`) triggered on `vo@word:<keyword>` to spotlight exact parts of your `img`, `svg` schematic, `chart`, or `rich-code`!
 
 ## 6. Generic Composition Quality (Applies to Every Genre)

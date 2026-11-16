@@ -62,7 +62,7 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
             "layout": ["div", "flex", "grid", "row", "ul", "ol", "li", "hr"],
             "media": ["video", "img", "audio", "waveform", "chart", "kpi"],
             "code": ["rich-code", "terminal"],
-            "dataGraphics": ["counter", "progress", "qrcode", "math", "typst", "3d", "lottie", "svg", "shape", "particles"],
+            "dataGraphics": ["counter", "progress", "qrcode", "math", "typst", "3d", "lottie", "svg", "shape", "particles", "icon"],
             "tables": ["table", "thead", "tbody", "tfoot", "caption", "colgroup", "col", "tr", "th", "td"],
             "specialized": ["narrator", "captions", "cursor", "ticker", "callout", "compare"]
         },
@@ -107,6 +107,10 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
             "progress": {
                 "required": ["attrs.to or attrs.value"],
                 "common": ["attrs.mode ('linear', 'circular', 'segmented')", "attrs.fillDuration (fill animation length)"]
+            },
+            "icon": {
+                "required": ["attrs.name (e.g. 'terminal'); attrs.set defaults to 'lucide'"],
+                "common": ["attrs.set ('lucide' | 'tabler' | 'simple' | 'material')", "attrs.variant (tabler: 'outline'|'filled'; material: 'outlined'|'rounded'|'sharp')", "attrs.size (e.g. 24)", "attrs.color ('#hex', '${var}', or 'brand' for Simple Icons)", "attrs.strokeWidth", "attrs.draw / attrs.step / attrs.progress (SVG reveal)"]
             },
             "table": {
                 "structure": "Direct children must be <tr>, <thead>, <tbody>, <tfoot>, <caption>, <colgroup>, or <col>. Column spans use 'attrs.colspan' on <th> or <td> cells."

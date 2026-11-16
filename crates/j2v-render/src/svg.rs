@@ -36,6 +36,8 @@ pub struct SvgCache {
 struct SvgCacheInner {
     entries: HashMap<String, SvgCacheEntry>,
     order: VecDeque<String>,
+    content: HashMap<u64, SvgCacheEntry>,
+    content_order: VecDeque<u64>,
 }
 
 struct SvgCacheEntry {
@@ -49,6 +51,11 @@ struct SvgCacheEntry {
 /// instead of growing forever (prefer param-driven [`SvgAnim`] animation,
 /// which holds exactly one entry).
 pub const MAX_SVG_CACHE_ENTRIES: usize = 32;
+
+/// Upper bound for content-addressed icon markup (`<icon>` nodes).
+/// Icon grids hold <100 distinct markups; 512 × ~20-60KB stays under ~30MB
+/// worst case and never evicts the 32-entry text cache above.
+pub const MAX_SVG_CONTENT_ENTRIES: usize = 512;
 
 fn hash_bytes(bytes: &[u8]) -> u64 {
     let mut h = std::collections::hash_map::DefaultHasher::new();
@@ -146,9 +153,60 @@ impl SvgCache {
         self.get_or_parse(key, svg_str.as_bytes())
     }
 
+    /// Content-addressed parse cache for synthesized markup (`<icon>` nodes).
+    /// Keyed by content hash only — no `format!` in the steady state, and the
+    /// 32-entry text cache is never evicted by icon grids.
+    pub fn get_or_parse_content(&self, svg_str: &str) -> Result<Arc<usvg::Tree>, String> {
+        let bytes = svg_str.as_bytes();
+        let content_hash = hash_bytes(bytes);
+        {
+            let mut inner = self.cache.lock().map_err(|e| e.to_string())?;
+            if let Some(entry) = inner.content.get(&content_hash) {
+                if entry.content_hash == content_hash {
+                    let tree = entry.tree.clone();
+                    if let Some(pos) = inner.content_order.iter().position(|k| *k == content_hash) {
+                        inner.content_order.remove(pos);
+                    }
+                    inner.content_order.push_back(content_hash);
+                    return Ok(tree);
+                }
+            }
+        }
+        let tree = parse_svg(bytes)?;
+        let arc_tree = Arc::new(tree);
+        {
+            let mut inner = self.cache.lock().map_err(|e| e.to_string())?;
+            if inner.content.contains_key(&content_hash) {
+                inner.content.insert(
+                    content_hash,
+                    SvgCacheEntry { tree: arc_tree.clone(), content_hash, file_mtime: None },
+                );
+            } else {
+                while inner.content.len() >= MAX_SVG_CONTENT_ENTRIES {
+                    if let Some(oldest) = inner.content_order.pop_front() {
+                        inner.content.remove(&oldest);
+                    } else {
+                        break;
+                    }
+                }
+                inner.content.insert(
+                    content_hash,
+                    SvgCacheEntry { tree: arc_tree.clone(), content_hash, file_mtime: None },
+                );
+                inner.content_order.push_back(content_hash);
+            }
+        }
+        Ok(arc_tree)
+    }
+
     /// Number of distinct SVG documents currently cached (for tests/debug).
     pub fn len(&self) -> usize {
         self.cache.lock().map(|i| i.entries.len()).unwrap_or(0)
+    }
+
+    /// Number of content-addressed (icon) entries currently cached.
+    pub fn content_len(&self) -> usize {
+        self.cache.lock().map(|i| i.content.len()).unwrap_or(0)
     }
 
     pub fn get_or_load(&self, src: &str) -> Result<Arc<usvg::Tree>, String> {

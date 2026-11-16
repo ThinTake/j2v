@@ -1,6 +1,6 @@
 # Graphics & FX Nodes Reference
 
-This reference covers vector graphic generation, geometric primitives, Lottie animation playback, and particle simulations in J2V: `qrcode`, `svg`, `shape`, `lottie`, and `particles`.
+This reference covers vector graphic generation, geometric primitives, Lottie animation playback, and particle simulations in J2V: `qrcode`, `svg`, `shape`, `lottie`, and `particles`. For single glyphs and logos, see the [`icon` node](icons.md) instead of hand-written `svg` markup.
 
 ---
 

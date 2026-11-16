@@ -719,6 +719,239 @@ pub fn validate_node(
                 }
             }
         }
+        "icon" => {
+            if let Some(c) = content {
+                if !c.trim().is_empty() {
+                    issues.push(ValidationError {
+                        path: ptr.join("content"),
+                        message: format!("{} ignores 'content'; use attrs.name.", node_label),
+                        severity: ValidationSeverity::Warning,
+                        suggestion: Some("Remove 'content' from 'icon' node.".to_string()),
+                        scene: scene.map(|s| s.to_string()),
+                        scene_index,
+                        node_id: node_id.map(|s| s.to_string()),
+                        node_tag: Some(tag.to_string()),
+                        file: None,
+                    });
+                }
+            }
+            if children.map(|c| !c.is_empty()).unwrap_or(false) {
+                issues.push(ValidationError {
+                    path: ptr.join("children"),
+                    message: format!("{} is a leaf node and cannot have children.", node_label),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some("Remove 'children' from 'icon' node; put siblings in a container.".to_string()),
+                    scene: scene.map(|s| s.to_string()),
+                    scene_index,
+                    node_id: node_id.map(|s| s.to_string()),
+                    node_tag: Some(tag.to_string()),
+                    file: None,
+                });
+            }
+            let set_raw = attrs
+                .and_then(|a| a.get("set"))
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty());
+            let name_raw = attrs
+                .and_then(|a| a.get("name"))
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty());
+            let variant_raw = attrs
+                .and_then(|a| a.get("variant"))
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty());
+
+            // Unknown attrs keys.
+            if let Some(attrs_obj) = attrs {
+                let known = ["set", "name", "variant", "size", "color", "strokeWidth", "draw", "step", "progress"];
+                for key in attrs_obj.keys() {
+                    if !known.contains(&key.as_str())
+                        && !crate::validator::fuzzy::KNOWN_CSS_PROPERTIES.contains(&key.as_str())
+                    {
+                        let suggestion = crate::validator::fuzzy::find_best_match(
+                            key,
+                            &known,
+                            2,
+                        );
+                        issues.push(ValidationError {
+                            path: format!("{}/{}", ptr.join("attrs"), key),
+                            message: format!("Unknown attribute '{key}' for {node_label}."),
+                            severity: ValidationSeverity::Warning,
+                            suggestion: Some(match suggestion {
+                                Some(s) => format!("Did you mean '{s}'?"),
+                                None => "Valid: set, name, variant, size, color, strokeWidth, draw, step, progress.".to_string(),
+                            }),
+                            scene: scene.map(|s| s.to_string()),
+                            scene_index,
+                            node_id: node_id.map(|s| s.to_string()),
+                            node_tag: Some(tag.to_string()),
+                            file: None,
+                        });
+                    }
+                }
+            }
+
+            match (set_raw, name_raw) {
+                (set_opt, None) => {
+                    let _ = set_opt;
+                    issues.push(ValidationError {
+                        path: ptr.join("attrs/name"),
+                        message: format!("{node_label} requires attrs.name."),
+                        severity: ValidationSeverity::Error,
+                        suggestion: Some("Add e.g. 'attrs': { 'set': 'lucide', 'name': 'terminal' }.".to_string()),
+                        scene: scene.map(|s| s.to_string()),
+                        scene_index,
+                        node_id: node_id.map(|s| s.to_string()),
+                        node_tag: Some(tag.to_string()),
+                        file: None,
+                    });
+                }
+                (set_opt, Some(name)) => {
+                    let set_input = set_opt.unwrap_or("lucide");
+                    match j2v_icons::resolve_set(set_input) {
+                        None => {
+                            let known: Vec<&str> = j2v_icons::sets().iter().map(|m| m.id).collect();
+                            issues.push(ValidationError {
+                                path: ptr.join("attrs/set"),
+                                message: format!("Unknown icon set \"{set_input}\"."),
+                                severity: ValidationSeverity::Error,
+                                suggestion: Some(format!("Known sets: {}. Omit to default to lucide.", known.join(", "))),
+                                scene: scene.map(|s| s.to_string()),
+                                scene_index,
+                                node_id: node_id.map(|s| s.to_string()),
+                                node_tag: Some(tag.to_string()),
+                                file: None,
+                            });
+                        }
+                        Some(meta) => {
+                            if let Some(v) = variant_raw {
+                                if j2v_icons::resolve_variant(meta, Some(v)).is_none() {
+                                    issues.push(ValidationError {
+                                        path: ptr.join("attrs/variant"),
+                                        message: format!("Unknown variant \"{v}\" for set \"{}\".", meta.id),
+                                        severity: ValidationSeverity::Error,
+                                        suggestion: Some(format!("Valid: {}.", meta.variants.join(", "))),
+                                        scene: scene.map(|s| s.to_string()),
+                                        scene_index,
+                                        node_id: node_id.map(|s| s.to_string()),
+                                        node_tag: Some(tag.to_string()),
+                                        file: None,
+                                    });
+                                }
+                            }
+                            // Name lookup (variant-aware when valid).
+                            let variant_ok = variant_raw.map(|v| j2v_icons::resolve_variant(meta, Some(v)).is_some()).unwrap_or(true);
+                            if variant_ok {
+                                let lookup_variant = variant_raw.and_then(|v| j2v_icons::resolve_variant(meta, Some(v)).map(|s| s.to_string()));
+                                if j2v_icons::get(meta.id, name, lookup_variant.as_deref()).is_err() {
+                                    let suggestions = j2v_icons::suggest(meta.id, name, 3);
+                                    let hint = if suggestions.is_empty() {
+                                        format!("Search with the search_icons MCP tool (e.g. query=\"{name}\").")
+                                    } else {
+                                        format!("Did you mean: {}?", suggestions.join(", "))
+                                    };
+                                    issues.push(ValidationError {
+                                        path: ptr.join("attrs/name"),
+                                        message: format!("Unknown icon \"{name}\" in set \"{}\".", meta.id),
+                                        severity: ValidationSeverity::Error,
+                                        suggestion: Some(hint),
+                                        scene: scene.map(|s| s.to_string()),
+                                        scene_index,
+                                        node_id: node_id.map(|s| s.to_string()),
+                                        node_tag: Some(tag.to_string()),
+                                        file: None,
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // strokeWidth on fill sets.
+            if let Some(sw) = attrs.and_then(|a| a.get("strokeWidth")) {
+                let is_num = sw.as_f64().is_some()
+                    || sw.as_str().and_then(|s| s.trim().parse::<f64>().ok()).is_some();
+                if !is_num {
+                    issues.push(ValidationError {
+                        path: ptr.join("attrs/strokeWidth"),
+                        message: format!("{node_label} attrs.strokeWidth must be a number."),
+                        severity: ValidationSeverity::Warning,
+                        suggestion: Some("Use e.g. 1.75.".to_string()),
+                        scene: scene.map(|s| s.to_string()),
+                        scene_index,
+                        node_id: node_id.map(|s| s.to_string()),
+                        node_tag: Some(tag.to_string()),
+                        file: None,
+                    });
+                } else if let Some(set) = set_raw {
+                    if let Some(meta) = j2v_icons::resolve_set(set) {
+                        let fill_only = meta.variants == ["brand"]
+                            || (meta.id == "material")
+                            || variant_raw == Some("filled");
+                        if fill_only {
+                            issues.push(ValidationError {
+                                path: ptr.join("attrs/strokeWidth"),
+                                message: format!("strokeWidth is ignored for fill icons ({}).", meta.id),
+                                severity: ValidationSeverity::Warning,
+                                suggestion: Some("Remove strokeWidth; fill icons use color only.".to_string()),
+                                scene: scene.map(|s| s.to_string()),
+                                scene_index,
+                                node_id: node_id.map(|s| s.to_string()),
+                                node_tag: Some(tag.to_string()),
+                                file: None,
+                            });
+                        }
+                    }
+                }
+            }
+
+            // size <= 0.
+            if let Some(size_val) = attrs.and_then(|a| a.get("size")) {
+                let size_num = size_val.as_f64().or_else(|| {
+                    size_val.as_str().and_then(|s| s.trim().trim_end_matches("px").trim().parse::<f64>().ok())
+                });
+                if size_num.map(|n| n <= 0.0 || !n.is_finite()).unwrap_or(true) {
+                    issues.push(ValidationError {
+                        path: ptr.join("attrs/size"),
+                        message: format!("{node_label} attrs.size must be a positive number."),
+                        severity: ValidationSeverity::Warning,
+                        suggestion: Some("Use e.g. 24 or \"32px\".".to_string()),
+                        scene: scene.map(|s| s.to_string()),
+                        scene_index,
+                        node_id: node_id.map(|s| s.to_string()),
+                        node_tag: Some(tag.to_string()),
+                        file: None,
+                    });
+                }
+            }
+
+            // Unparseable color (not brand/currentColor/CSS).
+            if let Some(c) = attrs.and_then(|a| a.get("color")).and_then(|v| v.as_str()) {
+                let t = c.trim();
+                if !t.eq_ignore_ascii_case("brand")
+                    && !t.eq_ignore_ascii_case("currentcolor")
+                    && crate::values::Color::parse(t).is_none()
+                    && !t.starts_with("${")
+                    && !t.starts_with('$')
+                {
+                    issues.push(ValidationError {
+                        path: ptr.join("attrs/color"),
+                        message: format!("{node_label} attrs.color \"{t}\" is not a valid color; falling back to CSS color."),
+                        severity: ValidationSeverity::Warning,
+                        suggestion: Some("Use a #hex color, a palette variable like ${accent}, or \"brand\".".to_string()),
+                        scene: scene.map(|s| s.to_string()),
+                        scene_index,
+                        node_id: node_id.map(|s| s.to_string()),
+                        node_tag: Some(tag.to_string()),
+                        file: None,
+                    });
+                }
+            }
+        }
         _ => {}
     }
 

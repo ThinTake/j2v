@@ -19,6 +19,8 @@ pub mod filmstrip;
 pub mod filters;
 pub mod fonts;
 pub mod gradient;
+pub mod icon_node;
+pub mod icon_sheet;
 pub mod image_node;
 pub mod inspect;
 pub mod layout_bridge;
@@ -91,7 +93,10 @@ pub use svg::{
     is_paint_only_svg_anim_attr, is_svg_source, parse_svg, parse_svg_anim, parse_svg_str,
     render_usvg_tree, render_usvg_tree_anim, render_usvg_tree_in_box,
     render_usvg_tree_in_box_anim, SvgAnim, SvgCache, MAX_SVG_CACHE_ENTRIES,
+    MAX_SVG_CONTENT_ENTRIES,
 };
+pub use icon_node::{drain_render_issues, icon_natural_size, icon_size, render_icon};
+pub use icon_sheet::{render_icon_sheet, IconSheetItem, IconSheetOptions};
 pub use shapes::parse_box_shadows;
 pub use table_node::{
     is_table_internal_tag, is_table_tag, layout_table, measure_table, render_table_node,

@@ -26,7 +26,7 @@ j2v-v0.1.0-windows-x64/
 ├── examples/                # Self-contained runnable projects
 ├── docs/                    # Complete offline documentation suite
 ├── QUICKSTART.md            # Quick reference guide
-└── LICENSE                  # MIT License
+└── LICENSE                  # J2V Source-Available License & Community Covenant
 ```
 
 ### 2. Immediate 3-Step Verification
@@ -63,7 +63,8 @@ The native engine is structured into modular workspace crates:
 | **`j2v-timeline`**  | Nom-based grammar parser, topological DAG solver, cycle detection, narration word-count pace estimator, frame query engine (`get_frame_state`).                                                                                                             |
 | **`j2v-animation`** | Cubic-bezier and spring easing curves, entrance/exit presets (`fadeIn`, `fadeInUp`, `slideIn`, `zoomIn`, `bounceIn`), CSS transform decomposition, Oklab color interpolation, scene-cut math (eased progress, deterministic procedural masks/slices/drops). |
 | **`j2v-layout`**    | Style-to-Taffy converter, Flexbox/Grid computation, bounding box flattening into world coordinates.                                                                                                                                                         |
-| **`j2v-render`**    | Google Skia surface context (`RenderContext`), SkParagraph HarfBuzz/ICU typography, inline styled text (`<b>`, `<i>`), typewriter effect, image decoder with `object-fit`, shapes, drop shadows, borders.                                                   |
+| **`j2v-render`**    | Google Skia surface context (`RenderContext`), SkParagraph HarfBuzz/ICU typography, inline styled text (`<b>`, `<i>`), typewriter effect, image decoder with `object-fit`, shapes, drop shadows, borders, vendored `<icon>` packs via `j2v-icons`.                                                   |
+| **`j2v-icons`**     | Zero-dependency vendored icon data (lucide, tabler, simple, material — J2VI v1 pack, `scripts/icons/sync.py`). Lookup/search/suggest/`svg()` API used by types (validation), render (paint), and CLI (MCP + `j2v icons`). |
 | **`j2v-math`**      | Independent dynamic library extension (`cdylib`) providing Typst mathematical notation and formula rendering with bundled vector fonts.                                                                                                                     |
 | **`j2v-3d`**        | Independent dynamic library extension (`cdylib`) providing hardware-accelerated 3D rendering, geometric primitives, glTF/GLB models, and timeline math animations via WGPU &amp; Kiss3d.                                                                    |
 | **`j2v-encoder`**   | In-memory RGBA to PNG image encoder, contact-sheet filmstrip generator (`create_filmstrip`).                                                                                                                                                                |
@@ -653,6 +654,7 @@ j2v studio project.json
   - Typography: multiline text wrapping, custom fonts, weights, alignments, inline markup spans (`<b>`, `<i>`, `<br>`), and typewriter effect.
   - Image rendering: local and remote assets with `object-fit` (`contain`, `cover`, `fill`).
   - Shapes: circles, ovals, rectangles, lines, and SVG paths (`<path d="...">`).
+  - Icons (`icon`): vendored packs (lucide, tabler outline+filled, simple-icons brands, material symbols outlined+rounded+sharp) — `<icon set="lucide" name="terminal" size="24" color="${accent}" />` with `search_icons` / `get_icon` / `preview_icons` MCP tools and `j2v icons` CLI. See `examples/icons-showcase.json`.
 - **QR Codes (`qrcode`):**
   - ISO/IEC 18004 encoding via the `qrcode-generator` crate (matrix only, pulled in with `default-features = false, features = ["qr"]` so it adds **zero** transitive dependencies).
   - Every visual detail is drawn by j2v with Skia primitives — no SVG string, no per-frame parse: 6 body-module shapes (`square`, `rounded`, `dots`, `extra-rounded`, `classy`, `classy-rounded`), 4 finder-ring shapes and 4 finder-dot shapes (`cornersSquareType` / `cornersDotType`), independent `dotsColor` / `cornersColor` / `backgroundColor` (omit or use `transparent` for none), and a `margin` quiet zone of 0–16 modules.
@@ -864,7 +866,7 @@ j2v-v0.1.0-<platform>-<arch>/
 ├── docs/                    # Complete offline documentation suite
 ├── QUICKSTART.md            # Quick reference guide
 ├── README.md                # Engine overview & specifications
-└── LICENSE                  # MIT & font licenses
+└── LICENSE                  # J2V Source-Available License
 ```
 
 > **Zero-Copy Memory-Mapped Font Loading**:

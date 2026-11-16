@@ -1,0 +1,26 @@
+{
+  "lucide": {
+    "repo": "https://github.com/lucide-icons/lucide.git",
+    "ref": "v0.545.0",
+    "subdirs": ["icons"],
+    "variants": ["outline"]
+  },
+  "tabler": {
+    "repo": "https://github.com/tabler/tabler-icons.git",
+    "ref": "v3.34.0",
+    "subdirs": ["icons/outline", "icons/filled"],
+    "variants": ["outline", "filled"]
+  },
+  "simple": {
+    "repo": "https://github.com/simple-icons/simple-icons.git",
+    "ref": "v15.0.0",
+    "subdirs": ["icons", "data/simple-icons.json", "slugs.md"],
+    "variants": ["brand"]
+  },
+  "material": {
+    "repo": "https://github.com/google/material-design-icons.git",
+    "ref": "master",
+    "subdirs": ["symbols/web"],
+    "variants": ["outlined", "rounded", "sharp"]
+  }
+}

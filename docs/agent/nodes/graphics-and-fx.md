@@ -32,7 +32,7 @@ When an explainer, STEM lecture, news map, or architecture breakdown needs an at
 
 ## Critical Rules & Engine Gotchas
 
-1. **INLINE `svg` LITERAL HEX RULE**: Variable substitution (`${accent}`) does **NOT** run inside inline `svg` `content` strings! Always write literal hex codes (`stroke='#D94E28'`, `fill='#FFFDF9'`) inside `svg` markup.
+1. **SVG COLOR RULE**: Variable substitution (`${accent}`) **does** run inside inline `svg` `content` strings, and `currentColor` follows `style.color`. Use palette variables; literal hex only when the color must not follow the theme. For single glyphs/logos prefer `<icon>` (see `agent/nodes/icons`).
 2. **STROKE WIDTH FLOOR (`≥ 3px`)**: Keep all SVG and `shape` strokes **≥ 3px** (`4px–8px` for primary flow/curve lines) so vectors stay razor-sharp after H.264/YUV420p encoding.
 3. **MINIMUM COMPLEXITY FOR CENTERPIECE SVGs**: When `svg` serves as the scene's primary visual centerpiece, include at least **8–15 distinct vector shapes/paths/labels** (background plate, primary geometry, directional paths/curves, color-coded nodes, and embedded SVG text elements).
 4. **PARTICLES RESTRAINT**: Never use `particles` in `news-brief`, `business-data`, or `stem-lecture`. Reserve for a single celebratory beat (`loop: false`) in launches or shorts.

@@ -67,6 +67,7 @@ crates/
 ├── j2v-layout/      # Taffy bridge, intrinsic HarfBuzz text measurement, Flexbox/Grid resolution
 ├── j2v-render/      # Google Skia renderer, SkParagraph, shaders, particles, QR codes, tables, terminals
 ├── j2v-template/    # Reusable components, Rhai scripting sandbox, slot routing, onFrame pre-baking
+├── j2v-icons/       # Vendored icon packs (lucide, tabler, simple, material) — zero-dep data crate, J2VI pack
 ├── j2v-audio/       # Symphonia decoders, Rubato FFT resampler (48kHz), multi-provider TTS & audio cache
 ├── j2v-encoder/     # In-memory YUV420p/YUVA420p streaming pipe to FFmpeg, contact-sheet filmstrip generator
 ├── j2v-cli/         # Standalone CLI binary (`j2v`) and built-in Model Context Protocol (MCP) server
@@ -83,6 +84,7 @@ flowchart TD
     Animation["j2v-animation (Easings, Interpolate, Presets, Transitions)"]
     Layout["j2v-layout (Taffy Bridge, Text Measurement)"]
     Template["j2v-template (Rhai Expansion & onFrame Pre-baking)"]
+    Icons["j2v-icons (Vendored Icon Packs, J2VI Pack, Offline)"]
     Audio["j2v-audio (48kHz Mix Bus, Symphonia, Rubato, TTS)"]
     Render["j2v-render (Google Skia, Parallel Workers, FontRegistry)"]
     Encoder["j2v-encoder (Planar YUV Hand-off, FFmpeg Pipe)"]
@@ -102,6 +104,9 @@ flowchart TD
     Animation --> Render
     Layout --> Render
     Template --> Render
+    Icons --> Types
+    Icons --> Render
+    Icons --> Cli
     Types --> Audio
     Timeline --> Audio
     Audio --> Render
@@ -320,7 +325,7 @@ cargo test -p j2v-render --test parallel_render
 
 ## 7. Engine Coding Conventions & Performance Invariants
 
-When writing code in this repository, strictly adhere to these 8 architectural invariants:
+When writing code in this repository, strictly adhere to these 9 architectural invariants:
 
 1. **Zero-Allocation Render Loops**:
    - `paint_node` in [`painter.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-render/src/painter.rs) operates on borrowed node references (`&node.attrs`, `node.style.as_ref()`).
@@ -347,6 +352,9 @@ When writing code in this repository, strictly adhere to these 8 architectural i
 8. **Ephemeral Test Artifacts Belong in `.j2v/`**:
    - All temporary files, verification frames, test video renders, filmstrips, audio dumps, and scratch JSON specs must reside strictly within `.j2v/` (which is git-ignored).
    - Never commit or leave rendered media files (`.mp4`, `.png`, `.webm`, `.wav`) in the project root, `examples/`, or crate source directories.
+9. **Icon Packs Are Vendored and Pinned**:
+   - Icon artwork (`crates/j2v-icons/data/icons.pack`) is committed and pinned via `scripts/icons/versions.json`. Never fetch icons at build time or render time.
+   - Regenerate with `python scripts/icons/sync.py`; gate drift with `sync.py --check`. The render path stays offline and deterministic.
 
 ---
 
