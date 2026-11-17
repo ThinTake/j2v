@@ -100,6 +100,10 @@ The `SceneTransition` struct (`crates/j2v-types/src/scene.rs`) defines the JSON 
 | `intensity` | `number` | `0.7` | $0.0 \le i \le 1.0$ | Distortion amplitude for `glitch`, `glitchReveal`, and `liquidStreaks`. |
 | `color` | `string` | Per preset | CSS color (`#rrggbb`, named, `rgb()`) | Solid paint for `inkDrop` (falling drop + rim) and `blockReveal` (band/block). Without it, `inkDrop` renders a clean incoming-scene bubble and `blockReveal` falls back to `#111111`. |
 | `seed` | `integer` | Scene ID hash | 64-bit unsigned | Deterministic seed for procedural shaders and geometric layouts. |
+| `glTransition` | `string` | `null` | 25 Bundled Names | Embedded curated GL-Transition (`preset: "shader"`), e.g. `"crosszoom"`, `"burn"`, `"swirl"`, `"doomScreen"`. |
+| `src` | `string` | `null` | File path | Relative path to a custom `.glsl` transition file (`preset: "shader"`). |
+| `glsl` | `string` | `null` | Inline source | Inline GLSL transition shader code adhering to `vec4 transition(vec2 uv)`. |
+| `uniforms` | `object` | `{}` | Key-value map | Custom uniform parameters passed directly to the transition shader. |
 
 ---
 
@@ -177,6 +181,7 @@ The table below summarizes which optional parameters apply to each transition pr
 | `pageTurn` | — | — | — | — | — | — | — |
 | `inkDrop` | — | — | — | — | — | **Yes** | **Yes** |
 | `blockReveal` | — | — | — | — | — | **Yes** | — |
+| `shader` | — | — | — | — | — | — | — |
 
 ---
 
@@ -261,7 +266,7 @@ J2V supports custom scene transition shaders adhering to the open **[GL-Transiti
 
 ### A. Usage with Curated Built-in Transitions
 
-You can specify any of the 25+ bundled GL-Transitions directly by name without external files:
+You can specify any of the 25 bundled GL-Transitions directly by name without external files:
 
 ```json
 {

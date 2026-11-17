@@ -27,6 +27,7 @@ pub fn blend_transition(
     frame: u64,
     w: f32,
     h: f32,
+    base_dir: Option<&std::path::Path>,
 ) {
     let p = progress.clamp(0.0, 1.0);
     let e = tr::eased_progress(&spec.easing, spec.preset.default_easing(), p);
@@ -514,7 +515,7 @@ pub fn blend_transition(
             }
         }
         TransitionKind::Shader => {
-            blend_shader_transition(canvas, img_a, img_b, spec, e, w, h);
+            blend_shader_transition(canvas, img_a, img_b, spec, e, w, h, base_dir);
         }
     }
 }
@@ -527,27 +528,56 @@ fn blend_shader_transition(
     progress: f32,
     w: f32,
     h: f32,
+    base_dir: Option<&std::path::Path>,
 ) {
     let source_opt = if let Some(named) = spec.gl_transition.as_deref() {
-        crate::shader_pipeline::get_bundled_gl_transition(named)
-            .map(|s| s.to_string())
-            .or_else(|| spec.glsl.clone())
+        if let Some(bundled) = crate::shader_pipeline::get_bundled_gl_transition(named) {
+            Some(bundled.to_string())
+        } else {
+            static WARNED_TYPO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+            if !WARNED_TYPO.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                eprintln!("Warning: Unknown bundled GL-Transition '{}', falling back to crossfade", named);
+            }
+            spec.glsl.clone()
+        }
     } else if let Some(ref glsl) = spec.glsl {
         Some(glsl.clone())
-    } else if let Some(ref path) = spec.src {
-        std::fs::read_to_string(path).ok()
+    } else if let Some(ref path_str) = spec.src {
+        let path = if let Some(base) = base_dir {
+            base.join(path_str)
+        } else {
+            std::path::PathBuf::from(path_str)
+        };
+        match std::fs::read_to_string(&path) {
+            Ok(content) => Some(content),
+            Err(err) => {
+                static WARNED_SRC: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+                if !WARNED_SRC.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                    eprintln!("Warning: Failed to load transition shader from '{}': {}", path.display(), err);
+                }
+                None
+            }
+        }
     } else {
         None
     };
 
-    let glsl = source_opt.unwrap_or_else(|| crate::shader_pipeline::GL_TRANSITION_RIPPLE.to_string());
+    let glsl = match source_opt {
+        Some(s) => s,
+        None => {
+            draw_full(canvas, img_a, None);
+            draw_full(canvas, img_b, Some(&alpha_paint(progress)));
+            return;
+        }
+    };
     let sksl = crate::shader_pipeline::compile_gl_transition_to_sksl(&glsl, spec.uniforms.as_ref());
 
     static TRANSITION_CACHE: std::sync::OnceLock<crate::shader_pipeline::ShaderCache> =
         std::sync::OnceLock::new();
     let cache = TRANSITION_CACHE.get_or_init(crate::shader_pipeline::ShaderCache::new);
+    let cache_key = format!("transition:{}", sksl);
 
-    let effect = match cache.get_or_compile(&glsl, &sksl) {
+    let effect = match cache.get_or_compile(&cache_key, &sksl) {
         Ok(eff) => eff,
         Err(err) => {
             static WARNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -998,13 +1028,13 @@ mod benches {
         let b = solid(w, h, 0.0, 0.6, 0.4);
         let mut surf = skia_safe::surfaces::raster_n32_premul((w as i32, h as i32)).unwrap();
         let s = spec(TransitionKind::PageTurn);
-        blend_transition(surf.canvas(), &a, &b, &s, 0.68, 99, w, h);
+        blend_transition(surf.canvas(), &a, &b, &s, 0.68, 99, w, h, None);
         // Perf guard: CPU blend of a full-HD cut must stay interactive even
         // in debug builds. (Catches e.g. unbounded blur radii.)
         for p in [0.1f32, 0.4, 0.68, 0.9] {
             let t = std::time::Instant::now();
             for _ in 0..5 {
-                blend_transition(surf.canvas(), &a, &b, &s, p, 99, w, h);
+                blend_transition(surf.canvas(), &a, &b, &s, p, 99, w, h, None);
             }
             let avg = t.elapsed() / 5;
             eprintln!("pageTurn p={} avg {:?}", p, avg);
@@ -1023,7 +1053,7 @@ mod benches {
             let mut s = spec(TransitionKind::PaintBrush);
             s.count = Some(count);
             for p in [0.0f32, 0.25, 0.5, 0.75, 1.0] {
-                blend_transition(surf.canvas(), &a, &b, &s, p, 42, w, h);
+                blend_transition(surf.canvas(), &a, &b, &s, p, 42, w, h, None);
                 let snap = surf.image_snapshot();
                 assert_eq!(snap.width(), 320);
                 assert_eq!(snap.height(), 180);
@@ -1040,17 +1070,17 @@ mod benches {
         let s = spec(TransitionKind::PageTurn);
 
         // At p=0.0: full A
-        blend_transition(surf.canvas(), &a, &b, &s, 0.0, 1, w, h);
+        blend_transition(surf.canvas(), &a, &b, &s, 0.0, 1, w, h, None);
         let snap_0 = surf.image_snapshot();
         assert_eq!(snap_0.width(), 320);
 
         // Mid-turn p=0.5: curled backface + drop shadow
-        blend_transition(surf.canvas(), &a, &b, &s, 0.5, 1, w, h);
+        blend_transition(surf.canvas(), &a, &b, &s, 0.5, 1, w, h, None);
         let snap_mid = surf.image_snapshot();
         assert_eq!(snap_mid.width(), 320);
 
         // At p=1.0: full B
-        blend_transition(surf.canvas(), &a, &b, &s, 1.0, 1, w, h);
+        blend_transition(surf.canvas(), &a, &b, &s, 1.0, 1, w, h, None);
         let snap_1 = surf.image_snapshot();
         assert_eq!(snap_1.width(), 320);
     }
@@ -1077,17 +1107,17 @@ mod benches {
         };
 
         // p=0: drop is above the frame, full A (red) everywhere.
-        blend_transition(surf.canvas(), &a, &b, &s, 0.0, 1, w, h);
+        blend_transition(surf.canvas(), &a, &b, &s, 0.0, 1, w, h, None);
         let c0 = px(&mut surf, 160, 90);
         assert!(c0.0 > 200 && c0.2 < 80, "p=0 should be A red, got {:?}", c0);
 
         // p=1: cover radius fills the frame, full B (blue).
-        blend_transition(surf.canvas(), &a, &b, &s, 1.0, 1, w, h);
+        blend_transition(surf.canvas(), &a, &b, &s, 1.0, 1, w, h, None);
         let c1 = px(&mut surf, 10, 10);
         assert!(c1.2 > 200 && c1.0 < 80, "p=1 corner should be B blue, got {:?}", c1);
 
         // p=0.6 (expand phase): center is B, corners still A.
-        blend_transition(surf.canvas(), &a, &b, &s, 0.6, 1, w, h);
+        blend_transition(surf.canvas(), &a, &b, &s, 0.6, 1, w, h, None);
         let cc = px(&mut surf, 160, 76); // near impact (0.5w, 0.42h)
         assert!(cc.2 > 150, "impact center should be B blue, got {:?}", cc);
     }
@@ -1115,17 +1145,17 @@ mod benches {
         };
 
         // p=0: full A (red).
-        blend_transition(surf.canvas(), &a, &b, &s, 0.0, 1, w, h);
+        blend_transition(surf.canvas(), &a, &b, &s, 0.0, 1, w, h, None);
         let c0 = px(&mut surf, 160, 90);
         assert!(c0.0 > 200 && c0.2 < 80, "p=0 should be A red, got {:?}", c0);
 
         // Hold point: fullscreen crimson block.
-        blend_transition(surf.canvas(), &a, &b, &s, tr::BLOCK_COVER_END, 1, w, h);
+        blend_transition(surf.canvas(), &a, &b, &s, tr::BLOCK_COVER_END, 1, w, h, None);
         let ch = px(&mut surf, 160, 90);
         assert!(ch.0 > 150 && ch.1 < 80 && ch.2 < 100, "hold should be crimson, got {:?}", ch);
 
         // p=1: full B (blue).
-        blend_transition(surf.canvas(), &a, &b, &s, 1.0, 1, w, h);
+        blend_transition(surf.canvas(), &a, &b, &s, 1.0, 1, w, h, None);
         let c1 = px(&mut surf, 160, 90);
         assert!(c1.2 > 200 && c1.0 < 80, "p=1 should be B blue, got {:?}", c1);
     }
@@ -1154,12 +1184,12 @@ mod benches {
         };
 
         // p=0.0: mostly from Red
-        blend_transition(surf.canvas(), &a, &b, &s, 0.0, 1, w, h);
+        blend_transition(surf.canvas(), &a, &b, &s, 0.0, 1, w, h, None);
         let c0 = px(&mut surf, 160, 90);
         assert!(c0.0 > 150, "p=0 should be from color (red), got {:?}", c0);
 
         // p=1.0: mostly to Blue
-        blend_transition(surf.canvas(), &a, &b, &s, 1.0, 1, w, h);
+        blend_transition(surf.canvas(), &a, &b, &s, 1.0, 1, w, h, None);
         let c1 = px(&mut surf, 160, 90);
         assert!(c1.2 > 150, "p=1 should be to color (blue), got {:?}", c1);
     }

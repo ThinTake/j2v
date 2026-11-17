@@ -331,7 +331,7 @@ pub fn validate_scene_timeline_and_refs(
                 let suggestion = if let Some(best) = find_best_match(preset, super::fuzzy::KNOWN_TRANSITION_PRESETS, 3) {
                     Some(format!("Did you mean '{}'?", best))
                 } else {
-                    Some("Supported transition presets include: 'fade', 'wipeLeft', 'slideUp', 'diagonalWipe', 'glitch', 'zoomIn', 'paintBrush', 'pageTurn', etc.".to_string())
+                    Some("Supported transition presets include: 'fade', 'wipeLeft', 'slideUp', 'diagonalWipe', 'glitch', 'zoomIn', 'paintBrush', 'pageTurn', 'shader', etc.".to_string())
                 };
 
                 issues.push(ValidationError {
@@ -345,6 +345,41 @@ pub fn validate_scene_timeline_and_refs(
                     node_tag: None,
                     file: None,
                 });
+            } else if preset == "shader" {
+                if let Some(named) = trans_obj.get("glTransition").and_then(|v| v.as_str()) {
+                    let norm_named: String = named.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_lowercase();
+                    let matched = super::fuzzy::KNOWN_BUNDLED_GL_TRANSITIONS.iter().any(|b| {
+                        let norm_b: String = b.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_lowercase();
+                        norm_b == norm_named
+                    });
+                    if !matched {
+                        let suggestion = find_best_match(named, super::fuzzy::KNOWN_BUNDLED_GL_TRANSITIONS, 3)
+                            .map(|b| format!("Did you mean '{}'?", b));
+                        issues.push(ValidationError {
+                            path: format!("{}/glTransition", trans_ptr),
+                            message: format!("Unknown bundled GL-Transition '{}'", named),
+                            severity: ValidationSeverity::Warning,
+                            suggestion,
+                            scene: Some(scene_id.to_string()),
+                            scene_index: Some(scene_index),
+                            node_id: None,
+                            node_tag: None,
+                            file: None,
+                        });
+                    }
+                } else if trans_obj.get("src").is_none() && trans_obj.get("glsl").is_none() {
+                    issues.push(ValidationError {
+                        path: trans_ptr.to_string(),
+                        message: "Transition with preset 'shader' requires 'glTransition', 'src', or 'glsl'".to_string(),
+                        severity: ValidationSeverity::Warning,
+                        suggestion: Some("Specify 'glTransition' (e.g. 'crosszoom', 'burn', 'swirl') or a custom shader file via 'src'".to_string()),
+                        scene: Some(scene_id.to_string()),
+                        scene_index: Some(scene_index),
+                        node_id: None,
+                        node_tag: None,
+                        file: None,
+                    });
+                }
             }
         }
         if let Some(dur) = trans_obj.get("duration").and_then(|v| v.as_str()) {

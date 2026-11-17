@@ -366,8 +366,36 @@ pub const KNOWN_TRANSITION_PRESETS: &[&str] = &[
     "zoomIn",
     "zoomOut",
     "shader",
-    "glTransition",
-    "gl-transition",
+];
+
+/// Known curated bundled GL-Transitions supported natively by J2V.
+pub const KNOWN_BUNDLED_GL_TRANSITIONS: &[&str] = &[
+    "ripple",
+    "burn",
+    "dreamy",
+    "crosszoom",
+    "swirl",
+    "morph",
+    "wind",
+    "circlecrop",
+    "hexagonalize",
+    "doomScreen",
+    "waterdrop",
+    "directionalwarp",
+    "kaleidoscope",
+    "pixelize",
+    "cube",
+    "luma",
+    "glitchMemories",
+    "directionalwipe",
+    "angular",
+    "fadeColor",
+    "crossHatch",
+    "pinwheel",
+    "polar",
+    "stereo",
+    "circle",
+    "wipe",
 ];
 
 /// Known easing curve names (single source of truth lives in `crate::easing`).

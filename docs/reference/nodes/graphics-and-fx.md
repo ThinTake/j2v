@@ -424,7 +424,7 @@ Or with inline GLSL code:
 
 ### C. Default Sizing Invariant
 
-When `width` and `height` are omitted in `style`, the `shader` node automatically defaults to **`width: "100%", height: "100%"`** of its parent container. This allows `shader` nodes to immediately serve as full-bleed scene backdrops without boilerplate.
+When `width` and `height` are omitted in `style`, the `shader` node automatically defaults to **`width: "100%", height: "100%"`** of its parent container. If placed in an unconstrained container without parent dimensions, it falls back to **400×300**.
 
 ### D. Built-In Standard Uniforms
 
@@ -432,13 +432,23 @@ Every `shader` node receives these uniforms automatically:
 
 | Uniform | Type | Description |
 | :--- | :--- | :--- |
-| `iResolution` | `vec3` | Viewport dimensions in pixels: `vec3(width, height, 1.0)`. |
+| `iResolution` | `vec3` | Viewport dimensions in pixels: `vec3(width, height, 1.0)` (or `vec2` in WebGL). |
 | `u_resolution` | `vec2` | Viewport dimensions: `vec2(width, height)` (classic WebGL format). |
 | `iTime` | `float` | Playback time in seconds since the node mounted. |
 | `u_time` | `float` | Playback time in seconds (classic WebGL format). |
-| `iTimeDelta` | `float` | Frame duration (`1.0 / fps`, typically `0.0333s`). |
-| `iFrame` | `int` | Frame index since the node mounted. |
+| `iTimeDelta` | `float` | Frame duration (`1.0 / fps`, e.g. `0.0333s` at 30 fps). |
+| `iFrame` | `int` | Frame index since the node mounted (packed as `i32`). |
 | `progress` | `float` | Normalized node playback progress (`0.0` to `1.0`). |
 | `iMouse` | `vec4` | Mouse/cursor coordinates (defaults to container center). |
 | `iChannel0`–`3` | `shader` | Optional child texture samplers loaded via `attrs.channels`. |
+
+### E. Supported GLSL Subset & SkSL Transpilation
+
+The Skia runtime effect pipeline automatically transpiles GLSL fragment shaders to SkSL:
+
+1. **Direct SkSL**: Any shader declaring `half4 main(float2 fragCoord)` is compiled directly.
+2. **Shadertoy GLSL**: Shaders declaring `void mainImage(out vec4 fragColor, in vec2 fragCoord)` are wrapped with standard uniform bindings and coordinate flipping (`flipY`). Calls to `texture(iChannel0..3, uv)` and `texture2D(iChannel0..3, uv)` are rewritten to `sampleChannel0..3(uv)` evaluated against bound Skia image shaders.
+3. **Classic WebGL GLSL**: Shaders with `void main()` have `gl_FragCoord` and `gl_FragColor` shimmed to local variables and returned as `half4`.
+4. **Header Sanitization**: Precision directives (`precision mediump float;`, etc.) and `#version` headers are stripped automatically.
+5. **Typed Uniform Packing**: Integer uniforms (`int`, `iFrame`, `bars`) are packed as signed 32-bit integers (`i32`), floats as `f32`, and CSS hex color strings as `float4` (`vec4`).
 

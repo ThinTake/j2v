@@ -226,7 +226,6 @@ pub enum TransitionKind {
     /// Corner-curl page turn (2D approximation with shadow + backface).
     PageTurn,
     /// Custom GLSL fragment shader or built-in GL-Transition.
-    #[serde(alias = "glTransition", alias = "gl-transition")]
     Shader,
 }
 

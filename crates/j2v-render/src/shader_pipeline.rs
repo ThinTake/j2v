@@ -2,7 +2,8 @@
 //! built-in curated GL-Transitions library, and uniform marshalling.
 
 use skia_safe::{
-    runtime_effect::RuntimeShaderBuilder, RuntimeEffect,
+    runtime_effect::{uniform::Type as UniformType, RuntimeShaderBuilder},
+    RuntimeEffect,
 };
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
@@ -284,12 +285,18 @@ pub fn apply_uniforms(
     for (name, val) in uniforms {
         match val {
             serde_json::Value::Number(num) => {
-                if let Some(f) = num.as_f64() {
+                if let Some(i) = num.as_i64() {
+                    if builder.set_uniform_int(name, &[i as i32]).is_err() {
+                        let _ = builder.set_uniform_float(name, &[i as f32]);
+                    }
+                } else if let Some(f) = num.as_f64() {
                     let _ = builder.set_uniform_float(name, &[f as f32]);
                 }
             }
             serde_json::Value::Bool(b) => {
-                let _ = builder.set_uniform_float(name, &[if *b { 1.0 } else { 0.0 }]);
+                if builder.set_uniform_int(name, &[if *b { 1 } else { 0 }]).is_err() {
+                    let _ = builder.set_uniform_float(name, &[if *b { 1.0 } else { 0.0 }]);
+                }
             }
             serde_json::Value::String(s) => {
                 if let Some(col) = j2v_types::values::Color::parse(s) {
@@ -297,6 +304,12 @@ pub fn apply_uniforms(
                 }
             }
             serde_json::Value::Array(arr) => {
+                let ints: Vec<i32> = arr.iter().filter_map(|v| v.as_i64().map(|i| i as i32)).collect();
+                if !ints.is_empty() && ints.len() == arr.len() {
+                    if builder.set_uniform_int(name, &ints).is_ok() {
+                        continue;
+                    }
+                }
                 let floats: Vec<f32> = arr.iter().filter_map(|v| v.as_f64().map(|f| f as f32)).collect();
                 if !floats.is_empty() {
                     let _ = builder.set_uniform_float(name, &floats);
@@ -305,6 +318,14 @@ pub fn apply_uniforms(
             _ => {}
         }
     }
+}
+
+#[inline]
+pub fn is_int_uniform(ty: UniformType) -> bool {
+    matches!(
+        ty,
+        UniformType::Int | UniformType::Int2 | UniformType::Int3 | UniformType::Int4
+    )
 }
 
 /// Packs uniform bytes for an effect, supporting both named floats and custom user uniforms.
@@ -318,14 +339,29 @@ pub fn pack_uniform_data(
 
     for (name, floats) in named_floats {
         if let Some(u) = effect.find_uniform(name) {
-            let byte_len = (floats.len() * 4).min(u.size_in_bytes());
-            if u.offset() + byte_len <= buf.len() {
-                unsafe {
-                    std::ptr::copy_nonoverlapping(
-                        floats.as_ptr() as *const u8,
-                        buf.as_mut_ptr().add(u.offset()),
-                        byte_len,
-                    );
+            let is_int = is_int_uniform(u.ty());
+            if is_int {
+                let ints: Vec<i32> = floats.iter().map(|f| *f as i32).collect();
+                let byte_len = (ints.len() * 4).min(u.size_in_bytes());
+                if u.offset() + byte_len <= buf.len() {
+                    unsafe {
+                        std::ptr::copy_nonoverlapping(
+                            ints.as_ptr() as *const u8,
+                            buf.as_mut_ptr().add(u.offset()),
+                            byte_len,
+                        );
+                    }
+                }
+            } else {
+                let byte_len = (floats.len() * 4).min(u.size_in_bytes());
+                if u.offset() + byte_len <= buf.len() {
+                    unsafe {
+                        std::ptr::copy_nonoverlapping(
+                            floats.as_ptr() as *const u8,
+                            buf.as_mut_ptr().add(u.offset()),
+                            byte_len,
+                        );
+                    }
                 }
             }
         }
@@ -334,40 +370,79 @@ pub fn pack_uniform_data(
     if let Some(uniforms) = custom_uniforms {
         for (name, val) in uniforms {
             if let Some(u) = effect.find_uniform(name) {
-                let mut tmp_floats = Vec::new();
-                match val {
-                    serde_json::Value::Number(num) => {
-                        if let Some(f) = num.as_f64() {
-                            tmp_floats.push(f as f32);
+                let is_int = is_int_uniform(u.ty());
+                if is_int {
+                    let mut tmp_ints = Vec::new();
+                    match val {
+                        serde_json::Value::Number(num) => {
+                            if let Some(i) = num.as_i64() {
+                                tmp_ints.push(i as i32);
+                            } else if let Some(f) = num.as_f64() {
+                                tmp_ints.push(f as i32);
+                            }
                         }
-                    }
-                    serde_json::Value::Bool(b) => {
-                        tmp_floats.push(if *b { 1.0 } else { 0.0 });
-                    }
-                    serde_json::Value::String(s) => {
-                        if let Some(col) = j2v_types::values::Color::parse(s) {
-                            tmp_floats.extend_from_slice(&[col.r, col.g, col.b, col.a]);
+                        serde_json::Value::Bool(b) => {
+                            tmp_ints.push(if *b { 1 } else { 0 });
                         }
+                        serde_json::Value::Array(arr) => {
+                            for v in arr {
+                                if let Some(i) = v.as_i64() {
+                                    tmp_ints.push(i as i32);
+                                } else if let Some(f) = v.as_f64() {
+                                    tmp_ints.push(f as i32);
+                                }
+                            }
+                        }
+                        _ => {}
                     }
-                    serde_json::Value::Array(arr) => {
-                        for v in arr {
-                            if let Some(f) = v.as_f64() {
-                                tmp_floats.push(f as f32);
+                    if !tmp_ints.is_empty() {
+                        let byte_len = (tmp_ints.len() * 4).min(u.size_in_bytes());
+                        if u.offset() + byte_len <= buf.len() {
+                            unsafe {
+                                std::ptr::copy_nonoverlapping(
+                                    tmp_ints.as_ptr() as *const u8,
+                                    buf.as_mut_ptr().add(u.offset()),
+                                    byte_len,
+                                );
                             }
                         }
                     }
-                    _ => {}
-                }
+                } else {
+                    let mut tmp_floats = Vec::new();
+                    match val {
+                        serde_json::Value::Number(num) => {
+                            if let Some(f) = num.as_f64() {
+                                tmp_floats.push(f as f32);
+                            }
+                        }
+                        serde_json::Value::Bool(b) => {
+                            tmp_floats.push(if *b { 1.0 } else { 0.0 });
+                        }
+                        serde_json::Value::String(s) => {
+                            if let Some(col) = j2v_types::values::Color::parse(s) {
+                                tmp_floats.extend_from_slice(&[col.r, col.g, col.b, col.a]);
+                            }
+                        }
+                        serde_json::Value::Array(arr) => {
+                            for v in arr {
+                                if let Some(f) = v.as_f64() {
+                                    tmp_floats.push(f as f32);
+                                }
+                            }
+                        }
+                        _ => {}
+                    }
 
-                if !tmp_floats.is_empty() {
-                    let byte_len = (tmp_floats.len() * 4).min(u.size_in_bytes());
-                    if u.offset() + byte_len <= buf.len() {
-                        unsafe {
-                            std::ptr::copy_nonoverlapping(
-                                tmp_floats.as_ptr() as *const u8,
-                                buf.as_mut_ptr().add(u.offset()),
-                                byte_len,
-                            );
+                    if !tmp_floats.is_empty() {
+                        let byte_len = (tmp_floats.len() * 4).min(u.size_in_bytes());
+                        if u.offset() + byte_len <= buf.len() {
+                            unsafe {
+                                std::ptr::copy_nonoverlapping(
+                                    tmp_floats.as_ptr() as *const u8,
+                                    buf.as_mut_ptr().add(u.offset()),
+                                    byte_len,
+                                );
+                            }
                         }
                     }
                 }
@@ -820,5 +895,33 @@ mod tests {
             let effect = RuntimeEffect::make_for_shader(&sksl, None);
             assert!(effect.is_ok(), "Bundled transition '{}' failed to compile: {:?}", name, effect.err());
         }
+    }
+
+    #[test]
+    fn test_pack_uniform_data_int_and_float() {
+        let sksl = r#"
+            uniform int iCount;
+            uniform float fScale;
+            uniform float2 vPos;
+            half4 main(float2 p) {
+                return half4(float(iCount), fScale, vPos.x, vPos.y);
+            }
+        "#;
+        let effect = RuntimeEffect::make_for_shader(sksl, None).unwrap();
+        let named_floats: &[(&str, &[f32])] = &[
+            ("iCount", &[42.0]),
+            ("fScale", &[2.5]),
+            ("vPos", &[10.0, 20.0]),
+        ];
+        let data = pack_uniform_data(&effect, named_floats, None);
+        let slice = data.as_bytes();
+
+        let u_int = effect.find_uniform("iCount").unwrap();
+        let int_val = i32::from_ne_bytes(slice[u_int.offset()..u_int.offset() + 4].try_into().unwrap());
+        assert_eq!(int_val, 42);
+
+        let u_flt = effect.find_uniform("fScale").unwrap();
+        let flt_val = f32::from_ne_bytes(slice[u_flt.offset()..u_flt.offset() + 4].try_into().unwrap());
+        assert_eq!(flt_val, 2.5);
     }
 }

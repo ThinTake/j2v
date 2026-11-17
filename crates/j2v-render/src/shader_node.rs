@@ -18,10 +18,10 @@ pub fn default_shader_cache() -> &'static ShaderCache {
 }
 
 /// Measures default dimensions for a `shader` node when style width/height are omitted.
-/// Defaults to 100% of container or 1920x1080.
+/// Defaults to 400x300 (or explicit style width/height if specified).
 pub fn measure_shader_node(node: &ResolvedNode) -> (f32, f32) {
-    let mut w = 1920.0f32;
-    let mut h = 1080.0f32;
+    let mut w = 400.0f32;
+    let mut h = 300.0f32;
 
     if let Some(style) = &node.node.style {
         if let Some(j2v_types::LengthPercentageAuto::Points(width_pts)) = style.width {
@@ -95,8 +95,8 @@ pub fn render_shader_node(
         obj.iter().map(|(k, v)| (k.clone(), v.clone())).collect::<HashMap<String, serde_json::Value>>()
     });
 
-    let cache_key = format!("node:{}:fy:{}", glsl, flip_y);
     let sksl = compile_shadertoy_to_sksl(&glsl, flip_y, custom_uniforms.as_ref());
+    let cache_key = format!("node:{}:fy:{}", sksl, flip_y);
 
     let effect = match cache.get_or_compile(&cache_key, &sksl) {
         Ok(eff) => eff,

@@ -106,6 +106,7 @@ pub fn render_project_frame(
                     frame_state.frame_index,
                     w,
                     h,
+                    caches.images.base_dir(),
                 );
                 let t4 = std::time::Instant::now();
                 if std::env::var("J2V_TRANSITION_TIMING").is_ok() {
@@ -231,6 +232,7 @@ fn blend_edge_from_bg(
                 frame,
                 w,
                 h,
+                caches.images.base_dir(),
             );
         }
         Err(_) => {
