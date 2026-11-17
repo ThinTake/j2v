@@ -143,6 +143,12 @@ pub struct ProjectMeta {
     pub root_color: Option<Color>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tts: Option<TtsConfig>,
+    /// Optional author or artist metadata for the rendered video container.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub author: Option<String>,
+    /// Optional description or comment metadata for the rendered video container.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
 }
 
 fn deserialize_root_font_size_opt<'de, D>(deserializer: D) -> Result<Option<f32>, D::Error>
@@ -202,6 +208,8 @@ impl Default for ProjectMeta {
             root_font_size: None,
             root_color: None,
             tts: None,
+            author: None,
+            description: None,
         }
     }
 }

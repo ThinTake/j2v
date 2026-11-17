@@ -274,6 +274,11 @@ pub enum Commands {
         /// HTTP aligner timeout in seconds. Also J2V_ALIGN_TIMEOUT.
         #[arg(long)]
         align_timeout: Option<u64>,
+
+        /// Disable automatic J2V container metadata injection ("Created using J2V by ThinTake.in", etc.).
+        /// Also respected via J2V_NO_METADATA=1.
+        #[arg(long, default_value_t = false)]
+        no_metadata: bool,
     },
 
     /// Calculate total and per-scene durations without rendering pixels
@@ -971,6 +976,7 @@ fn main() {
             align_mode,
             align_endpoint,
             align_timeout,
+            no_metadata,
         } => {
             let start = Instant::now();
             if alpha {
@@ -1267,6 +1273,10 @@ fn main() {
                     .arg("2");
             }
             encoder_plan.apply_codec_args(&mut ffmpeg_cmd);
+            if !no_metadata {
+                let container_meta = j2v_encoder::ContainerMetadata::from_project_meta(&proj.meta);
+                container_meta.apply_to_cmd(&mut ffmpeg_cmd);
+            }
             if let Some(parent) = output.parent() {
                 if !parent.as_os_str().is_empty() {
                     if let Err(e) = fs::create_dir_all(parent) {

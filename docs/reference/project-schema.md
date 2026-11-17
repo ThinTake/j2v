@@ -1,6 +1,6 @@
 # Project Schema Reference
 
-> **Agent summary:** root fields `version, meta{title,width,height,fps,background}, variables, fonts, audio[], tts{}, templates{}, styles[], scenes[] (min 1), overlays[], outro{}`. Scene needs `id` + `nodes[]`; node core is `tag*, id, start|triggerBy, duration|until:|end`. JSON times need units (`"2.5s"`, never bare numbers). Narration: one node per idea, sync via `vo@word:word#2~end`. Fast path: `j2v docs show agent/project-schema`. MCP: `get_doc {id:"agent/project-schema"}`.
+> **Agent summary:** root fields `version, meta{title,author,description,width,height,fps,background,rootFontSize,rootColor}, variables, fonts, audio[], tts{}, templates{}, styles[], scenes[] (min 1), overlays[], outro{}`. Scene needs `id` + `nodes[]`; node core is `tag*, id, start|triggerBy, duration|until:|end`. JSON times need units (`"2.5s"`, never bare numbers). Narration: one node per idea, sync via `vo@word:word#2~end`. Fast path: `j2v docs show agent/project-schema`. MCP: `get_doc {id:"agent/project-schema"}`.
 
 This document provides the complete, authoritative specification for the J2V (JSON-to-Video) root `Project` schema. It defines all top-level properties, metadata configurations, scene hierarchies, reusable node templates, font definitions, audio tracks, and variable substitution mechanisms.
 
@@ -91,6 +91,8 @@ Configures the raster output canvas, framerate, title, and default cascading sty
 ```json
 {
   "title": "Quarterly Earnings Report",
+  "author": "ThinTake Studio",
+  "description": "Q3 performance overview and metrics",
   "width": 1920,
   "height": 1080,
   "fps": 60,
@@ -103,6 +105,8 @@ Configures the raster output canvas, framerate, title, and default cascading sty
 | Property | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `title` | `string` | `"j2v_video"` | Project title metadata used in logging, reports, and container headers. |
+| `author` | `string` | `"ThinTake.in"` | Author / artist metadata embedded into the rendered video container (e.g. MP4/WebM tags). |
+| `description` | `string` | `"Created using J2V by ThinTake.in"` | Project description / comments embedded into the rendered video container. |
 | `width` | `integer` | `1920` | Canvas width in pixels. Must be positive. |
 | `height` | `integer` | `1080` | Canvas height in pixels. Must be positive. |
 | `fps` | `integer` | `30` | Framerate in frames per second. Governs frame-quantization and `f` time units. |

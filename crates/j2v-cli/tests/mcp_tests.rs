@@ -613,6 +613,8 @@ async fn test_mcp_get_project_schema() {
     assert!(val.get("nodes").is_some());
     assert!(val.get("animations").is_some());
     assert!(val.get("timelineSyntax").is_some());
+    assert!(val["projectStructure"]["meta"].get("author").is_some());
+    assert!(val["projectStructure"]["meta"].get("description").is_some());
 
     // Test section filter
     let res_nodes = handle_get_project_schema(GetProjectSchemaParams {

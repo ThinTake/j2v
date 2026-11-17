@@ -1915,6 +1915,9 @@ impl EditorSession {
         }
 
         encoder_plan.apply_codec_args(&mut cmd);
+        let container_meta =
+            j2v_encoder::ContainerMetadata::from_project_meta(&self.project.meta);
+        container_meta.apply_to_cmd(&mut cmd);
         cmd.arg(&out_path);
         cmd.stdin(Stdio::piped())
             .stdout(Stdio::null())

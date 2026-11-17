@@ -37,6 +37,7 @@ mod tests {
                 root_font_size: None,
                 root_color: None,
                 tts: None,
+                ..Default::default()
             },
             variables: Default::default(),
             fonts: vec![],

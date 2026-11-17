@@ -9,7 +9,8 @@
 }
 ```
 
-Root fields: `version, meta{title,width,height,fps,background,rootFontSize,rootColor}, variables, fonts, audio[], tts{}, templates{}, styles[], scenes[] (min 1), overlays[], outro{preset,duration}`. All keys camelCase.
+Root fields: `version, meta{title,author,description,width,height,fps,background,rootFontSize,rootColor}, variables, fonts, audio[], tts{}, templates{}, styles[], scenes[] (min 1), overlays[], outro{preset,duration}`. All keys camelCase.
+- `meta.author` and `meta.description`: Optional container metadata tags written to MP4/WebM files (default: `"ThinTake.in"` and `"Created using J2V by ThinTake.in"`).
 
 ```json
 {

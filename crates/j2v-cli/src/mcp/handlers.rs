@@ -1199,6 +1199,9 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
     }
 
     encoder_plan.apply_codec_args(&mut ffmpeg_cmd);
+    let container_meta =
+        j2v_encoder::ContainerMetadata::from_project_meta(&resolved_input.project.meta);
+    container_meta.apply_to_cmd(&mut ffmpeg_cmd);
 
     let mut ffmpeg = match ffmpeg_cmd
         .arg("-shortest")

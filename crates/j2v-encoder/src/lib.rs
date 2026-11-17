@@ -2,7 +2,11 @@ use image::{ImageBuffer, Rgba};
 use std::path::Path;
 use thiserror::Error;
 
+pub mod metadata;
 pub mod video;
+pub use metadata::{
+    ContainerMetadata, DEFAULT_ARTIST, DEFAULT_COMMENT, DEFAULT_ENCODED_BY,
+};
 pub use video::{
     auto_probe_candidates, map_crf_to_videotoolbox_q, map_vendor_preset, plan_video_encoder,
     plan_with_prober, probe_encoder, EncoderPlan, QualityMode, VideoEncodeRequest,

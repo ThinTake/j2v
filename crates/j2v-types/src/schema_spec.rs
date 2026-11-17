@@ -15,10 +15,15 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
     let project_structure = json!({
         "meta": {
             "title": "string (optional project title)",
+            "author": "string (optional author/creator, default: 'ThinTake.in'; embedded into container metadata)",
+            "description": "string (optional description/comment, default: 'Created using J2V by ThinTake.in'; embedded into container metadata)",
             "width": "u32 (canvas width in pixels, default: 1920)",
             "height": "u32 (canvas height in pixels, default: 1080)",
             "fps": "u32 (frames per second, default: 30)",
-            "background": "string (canvas background color or gradient, e.g. '#0b0f19')"
+            "background": "string (canvas background color or gradient, e.g. '#0b0f19')",
+            "rootFontSize": "number | string (base font size for rem units and root em cascade, e.g. 16 or '16px', default: 16)",
+            "rootColor": "string (root text color inherited by text nodes, default: '#ffffff')",
+            "tts": "TtsConfig (optional alternate location for TTS configuration)"
         },
         "scenes": [
             {
@@ -211,6 +216,12 @@ mod tests {
         assert!(spec.get("animations").is_some());
         assert!(spec.get("timelineSyntax").is_some());
         assert!(spec.get("styles").is_some());
+
+        let proj = spec.get("projectStructure").unwrap();
+        assert!(proj["meta"].get("author").is_some());
+        assert!(proj["meta"].get("description").is_some());
+        assert!(proj["meta"].get("rootFontSize").is_some());
+        assert!(proj["meta"].get("rootColor").is_some());
 
         let nodes = spec.get("nodes").unwrap();
         assert_eq!(nodes["totalCount"], KNOWN_TAGS.len());
