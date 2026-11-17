@@ -436,7 +436,7 @@ Every `shader` node receives these uniforms automatically:
 | `u_resolution` | `vec2` | Viewport dimensions: `vec2(width, height)` (classic WebGL format). |
 | `iTime` | `float` | Playback time in seconds since the node mounted. |
 | `u_time` | `float` | Playback time in seconds (classic WebGL format). |
-| `iTimeDelta` | `float` | Frame duration (`1.0 / fps`, e.g. `0.0333s` at 30 fps). |
+| `iTimeDelta` | `float` | Frame duration (typically `0.0333s` at 30 fps). |
 | `iFrame` | `int` | Frame index since the node mounted (packed as `i32`). |
 | `progress` | `float` | Normalized node playback progress (`0.0` to `1.0`). |
 | `iMouse` | `vec4` | Mouse/cursor coordinates (defaults to container center). |

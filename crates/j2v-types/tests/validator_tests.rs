@@ -1336,3 +1336,77 @@ fn test_animation_anchor_in_until_and_trigger_by() {
     ])));
     assert!(report.success, "Errors: {:?} Warnings: {:?}", report.errors, report.warnings);
 }
+
+#[test]
+fn test_gl_transition_aliases_validate_cleanly() {
+    let project = json!({
+        "scenes": [
+            {
+                "id": "s1",
+                "duration": "2s",
+                "nodes": [{ "tag": "div" }]
+            },
+            {
+                "id": "s2",
+                "duration": "2s",
+                "transition": {
+                    "preset": "shader",
+                    "glTransition": "doom",
+                    "duration": "0.5s"
+                },
+                "nodes": [{ "tag": "div" }]
+            },
+            {
+                "id": "s3",
+                "duration": "2s",
+                "transition": {
+                    "preset": "shader",
+                    "glTransition": "circle",
+                    "duration": "0.5s"
+                },
+                "nodes": [{ "tag": "div" }]
+            },
+            {
+                "id": "s4",
+                "duration": "2s",
+                "transition": {
+                    "preset": "shader",
+                    "glTransition": "doomScreen",
+                    "duration": "0.5s"
+                },
+                "nodes": [{ "tag": "div" }]
+            }
+        ]
+    });
+
+    let report = validate_project_value(&project);
+    assert!(report.success, "Errors: {:?}", report.errors);
+    let gl_warnings: Vec<_> = report.warnings.iter().filter(|w| w.path.contains("glTransition")).collect();
+    assert_eq!(gl_warnings.len(), 0, "Expected no glTransition warnings for valid aliases, got: {:?}", gl_warnings);
+}
+
+#[test]
+fn test_gl_transition_typo_warns_with_suggestion() {
+    let project = json!({
+        "scenes": [
+            { "id": "s1", "duration": "2s", "nodes": [{ "tag": "div" }] },
+            {
+                "id": "s2",
+                "duration": "2s",
+                "transition": {
+                    "preset": "shader",
+                    "glTransition": "rippl",
+                    "duration": "0.5s"
+                },
+                "nodes": [{ "tag": "div" }]
+            }
+        ]
+    });
+
+    let report = validate_project_value(&project);
+    assert!(report.success, "Errors: {:?}", report.errors);
+    let warning = report.warnings.iter().find(|w| w.path.contains("glTransition"))
+        .expect("Expected warning for typo in glTransition");
+    assert!(warning.message.contains("Unknown bundled GL-Transition 'rippl'"));
+    assert_eq!(warning.suggestion.as_deref(), Some("Did you mean 'ripple'?"));
+}

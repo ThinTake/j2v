@@ -1,6 +1,6 @@
 # Scene Transitions Reference
 
-This document provides a comprehensive technical specification of scene transitions in the J2V engine, detailing the cut overlap timing model, the 25 built-in transition presets, parametric mask controls, deterministic procedural seeding, and the project outro transition.
+This document provides a comprehensive technical specification of scene transitions in the J2V engine, detailing the cut overlap timing model, the 26 transition presets (25 standard built-ins + `shader` supporting 25 curated GL-Transitions and custom GLSL), parametric mask controls, deterministic procedural seeding, and the project outro transition.
 
 ---
 
@@ -90,7 +90,7 @@ The `SceneTransition` struct (`crates/j2v-types/src/scene.rs`) defines the JSON 
 
 | Property | Type | Default | Valid Range | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `preset` | `string` | `"fade"` | 25 Presets | Preset identifier (see §5). Unknown names throw a validation error. |
+| `preset` | `string` | `"fade"` | 26 Presets | Preset identifier (see §5 & §10). Unknown names throw a validation error. |
 | `duration` | `string` | `"0.5s"` | $> 0$ | Overlap duration (`"0.8s"`, `"800ms"`, `"24f"`). Subject to clamping. |
 | `easing` | `string` | Per preset | Named / Bézier | Curve applied to cut progress $p \in [0, 1]$. |
 | `count` | `integer` | Per preset | $1 \le n \le 128$ | Slat count (`blinds`), stroke bands (`paintBrush`), drops (`liquidDrops`), or slices (`glitch`). |
@@ -107,9 +107,9 @@ The `SceneTransition` struct (`crates/j2v-types/src/scene.rs`) defines the JSON 
 
 ---
 
-## 5. Catalog of 25 Transition Presets
+## 5. Catalog of 25 Standard Built-in Presets
 
-Presets fall into three categories: **Basic Cuts**, **Slides & Wipes**, and **Procedural & Graphic Masks**.
+Presets fall into three categories: **Basic Cuts**, **Slides & Wipes**, and **Procedural & Graphic Masks**. (For custom fragment shader and GL-Transitions, see [§10. Custom GLSL & GL-Transitions](#10-custom-glsl--gl-transitions-preset-shader)).
 
 ### 1. Basic Cuts
 
@@ -181,7 +181,10 @@ The table below summarizes which optional parameters apply to each transition pr
 | `pageTurn` | — | — | — | — | — | — | — |
 | `inkDrop` | — | — | — | — | — | **Yes** | **Yes** |
 | `blockReveal` | — | — | — | — | — | **Yes** | — |
-| `shader` | — | — | — | — | — | — | — |
+| `shader` | — | — | — | — | — | — | *(custom)* |
+
+> [!NOTE]
+> The `shader` preset is parameterized via `glTransition` (selecting from 25 bundled GL-Transitions, with short aliases `"circle"` and `"doom"`), custom `.glsl` file (`src`), or inline source (`glsl`), plus an open-ended `uniforms` map (e.g. `amplitude`, `speed`, `strength`, `radius`, `bars`, `color`) rather than the fixed procedural parameters in the matrix above. If custom shaders declare a `seed` uniform, it can also be supplied via `uniforms.seed`. See [§10. Custom GLSL & GL-Transitions](#10-custom-glsl--gl-transitions-preset-shader).
 
 ---
 
@@ -239,7 +242,7 @@ The `outro` field at the project root defines the video conclusion, transitionin
 
 - Plays during the final $D_{\text{outro}}$ seconds of the last scene.
 - Clamped to half of the last scene's duration: $\min(D_{\text{outro}}, 0.5 \times D_{\text{last}})$.
-- Compatible with all 25 presets (e.g., `fadeToBlack`, `zoomOut`, `slideDown`).
+- Compatible with all presets (e.g., `fadeToBlack`, `zoomOut`, `slideDown`, `shader`).
 
 ---
 
@@ -299,31 +302,31 @@ You can specify any of the 25 bundled GL-Transitions directly by name without ex
 
 ### C. Curated Bundled Transitions List
 
-| Name | Effect Description |
-| :--- | :--- |
-| `ripple` | Sinusoidal radial water ripple expanding outwards |
-| `burn` | Color luminance burn dissolve |
-| `dreamy` | Soft dreamlike crossfade |
-| `crosszoom` | Zoom blur in/out crossfade |
-| `swirl` | Rotational vortex twist |
-| `morph` | Chromatic displacement morph |
-| `wind` | Horizontal particle wind streaks |
-| `circlecrop` | Expanding radial iris reveal |
-| `hexagonalize` | Hexagonal pixelate mosaic |
-| `doomScreen` | Classic Doom vertical melting bars |
-| `waterdrop` | Expanding droplet ripple |
-| `directionalwarp` | Angled motion warp |
-| `kaleidoscope` | Symmetrical kaleidoscopic reflection |
-| `pixelize` | Block pixelate mosaic dissolve |
-| `cube` | 3D simulated cube rotation |
-| `luma` | Luminance threshold wipe |
-| `glitchMemories` | Chromatic block glitch displacement |
-| `directionalwipe` | Smooth angled wipe |
-| `angular` | Clock-hand radar sweep |
-| `fadeColor` | Fade through solid color |
-| `crossHatch` | Diagonally hatching grid reveal |
-| `pinwheel` | Rotating pinwheel blades |
-| `polar` | Polar coordinate swirl |
-| `stereo` | Stereo 3D chromatic displacement |
-| `wipe` | Linear directional wipe |
+| Name | Aliases | Effect Description |
+| :--- | :--- | :--- |
+| `ripple` | — | Sinusoidal radial water ripple expanding outwards |
+| `burn` | — | Color luminance burn dissolve |
+| `dreamy` | — | Soft dreamlike crossfade |
+| `crosszoom` | — | Zoom blur in/out crossfade |
+| `swirl` | — | Rotational vortex twist |
+| `morph` | — | Chromatic displacement morph |
+| `wind` | — | Horizontal particle wind streaks |
+| `circlecrop` | `circle` | Expanding radial iris reveal |
+| `hexagonalize` | — | Hexagonal pixelate mosaic |
+| `doomScreen` | `doom` | Classic Doom vertical melting bars |
+| `waterdrop` | — | Expanding droplet ripple |
+| `directionalwarp` | — | Angled motion warp |
+| `kaleidoscope` | — | Symmetrical kaleidoscopic reflection |
+| `pixelize` | — | Block pixelate mosaic dissolve |
+| `cube` | — | 3D simulated cube rotation |
+| `luma` | — | Luminance threshold wipe |
+| `glitchMemories` | — | Chromatic block glitch displacement |
+| `directionalwipe` | — | Smooth angled wipe |
+| `angular` | — | Clock-hand radar sweep |
+| `fadeColor` | — | Fade through solid color |
+| `crossHatch` | — | Diagonally hatching grid reveal |
+| `pinwheel` | — | Rotating pinwheel blades |
+| `polar` | — | Polar coordinate swirl |
+| `stereo` | — | Stereo 3D chromatic displacement |
+| `wipe` | — | Linear directional wipe |
 

@@ -368,8 +368,11 @@ pub const KNOWN_TRANSITION_PRESETS: &[&str] = &[
     "shader",
 ];
 
-/// Known curated bundled GL-Transitions supported natively by J2V.
+/// Known curated bundled GL-Transitions supported natively by J2V (25 canonical presets + aliases).
+/// Runtime lookup (`get_bundled_gl_transition`) accepts canonical names as well as
+/// short aliases like `"circle"` (for `"circlecrop"`) and `"doom"` (for `"doomScreen"`).
 pub const KNOWN_BUNDLED_GL_TRANSITIONS: &[&str] = &[
+    // 25 Canonical Bundled GL-Transitions
     "ripple",
     "burn",
     "dreamy",
@@ -394,8 +397,10 @@ pub const KNOWN_BUNDLED_GL_TRANSITIONS: &[&str] = &[
     "pinwheel",
     "polar",
     "stereo",
-    "circle",
     "wipe",
+    // Runtime-accepted aliases
+    "circle",
+    "doom",
 ];
 
 /// Known easing curve names (single source of truth lives in `crate::easing`).
