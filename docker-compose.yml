@@ -3,7 +3,7 @@ services:
   # 1. J2V Rendering Engine, Task Queue & Streamable MCP Server
   # ============================================================================
   j2v-server:
-    image: registry.092001.xyz/j2v-server:v0.1.10
+    image: registry.092001.xyz/j2v-server:v0.1.11
     container_name: j2v-server
     restart: unless-stopped
     expose:
@@ -53,6 +53,7 @@ services:
       - J2V_ALLOWED_ORIGINS=${J2V_ALLOWED_ORIGINS:-}
       - J2V_PUBLIC_ASSETS=${J2V_PUBLIC_ASSETS:-true}
       - J2V_PUBLIC_ARTIFACTS=${J2V_PUBLIC_ARTIFACTS:-false}
+      - J2V_ENABLE_FILE_TOOLS=${J2V_ENABLE_FILE_TOOLS:-true}
     volumes:
       - j2v-data:/app/data
     depends_on:
