@@ -1037,6 +1037,25 @@ pub fn validate_node(
                 }
             }
         }
+        "shader" => {
+            let has_src = attrs.and_then(|a| a.get("src")).is_some();
+            let has_glsl = attrs.and_then(|a| a.get("glsl")).is_some();
+            let has_content = content.map(|c| !c.trim().is_empty()).unwrap_or(false);
+
+            if !has_src && !has_glsl && !has_content {
+                issues.push(ValidationError {
+                    path: ptr.to_rfc6902(),
+                    message: format!("'shader' node requires 'attrs.src', 'attrs.glsl', or inline 'content' with GLSL code"),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some("Provide 'attrs.src': \"shaders/effect.glsl\" or 'content': \"void mainImage(...) { ... }\"".to_string()),
+                    scene: scene.map(|s| s.to_string()),
+                    scene_index,
+                    node_id: node_id.map(|s| s.to_string()),
+                    node_tag: Some(tag.to_string()),
+                    file: None,
+                });
+            }
+        }
         _ => {}
     }
 

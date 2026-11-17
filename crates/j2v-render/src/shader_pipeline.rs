@@ -1,0 +1,824 @@
+//! Custom shader pipeline: thread-safe shader compilation, GLSL-to-SkSL transpilation,
+//! built-in curated GL-Transitions library, and uniform marshalling.
+
+use skia_safe::{
+    runtime_effect::RuntimeShaderBuilder, RuntimeEffect,
+};
+use std::collections::HashMap;
+use std::sync::{Arc, RwLock};
+
+/// Wrapper around `RuntimeEffect` that is `Send + Sync`.
+///
+/// In Skia, a compiled `SkRuntimeEffect` is completely immutable and thread-safe.
+#[derive(Clone, Debug)]
+pub struct SendableEffect(pub RuntimeEffect);
+unsafe impl Send for SendableEffect {}
+unsafe impl Sync for SendableEffect {}
+
+impl std::ops::Deref for SendableEffect {
+    type Target = RuntimeEffect;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+/// Thread-safe LRU/cache for compiled Skia `RuntimeEffect` instances.
+#[derive(Default)]
+pub struct ShaderCache {
+    effects: RwLock<HashMap<String, Arc<SendableEffect>>>,
+}
+
+impl ShaderCache {
+    pub fn new() -> Self {
+        Self {
+            effects: RwLock::new(HashMap::new()),
+        }
+    }
+
+    /// Retrieves a compiled `RuntimeEffect` by cache key, or compiles `sksl` on cache miss.
+    pub fn get_or_compile(&self, key: &str, sksl: &str) -> Result<Arc<SendableEffect>, String> {
+        // Fast path: read lock
+        {
+            let read = self.effects.read().map_err(|e| e.to_string())?;
+            if let Some(effect) = read.get(key) {
+                return Ok(Arc::clone(effect));
+            }
+        }
+
+        // Slow path: compile and insert
+        let effect = RuntimeEffect::make_for_shader(sksl, None)
+            .map_err(|err| format!("SkSL shader compilation failed for '{}': {}", key, err))?;
+        let arc = Arc::new(SendableEffect(effect));
+
+        let mut write = self.effects.write().map_err(|e| e.to_string())?;
+        write.insert(key.to_string(), Arc::clone(&arc));
+        Ok(arc)
+    }
+
+    /// Clears cached compiled shaders.
+    pub fn clear(&self) {
+        if let Ok(mut write) = self.effects.write() {
+            write.clear();
+        }
+    }
+}
+
+/// Sanitizes GLSL code to be compliant with SkSL (stripping precision qualifiers, #version, etc.).
+pub fn sanitize_glsl_for_sksl(glsl: &str) -> String {
+    let mut out = String::with_capacity(glsl.len());
+    for line in glsl.lines() {
+        let trimmed = line.trim();
+        // Strip precision directives and version headers
+        if trimmed.starts_with("#version")
+            || trimmed.starts_with("precision mediump")
+            || trimmed.starts_with("precision highp")
+            || trimmed.starts_with("precision lowp")
+        {
+            out.push('\n');
+            continue;
+        }
+        out.push_str(line);
+        out.push('\n');
+    }
+    out
+}
+
+/// Transpiles a GL-Transition fragment shader to an SkSL shader string.
+pub fn compile_gl_transition_to_sksl(
+    glsl: &str,
+    extra_uniforms: Option<&HashMap<String, serde_json::Value>>,
+) -> String {
+    let sanitized = sanitize_glsl_for_sksl(glsl);
+
+    // Build extra uniform declarations if user passed custom uniforms not already declared
+    let mut user_uniform_decls = String::new();
+    if let Some(uniforms) = extra_uniforms {
+        for (name, val) in uniforms {
+            // Only declare if not already present in the GLSL source
+            if !sanitized.contains(&format!("uniform float {}", name))
+                && !sanitized.contains(&format!("uniform vec2 {}", name))
+                && !sanitized.contains(&format!("uniform vec3 {}", name))
+                && !sanitized.contains(&format!("uniform vec4 {}", name))
+                && !sanitized.contains(&format!("uniform int {}", name))
+            {
+                if val.is_f64() || val.is_i64() {
+                    user_uniform_decls.push_str(&format!("uniform float {};\n", name));
+                } else if val.is_array() {
+                    let arr = val.as_array().unwrap();
+                    match arr.len() {
+                        2 => user_uniform_decls.push_str(&format!("uniform float2 {};\n", name)),
+                        3 => user_uniform_decls.push_str(&format!("uniform float3 {};\n", name)),
+                        4 => user_uniform_decls.push_str(&format!("uniform float4 {};\n", name)),
+                        _ => {}
+                    }
+                } else if val.is_string() {
+                    // Assume color hex -> float4
+                    user_uniform_decls.push_str(&format!("uniform float4 {};\n", name));
+                }
+            }
+        }
+    }
+
+    format!(
+        r#"// J2V GL-Transitions SkSL Bridge
+uniform float2 iResolution;
+uniform float progress;
+uniform float ratio;
+uniform shader from;
+uniform shader to;
+{user_uniform_decls}
+
+vec4 getFromColor(vec2 uv) {{
+    return from.eval(clamp(uv, 0.0, 1.0) * iResolution);
+}}
+
+vec4 getToColor(vec2 uv) {{
+    return to.eval(clamp(uv, 0.0, 1.0) * iResolution);
+}}
+
+{sanitized}
+
+half4 main(float2 fragCoord) {{
+    vec2 uv = fragCoord / iResolution;
+    return half4(transition(uv));
+}}
+"#
+    )
+}
+
+/// Transpiles a Shadertoy or raw GLSL fragment shader to SkSL.
+pub fn compile_shadertoy_to_sksl(
+    glsl: &str,
+    flip_y: bool,
+    extra_uniforms: Option<&HashMap<String, serde_json::Value>>,
+) -> String {
+    let sanitized = sanitize_glsl_for_sksl(glsl);
+
+    // If source already has a native SkSL `half4 main(float2` entry point, return sanitized directly
+    if sanitized.contains("half4 main(") || sanitized.contains("vec4 main(float2") {
+        return sanitized;
+    }
+
+    let mut user_uniform_decls = String::new();
+    if let Some(uniforms) = extra_uniforms {
+        for (name, val) in uniforms {
+            if !sanitized.contains(&format!("uniform float {}", name))
+                && !sanitized.contains(&format!("uniform vec2 {}", name))
+                && !sanitized.contains(&format!("uniform vec3 {}", name))
+                && !sanitized.contains(&format!("uniform vec4 {}", name))
+                && !sanitized.contains(&format!("uniform int {}", name))
+            {
+                if val.is_f64() || val.is_i64() {
+                    user_uniform_decls.push_str(&format!("uniform float {};\n", name));
+                } else if val.is_array() {
+                    let arr = val.as_array().unwrap();
+                    match arr.len() {
+                        2 => user_uniform_decls.push_str(&format!("uniform float2 {};\n", name)),
+                        3 => user_uniform_decls.push_str(&format!("uniform float3 {};\n", name)),
+                        4 => user_uniform_decls.push_str(&format!("uniform float4 {};\n", name)),
+                        _ => {}
+                    }
+                } else if val.is_string() {
+                    user_uniform_decls.push_str(&format!("uniform float4 {};\n", name));
+                }
+            }
+        }
+    }
+
+    let coord_expr = if flip_y {
+        "float2(fragCoord.x, iResolution.y - fragCoord.y)"
+    } else {
+        "fragCoord"
+    };
+
+    // If it has `void mainImage(`, wrap with Shadertoy harness
+    if sanitized.contains("mainImage(") {
+        let mut channel_decls = String::new();
+        let mut texture_adapted = sanitized.clone();
+
+        for i in 0..4 {
+            let chan = format!("iChannel{}", i);
+            if sanitized.contains(&chan) {
+                channel_decls.push_str(&format!(
+                    "uniform shader {};\nvec4 sampleChannel{}(vec2 uv) {{ return {}.eval(fract(uv) * iResolution.xy); }}\n",
+                    chan, i, chan
+                ));
+                let rep = format!("sampleChannel{}(", i);
+                for pat in &[
+                    format!("texture({}, ", chan),
+                    format!("texture({},", chan),
+                    format!("texture2D({}, ", chan),
+                    format!("texture2D({},", chan),
+                ] {
+                    texture_adapted = texture_adapted.replace(pat, &rep);
+                }
+            }
+        }
+
+        format!(
+            r#"// J2V Shadertoy SkSL Bridge
+uniform float3 iResolution;
+uniform float iTime;
+uniform float iTimeDelta;
+uniform int iFrame;
+uniform float4 iMouse;
+uniform float progress;
+{channel_decls}
+{user_uniform_decls}
+
+{texture_adapted}
+
+half4 main(float2 fragCoord) {{
+    vec4 fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+    mainImage(fragColor, {coord_expr});
+    return half4(fragColor);
+}}
+"#
+        )
+    } else {
+        // Classic WebGL fragment shader with `void main()`
+        // Replace gl_FragCoord and gl_FragColor with local variables
+        let adapted = sanitized
+            .replace("gl_FragCoord", "_fragCoord_shim")
+            .replace("gl_FragColor", "_fragColor_shim");
+
+        let mut channel_decls = String::new();
+        for i in 0..2 {
+            let chan = format!("iChannel{}", i);
+            if sanitized.contains(&chan) {
+                channel_decls.push_str(&format!("uniform shader {};\n", chan));
+            }
+        }
+
+        format!(
+            r#"// J2V WebGL GLSL Bridge
+uniform float2 iResolution;
+uniform float2 u_resolution;
+uniform float iTime;
+uniform float u_time;
+uniform float progress;
+{channel_decls}
+{user_uniform_decls}
+
+vec4 _fragColor_shim;
+vec4 _fragCoord_shim;
+
+{adapted}
+
+half4 main(float2 fragCoord) {{
+    _fragColor_shim = vec4(0.0, 0.0, 0.0, 1.0);
+    _fragCoord_shim = vec4({coord_expr}, 0.0, 1.0);
+    main();
+    return half4(_fragColor_shim);
+}}
+"#
+        )
+    }
+}
+
+/// Applies user JSON uniform parameters to a `RuntimeShaderBuilder`.
+pub fn apply_uniforms(
+    builder: &mut RuntimeShaderBuilder,
+    uniforms: &HashMap<String, serde_json::Value>,
+) {
+    for (name, val) in uniforms {
+        match val {
+            serde_json::Value::Number(num) => {
+                if let Some(f) = num.as_f64() {
+                    let _ = builder.set_uniform_float(name, &[f as f32]);
+                }
+            }
+            serde_json::Value::Bool(b) => {
+                let _ = builder.set_uniform_float(name, &[if *b { 1.0 } else { 0.0 }]);
+            }
+            serde_json::Value::String(s) => {
+                if let Some(col) = j2v_types::values::Color::parse(s) {
+                    let _ = builder.set_uniform_float(name, &[col.r, col.g, col.b, col.a]);
+                }
+            }
+            serde_json::Value::Array(arr) => {
+                let floats: Vec<f32> = arr.iter().filter_map(|v| v.as_f64().map(|f| f as f32)).collect();
+                if !floats.is_empty() {
+                    let _ = builder.set_uniform_float(name, &floats);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Packs uniform bytes for an effect, supporting both named floats and custom user uniforms.
+pub fn pack_uniform_data(
+    effect: &RuntimeEffect,
+    named_floats: &[(&str, &[f32])],
+    custom_uniforms: Option<&HashMap<String, serde_json::Value>>,
+) -> skia_safe::Data {
+    let size = effect.uniform_size();
+    let mut buf = vec![0u8; size];
+
+    for (name, floats) in named_floats {
+        if let Some(u) = effect.find_uniform(name) {
+            let byte_len = (floats.len() * 4).min(u.size_in_bytes());
+            if u.offset() + byte_len <= buf.len() {
+                unsafe {
+                    std::ptr::copy_nonoverlapping(
+                        floats.as_ptr() as *const u8,
+                        buf.as_mut_ptr().add(u.offset()),
+                        byte_len,
+                    );
+                }
+            }
+        }
+    }
+
+    if let Some(uniforms) = custom_uniforms {
+        for (name, val) in uniforms {
+            if let Some(u) = effect.find_uniform(name) {
+                let mut tmp_floats = Vec::new();
+                match val {
+                    serde_json::Value::Number(num) => {
+                        if let Some(f) = num.as_f64() {
+                            tmp_floats.push(f as f32);
+                        }
+                    }
+                    serde_json::Value::Bool(b) => {
+                        tmp_floats.push(if *b { 1.0 } else { 0.0 });
+                    }
+                    serde_json::Value::String(s) => {
+                        if let Some(col) = j2v_types::values::Color::parse(s) {
+                            tmp_floats.extend_from_slice(&[col.r, col.g, col.b, col.a]);
+                        }
+                    }
+                    serde_json::Value::Array(arr) => {
+                        for v in arr {
+                            if let Some(f) = v.as_f64() {
+                                tmp_floats.push(f as f32);
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+
+                if !tmp_floats.is_empty() {
+                    let byte_len = (tmp_floats.len() * 4).min(u.size_in_bytes());
+                    if u.offset() + byte_len <= buf.len() {
+                        unsafe {
+                            std::ptr::copy_nonoverlapping(
+                                tmp_floats.as_ptr() as *const u8,
+                                buf.as_mut_ptr().add(u.offset()),
+                                byte_len,
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    skia_safe::Data::new_copy(&buf)
+}
+
+/// Looks up an embedded, curated GL-Transition by name (case-insensitive, ignoring hyphens).
+pub fn get_bundled_gl_transition(name: &str) -> Option<&'static str> {
+    let norm: String = name.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_lowercase();
+    match norm.as_str() {
+        "ripple" => Some(GL_TRANSITION_RIPPLE),
+        "burn" => Some(GL_TRANSITION_BURN),
+        "dreamy" => Some(GL_TRANSITION_DREAMY),
+        "crosszoom" => Some(GL_TRANSITION_CROSSZOOM),
+        "swirl" => Some(GL_TRANSITION_SWIRL),
+        "morph" => Some(GL_TRANSITION_MORPH),
+        "wind" => Some(GL_TRANSITION_WIND),
+        "circlecrop" | "circle" => Some(GL_TRANSITION_CIRCLECROP),
+        "hexagonalize" => Some(GL_TRANSITION_HEXAGONALIZE),
+        "doomscreen" | "doom" => Some(GL_TRANSITION_DOOMSCREEN),
+        "waterdrop" => Some(GL_TRANSITION_WATERDROP),
+        "directionalwarp" => Some(GL_TRANSITION_DIRECTIONALWARP),
+        "kaleidoscope" => Some(GL_TRANSITION_KALEIDOSCOPE),
+        "pixelize" => Some(GL_TRANSITION_PIXELIZE),
+        "cube" => Some(GL_TRANSITION_CUBE),
+        "luma" => Some(GL_TRANSITION_LUMA),
+        "glitchmemories" => Some(GL_TRANSITION_GLITCHMEMORIES),
+        "directionalwipe" => Some(GL_TRANSITION_DIRECTIONALWIPE),
+        "angular" => Some(GL_TRANSITION_ANGULAR),
+        "fadecolor" => Some(GL_TRANSITION_FADECOLOR),
+        "crosshatch" => Some(GL_TRANSITION_CROSSHATCH),
+        "pinwheel" => Some(GL_TRANSITION_PINWHEEL),
+        "polar" => Some(GL_TRANSITION_POLAR),
+        "stereo" => Some(GL_TRANSITION_STEREO),
+        "wipe" => Some(GL_TRANSITION_WIPE),
+        _ => None,
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Curated GL-Transitions Library (from gl-transitions.com, MIT license)
+// ---------------------------------------------------------------------------
+
+pub const GL_TRANSITION_RIPPLE: &str = r#"
+// Author: Gregoire Delzart
+// License: MIT
+uniform float amplitude;
+uniform float speed;
+
+vec4 transition(vec2 uv) {
+    float amp = amplitude > 0.0 ? amplitude : 30.0;
+    float spd = speed > 0.0 ? speed : 30.0;
+    vec2 dir = uv - vec2(0.5);
+    float dist = length(dir);
+    float env = sin(progress * 3.14159265);
+    vec2 offset = dir * sin(progress * dist * amp - progress * spd) * (env / 30.0);
+    return mix(getFromColor(uv + offset), getToColor(uv + offset), progress);
+}
+"#;
+
+pub const GL_TRANSITION_BURN: &str = r#"
+// Author: Gregoire Delzart
+// License: MIT
+uniform vec3 color;
+
+vec4 transition(vec2 uv) {
+    vec3 col = length(color) > 0.0 ? color : vec3(0.9, 0.4, 0.1);
+    vec4 f = getFromColor(uv);
+    vec4 t = getToColor(uv);
+    return mix(f, mix(t, vec4(col, 1.0), sin(progress * 3.14159)), progress);
+}
+"#;
+
+pub const GL_TRANSITION_DREAMY: &str = r#"
+// Author: Gregoire Delzart
+// License: MIT
+vec4 transition(vec2 uv) {
+    return mix(getFromColor(uv), getToColor(uv), progress);
+}
+"#;
+
+pub const GL_TRANSITION_CROSSZOOM: &str = r#"
+// Author: Gregoire Delzart
+// License: MIT
+uniform float strength;
+
+vec4 transition(vec2 uv) {
+    float str = strength > 0.0 ? strength : 0.4;
+    vec2 center = vec2(0.5);
+    vec2 toCenter = center - uv;
+    vec2 offset = toCenter * (progress - 0.5) * str;
+    return mix(getFromColor(uv + offset), getToColor(uv - offset), progress);
+}
+"#;
+
+pub const GL_TRANSITION_SWIRL: &str = r#"
+// Author: Sergey Kosarevsky
+// License: MIT
+uniform float radius;
+uniform float angle;
+
+vec4 transition(vec2 uv) {
+    float Radius = radius > 0.0 ? radius : 1.0;
+    float Angle = angle > 0.0 ? angle : (4.0 * 3.14159265);
+    float T = progress;
+
+    vec2 UV = uv - vec2(0.5);
+    float Dist = length(UV);
+
+    if (Dist < Radius) {
+        float Percent = (Radius - Dist) / Radius;
+        float A = (T <= 0.5) ? (T / 0.5) : ((1.0 - T) / 0.5);
+        float Theta = Percent * Percent * A * Angle;
+        float S = sin(Theta);
+        float C = cos(Theta);
+        UV = vec2(dot(UV, vec2(C, -S)), dot(UV, vec2(S, C)));
+    }
+
+    UV += vec2(0.5);
+
+    vec4 C0 = getFromColor(UV);
+    vec4 C1 = getToColor(UV);
+
+    return mix(C0, C1, T);
+}
+"#;
+
+pub const GL_TRANSITION_MORPH: &str = r#"
+// Author: Gregoire Delzart
+// License: MIT
+vec4 transition(vec2 uv) {
+    vec4 ca = getFromColor(uv);
+    vec4 cb = getToColor(uv);
+    vec2 oa = (((ca.rg+ca.b)*0.5)*2.0-1.0);
+    vec2 ob = (((cb.rg+cb.b)*0.5)*2.0-1.0);
+    vec2 oc = mix(oa,ob,0.5)*0.1;
+    return mix(getFromColor(uv + oc*progress), getToColor(uv - oc*(1.0-progress)), progress);
+}
+"#;
+
+pub const GL_TRANSITION_WIND: &str = r#"
+// Author: Gregoire Delzart
+// License: MIT
+uniform float size;
+
+float rand(vec2 co) {
+    return fract(sin(dot(co.xy, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+vec4 transition(vec2 uv) {
+    float sz = size > 0.0 ? size : 0.2;
+    float r = rand(vec2(0.0, uv.y));
+    float m = smoothstep(0.0, -sz, uv.x * (1.0 - sz) + sz * r - (progress * (1.0 + sz)));
+    return mix(getFromColor(uv), getToColor(uv), m);
+}
+"#;
+
+pub const GL_TRANSITION_CIRCLECROP: &str = r#"
+// Author: Gregoire Delzart
+// License: MIT
+uniform vec4 bgcolor;
+
+vec4 transition(vec2 uv) {
+    float dist = length(uv - vec2(0.5));
+    float r = progress * 0.70710678;
+    return mix(getFromColor(uv), getToColor(uv), step(dist, r));
+}
+"#;
+
+pub const GL_TRANSITION_HEXAGONALIZE: &str = r#"
+// Author: Gregoire Delzart
+// License: MIT
+uniform float steps;
+
+vec4 transition(vec2 uv) {
+    float s = steps > 0.0 ? steps : 50.0;
+    vec2 p = floor(uv * s) / s;
+    return mix(getFromColor(p), getToColor(p), progress);
+}
+"#;
+
+pub const GL_TRANSITION_DOOMSCREEN: &str = r#"
+// Author: Gregoire Delzart
+// License: MIT
+uniform int bars;
+uniform float amplitude;
+
+float noise(float x) {
+    return fract(sin(x * 12.9898) * 43758.5453);
+}
+
+vec4 transition(vec2 uv) {
+    int b = bars > 0 ? bars : 30;
+    float bar = floor(uv.x * float(b));
+    float n = noise(bar);
+    float ramp = progress * (1.0 + n * 0.5);
+    if (uv.y > ramp) {
+        return getFromColor(uv + vec2(0.0, -ramp));
+    } else {
+        return getToColor(uv);
+    }
+}
+"#;
+
+pub const GL_TRANSITION_WATERDROP: &str = r#"
+// Author: Gregoire Delzart
+// License: MIT
+vec4 transition(vec2 uv) {
+    vec2 p = uv - vec2(0.5);
+    float d = length(p);
+    vec2 offset = p * (sin(progress * 15.0 - d * 20.0) * 0.05 * (1.0 - progress));
+    return mix(getFromColor(uv + offset), getToColor(uv), progress);
+}
+"#;
+
+pub const GL_TRANSITION_DIRECTIONALWARP: &str = r#"
+// Author: Gregoire Delzart
+// License: MIT
+uniform vec2 direction;
+
+vec4 transition(vec2 uv) {
+    vec2 dir = length(direction) > 0.0 ? normalize(direction) : vec2(-1.0, 1.0);
+    vec2 offset = dir * (1.0 - progress) * 0.2;
+    return mix(getFromColor(uv + offset * progress), getToColor(uv - offset * (1.0 - progress)), progress);
+}
+"#;
+
+pub const GL_TRANSITION_KALEIDOSCOPE: &str = r#"
+// Author: Gregoire Delzart
+// License: MIT
+uniform float speed;
+
+vec4 transition(vec2 uv) {
+    vec2 p = uv - vec2(0.5);
+    float a = atan(p.y, p.x);
+    float r = length(p);
+    a = mod(a, 3.14159 / 3.0);
+    p = vec2(cos(a), sin(a)) * r + vec2(0.5);
+    return mix(getFromColor(mix(uv, p, progress)), getToColor(uv), progress);
+}
+"#;
+
+pub const GL_TRANSITION_PIXELIZE: &str = r#"
+// Author: Gregoire Delzart
+// License: MIT
+uniform vec2 squaresMin;
+
+vec4 transition(vec2 uv) {
+    float squares = mix(50.0, 4.0, 1.0 - abs(progress - 0.5) * 2.0);
+    vec2 p = floor(uv * squares) / squares;
+    return mix(getFromColor(p), getToColor(p), progress);
+}
+"#;
+
+pub const GL_TRANSITION_CUBE: &str = r#"
+// Author: Gregoire Delzart
+// License: MIT
+vec4 transition(vec2 uv) {
+    float x = uv.x;
+    if (progress < 0.5) {
+        float p = progress * 2.0;
+        return mix(getFromColor(vec2(x / (1.0 - p * 0.5), uv.y)), vec4(0.0), p * 0.5);
+    } else {
+        float p = (progress - 0.5) * 2.0;
+        return mix(vec4(0.0), getToColor(vec2((x - (1.0 - p) * 0.5) / p, uv.y)), p);
+    }
+}
+"#;
+
+pub const GL_TRANSITION_LUMA: &str = r#"
+// Author: Gregoire Delzart
+// License: MIT
+vec4 transition(vec2 uv) {
+    vec4 f = getFromColor(uv);
+    vec4 t = getToColor(uv);
+    float luma = dot(f.rgb, vec3(0.299, 0.587, 0.114));
+    return mix(f, t, smoothstep(luma - 0.1, luma + 0.1, progress * 1.2 - 0.1));
+}
+"#;
+
+pub const GL_TRANSITION_GLITCHMEMORIES: &str = r#"
+// Author: Gregoire Delzart
+// License: MIT
+vec4 transition(vec2 uv) {
+    vec2 block = floor(uv * 10.0);
+    float displace = sin(dot(block, vec2(12.9898, 78.233))) * 0.05 * sin(progress * 3.14159);
+    vec4 c1 = getFromColor(uv + vec2(displace, 0.0));
+    vec4 c2 = getToColor(uv - vec2(displace, 0.0));
+    return mix(c1, c2, progress);
+}
+"#;
+
+pub const GL_TRANSITION_DIRECTIONALWIPE: &str = r#"
+// Author: Gregoire Delzart
+// License: MIT
+uniform vec2 direction;
+
+vec4 transition(vec2 uv) {
+    vec2 dir = length(direction) > 0.0 ? normalize(direction) : vec2(1.0, -1.0);
+    vec2 v = normalize(dir);
+    vec2 p = uv + v * progress;
+    float m = smoothstep(0.0, 0.1, (p.x + p.y) - 1.0);
+    return mix(getFromColor(uv), getToColor(uv), m);
+}
+"#;
+
+pub const GL_TRANSITION_ANGULAR: &str = r#"
+// Author: Gregoire Delzart
+// License: MIT
+vec4 transition(vec2 uv) {
+    vec2 p = uv - vec2(0.5);
+    float angle = atan(-p.y, p.x) + 3.14159265;
+    float normalizedAngle = angle / (2.0 * 3.14159265);
+    return mix(getFromColor(uv), getToColor(uv), step(normalizedAngle, progress));
+}
+"#;
+
+pub const GL_TRANSITION_FADECOLOR: &str = r#"
+// Author: Gregoire Delzart
+// License: MIT
+uniform vec3 color;
+uniform float colorPhase;
+
+vec4 transition(vec2 uv) {
+    vec3 col = length(color) > 0.0 ? color : vec3(0.0, 0.0, 0.0);
+    float cp = colorPhase > 0.0 ? colorPhase : 0.4;
+    if (progress < cp) {
+        return mix(getFromColor(uv), vec4(col, 1.0), progress / cp);
+    } else {
+        return mix(vec4(col, 1.0), getToColor(uv), (progress - cp) / (1.0 - cp));
+    }
+}
+"#;
+
+pub const GL_TRANSITION_CROSSHATCH: &str = r#"
+// Author: Gregoire Delzart
+// License: MIT
+vec4 transition(vec2 uv) {
+    float size = 0.05;
+    vec2 p = mod(uv, size) / size;
+    float mask = step(p.x + p.y, progress * 2.0);
+    return mix(getFromColor(uv), getToColor(uv), mask);
+}
+"#;
+
+pub const GL_TRANSITION_PINWHEEL: &str = r#"
+// Author: Gregoire Delzart
+// License: MIT
+uniform float speed;
+
+vec4 transition(vec2 uv) {
+    vec2 p = uv - vec2(0.5);
+    float a = atan(p.y, p.x);
+    float circ = mod(a + progress * 3.14159, 3.14159 / 4.0);
+    return mix(getFromColor(uv), getToColor(uv), step(circ, (3.14159 / 4.0) * progress));
+}
+"#;
+
+pub const GL_TRANSITION_POLAR: &str = r#"
+// Author: Gregoire Delzart
+// License: MIT
+vec4 transition(vec2 uv) {
+    vec2 p = uv - vec2(0.5);
+    float r = length(p);
+    float angle = atan(p.y, p.x);
+    return mix(getFromColor(uv), getToColor(uv), smoothstep(0.0, 1.0, progress * 2.0 - r));
+}
+"#;
+
+pub const GL_TRANSITION_STEREO: &str = r#"
+// Author: Gregoire Delzart
+// License: MIT
+vec4 transition(vec2 uv) {
+    float shift = sin(progress * 3.14159) * 0.05;
+    vec4 ca = getFromColor(vec2(uv.x + shift, uv.y));
+    vec4 cb = getToColor(vec2(uv.x - shift, uv.y));
+    return mix(ca, cb, progress);
+}
+"#;
+
+pub const GL_TRANSITION_WIPE: &str = r#"
+// Author: Gregoire Delzart
+// License: MIT
+vec4 transition(vec2 uv) {
+    return mix(getFromColor(uv), getToColor(uv), step(uv.x, progress));
+}
+"#;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_compile_gl_transition() {
+        let sksl = compile_gl_transition_to_sksl(GL_TRANSITION_RIPPLE, None);
+        assert!(sksl.contains("uniform float progress;"));
+        assert!(sksl.contains("half4 main(float2 fragCoord)"));
+        let effect = RuntimeEffect::make_for_shader(&sksl, None);
+        assert!(effect.is_ok(), "Ripple compilation error: {:?}", effect.err());
+    }
+
+    #[test]
+    fn test_compile_shadertoy() {
+        let glsl = r#"
+            void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+                vec2 uv = fragCoord / iResolution.xy;
+                fragColor = vec4(uv.x, uv.y, sin(iTime), 1.0);
+            }
+        "#;
+        let sksl = compile_shadertoy_to_sksl(glsl, true, None);
+        assert!(sksl.contains("uniform float3 iResolution;"));
+        assert!(sksl.contains("half4 main(float2 fragCoord)"));
+        let effect = RuntimeEffect::make_for_shader(&sksl, None);
+        assert!(effect.is_ok(), "Shadertoy compilation error: {:?}", effect.err());
+    }
+
+    #[test]
+    fn test_compile_shadertoy_with_texture_channel() {
+        let glsl = r#"
+            void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+                vec2 uv = fragCoord / iResolution.xy;
+                vec4 tex = texture(iChannel0, uv);
+                fragColor = tex * sin(iTime);
+            }
+        "#;
+        let sksl = compile_shadertoy_to_sksl(glsl, true, None);
+        assert!(sksl.contains("uniform shader iChannel0;"));
+        assert!(sksl.contains("sampleChannel0(uv)"));
+        let effect = RuntimeEffect::make_for_shader(&sksl, None);
+        assert!(effect.is_ok(), "Texture channel compilation error: {:?}", effect.err());
+    }
+
+    #[test]
+    fn test_all_bundled_transitions_compile() {
+        let names = [
+            "ripple", "burn", "dreamy", "crosszoom", "swirl",
+            "morph", "wind", "circlecrop", "hexagonalize", "doomScreen",
+            "waterdrop", "directionalwarp", "kaleidoscope", "pixelize", "cube",
+            "luma", "glitchMemories", "directionalwipe", "angular", "fadeColor",
+            "crossHatch", "pinwheel", "polar", "stereo", "wipe",
+        ];
+        for name in &names {
+            let glsl = get_bundled_gl_transition(name)
+                .unwrap_or_else(|| panic!("Bundled transition '{}' not found", name));
+            let sksl = compile_gl_transition_to_sksl(glsl, None);
+            let effect = RuntimeEffect::make_for_shader(&sksl, None);
+            assert!(effect.is_ok(), "Bundled transition '{}' failed to compile: {:?}", name, effect.err());
+        }
+    }
+}

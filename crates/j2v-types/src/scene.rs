@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use crate::node::Node;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -98,6 +99,18 @@ pub struct SceneTransition {
     /// the scene id so renders are reproducible frame-to-frame.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
+    /// Path to a custom .glsl transition file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub src: Option<String>,
+    /// Inline GLSL source code for the transition.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub glsl: Option<String>,
+    /// Named built-in GL-Transition (e.g. "ripple", "crosszoom", "burn", "dreamy").
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "glTransition")]
+    pub gl_transition: Option<String>,
+    /// Custom uniform parameters passed into the shader (numbers, colors, vectors).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub uniforms: Option<HashMap<String, serde_json::Value>>,
 }
 
 impl Default for SceneTransition {
@@ -113,6 +126,10 @@ impl Default for SceneTransition {
             intensity: None,
             color: None,
             seed: None,
+            src: None,
+            glsl: None,
+            gl_transition: None,
+            uniforms: None,
         }
     }
 }
@@ -208,6 +225,9 @@ pub enum TransitionKind {
     GlitchReveal,
     /// Corner-curl page turn (2D approximation with shadow + backface).
     PageTurn,
+    /// Custom GLSL fragment shader or built-in GL-Transition.
+    #[serde(alias = "glTransition", alias = "gl-transition")]
+    Shader,
 }
 
 impl TransitionKind {
@@ -215,6 +235,7 @@ impl TransitionKind {
     pub fn default_easing(&self) -> &'static str {
         match self {
             TransitionKind::Cut => "linear",
+            TransitionKind::Shader => "linear",
             TransitionKind::Glitch | TransitionKind::GlitchReveal => "linear",
             // Choreographed on raw cut progress; easing would only warp the
             // fixed beats, so these default to linear (and ignore the value).
@@ -284,6 +305,7 @@ mod tests {
             "glitchReveal",
             "inkDrop",
             "blockReveal",
+            "shader",
         ] {
             let json = format!(r#"{{"preset": "{}"}}"#, name);
             let t: SceneTransition = serde_json::from_str(&json)
@@ -293,6 +315,25 @@ mod tests {
                 serde_json::Value::String(name.to_string())
             );
         }
+    }
+
+    #[test]
+    fn test_shader_transition_parses_with_custom_uniforms() {
+        let json = r#"{
+            "preset": "shader",
+            "glTransition": "ripple",
+            "src": "shaders/ripple.glsl",
+            "uniforms": {
+                "amplitude": 30.0,
+                "speed": 2.0
+            }
+        }"#;
+        let t: SceneTransition = serde_json::from_str(json).unwrap();
+        assert_eq!(t.preset, TransitionKind::Shader);
+        assert_eq!(t.gl_transition.as_deref(), Some("ripple"));
+        assert_eq!(t.src.as_deref(), Some("shaders/ripple.glsl"));
+        let uniforms = t.uniforms.unwrap();
+        assert_eq!(uniforms.get("amplitude").unwrap(), &serde_json::json!(30.0));
     }
 
     #[test]

@@ -13,6 +13,7 @@ fn shared_caches_are_send_and_sync() {
     assert_send_sync::<j2v_render::svg::SvgCache>();
     assert_send_sync::<j2v_render::qrcode_node::QrMatrixCache>();
     assert_send_sync::<j2v_render::math_node::MathCache>();
+    assert_send_sync::<j2v_render::ShaderCache>();
     assert_send_sync::<j2v_render::background::BackgroundCache>();
     assert_send_sync::<j2v_render::layout_bridge::SceneLayoutCache>();
     assert_send_sync::<j2v_render::text::ParagraphCache>();

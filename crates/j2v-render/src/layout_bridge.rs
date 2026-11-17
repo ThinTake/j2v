@@ -786,6 +786,7 @@ fn build_taffy_node_inner(
         || node.tag.eq_ignore_ascii_case("callout")
         || node.tag.eq_ignore_ascii_case("cursor")
         || node.tag.eq_ignore_ascii_case("compare")
+        || node.tag.eq_ignore_ascii_case("shader")
     {
         if matches!(tf_style.size.width, tf::Dimension::Auto) {
             tf_style.size.width = tf::Dimension::Percent(1.0);
@@ -813,6 +814,7 @@ fn build_taffy_node_inner(
             tag_lower.as_str(),
             "table" | "math" | "typst" | "3d" | "terminal" | "rich-code" | "counter"
                 | "progress" | "ticker" | "waveform" | "captions" | "svg" | "shape" | "icon"
+                | "shader"
         )
     {
         let mut snapshot = resolved.clone();
@@ -915,6 +917,9 @@ fn build_taffy_node_inner(
         Some(LayoutMeasureContext::leaf(Some((w, h)), None))
     } else if tag_lower == "terminal" {
         let (w, h) = crate::terminal_node::measure_terminal_node(measured_node);
+        Some(LayoutMeasureContext::leaf(Some((w, h)), None))
+    } else if tag_lower == "shader" {
+        let (w, h) = crate::shader_node::measure_shader_node(measured_node);
         Some(LayoutMeasureContext::leaf(Some((w, h)), None))
     } else if tag_lower == "rich-code" {
         Some(LayoutMeasureContext::dynamic(DynamicMeasure::RichCode(

@@ -254,7 +254,7 @@ pub const KNOWN_TAGS: &[&str] = &[
     "rich-code", "terminal",
     // Data & Graphics
     "counter", "progress", "qrcode", "math", "typst", "3d", "lottie", "svg", "shape", "particles",
-    "icon",
+    "icon", "shader",
     // Tables
     "table", "thead", "tbody", "tfoot", "caption", "colgroup", "col", "tr", "th", "td",
     // Specialized
@@ -365,6 +365,9 @@ pub const KNOWN_TRANSITION_PRESETS: &[&str] = &[
     "pageTurn",
     "zoomIn",
     "zoomOut",
+    "shader",
+    "glTransition",
+    "gl-transition",
 ];
 
 /// Known easing curve names (single source of truth lives in `crate::easing`).

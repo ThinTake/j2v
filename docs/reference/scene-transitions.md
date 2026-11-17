@@ -252,3 +252,73 @@ j2v frame project.json -t 4.25s -o cut_midpoint.png
 # 3. Generate a contact sheet filmstrip spanning the transition window
 j2v strip project.json -n 8 -c 4 -o transition_filmstrip.png
 ```
+
+---
+
+## 10. Custom GLSL & GL-Transitions (`preset: "shader"`)
+
+J2V supports custom scene transition shaders adhering to the open **[GL-Transitions specification](https://gl-transitions.com)** (`vec4 transition(vec2 uv)`).
+
+### A. Usage with Curated Built-in Transitions
+
+You can specify any of the 25+ bundled GL-Transitions directly by name without external files:
+
+```json
+{
+  "transition": {
+    "preset": "shader",
+    "glTransition": "ripple",
+    "duration": "0.8s",
+    "uniforms": {
+      "amplitude": 35.0,
+      "speed": 10.0
+    }
+  }
+}
+```
+
+### B. Usage with Custom `.glsl` File or Inline Source
+
+```json
+{
+  "transition": {
+    "preset": "shader",
+    "src": "transitions/custom-wipe.glsl",
+    "duration": "0.7s",
+    "uniforms": {
+      "smoothness": 0.2
+    }
+  }
+}
+```
+
+### C. Curated Bundled Transitions List
+
+| Name | Effect Description |
+| :--- | :--- |
+| `ripple` | Sinusoidal radial water ripple expanding outwards |
+| `burn` | Color luminance burn dissolve |
+| `dreamy` | Soft dreamlike crossfade |
+| `crosszoom` | Zoom blur in/out crossfade |
+| `swirl` | Rotational vortex twist |
+| `morph` | Chromatic displacement morph |
+| `wind` | Horizontal particle wind streaks |
+| `circlecrop` | Expanding radial iris reveal |
+| `hexagonalize` | Hexagonal pixelate mosaic |
+| `doomScreen` | Classic Doom vertical melting bars |
+| `waterdrop` | Expanding droplet ripple |
+| `directionalwarp` | Angled motion warp |
+| `kaleidoscope` | Symmetrical kaleidoscopic reflection |
+| `pixelize` | Block pixelate mosaic dissolve |
+| `cube` | 3D simulated cube rotation |
+| `luma` | Luminance threshold wipe |
+| `glitchMemories` | Chromatic block glitch displacement |
+| `directionalwipe` | Smooth angled wipe |
+| `angular` | Clock-hand radar sweep |
+| `fadeColor` | Fade through solid color |
+| `crossHatch` | Diagonally hatching grid reveal |
+| `pinwheel` | Rotating pinwheel blades |
+| `polar` | Polar coordinate swirl |
+| `stereo` | Stereo 3D chromatic displacement |
+| `wipe` | Linear directional wipe |
+

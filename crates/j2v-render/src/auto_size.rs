@@ -580,6 +580,7 @@ pub fn table_natural_size(node: &ResolvedNode, fonts: &FontRegistry) -> Option<(
         "svg" => svg_natural_size(node).or(Some((400.0, 300.0))),
         "shape" => Some((100.0, 100.0)),
         "icon" => Some(icon_natural_size(node)),
+        "shader" => Some((400.0, 300.0)),
         _ => None,
     }
 }

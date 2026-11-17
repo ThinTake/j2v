@@ -708,7 +708,7 @@ pub fn paint_node(
                 | "waveform" | "captions" | "table"
                 | "math" | "typst"
                 | "3d"
-                | "particles" | "terminal" | "icon"
+                | "particles" | "terminal" | "icon" | "shader"
         ));
 
     if !is_text_content {
@@ -1007,7 +1007,7 @@ pub fn paint_node(
                         | "waveform" | "captions" | "table"
                         | "math" | "typst"
                         | "3d"
-                        | "particles" | "terminal"
+                        | "particles" | "terminal" | "shader"
                 )) =>
         {
             let text_opt = animated_content.as_ref().or(node.content.as_ref());
@@ -1620,6 +1620,20 @@ pub fn paint_node(
                 active_state.local_time as f32,
                 border_radius,
                 image_cache.base_dir(),
+            );
+        }
+
+        "shader" => {
+            crate::shader_node::render_shader_node(
+                canvas,
+                resolved,
+                local_rect,
+                active_state,
+                attrs,
+                style,
+                border_radius,
+                None,
+                image_cache,
             );
         }
 

@@ -37,6 +37,8 @@ pub mod qrcode_node;
 pub mod renderer;
 pub mod shapes;
 pub mod svg;
+pub mod shader_node;
+pub mod shader_pipeline;
 pub mod table_node;
 pub mod terminal_node;
 pub mod text;
@@ -49,6 +51,8 @@ pub mod waveform_node;
 pub mod yuv;
 
 pub use assets::ImageCache;
+pub use shader_node::render_shader_node;
+pub use shader_pipeline::ShaderCache;
 pub use callout_node::{callout_geometry, render_callout_node};
 pub use camera_node::CameraAttrs;
 pub use chart_node::{render_chart_node, render_kpi_node};

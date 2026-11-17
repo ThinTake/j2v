@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TimeUnit {
@@ -136,6 +137,14 @@ pub struct ResolvedTransition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
     pub seed: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub src: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub glsl: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "glTransition")]
+    pub gl_transition: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub uniforms: Option<HashMap<String, serde_json::Value>>,
 }
 
 impl ResolvedTransition {
@@ -158,6 +167,10 @@ impl ResolvedTransition {
             intensity: spec.intensity,
             color: spec.color.clone(),
             seed: spec.seed.unwrap_or(fallback_seed),
+            src: spec.src.clone(),
+            glsl: spec.glsl.clone(),
+            gl_transition: spec.gl_transition.clone(),
+            uniforms: spec.uniforms.clone(),
         }
     }
 
@@ -173,6 +186,10 @@ impl ResolvedTransition {
             intensity: self.intensity,
             color: self.color.clone(),
             seed: Some(self.seed),
+            src: self.src.clone(),
+            glsl: self.glsl.clone(),
+            gl_transition: self.gl_transition.clone(),
+            uniforms: self.uniforms.clone(),
         }
     }
 }

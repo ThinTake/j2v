@@ -707,6 +707,11 @@ j2v studio project.json
   - **Declarative Primitives &amp; glTF/GLB Models**: Supports cubes, spheres, cylinders, cones, custom triangle meshes, and external `.glb`/`.gltf` model files with skeletal animation timeline synchronization.
   - Resilient fallback: renders an isometric 3D wireframe preview card if the extension is missing or unaccelerated.
   - See [`docs/reference/nodes/math-and-3d.md`](docs/reference/nodes/math-and-3d.md) and [`examples/3d-demo.json`](examples/3d-demo.json).
+- **Custom Shaders & GL-Transitions (`shader`):**
+  - Native Google Skia `SkRuntimeEffect` fragment shader pipeline executing custom WebGL / Shadertoy GLSL and open **GL-Transitions**.
+  - 25+ curated open-source GL-Transitions built right into the engine (`ripple`, `burn`, `dreamy`, `crosszoom`, `swirl`, `morph`, `wind`, `circlecrop`, `doomScreen`, etc.), alongside custom `.glsl` file or inline GLSL authoring.
+  - Standard uniforms automatically bound (`iResolution`, `iTime`, `iTimeDelta`, `iFrame`, `progress`, `iMouse`, `iChannel0..3`).
+  - See [`docs/reference/nodes/graphics-and-fx.md`](docs/reference/nodes/graphics-and-fx.md), [`docs/reference/scene-transitions.md`](docs/reference/scene-transitions.md), and [`examples/shader-showcase.json`](examples/shader-showcase.json).
 - **Deterministic 2D Particles (`particles`):**
   - Pure Mulberry32 PRNG mathematical simulation strictly mirroring the JavaScript engine for 100% frame-scrubbing repeatability.
   - 5 built-in presets (`confetti`, `sparkles`, `snow`, `embers`, `bubbles`), burst &amp; continuous emission, directional physics (angle, spread, gravity, wind, sway), and custom shapes (`rect`, `circle`).

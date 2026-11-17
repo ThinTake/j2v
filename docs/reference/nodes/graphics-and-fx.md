@@ -374,3 +374,71 @@ The `particles` node simulates 2D physics particles for celebrations, weather ef
 
 > [!NOTE]
 > `particles` is a pure canvas simulation node. Specifying `content` or `children` on `particles` is invalid and will be flagged as an error by `j2v validate`.
+
+---
+
+## 7. `shader` Node
+
+The `shader` node executes fragment shaders in standard **Shadertoy GLSL** or WebGL GLSL format via Skia's `SkRuntimeEffect`.
+
+### A. Minimal Example
+
+```json
+{
+  "tag": "shader",
+  "attrs": {
+    "src": "shaders/retro-grid.glsl",
+    "uniforms": {
+      "speed": 1.5,
+      "glowColor": "#00ffcc"
+    }
+  }
+}
+```
+
+Or with inline GLSL code:
+
+```json
+{
+  "tag": "shader",
+  "attrs": {
+    "glsl": "void mainImage(out vec4 fragColor, in vec2 fragCoord) { vec2 uv = fragCoord / iResolution.xy; fragColor = vec4(uv.x, uv.y, sin(iTime), 1.0); }"
+  },
+  "style": {
+    "width": "400px",
+    "height": "400px",
+    "borderRadius": "24px"
+  }
+}
+```
+
+### B. Attribute Reference
+
+| Attribute | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `src` | `string` | `null` | Path to a `.glsl` or `.frag` shader file (relative to project directory). |
+| `glsl` | `string` | `null` | Inline GLSL fragment shader source code. (Alias: node `content`). |
+| `uniforms` | `object` | `{}` | Custom uniform values passed to the shader (`float`, `vec2`, `vec3`, `vec4`, `int`, hex color). |
+| `channels` | `object` | `{}` | Map of texture inputs for `iChannel0` through `iChannel3` (`{ "iChannel0": "assets/noise.png" }`). |
+| `flipY` | `boolean` | `true` | Inverts the vertical coordinate (`iResolution.y - fragCoord.y`) so Shadertoy shaders render upright. |
+
+### C. Default Sizing Invariant
+
+When `width` and `height` are omitted in `style`, the `shader` node automatically defaults to **`width: "100%", height: "100%"`** of its parent container. This allows `shader` nodes to immediately serve as full-bleed scene backdrops without boilerplate.
+
+### D. Built-In Standard Uniforms
+
+Every `shader` node receives these uniforms automatically:
+
+| Uniform | Type | Description |
+| :--- | :--- | :--- |
+| `iResolution` | `vec3` | Viewport dimensions in pixels: `vec3(width, height, 1.0)`. |
+| `u_resolution` | `vec2` | Viewport dimensions: `vec2(width, height)` (classic WebGL format). |
+| `iTime` | `float` | Playback time in seconds since the node mounted. |
+| `u_time` | `float` | Playback time in seconds (classic WebGL format). |
+| `iTimeDelta` | `float` | Frame duration (`1.0 / fps`, typically `0.0333s`). |
+| `iFrame` | `int` | Frame index since the node mounted. |
+| `progress` | `float` | Normalized node playback progress (`0.0` to `1.0`). |
+| `iMouse` | `vec4` | Mouse/cursor coordinates (defaults to container center). |
+| `iChannel0`–`3` | `shader` | Optional child texture samplers loaded via `attrs.channels`. |
+

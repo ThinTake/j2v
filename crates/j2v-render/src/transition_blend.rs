@@ -513,6 +513,91 @@ pub fn blend_transition(
                 canvas.draw_rect(Rect::from_xywh(x0, y0, x1 - x0, y1 - y0), &paint);
             }
         }
+        TransitionKind::Shader => {
+            blend_shader_transition(canvas, img_a, img_b, spec, e, w, h);
+        }
+    }
+}
+
+fn blend_shader_transition(
+    canvas: &Canvas,
+    img_a: &Image,
+    img_b: &Image,
+    spec: &j2v_timeline::types::ResolvedTransition,
+    progress: f32,
+    w: f32,
+    h: f32,
+) {
+    let source_opt = if let Some(named) = spec.gl_transition.as_deref() {
+        crate::shader_pipeline::get_bundled_gl_transition(named)
+            .map(|s| s.to_string())
+            .or_else(|| spec.glsl.clone())
+    } else if let Some(ref glsl) = spec.glsl {
+        Some(glsl.clone())
+    } else if let Some(ref path) = spec.src {
+        std::fs::read_to_string(path).ok()
+    } else {
+        None
+    };
+
+    let glsl = source_opt.unwrap_or_else(|| crate::shader_pipeline::GL_TRANSITION_RIPPLE.to_string());
+    let sksl = crate::shader_pipeline::compile_gl_transition_to_sksl(&glsl, spec.uniforms.as_ref());
+
+    static TRANSITION_CACHE: std::sync::OnceLock<crate::shader_pipeline::ShaderCache> =
+        std::sync::OnceLock::new();
+    let cache = TRANSITION_CACHE.get_or_init(crate::shader_pipeline::ShaderCache::new);
+
+    let effect = match cache.get_or_compile(&glsl, &sksl) {
+        Ok(eff) => eff,
+        Err(err) => {
+            static WARNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+            if !WARNED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                eprintln!("Shader transition compilation failed: {}", err);
+            }
+            draw_full(canvas, img_a, None);
+            draw_full(canvas, img_b, Some(&alpha_paint(progress)));
+            return;
+        }
+    };
+
+    let child_from = match img_a.to_shader(
+        (TileMode::Clamp, TileMode::Clamp),
+        skia_safe::SamplingOptions::default(),
+        None,
+    ) {
+        Some(s) => s,
+        None => return,
+    };
+    let child_to = match img_b.to_shader(
+        (TileMode::Clamp, TileMode::Clamp),
+        skia_safe::SamplingOptions::default(),
+        None,
+    ) {
+        Some(s) => s,
+        None => return,
+    };
+
+    let ratio = if h > 0.0 { w / h } else { 1.7777778 };
+    let named_floats: &[(&str, &[f32])] = &[
+        ("iResolution", &[w, h]),
+        ("progress", &[progress]),
+        ("ratio", &[ratio]),
+    ];
+
+    let uniform_data =
+        crate::shader_pipeline::pack_uniform_data(&effect, named_floats, spec.uniforms.as_ref());
+    let children = [
+        skia_safe::runtime_effect::ChildPtr::Shader(child_from),
+        skia_safe::runtime_effect::ChildPtr::Shader(child_to),
+    ];
+
+    if let Some(shader) = effect.make_shader(uniform_data, &children, None) {
+        let mut paint = Paint::default();
+        paint.set_shader(shader);
+        canvas.draw_rect(Rect::from_wh(w, h), &paint);
+    } else {
+        draw_full(canvas, img_a, None);
+        draw_full(canvas, img_b, Some(&alpha_paint(progress)));
     }
 }
 
@@ -899,6 +984,10 @@ mod benches {
             intensity: None,
             color: None,
             seed: 1234,
+            src: None,
+            glsl: None,
+            gl_transition: None,
+            uniforms: None,
         }
     }
 
@@ -1039,5 +1128,39 @@ mod benches {
         blend_transition(surf.canvas(), &a, &b, &s, 1.0, 1, w, h);
         let c1 = px(&mut surf, 160, 90);
         assert!(c1.2 > 200 && c1.0 < 80, "p=1 should be B blue, got {:?}", c1);
+    }
+
+    #[test]
+    fn test_shader_gl_transition_blend() {
+        let (w, h) = (320.0f32, 180.0f32);
+        let a = solid(w, h, 1.0, 0.0, 0.0); // Red
+        let b = solid(w, h, 0.0, 0.0, 1.0); // Blue
+        let mut surf = skia_safe::surfaces::raster_n32_premul((w as i32, h as i32)).unwrap();
+
+        let mut s = spec(TransitionKind::Shader);
+        s.gl_transition = Some("ripple".to_string());
+
+        let px = |surf: &mut skia_safe::Surface, x: u32, y: u32| -> (u8, u8, u8) {
+            let info = skia_safe::ImageInfo::new(
+                (w as i32, h as i32),
+                skia_safe::ColorType::RGBA8888,
+                skia_safe::AlphaType::Unpremul,
+                None,
+            );
+            let mut buf = vec![0u8; w as usize * h as usize * 4];
+            assert!(surf.read_pixels(&info, &mut buf, w as usize * 4, (0, 0)));
+            let i = ((y * w as u32 + x) * 4) as usize;
+            (buf[i], buf[i + 1], buf[i + 2])
+        };
+
+        // p=0.0: mostly from Red
+        blend_transition(surf.canvas(), &a, &b, &s, 0.0, 1, w, h);
+        let c0 = px(&mut surf, 160, 90);
+        assert!(c0.0 > 150, "p=0 should be from color (red), got {:?}", c0);
+
+        // p=1.0: mostly to Blue
+        blend_transition(surf.canvas(), &a, &b, &s, 1.0, 1, w, h);
+        let c1 = px(&mut surf, 160, 90);
+        assert!(c1.2 > 150, "p=1 should be to color (blue), got {:?}", c1);
     }
 }

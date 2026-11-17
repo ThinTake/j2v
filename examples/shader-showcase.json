@@ -1,0 +1,1290 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "J2V Custom Shaders & GL-Transitions Showcase",
+    "width": 1280,
+    "height": 720,
+    "fps": 30,
+    "background": "#090d16"
+  },
+  "outro": {
+    "preset": "shader",
+    "glTransition": "hexagonalize",
+    "duration": "0.9s"
+  },
+  "scenes": [
+    {
+      "id": "scene-01-title",
+      "duration": "3.5s",
+      "nodes": [
+        {
+          "tag": "shader",
+          "attrs": {
+            "src": "assets/shaders/retro-grid.glsl",
+            "uniforms": {
+              "speed": 1.2,
+              "neonColor": [0.0, 1.0, 0.8]
+            }
+          }
+        },
+        {
+          "tag": "div",
+          "style": {
+            "position": "absolute",
+            "top": 0,
+            "left": 0,
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "boxSizing": "border-box",
+            "padding": "40px"
+          },
+          "children": [
+            {
+              "tag": "span",
+              "content": "NATIVE SKIA RUNTIMEEFFECT",
+              "style": {
+                "color": "#00ffcc",
+                "fontSize": "16px",
+                "fontWeight": 700,
+                "letterSpacing": "3px",
+                "backgroundColor": "rgba(0, 255, 204, 0.12)",
+                "padding": "6px 18px",
+                "borderRadius": "20px",
+                "border": "1px solid rgba(0, 255, 204, 0.3)",
+                "marginBottom": "16px"
+              }
+            },
+            {
+              "tag": "h1",
+              "content": "Custom GLSL & WebGL Shaders",
+              "style": {
+                "color": "#ffffff",
+                "fontSize": "54px",
+                "fontWeight": 700,
+                "textAlign": "center"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "Use Case 1: Full-Bleed Generative Canvas Backdrop",
+              "style": {
+                "color": "#a0aec0",
+                "fontSize": "24px",
+                "marginTop": "14px",
+                "textAlign": "center"
+              }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "position": "absolute",
+                "bottom": "36px",
+                "display": "flex",
+                "flexDirection": "row",
+                "alignItems": "center",
+                "gap": "10px",
+                "backgroundColor": "rgba(0, 0, 0, 0.6)",
+                "padding": "8px 20px",
+                "borderRadius": "30px",
+                "border": "1px solid rgba(255, 255, 255, 0.15)"
+              },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "NEXT TRANSITION:",
+                  "style": { "color": "#718096", "fontSize": "13px", "fontWeight": 700 }
+                },
+                {
+                  "tag": "span",
+                  "content": "BUNDLED PRESET: crosszoom",
+                  "style": { "color": "#00ffcc", "fontSize": "14px", "fontWeight": 700 }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene-02-image-ripple",
+      "duration": "3.5s",
+      "background": "#0b0f19",
+      "transition": {
+        "preset": "shader",
+        "glTransition": "crosszoom",
+        "duration": "0.8s"
+      },
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "boxSizing": "border-box",
+            "padding": "36px"
+          },
+          "children": [
+            {
+              "tag": "span",
+              "content": "TEXTURE CHANNEL PROCESSING (iChannel0)",
+              "style": {
+                "color": "#ff79c6",
+                "fontSize": "14px",
+                "fontWeight": 700,
+                "letterSpacing": "2px",
+                "backgroundColor": "rgba(255, 121, 198, 0.12)",
+                "padding": "6px 16px",
+                "borderRadius": "20px",
+                "border": "1px solid rgba(255, 121, 198, 0.3)",
+                "marginBottom": "12px"
+              }
+            },
+            {
+              "tag": "h2",
+              "content": "Use Case 2: Image Ripple & Chromatic Aberration",
+              "style": {
+                "color": "#ffffff",
+                "fontSize": "36px",
+                "fontWeight": 700,
+                "textAlign": "center",
+                "marginBottom": "8px"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "Shaders evaluate input textures with dynamic sinusoidal waves and color separation",
+              "style": {
+                "color": "#8b949e",
+                "fontSize": "19px",
+                "textAlign": "center",
+                "marginBottom": "30px"
+              }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "alignItems": "center",
+                "justifyContent": "center",
+                "gap": "48px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "backgroundColor": "rgba(255, 255, 255, 0.03)",
+                    "padding": "18px 24px",
+                    "borderRadius": "20px",
+                    "border": "1px solid rgba(255, 255, 255, 0.08)"
+                  },
+                  "children": [
+                    {
+                      "tag": "img",
+                      "attrs": {
+                        "src": "assets/cyberpunk-city.png"
+                      },
+                      "style": {
+                        "width": "340px",
+                        "height": "255px",
+                        "borderRadius": "14px"
+                      }
+                    },
+                    {
+                      "tag": "span",
+                      "content": "Original Texture Asset",
+                      "style": {
+                        "color": "#a0aec0",
+                        "fontSize": "15px",
+                        "marginTop": "14px"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "backgroundColor": "rgba(0, 255, 204, 0.04)",
+                    "padding": "18px 24px",
+                    "borderRadius": "20px",
+                    "border": "1px solid rgba(0, 255, 204, 0.25)"
+                  },
+                  "children": [
+                    {
+                      "tag": "shader",
+                      "attrs": {
+                        "src": "assets/shaders/image-ripple.glsl",
+                        "channels": {
+                          "iChannel0": "assets/cyberpunk-city.png"
+                        },
+                        "uniforms": {
+                          "amplitude": 0.03,
+                          "speed": 4.0
+                        }
+                      },
+                      "style": {
+                        "width": "340px",
+                        "height": "255px",
+                        "borderRadius": "14px"
+                      }
+                    },
+                    {
+                      "tag": "span",
+                      "content": "Shader Processed: Ripple + Chromatic Aberration",
+                      "style": {
+                        "color": "#00ffcc",
+                        "fontSize": "15px",
+                        "fontWeight": 600,
+                        "marginTop": "14px"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "position": "absolute",
+                "bottom": "28px",
+                "display": "flex",
+                "flexDirection": "row",
+                "alignItems": "center",
+                "gap": "10px",
+                "backgroundColor": "rgba(0, 0, 0, 0.6)",
+                "padding": "6px 18px",
+                "borderRadius": "30px",
+                "border": "1px solid rgba(255, 255, 255, 0.15)"
+              },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "NEXT TRANSITION:",
+                  "style": { "color": "#718096", "fontSize": "13px", "fontWeight": 700 }
+                },
+                {
+                  "tag": "span",
+                  "content": "BUNDLED PRESET: burn",
+                  "style": { "color": "#ff79c6", "fontSize": "14px", "fontWeight": 700 }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene-03-image-blur",
+      "duration": "3.5s",
+      "background": "#080c14",
+      "transition": {
+        "preset": "shader",
+        "glTransition": "burn",
+        "duration": "0.8s"
+      },
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "boxSizing": "border-box",
+            "padding": "36px"
+          },
+          "children": [
+            {
+              "tag": "span",
+              "content": "OPTICAL & POST-PROCESSING FX",
+              "style": {
+                "color": "#bd93f9",
+                "fontSize": "14px",
+                "fontWeight": 700,
+                "letterSpacing": "2px",
+                "backgroundColor": "rgba(189, 147, 249, 0.12)",
+                "padding": "6px 16px",
+                "borderRadius": "20px",
+                "border": "1px solid rgba(189, 147, 249, 0.3)",
+                "marginBottom": "12px"
+              }
+            },
+            {
+              "tag": "h2",
+              "content": "Use Case 3: Radial Bokeh Blur & Vignette",
+              "style": {
+                "color": "#ffffff",
+                "fontSize": "36px",
+                "fontWeight": 700,
+                "textAlign": "center",
+                "marginBottom": "8px"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "Multi-tap Poisson convolution with distance-weighted focal blur on natural landscape",
+              "style": {
+                "color": "#8b949e",
+                "fontSize": "19px",
+                "textAlign": "center",
+                "marginBottom": "30px"
+              }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "alignItems": "center",
+                "justifyContent": "center",
+                "gap": "48px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "backgroundColor": "rgba(255, 255, 255, 0.03)",
+                    "padding": "18px 24px",
+                    "borderRadius": "20px",
+                    "border": "1px solid rgba(255, 255, 255, 0.08)"
+                  },
+                  "children": [
+                    {
+                      "tag": "img",
+                      "attrs": {
+                        "src": "assets/nature-mountain.png"
+                      },
+                      "style": {
+                        "width": "340px",
+                        "height": "255px",
+                        "borderRadius": "14px"
+                      }
+                    },
+                    {
+                      "tag": "span",
+                      "content": "Original Texture Asset",
+                      "style": {
+                        "color": "#a0aec0",
+                        "fontSize": "15px",
+                        "marginTop": "14px"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "center",
+                    "backgroundColor": "rgba(189, 147, 249, 0.04)",
+                    "padding": "18px 24px",
+                    "borderRadius": "20px",
+                    "border": "1px solid rgba(189, 147, 249, 0.25)"
+                  },
+                  "children": [
+                    {
+                      "tag": "shader",
+                      "attrs": {
+                        "src": "assets/shaders/image-blur.glsl",
+                        "channels": {
+                          "iChannel0": "assets/nature-mountain.png"
+                        },
+                        "uniforms": {
+                          "blurRadius": 0.02,
+                          "vignetteStrength": 0.75
+                        }
+                      },
+                      "style": {
+                        "width": "340px",
+                        "height": "255px",
+                        "borderRadius": "14px"
+                      }
+                    },
+                    {
+                      "tag": "span",
+                      "content": "Shader Processed: Focal Blur + Vignette",
+                      "style": {
+                        "color": "#bd93f9",
+                        "fontSize": "15px",
+                        "fontWeight": 600,
+                        "marginTop": "14px"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "position": "absolute",
+                "bottom": "28px",
+                "display": "flex",
+                "flexDirection": "row",
+                "alignItems": "center",
+                "gap": "10px",
+                "backgroundColor": "rgba(0, 0, 0, 0.6)",
+                "padding": "6px 18px",
+                "borderRadius": "30px",
+                "border": "1px solid rgba(255, 255, 255, 0.15)"
+              },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "NEXT TRANSITION:",
+                  "style": { "color": "#718096", "fontSize": "13px", "fontWeight": 700 }
+                },
+                {
+                  "tag": "span",
+                  "content": "BUNDLED PRESET: swirl",
+                  "style": { "color": "#bd93f9", "fontSize": "14px", "fontWeight": 700 }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene-04-visual-overlay",
+      "duration": "3.5s",
+      "background": "#0a0e17",
+      "transition": {
+        "preset": "shader",
+        "glTransition": "swirl",
+        "duration": "0.8s"
+      },
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "boxSizing": "border-box",
+            "padding": "32px"
+          },
+          "children": [
+            {
+              "tag": "span",
+              "content": "PROCEDURAL FX LAYER",
+              "style": {
+                "color": "#50fa7b",
+                "fontSize": "14px",
+                "fontWeight": 700,
+                "letterSpacing": "2px",
+                "backgroundColor": "rgba(80, 250, 123, 0.12)",
+                "padding": "6px 16px",
+                "borderRadius": "20px",
+                "border": "1px solid rgba(80, 250, 123, 0.3)",
+                "marginBottom": "12px"
+              }
+            },
+            {
+              "tag": "h2",
+              "content": "Use Case 4: Visual Filter Overlay",
+              "style": {
+                "color": "#ffffff",
+                "fontSize": "36px",
+                "fontWeight": 700,
+                "textAlign": "center",
+                "marginBottom": "8px"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "Dynamic CRT scanlines and vignette layered directly over layout containers",
+              "style": {
+                "color": "#8b949e",
+                "fontSize": "19px",
+                "textAlign": "center",
+                "marginBottom": "28px"
+              }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "position": "relative",
+                "width": "780px",
+                "height": "280px",
+                "borderRadius": "24px",
+                "border": "1px solid rgba(0, 255, 204, 0.25)",
+                "backgroundColor": "#131a2a",
+                "padding": "36px",
+                "display": "flex",
+                "flexDirection": "column",
+                "justifyContent": "space-between"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "row",
+                    "justifyContent": "space-between",
+                    "alignItems": "center"
+                  },
+                  "children": [
+                    {
+                      "tag": "h3",
+                      "content": "Real-Time Telemetry Node",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": "24px",
+                        "fontWeight": 600
+                      }
+                    },
+                    {
+                      "tag": "span",
+                      "content": "STATUS: ACTIVE",
+                      "style": {
+                        "color": "#00ffcc",
+                        "fontSize": "14px",
+                        "fontWeight": 700,
+                        "letterSpacing": "1px"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "p",
+                  "content": "Fragment shaders can be composited directly over standard HTML-like layout trees, cards, and typography.",
+                  "style": {
+                    "color": "#cbd5e1",
+                    "fontSize": "18px",
+                    "lineHeight": "28px"
+                  }
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "row",
+                    "gap": "24px"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "CPU RASTER: MULTITHREADED",
+                      "style": { "color": "#a0aec0", "fontSize": "14px" }
+                    },
+                    {
+                      "tag": "span",
+                      "content": "RESOLUTION: 1280x720",
+                      "style": { "color": "#a0aec0", "fontSize": "14px" }
+                    }
+                  ]
+                },
+                {
+                  "tag": "shader",
+                  "attrs": {
+                    "src": "assets/shaders/scanlines.glsl"
+                  },
+                  "style": {
+                    "position": "absolute",
+                    "top": 0,
+                    "left": 0,
+                    "width": "100%",
+                    "height": "100%",
+                    "borderRadius": "24px"
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "position": "absolute",
+                "bottom": "28px",
+                "display": "flex",
+                "flexDirection": "row",
+                "alignItems": "center",
+                "gap": "10px",
+                "backgroundColor": "rgba(0, 0, 0, 0.6)",
+                "padding": "6px 18px",
+                "borderRadius": "30px",
+                "border": "1px solid rgba(255, 255, 255, 0.15)"
+              },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "NEXT TRANSITION:",
+                  "style": { "color": "#718096", "fontSize": "13px", "fontWeight": 700 }
+                },
+                {
+                  "tag": "span",
+                  "content": "BUNDLED PRESET: doomScreen",
+                  "style": { "color": "#ff5555", "fontSize": "14px", "fontWeight": 700 }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene-05-spotlight-doom",
+      "duration": "3.5s",
+      "background": "#140a0a",
+      "transition": {
+        "preset": "shader",
+        "glTransition": "doomScreen",
+        "duration": "0.9s"
+      },
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "boxSizing": "border-box",
+            "padding": "40px"
+          },
+          "children": [
+            {
+              "tag": "span",
+              "content": "BUNDLED TRANSITION SPOTLIGHT",
+              "style": {
+                "color": "#ff5555",
+                "fontSize": "14px",
+                "fontWeight": 700,
+                "letterSpacing": "2px",
+                "backgroundColor": "rgba(255, 85, 85, 0.12)",
+                "padding": "6px 16px",
+                "borderRadius": "20px",
+                "border": "1px solid rgba(255, 85, 85, 0.3)",
+                "marginBottom": "12px"
+              }
+            },
+            {
+              "tag": "h2",
+              "content": "BUNDLED PRESET: doomScreen",
+              "style": {
+                "color": "#ffffff",
+                "fontSize": "42px",
+                "fontWeight": 700,
+                "textAlign": "center",
+                "marginBottom": "12px"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "Classic video game vertical melting raster columns wiping across scenes",
+              "style": {
+                "color": "#a0aec0",
+                "fontSize": "20px",
+                "textAlign": "center",
+                "maxWidth": "720px",
+                "lineHeight": "30px",
+                "marginBottom": "32px"
+              }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "backgroundColor": "rgba(255, 85, 85, 0.08)",
+                "border": "1px solid rgba(255, 85, 85, 0.25)",
+                "borderRadius": "16px",
+                "padding": "16px 28px",
+                "display": "flex",
+                "flexDirection": "row",
+                "gap": "28px"
+              },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "glTransition: \"doomScreen\"",
+                  "style": { "color": "#ff79c6", "fontSize": "16px", "fontWeight": 600 }
+                },
+                {
+                  "tag": "span",
+                  "content": "duration: \"0.9s\"",
+                  "style": { "color": "#f1fa8c", "fontSize": "16px", "fontWeight": 600 }
+                },
+                {
+                  "tag": "span",
+                  "content": "type: Bundled GL-Transition",
+                  "style": { "color": "#50fa7b", "fontSize": "16px", "fontWeight": 600 }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "position": "absolute",
+                "bottom": "28px",
+                "display": "flex",
+                "flexDirection": "row",
+                "alignItems": "center",
+                "gap": "10px",
+                "backgroundColor": "rgba(0, 0, 0, 0.6)",
+                "padding": "6px 18px",
+                "borderRadius": "30px",
+                "border": "1px solid rgba(255, 255, 255, 0.15)"
+              },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "NEXT TRANSITION:",
+                  "style": { "color": "#718096", "fontSize": "13px", "fontWeight": 700 }
+                },
+                {
+                  "tag": "span",
+                  "content": "BUNDLED PRESET: glitchMemories",
+                  "style": { "color": "#f1fa8c", "fontSize": "14px", "fontWeight": 700 }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene-06-spotlight-glitch",
+      "duration": "3.5s",
+      "background": "#0e0918",
+      "transition": {
+        "preset": "shader",
+        "glTransition": "glitchMemories",
+        "duration": "0.8s"
+      },
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "boxSizing": "border-box",
+            "padding": "40px"
+          },
+          "children": [
+            {
+              "tag": "span",
+              "content": "BUNDLED TRANSITION SPOTLIGHT",
+              "style": {
+                "color": "#f1fa8c",
+                "fontSize": "14px",
+                "fontWeight": 700,
+                "letterSpacing": "2px",
+                "backgroundColor": "rgba(241, 250, 140, 0.12)",
+                "padding": "6px 16px",
+                "borderRadius": "20px",
+                "border": "1px solid rgba(241, 250, 140, 0.3)",
+                "marginBottom": "12px"
+              }
+            },
+            {
+              "tag": "h2",
+              "content": "BUNDLED PRESET: glitchMemories",
+              "style": {
+                "color": "#ffffff",
+                "fontSize": "42px",
+                "fontWeight": 700,
+                "textAlign": "center",
+                "marginBottom": "12px"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "Digital chromatic block displacement and horizontal noise slice artifacts",
+              "style": {
+                "color": "#a0aec0",
+                "fontSize": "20px",
+                "textAlign": "center",
+                "maxWidth": "720px",
+                "lineHeight": "30px",
+                "marginBottom": "32px"
+              }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "backgroundColor": "rgba(241, 250, 140, 0.08)",
+                "border": "1px solid rgba(241, 250, 140, 0.25)",
+                "borderRadius": "16px",
+                "padding": "16px 28px",
+                "display": "flex",
+                "flexDirection": "row",
+                "gap": "28px"
+              },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "glTransition: \"glitchMemories\"",
+                  "style": { "color": "#f1fa8c", "fontSize": "16px", "fontWeight": 600 }
+                },
+                {
+                  "tag": "span",
+                  "content": "duration: \"0.8s\"",
+                  "style": { "color": "#00ffcc", "fontSize": "16px", "fontWeight": 600 }
+                },
+                {
+                  "tag": "span",
+                  "content": "type: Bundled GL-Transition",
+                  "style": { "color": "#ff79c6", "fontSize": "16px", "fontWeight": 600 }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "position": "absolute",
+                "bottom": "28px",
+                "display": "flex",
+                "flexDirection": "row",
+                "alignItems": "center",
+                "gap": "10px",
+                "backgroundColor": "rgba(0, 0, 0, 0.6)",
+                "padding": "6px 18px",
+                "borderRadius": "30px",
+                "border": "1px solid rgba(255, 255, 255, 0.15)"
+              },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "NEXT TRANSITION:",
+                  "style": { "color": "#718096", "fontSize": "13px", "fontWeight": 700 }
+                },
+                {
+                  "tag": "span",
+                  "content": "BUNDLED PRESET: kaleidoscope",
+                  "style": { "color": "#bd93f9", "fontSize": "14px", "fontWeight": 700 }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene-07-card-widget",
+      "duration": "3.5s",
+      "background": "#0b0f19",
+      "transition": {
+        "preset": "shader",
+        "glTransition": "kaleidoscope",
+        "duration": "0.8s"
+      },
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "row",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "boxSizing": "border-box",
+            "padding": "48px",
+            "gap": "60px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "column",
+                "alignItems": "center",
+                "backgroundColor": "#131a29",
+                "padding": "24px",
+                "borderRadius": "28px",
+                "border": "1px solid rgba(255, 255, 255, 0.1)"
+              },
+              "children": [
+                {
+                  "tag": "shader",
+                  "attrs": {
+                    "src": "assets/shaders/plasma-orb.glsl"
+                  },
+                  "style": {
+                    "width": "280px",
+                    "height": "280px",
+                    "borderRadius": "20px"
+                  }
+                },
+                {
+                  "tag": "span",
+                  "content": "Procedural Plasma Orb",
+                  "style": {
+                    "color": "#ff79c6",
+                    "fontSize": "16px",
+                    "fontWeight": 600,
+                    "marginTop": "16px"
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "column",
+                "justifyContent": "center",
+                "maxWidth": "520px"
+              },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "LAYOUT INTEGRATION",
+                  "style": {
+                    "color": "#bd93f9",
+                    "fontSize": "14px",
+                    "fontWeight": 700,
+                    "letterSpacing": "2px",
+                    "backgroundColor": "rgba(189, 147, 249, 0.12)",
+                    "padding": "6px 16px",
+                    "borderRadius": "20px",
+                    "border": "1px solid rgba(189, 147, 249, 0.3)",
+                    "alignSelf": "flex-start",
+                    "marginBottom": "16px"
+                  }
+                },
+                {
+                  "tag": "h2",
+                  "content": "Use Case 5: Modular UI Card Widgets",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": "36px",
+                    "fontWeight": 700,
+                    "marginBottom": "16px"
+                  }
+                },
+                {
+                  "tag": "p",
+                  "content": "Shaders conform seamlessly to Taffy flexbox and grid layouts with automatic border radius clipping and opacity cascades.",
+                  "style": {
+                    "color": "#94a3b8",
+                    "fontSize": "18px",
+                    "lineHeight": "28px",
+                    "marginBottom": "24px"
+                  }
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "row",
+                    "gap": "32px"
+                  },
+                  "children": [
+                    {
+                      "tag": "div",
+                      "children": [
+                        {
+                          "tag": "h4",
+                          "content": "100%",
+                          "style": { "color": "#00ffcc", "fontSize": "28px", "fontWeight": 700 }
+                        },
+                        {
+                          "tag": "p",
+                          "content": "Deterministic",
+                          "style": { "color": "#64748b", "fontSize": "14px" }
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "div",
+                      "children": [
+                        {
+                          "tag": "h4",
+                          "content": "O(1)",
+                          "style": { "color": "#ff79c6", "fontSize": "28px", "fontWeight": 700 }
+                        },
+                        {
+                          "tag": "p",
+                          "content": "Cached Compilation",
+                          "style": { "color": "#64748b", "fontSize": "14px" }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene-08-spotlight-wind",
+      "duration": "3.5s",
+      "background": "#0a131a",
+      "transition": {
+        "preset": "shader",
+        "glTransition": "wind",
+        "duration": "0.8s"
+      },
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "boxSizing": "border-box",
+            "padding": "40px"
+          },
+          "children": [
+            {
+              "tag": "span",
+              "content": "BUNDLED TRANSITION SPOTLIGHT",
+              "style": {
+                "color": "#8be9fd",
+                "fontSize": "14px",
+                "fontWeight": 700,
+                "letterSpacing": "2px",
+                "backgroundColor": "rgba(139, 233, 253, 0.12)",
+                "padding": "6px 16px",
+                "borderRadius": "20px",
+                "border": "1px solid rgba(139, 233, 253, 0.3)",
+                "marginBottom": "12px"
+              }
+            },
+            {
+              "tag": "h2",
+              "content": "BUNDLED PRESET: wind",
+              "style": {
+                "color": "#ffffff",
+                "fontSize": "42px",
+                "fontWeight": 700,
+                "textAlign": "center",
+                "marginBottom": "12px"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "Horizontal particle velocity streaks sweeping from left to right across cut boundaries",
+              "style": {
+                "color": "#a0aec0",
+                "fontSize": "20px",
+                "textAlign": "center",
+                "maxWidth": "720px",
+                "lineHeight": "30px",
+                "marginBottom": "32px"
+              }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "backgroundColor": "rgba(139, 233, 253, 0.08)",
+                "border": "1px solid rgba(139, 233, 253, 0.25)",
+                "borderRadius": "16px",
+                "padding": "16px 28px",
+                "display": "flex",
+                "flexDirection": "row",
+                "gap": "28px"
+              },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "glTransition: \"wind\"",
+                  "style": { "color": "#8be9fd", "fontSize": "16px", "fontWeight": 600 }
+                },
+                {
+                  "tag": "span",
+                  "content": "duration: \"0.8s\"",
+                  "style": { "color": "#50fa7b", "fontSize": "16px", "fontWeight": 600 }
+                },
+                {
+                  "tag": "span",
+                  "content": "type: Bundled GL-Transition",
+                  "style": { "color": "#ffb86c", "fontSize": "16px", "fontWeight": 600 }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "position": "absolute",
+                "bottom": "28px",
+                "display": "flex",
+                "flexDirection": "row",
+                "alignItems": "center",
+                "gap": "10px",
+                "backgroundColor": "rgba(0, 0, 0, 0.6)",
+                "padding": "6px 18px",
+                "borderRadius": "30px",
+                "border": "1px solid rgba(255, 255, 255, 0.15)"
+              },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "NEXT TRANSITION:",
+                  "style": { "color": "#718096", "fontSize": "13px", "fontWeight": 700 }
+                },
+                {
+                  "tag": "span",
+                  "content": "BUNDLED PRESET: waterdrop",
+                  "style": { "color": "#50fa7b", "fontSize": "14px", "fontWeight": 700 }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene-09-transitions-catalog",
+      "duration": "4.0s",
+      "background": "#080c14",
+      "transition": {
+        "preset": "shader",
+        "glTransition": "waterdrop",
+        "duration": "0.8s"
+      },
+      "nodes": [
+        {
+          "tag": "div",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "center",
+            "justifyContent": "center",
+            "width": "100%",
+            "height": "100%",
+            "boxSizing": "border-box",
+            "padding": "40px"
+          },
+          "children": [
+            {
+              "tag": "span",
+              "content": "OPEN GL-TRANSITIONS SPECIFICATION",
+              "style": {
+                "color": "#f1fa8c",
+                "fontSize": "14px",
+                "fontWeight": 700,
+                "letterSpacing": "2px",
+                "backgroundColor": "rgba(241, 250, 140, 0.12)",
+                "padding": "6px 18px",
+                "borderRadius": "20px",
+                "border": "1px solid rgba(241, 250, 140, 0.3)",
+                "marginBottom": "12px"
+              }
+            },
+            {
+              "tag": "h2",
+              "content": "25+ Curated Bundled GL-Transitions",
+              "style": {
+                "color": "#ffffff",
+                "fontSize": "40px",
+                "fontWeight": 700,
+                "textAlign": "center",
+                "marginBottom": "8px"
+              }
+            },
+            {
+              "tag": "p",
+              "content": "Embedded directly in the binary with zero external dependencies",
+              "style": {
+                "color": "#8b949e",
+                "fontSize": "20px",
+                "textAlign": "center",
+                "marginBottom": "28px"
+              }
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "flexWrap": "wrap",
+                "justifyContent": "center",
+                "gap": "12px",
+                "maxWidth": "1000px"
+              },
+              "children": [
+                { "tag": "span", "content": "crosszoom", "style": { "backgroundColor": "rgba(255,255,255,0.06)", "color": "#00ffcc", "padding": "8px 18px", "borderRadius": "10px", "fontSize": "15px", "fontWeight": 600 } },
+                { "tag": "span", "content": "burn", "style": { "backgroundColor": "rgba(255,255,255,0.06)", "color": "#ff79c6", "padding": "8px 18px", "borderRadius": "10px", "fontSize": "15px", "fontWeight": 600 } },
+                { "tag": "span", "content": "swirl", "style": { "backgroundColor": "rgba(255,255,255,0.06)", "color": "#bd93f9", "padding": "8px 18px", "borderRadius": "10px", "fontSize": "15px", "fontWeight": 600 } },
+                { "tag": "span", "content": "doomScreen", "style": { "backgroundColor": "rgba(255,255,255,0.06)", "color": "#ff5555", "padding": "8px 18px", "borderRadius": "10px", "fontSize": "15px", "fontWeight": 600 } },
+                { "tag": "span", "content": "glitchMemories", "style": { "backgroundColor": "rgba(255,255,255,0.06)", "color": "#f1fa8c", "padding": "8px 18px", "borderRadius": "10px", "fontSize": "15px", "fontWeight": 600 } },
+                { "tag": "span", "content": "kaleidoscope", "style": { "backgroundColor": "rgba(255,255,255,0.06)", "color": "#8be9fd", "padding": "8px 18px", "borderRadius": "10px", "fontSize": "15px", "fontWeight": 600 } },
+                { "tag": "span", "content": "wind", "style": { "backgroundColor": "rgba(255,255,255,0.06)", "color": "#50fa7b", "padding": "8px 18px", "borderRadius": "10px", "fontSize": "15px", "fontWeight": 600 } },
+                { "tag": "span", "content": "waterdrop", "style": { "backgroundColor": "rgba(255,255,255,0.06)", "color": "#50fa7b", "padding": "8px 18px", "borderRadius": "10px", "fontSize": "15px", "fontWeight": 600 } },
+                { "tag": "span", "content": "hexagonalize", "style": { "backgroundColor": "rgba(255,255,255,0.06)", "color": "#ffb86c", "padding": "8px 18px", "borderRadius": "10px", "fontSize": "15px", "fontWeight": 600 } },
+                { "tag": "span", "content": "ripple", "style": { "backgroundColor": "rgba(255,255,255,0.06)", "color": "#00ffcc", "padding": "8px 18px", "borderRadius": "10px", "fontSize": "15px", "fontWeight": 600 } },
+                { "tag": "span", "content": "dreamy", "style": { "backgroundColor": "rgba(255,255,255,0.06)", "color": "#8be9fd", "padding": "8px 18px", "borderRadius": "10px", "fontSize": "15px", "fontWeight": 600 } },
+                { "tag": "span", "content": "morph", "style": { "backgroundColor": "rgba(255,255,255,0.06)", "color": "#ffffff", "padding": "8px 18px", "borderRadius": "10px", "fontSize": "15px" } },
+                { "tag": "span", "content": "circlecrop", "style": { "backgroundColor": "rgba(255,255,255,0.06)", "color": "#ffffff", "padding": "8px 18px", "borderRadius": "10px", "fontSize": "15px" } },
+                { "tag": "span", "content": "directionalwarp", "style": { "backgroundColor": "rgba(255,255,255,0.06)", "color": "#ffffff", "padding": "8px 18px", "borderRadius": "10px", "fontSize": "15px" } },
+                { "tag": "span", "content": "pixelize", "style": { "backgroundColor": "rgba(255,255,255,0.06)", "color": "#ffffff", "padding": "8px 18px", "borderRadius": "10px", "fontSize": "15px" } },
+                { "tag": "span", "content": "cube", "style": { "backgroundColor": "rgba(255,255,255,0.06)", "color": "#ffffff", "padding": "8px 18px", "borderRadius": "10px", "fontSize": "15px" } },
+                { "tag": "span", "content": "luma", "style": { "backgroundColor": "rgba(255,255,255,0.06)", "color": "#ffffff", "padding": "8px 18px", "borderRadius": "10px", "fontSize": "15px" } },
+                { "tag": "span", "content": "directionalwipe", "style": { "backgroundColor": "rgba(255,255,255,0.06)", "color": "#ffffff", "padding": "8px 18px", "borderRadius": "10px", "fontSize": "15px" } },
+                { "tag": "span", "content": "angular", "style": { "backgroundColor": "rgba(255,255,255,0.06)", "color": "#ffffff", "padding": "8px 18px", "borderRadius": "10px", "fontSize": "15px" } },
+                { "tag": "span", "content": "crossHatch", "style": { "backgroundColor": "rgba(255,255,255,0.06)", "color": "#ffffff", "padding": "8px 18px", "borderRadius": "10px", "fontSize": "15px" } },
+                { "tag": "span", "content": "pinwheel", "style": { "backgroundColor": "rgba(255,255,255,0.06)", "color": "#ffffff", "padding": "8px 18px", "borderRadius": "10px", "fontSize": "15px" } },
+                { "tag": "span", "content": "polar", "style": { "backgroundColor": "rgba(255,255,255,0.06)", "color": "#ffffff", "padding": "8px 18px", "borderRadius": "10px", "fontSize": "15px" } },
+                { "tag": "span", "content": "stereo", "style": { "backgroundColor": "rgba(255,255,255,0.06)", "color": "#ffffff", "padding": "8px 18px", "borderRadius": "10px", "fontSize": "15px" } },
+                { "tag": "span", "content": "fadeColor", "style": { "backgroundColor": "rgba(255,255,255,0.06)", "color": "#ffffff", "padding": "8px 18px", "borderRadius": "10px", "fontSize": "15px" } },
+                { "tag": "span", "content": "wipe", "style": { "backgroundColor": "rgba(255,255,255,0.06)", "color": "#ffffff", "padding": "8px 18px", "borderRadius": "10px", "fontSize": "15px" } }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "position": "absolute",
+                "bottom": "28px",
+                "display": "flex",
+                "flexDirection": "row",
+                "alignItems": "center",
+                "gap": "10px",
+                "backgroundColor": "rgba(0, 0, 0, 0.6)",
+                "padding": "6px 18px",
+                "borderRadius": "30px",
+                "border": "1px solid rgba(255, 255, 255, 0.15)"
+              },
+              "children": [
+                {
+                  "tag": "span",
+                  "content": "OUTRO TRANSITION:",
+                  "style": { "color": "#718096", "fontSize": "13px", "fontWeight": 700 }
+                },
+                {
+                  "tag": "span",
+                  "content": "BUNDLED PRESET: hexagonalize",
+                  "style": { "color": "#ffb86c", "fontSize": "14px", "fontWeight": 700 }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
