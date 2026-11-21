@@ -6,9 +6,10 @@
   "tag": "cursor",
   "attrs": {
     "size": 36,
-    "target": "#deploy-btn",
-    "anchor": "center",
-    "click": true
+    "waypoints": [
+      { "time": "0s", "target": "#deploy-btn", "anchor": "center" },
+      { "time": "1.5s", "action": "click", "clickDuration": "0.4s" }
+    ]
   }
 }
 {
@@ -52,7 +53,7 @@
    - `compare` takes **exactly 2 children** (`[before, after]`). Both children must set `"width": "100%", "height": "100%", "boxSizing": "border-box"` with a solid `backgroundColor` (or full-bleed `img` / `svg`).
    - **Never mirror identical text on both sides.** The seam slices whatever crosses it — mirrored headlines/rows read as bisected glyphs at rest (`8 FP|FPS`). Put shared headlines **outside** the `compare` node and wipe only the contrasting bodies; seed settled wipes near an edge so rest frames show one clean side. The engine holds an 8px `gutter` channel each side of the divider (override via `attrs.gutter`, `0` = hard edge) — it prevents mid-glyph slicing, it does not rescue mirrored layouts.
 3. **`cursor` ELEMENT TARGETING & WAYPOINTS**:
-   - Static cursors can bind directly to element IDs: `attrs: { "target": "#button-id", "anchor": "center", "click": true }`.
+   - Static cursors can bind directly to element IDs, but clicks must be waypoints: `attrs: { "waypoints": [{ "time": "0s", "target": "#button-id", "anchor": "center" }, { "time": "1.5s", "action": "click", "clickDuration": "0.4s" }] }`.
    - In dynamic waypoints, use `target: "#button-id"` or `target: { "id": "button-id", "anchor": "center" }` with `"hold": "0.6s"` before `"action": "click"`. Percentage coordinates (`"x": "60%"`) are also supported.
 4. **PURPOSEFUL `camera` TRAVEL**:
    - Use `camera` for slow Ken Burns push-ins on `img` photos (`zoom: 1.0 → 1.08`) or word-synced focus shifts between stage regions.

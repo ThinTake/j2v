@@ -996,8 +996,10 @@ pub fn paint_node(
     // 6. Content rendering based on tag
     let tag_lower = node.tag.to_lowercase();
     match tag_lower.as_str() {
-        t if matches!(t, "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "text" | "span")
-            || ((animated_content.is_some() || node.content.is_some())
+        t if matches!(
+            t,
+            "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "text" | "span" | "label"
+        ) || ((animated_content.is_some() || node.content.is_some())
                 && !matches!(
                     t,
                     "chart" | "rich-code" | "lottie" | "skottie" | "kpi" | "qrcode"
@@ -1010,7 +1012,12 @@ pub fn paint_node(
                         | "particles" | "terminal" | "shader"
                 )) =>
         {
-            let text_opt = animated_content.as_ref().or(node.content.as_ref());
+            // `content` is canonical; `attrs.text` is accepted as a fallback for
+            // authoring parity with the docs and server examples (h1/p/span/label/text).
+            let text_opt = animated_content
+                .as_deref()
+                .or(node.content.as_deref())
+                .or_else(|| node.attrs.get("text").and_then(|v| v.as_str()));
             if let Some(text) = text_opt {
                 let default_size = j2v_types::style::default_font_size_for_tag(t);
 

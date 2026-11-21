@@ -670,7 +670,8 @@ pub fn skill_info(name_or_dir: &str) -> Option<&'static SkillInfo> {
     })
 }
 
-/// The install template for `.agents/skills/j2v-video-author/SKILL.md`.
+/// The install template for `skills/j2v-video-author/SKILL.md` (linked into
+/// `.agents/skills/` for discovery in the J2V repo).
 pub fn skill_stub() -> Result<String, String> {
     skill_stub_for("j2v-video-author")
 }
@@ -900,9 +901,11 @@ mod tests {
     fn node_catalog_excludes_readme() {
         let nodes = list_nodes(None);
         assert!(!nodes.iter().any(|d| d.id.ends_with("/README")));
-        // 9 agent cheatsheets + reference-only interactive-and-cues dedupes
-        // with the renamed agent page; README is not a group.
-        assert_eq!(nodes.len(), 9);
+        // 10 agent cheatsheets (code-and-terminal, containers, data-display,
+        // graphics-and-fx, icons, interactive-and-cues, math-and-3d, media,
+        // tables, typography). Reference-only pages dedupe into these stems;
+        // README is not a group.
+        assert_eq!(nodes.len(), 10);
     }
 
     #[test]

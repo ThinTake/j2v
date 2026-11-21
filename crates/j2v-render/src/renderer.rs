@@ -654,6 +654,30 @@ mod tests {
     }
 
     #[test]
+    fn test_attrs_text_fallback_renders_visible_text() {
+        let json = r##"{
+            "version": "1.0",
+            "meta": {"title": "t", "width": 160, "height": 90, "fps": 30, "background": "#000000"},
+            "scenes": [
+                {"id": "a", "duration": "2s",
+                 "nodes": [{"tag": "h1", "attrs": {"text": "AAA"}, "style": {"color": "#ffffff", "fontSize": "24px"}}]}
+            ]
+        }"##;
+        let proj = j2v_types::parse_project_json(json).expect("parse");
+        let resolved = j2v_timeline::resolve_project(&proj).expect("resolve");
+        let mut ctx = RenderContext::new(160, 90).unwrap();
+        let frame = render_at(&resolved, 1.0, &mut ctx);
+        let light_pixels = frame
+            .chunks_exact(4)
+            .filter(|p| p[0] > 200 && p[1] > 200 && p[2] > 200)
+            .count();
+        assert!(
+            light_pixels > 0,
+            "attrs.text should render as visible text for text tags"
+        );
+    }
+
+    #[test]
     fn test_gradient_project_background_entrance_and_outro() {
         let json = r##"{
             "version": "1.0",

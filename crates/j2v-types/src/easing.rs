@@ -292,6 +292,11 @@ fn parse_spring_inner(inner: &str, full_input: &str) -> Result<EasingSpec, Easin
 /// clamps, so this is the validator's way to tell authors their value was
 /// adjusted.
 pub fn spring_out_of_range_note(input: &str) -> Option<String> {
+    // Only spring() takes stiffness/damping/mass/velocity. Cubic-bezier and
+    // steps args must not be parsed as spring parameters.
+    if !input.trim_start().to_ascii_lowercase().starts_with("spring") {
+        return None;
+    }
     let open = input.find('(')?;
     let close = input.rfind(')')?;
     if close <= open {
@@ -560,6 +565,13 @@ mod tests {
         let note = spring_out_of_range_note("spring(stiffness: 99999)").unwrap();
         assert!(note.contains("stiffness"), "{note}");
         assert!(spring_out_of_range_note("spring(120, 14)").is_none());
+    }
+
+    #[test]
+    fn non_spring_easings_are_not_parsed_as_springs() {
+        assert!(spring_out_of_range_note("cubic-bezier(0.16, 1, 0.3, 1)").is_none());
+        assert!(spring_out_of_range_note("steps(4)").is_none());
+        assert!(spring_out_of_range_note("easeOutCubic").is_none());
     }
 
     #[test]

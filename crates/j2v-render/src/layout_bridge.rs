@@ -713,6 +713,20 @@ fn build_taffy_node_inner(
     let node = &resolved.node;
     let mut style = node.style.clone().unwrap_or_default();
     let mut content = node.content.clone();
+    if content.is_none()
+        && matches!(
+            node.tag.to_ascii_lowercase().as_str(),
+            "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "text" | "span" | "label"
+        )
+    {
+        // `attrs.text` authoring fallback: measure it so it participates in
+        // layout instead of collapsing to a zero-height box.
+        content = node
+            .attrs
+            .get("text")
+            .and_then(|v| v.as_str())
+            .map(str::to_string);
+    }
     let mut animated_attrs: Option<HashMap<String, serde_json::Value>> = None;
 
     // Apply property animations before converting to a Taffy style so that
@@ -848,7 +862,7 @@ fn build_taffy_node_inner(
 
     let is_text_tag = matches!(
         tag_lower.as_str(),
-        "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "text" | "span"
+        "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "text" | "span" | "label"
     ) || (content.is_some()
         && !matches!(
             tag_lower.as_str(),

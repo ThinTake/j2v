@@ -456,6 +456,11 @@ content updates ship inside the binary. Both skills are registered in the
 `j2v-docs` crate (`SKILLS`); adding a skill there is all it takes for the CLI
 to serve it.
 
+In the J2V repository itself, the skill sources live under `skills/` and
+`.agents/skills/j2v-*` holds junctions to them for discovery. After cloning,
+run `scripts/link-skills.ps1` on Windows or the shell loop in `skills/README.md`
+on macOS/Linux.
+
 ```bash
 j2v skill install                      # installs all skills → .agents/skills/*/
 j2v skill install --skill j2v-video-author
