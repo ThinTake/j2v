@@ -1354,7 +1354,11 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
 }
 
 pub fn handle_list_voices(params: ListVoicesParams) -> CallToolResult {
-    let base_dir = params.project_path.as_deref().map(Path::new);
+    let base_dir = params
+        .project_path
+        .as_deref()
+        .map(Path::new)
+        .and_then(|p| p.parent());
     let tts_config = if let Some(path_str) = params.project_path.as_deref() {
         let path = PathBuf::from(path_str);
         if let Ok((proj, _)) = j2v_template::load_project_with_templates(&path) {
@@ -1395,7 +1399,11 @@ pub fn handle_list_voices(params: ListVoicesParams) -> CallToolResult {
 }
 
 pub fn handle_list_languages(params: ListLanguagesParams) -> CallToolResult {
-    let base_dir = params.project_path.as_deref().map(Path::new);
+    let base_dir = params
+        .project_path
+        .as_deref()
+        .map(Path::new)
+        .and_then(|p| p.parent());
     let tts_config = if let Some(path_str) = params.project_path.as_deref() {
         let path = PathBuf::from(path_str);
         if let Ok((proj, _)) = j2v_template::load_project_with_templates(&path) {

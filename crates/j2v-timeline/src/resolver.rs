@@ -703,13 +703,30 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
         }
 
         let scene_duration = if let Some(dur_str) = &scene.duration {
-            let tv = parse_time_value(dur_str).map_err(|e| TimelineError::ParseError {
+            match parse_duration_value(dur_str).map_err(|e| TimelineError::ParseError {
                 value: dur_str.clone(),
                 reason: e,
-            })?;
-            match tv {
-                TimeValue::Absolute { value, unit } => unit.to_seconds(value, fps),
-                _ => natural_duration.max(1.0),
+            })? {
+                DurationValue::Value(tv) => match tv {
+                    TimeValue::Absolute { value, unit } => unit.to_seconds(value, fps),
+                    _ => natural_duration.max(1.0),
+                },
+                DurationValue::Until {
+                    target_id,
+                    target_anchor,
+                    offset,
+                    offset_unit,
+                    min_duration,
+                } => {
+                    let target_time = resolver.resolve_anchor(&target_id, &target_anchor)?
+                        + offset_unit.to_seconds(offset, fps);
+                    let min_dur = if let Some(md) = min_duration {
+                        resolver.resolve_time_value(&md)?
+                    } else {
+                        0.0
+                    };
+                    target_time.max(min_dur).max(0.0)
+                }
             }
         } else {
             natural_duration.max(1.0)

@@ -164,8 +164,8 @@ Each bundled music track has pre-computed beat timestamps in `<skill-dir>/assets
 
 ### Volume & Ducking Rules
 
-- Without `--voice`: `0.15-0.18` for promo/launch and vertical shorts (`0.12-0.15` for explainer-style holds, `0.08-0.10` for data/code-forward edits, `0.06-0.08` for news). `deadpan` / restrained `yc-parody`: `0.10-0.14`. These follow J2V's genre mix levels in `docs/agent/sound-and-voice.md` §3; do not use the old Hyperframes-era `0.30-0.40` values. Do NOT set `"ducking": true` when there is no `narrator` node.
-- With `--voice`: `0.12-0.16` base with sidechain ducking enabled:
+- **With narration (default)**: `0.12-0.16` base with sidechain ducking enabled:
+- **Without narration (`--no-voice`)**: `0.15-0.18` for promo/launch and vertical shorts (`0.12-0.15` for explainer-style holds, `0.08-0.10` for data/code-forward edits, `0.06-0.08` for news). `deadpan` / restrained `yc-parody`: `0.10-0.14`. These follow J2V's genre mix levels in `docs/agent/sound-and-voice.md` §3; do not use the old Hyperframes-era `0.30-0.40` values. Do NOT set `"ducking": true` when there is no `narrator` node.
 
 ```json
 "audio": {
@@ -180,11 +180,21 @@ Each bundled music track has pre-computed beat timestamps in `<skill-dir>/assets
 
 When music is present and the tone is not `deadpan` or static, wire subtle energy-reactive motion on one brand element (hero backdrop glow or card presence) using J2V's `onFrame` / `={{ }}` `audio` scope. `audio.*` is all zeros unless the reactive node opts in with `"attrs": {"audioSrc": "assets/music/<track>.mp3"}` or `"attrs": {"audioId": "<audio-or-narrator-node-id>"}`; set that on the node the expression drives. Avoid waveform bars, equalizers, strobing, or scaling readable text.
 
-## 7. Voiceover (`--voice` Opt-In Only)
+## 7. Narration (On by Default; `--no-voice` to Disable)
 
-Keep voiceover OFF unless explicitly requested. When enabled:
+Narration is the default brag soundtrack. Full provider/voice/anchor/caption
+details live in `references/narration.md`.
 
-- Use J2V's `narrator` node (`volume: 1.0`, `pace: 1.05-1.15` for energetic tones, `0.95-1.0` for `polished`/`cinematic`/`deadpan`).
-- Default English voice: Supertonic `M1` or `F1` (`"lang": "en"`). Set `"tts": {"defaultService": "supertonic"}` so `M1` is not routed to Sarvam.
-- For Hindi/Hinglish or Indian languages, route via Sarvam AI: `"tts": {"defaultService": "supertonic", "languages": {"hi-IN": "sarvam"}, "sarvam": {"model": "bulbul:v4-flash"}}` with `"lang": "hi-IN"` and a Sarvam voice from `j2v voices -l hi-IN` (Sarvam rejects Supertonic IDs like `M1`).
-- Write crisp, conversational lines that complement the visuals rather than reading headlines verbatim, and keep the total video within 15-25 seconds.
+- Use J2V's `narrator` node inside `scene.nodes[]` (`volume: 1.0`,
+  `pace: 1.05-1.15` for energetic tones, `0.95-1.0` for
+  `polished`/`cinematic`/`deadpan`).
+- Pin **both** `"tts": {"defaultService": "supertonic", "languages": {"en": "supertonic"}}`
+  so a Supertonic voice ID is not routed to Sarvam. For Hindi/Indic, route the
+  language to Sarvam and discover its voices with `list_voices` / `j2v voices -l <lang>`.
+- Discover voices with `list_voices` / `j2v voices -l <lang> --project project.json`,
+  then preview with `j2v assets preview-voice --text "..." --lang <lang> --voice <voice-id> --project project.json`.
+  Reuse the returned `narratorAttrs` verbatim.
+- Write 40-60 spoken words for 15-25s, complement the visuals instead of
+  reading headlines, and let `until:vo@end + 0.4s` drive scene length.
+- If no provider is reachable, use `--no-voice` and tell the user. Do not ship
+  silent narrator nodes or use `align.mode=estimate` for the final render.

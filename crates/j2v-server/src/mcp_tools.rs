@@ -43,6 +43,16 @@ fn resolve_workspace_output(
 /// location under `<key>AbsolutePath`. Best-effort: returns the result
 /// unchanged when the payload shape is unexpected.
 fn relativize_workspace_paths(result: CallToolResult, workspace_dir: &Path) -> CallToolResult {
+    relativize_workspace_paths_keys(result, workspace_dir, &["outputPath", "savedTo"])
+}
+
+/// Same as [`relativize_workspace_paths`], for tools whose payload uses other
+/// keys (e.g. `preview_voice` returns `path`).
+fn relativize_workspace_paths_keys(
+    result: CallToolResult,
+    workspace_dir: &Path,
+    keys: &[&str],
+) -> CallToolResult {
     let mut val = match serde_json::to_value(&result) {
         Ok(v) => v,
         Err(_) => return result,
@@ -66,15 +76,15 @@ fn relativize_workspace_paths(result: CallToolResult, workspace_dir: &Path) -> C
                 Ok(p) => p,
                 Err(_) => continue,
             };
-            for key in ["outputPath", "savedTo"] {
-                let abs = match payload.get(key).and_then(|v| v.as_str()) {
+            for key in keys {
+                let abs = match payload.get(*key).and_then(|v| v.as_str()) {
                     Some(s) => s.to_string(),
                     None => continue,
                 };
                 let norm = abs.replace('\\', "/");
                 if let Some(rel) = norm.strip_prefix(&prefix) {
-                    payload[key] = serde_json::Value::String(rel.to_string());
-                    payload[format!("{}AbsolutePath", key)] =
+                    payload[*key] = serde_json::Value::String(rel.to_string());
+                    payload[format!("{}AbsolutePath", *key)] =
                         serde_json::Value::String(abs.clone());
                     changed = true;
                 }
@@ -90,6 +100,43 @@ fn relativize_workspace_paths(result: CallToolResult, workspace_dir: &Path) -> C
         serde_json::from_value(val).unwrap_or(result)
     } else {
         result
+    }
+}
+
+/// Resolves a remote voice tool's `projectId` to the workspace `project.json`.
+/// An explicit `projectPath` wins.
+fn resolve_voice_project_path(
+    projects_dir: &Path,
+    project_id: &Option<String>,
+    project_path: &Option<String>,
+) -> Option<String> {
+    if let Some(path) = project_path {
+        return Some(path.clone());
+    }
+    project_id.as_ref().map(|pid| {
+        projects_dir
+            .join(pid)
+            .join("project.json")
+            .to_string_lossy()
+            .to_string()
+    })
+}
+
+/// Resolves the preview WAV directory: inside the project workspace when
+/// `projectId` is given, otherwise relative to the server working directory.
+fn resolve_voice_output_dir(
+    projects_dir: &Path,
+    project_id: &Option<String>,
+    output_dir: &Option<String>,
+) -> PathBuf {
+    match project_id {
+        Some(pid) => {
+            resolve_workspace_output(projects_dir, pid, output_dir.clone(), "voice-previews")
+        }
+        None => output_dir
+            .as_ref()
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from(".j2v").join("voice-previews")),
     }
 }
 
@@ -291,6 +338,62 @@ pub struct ListProjectFilesParams {
     pub project_id: String,
     #[schemars(description = "Optional category filter: 'template', 'scene', 'script', 'asset', 'spec'.")]
     pub category: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ServerListLanguagesParams {
+    #[serde(alias = "project_id")]
+    #[schemars(description = "Optional project workspace ID. Its project.json TTS routing is applied.")]
+    pub project_id: Option<String>,
+    #[serde(alias = "project_path")]
+    #[schemars(description = "Optional path to a project JSON file on the server for TTS routing.")]
+    pub project_path: Option<String>,
+    #[schemars(description = "Optional search query to match in language code, name, or native name.")]
+    pub query: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ServerListVoicesParams {
+    #[schemars(description = "Language code or locale (e.g. 'en', 'hi-IN', 'ko', 'ja', 'es').")]
+    pub language: String,
+    #[serde(alias = "project_id")]
+    #[schemars(description = "Optional project workspace ID. Its project.json TTS routing is applied.")]
+    pub project_id: Option<String>,
+    #[serde(alias = "project_path")]
+    #[schemars(description = "Optional path to a project JSON file on the server for TTS routing.")]
+    pub project_path: Option<String>,
+    #[schemars(description = "Optional filter by gender: 'male' or 'female'.")]
+    pub gender: Option<String>,
+    #[schemars(description = "Optional filter by model (e.g. 'bulbul:v4-flash', 'bulbul:v3', 'supertonic-3').")]
+    pub model: Option<String>,
+    #[schemars(description = "Optional search keyword to match in voice ID, name, description, or use cases.")]
+    pub query: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ServerPreviewVoiceParams {
+    #[schemars(description = "Sample text, max 200 chars. Uses the exact render TTS routing and warms the shared cache.")]
+    pub text: String,
+    #[schemars(description = "Language code (default: 'en').")]
+    pub lang: Option<String>,
+    #[schemars(description = "Voice id (default: provider default). Discover via list_voices.")]
+    pub voice: Option<String>,
+    #[schemars(description = "Speech pace multiplier (default: 1.0).")]
+    pub pace: Option<f64>,
+    #[schemars(description = "Speech pitch offset (default: 0.0).")]
+    pub pitch: Option<f64>,
+    #[serde(alias = "project_id")]
+    #[schemars(description = "Optional project workspace ID. Its project.json TTS routing is applied.")]
+    pub project_id: Option<String>,
+    #[serde(alias = "project_path")]
+    #[schemars(description = "Optional path to a project JSON file on the server for TTS routing.")]
+    pub project_path: Option<String>,
+    #[serde(alias = "output_dir")]
+    #[schemars(description = "Destination directory. When projectId is given, a relative path resolves inside projects/<id>/ (default: .j2v/voice-previews).")]
+    pub output_dir: Option<String>,
 }
 
 #[derive(Clone)]
@@ -816,6 +919,84 @@ impl J2vServerMcpServer {
     }
 
     #[tool(
+        name = "list_languages",
+        description = "List TTS languages supported by the enabled provider(s), including the active provider for each language after optional projectId/projectPath routing. Use before list_voices to pick a language code."
+    )]
+    pub async fn list_languages(
+        &self,
+        Parameters(params): Parameters<ServerListLanguagesParams>,
+    ) -> CallToolResult {
+        let project_path = resolve_voice_project_path(
+            &self.queue.projects_dir,
+            &params.project_id,
+            &params.project_path,
+        );
+        handle_list_languages(ListLanguagesParams {
+            project_path,
+            query: params.query,
+        })
+    }
+
+    #[tool(
+        name = "list_voices",
+        description = "List voices for a language from the active TTS provider, resolved with optional projectId/projectPath routing. Supports gender/model/query filters. Discover voice IDs here, then audition with preview_voice; never hardcode them."
+    )]
+    pub async fn list_voices(
+        &self,
+        Parameters(params): Parameters<ServerListVoicesParams>,
+    ) -> CallToolResult {
+        let project_path = resolve_voice_project_path(
+            &self.queue.projects_dir,
+            &params.project_id,
+            &params.project_path,
+        );
+        handle_list_voices(ListVoicesParams {
+            language: params.language,
+            project_path,
+            gender: params.gender,
+            model: params.model,
+            query: params.query,
+        })
+    }
+
+    #[tool(
+        name = "preview_voice",
+        description = "Synthesize a short voice sample (max 200 chars) through the exact render TTS routing and warm the shared cache. Returns the WAV path, duration, provider, and narratorAttrs to reuse verbatim. When projectId is given, a relative outputDir (default: .j2v/voice-previews) resolves inside the project workspace."
+    )]
+    pub async fn preview_voice(
+        &self,
+        Parameters(params): Parameters<ServerPreviewVoiceParams>,
+    ) -> CallToolResult {
+        let project_path = resolve_voice_project_path(
+            &self.queue.projects_dir,
+            &params.project_id,
+            &params.project_path,
+        );
+        let out_dir = resolve_voice_output_dir(
+            &self.queue.projects_dir,
+            &params.project_id,
+            &params.output_dir,
+        );
+        let result = handle_preview_voice(PreviewVoiceParams {
+            text: params.text,
+            lang: params.lang,
+            voice: params.voice,
+            pace: params.pace,
+            pitch: params.pitch,
+            project_path,
+            output_dir: Some(out_dir.to_string_lossy().to_string()),
+        });
+        match params.project_id.as_ref() {
+            Some(pid) => relativize_workspace_paths_keys(
+                result,
+                &self.queue.projects_dir.join(pid),
+                &["path"],
+            ),
+            None => result,
+        }
+    }
+
+    #[tool(
         name = "capture_frame",
         description = "Extract and render a single frame at a specific timeline timestamp to an image file (PNG, JPEG, WebP) or return metadata. When projectId is given, a relative outputPath (or the default) resolves inside the project workspace (e.g. '.j2v/frame.png') so read_project_file can fetch it; the response reports the workspace-relative outputPath plus outputAbsolutePath."
     )]
@@ -1122,6 +1303,9 @@ mod tests {
             "inspect_timeline",
             "inspect_narrator_tokens",
             "get_duration",
+            "list_languages",
+            "list_voices",
+            "preview_voice",
             "capture_frame",
             "capture_strip",
             "patch_project",
@@ -1171,6 +1355,93 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn test_voice_project_and_output_resolution() {
+        let projects = Path::new("projects");
+
+        let resolved =
+            resolve_voice_project_path(projects, &Some("demo".to_string()), &None)
+                .expect("project id resolves");
+        assert_eq!(
+            PathBuf::from(resolved),
+            projects.join("demo").join("project.json")
+        );
+
+        let explicit = resolve_voice_project_path(
+            projects,
+            &Some("demo".to_string()),
+            &Some("custom/project.json".to_string()),
+        );
+        assert_eq!(explicit.as_deref(), Some("custom/project.json"));
+
+        let default_out =
+            resolve_voice_output_dir(projects, &Some("demo".to_string()), &None);
+        assert_eq!(
+            default_out,
+            projects.join("demo").join(".j2v").join("voice-previews")
+        );
+
+        let custom_out =
+            resolve_voice_output_dir(projects, &None, &Some("tmp/voices".to_string()));
+        assert_eq!(custom_out, PathBuf::from("tmp/voices"));
+    }
+
+    #[tokio::test]
+    async fn test_server_list_voices_uses_project_routing() {
+        let root = std::env::temp_dir().join(format!(
+            "j2v-voice-test-{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let projects = root.join("projects");
+        let project_dir = projects.join("demo");
+        std::fs::create_dir_all(&project_dir).unwrap();
+        std::fs::write(
+            project_dir.join("project.json"),
+            r#"{
+                "version": "1.0",
+                "meta": {"title": "t", "width": 100, "height": 100, "fps": 30},
+                "tts": {"defaultService": "supertonic", "languages": {"en": "supertonic"}},
+                "scenes": [{"id": "s", "duration": "1s", "nodes": []}]
+            }"#,
+        )
+        .unwrap();
+
+        let (notify_tx, _) = tokio::sync::mpsc::channel(1);
+        let queue = JobQueue::new(
+            root.join("artifacts"),
+            root.join("assets"),
+            &projects,
+            1,
+            crate::auth::AuthConfig::new(None),
+            notify_tx,
+            std::path::PathBuf::from("j2v"),
+        );
+        let server = J2vServerMcpServer::new(queue);
+
+        let result = server
+            .list_voices(Parameters(ServerListVoicesParams {
+                language: "en".to_string(),
+                project_id: Some("demo".to_string()),
+                project_path: None,
+                gender: None,
+                model: None,
+                query: None,
+            }))
+            .await;
+
+        let val = serde_json::to_value(&result).unwrap();
+        let text = val["content"][0]["text"].as_str().expect("text payload");
+        let payload: serde_json::Value = serde_json::from_str(text).unwrap();
+        assert_eq!(payload["provider"]["id"], "supertonic");
+        assert!(payload["voiceCount"].as_u64().unwrap_or(0) > 0);
+        assert!(payload["voices"].as_array().is_some());
+
+        std::fs::remove_dir_all(&root).ok();
     }
 
     #[test]

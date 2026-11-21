@@ -13,6 +13,20 @@ Never render blind. Visually audit settled keyframes first, then render, capture
    - On `vertical` (1080x1920), critical text and UI stay inside the platform-safe vertical band (`y: 180px..1480px`) clear of Reels/Shorts/TikTok overlays.
 4. Patch any layout, contrast, or timing issues in the individual `scenes/<file>.json` via `patch_project_file` or `write_project_file` on the remote server; on local MCP/CLI edit the file directly. Re-run `validate_project` (or `j2v validate`), and re-check the affected frame.
 
+### Narration check
+
+When narration is on, verify the voice actually made it into the cut before
+rendering or delivering:
+
+- `inspect_timeline` (remote) or `j2v inspect project.json` (local) shows a
+  resolved narrator schedule and word table for every `narrator` node.
+- `get_duration` / `j2v duration` reflects real speech lengths, not only
+  estimated scene durations.
+- After render, confirm the muxed file has voice audio, not just the music bed
+  (listen to the first 3 seconds, or inspect the narrator cache WAVs).
+- If a narrator is silent, switch providers (`Supertonic` ↔ `Sarvam`) and
+  re-preview; if neither works, rerun with `--no-voice` and tell the user.
+
 ## 2. Render the Video
 
 - **Remote J2V MCP Server**:
@@ -70,5 +84,6 @@ Report concisely:
 
 - Video location (`videoUrl` from J2V server or `<output-dir>/brag.mp4`) and poster frame (`brag.jpg`).
 - Total duration, format, and validation status (`0 errors, 0 warnings`).
+- Narration status: provider, voice, language, or why narration was disabled.
 - The ready-to-post share copy.
-- One sentence describing the creative angle, plus an optional offer to tweak a scene, switch tone, toggle `--voice`, or export another aspect ratio (`vertical` / `square`).
+- One sentence describing the creative angle, plus an optional offer to tweak a scene, switch tone, toggle narration (`--no-voice` / `--voice`), or export another aspect ratio (`vertical` / `square`).

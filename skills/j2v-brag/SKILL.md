@@ -1,12 +1,12 @@
 ---
 name: j2v-brag
-description: Turn the current project, app, or website into a short (15-25s), polished, shareable launch video using J2V (remote MCP server or CLI). Use when the user says "/brag", "let's brag about this", "make a launch video", "turn this project into a video", "create a brag video", or wants to showcase what they built with J2V. Reads project code directly with no live URL or screenshots required.
+description: Turn the current project, app, or website into a short (15-25s), polished, shareable launch video using J2V (remote MCP server or CLI), with TTS narration on by default, music, SFX, word-synced motion, captions, and share copy. Use when the user says "/brag", "let's brag about this", "make a launch video", "turn this project into a video", "create a brag video", or wants to showcase what they built with J2V. Reads project code directly with no live URL or screenshots required.
 ---
 # J2V Brag
 
 You built it. Now let's brag about it with J2V.
 
-`j2v-brag` turns a project codebase, app, or website into a tight 15-25 second launch video rendered through the J2V engine (remote J2V MCP server first, `j2v` CLI fallback), complete with product-specific visuals, the bundled Brag CC0 SFX library (with J2V procedural SFX fallback), bundled CC BY 4.0 music beds with beat-sync cues, optional TTS narration, a best-frame poster, and tone-matched share copy.
+`j2v-brag` turns a project codebase, app, or website into a tight 15-25 second launch video rendered through the J2V engine (remote J2V MCP server first, `j2v` CLI fallback), complete with product-specific visuals, J2V TTS narration (on by default, `--no-voice` to disable), the bundled Brag CC0 SFX library (with J2V procedural SFX fallback), bundled CC BY 4.0 music beds with beat-sync cues, a best-frame poster, and tone-matched share copy.
 
 The skill bundles a curated local audio library directly inside `<skill-dir>/assets/` (241 48kHz stereo WAV sound effects, 5 upbeat music tracks, metadata analysis in `assets/sfx/sfx-analysis.md`, and beat-sync cue presets in `assets/music/cues/`).
 
@@ -28,7 +28,8 @@ Parse natural language and optional flags before inspecting the project:
 | `--no-music` | Flag | music on |
 | `--no-sfx` | Flag | sfx on |
 | `--title` | String | inferred from project |
-| `--voice` | Flag (opt-in J2V `narrator` TTS) | narration off |
+| `--voice` | Flag (explicitly enable J2V `narrator` TTS) | narration on |
+| `--no-voice` | Flag (disable narration) | - |
 | `--lang` | Language code (e.g. `en`, `hi-IN`) | `en` |
 
 Canvas presets at 30fps:
@@ -37,7 +38,7 @@ Canvas presets at 30fps:
 - `vertical` -> J2V preset `vertical-9-16` (`1080x1920`)
 - `square` -> J2V preset `square` (`1080x1080`)
 
-Voice is strictly opt-in. Enable `narrator` nodes only when the user passes `--voice` or explicitly asks for voiceover/narration. Do not add narration automatically.
+Narration is **on by default**. Wire one `narrator` node per scene beat, preview a voice before writing the full script, and use `--no-voice` only when the user asks for a music-only cut or no TTS provider is reachable. Never leave `narrator` nodes without real voice audio in a final render. See `references/narration.md` for provider routing, voices, word anchors, captions, and fallbacks.
 
 Tone can be one of seven presets (`default`, `polished`, `yc-parody`, `chaotic`, `deadpan`, `cinematic`, `app-store`) or a freeform creative direction (for example, "fake Series A launch from 2016" or "museum exhibit"). Map freeform direction to the nearest preset for pacing while preserving the user's exact phrasing in the plan.
 
@@ -62,15 +63,15 @@ Scan the project codebase (README, routes, UI components, styles, tokens, assets
 
 ### Step 2: Plan and Storyboard
 
-Read `references/step-2-plan.md` and `references/tones.md`.
+Read `references/step-2-plan.md`, `references/tones.md`, and `references/narration.md`.
 
 Write `brag-plan.md` answering the rubric, committing to one specific creative angle, selecting the tone, and detailing the beat-by-beat storyboard (scenes, copy, visual proof, timing, transitions, and audio intent).
 
-**Gate**: `brag-plan.md` exists with a full storyboard whose scene durations sum to 15-25 seconds (or the user's explicit `--duration`). Every factual product claim is grounded in the codebase.
+**Gate**: `brag-plan.md` exists with a full storyboard whose scene durations sum to 15-25 seconds (or the user's explicit `--duration`), a voiceover script unless `--no-voice`, and anchor words for visual reveals. Every factual product claim is grounded in the codebase.
 
 ### Step 3: Compose in J2V
 
-Read `references/step-3-compose.md` and `references/audio.md`.
+Read `references/step-3-compose.md`, `references/audio.md`, and `references/narration.md`.
 
 Build the J2V project using the remote J2V MCP server tools (`create_project`, `list_assets`, `upload_asset`, `batch_write_project_files`, `write_project_file`). If `create_project` is not in the tool list you are on the local `j2v mcp` server (which has `validate_project`/`capture_*`/`render_video` but no project/asset/render-queue tools): write files directly with those tools or the local `j2v` CLI, using `projectPath` instead of `projectId`.
 
@@ -78,9 +79,9 @@ Build the J2V project using the remote J2V MCP server tools (`create_project`, `
 - Use modular scene files (`scenes/01-hook.json`, `scenes/02-reveal.json`, etc.) referenced via `$ref` in `project.json` whenever there are 3 or more scenes.
 - Audio assets are bundled in `<skill-dir>/assets/sfx/` and `<skill-dir>/assets/music/`. They are not pre-staged on the server. Stage ONLY the specific chosen audio files into the project workspace (`upload_asset` on the remote server, or a normal file copy on local MCP/CLI — `Copy-Item` on Windows, `cp` on macOS/Linux) rather than copying all 200+ files per video.
 - Prefer the bundled Brag CC0 SFX (`assets/sfx/{interface,impact,casino,ui,keyboard}/...` in 48kHz WAV) and music cues; fall back cleanly to J2V's built-in procedural SFX (`pop`, `click`, `typing` with `syncTo`, `swoosh`, `whoosh`, `riser`, `thud`, `chime`) when external audio files are absent.
-- When `--voice` is enabled, check alignment availability first (`check_connected_services()` on the remote server; `j2v voices` / `j2v assets preview-voice` locally), add one `narrator` node per scene beat, and anchor visual reveals to `@word:<token>` (or speech-relative offsets if the aligner is offline). Set the provider explicitly (`"tts": {"defaultService": "supertonic"}` for `M1`-`M5`/`F1`-`F5`; route Indic languages to Sarvam with a Sarvam voice). Vertical captions must bind `"audioId": "<narrator-id>"` or they render nothing.
+- **Narration (default on)**: discover a voice first via `list_languages` → `list_voices` → `preview_voice` (MCP), or `j2v voices -l <lang> --project project.json` + `j2v assets preview-voice --project project.json` (CLI). Pin `tts.defaultService` **and** `tts.languages` in `project.json`, add one `narrator` node per scene beat, and anchor visual reveals to `@word:<token>` (or speech-relative offsets if the aligner is offline). Use `until:vo@end + 0.4s` for scene durations. Vertical captions must bind `"audioId": "<narrator-id>"` or they render nothing. If no provider is reachable, fall back to `--no-voice` and tell the user; do not ship silent narrator nodes.
 
-**Gate**: `validate_project` (or `j2v validate`) passes with 0 errors and 0 warnings, and `get_duration` / `inspect_timeline` confirms total duration is within 15-25s (or `--duration`).
+**Gate**: `validate_project` (or `j2v validate`) passes with 0 errors and 0 warnings; `get_duration` / `inspect_timeline` confirms total duration is within 15-25s (or `--duration`); and narration is wired with a previewed voice (or deliberately disabled with `--no-voice`).
 
 ### Step 4: Audit, Render, and Deliver
 
@@ -88,10 +89,10 @@ Read `references/step-4-deliver.md`.
 
 1. Run `capture_strip` and settled-state `capture_frame` checks (`scene-id@75%`) to verify visual hierarchy, contrast, readability, and zero layout clipping.
 2. Enqueue the render via `start_render` (`fps: 30`, `encoder: "auto"`, `crf: 18`) and poll `get_render_status` until completed on the remote server; on local `j2v mcp` use `render_video` (synchronous), or run `j2v render` locally.
-3. Capture the strongest settled beat as the poster image (`brag.jpg` via `capture_frame`). In local CLI/FFmpeg workflows, also bake `brag.jpg` as frame 0 of `brag.mp4` so idle thumbnails on Slack, X, and Discord show the poster.
+3. Confirm the final render actually contains voice audio (not just music) when narration is on; check the narrator schedule and the muxed audio. Capture the strongest settled beat as the poster image (`brag.jpg` via `capture_frame`). In local CLI/FFmpeg workflows, also bake `brag.jpg` as frame 0 of `brag.mp4` so idle thumbnails on Slack, X, and Discord show the poster.
 4. Write `share-copy.txt` (1-3 tone-matched sentences, postable as-is) and present the video, poster, and share copy to the user.
 
-**Gate**: Final video renders cleanly, best-frame poster is captured, and `share-copy.txt` is written.
+**Gate**: Final video renders cleanly, voice audio is confirmed when narration is on, best-frame poster is captured, and `share-copy.txt` is written.
 
 ## Tone System
 
@@ -132,6 +133,9 @@ Starting shape (adapt freely):
 - **Directional transitions only**: `slide` and `wipe` are invalid and fail validation. Use `slideLeft`/`slideRight`/`slideUp`/`slideDown`, `wipeLeft`/`wipeRight`/`wipeUp`/`wipeDown`, or `diagonalWipe`.
 - **Cursor clicks need waypoints**: A root-level `cursor` `action: "click"` is ignored. Put the click in `attrs.waypoints` with `{"time": "...", "action": "click", "clickDuration": "0.4s"}`.
 - **Captions need a source**: `captions` renders nothing without `"attrs": {"audioId": "<narrator-id>"}` (or explicit `cues`).
+- **Narration is on by default**: Wire `narrator` nodes unless the user passed `--no-voice`. A brag video without voice should be a deliberate choice, not the default.
+- **Pin the TTS route**: Set both `tts.defaultService` and `tts.languages` (e.g. `{"en": "supertonic"}`) in `project.json`. A machine-global Sarvam route otherwise sends a Supertonic voice ID to Sarvam and fails. Discover/preview voices with `--project project.json`.
+- **No silent narrator nodes**: If TTS preview fails, switch providers or use `--no-voice`. `align.mode=estimate` gives timing but no voice audio — never use it for the final render.
 - **Audio-reactivity needs an opt-in**: `audio.*` is zeroed unless the reactive node sets `"attrs": {"audioSrc": "assets/music/<track>.mp3"}` or `"audioId": "<node-id>"`.
 - **Local MCP is not the remote server**: `create_project`, `upload_asset`, `start_render`, `get_render_status`, and `check_connected_services` only exist on the remote server. On local `j2v mcp`, use `projectPath` + `render_video`; `create_project` missing from the tool list is the signal.
 - **Code snippets with braces**: Set `"raw": true` on `rich-code`, `code`, or `terminal` nodes displaying `{{ }}` or `={{ }}` so the Rhai engine treats them verbatim.

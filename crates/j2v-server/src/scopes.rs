@@ -96,6 +96,10 @@ pub fn tool_scope_map() -> &'static HashMap<&'static str, &'static str> {
         m.insert("list_styles", SCOPE_READ);
         m.insert("check_connected_services", SCOPE_READ);
         m.insert("get_project_schema", SCOPE_READ);
+        // TTS voice discovery (read-only; preview writes a cached WAV)
+        m.insert("list_languages", SCOPE_READ);
+        m.insert("list_voices", SCOPE_READ);
+        m.insert("preview_voice", SCOPE_READ);
         m
     })
 }
@@ -177,6 +181,9 @@ mod tests {
         assert_eq!(required_scope_for_tool("start_render"), SCOPE_WRITE);
         assert_eq!(required_scope_for_tool("cancel_render"), SCOPE_ADMIN);
         assert_eq!(required_scope_for_tool("list_assets"), SCOPE_READ);
+        assert_eq!(required_scope_for_tool("list_languages"), SCOPE_READ);
+        assert_eq!(required_scope_for_tool("list_voices"), SCOPE_READ);
+        assert_eq!(required_scope_for_tool("preview_voice"), SCOPE_READ);
         assert_eq!(required_scope_for_tool("unknown_future_tool"), SCOPE_READ);
     }
 

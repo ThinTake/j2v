@@ -557,8 +557,8 @@ All MCP tools accept either an inline project JSON object/string via `project` o
 | `capture_strip` | Generates a contact sheet thumbnail grid. Returns direct image block by default. | `project`, `projectPath`, `count`, `every`, `times`, `scene`, `columns`, `thumbWidth`, `returnImage`, `outputPath` |
 | `render_video` | Stream-renders full MP4 or transparent WebM video. | `project`, `projectPath`, `outputPath`, `alpha`, `fps`, `threads`, `preset`, `crf`, `encoder`, `hwaccel` |
 | `list_voices` | Lists TTS voices for a language based on enabled provider. | `language`, `projectPath`, `gender`, `model`, `query` |
-| `list_languages` | Lists all supported TTS languages across enabled providers. | `projectPath`, `query` |
-| `preview_voice` | Synthesizes a brief audio preview of a TTS voice. | `voice`, `text`, `lang`, `service`, `outputPath` |
+| `list_languages` | Lists all supported TTS languages across enabled providers, with the active service per language. | `projectPath`, `query` |
+| `preview_voice` | Synthesizes a brief audio preview of a TTS voice and returns `narratorAttrs`. | `text`, `lang`, `voice`, `pace`, `pitch`, `projectPath`, `outputDir` |
 | `fetch_photo` | Fetches licensed photos from Wikimedia Commons with attribution credit snippet. | `query`, `outputPath`, `minWidth` |
 | `suggest_music` | Recommends matching royalty-free background audio tracks by mood/genre. | `mood`, `genre`, `copyTo` |
 | `get_project_schema` | Complete single-call discovery of project schema, node tags, animation presets, and transitions. | `section` |
@@ -578,6 +578,8 @@ All MCP tools accept either an inline project JSON object/string via `project` o
 | `search_icons` | Scored icon search with paste-ready node snippets. | `query`, `set`, `variant`, `limit`, `offset`, `includeSnippet` |
 | `get_icon` | One icon as SVG and/or `{tag:'icon',attrs:{…}}` node. | `set`, `name`, `variant`, `color`, `strokeWidth`, `format` |
 | `preview_icons` | Labeled PNG contact sheet for a query or `set:name` list (+ Image block). | `query`, `icons`, `set`, `variant`, `limit`, `columns`, `size`, `color`, `background`, `output`, `returnImage` |
+
+> Local `j2v mcp` addresses projects by `projectPath`; the remote J2V server uses `projectId`. Both expose `list_languages`, `list_voices`, and `preview_voice`; on the remote server, `preview_voice` writes a workspace-relative WAV under `.j2v/voice-previews/` by default.
 
 #### Workspace File Tools (Gated behind `--enable-file-tools`)
 

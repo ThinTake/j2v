@@ -24,6 +24,9 @@ rustc-ice-*.txt
 # J2V Cache
 .j2v/
 
+# j2v-brag generated output
+brag-output/
+
 docs-old/
 
 # Distribution packages

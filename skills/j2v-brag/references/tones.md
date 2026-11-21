@@ -2,10 +2,18 @@
 
 Seven tone presets. Each sets scripting energy, pacing, typography personality, J2V transitions, and easing feel. Freeform user direction refines or overrides any preset.
 
+## Voice discovery
+
+Never hardcode a TTS voice ID. Discover the live list with `list_voices` (MCP)
+or `j2v voices -l <lang> --project project.json` (CLI), then choose by the
+returned description/use cases. The "Narration voice" line below describes the
+character and pace to look for.
+
 ## default
 
 - **Energy**: Playful, clean, postable. The product gets to be funny on its own terms.
 - **Voice**: First person plural, warm, direct, zero corporate jargon.
+- **Narration voice**: Lively/upbeat or bright/cheerful, confident; pace `1.05-1.10`.
 - **Typography**: Mixed case, comfortable weight (`600-700`), generous breathing room.
 - **Pacing**: 4-5 scenes, 3-5s each.
 - **Hook style**: Simple question or observation setting up the reveal.
@@ -18,6 +26,7 @@ Seven tone presets. Each sets scripting energy, pacing, typography personality, 
 
 - **Energy**: Serious, elegant. Restraint is the creative choice.
 - **Voice**: Third person or silent visual storytelling. Let the product speak.
+- **Narration voice**: Polished/authoritative or calm/professional; pace `0.95-1.0`.
 - **Typography**: Mixed case, light-to-medium weight (`400-600`), generous letter-spacing.
 - **Pacing**: 3-4 scenes, 4-6s each. Confidence through unhurried reveals.
 - **Hook style**: Single strong product visual or the product name at full scale.
@@ -30,6 +39,7 @@ Seven tone presets. Each sets scripting energy, pacing, typography personality, 
 
 - **Energy**: Deadpan startup launch energy. The joke is how seriously it is delivered.
 - **Voice**: Matter-of-fact, zero winking. Absurdity comes from the product, never the copy.
+- **Narration voice**: Deep/calm/serious and authoritative; pace `0.98-1.02`, zero dramatic emphasis.
 - **Typography**: Sentence case, medium-to-heavy weight (`600-800`), monospace (`JetBrains Mono`) for data points, minimal decoration.
 - **Pacing**: 4-5 structured scenes, one claim per scene.
 - **Hook style**: The problem stated completely seriously ("Every day, taxis carry us. But who carries the taxis?").
@@ -42,6 +52,7 @@ Seven tone presets. Each sets scripting energy, pacing, typography personality, 
 
 - **Energy**: Fast, loud, unhinged. The edit itself is the joke.
 - **Voice**: Aggressive, short words, ALL CAPS, metric dumps. Confidence is louder than exclamation marks.
+- **Narration voice**: Youthful/energetic/bright and playful; pace `1.12-1.18`, short bursts.
 - **Typography**: ALL CAPS, heavy weight (`800-900`), oversized scale, playful tilts or contrast inversions.
 - **Pacing**: 6-8 scenes. Some beats under 2s; never over 4s.
 - **Hook style**: Something that should not exist, stated at full volume.
@@ -54,6 +65,7 @@ Seven tone presets. Each sets scripting energy, pacing, typography personality, 
 
 - **Energy**: Calm, dry, understated. Nothing registers as unusual.
 - **Voice**: Minimal. One observation, then the product.
+- **Narration voice**: Deep/calm/composed and minimal; pace `0.92-0.98`, long pauses.
 - **Typography**: Mixed case, large, sparse, wide empty canvas. One thought at a time.
 - **Pacing**: 3-4 scenes, 4-7s each. The slow hold is the joke.
 - **Hook style**: Quiet observation with no setup.
@@ -66,6 +78,7 @@ Seven tone presets. Each sets scripting energy, pacing, typography personality, 
 
 - **Energy**: Dramatic, trailer-scale. Treat the project like a blockbuster.
 - **Voice**: Epic, short declarative sentences that each land before the next begins.
+- **Narration voice**: Deep/broadcast-ready and dramatic; pace `0.95-1.0`, trailer cadence.
 - **Typography**: ALL CAPS or heavy mixed case (`700-900`), full-bleed framing, monumental scale.
 - **Pacing**: 4-5 scenes, 3-5s each. Dramatic reveals over quick cuts.
 - **Hook style**: Sweeping statement about the world, stated earnestly.
@@ -78,6 +91,7 @@ Seven tone presets. Each sets scripting energy, pacing, typography personality, 
 
 - **Energy**: Clean, professional, feature-forward. The product feels real and shippable.
 - **Voice**: Feature-benefit, third person, present tense.
+- **Narration voice**: Clear/professional and feature-benefit; pace `1.0-1.05`, clean feature cadence.
 - **Typography**: Title case, medium weight (`500-700`), crisp UI cards, zero visual aggression.
 - **Pacing**: 4-6 scenes. Product name or feature name plus 1-2 supporting details per card.
 - **Hook style**: Product name + clean tagline.

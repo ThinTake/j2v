@@ -104,6 +104,28 @@ mod tests {
     }
 
     #[test]
+    fn test_scene_duration_until_narrator_end_with_offset() {
+        let json = r##"{
+            "version": "1.0",
+            "meta": {"title": "t", "width": 1080, "height": 1920, "fps": 30},
+            "scenes": [
+                {
+                    "id": "s1",
+                    "duration": "until:vo@end + 0.4s",
+                    "nodes": [
+                        {"id": "vo", "tag": "narrator", "attrs": {"text": "One two three four five"}}
+                    ]
+                }
+            ]
+        }"##;
+        let project = j2v_types::parse_project_json(json).expect("parse");
+        let resolved = resolve_project(&project).expect("resolve");
+        // 5 words at 2.5 words/s = 2.0s speech, + 0.4s handle.
+        assert_eq!(resolved.scenes[0].duration, 2.4);
+        assert_eq!(resolved.total_duration, 2.4);
+    }
+
+    #[test]
     fn test_cycle_detection() {
         let project = Project {
             version: "1.0".to_string(),

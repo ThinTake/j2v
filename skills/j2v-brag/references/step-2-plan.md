@@ -50,16 +50,18 @@ Write `brag-plan.md` as a single focused page. This document is the creative nor
 [One to three sentences for X, LinkedIn, or Discord. Punchy, tone-matched, not corporate.]
 
 ## Audio direction
-- Voiceover: [off by default; or enabled via --voice with lang/voice persona]
+- Voiceover: [on by default: lang, provider/voice persona, pace; or off only with --no-voice]
 - Music mood: [upbeat / clean / minimal / cinematic / chaotic / intentional silence]
-- Music treatment: [volume posture, fade-in/out, ducking if --voice is enabled]
+- Music treatment: [volume posture, fade-in/out, ducking under narration]
 - Audio-reactive treatment: [none / subtle / expressive; which glow or card property breathes]
 - SFX posture: [sparse / moderate / dense; Brag CC0 SFX family picks, or J2V procedural fallback]
 - Restraint rule: [what audio must not do]
 
-## Voiceover script (include ONLY when --voice is enabled)
+## Voiceover script (include unless --no-voice)
+- Total target: [40-60 spoken words for 15-25s; cut, don't rush]
 - Scene 1: [Concise narration complementing visuals, not reading headlines verbatim]
 - Scene 2: [...]
+- Anchor words: [the 1-3 words per scene that visual reveals should lock to]
 
 ## Storyboard
 
@@ -67,6 +69,7 @@ Write `brag-plan.md` as a single focused page. This document is the creative nor
 - On screen: [Exact text, UI element, or flow beat]
 - J2V centerpiece: [e.g. App window + cursor click, rich-code typing, compare slider, counter roll, bespoke SVG]
 - Sequential/interaction: [yes - describe order and gesture; or none]
+- Narration / anchor: [exact spoken line for this scene, plus the key word a reveal locks to, e.g. `vo@word:one`]
 - Audio / SFX intent: [e.g. casino/card-slide on cards, impact/impactSoft_medium on reveal, keyboard/keypress or procedural typing syncTo]
 - Transition mood: [clean / hard / dramatic / soft / chaotic] -> Scene 2
 ```
@@ -93,6 +96,7 @@ Keep pace high through snappy entrances (0.25-0.5s) and tight cuts, never by pul
 - **Headline or sentence**: hold ~0.3s per word, minimum ~1.2s settled. Give the hook line the most breathing room.
 - **Too much text for the scene?** Cut copy or split the scene. Never rush readable text.
 - **Sequential text reveals**: Do not pop readable sentences faster than 0.6s apart unless the full set stays held on screen afterward.
+- **Narration**: budget **40-60 spoken words** for 15-25s (about 2.4-2.8 words/s including pauses). Let the narrator define scene length (`until:vo@end + 0.4s`); if the script overruns, cut words, never stretch the video. Details: `references/narration.md`.
 
 ## Choosing What to Show (Preferred Order)
 

@@ -36,6 +36,9 @@ Whenever a guide or reference mentions a CLI command or workflow, use the corres
 | Polling render progress | `get_render_status` | Query active render progress, FPS, elapsed time, error diagnostics, and final video artifact URL (`/artifacts/<jobId>/<file>`). |
 | Terminating a render | `cancel_render` | Cancel a running or queued render task. |
 | Checking speech / aligner services | `check_connected_services` | Verify latency and online health of MMS Forced Aligner, Supertonic TTS, and Sarvam AI. |
+| `j2v voices --list-languages` | `list_languages` | List TTS languages and the active provider for each after optional `projectId`/`projectPath` routing. |
+| `j2v voices -l <lang>` | `list_voices` | List voices for a language from the active provider. Supports `gender`, `model`, and `query` filters; pass `projectId` to apply the project TTS route. Never hardcode voice IDs. |
+| `j2v assets preview-voice` | `preview_voice` | Synthesize a ≤200-char sample through the exact render routing, warm the TTS cache, and return `narratorAttrs` to reuse verbatim. |
 | Complete schema discovery (`j2v schema`) | `get_project_schema` | Single-call complete discovery of project schema, all 55 node tags with key attributes, animation presets, transitions, easings, and timeline syntax. Supports optional `section` filter. |
 | `j2v docs list / show / search` | `list_docs`, `get_doc`, `search_docs` | Search and read Diátaxis documentation, genre extensions, motion recipes, and node specs. |
 | `j2v nodes ...`, `j2v styles ...` | `list_nodes`, `list_styles` | Enumerate all 55 node tags and 156 CSS style properties. |
@@ -74,6 +77,15 @@ Before creating nodes, check connected speech services to know whether word-leve
    - `"vertical-9-16"`: 1080x1920 Vertical (Reels / Shorts / TikTok)
    - `"square"`: 1080x1080 Square (Instagram / LinkedIn)
    - `"empty"`: Blank canvas
+3. If the video uses narration, discover the live voice catalog for that
+   project instead of hardcoding a voice:
+   ```
+   list_languages({ projectId })
+   list_voices({ language: "en", projectId, query: "upbeat" })
+   preview_voice({ text: "One sentence.", lang: "en", voice: "<returned id>", projectId })
+   ```
+   Reuse the returned `narratorAttrs` in the narrator node. Voice IDs belong to
+   a provider; `list_languages` reports which provider is active per language.
 
 ### Step 2: The One Thing & Genre Starting Point (Examples)
 Define one headline, one viewer task, and one concrete datum traveling hook → payoff.

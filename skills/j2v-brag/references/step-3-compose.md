@@ -4,17 +4,17 @@ Translate `brag-plan.md` directly into a modular J2V project. Skip generic J2V b
 
 ## Tool Access (Remote MCP First, Local MCP / CLI Fallback)
 
-- **Remote J2V Render Server (default)**: Use `check_connected_services`, `create_project`, `list_assets`, `upload_asset`, `batch_write_project_files`, `write_project_file`, `patch_project_file`, `get_doc`, `validate_project`, `inspect_timeline`, and `get_duration`. Address the project by `projectId`.
-- **Local `j2v mcp` server (different tool set)**: It exposes `validate_project`, `inspect_timeline`, `get_duration`, `capture_frame`, `capture_strip`, `render_video`, the docs/icon/template/SFX discovery tools — but **not** `create_project`, `upload_asset`, `patch_project_file`, `start_render`, `get_render_status`, or `check_connected_services`. Address the project by `projectPath` (or inline `project`). If `create_project` is missing from the tool list, you are on this server: write files directly and render with `render_video` (synchronous), not `start_render`.
+- **Remote J2V Render Server (default)**: Use `check_connected_services`, `create_project`, `list_assets`, `upload_asset`, `batch_write_project_files`, `write_project_file`, `patch_project_file`, `get_doc`, `validate_project`, `inspect_timeline`, and `get_duration`. Address the project by `projectId`. For narration, use `list_languages` → `list_voices` → `preview_voice` with the same `projectId`; older servers that lack them can fall back to the local CLI as described in `references/narration.md`.
+- **Local `j2v mcp` server (different tool set)**: It exposes `validate_project`, `inspect_timeline`, `get_duration`, `capture_frame`, `capture_strip`, `render_video`, voice discovery (`list_languages`, `list_voices`, `preview_voice`), and the docs/icon/template/SFX discovery tools — but **not** `create_project`, `upload_asset`, `patch_project_file`, `start_render`, `get_render_status`, or `check_connected_services`. Address the project by `projectPath` (or inline `project`). If `create_project` is missing from the tool list, you are on this server: write files directly and render with `render_video` (synchronous), not `start_render`.
 - **Local `j2v` CLI (fallback)**: Write files directly in `<output-dir>/composition/` and invoke `j2v validate`, `j2v inspect`, `j2v duration`, `j2v voices`, `j2v assets preview-voice`, `j2v frame`, `j2v strip`, and `j2v render`.
 
-When the local MCP/CLI path is active, skip `check_connected_services`; use `j2v voices -l <lang>` and `j2v assets preview-voice` to confirm a voice, or set `"tts": {"align": {"mode": "estimate"}}` while iterating.
+When the local MCP/CLI path is active, skip `check_connected_services`; use `j2v voices -l <lang> --project project.json` and `j2v assets preview-voice --project project.json` to confirm a voice, or set `"tts": {"align": {"mode": "estimate"}}` while iterating.
 
 ## 1. Initialize Workspace and Stage Assets
 
 1. If `--voice` is enabled, check alignment availability first:
    - **Remote server**: call `check_connected_services()`. If `aligner.status === "connected"`, use word-level anchors (`vo@word:<token>`).
-   - **Local MCP / CLI**: there is no `check_connected_services`; use `j2v voices -l <lang>` + `j2v assets preview-voice`, or iterate offline with `"tts": {"align": {"mode": "estimate"}}`.
+   - **Local MCP / CLI**: there is no `check_connected_services`; use `j2v voices -l <lang> --project project.json` + `j2v assets preview-voice --project project.json`, or iterate offline with `"tts": {"align": {"mode": "estimate"}}`.
    - If word-level alignment is unavailable, use speech-relative offsets (`vo@start + 0.8s`, `until:vo@end`) or `"align": {"mode": "estimate"}` for iteration.
 
 2. Create the workspace:
@@ -36,7 +36,7 @@ When the local MCP/CLI path is active, skip `check_connected_services`; use `j2v
 
 When the storyboard has 3 or more scenes (almost every brag video), split scenes into standalone files. On the remote server stage them in one round-trip with `batch_write_project_files`; on local MCP/CLI write them directly:
 
-- `project.json`: `version: "1.0"`, `meta` (`title`, `width`, `height`, `fps: 30`, `background`), `fonts`, `variables` (exact project palette tokens), optional `audio` (music bed), optional `tts` (only when `--voice` is on), and `scenes: [{ "$ref": "scenes/01-hook.json" }, ...]`.
+- `project.json`: `version: "1.0"`, `meta` (`title`, `width`, `height`, `fps: 30`, `background`), `fonts`, `variables` (exact project palette tokens), optional `audio` (music bed), `tts` (when narration is on; pin both `defaultService` and `languages`), and `scenes: [{ "$ref": "scenes/01-hook.json" }, ...]`.
 - `scenes/01-hook.json`, `scenes/02-reveal.json`, `scenes/03-flow.json`, `scenes/04-outro.json`: compact, independently patchable scene JSON files.
 - `templates/<component>.json` (optional): reuse repeated cards, metric pills, or profile items using J2V Rhai templates (`{{ prop }}` load-time expansion).
 
@@ -59,20 +59,54 @@ Use J2V's native visual primitives so the video looks like a crafted product dem
 
 For exact node attributes or animation names, call `get_doc` (for example `agent/extensions/promo-launch`, `agent/nodes/interactive-and-cues`, `agent/animation-and-transitions`, or `agent/frame-dynamics`) rather than guessing.
 
-## 4. Voiceover Rules (Opt-In Only: `--voice`)
+## 4. Narration (On by Default: `--no-voice` to Disable)
 
-When `--voice` is OFF (default):
+Read `references/narration.md` before writing narrator nodes. Narration is the
+spine of the edit, not an afterthought.
 
-- Do NOT add `narrator` nodes, `tts` config, `captions`, or sidechain ducking. Keep the video 100% visual + music + SFX.
+1. **Discover and preview a voice.** Use `list_languages` / `list_voices` /
+   `preview_voice` on either MCP server, or locally:
+   `j2v voices -l <lang> --project project.json` then
+   `j2v assets preview-voice --text "..." --lang <lang> --voice <voice-id> --project project.json --out .j2v --json`.
+   Reuse the returned `narratorAttrs` verbatim. Never assume a voice ID exists.
+2. **Pin the TTS route in `project.json`** so a machine-global Sarvam route does
+   not send a Supertonic voice ID to Sarvam:
+   ```json
+   "tts": {
+     "defaultService": "supertonic",
+     "languages": { "en": "supertonic" },
+     "cacheDir": ".j2v/cache/tts"
+   }
+   ```
+   For Indic, route that language to Sarvam and use a Sarvam voice from
+   `j2v voices -l hi-IN`.
+3. **Add one `narrator` node per scene/idea** inside `scene.nodes[]` (never at
+   project root), 1-3 sentences per node:
+   ```json
+   { "id": "vo-hook", "tag": "narrator", "start": "0.2s",
+     "attrs": { "text": "You built it. Now brag about it in one command.",
+                "lang": "en", "voice": "<voice-id>", "pace": 1.05, "volume": 1.0 } }
+   ```
+4. **Let speech drive the clock.** Use `"duration": "until:vo-hook@end + 0.4s"`
+   on the scene, or anchor animations with `triggerBy` / `trigger`
+   `"vo-hook@word:<token>"`. Run `get_duration` / `j2v duration`; if speech
+   overruns 25s, tighten the script.
+5. **Anchor visual reveals to words** (`vo@word:<token>`, `~end`, `~50%`).
+   Verify tokens with `inspect_narrator_tokens` when punctuation or duplicates
+   are ambiguous; disambiguate with `#1`, `#2`, `#last`.
+6. **Captions on vertical (9:16)** in the safe band (`y` 180-1480px), bound to
+   the narrator: `"attrs": {"audioId": "<narrator-id>", "wordHighlight": true, "maxLines": 2}`.
+   Without `audioId` (or explicit `cues`) captions render nothing. Keep captions
+   off 16:9 landscape unless the scene is quote-driven.
+7. **Ducking**: music `0.12-0.16` with
+   `"ducking": {"depth": 0.15, "attack": 0.3, "release": 0.8}`.
 
-When `--voice` is ON:
+When `--no-voice`: do NOT add `narrator` nodes, `tts` config, `captions`, or
+sidechain ducking. Keep the video 100% visual + music + SFX.
 
-- Add one `narrator` node per scene inside `scene.nodes[]` (never at project root).
-- Pick the provider explicitly. For Supertonic voices (`M1`-`M5`, `F1`-`F5`), set `"tts": {"defaultService": "supertonic"}` so the router does not send `M1` to Sarvam. For Indic languages, route by language: `"tts": {"defaultService": "supertonic", "languages": {"hi-IN": "sarvam"}, "sarvam": {"model": "bulbul:v4-flash"}}` and use a voice returned by `j2v voices -l hi-IN` (Sarvam does not accept `M1`). Verify one line with `preview_voice` / `j2v assets preview-voice` before wiring the full script.
-- Anchor visual beats to `vo@word:<token>` (verify exact tokens with `inspect_narrator_tokens` if punctuation or duplicate words appear; disambiguate duplicates with `#1`, `#2`, `#last`).
-- Keep total duration strictly within **15-25 seconds** (or `--duration`). Check `get_duration` after wiring narrators; if speech overruns 25s, tighten the script instead of stretching the video.
-- Enable sidechain ducking on the music bed (`"ducking": {"depth": 0.15, "attack": 0.3, "release": 0.8}`).
-- For `vertical` (9:16) with `--voice`, add `captions` in the safe lower zone (`y` between `180px` and `1480px`) bound to the narrator: `"attrs": {"audioId": "<narrator-id>", "wordHighlight": true, "maxLines": 2}`. Without `audioId` (or explicit `cues`) captions render nothing. Keep captions OFF by default on 16:9 landscape unless the scene is quote-driven.
+If preview fails on both providers, fall back to `--no-voice` and tell the
+user. Never leave silent `narrator` nodes, and never use `align.mode=estimate`
+for a final render - it gives timing but no voice audio.
 
 ## 5. J2V Engine Invariants
 
