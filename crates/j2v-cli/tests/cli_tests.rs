@@ -27,6 +27,58 @@ fn test_cli_validate_valid_project() {
 }
 
 #[test]
+fn test_cli_validate_warns_on_unknown_animation_name() {
+    let tmp_dir = tempfile::tempdir().expect("create temp dir");
+    let project = tmp_dir.path().join("unknown-animation.json");
+    let json = serde_json::json!({
+        "version": "1.0",
+        "meta": {
+            "title": "unknown animation",
+            "width": 320,
+            "height": 180,
+            "fps": 30,
+            "background": "#000000"
+        },
+        "scenes": [{
+            "id": "s1",
+            "duration": "2s",
+            "nodes": [{
+                "tag": "div",
+                "id": "badge",
+                "style": {
+                    "width": 100,
+                    "height": 60,
+                    "animationName": "typo-spin",
+                    "animationDuration": "1s"
+                }
+            }]
+        }]
+    });
+    fs::write(&project, serde_json::to_string_pretty(&json).unwrap()).unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_j2v"))
+        .args(&["validate", project.to_str().unwrap(), "--json"])
+        .output()
+        .expect("failed to execute j2v binary");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let value: serde_json::Value =
+        serde_json::from_str(&stdout).expect("Output should be valid JSON");
+
+    assert_eq!(value["success"].as_bool(), Some(true));
+    let warnings = value["warnings"].as_array().expect("warnings array");
+    assert!(
+        warnings.iter().any(|warning| warning["message"]
+            .as_str()
+            .is_some_and(|message| message.contains("typo-spin"))),
+        "expected unknown animation warning, got {warnings:?}"
+    );
+    assert_eq!(
+        warnings[0]["path"].as_str(),
+        Some("/scenes/0/nodes/0/style")
+    );
+}
+
+#[test]
 fn test_cli_patch_dry_run() {
     let example = get_example_path("examples/3d-demo.json");
     let output = Command::new(env!("CARGO_BIN_EXE_j2v"))

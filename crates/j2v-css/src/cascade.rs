@@ -29,16 +29,16 @@ pub fn apply_sheets_to_nodes(nodes: &mut [Node], sheet: &CompiledSheet) {
 pub fn apply_project_stylesheets(project: &mut Project) -> Vec<CssDiagnostic> {
     let mut diagnostics = Vec::new();
 
-    // 1. User author stylesheets apply first (higher priority than built-ins)
+    // 1. User author stylesheets apply first (higher priority than built-ins).
+    // Stylesheet/author keyframes are merged into
+    // `ResolvedProject.keyframes` by the timeline resolver; keep the author
+    // `Project` AST limited to its explicit top-level `keyframes{}` entries.
     if !project.styles.is_empty() {
         let sheet = compile_stylesheets(&project.styles);
         for scene in &mut project.scenes {
             apply_sheets_to_nodes(&mut scene.nodes, &sheet);
         }
         apply_sheets_to_nodes(&mut project.overlays, &sheet);
-        for (name, kf) in sheet.keyframes {
-            project.keyframes.insert(name, kf);
-        }
         diagnostics = sheet.diagnostics;
     }
 
@@ -48,9 +48,9 @@ pub fn apply_project_stylesheets(project: &mut Project) -> Vec<CssDiagnostic> {
         apply_sheets_to_nodes(&mut scene.nodes, builtin_sheet);
     }
     apply_sheets_to_nodes(&mut project.overlays, builtin_sheet);
-    for (name, kf) in &builtin_sheet.keyframes {
-        project.keyframes.entry(name.clone()).or_insert_with(|| kf.clone());
-    }
+    // Built-in keyframes are merged into `ResolvedProject.keyframes` by the
+    // timeline resolver. Do not inject them into the author AST, otherwise
+    // every project round-trip gains 12 unused keyframe definitions.
 
     diagnostics
 }
@@ -214,8 +214,13 @@ mod tests {
         };
 
         let _ = apply_project_stylesheets(&mut project);
-        assert!(project.keyframes.contains_key("spin"));
-        assert!(project.keyframes.contains_key("bounce"));
+        assert!(project.keyframes.is_empty());
+        assert!(crate::stylesheet::get_builtin_animation_sheet()
+            .keyframes
+            .contains_key("spin"));
+        assert!(crate::stylesheet::get_builtin_animation_sheet()
+            .keyframes
+            .contains_key("bounce"));
         let anim = project.scenes[0].nodes[0]
             .style
             .as_ref()

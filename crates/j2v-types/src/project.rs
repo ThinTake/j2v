@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use crate::node::{Node, TemplateSource};
 use crate::scene::{Scene, SceneItem, SceneTransition};
 use crate::values::Color;
@@ -41,10 +41,11 @@ pub struct Project {
         skip_serializing_if = "Vec::is_empty"
     )]
     pub styles: Vec<String>,
-    /// Optional top-level keyframe definitions (`name -> KeyframesRule`),
-    /// combined with any `@keyframes` rules extracted from `styles`.
-    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
-    pub keyframes: HashMap<String, crate::animation::KeyframesRule>,
+    /// Optional top-level keyframe definitions (`name -> KeyframesRule`).
+    /// Stylesheet `@keyframes` and the built-in library are merged into
+    /// `ResolvedProject.keyframes` during timeline resolution, not here.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub keyframes: BTreeMap<String, crate::animation::KeyframesRule>,
 }
 
 impl Project {
@@ -83,10 +84,11 @@ pub struct RawProject {
         skip_serializing_if = "Vec::is_empty"
     )]
     pub styles: Vec<String>,
-    /// Optional top-level keyframe definitions (`name -> KeyframesRule`),
-    /// combined with any `@keyframes` rules extracted from `styles`.
-    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
-    pub keyframes: HashMap<String, crate::animation::KeyframesRule>,
+    /// Optional top-level keyframe definitions (`name -> KeyframesRule`).
+    /// Stylesheet `@keyframes` and the built-in library are merged into
+    /// `ResolvedProject.keyframes` during timeline resolution, not here.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub keyframes: BTreeMap<String, crate::animation::KeyframesRule>,
 }
 
 fn default_version() -> String {

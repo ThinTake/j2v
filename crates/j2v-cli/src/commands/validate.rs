@@ -1,5 +1,8 @@
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
+
+use j2v_types::{ValidationError, ValidationReport, ValidationSeverity};
 
 pub fn run_validate_command(project_path: &Path, json: bool) {
     if !project_path.exists() {
@@ -83,6 +86,7 @@ pub fn run_validate_command(project_path: &Path, json: bool) {
         base_dir,
         &j2v_audio::AlignOverrides::from_env(),
     );
+    append_animation_name_warnings(&mut report, &tree.target);
 
     if json {
         println!("{}", serde_json::to_string_pretty(&report).unwrap());
@@ -182,5 +186,498 @@ fn print_issue_details(issue: &j2v_types::ValidationError) {
 
     if let Some(suggestion) = &issue.suggestion {
         println!("    \x1b[1;36mFix: {}\x1b[0m", suggestion);
+    }
+}
+
+/// Adds warnings for `animation`/`animationName` values that do not match a
+/// declared `@keyframes` rule, a top-level `keyframes{}` entry, or a built-in
+/// utility animation. This is intentionally a warning: the renderer skips an
+/// unknown animation rather than failing the whole project.
+fn append_animation_name_warnings(report: &mut ValidationReport, raw: &serde_json::Value) {
+    let fps = report.summary.fps as f32;
+    let mut known: BTreeSet<String> = BTreeSet::new();
+
+    for name in j2v_css::get_builtin_animation_sheet().keyframes.keys() {
+        known.insert(name.clone());
+    }
+    if let Some(map) = raw.get("keyframes").and_then(|v| v.as_object()) {
+        known.extend(map.keys().cloned());
+        validate_raw_keyframes(report, map);
+    }
+
+    let styles: Vec<String> = raw
+        .get("styles")
+        .and_then(|v| v.as_array())
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|v| v.as_str().map(str::to_string))
+                .collect()
+        })
+        .unwrap_or_default();
+    let sheet = j2v_css::compile_stylesheets(&styles);
+    known.extend(sheet.keyframes.keys().cloned());
+
+    // Stylesheet rules may define animations on classes. Check them even if a
+    // particular selector is not currently used; a typo here is still a bug.
+    for rule in &sheet.rules {
+        let selector = rule
+            .selectors
+            .first()
+            .map(|s| s.raw.as_str())
+            .unwrap_or("stylesheet rule");
+        let specs = j2v_animation::parse_animation_specs(&rule.style, fps);
+        for spec in specs {
+            if !is_ignorable_animation_name(&spec.name) && !known.contains(&spec.name) {
+                report.warnings.push(animation_name_warning(
+                    "/styles",
+                    &spec.name,
+                    Some(selector),
+                    None,
+                    None,
+                    None,
+                    None,
+                    &known,
+                ));
+            }
+        }
+        validate_animation_values(
+            &rule.style,
+            "/styles",
+            Some(selector),
+            None,
+            None,
+            None,
+            None,
+            report,
+        );
+    }
+
+    // Per-stop easing is declared inside @keyframes and is not part of the
+    // rule style, so validate it separately.
+    for (name, rule) in &sheet.keyframes {
+        let selector = format!("@keyframes {name}");
+        for stop in &rule.stops {
+            if let Some(easing) = stop.easing.as_deref() {
+                if !j2v_types::EasingSpec::parse(easing)
+                    .map(|spec| spec.is_known())
+                    .unwrap_or(false)
+                {
+                    report.warnings.push(animation_value_warning(
+                        "/styles",
+                        format!("{selector}: invalid keyframe easing '{easing}'"),
+                        Some(&selector),
+                        None,
+                        None,
+                        None,
+                        None,
+                    ));
+                }
+            }
+        }
+    }
+
+    if let Some(scenes) = raw.get("scenes").and_then(|v| v.as_array()) {
+        for (scene_idx, scene) in scenes.iter().enumerate() {
+            let scene_id = scene.get("id").and_then(|v| v.as_str());
+            if let Some(nodes) = scene.get("nodes") {
+                collect_animation_name_warnings(
+                    nodes,
+                    &format!("/scenes/{scene_idx}/nodes"),
+                    scene_id,
+                    Some(scene_idx),
+                    fps,
+                    &known,
+                    report,
+                );
+            }
+        }
+    }
+    if let Some(overlays) = raw.get("overlays") {
+        collect_animation_name_warnings(
+            overlays,
+            "/overlays",
+            None,
+            None,
+            fps,
+            &known,
+            report,
+        );
+    }
+}
+
+fn collect_animation_name_warnings(
+    nodes: &serde_json::Value,
+    base_path: &str,
+    scene: Option<&str>,
+    scene_index: Option<usize>,
+    fps: f32,
+    known: &BTreeSet<String>,
+    report: &mut ValidationReport,
+) {
+    let Some(items) = nodes.as_array() else {
+        return;
+    };
+    for (index, node) in items.iter().enumerate() {
+        let node_path = format!("{base_path}/{index}");
+        let style = match node.get("style") {
+            Some(serde_json::Value::Object(_)) => {
+                serde_json::from_value::<j2v_types::style::Style>(
+                    node.get("style").cloned().unwrap_or_default(),
+                )
+                .ok()
+            }
+            Some(serde_json::Value::String(source)) => {
+                let (style, _) = j2v_css::style_from_declaration_str(source);
+                Some(style)
+            }
+            _ => None,
+        };
+
+        if let Some(style) = style {
+            let tag = node.get("tag").and_then(|v| v.as_str());
+            let node_id = node.get("id").and_then(|v| v.as_str());
+            let style_path = format!("{node_path}/style");
+            for spec in j2v_animation::parse_animation_specs(&style, fps) {
+                if !is_ignorable_animation_name(&spec.name) && !known.contains(&spec.name) {
+                    report.warnings.push(animation_name_warning(
+                        &style_path,
+                        &spec.name,
+                        None,
+                        scene,
+                        scene_index,
+                        node_id,
+                        tag,
+                        known,
+                    ));
+                }
+            }
+            validate_animation_values(
+                &style,
+                &style_path,
+                None,
+                scene,
+                scene_index,
+                node_id,
+                tag,
+                report,
+            );
+        }
+
+        if let Some(children) = node.get("children") {
+            collect_animation_name_warnings(
+                children,
+                &format!("{node_path}/children"),
+                scene,
+                scene_index,
+                fps,
+                known,
+                report,
+            );
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn validate_animation_values(
+    style: &j2v_types::style::Style,
+    path: &str,
+    selector: Option<&str>,
+    scene: Option<&str>,
+    scene_index: Option<usize>,
+    node_id: Option<&str>,
+    node_tag: Option<&str>,
+    report: &mut ValidationReport,
+) {
+    let mut issues: Vec<String> = Vec::new();
+
+    for (field, value) in [
+        ("animationDuration", style.animation_duration.as_deref()),
+        ("animationDelay", style.animation_delay.as_deref()),
+    ] {
+        if let Some(value) = value {
+            for item in split_css_list(value) {
+                if !is_valid_time_value(&item) {
+                    issues.push(format!("{field} has invalid time value '{item}'"));
+                }
+            }
+        }
+    }
+
+    if let Some(value) = style.animation_iteration_count.as_deref() {
+        for item in split_css_list(value) {
+            if item.eq_ignore_ascii_case("infinite") {
+                continue;
+            }
+            match item.parse::<f32>() {
+                Ok(count) if count >= 0.0 => {}
+                _ => issues.push(format!(
+                    "animationIterationCount has invalid value '{item}'"
+                )),
+            }
+        }
+    }
+
+    if let Some(value) = style.animation_timing_function.as_deref() {
+        for item in split_css_list(value) {
+            if !j2v_types::EasingSpec::parse(&item)
+                .map(|spec| spec.is_known())
+                .unwrap_or(false)
+            {
+                issues.push(format!(
+                    "animationTimingFunction has invalid easing '{item}'"
+                ));
+            }
+        }
+    }
+
+    if let Some(value) = style.animation_direction.as_deref() {
+        for item in split_css_list(value) {
+            if !matches!(
+                item.to_ascii_lowercase().as_str(),
+                "normal" | "reverse" | "alternate" | "alternate-reverse"
+            ) {
+                issues.push(format!("animationDirection has invalid value '{item}'"));
+            }
+        }
+    }
+
+    if let Some(value) = style.animation_fill_mode.as_deref() {
+        for item in split_css_list(value) {
+            if !matches!(
+                item.to_ascii_lowercase().as_str(),
+                "none" | "forwards" | "backwards" | "both"
+            ) {
+                issues.push(format!("animationFillMode has invalid value '{item}'"));
+            }
+        }
+    }
+
+    if let Some(value) = style.animation_play_state.as_deref() {
+        for item in split_css_list(value) {
+            if !matches!(
+                item.to_ascii_lowercase().as_str(),
+                "running" | "paused"
+            ) {
+                issues.push(format!("animationPlayState has invalid value '{item}'"));
+            }
+        }
+    }
+
+    for message in issues {
+        report.warnings.push(animation_value_warning(
+            path,
+            message,
+            selector,
+            scene,
+            scene_index,
+            node_id,
+            node_tag,
+        ));
+    }
+}
+
+fn split_css_list(value: &str) -> Vec<String> {
+    let mut items = Vec::new();
+    let mut current = String::new();
+    let mut depth = 0i32;
+    let mut single = false;
+    let mut double = false;
+    for ch in value.chars() {
+        if ch == '\'' && !double {
+            single = !single;
+            current.push(ch);
+        } else if ch == '"' && !single {
+            double = !double;
+            current.push(ch);
+        } else if !single && !double {
+            if ch == '(' {
+                depth += 1;
+                current.push(ch);
+            } else if ch == ')' && depth > 0 {
+                depth -= 1;
+                current.push(ch);
+            } else if ch == ',' && depth == 0 {
+                let item = current.trim();
+                if !item.is_empty() {
+                    items.push(item.to_string());
+                }
+                current.clear();
+            } else {
+                current.push(ch);
+            }
+        } else {
+            current.push(ch);
+        }
+    }
+    let item = current.trim();
+    if !item.is_empty() {
+        items.push(item.to_string());
+    }
+    items
+}
+
+fn is_valid_time_value(value: &str) -> bool {
+    let value = value.trim();
+    if let Some(rest) = value.strip_suffix("ms") {
+        rest.trim().parse::<f32>().is_ok()
+    } else if let Some(rest) = value.strip_suffix('s') {
+        rest.trim().parse::<f32>().is_ok()
+    } else if let Some(rest) = value.strip_suffix('f') {
+        rest.trim().parse::<f32>().is_ok()
+    } else {
+        value.parse::<f32>().is_ok()
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn animation_value_warning(
+    path: &str,
+    message: String,
+    selector: Option<&str>,
+    scene: Option<&str>,
+    scene_index: Option<usize>,
+    node_id: Option<&str>,
+    node_tag: Option<&str>,
+) -> ValidationError {
+    let where_ = selector
+        .map(|s| format!(" in '{s}'"))
+        .unwrap_or_default();
+    ValidationError {
+        path: path.to_string(),
+        message: format!("{message}{where_}"),
+        severity: ValidationSeverity::Warning,
+        suggestion: Some(
+            "Use a valid CSS animation value (time with s/ms/f, an accepted easing, a supported keyword, or a non-negative iteration count)."
+                .to_string(),
+        ),
+        scene: scene.map(str::to_string),
+        scene_index,
+        node_id: node_id.map(str::to_string),
+        node_tag: node_tag.map(str::to_string),
+        file: None,
+    }
+}
+
+fn validate_raw_keyframes(
+    report: &mut ValidationReport,
+    map: &serde_json::Map<String, serde_json::Value>,
+) {
+    for (key, rule) in map {
+        let path = format!("/keyframes/{key}");
+        if let Some(name) = rule.get("name").and_then(|v| v.as_str()) {
+            if name != key {
+                report.warnings.push(animation_value_warning(
+                    &path,
+                    format!("keyframes entry '{key}' declares mismatched name '{name}'"),
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                ));
+            }
+        }
+        let Some(stops) = rule.get("stops").and_then(|v| v.as_array()) else {
+            report.warnings.push(animation_value_warning(
+                &path,
+                "keyframes entry has no 'stops' array".to_string(),
+                None,
+                None,
+                None,
+                None,
+                None,
+            ));
+            continue;
+        };
+        if stops.is_empty() {
+            report.warnings.push(animation_value_warning(
+                &path,
+                "keyframes entry has an empty 'stops' array".to_string(),
+                None,
+                None,
+                None,
+                None,
+                None,
+            ));
+        }
+        for (index, stop) in stops.iter().enumerate() {
+            let offset = stop.get("offset").and_then(|v| v.as_f64());
+            if let Some(offset) = offset {
+                if !(0.0..=1.0).contains(&offset) {
+                    report.warnings.push(animation_value_warning(
+                        &format!("{path}/stops/{index}"),
+                        format!("keyframe offset {offset} is outside 0.0..=1.0"),
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                    ));
+                }
+            }
+            if let Some(easing) = stop.get("easing").and_then(|v| v.as_str()) {
+                if !j2v_types::EasingSpec::parse(easing)
+                    .map(|spec| spec.is_known())
+                    .unwrap_or(false)
+                {
+                    report.warnings.push(animation_value_warning(
+                        &format!("{path}/stops/{index}"),
+                        format!("invalid keyframe easing '{easing}'"),
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                    ));
+                }
+            }
+        }
+    }
+}
+
+fn is_ignorable_animation_name(name: &str) -> bool {
+    let lower = name.trim().to_ascii_lowercase();
+    lower.contains("${")
+        || matches!(
+            lower.as_str(),
+            "none" | "inherit" | "initial" | "unset" | "revert" | "revert-layer"
+        )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn animation_name_warning(
+    path: &str,
+    name: &str,
+    selector: Option<&str>,
+    scene: Option<&str>,
+    scene_index: Option<usize>,
+    node_id: Option<&str>,
+    node_tag: Option<&str>,
+    known: &BTreeSet<String>,
+) -> ValidationError {
+    let where_ = selector
+        .map(|s| format!(" in selector '{s}'"))
+        .unwrap_or_default();
+    let candidates: Vec<&str> = known.iter().map(String::as_str).collect();
+    let suggestion = match j2v_types::validator::fuzzy::find_best_match(name, &candidates, 3) {
+        Some(best) => format!(
+            "Did you mean '{best}'? Define a matching @keyframes rule, add it to keyframes{{}}, or use a built-in .animate-* class."
+        ),
+        None => "Define a matching @keyframes rule, add it to the top-level keyframes{} map, or use a built-in .animate-* class."
+            .to_string(),
+    };
+    ValidationError {
+        path: path.to_string(),
+        message: format!(
+            "animation name '{name}'{where_} does not match any @keyframes rule or built-in animation"
+        ),
+        severity: ValidationSeverity::Warning,
+        suggestion: Some(suggestion),
+        scene: scene.map(str::to_string),
+        scene_index,
+        node_id: node_id.map(str::to_string),
+        node_tag: node_tag.map(str::to_string),
+        file: None,
     }
 }

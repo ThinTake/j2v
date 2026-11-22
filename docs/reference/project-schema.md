@@ -293,7 +293,7 @@ J2V additionally includes 12 built-in animation utility classes (`.animate-spin`
 
 ## `keyframes{}`
 
-Optional root dictionary mapping animation names directly to structured `KeyframesRule` objects, complementary to `@keyframes` parsed from `styles[]`.
+Optional root dictionary mapping animation names directly to structured `KeyframesRule` objects, complementary to `@keyframes` parsed from `styles[]`. This map holds only author-defined keyframes; stylesheet and built-in keyframes are merged into `ResolvedProject.keyframes` during timeline resolution.
 
 ```json
 {

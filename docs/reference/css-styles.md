@@ -2,7 +2,7 @@
 
 > **Agent summary:** 165+ properties, camelCase in style objects (`fontSize`), kebab-case allowed in stylesheet strings. Shared classes via top-level `styles[]` + `attrs.class`. Layout = flexbox/grid + box model. Native CSS `@keyframes` and 12 built-in animation utility classes. Agents: prefer `j2v styles search "<prop>"` / `search_styles` over reading this whole file; `j2v docs show agent/css-styles` for the cheatsheet.
 
-The J2V rendering engine features a native, high-throughput CSS styling pipeline powered by **Taffy** (Flexbox and CSS Grid layout calculation) and **Google Skia** (hardware-accelerated 2D/3D graphics, typography, shaders, blend modes, visual filters, and zero-allocation keyframe animation evaluation).
+The J2V rendering engine features a native, high-throughput CSS styling pipeline powered by **Taffy** (Flexbox and CSS Grid layout calculation) and **Google Skia** (hardware-accelerated 2D/3D graphics, typography, shaders, blend modes, visual filters, and CSS keyframe animation evaluation).
 
 Styles are declared on any node via `"style"` as either a JSON object or a standard CSS declaration string. All property names use **`camelCase`** identifiers matching Rust serde definitions (standard `kebab-case` aliases are also accepted at parse time, including inside declaration strings). The engine supports **165+ CSS properties**, including full CSS animation lifecycle properties and `@keyframes`.
 
@@ -574,9 +574,11 @@ Properties configuring table structure elements (`table`, `thead`, `tbody`, `tr`
 
 The J2V CSS engine provides native, high-performance evaluation for CSS Animations Level 1, supporting `@keyframes` rules declared in project stylesheets (`project.styles`) and 9 animation CSS properties.
 
-During rendering, CSS animations are evaluated in a **zero-allocation fast path** inside `j2v-render::painter`:
-- For transform and opacity animations (>95% of animation use cases), matrix calculations and alpha multipliers are computed in-place without allocating temporary `Style` objects or cloning AST node data.
+During rendering, CSS animations are evaluated inside `j2v-render::painter`:
+- Transform and opacity animations use a dedicated fast path that does not clone the node's `Style`. Animation specs are parsed once per node/frame and reused.
+- Keyframes that animate styling channels (color, shadow, filter, border, etc.) clone the `Style` for the styling evaluator. Transform and opacity are evaluated only by the dedicated fast path, so a keyframe that animates both `color` and `opacity` applies each channel exactly once.
 - Animation time synchronizes directly to the node's local active timeline duration ($t_{\text{local}} = t_{\text{global}} - t_{\text{start}}$).
+- When a property is omitted from a keyframe stop, it is interpolated from the nearest stops that declare it; omitted first/last stops use the element's underlying style as implicit `0%`/`100%` stops.
 
 ### Animation Properties
 
@@ -590,7 +592,7 @@ During rendering, CSS animations are evaluated in a **zero-allocation fast path*
 | `animationIterationCount`| String / Number | Positive number or `"infinite"` | `1` | Number of cycle iterations. |
 | `animationDirection` | Enum | `"normal"`, `"reverse"`, `"alternate"`, `"alternate-reverse"` | `"normal"` | Direction sequence across repeated iterations. |
 | `animationFillMode` | Enum | `"none"`, `"forwards"`, `"backwards"`, `"both"` | `"none"` | Property values applied before the delay period and after the final cycle. |
-| `animationPlayState` | Enum | `"running"`, `"paused"` | `"running"` | Controls whether animation progress advances or stays frozen at current time. |
+| `animationPlayState` | Enum | `"running"`, `"paused"` | `"running"` | `paused` currently disables evaluation for that animation (renders the base style); deterministic pause/resume timestamps are not tracked yet. |
 
 ### `@keyframes` Declaration Syntax
 
@@ -618,7 +620,7 @@ Keyframe rules can be declared inside `project.styles` strings using standard CS
 }
 ```
 
-Keyframe rules are compiled once at project load time by `lightningcss` in `j2v-css`, indexed by rule name, and resolved into `Project.keyframes`.
+Keyframe rules are parsed once at project load time by the `j2v-css` `@keyframes` scanner (declaration bodies use `lightningcss`), indexed by rule name, and resolved into `ResolvedProject.keyframes`.
 
 ### Comma-Separated Multi-Animations
 
@@ -635,6 +637,18 @@ Nodes can run multiple animations concurrently via comma-separated shorthand or 
 
 When longhand properties contain fewer comma items than `animation-name`, values repeat cyclically to match the animation list length, in accordance with CSS Animations Level 1 specification.
 
+Layered animations are composed deterministically: opacity values from each layer are multiplied and transform values are concatenated in list order. Styling channels (color, shadows, filters, etc.) use the last animation in the list that declares them. Transform/opacity are handled by a dedicated single pass, so a keyframe that animates both `color` and `opacity` never applies opacity twice.
+
+### Current limitations
+
+- **Paint-only channels:** Animated `border-width`, `letter-spacing`, and other layout-affecting properties are applied at paint time. They do not trigger a new Taffy layout pass or re-shape paragraph text.
+- **Inheritance:** Animated inheritable properties (for example `color` on a container) do not propagate to descendants; inheritance is resolved at load time. Animate the descendant directly when needed.
+- **Units:** Keyframe transforms and supported length strings resolve `px`, `%`, unitless numbers, and project-relative `em`/`rem`/`vw`/`vh`/`vmin`/`vmax`. Keyframes are shared across nodes, so `em` is resolved against the project root font size; use `px` or `%` when a value must scale with each element.
+- **Paused:** `animation-play-state: "paused"` disables evaluation of that animation for deterministic rendering; pause/resume timestamps are not tracked.
+- **Unknown names:** An animation whose name has no matching `@keyframes`, top-level `keyframes{}` entry, or built-in definition is skipped. `j2v validate` emits a warning with the node/selector path.
+- **Composition:** `animation-composition` and scroll-driven animation timelines are not supported; layering follows the J2V rules above.
+- **Tables / compare:** CSS animations apply to table sections, rows, cells, captions, and compare-panel children. Layout is still computed from the base style, matching the paint-only rule above.
+
 ### 12 Built-in Utility Classes
 
 J2V includes a pre-compiled standard library of 12 animation utility classes, available to all nodes via `"attrs": { "class": "animate-..." }` without declaring `@keyframes`:
@@ -644,13 +658,13 @@ J2V includes a pre-compiled standard library of 12 animation utility classes, av
 | `.animate-spin` | `spin 1s linear infinite` | Activity indicators, rotating gears, continuous radial spinners. |
 | `.animate-ping` | `ping 1s cubic-bezier(0, 0, 0.2, 1) infinite` | Expanding radar pings, alert pings, live beacon markers. |
 | `.animate-pulse` | `pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite` | Subtle breathing attention lights, pulsating skeleton loaders. |
-| `.animate-bounce` | `bounce 1s infinite` | Downward pointing callout arrows, playful bouncing notifications. |
-| `.animate-float` | `float 3s ease-in-out infinite` | Levitating product cards, ambient floating badges, gentle bobbing. |
+| `.animate-bounce` | `bounce 1s ease-in-out infinite` | Downward pointing callout arrows, playful bouncing notifications. |
+| `.animate-float` | `float 3s ease-in-out infinite` | Levitating product cards, ambient floating badges, gentle bobbing (0 → -16px → 0). |
 | `.animate-wiggle` | `wiggle 1s ease-in-out infinite` | Shaking bells, rotational attention tilts, vibrating indicators. |
-| `.animate-shake` | `shake 0.5s ease-in-out infinite` | Error shakes, horizontal warning tremors, high-urgency badges. |
-| `.animate-glow` | `glow 2s ease-in-out infinite` | Ambient luminous border/card pulsation. |
-| `.animate-shimmer` | `shimmer 2s linear infinite` | Continuous loading shimmer sweeps across skeleton surfaces. |
-| `.animate-fade-in` | `fadeIn 0.5s ease-out forwards` | One-shot entrance opacity transition. |
-| `.animate-fade-out`| `fadeOut 0.5s ease-in forwards` | One-shot exit opacity transition. |
-| `.animate-pop-in` | `popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards` | Spring overshoot scale pop-in for badges and modals. |
+| `.animate-shake` | `shake 0.8s ease-in-out infinite` | Error shakes, horizontal warning tremors (±10px), high-urgency badges. |
+| `.animate-glow` | `glow-pulse 2s ease-in-out infinite` | Ambient luminous box-shadow pulsation. |
+| `.animate-shimmer` | `shimmer 2s linear infinite` | Continuous opacity pulse (0.4 → 1.0 → 0.4) for loading surfaces. |
+| `.animate-fade-in` | `fadeIn 0.6s ease-out forwards` | One-shot entrance opacity transition. |
+| `.animate-fade-out`| `fadeOut 0.6s ease-in forwards` | One-shot exit opacity transition. |
+| `.animate-pop-in` | `popIn 0.5s ease-out forwards` | Opacity + scale pop-in (0.6 → 1.0) for badges and modals. |
 

@@ -145,16 +145,16 @@ Every J2V project includes a pre-compiled standard animation stylesheet. You can
 | :--- | :--- | :--- |
 | `.animate-spin` | `spin 1s linear infinite` | 360° clockwise rotation (loaders, dials) |
 | `.animate-ping` | `ping 1s cubic-bezier(0, 0, 0.2, 1) infinite` | Radar pulse expanding 1.0 → 2.0 and fading to 0 |
-| `.animate-pulse` | `pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite` | Gentle opacity breathing (1.0 → 0.5 → 1.0) |
-| `.animate-bounce` | `bounce 1s infinite` | Vertical bounce with spring squash |
-| `.animate-float` | `float 3s ease-in-out infinite` | Smooth gentle vertical levitation (-10px) |
+| `.animate-pulse` | `pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite` | Gentle opacity breathing (1.0 → 0.7 → 1.0) plus scale 1.0 → 1.05 → 1.0 |
+| `.animate-bounce` | `bounce 1s ease-in-out infinite` | Vertical bounce (0 → -25% → 0) |
+| `.animate-float` | `float 3s ease-in-out infinite` | Smooth vertical levitation (0 → -16px → 0) |
 | `.animate-wiggle` | `wiggle 1s ease-in-out infinite` | Subtle rotational tilt (-3° to +3°) |
-| `.animate-shake` | `shake 0.5s ease-in-out infinite` | Rapid horizontal attention jitter (-4px to +4px) |
-| `.animate-glow` | `glow 2s ease-in-out infinite` | Pulsing drop-shadow highlight |
-| `.animate-shimmer` | `shimmer 2s linear infinite` | Horizontal sweep mask shift |
-| `.animate-fade-in` | `fadeIn 0.5s ease-out forwards` | One-shot opacity reveal |
-| `.animate-fade-out` | `fadeOut 0.5s ease-in forwards` | One-shot opacity hide |
-| `.animate-pop-in` | `popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards` | Spring overshoot scale pop-in |
+| `.animate-shake` | `shake 0.8s ease-in-out infinite` | Horizontal attention jitter (±10px) |
+| `.animate-glow` | `glow-pulse 2s ease-in-out infinite` | Pulsing box-shadow highlight |
+| `.animate-shimmer` | `shimmer 2s linear infinite` | Opacity pulse (0.4 → 1.0 → 0.4) |
+| `.animate-fade-in` | `fadeIn 0.6s ease-out forwards` | One-shot opacity reveal |
+| `.animate-fade-out` | `fadeOut 0.6s ease-in forwards` | One-shot opacity hide |
+| `.animate-pop-in` | `popIn 0.5s ease-out forwards` | Opacity + scale pop-in (0.6 → 1.0) |
 
 ### Custom `@keyframes` in Project Stylesheets
 

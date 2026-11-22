@@ -146,7 +146,7 @@
                   "content": "♥"
                 },
                 { "tag": "div", "attrs": { "class": "gallery-label" }, "content": ".animate-pulse" },
-                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "2s breathing opacity 1→0.5" }
+                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "2s opacity 1→0.7 + scale" }
               ]
             },
             {
@@ -160,7 +160,7 @@
                   "content": "↓"
                 },
                 { "tag": "div", "attrs": { "class": "gallery-label" }, "content": ".animate-bounce" },
-                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "1s vertical spring bounce" }
+                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "1s translateY -25% bounce" }
               ]
             },
             {
@@ -202,7 +202,7 @@
                   "content": "⚡"
                 },
                 { "tag": "div", "attrs": { "class": "gallery-label" }, "content": ".animate-shake" },
-                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "0.5s tremor -4px to +4px" }
+                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "0.8s tremor ±10px" }
               ]
             },
             {
@@ -216,7 +216,7 @@
                   "content": "☼"
                 },
                 { "tag": "div", "attrs": { "class": "gallery-label" }, "content": ".animate-glow" },
-                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "2s drop-shadow pulsation" }
+                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "2s box-shadow pulsation" }
               ]
             },
             {
@@ -230,7 +230,7 @@
                   "content": "≋"
                 },
                 { "tag": "div", "attrs": { "class": "gallery-label" }, "content": ".animate-shimmer" },
-                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "2s linear mask shimmer" }
+                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "2s linear opacity pulse" }
               ]
             },
             {
@@ -244,7 +244,7 @@
                   "content": "IN"
                 },
                 { "tag": "div", "attrs": { "class": "gallery-label" }, "content": ".animate-fade-in" },
-                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "0.5s ease-out forwards" }
+                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "0.6s ease-out forwards" }
               ]
             },
             {
@@ -258,7 +258,7 @@
                   "content": "OUT"
                 },
                 { "tag": "div", "attrs": { "class": "gallery-label" }, "content": ".animate-fade-out" },
-                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "0.5s ease-in forwards" }
+                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "0.6s ease-in forwards" }
               ]
             },
             {
@@ -272,7 +272,7 @@
                   "content": "★"
                 },
                 { "tag": "div", "attrs": { "class": "gallery-label" }, "content": ".animate-pop-in" },
-                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "0.5s spring pop-in" }
+                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "0.5s opacity + scale pop-in" }
               ]
             }
           ]
@@ -921,7 +921,7 @@
                     "borderRadius": "28px",
                     "backgroundColor": "#1e1b4b",
                     "border": "2px solid #818cf8",
-                    "animation": "spin 4s linear infinite, float 3s ease-in-out infinite, glow 2s ease-in-out infinite alternate",
+                    "animation": "spin 4s linear infinite, float 3s ease-in-out infinite, glow-pulse 2s ease-in-out infinite alternate",
                     "display": "flex",
                     "alignItems": "center",
                     "justifyContent": "center"

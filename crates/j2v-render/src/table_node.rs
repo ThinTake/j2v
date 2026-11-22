@@ -41,7 +41,7 @@
 //! `border-spacing: 2px`, `th` is bold + centered, `vertical-align` inherits
 //! from the table (`middle`) and `text-align` inherits for `td` (`left`).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use glam::Mat4;
 use j2v_timeline::query::ActiveNodeState;
@@ -1684,6 +1684,8 @@ pub fn render_table_node(
     paragraph_cache: Option<&crate::text::ParagraphCache>,
     audio_cache: &j2v_audio::AudioCache,
     math_cache: &MathCache,
+    keyframes: Option<&BTreeMap<String, j2v_types::animation::KeyframesRule>>,
+    fps: f32,
 ) {
     let w = rect.width();
     let h = rect.height();
@@ -1815,12 +1817,14 @@ pub fn render_table_node(
             },
             None => active_state,
         };
-        let (alpha, m) = crate::painter::eval_node_anim(
+        let (alpha, m) = crate::painter::eval_node_anim_with_keyframes(
             &row.node.node,
             row.style,
             state,
             row.rect.width(),
             row.rect.height(),
+            keyframes,
+            fps,
         );
         if alpha <= 0.001 {
             continue;
@@ -1916,6 +1920,8 @@ pub fn render_table_node(
                 paragraph_cache,
                 audio_cache,
                 math_cache,
+                keyframes,
+                fps,
             );
         }
     }
@@ -1929,7 +1935,15 @@ pub fn render_table_node(
                 .unwrap_or(active_state),
             None => active_state,
         };
-        paint_caption(canvas, caption, caption_state, fonts, paragraph_cache);
+        paint_caption(
+            canvas,
+            caption,
+            caption_state,
+            fonts,
+            paragraph_cache,
+            keyframes,
+            fps,
+        );
     }
 }
 
@@ -1950,6 +1964,8 @@ fn paint_cell(
     paragraph_cache: Option<&crate::text::ParagraphCache>,
     audio_cache: &j2v_audio::AudioCache,
     math_cache: &MathCache,
+    keyframes: Option<&BTreeMap<String, j2v_types::animation::KeyframesRule>>,
+    fps: f32,
 ) {
     let rect = cell.rect;
     if rect.width() <= 0.0 || rect.height() <= 0.0 {
@@ -1958,7 +1974,15 @@ fn paint_cell(
     let w = rect.width();
     let h = rect.height();
 
-    let (alpha, transform) = crate::painter::eval_node_anim(&cell.node.node, cell.own_style, state, w, h);
+    let (alpha, transform) = crate::painter::eval_node_anim_with_keyframes(
+        &cell.node.node,
+        cell.own_style,
+        state,
+        w,
+        h,
+        keyframes,
+        fps,
+    );
     let alpha = (alpha * row_alpha).clamp(0.0, 1.0);
     if alpha <= 0.001 {
         return;
@@ -2052,6 +2076,8 @@ fn paint_cell(
             paragraph_cache,
             audio_cache,
             math_cache,
+            keyframes,
+            fps,
             0,
         );
     }
@@ -2080,6 +2106,8 @@ fn paint_block_children(
     paragraph_cache: Option<&crate::text::ParagraphCache>,
     audio_cache: &j2v_audio::AudioCache,
     math_cache: &MathCache,
+    keyframes: Option<&BTreeMap<String, j2v_types::animation::KeyframesRule>>,
+    fps: f32,
     depth: usize,
 ) {
     if depth > MAX_BLOCK_DEPTH || area.width() <= 0.5 {
@@ -2124,10 +2152,12 @@ fn paint_block_children(
                 paragraph_cache,
                 audio_cache,
                 math_cache,
+                keyframes,
+                fps,
             );
             continue;
         }
-        crate::painter::paint_node(
+        crate::painter::paint_node_with_keyframes(
             canvas,
             child,
             state,
@@ -2148,6 +2178,8 @@ fn paint_block_children(
             paragraph_cache,
             audio_cache,
             math_cache,
+            keyframes,
+            fps,
         );
         // Nested blocks continue below this block's own text.
         if !child.children.is_empty() && !child.tag.eq_ignore_ascii_case("table") {
@@ -2183,6 +2215,8 @@ fn paint_block_children(
                 paragraph_cache,
                 audio_cache,
                 math_cache,
+                keyframes,
+                fps,
                 depth + 1,
             );
         }
@@ -2195,6 +2229,8 @@ fn paint_caption(
     state: &ActiveNodeState<'_>,
     fonts: &FontRegistry,
     paragraph_cache: Option<&crate::text::ParagraphCache>,
+    keyframes: Option<&BTreeMap<String, j2v_types::animation::KeyframesRule>>,
+    fps: f32,
 ) {
     if caption.text.trim().is_empty() || caption.rect.width() <= 0.0 {
         return;
@@ -2202,12 +2238,14 @@ fn paint_caption(
     let rect = caption.rect;
     let w = rect.width();
     let h = rect.height();
-    let (alpha, transform) = crate::painter::eval_node_anim(
+    let (alpha, transform) = crate::painter::eval_node_anim_with_keyframes(
         &caption.node.node,
         caption.node.node.style.as_ref(),
         state,
         w,
         h,
+        keyframes,
+        fps,
     );
     if alpha <= 0.001 {
         return;

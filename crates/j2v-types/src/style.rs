@@ -1,6 +1,25 @@
 use serde::{Deserialize, Serialize};
 use crate::values::{BoxEdges, Color, LengthPercentage, LengthPercentageAuto};
 
+/// Accepts either a string or a JSON number for properties such as
+/// `animationIterationCount`, where CSS authors commonly write `3` but the
+/// typed style field stores the raw or serialized token as a string.
+fn deserialize_opt_string_or_number<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    use serde::de::Error;
+    let value: Option<serde_json::Value> = serde::Deserialize::deserialize(deserializer)?;
+    match value {
+        None | Some(serde_json::Value::Null) => Ok(None),
+        Some(serde_json::Value::String(s)) => Ok(Some(s)),
+        Some(serde_json::Value::Number(n)) => Ok(Some(n.to_string())),
+        Some(other) => Err(D::Error::custom(format!(
+            "expected string or number, got {other}"
+        ))),
+    }
+}
+
 pub fn deserialize_f32_opt<'de, D>(deserializer: D) -> Result<Option<f32>, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -484,7 +503,12 @@ pub struct Style {
     pub animation_timing_function: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none", alias = "animation-delay")]
     pub animation_delay: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none", alias = "animation-iteration-count")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        alias = "animation-iteration-count",
+        deserialize_with = "deserialize_opt_string_or_number"
+    )]
     pub animation_iteration_count: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none", alias = "animation-direction")]
     pub animation_direction: Option<String>,
@@ -1306,6 +1330,21 @@ mod tests {
 
         assert_eq!(default_font_size_for_tag("h1"), 32.0);
         assert_eq!(default_font_size_for_tag("p"), 16.0);
+    }
+
+    #[test]
+    fn test_animation_iteration_count_accepts_string_and_number() {
+        let numeric: Style =
+            serde_json::from_str(r#"{ "animationIterationCount": 3 }"#).unwrap();
+        assert_eq!(numeric.animation_iteration_count.as_deref(), Some("3"));
+
+        let fractional: Style =
+            serde_json::from_str(r#"{ "animationIterationCount": 2.5 }"#).unwrap();
+        assert_eq!(fractional.animation_iteration_count.as_deref(), Some("2.5"));
+
+        let textual: Style =
+            serde_json::from_str(r#"{ "animationIterationCount": "infinite" }"#).unwrap();
+        assert_eq!(textual.animation_iteration_count.as_deref(), Some("infinite"));
     }
 }
 

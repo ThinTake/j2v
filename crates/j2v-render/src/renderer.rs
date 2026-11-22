@@ -24,7 +24,8 @@ pub struct SceneCaches<'a> {
     pub layouts: crate::layout_bridge::SceneLayoutCache,
     pub paragraphs: crate::text::ParagraphCache,
     pub backgrounds: crate::background::BackgroundCache,
-    pub keyframes: &'a std::collections::HashMap<String, j2v_types::animation::KeyframesRule>,
+    pub keyframes: &'a std::collections::BTreeMap<String, j2v_types::animation::KeyframesRule>,
+    pub fps: f32,
 }
 
 pub fn render_project_frame(
@@ -53,6 +54,7 @@ pub fn render_project_frame(
         paragraphs: ctx.paragraph_cache.clone(),
         backgrounds: ctx.background_cache.clone(),
         keyframes: &project.keyframes,
+        fps: project.fps as f32,
     };
     // The scene layouts are memoised in `caches.layouts`; they are
     // computed on demand for the scenes that are actually drawn. The
@@ -427,6 +429,7 @@ pub fn render_scene_into(
                     caches.audios,
                     caches.maths,
                     Some(caches.keyframes),
+                    caches.fps,
                 );
             }
         }
@@ -497,6 +500,7 @@ pub fn render_overlays_into(
                     caches.audios,
                     caches.maths,
                     Some(caches.keyframes),
+                    caches.fps,
                 );
             }
         }

@@ -11,15 +11,15 @@
 //! - Multiple comma-separated animations
 //! - Zero-allocation fast path for transform and opacity channels
 
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 use j2v_types::animation::{KeyframeStop, KeyframesRule};
 use j2v_types::style::Style;
 use j2v_types::values::LengthPercentage;
 
-use crate::color::{lerp_color_oklab, ColorLerpOpts, ColorSpace, HueInterp};
+use crate::color::lerp_color_oklab;
 use crate::easing::Easing;
-use crate::interpolate::{lerp_box_shadow, lerp_property_with_opts, parse_time_secs};
+use crate::interpolate::{lerp_box_shadow, parse_time_secs};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum AnimationIteration {
@@ -464,49 +464,69 @@ fn tokenize_shorthand(s: &str) -> Vec<String> {
 /// Evaluates progress for an animation spec at a given node local time.
 /// Returns `Some(progress)` in `0.0..=1.0` if the animation is currently active, or `None` if inactive.
 pub fn calculate_animation_progress(spec: &ParsedAnimationSpec, local_time: f64) -> Option<f32> {
-    if spec.play_state == AnimationPlayState::Paused || spec.duration <= 0.0001 {
+    if spec.play_state == AnimationPlayState::Paused {
         return None;
     }
 
     let delay = spec.delay as f64;
+    let elapsed = local_time - delay;
+    let reverse_start = matches!(
+        spec.direction,
+        AnimationDirection::Reverse | AnimationDirection::AlternateReverse
+    );
+    let backwards_fill = matches!(
+        spec.fill_mode,
+        AnimationFillMode::Backwards | AnimationFillMode::Both
+    );
+    let forwards_fill = matches!(
+        spec.fill_mode,
+        AnimationFillMode::Forwards | AnimationFillMode::Both
+    );
+
+    // A zero-duration animation has no active phase, but fill modes still
+    // apply the first/last keyframe values (CSS Animations 1 §4.5).
+    if spec.duration <= 0.0001 {
+        if elapsed < 0.0 {
+            return if backwards_fill {
+                Some(if reverse_start { 1.0 } else { 0.0 })
+            } else {
+                None
+            };
+        }
+        if !forwards_fill {
+            return None;
+        }
+        return match spec.iteration_count {
+            // An infinite zero-duration animation never advances.
+            AnimationIteration::Infinite => None,
+            AnimationIteration::Count(count) => {
+                Some(fill_end_progress(spec, count as f64))
+            }
+        };
+    }
+
     let dur = spec.duration as f64;
     let total_active_dur = match spec.iteration_count {
         AnimationIteration::Infinite => f64::INFINITY,
         AnimationIteration::Count(c) => dur * (c as f64),
     };
 
-    let elapsed = local_time - delay;
-
     // 1. Before start (in delay phase)
     if elapsed < 0.0 {
-        if matches!(spec.fill_mode, AnimationFillMode::Backwards | AnimationFillMode::Both) {
-            let p = match spec.direction {
-                AnimationDirection::Reverse | AnimationDirection::AlternateReverse => 1.0,
-                _ => 0.0,
-            };
-            return Some(p);
+        if backwards_fill {
+            return Some(if reverse_start { 1.0 } else { 0.0 });
         }
         return None;
     }
 
     // 2. After animation has completed
     if elapsed >= total_active_dur {
-        if matches!(spec.fill_mode, AnimationFillMode::Forwards | AnimationFillMode::Both) {
+        if forwards_fill {
             let total_cycles = match spec.iteration_count {
                 AnimationIteration::Infinite => 0.0,
                 AnimationIteration::Count(c) => c as f64,
             };
-            let last_cycle_idx = (total_cycles - 1e-6).floor() as i64;
-            let is_reversed = match spec.direction {
-                AnimationDirection::Normal => false,
-                AnimationDirection::Reverse => true,
-                AnimationDirection::Alternate => last_cycle_idx % 2 == 1,
-                AnimationDirection::AlternateReverse => last_cycle_idx % 2 == 0,
-            };
-            let frac = total_cycles.fract();
-            let final_pos = if frac > 0.0001 { frac as f32 } else { 1.0 };
-            let p = if is_reversed { 1.0 - final_pos } else { final_pos };
-            return Some(p.clamp(0.0, 1.0));
+            return Some(fill_end_progress(spec, total_cycles));
         }
         return None;
     }
@@ -526,11 +546,34 @@ pub fn calculate_animation_progress(spec: &ParsedAnimationSpec, local_time: f64)
     Some(p.clamp(0.0, 1.0))
 }
 
-/// Zero-allocation evaluator for fast-path transform and opacity CSS animations.
-/// Returns `(opacity, transform_str)` overrides if any CSS animations target them.
-pub fn evaluate_css_transform_opacity(
+/// Progress held after the final iteration for `forwards`/`both` fill.
+fn fill_end_progress(spec: &ParsedAnimationSpec, total_cycles: f64) -> f32 {
+    let last_cycle_idx = (total_cycles - 1e-6).floor() as i64;
+    let is_reversed = match spec.direction {
+        AnimationDirection::Normal => false,
+        AnimationDirection::Reverse => true,
+        AnimationDirection::Alternate => last_cycle_idx % 2 == 1,
+        AnimationDirection::AlternateReverse => last_cycle_idx % 2 == 0,
+    };
+    let frac = total_cycles.fract();
+    let final_pos = if frac > 0.0001 { frac as f32 } else { 1.0 };
+    let p = if is_reversed { 1.0 - final_pos } else { final_pos };
+    p.clamp(0.0, 1.0)
+}
+
+/// Evaluates transform and opacity for all active CSS animations.
+///
+/// This is the **single authority** for these two channels. The styling
+/// evaluator ([`evaluate_css_animation`]) deliberately never writes them, so a
+/// keyframe that animates both `color` and `opacity` applies opacity once.
+///
+/// `base` supplies the underlying (computed) style used to synthesize the
+/// implicit `0%`/`100%` keyframes required by CSS when a property is omitted
+/// from the first or last stop.
+pub fn evaluate_css_transform_opacity_with_base(
     specs: &[ParsedAnimationSpec],
-    keyframes_map: &HashMap<String, KeyframesRule>,
+    keyframes_map: &BTreeMap<String, KeyframesRule>,
+    base: &Style,
     local_time: f64,
 ) -> (Option<f32>, Option<String>) {
     let mut out_opacity: Option<f32> = None;
@@ -546,64 +589,71 @@ pub fn evaluate_css_transform_opacity(
         if rule.stops.is_empty() {
             continue;
         }
+        let easings = parse_stop_easings(&rule.stops);
 
-        // Interpolate through stops
-        let (lo_idx, hi_idx) = find_keyframe_segment(&rule.stops, progress);
-        let lo = &rule.stops[lo_idx];
-        let hi = &rule.stops[hi_idx];
-
-        let span = (hi.offset - lo.offset).max(1e-6);
-        let segment_t = ((progress - lo.offset) / span).clamp(0.0, 1.0);
-        let easing = lo
-            .easing
-            .as_deref()
-            .map(Easing::parse)
-            .unwrap_or(spec.timing_function);
-        let eased_t = easing.evaluate(segment_t);
-
-        // Opacity
-        if let (Some(from_op), Some(to_op)) = (lo.style.opacity, hi.style.opacity) {
-            let op = from_op + (to_op - from_op) * eased_t;
+        if let Some(op) = sample_property(
+            Some(base.opacity.unwrap_or(1.0)),
+            &rule.stops,
+            &easings,
+            progress,
+            spec.timing_function,
+            |style| style.opacity,
+            |a, b, t| a + (b - a) * t,
+        ) {
+            let op = op.clamp(0.0, 1.0);
             out_opacity = Some(match out_opacity {
-                Some(prev) => prev * op.clamp(0.0, 1.0),
-                None => op.clamp(0.0, 1.0),
+                Some(prev) => prev * op,
+                None => op,
             });
-        } else if let Some(to_op) = hi.style.opacity {
-            if progress >= 1.0 - 1e-4 {
-                out_opacity = Some(to_op.clamp(0.0, 1.0));
-            }
         }
 
-        // Transform
-        if let (Some(ref from_tf), Some(ref to_tf)) = (&lo.style.transform, &hi.style.transform) {
-            let lerped = lerp_property_with_opts(
-                Some(&serde_json::Value::String(from_tf.clone())),
-                &serde_json::Value::String(to_tf.clone()),
-                from_tf,
-                eased_t,
-                ColorLerpOpts::default(),
-            );
-            out_transform = Some(match out_transform {
-                Some(prev) => format!("{} {}", prev, lerped),
-                None => lerped,
+        if let Some(transform) = sample_property(
+            Some(
+                base.transform
+                    .clone()
+                    .unwrap_or_else(|| "none".to_string()),
+            ),
+            &rule.stops,
+            &easings,
+            progress,
+            spec.timing_function,
+            |style| style.transform.clone(),
+            lerp_transform_string,
+        ) {
+            out_transform = Some(match out_transform.take() {
+                Some(mut previous) => {
+                    previous.push(' ');
+                    previous.push_str(&transform);
+                    previous
+                }
+                None => transform,
             });
-        } else if let Some(ref to_tf) = hi.style.transform {
-            if progress >= 1.0 - 1e-4 {
-                out_transform = Some(match out_transform {
-                    Some(prev) => format!("{} {}", prev, to_tf),
-                    None => to_tf.clone(),
-                });
-            }
         }
     }
 
     (out_opacity, out_transform)
 }
 
-/// Full multi-property CSS animation evaluator. Modifies `style` in place for active animations.
+/// Backwards-compatible wrapper for callers without an underlying style.
+pub fn evaluate_css_transform_opacity(
+    specs: &[ParsedAnimationSpec],
+    keyframes_map: &BTreeMap<String, KeyframesRule>,
+    local_time: f64,
+) -> (Option<f32>, Option<String>) {
+    evaluate_css_transform_opacity_with_base(
+        specs,
+        keyframes_map,
+        &Style::default(),
+        local_time,
+    )
+}
+
+/// Evaluates all non-transform/opacity CSS animation channels and writes them
+/// into `style` in place. Transform and opacity are intentionally excluded;
+/// see [`evaluate_css_transform_opacity_with_base`].
 pub fn evaluate_css_animation(
     specs: &[ParsedAnimationSpec],
-    keyframes_map: &HashMap<String, KeyframesRule>,
+    keyframes_map: &BTreeMap<String, KeyframesRule>,
     style: &mut Style,
     local_time: f64,
 ) {
@@ -618,231 +668,172 @@ pub fn evaluate_css_animation(
             continue;
         }
 
-        let (lo_idx, hi_idx) = find_keyframe_segment(&rule.stops, progress);
-        let lo = &rule.stops[lo_idx];
-        let hi = &rule.stops[hi_idx];
-
-        let span = (hi.offset - lo.offset).max(1e-6);
-        let segment_t = ((progress - lo.offset) / span).clamp(0.0, 1.0);
-        let easing = lo
-            .easing
-            .as_deref()
-            .map(Easing::parse)
-            .unwrap_or(spec.timing_function);
-        let eased_t = easing.evaluate(segment_t);
-
-        interpolate_keyframes_style(style, &lo.style, &hi.style, eased_t);
+        let easings = parse_stop_easings(&rule.stops);
+        apply_styling_tracks(
+            style,
+            &rule.stops,
+            &easings,
+            progress,
+            spec.timing_function,
+        );
     }
 }
 
-fn find_keyframe_segment(stops: &[KeyframeStop], progress: f32) -> (usize, usize) {
-    if stops.len() == 1 {
-        return (0, 0);
-    }
-    if progress <= stops[0].offset {
-        return (0, 0);
-    }
-    let last = stops.len() - 1;
-    if progress >= stops[last].offset {
-        return (last, last);
-    }
-
-    for i in 0..last {
-        if progress >= stops[i].offset && progress <= stops[i + 1].offset {
-            return (i, i + 1);
-        }
-    }
-    (last, last)
+#[derive(Clone)]
+struct TrackPoint<T> {
+    offset: f32,
+    value: T,
+    easing: Option<Easing>,
 }
 
-/// Interpolates between two keyframe style definitions into target `style`.
-pub fn interpolate_keyframes_style(dst: &mut Style, from: &Style, to: &Style, t: f32) {
-    let color_opts = ColorLerpOpts {
-        space: ColorSpace::Oklab,
-        hue: HueInterp::Shorter,
-        premultiply_alpha: true,
-    };
+fn parse_stop_easings(stops: &[KeyframeStop]) -> Vec<Option<Easing>> {
+    stops
+        .iter()
+        .map(|stop| stop.easing.as_deref().map(Easing::parse))
+        .collect()
+}
 
-    // Opacity
-    if let (Some(a), Some(b)) = (from.opacity, to.opacity) {
-        dst.opacity = Some((a + (b - a) * t).clamp(0.0, 1.0));
-    } else if let Some(b) = to.opacity {
-        if t >= 0.5 {
-            dst.opacity = Some(b);
-        }
+/// Samples one property across a keyframe stop list, synthesizing implicit
+/// `0%`/`100%` stops from `base` when the property is omitted at an endpoint.
+///
+/// This also handles intermediate stops that omit a property correctly: they
+/// simply do not participate in that property's track, so interpolation runs
+/// between the nearest stops that actually declare it.
+fn sample_property<T: Clone>(
+    base: Option<T>,
+    stops: &[KeyframeStop],
+    easings: &[Option<Easing>],
+    progress: f32,
+    fallback_easing: Easing,
+    get: impl Fn(&Style) -> Option<T>,
+    lerp: impl Fn(T, T, f32) -> T,
+) -> Option<T> {
+    let progress = progress.clamp(0.0, 1.0);
+    let mut track: Vec<TrackPoint<T>> = stops
+        .iter()
+        .enumerate()
+        .filter_map(|(index, stop)| {
+            get(&stop.style).map(|value| TrackPoint {
+                offset: stop.offset.clamp(0.0, 1.0),
+                value,
+                easing: easings.get(index).copied().flatten(),
+            })
+        })
+        .collect();
+
+    if track.is_empty() {
+        return None;
     }
 
-    // Transform
-    if let (Some(ref a), Some(ref b)) = (&from.transform, &to.transform) {
-        dst.transform = Some(lerp_property_with_opts(
-            Some(&serde_json::Value::String(a.clone())),
-            &serde_json::Value::String(b.clone()),
-            a,
-            t,
-            color_opts,
-        ));
-    } else if let Some(ref b) = to.transform {
-        if t >= 0.5 {
-            dst.transform = Some(b.clone());
-        }
-    }
+    track.sort_by(|a, b| {
+        a.offset
+            .partial_cmp(&b.offset)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
 
-    // Color & Background Color
-    if let (Some(a), Some(b)) = (from.color, to.color) {
-        dst.color = Some(lerp_color_oklab(a, b, t));
-    } else if let Some(b) = to.color {
-        if t >= 0.5 {
-            dst.color = Some(b);
+    if let Some(base) = base {
+        if track[0].offset > 1e-4 {
+            track.insert(
+                0,
+                TrackPoint {
+                    offset: 0.0,
+                    value: base.clone(),
+                    easing: None,
+                },
+            );
         }
-    }
-    if let (Some(a), Some(b)) = (from.background_color, to.background_color) {
-        dst.background_color = Some(lerp_color_oklab(a, b, t));
-    } else if let Some(b) = to.background_color {
-        if t >= 0.5 {
-            dst.background_color = Some(b);
-        }
-    }
-
-    // Box Shadow
-    if let (Some(ref a), Some(ref b)) = (&from.box_shadow, &to.box_shadow) {
-        dst.box_shadow = Some(lerp_box_shadow(a, b, t));
-    } else if let Some(ref b) = to.box_shadow {
-        if t >= 0.5 {
-            dst.box_shadow = Some(b.clone());
-        }
-    }
-
-    // Filter
-    if let (Some(ref a), Some(ref b)) = (&from.filter, &to.filter) {
-        dst.filter = Some(lerp_property_with_opts(
-            Some(&serde_json::Value::String(a.clone())),
-            &serde_json::Value::String(b.clone()),
-            a,
-            t,
-            color_opts,
-        ));
-    } else if let Some(ref b) = to.filter {
-        if t >= 0.5 {
-            dst.filter = Some(b.clone());
+        let last = track.len() - 1;
+        if track[last].offset < 1.0 - 1e-4 {
+            track.push(TrackPoint {
+                offset: 1.0,
+                value: base,
+                easing: None,
+            });
         }
     }
 
-    // Border Color
-    if let (Some(a), Some(b)) = (from.border_color, to.border_color) {
-        dst.border_color = Some(lerp_color_oklab(a, b, t));
-    } else if let Some(b) = to.border_color {
-        if t >= 0.5 {
-            dst.border_color = Some(b);
+    if track.len() == 1 {
+        return Some(track[0].value.clone());
+    }
+    if progress <= track[0].offset {
+        return Some(track[0].value.clone());
+    }
+
+    let last_idx = track.len() - 1;
+    if progress >= track[last_idx].offset {
+        return Some(track[last_idx].value.clone());
+    }
+
+    for i in 0..last_idx {
+        let lo = &track[i];
+        let hi = &track[i + 1];
+        if progress >= lo.offset && progress <= hi.offset {
+            let span = hi.offset - lo.offset;
+            if span <= 1e-6 {
+                return Some(hi.value.clone());
+            }
+            let segment_t = ((progress - lo.offset) / span).clamp(0.0, 1.0);
+            let easing = lo.easing.unwrap_or(fallback_easing);
+            return Some(lerp(
+                lo.value.clone(),
+                hi.value.clone(),
+                easing.evaluate(segment_t),
+            ));
         }
     }
 
-    // Clip Path
-    if let (Some(ref a), Some(ref b)) = (&from.clip_path, &to.clip_path) {
-        dst.clip_path = Some(lerp_property_with_opts(
-            Some(&serde_json::Value::String(a.clone())),
-            &serde_json::Value::String(b.clone()),
-            a,
-            t,
-            color_opts,
-        ));
-    } else if let Some(ref b) = to.clip_path {
-        if t >= 0.5 {
-            dst.clip_path = Some(b.clone());
-        }
+    Some(track[last_idx].value.clone())
+}
+
+fn lerp_transform_string(a: String, b: String, t: f32) -> String {
+    crate::interpolate::lerp_css_string(&a, &b, t)
+}
+
+fn lerp_style_string(a: String, b: String, t: f32) -> String {
+    crate::interpolate::lerp_css_string(&a, &b, t)
+}
+
+fn apply_styling_tracks(
+    dst: &mut Style,
+    stops: &[KeyframeStop],
+    easings: &[Option<Easing>],
+    progress: f32,
+    fallback_easing: Easing,
+) {
+    macro_rules! apply {
+        ($field:ident, $lerp:expr) => {{
+            let base = dst.$field.clone();
+            if let Some(value) = sample_property(
+                base,
+                stops,
+                easings,
+                progress,
+                fallback_easing,
+                |s| s.$field.clone(),
+                $lerp,
+            ) {
+                dst.$field = Some(value);
+            }
+        }};
     }
 
-    // Border Radius (uniform and individual corners)
-    if let (Some(a), Some(b)) = (from.border_radius, to.border_radius) {
-        dst.border_radius = Some(lerp_length_percentage_val(a, b, t));
-    } else if let Some(b) = to.border_radius {
-        if t >= 0.5 {
-            dst.border_radius = Some(b);
-        }
-    }
-    if let (Some(a), Some(b)) = (from.border_top_left_radius, to.border_top_left_radius) {
-        dst.border_top_left_radius = Some(lerp_length_percentage_val(a, b, t));
-    } else if let Some(b) = to.border_top_left_radius {
-        if t >= 0.5 {
-            dst.border_top_left_radius = Some(b);
-        }
-    }
-    if let (Some(a), Some(b)) = (from.border_top_right_radius, to.border_top_right_radius) {
-        dst.border_top_right_radius = Some(lerp_length_percentage_val(a, b, t));
-    } else if let Some(b) = to.border_top_right_radius {
-        if t >= 0.5 {
-            dst.border_top_right_radius = Some(b);
-        }
-    }
-    if let (Some(a), Some(b)) = (from.border_bottom_left_radius, to.border_bottom_left_radius) {
-        dst.border_bottom_left_radius = Some(lerp_length_percentage_val(a, b, t));
-    } else if let Some(b) = to.border_bottom_left_radius {
-        if t >= 0.5 {
-            dst.border_bottom_left_radius = Some(b);
-        }
-    }
-    if let (Some(a), Some(b)) = (from.border_bottom_right_radius, to.border_bottom_right_radius) {
-        dst.border_bottom_right_radius = Some(lerp_length_percentage_val(a, b, t));
-    } else if let Some(b) = to.border_bottom_right_radius {
-        if t >= 0.5 {
-            dst.border_bottom_right_radius = Some(b);
-        }
-    }
-
-    // Border Width
-    if let (Some(a), Some(b)) = (from.border_width, to.border_width) {
-        dst.border_width = Some(lerp_length_percentage_val(a, b, t));
-    } else if let Some(b) = to.border_width {
-        if t >= 0.5 {
-            dst.border_width = Some(b);
-        }
-    }
-
-    // Letter Spacing
-    if let (Some(a), Some(b)) = (from.letter_spacing, to.letter_spacing) {
-        dst.letter_spacing = Some(lerp_length_percentage_val(a, b, t));
-    } else if let Some(b) = to.letter_spacing {
-        if t >= 0.5 {
-            dst.letter_spacing = Some(b);
-        }
-    }
-
-    // Outlines (color, width, offset)
-    if let (Some(a), Some(b)) = (from.outline_color, to.outline_color) {
-        dst.outline_color = Some(lerp_color_oklab(a, b, t));
-    } else if let Some(b) = to.outline_color {
-        if t >= 0.5 {
-            dst.outline_color = Some(b);
-        }
-    }
-    if let (Some(a), Some(b)) = (from.outline_width, to.outline_width) {
-        dst.outline_width = Some(lerp_length_percentage_val(a, b, t));
-    } else if let Some(b) = to.outline_width {
-        if t >= 0.5 {
-            dst.outline_width = Some(b);
-        }
-    }
-    if let (Some(a), Some(b)) = (from.outline_offset, to.outline_offset) {
-        dst.outline_offset = Some(lerp_length_percentage_val(a, b, t));
-    } else if let Some(b) = to.outline_offset {
-        if t >= 0.5 {
-            dst.outline_offset = Some(b);
-        }
-    }
-
-    // Backdrop Filter
-    if let (Some(ref a), Some(ref b)) = (&from.backdrop_filter, &to.backdrop_filter) {
-        dst.backdrop_filter = Some(lerp_property_with_opts(
-            Some(&serde_json::Value::String(a.clone())),
-            &serde_json::Value::String(b.clone()),
-            a,
-            t,
-            color_opts,
-        ));
-    } else if let Some(ref b) = to.backdrop_filter {
-        if t >= 0.5 {
-            dst.backdrop_filter = Some(b.clone());
-        }
-    }
+    apply!(color, |a, b, t| lerp_color_oklab(a, b, t));
+    apply!(background_color, |a, b, t| lerp_color_oklab(a, b, t));
+    apply!(box_shadow, |a, b, t| lerp_box_shadow(&a, &b, t));
+    apply!(filter, lerp_style_string);
+    apply!(border_color, |a, b, t| lerp_color_oklab(a, b, t));
+    apply!(clip_path, lerp_style_string);
+    apply!(border_radius, lerp_length_percentage_val);
+    apply!(border_top_left_radius, lerp_length_percentage_val);
+    apply!(border_top_right_radius, lerp_length_percentage_val);
+    apply!(border_bottom_left_radius, lerp_length_percentage_val);
+    apply!(border_bottom_right_radius, lerp_length_percentage_val);
+    apply!(border_width, lerp_length_percentage_val);
+    apply!(letter_spacing, lerp_length_percentage_val);
+    apply!(outline_color, |a, b, t| lerp_color_oklab(a, b, t));
+    apply!(outline_width, lerp_length_percentage_val);
+    apply!(outline_offset, lerp_length_percentage_val);
+    apply!(backdrop_filter, lerp_style_string);
 }
 
 fn lerp_length_percentage_val(a: LengthPercentage, b: LengthPercentage, t: f32) -> LengthPercentage {
@@ -933,7 +924,7 @@ mod tests {
 
     #[test]
     fn test_evaluate_css_transform_opacity() {
-        let mut keyframes = HashMap::new();
+        let mut keyframes = BTreeMap::new();
         let rule = KeyframesRule::new(
             "fade_scale",
             vec![
@@ -1020,7 +1011,7 @@ mod tests {
 
     #[test]
     fn test_multistop_bounce_keyframes() {
-        let mut keyframes = HashMap::new();
+        let mut keyframes = BTreeMap::new();
         let rule = KeyframesRule::new(
             "bounce-y",
             vec![
@@ -1074,7 +1065,7 @@ mod tests {
 
     #[test]
     fn test_per_keyframe_easing_override() {
-        let mut keyframes = HashMap::new();
+        let mut keyframes = BTreeMap::new();
         let rule = KeyframesRule::new(
             "custom_easing",
             vec![
@@ -1112,7 +1103,7 @@ mod tests {
 
     #[test]
     fn test_stacked_transform_animations() {
-        let mut keyframes = HashMap::new();
+        let mut keyframes = BTreeMap::new();
         keyframes.insert(
             "spin".to_string(),
             KeyframesRule::new(
@@ -1186,7 +1177,7 @@ mod tests {
 
     #[test]
     fn test_multiproperty_styling_interpolation() {
-        let mut keyframes = HashMap::new();
+        let mut keyframes = BTreeMap::new();
         keyframes.insert(
             "morph".to_string(),
             KeyframesRule::new(
@@ -1232,5 +1223,267 @@ mod tests {
             Some(LengthPercentage::Points(p)) => assert!((p - 2.0).abs() < 1e-3),
             other => panic!("expected Points(2.0), got {:?}", other),
         }
+    }
+
+    #[test]
+    fn test_direction_and_fill_matrix() {
+        let spec = |direction, fill_mode| ParsedAnimationSpec {
+            name: "test".to_string(),
+            duration: 1.0,
+            delay: 0.0,
+            iteration_count: AnimationIteration::Count(2.0),
+            direction,
+            fill_mode,
+            ..Default::default()
+        };
+
+        for (direction, first, second) in [
+            (AnimationDirection::Normal, 0.25, 0.25),
+            (AnimationDirection::Reverse, 0.75, 0.75),
+            (AnimationDirection::Alternate, 0.25, 0.75),
+            (AnimationDirection::AlternateReverse, 0.75, 0.25),
+        ] {
+            let active = spec(direction, AnimationFillMode::None);
+            assert!((calculate_animation_progress(&active, 0.25).unwrap() - first).abs() < 1e-3);
+            assert!((calculate_animation_progress(&active, 1.25).unwrap() - second).abs() < 1e-3);
+            assert_eq!(calculate_animation_progress(&active, 2.5), None);
+        }
+
+        // Forwards fill holds the final directed value.
+        let forwards_normal = spec(AnimationDirection::Normal, AnimationFillMode::Forwards);
+        assert_eq!(calculate_animation_progress(&forwards_normal, 2.5), Some(1.0));
+        let forwards_reverse = spec(AnimationDirection::Reverse, AnimationFillMode::Forwards);
+        assert_eq!(calculate_animation_progress(&forwards_reverse, 2.5), Some(0.0));
+        let forwards_alternate = spec(AnimationDirection::Alternate, AnimationFillMode::Forwards);
+        assert_eq!(calculate_animation_progress(&forwards_alternate, 2.5), Some(0.0));
+
+        // Backwards fill before a positive delay uses the first directed value.
+        for (direction, expected) in [
+            (AnimationDirection::Normal, 0.0),
+            (AnimationDirection::Reverse, 1.0),
+            (AnimationDirection::Alternate, 0.0),
+            (AnimationDirection::AlternateReverse, 1.0),
+        ] {
+            let mut delayed = spec(direction, AnimationFillMode::Backwards);
+            delayed.delay = 1.0;
+            assert_eq!(
+                calculate_animation_progress(&delayed, 0.5),
+                Some(expected)
+            );
+            assert!(calculate_animation_progress(&delayed, 1.5).is_some());
+        }
+    }
+
+    #[test]
+    fn test_zero_duration_fill_modes() {
+        let mut spec = ParsedAnimationSpec {
+            name: "instant".to_string(),
+            duration: 0.0,
+            direction: AnimationDirection::Normal,
+            fill_mode: AnimationFillMode::Forwards,
+            iteration_count: AnimationIteration::Count(1.0),
+            ..Default::default()
+        };
+        assert_eq!(calculate_animation_progress(&spec, 0.0), Some(1.0));
+
+        spec.fill_mode = AnimationFillMode::None;
+        assert_eq!(calculate_animation_progress(&spec, 0.0), None);
+
+        spec.fill_mode = AnimationFillMode::Backwards;
+        spec.delay = 1.0;
+        assert_eq!(calculate_animation_progress(&spec, 0.0), Some(0.0));
+        assert_eq!(calculate_animation_progress(&spec, 1.0), None);
+
+        spec.direction = AnimationDirection::Reverse;
+        spec.fill_mode = AnimationFillMode::Forwards;
+        spec.delay = 0.0;
+        assert_eq!(calculate_animation_progress(&spec, 0.0), Some(0.0));
+
+        spec.iteration_count = AnimationIteration::Infinite;
+        assert_eq!(calculate_animation_progress(&spec, 0.0), None);
+    }
+
+    #[test]
+    fn test_implicit_end_stop_uses_base_opacity() {
+        let mut keyframes = BTreeMap::new();
+        keyframes.insert(
+            "fade-out".to_string(),
+            KeyframesRule::new(
+                "fade-out",
+                vec![KeyframeStop {
+                    offset: 1.0,
+                    style: Style {
+                        opacity: Some(0.0),
+                        ..Default::default()
+                    },
+                    easing: None,
+                }],
+            ),
+        );
+        let specs = vec![ParsedAnimationSpec {
+            name: "fade-out".to_string(),
+            duration: 1.0,
+            timing_function: Easing::Linear,
+            ..Default::default()
+        }];
+        let base = Style {
+            opacity: Some(1.0),
+            ..Default::default()
+        };
+
+        let (op, _) = evaluate_css_transform_opacity_with_base(&specs, &keyframes, &base, 0.5);
+        assert!((op.expect("opacity should animate") - 0.5).abs() < 1e-3);
+    }
+
+    #[test]
+    fn test_implicit_end_stop_uses_base_transform() {
+        let mut keyframes = BTreeMap::new();
+        keyframes.insert(
+            "slide-in".to_string(),
+            KeyframesRule::new(
+                "slide-in",
+                vec![KeyframeStop {
+                    offset: 1.0,
+                    style: Style {
+                        transform: Some("translateX(100px)".to_string()),
+                        ..Default::default()
+                    },
+                    easing: None,
+                }],
+            ),
+        );
+        let specs = vec![ParsedAnimationSpec {
+            name: "slide-in".to_string(),
+            duration: 1.0,
+            timing_function: Easing::Linear,
+            ..Default::default()
+        }];
+        let base = Style {
+            transform: Some("translateX(0px)".to_string()),
+            ..Default::default()
+        };
+
+        let (_, tf) = evaluate_css_transform_opacity_with_base(&specs, &keyframes, &base, 0.5);
+        assert_eq!(tf.expect("transform should animate"), "translateX(50px)");
+    }
+
+    #[test]
+    fn test_styling_evaluator_does_not_write_transform_or_opacity() {
+        let mut keyframes = BTreeMap::new();
+        keyframes.insert(
+            "mixed".to_string(),
+            KeyframesRule::new(
+                "mixed",
+                vec![
+                    KeyframeStop {
+                        offset: 0.0,
+                        style: Style {
+                            color: Some(j2v_types::values::Color {
+                                r: 1.0,
+                                g: 0.0,
+                                b: 0.0,
+                                a: 1.0,
+                            }),
+                            opacity: Some(0.0),
+                            transform: Some("translateX(0px)".to_string()),
+                            ..Default::default()
+                        },
+                        easing: None,
+                    },
+                    KeyframeStop {
+                        offset: 1.0,
+                        style: Style {
+                            color: Some(j2v_types::values::Color {
+                                r: 0.0,
+                                g: 0.0,
+                                b: 1.0,
+                                a: 1.0,
+                            }),
+                            opacity: Some(1.0),
+                            transform: Some("translateX(100px)".to_string()),
+                            ..Default::default()
+                        },
+                        easing: None,
+                    },
+                ],
+            ),
+        );
+        let specs = vec![ParsedAnimationSpec {
+            name: "mixed".to_string(),
+            duration: 1.0,
+            timing_function: Easing::Linear,
+            ..Default::default()
+        }];
+        let base = Style {
+            opacity: Some(1.0),
+            transform: Some("translateX(0px)".to_string()),
+            ..Default::default()
+        };
+
+        let mut styled = base.clone();
+        evaluate_css_animation(&specs, &keyframes, &mut styled, 0.5);
+
+        // Styling channels are applied once...
+        let color = styled.color.expect("color should animate");
+        // Oklab interpolation of red -> blue is neither endpoint at the midpoint.
+        assert!(
+            !((color.r > 0.99 && color.b < 0.01)
+                || (color.b > 0.99 && color.r < 0.01)),
+            "color should be interpolated, got {color:?}"
+        );
+        // ...but transform/opacity remain untouched for the fast path.
+        assert_eq!(styled.opacity, Some(1.0));
+        assert_eq!(styled.transform.as_deref(), Some("translateX(0px)"));
+
+        let (op, tf) = evaluate_css_transform_opacity_with_base(&specs, &keyframes, &base, 0.5);
+        assert!((op.expect("opacity") - 0.5).abs() < 1e-3);
+        assert_eq!(tf.expect("transform"), "translateX(50px)");
+    }
+
+    #[test]
+    fn test_intermediate_stop_without_property_uses_nearest_stops() {
+        let mut keyframes = BTreeMap::new();
+        keyframes.insert(
+            "fade".to_string(),
+            KeyframesRule::new(
+                "fade",
+                vec![
+                    KeyframeStop {
+                        offset: 0.0,
+                        style: Style {
+                            opacity: Some(0.0),
+                            ..Default::default()
+                        },
+                        easing: None,
+                    },
+                    KeyframeStop {
+                        offset: 0.5,
+                        style: Style::default(),
+                        easing: None,
+                    },
+                    KeyframeStop {
+                        offset: 1.0,
+                        style: Style {
+                            opacity: Some(1.0),
+                            ..Default::default()
+                        },
+                        easing: None,
+                    },
+                ],
+            ),
+        );
+        let specs = vec![ParsedAnimationSpec {
+            name: "fade".to_string(),
+            duration: 1.0,
+            timing_function: Easing::Linear,
+            ..Default::default()
+        }];
+        let base = Style {
+            opacity: Some(1.0),
+            ..Default::default()
+        };
+
+        let (op, _) = evaluate_css_transform_opacity_with_base(&specs, &keyframes, &base, 0.25);
+        assert!((op.expect("opacity") - 0.25).abs() < 1e-3);
     }
 }

@@ -544,7 +544,7 @@ mod tests {
                 },
             ],
             warnings: vec![],
-            keyframes: std::collections::HashMap::new(),
+            keyframes: std::collections::BTreeMap::new(),
         }
     }
 

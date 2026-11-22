@@ -102,6 +102,108 @@ impl StyleContext {
 
     /// Resolves a `fontSize`. Percentages and `em` are relative to the parent
     /// font size; `rem` is relative to the root.
+    /// Resolves relative units (`em`, `rem`, `vw`, `vh`, `vmin`, `vmax`) in a
+    /// free-form CSS value. Used for keyframe properties that bypass the
+    /// normal computed-style pass (notably `transform`).
+    ///
+    /// `em` is resolved against `em_base`; keyframes use the project root font
+    /// size because they are shared across nodes.
+    pub fn resolve_css_relative_units(&self, input: &str, em_base: f32) -> String {
+        let chars: Vec<char> = input.chars().collect();
+        let mut out = String::with_capacity(input.len());
+        let mut i = 0usize;
+        while i < chars.len() {
+            let c = chars[i];
+            let starts_number = c.is_ascii_digit()
+                || ((c == '-' || c == '+')
+                    && chars
+                        .get(i + 1)
+                        .is_some_and(|n| n.is_ascii_digit() || *n == '.'))
+                || (c == '.'
+                    && chars.get(i + 1).is_some_and(|n| n.is_ascii_digit()));
+            if !starts_number {
+                out.push(c);
+                i += 1;
+                continue;
+            }
+
+            let start = i;
+            if c == '-' || c == '+' {
+                i += 1;
+            }
+            let mut seen_dot = false;
+            while i < chars.len() {
+                if chars[i].is_ascii_digit() {
+                    i += 1;
+                } else if chars[i] == '.' && !seen_dot {
+                    seen_dot = true;
+                    i += 1;
+                } else {
+                    break;
+                }
+            }
+            let number_end = i;
+            while i < chars.len() && chars[i].is_ascii_alphabetic() {
+                i += 1;
+            }
+            let unit: String = chars[number_end..i].iter().collect();
+            let unit = match unit.to_ascii_lowercase().as_str() {
+                "em" => Some(RelativeUnit::Em),
+                "rem" => Some(RelativeUnit::Rem),
+                "vw" => Some(RelativeUnit::Vw),
+                "vh" => Some(RelativeUnit::Vh),
+                "vmin" => Some(RelativeUnit::Vmin),
+                "vmax" => Some(RelativeUnit::Vmax),
+                _ => None,
+            };
+            let number: String = chars[start..number_end].iter().collect();
+            match (unit, number.parse::<f32>()) {
+                (Some(unit), Ok(value)) => {
+                    let px = self.resolve_relative(RelativeLength { value, unit }, em_base);
+                    let formatted = format!("{px:.4}");
+                    out.push_str(formatted.trim_end_matches('0').trim_end_matches('.'));
+                    out.push_str("px");
+                }
+                _ => out.extend(&chars[start..i]),
+            }
+        }
+        out
+    }
+
+    /// Resolves relative units in keyframe style values that bypass the normal
+    /// computed-style pass. `em` uses the project root font size because
+    /// keyframe rules are shared across nodes.
+    pub fn resolve_keyframe_style(&self, style: &mut Style) {
+        let em_base = self.root_font_size;
+        let resolve_length = |value: Option<LengthPercentage>| {
+            value.map(|length| self.resolve_length(length, em_base))
+        };
+
+        style.border_radius = resolve_length(style.border_radius);
+        style.border_top_left_radius = resolve_length(style.border_top_left_radius);
+        style.border_top_right_radius = resolve_length(style.border_top_right_radius);
+        style.border_bottom_left_radius = resolve_length(style.border_bottom_left_radius);
+        style.border_bottom_right_radius = resolve_length(style.border_bottom_right_radius);
+        style.border_width = resolve_length(style.border_width);
+        style.letter_spacing = resolve_length(style.letter_spacing);
+        style.outline_width = resolve_length(style.outline_width);
+        style.outline_offset = resolve_length(style.outline_offset);
+
+        for value in [
+            &mut style.transform,
+            &mut style.filter,
+            &mut style.backdrop_filter,
+            &mut style.box_shadow,
+            &mut style.text_shadow,
+            &mut style.clip_path,
+        ]
+        .into_iter()
+        .flatten()
+        {
+            *value = self.resolve_css_relative_units(value, em_base);
+        }
+    }
+
     fn resolve_font_size(&self, length: LengthPercentage, parent_font_size: f32) -> f32 {
         let value = match length {
             LengthPercentage::Points(px) => px,
@@ -1617,6 +1719,37 @@ mod tests {
             td.style.is_none(),
             "table internals are left to table_node: {:?}",
             td.style
+        );
+    }
+
+    #[test]
+    fn keyframe_styles_resolve_relative_units() {
+        let ctx = StyleContext::new(1000.0, 500.0, 20.0);
+        let mut style = Style {
+            transform: Some(
+                "translateX(2em) translateY(10vw) rotate(0.5turn)".to_string(),
+            ),
+            border_width: Some(LengthPercentage::Relative(RelativeLength::new(
+                2.0,
+                RelativeUnit::Em,
+            ))),
+            box_shadow: Some("0 0 2rem rgba(0,0,0,0.5)".to_string()),
+            ..Default::default()
+        };
+
+        ctx.resolve_keyframe_style(&mut style);
+
+        assert_eq!(
+            style.transform.as_deref(),
+            Some("translateX(40px) translateY(100px) rotate(0.5turn)")
+        );
+        assert_eq!(
+            style.border_width,
+            Some(LengthPercentage::Points(40.0))
+        );
+        assert_eq!(
+            style.box_shadow.as_deref(),
+            Some("0 0 40px rgba(0,0,0,0.5)")
         );
     }
 

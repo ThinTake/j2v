@@ -1,3 +1,8 @@
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::hash::{Hash, Hasher};
+use std::sync::Arc;
+
 use glam::Mat4;
 use j2v_animation::{
     apply_transform_origin, create_perspective_matrix, evaluate_preset_in, evaluate_preset_out,
@@ -150,6 +155,54 @@ pub fn get_sorted_children_at<'a>(
     list
 }
 
+thread_local! {
+    /// Per-render-thread cache of parsed CSS animation specs, keyed by the
+    /// animation-related style fields plus fps. The key is content-based, so
+    /// cache entries remain valid across projects and never go stale.
+    static CSS_SPEC_CACHE: RefCell<HashMap<u64, Arc<Vec<j2v_animation::ParsedAnimationSpec>>>> =
+        RefCell::new(HashMap::new());
+}
+
+fn cached_css_specs(
+    style: Option<&j2v_types::style::Style>,
+    fps: f32,
+) -> Option<Arc<Vec<j2v_animation::ParsedAnimationSpec>>> {
+    let style = style?;
+    if style.animation.is_none() && style.animation_name.is_none() {
+        return None;
+    }
+
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    style.animation.hash(&mut hasher);
+    style.animation_name.hash(&mut hasher);
+    style.animation_duration.hash(&mut hasher);
+    style.animation_timing_function.hash(&mut hasher);
+    style.animation_delay.hash(&mut hasher);
+    style.animation_iteration_count.hash(&mut hasher);
+    style.animation_direction.hash(&mut hasher);
+    style.animation_fill_mode.hash(&mut hasher);
+    style.animation_play_state.hash(&mut hasher);
+    fps.to_bits().hash(&mut hasher);
+    let key = hasher.finish();
+
+    CSS_SPEC_CACHE.with(|cache| {
+        {
+            let entries = cache.borrow();
+            if let Some(specs) = entries.get(&key) {
+                return Some(specs.clone());
+            }
+        }
+        let specs = Arc::new(j2v_animation::parse_animation_specs(style, fps));
+        let mut entries = cache.borrow_mut();
+        // Bound memory in long-running processes with many generated styles.
+        if entries.len() >= 4096 {
+            entries.clear();
+        }
+        entries.insert(key, specs.clone());
+        Some(specs)
+    })
+}
+
 /// Opacity + transform for a node's `style`/animationIn/animationOut at the
 /// current timestamp, relative to a `w × h` box. Shared by [`paint_node`] and
 /// the table renderer (which paints cells itself so text can respect padding,
@@ -161,7 +214,7 @@ pub fn eval_node_anim(
     w: f32,
     h: f32,
 ) -> (f32, Mat4) {
-    eval_node_anim_with_keyframes(node, style, active_state, w, h, None)
+    eval_node_anim_full(node, style, active_state, w, h, None, 30.0, None)
 }
 
 pub fn eval_node_anim_with_keyframes(
@@ -170,25 +223,58 @@ pub fn eval_node_anim_with_keyframes(
     active_state: &ActiveNodeState<'_>,
     w: f32,
     h: f32,
-    keyframes: Option<&std::collections::HashMap<String, j2v_types::animation::KeyframesRule>>,
+    keyframes: Option<&std::collections::BTreeMap<String, j2v_types::animation::KeyframesRule>>,
+    fps: f32,
 ) -> (f32, Mat4) {
-    let fps = 30u32;
+    eval_node_anim_full(node, style, active_state, w, h, keyframes, fps, None)
+}
+
+/// Internal animation evaluator. `css_specs` lets the caller reuse animation
+/// specs parsed earlier, avoiding a per-frame reparse.
+fn eval_node_anim_full(
+    node: &j2v_types::Node,
+    style: Option<&j2v_types::style::Style>,
+    active_state: &ActiveNodeState<'_>,
+    w: f32,
+    h: f32,
+    keyframes: Option<&std::collections::BTreeMap<String, j2v_types::animation::KeyframesRule>>,
+    fps: f32,
+    css_specs: Option<&[j2v_animation::ParsedAnimationSpec]>,
+) -> (f32, Mat4) {
     let mut alpha = style.and_then(|s| s.opacity).unwrap_or(1.0);
     let mut transform = Mat4::IDENTITY;
 
     // CSS animations: fast-path evaluation for transform and opacity channels
     let mut css_transform_str = style.and_then(|s| s.transform.as_deref()).map(|s| s.to_string());
+    let cached_specs = if css_specs.is_none() {
+        cached_css_specs(style, fps)
+    } else {
+        None
+    };
+    let specs: &[j2v_animation::ParsedAnimationSpec] = css_specs
+        .or_else(|| cached_specs.as_deref().map(Vec::as_slice))
+        .unwrap_or(&[]);
     if let (Some(s), Some(kf_map)) = (style, keyframes) {
-        let specs = j2v_animation::parse_animation_specs(s, fps as f32);
         if !specs.is_empty() {
             let (anim_opacity, anim_tf) =
-                j2v_animation::evaluate_css_transform_opacity(&specs, kf_map, active_state.local_time);
+                j2v_animation::evaluate_css_transform_opacity_with_base(
+                    specs,
+                    kf_map,
+                    s,
+                    active_state.local_time,
+                );
             if let Some(op) = anim_opacity {
                 alpha *= op;
             }
             if let Some(tf) = anim_tf {
                 css_transform_str = match css_transform_str {
-                    Some(base) => Some(format!("{} {}", base, tf)),
+                    Some(mut base) => {
+                        if !base.is_empty() {
+                            base.push(' ');
+                        }
+                        base.push_str(&tf);
+                        Some(base)
+                    }
                     None => Some(tf),
                 };
             }
@@ -284,8 +370,18 @@ fn node_overflow_margin(node: &ResolvedNode) -> f32 {
     if let Some(filter) = style.and_then(|s| s.filter.as_deref()) {
         margin = margin.max(crate::filters::filter_overflow_px(filter));
     }
+    // CSS animations can grow shadows/filters (e.g. `.animate-glow`) or move
+    // the node outside its layout box. Use a conservative margin so culling
+    // and `saveLayer` bounds never clip an animated decoration.
+    if has_css_animation_style(style) {
+        margin = margin.max(64.0);
+    }
 
     margin
+}
+
+fn has_css_animation_style(style: Option<&j2v_types::style::Style>) -> bool {
+    style.is_some_and(|s| s.animation.is_some() || s.animation_name.is_some())
 }
 
 pub fn resolve_padding_px(style: Option<&j2v_types::style::Style>, width: f32, height: f32) -> [f32; 4] {
@@ -435,6 +531,10 @@ fn node_animation_margin(node: &ResolvedNode) -> f32 {
     if let Some(anim) = node.node.animation_out.as_ref() {
         margin = margin.max(anim.distance.unwrap_or(40.0).abs());
     }
+    if has_css_animation_style(node.node.style.as_ref()) {
+        // `.animate-float` / `.animate-bounce` translate beyond the box.
+        margin = margin.max(32.0);
+    }
     margin
 }
 
@@ -451,7 +551,11 @@ fn node_scale_margin(node: &ResolvedNode, w: f32, h: f32) -> f32 {
             let preset = preset.to_lowercase();
             preset.contains("bounce") || preset.contains("pop")
         });
-    if overshoots {
+    let css_scale = has_css_animation_style(node.node.style.as_ref());
+    if css_scale {
+        // `.animate-ping` / `.animate-pulse` / `.animate-pop-in` scale up to 2x.
+        w.max(h) * 0.5
+    } else if overshoots {
         w.max(h) * 0.25
     } else {
         0.0
@@ -608,16 +712,12 @@ fn wipe_clip_out(canvas: &Canvas, preset: &str, e: f32, w: f32, h: f32) {
 }
 
 fn has_styling_css_animation(
-    style: Option<&j2v_types::style::Style>,
-    keyframes: Option<&std::collections::HashMap<String, j2v_types::animation::KeyframesRule>>,
+    specs: &[j2v_animation::ParsedAnimationSpec],
+    keyframes: Option<&std::collections::BTreeMap<String, j2v_types::animation::KeyframesRule>>,
 ) -> bool {
-    let (Some(s), Some(kfs)) = (style, keyframes) else {
+    let Some(kfs) = keyframes else {
         return false;
     };
-    if s.animation.is_none() && s.animation_name.is_none() {
-        return false;
-    }
-    let specs = j2v_animation::parse_animation_specs(s, 30.0);
     for spec in specs {
         if let Some(rule) = kfs.get(&spec.name) {
             for stop in &rule.stops {
@@ -682,6 +782,7 @@ pub fn paint_node(
         audio_cache,
         math_cache,
         None,
+        30.0,
     )
 }
 
@@ -701,46 +802,65 @@ pub fn paint_node_with_keyframes(
     paragraph_cache: Option<&crate::text::ParagraphCache>,
     audio_cache: &AudioCache,
     math_cache: &crate::math_node::MathCache,
-    keyframes: Option<&std::collections::HashMap<String, j2v_types::animation::KeyframesRule>>,
+    keyframes: Option<&std::collections::BTreeMap<String, j2v_types::animation::KeyframesRule>>,
+    fps: f32,
 ) {
-    let fps = 30u32;
+    let fps = fps.max(1.0);
+    let fps_u32 = fps.round() as u32;
     let node = &resolved.node;
+
+    // Resolve cached CSS animation specs once per node/frame and reuse them
+    // for the styling decision, styling evaluator, and transform/opacity path.
+    // Nodes without animation declarations allocate nothing here.
+    let css_specs_cached = if keyframes.is_some() {
+        cached_css_specs(node.style.as_ref(), fps)
+    } else {
+        None
+    };
+    let css_specs: &[j2v_animation::ParsedAnimationSpec] = css_specs_cached
+        .as_deref()
+        .map(Vec::as_slice)
+        .unwrap_or(&[]);
 
     // Zero-clone fast path: when a node has no property animations or styling CSS animations,
     // borrow style and attrs directly without heap allocating or cloning options/strings/hashmaps.
-    let has_css_style = has_styling_css_animation(node.style.as_ref(), keyframes);
-    let (style, animated_attrs_storage, animated_content) = if node.animations.is_empty() && !has_css_style {
-        (node.style.as_ref(), None, None)
-    } else {
+    let has_css_style = has_styling_css_animation(css_specs, keyframes);
+    let mut animated_style_storage: Option<j2v_types::style::Style> = None;
+    let mut animated_attrs_storage: Option<
+        std::collections::HashMap<String, serde_json::Value>,
+    > = None;
+    let mut animated_content: Option<String> = None;
+    if !node.animations.is_empty() || has_css_style {
         let mut animated_style = node.style.clone().unwrap_or_default();
-        let mut animated_attrs = node.attrs.clone();
-        let content = if !node.animations.is_empty() {
-            j2v_animation::interpolate::evaluate_property_animations(
+        // Only property animations can change attrs/content; CSS animations
+        // never do, so CSS-only nodes avoid cloning the attrs map each frame.
+        if !node.animations.is_empty() {
+            let mut animated_attrs = node.attrs.clone();
+            animated_content = j2v_animation::interpolate::evaluate_property_animations(
                 &mut animated_style,
                 &mut animated_attrs,
                 &node.animations,
                 active_state.local_time,
-                fps,
-            )
-        } else {
-            None
-        };
+                fps_u32,
+            );
+            animated_attrs_storage = Some(animated_attrs);
+        }
         if has_css_style {
-            if let (Some(s), Some(kf_map)) = (node.style.as_ref(), keyframes) {
-                let specs = j2v_animation::parse_animation_specs(s, fps as f32);
-                j2v_animation::evaluate_css_animation(&specs, kf_map, &mut animated_style, active_state.local_time);
+            if let Some(kf_map) = keyframes {
+                j2v_animation::evaluate_css_animation(
+                    css_specs,
+                    kf_map,
+                    &mut animated_style,
+                    active_state.local_time,
+                );
             }
         }
-        (None, Some((animated_style, animated_attrs)), content)
-    };
-    let style = match &animated_attrs_storage {
-        Some((s, _)) => Some(s),
-        None => style,
-    };
-    let attrs = match &animated_attrs_storage {
-        Some((_, a)) => a,
-        None => &node.attrs,
-    };
+        animated_style_storage = Some(animated_style);
+    }
+    let style: Option<&j2v_types::style::Style> =
+        animated_style_storage.as_ref().or(node.style.as_ref());
+    let attrs: &std::collections::HashMap<String, serde_json::Value> =
+        animated_attrs_storage.as_ref().unwrap_or(&node.attrs);
 
     // Pre-baked frame scripts (`={{ ... }}` / `onFrame`): O(1) lookup by
     // node progress — zero scripting in the paint path. Materializes owned
@@ -792,7 +912,16 @@ pub fn paint_node_with_keyframes(
 
     // 2. Evaluate animations (shared with the table renderer so cells/rows
     // animate exactly like any other node).
-    let (alpha, final_transform) = eval_node_anim_with_keyframes(node, style, active_state, w, h, keyframes);
+    let (alpha, final_transform) = eval_node_anim_full(
+        node,
+        style,
+        active_state,
+        w,
+        h,
+        keyframes,
+        fps,
+        Some(css_specs),
+    );
 
     // If completely transparent, skip rendering
     if alpha <= 0.001 {
@@ -1893,6 +2022,7 @@ pub fn paint_node_with_keyframes(
                             audio_cache,
                             math_cache,
                             keyframes,
+                            fps,
                         );
                         canvas.restore();
                     }
@@ -1928,6 +2058,7 @@ pub fn paint_node_with_keyframes(
                             audio_cache,
                             math_cache,
                             keyframes,
+                            fps,
                         );
                         canvas.restore();
                     }
@@ -1970,6 +2101,8 @@ pub fn paint_node_with_keyframes(
                 paragraph_cache,
                 audio_cache,
                 math_cache,
+                keyframes,
+                fps,
             );
             if has_mask {
                 crate::mask::render_mask(canvas, local_rect, style, image_cache);
@@ -2041,7 +2174,7 @@ pub fn paint_node_with_keyframes(
                                         &mut t_attrs,
                                         &t_node.animations,
                                         t_active.local_time,
-                                        fps,
+                                        fps_u32,
                                     );
                                     t_style.transform
                                 } else {
@@ -2159,6 +2292,7 @@ pub fn paint_node_with_keyframes(
                                 audio_cache,
                                 math_cache,
                                 keyframes,
+                                fps,
                             );
                         }
                     }
@@ -2213,6 +2347,7 @@ pub fn paint_node_with_keyframes(
                         audio_cache,
                         math_cache,
                         keyframes,
+                        fps,
                     );
                 }
             }

@@ -21,7 +21,7 @@ pub struct CompiledRule {
 #[derive(Debug, Clone, Default)]
 pub struct CompiledSheet {
     pub rules: Vec<CompiledRule>,
-    pub keyframes: std::collections::HashMap<String, j2v_types::animation::KeyframesRule>,
+    pub keyframes: std::collections::BTreeMap<String, j2v_types::animation::KeyframesRule>,
     pub diagnostics: Vec<CssDiagnostic>,
 }
 
@@ -95,7 +95,7 @@ struct RuleChunk<'a> {
 fn split_rules<'a>(
     src: &'a str,
     sheet_idx: usize,
-    keyframes: &mut std::collections::HashMap<String, j2v_types::animation::KeyframesRule>,
+    keyframes: &mut std::collections::BTreeMap<String, j2v_types::animation::KeyframesRule>,
     diagnostics: &mut Vec<CssDiagnostic>,
 ) -> Vec<RuleChunk<'a>> {
     let mut out = Vec::new();
@@ -157,22 +157,84 @@ fn split_rules<'a>(
                 let prelude = src[i..prelude_end].trim();
                 let lower_prelude = prelude.to_ascii_lowercase();
 
-                // Check for @keyframes or @-webkit-keyframes
-                if (lower_prelude.starts_with("@keyframes") || lower_prelude.starts_with("@-webkit-keyframes"))
-                    && src[prelude_end..].starts_with('{')
-                {
+                // Check for @keyframes or @-webkit-keyframes. Match the
+                // at-keyword boundary explicitly so `@keyframesfoo` is not
+                // mistaken for a keyframes rule.
+                let kf_prefix_len = if lower_prelude.starts_with("@-webkit-keyframes") {
+                    Some(18usize)
+                } else if lower_prelude.starts_with("@keyframes") {
+                    Some(10usize)
+                } else {
+                    None
+                };
+                let kf_name = kf_prefix_len.and_then(|prefix_len| {
+                    let after = &prelude[prefix_len..];
+                    let trimmed = after.trim_start();
+                    let has_separator = after.is_empty()
+                        || trimmed.len() != after.len()
+                        || after.starts_with('"')
+                        || after.starts_with('\'');
+                    if !has_separator {
+                        return None;
+                    }
+                    Some(
+                        trimmed
+                            .trim_matches(|c| c == '\'' || c == '"')
+                            .trim()
+                            .to_string(),
+                    )
+                });
+                if let Some(kf_name) = kf_name {
+                    if !src[prelude_end..].starts_with('{') {
+                        diagnostics.push(CssDiagnostic {
+                            sheet_index: sheet_idx,
+                            message: format!(
+                                "invalid @keyframes rule '{}': missing '{{'",
+                                kf_name
+                            ),
+                            pointer: format!("/styles/{sheet_idx}"),
+                        });
+                        start = prelude_end.saturating_add(1);
+                        i = start;
+                        continue;
+                    }
+                    if kf_name.is_empty() {
+                        diagnostics.push(CssDiagnostic {
+                            sheet_index: sheet_idx,
+                            message: "invalid @keyframes rule: missing animation name".to_string(),
+                            pointer: format!("/styles/{sheet_idx}"),
+                        });
+                        start = prelude_end + 1;
+                        i = start;
+                        continue;
+                    }
                     // Scan to the matching closing brace of the keyframes block
                     let mut kf_depth = 1;
                     let mut j = prelude_end + 1;
                     let mut in_kf_s = false;
                     let mut in_kf_d = false;
+                    let mut escaped = false;
                     while j < bytes.len() {
                         let kc = bytes[j];
-                        if kc == b'\'' && !in_kf_d {
-                            in_kf_s = !in_kf_s;
-                        } else if kc == b'"' && !in_kf_s {
-                            in_kf_d = !in_kf_d;
-                        } else if !in_kf_s && !in_kf_d {
+                        if escaped {
+                            escaped = false;
+                        } else if in_kf_s {
+                            if kc == b'\\' {
+                                escaped = true;
+                            } else if kc == b'\'' {
+                                in_kf_s = false;
+                            }
+                        } else if in_kf_d {
+                            if kc == b'\\' {
+                                escaped = true;
+                            } else if kc == b'"' {
+                                in_kf_d = false;
+                            }
+                        } else if kc == b'\'' {
+                            in_kf_s = true;
+                        } else if kc == b'"' {
+                            in_kf_d = true;
+                        } else {
                             if kc == b'{' {
                                 kf_depth += 1;
                             } else if kc == b'}' {
@@ -185,23 +247,38 @@ fn split_rules<'a>(
                         j += 1;
                     }
 
-                    let kf_name = if lower_prelude.starts_with("@-webkit-keyframes") {
-                        prelude[18..].trim().trim_matches(|c| c == '\'' || c == '"')
-                    } else {
-                        prelude[10..].trim().trim_matches(|c| c == '\'' || c == '"')
-                    };
-
-                    let body = if j < bytes.len() {
+                    let closed = j < bytes.len();
+                    let body = if closed {
                         &src[prelude_end + 1..j]
                     } else {
+                        diagnostics.push(CssDiagnostic {
+                            sheet_index: sheet_idx,
+                            message: format!("unterminated @keyframes rule: '{kf_name}'"),
+                            pointer: format!("/styles/{sheet_idx}"),
+                        });
                         &src[prelude_end + 1..]
                     };
 
-                    if let Some(rule) = parse_keyframes_body(kf_name, body) {
-                        keyframes.insert(rule.name.clone(), rule);
+                    match parse_keyframes_body(&kf_name, body) {
+                        Some(rule) => {
+                            keyframes.insert(rule.name.clone(), rule);
+                        }
+                        None => diagnostics.push(CssDiagnostic {
+                            sheet_index: sheet_idx,
+                            message: format!("@keyframes rule '{kf_name}' has no valid stops"),
+                            pointer: format!("/styles/{sheet_idx}"),
+                        }),
                     }
 
-                    start = if j < bytes.len() { j + 1 } else { bytes.len() };
+                    start = if closed { j + 1 } else { bytes.len() };
+                    // Tolerate an optional semicolon after the block; without
+                    // this it becomes part of the following selector chunk.
+                    while start < bytes.len() && bytes[start].is_ascii_whitespace() {
+                        start += 1;
+                    }
+                    if start < bytes.len() && bytes[start] == b';' {
+                        start += 1;
+                    }
                     i = start;
                     continue;
                 }
@@ -303,15 +380,30 @@ pub fn parse_keyframes_body(name: &str, body: &str) -> Option<j2v_types::animati
     let mut start = 0usize;
     let mut in_s = false;
     let mut in_d = false;
+    let mut escaped = false;
     let bytes = body.as_bytes();
     let mut i = 0usize;
     while i < bytes.len() {
         let c = bytes[i];
-        if c == b'\'' && !in_d {
-            in_s = !in_s;
-        } else if c == b'"' && !in_s {
-            in_d = !in_d;
-        } else if !in_s && !in_d {
+        if escaped {
+            escaped = false;
+        } else if in_s {
+            if c == b'\\' {
+                escaped = true;
+            } else if c == b'\'' {
+                in_s = false;
+            }
+        } else if in_d {
+            if c == b'\\' {
+                escaped = true;
+            } else if c == b'"' {
+                in_d = false;
+            }
+        } else if c == b'\'' {
+            in_s = true;
+        } else if c == b'"' {
+            in_d = true;
+        } else {
             if c == b'{' {
                 depth += 1;
             } else if c == b'}' {
@@ -532,6 +624,113 @@ mod tests {
             ".a { font-family: \"/* not a comment */\"; color: #fff; }".to_string(),
         ]);
         assert_eq!(sheet.rules.len(), 1);
+    }
+
+    #[test]
+    fn builtin_utility_classes_are_documented() {
+        let agent_docs = include_str!("../../../docs/agent/css-styles.md");
+        let reference_docs = include_str!("../../../docs/reference/css-styles.md");
+        for class in [
+            "animate-spin",
+            "animate-ping",
+            "animate-pulse",
+            "animate-bounce",
+            "animate-float",
+            "animate-wiggle",
+            "animate-shake",
+            "animate-glow",
+            "animate-shimmer",
+            "animate-fade-in",
+            "animate-fade-out",
+            "animate-pop-in",
+        ] {
+            let needle = format!(".{class}");
+            assert!(
+                agent_docs.contains(&needle),
+                "agent css-styles docs are missing {needle}"
+            );
+            assert!(
+                reference_docs.contains(&needle),
+                "reference css-styles docs are missing {needle}"
+            );
+        }
+    }
+
+    #[test]
+    fn keyframes_followed_by_semicolon_keeps_next_rule() {
+        let sheet = compile_stylesheets(&[r#"
+            @keyframes spin {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+            };
+            .card { color: red; }
+        "#
+        .to_string()]);
+        assert!(sheet.keyframes.contains_key("spin"));
+        assert_eq!(sheet.rules.len(), 1);
+        assert_eq!(sheet.rules[0].selectors[0].raw, ".card");
+    }
+
+    #[test]
+    fn keyframes_prefix_requires_token_boundary() {
+        let sheet = compile_stylesheets(&[r#"
+            @keyframesfoo {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+            }
+        "#
+        .to_string()]);
+        assert!(sheet.keyframes.is_empty());
+        assert!(sheet
+            .diagnostics
+            .iter()
+            .any(|d| d.message.contains("unsupported at-rule")));
+    }
+
+    #[test]
+    fn keyframes_without_name_reports_diagnostic() {
+        let sheet = compile_stylesheets(&[r#"
+            @keyframes {
+                0% { opacity: 0; }
+                100% { opacity: 1; }
+            }
+        "#
+        .to_string()]);
+        assert!(sheet.keyframes.is_empty());
+        assert!(sheet
+            .diagnostics
+            .iter()
+            .any(|d| d.message.contains("missing animation name")));
+    }
+
+    #[test]
+    fn keyframes_with_escaped_quotes_are_scanned_correctly() {
+        let sheet = compile_stylesheets(&[r#"
+            @keyframes quoted {
+                0% { content: "\"}\""; }
+                100% { opacity: 1; }
+            }
+        "#
+        .to_string()]);
+        let rule = sheet
+            .keyframes
+            .get("quoted")
+            .expect("escaped quote should not terminate the block");
+        assert_eq!(rule.stops.len(), 2);
+        assert_eq!(rule.stops[1].offset, 1.0);
+    }
+
+    #[test]
+    fn keyframes_without_stops_reports_diagnostic() {
+        let sheet = compile_stylesheets(&[r#"
+            @keyframes empty { }
+        "#
+        .to_string()]);
+        assert!(sheet.keyframes.is_empty());
+        assert!(sheet
+            .diagnostics
+            .iter()
+            .any(|d| d.message.contains("has no valid stops")));
     }
 
     #[test]

@@ -690,6 +690,14 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
     for (name, kf) in &builtin_sheet.keyframes {
         keyframes.entry(name.clone()).or_insert_with(|| kf.clone());
     }
+    // Keyframes bypass the per-node computed-style pass, so resolve relative
+    // units (`em`/`rem`/`vw`/`vh`) once against the project context. `em`
+    // uses the project root font size because keyframes are shared by nodes.
+    for rule in keyframes.values_mut() {
+        for stop in &mut rule.stops {
+            style_context.resolve_keyframe_style(&mut stop.style);
+        }
+    }
 
     for (scene_idx, scene) in project.scenes.iter().enumerate() {
         // Phase 1 load-time CSS: apply cascade, then resolve

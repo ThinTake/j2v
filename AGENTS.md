@@ -335,7 +335,7 @@ When writing code in this repository, strictly adhere to these 9 architectural i
    - `paint_node` in [`painter.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-render/src/painter.rs) operates on borrowed node references (`&node.attrs`, `node.style.as_ref()`).
    - Do **NOT** clone `Node`, `Style`, or attribute hash maps inside per-frame render routines.
    - For nodes without active property animations (>90% of AST nodes), use the zero-clone fast path.
-   - For CSS animations, `evaluate_css_animations_fast` computes affine transform matrices and opacity multipliers on stack references without cloning `Style` or heap allocations.
+   - For CSS animations, `evaluate_css_transform_opacity_with_base` handles the transform/opacity channels without cloning `Style`. Parsed animation specs are cached per render thread by animation-style content + fps (`CSS_SPEC_CACHE`), so identical styles are parsed once, not per frame. Keyframes that animate styling channels (color, shadow, filter, etc.) clone the `Style` for the styling evaluator; CSS-only nodes no longer clone attrs. Transform/opacity are never written by that styling path, preventing double application.
 2. **Zero Scripting Inside Skia Render Workers**:
    - Never evaluate Rhai expressions or scripts inside parallel Skia draw passes.
    - All scripting dynamics must be resolved at project load time (template expansion) or pre-baked into `BakedNodeFrames` before rasterization.

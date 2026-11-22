@@ -381,5 +381,5 @@ For each active animation running on a node:
 
 ### Zero-Allocation Fast Path
 
-Because transform and opacity changes account for $>95\%$ of looping ambient animations, `evaluate_css_animations_fast` computes cumulative affine matrices (`glam::Mat4`) and opacity multipliers directly on stack values during Skia rasterization passes, completely bypassing heap allocations.
+Transform and opacity are handled by `evaluate_css_transform_opacity_with_base`, which avoids cloning the node's `Style`. Animation specs are parsed once per node/frame and reused by the styling and transform/opacity evaluators. Styling channels (color, shadows, filters, etc.) use a cloned `Style`, but transform/opacity are never written there, preventing double application.
 
