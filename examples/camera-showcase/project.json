@@ -14,6 +14,7 @@
         {
           "tag": "camera",
           "id": "cam_2d_rig",
+          "style": { "width": "100%", "height": "100%" },
           "attrs": {
             "zoom": 1.05,
             "panX": -140.0,
@@ -171,6 +172,7 @@
         {
           "tag": "camera",
           "id": "cam_tracking_rig",
+          "style": { "width": "100%", "height": "100%" },
           "attrs": {
             "trackId": "scout_drone",
             "trackOffsetX": -220.0,
@@ -310,6 +312,7 @@
         {
           "tag": "camera",
           "id": "cam_shake_rig",
+          "style": { "width": "100%", "height": "100%" },
           "attrs": {
             "zoom": 1.2,
             "shake": {
@@ -413,6 +416,7 @@
         {
           "tag": "camera",
           "id": "cam_3d_spatial",
+          "style": { "width": "100%", "height": "100%" },
           "attrs": {
             "pitch": 22.0,
             "yaw": -34.0,
@@ -557,6 +561,7 @@
         {
           "tag": "camera",
           "id": "cam_aspect_rig",
+          "style": { "width": "100%", "height": "100%" },
           "attrs": {
             "zoom": 1.05,
             "panX": -140.0,
