@@ -6,7 +6,7 @@ This document provides a comprehensive technical reference for the J2V animation
 
 ## 1. Animation Model & Lifecycle Architecture
 
-Visual nodes in J2V support declarative entrance and exit lifecycle animations via the `animationIn` and `animationOut` properties, as well as arbitrary keyframe interpolation via `animations`.
+Visual nodes in J2V support declarative entrance and exit lifecycle animations via the `animationIn` and `animationOut` properties, arbitrary word-synced keyframe interpolation via `animations[]`, and continuous looping ambient motion via standard CSS Animations (`@keyframes` / `.animate-*`).
 
 ```mermaid
 flowchart LR
@@ -353,3 +353,33 @@ When `"caret": true` is configured, caret visibility derives strictly from the n
 $$\text{visible} = \left\lfloor t_{\text{local}} \cdot 1.6 \right\rfloor \pmod 2 == 0$$
 
 This produces a consistent, frame-rate independent ~0.8s cursor flash cycle.
+
+---
+
+## 8. CSS Keyframe Animations Engine
+
+The CSS animation subsystem (`j2v-animation::css_animation`) implements full CSS Animations Level 1 runtime evaluation. It compiles keyframe stops from project stylesheets and provides high-performance interpolation across frames.
+
+### Interpolation Pipeline & Stop Resolution
+
+For each active animation running on a node:
+1. **Local Time Resolution**: Elapsed animation time is computed relative to the node's start time and adjusted by `animation-delay`:
+   $$t_{\text{elapsed}} = (t_{\text{node}} - t_{\text{delay}})$$
+   If $t_{\text{elapsed}} < 0$, the animation is either inactive (if `animation-fill-mode: none | forwards`) or clamped to Stop 0 (if `animation-fill-mode: backwards | both`).
+2. **Iteration & Direction**:
+   - The current iteration cycle is $k = \lfloor t_{\text{elapsed}} / d_{\text{cycle}} \rfloor$.
+   - Direction modes (`normal`, `reverse`, `alternate`, `alternate-reverse`) determine whether the cycle progress $p \in [0, 1]$ runs forward ($p$) or backward ($1 - p$).
+3. **Stop Matching**:
+   - Finds surrounding keyframe stops $S_a, S_b$ such that $\text{offset}_a \le p \le \text{offset}_b$.
+   - Computes local segment progress $t_{\text{seg}} = (p - \text{offset}_a) / (\text{offset}_b - \text{offset}_a)$.
+   - Evaluates the stop's easing curve (defaulting to the animation's `animation-timing-function`).
+4. **Property Interpolation**:
+   - **Transforms**: Fast decomposition into translation $(dx, dy)$, scale $(sx, sy)$, and rotation ($\theta$). Interpolates components linearly and reconstructs the transform string or matrix. Percentage translations (e.g. `translateY(-25%)`) resolve against node dimensions.
+   - **Opacity**: Direct scalar linear interpolation clamped to $[0.0, 1.0]$.
+   - **Colors**: Perceptual interpolation in Oklab space (`j2v-animation::color`).
+   - **Filter & Box Shadows**: Component-wise token interpolation.
+
+### Zero-Allocation Fast Path
+
+Because transform and opacity changes account for $>95\%$ of looping ambient animations, `evaluate_css_animations_fast` computes cumulative affine matrices (`glam::Mat4`) and opacity multipliers directly on stack values during Skia rasterization passes, completely bypassing heap allocations.
+

@@ -27,15 +27,32 @@ pub fn apply_sheets_to_nodes(nodes: &mut [Node], sheet: &CompiledSheet) {
 /// styles always win; applying twice is a no-op. Returns any stylesheet
 /// diagnostics for warning surfaces. Runs at load time, never per-frame.
 pub fn apply_project_stylesheets(project: &mut Project) -> Vec<CssDiagnostic> {
-    if project.styles.is_empty() {
-        return Vec::new();
+    let mut diagnostics = Vec::new();
+
+    // 1. User author stylesheets apply first (higher priority than built-ins)
+    if !project.styles.is_empty() {
+        let sheet = compile_stylesheets(&project.styles);
+        for scene in &mut project.scenes {
+            apply_sheets_to_nodes(&mut scene.nodes, &sheet);
+        }
+        apply_sheets_to_nodes(&mut project.overlays, &sheet);
+        for (name, kf) in sheet.keyframes {
+            project.keyframes.insert(name, kf);
+        }
+        diagnostics = sheet.diagnostics;
     }
-    let sheet = compile_stylesheets(&project.styles);
+
+    // 2. Built-in standard animation library and utility classes (user-agent fallback)
+    let builtin_sheet = crate::stylesheet::get_builtin_animation_sheet();
     for scene in &mut project.scenes {
-        apply_sheets_to_nodes(&mut scene.nodes, &sheet);
+        apply_sheets_to_nodes(&mut scene.nodes, builtin_sheet);
     }
-    apply_sheets_to_nodes(&mut project.overlays, &sheet);
-    sheet.diagnostics
+    apply_sheets_to_nodes(&mut project.overlays, builtin_sheet);
+    for (name, kf) in &builtin_sheet.keyframes {
+        project.keyframes.entry(name.clone()).or_insert_with(|| kf.clone());
+    }
+
+    diagnostics
 }
 
 struct Ancestor {
@@ -171,5 +188,39 @@ mod tests {
             nodes[0].style.as_ref().and_then(|s| s.color),
             Some(Color::new(0.0, 0.0, 1.0, 1.0))
         );
+    }
+
+    #[test]
+    fn test_builtin_utility_classes_apply_without_styles() {
+        let mut project = Project {
+            version: "1.0".to_string(),
+            meta: Default::default(),
+            variables: Default::default(),
+            fonts: vec![],
+            audio: None,
+            outro: None,
+            tts: None,
+            scenes: vec![j2v_types::scene::Scene {
+                id: "s1".to_string(),
+                duration: Some("3s".to_string()),
+                background: None,
+                transition: None,
+                nodes: vec![node_with("div", None, Some("animate-spin"))],
+            }],
+            templates: Default::default(),
+            styles: vec![],
+            overlays: vec![],
+            keyframes: Default::default(),
+        };
+
+        let _ = apply_project_stylesheets(&mut project);
+        assert!(project.keyframes.contains_key("spin"));
+        assert!(project.keyframes.contains_key("bounce"));
+        let anim = project.scenes[0].nodes[0]
+            .style
+            .as_ref()
+            .and_then(|s| s.animation.as_deref())
+            .expect("animation should be populated");
+        assert!(anim.contains("spin") && anim.contains("1s") && anim.contains("linear") && anim.contains("infinite"));
     }
 }

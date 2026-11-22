@@ -47,6 +47,7 @@ mod tests {
             templates: Default::default(),
             styles: vec![],
             overlays: vec![],
+            keyframes: Default::default(),
             scenes: vec![Scene {
                 id: "scene_1".to_string(),
                 duration: None, // Auto-computed!
@@ -138,6 +139,7 @@ mod tests {
             templates: Default::default(),
             styles: vec![],
             overlays: vec![],
+            keyframes: Default::default(),
             scenes: vec![Scene {
                 id: "cycle_scene".to_string(),
                 duration: None,
@@ -199,6 +201,7 @@ mod tests {
             templates: Default::default(),
             styles: vec![],
             overlays: vec![],
+            keyframes: Default::default(),
         }
     }
 
@@ -465,6 +468,7 @@ mod tests {
             templates: Default::default(),
             styles: vec![],
             overlays: vec![],
+            keyframes: Default::default(),
             scenes: vec![Scene {
                 id: "anim_scene".to_string(),
                 duration: Some("3s".to_string()),

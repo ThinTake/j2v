@@ -132,3 +132,53 @@ Whenever you render a rounded pill, you **MUST** include `"whiteSpace": "nowrap"
   }
   ```
 - **Shared Stylesheets (`"styles": [...]`)**: Keep `fontWeight` and `whiteSpace` in node `style: {}` objects rather than CSS strings to avoid validator warnings.
+
+## 6. CSS Keyframe Animations & Built-in Utility Classes
+
+J2V natively supports standard CSS animations via `@keyframes` rules and 12 built-in utility classes. Unlike `animationIn` (mount-only) or `animations[]` (speech-triggered mid-scene keyframes), CSS animations are ideal for **continuous looping ambient motion** (floating cards, pulsing badges, spinning indicators) with zero per-frame Rhai scripting overhead.
+
+### 12 Built-in Utility Classes
+
+Every J2V project includes a pre-compiled standard animation stylesheet. You can apply these classes immediately using `"attrs": { "class": "animate-float" }` without defining any `@keyframes`:
+
+| Utility Class | Animation Shorthand | Visual Effect |
+| :--- | :--- | :--- |
+| `.animate-spin` | `spin 1s linear infinite` | 360° clockwise rotation (loaders, dials) |
+| `.animate-ping` | `ping 1s cubic-bezier(0, 0, 0.2, 1) infinite` | Radar pulse expanding 1.0 → 2.0 and fading to 0 |
+| `.animate-pulse` | `pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite` | Gentle opacity breathing (1.0 → 0.5 → 1.0) |
+| `.animate-bounce` | `bounce 1s infinite` | Vertical bounce with spring squash |
+| `.animate-float` | `float 3s ease-in-out infinite` | Smooth gentle vertical levitation (-10px) |
+| `.animate-wiggle` | `wiggle 1s ease-in-out infinite` | Subtle rotational tilt (-3° to +3°) |
+| `.animate-shake` | `shake 0.5s ease-in-out infinite` | Rapid horizontal attention jitter (-4px to +4px) |
+| `.animate-glow` | `glow 2s ease-in-out infinite` | Pulsing drop-shadow highlight |
+| `.animate-shimmer` | `shimmer 2s linear infinite` | Horizontal sweep mask shift |
+| `.animate-fade-in` | `fadeIn 0.5s ease-out forwards` | One-shot opacity reveal |
+| `.animate-fade-out` | `fadeOut 0.5s ease-in forwards` | One-shot opacity hide |
+| `.animate-pop-in` | `popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards` | Spring overshoot scale pop-in |
+
+### Custom `@keyframes` in Project Stylesheets
+
+Define custom keyframe rules directly in `project.styles`:
+
+```json
+{
+  "styles": [
+    "@keyframes badge-float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-8px); } }",
+    ".floating-badge { animation: badge-float 2.5s ease-in-out infinite; }"
+  ]
+}
+```
+
+### Supported Animation CSS Properties
+
+Both JSON camelCase objects and CSS declaration strings accept standard animation properties:
+- `animation`: Composite shorthand (e.g., `"spin 2s linear infinite, glow 1s ease-in-out infinite"`).
+- `animationName`: Name matching an `@keyframes` block.
+- `animationDuration`: Loop duration (`"2s"`, `"1500ms"`).
+- `animationTimingFunction`: Easing function (`linear`, `ease`, `ease-in`, `ease-out`, `ease-in-out`, `cubic-bezier(x1, y1, x2, y2)`, `steps(n)`).
+- `animationDelay`: Start delay (supports negative delays like `"-1.5s"` to start mid-cycle).
+- `animationIterationCount`: Number of repetitions (e.g., `3`, `"infinite"`).
+- `animationDirection`: `"normal"`, `"reverse"`, `"alternate"`, `"alternate-reverse"`.
+- `animationFillMode`: `"none"`, `"forwards"`, `"backwards"`, `"both"`.
+- `animationPlayState`: `"running"`, `"paused"`.
+

@@ -41,6 +41,10 @@ pub struct Project {
         skip_serializing_if = "Vec::is_empty"
     )]
     pub styles: Vec<String>,
+    /// Optional top-level keyframe definitions (`name -> KeyframesRule`),
+    /// combined with any `@keyframes` rules extracted from `styles`.
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub keyframes: HashMap<String, crate::animation::KeyframesRule>,
 }
 
 impl Project {
@@ -79,6 +83,10 @@ pub struct RawProject {
         skip_serializing_if = "Vec::is_empty"
     )]
     pub styles: Vec<String>,
+    /// Optional top-level keyframe definitions (`name -> KeyframesRule`),
+    /// combined with any `@keyframes` rules extracted from `styles`.
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub keyframes: HashMap<String, crate::animation::KeyframesRule>,
 }
 
 fn default_version() -> String {

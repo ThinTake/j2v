@@ -676,11 +676,20 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
     let mut all_warnings = Vec::new();
 
     // Compile stylesheets once per project (load-time only).
+    let mut keyframes = project.keyframes.clone();
     let compiled_sheets = if project.styles.is_empty() {
         None
     } else {
-        Some(j2v_css::compile_stylesheets(&project.styles))
+        let sheet = j2v_css::compile_stylesheets(&project.styles);
+        for (name, kf) in &sheet.keyframes {
+            keyframes.insert(name.clone(), kf.clone());
+        }
+        Some(sheet)
     };
+    let builtin_sheet = j2v_css::get_builtin_animation_sheet();
+    for (name, kf) in &builtin_sheet.keyframes {
+        keyframes.entry(name.clone()).or_insert_with(|| kf.clone());
+    }
 
     for (scene_idx, scene) in project.scenes.iter().enumerate() {
         // Phase 1 load-time CSS: apply cascade, then resolve
@@ -689,6 +698,7 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
         if let Some(compiled) = &compiled_sheets {
             j2v_css::apply_sheets_to_nodes(&mut scene_nodes, compiled);
         }
+        j2v_css::apply_sheets_to_nodes(&mut scene_nodes, builtin_sheet);
         compute_node_styles(&mut scene_nodes, &style_context);
 
         let mut resolver = SceneResolver::new(&scene.id, fps);
@@ -808,6 +818,7 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
     if let Some(compiled) = &compiled_sheets {
         j2v_css::apply_sheets_to_nodes(&mut overlay_nodes, compiled);
     }
+    j2v_css::apply_sheets_to_nodes(&mut overlay_nodes, builtin_sheet);
     compute_node_styles(&mut overlay_nodes, &style_context);
 
     let resolved_overlays = if !overlay_nodes.is_empty() {
@@ -893,5 +904,6 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
         scenes: resolved_scenes,
         overlays: resolved_overlays,
         warnings: all_warnings,
+        keyframes,
     })
 }

@@ -1,9 +1,10 @@
-# Animation & Transitions Catalog (`animationIn`, `animationOut`, `animations[]`)
+# Animation & Transitions Catalog (`animationIn`, `animationOut`, `animations[]`, CSS `@keyframes`)
 
-J2V provides three complementary animation layers on every node:
+J2V provides four complementary animation layers on every node:
 1. **`animationIn`**: Lifecycle entrance when the node mounts.
 2. **`animations[]` (`PropertyAnimation`)**: Word-synced (`triggerBy: "vo@word:..."`) or time-synced mid-scene property keyframes (opacity, transform, colors, shadows, camera pan/zoom).
 3. **`animationOut`**: Lifecycle exit before the node unmounts.
+4. **CSS Animations (`@keyframes` & `.animate-*`)**: Continuous ambient looping motion (spinners, floating cards, pulsing glows, radar pings) running continuously with zero scripting overhead.
 
 ---
 
@@ -111,3 +112,21 @@ Two complementary tools for the classic text/image wipe:
   wipes, `counter` rolls, `svg` draw/highlight. The camera stays, the proof updates.
 - **Never** use `glitch`/`pixelate`/`liquidStreaks` in news/business/STEM —
   reserve stylized transitions for launches/shorts beats that earn them.
+
+---
+
+## 9. Continuous Ambient Motion: CSS Animations (`@keyframes` & `.animate-*`)
+
+While `animationIn` and `animationOut` govern node mounting lifecycles, and `animations[]` handles precise word-triggered narrative focal shifts, standard **CSS Animations** deliver continuous, ambient life to visual centerpieces without requiring Rhai scripting:
+
+- **Built-in utility classes**: Add `"attrs": { "class": "animate-float" }` or `"animate-pulse"`, `"animate-spin"`, `"animate-glow"`, `"animate-bounce"`.
+- **Custom `@keyframes`**: Place `@keyframes` in `project.styles`:
+  ```css
+  @keyframes subtle-tilt {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(2deg); }
+  }
+  .tilt-card { animation: subtle-tilt 4s ease-in-out infinite; }
+  ```
+- **Coexistence rule**: A node can combine all layers simultaneously! For example, mount with `animationIn: {"preset": "popIn"}`, float continuously with `.animate-float`, and later shift opacity/transform with `animations[]` triggered on a spoken word.
+

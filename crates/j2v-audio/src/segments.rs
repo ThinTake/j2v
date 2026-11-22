@@ -416,6 +416,7 @@ mod tests {
             templates: Default::default(),
             styles: vec![],
             overlays: vec![],
+            keyframes: Default::default(),
         };
         let resolved = j2v_timeline::resolve_project(&project).unwrap();
         (project, resolved)

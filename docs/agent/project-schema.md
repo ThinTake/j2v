@@ -9,7 +9,7 @@
 }
 ```
 
-Root fields: `version, meta{title,author,description,width,height,fps,background,rootFontSize,rootColor}, variables, fonts, audio[], tts{}, templates{}, styles[], scenes[] (min 1), overlays[], outro{preset,duration}`. All keys camelCase.
+Root fields: `version, meta{title,author,description,width,height,fps,background,rootFontSize,rootColor}, variables, fonts, audio[], tts{}, templates{}, styles[], keyframes{}, scenes[] (min 1), overlays[], outro{preset,duration}`. All keys camelCase.
 - `meta.author` and `meta.description`: Optional container metadata tags written to MP4/WebM files (default: `"ThinTake.in"` and `"Created using J2V by ThinTake.in"`).
 
 ```json
@@ -33,7 +33,8 @@ Root fields: `version, meta{title,author,description,width,height,fps,background
 ```
 
 - `fonts`: system family names just work (`"Inter"` auto-downloads); custom faces add `src` + `weights`.
-- `styles`: shared stylesheets (CSS syntax, so kebab-case is fine here). Nodes opt in via `"attrs": {"class": "card"}` (or `className`). Use for repeated cards, tables, buttons instead of copying 10-line style blocks.
+- `styles`: shared stylesheets (CSS syntax, so kebab-case and `@keyframes` rules are supported here). Nodes opt in via `"attrs": {"class": "card"}` (or `className`). Built-in utility classes (e.g. `.animate-spin`, `.animate-bounce`, `.animate-pulse`, `.animate-float`, `.animate-glow`, `.animate-pop-in`) work out of the box in every project.
+- `keyframes`: optional map of named keyframe rules (`name -> KeyframesRule`), complementing `@keyframes` parsed from `styles[]`.
 - Scene: `id*` (no spaces), `duration`, `background`, `transition{preset,duration,easing,…}`, `nodes[]`. For $\ge 3$ scenes or $> 10$ nodes per scene, author modular files with `{"$ref": "scenes/01-hook.json"}` (J2V automatically inlines and resolves them across all tools; CLI `j2v split` decomposes existing files).
 - Node core: `tag*, id, start, duration, end, triggerBy (string|string[]), content, attrs{}, style{}, animationIn, animationOut, animations[], children[], onFrame`. Never mix `content` + `children`.
 

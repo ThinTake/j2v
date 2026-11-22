@@ -226,6 +226,9 @@ pub struct ResolvedProject {
     /// Pre-flight warnings detected during timeline resolution (e.g. overlapping narrators, nodes after scene end).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub warnings: Vec<TimelineWarning>,
+    /// CSS Keyframes rules compiled from stylesheets or project definition.
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub keyframes: HashMap<String, j2v_types::animation::KeyframesRule>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -406,6 +406,15 @@ pub fn apply_declaration(style: &mut Style, name: &str, value: &str) {
         "maskimage" => style.mask_image = Some(value.to_string()),
         "masksize" => style.mask_size = Some(value.to_string()),
         "maskposition" => style.mask_position = Some(value.to_string()),
+        "animation" => style.animation = Some(value.to_string()),
+        "animationname" => style.animation_name = Some(value.to_string()),
+        "animationduration" => style.animation_duration = Some(value.to_string()),
+        "animationtimingfunction" => style.animation_timing_function = Some(value.to_string()),
+        "animationdelay" => style.animation_delay = Some(value.to_string()),
+        "animationiterationcount" => style.animation_iteration_count = Some(value.to_string()),
+        "animationdirection" => style.animation_direction = Some(value.to_string()),
+        "animationfillmode" => style.animation_fill_mode = Some(value.to_string()),
+        "animationplaystate" => style.animation_play_state = Some(value.to_string()),
         _ => {
             // Unknown / future CSS properties are ignored here; the
             // stylesheet engine + validator surface them with context.

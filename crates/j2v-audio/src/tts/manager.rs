@@ -401,6 +401,7 @@ mod tests {
             templates: Default::default(),
             styles: vec![],
             overlays: vec![],
+            keyframes: Default::default(),
         };
         TtsManager::new(&project, &std::env::temp_dir())
     }

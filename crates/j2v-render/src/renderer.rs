@@ -5,7 +5,7 @@ use crate::assets::ImageCache;
 use crate::context::RenderContext;
 use crate::fonts::FontRegistry;
 use crate::lottie_node::LottieCache;
-use crate::painter::paint_node;
+use crate::painter::paint_node_with_keyframes;
 use crate::math_node::MathCache;
 use crate::qrcode_node::QrMatrixCache;
 use crate::svg::SvgCache;
@@ -24,6 +24,7 @@ pub struct SceneCaches<'a> {
     pub layouts: crate::layout_bridge::SceneLayoutCache,
     pub paragraphs: crate::text::ParagraphCache,
     pub backgrounds: crate::background::BackgroundCache,
+    pub keyframes: &'a std::collections::HashMap<String, j2v_types::animation::KeyframesRule>,
 }
 
 pub fn render_project_frame(
@@ -51,6 +52,7 @@ pub fn render_project_frame(
         layouts: ctx.layout_cache.clone(),
         paragraphs: ctx.paragraph_cache.clone(),
         backgrounds: ctx.background_cache.clone(),
+        keyframes: &project.keyframes,
     };
     // The scene layouts are memoised in `caches.layouts`; they are
     // computed on demand for the scenes that are actually drawn. The
@@ -408,7 +410,7 @@ pub fn render_scene_into(
         let key = crate::layout_bridge::get_node_key(root_node);
         if let Some(active_state) = active_map.get(&key) {
             if let Some(bounds) = layout.node_bounds.get(&key) {
-                paint_node(
+                paint_node_with_keyframes(
                     canvas,
                     root_node,
                     active_state,
@@ -424,6 +426,7 @@ pub fn render_scene_into(
                     Some(&caches.paragraphs),
                     caches.audios,
                     caches.maths,
+                    Some(caches.keyframes),
                 );
             }
         }
@@ -477,7 +480,7 @@ pub fn render_overlays_into(
         let key = crate::layout_bridge::get_node_key(root_node);
         if let Some(active_state) = active_map.get(&key) {
             if let Some(bounds) = layout.node_bounds.get(&key) {
-                paint_node(
+                paint_node_with_keyframes(
                     canvas,
                     root_node,
                     active_state,
@@ -493,6 +496,7 @@ pub fn render_overlays_into(
                     Some(&caches.paragraphs),
                     caches.audios,
                     caches.maths,
+                    Some(caches.keyframes),
                 );
             }
         }

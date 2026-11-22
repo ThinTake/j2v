@@ -21,12 +21,13 @@ pub struct CompiledRule {
 #[derive(Debug, Clone, Default)]
 pub struct CompiledSheet {
     pub rules: Vec<CompiledRule>,
+    pub keyframes: std::collections::HashMap<String, j2v_types::animation::KeyframesRule>,
     pub diagnostics: Vec<CssDiagnostic>,
 }
 
 impl CompiledSheet {
     pub fn is_empty(&self) -> bool {
-        self.rules.is_empty()
+        self.rules.is_empty() && self.keyframes.is_empty()
     }
 }
 
@@ -40,7 +41,7 @@ pub fn compile_stylesheets(styles: &[String]) -> CompiledSheet {
         // as a descendant selector chain that can never match (and would take
         // the following rule down with it).
         let src = strip_css_comments(src);
-        for chunk in split_rules(&src, idx, &mut sheet.diagnostics) {
+        for chunk in split_rules(&src, idx, &mut sheet.keyframes, &mut sheet.diagnostics) {
             let (sel_part, decl_part) = match chunk.text.split_once('{') {
                 Some(v) => v,
                 None => {
@@ -89,11 +90,12 @@ struct RuleChunk<'a> {
 
 /// Splits top-level `selector { ... }` rules using byte offsets from
 /// `char_indices`, so non-ASCII text can never shift a slice boundary.
-/// `@`-rules (`@media`, `@keyframes`, …) are skipped with a diagnostic —
-/// v1 supports plain selector rules only.
+/// `@keyframes` rules are parsed and extracted into `keyframes`.
+/// Other `@`-rules (`@media`, `@import`, …) are skipped with a diagnostic.
 fn split_rules<'a>(
     src: &'a str,
     sheet_idx: usize,
+    keyframes: &mut std::collections::HashMap<String, j2v_types::animation::KeyframesRule>,
     diagnostics: &mut Vec<CssDiagnostic>,
 ) -> Vec<RuleChunk<'a>> {
     let mut out = Vec::new();
@@ -148,11 +150,63 @@ fn split_rules<'a>(
                 if !src[start..i].trim().is_empty() {
                     out.push(RuleChunk { text: &src[start..i] });
                 }
-                // Skip the whole at-rule; record what it was.
                 let prelude_end = src[i..]
                     .find(|ch| ch == '{' || ch == ';')
                     .map(|o| i + o)
                     .unwrap_or(bytes.len());
+                let prelude = src[i..prelude_end].trim();
+                let lower_prelude = prelude.to_ascii_lowercase();
+
+                // Check for @keyframes or @-webkit-keyframes
+                if (lower_prelude.starts_with("@keyframes") || lower_prelude.starts_with("@-webkit-keyframes"))
+                    && src[prelude_end..].starts_with('{')
+                {
+                    // Scan to the matching closing brace of the keyframes block
+                    let mut kf_depth = 1;
+                    let mut j = prelude_end + 1;
+                    let mut in_kf_s = false;
+                    let mut in_kf_d = false;
+                    while j < bytes.len() {
+                        let kc = bytes[j];
+                        if kc == b'\'' && !in_kf_d {
+                            in_kf_s = !in_kf_s;
+                        } else if kc == b'"' && !in_kf_s {
+                            in_kf_d = !in_kf_d;
+                        } else if !in_kf_s && !in_kf_d {
+                            if kc == b'{' {
+                                kf_depth += 1;
+                            } else if kc == b'}' {
+                                kf_depth -= 1;
+                                if kf_depth == 0 {
+                                    break;
+                                }
+                            }
+                        }
+                        j += 1;
+                    }
+
+                    let kf_name = if lower_prelude.starts_with("@-webkit-keyframes") {
+                        prelude[18..].trim().trim_matches(|c| c == '\'' || c == '"')
+                    } else {
+                        prelude[10..].trim().trim_matches(|c| c == '\'' || c == '"')
+                    };
+
+                    let body = if j < bytes.len() {
+                        &src[prelude_end + 1..j]
+                    } else {
+                        &src[prelude_end + 1..]
+                    };
+
+                    if let Some(rule) = parse_keyframes_body(kf_name, body) {
+                        keyframes.insert(rule.name.clone(), rule);
+                    }
+
+                    start = if j < bytes.len() { j + 1 } else { bytes.len() };
+                    i = start;
+                    continue;
+                }
+
+                // Skip other at-rules; record what it was.
                 diagnostics.push(CssDiagnostic {
                     sheet_index: sheet_idx,
                     message: format!(
@@ -241,9 +295,208 @@ fn strip_css_comments(src: &str) -> String {
     out
 }
 
+/// Parses the interior of an `@keyframes <name> { ... }` block into a `KeyframesRule`.
+pub fn parse_keyframes_body(name: &str, body: &str) -> Option<j2v_types::animation::KeyframesRule> {
+    use j2v_types::animation::{KeyframeStop, KeyframesRule};
+    let mut stops = Vec::new();
+    let mut depth = 0i32;
+    let mut start = 0usize;
+    let mut in_s = false;
+    let mut in_d = false;
+    let bytes = body.as_bytes();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let c = bytes[i];
+        if c == b'\'' && !in_d {
+            in_s = !in_s;
+        } else if c == b'"' && !in_s {
+            in_d = !in_d;
+        } else if !in_s && !in_d {
+            if c == b'{' {
+                depth += 1;
+            } else if c == b'}' {
+                depth -= 1;
+                if depth == 0 {
+                    let chunk = &body[start..=i];
+                    start = i + 1;
+                    if let Some((sel_part, decl_part)) = chunk.split_once('{') {
+                        let decl_part = decl_part.trim().trim_end_matches('}').trim();
+                        let (style, _) = style_from_declaration_str(decl_part);
+                        let easing = style.animation_timing_function.clone();
+                        for sel in sel_part.split(',') {
+                            let sel = sel.trim();
+                            let offset = if sel.eq_ignore_ascii_case("from") {
+                                Some(0.0)
+                            } else if sel.eq_ignore_ascii_case("to") {
+                                Some(1.0)
+                            } else if let Some(pct) = sel.strip_suffix('%') {
+                                pct.trim().parse::<f32>().ok().map(|p| (p / 100.0).clamp(0.0, 1.0))
+                            } else if let Ok(val) = sel.parse::<f32>() {
+                                Some(val.clamp(0.0, 1.0))
+                            } else {
+                                None
+                            };
+                            if let Some(off) = offset {
+                                stops.push(KeyframeStop {
+                                    offset: off,
+                                    style: style.clone(),
+                                    easing: easing.clone(),
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        i += 1;
+    }
+    if stops.is_empty() {
+        None
+    } else {
+        Some(KeyframesRule::new(name, stops))
+    }
+}
+
+pub const BUILTIN_ANIMATION_CSS: &str = r#"
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes ping {
+  0% { transform: scale(1); opacity: 1; }
+  75%, 100% { transform: scale(2); opacity: 0; }
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.05); opacity: 0.7; }
+}
+
+@keyframes bounce {
+  0%, 100% {
+    transform: translateY(0%);
+    animation-timing-function: cubic-bezier(0.8, 0, 1, 1);
+  }
+  50% {
+    transform: translateY(-25%);
+    animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-16px); }
+}
+
+@keyframes wiggle {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-10px); }
+  40%, 80% { transform: translateX(10px); }
+}
+
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 10px rgba(56, 189, 248, 0.3); }
+  50% { box-shadow: 0 0 30px rgba(56, 189, 248, 0.9); }
+}
+
+@keyframes shimmer {
+  0% { opacity: 0.4; }
+  50% { opacity: 1; }
+  100% { opacity: 0.4; }
+}
+
+@keyframes fadeIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes fadeOut {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes popIn {
+  0% { opacity: 0; transform: scale(0.6); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+.animate-ping {
+  animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+.animate-pulse {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+.animate-bounce {
+  animation: bounce 1s ease-in-out infinite;
+}
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+.animate-wiggle {
+  animation: wiggle 1s ease-in-out infinite;
+}
+.animate-shake {
+  animation: shake 0.8s ease-in-out infinite;
+}
+.animate-glow {
+  animation: glow-pulse 2s ease-in-out infinite;
+}
+.animate-shimmer {
+  animation: shimmer 2s linear infinite;
+}
+.animate-fade-in {
+  animation: fadeIn 0.6s ease-out forwards;
+}
+.animate-fade-out {
+  animation: fadeOut 0.6s ease-in forwards;
+}
+.animate-pop-in {
+  animation: popIn 0.5s ease-out forwards;
+}
+"#;
+
+static BUILTIN_ANIMATION_SHEET: std::sync::OnceLock<CompiledSheet> = std::sync::OnceLock::new();
+
+/// Returns the compiled standard CSS animation library and utility classes.
+pub fn get_builtin_animation_sheet() -> &'static CompiledSheet {
+    BUILTIN_ANIMATION_SHEET.get_or_init(|| {
+        compile_stylesheets(&[BUILTIN_ANIMATION_CSS.to_string()])
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parses_keyframes_rule() {
+        let css = r#"
+            @keyframes pulse {
+                0% { transform: scale(1); opacity: 1; }
+                50% { transform: scale(1.1); opacity: 0.8; }
+                100% { transform: scale(1); opacity: 1; }
+            }
+            .card { color: red; }
+        "#;
+        let sheet = compile_stylesheets(&[css.to_string()]);
+        assert_eq!(sheet.rules.len(), 1);
+        assert_eq!(sheet.keyframes.len(), 1);
+        let pulse = sheet.keyframes.get("pulse").expect("pulse keyframes should exist");
+        assert_eq!(pulse.stops.len(), 3);
+        assert_eq!(pulse.stops[0].offset, 0.0);
+        assert_eq!(pulse.stops[1].offset, 0.5);
+        assert_eq!(pulse.stops[2].offset, 1.0);
+        assert_eq!(pulse.stops[1].style.opacity, Some(0.8));
+    }
 
     #[test]
     fn comments_do_not_kill_following_rules() {
@@ -279,5 +532,25 @@ mod tests {
             ".a { font-family: \"/* not a comment */\"; color: #fff; }".to_string(),
         ]);
         assert_eq!(sheet.rules.len(), 1);
+    }
+
+    #[test]
+    fn test_builtin_animation_sheet_contains_keyframes_and_utilities() {
+        let sheet = get_builtin_animation_sheet();
+        assert!(sheet.keyframes.contains_key("spin"));
+        assert!(sheet.keyframes.contains_key("ping"));
+        assert!(sheet.keyframes.contains_key("pulse"));
+        assert!(sheet.keyframes.contains_key("bounce"));
+        assert!(sheet.keyframes.contains_key("float"));
+        assert!(sheet.keyframes.contains_key("wiggle"));
+        assert!(sheet.keyframes.contains_key("shake"));
+        assert!(sheet.keyframes.contains_key("glow-pulse"));
+        assert!(sheet.keyframes.contains_key("shimmer"));
+        assert!(sheet.keyframes.contains_key("fadeIn"));
+        assert!(sheet.keyframes.contains_key("fadeOut"));
+        assert!(sheet.keyframes.contains_key("popIn"));
+
+        assert!(sheet.rules.iter().any(|r| r.selectors.iter().any(|s| s.raw == ".animate-spin")));
+        assert!(sheet.rules.iter().any(|r| r.selectors.iter().any(|s| s.raw == ".animate-bounce")));
     }
 }

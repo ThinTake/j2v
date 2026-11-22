@@ -413,7 +413,7 @@ fn test_known_css_properties_invariants() {
     use j2v_types::validator::KNOWN_CSS_PROPERTIES;
     use j2v_types::Style;
 
-    assert_eq!(KNOWN_CSS_PROPERTIES.len(), 156);
+    assert_eq!(KNOWN_CSS_PROPERTIES.len(), 165);
 
     // Assert that the remaining non-visual properties are excluded from KNOWN_CSS_PROPERTIES
     let phantoms = ["pointerEvents", "userSelect"];
@@ -426,6 +426,13 @@ fn test_known_css_properties_invariants() {
     }
 
     // Assert that renderer properties are present
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"animation"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"animationName"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"animationDuration"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"animationTimingFunction"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"animationIterationCount"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"animationDirection"));
+    assert!(KNOWN_CSS_PROPERTIES.contains(&"animationFillMode"));
     assert!(KNOWN_CSS_PROPERTIES.contains(&"x"));
     assert!(KNOWN_CSS_PROPERTIES.contains(&"y"));
     assert!(KNOWN_CSS_PROPERTIES.contains(&"mixBlendMode"));

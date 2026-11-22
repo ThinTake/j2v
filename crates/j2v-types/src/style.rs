@@ -472,6 +472,26 @@ pub struct Style {
     pub mask_repeat: Option<BackgroundRepeat>,
     #[serde(default, skip_serializing_if = "Option::is_none", alias = "mask-type")]
     pub mask_type: Option<MaskType>,
+
+    // --- CSS Animations ---
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub animation: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "animation-name")]
+    pub animation_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "animation-duration")]
+    pub animation_duration: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "animation-timing-function")]
+    pub animation_timing_function: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "animation-delay")]
+    pub animation_delay: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "animation-iteration-count")]
+    pub animation_iteration_count: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "animation-direction")]
+    pub animation_direction: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "animation-fill-mode")]
+    pub animation_fill_mode: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "animation-play-state")]
+    pub animation_play_state: Option<String>,
 }
 
 impl Style {

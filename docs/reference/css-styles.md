@@ -1,10 +1,10 @@
 # CSS Styles Reference
 
-> **Agent summary:** 156 properties, camelCase in style objects (`fontSize`), kebab-case allowed in stylesheet strings. Shared classes via top-level `styles[]` + `attrs.class`. Layout = flexbox/grid + box model. Agents: prefer `j2v styles search "<prop>"` / `search_styles` over reading this whole file; `j2v docs show agent/css-styles` for the cheatsheet.
+> **Agent summary:** 165+ properties, camelCase in style objects (`fontSize`), kebab-case allowed in stylesheet strings. Shared classes via top-level `styles[]` + `attrs.class`. Layout = flexbox/grid + box model. Native CSS `@keyframes` and 12 built-in animation utility classes. Agents: prefer `j2v styles search "<prop>"` / `search_styles` over reading this whole file; `j2v docs show agent/css-styles` for the cheatsheet.
 
-The J2V rendering engine features a native, high-throughput CSS styling pipeline powered by **Taffy** (Flexbox and CSS Grid layout calculation) and **Google Skia** (hardware-accelerated 2D/3D graphics, typography, shaders, blend modes, and visual filters).
+The J2V rendering engine features a native, high-throughput CSS styling pipeline powered by **Taffy** (Flexbox and CSS Grid layout calculation) and **Google Skia** (hardware-accelerated 2D/3D graphics, typography, shaders, blend modes, visual filters, and zero-allocation keyframe animation evaluation).
 
-Styles are declared on any node via `"style"` as either a JSON object or a standard CSS declaration string. All property names use **`camelCase`** identifiers matching Rust serde definitions (standard `kebab-case` aliases are also accepted at parse time, including inside declaration strings). The engine supports **156 CSS properties**.
+Styles are declared on any node via `"style"` as either a JSON object or a standard CSS declaration string. All property names use **`camelCase`** identifiers matching Rust serde definitions (standard `kebab-case` aliases are also accepted at parse time, including inside declaration strings). The engine supports **165+ CSS properties**, including full CSS animation lifecycle properties and `@keyframes`.
 
 ---
 
@@ -567,3 +567,90 @@ Properties configuring table structure elements (`table`, `thead`, `tbody`, `tr`
 | `borderSpacing` | Length | Pixels (`8`, `"8px"`), relative units | `0` | Gap spacing between cells when `borderCollapse: "separate"`. |
 | `tableLayout` | Enum | `"auto"`, `"fixed"` | `"auto"` | Algorithm calculating column widths and table geometry. |
 | `captionSide` | Enum | `"top"`, `"bottom"` | `"top"` | Stacking position of the `caption` node relative to the table body. |
+
+---
+
+## 12. CSS Keyframe Animations & Animation Properties
+
+The J2V CSS engine provides native, high-performance evaluation for CSS Animations Level 1, supporting `@keyframes` rules declared in project stylesheets (`project.styles`) and 9 animation CSS properties.
+
+During rendering, CSS animations are evaluated in a **zero-allocation fast path** inside `j2v-render::painter`:
+- For transform and opacity animations (>95% of animation use cases), matrix calculations and alpha multipliers are computed in-place without allocating temporary `Style` objects or cloning AST node data.
+- Animation time synchronizes directly to the node's local active timeline duration ($t_{\text{local}} = t_{\text{global}} - t_{\text{start}}$).
+
+### Animation Properties
+
+| Property | Type | Valid Values | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `animation` | String | Shorthand (e.g. `"spin 1s linear infinite"`) | `""` | Composite animation shorthand supporting comma-separated multi-animations. |
+| `animationName` | String | Keyframes rule identifier (e.g. `"spin"`, `"bounce"`) | `""` | Identifies one or more `@keyframes` rules to execute. |
+| `animationDuration` | String | Time with unit (`"1s"`, `"800ms"`, `"45f"`) | `"0s"` | Duration of a single animation cycle. |
+| `animationTimingFunction`| String | CSS timing curve | `"ease"` | Pacing curve (`"linear"`, `"ease"`, `"ease-in"`, `"ease-out"`, `"ease-in-out"`, `"cubic-bezier(x1,y1,x2,y2)"`, `"step-start"`, `"step-end"`, `"steps(n)"`). |
+| `animationDelay` | String | Time with unit (`"0.5s"`, `"-1.5s"`) | `"0s"` | Delay before execution begins. Negative delays advance the initial animation state immediately at $t = 0s$. |
+| `animationIterationCount`| String / Number | Positive number or `"infinite"` | `1` | Number of cycle iterations. |
+| `animationDirection` | Enum | `"normal"`, `"reverse"`, `"alternate"`, `"alternate-reverse"` | `"normal"` | Direction sequence across repeated iterations. |
+| `animationFillMode` | Enum | `"none"`, `"forwards"`, `"backwards"`, `"both"` | `"none"` | Property values applied before the delay period and after the final cycle. |
+| `animationPlayState` | Enum | `"running"`, `"paused"` | `"running"` | Controls whether animation progress advances or stays frozen at current time. |
+
+### `@keyframes` Declaration Syntax
+
+Keyframe rules can be declared inside `project.styles` strings using standard CSS syntax:
+
+```css
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes ping {
+  0% {
+    transform: scale(1.0);
+    opacity: 1.0;
+  }
+  75%, 100% {
+    transform: scale(2.0);
+    opacity: 0.0;
+  }
+}
+```
+
+Keyframe rules are compiled once at project load time by `lightningcss` in `j2v-css`, indexed by rule name, and resolved into `Project.keyframes`.
+
+### Comma-Separated Multi-Animations
+
+Nodes can run multiple animations concurrently via comma-separated shorthand or longhand lists:
+
+```json
+{
+  "tag": "div",
+  "style": {
+    "animation": "spin 3s linear infinite, glow 1.5s ease-in-out infinite alternate"
+  }
+}
+```
+
+When longhand properties contain fewer comma items than `animation-name`, values repeat cyclically to match the animation list length, in accordance with CSS Animations Level 1 specification.
+
+### 12 Built-in Utility Classes
+
+J2V includes a pre-compiled standard library of 12 animation utility classes, available to all nodes via `"attrs": { "class": "animate-..." }` without declaring `@keyframes`:
+
+| Class Name | Animation Preset Shorthand | Typical Use Case |
+| :--- | :--- | :--- |
+| `.animate-spin` | `spin 1s linear infinite` | Activity indicators, rotating gears, continuous radial spinners. |
+| `.animate-ping` | `ping 1s cubic-bezier(0, 0, 0.2, 1) infinite` | Expanding radar pings, alert pings, live beacon markers. |
+| `.animate-pulse` | `pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite` | Subtle breathing attention lights, pulsating skeleton loaders. |
+| `.animate-bounce` | `bounce 1s infinite` | Downward pointing callout arrows, playful bouncing notifications. |
+| `.animate-float` | `float 3s ease-in-out infinite` | Levitating product cards, ambient floating badges, gentle bobbing. |
+| `.animate-wiggle` | `wiggle 1s ease-in-out infinite` | Shaking bells, rotational attention tilts, vibrating indicators. |
+| `.animate-shake` | `shake 0.5s ease-in-out infinite` | Error shakes, horizontal warning tremors, high-urgency badges. |
+| `.animate-glow` | `glow 2s ease-in-out infinite` | Ambient luminous border/card pulsation. |
+| `.animate-shimmer` | `shimmer 2s linear infinite` | Continuous loading shimmer sweeps across skeleton surfaces. |
+| `.animate-fade-in` | `fadeIn 0.5s ease-out forwards` | One-shot entrance opacity transition. |
+| `.animate-fade-out`| `fadeOut 0.5s ease-in forwards` | One-shot exit opacity transition. |
+| `.animate-pop-in` | `popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards` | Spring overshoot scale pop-in for badges and modals. |
+

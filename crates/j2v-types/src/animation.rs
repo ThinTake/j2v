@@ -73,3 +73,35 @@ pub struct KeyframeProperty {
     pub from: Option<serde_json::Value>,
     pub to: serde_json::Value,
 }
+
+/// One keyframe stop inside a CSS `@keyframes` animation rule (e.g. 0%, 50%, 100%, from, to).
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KeyframeStop {
+    /// Offset between 0.0 and 1.0 (e.g. `0%` -> 0.0, `50%` -> 0.5, `100%` -> 1.0).
+    pub offset: f32,
+    /// Styles declared at this keyframe stop.
+    #[serde(default)]
+    pub style: crate::style::Style,
+    /// Optional segment easing (`animation-timing-function`) applied between this stop and the next.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub easing: Option<String>,
+}
+
+/// A parsed CSS `@keyframes` animation definition.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KeyframesRule {
+    pub name: String,
+    pub stops: Vec<KeyframeStop>,
+}
+
+impl KeyframesRule {
+    pub fn new(name: impl Into<String>, mut stops: Vec<KeyframeStop>) -> Self {
+        stops.sort_by(|a, b| a.offset.partial_cmp(&b.offset).unwrap_or(std::cmp::Ordering::Equal));
+        Self {
+            name: name.into(),
+            stops,
+        }
+    }
+}

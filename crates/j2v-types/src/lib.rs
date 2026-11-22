@@ -15,7 +15,9 @@ pub mod validator;
 pub mod values;
 pub mod variables;
 
-pub use animation::{AnimationIn, AnimationOut, KeyframeProperty, PropertyAnimation};
+pub use animation::{
+    AnimationIn, AnimationOut, KeyframeProperty, KeyframeStop, KeyframesRule, PropertyAnimation,
+};
 pub use easing::{EasingParseError, EasingSpec, spring_out_of_range_note};
 pub use sfx::{find_sfx, sfx_names, sfx_out_of_range_note, suggest_sfx, SfxError, SfxInfo, SfxSpec, SFX_CATALOG};
 pub use baked::{apply_frame_override, is_layout_affecting_style_prop};
@@ -497,6 +499,7 @@ pub fn parse_project_json_with_base_dir(
         overlays: raw_project.overlays,
         templates: raw_project.templates,
         styles: raw_project.styles,
+        keyframes: raw_project.keyframes,
     })
 }
 

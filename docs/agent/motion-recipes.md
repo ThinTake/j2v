@@ -165,10 +165,17 @@ Wrap your scene stage in `<camera>` to create cinematic lens movement across bea
 - **Macro Opening → Wide Reveal**: Seed `<camera>` zoomed in on the opening hero element (`"attrs.zoom": {"from": 1.35, "to": 1.0}`, `"attrs.panX": {"from": "240px", "to": "0px"}` on `triggerBy: "vo@word:..."`).
 - **Focal Push-In**: When a `<terminal>` or `<chart>` outlier activates late in the scene, pan and zoom `<camera>` (`1.0 → 1.12`) toward that quadrant.
 
-### Pattern 5: Continuous Frame Alive-ness (`={{ }}` Rhai Micro-Motion)
+### Pattern 5: Continuous Frame Alive-ness (CSS Animations & `={{ }}` Micro-Motion)
 
-Never let a landed visual centerpiece sit 100% frozen like a static screenshot — this is the #1 shorts killer. Example: keep one motion running where it helps (pick cheapest safe one). Add a paint-only Rhai expression on the centerpiece container or floating badge so the frame breathes continuously:
+Never let a landed visual centerpiece sit 100% frozen like a static screenshot — this is the #1 shorts killer. Example: keep one motion running where it helps (pick cheapest safe one).
 
+**Option A (Recommended — Zero Scripting Overhead)**: Apply built-in CSS animation utility classes or custom `@keyframes`:
+```json
+"attrs": { "class": "animate-float" }
+```
+Built-in options: `.animate-float` (gentle levitation), `.animate-pulse` (breathing opacity), `.animate-glow` (pulsing shadow), `.animate-bounce` (bouncing card), `.animate-wiggle` (subtle rotation), `.animate-spin` (rotating gear/dial).
+
+**Option B (Custom Dynamic Expressions)**: Add a paint-only Rhai expression on the centerpiece container or floating badge:
 ```json
 "style": {
   "transform": "={{ `translateY(${round(sin(t * 2.4) * 5.0, 2)}px)` }}"
@@ -216,7 +223,7 @@ Word-by-word highlighted captions are a retention multiplier on web, social, and
 2. **Zero `t = 0s` Faded Spoilers**: Never pre-mount unread text cards at low opacity at `t = 0s`. Mount nodes when spoken!
 3. **Frame 0 Must Be Composed & Singular**: Scene-1 Frame 0 must feature one bold, high-contrast focal point (the centered Hero Title or full-bleed Visual Hook) — never a blank black frame, and never a cluttered 6-card grid.
 4. **Spatial Absolute Anchoring for Multi-Beat Scenes**: Use `position: "absolute"` coordinates inside a `position: "relative"` stage when mounting nodes incrementally so existing elements never jump due to Flexbox reflow.
-5. **Pair Entrance + Post-Landing Life**: Combine `animationIn` (`popIn`, `slideInRight`, `fadeInUp`) with `codeSteps` morphing, `compare` wipes, `counter` rolls, or `={{ sin(t) }}` micro-float. For kinetic card entrances use a parameterized spring: `{"preset": "popIn", "duration": "0.9s", "easing": "spring(220, 14)"}` (snappy), `"spring(220, 10)"` (bouncy), `"springSoft"` (gentle). Springs fill the `duration` and land exactly — see `examples/spring-demo.json`.
+5. **Pair Entrance + Post-Landing Life**: Combine `animationIn` (`popIn`, `slideInRight`, `fadeInUp`) with continuous CSS animations (`.animate-float`, `.animate-pulse`, `.animate-glow`), `codeSteps` morphing, `compare` wipes, `counter` rolls, or `={{ sin(t) }}` micro-float. For kinetic card entrances use a parameterized spring: `{"preset": "popIn", "duration": "0.9s", "easing": "spring(220, 14)"}` (snappy), `"spring(220, 10)"` (bouncy), `"springSoft"` (gentle). Springs fill the `duration` and land exactly — see `examples/spring-demo.json`.
 6. **Recede Only What Was Already Read**: Dimming (`opacity: 1.0 → 0.45`) is strictly for pushing *completed* steps into the background when a new step mounts.
 7. **0.5s Transition Handles**: Hold scenes `until:voice@end + 0.5s` so transitions never clip the final spoken word.
 
@@ -231,7 +238,7 @@ FRAME 0        : <the one centred Hero Title / Visual Hook that owns the frame> 
 @~20% voice    : <hero docks to table-left | right stage doors open>              trigger: vo@word:<w1>
 @~50% voice    : <first card / chart / code window mounts>                        trigger: vo@word:<w2>
 @~85% voice    : <second card mounts, or slot swaps card A -> card B>             trigger: vo@word:<w3>
-POST-LANDING   : <slow camera drift / ={{ sin(t) }} float on the centrepiece>
+POST-LANDING   : <slow camera drift / CSS .animate-float / ={{ sin(t) }} float on the centrepiece>
 ```
 
 Self-checks:
@@ -241,7 +248,7 @@ Self-checks:
 - [ ] No node that the narrator has not reached yet is legible on screen.
 - [ ] Every mount trigger leaves **≥ 3.0s of dwell**: no card mounts on the narrator's final words, and every `@word:` anchor sits well before `voice@end` (check settled frames, not trigger instants).
 - [ ] Every incremental mount is `position: "absolute"` inside a `position: "relative"` stage (no Flexbox reflow jumps).
-- [ ] At least one visual keeps moving after it lands (camera drift, `={{ }}` float, `codeSteps`, `counter`, `compare`).
+- [ ] At least one visual keeps moving after it lands (camera drift, CSS `.animate-float` / `.animate-pulse`, `={{ }}` float, `codeSteps`, `counter`, `compare`).
 - [ ] `j2v validate` reports **0 errors, 0 warnings** (faded-spoiler lint included).
 - [ ] For chapter breaks, prefer an evolution over a plain cut: cover reveal (`inkDrop` / `blockReveal`, or in-scene recipes in `examples/animations/`) or a shared-element push (camera zoom-through + incoming visual mounting on the same `@word:`). Reserve plain `fade`/`cut` for inside-beat continuity — see `agent/animation-and-transitions` §8.
 

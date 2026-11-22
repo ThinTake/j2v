@@ -1011,6 +1011,7 @@ fn main() {
                     );
                     std::process::exit(1);
                 });
+            let _ = j2v_css::apply_project_stylesheets(&mut proj);
             if !json {
                 for w in &template_stats.warnings {
                     eprintln!("\x1b[1;33m⚠ template: {}\x1b[0m", w);
@@ -1679,6 +1680,7 @@ fn main() {
                 overlays: raw_project.overlays,
                 templates: raw_project.templates,
                 styles: raw_project.styles,
+                keyframes: raw_project.keyframes,
             };
 
             let target_output = output.unwrap_or_else(|| project.clone());

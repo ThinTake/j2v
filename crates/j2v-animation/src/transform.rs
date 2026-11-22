@@ -58,11 +58,15 @@ impl DecomposedTransform {
                     "translatex" => {
                         if let Ok(v) = parse_px_or_float(arg) {
                             transform.translation.x = v;
+                        } else if let Some(pct) = arg.strip_suffix('%').and_then(|p| p.trim().parse::<f32>().ok()) {
+                            transform.translation.x = pct;
                         }
                     }
                     "translatey" => {
                         if let Ok(v) = parse_px_or_float(arg) {
                             transform.translation.y = v;
+                        } else if let Some(pct) = arg.strip_suffix('%').and_then(|p| p.trim().parse::<f32>().ok()) {
+                            transform.translation.y = pct;
                         }
                     }
                     "translate" => {

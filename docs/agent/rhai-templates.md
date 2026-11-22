@@ -45,7 +45,7 @@ Custom tag + `id` + `start` + params under `attrs` + slot routing (`"slot": "nam
 | `={{ expr }}` | Every active frame, pre-baked | `t/dt/progress/duration/frame/global_time/fps/enter_progress/exit_progress`, `props`, `state`, `audio` | Single-property motion, counters, opacity, transforms |
 | `onFrame` string or `file:` | Every active frame, pre-baked | Same frame scope, mutable `state` | Multi-property, springs, accumulators, audio |
 
-Constraints: `={{ }}` only on `content`, `style.<prop>`, `attrs.<prop>` — exactly one level deep. Never nest, never mix into strings (`translateX(={{x}}px)` is illegal — move to `onFrame`). **NEVER write `transition` or `animation` CSS properties — omit the keys entirely.** `onFrame` returns `#{content,style,attrs}`, a String (= content), or `()` (no-op). Dynamics banned on table internals (`tr/th/td/…`) — put them on `'table'` or inner spans. Escape literals `\{{`, `\={{`. Full table + recipes: `get_doc agent/frame-dynamics`.
+Constraints: `={{ }}` only on `content`, `style.<prop>`, `attrs.<prop>` — exactly one level deep. Never nest, never mix into strings (`translateX(={{x}}px)` is illegal — move to `onFrame`). **NEVER write `transition` or `animation` CSS properties in `onFrame` / `={{ }}` — omit the keys entirely** (for continuous loops, declare native CSS animations or `.animate-*` utility classes instead of scripting per-frame transforms). `onFrame` returns `#{content,style,attrs}`, a String (= content), or `()` (no-op). Dynamics banned on table internals (`tr/th/td/…`) — put them on `'table'` or inner spans. Escape literals `\{{`, `\={{`. Full table + recipes: `get_doc agent/frame-dynamics`.
 
 ### 5. Validate before declaring success
 

@@ -161,9 +161,39 @@ pub fn eval_node_anim(
     w: f32,
     h: f32,
 ) -> (f32, Mat4) {
+    eval_node_anim_with_keyframes(node, style, active_state, w, h, None)
+}
+
+pub fn eval_node_anim_with_keyframes(
+    node: &j2v_types::Node,
+    style: Option<&j2v_types::style::Style>,
+    active_state: &ActiveNodeState<'_>,
+    w: f32,
+    h: f32,
+    keyframes: Option<&std::collections::HashMap<String, j2v_types::animation::KeyframesRule>>,
+) -> (f32, Mat4) {
     let fps = 30u32;
     let mut alpha = style.and_then(|s| s.opacity).unwrap_or(1.0);
     let mut transform = Mat4::IDENTITY;
+
+    // CSS animations: fast-path evaluation for transform and opacity channels
+    let mut css_transform_str = style.and_then(|s| s.transform.as_deref()).map(|s| s.to_string());
+    if let (Some(s), Some(kf_map)) = (style, keyframes) {
+        let specs = j2v_animation::parse_animation_specs(s, fps as f32);
+        if !specs.is_empty() {
+            let (anim_opacity, anim_tf) =
+                j2v_animation::evaluate_css_transform_opacity(&specs, kf_map, active_state.local_time);
+            if let Some(op) = anim_opacity {
+                alpha *= op;
+            }
+            if let Some(tf) = anim_tf {
+                css_transform_str = match css_transform_str {
+                    Some(base) => Some(format!("{} {}", base, tf)),
+                    None => Some(tf),
+                };
+            }
+        }
+    }
 
     if let Some(ref anim_in) = node.animation_in {
         let enter_delay = anim_in
@@ -198,8 +228,8 @@ pub fn eval_node_anim(
         }
     }
 
-    let css_transform = style
-        .and_then(|s| s.transform.as_deref())
+    let css_transform = css_transform_str
+        .as_deref()
         .map(|s| parse_transform_mat4_sized(s, w, h))
         .unwrap_or(Mat4::IDENTITY);
     let combined = css_transform * transform;
@@ -577,6 +607,47 @@ fn wipe_clip_out(canvas: &Canvas, preset: &str, e: f32, w: f32, h: f32) {
     }
 }
 
+fn has_styling_css_animation(
+    style: Option<&j2v_types::style::Style>,
+    keyframes: Option<&std::collections::HashMap<String, j2v_types::animation::KeyframesRule>>,
+) -> bool {
+    let (Some(s), Some(kfs)) = (style, keyframes) else {
+        return false;
+    };
+    if s.animation.is_none() && s.animation_name.is_none() {
+        return false;
+    }
+    let specs = j2v_animation::parse_animation_specs(s, 30.0);
+    for spec in specs {
+        if let Some(rule) = kfs.get(&spec.name) {
+            for stop in &rule.stops {
+                let st = &stop.style;
+                if st.color.is_some()
+                    || st.background_color.is_some()
+                    || st.box_shadow.is_some()
+                    || st.filter.is_some()
+                    || st.border_color.is_some()
+                    || st.clip_path.is_some()
+                    || st.border_radius.is_some()
+                    || st.border_top_left_radius.is_some()
+                    || st.border_top_right_radius.is_some()
+                    || st.border_bottom_left_radius.is_some()
+                    || st.border_bottom_right_radius.is_some()
+                    || st.border_width.is_some()
+                    || st.letter_spacing.is_some()
+                    || st.outline_color.is_some()
+                    || st.outline_width.is_some()
+                    || st.outline_offset.is_some()
+                    || st.backdrop_filter.is_some()
+                {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
 pub fn paint_node(
     canvas: &Canvas,
     resolved: &ResolvedNode,
@@ -594,23 +665,72 @@ pub fn paint_node(
     audio_cache: &AudioCache,
     math_cache: &crate::math_node::MathCache,
 ) {
+    paint_node_with_keyframes(
+        canvas,
+        resolved,
+        active_state,
+        bounds,
+        layout,
+        active_nodes,
+        font_registry,
+        image_cache,
+        video_cache,
+        lottie_cache,
+        svg_cache,
+        qr_cache,
+        paragraph_cache,
+        audio_cache,
+        math_cache,
+        None,
+    )
+}
+
+pub fn paint_node_with_keyframes(
+    canvas: &Canvas,
+    resolved: &ResolvedNode,
+    active_state: &ActiveNodeState<'_>,
+    bounds: KurboRect,
+    layout: Option<&crate::layout_bridge::ComputedSceneLayout>,
+    active_nodes: Option<&std::collections::HashMap<String, &ActiveNodeState<'_>>>,
+    font_registry: &FontRegistry,
+    image_cache: &ImageCache,
+    video_cache: &VideoCache,
+    lottie_cache: &LottieCache,
+    svg_cache: &SvgCache,
+    qr_cache: &QrMatrixCache,
+    paragraph_cache: Option<&crate::text::ParagraphCache>,
+    audio_cache: &AudioCache,
+    math_cache: &crate::math_node::MathCache,
+    keyframes: Option<&std::collections::HashMap<String, j2v_types::animation::KeyframesRule>>,
+) {
     let fps = 30u32;
     let node = &resolved.node;
 
-    // Zero-clone fast path: when a node has no property animations (the vast majority),
+    // Zero-clone fast path: when a node has no property animations or styling CSS animations,
     // borrow style and attrs directly without heap allocating or cloning options/strings/hashmaps.
-    let (style, animated_attrs_storage, animated_content) = if node.animations.is_empty() {
+    let has_css_style = has_styling_css_animation(node.style.as_ref(), keyframes);
+    let (style, animated_attrs_storage, animated_content) = if node.animations.is_empty() && !has_css_style {
         (node.style.as_ref(), None, None)
     } else {
         let mut animated_style = node.style.clone().unwrap_or_default();
         let mut animated_attrs = node.attrs.clone();
-        let content = j2v_animation::interpolate::evaluate_property_animations(
-            &mut animated_style,
-            &mut animated_attrs,
-            &node.animations,
-            active_state.local_time,
-            fps,
-        );
+        let content = if !node.animations.is_empty() {
+            j2v_animation::interpolate::evaluate_property_animations(
+                &mut animated_style,
+                &mut animated_attrs,
+                &node.animations,
+                active_state.local_time,
+                fps,
+            )
+        } else {
+            None
+        };
+        if has_css_style {
+            if let (Some(s), Some(kf_map)) = (node.style.as_ref(), keyframes) {
+                let specs = j2v_animation::parse_animation_specs(s, fps as f32);
+                j2v_animation::evaluate_css_animation(&specs, kf_map, &mut animated_style, active_state.local_time);
+            }
+        }
         (None, Some((animated_style, animated_attrs)), content)
     };
     let style = match &animated_attrs_storage {
@@ -672,7 +792,7 @@ pub fn paint_node(
 
     // 2. Evaluate animations (shared with the table renderer so cells/rows
     // animate exactly like any other node).
-    let (alpha, final_transform) = eval_node_anim(node, style, active_state, w, h);
+    let (alpha, final_transform) = eval_node_anim_with_keyframes(node, style, active_state, w, h, keyframes);
 
     // If completely transparent, skip rendering
     if alpha <= 0.001 {
@@ -1756,7 +1876,7 @@ pub fn paint_node(
                             Rect::from_xywh(x + g, 0.0, (w - x - g).max(0.0), h)
                         };
                         canvas.clip_rect(after_region, skia_safe::ClipOp::Intersect, true);
-                        paint_node(
+                        paint_node_with_keyframes(
                             canvas,
                             after,
                             st,
@@ -1772,6 +1892,7 @@ pub fn paint_node(
                             paragraph_cache,
                             audio_cache,
                             math_cache,
+                            keyframes,
                         );
                         canvas.restore();
                     }
@@ -1790,7 +1911,7 @@ pub fn paint_node(
                             Rect::from_xywh(0.0, 0.0, (x - g).max(0.0), h)
                         };
                         canvas.clip_rect(region, skia_safe::ClipOp::Intersect, true);
-                        paint_node(
+                        paint_node_with_keyframes(
                             canvas,
                             before,
                             st,
@@ -1806,6 +1927,7 @@ pub fn paint_node(
                             paragraph_cache,
                             audio_cache,
                             math_cache,
+                            keyframes,
                         );
                         canvas.restore();
                     }
@@ -2020,7 +2142,7 @@ pub fn paint_node(
                     let child_key = crate::layout_bridge::get_node_key(child);
                     if let Some(child_active) = active_map_ref.get(&child_key) {
                         if let Some(child_bounds) = layout_ref.node_bounds.get(&child_key) {
-                            paint_node(
+                            paint_node_with_keyframes(
                                 canvas,
                                 child,
                                 child_active,
@@ -2036,6 +2158,7 @@ pub fn paint_node(
                                 paragraph_cache,
                                 audio_cache,
                                 math_cache,
+                                keyframes,
                             );
                         }
                     }
@@ -2073,7 +2196,7 @@ pub fn paint_node(
             let child_key = crate::layout_bridge::get_node_key(child);
             if let Some(child_active) = active_map_ref.get(&child_key) {
                 if let Some(child_bounds) = layout_ref.node_bounds.get(&child_key) {
-                    paint_node(
+                    paint_node_with_keyframes(
                         canvas,
                         child,
                         child_active,
@@ -2089,6 +2212,7 @@ pub fn paint_node(
                         paragraph_cache,
                         audio_cache,
                         math_cache,
+                        keyframes,
                     );
                 }
             }

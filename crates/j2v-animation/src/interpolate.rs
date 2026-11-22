@@ -206,7 +206,15 @@ pub fn lerp_css_string_with_opts(
 
     if toks1.len() == toks2.len() {
         let texts_match = toks1.iter().zip(toks2.iter()).all(|(a, b)| match (a, b) {
-            (Token::Text(t1), Token::Text(t2)) => t1.eq_ignore_ascii_case(t2),
+            (Token::Text(t1), Token::Text(t2)) => {
+                if t1.eq_ignore_ascii_case(t2) {
+                    true
+                } else {
+                    let u1 = t1.trim_start_matches(|c: char| c.is_ascii_alphabetic() || c == '%');
+                    let u2 = t2.trim_start_matches(|c: char| c.is_ascii_alphabetic() || c == '%');
+                    u1.eq_ignore_ascii_case(u2)
+                }
+            }
             (Token::Num(_), Token::Num(_)) => true,
             _ => false,
         });
@@ -215,7 +223,13 @@ pub fn lerp_css_string_with_opts(
             let mut res = String::new();
             for (a, b) in toks1.iter().zip(toks2.iter()) {
                 match (a, b) {
-                    (Token::Text(t1), _) => res.push_str(t1),
+                    (Token::Text(t1), Token::Text(t2)) => {
+                        if t1.len() >= t2.len() {
+                            res.push_str(t1);
+                        } else {
+                            res.push_str(t2);
+                        }
+                    }
                     (Token::Num(n1), Token::Num(n2)) => {
                         let v = n1 + (n2 - n1) * t;
                         res.push_str(&format_num(v));
@@ -260,7 +274,7 @@ fn is_transform_string(s: &str) -> bool {
     }
 }
 
-fn json_val_to_str(val: &serde_json::Value) -> String {
+pub(crate) fn json_val_to_str(val: &serde_json::Value) -> String {
     match val {
         serde_json::Value::String(s) => s.clone(),
         serde_json::Value::Number(n) => n.to_string(),
@@ -1897,6 +1911,14 @@ pub fn evaluate_property_animations(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_lerp_translate_zero_to_percent() {
+        let s1 = "translateY(0)";
+        let s2 = "translateY(-25%)";
+        let mid = lerp_css_string(s1, s2, 0.5);
+        assert_eq!(mid, "translateY(-12.5%)");
+    }
 
     #[test]
     fn test_tokenize_and_lerp_rotate_y() {

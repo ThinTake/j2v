@@ -1,6 +1,6 @@
 # Project Schema Reference
 
-> **Agent summary:** root fields `version, meta{title,author,description,width,height,fps,background,rootFontSize,rootColor}, variables, fonts, audio[], tts{}, templates{}, styles[], scenes[] (min 1), overlays[], outro{}`. Scene needs `id` + `nodes[]`; node core is `tag*, id, start|triggerBy, duration|until:|end`. JSON times need units (`"2.5s"`, never bare numbers). Narration: one node per idea, sync via `vo@word:word#2~end`. Fast path: `j2v docs show agent/project-schema`. MCP: `get_doc {id:"agent/project-schema"}`.
+> **Agent summary:** root fields `version, meta{title,author,description,width,height,fps,background,rootFontSize,rootColor}, variables, fonts, audio[], tts{}, templates{}, styles[], keyframes{}, scenes[] (min 1), overlays[], outro{}`. Scene needs `id` + `nodes[]`; node core is `tag*, id, start|triggerBy, duration|until:|end`. JSON times need units (`"2.5s"`, never bare numbers). Narration: one node per idea, sync via `vo@word:word#2~end`. Fast path: `j2v docs show agent/project-schema`. MCP: `get_doc {id:"agent/project-schema"}`.
 
 This document provides the complete, authoritative specification for the J2V (JSON-to-Video) root `Project` schema. It defines all top-level properties, metadata configurations, scene hierarchies, reusable node templates, font definitions, audio tracks, and variable substitution mechanisms.
 
@@ -76,6 +76,8 @@ The root of every `.json` file passed to J2V represents a `Project`.
 | `audio` | `ProjectAudioTrack \| ProjectAudioTrack[]` | `None` | No | Global timeline audio tracks (such as background music or global voiceovers). |
 | `tts` | `TtsConfig` | `None` | No | Config-driven TTS services catalog (strict `service:model` selection + defaults). |
 | `templates` | `object` | `{}` | No | Reusable component registrations mapping custom tags to JSON template files and companion scripts. |
+| `styles` | `string[]` | `[]` | No | Project-level stylesheets containing CSS class rules and `@keyframes` definitions. |
+| `keyframes` | `object` | `{}` | No | Optional dictionary mapping animation names to `KeyframesRule` objects. |
 | `scenes` | `(Scene \| SceneReference)[]` | `[]` | **Yes** | Ordered array of scenes rendered sequentially on the master timeline. Must contain at least one scene. |
 | `overlays` | `Node[]` | `[]` | No | Project-level visual nodes (watermarks, brand logos, speaker badges, persistent HUDs) that persist across scenes and float on top of scene transitions. |
 | `outro` | `SceneTransition` | `None` | No | End-of-video transition cut blending from the final scene into the project background. |
@@ -269,6 +271,43 @@ Registers reusable custom components that expand into primitive AST nodes at pro
 | :--- | :--- | :--- |
 | String shorthand | `string` | Path to component JSON file relative to the project. If a sibling `.rhai` file with the same stem exists, it is loaded automatically. |
 | Detailed object | `{ src, script? }` | Explicit path to the component JSON definition and optional companion Rhai script. |
+
+---
+
+## `styles[]`
+
+Project-level stylesheets containing CSS class declarations and `@keyframes` rules. Compiled once at project load time via `lightningcss` in `j2v-css`. Nodes reference classes via `"attrs": { "class": "..." }`.
+
+```json
+{
+  "styles": [
+    ".card { background-color: #1e293b; border-radius: 16px; padding: 32px; }",
+    "@keyframes pulse-glow { 0%, 100% { opacity: 0.8; } 50% { opacity: 1.0; } }"
+  ]
+}
+```
+
+J2V additionally includes 12 built-in animation utility classes (`.animate-spin`, `.animate-ping`, `.animate-pulse`, `.animate-bounce`, `.animate-float`, `.animate-wiggle`, `.animate-shake`, `.animate-glow`, `.animate-shimmer`, `.animate-fade-in`, `.animate-fade-out`, `.animate-pop-in`) that require no explicit stylesheet definition.
+
+---
+
+## `keyframes{}`
+
+Optional root dictionary mapping animation names directly to structured `KeyframesRule` objects, complementary to `@keyframes` parsed from `styles[]`.
+
+```json
+{
+  "keyframes": {
+    "custom-spin": {
+      "name": "custom-spin",
+      "stops": [
+        { "offset": 0.0, "style": { "transform": "rotate(0deg)" } },
+        { "offset": 1.0, "style": { "transform": "rotate(360deg)" } }
+      ]
+    }
+  }
+}
+```
 
 ---
 

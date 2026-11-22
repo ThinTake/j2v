@@ -167,6 +167,7 @@ The core `j2v-cli` and `j2v-render` crates have **zero static link dependencies*
 - **Transforms ([`transform.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-animation/src/transform.rs))**: CSS transform string decomposition (translate, scale, rotate, skew) and matrix reconstruction with transform origins.
 - **Transitions ([`transition.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-animation/src/transition.rs))**: Procedural scene cuts and transition blend masks (`fade`, `dissolve`, `fadeToBlack`, `slideLeft/Right/Up/Down`, `wipe`, `diagonalWipe`, `blinds`, `pixelate`, `paintBrush`, `liquidStreaks`, `liquidDrops`, `glitch`, `pageTurn`).
 - **Typewriter Effect ([`typing.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-animation/src/typing.rs))**: Monotonic character reveal with deterministic Mulberry32 PRNG variance, punctuation pause weighting, and blinking caret generator.
+- **CSS Keyframe Animations ([`css_animation.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-animation/src/css_animation.rs))**: Standard CSS Animations Level 1 runtime evaluation. Evaluates 9 animation properties (`animation`, `animationName`, `animationDuration`, `animationTimingFunction`, `animationDelay`, `animationIterationCount`, `animationDirection`, `animationFillMode`, `animationPlayState`), multi-animation comma lists, negative delays, and multi-stop percentage keyframes.
 
 ### 4.4 Taffy Layout Bridge (`j2v-layout`)
 - Translates `Style` box models (width, height, flexbox, grid, margin, padding, border) into Taffy layout trees.
@@ -183,6 +184,9 @@ The core `j2v-cli` and `j2v-render` crates have **zero static link dependencies*
   - `ParagraphCache`: FxHash 64-bit mixer with generational partial eviction (`Arc<AtomicU64>`) for shaped SkParagraph glyphs.
   - `BackgroundCache`: Shaded gradient cache (LRU of 8) blitting pre-rendered 1080p backdrops in ~2ms instead of re-shading 2.07M pixels per frame (~19.5ms).
   - `QrMatrixCache`: Memoizes ISO/IEC 18004 QR matrices by payload and error correction level.
+  - `Keyframes`: Immutable keyframe rules in `PainterCaches` combining author stylesheets and the built-in animation library (`j2v-css::get_builtin_animation_sheet`).
+- **Zero-Allocation CSS Animation Fast Path**:
+  - `paint_node_with_keyframes` calls `evaluate_css_animations_fast` for transform and opacity animations, computing matrices and opacity multipliers without cloning `Style` or allocating on the heap.
 - **Critical Thread-Safety Invariant: `fonts::font_lock`**:
   - Fontconfig / system font resolution on Linux/Windows is **not thread-safe**. Concurrent un-synchronized paragraph creation causes heap corruption.
   - All SkParagraph text shaping passes hold `fonts::font_lock` during initial creation. Once created, shaped paragraphs are safely cached and read concurrently without holding the lock.
@@ -331,6 +335,7 @@ When writing code in this repository, strictly adhere to these 9 architectural i
    - `paint_node` in [`painter.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-render/src/painter.rs) operates on borrowed node references (`&node.attrs`, `node.style.as_ref()`).
    - Do **NOT** clone `Node`, `Style`, or attribute hash maps inside per-frame render routines.
    - For nodes without active property animations (>90% of AST nodes), use the zero-clone fast path.
+   - For CSS animations, `evaluate_css_animations_fast` computes affine transform matrices and opacity multipliers on stack references without cloning `Style` or heap allocations.
 2. **Zero Scripting Inside Skia Render Workers**:
    - Never evaluate Rhai expressions or scripts inside parallel Skia draw passes.
    - All scripting dynamics must be resolved at project load time (template expansion) or pre-baked into `BakedNodeFrames` before rasterization.

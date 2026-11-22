@@ -1,4 +1,5 @@
 pub mod color;
+pub mod css_animation;
 pub mod easing;
 pub mod interpolate;
 pub mod presets;
@@ -9,6 +10,12 @@ pub mod typing;
 pub use color::{
     lerp_color, lerp_color_hsl, lerp_color_oklab, lerp_color_oklch, ColorLerpOpts, ColorSpace,
     HueInterp,
+};
+pub use css_animation::{
+    calculate_animation_progress, evaluate_css_animation, evaluate_css_transform_opacity,
+    parse_animation_shorthand_list, parse_animation_specs, parse_single_animation_shorthand,
+    AnimationDirection, AnimationFillMode, AnimationIteration, AnimationPlayState,
+    ParsedAnimationSpec,
 };
 pub use easing::Easing;
 pub use interpolate::{

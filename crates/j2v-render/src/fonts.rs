@@ -845,6 +845,7 @@ mod tests {
             templates: Default::default(),
             styles: vec![],
             overlays: vec![],
+            keyframes: Default::default(),
         };
 
         let collected = collect_project_fonts(&proj);
