@@ -575,8 +575,15 @@ impl TtsRegistry {
         if filter.include_disabled {
             services.extend(self.disabled.values());
         }
+        // Deterministic ownership: when several services declare the same
+        // language, the alphabetically first service (then model) is reported,
+        // so repeated runs and docs agree. `list_voices` still shows every
+        // service's voices for a language.
+        services.sort_by(|a, b| a.id.cmp(&b.id));
         for svc in services {
-            for model in svc.models.values() {
+            let mut models: Vec<&ResolvedModel> = svc.models.values().collect();
+            models.sort_by(|a, b| a.name.cmp(&b.name));
+            for model in models {
                 for l in &model.languages {
                     let key = normalize_language_tag(&l.code);
                     map.entry(key).or_insert_with(|| TtsLanguage {
@@ -703,5 +710,36 @@ mod tests {
         assert!(msg.contains("baremodel"), "{msg}");
         assert!(msg.contains("sarvam:bulbul:v4-flash"), "{msg}");
         assert!(msg.contains("supertonic-local:supertonic-3"), "{msg}");
+    }
+
+    #[test]
+    fn language_ownership_is_deterministic_across_shared_languages() {
+        // Two custom services both claim "en"; the alphabetically first id wins
+        // regardless of HashMap iteration order.
+        let mut svc_a = blank_svc();
+        svc_a.models.push(j2v_types::TtsModelDefinition {
+            name: "a-model".to_string(),
+            display_name: None,
+            default_voice: None,
+            languages: vec![j2v_types::TtsLanguageRef::Code("en".to_string())],
+            voices: Vec::new(),
+        });
+        let mut svc_b = blank_svc();
+        svc_b.models.push(j2v_types::TtsModelDefinition {
+            name: "b-model".to_string(),
+            display_name: None,
+            default_voice: None,
+            languages: vec![j2v_types::TtsLanguageRef::Code("en".to_string())],
+            voices: Vec::new(),
+        });
+        for _ in 0..5 {
+            let mut cfg = TtsConfig::default();
+            cfg.services.insert("zzz-last".to_string(), svc_a.clone());
+            cfg.services.insert("aaa-first".to_string(), svc_b.clone());
+            let registry = TtsRegistry::from_config(Some(&cfg));
+            let langs = registry.list_all_languages(&TtsLanguageFilter::default());
+            let en = langs.iter().find(|l| l.code.eq_ignore_ascii_case("en")).expect("en present");
+            assert_eq!(en.service, "aaa-first");
+        }
     }
 }
