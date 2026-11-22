@@ -1,0 +1,1121 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "CSS Animations & Keyframes Master Showcase",
+    "description": "Comprehensive demonstration of J2V CSS Animations Level 1, all 12 built-in utility classes, 9 animation properties, custom @keyframes, multi-animations, and layer coexistence.",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#090d16"
+  },
+  "styles": [
+    "@keyframes orbit-morph { 0% { transform: rotate(0deg) scale(1.0); background-color: #38bdf8; border-color: #0284c7; } 25% { transform: rotate(90deg) scale(1.15); background-color: #818cf8; border-color: #6366f1; } 50% { transform: rotate(180deg) scale(0.9); background-color: #c084fc; border-color: #a855f7; } 75% { transform: rotate(270deg) scale(1.15); background-color: #f472b6; border-color: #ec4899; } 100% { transform: rotate(360deg) scale(1.0); background-color: #38bdf8; border-color: #0284c7; } }",
+    "@keyframes shape-morph { 0%, 100% { border-radius: 20px; transform: scale(1.0) rotate(0deg); } 50% { border-radius: 9999px; transform: scale(1.12) rotate(180deg); } }",
+    "@keyframes stepped-clock { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }",
+    "@keyframes track-slide { from { transform: translateX(0px); } to { transform: translateX(260px); } }",
+    ".gallery-card { background-color: #111827; border: 1px solid #1f2937; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; overflow: hidden; }",
+    ".gallery-label { font-size: 16px; color: #94a3b8; margin-top: 14px; letter-spacing: 1px; }",
+    ".gallery-sub { font-size: 12px; color: #64748b; margin-top: 4px; }",
+    ".demo-badge { width: 56px; height: 56px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 24px; }",
+    ".prop-row { display: flex; flex-direction: row; align-items: center; justify-content: space-between; background-color: #111827; border: 1px solid #1f2937; border-radius: 14px; padding: 14px 24px; width: 100%; box-sizing: border-box; }",
+    ".prop-title { font-size: 18px; color: #f8fafc; width: 320px; }",
+    ".prop-desc { font-size: 14px; color: #94a3b8; margin-top: 4px; }"
+  ],
+  "keyframes": {
+    "ast-color-shift": {
+      "name": "ast-color-shift",
+      "stops": [
+        { "offset": 0.0, "style": { "backgroundColor": "#059669", "transform": "scale(1.0)" } },
+        { "offset": 0.5, "style": { "backgroundColor": "#10b981", "transform": "scale(1.18)" } },
+        { "offset": 1.0, "style": { "backgroundColor": "#059669", "transform": "scale(1.0)" } }
+      ]
+    }
+  },
+  "scenes": [
+    {
+      "id": "scene-builtins",
+      "duration": "4s",
+      "background": "#070b14",
+      "transition": {
+        "preset": "fade",
+        "duration": "0.5s"
+      },
+      "nodes": [
+        {
+          "tag": "div",
+          "id": "builtins-header",
+          "style": {
+            "position": "absolute",
+            "left": "96px",
+            "top": "48px",
+            "width": "1728px",
+            "display": "flex",
+            "flexDirection": "row",
+            "justifyContent": "spaceBetween",
+            "alignItems": "center"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "children": [
+                {
+                  "tag": "div",
+                  "style": { "fontSize": "15px", "fontWeight": 800, "letterSpacing": "2px", "color": "#38bdf8", "textTransform": "uppercase" },
+                  "content": "J2V NATIVE CSS ANIMATIONS · PART 1"
+                },
+                {
+                  "tag": "h1",
+                  "style": { "fontSize": "42px", "fontWeight": 800, "color": "#f8fafc", "marginTop": "8px" },
+                  "content": "12 Built-in Utility Classes Gallery"
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "backgroundColor": "#0f172a",
+                "border": "1px solid #1e293b",
+                "borderRadius": "9999px",
+                "padding": "10px 22px",
+                "fontSize": "15px",
+                "fontWeight": 700,
+                "color": "#38bdf8"
+              },
+              "content": "Zero @keyframes Declaration Required"
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "id": "builtins-grid",
+          "style": {
+            "position": "absolute",
+            "left": "96px",
+            "top": "160px",
+            "width": "1728px",
+            "height": "840px",
+            "display": "grid",
+            "gridTemplateColumns": "repeat(4, 1fr)",
+            "gridTemplateRows": "repeat(3, 1fr)",
+            "gap": "20px",
+            "boxSizing": "border-box"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "attrs": { "class": "gallery-card" },
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": { "class": "demo-badge animate-spin" },
+                  "style": { "backgroundColor": "#0284c7", "border": "2px dashed #38bdf8" },
+                  "children": [
+                    {
+                      "tag": "icon",
+                      "attrs": { "name": "lucide:loader" },
+                      "style": { "width": "28px", "height": "28px", "color": "#ffffff" }
+                    }
+                  ]
+                },
+                { "tag": "div", "attrs": { "class": "gallery-label" }, "content": ".animate-spin" },
+                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "1s linear infinite (360°)" }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": { "class": "gallery-card" },
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": { "class": "demo-badge animate-ping" },
+                  "style": { "backgroundColor": "#e11d48", "color": "#ffffff" },
+                  "content": "◎"
+                },
+                { "tag": "div", "attrs": { "class": "gallery-label" }, "content": ".animate-ping" },
+                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "1s cubic-bezier radar pulse" }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": { "class": "gallery-card" },
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": { "class": "demo-badge animate-pulse" },
+                  "style": { "backgroundColor": "#10b981", "color": "#ffffff" },
+                  "content": "♥"
+                },
+                { "tag": "div", "attrs": { "class": "gallery-label" }, "content": ".animate-pulse" },
+                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "2s breathing opacity 1→0.5" }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": { "class": "gallery-card" },
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": { "class": "demo-badge animate-bounce" },
+                  "style": { "backgroundColor": "#f59e0b", "color": "#111827" },
+                  "content": "↓"
+                },
+                { "tag": "div", "attrs": { "class": "gallery-label" }, "content": ".animate-bounce" },
+                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "1s vertical spring bounce" }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": { "class": "gallery-card" },
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": { "class": "demo-badge animate-float" },
+                  "style": { "backgroundColor": "#8b5cf6", "color": "#ffffff" },
+                  "content": "✦"
+                },
+                { "tag": "div", "attrs": { "class": "gallery-label" }, "content": ".animate-float" },
+                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "3s ease-in-out levitation" }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": { "class": "gallery-card" },
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": { "class": "demo-badge animate-wiggle" },
+                  "style": { "backgroundColor": "#06b6d4", "color": "#ffffff" },
+                  "content": "🔔"
+                },
+                { "tag": "div", "attrs": { "class": "gallery-label" }, "content": ".animate-wiggle" },
+                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "1s tilt -3° to +3°" }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": { "class": "gallery-card" },
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": { "class": "demo-badge animate-shake" },
+                  "style": { "backgroundColor": "#ef4444", "color": "#ffffff" },
+                  "content": "⚡"
+                },
+                { "tag": "div", "attrs": { "class": "gallery-label" }, "content": ".animate-shake" },
+                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "0.5s tremor -4px to +4px" }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": { "class": "gallery-card" },
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": { "class": "demo-badge animate-glow" },
+                  "style": { "backgroundColor": "#3b82f6", "color": "#ffffff" },
+                  "content": "☼"
+                },
+                { "tag": "div", "attrs": { "class": "gallery-label" }, "content": ".animate-glow" },
+                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "2s drop-shadow pulsation" }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": { "class": "gallery-card" },
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": { "class": "demo-badge animate-shimmer" },
+                  "style": { "backgroundColor": "#475569", "color": "#ffffff", "border": "1px solid #94a3b8" },
+                  "content": "≋"
+                },
+                { "tag": "div", "attrs": { "class": "gallery-label" }, "content": ".animate-shimmer" },
+                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "2s linear mask shimmer" }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": { "class": "gallery-card" },
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": { "class": "demo-badge animate-fade-in" },
+                  "style": { "backgroundColor": "#14b8a6", "color": "#ffffff" },
+                  "content": "IN"
+                },
+                { "tag": "div", "attrs": { "class": "gallery-label" }, "content": ".animate-fade-in" },
+                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "0.5s ease-out forwards" }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": { "class": "gallery-card" },
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": { "class": "demo-badge animate-fade-out" },
+                  "style": { "backgroundColor": "#6366f1", "color": "#ffffff" },
+                  "content": "OUT"
+                },
+                { "tag": "div", "attrs": { "class": "gallery-label" }, "content": ".animate-fade-out" },
+                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "0.5s ease-in forwards" }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": { "class": "gallery-card" },
+              "children": [
+                {
+                  "tag": "div",
+                  "attrs": { "class": "demo-badge animate-pop-in" },
+                  "style": { "backgroundColor": "#ec4899", "color": "#ffffff" },
+                  "content": "★"
+                },
+                { "tag": "div", "attrs": { "class": "gallery-label" }, "content": ".animate-pop-in" },
+                { "tag": "div", "attrs": { "class": "gallery-sub" }, "content": "0.5s spring pop-in" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene-properties",
+      "duration": "4s",
+      "background": "#080c16",
+      "transition": {
+        "preset": "wipeLeft",
+        "duration": "0.6s"
+      },
+      "nodes": [
+        {
+          "tag": "div",
+          "id": "props-header",
+          "style": {
+            "position": "absolute",
+            "left": "96px",
+            "top": "48px",
+            "width": "1728px",
+            "display": "flex",
+            "flexDirection": "row",
+            "justifyContent": "spaceBetween",
+            "alignItems": "center"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "children": [
+                {
+                  "tag": "div",
+                  "style": { "fontSize": "15px", "fontWeight": 800, "letterSpacing": "2px", "color": "#10b981", "textTransform": "uppercase" },
+                  "content": "J2V NATIVE CSS ANIMATIONS · PART 2"
+                },
+                {
+                  "tag": "h1",
+                  "style": { "fontSize": "42px", "fontWeight": 800, "color": "#f8fafc", "marginTop": "8px" },
+                  "content": "All 9 Animation CSS Properties & Timing Functions"
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "backgroundColor": "#064e3b",
+                "border": "1px solid #059669",
+                "borderRadius": "9999px",
+                "padding": "10px 22px",
+                "fontSize": "15px",
+                "fontWeight": 700,
+                "color": "#a7f3d0"
+              },
+              "content": "CSS Animations Level 1 Compliance"
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "id": "props-list",
+          "style": {
+            "position": "absolute",
+            "left": "96px",
+            "top": "160px",
+            "width": "1728px",
+            "display": "flex",
+            "flexDirection": "column",
+            "gap": "16px",
+            "boxSizing": "border-box"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "attrs": { "class": "prop-row" },
+              "children": [
+                {
+                  "tag": "div",
+                  "children": [
+                    { "tag": "div", "attrs": { "class": "prop-title" }, "content": "animationTimingFunction" },
+                    { "tag": "div", "attrs": { "class": "prop-desc" }, "content": "linear vs ease-in-out vs cubic-bezier vs steps(5)" }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": { "display": "flex", "flexDirection": "row", "gap": "24px", "alignItems": "center" },
+                  "children": [
+                    {
+                      "tag": "div",
+                      "style": {
+                        "width": "80px",
+                        "height": "40px",
+                        "backgroundColor": "#0284c7",
+                        "borderRadius": "8px",
+                        "animationName": "track-slide",
+                        "animationDuration": "2s",
+                        "animationTimingFunction": "linear",
+                        "animationIterationCount": "infinite",
+                        "animationDirection": "alternate",
+                        "color": "#fff",
+                        "fontSize": "12px",
+                        "fontWeight": 700,
+                        "display": "flex",
+                        "alignItems": "center",
+                        "justifyContent": "center"
+                      },
+                      "content": "linear"
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "width": "80px",
+                        "height": "40px",
+                        "backgroundColor": "#8b5cf6",
+                        "borderRadius": "8px",
+                        "animationName": "track-slide",
+                        "animationDuration": "2s",
+                        "animationTimingFunction": "ease-in-out",
+                        "animationIterationCount": "infinite",
+                        "animationDirection": "alternate",
+                        "color": "#fff",
+                        "fontSize": "12px",
+                        "fontWeight": 700,
+                        "display": "flex",
+                        "alignItems": "center",
+                        "justifyContent": "center"
+                      },
+                      "content": "ease-in-out"
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "width": "80px",
+                        "height": "40px",
+                        "backgroundColor": "#ec4899",
+                        "borderRadius": "8px",
+                        "animationName": "track-slide",
+                        "animationDuration": "2s",
+                        "animationTimingFunction": "cubic-bezier(0.16, 1, 0.3, 1)",
+                        "animationIterationCount": "infinite",
+                        "animationDirection": "alternate",
+                        "color": "#fff",
+                        "fontSize": "12px",
+                        "fontWeight": 700,
+                        "display": "flex",
+                        "alignItems": "center",
+                        "justifyContent": "center"
+                      },
+                      "content": "bezier"
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "width": "80px",
+                        "height": "40px",
+                        "backgroundColor": "#f59e0b",
+                        "borderRadius": "8px",
+                        "animationName": "track-slide",
+                        "animationDuration": "2s",
+                        "animationTimingFunction": "steps(5)",
+                        "animationIterationCount": "infinite",
+                        "animationDirection": "alternate",
+                        "color": "#111827",
+                        "fontSize": "12px",
+                        "fontWeight": 700,
+                        "display": "flex",
+                        "alignItems": "center",
+                        "justifyContent": "center"
+                      },
+                      "content": "steps(5)"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": { "class": "prop-row" },
+              "children": [
+                {
+                  "tag": "div",
+                  "children": [
+                    { "tag": "div", "attrs": { "class": "prop-title" }, "content": "animationDirection" },
+                    { "tag": "div", "attrs": { "class": "prop-desc" }, "content": "normal vs reverse vs alternate vs alternate-reverse" }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": { "display": "flex", "flexDirection": "row", "gap": "20px" },
+                  "children": [
+                    {
+                      "tag": "div",
+                      "style": {
+                        "padding": "10px 16px",
+                        "backgroundColor": "#1e293b",
+                        "borderRadius": "8px",
+                        "animationName": "shape-morph",
+                        "animationDuration": "2s",
+                        "animationDirection": "normal",
+                        "animationIterationCount": "infinite",
+                        "fontSize": "13px",
+                        "color": "#e2e8f0"
+                      },
+                      "content": "normal"
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "padding": "10px 16px",
+                        "backgroundColor": "#1e293b",
+                        "borderRadius": "8px",
+                        "animationName": "shape-morph",
+                        "animationDuration": "2s",
+                        "animationDirection": "reverse",
+                        "animationIterationCount": "infinite",
+                        "fontSize": "13px",
+                        "color": "#e2e8f0"
+                      },
+                      "content": "reverse"
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "padding": "10px 16px",
+                        "backgroundColor": "#1e293b",
+                        "borderRadius": "8px",
+                        "animationName": "shape-morph",
+                        "animationDuration": "2s",
+                        "animationDirection": "alternate",
+                        "animationIterationCount": "infinite",
+                        "fontSize": "13px",
+                        "color": "#e2e8f0"
+                      },
+                      "content": "alternate"
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "padding": "10px 16px",
+                        "backgroundColor": "#1e293b",
+                        "borderRadius": "8px",
+                        "animationName": "shape-morph",
+                        "animationDuration": "2s",
+                        "animationDirection": "alternate-reverse",
+                        "animationIterationCount": "infinite",
+                        "fontSize": "13px",
+                        "color": "#e2e8f0"
+                      },
+                      "content": "alt-reverse"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": { "class": "prop-row" },
+              "children": [
+                {
+                  "tag": "div",
+                  "children": [
+                    { "tag": "div", "attrs": { "class": "prop-title" }, "content": "animationDelay & Negative Delays" },
+                    { "tag": "div", "attrs": { "class": "prop-desc" }, "content": "delay: 0s vs delay: 1s vs negative delay: -1.5s (immediate mid-cycle phase)" }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": { "display": "flex", "flexDirection": "row", "gap": "20px" },
+                  "children": [
+                    {
+                      "tag": "div",
+                      "style": {
+                        "width": "110px",
+                        "height": "42px",
+                        "backgroundColor": "#0284c7",
+                        "borderRadius": "8px",
+                        "animationName": "track-slide",
+                        "animationDuration": "3s",
+                        "animationDelay": "0s",
+                        "animationIterationCount": "infinite",
+                        "display": "flex",
+                        "alignItems": "center",
+                        "justifyContent": "center",
+                        "fontSize": "13px",
+                        "fontWeight": 700,
+                        "color": "#fff"
+                      },
+                      "content": "0s delay"
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "width": "110px",
+                        "height": "42px",
+                        "backgroundColor": "#d97706",
+                        "borderRadius": "8px",
+                        "animationName": "track-slide",
+                        "animationDuration": "3s",
+                        "animationDelay": "1.0s",
+                        "animationIterationCount": "infinite",
+                        "display": "flex",
+                        "alignItems": "center",
+                        "justifyContent": "center",
+                        "fontSize": "13px",
+                        "fontWeight": 700,
+                        "color": "#fff"
+                      },
+                      "content": "+1.0s delay"
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "width": "110px",
+                        "height": "42px",
+                        "backgroundColor": "#10b981",
+                        "borderRadius": "8px",
+                        "animationName": "track-slide",
+                        "animationDuration": "3s",
+                        "animationDelay": "-1.5s",
+                        "animationIterationCount": "infinite",
+                        "display": "flex",
+                        "alignItems": "center",
+                        "justifyContent": "center",
+                        "fontSize": "13px",
+                        "fontWeight": 700,
+                        "color": "#fff"
+                      },
+                      "content": "-1.5s phase"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": { "class": "prop-row" },
+              "children": [
+                {
+                  "tag": "div",
+                  "children": [
+                    { "tag": "div", "attrs": { "class": "prop-title" }, "content": "animationFillMode & Iterations" },
+                    { "tag": "div", "attrs": { "class": "prop-desc" }, "content": "fillMode: forwards (holds end state) vs none vs backwards vs both" }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": { "display": "flex", "flexDirection": "row", "gap": "20px" },
+                  "children": [
+                    {
+                      "tag": "div",
+                      "style": {
+                        "padding": "10px 18px",
+                        "backgroundColor": "#374151",
+                        "borderRadius": "8px",
+                        "animationName": "fadeIn",
+                        "animationDuration": "1.5s",
+                        "animationFillMode": "forwards",
+                        "fontSize": "13px",
+                        "fontWeight": 700,
+                        "color": "#38bdf8"
+                      },
+                      "content": "forwards"
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "padding": "10px 18px",
+                        "backgroundColor": "#374151",
+                        "borderRadius": "8px",
+                        "animationName": "fadeIn",
+                        "animationDuration": "1.5s",
+                        "animationFillMode": "none",
+                        "fontSize": "13px",
+                        "fontWeight": 700,
+                        "color": "#9ca3af"
+                      },
+                      "content": "none"
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "padding": "10px 18px",
+                        "backgroundColor": "#374151",
+                        "borderRadius": "8px",
+                        "animationName": "fadeIn",
+                        "animationDuration": "1.5s",
+                        "animationFillMode": "both",
+                        "fontSize": "13px",
+                        "fontWeight": 700,
+                        "color": "#a7f3d0"
+                      },
+                      "content": "both"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": { "class": "prop-row" },
+              "children": [
+                {
+                  "tag": "div",
+                  "children": [
+                    { "tag": "div", "attrs": { "class": "prop-title" }, "content": "animationPlayState" },
+                    { "tag": "div", "attrs": { "class": "prop-desc" }, "content": "running (advances smoothly) vs paused (freezes in place)" }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": { "display": "flex", "flexDirection": "row", "gap": "20px" },
+                  "children": [
+                    {
+                      "tag": "div",
+                      "style": {
+                        "width": "140px",
+                        "height": "42px",
+                        "backgroundColor": "#059669",
+                        "borderRadius": "8px",
+                        "animationName": "stepped-clock",
+                        "animationDuration": "3s",
+                        "animationIterationCount": "infinite",
+                        "animationPlayState": "running",
+                        "fontSize": "13px",
+                        "fontWeight": 700,
+                        "color": "#ffffff",
+                        "display": "flex",
+                        "alignItems": "center",
+                        "justifyContent": "center"
+                      },
+                      "content": "▶ running"
+                    },
+                    {
+                      "tag": "div",
+                      "style": {
+                        "width": "140px",
+                        "height": "42px",
+                        "backgroundColor": "#4b5563",
+                        "borderRadius": "8px",
+                        "animationName": "stepped-clock",
+                        "animationDuration": "3s",
+                        "animationIterationCount": "infinite",
+                        "animationPlayState": "paused",
+                        "fontSize": "13px",
+                        "fontWeight": 700,
+                        "color": "#ffffff",
+                        "display": "flex",
+                        "alignItems": "center",
+                        "justifyContent": "center"
+                      },
+                      "content": "❚❚ paused"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene-custom-keyframes",
+      "duration": "4s",
+      "background": "#060911",
+      "transition": {
+        "preset": "diagonalWipe",
+        "duration": "0.6s"
+      },
+      "nodes": [
+        {
+          "tag": "div",
+          "id": "custom-header",
+          "style": {
+            "position": "absolute",
+            "left": "96px",
+            "top": "48px",
+            "width": "1728px",
+            "display": "flex",
+            "flexDirection": "row",
+            "justifyContent": "spaceBetween",
+            "alignItems": "center"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "children": [
+                {
+                  "tag": "div",
+                  "style": { "fontSize": "15px", "fontWeight": 800, "letterSpacing": "2px", "color": "#c084fc", "textTransform": "uppercase" },
+                  "content": "J2V NATIVE CSS ANIMATIONS · PART 3"
+                },
+                {
+                  "tag": "h1",
+                  "style": { "fontSize": "42px", "fontWeight": 800, "color": "#f8fafc", "marginTop": "8px" },
+                  "content": "Custom @keyframes & Direct AST Keyframes"
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "backgroundColor": "#3b0764",
+                "border": "1px solid #7e22ce",
+                "borderRadius": "9999px",
+                "padding": "10px 22px",
+                "fontSize": "15px",
+                "fontWeight": 700,
+                "color": "#e9d5ff"
+              },
+              "content": "Multi-Stop Percentages & Oklab Color Lerp"
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "id": "custom-showcase",
+          "style": {
+            "position": "absolute",
+            "left": "96px",
+            "top": "160px",
+            "width": "1728px",
+            "height": "840px",
+            "display": "grid",
+            "gridTemplateColumns": "1fr 1fr 1fr",
+            "gap": "32px",
+            "boxSizing": "border-box"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "backgroundColor": "#111827",
+                "border": "1px solid #1f2937",
+                "borderRadius": "20px",
+                "padding": "36px",
+                "display": "flex",
+                "flexDirection": "column",
+                "alignItems": "center",
+                "justifyContent": "spaceBetween"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": { "textAlign": "center" },
+                  "children": [
+                    { "tag": "h3", "style": { "fontSize": "22px", "fontWeight": 700, "color": "#f8fafc" }, "content": "Multi-Stop Orbital Morph" },
+                    { "tag": "p", "style": { "fontSize": "14px", "color": "#94a3b8", "marginTop": "6px" }, "content": "@keyframes orbit-morph (0%, 25%, 50%, 75%, 100%)" }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "width": "140px",
+                    "height": "140px",
+                    "borderRadius": "28px",
+                    "animation": "orbit-morph 3s cubic-bezier(0.4, 0, 0.2, 1) infinite",
+                    "border": "3px solid #38bdf8",
+                    "display": "flex",
+                    "alignItems": "center",
+                    "justifyContent": "center",
+                    "boxShadow": "0 20px 40px rgba(0,0,0,0.5)"
+                  },
+                  "children": [
+                    { "tag": "div", "style": { "fontSize": "32px", "color": "#ffffff" }, "content": "✦" }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": { "fontSize": "13px", "color": "#64748b", "textAlign": "center" },
+                  "content": "Interpolates scale, rotation, and perceptual Oklab hue without intermediate muddy colors"
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "backgroundColor": "#111827",
+                "border": "1px solid #1f2937",
+                "borderRadius": "20px",
+                "padding": "36px",
+                "display": "flex",
+                "flexDirection": "column",
+                "alignItems": "center",
+                "justifyContent": "spaceBetween"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": { "textAlign": "center" },
+                  "children": [
+                    { "tag": "h3", "style": { "fontSize": "22px", "fontWeight": 700, "color": "#f8fafc" }, "content": "Direct AST Keyframes" },
+                    { "tag": "p", "style": { "fontSize": "14px", "color": "#94a3b8", "marginTop": "6px" }, "content": "project.keyframes['ast-color-shift']" }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "width": "140px",
+                    "height": "140px",
+                    "borderRadius": "32px",
+                    "animation": "ast-color-shift 2.4s ease-in-out infinite",
+                    "border": "2px solid #34d399",
+                    "display": "flex",
+                    "alignItems": "center",
+                    "justifyContent": "center",
+                    "boxShadow": "0 20px 40px rgba(0,0,0,0.5)"
+                  },
+                  "children": [
+                    { "tag": "div", "style": { "fontSize": "32px", "color": "#ffffff" }, "content": "⚙" }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": { "fontSize": "13px", "color": "#64748b", "textAlign": "center" },
+                  "content": "Defined directly in Project JSON AST structure without parsing CSS stylesheet strings"
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "backgroundColor": "#111827",
+                "border": "1px solid #1f2937",
+                "borderRadius": "20px",
+                "padding": "36px",
+                "display": "flex",
+                "flexDirection": "column",
+                "alignItems": "center",
+                "justifyContent": "spaceBetween"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": { "textAlign": "center" },
+                  "children": [
+                    { "tag": "h3", "style": { "fontSize": "22px", "fontWeight": 700, "color": "#f8fafc" }, "content": "Multi-Animation Comma List" },
+                    { "tag": "p", "style": { "fontSize": "14px", "color": "#94a3b8", "marginTop": "6px" }, "content": "spin 4s linear + float 3s ease + glow 2s alternate" }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "width": "140px",
+                    "height": "140px",
+                    "borderRadius": "28px",
+                    "backgroundColor": "#1e1b4b",
+                    "border": "2px solid #818cf8",
+                    "animation": "spin 4s linear infinite, float 3s ease-in-out infinite, glow 2s ease-in-out infinite alternate",
+                    "display": "flex",
+                    "alignItems": "center",
+                    "justifyContent": "center"
+                  },
+                  "children": [
+                    { "tag": "div", "style": { "fontSize": "32px", "color": "#818cf8" }, "content": "❖" }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": { "fontSize": "13px", "color": "#64748b", "textAlign": "center" },
+                  "content": "Multiple concurrent animation loops composed via comma-delimited shorthand syntax"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene-coexistence",
+      "duration": "4s",
+      "background": "#070912",
+      "nodes": [
+        {
+          "tag": "div",
+          "id": "coex-header",
+          "style": {
+            "position": "absolute",
+            "left": "96px",
+            "top": "48px",
+            "width": "1728px",
+            "display": "flex",
+            "flexDirection": "row",
+            "justifyContent": "spaceBetween",
+            "alignItems": "center"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "children": [
+                {
+                  "tag": "div",
+                  "style": { "fontSize": "15px", "fontWeight": 800, "letterSpacing": "2px", "color": "#f43f5e", "textTransform": "uppercase" },
+                  "content": "J2V NATIVE CSS ANIMATIONS · PART 4"
+                },
+                {
+                  "tag": "h1",
+                  "style": { "fontSize": "42px", "fontWeight": 800, "color": "#f8fafc", "marginTop": "8px" },
+                  "content": "4-Layer Animation Coexistence"
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "backgroundColor": "#4c0519",
+                "border": "1px solid #9f1239",
+                "borderRadius": "9999px",
+                "padding": "10px 22px",
+                "fontSize": "15px",
+                "fontWeight": 700,
+                "color": "#fecdd3"
+              },
+              "content": "animationIn + CSS Loops + animations[] + animationOut"
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "id": "coex-card",
+          "start": "0.2s",
+          "duration": "3.5s",
+          "attrs": { "class": "animate-float" },
+          "style": {
+            "position": "absolute",
+            "left": "360px",
+            "top": "240px",
+            "width": "1200px",
+            "height": "560px",
+            "backgroundColor": "#111827",
+            "border": "2px solid #38bdf8",
+            "borderRadius": "28px",
+            "boxSizing": "border-box",
+            "padding": "64px",
+            "display": "flex",
+            "flexDirection": "column",
+            "justifyContent": "spaceBetween",
+            "boxShadow": "0 25px 50px -12px rgba(0, 0, 0, 0.6)"
+          },
+          "animationIn": {
+            "preset": "slideInUp",
+            "duration": "0.7s",
+            "easing": "easeOutCubic"
+          },
+          "animationOut": {
+            "preset": "scaleOut",
+            "duration": "0.5s",
+            "easing": "easeInQuad"
+          },
+          "animations": [
+            {
+              "trigger": "1.5s",
+              "duration": "0.8s",
+              "easing": "easeInOutCubic",
+              "properties": {
+                "borderColor": { "from": "#38bdf8", "to": "#f43f5e" },
+                "backgroundColor": { "from": "#111827", "to": "#1c1917" }
+              }
+            }
+          ],
+          "children": [
+            {
+              "tag": "div",
+              "children": [
+                {
+                  "tag": "div",
+                  "style": { "display": "flex", "flexDirection": "row", "alignItems": "center", "gap": "16px" },
+                  "children": [
+                    {
+                      "tag": "div",
+                      "attrs": { "class": "demo-badge animate-spin" },
+                      "style": { "width": "44px", "height": "44px", "backgroundColor": "#38bdf8" },
+                      "children": [
+                        {
+                          "tag": "icon",
+                          "attrs": { "name": "lucide:settings" },
+                          "style": { "width": "24px", "height": "24px", "color": "#0f172a" }
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "h2",
+                      "style": { "fontSize": "32px", "fontWeight": 800, "color": "#ffffff" },
+                      "content": "Unified Rendering Pipeline"
+                    }
+                  ]
+                },
+                {
+                  "tag": "p",
+                  "style": { "fontSize": "20px", "color": "#94a3b8", "marginTop": "20px", "lineHeight": "1.6" },
+                  "content": "This card demonstrates all four animation subsystems active at the same time: it enters with slideInUp, floats continuously via .animate-float, morphs its border color and background at t=1.5s via animations[], and departs cleanly with scaleOut."
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "grid",
+                "gridTemplateColumns": "repeat(4, 1fr)",
+                "gap": "20px"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": { "backgroundColor": "#1e293b", "padding": "20px", "borderRadius": "16px" },
+                  "children": [
+                    { "tag": "div", "style": { "fontSize": "14px", "fontWeight": 800, "color": "#38bdf8" }, "content": "LAYER 1" },
+                    { "tag": "div", "style": { "fontSize": "16px", "fontWeight": 700, "color": "#fff", "marginTop": "6px" }, "content": "animationIn" },
+                    { "tag": "div", "style": { "fontSize": "13px", "color": "#94a3b8", "marginTop": "4px" }, "content": "slideInUp entrance" }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": { "backgroundColor": "#1e293b", "padding": "20px", "borderRadius": "16px" },
+                  "children": [
+                    { "tag": "div", "style": { "fontSize": "14px", "fontWeight": 800, "color": "#818cf8" }, "content": "LAYER 2" },
+                    { "tag": "div", "style": { "fontSize": "16px", "fontWeight": 700, "color": "#fff", "marginTop": "6px" }, "content": "CSS Animation" },
+                    { "tag": "div", "style": { "fontSize": "13px", "color": "#94a3b8", "marginTop": "4px" }, "content": ".animate-float loop" }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": { "backgroundColor": "#1e293b", "padding": "20px", "borderRadius": "16px" },
+                  "children": [
+                    { "tag": "div", "style": { "fontSize": "14px", "fontWeight": 800, "color": "#f43f5e" }, "content": "LAYER 3" },
+                    { "tag": "div", "style": { "fontSize": "16px", "fontWeight": 700, "color": "#fff", "marginTop": "6px" }, "content": "animations[]" },
+                    { "tag": "div", "style": { "fontSize": "13px", "color": "#94a3b8", "marginTop": "4px" }, "content": "t=1.5s color morph" }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": { "backgroundColor": "#1e293b", "padding": "20px", "borderRadius": "16px" },
+                  "children": [
+                    { "tag": "div", "style": { "fontSize": "14px", "fontWeight": 800, "color": "#f59e0b" }, "content": "LAYER 4" },
+                    { "tag": "div", "style": { "fontSize": "16px", "fontWeight": 700, "color": "#fff", "marginTop": "6px" }, "content": "animationOut" },
+                    { "tag": "div", "style": { "fontSize": "13px", "color": "#94a3b8", "marginTop": "4px" }, "content": "scaleOut exit" }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

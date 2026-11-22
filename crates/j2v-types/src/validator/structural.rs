@@ -20,6 +20,7 @@ const ROOT_KNOWN_FIELDS: &[&str] = &[
     "outro",
     "templates",
     "styles",
+    "keyframes",
 ];
 
 pub fn validate_project_structure(root: &Value) -> ValidationReport {
@@ -60,7 +61,7 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
                 path: format!("/{}", key),
                 message: format!("Unrecognized root property '{}'", key),
                 severity: ValidationSeverity::Warning,
-                suggestion: Some("Standard project root properties are: 'meta', 'scenes', 'variables', 'fonts', 'audio', 'tts', 'outro', 'version', 'templates', 'styles'.".to_string()),
+                suggestion: Some("Standard project root properties are: 'meta', 'scenes', 'variables', 'fonts', 'audio', 'tts', 'outro', 'version', 'templates', 'styles', 'keyframes'.".to_string()),
                 scene: None,
                 scene_index: None,
                 node_id: None,
