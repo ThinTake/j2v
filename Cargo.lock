@@ -2829,7 +2829,7 @@ checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
 
 [[package]]
 name = "j2v-3d"
-version = "0.1.12"
+version = "0.1.13"
 dependencies = [
  "glamx",
  "image",
@@ -2841,7 +2841,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-animation"
-version = "0.1.12"
+version = "0.1.13"
 dependencies = [
  "color",
  "glam 0.29.3",
@@ -2852,7 +2852,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-audio"
-version = "0.1.12"
+version = "0.1.13"
 dependencies = [
  "audioadapter",
  "audioadapter-buffers",
@@ -2872,7 +2872,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-cli"
-version = "0.1.12"
+version = "0.1.13"
 dependencies = [
  "base64 0.22.1",
  "clap",
@@ -2902,7 +2902,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-css"
-version = "0.1.12"
+version = "0.1.13"
 dependencies = [
  "j2v-types",
  "lightningcss",
@@ -2911,11 +2911,11 @@ dependencies = [
 
 [[package]]
 name = "j2v-docs"
-version = "0.1.12"
+version = "0.1.13"
 
 [[package]]
 name = "j2v-editor-core"
-version = "0.1.12"
+version = "0.1.13"
 dependencies = [
  "hound",
  "image",
@@ -2936,7 +2936,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-encoder"
-version = "0.1.12"
+version = "0.1.13"
 dependencies = [
  "image",
  "j2v-types",
@@ -2945,11 +2945,11 @@ dependencies = [
 
 [[package]]
 name = "j2v-icons"
-version = "0.1.12"
+version = "0.1.13"
 
 [[package]]
 name = "j2v-layout"
-version = "0.1.12"
+version = "0.1.13"
 dependencies = [
  "j2v-types",
  "kurbo 0.11.3",
@@ -2960,7 +2960,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-math"
-version = "0.1.12"
+version = "0.1.13"
 dependencies = [
  "typst",
  "typst-assets",
@@ -2970,7 +2970,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-render"
-version = "0.1.12"
+version = "0.1.13"
 dependencies = [
  "base64 0.22.1",
  "glam 0.29.3",
@@ -2999,7 +2999,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-server"
-version = "0.1.12"
+version = "0.1.13"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -3032,7 +3032,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-template"
-version = "0.1.12"
+version = "0.1.13"
 dependencies = [
  "j2v-audio",
  "j2v-timeline",
@@ -3046,7 +3046,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-timeline"
-version = "0.1.12"
+version = "0.1.13"
 dependencies = [
  "j2v-css",
  "j2v-types",
@@ -3058,7 +3058,7 @@ dependencies = [
 
 [[package]]
 name = "j2v-types"
-version = "0.1.12"
+version = "0.1.13"
 dependencies = [
  "base64 0.22.1",
  "color",
