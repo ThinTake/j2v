@@ -1,4 +1,4 @@
-# Production Deployment Guide: J2V Engine, Supertonic TTS & MMS Aligner
+# Production Deployment Guide: J2V Engine, Supertonic / Kokoro TTS & MMS Aligner
 
 This guide provides end-to-end instructions for deploying the **J2V** rendering engine stack to production using **Coolify**, **Dokploy**, or standalone **Docker Compose**.
 
@@ -6,7 +6,7 @@ This guide provides end-to-end instructions for deploying the **J2V** rendering 
 
 ## 1. Stack Architecture & System Topology
 
-The deployment stack consists of three containerized services running on a dedicated internal bridge network (`j2v-network`):
+The deployment stack consists of modular containerized services running on a dedicated internal bridge network (`j2v-network`). Using **Docker Compose profiles**, you can run either **Supertonic 3**, **Kokoro TTS**, or both speech synthesis backends alongside the core rendering server and aligner:
 
 ```mermaid
 flowchart TD
@@ -16,8 +16,9 @@ flowchart TD
 
     subgraph DockerBridge ["j2v-network (Internal Docker DNS — No Public Host Ports)"]
         Server["j2v-server (internal port 8080)<br/>• Render Queue & MCP Server<br/>• Web Dashboard & Asset Manager"]
-        Supertonic["j2v-supertonic (internal port 7788)<br/>• Private Neural TTS Daemon"]
-        Aligner["j2v-aligner (internal port 7799)<br/>• Private ONNX Aligner"]
+        Supertonic["j2v-supertonic (internal port 7788)<br/>• Profile: supertonic<br/>• Private Neural TTS (31 languages)"]
+        Kokoro["j2v-kokoro (internal port 8880)<br/>• Profile: kokoro<br/>• Fast Neural TTS (OpenAI-compatible)"]
+        Aligner["j2v-aligner (internal port 7799)<br/>• Always active<br/>• Private ONNX Forced Aligner"]
     end
 
     subgraph Storage ["Persistent Named Volumes"]
@@ -27,16 +28,18 @@ flowchart TD
 
     Domain -->|Internal Reverse Proxy| Server
 
-    Server -->|"Private TTS (http://supertonic:7788/v1 + /audio/speech)"| Supertonic
+    Server -.->|"Profile: supertonic (http://supertonic:7788/v1)"| Supertonic
+    Server -.->|"Profile: kokoro (http://kokoro:8880/v1)"| Kokoro
     Server -->|"Private Alignment (http://aligner:7799/align)"| Aligner
 
     Server --- DataVol
     Supertonic --- HfVol
+    Kokoro --- HfVol
     Aligner --- HfVol
 ```
 
 > [!TIP]
-> **Zero Host Port Exposure**: The compose stack uses `expose` instead of `ports`. Coolify and Dokploy route domain traffic through Traefik directly to `j2v-server:8080` over the Docker bridge network. No ports are bound to the host interfaces (`0.0.0.0`), preventing port collision with other host services (e.g. Apache, Nginx) and ensuring `supertonic` and `aligner` have **zero public attack surface**.
+> **Zero Host Port Exposure**: The compose stack uses `expose` instead of `ports`. Coolify and Dokploy route domain traffic through Traefik directly to `j2v-server:8080` over the Docker bridge network. No ports are bound to the host interfaces (`0.0.0.0`), preventing port collision with other host services (e.g. Apache, Nginx) and ensuring `supertonic`, `kokoro`, and `aligner` have **zero public attack surface**.
 
 ### Components
 
@@ -44,10 +47,13 @@ flowchart TD
    - High-throughput video rendering engine compiled with Google Skia and FFmpeg.
    - Task queue worker pool with automatic concurrency throttling.
    - Built-in Web Dashboard (`/ui`), Model Context Protocol SSE stream (`/mcp`), asset manager (`/api/assets`), and health probe (`/health`).
-2. **`supertonic` (Port `7788`)**:
+2. **`supertonic` (Port `7788`, profile `supertonic` / `all`)**:
    - Local neural speech synthesis daemon supporting 31 languages (Supertonic 3 model).
    - Zero cloud fees; synthesizes narration directly on CPU/GPU without external network calls.
-3. **`aligner` (Port `7799`)**:
+3. **`kokoro` (Port `8880`, profile `kokoro` / `all`)**:
+   - Fast, lightweight neural speech synthesis engine based on [Kokoro-FastAPI](https://github.com/remsky/Kokoro-FastAPI) (ONNX CPU).
+   - Provides an OpenAI-compatible `/v1/audio/speech` endpoint and `/health` probe with sub-second synthesis latency.
+4. **`aligner` (Port `7799`, unprofiled / always active)**:
    - Sub-millisecond speech-to-text token alignment using ONNX Runtime with Meta MMS-300m.
    - Automatically synchronizes visual text, captions, and code highlights to exact speech timestamps via `@word:` timeline anchors.
    - Includes interactive HTML testing GUI at `http://<host>:7799/`.
@@ -99,8 +105,16 @@ J2V_API_KEY=your_secure_random_api_key_here
 # Retention window for temporary render artifacts (hours)
 J2V_TTL_HOURS=24
 
+# Active Docker Compose profile: "supertonic", "kokoro", or "all"
+COMPOSE_PROFILES=supertonic
+
 # Supertonic internal container base URL (OpenAI-compatible; J2V posts to /audio/speech)
 SUPERTONIC_ENDPOINT=http://supertonic:7788/v1
+SUPERTONIC_TIMEOUT=120000
+
+# Kokoro internal container base URL (OpenAI-compatible)
+KOKORO_ENDPOINT=http://kokoro:8880/v1
+KOKORO_TIMEOUT=120000
 
 # Forced Aligner mode: "auto" (align when @word: anchors exist) or "off"
 J2V_ALIGN_MODE=auto
@@ -113,18 +127,27 @@ HF_TOKEN=
 SARVAM_API_KEY=
 ```
 
+> [!NOTE]
+> **Selecting TTS Services with `COMPOSE_PROFILES`**:
+> In PaaS platforms like Coolify and Dokploy, define `COMPOSE_PROFILES` in the environment tab:
+> - `COMPOSE_PROFILES=supertonic`: Runs `j2v-server`, `aligner`, and `supertonic` (default).
+> - `COMPOSE_PROFILES=kokoro`: Runs `j2v-server`, `aligner`, and `kokoro`.
+> - `COMPOSE_PROFILES=all`: Runs `j2v-server`, `aligner`, `supertonic`, and `kokoro`.
+>
+> In `docker-compose.yml`, both `supertonic` and `kokoro` have `required: false` under `j2v-server.depends_on`, allowing single-profile startups without startup blockers or healthcheck failures.
+
 ### Step 3: Domain & Traefik Routing
 1. In the **General** settings of your application, enter your domain under **Domains**:
    ```
    https://video.yourdomain.com
    ```
 2. Coolify will automatically configure Traefik to route HTTPS traffic from `https://video.yourdomain.com` directly to internal port `8080` of `j2v-server` and provision a Let's Encrypt SSL certificate.
-3. No host ports are opened. Both `supertonic` and `aligner` are purely internal backend microservices on `j2v-network`.
+3. No host ports are opened. Backend microservices (`supertonic`, `kokoro`, `aligner`) remain strictly internal on `j2v-network`.
 
 ### Step 4: Deploy & Verify
 1. Click **Deploy**.
 2. Monitor build progress in the Coolify deployment logs.
-3. Once all three containers are healthy, open `https://video.yourdomain.com/ui` in your browser.
+3. Once the active containers are healthy, open `https://video.yourdomain.com/ui` in your browser.
 
 ---
 
@@ -152,7 +175,11 @@ J2V_OIDC_AUDIENCE=https://video.yourdomain.com/mcp
 # + dashboard client, groups, J2V_SESSION_SECRET (see section 8)
 J2V_API_KEY=your_secure_api_key_here
 J2V_TTL_HOURS=24
+COMPOSE_PROFILES=supertonic
 SUPERTONIC_ENDPOINT=http://supertonic:7788/v1
+SUPERTONIC_TIMEOUT=120000
+KOKORO_ENDPOINT=http://kokoro:8880/v1
+KOKORO_TIMEOUT=120000
 J2V_ALIGN_MODE=auto
 J2V_ALIGN_ENDPOINT=http://aligner:7799/align
 ```
@@ -185,20 +212,61 @@ nano .env
 # (Optional for local testing without reverse proxy)
 # If you are not using Coolify/Dokploy/Traefik and want to access j2v-server directly on localhost:
 # Add `ports: ["8080:8080"]` under j2v-server in docker-compose.yml
+```
 
-# 3. Build and launch all services in detached mode
-docker compose up -d --build
+### Running with a Specific Service Profile
 
-# 4. Verify running services and health status
+The stack uses Docker Compose profiles (`--profile`) so you only run the TTS engine you need:
+
+```bash
+# Option A: Run with Supertonic 3 (Default, 31 languages)
+docker compose --profile supertonic up -d --build
+
+# Option B: Run with Kokoro TTS (Fast, lightweight English & multilingual)
+docker compose --profile kokoro up -d --build
+
+# Option C: Run with BOTH TTS engines simultaneously
+docker compose --profile all up -d --build
+```
+
+You can also set `COMPOSE_PROFILES=kokoro` or `COMPOSE_PROFILES=supertonic` in `.env` so you don't need to specify `--profile` on each command (`docker compose up -d`).
+
+### Running Standalone Helper Services (`services/`)
+
+If you run `j2v` locally via CLI and only want Docker for backend TTS / aligner services:
+
+```bash
+# Run Supertonic + Aligner
+docker compose -f services/docker-compose.yaml --profile supertonic up -d
+
+# Run Kokoro + Aligner
+docker compose -f services/docker-compose.yaml --profile kokoro up -d
+
+# Run Kokoro TTS alone
+docker compose -f services/kokoro/docker-compose.yml up -d
+```
+
+### Checking Status
+
+```bash
+# Verify running services and health status
 docker compose ps
 ```
 
-Expected output:
+Expected output (when running `--profile supertonic`):
 ```
 NAME             IMAGE                  COMMAND                  SERVICE      STATUS                    PORTS
 j2v-server       j2v-server:latest      "/app/j2v-server"        j2v-server   Up (healthy)              8080/tcp
 j2v-supertonic   j2v-supertonic:latest  "supertonic serve --…"   supertonic   Up (healthy)              7788/tcp
 j2v-aligner      j2v-aligner:latest     "uvicorn server:app …"   aligner      Up (healthy)              7799/tcp
+```
+
+Expected output (when running `--profile kokoro`):
+```
+NAME             IMAGE                                   COMMAND                  SERVICE      STATUS                    PORTS
+j2v-server       j2v-server:latest                       "/app/j2v-server"        j2v-server   Up (healthy)              8080/tcp
+j2v-kokoro       ghcr.io/remsky/kokoro-fastapi-cpu:latest "python main.py …"      kokoro       Up (healthy)              8880/tcp
+j2v-aligner      j2v-aligner:latest                      "uvicorn server:app …"   aligner      Up (healthy)              7799/tcp
 ```
 
 ---
@@ -234,9 +302,13 @@ j2v-aligner      j2v-aligner:latest     "uvicorn server:app …"   aligner      
 | **`J2V_ARTIFACTS_DIR`** | `/app/data/artifacts` | Container path for rendered video storage (persisted via `j2v-data`). |
 | **`J2V_ASSETS_DIR`** | `/app/data/assets` | Container path for uploaded media assets (persisted via `j2v-data`). |
 | **`J2V_PROJECTS_DIR`** | `/app/data/projects` | Container path for project workspaces (persisted via `j2v-data`). Must live on the data volume, otherwise project files land in the container's writable layer and are lost on recreate. |
+| **`COMPOSE_PROFILES`** | `supertonic` | Active Docker Compose profile: `supertonic`, `kokoro`, or `all`. Controls which TTS backend is spawned. |
 | **`SUPERTONIC_ENDPOINT`**| `http://supertonic:7788/v1` | Internal base URL for Supertonic neural TTS requests (OpenAI-compatible; J2V posts to `/audio/speech`). |
-| **`SUPERTONIC_TIMEOUT`** | `30000` | Supertonic synthesis HTTP timeout in milliseconds. |
+| **`SUPERTONIC_TIMEOUT`** | `120000` | Supertonic synthesis HTTP timeout in milliseconds. |
 | **`SUPERTONIC_THREADS`** | `4` | CPU inference threads for Supertonic. |
+| **`KOKORO_ENDPOINT`** | `http://kokoro:8880/v1` | Internal base URL for Kokoro neural TTS requests (OpenAI-compatible; J2V posts to `/audio/speech`). |
+| **`KOKORO_TIMEOUT`** | `120000` | Kokoro synthesis HTTP timeout in milliseconds. |
+| **`KOKORO_THREADS`** | `4` | CPU inference threads for Kokoro ONNX runtime. |
 | **`J2V_ALIGN_MODE`** | `auto` | Forced alignment mode: `auto`, `off`, `estimate`, `required`. |
 | **`J2V_ALIGN_ENDPOINT`** | `http://aligner:7799/align` | Internal URL for MMS aligner HTTP requests. |
 | **`J2V_ALIGN_TIMEOUT`** | `60` | Timeout in seconds for alignment requests. |
@@ -247,6 +319,7 @@ j2v-aligner      j2v-aligner:latest     "uvicorn server:app …"   aligner      
 | **`J2V_BASE_URL`** | *(empty)* | **Required in oidc/hybrid mode.** Canonical public URL (e.g. `https://video.yourdomain.com`) for metadata, login redirects, and cookies. |
 | **`J2V_MEM_LIMIT`** | `4G` | Memory ceiling for J2V server container. |
 | **`SUPERTONIC_MEM_LIMIT`**| `4G` | Memory ceiling for Supertonic container. |
+| **`KOKORO_MEM_LIMIT`** | `4G` | Memory ceiling for Kokoro container. |
 | **`ALIGNER_MEM_LIMIT`** | `4G` | Memory ceiling for Aligner container. |
 
 ---
@@ -372,8 +445,11 @@ client at `/oauth/authorize` + `/oauth/token`:
 # View live logs for rendering server
 docker compose logs -f j2v-server
 
-# View live logs for Supertonic TTS
+# View live logs for Supertonic TTS (when using --profile supertonic)
 docker compose logs -f supertonic
+
+# View live logs for Kokoro TTS (when using --profile kokoro)
+docker compose logs -f kokoro
 
 # View live logs for Forced Aligner
 docker compose logs -f aligner
@@ -388,6 +464,15 @@ Run these checks inside the `j2v-server` container to verify private network rou
 ```bash
 # Check Supertonic connectivity from J2V server
 docker compose exec j2v-server curl -s http://supertonic:7788/docs | head -n 5
+
+# Check Kokoro connectivity and health from J2V server
+docker compose exec j2v-server curl -s http://kokoro:8880/health
+
+# Quick synthesis test from Kokoro
+docker compose exec j2v-server curl -s http://kokoro:8880/v1/audio/speech \
+  -H "Content-Type: application/json" \
+  -d '{"model":"kokoro","input":"Hello from Kokoro TTS","voice":"af_bella"}' \
+  -o /tmp/kokoro-test.wav
 
 # Check Aligner connectivity from J2V server
 docker compose exec j2v-server curl -s http://aligner:7799/health
