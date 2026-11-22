@@ -139,7 +139,7 @@ j2v [COMMAND] [OPTIONS]
 | **`nodes`**    | 54-tag node vocabulary reference                     | Category lists (`nodes list`) and tag specifications (`nodes show <tag>`)                          |
 | **`styles`**   | CSS style property guide                             | Fast reference for all 156 supported CSS properties (`styles list`, `styles show <prop>`)          |
 | **`skill`**    | Agent skill stub installer                           | Installs specialized agent skills (`j2v-video-author`, `j2v-rhai-templates`)                       |
-| **`voices`**   | Text-to-speech voice catalog                         | Lists available neural TTS voices for supported speech providers                                   |
+| **`voices`**   | Text-to-speech voice catalog                         | Lists available neural TTS voices from the configured service catalog                                    |
 | **`config`**   | Service configuration & credentials                  | Manage TTS & aligner keys, endpoints, and default services globally or per-project            |
 
 
@@ -532,7 +532,7 @@ J2V includes a production-ready [`docker-compose.yml`](file:///C:REPO_ROOT/orca/
 1. **Create Application**: In Coolify or Dokploy, select **Docker Compose** as the deployment source and link this repository (`https://github.com/hardik-choudhary/j2v-rust`).
 2. **Environment Variables**: Dokploy and Coolify automatically detect `.env.example`. Configure your desired settings:
    - `J2V_API_KEY`: *(Optional)* Break-glass shared secret for local CLI/emergency access via `x-api-key` header or `Authorization: Bearer`. See `docs/how-to/configure-oidc-pocket-id.md` for OIDC authentication.
-   - `SUPERTONIC_ENDPOINT`: `http://supertonic:7788/v1/tts` (points to internal Supertonic container).
+   - `SUPERTONIC_ENDPOINT`: `http://supertonic:7788/v1` (points to internal Supertonic container; J2V posts to `/audio/speech`).
    - `J2V_ALIGN_MODE`: `auto` (automatically runs forced alignment when `@word:` timeline anchors are used; set to `off` to disable).
    - `J2V_ALIGN_ENDPOINT`: `http://aligner:7799/align` (points to internal MMS Aligner container).
    - `SARVAM_API_KEY`: *(Optional)* API key for Sarvam AI Indic voices (Hindi, Tamil, etc.).
@@ -605,7 +605,7 @@ j2v skill install
 
 ### 10. `j2v config` — Service Configuration & Credentials
 
-Manage API keys and endpoints for TTS providers (Sarvam AI, Supertonic) and Forced Aligner services using persistent JSON configuration files:
+Manage API keys, endpoints, and models for TTS services (Sarvam AI, OpenAI-compatible endpoints, ElevenLabs) and Forced Aligner services using persistent JSON configuration files:
 
 ```bash
 # 1. Initialize a starter configuration file
@@ -613,19 +613,19 @@ j2v config init           # global config (~/.j2v/config.json or %APPDATA%\j2v\c
 j2v config init --local   # local project config (.j2v/config.json)
 
 # 2. Configure TTS and Aligner services
-j2v config set tts.sarvam.apiKey "sk_live_1234567890abcdef"
-j2v config set tts.supertonic.endpoint "http://127.0.0.1:7788/v1/tts"
+j2v config set tts.services.sarvam.apiKey "sk_live_1234567890abcdef"
+j2v config set tts.services.supertonic-local.baseUrl "http://127.0.0.1:7788/v1"
 j2v config set align.endpoint "http://127.0.0.1:8000/align"
-j2v config set tts.languages.hi "sarvam"
+j2v config set tts.defaultModel "supertonic-local:supertonic-3"
 
 # 3. Inspect configuration
 j2v config list           # prints active settings (sensitive keys are masked)
 j2v config list --json    # machine-readable JSON for agents
-j2v config get sarvam.key # outputs masked: sk_l****cdef (pass --reveal for plaintext)
+j2v config get tts.services.sarvam.apiKey # outputs masked: sk_l****cdef (pass --reveal for plaintext)
 j2v config path           # displays locations and existence of global and local config files
 
 # 4. Remove a setting
-j2v config unset sarvam.key
+j2v config unset tts.services.sarvam.apiKey
 
 # 5. Use an explicit config file for rendering or voice inspection
 j2v render project.json --config custom-config.json -o output.mp4

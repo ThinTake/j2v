@@ -1,6 +1,6 @@
 # J2V Configuration Guide
 
-This guide explains how to configure Text-to-Speech (TTS) providers (Sarvam AI, Supertonic) and Forced Aligner services using J2V's JSON configuration system and the `j2v config` CLI.
+This guide explains how to configure Text-to-Speech (TTS) services (Sarvam AI, OpenAI-compatible endpoints, ElevenLabs) and Forced Aligner services using J2V's JSON configuration system and the `j2v config` CLI.
 
 ---
 
@@ -13,7 +13,7 @@ J2V supports saving all keys, endpoints, models, and timeouts into JSON configur
 J2V resolves settings through a 7-stage cascade (highest priority wins):
 
 1. **CLI Flags**: `--config <path>`, `--align-endpoint`, `--align-mode`, `--align-timeout`
-2. **Process Environment Variables**: `SARVAM_API_KEY`, `SUPERTONIC_ENDPOINT`, `J2V_ALIGN_ENDPOINT`, etc.
+2. **Process Environment Variables**: `SARVAM_API_KEY`, `ELEVENLABS_API_KEY`, `OPENAI_API_KEY`, `SUPERTONIC_ENDPOINT`, `J2V_ALIGN_ENDPOINT`, etc.
 3. **Project JSON**: `tts` or `meta.tts` object inside `project.json`
 4. **Local Project Config**:
    - `<project_dir>/.j2v/config.json`
@@ -23,7 +23,7 @@ J2V resolves settings through a 7-stage cascade (highest priority wins):
    - **Windows**: `%APPDATA%\j2v\config.json` (or `~/.j2v/config.json`)
    - **Linux / macOS**: `~/.config/j2v/config.json` (or `~/.j2v/config.json`)
    - Can be overridden via `J2V_CONFIG_DIR` or `J2V_CONFIG`
-7. **Engine Defaults**: `bulbul:v4-flash`, `http://127.0.0.1:7788/v1/tts`, `mode: auto`
+7. **Engine Defaults**: built-in catalog (`crates/j2v-types/data/default-tts.json`): `defaultModel: supertonic-local:supertonic-3`, Sarvam + Supertonic-local models, `mode: auto`
 
 ---
 
@@ -32,24 +32,27 @@ J2V resolves settings through a 7-stage cascade (highest priority wins):
 ```json
 {
   "tts": {
-    "defaultService": "sarvam",
-    "languages": {
-      "hi": "sarvam",
-      "en": "supertonic"
-    },
+    "defaultModel": "supertonic-local:supertonic-3",
+    "defaultVoice": "M1",
     "cacheDir": ".j2v/cache/tts",
     "noCache": false,
-    "sarvam": {
-      "apiKey": "sk_live_1234567890abcdef",
-      "baseUrl": "https://api.sarvam.ai",
-      "model": "bulbul:v4-flash",
-      "speaker": "simran_en_customer",
-      "pace": 1.0,
-      "timeout": 30000
-    },
-    "supertonic": {
-      "endpoint": "http://127.0.0.1:7788/v1/tts",
-      "timeout": 30000
+    "services": {
+      "sarvam": {
+        "kind": "sarvam",
+        "enabled": true,
+        "apiKey": "sk_live_1234567890abcdef",
+        "baseUrl": "https://api.sarvam.ai",
+        "apiKeyEnv": "SARVAM_API_KEY",
+        "timeoutMs": 30000,
+        "defaultModel": "bulbul:v4-flash"
+      },
+      "supertonic-local": {
+        "kind": "openaiCompatible",
+        "enabled": true,
+        "baseUrl": "http://127.0.0.1:7788/v1",
+        "timeoutMs": 120000,
+        "defaultModel": "supertonic-3"
+      }
     }
   },
   "align": {
@@ -62,6 +65,8 @@ J2V resolves settings through a 7-stage cascade (highest priority wins):
   }
 }
 ```
+
+Narrator nodes select a model with strict `model="service:model"` (e.g. `"sarvam:bulbul:v4-flash"`), falling back to `tts.defaultModel`. Run `j2v voices --list-languages` / `j2v voices --language hi-IN --json` (or MCP `list_languages` / `list_voices`) to see the live catalog — voice lists are generated from config, never hardcoded.
 
 ---
 
@@ -84,15 +89,19 @@ j2v config init --force -f custom-config.json
 ### Set Settings
 Keys support both dot-notation and convenient shorthand aliases:
 ```bash
-# Set Sarvam AI credentials
-j2v config set tts.sarvam.apiKey "sk_live_1234567890abcdef"
-j2v config set sarvam.key "sk_live_1234567890abcdef"
-j2v config set sarvam.model "bulbul:v4-flash"
-j2v config set sarvam.speaker "simran_en_customer"
+# Set the global default model (strict service:model)
+j2v config set tts.defaultModel "sarvam:bulbul:v4-flash"
+j2v config set tts.defaultVoice "aparna_hi_customer"
 
-# Set Supertonic endpoint
-j2v config set tts.supertonic.endpoint "http://127.0.0.1:7788/v1/tts"
-j2v config set supertonic.endpoint "http://127.0.0.1:7788/v1/tts"
+# Set Sarvam AI credentials
+j2v config set tts.services.sarvam.apiKey "sk_live_1234567890abcdef"
+j2v config set tts.services.sarvam.defaultModel "bulbul:v3"
+
+# Set Supertonic base URL (OpenAI-compatible; J2V posts to /audio/speech)
+j2v config set tts.services.supertonic-local.baseUrl "http://127.0.0.1:7788/v1"
+
+# Disable a service without removing it
+j2v config set tts.services.sarvam.enabled false
 
 # Set Forced Aligner endpoint and credentials
 j2v config set align.endpoint "http://127.0.0.1:8000/align"
@@ -100,22 +109,18 @@ j2v config set align.key "secret_align_key"
 j2v config set align.mode "auto"
 j2v config set align.timeout "45"
 
-# Configure language routing
-j2v config set tts.languages.hi "sarvam"
-j2v config set tts.languages.en "supertonic"
-
 # Set locally for current project (.j2v/config.json)
-j2v config set sarvam.speaker "aparna_hi_customer" --local
+j2v config set tts.defaultVoice "aparna_hi_customer" --local
 ```
 
 ### Get Settings
 ```bash
 # Get a single setting (sensitive keys like API keys are masked by default)
-j2v config get sarvam.key
+j2v config get tts.services.sarvam.apiKey
 # Output: sk_l****cdef
 
 # Reveal sensitive API key in plaintext
-j2v config get sarvam.key --reveal
+j2v config get tts.services.sarvam.apiKey --reveal
 # Output: sk_live_1234567890abcdef
 
 # Show where the value was resolved from (global, local, or env)
@@ -138,10 +143,10 @@ j2v config list --reveal
 ### Unset Settings
 ```bash
 # Remove a key from global configuration
-j2v config unset sarvam.key
+j2v config unset tts.services.sarvam.apiKey
 
 # Remove a key from local configuration
-j2v config unset sarvam.speaker --local
+j2v config unset tts.defaultVoice --local
 ```
 
 ### Show Configuration Paths
@@ -165,8 +170,9 @@ j2v render project.json --config production-services.json -o output.mp4
 # Extract frame with custom aligner/TTS config
 j2v frame project.json -t 1.5s --config staging.json -o preview.png
 
-# Query voices with custom provider config
+# Query voices with a custom service configuration
 j2v voices --language hi --config my-keys.json
+j2v voices --service sarvam --config my-keys.json
 ```
 
 ---
@@ -175,18 +181,18 @@ j2v voices --language hi --config my-keys.json
 
 | Canonical Dot Path | Shorthand Aliases | Type | Description |
 | :--- | :--- | :--- | :--- |
-| `tts.defaultService` | `tts.default`, `defaultService` | `string` | Default TTS provider (`sarvam` or `supertonic`) |
+| `tts.defaultModel` | `tts.model`, `tts.default` | `string` | Strict `"service:model"` fallback (e.g. `sarvam:bulbul:v4-flash`) |
+| `tts.defaultVoice` | `tts.voice` | `string` | Default voice id within the active model |
 | `tts.cacheDir` | `cacheDir` | `string` | Disk path for synthesized audio WAV cache |
 | `tts.noCache` | `noCache` | `boolean` | Set `true` to disable disk caching |
-| `tts.languages.<lang>`| `languages.<lang>` | `string` | Provider route for language code (e.g. `hi`, `en-IN`) |
-| `tts.sarvam.apiKey` | `sarvam.key`, `sarvam.apiKey` | `string` | Sarvam AI API subscription key |
-| `tts.sarvam.baseUrl` | `sarvam.url`, `sarvam.baseUrl` | `string` | Sarvam API base URL (default: `https://api.sarvam.ai`) |
-| `tts.sarvam.model` | `sarvam.model` | `string` | Model ID (`bulbul:v4-flash`, `bulbul:v3`) |
-| `tts.sarvam.speaker` | `sarvam.speaker` | `string` | Default speaker ID (e.g. `simran_en_customer`) |
-| `tts.sarvam.pace` | `sarvam.pace` | `number` | Reading speed multiplier (e.g. `1.0`) |
-| `tts.sarvam.timeout` | `sarvam.timeout` | `integer` | HTTP request timeout in milliseconds |
-| `tts.supertonic.endpoint` | `supertonic.endpoint`, `supertonic.url` | `string` | Supertonic TTS HTTP endpoint (default: `http://127.0.0.1:7788/v1/tts`) |
-| `tts.supertonic.timeout` | `supertonic.timeout` | `integer` | HTTP request timeout in milliseconds |
+| `tts.services.<id>.kind` | — | `string` | Driver: `openaiCompatible`, `sarvam`, or `elevenlabs` |
+| `tts.services.<id>.enabled` | — | `boolean` | Set `false` to disable a service without removing it |
+| `tts.services.<id>.displayName` | — | `string` | Human-readable service name |
+| `tts.services.<id>.baseUrl` | `baseUrl`, `endpoint`, `url` | `string` | Service base URL (OpenAI-compatible posts to `<baseUrl>/audio/speech`) |
+| `tts.services.<id>.apiKey` | `apiKey`, `key` | `string` | API key (supports `${ENV}` interpolation; `apiKeyEnv` wins) |
+| `tts.services.<id>.apiKeyEnv` | `apiKeyEnv`, `keyEnv` | `string` | Env var name holding the API key (e.g. `SARVAM_API_KEY`) |
+| `tts.services.<id>.timeoutMs` | `timeoutMs`, `timeout` | `integer` | HTTP request timeout in milliseconds |
+| `tts.services.<id>.defaultModel` | `defaultModel`, `model` | `string` | Default model name for the service |
 | `align.mode` | `align_mode`, `align.mode` | `string` | Alignment mode: `auto`, `estimate`, `none`, `forced` |
 | `align.provider` | `align_provider`, `align.provider` | `string` | Provider: `http`, `auto` |
 | `align.endpoint` | `align.url`, `align_endpoint` | `string` | Forced-alignment HTTP endpoint URL |
@@ -205,7 +211,7 @@ When configuring J2V in CI/CD pipelines or AI coding agent environments (Cursor,
 j2v config list --json
 
 # Set endpoint or secret keys
-j2v config set sarvam.key "sk_live_..."
+j2v config set tts.services.sarvam.apiKey "sk_live_..."
 j2v config set align.endpoint "http://127.0.0.1:8000/align"
 ```
 

@@ -175,135 +175,117 @@ flowchart LR
 
 ---
 
-## 5. Pluggable Text-to-Speech (TTS) Architecture
+## 5. Config-Driven Text-to-Speech (TTS) Architecture
 
-The `narrator` node synthesizes voiceovers programmatically. Crucially, **`narrator` nodes are completely decoupled from backend service names**. The node declares speech attributes (`text`, `lang`, `voice`, `pace`, `pitch`), while project configuration (`project.tts`) routes languages to the appropriate provider.
+The `narrator` node synthesizes voiceovers programmatically. Each narrator pins an explicit model via a strict **`model="service:model"`** attribute (e.g. `model="sarvam:bulbul:v4-flash"`); when omitted, the global/project **`tts.defaultModel`** applies. `lang` is forwarded to the provider API and used to validate the voice — it never selects the service.
 
 ```mermaid
 flowchart TD
-    Node["'narrator' Node (text, lang, voice, pace)"] --> Router["RoutedTtsService (Language Matcher)"]
-    Router --> CheckCache{"Disk Cache Exists?"}
+    Node["'narrator' Node (model, voice, text, lang, pace)"] --> Registry["TtsRegistry (strict service:model + defaults)"]
+    Registry --> CheckCache{"Disk Cache Exists?"}
     CheckCache -->|Yes| ReadCache["Read .j2v/cache/tts/<sha256>.wav"]
-    CheckCache -->|No| Synthesize["Call Provider (Sarvam AI / Supertonic 3)"]
+    CheckCache -->|No| Synthesize["Call Protocol Driver (openaiCompatible / sarvam / elevenlabs)"]
     Synthesize --> WriteCache["Write WAV to Cache"]
     WriteCache --> ExactDur["Read Exact Sample Duration from WAV Header"]
     ReadCache --> ExactDur
     ExactDur --> DAGUpdate["Reconcile DAG (Inject into _tts_duration)"]
 ```
 
----
+### TTS config schema
 
-## 6. TTS Providers
+```jsonc
+"tts": {
+  "defaultModel": "supertonic-local:supertonic-3", // strict "service:model" fallback
+  "defaultVoice": "M1",                            // default voice id within the active model
+  "services": {
+    "sarvam": {
+      "kind": "sarvam",                 // "openaiCompatible" | "sarvam" | "elevenlabs"
+      "enabled": true,                 // false hides the service without deleting it
+      "baseUrl": "https://api.sarvam.ai",
+      "apiKeyEnv": "SARVAM_API_KEY",    // env name; process env wins over apiKey
+      "timeoutMs": 30000,
+      "defaultModel": "bulbul:v4-flash",
+      "models": [{ "name": "bulbul:v4-flash", "defaultVoice": "aparna_hi_customer",
+                   "languages": ["hi-IN", "en-IN", "..."], "voices": [...] }]
+    }
+  }
+}
+```
 
-### 1. Sarvam AI (Indic Languages & Hinglish)
+### Resolution rules (no language routing)
 
-Optimized for Indian languages with support for conversational personas, regional dialects, and Hinglish.
+1. **Model**: node `attrs.model` (strict `"service:model"`, split on the first `:`), else `tts.defaultModel`. Anything else is a hard error.
+2. **Voice**: node `attrs.voice`, else the model's `defaultVoice`, else `tts.defaultVoice`. Unknown voice ids pass through with a warning (custom/cloned voices); known voices are validated against their language list (`*` matches all, otherwise exact or base-tag match).
+3. **Service**: must be `enabled`; referencing a disabled/unknown service or model is an explicit error naming the available `service:model` pairs.
+4. **`lang`**: forwarded to the provider (`language_code` for Sarvam, `lang` for OpenAI-compatible) and used only for voice validation — never for service selection.
 
-- **Authentication**: `SARVAM_API_KEY` environment variable or `project.tts.sarvam.apiKey`.
-- **Base URL**: `https://api.sarvam.ai` (configurable via `project.tts.sarvam.baseUrl`).
-- **Models**:
-  - `bulbul:v4-flash` (Default): 200+ persona voices in `voice_language_style` format.
-  - `bulbul:v3`: Required for Malayalam (`ml-IN`) and Odia (`od-IN`), or classic voices.
+### Defaults cascade
 
-#### Popular Sarvam Voice Catalog (`bulbul:v4-flash`)
-
-| Voice ID | Name | Gender | Language | Recommended Use Cases |
-| :--- | :--- | :--- | :--- | :--- |
-| `aparna_hi_customer` | Aparna | Female | `hi-IN` | Customer care, explainers, announcements. |
-| `shubh_hi_customer` | Shubh | Male | `hi-IN` | Financial services, tech guides, customer care. |
-| `simran_en_customer` | Simran | Female | `en-IN` | Product explainers, software demos, support. |
-| `shubh_enhi_ads` | Shubh | Male | `hi-IN`, `en-IN` | Hinglish conversational ads, promotional videos. |
-| `simran_enhi_customer` | Simran | Female | `hi-IN`, `en-IN` | Hinglish e-commerce, walkthroughs. |
-| `roopa_bn_conversational`| Roopa | Female | `bn-IN` | Bengali educational guides, explainers. |
-| `bhavik_gu_conversation` | Bhavik | Male | `gu-IN` | Gujarati storytelling, business walkthroughs. |
-| `chaitra_kn_conversation`| Chaitra| Female | `kn-IN` | Kannada educational content, announcements. |
-| `ishita_mr_conversational`| Ishita | Female | `mr-IN` | Marathi presentations, commercials. |
-| `anand_pa_conversation` | Anand | Male | `pa-IN` | Punjabi promotional videos, cultural content. |
-| `gokul_ta_narration` | Gokul | Male | `ta-IN` | Tamil documentaries, educational content. |
-| `kavitha_te_conversation`| Kavitha| Female | `te-IN` | Telugu walkthroughs, e-learning. |
-
----
-
-### 2. Supertonic 3 (Multilingual & On-Device)
-
-Ultra-fast neural speech synthesis across 31 global languages running locally via the Supertonic daemon.
-
-- **Endpoint**: `http://127.0.0.1:7788/v1/tts` (configurable via `SUPERTONIC_ENDPOINT` or `project.tts.supertonic.endpoint`).
-- **Supported Languages**: 31 ISO codes (`en`, `ko`, `ja`, `es`, `fr`, `de`, `it`, `ar`, `bg`, `cs`, `da`, `el`, `et`, `fi`, `hi`, `hr`, `hu`, `id`, `lt`, `lv`, `nl`, `pl`, `pt`, `ro`, `ru`, `sk`, `sl`, `sv`, `tr`, `uk`, `vi`).
-
-#### Supertonic 3 Voice Catalog
-
-| Voice ID | Name | Gender | Characteristics | Recommended Use Cases |
-| :--- | :--- | :--- | :--- | :--- |
-| `M1` | M1 | Male | Lively, upbeat energy, confident tone. | Promotional videos, tutorials, tech announcements. |
-| `M2` | M2 | Male | Deep, grounded, calm, and serious. | Corporate content, documentaries, formal guidance. |
-| `M3` | M3 | Male | Polished, authoritative, executive tone. | Business presentations, investor briefings. |
-| `M4` | M4 | Male | Gentle, friendly, and approachable. | Educational content, onboarding guides. |
-| `M5` | M5 | Male | Warm, soft-spoken storytelling quality. | Audiobooks, bedtime stories, emotional narration. |
-| `F1` | F1 | Female | Calm, composed, steady delivery. | Customer support, guided instructions, meditation. |
-| `F2` | F2 | Female | Bright, cheerful, lively, and spirited. | Social media shorts, playful marketing ads. |
-| `F3` | F3 | Female | Articulate announcer, broadcast-ready. | Commercials, news-style narration, presentations. |
-| `F4` | F4 | Female | Crisp, distinct, expressive delivery. | Product announcements, pitch decks, training. |
-| `F5` | F5 | Female | Kind, soothing, and empathetic. | Supportive messages, healthcare, wellness guides. |
+Global config (`~/.j2v/config.json`) ← local project config (`.j2v/config.json`) ← explicit `--config` file ← project `tts` block, deep-merged per service and per model. When a project defines no `services`, the built-in catalog (`crates/j2v-types/data/default-tts.json`) supplies the Sarvam + Supertonic-local catalogs offline.
 
 ---
 
-## 7. Language Routing Rules
+## 6. Protocol Drivers (3 — raw HTTP, no vendor SDKs)
 
-The `RoutedTtsService` resolves the target provider using priority fallback rules:
+### 1. `openaiCompatible` — OpenAI `/audio/speech`
 
-1. **Exact Locale Match**: If `tts.languages["hi-IN"]` is configured, it matches `"sarvam"`.
-2. **Base Language Match**: If `tts.languages["hi"]` is configured, it matches `"sarvam"`.
-3. **Smart Indic Fallback**: If an Indic language (`hi`, `bn`, `gu`, `kn`, `ml`, `mr`, `od`, `pa`, `ta`, `te`) is requested without explicit configuration, it routes automatically to `"sarvam"`.
-4. **Default Service**: All other languages fall back to `tts.defaultService` (defaults to `"supertonic"`).
+Covers OpenAI, OpenRouter, local Supertonic/Kokoro endpoints. `POST {baseUrl}/audio/speech` with `{ model, input, voice, response_format: "wav", speed: pace(0.25–4.0) }` and `Authorization: Bearer <apiKey>`. `pitch` is ignored (warned once).
+
+### 2. `sarvam` — Sarvam AI `/text-to-speech`
+
+`POST {baseUrl}/text-to-speech` with `{ text, language_code, model, speaker (=voice), pitch (−0.5–0.5), pace (0.5–2.0), loudness: 1.0, speech_sample_rate: 48000, enable_preprocessing: true }` and `api-subscription-key` header. Base64 `audios[0]` decoded to WAV. Auth: `SARVAM_API_KEY` (or `tts.services.sarvam.apiKey`).
+
+### 3. `elevenlabs` — ElevenLabs `/text-to-speech/{voice_id}` (raw `reqwest`)
+
+`POST {baseUrl}/text-to-speech/{voice_id}` with `{ text, model_id (=model name), voice_settings: { stability, similarity_boost, speed (=pace) } }`, `xi-api-key` header, `Accept: audio/wav`. Auth: `ELEVENLABS_API_KEY` (or `tts.services.<id>.apiKey`).
+
+> Voice catalogs are **not** documented here — they are generated from config. Run `j2v voices --list-languages` / `j2v voices --language hi-IN --json` (or MCP `list_languages` / `list_voices`) for the live catalog.
 
 ---
 
-## 8. Disk Caching (`TtsCache`)
+## 7. Disk Caching (`TtsCache`)
 
 Synthesized speech audio is cached on disk to enable offline rendering and eliminate duplicate network requests.
 
 ### Cache Key Computation
 The cache key is computed as a SHA-256 hash of the normalized request parameters:
-$$\text{key} = \text{SHA-256}(\text{provider} : \text{model} : \text{lang} : \text{voice} : \text{pace} : \text{pitch} : \text{trimmed\_text})$$
+$$\text{key} = \text{SHA-256}(\text{service} : \text{model} : \text{lang} : \text{voice} : \text{pace} : \text{pitch} : \text{trimmed\_text})$$
 
 - **File Path**: `.j2v/cache/tts/<sha256>.wav` (or customized via `tts.cacheDir`).
-- **Cache Invalidation**: Changing text, voice, pace, or model changes the SHA-256 hash and triggers re-synthesis.
-- **Forced Bypass**: Setting `"noCache": true` in `project.tts` or passing `--no-cache` to the CLI forces fresh synthesis.
+- **Cache Invalidation**: Changing model, voice, pace, or text changes the SHA-256 hash and triggers re-synthesis.
+- **Forced Bypass**: Setting `"noCache": true` in `project.tts` forces fresh synthesis.
 
 ---
 
-## 9. Voice & Language Discovery Tools
+## 8. Voice & Language Discovery Tools
 
-J2V includes discovery tools across the CLI and Model Context Protocol (MCP) server so agents and users can inspect available voices without guessing parameters.
+Voice catalogs live in config — never hardcode them. Query the live catalog:
 
 ### CLI Commands
 
 ```bash
-# List all supported languages across enabled providers
+# List all supported languages across enabled services
 j2v voices --list-languages
 
-# List voices for English (defaults to Supertonic 3)
-j2v voices --language en
-
-# List voices for Hindi (defaults to Sarvam AI)
+# List voices, optionally filtered (all flags optional)
 j2v voices --language hi-IN
+j2v voices --service sarvam --model bulbul:v4-flash --gender female --query customer
 
-# Filter by gender and query keyword
-j2v voices --language en --gender female --query customer
-
-# Output as machine-readable JSON
+# Output as machine-readable JSON (includes service, model, kind per voice)
 j2v voices --language hi-IN --json
+
+# Include disabled services
+j2v voices --list-languages --include-disabled
 ```
 
 ### Model Context Protocol (MCP) Tools
 AI pair-programming agents can query voices programmatically using MCP:
-- **`j2v_list_languages`**: Returns all supported languages and their routed providers.
-- **`j2v_list_voices`**: Returns filtered voice objects matching language, gender, model, and search queries.
+- **`list_languages`**: Returns all supported languages with their owning `service`/`model`.
+- **`list_voices`**: Returns filtered voice objects (`service`, `model`, `gender`, `query`, `includeDisabled` filters).
 
 ---
 
-## 10. Word-Level Timing (Pluggable Forced Alignment)
+## 9. Word-Level Timing (Pluggable Forced Alignment)
 
 A `narrator` can drive sync at word granularity (`vo@word:engine#2`)
 while narrating one continuous sentence. Word tables are resolved per

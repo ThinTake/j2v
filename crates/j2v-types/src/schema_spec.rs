@@ -48,7 +48,9 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
             }
         ],
         "tts": {
-            "defaultService": "string ('supertonic' or 'sarvam')",
+            "defaultModel": "string strict 'service:model' fallback (e.g. 'supertonic-local:supertonic-3')",
+            "defaultVoice": "string (default voice id within the active model)",
+            "services": "map serviceId -> { kind ('openaiCompatible' | 'sarvam' | 'elevenlabs'), enabled (default true), displayName, baseUrl, apiKey, apiKeyEnv, timeoutMs, defaultModel, models[] }",
             "cacheDir": "string (cache folder, default: '.j2v/cache/tts')",
             "noCache": "boolean (default: false)",
             "align": {
@@ -88,7 +90,7 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
             },
             "narrator": {
                 "required": ["attrs.text (speech script) or attrs.src (prerecorded audio)"],
-                "common": ["attrs.voice", "attrs.speechDuration (explicit speech length override)", "attrs.pace (0.1 - 5.0, 1.0 is normal)", "attrs.pitch (-1.0 - 1.0)", "attrs.lang (e.g. 'en', 'hi')"]
+                "common": ["attrs.model strict 'service:model' (e.g. 'sarvam:bulbul:v4-flash'; falls back to tts.defaultModel)", "attrs.voice", "attrs.speechDuration (explicit speech length override)", "attrs.pace (0.1 - 5.0, 1.0 is normal)", "attrs.pitch (-1.0 - 1.0, sarvam only)", "attrs.lang (e.g. 'en', 'hi')"]
             },
             "rich-code": {
                 "required": ["attrs.code or node content"],

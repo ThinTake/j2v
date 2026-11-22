@@ -5,9 +5,9 @@ use serde_json::json;
 
 #[derive(Subcommand, Debug, Clone)]
 pub enum ConfigAction {
-    /// Set a configuration value (e.g. j2v config set tts.sarvam.apiKey sk_...)
+    /// Set a configuration value (e.g. j2v config set tts.services.sarvam.apiKey sk_...)
     Set {
-        /// Configuration property key (e.g. tts.sarvam.apiKey, align.endpoint, sarvam.key)
+        /// Configuration property key (e.g. tts.services.sarvam.apiKey, align.endpoint)
         key: String,
 
         /// Value to assign
@@ -28,7 +28,7 @@ pub enum ConfigAction {
 
     /// Get a resolved configuration value
     Get {
-        /// Configuration property key (e.g. tts.sarvam.apiKey, align.endpoint)
+        /// Configuration property key (e.g. tts.services.sarvam.apiKey, align.endpoint)
         key: String,
 
         /// Reveal secret API keys instead of masking them
@@ -206,11 +206,13 @@ pub fn run_config(
             } else {
                 // Check environment variables first (highest runtime precedence)
                 let env_match = match norm_key.as_str() {
-                    "tts.sarvam.apiKey" => std::env::var("SARVAM_API_KEY").ok(),
-                    "tts.sarvam.baseUrl" => std::env::var("SARVAM_BASE_URL").ok(),
-                    "tts.supertonic.endpoint" => std::env::var("SUPERTONIC_ENDPOINT")
+                    "tts.services.sarvam.apiKey" => std::env::var("SARVAM_API_KEY").ok(),
+                    "tts.services.sarvam.baseUrl" => std::env::var("SARVAM_BASE_URL").ok(),
+                    "tts.services.supertonic-local.baseUrl" => std::env::var("SUPERTONIC_ENDPOINT")
                         .ok()
                         .or_else(|| std::env::var("SUPERTONIC_BASE_URL").ok()),
+                    "tts.services.eleven.apiKey" | "tts.services.elevenlabs.apiKey" => std::env::var("ELEVENLABS_API_KEY").ok(),
+                    "tts.services.openai.apiKey" => std::env::var("OPENAI_API_KEY").ok(),
                     "align.mode" => std::env::var("J2V_ALIGN_MODE").ok(),
                     "align.provider" => std::env::var("J2V_ALIGN_PROVIDER").ok(),
                     "align.endpoint" => std::env::var("J2V_ALIGN_ENDPOINT").ok(),
@@ -326,9 +328,13 @@ pub fn run_config(
                 if !reveal {
                     if let Some(obj) = val.as_object_mut() {
                         if let Some(tts_obj) = obj.get_mut("tts").and_then(|t| t.as_object_mut()) {
-                            if let Some(sarvam_obj) = tts_obj.get_mut("sarvam").and_then(|s| s.as_object_mut()) {
-                                if let Some(k) = sarvam_obj.get("apiKey").and_then(|v| v.as_str()).map(|s| s.to_string()) {
-                                    sarvam_obj.insert("apiKey".to_string(), json!(mask_secret(&k)));
+                            if let Some(svcs) = tts_obj.get_mut("services").and_then(|s| s.as_object_mut()) {
+                                for svc in svcs.values_mut() {
+                                    if let Some(svc_obj) = svc.as_object_mut() {
+                                        if let Some(k) = svc_obj.get("apiKey").and_then(|v| v.as_str()).map(|s| s.to_string()) {
+                                            svc_obj.insert("apiKey".to_string(), json!(mask_secret(&k)));
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -415,14 +421,25 @@ pub fn run_config(
 
             let initial_json = json!({
                 "tts": {
-                    "defaultService": "sarvam",
-                    "sarvam": {
-                        "apiKey": "sk_your_sarvam_api_key_here",
-                        "baseUrl": "https://api.sarvam.ai",
-                        "model": "bulbul:v4-flash"
-                    },
-                    "supertonic": {
-                        "endpoint": "http://127.0.0.1:7788/v1/tts"
+                    "defaultModel": "supertonic-local:supertonic-3",
+                    "defaultVoice": "M1",
+                    "services": {
+                        "supertonic-local": {
+                            "kind": "openaiCompatible",
+                            "enabled": true,
+                            "baseUrl": "http://127.0.0.1:7788/v1",
+                            "timeoutMs": 120000,
+                            "defaultModel": "supertonic-3"
+                        },
+                        "sarvam": {
+                            "kind": "sarvam",
+                            "enabled": true,
+                            "apiKey": "sk_your_sarvam_api_key_here",
+                            "baseUrl": "https://api.sarvam.ai",
+                            "apiKeyEnv": "SARVAM_API_KEY",
+                            "timeoutMs": 30000,
+                            "defaultModel": "bulbul:v4-flash"
+                        }
                     }
                 },
                 "align": {

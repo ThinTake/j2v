@@ -217,26 +217,28 @@ fn test_open_project_with_word_refs_fallback() {
 #[test]
 fn test_open_with_service_options_override() {
     use j2v_editor_core::EditorSessionOptions;
-    use j2v_types::{AlignConfig, SupertonicConfig, TtsConfig};
+    use j2v_types::TtsConfig;
 
     let demo_path = Path::new("../../examples/text-showcase-test.json");
     if !demo_path.exists() {
         return;
     }
 
-    let custom_tts = TtsConfig {
-        default_service: Some("supertonic".to_string()),
-        supertonic: Some(SupertonicConfig {
-            endpoint: Some("http://127.0.0.1:7788/v1/tts".to_string()),
-            timeout: Some(30),
-        }),
-        align: Some(AlignConfig {
-            endpoint: Some("http://127.0.0.1:7799/align".to_string()),
-            mode: Some("auto".to_string()),
-            ..Default::default()
-        }),
-        ..Default::default()
-    };
+    let custom_tts: TtsConfig = serde_json::from_value(serde_json::json!({
+        "defaultModel": "supertonic-local:supertonic-3",
+        "defaultVoice": "M1",
+        "services": {
+            "supertonic-local": {
+                "baseUrl": "http://127.0.0.1:7788/v1",
+                "timeoutMs": 30
+            }
+        },
+        "align": {
+            "endpoint": "http://127.0.0.1:7799/align",
+            "mode": "auto"
+        }
+    }))
+    .expect("custom TTS config parses");
 
     let options = EditorSessionOptions {
         tts: Some(custom_tts),
@@ -252,13 +254,16 @@ fn test_open_with_service_options_override() {
     .expect("Failed to open session with custom options override");
 
     let tts_cfg = session.project.get_tts_config().expect("Should have tts config");
-    assert_eq!(tts_cfg.default_service.as_deref(), Some("supertonic"));
+    assert_eq!(
+        tts_cfg.default_model.as_deref(),
+        Some("supertonic-local:supertonic-3")
+    );
     assert_eq!(
         tts_cfg
-            .supertonic
-            .as_ref()
-            .and_then(|s| s.endpoint.as_deref()),
-        Some("http://127.0.0.1:7788/v1/tts")
+            .services
+            .get("supertonic-local")
+            .and_then(|s| s.base_url.as_deref()),
+        Some("http://127.0.0.1:7788/v1")
     );
     assert_eq!(
         tts_cfg

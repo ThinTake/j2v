@@ -1374,28 +1374,35 @@ pub fn handle_list_voices(params: ListVoicesParams) -> CallToolResult {
     if let Some(cfg) = tts_config.as_ref() {
         app_config.merge_tts(cfg);
     }
-    let service = j2v_audio::RoutedTtsService::from_config(app_config.get_tts_config());
+    let registry = j2v_audio::TtsRegistry::from_config(app_config.get_tts_config());
     let filter = j2v_audio::TtsVoiceFilter {
+        service: params.service.clone(),
+        model: params.model.clone(),
+        language: params.language.clone(),
         gender: params.gender,
-        model: params.model,
         query: params.query,
+        include_disabled: params.include_disabled.unwrap_or(false),
     };
 
-    match service.list_voices_for_language(&params.language, &filter) {
-        Ok((provider, voices)) => {
-            let output = serde_json::json!({
-                "language": params.language,
-                "provider": {
-                    "id": provider.id(),
-                    "name": provider.name(),
-                },
-                "voiceCount": voices.len(),
-                "voices": voices,
-            });
-            tool_success(&output)
-        }
-        Err(e) => tool_error(format!("Failed to list voices for language '{}': {}", params.language, e)),
-    }
+    let voices = registry.list_voices(&filter);
+    let mut service_ids: Vec<&str> = voices.iter().map(|v| v.service.as_str()).collect();
+    service_ids.sort_unstable();
+    service_ids.dedup();
+    let services: Vec<_> = registry
+        .describe_services(filter.include_disabled)
+        .into_iter()
+        .filter(|s| service_ids.contains(&s.id.as_str()))
+        .collect();
+    let output = serde_json::json!({
+        "language": params.language,
+        "service": params.service,
+        "model": params.model,
+        "defaultModel": registry.default_model(),
+        "voiceCount": voices.len(),
+        "services": services,
+        "voices": voices,
+    });
+    tool_success(&output)
 }
 
 pub fn handle_list_languages(params: ListLanguagesParams) -> CallToolResult {
@@ -1419,21 +1426,23 @@ pub fn handle_list_languages(params: ListLanguagesParams) -> CallToolResult {
     if let Some(cfg) = tts_config.as_ref() {
         app_config.merge_tts(cfg);
     }
-    let service = j2v_audio::RoutedTtsService::from_config(app_config.get_tts_config());
+    let registry = j2v_audio::TtsRegistry::from_config(app_config.get_tts_config());
     let filter = j2v_audio::TtsLanguageFilter {
         query: params.query,
+        include_disabled: params.include_disabled.unwrap_or(false),
     };
 
-    let langs = service.list_all_languages(&filter);
+    let langs = registry.list_all_languages(&filter);
     let output = serde_json::json!({
-        "defaultService": service.default_service(),
+        "defaultModel": registry.default_model(),
         "languageCount": langs.len(),
         "languages": langs.iter().map(|l| {
             serde_json::json!({
                 "code": l.code,
                 "name": l.name,
                 "nativeName": l.native_name,
-                "activeService": service.resolve_service_id(&l.code),
+                "service": l.service,
+                "model": l.model,
             })
         }).collect::<Vec<_>>()
     });
@@ -1466,6 +1475,7 @@ pub fn handle_preview_voice(params: PreviewVoiceParams) -> CallToolResult {
     match crate::commands::assets::preview_voice_to_dir(
         &params.text,
         params.lang.as_deref().unwrap_or("en"),
+        params.model.as_deref(),
         params.voice.as_deref(),
         params.pace.unwrap_or(1.0),
         params.pitch.unwrap_or(0.0),

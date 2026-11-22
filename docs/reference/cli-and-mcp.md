@@ -387,17 +387,27 @@ j2v split project.json -d scenes/ -o project.json
 
 ### 3.9 `j2v voices`
 
-Discovers available Text-to-Speech (TTS) voices and supported languages based on configured service providers (Sarvam AI or Supertonic 3).
+Discovers available Text-to-Speech (TTS) voices and supported languages from the merged config service catalog (`tts.services`). Narrator nodes select voices with strict `model="service:model"`; use these commands to find valid pairs.
 
 ```bash
-# List supported languages
+# List supported languages (with owning service:model)
 j2v voices --list-languages
 
-# Filter voices by language and gender
+# Filter voices (all flags optional)
 j2v voices -l hi-IN -g female --json
+j2v voices --service sarvam --model bulbul:v4-flash
 
 # Query voices with keyword search
 j2v voices -q "conversational"
+
+# Include disabled services
+j2v voices --list-languages --include-disabled
+```
+
+Preview a voice through the exact render routing (warms the shared cache):
+
+```bash
+j2v assets preview-voice --text "Hello world" --lang en --model supertonic-local:supertonic-3 --voice M1
 ```
 
 ---
@@ -556,9 +566,9 @@ All MCP tools accept either an inline project JSON object/string via `project` o
 | `capture_frame` | Extracts a single frame without video encoding. Returns direct image block by default. | `project`, `projectPath`, `time`, `scene`, `outputPath`, `width`, `format`, `returnImage` |
 | `capture_strip` | Generates a contact sheet thumbnail grid. Returns direct image block by default. | `project`, `projectPath`, `count`, `every`, `times`, `scene`, `columns`, `thumbWidth`, `returnImage`, `outputPath` |
 | `render_video` | Stream-renders full MP4 or transparent WebM video. | `project`, `projectPath`, `outputPath`, `alpha`, `fps`, `threads`, `preset`, `crf`, `encoder`, `hwaccel` |
-| `list_voices` | Lists TTS voices for a language based on enabled provider. | `language`, `projectPath`, `gender`, `model`, `query` |
-| `list_languages` | Lists all supported TTS languages across enabled providers, with the active service per language. | `projectPath`, `query` |
-| `preview_voice` | Synthesizes a brief audio preview of a TTS voice and returns `narratorAttrs`. | `text`, `lang`, `voice`, `pace`, `pitch`, `projectPath`, `outputDir` |
+| `list_voices` | Lists TTS voices from the config catalog (optional service/model/language/gender/query filters). | `service`, `model`, `language`, `projectPath`, `gender`, `query`, `includeDisabled` |
+| `list_languages` | Lists all supported TTS languages across enabled services, with the owning `service`/`model` per language. | `projectPath`, `query`, `includeDisabled` |
+| `preview_voice` | Synthesizes a brief audio preview of a TTS voice and returns `narratorAttrs` (with strict `model`). | `text`, `lang`, `model`, `voice`, `pace`, `pitch`, `projectPath`, `outputDir` |
 | `fetch_photo` | Fetches licensed photos from Wikimedia Commons with attribution credit snippet. | `query`, `outputPath`, `minWidth` |
 | `suggest_music` | Recommends matching royalty-free background audio tracks by mood/genre. | `mood`, `genre`, `copyTo` |
 | `get_project_schema` | Complete single-call discovery of project schema, node tags, animation presets, and transitions. | `section` |

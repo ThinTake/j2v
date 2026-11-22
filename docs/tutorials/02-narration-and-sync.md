@@ -26,9 +26,7 @@ You will create a dynamic product showcase scene where:
 
 ## Step 1: Discover Available Voices
 
-J2V decouples narration scripts from backend TTS providers. You specify only language and voice attributes; `project.tts` handles the routing.
-
-Use the `j2v voices` CLI command to list available voices for your target language:
+Each narrator pins an explicit `model="service:model"`; `j2v voices` shows the valid pairs from your merged config catalog (built-in Sarvam + Supertonic-local when you configure nothing):
 
 ```bash
 # List all English voices
@@ -37,23 +35,18 @@ j2v voices --language en
 # List Hindi voices
 j2v voices --language hi-IN
 
-# Filter by gender
-j2v voices --language en --gender female
-```
+# Filter by service, model, gender
+j2v voices --service sarvam --model bulbul:v4-flash --gender female
 
-Example output:
-```text
-Available Voices (Language: en, Provider: supertonic):
-  • M1  (Male, Conversational & Clear)
-  • F1  (Female, Warm & Professional)
-  • M2  (Male, Dynamic & Energetic)
+# Machine-readable (includes service, model, kind per voice)
+j2v voices --language en --json
 ```
 
 ---
 
 ## Step 2: Configure TTS in `project.json`
 
-At the root of your `project.json`, define the `tts` configuration object. You can specify a default provider and per-language routing:
+At the root of your `project.json`, define the `tts` services catalog plus defaults. Narrator nodes with no `model`/`voice` use `defaultModel`/`defaultVoice`:
 
 ```json
 {
@@ -66,16 +59,18 @@ At the root of your `project.json`, define the `tts` configuration object. You c
     "background": "#0b0f19"
   },
   "tts": {
-    "defaultService": "supertonic",
-    "languages": {
-      "en": "supertonic",
-      "hi-IN": "sarvam"
-    },
-    "supertonic": {
-      "endpoint": "http://127.0.0.1:7788/v1/tts"
-    },
-    "sarvam": {
-      "model": "bulbul:v4-flash"
+    "defaultModel": "supertonic-local:supertonic-3",
+    "defaultVoice": "M1",
+    "services": {
+      "sarvam": {
+        "kind": "sarvam",
+        "apiKeyEnv": "SARVAM_API_KEY",
+        "defaultModel": "bulbul:v4-flash"
+      },
+      "supertonic-local": {
+        "kind": "openaiCompatible",
+        "baseUrl": "http://127.0.0.1:7788/v1"
+      }
     }
   },
   "scenes": []
@@ -103,6 +98,7 @@ Add your first scene with a `narrator` node. Note that `narrator` nodes are invi
       "attrs": {
         "text": "Welcome to J2V. Notice how the visual elements in this scene trigger and conclude dynamically based on when I speak.",
         "lang": "en",
+        "model": "supertonic-local:supertonic-3",
         "voice": "M1",
         "pace": 1.0,
         "volume": 1.0
@@ -114,8 +110,9 @@ Add your first scene with a `narrator` node. Note that `narrator` nodes are invi
 
 ### Explaining Narrator Attributes:
 - **`text`**: The spoken script.
-- **`lang`**: The BCP-47 language tag (e.g., `"en"`, `"hi-IN"`).
-- **`voice`**: Chosen voice ID (e.g., `"M1"`).
+- **`model`**: Strict `"service:model"` (e.g. `"sarvam:bulbul:v4-flash"`). Omit to use `tts.defaultModel`.
+- **`lang`**: The BCP-47 language tag (e.g., `"en"`, `"hi-IN"`). Forwarded to the provider; used for voice validation.
+- **`voice`**: Chosen voice ID within the model (e.g., `"M1"`). Omit to use the model/global default voice.
 - **`pace`**: Speech rate multiplier (e.g., `1.0` is standard speed, `1.2` is 20% faster, `0.9` is slightly slower).
 - **`volume`**: Audio volume multiplier from `0.0` (mute) to `1.0` (full volume).
 
@@ -153,10 +150,8 @@ Let's assemble the complete `project.json`:
     "background": "#0b0f19"
   },
   "tts": {
-    "defaultService": "supertonic",
-    "supertonic": {
-      "endpoint": "http://127.0.0.1:7788/v1/tts"
-    }
+    "defaultModel": "supertonic-local:supertonic-3",
+    "defaultVoice": "M1"
   },
   "scenes": [
     {
@@ -170,6 +165,7 @@ Let's assemble the complete `project.json`:
           "attrs": {
             "text": "Welcome to J2V. Notice how the visual elements in this scene trigger and conclude dynamically based on when I speak.",
             "lang": "en",
+            "model": "supertonic-local:supertonic-3",
             "voice": "M1",
             "pace": 1.0,
             "volume": 1.0

@@ -19,18 +19,19 @@
 
 - **Placement**: Must sit inside `scene.nodes[]` (never at project root).
 - **One Narrator Per Idea**: Keep 1–3 full sentences in a single `'narrator'` node so TTS prosody and emotion flow naturally. Use punctuation (commas, em-dashes, periods) for dramatic pauses — never split a sentence across multiple narrator nodes.
-- **Attrs**: `text|content` or `src` (pre-recorded WAV/MP3), `lang` (`en`, `hi-IN`, …), `voice` (`M1–M5`, `F1–F5`, or Sarvam voices via `j2v voices -l hi-IN`), `pace` (`0.9–1.25` by genre), `pitch` (`-1..1`), `volume` (`1.0`).
-- **TTS Routing**:
+- **Attrs**: `text|content` or `src` (pre-recorded WAV/MP3), `model` (strict `"service:model"`, e.g. `"sarvam:bulbul:v4-flash"`; omit to use `tts.defaultModel`), `lang` (`en`, `hi-IN`, …), `voice` (omit to use model/global `defaultVoice`; discover via `j2v voices`), `pace` (`0.9–1.25` by genre), `pitch` (`-0.5–0.5`, sarvam only), `volume` (`1.0`).
+- **TTS config**:
   ```json
   "tts": {
-    "defaultService": "supertonic",
-    "languages": {"hi-IN": "sarvam"},
-    "sarvam": {"model": "bulbul:v4-flash"},
-    "supertonic": {"endpoint": "http://127.0.0.1:7788/v1/tts"},
+    "defaultModel": "supertonic-local:supertonic-3",
+    "defaultVoice": "F1",
+    "services": {
+      "sarvam": {"kind": "sarvam", "enabled": true, "apiKeyEnv": "SARVAM_API_KEY"}
+    },
     "cacheDir": ".j2v/cache/tts"
   }
   ```
-- **Hear the persona first**: `j2v assets preview-voice --text "…" --lang en --voice M1` (MCP: `preview_voice`) synthesizes a ≤200-char sample through the exact render routing and warms the shared TTS cache. Copy the returned `narratorAttrs` verbatim into the scene narrator.
+- **Hear the persona first**: `j2v assets preview-voice --text "…" --lang en --model supertonic-local:supertonic-3 --voice M1` (MCP: `preview_voice`) synthesizes a ≤200-char sample through the exact render routing and warms the shared TTS cache. Copy the returned `narratorAttrs` verbatim into the scene narrator.
 - **Warm Cache Rule**: Before running `j2v strip` or `j2v frame` to judge timing on TTS projects, ensure TTS audio is synthesized or cached so scene durations reflect real WAV lengths rather than offline heuristics.
 - **Offline Preview Mode (`estimate`)**: Set `"tts": {"align": {"mode": "estimate"}}` (or pass `--align-mode estimate`) to synthesize deterministic word spans from transcript length with no TTS audio, aligner service, or cache. This lets you iterate on framing, `@word:` choreography, and `strip` contact sheets fully offline; switch back to `auto` for the final render so word sync matches the real voiceover.
 

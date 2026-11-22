@@ -127,7 +127,7 @@ impl J2vMcpServer {
     // --- Voice Discovery & Speech ---
     #[tool(
         name = "list_voices",
-        description = "List available TTS voices for a given language based on the enabled service provider for that project/language. Nodes specify 'lang' and 'voice' attributes without depending on provider names."
+        description = "List available TTS voices from the configured service catalog. Filter by service, model, language, gender, or query. Narrator nodes select voices with strict 'model=\"service:model\"' plus 'voice'; defaults come from tts.defaultModel/tts.defaultVoice."
     )]
     pub async fn list_voices(
         &self,
@@ -138,7 +138,7 @@ impl J2vMcpServer {
 
     #[tool(
         name = "list_languages",
-        description = "List all supported TTS languages across enabled providers for the project."
+        description = "List all supported TTS languages across enabled services in the merged config catalog."
     )]
     pub async fn list_languages(
         &self,
@@ -161,7 +161,7 @@ impl J2vMcpServer {
 
     #[tool(
         name = "preview_voice",
-        description = "Synthesize a short voice sample (max 200 chars) through the exact render TTS routing. Warms the shared TTS cache so the next render reuses it. Returns the WAV path, duration, and narrator attrs to reuse verbatim."
+        description = "Synthesize a short voice sample (max 200 chars) through the exact render TTS routing (strict service:model or tts.defaultModel). Warms the shared TTS cache so the next render reuses it. Returns the WAV path, duration, and narrator attrs to reuse verbatim."
     )]
     pub async fn preview_voice(
         &self,

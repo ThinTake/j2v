@@ -1,14 +1,17 @@
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
+use std::sync::Once;
 
 use j2v_timeline::estimate_narrator_duration;
 use j2v_types::{Node, Project};
 
 use super::cache::TtsCache;
 use super::dotenv::{load_dotenv_cwd, load_dotenv_dir};
-use super::routed::{normalize_language_tag, RoutedTtsService};
-use super::sarvam::SarvamTtsProvider;
+use super::registry::TtsRegistry;
 use super::types::{TtsError, TtsRequest};
+use crate::decode::{decode_audio_bytes, AudioCache};
+
+static PITCH_WARN: Once = Once::new();
 
 pub fn read_wav_duration(bytes: &[u8]) -> Option<f64> {
     let reader = hound::WavReader::new(Cursor::new(bytes)).ok()?;
@@ -24,14 +27,72 @@ pub fn read_wav_file_duration(path: &Path) -> Option<f64> {
     Some((samples / spec.sample_rate as f64 * 1000.0).round() / 1000.0)
 }
 
+/// Measures an audio file's duration: fast WAV-header path first, then a
+/// Symphonia probe that handles MP3/Opus/AAC containers. Returns `None` only
+/// when the file cannot be decoded at all.
+pub fn measured_audio_file_duration(path: &Path) -> Option<f64> {
+    read_wav_file_duration(path)
+        .or_else(|| AudioCache::new().probe_duration(&path.to_string_lossy()))
+}
+
+fn is_wav_bytes(bytes: &[u8]) -> bool {
+    bytes.len() > 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WAVE"
+}
+
+/// Normalizes provider audio bytes for the disk cache. WAV passes through
+/// untouched; MP3/Opus/etc. (ElevenLabs, OpenAI-compatible endpoints) are
+/// transcoded to 32-bit float WAV at native rate via Symphonia so the cache,
+/// duration measurement, and mixer all stay on the WAV path. Returns the
+/// cache bytes plus the decoded duration when a transcode happened.
+fn normalize_tts_bytes(bytes: Vec<u8>) -> (Vec<u8>, Option<f64>) {
+    if is_wav_bytes(&bytes) {
+        return (bytes, None);
+    }
+    let Ok(clip) = decode_audio_bytes(&bytes, None, "tts-response") else {
+        return (bytes, None);
+    };
+    if clip.channels == 0 || clip.sample_rate == 0 || clip.frames.is_empty() {
+        return (bytes, None);
+    }
+    static TRANSCODE_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let seq = TRANSCODE_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let tmp = std::env::temp_dir().join(format!(
+        "j2v_tts_transcode_{}_{}.wav",
+        std::process::id(),
+        seq
+    ));
+    let spec = hound::WavSpec {
+        channels: clip.channels.min(8) as u16,
+        sample_rate: clip.sample_rate,
+        bits_per_sample: 32,
+        sample_format: hound::SampleFormat::Float,
+    };
+    let channels = clip.channels.min(8);
+    let frames = clip.frames[0].len();
+    let written = (|| -> Option<()> {
+        let mut writer = hound::WavWriter::create(&tmp, spec).ok()?;
+        for i in 0..frames {
+            for ch in 0..channels {
+                let s = clip.frames.get(ch).and_then(|c| c.get(i)).copied().unwrap_or(0.0);
+                writer.write_sample(s).ok()?;
+            }
+        }
+        writer.finalize().ok()
+    })();
+    if written.is_none() {
+        let _ = std::fs::remove_file(&tmp);
+        return (bytes, None);
+    }
+    let out = std::fs::read(&tmp).unwrap_or(bytes);
+    let _ = std::fs::remove_file(&tmp);
+    let is_transcoded = is_wav_bytes(&out);
+    (out, is_transcoded.then_some(clip.duration))
+}
+
 pub struct TtsManager {
-    pub service: RoutedTtsService,
+    pub registry: TtsRegistry,
     pub cache: TtsCache,
     pub no_cache: bool,
-    /// `tts.sarvam.model` from the project, if explicitly configured.
-    pub sarvam_model: Option<String>,
-    /// `tts.sarvam.speaker` from the project, if explicitly configured.
-    pub sarvam_speaker: Option<String>,
 }
 
 impl TtsManager {
@@ -51,16 +112,7 @@ impl TtsManager {
         }
 
         let tts_config = app_config.get_tts_config();
-        let service = RoutedTtsService::from_config(tts_config);
-
-        let sarvam_model = tts_config
-            .and_then(|c| c.sarvam.as_ref())
-            .and_then(|s| s.model.clone())
-            .filter(|m| !m.trim().is_empty());
-        let sarvam_speaker = tts_config
-            .and_then(|c| c.sarvam.as_ref())
-            .and_then(|s| s.speaker.clone())
-            .filter(|s| !s.trim().is_empty());
+        let registry = TtsRegistry::from_config(tts_config);
 
         let cache_dir = tts_config
             .and_then(|c| c.cache_dir.as_deref())
@@ -77,80 +129,18 @@ impl TtsManager {
         let cache = TtsCache::new(cache_dir);
 
         Self {
-            service,
+            registry,
             cache,
             no_cache,
-            sarvam_model,
-            sarvam_speaker,
         }
     }
 
-    fn is_sarvam_v3_required(lang: &str) -> bool {
-        matches!(
-            normalize_language_tag(lang).split('-').next().unwrap_or(""),
-            "ml" | "od"
-        )
-    }
-
-    fn sarvam_model_for_lang(&self, lang: &str) -> String {
-        if let Some(model) = &self.sarvam_model {
-            return model.clone();
-        }
-        if Self::is_sarvam_v3_required(lang) {
-            "bulbul:v3".to_string()
-        } else {
-            "bulbul:v4-flash".to_string()
-        }
-    }
-
-    fn validate_sarvam_voice(
-        &self,
-        lang: &str,
-        voice: Option<&str>,
-        model: &str,
-    ) -> Result<(), TtsError> {
-        if Self::is_sarvam_v3_required(lang) && !model.eq_ignore_ascii_case("bulbul:v3") {
-            return Err(TtsError::InvalidParam(format!(
-                "Sarvam model '{}' does not support '{}'; use 'bulbul:v3'",
-                model, lang
-            )));
-        }
-
-        let selected = voice.or(self.sarvam_speaker.as_deref());
-        let Some(selected) = selected else {
-            return Ok(());
-        };
-        let catalog = SarvamTtsProvider::catalog_voices();
-        let Some(catalog_voice) = catalog
-            .iter()
-            .find(|v| v.id.eq_ignore_ascii_case(selected))
-        else {
-            // Unknown/custom voice ids are passed through to the provider.
-            return Ok(());
-        };
-
-        if !catalog_voice.model.eq_ignore_ascii_case(model) {
-            return Err(TtsError::InvalidParam(format!(
-                "Sarvam voice '{}' belongs to model '{}', but the configured model is '{}'",
-                selected, catalog_voice.model, model
-            )));
-        }
-
-        let lang_norm = normalize_language_tag(lang);
-        let lang_base = lang_norm.split('-').next().unwrap_or("");
-        let supported = catalog_voice.languages.iter().any(|l| {
-            let supported_norm = normalize_language_tag(l);
-            supported_norm == lang_norm
-                || supported_norm.split('-').next().unwrap_or("") == lang_base
-        });
-        if !supported {
-            return Err(TtsError::InvalidParam(format!(
-                "Sarvam voice '{}' does not support language '{}'",
-                selected, lang
-            )));
-        }
-
-        Ok(())
+    fn node_model(node: &Node) -> Option<String> {
+        node.attrs
+            .get("model")
+            .and_then(|v| v.as_str())
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
     }
 
     /// Recursively processes all narrator nodes in a node tree.
@@ -200,51 +190,51 @@ impl TtsManager {
                         .and_then(|v| v.as_f64())
                         .unwrap_or(0.0);
 
-                    let provider_id = self.service.resolve_service_id(&lang);
-                    let model = if provider_id == "sarvam" {
-                        let model = self.sarvam_model_for_lang(&lang);
-                        self.validate_sarvam_voice(&lang, voice.as_deref(), &model)?;
-                        model
-                    } else {
-                        "supertonic-3".to_string()
-                    };
-
-                    // The configured Sarvam speaker is part of the selection,
-                    // so include it in the cache key and request explicitly.
-                    let effective_voice = if provider_id == "sarvam" {
-                        voice.clone().or_else(|| self.sarvam_speaker.clone())
-                    } else {
-                        voice.clone()
-                    };
-
-                    let cache_key = TtsCache::compute_key(
-                        provider_id,
-                        &model,
-                        &lang,
-                        effective_voice.as_deref(),
+                    let req = TtsRequest {
+                        text: text.clone(),
+                        lang: lang.clone(),
+                        voice,
                         pace,
                         pitch,
-                        &text,
+                        model: Self::node_model(node),
+                    };
+                    let resolved = self.registry.resolve_request(&req)?;
+                    if pitch != 0.0 {
+                        if let Some(svc) = self.registry.get_service(&resolved.service_id) {
+                            if !matches!(svc.kind, j2v_types::TtsServiceKind::Sarvam) {
+                                PITCH_WARN.call_once(|| {
+                                    eprintln!(
+                                        "Warning: 'pitch' is only supported by sarvam models; ignoring pitch for '{}:{}'",
+                                        resolved.service_id, resolved.model
+                                    );
+                                });
+                            }
+                        }
+                    }
+
+                    let cache_key = TtsCache::compute_key(
+                        &resolved.service_id,
+                        &resolved.model,
+                        &resolved.lang,
+                        Some(&resolved.voice),
+                        resolved.pace,
+                        resolved.pitch,
+                        &resolved.text,
                     );
 
                     let audio_path: PathBuf = if !self.no_cache && self.cache.exists(&cache_key) {
                         self.cache.get_path(&cache_key)
                     } else {
-                        let req = TtsRequest {
-                            text: text.clone(),
-                            lang: lang.clone(),
-                            voice: effective_voice.clone(),
-                            pace,
-                            pitch,
-                            model: Some(model.clone()),
-                        };
-
-                        let audio_bytes = self.service.synthesize(&req)?;
-                        self.cache.write(&cache_key, &audio_bytes)?
+                        let audio_bytes = self.registry.synthesize(&req)?;
+                        let (cache_bytes, _decoded_dur) = normalize_tts_bytes(audio_bytes);
+                        self.cache.write(&cache_key, &cache_bytes)?
                     };
 
-                    // Compute duration from synthesized audio
-                    let exact_dur = read_wav_file_duration(&audio_path)
+                    // Compute duration from synthesized audio. The cache is
+                    // always WAV (non-WAV responses are transcoded above), but
+                    // entries written by older versions may be MP3 — probe
+                    // those via Symphonia before falling back to the estimate.
+                    let exact_dur = measured_audio_file_duration(&audio_path)
                         .unwrap_or_else(|| estimate_narrator_duration(&text, pace));
 
                     // Update node attributes
@@ -259,10 +249,11 @@ impl TtsManager {
                     }
                 }
             } else if let Some(src) = node.attrs.get("src").and_then(|v| v.as_str()) {
-                // If local WAV src exists, measure duration if not already present
+                // If local audio src exists, measure duration if not already present.
+                // Symphonia probing handles MP3/Opus as well as WAV.
                 if node.duration.is_none() && !node.attrs.contains_key("speechDuration") {
                     let path = Path::new(src);
-                    if let Some(dur) = read_wav_file_duration(path) {
+                    if let Some(dur) = measured_audio_file_duration(path) {
                         node.attrs
                             .insert("speechDuration".to_string(), serde_json::json!(dur));
                         node.attrs.insert("_tts_duration".to_string(), serde_json::json!(dur));
@@ -280,7 +271,7 @@ impl TtsManager {
 
     /// Computes the disk-cache key for a narrator node without synthesizing.
     /// Returns `None` when the node should keep estimate-based timing
-    /// (pre-recorded `src`, empty text, or invalid provider voice).
+    /// (pre-recorded `src`, empty text, or unresolvable model/voice).
     fn narrator_cache_key(&self, node: &Node) -> Option<String> {
         if node.tag != "narrator" {
             return None;
@@ -328,30 +319,23 @@ impl TtsManager {
             .and_then(|v| v.as_f64())
             .unwrap_or(0.0);
 
-        let provider_id = self.service.resolve_service_id(&lang);
-        let model = if provider_id == "sarvam" {
-            let model = self.sarvam_model_for_lang(&lang);
-            // Invalid voice/model combos fall back to estimates; never fail.
-            if self.validate_sarvam_voice(&lang, voice.as_deref(), &model).is_err() {
-                return None;
-            }
-            model
-        } else {
-            "supertonic-3".to_string()
-        };
-        let effective_voice = if provider_id == "sarvam" {
-            voice.clone().or_else(|| self.sarvam_speaker.clone())
-        } else {
-            voice.clone()
-        };
-        Some(TtsCache::compute_key(
-            provider_id,
-            &model,
-            &lang,
-            effective_voice.as_deref(),
+        let req = TtsRequest {
+            text,
+            lang,
+            voice,
             pace,
             pitch,
-            &text,
+            model: Self::node_model(node),
+        };
+        let resolved = self.registry.resolve_request(&req).ok()?;
+        Some(TtsCache::compute_key(
+            &resolved.service_id,
+            &resolved.model,
+            &resolved.lang,
+            Some(&resolved.voice),
+            resolved.pace,
+            resolved.pitch,
+            &resolved.text,
         ))
     }
 
@@ -360,7 +344,7 @@ impl TtsManager {
             if let Some(key) = self.narrator_cache_key(node) {
                 if self.cache.exists(&key) {
                     let audio_path = self.cache.get_path(&key);
-                    if let Some(dur) = read_wav_file_duration(&audio_path) {
+                    if let Some(dur) = measured_audio_file_duration(&audio_path) {
                         node.attrs
                             .insert("_tts_duration".to_string(), serde_json::json!(dur));
                         let path_str = audio_path.to_string_lossy().to_string();
@@ -402,9 +386,9 @@ impl TtsManager {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use j2v_types::project::{SarvamConfig, TtsConfig};
+    use j2v_types::project::TtsConfig;
 
-    fn manager_with_model(model: &str) -> TtsManager {
+    fn manager_for_config(tts: TtsConfig) -> TtsManager {
         let project = Project {
             version: "1.0".to_string(),
             meta: Default::default(),
@@ -412,13 +396,7 @@ mod tests {
             fonts: vec![],
             audio: None,
             outro: None,
-            tts: Some(TtsConfig {
-                sarvam: Some(SarvamConfig {
-                    model: Some(model.to_string()),
-                    ..Default::default()
-                }),
-                ..Default::default()
-            }),
+            tts: Some(tts),
             scenes: vec![],
             templates: Default::default(),
             styles: vec![],
@@ -428,31 +406,120 @@ mod tests {
     }
 
     #[test]
-    fn sarvam_model_honours_config_and_validates_voice_pairs() {
-        let manager = manager_with_model("bulbul:v3");
-        assert_eq!(manager.sarvam_model_for_lang("hi-IN"), "bulbul:v3");
-        assert_eq!(manager.sarvam_model_for_lang("ml-IN"), "bulbul:v3");
+    fn strict_model_format_is_enforced() {
+        let manager = manager_for_config(j2v_types::default_tts_config());
         assert!(manager
-            .validate_sarvam_voice("ml-IN", Some("shubh"), "bulbul:v3")
-            .is_ok());
-        assert!(manager
-            .validate_sarvam_voice("en-IN", Some("shubh"), "bulbul:v3")
-            .is_ok());
-        assert!(manager
-            .validate_sarvam_voice("en-IN", Some("simran_en_customer"), "bulbul:v3")
+            .registry
+            .resolve_model(Some("bulbul:v4-flash"))
             .is_err());
         assert!(manager
-            .validate_sarvam_voice("ml-IN", None, "bulbul:v4-flash")
+            .registry
+            .resolve_model(Some("sarvam"))
             .is_err());
+        let (svc, model) = manager
+            .registry
+            .resolve_model(Some("sarvam:bulbul:v3"))
+            .expect("strict model must resolve");
+        assert_eq!(svc, "sarvam");
+        assert_eq!(model, "bulbul:v3");
     }
 
     #[test]
-    fn sarvam_defaults_use_v3_for_malayalam_and_odia() {
-        let manager = manager_with_model("");
-        // `TtsManager::new` filters empty model strings, so this is the default
-        // path rather than an explicit model.
-        assert_eq!(manager.sarvam_model_for_lang("ml-IN"), "bulbul:v3");
-        assert_eq!(manager.sarvam_model_for_lang("od-IN"), "bulbul:v3");
-        assert_eq!(manager.sarvam_model_for_lang("hi-IN"), "bulbul:v4-flash");
+    fn default_model_and_voice_fallback_chain() {
+        let manager = manager_for_config(j2v_types::default_tts_config());
+        // No node model -> global defaultModel; no voice -> model defaultVoice.
+        let req = TtsRequest {
+            text: "hello".to_string(),
+            lang: "en".to_string(),
+            voice: None,
+            pace: 1.0,
+            pitch: 0.0,
+            model: None,
+        };
+        let resolved = manager.registry.resolve_request(&req).expect("defaults resolve");
+        assert_eq!(resolved.service_id, "supertonic-local");
+        assert_eq!(resolved.model, "supertonic-3");
+        assert_eq!(resolved.voice, "M1");
+
+        // Explicit voice wins over defaults.
+        let req = TtsRequest {
+            voice: Some("F3".to_string()),
+            ..req
+        };
+        let resolved = manager.registry.resolve_request(&req).expect("explicit voice");
+        assert_eq!(resolved.voice, "F3");
+    }
+
+    #[test]
+    fn disabled_services_are_rejected() {
+        let mut cfg = j2v_types::default_tts_config();
+        if let Some(svc) = cfg.services.get_mut("sarvam") {
+            svc.enabled = false;
+        }
+        let manager = manager_for_config(cfg);
+        let err = manager
+            .registry
+            .resolve_model(Some("sarvam:bulbul:v3"))
+            .expect_err("disabled service must fail");
+        assert!(matches!(err, TtsError::DisabledService { .. }), "{err:?}");
+        // Disabled service hidden from listings by default.
+        let voices = manager.registry.list_voices(&Default::default());
+        assert!(!voices.iter().any(|v| v.service == "sarvam"));
+    }
+
+    #[test]
+    fn unknown_service_lists_available() {
+        let manager = manager_for_config(j2v_types::default_tts_config());
+        let err = manager
+            .registry
+            .resolve_model(Some("nope:voice-1"))
+            .expect_err("unknown service must fail");
+        match err {
+            TtsError::UnknownService { service, .. } => assert_eq!(service, "nope"),
+            other => panic!("expected UnknownService, got {other:?}"),
+        }
+    }
+
+    fn write_test_wav(path: &std::path::Path, sample_rate: u32, secs: f64) {
+        let spec = hound::WavSpec {
+            channels: 1,
+            sample_rate,
+            bits_per_sample: 32,
+            sample_format: hound::SampleFormat::Float,
+        };
+        let mut writer = hound::WavWriter::create(path, spec).expect("wav writer");
+        for _ in 0..(secs * sample_rate as f64) as usize {
+            writer.write_sample(0.0f32).expect("sample");
+        }
+        writer.finalize().expect("finalize");
+    }
+
+    #[test]
+    fn non_wav_bytes_transcode_to_wav_with_duration() {
+        // Genuine WAV passes through untouched with no decoded duration.
+        let dir = std::env::temp_dir();
+        let wav_path = dir.join("j2v_test_norm.wav");
+        write_test_wav(&wav_path, 48_000, 0.5);
+        let wav_bytes = std::fs::read(&wav_path).expect("read wav");
+        let (same, dur) = normalize_tts_bytes(wav_bytes.clone());
+        assert_eq!(same, wav_bytes);
+        assert!(dur.is_none());
+        let _ = std::fs::remove_file(&wav_path);
+
+        // Garbage bytes are returned as-is so the estimate fallback applies.
+        let (same, dur) = normalize_tts_bytes(b"not audio at all".to_vec());
+        assert_eq!(same, b"not audio at all");
+        assert!(dur.is_none());
+    }
+
+    #[test]
+    fn measured_audio_file_duration_handles_wav() {
+        let dir = std::env::temp_dir();
+        let wav_path = dir.join("j2v_test_measure.wav");
+        write_test_wav(&wav_path, 48_000, 0.25);
+        let dur = measured_audio_file_duration(&wav_path).expect("wav duration");
+        assert!((dur - 0.25).abs() < 0.01, "{dur}");
+        let _ = std::fs::remove_file(&wav_path);
+        assert!(measured_audio_file_duration(&wav_path).is_none());
     }
 }

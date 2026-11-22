@@ -8,12 +8,13 @@
     "background": "#07090e"
   },
   "tts": {
-    "defaultService": "supertonic",
-    "languages": {
-      "en": "supertonic"
-    },
-    "supertonic": {
-      "endpoint": "http://127.0.0.1:7788/v1/tts"
+    "defaultModel": "supertonic-local:supertonic-3",
+    "defaultVoice": "F1",
+    "services": {
+      "supertonic-local": {
+        "kind": "openaiCompatible",
+        "baseUrl": "http://127.0.0.1:7788/v1"
+      }
     },
     "align": {
       "mode": "auto",

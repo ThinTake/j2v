@@ -313,6 +313,7 @@ The `narrator` node provides Text-to-Speech (TTS) narration. It functions as an 
   "attrs": {
     "text": "In this tutorial, we explore native hardware acceleration.",
     "lang": "en",
+    "model": "supertonic-local:supertonic-3",
     "voice": "M1",
     "pace": 1.0,
     "volume": 1.0
@@ -348,10 +349,11 @@ Elements synchronize dynamically using topological DAG references:
 | :--- | :--- | :--- | :--- |
 | `text` | `string` | `""` | The speech script text to synthesize. Can also be supplied via node `content`. |
 | `src` | `string` | `null` | Optional pre-recorded audio file. When provided, TTS network synthesis is bypassed. |
-| `lang` | `string` | `"en"` | BCP-47 language tag or ISO code (e.g. `en`, `hi-IN`, `bn-IN`, `ko`, `ja`, `fr`). |
-| `voice` | `string` | *(auto)* | Voice identifier (e.g. `M1`, `M2`, `F1`, `aparna_hi_customer`, `shubh`). |
+| `lang` | `string` | `"en"` | BCP-47 language tag or ISO code (e.g. `en`, `hi-IN`, `bn-IN`, `ko`, `ja`, `fr`). Forwarded to the provider; used for voice validation. |
+| `model` | `string` | *(tts.defaultModel)* | Strict `"service:model"` (e.g. `sarvam:bulbul:v4-flash`). Omit to use `tts.defaultModel`. |
+| `voice` | `string` | *(auto)* | Voice identifier within the model (e.g. `M1`, `M2`, `F1`, `aparna_hi_customer`, `shubh`). Omit to use the model/global default voice. |
 | `pace` | `number` | `1.0` | Speech rate multiplier (clamped to `[0.1, 5.0]`; `1.0` is standard speed). |
-| `pitch` | `number` | `0.0` | Pitch adjustment (clamped to `[-0.5, 0.5]`). |
+| `pitch` | `number` | `0.0` | Pitch adjustment for Sarvam models (clamped to `[-0.5, 0.5]`; ignored by other drivers). |
 | `volume` | `number` | `1.0` | Audio volume multiplier (`0.0` to `1.0`). |
 | `pan` | `number` | `0.0` | Equal-power stereo panning (`-1.0` to `1.0`). |
 | `playbackRate` | `number` | `1.0` | Resampling playback speed. |
@@ -370,8 +372,8 @@ Standard conversational human speech is calculated at **150 words per minute (2.
 
 During rendering, the synthesized WAV audio length replaces the estimate, shifting all downstream `triggerBy: "voiceover@end"` nodes with millisecond precision.
 
-### E. Provider Routing (`project.tts`)
+### E. Service Selection (`project.tts` + `attrs.model`)
 
-Providers are configured at the project level under `project.tts`:
-- **Sarvam AI**: Specializes in 11 Indian languages (`hi-IN`, `bn-IN`, `gu-IN`, `kn-IN`, `ml-IN`, `mr-IN`, `od-IN`, `pa-IN`, `ta-IN`, `te-IN`, `en-IN`) using `bulbul:v4-flash`. Requires `SARVAM_API_KEY`.
-- **Supertonic 3**: Neural local synthesis supporting 31 languages (`en`, `ko`, `ja`, `es`, `fr`, `de`, `it`, etc.) running at `http://127.0.0.1:7788/v1/tts`.
+Services are configured at the project level under `project.tts` (`services` map with `openaiCompatible` | `sarvam` | `elevenlabs` drivers); each narrator selects one with strict `model="service:model"` (or inherits `tts.defaultModel`):
+- **Sarvam AI** (`sarvam:bulbul:v4-flash`, `sarvam:bulbul:v3`): 11 Indian languages (`hi-IN`, `bn-IN`, `gu-IN`, `kn-IN`, `ml-IN`, `mr-IN`, `od-IN`, `pa-IN`, `ta-IN`, `te-IN`, `en-IN`). Requires `SARVAM_API_KEY`.
+- **Supertonic 3** (`supertonic-local:supertonic-3`): local OpenAI-compatible synthesis across 31 languages (`en`, `ko`, `ja`, `es`, `fr`, `de`, `it`, etc.) at `http://127.0.0.1:7788/v1`.

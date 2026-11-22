@@ -1,0 +1,129 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Multi-Model Narrator Demo (strict service:model)",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#0b0f19"
+  },
+  "tts": {
+    "defaultModel": "supertonic-local:supertonic-3",
+    "defaultVoice": "F1",
+    "services": {
+      "supertonic-local": {
+        "kind": "openaiCompatible",
+        "displayName": "Supertonic 3 (local)",
+        "enabled": true,
+        "baseUrl": "http://127.0.0.1:7788/v1",
+        "timeoutMs": 120000,
+        "defaultModel": "supertonic-3"
+      },
+      "sarvam": {
+        "kind": "sarvam",
+        "displayName": "Sarvam AI",
+        "enabled": true,
+        "baseUrl": "https://api.sarvam.ai",
+        "apiKeyEnv": "SARVAM_API_KEY",
+        "timeoutMs": 30000,
+        "defaultModel": "bulbul:v4-flash"
+      }
+    }
+  },
+  "scenes": [
+    {
+      "id": "scene-explicit-sarvam",
+      "background": "#0b0f19",
+      "nodes": [
+        {
+          "id": "narrator-hi",
+          "tag": "narrator",
+          "start": "0.5s",
+          "attrs": {
+            "text": "नमस्ते दोस्तों, जे2वी वीडियो इंजन में आपका स्वागत है।",
+            "lang": "hi-IN",
+            "model": "sarvam:bulbul:v4-flash",
+            "voice": "aparna_hi_customer",
+            "pace": 1.0
+          }
+        },
+        {
+          "id": "hi-caption",
+          "tag": "text",
+          "triggerBy": "narrator-hi@start",
+          "duration": "until:narrator-hi@end",
+          "content": "Explicit model: sarvam:bulbul:v4-flash (Aparna)",
+          "style": {
+            "left": "100px",
+            "top": "220px",
+            "width": "850px",
+            "fontSize": "28px",
+            "color": "#f8fafc"
+          }
+        }
+      ]
+    },
+    {
+      "id": "scene-explicit-local",
+      "background": "#0b0f19",
+      "nodes": [
+        {
+          "id": "narrator-en",
+          "tag": "narrator",
+          "start": "0.5s",
+          "attrs": {
+            "text": "Welcome to J2V. This scene pins an explicit OpenAI-compatible model.",
+            "lang": "en",
+            "model": "supertonic-local:supertonic-3",
+            "voice": "M3",
+            "pace": 1.0
+          }
+        },
+        {
+          "id": "en-caption",
+          "tag": "text",
+          "triggerBy": "narrator-en@start",
+          "duration": "until:narrator-en@end",
+          "content": "Explicit model: supertonic-local:supertonic-3 (M3)",
+          "style": {
+            "left": "100px",
+            "top": "220px",
+            "width": "850px",
+            "fontSize": "28px",
+            "color": "#f8fafc"
+          }
+        }
+      ]
+    },
+    {
+      "id": "scene-defaults",
+      "background": "#0b0f19",
+      "nodes": [
+        {
+          "id": "narrator-default",
+          "tag": "narrator",
+          "start": "0.5s",
+          "attrs": {
+            "text": "This scene uses no model or voice attributes, so the global defaults apply.",
+            "lang": "en",
+            "pace": 1.0
+          }
+        },
+        {
+          "id": "default-caption",
+          "tag": "text",
+          "triggerBy": "narrator-default@start",
+          "duration": "until:narrator-default@end",
+          "content": "Defaults: tts.defaultModel + tts.defaultVoice",
+          "style": {
+            "left": "100px",
+            "top": "220px",
+            "width": "850px",
+            "fontSize": "28px",
+            "color": "#f8fafc"
+          }
+        }
+      ]
+    }
+  ]
+}

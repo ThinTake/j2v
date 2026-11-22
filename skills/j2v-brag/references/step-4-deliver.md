@@ -84,6 +84,6 @@ Report concisely:
 
 - Video location (`videoUrl` from J2V server or `<output-dir>/brag.mp4`) and poster frame (`brag.jpg`).
 - Total duration, format, and validation status (`0 errors, 0 warnings`).
-- Narration status: provider, voice, language, or why narration was disabled.
+- Narration status: service:model, voice, language, or why narration was disabled.
 - The ready-to-post share copy.
 - One sentence describing the creative angle, plus an optional offer to tweak a scene, switch tone, toggle narration (`--no-voice` / `--voice`), or export another aspect ratio (`vertical` / `square`).

@@ -27,7 +27,7 @@ flowchart TD
 
     Domain -->|Internal Reverse Proxy| Server
 
-    Server -->|"Private TTS (http://supertonic:7788/v1/tts)"| Supertonic
+    Server -->|"Private TTS (http://supertonic:7788/v1 + /audio/speech)"| Supertonic
     Server -->|"Private Alignment (http://aligner:7799/align)"| Aligner
 
     Server --- DataVol
@@ -99,8 +99,8 @@ J2V_API_KEY=your_secure_random_api_key_here
 # Retention window for temporary render artifacts (hours)
 J2V_TTL_HOURS=24
 
-# Supertonic internal container endpoint
-SUPERTONIC_ENDPOINT=http://supertonic:7788/v1/tts
+# Supertonic internal container base URL (OpenAI-compatible; J2V posts to /audio/speech)
+SUPERTONIC_ENDPOINT=http://supertonic:7788/v1
 
 # Forced Aligner mode: "auto" (align when @word: anchors exist) or "off"
 J2V_ALIGN_MODE=auto
@@ -152,7 +152,7 @@ J2V_OIDC_AUDIENCE=https://video.yourdomain.com/mcp
 # + dashboard client, groups, J2V_SESSION_SECRET (see section 8)
 J2V_API_KEY=your_secure_api_key_here
 J2V_TTL_HOURS=24
-SUPERTONIC_ENDPOINT=http://supertonic:7788/v1/tts
+SUPERTONIC_ENDPOINT=http://supertonic:7788/v1
 J2V_ALIGN_MODE=auto
 J2V_ALIGN_ENDPOINT=http://aligner:7799/align
 ```
@@ -234,7 +234,7 @@ j2v-aligner      j2v-aligner:latest     "uvicorn server:app …"   aligner      
 | **`J2V_ARTIFACTS_DIR`** | `/app/data/artifacts` | Container path for rendered video storage (persisted via `j2v-data`). |
 | **`J2V_ASSETS_DIR`** | `/app/data/assets` | Container path for uploaded media assets (persisted via `j2v-data`). |
 | **`J2V_PROJECTS_DIR`** | `/app/data/projects` | Container path for project workspaces (persisted via `j2v-data`). Must live on the data volume, otherwise project files land in the container's writable layer and are lost on recreate. |
-| **`SUPERTONIC_ENDPOINT`**| `http://supertonic:7788/v1/tts` | Internal URL for Supertonic neural TTS requests. |
+| **`SUPERTONIC_ENDPOINT`**| `http://supertonic:7788/v1` | Internal base URL for Supertonic neural TTS requests (OpenAI-compatible; J2V posts to `/audio/speech`). |
 | **`SUPERTONIC_TIMEOUT`** | `30000` | Supertonic synthesis HTTP timeout in milliseconds. |
 | **`SUPERTONIC_THREADS`** | `4` | CPU inference threads for Supertonic. |
 | **`J2V_ALIGN_MODE`** | `auto` | Forced alignment mode: `auto`, `off`, `estimate`, `required`. |

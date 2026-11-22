@@ -270,52 +270,74 @@ fn read_source_bytes(path: &str) -> Result<Vec<u8>, AudioError> {
 /// decode in the whole pipeline, so there is no generation loss before this.
 fn decode_source(path: &str) -> Result<AudioClip, AudioError> {
     let bytes = read_source_bytes(path)?;
-    let cursor = Box::new(Cursor::new(bytes));
-    let mss = MediaSourceStream::new(cursor, Default::default());
+    let hint = hint_extension_for_path(path);
+    decode_audio_bytes(&bytes, hint.as_deref(), path)
+}
 
-    let mut hint = Hint::new();
+fn hint_extension_for_path(path: &str) -> Option<String> {
     if let Ok(uri) = DataUri::parse(path) {
         if let Some(mime) = uri.media_type {
             let m = mime.to_lowercase();
             if m.contains("wav") {
-                hint.with_extension("wav");
+                return Some("wav".to_string());
             } else if m.contains("mp3") || m.contains("mpeg") {
-                hint.with_extension("mp3");
+                return Some("mp3".to_string());
             } else if m.contains("ogg") {
-                hint.with_extension("ogg");
+                return Some("ogg".to_string());
             } else if m.contains("flac") {
-                hint.with_extension("flac");
+                return Some("flac".to_string());
             } else if m.contains("aac") || m.contains("m4a") {
-                hint.with_extension("aac");
+                return Some("aac".to_string());
             }
         }
-    } else if let Some(ext) = Path::new(path).extension().and_then(|e| e.to_str()) {
+        return None;
+    }
+    Path::new(path)
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_string())
+}
+
+/// Decode raw audio bytes (WAV, MP3, AAC/M4A, OGG, FLAC, …) to planar `f32`
+/// at native rate. When `hint_ext` is `None`, Symphonia sniffs the container
+/// from content alone, which also handles MP3 bytes stored under a `.wav`
+/// cache path. Used to normalize non-WAV TTS responses to WAV before caching.
+pub fn decode_audio_bytes(
+    bytes: &[u8],
+    hint_ext: Option<&str>,
+    src: &str,
+) -> Result<AudioClip, AudioError> {
+    let cursor = Box::new(Cursor::new(bytes.to_vec()));
+    let mss = MediaSourceStream::new(cursor, Default::default());
+
+    let mut hint = Hint::new();
+    if let Some(ext) = hint_ext {
         hint.with_extension(ext);
     }
 
     let probed = symphonia::default::get_probe()
         .probe(&hint, mss, FormatOptions::default(), MetadataOptions::default())
         .map_err(|e| AudioError::Decode {
-            src: path.to_string(),
+            src: src.to_string(),
             reason: format!("probe failed: {}", e),
         })?;
     let mut format = probed;
 
     let track = format
         .default_track(TrackType::Audio)
-        .ok_or_else(|| AudioError::NoAudioStream(path.to_string()))?;
+        .ok_or_else(|| AudioError::NoAudioStream(src.to_string()))?;
     let track_id = track.id;
     let audio_params = track
         .codec_params
         .as_ref()
         .and_then(|p| p.audio())
-        .ok_or_else(|| AudioError::NoAudioStream(path.to_string()))?
+        .ok_or_else(|| AudioError::NoAudioStream(src.to_string()))?
         .clone();
 
     let mut decoder = symphonia::default::get_codecs()
         .make_audio_decoder(&audio_params, &AudioDecoderOptions::default())
         .map_err(|e| AudioError::Decode {
-            src: path.to_string(),
+            src: src.to_string(),
             reason: format!("decoder creation failed: {}", e),
         })?;
 
@@ -329,7 +351,7 @@ fn decode_source(path: &str) -> Result<AudioClip, AudioError> {
             Err(SymphoniaError::ResetRequired) => break,
             Err(e) => {
                 return Err(AudioError::Decode {
-                    src: path.to_string(),
+                    src: src.to_string(),
                     reason: format!("packet read failed: {}", e),
                 });
             }
@@ -343,7 +365,7 @@ fn decode_source(path: &str) -> Result<AudioClip, AudioError> {
             Err(SymphoniaError::DecodeError(_)) => continue,
             Err(e) => {
                 return Err(AudioError::Decode {
-                    src: path.to_string(),
+                    src: src.to_string(),
                     reason: format!("decode failed: {}", e),
                 });
             }
@@ -365,7 +387,7 @@ fn decode_source(path: &str) -> Result<AudioClip, AudioError> {
     }
 
     if channels.is_empty() || sample_rate == 0 {
-        return Err(AudioError::NoAudioStream(path.to_string()));
+        return Err(AudioError::NoAudioStream(src.to_string()));
     }
     let duration = channels[0].len() as f64 / sample_rate as f64;
     Ok(AudioClip {

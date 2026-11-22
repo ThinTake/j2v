@@ -221,27 +221,33 @@ pub struct RenderVideoParams {
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ListVoicesParams {
-    #[schemars(description = "Language code or locale (e.g. 'en', 'hi-IN', 'ko', 'ja', 'es'). Queries voices for the enabled provider for that language.")]
-    pub language: String,
+    #[schemars(description = "Optional language filter (e.g. 'en', 'hi-IN'). Voices whose language list matches (or '*') are returned.")]
+    pub language: Option<String>,
+    #[schemars(description = "Optional service id filter (e.g. 'sarvam', 'supertonic-local').")]
+    pub service: Option<String>,
+    #[schemars(description = "Optional model name filter (e.g. 'supertonic-3', 'bulbul:v4-flash').")]
+    pub model: Option<String>,
     #[serde(alias = "project_path")]
-    #[schemars(description = "Optional path to a project JSON file to resolve project-specific provider routing.")]
+    #[schemars(description = "Optional path to a project JSON file to resolve project-specific TTS config.")]
     pub project_path: Option<String>,
     #[schemars(description = "Optional filter by gender: 'male' or 'female'.")]
     pub gender: Option<String>,
-    #[schemars(description = "Optional filter by model (e.g. 'bulbul:v4-flash', 'bulbul:v3', 'supertonic-3').")]
-    pub model: Option<String>,
     #[schemars(description = "Optional search keyword to match in voice ID, name, description, or use cases.")]
     pub query: Option<String>,
+    #[schemars(description = "Include disabled services (default: false).")]
+    pub include_disabled: Option<bool>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ListLanguagesParams {
     #[serde(alias = "project_path")]
-    #[schemars(description = "Optional path to a project JSON file to resolve project-specific provider routing.")]
+    #[schemars(description = "Optional path to a project JSON file to resolve project-specific TTS config.")]
     pub project_path: Option<String>,
     #[schemars(description = "Optional search query to match in language code, name, or native name.")]
     pub query: Option<String>,
+    #[schemars(description = "Include disabled services (default: false).")]
+    pub include_disabled: Option<bool>,
 }
 
 // --- Embedded Docs (single-source agent knowledge) ---
@@ -328,14 +334,16 @@ pub struct PreviewVoiceParams {
     pub text: String,
     #[schemars(description = "Language code (default: 'en').")]
     pub lang: Option<String>,
-    #[schemars(description = "Voice id (default: provider default). Discover via list_voices.")]
+    #[schemars(description = "Strict 'service:model' (default: tts.defaultModel). Required unless configured.")]
+    pub model: Option<String>,
+    #[schemars(description = "Voice id (default: model/global default voice). Discover via list_voices.")]
     pub voice: Option<String>,
     #[schemars(description = "Speech pace multiplier (default: 1.0).")]
     pub pace: Option<f64>,
-    #[schemars(description = "Speech pitch offset (default: 0.0).")]
+    #[schemars(description = "Speech pitch offset (default: 0.0; sarvam only).")]
     pub pitch: Option<f64>,
     #[serde(alias = "project_path")]
-    #[schemars(description = "Optional project file for TTS provider routing + cache dir.")]
+    #[schemars(description = "Optional project file for TTS config + cache dir.")]
     pub project_path: Option<String>,
     #[serde(alias = "output_dir")]
     #[schemars(description = "Destination directory (default: .j2v).")]

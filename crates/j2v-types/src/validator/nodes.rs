@@ -1243,64 +1243,143 @@ fn validate_narrator_voice(
     tag: &str,
     issues: &mut Vec<ValidationError>,
 ) {
+    // Strict `model` format check: "service:model" (model names may contain
+    // colons, e.g. "bulbul:v4-flash", so split on the first colon only).
+    if let Some(model) = attrs.get("model").and_then(|v| v.as_str()) {
+        let m = model.trim();
+        if !m.is_empty() && crate::project::TtsConfig::split_model_value(m).is_none() {
+            issues.push(ValidationError {
+                path: format!("{}/attrs/model", ptr.to_rfc6902()),
+                message: format!(
+                    "Narrator model '{}' must be strict 'service:model' (e.g. 'sarvam:bulbul:v4-flash')",
+                    model
+                ),
+                severity: ValidationSeverity::Error,
+                suggestion: Some(
+                    "Set attrs.model to 'service:model' or omit it to use tts.defaultModel.".to_string(),
+                ),
+                scene: scene.map(|s| s.to_string()),
+                scene_index,
+                node_id: node_id.map(|s| s.to_string()),
+                node_tag: Some(tag.to_string()),
+                file: None,
+            });
+            return;
+        }
+    }
+
     let voice = attrs.get("voice").and_then(|v| v.as_str());
     let lang = attrs.get("lang").or_else(|| attrs.get("language")).and_then(|v| v.as_str());
 
     let Some(voice) = voice else { return; };
     let voice_clean = voice.trim();
+    if voice_clean.is_empty() {
+        return;
+    }
 
-    // Catalog of known Sarvam voices and supported languages
-    let sarvam_v4_voices: &[(&str, &[&str])] = &[
-        // Hindi only
-        ("aparna_hi_customer", &["hi-in", "hi"]),
-        ("shubh_hi_customer", &["hi-in", "hi"]),
-        ("simran_hi_recovery", &["hi-in", "hi"]),
-        // Bilingual Hindi + English
-        ("shubh_enhi_ads", &["hi-in", "hi", "en-in", "en"]),
-        ("simran_enhi_customer", &["hi-in", "hi", "en-in", "en"]),
-        // English only
-        ("simran_en_customer", &["en-in", "en"]),
-        ("aparna_en_companion", &["en-in", "en"]),
-        ("simran_en_sales", &["en-in", "en"]),
-        ("shubh_en_recovery", &["en-in", "en"]),
-        ("sunny_en_social", &["en-in", "en"]),
-        // Regional languages
-        ("roopa_bn_conversational", &["bn-in", "bn"]),
-        ("arnab_bn_conversation", &["bn-in", "bn"]),
-        ("bhavik_gu_conversation", &["gu-in", "gu"]),
-        ("chaitra_kn_conversation", &["kn-in", "kn"]),
-        ("ishita_mr_conversational", &["mr-in", "mr"]),
-        ("anand_pa_conversation", &["pa-in", "pa"]),
-        ("gokul_ta_narration", &["ta-in", "ta"]),
-        ("aravind_ta_ads", &["ta-in", "ta"]),
-        ("kavitha_te_conversation", &["te-in", "te"]),
-    ];
+    // Voice catalog derived from the built-in default TTS config
+    // (`data/default-tts.json`) so validation stays in sync with `j2v voices`.
+    static DEFAULT_TTS: std::sync::LazyLock<crate::project::TtsConfig> =
+        std::sync::LazyLock::new(crate::project::default_tts_config);
 
-    if let Some((_, supported_langs)) = sarvam_v4_voices.iter().find(|(v, _)| v.eq_ignore_ascii_case(voice_clean)) {
-        if let Some(lang) = lang {
-            let l_clean = lang.trim().replace('_', "-").to_lowercase();
-            let base_lang = l_clean.split('-').next().unwrap_or(&l_clean);
-            let supported = supported_langs.iter().any(|&sl| sl == l_clean || sl == base_lang);
-            if !supported {
-                let suggestion = if l_clean.starts_with("en") {
-                    "Use bilingual voices 'shubh_enhi_ads' or 'simran_enhi_customer' for English/Hinglish narration, or 'simran_en_customer' for pure English."
-                } else if l_clean.starts_with("hi") {
-                    "Use Hindi voices 'shubh_hi_customer', 'aparna_hi_customer', or bilingual 'shubh_enhi_ads'."
-                } else {
-                    "Choose a voice matching the target language code, or use a bulbul:v3 voice like 'shubh' which supports all 11 Indian languages."
-                };
-                issues.push(ValidationError {
-                    path: format!("{}/attrs/voice", ptr.to_rfc6902()),
-                    message: format!("Sarvam voice '{}' does not support language '{}'", voice_clean, lang),
-                    severity: ValidationSeverity::Error,
-                    suggestion: Some(suggestion.to_string()),
-                    scene: scene.map(|s| s.to_string()),
-                    scene_index,
-                    node_id: node_id.map(|s| s.to_string()),
-                    node_tag: Some(tag.to_string()),
-                    file: None,
-                });
+    // When the node pins `model="service:model"`, validate the voice against
+    // that model's catalog only. A voice from another model (e.g. `M1` with
+    // `model="sarvam:bulbul:v4-flash"`) warns instead of silently passing.
+    let scoped = attrs
+        .get("model")
+        .and_then(|v| v.as_str())
+        .map(|m| m.trim().to_string())
+        .filter(|m| !m.is_empty())
+        .and_then(|m| crate::project::TtsConfig::split_model_value(&m));
+
+    if let Some((svc_id, model_name)) = scoped {
+        let in_catalog = DEFAULT_TTS
+            .services
+            .get(&svc_id)
+            .and_then(|svc| svc.models.iter().find(|m| m.name == model_name))
+            .map(|model| {
+                model
+                    .voices
+                    .iter()
+                    .any(|v| v.id.eq_ignore_ascii_case(voice_clean))
+            })
+            .unwrap_or(false);
+        if !in_catalog {
+            issues.push(ValidationError {
+                path: format!("{}/attrs/voice", ptr.to_rfc6902()),
+                message: format!(
+                    "Voice '{}' is not listed in the '{}:{}' catalog; passing it through as a custom voice id",
+                    voice_clean, svc_id, model_name
+                ),
+                severity: ValidationSeverity::Warning,
+                suggestion: Some(format!(
+                    "Pick a catalog voice via `j2v voices --service {} --model {}`.",
+                    svc_id, model_name
+                )),
+                scene: scene.map(|s| s.to_string()),
+                scene_index,
+                node_id: node_id.map(|s| s.to_string()),
+                node_tag: Some(tag.to_string()),
+                file: None,
+            });
+        }
+        return;
+    }
+
+    let mut supported_langs: Option<Vec<String>> = None;
+    for svc in DEFAULT_TTS.services.values() {
+        for model in &svc.models {
+            if model.voices.iter().any(|v| v.id.eq_ignore_ascii_case(voice_clean)) {
+                supported_langs = Some(
+                    model.voices
+                        .iter()
+                        .find(|v| v.id.eq_ignore_ascii_case(voice_clean))
+                        .map(|v| v.languages.clone())
+                        .unwrap_or_default(),
+                );
+                break;
             }
+        }
+        if supported_langs.is_some() {
+            break;
+        }
+    }
+
+    let Some(supported_langs) = supported_langs else {
+        // Unknown/custom voice ids (e.g. cloned ElevenLabs voices) pass through.
+        return;
+    };
+    if supported_langs.is_empty() {
+        return;
+    }
+
+    if let Some(lang) = lang {
+        let l_clean = lang.trim().replace('_', "-").to_lowercase();
+        let base_lang = l_clean.split('-').next().unwrap_or(&l_clean).to_string();
+        let supported = supported_langs.iter().any(|sl| {
+            let s_norm = sl.trim().replace('_', "-").to_lowercase();
+            let s_base = s_norm.split('-').next().unwrap_or(&s_norm).to_string();
+            s_norm == "*" || s_norm == l_clean || s_base == base_lang
+        });
+        if !supported {
+            let suggestion = if l_clean.starts_with("en") {
+                "Use bilingual voices 'shubh_enhi_ads' or 'simran_enhi_customer' for English/Hinglish narration, or 'simran_en_customer' for pure English."
+            } else if l_clean.starts_with("hi") {
+                "Use Hindi voices 'shubh_hi_customer', 'aparna_hi_customer', or bilingual 'shubh_enhi_ads'."
+            } else {
+                "Choose a voice matching the target language code, or use a bulbul:v3 voice like 'shubh' which supports all 11 Indian languages."
+            };
+            issues.push(ValidationError {
+                path: format!("{}/attrs/voice", ptr.to_rfc6902()),
+                message: format!("Voice '{}' does not support language '{}'", voice_clean, lang),
+                severity: ValidationSeverity::Error,
+                suggestion: Some(suggestion.to_string()),
+                scene: scene.map(|s| s.to_string()),
+                scene_index,
+                node_id: node_id.map(|s| s.to_string()),
+                node_tag: Some(tag.to_string()),
+                file: None,
+            });
         }
     }
 }

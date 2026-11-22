@@ -6,12 +6,12 @@ fn test_cli_config_set_get_unset_roundtrip() {
     let dir = tempdir().expect("tempdir");
     let config_file = dir.path().join("config.json");
 
-    // 1. Set values using aliases and canonical keys
+    // 1. Set values using canonical keys
     let out = Command::new(env!("CARGO_BIN_EXE_j2v"))
         .args(&[
             "config",
             "set",
-            "sarvam.key",
+            "tts.services.sarvam.apiKey",
             "sk_live_1234567890abcdef",
             "-f",
             config_file.to_str().unwrap(),
@@ -24,8 +24,8 @@ fn test_cli_config_set_get_unset_roundtrip() {
         .args(&[
             "config",
             "set",
-            "supertonic.endpoint",
-            "http://127.0.0.1:9999/tts",
+            "tts.services.supertonic-local.baseUrl",
+            "http://127.0.0.1:9999",
             "-f",
             config_file.to_str().unwrap(),
         ])
@@ -51,7 +51,7 @@ fn test_cli_config_set_get_unset_roundtrip() {
         .args(&[
             "config",
             "get",
-            "sarvam.key",
+            "tts.services.sarvam.apiKey",
             "-f",
             config_file.to_str().unwrap(),
         ])
@@ -66,7 +66,7 @@ fn test_cli_config_set_get_unset_roundtrip() {
         .args(&[
             "config",
             "get",
-            "sarvam.key",
+            "tts.services.sarvam.apiKey",
             "-r",
             "-f",
             config_file.to_str().unwrap(),
@@ -92,8 +92,8 @@ fn test_cli_config_set_get_unset_roundtrip() {
     let stdout = String::from_utf8_lossy(&out.stdout);
     let val: serde_json::Value = serde_json::from_str(&stdout).expect("valid json");
     assert_eq!(
-        val["tts"]["supertonic"]["endpoint"].as_str(),
-        Some("http://127.0.0.1:9999/tts")
+        val["tts"]["services"]["supertonic-local"]["baseUrl"].as_str(),
+        Some("http://127.0.0.1:9999")
     );
     assert_eq!(
         val["align"]["endpoint"].as_str(),
@@ -101,7 +101,7 @@ fn test_cli_config_set_get_unset_roundtrip() {
     );
     // Secret is masked in list without --reveal
     assert_eq!(
-        val["tts"]["sarvam"]["apiKey"].as_str(),
+        val["tts"]["services"]["sarvam"]["apiKey"].as_str(),
         Some("sk_l****cdef")
     );
 
@@ -110,7 +110,7 @@ fn test_cli_config_set_get_unset_roundtrip() {
         .args(&[
             "config",
             "unset",
-            "sarvam.key",
+            "tts.services.sarvam.apiKey",
             "-f",
             config_file.to_str().unwrap(),
         ])
@@ -123,7 +123,7 @@ fn test_cli_config_set_get_unset_roundtrip() {
         .args(&[
             "config",
             "get",
-            "sarvam.key",
+            "tts.services.sarvam.apiKey",
             "-f",
             config_file.to_str().unwrap(),
         ])
@@ -151,7 +151,7 @@ fn test_cli_config_init() {
 
     let content = std::fs::read_to_string(&config_file).expect("read initialized config");
     let val: serde_json::Value = serde_json::from_str(&content).expect("valid json");
-    assert_eq!(val["tts"]["defaultService"].as_str(), Some("sarvam"));
+    assert_eq!(val["tts"]["defaultModel"].as_str(), Some("supertonic-local:supertonic-3"));
     assert_eq!(val["align"]["mode"].as_str(), Some("auto"));
 }
 
@@ -160,13 +160,13 @@ fn test_cli_voices_respects_custom_config() {
     let dir = tempdir().expect("tempdir");
     let config_file = dir.path().join("config.json");
 
-    // Configure default service to sarvam
+    // Configure default model to sarvam
     let out = Command::new(env!("CARGO_BIN_EXE_j2v"))
         .args(&[
             "config",
             "set",
-            "tts.defaultService",
-            "sarvam",
+            "tts.defaultModel",
+            "sarvam:bulbul:v4-flash",
             "-f",
             config_file.to_str().unwrap(),
         ])
@@ -189,5 +189,39 @@ fn test_cli_voices_respects_custom_config() {
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     let val: serde_json::Value = serde_json::from_str(&stdout).expect("valid json");
-    assert_eq!(val["defaultService"].as_str(), Some("sarvam"));
+    assert_eq!(val["defaultModel"].as_str(), Some("sarvam:bulbul:v4-flash"));
+}
+
+// Voices catalog golden test: service/model/kind/enabled shape of --json output.
+#[test]
+fn test_cli_voices_json_catalog_shape() {
+    use std::collections::HashSet;
+
+    let out = Command::new(env!("CARGO_BIN_EXE_j2v"))
+        .args(&["voices", "--service", "sarvam", "--json"])
+        .output()
+        .expect("j2v voices --json");
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let val: serde_json::Value = serde_json::from_str(&stdout).expect("valid json");
+
+    let voices = val["voices"].as_array().expect("voices array");
+    assert!(!voices.is_empty(), "sarvam catalog must not be empty");
+    let mut models = HashSet::new();
+    for v in voices {
+        assert_eq!(v["service"].as_str(), Some("sarvam"));
+        assert_eq!(v["kind"].as_str(), Some("sarvam"));
+        assert_eq!(v["enabled"].as_bool(), Some(true));
+        assert!(!v["model"].as_str().unwrap_or_default().is_empty());
+        assert!(!v["id"].as_str().unwrap_or_default().is_empty());
+        models.insert(v["model"].as_str().unwrap().to_string());
+    }
+    assert!(models.contains("bulbul:v4-flash"), "v4 model present: {:?}", models);
+    assert!(models.contains("bulbul:v3"), "v3 model present: {:?}", models);
+
+    let services = val["services"].as_array().expect("services array");
+    let sarvam = services.iter().find(|s| s["id"] == "sarvam").expect("sarvam service entry");
+    assert_eq!(sarvam["kind"].as_str(), Some("sarvam"));
+    assert_eq!(sarvam["enabled"].as_bool(), Some(true));
+    assert!(!sarvam["name"].as_str().unwrap_or_default().is_empty());
 }

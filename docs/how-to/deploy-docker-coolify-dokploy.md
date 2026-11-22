@@ -26,7 +26,7 @@ flowchart TD
     end
 
     PublicDomain -->|Reverse Proxy Port 8080| Server
-    Server -->|"TTS (http://supertonic:7788/v1/tts)"| Supertonic
+    Server -->|"TTS (http://supertonic:7788/v1 + /audio/speech)"| Supertonic
     Server -->|"Word Alignment (http://aligner:7799/align)"| Aligner
     Server --- DataVol
     Supertonic --- HfVol
@@ -42,7 +42,7 @@ flowchart TD
 3. **Environment**: Coolify parses `.env.example` automatically. Set:
    - `J2V_API_KEY`: *(Optional)* Break-glass shared secret for local/emergency access (`x-api-key` header or `Bearer`). Primary auth is OIDC — see `docs/how-to/configure-oidc-pocket-id.md`.
    - `J2V_CONCURRENCY`: Number of concurrent renders (e.g. `2`).
-   - `SUPERTONIC_ENDPOINT`: `http://supertonic:7788/v1/tts`
+   - `SUPERTONIC_ENDPOINT`: `http://supertonic:7788/v1`
    - `J2V_ALIGN_MODE`: `auto`
    - `J2V_ALIGN_ENDPOINT`: `http://aligner:7799/align`
 4. **Domain**: In **General**, enter your public domain (e.g. `https://video.yourdomain.com`).
@@ -98,7 +98,7 @@ curl http://localhost:8080/health
 | `J2V_ALLOWED_HOSTS` | *(base host)* | Extra allowed Host values for the MCP transport. |
 | `J2V_ALLOWED_ORIGINS` | *(empty)* | Allowed browser Origin values (CORS). |
 | `J2V_TTL_HOURS` | `24` | Auto-purging retention window for temporary artifacts. |
-| `SUPERTONIC_ENDPOINT` | `http://supertonic:7788/v1/tts` | Supertonic TTS daemon URL. |
+| `SUPERTONIC_ENDPOINT` | `http://supertonic:7788/v1` | Supertonic TTS daemon base URL (OpenAI-compatible; J2V posts to `/audio/speech`). |
 | `J2V_ALIGN_MODE` | `auto` | Forced alignment mode (`auto`, `off`, `estimate`, `required`). |
 | `J2V_ALIGN_ENDPOINT` | `http://aligner:7799/align` | MMS aligner endpoint URL. |
 | `SARVAM_API_KEY` | *(empty)* | Optional API key for Sarvam AI Indic voices. |

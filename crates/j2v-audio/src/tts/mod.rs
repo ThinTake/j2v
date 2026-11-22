@@ -1,82 +1,71 @@
 pub mod cache;
 pub mod dotenv;
+pub mod drivers;
 pub mod manager;
-pub mod routed;
-pub mod sarvam;
-pub mod supertonic;
+pub mod registry;
 pub mod types;
 
 pub use cache::TtsCache;
 pub use dotenv::{load_dotenv_cwd, load_dotenv_dir};
-pub use manager::{read_wav_duration, read_wav_file_duration, TtsManager};
-pub use routed::{base_language, normalize_language_tag, RoutedTtsService};
-pub use sarvam::SarvamTtsProvider;
-pub use supertonic::SupertonicTtsProvider;
+pub use manager::{measured_audio_file_duration, read_wav_duration, read_wav_file_duration, TtsManager};
+pub use registry::{base_language, normalize_language_tag, ResolvedModel, ResolvedService, TtsRegistry};
 pub use types::{
-    TtsError, TtsLanguage, TtsLanguageFilter, TtsProvider, TtsRequest, TtsVoice, TtsVoiceFilter,
+    ResolvedTtsRequest, TtsError, TtsLanguage, TtsLanguageFilter, TtsRequest, TtsVoice, TtsVoiceFilter,
 };
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use j2v_types::project::TtsConfig;
 
     #[test]
-    fn test_sarvam_voice_catalog() {
-        let voices = SarvamTtsProvider::catalog_voices();
+    fn default_catalog_exposes_expected_voices() {
+        let registry = TtsRegistry::from_config(None);
+        let voices = registry.list_voices(&TtsVoiceFilter::default());
         assert!(!voices.is_empty());
-        assert!(voices.iter().any(|v| v.id == "aparna_hi_customer"));
-        assert!(voices.iter().any(|v| v.id == "simran_en_customer"));
-        assert!(voices.iter().any(|v| v.id == "shubh"));
+        assert!(voices
+            .iter()
+            .any(|v| v.service == "sarvam" && v.id == "aparna_hi_customer"));
+        assert!(voices
+            .iter()
+            .any(|v| v.service == "supertonic-local" && v.id == "M1"));
     }
 
     #[test]
-    fn test_supertonic_voice_catalog() {
-        let voices = SupertonicTtsProvider::catalog_voices();
-        assert_eq!(voices.len(), 10);
-        assert!(voices.iter().any(|v| v.id == "M1"));
-        assert!(voices.iter().any(|v| v.id == "F1"));
+    fn voices_filter_by_service_and_language() {
+        let registry = TtsRegistry::from_config(None);
+        let hindi = registry.list_voices(&TtsVoiceFilter {
+            language: Some("hi-IN".to_string()),
+            ..Default::default()
+        });
+        assert!(!hindi.is_empty());
+        assert!(hindi.iter().any(|v| v.service == "sarvam"));
+
+        let svc = registry.list_voices(&TtsVoiceFilter {
+            service: Some("sarvam".to_string()),
+            ..Default::default()
+        });
+        assert!(!svc.is_empty());
+        assert!(svc.iter().all(|v| v.service == "sarvam"));
     }
 
     #[test]
-    fn test_routed_tts_service_smart_routing() {
+    fn strict_model_resolution_and_defaults() {
+        use j2v_types::TtsConfig;
         let mut cfg = TtsConfig::default();
-        cfg.default_service = Some("supertonic".to_string());
-        cfg.languages.insert("hi-IN".to_string(), "sarvam".to_string());
-
-        let service = RoutedTtsService::from_config(Some(&cfg));
-
-        // Exact match
-        assert_eq!(service.resolve_service_id("hi-IN"), "sarvam");
-        // Base match
-        assert_eq!(service.resolve_service_id("hi"), "sarvam");
-        // Default service
-        assert_eq!(service.resolve_service_id("en"), "supertonic");
-        assert_eq!(service.resolve_service_id("ko"), "supertonic");
-
-        // Smart Indic default when unmapped (e.g. bn-IN -> sarvam)
-        assert_eq!(service.resolve_service_id("bn-IN"), "sarvam");
+        cfg.default_model = Some("sarvam:bulbul:v3".to_string());
+        let registry = TtsRegistry::from_config(Some(&cfg));
+        let (svc, model) = registry
+            .resolve_model(None)
+            .expect("default model resolves");
+        assert_eq!((svc.as_str(), model.as_str()), ("sarvam", "bulbul:v3"));
+        assert!(registry.resolve_model(Some("bare-model")).is_err());
     }
 
     #[test]
-    fn test_list_voices_for_language() {
-        let mut cfg = TtsConfig::default();
-        cfg.default_service = Some("supertonic".to_string());
-        let service = RoutedTtsService::from_config(Some(&cfg));
-
-        // English voices (Supertonic)
-        let (provider, en_voices) = service
-            .list_voices_for_language("en", &TtsVoiceFilter::default())
-            .expect("list english voices");
-        assert_eq!(provider.id(), "supertonic");
-        assert!(!en_voices.is_empty());
-
-        // Hindi voices (Sarvam)
-        let (provider, hi_voices) = service
-            .list_voices_for_language("hi-IN", &TtsVoiceFilter::default())
-            .expect("list hindi voices");
-        assert_eq!(provider.id(), "sarvam");
-        assert!(!hi_voices.is_empty());
-        assert!(hi_voices.iter().any(|v| v.id == "aparna_hi_customer"));
+    fn list_languages_union() {
+        let registry = TtsRegistry::from_config(None);
+        let langs = registry.list_all_languages(&TtsLanguageFilter::default());
+        assert!(langs.iter().any(|l| l.code == "hi-IN"));
+        assert!(langs.iter().any(|l| l.code == "ko"));
     }
 }

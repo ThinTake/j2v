@@ -8,7 +8,7 @@
  "attrs": {"audioId": "voice", "mode": "bars", "bars": 48, "mirror": true}, "style": {"width": "900px", "height": "200px"}}
 {"tag": "captions", "triggerBy": "voice@start", "duration": "until:voice@end",
  "attrs": {"wordHighlight": true, "cues": [{"start": "0.5s", "end": "3s", "text": "Half-millisecond reads"}]}}
-{"tag": "narrator", "id": "voice", "start": "0.5s", "attrs": {"text": "Hello.", "lang": "en", "voice": "M1", "pace": 1.0}}
+{"tag": "narrator", "id": "voice", "start": "0.5s", "attrs": {"text": "Hello.", "lang": "en", "model": "supertonic-local:supertonic-3", "voice": "M1", "pace": 1.0}}
 ```
 
 `video/img`: `src*` + `objectFit/Position`. `audio`: `src*, volume, pan, offset, playbackRate, loop, muted`. `waveform` modes `bars|wave|radial|glow-line`; driver `audioId|src|synthetic:true`; `bars/gap/radius/mirror/color/gradient[]`.

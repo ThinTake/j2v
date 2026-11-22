@@ -129,7 +129,7 @@ j2v duration project.json
 # Inspect project structure, node count, and asset dependencies
 j2v inspect project.json
 
-# List available TTS voices and synthesis providers
+# List available TTS voices from the configured service catalog
 j2v voices
 
 # Launch the native Model Context Protocol (MCP) server for AI agents

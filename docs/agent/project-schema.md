@@ -64,7 +64,7 @@ Root fields: `version, meta{title,author,description,width,height,fps,background
 
 ```json
 {"tag": "narrator", "id": "voice", "start": "0.5s",
- "attrs": {"text": "ApexKV serves reads in half a millisecond.", "lang": "en", "voice": "M1", "pace": 1.0}},
+ "attrs": {"text": "ApexKV serves reads in half a millisecond.", "lang": "en", "model": "supertonic-local:supertonic-3", "voice": "M1", "pace": 1.0}},
 {"tag": "text", "id": "title", "triggerBy": "voice@start", "duration": "until:voice@end", "content": "0.5ms reads"}
 ```
 

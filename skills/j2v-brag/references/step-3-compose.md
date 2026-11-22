@@ -36,7 +36,7 @@ When the local MCP/CLI path is active, skip `check_connected_services`; use `j2v
 
 When the storyboard has 3 or more scenes (almost every brag video), split scenes into standalone files. On the remote server stage them in one round-trip with `batch_write_project_files`; on local MCP/CLI write them directly:
 
-- `project.json`: `version: "1.0"`, `meta` (`title`, `width`, `height`, `fps: 30`, `background`), `fonts`, `variables` (exact project palette tokens), optional `audio` (music bed), `tts` (when narration is on; pin both `defaultService` and `languages`), and `scenes: [{ "$ref": "scenes/01-hook.json" }, ...]`.
+- `project.json`: `version: "1.0"`, `meta` (`title`, `width`, `height`, `fps: 30`, `background`), `fonts`, `variables` (exact project palette tokens), optional `audio` (music bed), `tts` (when narration is on; pin `defaultModel` + `defaultVoice`), and `scenes: [{ "$ref": "scenes/01-hook.json" }, ...]`.
 - `scenes/01-hook.json`, `scenes/02-reveal.json`, `scenes/03-flow.json`, `scenes/04-outro.json`: compact, independently patchable scene JSON files.
 - `templates/<component>.json` (optional): reuse repeated cards, metric pills, or profile items using J2V Rhai templates (`{{ prop }}` load-time expansion).
 
@@ -67,19 +67,19 @@ spine of the edit, not an afterthought.
 1. **Discover and preview a voice.** Use `list_languages` / `list_voices` /
    `preview_voice` on either MCP server, or locally:
    `j2v voices -l <lang> --project project.json` then
-   `j2v assets preview-voice --text "..." --lang <lang> --voice <voice-id> --project project.json --out .j2v --json`.
+   `j2v assets preview-voice --text "..." --lang <lang> --model <service:model> --voice <voice-id> --project project.json --out .j2v --json`.
    Reuse the returned `narratorAttrs` verbatim. Never assume a voice ID exists.
-2. **Pin the TTS route in `project.json`** so a machine-global Sarvam route does
-   not send a Supertonic voice ID to Sarvam:
+2. **Pin the TTS model in `project.json`** so a machine-global default does
+   not win over an unpinned narrator:
    ```json
    "tts": {
-     "defaultService": "supertonic",
-     "languages": { "en": "supertonic" },
+     "defaultModel": "supertonic-local:supertonic-3",
+     "defaultVoice": "M1",
      "cacheDir": ".j2v/cache/tts"
    }
    ```
-   For Indic, route that language to Sarvam and use a Sarvam voice from
-   `j2v voices -l hi-IN`.
+   For Hindi/Indic, use a Sarvam model (e.g. `"sarvam:bulbul:v4-flash"`)
+   with a Sarvam voice from `j2v voices -l hi-IN`.
 3. **Add one `narrator` node per scene/idea** inside `scene.nodes[]` (never at
    project root), 1-3 sentences per node:
    ```json

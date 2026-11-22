@@ -24,7 +24,7 @@ services:
       - J2V_TTS_CACHE_DIR=/app/data/cache/tts
 
       # Text-To-Speech (Supertonic 3 & Sarvam AI)
-      - SUPERTONIC_ENDPOINT=${SUPERTONIC_ENDPOINT:-http://supertonic:7788/v1/tts}
+      - SUPERTONIC_ENDPOINT=${SUPERTONIC_ENDPOINT:-http://supertonic:7788/v1}
       - SUPERTONIC_TIMEOUT=${SUPERTONIC_TIMEOUT:-120000}
       - SARVAM_API_KEY=${SARVAM_API_KEY:-}
 

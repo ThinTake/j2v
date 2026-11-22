@@ -102,7 +102,7 @@ class _ServicesDialogState extends State<ServicesDialog> {
     setState(() {
       _overrideProjectConfig = true;
       _defaultTtsService = 'supertonic';
-      _supertonicEndpointController.text = 'http://127.0.0.1:7788/v1/tts';
+      _supertonicEndpointController.text = 'http://127.0.0.1:7788/v1';
       _alignEndpointController.text = 'http://127.0.0.1:7799/align';
       _sarvamApiKeyController.text = '';
       _sarvamBaseUrlController.text = 'https://api.sarvam.ai';
@@ -421,7 +421,7 @@ class _ServicesDialogState extends State<ServicesDialog> {
                             fontFamily: 'monospace',
                           ),
                           decoration: InputDecoration(
-                            hintText: 'http://127.0.0.1:7788/v1/tts',
+                            hintText: 'http://127.0.0.1:7788/v1',
                             hintStyle: const TextStyle(color: Color(0xFF555B68)),
                             filled: true,
                             fillColor: const Color(0xFF1E222A),

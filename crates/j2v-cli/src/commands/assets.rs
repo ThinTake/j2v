@@ -47,16 +47,19 @@ pub enum AssetsAction {
         /// Language code (default: en)
         #[arg(long, default_value = "en")]
         lang: String,
-        /// Voice id (default: provider default)
+        /// Strict "service:model" (default: tts.defaultModel). Required unless configured.
+        #[arg(long)]
+        model: Option<String>,
+        /// Voice id (default: model/global default voice)
         #[arg(long)]
         voice: Option<String>,
         /// Speech pace multiplier (default: 1.0)
         #[arg(long, default_value_t = 1.0)]
         pace: f64,
-        /// Speech pitch offset (default: 0.0)
+        /// Speech pitch offset (default: 0.0; sarvam only)
         #[arg(long, default_value_t = 0.0)]
         pitch: f64,
-        /// Optional project path for TTS provider routing + cache dir
+        /// Optional project path for TTS config + cache dir
         #[arg(long)]
         project: Option<PathBuf>,
         /// Destination directory (default: .j2v)
@@ -543,21 +546,10 @@ pub fn validate_preview_text(text: &str) -> Result<String, String> {
     Ok(trimmed)
 }
 
-fn sarvam_default_model(lang: &str, explicit: Option<&str>) -> Option<String> {
-    if let Some(m) = explicit.filter(|m| !m.trim().is_empty()) {
-        return Some(m.to_string());
-    }
-    let base = j2v_audio::tts::base_language(lang);
-    if base == "ml" || base == "od" {
-        Some("bulbul:v3".to_string())
-    } else {
-        Some("bulbul:v4-flash".to_string())
-    }
-}
-
 pub fn preview_voice_to_dir(
     text: &str,
     lang: &str,
+    model: Option<&str>,
     voice: Option<&str>,
     pace: f64,
     pitch: f64,
@@ -579,7 +571,7 @@ pub fn preview_voice_to_dir(
     j2v_audio::load_dotenv_dir(&base_dir);
     j2v_audio::load_dotenv_cwd();
 
-    // Same routing as `j2v voices` + render: project TTS config wins.
+    // Same routing as render: project TTS config wins.
     let proj_tts = project
         .and_then(|p| j2v_types::load_project_file(p).ok())
         .and_then(|proj| proj.get_tts_config().cloned());
@@ -588,26 +580,18 @@ pub fn preview_voice_to_dir(
         app_config.merge_tts(cfg);
     }
     let tts_cfg = app_config.get_tts_config();
-    let service = j2v_audio::RoutedTtsService::from_config(tts_cfg);
-    let provider_id = service.resolve_service_id(lang).to_string();
-    let model = if provider_id == "sarvam" {
-        sarvam_default_model(
-            lang,
-            tts_cfg
-                .and_then(|c| c.sarvam.as_ref())
-                .and_then(|s| s.model.as_deref()),
-        )
-    } else {
-        None
+    let registry = j2v_audio::TtsRegistry::from_config(tts_cfg);
+    let req = j2v_audio::TtsRequest {
+        text: text.clone(),
+        lang: lang.to_string(),
+        voice: voice.map(|v| v.to_string()),
+        pace,
+        pitch,
+        model: model.map(|m| m.to_string()),
     };
-    let speaker = tts_cfg
-        .and_then(|c| c.sarvam.as_ref())
-        .and_then(|s| s.speaker.clone())
-        .filter(|s| !s.trim().is_empty());
-    let effective_voice = voice
-        .map(|v| v.to_string())
-        .or(speaker)
-        .filter(|v| !v.trim().is_empty());
+    let resolved = registry
+        .resolve_request(&req)
+        .map_err(|e| format!("TTS voice resolution failed: {}", e))?;
 
     let cache_dir: PathBuf = tts_cfg
         .and_then(|c| c.cache_dir.as_deref())
@@ -621,27 +605,19 @@ pub fn preview_voice_to_dir(
         .unwrap_or_else(|| base_dir.join(".j2v/cache/tts"));
     let cache = j2v_audio::TtsCache::new(&cache_dir);
     let key = j2v_audio::TtsCache::compute_key(
-        &provider_id,
-        model.as_deref().unwrap_or(""),
-        lang,
-        effective_voice.as_deref(),
-        pace,
-        pitch,
-        &text,
+        &resolved.service_id,
+        &resolved.model,
+        &resolved.lang,
+        Some(&resolved.voice),
+        resolved.pace,
+        resolved.pitch,
+        &resolved.text,
     );
 
     let (bytes, cache_hit) = match cache.read(&key) {
         Some(b) => (b, true),
         None => {
-            let req = j2v_audio::TtsRequest {
-                text: text.clone(),
-                lang: lang.to_string(),
-                voice: effective_voice.clone(),
-                pace,
-                pitch,
-                model: model.clone(),
-            };
-            let b = service
+            let b = registry
                 .synthesize(&req)
                 .map_err(|e| format!("TTS synthesis failed: {}", e))?;
             cache
@@ -653,7 +629,7 @@ pub fn preview_voice_to_dir(
 
     std::fs::create_dir_all(out_dir)
         .map_err(|e| format!("cannot create {}: {}", out_dir.display(), e))?;
-    let voice_slug = slugify(effective_voice.as_deref().unwrap_or(lang));
+    let voice_slug = slugify(&resolved.voice);
     let dest = out_dir.join(format!("preview-{}-{}.wav", voice_slug, &key[..8]));
     std::fs::write(&dest, &bytes)
         .map_err(|e| format!("cannot write {}: {}", dest.display(), e))?;
@@ -664,11 +640,13 @@ pub fn preview_voice_to_dir(
         "bytes": bytes.len(),
         "durationSecs": duration,
         "cacheHit": cache_hit,
-        "provider": provider_id,
+        "service": resolved.service_id,
+        "model": resolved.model,
         "narratorAttrs": {
             "text": text,
             "lang": lang,
-            "voice": effective_voice,
+            "model": format!("{}:{}", resolved.service_id, resolved.model),
+            "voice": resolved.voice,
             "pace": pace,
             "pitch": pitch,
         },
@@ -733,9 +711,9 @@ pub fn run_assets(
                 }
             });
         }
-        AssetsAction::PreviewVoice { text, lang, voice, pace, pitch, project, out, json } => {
+        AssetsAction::PreviewVoice { text, lang, model, voice, pace, pitch, project, out, json } => {
             let dir = out.unwrap_or_else(|| PathBuf::from(".j2v"));
-            let val = preview_voice_to_dir(&text, &lang, voice.as_deref(), pace, pitch, project.as_deref(), &dir, config.as_deref()).map_err(|e| e)?;
+            let val = preview_voice_to_dir(&text, &lang, model.as_deref(), voice.as_deref(), pace, pitch, project.as_deref(), &dir, config.as_deref()).map_err(|e| e)?;
             emit(val, json, |v| {
                 println!("Voice preview: {} ({}s, cache_hit={})", v["path"], v["durationSecs"], v["cacheHit"]);
             });

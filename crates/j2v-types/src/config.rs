@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::project::{AlignConfig, SarvamConfig, SupertonicConfig, TtsConfig};
+use crate::project::{AlignConfig, TtsConfig};
 
 #[derive(Error, Debug)]
 pub enum ConfigError {
@@ -31,6 +31,58 @@ pub struct J2vConfig {
     pub tts: Option<TtsConfig>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub align: Option<AlignConfig>,
+}
+
+/// Canonicalizes `tts.services.<id>.<field...>` preserving the service id case
+/// from the caller's key while normalizing the field suffix.
+fn canonical_service_key(raw: &str) -> String {
+    let mut parts = raw.splitn(4, '.');
+    let _tts = parts.next();
+    let _services = parts.next();
+    let id = parts.next().unwrap_or("");
+    let rest = parts.next().unwrap_or("");
+    if rest.is_empty() {
+        return format!("tts.services.{}", id);
+    }
+    let lowered = rest.to_ascii_lowercase();
+    let field = match lowered.as_str() {
+        "kind" | "driver" | "protocol" => "kind",
+        "displayname" | "display_name" | "name" => "displayName",
+        "baseurl" | "base_url" | "endpoint" | "url" => "baseUrl",
+        "apikey" | "api_key" | "key" => "apiKey",
+        "apikeyenv" | "api_key_env" | "keyenv" => "apiKeyEnv",
+        "timeoutms" | "timeout_ms" | "timeout" => "timeoutMs",
+        "defaultmodel" | "default_model" | "model" => "defaultModel",
+        "models" => "models",
+        other => other,
+    };
+    format!("tts.services.{}.{}", id, field)
+}
+
+/// Builds a blank service entry for `tts.services.<id>` set/unset.
+/// `kind` stays `None` so the driver is inferred from the id at load time.
+fn blank_service_for(id: &str) -> crate::project::TtsServiceDefinition {
+    let lower = id.trim().to_ascii_lowercase();
+    let api_key_env = if lower.contains("sarvam") {
+        Some("SARVAM_API_KEY".to_string())
+    } else if lower.starts_with("eleven") {
+        Some("ELEVENLABS_API_KEY".to_string())
+    } else if lower == "openai" {
+        Some("OPENAI_API_KEY".to_string())
+    } else {
+        None
+    };
+    crate::project::TtsServiceDefinition {
+        kind: None,
+        display_name: None,
+        enabled: true,
+        base_url: None,
+        api_key: None,
+        api_key_env,
+        timeout_ms: None,
+        default_model: None,
+        models: Vec::new(),
+    }
 }
 
 impl J2vConfig {
@@ -61,60 +113,9 @@ impl J2vConfig {
     /// Deep-merges a `TtsConfig` on top of `self.tts`.
     pub fn merge_tts(&mut self, other: &TtsConfig) {
         let tts = self.tts.get_or_insert_with(TtsConfig::default);
-
-        if let Some(svc) = &other.default_service {
-            tts.default_service = Some(svc.clone());
-        }
-
-        for (k, v) in &other.languages {
-            tts.languages.insert(k.clone(), v.clone());
-        }
-
-        if let Some(other_sarvam) = &other.sarvam {
-            let s = tts.sarvam.get_or_insert_with(SarvamConfig::default);
-            if let Some(val) = &other_sarvam.api_key {
-                s.api_key = Some(val.clone());
-            }
-            if let Some(val) = &other_sarvam.base_url {
-                s.base_url = Some(val.clone());
-            }
-            if let Some(val) = &other_sarvam.model {
-                s.model = Some(val.clone());
-            }
-            if let Some(val) = &other_sarvam.speaker {
-                s.speaker = Some(val.clone());
-            }
-            if let Some(val) = other_sarvam.pace {
-                s.pace = Some(val);
-            }
-            if let Some(val) = &other_sarvam.output_audio_codec {
-                s.output_audio_codec = Some(val.clone());
-            }
-            if let Some(val) = other_sarvam.timeout {
-                s.timeout = Some(val);
-            }
-        }
-
-        if let Some(other_supertonic) = &other.supertonic {
-            let st = tts.supertonic.get_or_insert_with(SupertonicConfig::default);
-            if let Some(val) = &other_supertonic.endpoint {
-                st.endpoint = Some(val.clone());
-            }
-            if let Some(val) = other_supertonic.timeout {
-                st.timeout = Some(val);
-            }
-        }
-
-        if let Some(cd) = &other.cache_dir {
-            tts.cache_dir = Some(cd.clone());
-        }
-
-        if other.no_cache {
-            tts.no_cache = true;
-        }
-
-        if let Some(other_align) = &other.align {
-            self.merge_align(other_align);
+        tts.merge_from(other);
+        if let Some(a) = &other.align {
+            self.merge_align(a);
         }
     }
 
@@ -270,33 +271,11 @@ impl J2vConfig {
         let lower = k.to_ascii_lowercase();
 
         match lower.as_str() {
-            // TTS aliases
-            "tts.defaultservice" | "tts.default" | "defaultservice" => Ok("tts.defaultService".to_string()),
+            // TTS top-level aliases
+            "tts.defaultmodel" | "tts.model" | "tts.default" => Ok("tts.defaultModel".to_string()),
+            "tts.defaultvoice" | "tts.voice" => Ok("tts.defaultVoice".to_string()),
             "tts.cachedir" | "cachedir" => Ok("tts.cacheDir".to_string()),
             "tts.nocache" | "nocache" => Ok("tts.noCache".to_string()),
-
-            // Sarvam aliases
-            "tts.sarvam.apikey" | "sarvam.apikey" | "sarvam.key" | "sarvam_key" => {
-                Ok("tts.sarvam.apiKey".to_string())
-            }
-            "tts.sarvam.baseurl" | "sarvam.baseurl" | "sarvam.url" | "sarvam_url" => {
-                Ok("tts.sarvam.baseUrl".to_string())
-            }
-            "tts.sarvam.model" | "sarvam.model" => Ok("tts.sarvam.model".to_string()),
-            "tts.sarvam.speaker" | "sarvam.speaker" => Ok("tts.sarvam.speaker".to_string()),
-            "tts.sarvam.pace" | "sarvam.pace" => Ok("tts.sarvam.pace".to_string()),
-            "tts.sarvam.outputaudiocodec" | "sarvam.codec" => {
-                Ok("tts.sarvam.outputAudioCodec".to_string())
-            }
-            "tts.sarvam.timeout" | "sarvam.timeout" => Ok("tts.sarvam.timeout".to_string()),
-
-            // Supertonic aliases
-            "tts.supertonic.endpoint" | "supertonic.endpoint" | "supertonic.url" => {
-                Ok("tts.supertonic.endpoint".to_string())
-            }
-            "tts.supertonic.timeout" | "supertonic.timeout" => {
-                Ok("tts.supertonic.timeout".to_string())
-            }
 
             // Aligner aliases
             "align.mode" | "align_mode" => Ok("align.mode".to_string()),
@@ -309,9 +288,12 @@ impl J2vConfig {
                 Ok("align.timeoutSecs".to_string())
             }
 
-            // Language routing: tts.languages.<lang>
-            _ if lower.starts_with("tts.languages.") => Ok(k),
-            _ if lower.starts_with("languages.") => Ok(format!("tts.{}", k)),
+            // Generic service keys: tts.services.<id>.<field>
+            // (handled case-insensitively; service id case preserved from input)
+            _ if lower.starts_with("tts.services.") => Ok(canonical_service_key(&k)),
+            _ if lower.starts_with("services.") => {
+                Ok(canonical_service_key(&format!("tts.{}", k)))
+            }
 
             _ => Err(ConfigError::UnknownKey(key.to_string())),
         }
@@ -322,17 +304,68 @@ impl J2vConfig {
         let norm = Self::normalize_key(key)?;
         let val_trimmed = value.trim();
 
-        if norm.starts_with("tts.languages.") {
-            let lang = norm.strip_prefix("tts.languages.").unwrap();
+        if norm.starts_with("tts.services.") {
+            let rest = norm.strip_prefix("tts.services.").unwrap();
+            let mut parts = rest.splitn(2, '.');
+            let id = parts.next().unwrap_or("").to_string();
+            let field = parts.next().unwrap_or("");
+            if id.is_empty() || field.is_empty() {
+                return Err(ConfigError::UnknownKey(key.to_string()));
+            }
             let tts = self.tts.get_or_insert_with(TtsConfig::default);
-            tts.languages.insert(lang.to_string(), val_trimmed.to_string());
+            let svc = tts
+                .services
+                .entry(id.clone())
+                .or_insert_with(|| blank_service_for(&id));
+            match field {
+                "kind" => {
+                    let kind = crate::project::TtsServiceKind::parse(val_trimmed).ok_or_else(|| {
+                        ConfigError::InvalidValue {
+                            key: norm.clone(),
+                            message: "Expected 'openaiCompatible', 'sarvam', or 'elevenlabs'"
+                                .to_string(),
+                        }
+                    })?;
+                    svc.kind = Some(kind);
+                }
+                "displayName" => svc.display_name = Some(val_trimmed.to_string()),
+                "baseUrl" => svc.base_url = Some(val_trimmed.to_string()),
+                "apiKey" => svc.api_key = Some(val_trimmed.to_string()),
+                "apiKeyEnv" => svc.api_key_env = Some(val_trimmed.to_string()),
+                "timeoutMs" => {
+                    let v = val_trimmed.parse::<u64>().map_err(|_| ConfigError::InvalidValue {
+                        key: norm.clone(),
+                        message: "Expected an integer milliseconds (e.g. 30000)".to_string(),
+                    })?;
+                    svc.timeout_ms = Some(v);
+                }
+                "defaultModel" => svc.default_model = Some(val_trimmed.to_string()),
+                "enabled" => {
+                    let v = val_trimmed.parse::<bool>().map_err(|_| ConfigError::InvalidValue {
+                        key: norm.clone(),
+                        message: "Expected 'true' or 'false'".to_string(),
+                    })?;
+                    svc.enabled = v;
+                }
+                _ => return Err(ConfigError::UnknownKey(key.to_string())),
+            }
             return Ok(());
         }
 
         match norm.as_str() {
-            "tts.defaultService" => {
+            "tts.defaultModel" => {
+                if TtsConfig::split_model_value(val_trimmed).is_none() {
+                    return Err(ConfigError::InvalidValue {
+                        key: norm,
+                        message: "Expected strict 'service:model' (e.g. 'sarvam:bulbul:v4-flash')".to_string(),
+                    });
+                }
                 let tts = self.tts.get_or_insert_with(TtsConfig::default);
-                tts.default_service = Some(val_trimmed.to_string());
+                tts.default_model = Some(val_trimmed.to_string());
+            }
+            "tts.defaultVoice" => {
+                let tts = self.tts.get_or_insert_with(TtsConfig::default);
+                tts.default_voice = Some(val_trimmed.to_string());
             }
             "tts.cacheDir" => {
                 let tts = self.tts.get_or_insert_with(TtsConfig::default);
@@ -344,63 +377,6 @@ impl J2vConfig {
                     key: norm,
                     message: "Expected 'true' or 'false'".to_string(),
                 })?;
-            }
-            "tts.sarvam.apiKey" => {
-                let tts = self.tts.get_or_insert_with(TtsConfig::default);
-                let s = tts.sarvam.get_or_insert_with(SarvamConfig::default);
-                s.api_key = Some(val_trimmed.to_string());
-            }
-            "tts.sarvam.baseUrl" => {
-                let tts = self.tts.get_or_insert_with(TtsConfig::default);
-                let s = tts.sarvam.get_or_insert_with(SarvamConfig::default);
-                s.base_url = Some(val_trimmed.to_string());
-            }
-            "tts.sarvam.model" => {
-                let tts = self.tts.get_or_insert_with(TtsConfig::default);
-                let s = tts.sarvam.get_or_insert_with(SarvamConfig::default);
-                s.model = Some(val_trimmed.to_string());
-            }
-            "tts.sarvam.speaker" => {
-                let tts = self.tts.get_or_insert_with(TtsConfig::default);
-                let s = tts.sarvam.get_or_insert_with(SarvamConfig::default);
-                s.speaker = Some(val_trimmed.to_string());
-            }
-            "tts.sarvam.pace" => {
-                let tts = self.tts.get_or_insert_with(TtsConfig::default);
-                let s = tts.sarvam.get_or_insert_with(SarvamConfig::default);
-                let pace = val_trimmed.parse::<f64>().map_err(|_| ConfigError::InvalidValue {
-                    key: norm.clone(),
-                    message: "Expected a valid floating-point number (e.g. 1.0)".to_string(),
-                })?;
-                s.pace = Some(pace);
-            }
-            "tts.sarvam.outputAudioCodec" => {
-                let tts = self.tts.get_or_insert_with(TtsConfig::default);
-                let s = tts.sarvam.get_or_insert_with(SarvamConfig::default);
-                s.output_audio_codec = Some(val_trimmed.to_string());
-            }
-            "tts.sarvam.timeout" => {
-                let tts = self.tts.get_or_insert_with(TtsConfig::default);
-                let s = tts.sarvam.get_or_insert_with(SarvamConfig::default);
-                let timeout = val_trimmed.parse::<u64>().map_err(|_| ConfigError::InvalidValue {
-                    key: norm.clone(),
-                    message: "Expected an integer milliseconds (e.g. 30000)".to_string(),
-                })?;
-                s.timeout = Some(timeout);
-            }
-            "tts.supertonic.endpoint" => {
-                let tts = self.tts.get_or_insert_with(TtsConfig::default);
-                let st = tts.supertonic.get_or_insert_with(SupertonicConfig::default);
-                st.endpoint = Some(val_trimmed.to_string());
-            }
-            "tts.supertonic.timeout" => {
-                let tts = self.tts.get_or_insert_with(TtsConfig::default);
-                let st = tts.supertonic.get_or_insert_with(SupertonicConfig::default);
-                let timeout = val_trimmed.parse::<u64>().map_err(|_| ConfigError::InvalidValue {
-                    key: norm.clone(),
-                    message: "Expected an integer milliseconds (e.g. 30000)".to_string(),
-                })?;
-                st.timeout = Some(timeout);
             }
             "align.mode" => {
                 let lower = val_trimmed.to_ascii_lowercase();
@@ -470,32 +446,32 @@ impl J2vConfig {
     pub fn get_value(&self, key: &str) -> Option<String> {
         let norm = Self::normalize_key(key).ok()?;
 
-        if norm.starts_with("tts.languages.") {
-            let lang = norm.strip_prefix("tts.languages.")?;
-            return self.tts.as_ref()?.languages.get(lang).cloned();
+        if norm.starts_with("tts.services.") {
+            let rest = norm.strip_prefix("tts.services.")?;
+            let mut parts = rest.splitn(2, '.');
+            let id = parts.next()?;
+            let field = parts.next()?;
+            let svc = self.tts.as_ref()?.services.get(id)?;
+            return match field {
+                "kind" => Some(svc.kind.map(|k| k.as_str().to_string()).unwrap_or_else(|| {
+                    crate::project::TtsServiceKind::infer(id).as_str().to_string()
+                })),
+                "displayName" => svc.display_name.clone(),
+                "baseUrl" => svc.base_url.clone(),
+                "apiKey" => svc.api_key.clone(),
+                "apiKeyEnv" => svc.api_key_env.clone(),
+                "timeoutMs" => svc.timeout_ms.map(|t| t.to_string()),
+                "defaultModel" => svc.default_model.clone(),
+                "enabled" => Some(svc.enabled.to_string()),
+                _ => None,
+            };
         }
 
         match norm.as_str() {
-            "tts.defaultService" => self.tts.as_ref()?.default_service.clone(),
+            "tts.defaultModel" => self.tts.as_ref()?.default_model.clone(),
+            "tts.defaultVoice" => self.tts.as_ref()?.default_voice.clone(),
             "tts.cacheDir" => self.tts.as_ref()?.cache_dir.clone(),
             "tts.noCache" => self.tts.as_ref().map(|t| t.no_cache.to_string()),
-            "tts.sarvam.apiKey" => self.tts.as_ref()?.sarvam.as_ref()?.api_key.clone(),
-            "tts.sarvam.baseUrl" => self.tts.as_ref()?.sarvam.as_ref()?.base_url.clone(),
-            "tts.sarvam.model" => self.tts.as_ref()?.sarvam.as_ref()?.model.clone(),
-            "tts.sarvam.speaker" => self.tts.as_ref()?.sarvam.as_ref()?.speaker.clone(),
-            "tts.sarvam.pace" => self.tts.as_ref()?.sarvam.as_ref()?.pace.map(|p| p.to_string()),
-            "tts.sarvam.outputAudioCodec" => {
-                self.tts.as_ref()?.sarvam.as_ref()?.output_audio_codec.clone()
-            }
-            "tts.sarvam.timeout" => {
-                self.tts.as_ref()?.sarvam.as_ref()?.timeout.map(|t| t.to_string())
-            }
-            "tts.supertonic.endpoint" => {
-                self.tts.as_ref()?.supertonic.as_ref()?.endpoint.clone()
-            }
-            "tts.supertonic.timeout" => {
-                self.tts.as_ref()?.supertonic.as_ref()?.timeout.map(|t| t.to_string())
-            }
             "align.mode" => self.get_align_config()?.mode.clone(),
             "align.provider" => self.get_align_config()?.provider.clone(),
             "align.endpoint" => self.get_align_config()?.endpoint.clone(),
@@ -512,18 +488,45 @@ impl J2vConfig {
     pub fn unset_value(&mut self, key: &str) -> Result<bool, ConfigError> {
         let norm = Self::normalize_key(key)?;
 
-        if norm.starts_with("tts.languages.") {
-            let lang = norm.strip_prefix("tts.languages.").unwrap();
+        if norm.starts_with("tts.services.") {
+            let rest = norm.strip_prefix("tts.services.").unwrap();
+            let mut parts = rest.splitn(2, '.');
+            let id = parts.next().unwrap_or("").to_string();
+            let field = parts.next().unwrap_or("").to_string();
             if let Some(tts) = self.tts.as_mut() {
-                return Ok(tts.languages.remove(lang).is_some());
+                if field.is_empty() {
+                    return Ok(tts.services.remove(&id).is_some());
+                }
+                if let Some(svc) = tts.services.get_mut(&id) {
+                    let removed = match field.as_str() {
+                        "kind" => svc.kind.take().is_some(),
+                        "displayName" => svc.display_name.take().is_some(),
+                        "baseUrl" => svc.base_url.take().is_some(),
+                        "apiKey" => svc.api_key.take().is_some(),
+                        "apiKeyEnv" => svc.api_key_env.take().is_some(),
+                        "timeoutMs" => svc.timeout_ms.take().is_some(),
+                        "defaultModel" => svc.default_model.take().is_some(),
+                        "enabled" => {
+                            svc.enabled = true;
+                            true
+                        }
+                        _ => return Err(ConfigError::UnknownKey(key.to_string())),
+                    };
+                    return Ok(removed);
+                }
             }
             return Ok(false);
         }
 
         match norm.as_str() {
-            "tts.defaultService" => {
+            "tts.defaultModel" => {
                 if let Some(tts) = self.tts.as_mut() {
-                    return Ok(tts.default_service.take().is_some());
+                    return Ok(tts.default_model.take().is_some());
+                }
+            }
+            "tts.defaultVoice" => {
+                if let Some(tts) = self.tts.as_mut() {
+                    return Ok(tts.default_voice.take().is_some());
                 }
             }
             "tts.cacheDir" => {
@@ -535,69 +538,6 @@ impl J2vConfig {
                 if let Some(tts) = self.tts.as_mut() {
                     tts.no_cache = false;
                     return Ok(true);
-                }
-            }
-            "tts.sarvam.apiKey" => {
-                if let Some(tts) = self.tts.as_mut() {
-                    if let Some(s) = tts.sarvam.as_mut() {
-                        return Ok(s.api_key.take().is_some());
-                    }
-                }
-            }
-            "tts.sarvam.baseUrl" => {
-                if let Some(tts) = self.tts.as_mut() {
-                    if let Some(s) = tts.sarvam.as_mut() {
-                        return Ok(s.base_url.take().is_some());
-                    }
-                }
-            }
-            "tts.sarvam.model" => {
-                if let Some(tts) = self.tts.as_mut() {
-                    if let Some(s) = tts.sarvam.as_mut() {
-                        return Ok(s.model.take().is_some());
-                    }
-                }
-            }
-            "tts.sarvam.speaker" => {
-                if let Some(tts) = self.tts.as_mut() {
-                    if let Some(s) = tts.sarvam.as_mut() {
-                        return Ok(s.speaker.take().is_some());
-                    }
-                }
-            }
-            "tts.sarvam.pace" => {
-                if let Some(tts) = self.tts.as_mut() {
-                    if let Some(s) = tts.sarvam.as_mut() {
-                        return Ok(s.pace.take().is_some());
-                    }
-                }
-            }
-            "tts.sarvam.outputAudioCodec" => {
-                if let Some(tts) = self.tts.as_mut() {
-                    if let Some(s) = tts.sarvam.as_mut() {
-                        return Ok(s.output_audio_codec.take().is_some());
-                    }
-                }
-            }
-            "tts.sarvam.timeout" => {
-                if let Some(tts) = self.tts.as_mut() {
-                    if let Some(s) = tts.sarvam.as_mut() {
-                        return Ok(s.timeout.take().is_some());
-                    }
-                }
-            }
-            "tts.supertonic.endpoint" => {
-                if let Some(tts) = self.tts.as_mut() {
-                    if let Some(st) = tts.supertonic.as_mut() {
-                        return Ok(st.endpoint.take().is_some());
-                    }
-                }
-            }
-            "tts.supertonic.timeout" => {
-                if let Some(tts) = self.tts.as_mut() {
-                    if let Some(st) = tts.supertonic.as_mut() {
-                        return Ok(st.timeout.take().is_some());
-                    }
                 }
             }
             "align.mode" => {
@@ -646,8 +586,11 @@ impl J2vConfig {
         let mut pairs = Vec::new();
 
         if let Some(tts) = &self.tts {
-            if let Some(s) = &tts.default_service {
-                pairs.push(("tts.defaultService".to_string(), s.clone()));
+            if let Some(s) = &tts.default_model {
+                pairs.push(("tts.defaultModel".to_string(), s.clone()));
+            }
+            if let Some(s) = &tts.default_voice {
+                pairs.push(("tts.defaultVoice".to_string(), s.clone()));
             }
             if let Some(c) = &tts.cache_dir {
                 pairs.push(("tts.cacheDir".to_string(), c.clone()));
@@ -655,38 +598,37 @@ impl J2vConfig {
             if tts.no_cache {
                 pairs.push(("tts.noCache".to_string(), "true".to_string()));
             }
-            for (lang, svc) in &tts.languages {
-                pairs.push((format!("tts.languages.{}", lang), svc.clone()));
-            }
-            if let Some(s) = &tts.sarvam {
-                if let Some(v) = &s.api_key {
-                    pairs.push(("tts.sarvam.apiKey".to_string(), v.clone()));
+            let mut ids: Vec<&String> = tts.services.keys().collect();
+            ids.sort();
+            for id in ids {
+                let svc = &tts.services[id];
+                if let Some(kind) = svc.kind {
+                    pairs.push((
+                        format!("tts.services.{}.kind", id),
+                        kind.as_str().to_string(),
+                    ));
                 }
-                if let Some(v) = &s.base_url {
-                    pairs.push(("tts.sarvam.baseUrl".to_string(), v.clone()));
+                pairs.push((
+                    format!("tts.services.{}.enabled", id),
+                    svc.enabled.to_string(),
+                ));
+                if let Some(v) = &svc.display_name {
+                    pairs.push((format!("tts.services.{}.displayName", id), v.clone()));
                 }
-                if let Some(v) = &s.model {
-                    pairs.push(("tts.sarvam.model".to_string(), v.clone()));
+                if let Some(v) = &svc.base_url {
+                    pairs.push((format!("tts.services.{}.baseUrl", id), v.clone()));
                 }
-                if let Some(v) = &s.speaker {
-                    pairs.push(("tts.sarvam.speaker".to_string(), v.clone()));
+                if let Some(v) = &svc.api_key_env {
+                    pairs.push((format!("tts.services.{}.apiKeyEnv", id), v.clone()));
                 }
-                if let Some(v) = s.pace {
-                    pairs.push(("tts.sarvam.pace".to_string(), v.to_string()));
+                if svc.api_key.is_some() {
+                    pairs.push((format!("tts.services.{}.apiKey", id), "***".to_string()));
                 }
-                if let Some(v) = &s.output_audio_codec {
-                    pairs.push(("tts.sarvam.outputAudioCodec".to_string(), v.clone()));
+                if let Some(v) = &svc.default_model {
+                    pairs.push((format!("tts.services.{}.defaultModel", id), v.clone()));
                 }
-                if let Some(v) = s.timeout {
-                    pairs.push(("tts.sarvam.timeout".to_string(), v.to_string()));
-                }
-            }
-            if let Some(st) = &tts.supertonic {
-                if let Some(v) = &st.endpoint {
-                    pairs.push(("tts.supertonic.endpoint".to_string(), v.clone()));
-                }
-                if let Some(v) = st.timeout {
-                    pairs.push(("tts.supertonic.timeout".to_string(), v.to_string()));
+                if let Some(v) = svc.timeout_ms {
+                    pairs.push((format!("tts.services.{}.timeoutMs", id), v.to_string()));
                 }
             }
         }
@@ -727,48 +669,89 @@ mod tests {
     #[test]
     fn test_set_get_roundtrip() {
         let mut cfg = J2vConfig::default();
-        cfg.set_value("sarvam.key", "sk_test_123").unwrap();
-        cfg.set_value("supertonic.endpoint", "http://127.0.0.1:7788/v1/tts").unwrap();
+        cfg.set_value("tts.defaultModel", "sarvam:bulbul:v4-flash").unwrap();
+        cfg.set_value("tts.services.sarvam.apiKey", "sk_test_123").unwrap();
+        cfg.set_value("tts.services.sarvam.enabled", "false").unwrap();
+        cfg.set_value("tts.services.supertonic-local.baseUrl", "http://127.0.0.1:7788/v1").unwrap();
         cfg.set_value("align.endpoint", "http://127.0.0.1:8000/align").unwrap();
         cfg.set_value("align.timeout", "45").unwrap();
-        cfg.set_value("tts.languages.hi", "sarvam").unwrap();
 
-        assert_eq!(cfg.get_value("tts.sarvam.apiKey").as_deref(), Some("sk_test_123"));
-        assert_eq!(cfg.get_value("sarvam.key").as_deref(), Some("sk_test_123"));
+        assert_eq!(cfg.get_value("tts.defaultModel").as_deref(), Some("sarvam:bulbul:v4-flash"));
+        assert_eq!(cfg.get_value("tts.services.sarvam.apiKey").as_deref(), Some("sk_test_123"));
+        assert_eq!(cfg.get_value("tts.services.sarvam.enabled").as_deref(), Some("false"));
         assert_eq!(
-            cfg.get_value("tts.supertonic.endpoint").as_deref(),
-            Some("http://127.0.0.1:7788/v1/tts")
+            cfg.get_value("tts.services.supertonic-local.baseUrl").as_deref(),
+            Some("http://127.0.0.1:7788/v1")
         );
         assert_eq!(
             cfg.get_value("align.endpoint").as_deref(),
             Some("http://127.0.0.1:8000/align")
         );
         assert_eq!(cfg.get_value("align.timeoutSecs").as_deref(), Some("45"));
-        assert_eq!(cfg.get_value("tts.languages.hi").as_deref(), Some("sarvam"));
+    }
+
+    #[test]
+    fn test_service_kind_set_get_unset_and_inference() {
+        let mut cfg = J2vConfig::default();
+        // Explicit kind round-trips.
+        cfg.set_value("tts.services.eleven.kind", "elevenlabs").unwrap();
+        assert_eq!(
+            cfg.get_value("tts.services.eleven.kind").as_deref(),
+            Some("elevenlabs")
+        );
+        // Omitted kind infers from the service id.
+        cfg.set_value("tts.services.sarvam.apiKey", "sk_x").unwrap();
+        assert_eq!(
+            cfg.get_value("tts.services.sarvam.kind").as_deref(),
+            Some("sarvam")
+        );
+        assert_eq!(
+            cfg.get_value("tts.services.eleven.kind").as_deref(),
+            Some("elevenlabs")
+        );
+        assert!(cfg.set_value("tts.services.eleven.kind", "bogus").is_err());
+        // Unset restores inference.
+        assert!(cfg.unset_value("tts.services.eleven.kind").unwrap());
+        assert_eq!(
+            cfg.get_value("tts.services.eleven.kind").as_deref(),
+            Some("elevenlabs")
+        );
+        // Unknown keys still rejected.
+        assert!(cfg.set_value("sarvam.key", "sk_legacy").is_err());
+        assert!(cfg.set_value("tts.defaultService", "sarvam").is_err());
+        assert!(cfg.set_value("tts.languages.hi", "sarvam").is_err());
+    }
+
+    #[test]
+    fn test_default_model_requires_service_colon_model() {
+        let mut cfg = J2vConfig::default();
+        assert!(cfg.set_value("tts.defaultModel", "bulbul-v4").is_err());
+        cfg.set_value("tts.defaultModel", "sarvam:bulbul:v3").unwrap();
+        assert_eq!(cfg.get_value("tts.defaultModel").as_deref(), Some("sarvam:bulbul:v3"));
     }
 
     #[test]
     fn test_deep_merge() {
         let mut base = J2vConfig::default();
-        base.set_value("sarvam.key", "sk_base").unwrap();
-        base.set_value("sarvam.model", "bulbul:v3").unwrap();
+        base.set_value("tts.services.sarvam.apiKey", "sk_base").unwrap();
+        base.set_value("tts.services.sarvam.defaultModel", "bulbul:v3").unwrap();
         base.set_value("align.endpoint", "http://base-align:8000").unwrap();
 
         let mut overlay = J2vConfig::default();
-        overlay.set_value("sarvam.key", "sk_overlay").unwrap();
-        overlay.set_value("supertonic.endpoint", "http://overlay-supertonic:7788").unwrap();
+        overlay.set_value("tts.services.sarvam.apiKey", "sk_overlay").unwrap();
+        overlay.set_value("tts.services.supertonic-local.baseUrl", "http://overlay-supertonic:7788").unwrap();
 
         base.merge_from(overlay);
 
         // Key should be overridden by overlay
-        assert_eq!(base.get_value("sarvam.key").as_deref(), Some("sk_overlay"));
+        assert_eq!(base.get_value("tts.services.sarvam.apiKey").as_deref(), Some("sk_overlay"));
         // Model should be preserved from base
-        assert_eq!(base.get_value("sarvam.model").as_deref(), Some("bulbul:v3"));
+        assert_eq!(base.get_value("tts.services.sarvam.defaultModel").as_deref(), Some("bulbul:v3"));
         // Align should be preserved from base
         assert_eq!(base.get_value("align.endpoint").as_deref(), Some("http://base-align:8000"));
         // Supertonic should be added from overlay
         assert_eq!(
-            base.get_value("supertonic.endpoint").as_deref(),
+            base.get_value("tts.services.supertonic-local.baseUrl").as_deref(),
             Some("http://overlay-supertonic:7788")
         );
     }
@@ -776,9 +759,22 @@ mod tests {
     #[test]
     fn test_unset_value() {
         let mut cfg = J2vConfig::default();
-        cfg.set_value("sarvam.key", "sk_test").unwrap();
-        assert!(cfg.unset_value("sarvam.key").unwrap());
-        assert_eq!(cfg.get_value("sarvam.key"), None);
-        assert!(!cfg.unset_value("sarvam.key").unwrap());
+        cfg.set_value("tts.services.sarvam.apiKey", "sk_test").unwrap();
+        assert!(cfg.unset_value("tts.services.sarvam.apiKey").unwrap());
+        assert_eq!(cfg.get_value("tts.services.sarvam.apiKey"), None);
+        assert!(!cfg.unset_value("tts.services.sarvam.apiKey").unwrap());
+    }
+
+    #[test]
+    fn test_default_catalog_loads() {
+        let cfg = crate::project::default_tts_config();
+        assert!(cfg.services.contains_key("sarvam"));
+        assert!(cfg.services.contains_key("supertonic-local"));
+        assert_eq!(cfg.default_model.as_deref(), Some("supertonic-local:supertonic-3"));
+        let sarvam = &cfg.services["sarvam"];
+        assert!(sarvam.models.iter().any(|m| m.name == "bulbul:v4-flash"));
+        assert!(sarvam.models.iter().any(|m| m.name == "bulbul:v3"));
+        let local = &cfg.services["supertonic-local"];
+        assert!(local.models.iter().any(|m| m.name == "supertonic-3"));
     }
 }

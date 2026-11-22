@@ -1,0 +1,140 @@
+{
+  "defaultModel": "supertonic-local:supertonic-3",
+  "defaultVoice": "M1",
+  "services": {
+    "supertonic-local": {
+      "kind": "openaiCompatible",
+      "displayName": "Supertonic 3 (local)",
+      "enabled": true,
+      "baseUrl": "http://127.0.0.1:7788/v1",
+      "timeoutMs": 120000,
+      "defaultModel": "supertonic-3",
+      "models": [
+        {
+          "name": "supertonic-3",
+          "displayName": "Supertonic 3",
+          "defaultVoice": "M1",
+          "languages": [
+            { "code": "en", "name": "English", "nativeName": "English" },
+            { "code": "ko", "name": "Korean", "nativeName": "한국어" },
+            { "code": "ja", "name": "Japanese", "nativeName": "日本語" },
+            { "code": "ar", "name": "Arabic", "nativeName": "العربية" },
+            { "code": "bg", "name": "Bulgarian", "nativeName": "Български" },
+            { "code": "cs", "name": "Czech", "nativeName": "Čeština" },
+            { "code": "da", "name": "Danish", "nativeName": "Dansk" },
+            { "code": "de", "name": "German", "nativeName": "Deutsch" },
+            { "code": "el", "name": "Greek", "nativeName": "Ελληνικά" },
+            { "code": "es", "name": "Spanish", "nativeName": "Español" },
+            { "code": "et", "name": "Estonian", "nativeName": "Eesti" },
+            { "code": "fi", "name": "Finnish", "nativeName": "Suomi" },
+            { "code": "fr", "name": "French", "nativeName": "Français" },
+            { "code": "hi", "name": "Hindi", "nativeName": "हिन्दी" },
+            { "code": "hr", "name": "Croatian", "nativeName": "Hrvatski" },
+            { "code": "hu", "name": "Hungarian", "nativeName": "Magyar" },
+            { "code": "id", "name": "Indonesian", "nativeName": "Bahasa Indonesia" },
+            { "code": "it", "name": "Italian", "nativeName": "Italiano" },
+            { "code": "lt", "name": "Lithuanian", "nativeName": "Lietuvių" },
+            { "code": "lv", "name": "Latvian", "nativeName": "Latviešu" },
+            { "code": "nl", "name": "Dutch", "nativeName": "Nederlands" },
+            { "code": "pl", "name": "Polish", "nativeName": "Polski" },
+            { "code": "pt", "name": "Portuguese", "nativeName": "Português" },
+            { "code": "ro", "name": "Romanian", "nativeName": "Română" },
+            { "code": "ru", "name": "Russian", "nativeName": "Русский" },
+            { "code": "sk", "name": "Slovak", "nativeName": "Slovenčina" },
+            { "code": "sl", "name": "Slovenian", "nativeName": "Slovenščina" },
+            { "code": "sv", "name": "Swedish", "nativeName": "Svenska" },
+            { "code": "tr", "name": "Turkish", "nativeName": "Türkçe" },
+            { "code": "uk", "name": "Ukrainian", "nativeName": "Українська" },
+            { "code": "vi", "name": "Vietnamese", "nativeName": "Tiếng Việt" }
+          ],
+          "voices": [
+            { "id": "M1", "name": "M1", "gender": "male", "description": "Lively, upbeat male voice with confident energy and clear tone.", "useCases": "Promotional videos, upbeat explainers, general narration, casual announcements.", "languages": ["*"] },
+            { "id": "M2", "name": "M2", "gender": "male", "description": "Deep, robust male voice; calm, composed, and serious with grounded presence.", "useCases": "Corporate content, serious announcements, documentaries, formal guidance.", "languages": ["*"] },
+            { "id": "M3", "name": "M3", "gender": "male", "description": "Polished, authoritative male voice; confident and trustworthy.", "useCases": "Business presentations, leadership messages, investor briefings, high-trust narration.", "languages": ["*"] },
+            { "id": "M4", "name": "M4", "gender": "male", "description": "Soft, neutral-toned male voice; gentle and approachable with a friendly quality.", "useCases": "Educational content, friendly explainers, onboarding guides, youth-oriented narration.", "languages": ["*"] },
+            { "id": "M5", "name": "M5", "gender": "male", "description": "Warm, soft-spoken male voice; calm and soothing with storytelling quality.", "useCases": "Audiobooks, relaxation content, bedtime stories, reflective or emotional narration.", "languages": ["*"] },
+            { "id": "F1", "name": "F1", "gender": "female", "description": "Calm female voice with slightly low tone; steady and composed.", "useCases": "Customer service, guided instructions, meditative content, professional narration.", "languages": ["*"] },
+            { "id": "F2", "name": "F2", "gender": "female", "description": "Bright, cheerful female voice; lively, playful, and spirited.", "useCases": "Youth content, playful ads, social media videos, character voices.", "languages": ["*"] },
+            { "id": "F3", "name": "F3", "gender": "female", "description": "Clear, professional announcer-style female voice; articulate and broadcast-ready.", "useCases": "Commercials, documentaries, news-style narration, formal presentations.", "languages": ["*"] },
+            { "id": "F4", "name": "F4", "gender": "female", "description": "Crisp, confident female voice; distinct and expressive with strong delivery.", "useCases": "Business explainers, training videos, pitch decks, product announcements.", "languages": ["*"] },
+            { "id": "F5", "name": "F5", "gender": "female", "description": "Kind, gentle female voice; soft-spoken, calm, and naturally soothing.", "useCases": "Audiobooks, supportive messages, wellness content, empathetic narration.", "languages": ["*"] }
+          ]
+        }
+      ]
+    },
+    "sarvam": {
+      "kind": "sarvam",
+      "displayName": "Sarvam AI",
+      "enabled": true,
+      "baseUrl": "https://api.sarvam.ai",
+      "apiKeyEnv": "SARVAM_API_KEY",
+      "timeoutMs": 30000,
+      "defaultModel": "bulbul:v4-flash",
+      "models": [
+        {
+          "name": "bulbul:v4-flash",
+          "displayName": "Bulbul v4 Flash",
+          "defaultVoice": "aparna_hi_customer",
+          "languages": [
+            { "code": "hi-IN", "name": "Hindi (India)", "nativeName": "हिन्दी" },
+            { "code": "en-IN", "name": "English (India)", "nativeName": "English" },
+            { "code": "bn-IN", "name": "Bengali (India)", "nativeName": "বাংলা" },
+            { "code": "gu-IN", "name": "Gujarati (India)", "nativeName": "ગુજરાતી" },
+            { "code": "kn-IN", "name": "Kannada (India)", "nativeName": "ಕನ್ನಡ" },
+            { "code": "mr-IN", "name": "Marathi (India)", "nativeName": "मराठी" },
+            { "code": "pa-IN", "name": "Punjabi (India)", "nativeName": "ਪੰਜਾਬੀ" },
+            { "code": "ta-IN", "name": "Tamil (India)", "nativeName": "தமிழ்" },
+            { "code": "te-IN", "name": "Telugu (India)", "nativeName": "తెలుగు" }
+          ],
+          "voices": [
+            { "id": "aparna_hi_customer", "name": "Aparna", "gender": "female", "description": "Customer care persona with helpful, warm, and natural delivery.", "useCases": "Customer service, explainers, announcements", "languages": ["hi-IN", "hi"] },
+            { "id": "shubh_hi_customer", "name": "Shubh", "gender": "male", "description": "Customer care male voice; balanced, clear, and confident.", "useCases": "Customer care, financial services, tech guides", "languages": ["hi-IN", "hi"] },
+            { "id": "simran_hi_recovery", "name": "Simran", "gender": "female", "description": "Direct, assertive female voice with clear diction.", "useCases": "Collections, urgent notices, reminders", "languages": ["hi-IN", "hi"] },
+            { "id": "shubh_enhi_ads", "name": "Shubh (Hinglish)", "gender": "male", "description": "Upbeat conversational voice suited for Hinglish mixed dialogue.", "useCases": "Promotional videos, social ads, startup explainers", "languages": ["hi-IN", "en-IN", "hi"] },
+            { "id": "simran_enhi_customer", "name": "Simran (Hinglish)", "gender": "female", "description": "Conversational Hinglish customer care persona.", "useCases": "E-commerce, onboarding, conversational walkthroughs", "languages": ["hi-IN", "en-IN", "hi"] },
+            { "id": "simran_en_customer", "name": "Simran", "gender": "female", "description": "Clear, professional, and pleasant female English voice.", "useCases": "Product explainers, software demos, support guides", "languages": ["en-IN", "en"] },
+            { "id": "aparna_en_companion", "name": "Aparna", "gender": "female", "description": "Friendly, warm English voice with natural pacing.", "useCases": "Lifestyle, audio guides, casual tutorials", "languages": ["en-IN", "en"] },
+            { "id": "simran_en_sales", "name": "Simran (Sales)", "gender": "female", "description": "Persuasive and dynamic English voice.", "useCases": "Sales pitches, product highlights, marketing ads", "languages": ["en-IN", "en"] },
+            { "id": "shubh_en_recovery", "name": "Shubh (Formal)", "gender": "male", "description": "Authoritative, serious, and professional English voice.", "useCases": "Financial reports, legal notices, compliance", "languages": ["en-IN", "en"] },
+            { "id": "sunny_en_social", "name": "Sunny", "gender": "male", "description": "Youthful, energetic English male voice.", "useCases": "Social media shorts, tech updates, entertainment", "languages": ["en-IN", "en"] },
+            { "id": "roopa_bn_conversational", "name": "Roopa", "gender": "female", "description": "Warm and expressive Bengali female voice.", "useCases": "Educational content, audiobooks, explainers", "languages": ["bn-IN", "bn"] },
+            { "id": "arnab_bn_conversation", "name": "Arnab", "gender": "male", "description": "Clear, articulate Bengali male narrator.", "useCases": "Documentaries, corporate videos, news updates", "languages": ["bn-IN", "bn"] },
+            { "id": "bhavik_gu_conversation", "name": "Bhavik", "gender": "male", "description": "Friendly, conversational Gujarati male voice.", "useCases": "Business explainers, storytelling, tutorials", "languages": ["gu-IN", "gu"] },
+            { "id": "chaitra_kn_conversation", "name": "Chaitra", "gender": "female", "description": "Soft, expressive Kannada female narrator.", "useCases": "Educational content, announcements, stories", "languages": ["kn-IN", "kn"] },
+            { "id": "ishita_mr_conversational", "name": "Ishita", "gender": "female", "description": "Articulate and pleasant Marathi female voice.", "useCases": "Commercials, tutorials, presentations", "languages": ["mr-IN", "mr"] },
+            { "id": "anand_pa_conversation", "name": "Anand", "gender": "male", "description": "Lively and expressive Punjabi male voice.", "useCases": "Promotional videos, cultural content, explainers", "languages": ["pa-IN", "pa"] },
+            { "id": "gokul_ta_narration", "name": "Gokul", "gender": "male", "description": "Resonant, clear Tamil male voice.", "useCases": "Documentaries, educational guides, announcements", "languages": ["ta-IN", "ta"] },
+            { "id": "aravind_ta_ads", "name": "Aravind", "gender": "male", "description": "Energetic Tamil male voice built for marketing.", "useCases": "Product promos, advertisements, quick demos", "languages": ["ta-IN", "ta"] },
+            { "id": "kavitha_te_conversation", "name": "Kavitha", "gender": "female", "description": "Melodious, natural Telugu female voice.", "useCases": "Walkthroughs, e-learning, customer guidance", "languages": ["te-IN", "te"] }
+          ]
+        },
+        {
+          "name": "bulbul:v3",
+          "displayName": "Bulbul v3",
+          "defaultVoice": "shubh",
+          "languages": [
+            { "code": "hi-IN", "name": "Hindi (India)", "nativeName": "हिन्दी" },
+            { "code": "en-IN", "name": "English (India)", "nativeName": "English" },
+            { "code": "bn-IN", "name": "Bengali (India)", "nativeName": "বাংলা" },
+            { "code": "gu-IN", "name": "Gujarati (India)", "nativeName": "ગુજરાતી" },
+            { "code": "kn-IN", "name": "Kannada (India)", "nativeName": "ಕನ್ನಡ" },
+            { "code": "ml-IN", "name": "Malayalam (India)", "nativeName": "മലയാളം" },
+            { "code": "mr-IN", "name": "Marathi (India)", "nativeName": "मराठी" },
+            { "code": "od-IN", "name": "Odia (India)", "nativeName": "ଓଡ଼ିଆ" },
+            { "code": "pa-IN", "name": "Punjabi (India)", "nativeName": "ਪੰਜਾਬੀ" },
+            { "code": "ta-IN", "name": "Tamil (India)", "nativeName": "தமிழ்" },
+            { "code": "te-IN", "name": "Telugu (India)", "nativeName": "తెలుగు" }
+          ],
+          "voices": [
+            { "id": "shubh", "name": "Shubh (v3)", "gender": "male", "description": "Default bulbul:v3 male voice; balanced, clear, and confident.", "useCases": "General narration across all 11 Indian languages (including Malayalam & Odia)", "languages": ["hi-IN", "en-IN", "bn-IN", "gu-IN", "kn-IN", "ml-IN", "mr-IN", "od-IN", "pa-IN", "ta-IN", "te-IN"] },
+            { "id": "priya", "name": "Priya (v3)", "gender": "female", "description": "Default bulbul:v3 female voice; warm and articulate.", "useCases": "General narration across all 11 Indian languages (including Malayalam & Odia)", "languages": ["hi-IN", "en-IN", "bn-IN", "gu-IN", "kn-IN", "ml-IN", "mr-IN", "od-IN", "pa-IN", "ta-IN", "te-IN"] },
+            { "id": "aditya", "name": "Aditya (v3)", "gender": "male", "description": "Energetic male voice for explainers and tutorials.", "useCases": "General narration across all 11 Indian languages (including Malayalam & Odia)", "languages": ["hi-IN", "en-IN", "bn-IN", "gu-IN", "kn-IN", "ml-IN", "mr-IN", "od-IN", "pa-IN", "ta-IN", "te-IN"] },
+            { "id": "anushka", "name": "Anushka (v3)", "gender": "female", "description": "Polished female voice for professional presentations.", "useCases": "General narration across all 11 Indian languages (including Malayalam & Odia)", "languages": ["hi-IN", "en-IN", "bn-IN", "gu-IN", "kn-IN", "ml-IN", "mr-IN", "od-IN", "pa-IN", "ta-IN", "te-IN"] },
+            { "id": "aarav", "name": "Aarav (v3)", "gender": "male", "description": "Conversational male voice for stories and dialogue.", "useCases": "General narration across all 11 Indian languages (including Malayalam & Odia)", "languages": ["hi-IN", "en-IN", "bn-IN", "gu-IN", "kn-IN", "ml-IN", "mr-IN", "od-IN", "pa-IN", "ta-IN", "te-IN"] },
+            { "id": "sneha", "name": "Sneha (v3)", "gender": "female", "description": "Gentle female voice for audiobooks and e-learning.", "useCases": "General narration across all 11 Indian languages (including Malayalam & Odia)", "languages": ["hi-IN", "en-IN", "bn-IN", "gu-IN", "kn-IN", "ml-IN", "mr-IN", "od-IN", "pa-IN", "ta-IN", "te-IN"] }
+          ]
+        }
+      ]
+    }
+  }
+}

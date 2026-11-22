@@ -1,0 +1,707 @@
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::{Mutex, OnceLock};
+
+use j2v_types::{TtsConfig, TtsLanguageRef, TtsServiceKind};
+
+use super::drivers;
+use super::types::{ResolvedTtsRequest, TtsError, TtsLanguage, TtsLanguageFilter, TtsRequest, TtsVoice, TtsVoiceFilter};
+
+/// Remembers which unknown-voice warnings were already emitted so a shared
+/// custom voice id warns once per `service:model:voice` instead of per node.
+fn warned_unknown_voices() -> &'static Mutex<HashSet<String>> {
+    static WARNED: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
+    WARNED.get_or_init(|| Mutex::new(HashSet::new()))
+}
+
+fn warn_unknown_voice_once(service_id: &str, model_name: &str, voice: &str) {
+    let key = format!("{}:{}:{}", service_id, model_name, voice.to_ascii_lowercase());
+    let fresh = warned_unknown_voices()
+        .lock()
+        .map(|mut set| set.insert(key))
+        .unwrap_or(true);
+    if fresh {
+        eprintln!(
+            "Warning: voice '{}' is not in the '{}:{}' catalog; passing it through to the provider (custom/cloned voice id?)",
+            voice, service_id, model_name
+        );
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct ResolvedModel {
+    pub name: String,
+    pub display_name: Option<String>,
+    pub default_voice: Option<String>,
+    pub languages: Vec<ModelLanguage>,
+    pub voices: Vec<ModelVoice>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ModelLanguage {
+    pub code: String,
+    pub name: String,
+    pub native_name: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ModelVoice {
+    pub id: String,
+    pub name: String,
+    pub gender: String,
+    pub description: String,
+    pub use_cases: String,
+    pub languages: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ResolvedService {
+    pub id: String,
+    pub kind: TtsServiceKind,
+    pub display_name: String,
+    pub base_url: String,
+    pub api_key: Option<String>,
+    pub api_key_env: Option<String>,
+    pub timeout_ms: u64,
+    pub default_model: Option<String>,
+    pub models: HashMap<String, ResolvedModel>,
+    pub enabled: bool,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TtsServiceInfo {
+    pub id: String,
+    pub name: String,
+    pub kind: String,
+    pub enabled: bool,
+}
+
+pub struct TtsRegistry {
+    services: HashMap<String, ResolvedService>,
+    disabled: HashMap<String, ResolvedService>,
+    default_model: Option<String>,
+    default_voice: Option<String>,
+}
+
+pub fn normalize_language_tag(lang: &str) -> String {
+    lang.trim().replace('_', "-").to_lowercase()
+}
+
+pub fn base_language(lang: &str) -> String {
+    let norm = normalize_language_tag(lang);
+    norm.split('-').next().unwrap_or("").to_string()
+}
+
+fn language_matches(entry: &str, lang: &str) -> bool {
+    if entry.trim() == "*" {
+        return true;
+    }
+    let e_norm = normalize_language_tag(entry);
+    let l_norm = normalize_language_tag(lang);
+    if e_norm == l_norm {
+        return true;
+    }
+    base_language(&e_norm) == base_language(&l_norm)
+}
+
+fn expand_env(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    let mut chars = value.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '$' {
+            if matches!(chars.peek(), Some('{')) {
+                chars.next();
+                let mut name = String::new();
+                for ch in chars.by_ref() {
+                    if ch == '}' {
+                        break;
+                    }
+                    name.push(ch);
+                }
+                if let Ok(v) = std::env::var(&name) {
+                    out.push_str(&v);
+                }
+            } else {
+                let mut name = String::new();
+                while let Some(&ch) = chars.peek() {
+                    if ch.is_alphanumeric() || ch == '_' {
+                        name.push(ch);
+                        chars.next();
+                    } else {
+                        break;
+                    }
+                }
+                if name.is_empty() {
+                    out.push('$');
+                } else if let Ok(v) = std::env::var(&name) {
+                    out.push_str(&v);
+                }
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+fn default_timeout(kind: TtsServiceKind) -> u64 {
+    match kind {
+        TtsServiceKind::Sarvam => 30_000,
+        TtsServiceKind::Elevenlabs => 60_000,
+        TtsServiceKind::OpenaiCompatible => 120_000,
+    }
+}
+
+fn default_base_url(kind: TtsServiceKind) -> &'static str {
+    match kind {
+        TtsServiceKind::Sarvam => "https://api.sarvam.ai",
+        TtsServiceKind::Elevenlabs => "https://api.elevenlabs.io/v1",
+        TtsServiceKind::OpenaiCompatible => "",
+    }
+}
+
+impl TtsRegistry {
+    /// Builds the registry from the merged `TtsConfig`, always layered on top
+    /// of the built-in default catalog (`data/default-tts.json`). User config
+    /// supplies overrides (credentials, defaults, extra services/models) and
+    /// can disable services via `enabled: false` without deleting them.
+    pub fn from_config(config: Option<&TtsConfig>) -> Self {
+        let mut merged = j2v_types::default_tts_config();
+        if let Some(c) = config {
+            merged.merge_from(c);
+        }
+
+        let mut services = HashMap::new();
+        let mut disabled = HashMap::new();
+        for (id, def) in &merged.services {
+            let mut models = HashMap::new();
+            for m in &def.models {
+                let languages = m
+                    .languages
+                    .iter()
+                    .map(|l| match l {
+                        TtsLanguageRef::Code(c) => ModelLanguage {
+                            code: c.clone(),
+                            name: c.clone(),
+                            native_name: None,
+                        },
+                        TtsLanguageRef::Detailed(d) => ModelLanguage {
+                            code: d.code.clone(),
+                            name: d.name.clone().unwrap_or_else(|| d.code.clone()),
+                            native_name: d.native_name.clone(),
+                        },
+                    })
+                    .collect();
+                let voices = m
+                    .voices
+                    .iter()
+                    .map(|v| ModelVoice {
+                        id: v.id.clone(),
+                        name: if v.name.is_empty() { v.id.clone() } else { v.name.clone() },
+                        gender: v.gender.clone(),
+                        description: v.description.clone(),
+                        use_cases: v.use_cases.clone(),
+                        languages: v.languages.clone(),
+                    })
+                    .collect();
+                models.insert(
+                    m.name.clone(),
+                    ResolvedModel {
+                        name: m.name.clone(),
+                        display_name: m.display_name.clone(),
+                        default_voice: m.default_voice.clone(),
+                        languages,
+                        voices,
+                    },
+                );
+            }
+
+            let kind = def.effective_kind(id);
+            let api_key = match def.api_key_env.as_deref() {
+                Some(env) if !env.trim().is_empty() => match std::env::var(env.trim()) {
+                    Ok(v) if !v.trim().is_empty() => Some(v),
+                    _ => def.api_key.as_deref().map(expand_env).filter(|s| !s.trim().is_empty()),
+                },
+                _ => def.api_key.as_deref().map(expand_env).filter(|s| !s.trim().is_empty()),
+            };
+            let base_url = def
+                .base_url
+                .clone()
+                .map(|b| expand_env(&b))
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or_else(|| default_base_url(kind).to_string());
+
+            let svc = ResolvedService {
+                id: id.clone(),
+                kind,
+                display_name: def
+                    .display_name
+                    .clone()
+                    .unwrap_or_else(|| id.clone()),
+                base_url,
+                api_key,
+                api_key_env: def.api_key_env.clone(),
+                timeout_ms: def.timeout_ms.unwrap_or_else(|| default_timeout(kind)),
+                default_model: def.default_model.clone(),
+                models,
+                enabled: def.enabled,
+            };
+            if svc.enabled {
+                services.insert(id.clone(), svc);
+            } else {
+                disabled.insert(id.clone(), svc);
+            }
+        }
+
+        Self {
+            services,
+            disabled,
+            default_model: merged.default_model.clone(),
+            default_voice: merged.default_voice.clone(),
+        }
+    }
+
+    pub fn default_model(&self) -> Option<&str> {
+        self.default_model.as_deref()
+    }
+
+    pub fn default_voice(&self) -> Option<&str> {
+        self.default_voice.as_deref()
+    }
+
+    pub fn service_ids(&self, include_disabled: bool) -> Vec<String> {
+        let mut ids: Vec<String> = self.services.keys().cloned().collect();
+        if include_disabled {
+            ids.extend(self.disabled.keys().cloned());
+        }
+        ids.sort();
+        ids
+    }
+
+    fn available_list(&self) -> String {
+        let mut ids = self.service_ids(false);
+        if ids.is_empty() {
+            ids = self.service_ids(true);
+        }
+        if ids.is_empty() {
+            return "(none configured)".to_string();
+        }
+        ids.iter()
+            .map(|id| {
+                let pairs = self
+                    .services
+                    .get(id)
+                    .or_else(|| self.disabled.get(id))
+                    .map(|s| {
+                        let mut names: Vec<&String> = s.models.keys().collect();
+                        names.sort();
+                        names
+                            .iter()
+                            .map(|m| format!("{}:{}", id, m.as_str()))
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    })
+                    .unwrap_or_default();
+                pairs
+            })
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+
+    /// Resolves a strict `"service:model"` value (or the configured default).
+    pub fn resolve_model(&self, model_opt: Option<&str>) -> Result<(String, String), TtsError> {
+        let raw = match model_opt {
+            Some(m) if !m.trim().is_empty() => m.trim().to_string(),
+            _ => match self.default_model.as_deref() {
+                Some(d) if !d.trim().is_empty() => d.trim().to_string(),
+                _ => return Err(TtsError::NoDefaultModel),
+            },
+        };
+        let (svc_id, model_name) = TtsConfig::split_model_value(&raw).ok_or_else(|| {
+            TtsError::InvalidModelFormat {
+                value: raw.clone(),
+                available: self.available_list(),
+            }
+        })?;
+        if let Some(svc) = self.disabled.get(&svc_id) {
+            let _ = svc;
+            return Err(TtsError::DisabledService { service: svc_id });
+        }
+        let svc = self.services.get(&svc_id).ok_or_else(|| TtsError::UnknownService {
+            service: svc_id.clone(),
+            available: self.available_list(),
+        })?;
+        if !svc.models.contains_key(&model_name) {
+            let mut names: Vec<&String> = svc.models.keys().collect();
+            names.sort();
+            let available = names.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ");
+            return Err(TtsError::UnknownModel {
+                service: svc_id,
+                model: model_name,
+                available: if available.is_empty() { "(no models)".to_string() } else { available },
+            });
+        }
+        Ok((svc_id, model_name))
+    }
+
+    pub fn get_service(&self, id: &str) -> Option<&ResolvedService> {
+        self.services.get(id)
+    }
+
+    /// Metadata for services backing `list_voices` results (id, display
+    /// name, driver kind, enabled flag) for CLI/MCP output.
+    pub fn describe_services(&self, include_disabled: bool) -> Vec<TtsServiceInfo> {
+        let mut infos: Vec<TtsServiceInfo> = self
+            .services
+            .values()
+            .map(|s| TtsServiceInfo {
+                id: s.id.clone(),
+                name: s.display_name.clone(),
+                kind: s.kind.as_str().to_string(),
+                enabled: true,
+            })
+            .collect();
+        if include_disabled {
+            infos.extend(self.disabled.values().map(|s| TtsServiceInfo {
+                id: s.id.clone(),
+                name: s.display_name.clone(),
+                kind: s.kind.as_str().to_string(),
+                enabled: false,
+            }));
+        }
+        infos.sort_by(|a, b| a.id.cmp(&b.id));
+        infos
+    }
+
+    /// Resolves the voice for an already-resolved service+model.
+    pub fn resolve_voice(
+        &self,
+        service_id: &str,
+        model_name: &str,
+        voice_opt: Option<&str>,
+    ) -> Result<String, TtsError> {
+        let svc = self.services.get(service_id).ok_or_else(|| TtsError::UnknownService {
+            service: service_id.to_string(),
+            available: self.available_list(),
+        })?;
+        let model = svc.models.get(model_name).ok_or_else(|| TtsError::UnknownModel {
+            service: service_id.to_string(),
+            model: model_name.to_string(),
+            available: String::new(),
+        })?;
+        if let Some(v) = voice_opt {
+            if !v.trim().is_empty() {
+                let voice = v.trim().to_string();
+                if !model.voices.iter().any(|known| known.id.eq_ignore_ascii_case(&voice)) {
+                    warn_unknown_voice_once(service_id, model_name, &voice);
+                }
+                return Ok(voice);
+            }
+        }
+        if let Some(v) = model.default_voice.as_deref() {
+            if !v.trim().is_empty() {
+                return Ok(v.trim().to_string());
+            }
+        }
+        if let Some(v) = self.default_voice.as_deref() {
+            if !v.trim().is_empty() {
+                return Ok(v.trim().to_string());
+            }
+        }
+        Err(TtsError::NoVoice {
+            service: service_id.to_string(),
+            model: model_name.to_string(),
+        })
+    }
+
+    fn validate_voice_language(
+        &self,
+        service_id: &str,
+        model_name: &str,
+        voice: &str,
+        lang: &str,
+    ) -> Result<(), TtsError> {
+        let model = self
+            .services
+            .get(service_id)
+            .and_then(|s| s.models.get(model_name));
+        let Some(model) = model else { return Ok(()) };
+        let Some(catalog_voice) = model.voices.iter().find(|v| v.id.eq_ignore_ascii_case(voice)) else {
+            // Custom/cloned voice ids pass through without language checks.
+            return Ok(());
+        };
+        if catalog_voice.languages.is_empty() {
+            return Ok(());
+        }
+        if catalog_voice.languages.iter().any(|l| language_matches(l, lang)) {
+            return Ok(());
+        }
+        Err(TtsError::UnsupportedLanguage {
+            voice: voice.to_string(),
+            lang: lang.to_string(),
+            service: service_id.to_string(),
+            model: model_name.to_string(),
+        })
+    }
+
+    pub fn synthesize(&self, request: &TtsRequest) -> Result<Vec<u8>, TtsError> {
+        let (service_id, model_name) = self.resolve_model(request.model.as_deref())?;
+        let voice = self.resolve_voice(&service_id, &model_name, request.voice.as_deref())?;
+        self.validate_voice_language(&service_id, &model_name, &voice, &request.lang)?;
+        let svc = self.services.get(&service_id).ok_or_else(|| TtsError::UnknownService {
+            service: service_id.clone(),
+            available: self.available_list(),
+        })?;
+        if svc.base_url.trim().is_empty() {
+            return Err(TtsError::InvalidParam(format!(
+                "TTS service '{}' has no baseUrl configured (tts.services.{}.baseUrl)",
+                service_id, service_id
+            )));
+        }
+        let resolved = ResolvedTtsRequest {
+            service_id: service_id.clone(),
+            model: model_name.clone(),
+            text: request.text.clone(),
+            lang: request.lang.clone(),
+            voice,
+            pace: request.pace,
+            pitch: request.pitch,
+        };
+        match svc.kind {
+            TtsServiceKind::OpenaiCompatible => drivers::synthesize_openai_compat(svc, &resolved),
+            TtsServiceKind::Sarvam => drivers::synthesize_sarvam(svc, &resolved),
+            TtsServiceKind::Elevenlabs => drivers::synthesize_elevenlabs(svc, &resolved),
+        }
+    }
+
+    /// Resolves everything without network I/O (used by the render cache path).
+    pub fn resolve_request(&self, request: &TtsRequest) -> Result<ResolvedTtsRequest, TtsError> {
+        let (service_id, model_name) = self.resolve_model(request.model.as_deref())?;
+        let voice = self.resolve_voice(&service_id, &model_name, request.voice.as_deref())?;
+        self.validate_voice_language(&service_id, &model_name, &voice, &request.lang)?;
+        Ok(ResolvedTtsRequest {
+            service_id,
+            model: model_name,
+            text: request.text.clone(),
+            lang: request.lang.clone(),
+            voice,
+            pace: request.pace,
+            pitch: request.pitch,
+        })
+    }
+
+    pub fn list_voices(&self, filter: &TtsVoiceFilter) -> Vec<TtsVoice> {
+        let mut out = Vec::new();
+        let mut services: Vec<&ResolvedService> = self.services.values().collect();
+        if filter.include_disabled {
+            services.extend(self.disabled.values());
+        }
+        for svc in services {
+            if let Some(f) = filter.service.as_deref() {
+                if !svc.id.eq_ignore_ascii_case(f) {
+                    continue;
+                }
+            }
+            for model in svc.models.values() {
+                if let Some(f) = filter.model.as_deref() {
+                    if !model.name.eq_ignore_ascii_case(f) {
+                        continue;
+                    }
+                }
+                for v in &model.voices {
+                    if let Some(lang) = filter.language.as_deref() {
+                        if !lang.trim().is_empty()
+                            && !v.languages.is_empty()
+                            && !v.languages.iter().any(|l| language_matches(l, lang))
+                        {
+                            // Also accept model-level language match for voices
+                            // with an empty language list.
+                            continue;
+                        }
+                        if v.languages.is_empty()
+                            && !model.languages.is_empty()
+                            && !model
+                                .languages
+                                .iter()
+                                .any(|l| language_matches(&l.code, lang))
+                        {
+                            continue;
+                        }
+                    }
+                    if let Some(g) = filter.gender.as_deref() {
+                        if !v.gender.eq_ignore_ascii_case(g) {
+                            continue;
+                        }
+                    }
+                    if let Some(q) = filter.query.as_deref() {
+                        if !q.trim().is_empty() {
+                            let ql = q.to_lowercase();
+                            let hit = v.id.to_lowercase().contains(&ql)
+                                || v.name.to_lowercase().contains(&ql)
+                                || v.description.to_lowercase().contains(&ql)
+                                || v.use_cases.to_lowercase().contains(&ql);
+                            if !hit {
+                                continue;
+                            }
+                        }
+                    }
+                    out.push(TtsVoice {
+                        id: v.id.clone(),
+                        name: v.name.clone(),
+                        gender: v.gender.clone(),
+                        description: v.description.clone(),
+                        use_cases: v.use_cases.clone(),
+                        languages: v.languages.clone(),
+                        model: model.name.clone(),
+                        service: svc.id.clone(),
+                        kind: svc.kind.as_str().to_string(),
+                        enabled: svc.enabled,
+                        default_pace: None,
+                        default_pitch: None,
+                    });
+                }
+            }
+        }
+        out.sort_by(|a, b| {
+            (a.service.clone(), a.model.clone(), a.id.clone())
+                .cmp(&(b.service.clone(), b.model.clone(), b.id.clone()))
+        });
+        out
+    }
+
+    pub fn list_all_languages(&self, filter: &TtsLanguageFilter) -> Vec<TtsLanguage> {
+        let mut map: BTreeMap<String, TtsLanguage> = BTreeMap::new();
+        let mut services: Vec<&ResolvedService> = self.services.values().collect();
+        if filter.include_disabled {
+            services.extend(self.disabled.values());
+        }
+        for svc in services {
+            for model in svc.models.values() {
+                for l in &model.languages {
+                    let key = normalize_language_tag(&l.code);
+                    map.entry(key).or_insert_with(|| TtsLanguage {
+                        code: l.code.clone(),
+                        name: l.name.clone(),
+                        native_name: l.native_name.clone(),
+                        service: svc.id.clone(),
+                        model: model.name.clone(),
+                    });
+                }
+                // Include voice-level languages not present at model level.
+                for v in &model.voices {
+                    for code in &v.languages {
+                        if code.trim() == "*" || code.trim().is_empty() {
+                            continue;
+                        }
+                        let key = normalize_language_tag(code);
+                        map.entry(key.clone()).or_insert_with(|| TtsLanguage {
+                            code: code.clone(),
+                            name: key.clone(),
+                            native_name: None,
+                            service: svc.id.clone(),
+                            model: model.name.clone(),
+                        });
+                    }
+                }
+            }
+        }
+        let mut list: Vec<TtsLanguage> = map.into_values().collect();
+        if let Some(q) = filter.query.as_deref() {
+            if !q.trim().is_empty() {
+                let ql = q.to_lowercase();
+                list.retain(|l| {
+                    l.code.to_lowercase().contains(&ql)
+                        || l.name.to_lowercase().contains(&ql)
+                        || l.native_name.as_deref().unwrap_or("").to_lowercase().contains(&ql)
+                });
+            }
+        }
+        list.sort_by(|a, b| a.code.cmp(&b.code));
+        list
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn single_service_config(id: &str, svc: j2v_types::TtsServiceDefinition) -> TtsConfig {
+        let mut cfg = TtsConfig::default();
+        cfg.services.insert(id.to_string(), svc);
+        cfg
+    }
+
+    fn blank_svc() -> j2v_types::TtsServiceDefinition {
+        j2v_types::TtsServiceDefinition {
+            kind: None,
+            display_name: None,
+            enabled: true,
+            base_url: None,
+            api_key: None,
+            api_key_env: None,
+            timeout_ms: None,
+            default_model: None,
+            models: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn single_service_config_keeps_default_catalog_and_defaults() {
+        let mut svc = blank_svc();
+        svc.api_key = Some("sk_test".to_string());
+        let cfg = single_service_config("sarvam", svc);
+        let registry = TtsRegistry::from_config(Some(&cfg));
+        // Built-in services survive a single-service override (report §1.1).
+        assert!(registry.get_service("supertonic-local").is_some());
+        assert!(registry.get_service("sarvam").is_some());
+        assert_eq!(
+            registry.default_model(),
+            Some("supertonic-local:supertonic-3")
+        );
+        assert_eq!(
+            registry.get_service("sarvam").and_then(|s| s.api_key.clone()).as_deref(),
+            Some("sk_test")
+        );
+    }
+
+    #[test]
+    fn env_interpolation_applies_to_api_key_and_base_url() {
+        std::env::set_var("J2V_TEST_TTS_KEY_A", "interpolated-key");
+        std::env::set_var("J2V_TEST_TTS_URL_A", "http://mock-a:9999/v1");
+        let mut svc = blank_svc();
+        svc.api_key = Some("${J2V_TEST_TTS_KEY_A}".to_string());
+        svc.base_url = Some("$J2V_TEST_TTS_URL_A".to_string());
+        let cfg = single_service_config("custom-svc", svc);
+        let registry = TtsRegistry::from_config(Some(&cfg));
+        let resolved = registry.get_service("custom-svc").expect("custom service present");
+        assert_eq!(resolved.api_key.as_deref(), Some("interpolated-key"));
+        assert_eq!(resolved.base_url.as_str(), "http://mock-a:9999/v1");
+        std::env::remove_var("J2V_TEST_TTS_KEY_A");
+        std::env::remove_var("J2V_TEST_TTS_URL_A");
+    }
+
+    #[test]
+    fn api_key_env_takes_precedence_over_literal_key() {
+        std::env::set_var("J2V_TEST_TTS_KEY_B", "from-env");
+        let mut svc = blank_svc();
+        svc.api_key = Some("literal-key".to_string());
+        svc.api_key_env = Some("J2V_TEST_TTS_KEY_B".to_string());
+        let cfg = single_service_config("custom-svc", svc);
+        let registry = TtsRegistry::from_config(Some(&cfg));
+        let resolved = registry.get_service("custom-svc").expect("custom service present");
+        assert_eq!(resolved.api_key.as_deref(), Some("from-env"));
+        std::env::remove_var("J2V_TEST_TTS_KEY_B");
+    }
+
+    #[test]
+    fn malformed_default_model_reports_available_pairs() {
+        let registry = TtsRegistry::from_config(None);
+        let err = registry
+            .resolve_model(Some("baremodel"))
+            .expect_err("missing colon must fail");
+        let msg = err.to_string();
+        assert!(msg.contains("baremodel"), "{msg}");
+        assert!(msg.contains("sarvam:bulbul:v4-flash"), "{msg}");
+        assert!(msg.contains("supertonic-local:supertonic-3"), "{msg}");
+    }
+}

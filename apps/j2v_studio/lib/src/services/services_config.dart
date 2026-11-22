@@ -16,7 +16,7 @@ class ServicesConfig {
   ServicesConfig({
     this.overrideProjectConfig = true,
     this.defaultTtsService = 'supertonic',
-    this.supertonicEndpoint = 'http://127.0.0.1:7788/v1/tts',
+    this.supertonicEndpoint = 'http://127.0.0.1:7788/v1',
     this.supertonicTimeout = 30,
     this.sarvamApiKey = '',
     this.sarvamBaseUrl = 'https://api.sarvam.ai',
@@ -29,20 +29,41 @@ class ServicesConfig {
 
   factory ServicesConfig.fromMap(Map<String, dynamic> map) {
     final tts = map['tts'] as Map<String, dynamic>? ?? {};
-    final supertonic = tts['supertonic'] as Map<String, dynamic>? ?? {};
-    final sarvam = tts['sarvam'] as Map<String, dynamic>? ?? {};
+    final services = tts['services'] as Map<String, dynamic>? ?? {};
+    final local = services['supertonic-local'] as Map<String, dynamic>? ?? {};
+    // Legacy shape fallback (pre-refactor studio_services.json files).
+    final legacySupertonic = tts['supertonic'] as Map<String, dynamic>? ?? {};
+    final legacySarvam = tts['sarvam'] as Map<String, dynamic>? ?? {};
+    final sarvam = services['sarvam'] as Map<String, dynamic>? ?? {};
     final align = (tts['align'] as Map<String, dynamic>?) ??
         (map['align'] as Map<String, dynamic>?) ??
         {};
 
+    var defaultModel = tts['defaultModel'] as String? ?? '';
+    if (defaultModel.isEmpty) {
+      final legacy = tts['defaultService'] as String? ?? 'supertonic';
+      defaultModel = legacy == 'sarvam'
+          ? 'sarvam:bulbul:v4-flash'
+          : 'supertonic-local:supertonic-3';
+    }
+    final defaultTtsService =
+        defaultModel.startsWith('sarvam:') ? 'sarvam' : 'supertonic';
+
     return ServicesConfig(
       overrideProjectConfig: map['overrideProjectConfig'] as bool? ?? true,
-      defaultTtsService: tts['defaultService'] as String? ?? 'supertonic',
-      supertonicEndpoint: supertonic['endpoint'] as String? ??
-          'http://127.0.0.1:7788/v1/tts',
-      supertonicTimeout: (supertonic['timeout'] as num?)?.toInt() ?? 30,
-      sarvamApiKey: sarvam['apiKey'] as String? ?? '',
-      sarvamBaseUrl: sarvam['baseUrl'] as String? ?? 'https://api.sarvam.ai',
+      defaultTtsService: defaultTtsService,
+      supertonicEndpoint: local['baseUrl'] as String? ??
+          legacySupertonic['endpoint'] as String? ??
+          'http://127.0.0.1:7788/v1',
+      supertonicTimeout: (local['timeoutMs'] as num?)?.toInt() ??
+          (legacySupertonic['timeout'] as num?)?.toInt() ??
+          30,
+      sarvamApiKey: sarvam['apiKey'] as String? ??
+          legacySarvam['apiKey'] as String? ??
+          '',
+      sarvamBaseUrl: sarvam['baseUrl'] as String? ??
+          legacySarvam['baseUrl'] as String? ??
+          'https://api.sarvam.ai',
       alignEndpoint: align['endpoint'] as String? ??
           'http://127.0.0.1:7799/align',
       alignMode: align['mode'] as String? ??
@@ -57,16 +78,27 @@ class ServicesConfig {
       'overrideProjectConfig': overrideProjectConfig,
       'alignMode': alignMode,
       'tts': {
-        'defaultService': defaultTtsService,
-        'supertonic': {
-          'endpoint': supertonicEndpoint.trim(),
-          'timeout': supertonicTimeout,
-        },
-        if (sarvamApiKey.trim().isNotEmpty || sarvamBaseUrl.trim().isNotEmpty)
-          'sarvam': {
-            if (sarvamApiKey.trim().isNotEmpty) 'apiKey': sarvamApiKey.trim(),
-            if (sarvamBaseUrl.trim().isNotEmpty) 'baseUrl': sarvamBaseUrl.trim(),
+        'defaultModel': defaultTtsService == 'sarvam'
+            ? 'sarvam:bulbul:v4-flash'
+            : 'supertonic-local:supertonic-3',
+        'services': {
+          'supertonic-local': {
+            'kind': 'openaiCompatible',
+            'enabled': true,
+            'baseUrl': supertonicEndpoint.trim(),
+            'timeoutMs': supertonicTimeout,
+            'defaultModel': 'supertonic-3',
           },
+          if (sarvamApiKey.trim().isNotEmpty || sarvamBaseUrl.trim().isNotEmpty)
+            'sarvam': {
+              'kind': 'sarvam',
+              'enabled': true,
+              if (sarvamApiKey.trim().isNotEmpty) 'apiKey': sarvamApiKey.trim(),
+              if (sarvamBaseUrl.trim().isNotEmpty) 'baseUrl': sarvamBaseUrl.trim(),
+              'apiKeyEnv': 'SARVAM_API_KEY',
+              'defaultModel': 'bulbul:v4-flash',
+            },
+        },
         'align': {
           'endpoint': alignEndpoint.trim(),
           'mode': alignMode,

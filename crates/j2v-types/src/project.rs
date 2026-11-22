@@ -341,14 +341,15 @@ pub enum FontDefinition {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct TtsConfig {
+    /// Strict "serviceId:modelName" fallback used when a narrator node has no
+    /// `model` attr (e.g. "supertonic-local:supertonic-3").
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub default_service: Option<String>,
+    pub default_model: Option<String>,
+    /// Global/project default voice id (resolved within the active model).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_voice: Option<String>,
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
-    pub languages: HashMap<String, String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub sarvam: Option<SarvamConfig>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub supertonic: Option<SupertonicConfig>,
+    pub services: HashMap<String, TtsServiceDefinition>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cache_dir: Option<String>,
     #[serde(default)]
@@ -357,6 +358,288 @@ pub struct TtsConfig {
     /// `tts.align`). `None` == auto-detect defaults.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub align: Option<AlignConfig>,
+}
+
+fn default_enabled() -> bool {
+    true
+}
+
+/// Protocol driver used for a configured TTS service.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum TtsServiceKind {
+    #[default]
+    OpenaiCompatible,
+    Sarvam,
+    Elevenlabs,
+}
+
+impl TtsServiceKind {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            TtsServiceKind::OpenaiCompatible => "openaiCompatible",
+            TtsServiceKind::Sarvam => "sarvam",
+            TtsServiceKind::Elevenlabs => "elevenlabs",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Self> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "openaicompatible" | "openai-compatible" | "openai" | "openai_compatible" => {
+                Some(TtsServiceKind::OpenaiCompatible)
+            }
+            "sarvam" => Some(TtsServiceKind::Sarvam),
+            "elevenlabs" | "eleven" => Some(TtsServiceKind::Elevenlabs),
+            _ => None,
+        }
+    }
+
+    /// Infers the driver from a service id when `kind` is omitted:
+    /// ids containing "sarvam" use Sarvam, ids starting with "eleven"
+    /// use ElevenLabs, everything else is OpenAI-compatible.
+    pub fn infer(service_id: &str) -> Self {
+        let lower = service_id.trim().to_ascii_lowercase();
+        if lower.contains("sarvam") {
+            TtsServiceKind::Sarvam
+        } else if lower.starts_with("eleven") {
+            TtsServiceKind::Elevenlabs
+        } else {
+            TtsServiceKind::OpenaiCompatible
+        }
+    }
+}
+
+impl Serialize for TtsServiceKind {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for TtsServiceKind {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let raw = String::deserialize(d)?;
+        TtsServiceKind::parse(&raw).ok_or_else(|| {
+            serde::de::Error::custom(format!(
+                "unknown TTS service kind '{}'; expected 'openaiCompatible', 'sarvam', or 'elevenlabs'",
+                raw
+            ))
+        })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct TtsLanguageDetail {
+    pub code: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub native_name: Option<String>,
+}
+
+/// A language entry in a model catalog: either a bare code ("hi-IN") or a
+/// detailed object with display names.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum TtsLanguageRef {
+    Code(String),
+    Detailed(TtsLanguageDetail),
+}
+
+impl TtsLanguageRef {
+    pub fn code(&self) -> &str {
+        match self {
+            TtsLanguageRef::Code(c) => c.as_str(),
+            TtsLanguageRef::Detailed(d) => d.code.as_str(),
+        }
+    }
+
+    pub fn display_name(&self) -> String {
+        match self {
+            TtsLanguageRef::Code(c) => c.clone(),
+            TtsLanguageRef::Detailed(d) => d
+                .name
+                .clone()
+                .unwrap_or_else(|| d.code.clone()),
+        }
+    }
+
+    pub fn native_name(&self) -> Option<&str> {
+        match self {
+            TtsLanguageRef::Code(_) => None,
+            TtsLanguageRef::Detailed(d) => d.native_name.as_deref(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TtsModelDefinition {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_voice: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub languages: Vec<TtsLanguageRef>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub voices: Vec<crate::project::TtsVoiceDef>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TtsServiceDefinition {
+    /// Protocol driver. When omitted, inferred from the service id
+    /// ("sarvam" → sarvam, "eleven*" → elevenlabs, else openaiCompatible).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<TtsServiceKind>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display_name: Option<String>,
+    #[serde(default = "default_enabled")]
+    pub enabled: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base_url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub api_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub api_key_env: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeout_ms: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_model: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub models: Vec<TtsModelDefinition>,
+}
+
+/// Authored voice entry inside a model catalog. `model`/`service` are stamped
+/// by the registry at load time, so they default to empty in config files.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TtsVoiceDef {
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub gender: String,
+    #[serde(default)]
+    pub description: String,
+    #[serde(default)]
+    pub use_cases: String,
+    #[serde(default)]
+    pub languages: Vec<String>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub model: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub service: String,
+}
+
+impl TtsServiceDefinition {
+    /// Effective protocol driver: explicit `kind`, else inferred from id.
+    pub fn effective_kind(&self, service_id: &str) -> TtsServiceKind {
+        self.kind.unwrap_or_else(|| TtsServiceKind::infer(service_id))
+    }
+}
+
+impl TtsConfig {
+    /// Splits a strict "service:model" value on the first colon (model names
+    /// may themselves contain colons, e.g. "bulbul:v4-flash").
+    pub fn split_model_value(value: &str) -> Option<(String, String)> {
+        let (svc, model) = value.split_once(':')?;
+        let svc = svc.trim();
+        let model = model.trim();
+        if svc.is_empty() || model.is_empty() {
+            return None;
+        }
+        if svc.contains(char::is_whitespace) {
+            return None;
+        }
+        Some((svc.to_string(), model.to_string()))
+    }
+
+    /// Merges another config into self (per-service / per-model deep merge).
+    /// Only populated fields in `other` overwrite; `None`/empty values and
+    /// an omitted service `kind` never clobber existing settings.
+    pub fn merge_from(&mut self, other: &TtsConfig) {
+        let other = other.clone();
+        if let Some(v) = other.default_model {
+            if !v.trim().is_empty() {
+                self.default_model = Some(v);
+            }
+        }
+        if let Some(v) = other.default_voice {
+            if !v.trim().is_empty() {
+                self.default_voice = Some(v);
+            }
+        }
+        for (id, svc) in other.services {
+            match self.services.get_mut(&id) {
+                None => {
+                    self.services.insert(id, svc);
+                }
+                Some(existing) => {
+                    if svc.kind.is_some() {
+                        existing.kind = svc.kind;
+                    }
+                    if svc.enabled != existing.enabled {
+                        existing.enabled = svc.enabled;
+                    }
+                    if let Some(v) = svc.display_name {
+                        existing.display_name = Some(v);
+                    }
+                    if let Some(v) = svc.base_url {
+                        existing.base_url = Some(v);
+                    }
+                    if let Some(v) = svc.api_key {
+                        existing.api_key = Some(v);
+                    }
+                    if let Some(v) = svc.api_key_env {
+                        existing.api_key_env = Some(v);
+                    }
+                    if let Some(v) = svc.timeout_ms {
+                        existing.timeout_ms = Some(v);
+                    }
+                    if let Some(v) = svc.default_model {
+                        existing.default_model = Some(v);
+                    }
+                    for m in svc.models {
+                        match existing.models.iter_mut().find(|e| e.name == m.name) {
+                            None => existing.models.push(m),
+                            Some(e) => {
+                                if let Some(v) = m.display_name {
+                                    e.display_name = Some(v);
+                                }
+                                if let Some(v) = m.default_voice {
+                                    e.default_voice = Some(v);
+                                }
+                                if !m.languages.is_empty() {
+                                    e.languages = m.languages;
+                                }
+                                if !m.voices.is_empty() {
+                                    e.voices = m.voices;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if let Some(v) = other.cache_dir {
+            self.cache_dir = Some(v);
+        }
+        if other.no_cache {
+            self.no_cache = true;
+        }
+        if let Some(a) = other.align {
+            self.align = Some(a);
+        }
+    }
+}
+
+/// Embedded built-in catalog used when no `tts.services` are configured.
+pub static DEFAULT_TTS_JSON: &str = include_str!("../data/default-tts.json");
+
+/// Parses the embedded default catalog into a `TtsConfig`.
+pub fn default_tts_config() -> TtsConfig {
+    serde_json::from_str(DEFAULT_TTS_JSON).expect("built-in default-tts.json must parse")
 }
 
 /// Word-level timing (forced alignment) configuration.
@@ -419,38 +702,46 @@ impl AlignMode {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "camelCase")]
-pub struct SarvamConfig {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub api_key: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub base_url: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub model: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub speaker: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pace: Option<f64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub output_audio_codec: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub timeout: Option<u64>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "camelCase")]
-pub struct SupertonicConfig {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub endpoint: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub timeout: Option<u64>,
-}
-
-
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tts_language_ref_accepts_string_and_object_forms() {
+        let langs: Vec<TtsLanguageRef> = serde_json::from_value(serde_json::json!([
+            "hi-IN",
+            { "code": "en-IN", "name": "English (India)", "nativeName": "English" }
+        ]))
+        .expect("untagged language forms parse");
+        assert_eq!(langs[0].code(), "hi-IN");
+        assert_eq!(langs[0].display_name(), "hi-IN");
+        assert_eq!(langs[1].code(), "en-IN");
+        assert_eq!(langs[1].display_name(), "English (India)");
+        assert_eq!(langs[1].native_name(), Some("English"));
+    }
+
+    #[test]
+    fn tts_service_kind_infers_from_service_id_when_omitted() {
+        let def: TtsServiceDefinition = serde_json::from_value(serde_json::json!({}))
+            .expect("empty service parses with kind omitted");
+        assert!(def.kind.is_none());
+        assert!(def.enabled, "enabled defaults to true");
+        assert_eq!(def.effective_kind("sarvam"), TtsServiceKind::Sarvam);
+        assert_eq!(def.effective_kind("eleven-prod"), TtsServiceKind::Elevenlabs);
+        assert_eq!(
+            def.effective_kind("supertonic-local"),
+            TtsServiceKind::OpenaiCompatible
+        );
+        assert_eq!(def.effective_kind("openai"), TtsServiceKind::OpenaiCompatible);
+    }
+
+    #[test]
+    fn tts_config_requires_no_services_for_defaults() {
+        let cfg = default_tts_config();
+        assert!(cfg.default_model.is_some());
+        let sarvam = cfg.services.get("sarvam").expect("sarvam present");
+        assert_eq!(sarvam.kind, Some(TtsServiceKind::Sarvam));
+    }
 
     #[test]
     fn root_font_size_accepts_number_and_px_string() {

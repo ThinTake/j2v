@@ -107,7 +107,7 @@ Describe the video as JSON (scenes, nodes, styles — like HTML/CSS) and J2V ren
 ```powershell
 New-Item -ItemType Directory -Force -Path .j2v/assets | Out-Null
 j2v assets fetch-photo "tokyo tower at night" --out .j2v/assets  # real photo + PHOTO: credit
-j2v assets preview-voice --text "Pipeline covers Q3…" --lang en --voice M1  # hear the persona, warms TTS cache
+j2v assets preview-voice --text "Pipeline covers Q3…" --lang en --model supertonic-local:supertonic-3 --voice M1  # hear the persona, warms TTS cache
 j2v assets music --mood news --out .j2v/assets                  # bed + ducking snippet
 j2v validate project.json --json                          # must be 0 errors, 0 warnings
 j2v inspect project.json --timings --json                 # verify @word: spans

@@ -5,7 +5,7 @@ pub mod sfx;
 pub mod tts;
 pub mod align;
 
-pub use decode::{AudioCache, AudioClip};
+pub use decode::{decode_audio_bytes, AudioCache, AudioClip, AudioError};
 pub use mix::{ATTRS_DOC, DEFAULT_SAMPLE_RATE, mix_segments, write_stereo_f32_wav};
 pub use segments::{parse_offset, AudioSegment, DuckConfig, collect_audio_segments};
 pub use align::{
@@ -14,7 +14,7 @@ pub use align::{
 };
 pub use j2v_types::AlignMode;
 pub use tts::{
-    load_dotenv_cwd, load_dotenv_dir, read_wav_duration, read_wav_file_duration,
-    RoutedTtsService, SarvamTtsProvider, SupertonicTtsProvider, TtsCache, TtsError, TtsLanguage,
-    TtsLanguageFilter, TtsManager, TtsProvider, TtsRequest, TtsVoice, TtsVoiceFilter,
+    load_dotenv_cwd, load_dotenv_dir, measured_audio_file_duration, read_wav_duration,
+    read_wav_file_duration, ResolvedService, TtsCache, TtsError, TtsLanguage, TtsLanguageFilter,
+    TtsManager, TtsRegistry, TtsRequest, TtsVoice, TtsVoiceFilter,
 };

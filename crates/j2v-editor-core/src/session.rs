@@ -31,107 +31,6 @@ pub struct EditorSessionOptions {
     pub align_mode: Option<String>,
 }
 
-fn merge_tts_override(target: &mut TtsConfig, source: &TtsConfig) {
-    if let Some(ref svc) = source.default_service {
-        target.default_service = Some(svc.clone());
-    }
-    for (k, v) in &source.languages {
-        target.languages.insert(k.clone(), v.clone());
-    }
-    if let Some(ref src_sarvam) = source.sarvam {
-        let s = target.sarvam.get_or_insert_with(Default::default);
-        if let Some(ref val) = src_sarvam.api_key {
-            s.api_key = Some(val.clone());
-        }
-        if let Some(ref val) = src_sarvam.base_url {
-            s.base_url = Some(val.clone());
-        }
-        if let Some(ref val) = src_sarvam.model {
-            s.model = Some(val.clone());
-        }
-        if let Some(ref val) = src_sarvam.speaker {
-            s.speaker = Some(val.clone());
-        }
-        if let Some(val) = src_sarvam.pace {
-            s.pace = Some(val);
-        }
-        if let Some(ref val) = src_sarvam.output_audio_codec {
-            s.output_audio_codec = Some(val.clone());
-        }
-        if let Some(val) = src_sarvam.timeout {
-            s.timeout = Some(val);
-        }
-    }
-    if let Some(ref src_st) = source.supertonic {
-        let st = target.supertonic.get_or_insert_with(Default::default);
-        if let Some(ref val) = src_st.endpoint {
-            st.endpoint = Some(val.clone());
-        }
-        if let Some(val) = src_st.timeout {
-            st.timeout = Some(val);
-        }
-    }
-    if let Some(ref cd) = source.cache_dir {
-        target.cache_dir = Some(cd.clone());
-    }
-    if source.no_cache {
-        target.no_cache = true;
-    }
-    if let Some(ref src_align) = source.align {
-        let al = target.align.get_or_insert_with(Default::default);
-        if let Some(ref val) = src_align.mode {
-            al.mode = Some(val.clone());
-        }
-        if let Some(ref val) = src_align.provider {
-            al.provider = Some(val.clone());
-        }
-        if let Some(ref val) = src_align.endpoint {
-            al.endpoint = Some(val.clone());
-        }
-        if let Some(ref val) = src_align.api_key {
-            al.api_key = Some(val.clone());
-        }
-        if let Some(val) = src_align.timeout_secs {
-            al.timeout_secs = Some(val);
-        }
-    }
-}
-
-fn fill_tts_defaults(target: &mut TtsConfig, defaults: &TtsConfig) {
-    if target.default_service.is_none() {
-        target.default_service = defaults.default_service.clone();
-    }
-    for (k, v) in &defaults.languages {
-        target.languages.entry(k.clone()).or_insert_with(|| v.clone());
-    }
-    if let Some(ref def_sarvam) = defaults.sarvam {
-        let s = target.sarvam.get_or_insert_with(Default::default);
-        if s.api_key.is_none() { s.api_key = def_sarvam.api_key.clone(); }
-        if s.base_url.is_none() { s.base_url = def_sarvam.base_url.clone(); }
-        if s.model.is_none() { s.model = def_sarvam.model.clone(); }
-        if s.speaker.is_none() { s.speaker = def_sarvam.speaker.clone(); }
-        if s.pace.is_none() { s.pace = def_sarvam.pace; }
-        if s.output_audio_codec.is_none() { s.output_audio_codec = def_sarvam.output_audio_codec.clone(); }
-        if s.timeout.is_none() { s.timeout = def_sarvam.timeout; }
-    }
-    if let Some(ref def_st) = defaults.supertonic {
-        let st = target.supertonic.get_or_insert_with(Default::default);
-        if st.endpoint.is_none() { st.endpoint = def_st.endpoint.clone(); }
-        if st.timeout.is_none() { st.timeout = def_st.timeout; }
-    }
-    if target.cache_dir.is_none() {
-        target.cache_dir = defaults.cache_dir.clone();
-    }
-    if let Some(ref def_align) = defaults.align {
-        let al = target.align.get_or_insert_with(Default::default);
-        if al.mode.is_none() { al.mode = def_align.mode.clone(); }
-        if al.provider.is_none() { al.provider = def_align.provider.clone(); }
-        if al.endpoint.is_none() { al.endpoint = def_align.endpoint.clone(); }
-        if al.api_key.is_none() { al.api_key = def_align.api_key.clone(); }
-        if al.timeout_secs.is_none() { al.timeout_secs = def_align.timeout_secs; }
-    }
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SceneMetadata {
@@ -494,18 +393,24 @@ impl EditorSession {
             if let Some(ref custom_tts) = opts.tts {
                 if opts.override_project_config {
                     if let Some(ref mut p_tts) = project.tts {
-                        merge_tts_override(p_tts, custom_tts);
+                        p_tts.merge_from(custom_tts);
                     } else if project.meta.tts.is_none() {
                         project.tts = Some(custom_tts.clone());
                     }
                     if let Some(ref mut m_tts) = project.meta.tts {
-                        merge_tts_override(m_tts, custom_tts);
+                        m_tts.merge_from(custom_tts);
                     }
                 } else {
+                    // Fill gaps only: project values win, session options supply defaults.
+                    let fill = |target: &mut TtsConfig| {
+                        let mut merged = custom_tts.clone();
+                        merged.merge_from(target);
+                        *target = merged;
+                    };
                     if let Some(ref mut p_tts) = project.tts {
-                        fill_tts_defaults(p_tts, custom_tts);
+                        fill(p_tts);
                     } else if let Some(ref mut m_tts) = project.meta.tts {
-                        fill_tts_defaults(m_tts, custom_tts);
+                        fill(m_tts);
                     } else {
                         project.tts = Some(custom_tts.clone());
                     }

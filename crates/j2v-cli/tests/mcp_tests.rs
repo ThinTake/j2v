@@ -387,6 +387,7 @@ async fn test_mcp_list_voices_and_languages() {
             ListLanguagesParams {
                 project_path: None,
                 query: None,
+                include_disabled: None,
             },
         ))
         .await;
@@ -403,11 +404,13 @@ async fn test_mcp_list_voices_and_languages() {
     let res_en = server
         .list_voices(rmcp::handler::server::wrapper::Parameters(
             ListVoicesParams {
-                language: "en".to_string(),
+                language: Some("en".to_string()),
+                service: None,
                 project_path: None,
                 gender: Some("female".to_string()),
                 model: None,
                 query: None,
+                include_disabled: None,
             },
         ))
         .await;
@@ -418,19 +421,20 @@ async fn test_mcp_list_voices_and_languages() {
         _ => panic!("Expected text content"),
     };
     let val_en: serde_json::Value = serde_json::from_str(text_en).unwrap();
-    let provider_id = val_en["provider"]["id"].as_str().unwrap();
-    assert!(provider_id == "supertonic" || provider_id == "sarvam");
+    assert!(val_en["voices"].as_array().map(|a| !a.is_empty()).unwrap_or(false));
     assert!(val_en["voiceCount"].as_u64().unwrap() >= 5);
 
-    // 3. List voices for Hindi (routes to Sarvam)
+    // 3. List voices for Hindi (served by the sarvam catalog)
     let res_hi = server
         .list_voices(rmcp::handler::server::wrapper::Parameters(
             ListVoicesParams {
-                language: "hi-IN".to_string(),
+                language: Some("hi-IN".to_string()),
+                service: None,
                 project_path: None,
                 gender: None,
                 model: None,
                 query: None,
+                include_disabled: None,
             },
         ))
         .await;
@@ -441,7 +445,7 @@ async fn test_mcp_list_voices_and_languages() {
         _ => panic!("Expected text content"),
     };
     let val_hi: serde_json::Value = serde_json::from_str(text_hi).unwrap();
-    assert_eq!(val_hi["provider"]["id"], "sarvam");
+    assert!(val_hi["voices"].as_array().map(|a| a.iter().any(|v| v["service"] == "sarvam")).unwrap_or(false));
     assert!(val_hi["voiceCount"].as_u64().unwrap() > 5);
 }
 
@@ -680,6 +684,7 @@ async fn test_mcp_preview_voice_rejects_long_text() {
     let err = mcp_text_expect_error(&handle_preview_voice(PreviewVoiceParams {
         text: "x".repeat(250),
         lang: None,
+        model: None,
         voice: None,
         pace: None,
         pitch: None,

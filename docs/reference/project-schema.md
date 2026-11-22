@@ -44,10 +44,8 @@ The root of every `.json` file passed to J2V represents a `Project`.
     }
   ],
   "tts": {
-    "defaultService": "supertonic",
-    "languages": {
-      "hi-IN": "sarvam"
-    }
+    "defaultModel": "supertonic-local:supertonic-3",
+    "defaultVoice": "F1"
   },
   "styles": [
     ".card { background-color: oklab(0.6 0.1 0.05); color: #fff; }",
@@ -76,7 +74,7 @@ The root of every `.json` file passed to J2V represents a `Project`.
 | `variables` | `object` | `{}` | No | Key-value dictionary used for `${var}` and `$var` string substitutions across the entire AST. |
 | `fonts` | `FontDefinition[]` | `[]` | No | Font family declarations, local font file paths, and font weights/styles. |
 | `audio` | `ProjectAudioTrack \| ProjectAudioTrack[]` | `None` | No | Global timeline audio tracks (such as background music or global voiceovers). |
-| `tts` | `TtsConfig` | `None` | No | Configuration and language routing for text-to-speech providers (Sarvam AI, Supertonic 3). |
+| `tts` | `TtsConfig` | `None` | No | Config-driven TTS services catalog (strict `service:model` selection + defaults). |
 | `templates` | `object` | `{}` | No | Reusable component registrations mapping custom tags to JSON template files and companion scripts. |
 | `scenes` | `(Scene \| SceneReference)[]` | `[]` | **Yes** | Ordered array of scenes rendered sequentially on the master timeline. Must contain at least one scene. |
 | `overlays` | `Node[]` | `[]` | No | Project-level visual nodes (watermarks, brand logos, speaker badges, persistent HUDs) that persist across scenes and float on top of scene transitions. |
@@ -113,7 +111,7 @@ Configures the raster output canvas, framerate, title, and default cascading sty
 | `background` | `string` | `"#000000"` | Canvas background color. Supports 3/6/8-character hex (`#rgb`, `#rrggbb`, `#rrggbbaa`), `rgb()`, `rgba()`, `hsl()`, `hsla()`, or `"transparent"`. |
 | `rootFontSize` | `number \| string` | `16.0` | Base font size used to resolve `rem` units and the root `em` cascade. Accepts a positive number (e.g. `18`) or pixel string (`"18px"`). |
 | `rootColor` | `string` | `"#ffffff"` | Root text color inherited by text nodes (`text`, `callout`, `table`, etc.) that do not explicitly declare `style.color`. |
-| `tts` | `TtsConfig` | `None` | Alternate location for TTS provider configuration (fallback if omitted at the project root). |
+| `tts` | `TtsConfig` | `None` | Alternate location for the TTS service catalog (fallback if omitted at the project root). |
 
 > [!NOTE]
 > When rendering transparent alpha-channel videos (`j2v render --alpha -o output.webm`), set `meta.background` to `"transparent"`. Transparent output requires the WebM container (`libvpx-vp9`).
@@ -213,27 +211,27 @@ Project-level audio tracks run on the global timeline across scenes. The `audio`
 
 ## `tts`
 
-Configures the pluggable multi-provider Text-to-Speech subsystem. `'narrator'` nodes use these settings to route speech synthesis requests.
+Configures the config-driven Text-to-Speech subsystem. `'narrator'` nodes select voices with strict `model="service:model"` (falling back to `tts.defaultModel`); voice catalogs come from `services`, never from hardcoded tables.
 
 ```json
 {
   "tts": {
-    "defaultService": "supertonic",
-    "languages": {
-      "hi-IN": "sarvam",
-      "hi": "sarvam",
-      "bn-IN": "sarvam",
-      "en": "supertonic"
-    },
-    "sarvam": {
-      "apiKey": "sk_live_...",
-      "model": "bulbul:v4-flash",
-      "speaker": "aparna_hi_customer",
-      "timeout": 30000
-    },
-    "supertonic": {
-      "endpoint": "http://127.0.0.1:7788/v1/tts",
-      "timeout": 30000
+    "defaultModel": "supertonic-local:supertonic-3",
+    "defaultVoice": "F1",
+    "services": {
+      "sarvam": {
+        "kind": "sarvam",
+        "enabled": true,
+        "apiKeyEnv": "SARVAM_API_KEY",
+        "timeoutMs": 30000,
+        "defaultModel": "bulbul:v4-flash"
+      },
+      "supertonic-local": {
+        "kind": "openaiCompatible",
+        "enabled": true,
+        "baseUrl": "http://127.0.0.1:7788/v1",
+        "defaultModel": "supertonic-3"
+      }
     },
     "cacheDir": ".j2v/cache/tts",
     "noCache": false
@@ -243,31 +241,11 @@ Configures the pluggable multi-provider Text-to-Speech subsystem. `'narrator'` n
 
 | Property | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `defaultService` | `string` | `"supertonic"` | Fallback provider ID (`"supertonic"` or `"sarvam"`) when a language is unmapped. |
-| `languages` | `object` | `{}` | Map of BCP-47 language tags or ISO codes to provider IDs (`{"hi-IN": "sarvam", "en": "supertonic"}`). |
-| `sarvam` | `SarvamConfig` | `None` | Options for Sarvam AI (Indic language neural TTS). |
-| `supertonic` | `SupertonicConfig` | `None` | Options for Supertonic 3 (local multilingual neural TTS). |
+| `defaultModel` | `string` | `None` | Strict `"service:model"` fallback (e.g. `"sarvam:bulbul:v4-flash"`) when a narrator has no `model` attr. |
+| `defaultVoice` | `string` | `None` | Default voice id within the active model. |
+| `services` | `object` | `{}` | Map of service id → `{ kind ("openaiCompatible" \| "sarvam" \| "elevenlabs"), enabled, displayName, baseUrl, apiKey, apiKeyEnv, timeoutMs, defaultModel, models[] }`. Each model has `{ name, displayName, defaultVoice, languages[], voices[] }`. |
 | `cacheDir` | `string` | `".j2v/cache/tts"` | Disk directory for storing synthesized `.wav` files. |
 | `noCache` | `boolean` | `false` | When `true`, bypasses disk caching and forces network re-synthesis on every run. |
-
-### `SarvamConfig`
-
-| Property | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `apiKey` | `string` | `None` | Sarvam AI API subscription key (can also be supplied via `SARVAM_API_KEY` environment variable). |
-| `baseUrl` | `string` | `"https://api.sarvam.ai"` | Base API endpoint URL. |
-| `model` | `string` | `"bulbul:v4-flash"` | Synthesis model (`"bulbul:v4-flash"` for v4 conversational personas, `"bulbul:v3"` for classic voices). |
-| `speaker` | `string` | *(per-language)* | Default speaker voice identifier (e.g. `"aparna_hi_customer"`, `"simran_en_customer"`). |
-| `pace` | `number` | `1.0` | Default speech rate multiplier. |
-| `outputAudioCodec` | `string` | `"wav"` | Audio format returned by the API (`"wav"`). |
-| `timeout` | `integer` | `30000` | HTTP request timeout in milliseconds. |
-
-### `SupertonicConfig`
-
-| Property | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `endpoint` | `string` | `"http://127.0.0.1:7788/v1/tts"` | Local or remote Supertonic daemon endpoint URL (can also be supplied via `SUPERTONIC_ENDPOINT`). |
-| `timeout` | `integer` | `30000` | HTTP request timeout in milliseconds. |
 
 ---
 
@@ -573,16 +551,8 @@ The following is a complete, production-ready, multi-scene J2V project utilizing
     }
   ],
   "tts": {
-    "defaultService": "supertonic",
-    "languages": {
-      "hi-IN": "sarvam"
-    },
-    "sarvam": {
-      "model": "bulbul:v4-flash"
-    },
-    "supertonic": {
-      "endpoint": "http://127.0.0.1:7788/v1/tts"
-    }
+    "defaultModel": "supertonic-local:supertonic-3",
+    "defaultVoice": "F1"
   },
   "scenes": [
     {
@@ -633,6 +603,7 @@ The following is a complete, production-ready, multi-scene J2V project utilizing
           "attrs": {
             "text": "Experience broadcast quality rendering built natively in Rust without headless browsers.",
             "lang": "en",
+            "model": "supertonic-local:supertonic-3",
             "voice": "M1",
             "pace": 1.0
           }

@@ -39,7 +39,7 @@ locator maps, `chart`, or document pull-quotes.
 ## 2. Voice Previews (`assets preview-voice` / `preview_voice`)
 
 ```powershell
-j2v assets preview-voice --text "Pipeline covers Q3 two point one times." --lang en --voice M1 --json
+j2v assets preview-voice --text "Pipeline covers Q3 two point one times." --lang en --model supertonic-local:supertonic-3 --voice M1 --json
 ```
 
 - Synthesizes a **≤200-char** sample through the **exact render TTS

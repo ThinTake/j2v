@@ -188,11 +188,12 @@ details live in `references/narration.md`.
 - Use J2V's `narrator` node inside `scene.nodes[]` (`volume: 1.0`,
   `pace: 1.05-1.15` for energetic tones, `0.95-1.0` for
   `polished`/`cinematic`/`deadpan`).
-- Pin **both** `"tts": {"defaultService": "supertonic", "languages": {"en": "supertonic"}}`
-  so a Supertonic voice ID is not routed to Sarvam. For Hindi/Indic, route the
-  language to Sarvam and discover its voices with `list_voices` / `j2v voices -l <lang>`.
+- Pin `"tts": {"defaultModel": "supertonic-local:supertonic-3", "defaultVoice": "M1"}`
+  (or a per-narrator `model="service:model"`) so an unpinned narrator never
+  inherits a machine-global default. For Hindi/Indic, use a Sarvam model
+  (e.g. `"sarvam:bulbul:v4-flash"`) and discover its voices with `list_voices` / `j2v voices -l <lang>`.
 - Discover voices with `list_voices` / `j2v voices -l <lang> --project project.json`,
-  then preview with `j2v assets preview-voice --text "..." --lang <lang> --voice <voice-id> --project project.json`.
+  then preview with `j2v assets preview-voice --text "..." --lang <lang> --model <service:model> --voice <voice-id> --project project.json`.
   Reuse the returned `narratorAttrs` verbatim.
 - Write 40-60 spoken words for 15-25s, complement the visuals instead of
   reading headlines, and let `until:vo@end + 0.4s` drive scene length.

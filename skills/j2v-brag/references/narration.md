@@ -9,19 +9,20 @@ asks for a music-only cut or when no TTS provider can be reached.
 > with no reachable provider contributes timing but no voice audio. If TTS
 > fails, either switch providers or remove narration and tell the user.
 
-## 1. Pick a provider, then discover its voices
+## 1. Pick a service:model, then discover its voices
 
-J2V routes TTS by language and exposes the live provider catalog through tools.
-**Never hardcode voice IDs** — providers add/remove speakers and models, and a
-future provider should work without editing this skill.
+Each narrator pins a strict `model="service:model"` (or inherits
+`tts.defaultModel`); the live service catalog is exposed through tools.
+**Never hardcode voice IDs** — services add/remove speakers and models, and a
+future service should work without editing this skill.
 
 Discover in this order:
 
 - **MCP (local `j2v mcp` and the remote J2V server)**: `list_languages` →
   `list_voices` → `preview_voice`, passing `projectId` on the remote server or
-  `projectPath` on local MCP. `list_voices` takes `language` plus optional
-  `gender`, `model`, `query`; `preview_voice` takes `text`, `lang`, `voice`,
-  `pace`, `pitch`.
+  `projectPath` on local MCP. `list_voices` takes optional `service`,
+  `model`, `language`, `gender`, `query`; `preview_voice` takes `text`,
+  `lang`, `model`, `voice`, `pace`, `pitch`.
 - **CLI**:
   ```powershell
   j2v voices --list-languages
@@ -36,8 +37,8 @@ Discover in this order:
   and project TTS routing. If neither is available, use
   `get_doc("agent/sound-and-voice")` only as a fallback — do not invent a voice ID.
 
-`list_languages` reports the `activeService` for each language after project
-routing; use it to confirm which provider will actually serve the voice. Choose
+`list_languages` reports the owning `service`/`model` for each language;
+use it to confirm which service will actually serve the voice. Choose
 from the returned `description`, `useCases`, `gender`, and `model` fields, not
 from memorized IDs. `preview_voice` returns `narratorAttrs`; paste those values
 verbatim into the narrator node.
@@ -66,36 +67,39 @@ Do not write ten narrator nodes and discover the provider is unreachable.
   `j2v mcp` and the remote J2V server both expose them). Reuse the returned
   `narratorAttrs`.
 - **Older remote servers without `preview_voice`**: call
-  `check_connected_services()` to see which provider is reachable, then run the
+  `check_connected_services()` to see which service is reachable, then run the
   local CLI preview below against the same `project.json`.
 - **Local CLI**:
   ```powershell
   j2v voices --list-languages
   j2v voices -l <lang> --project project.json --json
   j2v assets preview-voice --text "You built it. Now brag about it." `
-    --lang <lang> --voice <voice-id> --project project.json --out .j2v --json
+    --lang <lang> --model <service:model> --voice <voice-id> --project project.json --out .j2v --json
   ```
-  **Always pass `--project`** so the preview uses the project's TTS routing
+  **Always pass `--project`** so the preview uses the project's TTS config
   instead of the machine's global config. The returned `narratorAttrs` are the
   exact values to paste into the narrator node.
 
 If the preview fails:
-1. Pick the other configured provider and discover a voice for **that**
-   provider (`j2v voices -l <lang> --project project.json`).
+1. Pick another configured service and discover a voice for **that**
+   service (`j2v voices -l <lang> --project project.json`).
 2. If no provider works, run with `--no-voice`, keep music + SFX, and tell the
    user narration was unavailable. Do not silently ship a silent narrator.
 
 ## 3. Project TTS config
 
-The project config must pin both the default **and** the language route. A
-machine-global `tts.defaultService` or `tts.languages` route can otherwise win.
-The shape is provider-agnostic:
+The project config must pin `tts.defaultModel` (strict `"service:model"`).
+Each narrator uses its own `model` attr or inherits the default; `voice`
+likewise falls back to the model/global default voice. There is no language
+routing. The shape is service-agnostic:
 
 ```json
 "tts": {
-  "defaultService": "<service-id>",
-  "languages": { "<lang>": "<service-id>" },
-  "<service-id>": { "<provider-option>": "..." },
+  "defaultModel": "supertonic-local:supertonic-3",
+  "defaultVoice": "M1",
+  "services": {
+    "<service-id>": { "kind": "sarvam", "enabled": true, "apiKeyEnv": "SARVAM_API_KEY" }
+  },
   "cacheDir": ".j2v/cache/tts"
 }
 ```
@@ -104,9 +108,11 @@ Supertonic example:
 
 ```json
 "tts": {
-  "defaultService": "supertonic",
-  "languages": { "en": "supertonic" },
-  "supertonic": { "endpoint": "http://127.0.0.1:7788/v1/tts" },
+  "defaultModel": "supertonic-local:supertonic-3",
+  "defaultVoice": "M1",
+  "services": {
+    "supertonic-local": { "kind": "openaiCompatible", "baseUrl": "http://127.0.0.1:7788/v1" }
+  },
   "cacheDir": ".j2v/cache/tts"
 }
 ```
@@ -115,9 +121,11 @@ Sarvam English:
 
 ```json
 "tts": {
-  "defaultService": "sarvam",
-  "languages": { "en": "sarvam" },
-  "sarvam": { "model": "bulbul:v4-flash" },
+  "defaultModel": "sarvam:bulbul:v4-flash",
+  "defaultVoice": "simran_en_customer",
+  "services": {
+    "sarvam": { "kind": "sarvam", "apiKeyEnv": "SARVAM_API_KEY" }
+  },
   "cacheDir": ".j2v/cache/tts"
 }
 ```
@@ -126,16 +134,18 @@ Sarvam Indic (Hindi example):
 
 ```json
 "tts": {
-  "defaultService": "supertonic",
-  "languages": { "hi-IN": "sarvam" },
-  "sarvam": { "model": "bulbul:v4-flash" },
+  "defaultModel": "sarvam:bulbul:v4-flash",
+  "defaultVoice": "aparna_hi_customer",
+  "services": {
+    "sarvam": { "kind": "sarvam", "apiKeyEnv": "SARVAM_API_KEY" }
+  },
   "cacheDir": ".j2v/cache/tts"
 }
 ```
 
-These are examples. Any TTS provider registered in J2V works the same way: set
-`defaultService` / `languages` to its service ID, add its config block, and
-discover its voices with the tools. Do not add a provider-specific voice table
+These are examples. Any TTS service registered in J2V works the same way: set
+`defaultModel` to its `service:model`, add its service block, and
+discover its voices with the tools. Do not add a service-specific voice table
 to this skill.
 
 Never put the API key in `project.json`; use `SARVAM_API_KEY` or the machine
@@ -192,7 +202,7 @@ Let the narrator determine scene length instead of hardcoding durations:
 - After wiring narrators, run `get_duration` / `j2v duration`. If speech pushes
   past 25s, tighten the script — do not stretch the video.
 - `estimate` alignment mode is for offline framing. It synthesizes word timings
-  but **no audio**; final renders must use a real TTS provider.
+  but **no audio**; final renders must use a real TTS service.
 
 ## 6. Word-level anchors
 
@@ -283,11 +293,11 @@ personality; this table only picks the TTS persona.
 
 | Symptom | Cause | Fix |
 | :--- | :--- | :--- |
-| `Speaker '<id>' is not recognized` | A voice from the wrong provider was used (e.g. a Supertonic ID sent to Sarvam) | Discover a voice for the active provider; pin `tts.languages` (e.g. `{"en":"supertonic"}`) |
-| Preview routes to Sarvam unexpectedly | Machine-global `tts.defaultService`/`tts.languages` | Pin both fields in `project.json`; pass `--project` to every preview/list command |
+| `Speaker '<id>' is not recognized` / `Unknown voice` | A voice from the wrong model was used (e.g. a Supertonic ID sent to Sarvam) | Discover a voice for the active `service:model`; pin `model` on the narrator |
+| Preview resolves to an unexpected service | Missing narrator `model` + machine-global `tts.defaultModel` | Pin `model` on the narrator; pass `--project` to every preview/list command |
 | Supertonic connection error | Local daemon not running | Start the Supertonic daemon, or fall back to Sarvam / `--no-voice` |
-| Sarvam 401/403 | Missing or invalid API key | Set `SARVAM_API_KEY` or config `tts.sarvam.apiKey`, or use Supertonic |
-| Video has timings but no voice | `align.mode=estimate` or TTS failed | Final render must use a real provider; check preview first |
+| Sarvam 401/403 | Missing or invalid API key | Set `SARVAM_API_KEY` or config `tts.services.sarvam.apiKey`, or use Supertonic |
+| Video has timings but no voice | `align.mode=estimate` or TTS failed | Final render must use a real service; check preview first |
 | Captions blank | No `audioId`/`cues` | Add `attrs.audioId` |
 | `ducking` warning | No narrator in project | Add narration or remove `ducking` |
 | Speech overruns 25s | Script too long | Cut words/wording, not the duration |
@@ -299,8 +309,8 @@ personality; this table only picks the TTS persona.
   "version": "1.0",
   "meta": { "title": "Brag", "width": 1080, "height": 1920, "fps": 30, "background": "#0A0A0C" },
   "tts": {
-    "defaultService": "supertonic",
-    "languages": { "en": "supertonic" },
+    "defaultModel": "supertonic-local:supertonic-3",
+    "defaultVoice": "M1",
     "cacheDir": ".j2v/cache/tts"
   },
   "audio": {

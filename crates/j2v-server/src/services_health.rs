@@ -245,22 +245,18 @@ impl ServicesHealthChecker {
         let config_ep = config
             .tts
             .as_ref()
-            .and_then(|t| t.supertonic.as_ref())
-            .and_then(|s| s.endpoint.clone());
+            .and_then(|t| t.services.get("supertonic-local"))
+            .and_then(|s| s.base_url.clone());
         let configured = explicit_env.is_some() || config_ep.is_some();
 
         let endpoint = explicit_env
             .or(config_ep)
-            .unwrap_or_else(|| "http://127.0.0.1:7788/v1/tts".to_string());
+            .unwrap_or_else(|| "http://127.0.0.1:7788/v1".to_string());
 
         let start = Instant::now();
 
         // 1. Try probing base URL /docs or /health
-        let base_url = if endpoint.contains("/v1/tts") {
-            endpoint.replace("/v1/tts", "")
-        } else {
-            endpoint.trim_end_matches('/').to_string()
-        };
+        let base_url = endpoint.trim_end_matches('/').to_string();
 
         let docs_url = format!("{}/docs", base_url);
         if let Ok(res) = self.client.get(&docs_url).send().await {
@@ -271,26 +267,27 @@ impl ServicesHealthChecker {
                     status: ServiceStatusKind::Connected,
                     endpoint,
                     latency_ms: Some(latency_ms),
-                    model: Some("supertonic-v1".to_string()),
+                    model: Some("supertonic-3".to_string()),
                     details: Some("Supertonic neural TTS service is online".to_string()),
                     error: None,
                 };
             }
         }
 
-        // 2. Direct probe to endpoint
-        match self.client.get(&endpoint).send().await {
+        // 2. Direct probe of the OpenAI-compatible speech endpoint path
+        let speech_url = format!("{}/audio/speech", base_url);
+        match self.client.get(&speech_url).send().await {
             Ok(res) => {
                 let latency_ms = start.elapsed().as_millis() as u64;
                 let status_code = res.status().as_u16();
-                // 405 Method Not Allowed is expected for GET on a POST /v1/tts endpoint
+                // 405 Method Not Allowed is expected for GET on a POST speech endpoint
                 if status_code < 500 {
                     ServiceProbeResult {
                         name: "Supertonic TTS".to_string(),
                         status: ServiceStatusKind::Connected,
                         endpoint,
                         latency_ms: Some(latency_ms),
-                        model: Some("supertonic-v1".to_string()),
+                        model: Some("supertonic-3".to_string()),
                         details: Some("Supertonic server is listening and ready".to_string()),
                         error: None,
                     }
@@ -326,7 +323,7 @@ impl ServicesHealthChecker {
                     latency_ms: None,
                     model: None,
                     details: if !configured {
-                        Some("Default endpoint probed; run 'docker compose up supertonic' or configure 'tts.supertonic.endpoint'".to_string())
+                        Some("Default endpoint probed; run 'docker compose up supertonic' or configure 'tts.services.supertonic-local.baseUrl'".to_string())
                     } else {
                         None
                     },
@@ -337,26 +334,20 @@ impl ServicesHealthChecker {
     }
 
     async fn probe_sarvam(&self, config: &j2v_types::J2vConfig) -> ServiceProbeResult {
+        let svc = config
+            .tts
+            .as_ref()
+            .and_then(|t| t.services.get("sarvam"));
         let env_key = std::env::var("SARVAM_API_KEY")
             .ok()
             .filter(|s| !s.trim().is_empty());
-        let config_key = config
-            .tts
-            .as_ref()
-            .and_then(|t| t.sarvam.as_ref())
-            .and_then(|s| s.api_key.clone());
+        let config_key = svc.and_then(|s| s.api_key.clone());
 
         let has_key = env_key.is_some() || config_key.is_some();
 
         let endpoint = std::env::var("SARVAM_BASE_URL")
             .ok()
-            .or_else(|| {
-                config
-                    .tts
-                    .as_ref()
-                    .and_then(|t| t.sarvam.as_ref())
-                    .and_then(|s| s.base_url.clone())
-            })
+            .or_else(|| svc.and_then(|s| s.base_url.clone()))
             .unwrap_or_else(|| "https://api.sarvam.ai".to_string());
 
         if !has_key {
@@ -482,10 +473,22 @@ mod tests {
         let checker = ServicesHealthChecker::new();
         let config = j2v_types::J2vConfig {
             tts: Some(j2v_types::TtsConfig {
-                supertonic: Some(j2v_types::SupertonicConfig {
-                    endpoint: Some(format!("http://127.0.0.1:{}/v1/tts", port)),
-                    timeout: None,
-                }),
+                services: [(
+                    "supertonic-local".to_string(),
+                    j2v_types::TtsServiceDefinition {
+                        kind: Some(j2v_types::TtsServiceKind::OpenaiCompatible),
+                        display_name: None,
+                        enabled: true,
+                        base_url: Some(format!("http://127.0.0.1:{}", port)),
+                        api_key: None,
+                        api_key_env: None,
+                        timeout_ms: None,
+                        default_model: Some("supertonic-3".to_string()),
+                        models: Vec::new(),
+                    },
+                )]
+                .into_iter()
+                .collect(),
                 ..Default::default()
             }),
             ..Default::default()

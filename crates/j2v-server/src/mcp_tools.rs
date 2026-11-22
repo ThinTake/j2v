@@ -344,32 +344,38 @@ pub struct ListProjectFilesParams {
 #[serde(rename_all = "camelCase")]
 pub struct ServerListLanguagesParams {
     #[serde(alias = "project_id")]
-    #[schemars(description = "Optional project workspace ID. Its project.json TTS routing is applied.")]
+    #[schemars(description = "Optional project workspace ID. Its project.json TTS config is applied.")]
     pub project_id: Option<String>,
     #[serde(alias = "project_path")]
-    #[schemars(description = "Optional path to a project JSON file on the server for TTS routing.")]
+    #[schemars(description = "Optional path to a project JSON file on the server for TTS config.")]
     pub project_path: Option<String>,
     #[schemars(description = "Optional search query to match in language code, name, or native name.")]
     pub query: Option<String>,
+    #[schemars(description = "Include disabled services (default: false).")]
+    pub include_disabled: Option<bool>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ServerListVoicesParams {
-    #[schemars(description = "Language code or locale (e.g. 'en', 'hi-IN', 'ko', 'ja', 'es').")]
-    pub language: String,
+    #[schemars(description = "Optional language filter (e.g. 'en', 'hi-IN').")]
+    pub language: Option<String>,
     #[serde(alias = "project_id")]
-    #[schemars(description = "Optional project workspace ID. Its project.json TTS routing is applied.")]
+    #[schemars(description = "Optional project workspace ID. Its project.json TTS config is applied.")]
     pub project_id: Option<String>,
     #[serde(alias = "project_path")]
-    #[schemars(description = "Optional path to a project JSON file on the server for TTS routing.")]
+    #[schemars(description = "Optional path to a project JSON file on the server for TTS config.")]
     pub project_path: Option<String>,
+    #[schemars(description = "Optional service id filter (e.g. 'sarvam', 'supertonic-local').")]
+    pub service: Option<String>,
     #[schemars(description = "Optional filter by gender: 'male' or 'female'.")]
     pub gender: Option<String>,
-    #[schemars(description = "Optional filter by model (e.g. 'bulbul:v4-flash', 'bulbul:v3', 'supertonic-3').")]
+    #[schemars(description = "Optional filter by model name (e.g. 'bulbul:v4-flash', 'supertonic-3').")]
     pub model: Option<String>,
     #[schemars(description = "Optional search keyword to match in voice ID, name, description, or use cases.")]
     pub query: Option<String>,
+    #[schemars(description = "Include disabled services (default: false).")]
+    pub include_disabled: Option<bool>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
@@ -379,17 +385,19 @@ pub struct ServerPreviewVoiceParams {
     pub text: String,
     #[schemars(description = "Language code (default: 'en').")]
     pub lang: Option<String>,
-    #[schemars(description = "Voice id (default: provider default). Discover via list_voices.")]
+    #[schemars(description = "Strict 'service:model' (default: tts.defaultModel). Required unless configured.")]
+    pub model: Option<String>,
+    #[schemars(description = "Voice id (default: model/global default voice). Discover via list_voices.")]
     pub voice: Option<String>,
     #[schemars(description = "Speech pace multiplier (default: 1.0).")]
     pub pace: Option<f64>,
-    #[schemars(description = "Speech pitch offset (default: 0.0).")]
+    #[schemars(description = "Speech pitch offset (default: 0.0; sarvam only).")]
     pub pitch: Option<f64>,
     #[serde(alias = "project_id")]
-    #[schemars(description = "Optional project workspace ID. Its project.json TTS routing is applied.")]
+    #[schemars(description = "Optional project workspace ID. Its project.json TTS config is applied.")]
     pub project_id: Option<String>,
     #[serde(alias = "project_path")]
-    #[schemars(description = "Optional path to a project JSON file on the server for TTS routing.")]
+    #[schemars(description = "Optional path to a project JSON file on the server for TTS config.")]
     pub project_path: Option<String>,
     #[serde(alias = "output_dir")]
     #[schemars(description = "Destination directory. When projectId is given, a relative path resolves inside projects/<id>/ (default: .j2v/voice-previews).")]
@@ -920,7 +928,7 @@ impl J2vServerMcpServer {
 
     #[tool(
         name = "list_languages",
-        description = "List TTS languages supported by the enabled provider(s), including the active provider for each language after optional projectId/projectPath routing. Use before list_voices to pick a language code."
+        description = "List TTS languages across the configured service catalog, including the owning service:model for each language. Use before list_voices to pick a language code."
     )]
     pub async fn list_languages(
         &self,
@@ -934,12 +942,13 @@ impl J2vServerMcpServer {
         handle_list_languages(ListLanguagesParams {
             project_path,
             query: params.query,
+            include_disabled: params.include_disabled,
         })
     }
 
     #[tool(
         name = "list_voices",
-        description = "List voices for a language from the active TTS provider, resolved with optional projectId/projectPath routing. Supports gender/model/query filters. Discover voice IDs here, then audition with preview_voice; never hardcode them."
+        description = "List voices from the configured TTS service catalog with optional service/model/language/gender/query filters. Discover voice IDs here, then audition with preview_voice; never hardcode them."
     )]
     pub async fn list_voices(
         &self,
@@ -952,10 +961,12 @@ impl J2vServerMcpServer {
         );
         handle_list_voices(ListVoicesParams {
             language: params.language,
+            service: params.service,
             project_path,
             gender: params.gender,
             model: params.model,
             query: params.query,
+            include_disabled: params.include_disabled,
         })
     }
 
@@ -980,6 +991,7 @@ impl J2vServerMcpServer {
         let result = handle_preview_voice(PreviewVoiceParams {
             text: params.text,
             lang: params.lang,
+            model: params.model,
             voice: params.voice,
             pace: params.pace,
             pitch: params.pitch,
@@ -1405,7 +1417,7 @@ mod tests {
             r#"{
                 "version": "1.0",
                 "meta": {"title": "t", "width": 100, "height": 100, "fps": 30},
-                "tts": {"defaultService": "supertonic", "languages": {"en": "supertonic"}},
+                "tts": {"defaultModel": "supertonic-local:supertonic-3"},
                 "scenes": [{"id": "s", "duration": "1s", "nodes": []}]
             }"#,
         )
@@ -1425,19 +1437,21 @@ mod tests {
 
         let result = server
             .list_voices(Parameters(ServerListVoicesParams {
-                language: "en".to_string(),
+                language: Some("en".to_string()),
                 project_id: Some("demo".to_string()),
                 project_path: None,
+                service: None,
                 gender: None,
                 model: None,
                 query: None,
+                include_disabled: None,
             }))
             .await;
 
         let val = serde_json::to_value(&result).unwrap();
         let text = val["content"][0]["text"].as_str().expect("text payload");
         let payload: serde_json::Value = serde_json::from_str(text).unwrap();
-        assert_eq!(payload["provider"]["id"], "supertonic");
+        assert!(payload["voices"].as_array().map(|a| a.iter().any(|v| v["service"] == "supertonic-local")).unwrap_or(false));
         assert!(payload["voiceCount"].as_u64().unwrap_or(0) > 0);
         assert!(payload["voices"].as_array().is_some());
 

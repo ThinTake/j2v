@@ -202,10 +202,10 @@ The core `j2v-cli` and `j2v-render` crates have **zero static link dependencies*
   - The master audio mix bus operates strictly at **48,000 Hz `f32` stereo**.
   - All input sources (WAV, MP3, AAC, FLAC, OGG, video tracks) are resampled once to 48kHz via Rubato FFT sinc resamplers.
   - Output encodes to AAC (`-b:a 320k`) for MP4 or Opus for transparent WebM (`--alpha`).
-- **Pluggable TTS Architecture ([`crates/j2v-audio/src/tts/`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-audio/src/tts/))**:
-  - Pluggable provider routing decoupled from node tags.
-  - Disk-backed WAV cache (`AudioCache`) prevents redundant synthesis calls.
-  - Providers: Sarvam AI (`bulbul:v4-flash` for Indic languages) and Supertonic 3 (local multilingual neural synthesis).
+- **Config-Driven TTS Architecture ([`crates/j2v-audio/src/tts/`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-audio/src/tts/))**:
+  - Declarative service catalog (`tts.services`) with strict `model="service:model"` narrator selection and global/project defaults.
+  - Disk-backed WAV cache (`TtsCache`) prevents redundant synthesis calls.
+  - Protocol drivers: OpenAI-compatible `/audio/speech` (OpenAI, OpenRouter, local Supertonic/Kokoro), Sarvam AI (`bulbul` models for Indic languages), ElevenLabs (raw HTTP, no vendor SDK).
 
 ### 4.8 Streaming Pipe & Encoding (`j2v-encoder`)
 - **Zero-Intermediate-Disk-IO**: Frames stream from RAM directly into FFmpeg's `stdin` via high-throughput memory pipes (`enlarge_pipe_buffer` expands OS pipe buffers to 1MB+).
@@ -372,6 +372,7 @@ When writing code in this repository, strictly adhere to these 9 architectural i
    - Transparent video output (`--alpha`) **must** output to `.webm` (`libvpx-vp9` with `yuva420p`). MP4 containers cannot carry an alpha channel.
    - Project background must be set to `"transparent"`.
 5. **TTS Synthesis Failures**:
-   - Sarvam AI requires `SARVAM_API_KEY` in environment or `project.tts.sarvam.apiKey`.
-   - Supertonic 3 requires the local daemon running at `http://127.0.0.1:7788/v1/tts`.
+   - Sarvam AI requires `SARVAM_API_KEY` in environment or `tts.services.sarvam.apiKey`.
+   - Supertonic 3 requires the local daemon running at `http://127.0.0.1:7788/v1` (J2V posts to `/audio/speech`).
+   - Narrator nodes need `model="service:model"` or a configured `tts.defaultModel`; list options with `j2v voices --list-languages`.
    - Offline duration calculations fallback automatically to word-count reading pace estimation (`estimate_narrator_duration`).

@@ -8,17 +8,18 @@
     "background": "#0b0f19"
   },
   "tts": {
-    "defaultService": "supertonic",
-    "languages": {
-      "hi": "sarvam",
-      "hi-IN": "sarvam",
-      "en": "supertonic"
-    },
-    "sarvam": {
-      "model": "bulbul:v4-flash"
-    },
-    "supertonic": {
-      "endpoint": "http://127.0.0.1:7788/v1/tts"
+    "defaultModel": "supertonic-local:supertonic-3",
+    "defaultVoice": "M1",
+    "services": {
+      "sarvam": {
+        "kind": "sarvam",
+        "apiKeyEnv": "SARVAM_API_KEY",
+        "defaultModel": "bulbul:v4-flash"
+      },
+      "supertonic-local": {
+        "kind": "openaiCompatible",
+        "baseUrl": "http://127.0.0.1:7788/v1"
+      }
     }
   },
   "scenes": [
@@ -33,6 +34,7 @@
           "attrs": {
             "text": "Welcome to J2V native video engine. This narration is synthesized using high-speed neural speech synthesis.",
             "lang": "en",
+            "model": "supertonic-local:supertonic-3",
             "voice": "M1",
             "pace": 1.0,
             "volume": 1.0
@@ -121,6 +123,7 @@
           "attrs": {
             "text": "नमस्ते दोस्तों, जे2वी वीडियो इंजन में आपका स्वागत है। यह आवाज़ सर्वम एआई द्वारा संचालित है।",
             "lang": "hi-IN",
+            "model": "sarvam:bulbul:v4-flash",
             "voice": "aparna_hi_customer",
             "pace": 1.0,
             "volume": 1.0

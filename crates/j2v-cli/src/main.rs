@@ -342,13 +342,13 @@ pub enum Commands {
         enable_file_tools: bool,
     },
 
-    /// List available TTS voices for a language based on the enabled service provider
+    /// List available TTS voices from the configured service catalog
     Voices {
-        /// Target language code or locale (e.g., "en", "hi-IN", "ko", "ja")
+        /// Filter voices by language code or locale (e.g., "en", "hi-IN", "ko", "ja")
         #[arg(short, long)]
         language: Option<String>,
 
-        /// Optional path to project JSON to resolve project-specific TTS provider routing
+        /// Optional path to project JSON to resolve project-specific TTS config
         #[arg(short, long)]
         project: Option<PathBuf>,
 
@@ -356,17 +356,25 @@ pub enum Commands {
         #[arg(short, long)]
         gender: Option<String>,
 
-        /// Filter by model (e.g. bulbul:v4-flash, bulbul:v3)
+        /// Filter by model name (e.g. supertonic-3, bulbul:v4-flash)
         #[arg(short, long)]
         model: Option<String>,
+
+        /// Filter by service id (e.g. supertonic-local, sarvam)
+        #[arg(short, long)]
+        service: Option<String>,
 
         /// Search query matching ID, name, description, or use cases
         #[arg(short, long)]
         query: Option<String>,
 
-        /// List all supported languages across enabled providers
+        /// List all supported languages across enabled services
         #[arg(long)]
         list_languages: bool,
+
+        /// Include disabled services (enabled=false) in listings
+        #[arg(long)]
+        include_disabled: bool,
 
         /// Output results in JSON format
         #[arg(long)]
@@ -1691,8 +1699,10 @@ fn main() {
             project,
             gender,
             model,
+            service,
             query,
             list_languages,
+            include_disabled,
             json,
         } => {
             if let Err(e) = commands::voices::run_voices(
@@ -1700,8 +1710,10 @@ fn main() {
                 project,
                 gender,
                 model,
+                service,
                 query,
                 list_languages,
+                include_disabled,
                 json,
                 cli.config,
             ) {

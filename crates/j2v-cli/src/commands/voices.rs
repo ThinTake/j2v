@@ -1,15 +1,18 @@
 use std::path::PathBuf;
-use j2v_audio::{load_dotenv_dir, RoutedTtsService, TtsLanguageFilter, TtsVoiceFilter};
+use j2v_audio::{load_dotenv_dir, TtsLanguageFilter, TtsRegistry, TtsVoiceFilter};
 use j2v_types::load_project_file;
 use serde_json::json;
 
+#[allow(clippy::too_many_arguments)]
 pub fn run_voices(
     language: Option<String>,
     project: Option<PathBuf>,
     gender: Option<String>,
     model: Option<String>,
+    service: Option<String>,
     query: Option<String>,
     list_languages: bool,
+    include_disabled: bool,
     json: bool,
     config: Option<PathBuf>,
 ) -> Result<(), Box<dyn std::error::Error>> {
@@ -41,97 +44,140 @@ pub fn run_voices(
     if let Some(proj_tts) = proj.as_ref().and_then(|p| p.get_tts_config()) {
         app_config.merge_tts(proj_tts);
     }
-    let service = RoutedTtsService::from_config(app_config.get_tts_config());
+    let registry = TtsRegistry::from_config(app_config.get_tts_config());
 
-    // 2. If list_languages flag is set, or if no language is specified, list supported languages
-    if list_languages || language.is_none() {
-        let langs = service.list_all_languages(&TtsLanguageFilter { query });
+    // 2. Language catalog (default when no voice filters are given).
+    let want_voices = language.is_some()
+        || service.is_some()
+        || model.is_some()
+        || gender.is_some()
+        || query.is_some();
+    if list_languages || !want_voices {
+        let langs = registry.list_all_languages(&TtsLanguageFilter {
+            query: query.clone(),
+            include_disabled,
+        });
 
         if json {
             let output = json!({
-                "defaultService": service.default_service(),
+                "defaultModel": registry.default_model(),
                 "languageCount": langs.len(),
                 "languages": langs.iter().map(|l| {
                     json!({
                         "code": l.code,
                         "name": l.name,
                         "nativeName": l.native_name,
-                        "activeService": service.resolve_service_id(&l.code),
+                        "service": l.service,
+                        "model": l.model,
                     })
                 }).collect::<Vec<_>>()
             });
             println!("{}", serde_json::to_string_pretty(&output)?);
         } else {
             println!("Supported TTS Languages ({}):", langs.len());
-            println!("Default Provider: {}\n", service.default_service());
-            println!("{:<10} {:<24} {:<20} {:<12}", "CODE", "LANGUAGE", "NATIVE NAME", "ACTIVE SERVICE");
-            println!("{:-<70}", "");
+            println!("Default Model: {}\n", registry.default_model().unwrap_or("(none — set tts.defaultModel)"));
+            println!("{:<10} {:<24} {:<20} {:<24}", "CODE", "LANGUAGE", "NATIVE NAME", "SERVICE:MODEL");
+            println!("{:-<82}", "");
             for l in &langs {
-                let active = service.resolve_service_id(&l.code);
                 println!(
-                    "{:<10} {:<24} {:<20} {:<12}",
+                    "{:<10} {:<24} {:<20} {:<24}",
                     l.code,
-                    l.name,
-                    l.native_name.as_deref().unwrap_or("-"),
-                    active
+                    truncate(&l.name, 24),
+                    truncate(l.native_name.as_deref().unwrap_or("-"), 20),
+                    format!("{}:{}", l.service, l.model),
                 );
             }
-            println!("\nTip: To list voices for a language, run: j2v voices --language <code>");
+            println!("\nTip: To list voices, run: j2v voices --language <code> [--service <id> --model <name>]");
         }
         return Ok(());
     }
 
-    // 3. Language is specified: query voices for enabled provider
-    let lang = language.unwrap();
-    let filter = TtsVoiceFilter { gender, model, query };
+    // 3. Voice listing with optional filters.
+    let filter = TtsVoiceFilter {
+        service: service.clone(),
+        model: model.clone(),
+        language: language.clone(),
+        gender,
+        query,
+        include_disabled,
+    };
+    let voices = registry.list_voices(&filter);
+    let lang_label = language.clone().unwrap_or_default();
 
-    match service.list_voices_for_language(&lang, &filter) {
-        Ok((provider, voices)) => {
-            if json {
-                let output = json!({
-                    "language": lang,
-                    "provider": {
-                        "id": provider.id(),
-                        "name": provider.name(),
-                    },
-                    "voiceCount": voices.len(),
-                    "voices": voices
-                });
-                println!("{}", serde_json::to_string_pretty(&output)?);
-            } else {
-                println!("Active TTS Provider for '{}': {} ({})", lang, provider.name(), provider.id());
-                println!("Available Voices ({}):\n", voices.len());
+    if json {
+        let mut service_ids: Vec<&str> = voices.iter().map(|v| v.service.as_str()).collect();
+        service_ids.sort_unstable();
+        service_ids.dedup();
+        let services: Vec<_> = registry
+            .describe_services(include_disabled)
+            .into_iter()
+            .filter(|s| service_ids.contains(&s.id.as_str()))
+            .collect();
+        let output = json!({
+            "language": language,
+            "service": service,
+            "model": model,
+            "voiceCount": voices.len(),
+            "services": services,
+            "voices": voices
+        });
+        println!("{}", serde_json::to_string_pretty(&output)?);
+    } else {
+        if service.is_some() || model.is_some() {
+            println!(
+                "Available Voices{} ({}):\n",
+                describe_scope(&service, &model, &Some(lang_label)),
+                voices.len()
+            );
+        } else {
+            println!("Available Voices for '{}' ({}):\n", lang_label, voices.len());
+        }
 
-                if voices.is_empty() {
-                    println!("  No matching voices found for the specified filters.");
-                } else {
-                    for v in &voices {
-                        println!(
-                            "  • {:<24} [{:<6}] model: {:<16} - {}",
-                            v.id,
-                            v.gender,
-                            v.model,
-                            v.name
-                        );
-                        if !v.description.is_empty() {
-                            println!("    Description : {}", v.description);
-                        }
-                        if !v.use_cases.is_empty() {
-                            println!("    Use Cases   : {}", v.use_cases);
-                        }
-                        println!();
-                    }
+        if voices.is_empty() {
+            println!("  No matching voices found for the specified filters.");
+        } else {
+            for v in &voices {
+                println!(
+                    "  • {:<24} [{:<6}] {}:{} - {}",
+                    v.id, v.gender, v.service, v.model, v.name
+                );
+                if !v.description.is_empty() {
+                    println!("    Description : {}", v.description);
+                }
+                if !v.use_cases.is_empty() {
+                    println!("    Use Cases   : {}", v.use_cases);
                 }
             }
-            Ok(())
         }
-        Err(e) => {
-            if json {
-                println!("{}", json!({ "error": e.to_string(), "language": lang }));
-            } else {
-                eprintln!("Error: {}", e);
-            }
-            std::process::exit(1);
+    }
+    Ok(())
+}
+
+fn describe_scope(service: &Option<String>, model: &Option<String>, language: &Option<String>) -> String {
+    let mut parts = Vec::new();
+    if let Some(s) = service {
+        parts.push(format!("service={}", s));
+    }
+    if let Some(m) = model {
+        parts.push(format!("model={}", m));
+    }
+    if let Some(l) = language {
+        if !l.is_empty() {
+            parts.push(format!("language={}", l));
         }
+    }
+    if parts.is_empty() {
+        String::new()
+    } else {
+        format!(" ({})", parts.join(", "))
+    }
+}
+
+fn truncate(s: &str, max: usize) -> String {
+    if s.chars().count() <= max {
+        s.to_string()
+    } else {
+        let t: String = s.chars().take(max.saturating_sub(1)).collect();
+        format!("{}.", t)
     }
 }

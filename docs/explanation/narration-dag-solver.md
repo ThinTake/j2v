@@ -200,7 +200,7 @@ $$\text{duration} = \max\left(\frac{\text{base\_seconds}}{\text{pace\_factor}}, 
 
 When video rendering is requested (`j2v render` or `j2v frame`):
 1. `j2v-audio` iterates over all narrator nodes.
-2. The TTS engine checks the local SHA-256 disk cache (`AudioCache`). If absent, it synthesizes the speech using the configured provider (Sarvam AI or Supertonic 3).
+2. The TTS engine checks the local SHA-256 disk cache (`TtsCache`). If absent, it synthesizes the speech with the resolved `service:model` driver.
 3. The exact duration of the output WAV is extracted directly from the audio file header:
 
 $$\text{exact\_duration} = \frac{\text{total\_pcm\_frames}}{\text{sample\_rate}}$$

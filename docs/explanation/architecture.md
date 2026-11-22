@@ -157,7 +157,7 @@ flowchart TD
 ### 6. `j2v-audio`
 - **Strict 48 kHz `f32` Stereo Mix Bus ([`mix.rs`](file:///crates/j2v-audio/src/mix.rs))**: Decodes, resamples, and mixes all audio streams into a single 48,000 Hz float32 stereo bus.
 - **Rubato FFT Sinc Resampler ([`decode.rs`](file:///crates/j2v-audio/src/decode.rs))**: Single high-quality sinc resample per source asset, eliminating pitch shifts and cumulative conversion distortion.
-- **Pluggable TTS Architecture ([`tts/`](file:///crates/j2v-audio/src/tts/))**: Provider-agnostic speech synthesis with local disk caching (supporting Sarvam AI Indic models and Supertonic 3 multilingual neural synthesis).
+- **Config-Driven TTS ([`tts/`](file:///crates/j2v-audio/src/tts/))**: declarative service catalog with strict `service:model` selection plus global/project defaults, local disk caching, and three raw-HTTP protocol drivers (OpenAI-compatible `/audio/speech`, Sarvam AI `/text-to-speech`, ElevenLabs `/text-to-speech/{voice_id}`).
 
 ### 7. `j2v-template`
 - **Phase 1 AST Expansion ([`expander.rs`](file:///crates/j2v-template/src/expander.rs))**: Expands reusable component templates, slots (`'slot'`), and load-time expressions (`{{ expr }}`).

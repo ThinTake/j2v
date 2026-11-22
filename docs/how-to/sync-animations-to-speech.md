@@ -8,7 +8,7 @@ This guide explains how to anchor visual elements (titles, badges, code cards, c
 
 Hardcoded timestamps (e.g. `"start": "3.5s"`, `"duration": "2.1s"`) create fragile video projects:
 - Changing the narration script alters spoken audio duration.
-- Switching voice providers or languages shifts syllable pacing.
+- Switching TTS services, voices, or languages shifts syllable pacing.
 - Updating audio speed (`pace`) causes visual cues to fall out of sync.
 
 J2V solves this by solving timeline dependencies as a Directed Acyclic Graph (DAG), calculating durations dynamically from synthesized or pre-recorded audio.
