@@ -32,6 +32,7 @@
     "cacheDir": ".j2v/cache/tts"
   }
   ```
+- **Ask for the voice**: if the user has not named a voice — or the video needs several (one per language, or per character/role) — stop and ask before writing narrator nodes. Offer 3–5 real candidates from `j2v voices` / `list_voices` (`id`, `service:model`, gender, one line of character), recommend the tone-matched one, and wait. Pick for the user only when they delegate ("you pick", "any voice") or the run is headless — then report which voice you used.
 - **Hear the persona first**: `j2v assets preview-voice --text "…" --lang en --model supertonic-local:supertonic-3 --voice M1` (MCP: `preview_voice`) synthesizes a ≤200-char sample through the exact render routing and warms the shared TTS cache. Copy the returned `narratorAttrs` verbatim into the scene narrator.
 - **Warm Cache Rule**: Before running `j2v strip` or `j2v frame` to judge timing on TTS projects, ensure TTS audio is synthesized or cached so scene durations reflect real WAV lengths rather than offline heuristics.
 - **Offline Preview Mode (`estimate`)**: Set `"tts": {"align": {"mode": "estimate"}}` (or pass `--align-mode estimate`) to synthesize deterministic word spans from transcript length with no TTS audio, aligner service, or cache. This lets you iterate on framing, `@word:` choreography, and `strip` contact sheets fully offline; switch back to `auto` for the final render so word sync matches the real voiceover.

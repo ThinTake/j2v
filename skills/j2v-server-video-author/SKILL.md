@@ -84,6 +84,12 @@ Before creating nodes, check connected speech services to know whether word-leve
    list_voices({ language: "en", projectId, query: "upbeat" })
    preview_voice({ text: "One sentence.", lang: "en", model: "<service:model>", voice: "<returned id>", projectId })
    ```
+   **Ask the user to choose when they have not named a voice** (or the video needs
+   several voices, e.g. one per language): present 3–5 candidates with `id`,
+   `service:model`, gender and one line of character, recommend the tone-matched
+   one, and wait before writing narrator nodes. Choose for them only when they
+   delegate ("you pick", "any voice") or the run is non-interactive — then say
+   which voice you used.
    Reuse the returned `narratorAttrs` in the narrator node. Narrators select
    voices with strict `model="service:model"` (or the project's
    `tts.defaultModel`); `list_languages` reports the owning service/model

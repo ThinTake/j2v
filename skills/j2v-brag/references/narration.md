@@ -43,6 +43,32 @@ from the returned `description`, `useCases`, `gender`, and `model` fields, not
 from memorized IDs. `preview_voice` returns `narratorAttrs`; paste those values
 verbatim into the narrator node.
 
+### 1a. Ask the user to pick the voice
+
+If the user did **not** name a voice — or the cut needs more than one voice (one
+per language, or one per character/role) and any of them is unnamed — **stop and
+ask before writing narrator nodes.** Voice character changes the whole edit, so
+silently picking one is not a neutral default.
+
+Ask once per unnamed voice, in a single message when possible:
+
+- Offer **3–5 real candidates** from `list_voices` / `j2v voices`, each with its
+  `id`, its `service:model`, gender, and one line of character/use-case taken
+  from `description` / `useCases`. Never invent or guess IDs.
+- Lead with your recommendation and why it fits the tone (see `tones.md` →
+  "Narration voice" for the character to look for).
+- Say which language/role each voice is for when the video needs several
+  ("English narrator", "Hindi narrator", "product character"), and how many
+  distinct voices the cut needs before you ask.
+- Optional but encouraged: synthesize 3–5 short `preview_voice` samples and show
+  the `narratorAttrs` you would use for each, so "the second one" is unambiguous.
+- Wait for the answer, then pin exactly that voice.
+
+Only choose for the user when they explicitly delegate ("you pick", "any voice",
+"surprise me") or the run is non-interactive/headless. Then take the top
+tone-matched candidate and report which voice you used and why. Do not re-ask
+later unless the user changes the tone or adds a language.
+
 ### What to look for by tone
 
 | Tone | Voice character to search for | Pace |

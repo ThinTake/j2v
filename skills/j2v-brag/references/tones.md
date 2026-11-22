@@ -5,9 +5,11 @@ Seven tone presets. Each sets scripting energy, pacing, typography personality, 
 ## Voice discovery
 
 Never hardcode a TTS voice ID. Discover the live list with `list_voices` (MCP)
-or `j2v voices -l <lang> --project project.json` (CLI), then choose by the
-returned description/use cases. The "Narration voice" line below describes the
-character and pace to look for.
+or `j2v voices -l <lang> --project project.json` (CLI). **If the user has not
+named a voice, ask them to choose one** (offer 3–5 candidates with id, gender, and
+character; recommend one) before writing narrator nodes — see
+`references/narration.md` §1a. The "Narration voice" line below describes the
+character and pace to recommend for each tone.
 
 ## default
 

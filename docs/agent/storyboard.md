@@ -16,6 +16,7 @@ CHAPTERS (3–7, each 1 line: name + idea + visual proof):
   2. <Build> — <idea> — <visual>
   3. <Payoff/CTA> — <idea> — <visual>
 NARRATION DRAFT: <1–2 sentences per chapter, natural speech, no jargon walls>
+VOICE: <chosen voice id + service:model per language/role — or "ASK" until the user picks>
 ASSET SHORTLIST: <15–20 candidates gathered, best 5–8 circled per chapter>
 SUCCESS LOOKS LIKE: <strip thumbnails differ; @30% fewer cards than @75%; 2s-apart frames differ>
 ```
@@ -51,11 +52,13 @@ Rules for the brief:
    `assets fetch-photo`, or bespoke `svg` studies). Chapters share the pool;
    each chapter uses only its strongest 2–3. Goal: select, not scrounge.
 2. Write narration first (1 narrator per chapter, 1–3 natural sentences).
-   Then encode beats: hero dock on pivot word 1, visual proof on word 2,
-   supporting card/highlight on word 3. Prefer **param-driven `svg`**
-   (`step`/`draw`/`highlightIds` from `word.index`) when the geometry must
-   stay one document; prefer **layered mounts** when beats need distinct
-   `animationIn` entrances. See `agent/motion-recipes` Pattern 2/2b.
+   **Confirm the voice before you write narrator nodes**: if the user has not
+   named one (or the video needs several for different languages/roles), offer
+   3–5 candidates and let them choose. Then encode beats: hero dock on pivot word 1,
+   visual proof on word 2, supporting card/highlight on word 3. Prefer
+   **param-driven `svg`** (`step`/`draw`/`highlightIds` from `word.index`) when the
+   geometry must stay one document; prefer **layered mounts** when beats need
+   distinct `animationIn` entrances. See `agent/motion-recipes` Pattern 2/2b.
 3. Self-critique pass (mandatory before polish): list the 3 weakest strip
    frames — which visual fails to prove its sentence? Swap the asset, split
    the beat, or cut the sentence. Re-strip until every frame earns its place.

@@ -69,6 +69,10 @@ spine of the edit, not an afterthought.
    `j2v voices -l <lang> --project project.json` then
    `j2v assets preview-voice --text "..." --lang <lang> --model <service:model> --voice <voice-id> --project project.json --out .j2v --json`.
    Reuse the returned `narratorAttrs` verbatim. Never assume a voice ID exists.
+   **If the user has not named a voice** (or the video needs several voices), ask
+   them to pick before going further: offer 3–5 candidates with id, gender and one
+   line of character, recommend the tone-matched one, and wait — see
+   `references/narration.md` §1a.
 2. **Pin the TTS model in `project.json`** so a machine-global default does
    not win over an unpinned narrator:
    ```json

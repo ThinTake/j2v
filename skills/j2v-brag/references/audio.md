@@ -192,6 +192,10 @@ details live in `references/narration.md`.
   (or a per-narrator `model="service:model"`) so an unpinned narrator never
   inherits a machine-global default. For Hindi/Indic, use a Sarvam model
   (e.g. `"sarvam:bulbul:v4-flash"`) and discover its voices with `list_voices` / `j2v voices -l <lang>`.
+- **Ask the user to choose the voice** when they have not named one (or the video
+  needs several — one per language or per character): offer 3–5 candidates with
+  `id`, `service:model`, gender and character, recommend one, and wait (see
+  `references/narration.md` §1a).
 - Discover voices with `list_voices` / `j2v voices -l <lang> --project project.json`,
   then preview with `j2v assets preview-voice --text "..." --lang <lang> --model <service:model> --voice <voice-id> --project project.json`.
   Reuse the returned `narratorAttrs` verbatim.
