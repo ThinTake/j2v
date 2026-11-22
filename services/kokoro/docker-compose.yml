@@ -1,0 +1,15 @@
+services:
+  kokoro:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ghcr.io/remsky/kokoro-fastapi-cpu:latest
+    container_name: kokoro-tts
+    restart: unless-stopped
+    ports:
+      - "8880:8880"
+    environment:
+      - ONNX_NUM_THREADS=${KOKORO_THREADS:-4}
+      - HF_HOME=/root/.cache/huggingface
+      - HF_HUB_CACHE=/root/.cache/huggingface/hub
+      - TRANSFORMERS_CACHE=/root/.cache/huggingface/hub

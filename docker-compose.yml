@@ -21,9 +21,11 @@ services:
       - J2V_PROJECTS_DIR=/app/data/projects
       - J2V_TTS_CACHE_DIR=/app/data/cache/tts
 
-      # Text-To-Speech (Supertonic 3 & Sarvam AI)
+      # Text-To-Speech (Supertonic 3, Kokoro & Sarvam AI)
       - SUPERTONIC_ENDPOINT=${SUPERTONIC_ENDPOINT:-http://supertonic:7788/v1}
       - SUPERTONIC_TIMEOUT=${SUPERTONIC_TIMEOUT:-120000}
+      - KOKORO_ENDPOINT=${KOKORO_ENDPOINT:-http://kokoro:8880/v1}
+      - KOKORO_TIMEOUT=${KOKORO_TIMEOUT:-120000}
       - SARVAM_API_KEY=${SARVAM_API_KEY:-}
 
       # Forced Word-Level Alignment (MMS Aligner)
@@ -59,6 +61,10 @@ services:
     depends_on:
       supertonic:
         condition: service_healthy
+        required: false
+      kokoro:
+        condition: service_healthy
+        required: false
       aligner:
         condition: service_healthy
     healthcheck:
@@ -109,9 +115,44 @@ services:
         limits:
           cpus: "${SUPERTONIC_CPU_LIMIT:-4.0}"
           memory: "${SUPERTONIC_MEM_LIMIT:-4G}"
+    profiles: ["supertonic", "all"]
 
   # ============================================================================
-  # 3. MMS Aligner - Forced Word-Level Audio/Text Alignment (ONNX)
+  # 3. Kokoro TTS - Fast Neural Speech Synthesis (OpenAI-compatible)
+  # ============================================================================
+  kokoro:
+    build:
+      context: ./services/kokoro
+      dockerfile: Dockerfile
+    image: ghcr.io/remsky/kokoro-fastapi-cpu:latest
+    container_name: j2v-kokoro
+    restart: unless-stopped
+    expose:
+      - "8880"
+    environment:
+      - ONNX_NUM_THREADS=${KOKORO_THREADS:-4}
+      - HF_HOME=/root/.cache/huggingface
+      - HF_HUB_CACHE=/root/.cache/huggingface/hub
+      - TRANSFORMERS_CACHE=/root/.cache/huggingface/hub
+    volumes:
+      - hf-cache:/root/.cache/huggingface
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8880/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - j2v-network
+    deploy:
+      resources:
+        limits:
+          cpus: "${KOKORO_CPU_LIMIT:-4.0}"
+          memory: "${KOKORO_MEM_LIMIT:-4G}"
+    profiles: ["kokoro", "all"]
+
+  # ============================================================================
+  # 4. MMS Aligner - Forced Word-Level Audio/Text Alignment (ONNX)
   # ============================================================================
   aligner:
     build:
