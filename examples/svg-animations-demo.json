@@ -7,6 +7,25 @@
     "fps": 30
   },
   "tts": {
+    "defaultModel": "supertonic-local:supertonic-3",
+    "defaultVoice": "M1",
+    "services": {
+      "supertonic-local": {
+        "kind": "openaiCompatible",
+        "enabled": true,
+        "baseUrl": "http://127.0.0.1:7788/v1",
+        "timeoutMs": 120000,
+        "defaultModel": "supertonic-3"
+      },
+      "sarvam": {
+        "kind": "sarvam",
+        "enabled": true,
+        "baseUrl": "https://api.sarvam.ai",
+        "apiKeyEnv": "SARVAM_API_KEY",
+        "timeoutMs": 30000,
+        "defaultModel": "bulbul:v4-flash"
+      }
+    },
     "align": {
       "mode": "estimate"
     }
@@ -609,6 +628,7 @@
           "attrs": {
             "text": "Follow the narration track as the hero title docks, the centerpiece graph builds word by word, and karaoke captions carry every line.",
             "lang": "en",
+            "model": "supertonic-local:supertonic-3",
             "voice": "M1",
             "pace": 1.0
           }

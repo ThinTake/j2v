@@ -1,6 +1,6 @@
 # Audio & Text-to-Speech (TTS) Reference
 
-> **Agent summary:** `'narrator'` lives in a scene: `text|src*, lang, voice, pace 0.5–2`. One node per idea — sync to words (`vo@word:forty`, `#2`, `#last`, `word:12`, `~end`), never split narration. Timing = warm-cache WAV length, else `words/2.5/pace`. Mix: voice `1.0`, music `0.18–0.25`, SFX `0.8–0.9`. Karaoke: `captions` + `audioId` + `wordHighlight`. Fast path: `j2v docs show agent/sound-and-voice`. MCP: `get_doc {id:"agent/sound-and-voice"}`.
+> **Agent summary:** `'narrator'` lives in a scene: `text|src*, model="service:model", lang, voice, pace 0.5–2`. One node per idea — sync to words (`vo@word:forty`, `#2`, `#last`, `word:12`, `~end`), never split narration. Timing = warm-cache WAV length, else `words/2.5/pace`. Mix: voice `1.0`, music `0.18–0.25`, SFX `0.8–0.9`. Karaoke: `captions` + `audioId` + `wordHighlight`. Fast path: `j2v docs show agent/sound-and-voice`. MCP: `get_doc {id:"agent/sound-and-voice"}`.
 
 This document specifies the audio mixing architecture, track definitions, audio decoding, resampling pipelines, and pluggable Text-to-Speech (TTS) providers in the J2V engine.
 
@@ -199,8 +199,8 @@ flowchart TD
   "defaultVoice": "M1",                            // default voice id within the active model
   "services": {
     "sarvam": {
-      "kind": "sarvam",                 // "openaiCompatible" | "sarvam" | "elevenlabs"
-      "enabled": true,                 // false hides the service without deleting it
+      "kind": "sarvam",                 // optional; inferred from the service id — "openaiCompatible" | "sarvam" | "elevenlabs"
+      "enabled": true,                 // defaults to true; false hides the service without deleting it
       "baseUrl": "https://api.sarvam.ai",
       "apiKeyEnv": "SARVAM_API_KEY",    // env name; process env wins over apiKey
       "timeoutMs": 30000,

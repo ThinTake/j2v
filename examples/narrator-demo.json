@@ -57,19 +57,16 @@
         },
         {
           "id": "caption-card",
-          "tag": "callout",
+          "tag": "text",
           "triggerBy": "narrator-en@start",
           "duration": "until:narrator-en@end",
-          "attrs": {
-            "title": "English Narration (Supertonic 3)",
-            "message": "Voice: M1 (Lively & Confident) | Speed: 1.0x | Language: English (en)",
-            "preset": "info",
-            "variant": "glass"
-          },
+          "content": "English Narration (Supertonic 3) — Voice: M1 (Lively & Confident) | Speed: 1.0x | Language: English (en)",
           "style": {
             "left": "100px",
             "top": "220px",
-            "width": "850px"
+            "width": "850px",
+            "fontSize": "26px",
+            "color": "#f8fafc"
           }
         },
         {
@@ -146,19 +143,16 @@
         },
         {
           "id": "hi-caption-card",
-          "tag": "callout",
+          "tag": "text",
           "triggerBy": "narrator-hi@start",
           "duration": "until:narrator-hi@end",
-          "attrs": {
-            "title": "Hindi Narration (Sarvam AI)",
-            "message": "Voice: Aparna (Customer Care) | Model: Bulbul v4 Flash | Language: Hindi (hi-IN)",
-            "preset": "success",
-            "variant": "glass"
-          },
+          "content": "Hindi Narration (Sarvam AI) — Voice: Aparna (Customer Care) | Model: Bulbul v4 Flash | Language: Hindi (hi-IN)",
           "style": {
             "left": "100px",
             "top": "220px",
-            "width": "850px"
+            "width": "850px",
+            "fontSize": "26px",
+            "color": "#f8fafc"
           }
         },
         {

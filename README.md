@@ -140,7 +140,7 @@ j2v [COMMAND] [OPTIONS]
 | **`styles`**   | CSS style property guide                             | Fast reference for all 156 supported CSS properties (`styles list`, `styles show <prop>`)          |
 | **`skill`**    | Agent skill stub installer                           | Installs specialized agent skills (`j2v-video-author`, `j2v-rhai-templates`)                       |
 | **`voices`**   | Text-to-speech voice catalog                         | Lists available neural TTS voices from the configured service catalog                                    |
-| **`config`**   | Service configuration & credentials                  | Manage TTS & aligner keys, endpoints, and default services globally or per-project            |
+| **`config`**   | Service configuration & credentials                  | Manage TTS service entries, aligner keys, endpoints, and `defaultModel`/`defaultVoice` globally or per-project            |
 
 
 ---

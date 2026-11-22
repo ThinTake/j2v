@@ -7,6 +7,27 @@
     "fps": 30,
     "background": "#0b0f19"
   },
+  "tts": {
+    "defaultModel": "supertonic-local:supertonic-3",
+    "defaultVoice": "M1",
+    "services": {
+      "supertonic-local": {
+        "kind": "openaiCompatible",
+        "enabled": true,
+        "baseUrl": "http://127.0.0.1:7788/v1",
+        "timeoutMs": 120000,
+        "defaultModel": "supertonic-3"
+      },
+      "sarvam": {
+        "kind": "sarvam",
+        "enabled": true,
+        "baseUrl": "https://api.sarvam.ai",
+        "apiKeyEnv": "SARVAM_API_KEY",
+        "timeoutMs": 30000,
+        "defaultModel": "bulbul:v4-flash"
+      }
+    }
+  },
   "variables": {
     "primary": "#6366f1",
     "secondary": "#ec4899",
@@ -1781,7 +1802,12 @@
           "tag": "narrator",
           "id": "voice_track",
           "start": "0s",
-          "content": "J2V dynamically synchronizes narration speech cues to visual elements using topological graph resolution."
+          "content": "J2V dynamically synchronizes narration speech cues to visual elements using topological graph resolution.",
+          "attrs": {
+            "lang": "en",
+            "model": "supertonic-local:supertonic-3",
+            "voice": "M1"
+          }
         },
         {
           "tag": "div",

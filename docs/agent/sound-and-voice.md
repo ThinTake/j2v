@@ -9,6 +9,7 @@
   "start": "0.3s",
   "attrs": {
     "text": "ApexKV serves ninety percent of reads in half a millisecond.",
+    "model": "supertonic-local:supertonic-3",
     "lang": "en",
     "voice": "M1",
     "pace": 1.05,

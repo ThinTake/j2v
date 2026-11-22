@@ -243,7 +243,7 @@ Configures the config-driven Text-to-Speech subsystem. `'narrator'` nodes select
 | :--- | :--- | :--- | :--- |
 | `defaultModel` | `string` | `None` | Strict `"service:model"` fallback (e.g. `"sarvam:bulbul:v4-flash"`) when a narrator has no `model` attr. |
 | `defaultVoice` | `string` | `None` | Default voice id within the active model. |
-| `services` | `object` | `{}` | Map of service id → `{ kind ("openaiCompatible" \| "sarvam" \| "elevenlabs"), enabled, displayName, baseUrl, apiKey, apiKeyEnv, timeoutMs, defaultModel, models[] }`. Each model has `{ name, displayName, defaultVoice, languages[], voices[] }`. |
+| `services` | `object` | `{}` | Map of service id → `{ kind ("openaiCompatible" \| "sarvam" \| "elevenlabs"), enabled, displayName, baseUrl, apiKey, apiKeyEnv, timeoutMs, defaultModel, models[] }`. `kind` is optional and inferred from the service id (`*sarvam*` → `sarvam`, `eleven*` → `elevenlabs`, else `openaiCompatible`); `enabled` defaults to `true`. Each model has `{ name, displayName, defaultVoice, languages[], voices[] }`. |
 | `cacheDir` | `string` | `".j2v/cache/tts"` | Disk directory for storing synthesized `.wav` files. |
 | `noCache` | `boolean` | `false` | When `true`, bypasses disk caching and forces network re-synthesis on every run. |
 

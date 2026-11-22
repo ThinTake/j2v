@@ -23,7 +23,7 @@ J2V resolves settings through a 7-stage cascade (highest priority wins):
    - **Windows**: `%APPDATA%\j2v\config.json` (or `~/.j2v/config.json`)
    - **Linux / macOS**: `~/.config/j2v/config.json` (or `~/.j2v/config.json`)
    - Can be overridden via `J2V_CONFIG_DIR` or `J2V_CONFIG`
-7. **Engine Defaults**: built-in catalog (`crates/j2v-types/data/default-tts.json`): `defaultModel: supertonic-local:supertonic-3`, Sarvam + Supertonic-local models, `mode: auto`
+7. **Engine Defaults**: built-in catalog (`crates/j2v-types/data/default-tts.json`): `defaultModel: supertonic-local:supertonic-3`, plus the Sarvam and Supertonic-local service/model catalogs
 
 ---
 

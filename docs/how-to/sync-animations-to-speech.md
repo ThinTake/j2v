@@ -87,6 +87,7 @@ Here is a complete, production-ready scene where visual elements synchronize str
           "attrs": {
             "text": "First, we initialize the native graphics context. Next, we resolve the timeline dependencies. Finally, the parallel raster workers stream frames directly to the video encoder.",
             "lang": "en",
+            "model": "supertonic-local:supertonic-3",
             "voice": "M1",
             "pace": 1.0
           }

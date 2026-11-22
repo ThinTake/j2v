@@ -85,7 +85,7 @@ spine of the edit, not an afterthought.
    ```json
    { "id": "vo-hook", "tag": "narrator", "start": "0.2s",
      "attrs": { "text": "You built it. Now brag about it in one command.",
-                "lang": "en", "voice": "<voice-id>", "pace": 1.05, "volume": 1.0 } }
+                "lang": "en", "model": "<service:model>", "voice": "<voice-id>", "pace": 1.05, "volume": 1.0 } }
    ```
 4. **Let speech drive the clock.** Use `"duration": "until:vo-hook@end + 0.4s"`
    on the scene, or anchor animations with `triggerBy` / `trigger`

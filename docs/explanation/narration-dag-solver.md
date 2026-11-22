@@ -68,6 +68,7 @@ Instead of forcing voiceover to fit visual constraints, visuals dynamically anch
     "id": "intro_speech",
     "attrs": {
       "text": "Welcome to our architectural breakdown of the J2V engine.",
+      "model": "supertonic-local:supertonic-3",
       "pace": 1.0
     }
   },
@@ -83,7 +84,8 @@ Instead of forcing voiceover to fit visual constraints, visuals dynamically anch
     "id": "second_speech",
     "start": "intro_speech@end + 0.4s",
     "attrs": {
-      "text": "Here you can see the topological DAG resolving all node lifetimes."
+      "text": "Here you can see the topological DAG resolving all node lifetimes.",
+      "model": "supertonic-local:supertonic-3"
     }
   }
 ]

@@ -157,6 +157,7 @@ Save as `audio-mix-demo.json`:
           "attrs": {
             "text": "Listen to how the background track sits gently behind the voice narration, while the sound effect pops in with punch.",
             "lang": "en",
+            "model": "supertonic-local:supertonic-3",
             "voice": "M1",
             "volume": 1.0
           }

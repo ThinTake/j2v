@@ -311,6 +311,7 @@ Three cards appearing sequentially after a narrator introduces them:
     "start": "0s",
     "attrs": {
       "text": "First, explore our dashboard. Next, check analytics. Finally, configure settings.",
+      "model": "supertonic-local:supertonic-3",
       "lang": "en"
     }
   },
@@ -350,6 +351,7 @@ Visualizer and subtitles tied directly to narration:
     "attrs": {
       "text": "Native Skia rasterization guarantees sub-millisecond frame rendering.",
       "lang": "en",
+      "model": "supertonic-local:supertonic-3",
       "voice": "M1"
     }
   },

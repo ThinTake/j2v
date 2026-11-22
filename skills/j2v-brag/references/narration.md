@@ -165,6 +165,7 @@ prosody breaks.
   "attrs": {
     "text": "You built it. Now brag about it in one command.",
     "lang": "en",
+    "model": "<service:model>",
     "voice": "<voice-id>",
     "pace": 1.05,
     "pitch": 0.0,
@@ -176,6 +177,7 @@ prosody breaks.
 - `text` or `content` — the spoken script.
 - `src` — optional pre-recorded WAV/MP3 instead of TTS.
 - `lang` — `en`, `hi-IN`, `ta-IN`, etc.
+- `model` — strict `service:model`; omit to inherit `tts.defaultModel`.
 - `voice` — the exact id returned by `preview_voice` / `j2v voices`.
 - `pace` — `0.9`–`1.25`; `1.05`–`1.12` for energetic tones.
 - `pitch` — `-1..1`; keep `0.0` unless the tone needs a character.
@@ -326,7 +328,7 @@ personality; this table only picks the TTS persona.
       "nodes": [
         { "id": "vo-hook", "tag": "narrator", "start": "0.2s",
           "attrs": { "text": "You built it. Now brag about it in one command.",
-                     "lang": "en", "voice": "<voice-id>", "pace": 1.05, "volume": 1.0 } },
+                     "lang": "en", "model": "<service:model>", "voice": "<voice-id>", "pace": 1.05, "volume": 1.0 } },
         { "id": "headline", "tag": "h1", "content": "You built it.",
           "style": { "fontSize": "84px", "fontWeight": 800, "color": "#F7F7F5" },
           "animationIn": { "preset": "fadeInUp", "duration": "0.55s",
