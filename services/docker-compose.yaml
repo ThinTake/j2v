@@ -20,6 +20,23 @@ services:
       <<: *common-env
     volumes:
       - hf-shared-cache:/root/.cache/huggingface
+    profiles: ["supertonic", "all"]
+
+  # Kokoro FastAPI TTS
+  kokoro:
+    build:
+      context: kokoro
+      dockerfile: Dockerfile
+    image: ghcr.io/remsky/kokoro-fastapi-cpu:latest
+    restart: unless-stopped
+    ports:
+      - "8880:8880"
+    environment:
+      <<: *common-env
+      ONNX_NUM_THREADS: "4"
+    volumes:
+      - hf-shared-cache:/root/.cache/huggingface
+    profiles: ["kokoro", "all"]
 
   # MMS 300m 1130 Forced Aligner (ONNX CPU)
   mms-aligner:
