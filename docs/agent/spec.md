@@ -13,17 +13,17 @@ GENRE PALETTE (70-25-5 — NEVER default to #090d16 blue/purple grid!):
 TYPE PAIRING:
   Display: <Fraunces / Playfair Display / Cabinet Grotesk / Satoshi / Inter> 800 at 68–96px (lineHeight 0.96, letterSpacing -2px, ≤2 lines)
   Body & Labels: <Inter / DM Sans> 500/700 at 26–32px; Code/Numbers: JetBrains Mono / tabular-nums at 22–26px
-VISUAL CENTERPIECE & ASSET PLAN (MANDATORY — see `agent/storyboard` S2-S3 — 0 text-only card scenes allowed!):
-  Image Policy: [REAL verified Wikimedia/Wikipedia photos ONLY (news/real-world) | Generated/searched image (if tools available) | Bespoke multi-layer svg + chart + compare]
+VISUAL CENTERPIECE & ASSET PLAN (MANDATORY — see `agent/storyboard` S2-S3 — avoid static presentation slides):
+  Image Policy: [REAL verified Wikimedia/Wikipedia photos ONLY (news/real-world) | Generated/searched image (if tools available) | Bespoke multi-layer svg + chart + compare image wipe]
   Asset Abundance: gather 15-20 candidates into `.j2v/assets/`, use strongest 70% (select, don't scrounge)
   Chapter Map: 3-7 chapters x 2-3 beats (3-4s each); name visual proof per beat
-  Scene 1: Framing <Split / Broadcast / 3-Tier> · Visual Centerpiece: exact 'img' photo / 12-element 'svg' schematic / 'compare' wipe · @word: beats: <w1, w2, w3>
+  Scene 1: Framing <Split / Broadcast / 3-Tier> · Visual Centerpiece: exact 'img' photo / 12-element 'svg' schematic / 'compare' image wipe · @word: beats: <w1, w2, w3>
   Scene 2: Framing <...> · Visual Centerpiece: exact 'chart' / 'svg' locator map / 'rich-code'+'terminal' · @word: beats: <w1, w2, w3>
   Scene 3: Framing <Color-Chapter Payoff> · Visual Centerpiece: exact '3d' / 'svg' / 'qrcode' / 'chart' · @word: beats: <w1, w2, w3>
 MOTION & SOUND:
   Entrances: cubic-bezier(0.16, 1, 0.3, 1) 0.55s; Word-synced animations[] on ≥3 @word: anchors per scene; Hold ≥0.5s after voice@end
 BANNED CHECK:
-  0 dark-blue/purple neon grids, 0 text-only card slides, 0 AI-generated images in news/real-world videos, 0 >28% dead voids, 0 wrapping pills
+  0 dark-blue/purple neon grids, 0 static presentation slides (give cards badges/icons/motion), 0 text in <compare> (use 2-up cards), 0 AI-generated images in news/real-world videos, 0 >28% dead voids, 0 wrapping pills
 ```
 
 ---
@@ -35,12 +35,12 @@ The #1 AI video failure is rendering news, explainers, STEM lectures, and financ
 | Archetype | Locked Default Palette (`bg` / `surface` / `accent`) | Surface & Corner Geometry | Mandatory Visual Centerpieces (≥45% of Stage) | Banned in This Genre |
 | :--- | :--- | :--- | :--- | :--- |
 | **`news-brief`** | **Broadcast Daylight**: `#F4F5F7` / `#FFFFFF` / `#C8102E` (Crimson) + `#0F141C` ink chyrons | Sharp `0px–4px` corners, solid `8px` crimson bars, bottom 'ticker' crawl | Real verified 'img' photos (Ken Burns 'camera' push-in + `PHOTO:` credit), custom 'svg' locator maps, official document quote cards | **AI-generated images**, dark blue/purple grids, `24px` bubbly cards, playful bounce/confetti |
-| **`explainer`** | **Warm Editorial Paper**: `#F5EFE6` / `#FFFDF9` / `#D94E28` (Terracotta) & `#1E56A0` (Cobalt) | Tactile paper (`16px` radius, `2px solid #D8CEBE`), serif + sans (`Fraunces` + `Inter`) | Multi-layered bespoke 'svg' illustrations (cross-sections, mechanisms, node networks), 'compare' before/after wipes, 'callout' pins | Dark `#090d16` cyber void, `pattern:grid`, fake browser chrome, 3 plain text boxes in a row |
+| **`explainer`** | **Warm Editorial Paper**: `#F5EFE6` / `#FFFDF9` / `#D94E28` (Terracotta) & `#1E56A0` (Cobalt) | Tactile paper (`16px` radius, `2px solid #D8CEBE`), serif + sans (`Fraunces` + `Inter`) | Multi-layered bespoke 'svg' illustrations (cross-sections, mechanisms, node networks), 'compare' before/after image wipes, 'callout' pins | Dark `#090d16` cyber void, `pattern:grid`, fake browser chrome, 3 plain text boxes in a row |
 | **`stem-lecture`** | **Forest Chalkboard**: `#122620` / `#1B372F` / `#F59E0B` (Amber) & `#FB7185` (Coral) OR **Textbook Ivory** `#FAF7F0` | Clean blackboard or ivory page (no full-screen grid!), color-coded math variables | **Geometry Before Algebra**: plotted 'svg' curves, vectors, unit circles, force diagrams, '3d' primitives + 'math' Typst derivations | Full-screen `pattern:grid`, SaaS KPI cards, plain-text fractions instead of 'math' |
 | **`business-data`** | **FT Warm Salmon**: `#FFF1E5` / `#FFFFFF` / `#990F3D` (Claret) OR **Economist Light** `#F3F4F6` / `#E3120B` | Crisp `4px` top rules, `6px` corners, horizontal hairlines, `SOURCE:` footers | 'chart' (`area`, `line`, `bar`, `donut`), 'callout' peak/inflection pointers, 'table' with inline 'progress' bars | Neon cyan/purple gradients, dark cyberpunk grids, unattributed numbers |
-| **`promo-launch`** | **Daylight Alabaster**: `#F7F7F5` / `#FFFFFF` / `#FF4F00` (Orange) OR **Carbon Matte** `#0A0A0C` / `#10B981` | Apple-style Bento cards (`20px` radius), OS/App window shell (`1px` crisp border) | Interactive UI stage with 'cursor' clicks, 'compare' before/after slider, product 'img' with 'camera' 3D tilt/zoom | Generic `#090d16` + `pattern:grid` across all scenes, static bullet-point slides |
+| **`promo-launch`** | **Daylight Alabaster**: `#F7F7F5` / `#FFFFFF` / `#FF4F00` (Orange) OR **Carbon Matte** `#0A0A0C` / `#10B981` | Apple-style Bento cards (`20px` radius), OS/App window shell (`1px` crisp border) | Interactive UI stage with 'cursor' clicks, 'compare' before/after image slider, product 'img' with 'camera' 3D tilt/zoom | Generic `#090d16` + `pattern:grid` across all scenes, static bullet-point slides |
 | **`coding-tutorial`** | **Warm Espresso (Catppuccin)**: `#181825` / `#1E1E2E` / `#FAB387` (Peach) & `#A6E3A1` (Green) | Split IDE workspace (`12px` radius, `#313244` borders), `JetBrains Mono` `22px` | Data-flow 'svg' architecture schematic + live 'rich-code' (`typing: true`, `codeSteps` diffs) + 'callout' line pointers + 'terminal' | White un-themed code blocks, un-pinned 'terminal' that vanishes early, `14px` tiny text |
-| **`vertical-short`** | **Kinetic Poster**: `#111113` / `#1C1C20` / `#BEF264` (Acid Lime) OR **Warm Coral** `#FAF6F0` / `#FF4D2D` | Bold poster blocks inside 9:16 Safe Cage ($y \in [180..1480\text{px}]$) | Giant Zone-2 visual hook ('img' photo with Ken Burns, bold 'svg' graphic, 'compare' wipe, or 'chart' + `120px` 'counter') + Zone-3 'captions' | Text below `y = 1500px`, duplicating spoken script as paragraph text, slow horizontal wipes |
+| **`vertical-short`** | **Kinetic Poster**: `#111113` / `#1C1C20` / `#BEF264` (Acid Lime) OR **Warm Coral** `#FAF6F0` / `#FF4D2D` | Bold poster blocks inside 9:16 Safe Cage ($y \in [180..1480\text{px}]$) | Giant Zone-2 visual hook ('img' photo with Ken Burns, bold 'svg' graphic, 'compare' image wipe, or 'chart' + `120px` 'counter') + Zone-3 'captions' | Text below `y = 1500px`, duplicating spoken script as paragraph text, slow horizontal wipes |
 | **`recap-digest`** | **Swiss Magazine**: `#F2EFE9` / `#FFFFFF` / `#E11D48` (Crimson) with `2px solid #111111` ink borders | Structured magazine grid, giant `108px` index numerals (`01`, `02`, `03`) | Top 'progress' (`mode: "segmented"`) rail + right-hand 'img' photo, 'svg' diagram, or 'chart' per story item | Random rainbow card colors per item, text-only list slides |
 
 ---
@@ -56,9 +56,9 @@ The #1 AI video failure is rendering news, explainers, STEM lectures, and financ
 
 ## 2. The Visual Centerpiece & Image Authenticity Contract
 
-1. **Example — avoid text-only scenes**:
-   - Every scene MUST dedicate **45%–65% of the stage** to a visual, graphical, or media node (`img`, `video`, multi-element `svg`, `chart`, `compare`, `rich-code`+`terminal`, `math`+`3d`).
-   - Example: scenes of only `div`/`p`/`h1`/`counter` tend to read as slides — prefer a visual anchor.
+1. **Example — avoid static presentation slides**:
+   - Dedicate **45%–65% of the stage** to a visual, graphical, or media anchor (`img`, `video`, multi-element `svg`, `chart`, `compare` image wipe, `rich-code`+`terminal`, `math`+`3d`), OR give cards high visual craft (distinct surface contrast, pill badges, `lucide` icons, and word-synced motion).
+   - Example: scenes of plain unstyled bullet lists tend to read as slides — prefer side-by-side comparative cards with icons, or a visual anchor.
 2. **Real vs. Generated Images (journalism rule + creative examples)**:
    - **News, Documentary, History, Geography, Real People & Organizations**:
      - **NEVER use AI-generated images.** Fabricated photos in news or factual videos are strictly prohibited.
@@ -66,7 +66,7 @@ The #1 AI video failure is rendering news, explainers, STEM lectures, and financ
      - **When offline or no real photo exists for a metric beat**: Use authentic data journalism graphics — custom `svg` locator maps, timelines, `chart` visualizations, and official filing quote cards.
    - **Conceptual Explainers, Product Promos & Creative Shorts**:
      - Use image generation or search tools **only if available in your toolset** (saving to `.j2v/assets/`).
-     - Otherwise (or alongside images), craft **attentive multi-element inline `svg` illustrations** (≥8 vector paths/shapes: cross-sections, isometric diagrams, force vectors, signal flows) paired with `callout` leader lines and `compare` sliders.
+     - Otherwise (or alongside images), craft **attentive multi-element inline `svg` illustrations** (≥8 vector paths/shapes: cross-sections, isometric diagrams, force vectors, signal flows) paired with `callout` leader lines and `compare` image sliders.
 
 ---
 

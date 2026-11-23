@@ -2,13 +2,13 @@
 
 Tags: `div, flex, row, grid, hr, ul/ol/li`. Never mix `content` + `children` on the same node. Always set `"boxSizing": "border-box"` on containers with `width: "100%"` or `height: "100%"` and `padding`.
 
-Every scene must fill **68%–82%** of the safe frame **and** dedicate **45%–65% of the stage to a non-text Visual Centerpiece** (`img`, multi-layer `svg`, `chart`, `compare`, `rich-code`+`terminal`, or `math`+`3d`). **Never build a scene out of only `div` boxes and text!**
+Every scene must fill **68%–82%** of the safe frame. Give stages strong visual craft — pair text with visual media (`img`, `svg`, `chart`), or give cards distinct visual identity (surface contrast, pill badges, icons, and word-synced motion) rather than flat presentation bullet slides.
 
 ---
 
 ## Blueprint 1: The 40/60 Visual Centerpiece Stage (`explainer`, `stem-lecture`, `promo-launch`, `coding-tutorial`)
 
-Left column (`40%`) carries the kicker, 2-line display headline, concise narrative lead, and word-triggered callouts; right column (`60%`, `height: "680px"`) carries the **Visual Centerpiece** (bespoke multi-element `svg` diagram/illustration, `compare` before/after wipe, `math` + geometric plot, or `rich-code` + `terminal`).
+Left column (`40%`) carries the kicker, 2-line display headline, concise narrative lead, and word-triggered callouts; right column (`60%`, `height: "680px"`) carries the **Visual Centerpiece** (bespoke multi-element `svg` diagram/illustration, `compare` before/after image wipe, `math` + geometric plot, or `rich-code` + `terminal`).
 
 ```json
 {
@@ -179,7 +179,7 @@ Distributes height across **Tier 1: Verdict Header (~16%)**, **Tier 2: Primary V
 
 ## Blueprint 4: High-Contrast Color-Chapter & Interactive Comparison Stage
 
-Use for act breaks, `compare` before/after wipes, or closing payoff scenes. Step the scene `background` to a bold contrasting chapter color (`#D94E28`, `#990F3D`, `#122620`, or `#111113`) with a full-width visual centerpiece + early-anchored takeaway bar.
+Use for act breaks, `compare` before/after image wipes, or closing payoff scenes. Step the scene `background` to a bold contrasting chapter color (`#D94E28`, `#990F3D`, `#122620`, or `#111113`) with a full-width visual centerpiece + early-anchored takeaway bar.
 
 ---
 
@@ -229,3 +229,93 @@ When a scene mounts cards incrementally on `@word:` beats, **never** use a `just
 ```
 
 Rules: hero at `0s` seeded center-scale → dock on Beat 1 (**no `animationIn` on the hero** — it would blank Frame 0); centerpiece + cards mount via `triggerBy: "vo@word:..."` + `animationIn` (never `start: "0s"` + `opacity: 0.28`); for 2–3 sequential examples reuse one focal slot with `animationOut: {"preset": "slideOutUp"}` → next `animationIn`. Keep one base child (schedule card, code pane, first topic card) mounted with the parent so the container never slides in empty. Every mount trigger must leave **≥ 3.0s dwell** before `voice@end` — anchor late ideas on the sentence that leads into them, never on the final words. Keep landed centerpieces alive with paint-only `={{ sin(t) }}` float (never per-frame `width`/`top`). `j2v validate` warns on any faded node pre-mounted at `0s`, so treat a clean validate as the gate.
+
+---
+
+## Blueprint 6: Side-by-Side Comparative Cards (Feature & Competitor Comparison)
+
+To compare features, competitor tools, or old vs new workflows, **always use side-by-side comparative cards (flex row) or a `<table>`**. Never wrap text or feature lists inside `<compare>` — the sliding divider slices words in half.
+
+```json
+{
+  "tag": "div",
+  "id": "comparative-cards-stage",
+  "style": {
+    "display": "flex", "flexDirection": "row", "width": "100%", "height": "580px",
+    "boxSizing": "border-box", "gap": "36px", "alignItems": "stretch"
+  },
+  "children": [
+    {
+      "tag": "div",
+      "id": "card-competitor",
+      "triggerBy": "voice1@word:legacy",
+      "animationIn": { "preset": "fadeInUp", "duration": "0.55s" },
+      "style": {
+        "flex": 1, "backgroundColor": "${surface}", "borderRadius": "20px",
+        "border": "1px solid ${border}", "padding": "36px",
+        "display": "flex", "flexDirection": "column", "gap": "20px", "boxSizing": "border-box"
+      },
+      "children": [
+        { "tag": "div", "style": { "color": "${muted}", "fontSize": "15px", "fontWeight": 700, "letterSpacing": "1.5px" }, "content": "THE TRADITIONAL WAY" },
+        { "tag": "h3", "style": { "color": "${text}", "fontSize": "32px", "fontWeight": 800 }, "content": "Manual Assembly" },
+        {
+          "tag": "div",
+          "style": { "display": "flex", "flexDirection": "column", "gap": "14px" },
+          "children": [
+            {
+              "tag": "div", "style": { "display": "flex", "flexDirection": "row", "alignItems": "center", "gap": "12px" },
+              "children": [
+                { "tag": "icon", "attrs": { "name": "lucide:x-circle", "color": "#EF4444", "size": 22 } },
+                { "tag": "span", "style": { "color": "${muted}", "fontSize": "22px" }, "content": "4–8 hour render latency" }
+              ]
+            },
+            {
+              "tag": "div", "style": { "display": "flex", "flexDirection": "row", "alignItems": "center", "gap": "12px" },
+              "children": [
+                { "tag": "icon", "attrs": { "name": "lucide:x-circle", "color": "#EF4444", "size": 22 } },
+                { "tag": "span", "style": { "color": "${muted}", "fontSize": "22px" }, "content": "Fragile browser automation" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "div",
+      "id": "card-hero",
+      "triggerBy": "voice1@word:native",
+      "animationIn": { "preset": "popIn", "duration": "0.65s" },
+      "style": {
+        "flex": 1, "backgroundColor": "${surfaceAlt}", "borderRadius": "20px",
+        "border": "2px solid ${accent}", "padding": "36px",
+        "display": "flex", "flexDirection": "column", "gap": "20px", "boxSizing": "border-box",
+        "boxShadow": "0 16px 40px rgba(0, 0, 0, 0.25)"
+      },
+      "children": [
+        { "tag": "div", "style": { "color": "${accent}", "fontSize": "15px", "fontWeight": 700, "letterSpacing": "1.5px" }, "content": "NEXT-GENERATION" },
+        { "tag": "h3", "style": { "color": "${text}", "fontSize": "32px", "fontWeight": 800 }, "content": "Native J2V Pipeline" },
+        {
+          "tag": "div",
+          "style": { "display": "flex", "flexDirection": "column", "gap": "14px" },
+          "children": [
+            {
+              "tag": "div", "style": { "display": "flex", "flexDirection": "row", "alignItems": "center", "gap": "12px" },
+              "children": [
+                { "tag": "icon", "attrs": { "name": "lucide:check-circle-2", "color": "#10B981", "size": 22 } },
+                { "tag": "span", "style": { "color": "${text}", "fontSize": "22px", "fontWeight": 600 }, "content": "Sub-millisecond Skia frame passes" }
+              ]
+            },
+            {
+              "tag": "div", "style": { "display": "flex", "flexDirection": "row", "alignItems": "center", "gap": "12px" },
+              "children": [
+                { "tag": "icon", "attrs": { "name": "lucide:check-circle-2", "color": "#10B981", "size": 22 } },
+                { "tag": "span", "style": { "color": "${text}", "fontSize": "22px", "fontWeight": 600 }, "content": "Zero headless browser overhead" }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
