@@ -6,7 +6,7 @@
 //! on the canvas, keeping RaTeX and all scripting out of render workers.
 
 use std::collections::{HashMap, VecDeque};
-use std::hash::Hash;
+use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use serde::Deserialize;
@@ -371,10 +371,43 @@ struct MathCacheKey {
     display_mode: bool,
 }
 
-/// Cache for compiled equations and adjacent-state morph plans.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+struct MathEnvelopeKey {
+    formula_hash_a: u64,
+    formula_hash_b: u64,
+    formula_count: usize,
+    font_size_bits: u32,
+    display_mode: bool,
+}
+
+impl MathEnvelopeKey {
+    fn from_formulas(formulas: &[&str], font_size: f32, display_mode: bool) -> Self {
+        let mut h1 = std::collections::hash_map::DefaultHasher::new();
+        let mut h2: u64 = 0xcbf29ce484222325;
+        for formula in formulas {
+            formula.hash(&mut h1);
+            for byte in formula.as_bytes() {
+                h2 ^= u64::from(*byte);
+                h2 = h2.wrapping_mul(0x100000001b3);
+            }
+            h2 ^= 0xff;
+            h2 = h2.wrapping_mul(0x100000001b3);
+        }
+        Self {
+            formula_hash_a: h1.finish(),
+            formula_hash_b: h2,
+            formula_count: formulas.len(),
+            font_size_bits: font_size.to_bits(),
+            display_mode,
+        }
+    }
+}
+
+/// Cache for compiled equations, state envelopes, and adjacent-state morph plans.
 #[derive(Clone)]
 pub struct MathCache {
     cache: Arc<Mutex<HashMap<MathCacheKey, Result<Arc<CachedMath>, String>>>>,
+    envelopes: Arc<Mutex<HashMap<MathEnvelopeKey, (f32, f32)>>>,
     morphs: Arc<Mutex<HashMap<(String, String, bool), Arc<MorphPlan>>>>,
     fonts: &'static Arc<MathFontSet>,
 }
@@ -389,6 +422,7 @@ impl MathCache {
     pub fn new() -> Self {
         Self {
             cache: Arc::new(Mutex::new(HashMap::new())),
+            envelopes: Arc::new(Mutex::new(HashMap::new())),
             morphs: Arc::new(Mutex::new(HashMap::new())),
             fonts: math_fonts(),
         }
@@ -477,6 +511,33 @@ impl MathCache {
         plan
     }
 
+    /// Return the dimension envelope across `formulas` for `(font_size, display_mode)`.
+    ///
+    /// Keyed independently of `color_rgba` so color animations never recompile
+    /// inactive states, and using a `Copy` fingerprint so cache hits allocate nothing.
+    pub fn envelope_size(&self, formulas: &[&str], font_size: f32, display_mode: bool) -> (f32, f32) {
+        let key = MathEnvelopeKey::from_formulas(formulas, font_size, display_mode);
+        if let Ok(map) = self.envelopes.lock() {
+            if let Some(&dims) = map.get(&key) {
+                return dims;
+            }
+        }
+
+        let mut max_w = 0.0f32;
+        let mut max_h = 0.0f32;
+        for &formula in formulas {
+            if let Ok(cached) = self.get_or_compile(formula, font_size, 0xffffffff, display_mode) {
+                max_w = max_w.max(cached.width);
+                max_h = max_h.max(cached.height);
+            }
+        }
+        let dims = (max_w, max_h);
+        if let Ok(mut map) = self.envelopes.lock() {
+            map.insert(key, dims);
+        }
+        dims
+    }
+
     /// Compile every discrete equation and adjacent morph plan before parallel
     /// workers start. Static `content`, aliases, and `mathStates` are supported.
     pub fn prewarm_project(&self, project: &ResolvedProject) {
@@ -497,9 +558,19 @@ impl MathCache {
             let color = extract_color_rgba(node.node.style.as_ref());
             let display = extract_display_mode(&node.node.attrs);
             let mut compiled = Vec::with_capacity(formulas.len());
+            let mut max_w = 0.0f32;
+            let mut max_h = 0.0f32;
             for formula in &formulas {
                 if let Ok(cached) = self.get_or_compile(formula, font_size, color, display) {
+                    max_w = max_w.max(cached.width);
+                    max_h = max_h.max(cached.height);
                     compiled.push(((*formula).to_string(), cached));
+                }
+            }
+            if formulas.len() > 1 && max_w > 0.0 && max_h > 0.0 {
+                let key = MathEnvelopeKey::from_formulas(&formulas, font_size, display);
+                if let Ok(mut map) = self.envelopes.lock() {
+                    map.insert(key, (max_w, max_h));
                 }
             }
             for pair in compiled.windows(2) {
@@ -655,27 +726,23 @@ impl MorphPlan {
             },
         );
 
-        let from_paths: Vec<usize> = from
-            .items
-            .iter()
-            .enumerate()
-            .filter_map(|(index, item)| {
-                matches!(item, MathDisplayItem::Path { .. }).then_some(index)
-            })
-            .collect();
-        let to_paths: Vec<usize> = to
-            .items
-            .iter()
-            .enumerate()
-            .filter_map(|(index, item)| {
-                matches!(item, MathDisplayItem::Path { .. }).then_some(index)
-            })
-            .collect();
-        for (from_index, to_index) in from_paths.into_iter().zip(to_paths) {
-            if from_pairs[from_index].is_some() || to_matched[to_index] {
+        let mut available_paths: HashMap<Vec<u8>, VecDeque<usize>> = HashMap::new();
+        for (index, item) in to.items.iter().enumerate() {
+            if let Some(shape) = path_shape_signature(item) {
+                available_paths.entry(shape).or_default().push_back(index);
+            }
+        }
+        for (from_index, item) in from.items.iter().enumerate() {
+            if from_pairs[from_index].is_some() {
                 continue;
             }
-            if paths_compatible(&from.items[from_index], &to.items[to_index]) {
+            let Some(shape) = path_shape_signature(item) else {
+                continue;
+            };
+            if let Some(to_index) = available_paths
+                .get_mut(&shape)
+                .and_then(VecDeque::pop_front)
+            {
                 from_pairs[from_index] = Some(MorphPair::Path {
                     from: from_index,
                     to: to_index,
@@ -820,16 +887,23 @@ fn match_nearest_by_position<F, K>(
     }
 }
 
-fn paths_compatible(from: &MathDisplayItem, to: &MathDisplayItem) -> bool {
-    let (MathDisplayItem::Path { commands: a, .. }, MathDisplayItem::Path { commands: b, .. }) =
-        (from, to)
-    else {
-        return false;
+fn path_shape_signature(item: &MathDisplayItem) -> Option<Vec<u8>> {
+    let MathDisplayItem::Path { commands, .. } = item else {
+        return None;
     };
-    a.len() == b.len()
-        && a.iter()
-            .zip(b)
-            .all(|(a, b)| std::mem::discriminant(a) == std::mem::discriminant(b))
+    Some(
+        commands
+            .iter()
+            .map(|cmd| match cmd {
+                MathPathCommand::MoveTo { .. } => 0,
+                MathPathCommand::LineTo { .. } => 1,
+                MathPathCommand::QuadTo { .. } => 2,
+                MathPathCommand::CubicTo { .. } => 3,
+                MathPathCommand::Close => 4,
+                MathPathCommand::Unknown => 5,
+            })
+            .collect(),
+    )
 }
 
 /// Measure the stable envelope of every discrete equation state.
@@ -912,6 +986,30 @@ pub fn extract_color_rgba(style: Option<&Style>) -> u32 {
         .unwrap_or(0xffffffff)
 }
 
+fn compute_content_rect(local_rect: Rect, style: Option<&Style>) -> Rect {
+    // CSS percentage padding (all 4 sides) resolves against inline size (width).
+    let inline_basis = local_rect.width().max(0.0);
+    let padding = crate::painter::resolve_padding_px(style, inline_basis, inline_basis);
+    let borders = crate::borders::resolve_borders(style);
+    let border_inset = |side: crate::borders::BorderSide| {
+        if side.is_visible() {
+            side.width.max(0.0)
+        } else {
+            0.0
+        }
+    };
+    let left_inset = border_inset(borders.left) + padding[3].max(0.0);
+    let top_inset = border_inset(borders.top) + padding[0].max(0.0);
+    let right_inset = border_inset(borders.right) + padding[1].max(0.0);
+    let bottom_inset = border_inset(borders.bottom) + padding[2].max(0.0);
+
+    let content_left = local_rect.left() + left_inset;
+    let content_top = local_rect.top() + top_inset;
+    let content_right = (local_rect.right() - right_inset).max(content_left);
+    let content_bottom = (local_rect.bottom() - bottom_inset).max(content_top);
+    Rect::from_ltrb(content_left, content_top, content_right, content_bottom)
+}
+
 /// Render a `<math>` node using effective animated/baked values.
 #[allow(clippy::too_many_arguments)]
 pub fn render_math_node(
@@ -930,14 +1028,28 @@ pub fn render_math_node(
         canvas.clip_rrect(rrect, skia_safe::ClipOp::Intersect, true);
     }
 
-    let result = render_math_inner(canvas, content, attrs, style, local_rect, math_cache);
+    let content_rect = compute_content_rect(local_rect, style);
+
+    let result = render_math_inner(canvas, content, attrs, style, content_rect, math_cache);
     if let Err((formula, err)) = result {
-        eprintln!(
-            "[j2v] warning: 'math' node '{}' failed to compile formula '{}': {}",
-            node.id.as_deref().unwrap_or(""),
-            formula,
-            err
-        );
+        static WARN_COUNT: std::sync::atomic::AtomicUsize =
+            std::sync::atomic::AtomicUsize::new(0);
+        let count = WARN_COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if count < 5 {
+            eprintln!(
+                "[j2v] warning: 'math' node '{}' failed to compile formula '{}': {}",
+                node.id.as_deref().unwrap_or(""),
+                formula,
+                err
+            );
+        } else if count == 5 {
+            eprintln!(
+                "[j2v] warning: 'math' node '{}' failed to compile formula '{}': {} (suppressing further math warning logs)",
+                node.id.as_deref().unwrap_or(""),
+                formula,
+                err
+            );
+        }
         render_fallback_card(canvas, &formula, local_rect, border_radius);
     }
     canvas.restore();
@@ -975,6 +1087,8 @@ fn render_math_inner(
         render_cached_math(
             canvas,
             &cached,
+            cached.width,
+            cached.height,
             local_rect,
             fit,
             object_position,
@@ -992,30 +1106,41 @@ fn render_math_inner(
     let to = compile(to_formula)?;
     let transition = parse_math_transition(attrs.get("mathTransition"));
 
+    // Use a single cached envelope across all states so objectFit scaling never
+    // snaps when a transition begins or ends, without recompiling inactive states.
+    let (cached_env_w, cached_env_h) = math_cache.envelope_size(&formulas, font_size, display_mode);
+    let envelope_w = cached_env_w.max(from.width).max(to.width);
+    let envelope_h = cached_env_h.max(from.height).max(to.height);
+
     if sample.from == sample.to
         || sample.progress <= 0.0001
         || transition.kind == MathTransitionKind::None
     {
-        let selected = if transition.kind == MathTransitionKind::None && sample.progress >= 0.5 {
-            &to
-        } else {
-            &from
-        };
+        let (selected, selected_formula) =
+            if transition.kind == MathTransitionKind::None && sample.progress >= 0.5 {
+                (&to, to_formula)
+            } else {
+                (&from, from_formula)
+            };
         render_cached_math(
             canvas,
             selected,
+            envelope_w,
+            envelope_h,
             local_rect,
             fit,
             object_position,
             math_cache.fonts,
         )
-        .map_err(|err| (from_formula.to_string(), err))?;
+        .map_err(|err| (selected_formula.to_string(), err))?;
         return Ok(());
     }
     if sample.progress >= 0.9999 {
         render_cached_math(
             canvas,
             &to,
+            envelope_w,
+            envelope_h,
             local_rect,
             fit,
             object_position,
@@ -1025,8 +1150,6 @@ fn render_math_inner(
         return Ok(());
     }
 
-    let envelope_w = from.width.max(to.width);
-    let envelope_h = from.height.max(to.height);
     let placement = compute_placement(envelope_w, envelope_h, local_rect, fit, object_position);
     canvas.save();
     if placement.clip {
@@ -1179,15 +1302,18 @@ fn compute_placement(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn render_cached_math(
     canvas: &Canvas,
     cached: &CachedMath,
+    envelope_w: f32,
+    envelope_h: f32,
     dest: Rect,
     fit: ObjectFit,
     object_position: Option<&str>,
     fonts: &MathFontSet,
 ) -> Result<(), String> {
-    let placement = compute_placement(cached.width, cached.height, dest, fit, object_position);
+    let placement = compute_placement(envelope_w, envelope_h, dest, fit, object_position);
     if placement.scale_x <= 0.0 || placement.scale_y <= 0.0 {
         return Ok(());
     }
@@ -1198,6 +1324,10 @@ fn render_cached_math(
     }
     canvas.translate((placement.x, placement.y));
     canvas.scale((placement.scale_x, placement.scale_y));
+    canvas.translate((
+        (envelope_w - cached.width) * 0.5,
+        (envelope_h - cached.height) * 0.5,
+    ));
     picture.playback(canvas);
     canvas.restore();
     Ok(())
@@ -1940,6 +2070,48 @@ mod tests {
     }
 
     #[test]
+    fn morph_plan_matches_compatible_paths_past_inserted_path() {
+        let two_seg = MathDisplayItem::Path {
+            x: 0.0,
+            y: 0.0,
+            commands: vec![
+                MathPathCommand::MoveTo { x: 0.0, y: 0.0 },
+                MathPathCommand::LineTo { x: 1.0, y: 0.0 },
+            ],
+            fill: false,
+            color: MathColor { r: 1.0, g: 1.0, b: 1.0, a: 1.0 },
+        };
+        let three_seg = MathDisplayItem::Path {
+            x: 0.0,
+            y: 0.0,
+            commands: vec![
+                MathPathCommand::MoveTo { x: 0.0, y: 0.0 },
+                MathPathCommand::LineTo { x: 1.0, y: 0.0 },
+                MathPathCommand::Close,
+            ],
+            fill: true,
+            color: MathColor { r: 1.0, g: 1.0, b: 1.0, a: 1.0 },
+        };
+        let from = MathDisplayList {
+            width: 2.0,
+            height: 1.0,
+            depth: 0.0,
+            items: vec![two_seg.clone()],
+        };
+        let to = MathDisplayList {
+            width: 2.0,
+            height: 1.0,
+            depth: 0.0,
+            items: vec![three_seg, two_seg],
+        };
+        let plan = MorphPlan::build(&from, &to);
+        assert!(plan.pairs.iter().any(|pair| matches!(
+            pair,
+            MorphPair::Path { from: 0, to: 1 }
+        )));
+    }
+
+    #[test]
     fn math_cache_and_measure_remain_safe_without_plugin() {
         let node = ResolvedNode {
             id: Some("eq1".to_string()),
@@ -1973,5 +2145,57 @@ mod tests {
             0.0,
             &cache,
         );
+    }
+
+    #[test]
+    fn content_rect_insets_borders_and_uses_inline_size_for_percent_padding() {
+        let style = Style {
+            border_width: Some(j2v_types::values::LengthPercentage::Points(10.0)),
+            border_color: Some(j2v_types::values::Color::WHITE),
+            padding_top: Some(j2v_types::values::LengthPercentage::Percent(0.1)),
+            padding_right: Some(j2v_types::values::LengthPercentage::Points(20.0)),
+            padding_bottom: Some(j2v_types::values::LengthPercentage::Percent(0.1)),
+            padding_left: Some(j2v_types::values::LengthPercentage::Points(15.0)),
+            ..Default::default()
+        };
+        // 400x200 box: 10% vertical padding resolves against 400 (inline size) = 40px.
+        let rect = compute_content_rect(Rect::from_wh(400.0, 200.0), Some(&style));
+        assert!((rect.left() - 25.0).abs() < 0.01);
+        assert!((rect.top() - 50.0).abs() < 0.01);
+        assert!((rect.right() - 370.0).abs() < 0.01);
+        assert!((rect.bottom() - 150.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn envelope_cache_reuses_color_independent_dimensions() {
+        let cache = MathCache::new();
+        let formulas = ["x=1", "x=2"];
+        for (formula, width, height) in [("x=1", 100.0, 40.0), ("x=2", 240.0, 80.0)] {
+            cache.cache.lock().unwrap().insert(
+                MathCacheKey {
+                    formula: formula.to_string(),
+                    font_size_bits: 32.0f32.to_bits(),
+                    color_rgba: 0xffffffff,
+                    display_mode: true,
+                },
+                Ok(Arc::new(CachedMath {
+                    list: Arc::new(MathDisplayList {
+                        width: (width / 32.0) as f64,
+                        height: (height / 32.0) as f64,
+                        depth: 0.0,
+                        items: vec![glyph(0.0, 1.0, b'x' as u32)],
+                    }),
+                    width,
+                    height,
+                    unit_scale: 32.0,
+                    picture: OnceLock::new(),
+                })),
+            );
+        }
+
+        assert_eq!(cache.envelope_size(&formulas, 32.0, true), (240.0, 80.0));
+        // Mutating underlying formula cache proves subsequent lookups hit `envelopes` directly.
+        cache.cache.lock().unwrap().clear();
+        assert_eq!(cache.envelope_size(&formulas, 32.0, true), (240.0, 80.0));
     }
 }

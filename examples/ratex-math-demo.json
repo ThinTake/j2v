@@ -492,7 +492,7 @@
                   "x=y+1",
                   "2(y+1)+3y=8",
                   "5y+2=8",
-                  "y=\\frac{6}{5},\\quad x=\\frac{11}{6}"
+                  "y=\\frac{6}{5},\\quad x=\\frac{11}{5}"
                 ],
                 "mathState": 0,
                 "mathTransition": { "type": "morph" }

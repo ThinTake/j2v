@@ -463,45 +463,50 @@ pub fn validate_node(
 
             if let Some(attrs) = attrs {
                 if let Some(value) = attrs.get("mathState") {
-                    let parsed = match value {
-                        Value::Number(number) => number.as_f64(),
-                        Value::String(text) => text.trim().parse::<f64>().ok(),
-                        _ => None,
-                    };
-                    match parsed.filter(|v| v.is_finite()) {
-                        Some(state) => {
-                            if let Some(states) = states {
-                                let max = states.len().saturating_sub(1) as f64;
-                                if state < 0.0 || state > max {
-                                    issues.push(ValidationError {
-                                        path: format!("{}/attrs/mathState", ptr.to_rfc6902()),
-                                        message: format!("'mathState' {} is outside 0..={}", state, max),
-                                        severity: ValidationSeverity::Warning,
-                                        suggestion: Some("The renderer clamps the value, but authoring within range avoids surprises.".to_string()),
-                                        scene: scene.map(|s| s.to_string()),
-                                        scene_index,
-                                        node_id: node_id.map(|s| s.to_string()),
-                                        node_tag: Some(tag.to_string()),
-                                        file: None,
-                                    });
+                    let is_dynamic = value.as_str().is_some_and(is_math_dynamic_expr);
+                    if !is_dynamic {
+                        let parsed = match value {
+                            Value::Number(number) => number.as_f64(),
+                            Value::String(text) => text.trim().parse::<f64>().ok(),
+                            _ => None,
+                        };
+                        match parsed.filter(|v| v.is_finite()) {
+                            Some(state) => {
+                                if let Some(states) = states {
+                                    let max = states.len().saturating_sub(1) as f64;
+                                    if state < 0.0 || state > max {
+                                        issues.push(ValidationError {
+                                            path: format!("{}/attrs/mathState", ptr.to_rfc6902()),
+                                            message: format!("'mathState' {} is outside 0..={}", state, max),
+                                            severity: ValidationSeverity::Warning,
+                                            suggestion: Some("The renderer clamps the value, but authoring within range avoids surprises.".to_string()),
+                                            scene: scene.map(|s| s.to_string()),
+                                            scene_index,
+                                            node_id: node_id.map(|s| s.to_string()),
+                                            node_tag: Some(tag.to_string()),
+                                            file: None,
+                                        });
+                                    }
                                 }
                             }
+                            None => issues.push(ValidationError {
+                                path: format!("{}/attrs/mathState", ptr.to_rfc6902()),
+                                message: "'mathState' must be a finite number".to_string(),
+                                severity: ValidationSeverity::Error,
+                                suggestion: Some("Use 0 for the first state, 1 for the second, or a fractional value to morph.".to_string()),
+                                scene: scene.map(|s| s.to_string()),
+                                scene_index,
+                                node_id: node_id.map(|s| s.to_string()),
+                                node_tag: Some(tag.to_string()),
+                                file: None,
+                            }),
                         }
-                        None => issues.push(ValidationError {
-                            path: format!("{}/attrs/mathState", ptr.to_rfc6902()),
-                            message: "'mathState' must be a finite number".to_string(),
-                            severity: ValidationSeverity::Error,
-                            suggestion: Some("Use 0 for the first state, 1 for the second, or a fractional value to morph.".to_string()),
-                            scene: scene.map(|s| s.to_string()),
-                            scene_index,
-                            node_id: node_id.map(|s| s.to_string()),
-                            node_tag: Some(tag.to_string()),
-                            file: None,
-                        }),
                     }
                 }
                 if let Some(value) = attrs.get("mathTransition") {
-                    validate_math_transition(value, ptr, scene, scene_index, node_id, tag, issues);
+                    if !value.as_str().is_some_and(is_math_dynamic_expr) {
+                        validate_math_transition(value, ptr, scene, scene_index, node_id, tag, issues);
+                    }
                 }
                 if has_state_controls && !has_states {
                     issues.push(ValidationError {
@@ -1347,6 +1352,11 @@ fn validate_math_formula(
     }
 }
 
+fn is_math_dynamic_expr(value: &str) -> bool {
+    let trimmed = value.trim_start();
+    trimmed.starts_with("={{") || value.contains("${") || value.contains("{{")
+}
+
 fn validate_latex_environments(formula: &str) -> Option<String> {
     let mut stack: Vec<&str> = Vec::new();
     let mut cursor = 0usize;
@@ -1361,6 +1371,17 @@ fn validate_latex_environments(formula: &str) -> Option<String> {
             (None, None) => break,
         };
         let absolute = cursor + position;
+        // Skip `\\begin{` / `\\end{` when the backslash is actually the second
+        // half of a LaTeX `\\` line break (odd count of preceding backslashes).
+        let preceding_backslashes = formula[..absolute]
+            .bytes()
+            .rev()
+            .take_while(|&b| b == b'\\')
+            .count();
+        if preceding_backslashes % 2 == 1 {
+            cursor = absolute + 1;
+            continue;
+        }
         let open = if is_begin { "\\begin{" } else { "\\end{" };
         let name_start = absolute + open.len();
         let Some(relative_close) = formula[name_start..].find('}') else {
@@ -1407,60 +1428,7 @@ fn validate_math_transition(
                 | "step"
         )
     };
-    let mut invalid_path = None;
-    let mut message = None;
-    let mut suggestion = None;
-
-    if let Some(kind) = value.as_str() {
-        if !valid_kind(kind) {
-            invalid_path = Some("mathTransition");
-            message = Some(format!("Unknown math transition '{kind}'"));
-            suggestion = Some("Use 'morph', 'crossfade', 'slide', or 'none'.");
-        }
-    } else if let Some(object) = value.as_object() {
-        if let Some(kind) = object.get("type").or_else(|| object.get("preset")) {
-            if let Some(kind) = kind.as_str() {
-                if !valid_kind(kind) {
-                    invalid_path = Some("mathTransition/type");
-                    message = Some(format!("Unknown math transition '{kind}'"));
-                    suggestion = Some("Use 'morph', 'crossfade', 'slide', or 'none'.");
-                }
-            } else {
-                invalid_path = Some("mathTransition/type");
-                message = Some("'mathTransition.type' must be a string".to_string());
-            }
-        }
-        if let Some(direction) = object.get("direction") {
-            if !direction.as_str().is_some_and(|direction| {
-                matches!(
-                    direction.to_ascii_lowercase().as_str(),
-                    "left" | "right" | "up" | "down"
-                )
-            }) {
-                invalid_path = Some("mathTransition/direction");
-                message =
-                    Some("'mathTransition.direction' must be left, right, up, or down".to_string());
-            }
-        }
-        if let Some(distance) = object.get("distance") {
-            let valid = distance.as_f64().is_some_and(|d| d.is_finite() && d >= 0.0)
-                || distance
-                    .as_str()
-                    .and_then(|s| s.parse::<f64>().ok())
-                    .is_some_and(|d| d.is_finite() && d >= 0.0);
-            if !valid {
-                invalid_path = Some("mathTransition/distance");
-                message = Some(
-                    "'mathTransition.distance' must be a finite non-negative number".to_string(),
-                );
-            }
-        }
-    } else {
-        invalid_path = Some("mathTransition");
-        message = Some("'mathTransition' must be a string or object".to_string());
-    }
-
-    if let (Some(path), Some(message)) = (invalid_path, message) {
+    let mut push_err = |path: &str, message: String, suggestion: Option<&str>| {
         issues.push(ValidationError {
             path: format!("{}/attrs/{}", ptr.to_rfc6902(), path),
             message,
@@ -1472,6 +1440,71 @@ fn validate_math_transition(
             node_tag: Some(tag.to_string()),
             file: None,
         });
+    };
+
+    if let Some(kind) = value.as_str() {
+        if !valid_kind(kind) {
+            push_err(
+                "mathTransition",
+                format!("Unknown math transition '{kind}'"),
+                Some("Use 'morph', 'crossfade', 'slide', or 'none'."),
+            );
+        }
+    } else if let Some(object) = value.as_object() {
+        if let Some(kind) = object.get("type").or_else(|| object.get("preset")) {
+            if let Some(kind) = kind.as_str() {
+                if !is_math_dynamic_expr(kind) && !valid_kind(kind) {
+                    push_err(
+                        "mathTransition/type",
+                        format!("Unknown math transition '{kind}'"),
+                        Some("Use 'morph', 'crossfade', 'slide', or 'none'."),
+                    );
+                }
+            } else {
+                push_err(
+                    "mathTransition/type",
+                    "'mathTransition.type' must be a string".to_string(),
+                    None,
+                );
+            }
+        }
+        if let Some(direction) = object.get("direction") {
+            let is_dynamic = direction.as_str().is_some_and(is_math_dynamic_expr);
+            if !is_dynamic
+                && !direction.as_str().is_some_and(|direction| {
+                    matches!(
+                        direction.to_ascii_lowercase().as_str(),
+                        "left" | "right" | "up" | "down"
+                    )
+                })
+            {
+                push_err(
+                    "mathTransition/direction",
+                    "'mathTransition.direction' must be left, right, up, or down".to_string(),
+                    None,
+                );
+            }
+        }
+        if let Some(distance) = object.get("distance") {
+            let valid = distance.as_f64().is_some_and(|d| d.is_finite() && d >= 0.0)
+                || distance.as_str().is_some_and(|s| {
+                    is_math_dynamic_expr(s)
+                        || s.parse::<f64>().is_ok_and(|d| d.is_finite() && d >= 0.0)
+                });
+            if !valid {
+                push_err(
+                    "mathTransition/distance",
+                    "'mathTransition.distance' must be a finite non-negative number".to_string(),
+                    None,
+                );
+            }
+        }
+    } else {
+        push_err(
+            "mathTransition",
+            "'mathTransition' must be a string or object".to_string(),
+            None,
+        );
     }
 }
 

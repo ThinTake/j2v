@@ -372,7 +372,7 @@ When writing code in this repository, strictly adhere to these 9 architectural i
    - `j2v validate`, `duration`, `frame`, and `strip` run natively without FFmpeg.
    - `j2v render` requires `ffmpeg` for video muxing. Install via `winget install Gyan.FFmpeg`.
 3. **Dynamic Plugin Symbol Resolution**:
-   - If `j2v_math.dll` or `j2v_3d.dll` fails to load, verify that the plugin was built with matching Cargo profile flags and ABI compatibility. Check `J2V_MATH_PLUGIN` or place `.dll` directly in the target directory next to `j2v.exe`.
+   - If `j2v_math.dll` or `j2v_3d.dll` fails to load, verify that the plugin was built with matching Cargo profile flags and ABI compatibility. Check `J2V_RATEX_PLUGIN` (or legacy `J2V_MATH_PLUGIN`) or place `.dll` directly in the target directory next to `j2v.exe`.
 4. **Transparent WebM Requirements**:
    - Transparent video output (`--alpha`) **must** output to `.webm` (`libvpx-vp9` with `yuva420p`). MP4 containers cannot carry an alpha channel.
    - Project background must be set to `"transparent"`.

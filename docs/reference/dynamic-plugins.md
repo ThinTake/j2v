@@ -259,11 +259,11 @@ When dynamic plugins are absent, unloadable, or encounter fatal runtime errors, 
 ### 5.1 Math Node Fallback Card
 
 When RaTeX parsing/layout fails, the plugin uses an unsupported ABI, or `j2v-math` is missing:
-- **Geometry**: Rounded rectangle matching `style.borderRadius` (minimum `8.0px`).
-- **Background**: Dark semi-transparent card fill (`rgba(31, 36, 46, 0.85)`).
-- **Border**: Subtle slate stroke (`1.5px rgba(97, 107, 133, 0.6)`).
-- **Icon & Formula**: Displays `∑ <formula>` (truncated with `...` if exceeding 27 characters) in crisp off-white text (`rgba(217, 224, 242, 0.9)`).
-- **Diagnostics**: A single non-fatal diagnostic warning is emitted to `stderr` upon the first encounter; subsequent frames render silently without log spam.
+- **Geometry**: Rounded rectangle matching `style.borderRadius` (minimum `8.0px`, minimum `120x40px`).
+- **Background**: Dark red semi-transparent card fill (`Color4f(0.22, 0.08, 0.08, 0.92)`).
+- **Border**: Red stroke (`2.0px Color4f(0.92, 0.28, 0.28, 0.9)`).
+- **Icon & Formula**: Displays `⚠ RaTeX Math: <formula>` (truncated to 26 characters + `...` if exceeding 30 characters) in light rose text (`Color4f(0.98, 0.85, 0.85, 1.0)`).
+- **Diagnostics**: Warnings to `stderr` are throttled after 5 occurrences to avoid slowing down rendering loops.
 
 ### 5.2 3D Node Fallback Card
 
@@ -285,16 +285,18 @@ To verify dynamic plugin loading and inspect fallback rendering from the CLI:
 # 1. Verify build artifacts
 ls target\release\*.dll
 
-# 2. Render a single frame containing math and 3D nodes
-j2v frame examples/math-and-3d-demo.json -t 2.0s -o test-frame.png
+# 2. Render single frames containing math and 3D nodes
+j2v frame examples/ratex-math-demo.json -t 2.0s -o .j2v/test-math.png
+j2v frame examples/3d-demo.json -t 2.0s -o .j2v/test-3d.png
 
 # 3. Test explicit plugin override via environment variable
 $env:J2V_RATEX_PLUGIN = "C:\rust\target\release\j2v_math.dll"
 $env:J2V_3D_PLUGIN = "C:\rust\target\release\j2v_3d.dll"
-j2v frame examples/math-and-3d-demo.json -t 2.0s -o test-frame-plugins.png
+j2v frame examples/ratex-math-demo.json -t 2.0s -o .j2v/test-math-plugin.png
+j2v frame examples/3d-demo.json -t 2.0s -o .j2v/test-3d-plugin.png
 
 # 4. Measure 3D render stage profiling overhead
 $env:J2V_PROFILE = "1"
-j2v render examples/math-and-3d-demo.json -o out.mp4
+j2v render examples/3d-demo.json -o .j2v/out-3d.mp4
 # Inspect profiler output: prints total ms and percentage spent in 3D readback
 ```
