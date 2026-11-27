@@ -69,7 +69,7 @@ COPY vendor/ vendor/
 COPY docs/ docs/
 COPY templates/ templates/
 
-# Build release binaries (CLI & HTTP Server) and dynamic extensions (Typst Math & 3D).
+# Build release binaries (CLI & HTTP Server) and dynamic extensions (RaTeX Math & 3D).
 # --locked keeps the build reproducible from Cargo.lock.
 # Artifacts are staged to /out/ because /build is a cache mount and cannot be
 # referenced by COPY --from in later stages.
@@ -131,7 +131,6 @@ ENV J2V_HOST="0.0.0.0" \
     J2V_ASSETS_DIR="/data/assets" \
     J2V_PROJECTS_DIR="/data/projects" \
     J2V_TTS_CACHE_DIR="/data/cache/tts" \
-    J2V_MATH_PLUGIN="/app/extensions/libj2v_math.so" \
     J2V_3D_PLUGIN="/app/extensions/libj2v_3d.so"
 
 # Working directory where renders resolve assets

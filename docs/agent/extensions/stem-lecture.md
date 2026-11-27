@@ -6,7 +6,7 @@ Use for university-style lectures, physics/thermodynamics explainers, mathematic
 
 1. **SHOW THE GEOMETRY FIRST, EQUATION SECOND**:
    - **Example — avoid:** Rendering a STEM lecture as SaaS dashboard cards on a `#090d16` blue/purple grid!
-   - **REQUIRED**: Dedicate **55%–60% of the stage** to a live **Geometric / Physical Canvas** (an inline `svg` coordinate plane with plotted curves, tangent lines, phase circles, force vectors, optics rays, or circuit schematics — trace curves with `draw`/`drawIds` and reveal construction steps with `step`/`visibleIds` from `onFrame`, OR a `3d` geometric solid / `chart` (`type: "line"`) plot), and **40% of the stage** to the **Pedagogical Derivation Stack** (native `math` Typst formulas + color-matched variable legend).
+   - **REQUIRED**: Dedicate **55%–60% of the stage** to a live **Geometric / Physical Canvas** (an inline `svg` coordinate plane with plotted curves, tangent lines, phase circles, force vectors, optics rays, or circuit schematics — trace curves with `draw`/`drawIds` and reveal construction steps with `step`/`visibleIds` from `onFrame`, OR a `3d` geometric solid / `chart` (`type: "line"`) plot), and **40% of the stage** to the **Pedagogical Derivation Stack** (native `math` RaTeX/LaTeX formulas + color-matched variable legend).
 2. **COLOR = MATHEMATICAL MEANING**:
    - Assign a consistent color to each physical quantity across both the `svg` geometry and the `math` cards:
      - Primary variable / active force = **Chalk Amber `#F59E0B`**
@@ -87,7 +87,7 @@ Use for university-style lectures, physics/thermodynamics explainers, mathematic
               "style": {"backgroundColor": "#1B372F", "borderRadius": "16px", "padding": "28px 32px", "borderLeft": "6px solid #F59E0B", "display": "flex", "flexDirection": "column", "gap": "14px"},
               "children": [
                 {"tag": "p", "style": {"fontSize": "15px", "fontWeight": 800, "letterSpacing": "1.5px", "color": "#F59E0B"}, "content": "GOVERNING DIFFERENTIAL EQUATION"},
-                {"tag": "math", "content": "$ m (d^2 x) / (d t^2) + c (d x) / (d t) + k x = 0 $", "style": {"width": "100%", "height": "90px", "color": "#FAF6EE", "fontSize": "34px"}},
+                {"tag": "math", "content": "m\\frac{d^2 x}{dt^2} + c\\frac{dx}{dt} + kx = 0", "style": {"width": "100%", "height": "90px", "color": "#FAF6EE", "fontSize": "34px"}},
                 {"tag": "p", "style": {"fontSize": "20px", "color": "#A3C2B8"}, "content": "Restoring spring stiffness k competes against viscous damping c."}
               ]
             },
@@ -110,7 +110,7 @@ Use for university-style lectures, physics/thermodynamics explainers, mathematic
               ],
               "children": [
                 {"tag": "p", "style": {"fontSize": "15px", "fontWeight": 800, "letterSpacing": "1.5px", "color": "#38BDF8"}, "content": "CLOSED-FORM SOLUTION"},
-                {"tag": "math", "content": "$ x(t) = A e^(-gamma t) cos(omega_d t - phi) $", "style": {"width": "100%", "height": "90px", "color": "#FAF6EE", "fontSize": "34px"}},
+                {"tag": "math", "content": "x(t) = A e^{-\\gamma t} \\cos(\\omega_d t - \\phi)", "style": {"width": "100%", "height": "90px", "color": "#FAF6EE", "fontSize": "34px"}},
                 {"tag": "p", "style": {"fontSize": "20px", "color": "#A3C2B8"}, "content": "Amber exponential decay bounds the cyan cosine oscillation."}
               ]
             }

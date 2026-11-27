@@ -117,7 +117,7 @@ tests miss.
 ## Docker — `docker-push.sh` / `docker-push.ps1`
 
 Builds the production image from the root `Dockerfile` (`j2v` + `j2v-server`
-+ Typst/3D extensions on `debian-slim` with FFmpeg, healthcheck on
++ RaTeX/3D extensions on `debian-slim` with FFmpeg, healthcheck on
 `/health`) and pushes it to your own registry. The tag defaults to the
 workspace version (`v0.1.0`), and `:latest` is also tagged + pushed unless
 disabled.

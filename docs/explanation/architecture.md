@@ -98,7 +98,7 @@ flowchart TD
     Encoder["j2v-encoder<br/>(Hardware Canary Probe, Streaming FFmpeg Pipes)"]
     Cli["j2v-cli<br/>(CLI Subcommands, Native stdio MCP Server)"]
 
-    MathExt["j2v-math<br/>(Typst cdylib Plugin)"]
+    MathExt["j2v-math<br/>(RaTeX DisplayList cdylib Plugin)"]
     ThreeDExt["j2v-3d<br/>(WGPU/Kiss3d cdylib Plugin)"]
 
     Types --> Timeline
@@ -193,7 +193,7 @@ flowchart LR
     end
 
     subgraph Plugins["Dynamic Plugins (Optional)"]
-        MathPlugin["j2v_math (Typst Typesetting & NewCM Fonts)"]
+        MathPlugin["j2v_math (RaTeX Layout & Embedded KaTeX Fonts)"]
         ThreeDPlugin["j2v_3d (Kiss3d / WGPU Hardware 3D)"]
     end
 
@@ -206,14 +206,14 @@ flowchart LR
 ### Decoupling Rules & Invariants
 
 1. **Zero Static Link Dependencies**:
-   Neither `j2v-render` nor `j2v-cli` link against Typst, WGPU, or Kiss3d. The core engine compiles completely without these dependencies present.
+   Neither `j2v-render` nor `j2v-cli` link against RaTeX, WGPU, or Kiss3d. The core engine compiles completely without these dependencies present.
 2. **Standard C-ABI Interface**:
    Plugin boundaries communicate across `#[repr(C)]` structs passing primitive pointers, float dimensions, and UTF-8 strings.
 3. **Graceful Degradation Fallbacks**:
    If a plugin is missing or fails to initialize, the renderer does not panic or abort the video encode. Instead, it renders a clean, styled placeholder card indicating the missing extension, allowing CI and lightweight environments to process templates seamlessly.
 4. **Resolution Priority**:
    Extensions are discovered in order:
-   1. Explicit environment variable: `J2V_MATH_PLUGIN` / `J2V_3D_PLUGIN`
+   1. Explicit environment variable: `J2V_RATEX_PLUGIN` (legacy `J2V_MATH_PLUGIN`) / `J2V_3D_PLUGIN`
    2. Current executable directory (`<exe_dir>/`)
    3. Plugin subdirectories (`<exe_dir>/extensions/` or `<exe_dir>/plugins/`)
    4. Cargo build output directories (`./target/release/`, `./target/debug/`)

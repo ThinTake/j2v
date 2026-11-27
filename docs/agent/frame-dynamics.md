@@ -89,8 +89,9 @@ Pipeline: 48kHz resample → 50ms RMS window at `global_time` → silence gate
   `tr th td thead tbody tfoot caption colgroup col`. Error tells you to move to
   `'table'` or inner `'span'/'div'`.
 - Paint-only (fast, reuse layout): `transform opacity backgroundColor color
-  boxShadow filter zIndex visibility`, plus `svg` diagram attrs (`step progress
-  reveal draw drawIds visibleIds highlightIds dimOpacity` — single cached parse,
+  boxShadow filter zIndex visibility`, `math` state attrs (`mathState
+  mathTransition`), plus `svg` diagram attrs (`step progress reveal draw
+  drawIds visibleIds highlightIds dimOpacity` — single cached parse,
   `affects_layout` untouched). Layout-affecting (slow, `affects_layout`,
   re-layout + reshape): `width height margin* padding* gap top left fontSize
   lineHeight display flexDirection content`. Prefer `scaleX/scaleY/translate`

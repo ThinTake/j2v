@@ -351,7 +351,7 @@ Modifying node styles at frame time affects rendering performance depending on w
 
 | Property Category | Properties | Engine Impact |
 | :--- | :--- | :--- |
-| **Paint-Only** *(Fast)* | `transform`, `opacity`, `backgroundColor`, `color`, `boxShadow`, `filter`, `zIndex`, `visibility`, SVG `step`, `progress`, `reveal`, `draw`/`drawProgress`, `drawIds`/`drawId`, `visibleIds`, `highlightIds`/`highlight`, `dimOpacity` | Reuses cached Taffy layout. Workers blit directly to Skia surfaces in sub-milliseconds. SVG diagram attrs filter at draw time from a single cached parse. |
+| **Paint-Only** *(Fast)* | `transform`, `opacity`, `backgroundColor`, `color`, `boxShadow`, `filter`, `zIndex`, `visibility`, `math` `mathState`/`mathTransition`, SVG `step`, `progress`, `reveal`, `draw`/`drawProgress`, `drawIds`/`drawId`, `visibleIds`, `highlightIds`/`highlight`, `dimOpacity` | Reuses cached Taffy layout. Workers blit directly to Skia surfaces in sub-milliseconds. SVG diagram attrs filter at draw time from a single cached parse. |
 | **Layout-Affecting** *(Slow)* | `width`, `height`, `margin*`, `padding*`, `gap`, `top`, `left`, `fontSize`, `lineHeight`, `display`, `flexDirection`, `content` | Sets `affects_layout = true`. Forces Taffy to recompute layout geometry and HarfBuzz text shaping for that frame. |
 
 > [!TIP]

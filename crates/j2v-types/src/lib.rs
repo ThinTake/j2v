@@ -4,6 +4,7 @@ pub mod computed;
 pub mod config;
 pub mod data_uri;
 pub mod easing;
+pub mod math;
 pub mod node;
 pub mod sfx;
 pub mod project;
@@ -19,6 +20,10 @@ pub use animation::{
     AnimationIn, AnimationOut, KeyframeProperty, KeyframeStop, KeyframesRule, PropertyAnimation,
 };
 pub use easing::{EasingParseError, EasingSpec, spring_out_of_range_note};
+pub use math::{
+    parse_math_transition, sample_math_state, state_formulas, state_value, static_formula,
+    MathDirection, MathStateSample, MathTransition, MathTransitionKind,
+};
 pub use sfx::{find_sfx, sfx_names, sfx_out_of_range_note, suggest_sfx, SfxError, SfxInfo, SfxSpec, SFX_CATALOG};
 pub use baked::{apply_frame_override, is_layout_affecting_style_prop};
 pub use computed::{compute_node_styles, expand_style_shorthands, StyleContext, DEFAULT_ROOT_FONT_SIZE};

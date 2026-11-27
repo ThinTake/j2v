@@ -22,7 +22,7 @@ The portable package is organized with all required fonts and dynamic extensions
 j2v-v0.1.0-windows-x64/
 ├── j2v.exe                  # Standalone J2V executable
 ├── extensions/              # Optional dynamic extensions (loaded on demand)
-│   ├── j2v_math.dll         # Typst Math notation extension
+│   ├── j2v_math.dll         # RaTeX math notation extension
 │   └── j2v_3d.dll           # 3D animation and glTF model extension
 ├── assets/
 │   └── fonts/               # Zero-copy memory-mapped variable fonts (Google Sans, Noto Mono, CJK, Emoji)
@@ -70,7 +70,7 @@ The native engine is structured into modular workspace crates:
 | **`j2v-template`**  | Reusable components, Rhai scripting sandbox, slot routing, onFrame pre-baking.                                                                                                                                                                               |
 | **`j2v-render`**    | Google Skia surface context (`RenderContext`), SkParagraph HarfBuzz/ICU typography, inline styled text (`<b>`, `<i>`), typewriter effect, CSS animation painter (single-pass transform/opacity fast path), image decoder with `object-fit`, shapes, drop shadows, borders, vendored `<icon>` packs via `j2v-icons`. |
 | **`j2v-icons`**     | Zero-dependency vendored icon data (lucide, tabler, simple, material — J2VI v1 pack, `scripts/icons/sync.py`). Lookup/search/suggest/`svg()` API used by types (validation), render (paint), and CLI (MCP + `j2v icons`). |
-| **`j2v-math`**      | Independent dynamic library extension (`cdylib`) providing Typst mathematical notation and formula rendering with bundled vector fonts.                                                                                                                     |
+| **`j2v-math`**      | Independent dynamic library extension (`cdylib`) providing native RaTeX/LaTeX equation layout, embedded KaTeX fonts, and DisplayList output for Skia rendering and equation morphing.                                                                     |
 | **`j2v-3d`**        | Independent dynamic library extension (`cdylib`) providing hardware-accelerated 3D rendering, geometric primitives, glTF/GLB models, and timeline math animations via WGPU &amp; Kiss3d.                                                                    |
 | **`j2v-encoder`**   | In-memory RGBA to PNG image encoder, contact-sheet filmstrip generator (`create_filmstrip`).                                                                                                                                                                |
 | **`j2v-audio`**     | Symphonia decode-once cache, rubato single-resample to 48 kHz, equal-power-pan offline mixer (`audio` nodes, `video` audio, project `audio[]` tracks).                                                                                                      |
@@ -695,12 +695,13 @@ j2v studio project.json
   - `audio` nodes + `video` audio streams + project-level `audio[]` tracks, each with `start`, `duration`, `volume`, `loop`, `offset`, `pan`, `muted` (`playbackRate` on nodes).
   - Symphonia decode-once (WAV/MP3/AAC/OGG/FLAC/ALAC), single rubato FFT resample to 48 kHz, `f32` mix bus with equal-power panning, one final AAC encode (`-b:a 320k` default, `-c:v copy` so video is untouched by the audio mux).
   - Procedural UI SFX via `attrs.sfx` (`click`, `pop`, `tick`, `typing`, `whoosh`, `chime`, `success`, `error`, `thud`, `shutter`, `swoosh`, `ding`, `riser`, `notification`, `keypress`) — deterministic offline synthesis, no files; `syncTo` aligns typing ticks to code reveals. Audition: `j2v sfx list` / `j2v sfx preview whoosh` (MCP: `list_sfx` / `preview_sfx`).
-- **Mathematical Notation (`math` / `typst`):**
-  - Powered by [Typst](https://github.com/typst/typst) and rendered into native Skia vector paths with embedded New Computer Modern Math fonts.
-  - Packaged as an independent dynamic extension (`libj2v_math.so` / `j2v_math.dll` / `libj2v_math.dylib`) loaded at runtime via `libloading` on demand. The core `j2v` binary has **zero** static or dynamic link-time dependencies on Typst.
-  - Supports scaling modes (`attrs.fit`: `"contain"`, `"cover"`, `"fill"`, `"none"`), CSS styling (`color`, `fontSize`, `backgroundColor`, `borderRadius`, `padding`, `border`), and intrinsic Taffy layout measurements.
-  - Resilient fallback: renders a stylized card if the dynamic extension is not installed or if an equation contains syntax errors.
-  - See [`docs/reference/nodes/math-and-3d.md`](docs/reference/nodes/math-and-3d.md) and [`examples/typst-math-demo.json`](examples/typst-math-demo.json).
+- **Mathematical Notation (`math`):**
+  - Powered by [RaTeX](https://github.com/erweixin/RaTeX) with LaTeX syntax and embedded KaTeX fonts.
+  - Packaged as an independent dynamic extension (`libj2v_math.so` / `j2v_math.dll` / `libj2v_math.dylib`) loaded at runtime via `libloading` on demand. The core `j2v` binary has **zero** static or dynamic link-time dependencies on RaTeX.
+  - Static equations are cached as Skia pictures. `mathStates` plus animated `mathState` morph matching glyphs, fraction bars, rectangles, and compatible paths.
+  - Supports `style.objectFit` (`"contain"`, `"cover"`, `"fill"`, `"none"`), CSS styling (`color`, `fontSize`, `backgroundColor`, `borderRadius`, `padding`, `border`), and intrinsic Taffy layout measurements.
+  - Resilient fallback: renders a stylized card if the dynamic extension is not installed or if an equation contains syntax errors. The legacy `typst` tag remains an alias for `math`, but uses RaTeX/LaTeX syntax.
+  - See [`docs/reference/nodes/math-and-3d.md`](docs/reference/nodes/math-and-3d.md) and [`examples/ratex-math-demo.json`](examples/ratex-math-demo.json).
 - **3D Animation &amp; Models (`3d`):**
   - Hardware-accelerated offscreen 3D rendering pipeline powered by WGPU and Kiss3d.
   - Packaged as an independent dynamic extension (`libj2v_3d.so` / `j2v_3d.dll` / `libj2v_3d.dylib`) loaded at runtime on demand. The core `j2v` binary has **zero** static or dynamic link-time dependencies on Kiss3d or WGPU.
@@ -735,7 +736,7 @@ The documentation is organized following the [Diátaxis framework](https://diata
 | Quadrant | Purpose | Key Documentation Guides |
 | :--- | :--- | :--- |
 | **Tutorials** | Learning-oriented step-by-step lessons | [01. Getting Started](docs/tutorials/01-getting-started.md) · [02. Narration & Sync](docs/tutorials/02-narration-and-sync.md) · [03. Components & Templates](docs/tutorials/03-components-and-templates.md) |
-| **How-To Guides** | Problem-oriented recipes solving practical goals | [Speech-Visual Sync](docs/how-to/sync-animations-to-speech.md) · [Google & Custom Fonts](docs/how-to/use-google-and-custom-fonts.md) · [Audio & Music Mixing](docs/how-to/project-level-audio-and-music.md) · [Reusable Templates](docs/how-to/create-reusable-templates.md) · [Rhai Frame Dynamics](docs/how-to/script-frame-dynamics-rhai.md) · [Scene Transitions](docs/how-to/configure-scene-transitions.md) · [3D Models & Primitives](docs/how-to/render-hardware-accelerated-3d.md) · [Typst Math](docs/how-to/render-typst-math-formulas.md) · [JSON Patching](docs/how-to/surgical-json-patching.md) |
+| **How-To Guides** | Problem-oriented recipes solving practical goals | [Speech-Visual Sync](docs/how-to/sync-animations-to-speech.md) · [Google & Custom Fonts](docs/how-to/use-google-and-custom-fonts.md) · [Audio & Music Mixing](docs/how-to/project-level-audio-and-music.md) · [Reusable Templates](docs/how-to/create-reusable-templates.md) · [Rhai Frame Dynamics](docs/how-to/script-frame-dynamics-rhai.md) · [Scene Transitions](docs/how-to/configure-scene-transitions.md) · [3D Models & Primitives](docs/how-to/render-hardware-accelerated-3d.md) · [RaTeX Math](docs/how-to/render-ratex-math-formulas.md) · [JSON Patching](docs/how-to/surgical-json-patching.md) |
 | **Reference** | Information-oriented technical machinery | [Project Schema](docs/reference/project-schema.md) · [Timeline Grammar](docs/reference/timeline-grammar.md) · [CSS Styles (165+ properties & CSS Animations)](docs/reference/css-styles.md) · [Animation Presets & Easings](docs/reference/animation-presets-easings.md) · [Scene Transitions](docs/reference/scene-transitions.md) · [Audio Mix Bus & TTS](docs/reference/audio-and-tts.md) · [Fonts & Typography](docs/reference/fonts-and-typography.md) · [CLI & MCP Server](docs/reference/cli-and-mcp.md) · [Templates](docs/reference/templates.md) · [Rhai Scripting](docs/reference/rhai-scripting.md) · [Frame Dynamics](docs/reference/frame-dynamics.md) · [Dynamic Plugins](docs/reference/dynamic-plugins.md) |
 | **Node Catalog** | All 54 tags across 9 dedicated categories | [Nodes Catalog Overview](docs/reference/nodes/README.md) · [Typography](docs/reference/nodes/typography.md) · [Containers](docs/reference/nodes/containers.md) · [Tables](docs/reference/nodes/tables.md) · [Code & Terminal](docs/reference/nodes/code-and-terminal.md) · [Data Display](docs/reference/nodes/data-display.md) · [Graphics & FX](docs/reference/nodes/graphics-and-fx.md) · [Math & 3D](docs/reference/nodes/math-and-3d.md) · [Media & Audio](docs/reference/nodes/media.md) · [Interactive & Cues](docs/reference/nodes/interactive-and-cues.md) |
 | **Explanation** | Understanding-oriented architecture & design | [Engine Architecture](docs/explanation/architecture.md) · [Narration DAG Solver](docs/explanation/narration-dag-solver.md) · [Template Expansion & Baking](docs/explanation/template-expansion-and-baking.md) · [48kHz Audio Pipeline](docs/explanation/audio-pipeline.md) · [Parallel Rasterization & YUV](docs/explanation/parallel-rendering-and-yuv.md) |
@@ -757,7 +758,7 @@ The documentation is organized following the [Diátaxis framework](https://diata
 | **Windows**               | Visual Studio 2022 (*Desktop C++* workload), LLVM/Clang, Ninja, Python 3.12 | Windows 10/11 SDK, Long Paths enabled                   | `ffmpeg` (`winget install Gyan.FFmpeg`) |
 
 
-Ensure the **Rust toolchain** (1.75+ or latest stable) is installed via [rustup.rs](https://rustup.rs/):
+Ensure the **Rust toolchain** (1.80+ or latest stable; required by RaTeX 0.1.16) is installed via [rustup.rs](https://rustup.rs/):
 
 ```bash
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
@@ -802,11 +803,11 @@ Open a **fresh terminal** (so all newly installed tools are present in your `PAT
 ### Build Commands
 
 ```bash
-# 1. Build the core j2v CLI (standalone, decoupled from Typst & 3D)
+# 1. Build the core j2v CLI (standalone, decoupled from RaTeX & 3D)
 cargo build -p j2v-cli                  # Debug build
 cargo build --release -p j2v-cli        # Release build (target/release/j2v)
 
-# 2. Build the optional dynamic math extension (Typst + NewCMMath font)
+# 2. Build the optional dynamic math extension (RaTeX + embedded KaTeX fonts)
 cargo build -p j2v-math                 # Debug cdylib
 cargo build --release -p j2v-math       # Release cdylib (target/release/libj2v_math.so or j2v_math.dll)
 
@@ -840,7 +841,7 @@ The resulting binaries are generated at:
 
 When encountering extension nodes (`math`, `typst`, `3d`), `j2v` searches for the respective dynamic library at runtime in the following locations:
 
-1. Environment variables (`J2V_MATH_PLUGIN`, `J2V_3D_PLUGIN`) for explicit override paths.
+1. Environment variables (`J2V_RATEX_PLUGIN`, legacy `J2V_MATH_PLUGIN`, `J2V_3D_PLUGIN`) for explicit override paths.
 2. Directly next to the `j2v` executable (`<exe_dir>/libj2v_math.so`, `<exe_dir>/libj2v_3d.so`).
 3. An `extensions/` or `plugins/` directory next to the executable (`<exe_dir>/extensions/`).
 4. Working directory or build target folders (`./target/release/`, `./target/debug/`).
@@ -859,7 +860,7 @@ To ensure 100% rendering fidelity (text, code, CJK, symbols, math, 3D models, an
 j2v-v0.1.0-<platform>-<arch>/
 ├── j2v                      # Standalone CLI binary (j2v.exe on Windows)
 ├── extensions/              # Optional dynamic C-ABI extensions
-│   ├── libj2v_math.so       # Typst math formula extension (or j2v_math.dll / .dylib)
+│   ├── libj2v_math.so       # RaTeX math formula extension (or j2v_math.dll / .dylib)
 │   └── libj2v_3d.so         # WGPU/Kiss3d 3D animation extension (or j2v_3d.dll / .dylib)
 ├── assets/
 │   └── fonts/               # Bundled variable & fallback fonts (~70 MB)
@@ -874,13 +875,15 @@ j2v-v0.1.0-<platform>-<arch>/
 │       └── Noto_Color_Emoji/    # Full color emoji glyphs
 ├── examples/                # Curated self-contained demo projects
 │   ├── showcase.json
-│   ├── typst-math-demo.json
+│   ├── ratex-math-demo.json
 │   ├── 3d-demo.json
 │   ├── rich-code-demo.json
 │   └── ...
 ├── docs/                    # Complete offline documentation suite
 ├── QUICKSTART.md            # Quick reference guide
 ├── README.md                # Engine overview & specifications
+├── licenses/                # RaTeX MIT and KaTeX SIL OFL notices
+├── THIRD_PARTY_LICENSES.md  # Complete third-party attribution
 └── LICENSE                  # J2V Source-Available License
 ```
 
@@ -953,7 +956,7 @@ mkdir -p dist/${PKG_NAME}/assets dist/${PKG_NAME}/extensions dist/${PKG_NAME}/ex
 cp target/release/j2v dist/${PKG_NAME}/
 cp target/release/libj2v_math.so target/release/libj2v_3d.so dist/${PKG_NAME}/extensions/
 cp -r assets/fonts dist/${PKG_NAME}/assets/
-cp examples/showcase.json examples/typst-math-demo.json examples/3d-demo.json dist/${PKG_NAME}/examples/
+cp examples/showcase.json examples/ratex-math-demo.json examples/3d-demo.json dist/${PKG_NAME}/examples/
 cp -r docs/* dist/${PKG_NAME}/docs/
 cp README.md LICENSE dist/${PKG_NAME}/
 

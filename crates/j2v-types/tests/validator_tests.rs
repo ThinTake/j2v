@@ -1019,7 +1019,7 @@ fn test_sequential_narrators_trigger_by_no_overlap_warning() {
 }
 
 #[test]
-fn test_math_typst_latex_macro_detection() {
+fn test_math_accepts_latex_and_animated_states() {
     let project = json!({
         "scenes": [
             {
@@ -1031,6 +1031,18 @@ fn test_math_typst_latex_macro_detection() {
                         "attrs": {
                             "math": "x = \\quad \\frac{a}{b} + \\cdot"
                         }
+                    },
+                    {
+                        "tag": "math",
+                        "id": "formula-2",
+                        "attrs": {
+                            "mathStates": [
+                                "\\frac{(a+b)^2}{2}",
+                                "\\frac{a^2+2ab+b^2}{2}"
+                            ],
+                            "mathState": 0.5,
+                            "mathTransition": { "type": "morph" }
+                        }
                     }
                 ]
             }
@@ -1038,16 +1050,98 @@ fn test_math_typst_latex_macro_detection() {
     });
 
     let report = validate_project_value(&project);
-    assert!(!report.success, "Expected validation failure for LaTeX macros in math");
-    let quad_err = report.errors.iter().find(|e| e.message.contains("\\quad"));
-    assert!(quad_err.is_some(), "Expected error for \\quad");
-    assert!(quad_err.unwrap().suggestion.as_ref().unwrap().contains("quad"));
+    assert!(report.success, "Expected LaTeX math and mathStates to validate: {:?}", report.errors);
+}
 
-    let cdot_err = report.errors.iter().find(|e| e.message.contains("\\cdot"));
-    assert!(cdot_err.is_some(), "Expected error for \\cdot");
+#[test]
+fn test_math_state_validation_uses_precise_paths() {
+    let project = json!({
+        "scenes": [
+            {
+                "id": "scene-math",
+                "nodes": [
+                    {
+                        "tag": "math",
+                        "attrs": {
+                            "mathStates": ["x=1", ""],
+                            "mathState": "not-a-number",
+                            "mathTransition": {
+                                "type": "explode",
+                                "direction": "diagonal",
+                                "distance": -5
+                            }
+                        }
+                    }
+                ]
+            }
+        ]
+    });
 
-    let frac_err = report.errors.iter().find(|e| e.message.contains("frac"));
-    assert!(frac_err.is_some(), "Expected error for frac");
+    let report = validate_project_value(&project);
+    assert!(!report.success);
+    assert!(report.errors.iter().any(|error| error.path.ends_with("/attrs/mathStates/1")));
+    assert!(report.errors.iter().any(|error| error.path.ends_with("/attrs/mathState")));
+    assert!(report.errors.iter().any(|error| error.path.ends_with("/attrs/mathTransition/type")));
+    assert!(report.errors.iter().any(|error| error.path.ends_with("/attrs/mathTransition/direction")));
+    assert!(report.errors.iter().any(|error| error.path.ends_with("/attrs/mathTransition/distance")));
+}
+
+#[test]
+fn test_math_allows_frame_expressions_and_escaped_backslash_before_begin() {
+    let project = json!({
+        "scenes": [
+            {
+                "id": "scene-math-dyn",
+                "nodes": [
+                    {
+                        "tag": "math",
+                        "attrs": {
+                            "mathStates": ["a \\\\begin{x}", "b", "\\\\\\begin{pmatrix}1\\end{pmatrix}"],
+                            "mathState": "={{ progress }}",
+                            "mathTransition": "${transitionVar}"
+                        }
+                    },
+                    {
+                        "tag": "math",
+                        "attrs": {
+                            "mathStates": ["x=1", "x=2"],
+                            "mathTransition": {
+                                "type": "={{ kind }}",
+                                "direction": "${dir}",
+                                "distance": "={{ dist }}"
+                            }
+                        }
+                    }
+                ]
+            }
+        ]
+    });
+
+    let report = validate_project_value(&project);
+    assert!(report.success, "Expected dynamic mathState/mathTransition and \\\\begin to validate: {:?}", report.errors);
+}
+
+#[test]
+fn test_math_rejects_unclosed_begin_after_odd_backslash_run() {
+    let project = json!({
+        "scenes": [
+            {
+                "id": "scene-math-err",
+                "nodes": [
+                    {
+                        "tag": "math",
+                        "attrs": {
+                            "math": "a \\\\\\begin{pmatrix}1"
+                        }
+                    }
+                ]
+            }
+        ]
+    });
+
+    let report = validate_project_value(&project);
+    assert!(!report.success);
+    assert!(report.errors.iter().any(|error| error.message.contains("Unclosed LaTeX environment 'pmatrix'")));
 }
 
 #[test]

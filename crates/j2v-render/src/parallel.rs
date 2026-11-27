@@ -173,9 +173,10 @@ where
         return Ok(ParallelRenderStats::default());
     }
 
-    // Pre-compute the layout of every scene once, before the workers
-    // start: the workers would otherwise all race for the layout cache
-    // on the first frame of each scene.
+    // Compile every discrete equation and adjacent morph plan before workers
+    // start, then pre-compute scene layout. This keeps RaTeX and picture
+    // recording off the parallel paint path.
+    resources.maths.prewarm_project(project);
     layout_cache.prewarm_project(project, resources.fonts);
 
     let overflow_warnings = crate::overflow::check_project_overflows(project, resources.fonts, layout_cache);

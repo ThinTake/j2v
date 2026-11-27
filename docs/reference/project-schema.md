@@ -532,7 +532,7 @@ Every visual item, media playback element, text block, or narration anchor withi
 
 | Property | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `tag` | `string` | *(required)* | Node tag type (e.g. `"text"`, `"rect"`, `"circle"`, `"image"`, `"video"`, `"audio"`, `"narrator"`, `"code"`, `"rich-code"`, `"table"`, `"terminal"`, `"chart"`, `"qrcode"`, `"callout"`, `"particles"`, `"lottie"`, `"typst"`, `"3d"`). |
+| `tag` | `string` | *(required)* | Node tag type (e.g. `"text"`, `"rect"`, `"circle"`, `"image"`, `"video"`, `"audio"`, `"narrator"`, `"code"`, `"rich-code"`, `"table"`, `"terminal"`, `"chart"`, `"qrcode"`, `"callout"`, `"particles"`, `"lottie"`, `"math"`, `"3d"`). |
 | `id` | `string` | `None` | Optional identifier for timeline targeting, relative anchors, and animation chaining. |
 | `start` | `string` | `"0s"` | Node start time. Supports absolute times (`"1.5s"`, `"45f"`) or relative anchors (`"otherNode@end + 0.2s"`). |
 | `duration` | `string` | *(auto/scene)*| Node duration. Supports absolute times or dynamic duration bounds (`"until:otherNode@start\|1.5s"`). Visual nodes without an explicit end default to extending through the scene duration. |

@@ -3,12 +3,20 @@ name = "j2v-math"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+rust-version = "1.80"
 
 [lib]
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-typst = "0.15"
-typst-svg = "0.15"
-typst-assets = { version = "0.15", features = ["fonts"] }
-typst-layout = "0.15"
+ratex-font = "=0.1.16"
+ratex-katex-fonts = "=0.1.16"
+ratex-layout = { version = "=0.1.16", default-features = false }
+ratex-parser = { version = "=0.1.16", default-features = false }
+ratex-types = "=0.1.16"
+serde_json.workspace = true
+thiserror.workspace = true
+
+[features]
+default = []
+mhchem = ["ratex-layout/mhchem", "ratex-parser/mhchem"]

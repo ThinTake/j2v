@@ -45,7 +45,7 @@ Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name
 ```
 
 ### System Prerequisites
-- **Rust Toolchain**: Stable 1.75+ (`rustup default stable`)
+- **Rust Toolchain**: Stable 1.80+ (`rustup default stable`; required by RaTeX 0.1.16)
 - **C/C++ Build Tools**: Visual Studio 2022 (*Desktop development with C++* workload) with Windows 10/11 SDK, Clang/LLVM, and Ninja:
   ```powershell
   winget install LLVM.LLVM Ninja-build.Ninja Python.Python.3.12 Gyan.FFmpeg
@@ -71,7 +71,7 @@ crates/
 ├── j2v-audio/       # Symphonia decoders, Rubato FFT resampler (48kHz), multi-provider TTS & audio cache
 ├── j2v-encoder/     # In-memory YUV420p/YUVA420p streaming pipe to FFmpeg, contact-sheet filmstrip generator
 ├── j2v-cli/         # Standalone CLI binary (`j2v`) and built-in Model Context Protocol (MCP) server
-├── j2v-math/        # Optional cdylib extension: Typst math rendering with bundled NewCM fonts
+├── j2v-math/        # Optional cdylib extension: RaTeX/LaTeX layout with embedded KaTeX fonts
 └── j2v-3d/          # Optional cdylib extension: WGPU & Kiss3d hardware-accelerated 3D models/primitives
 ```
 
@@ -89,7 +89,7 @@ flowchart TD
     Render["j2v-render (Google Skia, Parallel Workers, FontRegistry)"]
     Encoder["j2v-encoder (Planar YUV Hand-off, FFmpeg Pipe)"]
     Cli["j2v-cli (CLI Commands & Built-in MCP Server)"]
-    MathExt["j2v-math (Dynamic cdylib - Typst)"]
+    MathExt["j2v-math (Dynamic cdylib - RaTeX)"]
     ThreeDExt["j2v-3d (Dynamic cdylib - WGPU/Kiss3d)"]
 
     Types --> Timeline
@@ -124,10 +124,10 @@ flowchart TD
 - Linux: `libj2v_math.so`, `libj2v_3d.so`
 - macOS: `libj2v_math.dylib`, `libj2v_3d.dylib`
 
-The core `j2v-cli` and `j2v-render` crates have **zero static link dependencies** on Typst, Kiss3d, or WGPU. They load these extensions at runtime via `libloading` with a C-compatible ABI:
+The core `j2v-cli` and `j2v-render` crates have **zero static link dependencies** on RaTeX, Kiss3d, or WGPU. They load these extensions at runtime via `libloading` with a C-compatible ABI:
 - If a plugin `.dll`/`.so` is missing or fails to load, `j2v-render` falls back gracefully to a stylized preview card without crashing or aborting the video render.
 - Extension search paths:
-  1. `J2V_MATH_PLUGIN` / `J2V_3D_PLUGIN` environment variables
+  1. `J2V_RATEX_PLUGIN` (legacy `J2V_MATH_PLUGIN`) / `J2V_3D_PLUGIN` environment variables
   2. Executable directory (`<exe_dir>/`)
   3. `<exe_dir>/extensions/` or `<exe_dir>/plugins/`
   4. Target build output directories (`./target/release/`, `./target/debug/`)
@@ -372,7 +372,7 @@ When writing code in this repository, strictly adhere to these 9 architectural i
    - `j2v validate`, `duration`, `frame`, and `strip` run natively without FFmpeg.
    - `j2v render` requires `ffmpeg` for video muxing. Install via `winget install Gyan.FFmpeg`.
 3. **Dynamic Plugin Symbol Resolution**:
-   - If `j2v_math.dll` or `j2v_3d.dll` fails to load, verify that the plugin was built with matching Cargo profile flags and ABI compatibility. Check `J2V_MATH_PLUGIN` or place `.dll` directly in the target directory next to `j2v.exe`.
+   - If `j2v_math.dll` or `j2v_3d.dll` fails to load, verify that the plugin was built with matching Cargo profile flags and ABI compatibility. Check `J2V_RATEX_PLUGIN` (or legacy `J2V_MATH_PLUGIN`) or place `.dll` directly in the target directory next to `j2v.exe`.
 4. **Transparent WebM Requirements**:
    - Transparent video output (`--alpha`) **must** output to `.webm` (`libvpx-vp9` with `yuva420p`). MP4 containers cannot carry an alpha channel.
    - Project background must be set to `"transparent"`.

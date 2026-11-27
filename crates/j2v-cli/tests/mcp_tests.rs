@@ -120,11 +120,11 @@ async fn test_mcp_validate_project_returns_warnings() {
     });
     assert!(has_overlap, "Expected overlapping narrators warning, got: {:?}", warnings);
 
-    // Should catch Typst frac warning
+    // Should catch malformed LaTeX fraction syntax
     let has_frac = warnings.iter().any(|w| {
-        w["message"].as_str().unwrap_or("").contains("frac")
+        w["message"].as_str().unwrap_or("").contains("fraction")
     });
-    assert!(has_frac, "Expected Typst frac warning, got: {:?}", warnings);
+    assert!(has_frac, "Expected LaTeX fraction warning, got: {:?}", warnings);
 }
 
 #[tokio::test]
