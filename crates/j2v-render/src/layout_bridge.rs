@@ -318,6 +318,8 @@ fn is_layout_affecting_property(prop: &str) -> bool {
             | "overflow"
             | "objectfit"
             | "objectposition"
+            | "mathstate"
+            | "mathtransition"
     )
 }
 

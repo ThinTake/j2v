@@ -588,6 +588,7 @@ pub fn is_paint_only_anim_attr(key: &str) -> bool {
         "step" | "progress" | "reveal" | "draw" | "drawProgress" | "drawIds" | "drawId"
             | "visibleIds" | "highlightIds" | "highlight" | "dimOpacity"
             | "trimStart" | "trimEnd" | "trim" | "position" | "zoom" | "panX" | "panY"
+            | "mathState" | "mathTransition"
     )
 }
 

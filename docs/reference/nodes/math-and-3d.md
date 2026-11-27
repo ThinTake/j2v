@@ -1,92 +1,137 @@
 # Math & 3D Nodes Reference
 
-This reference covers mathematical formula rendering and hardware-accelerated 3D scenes in J2V: `math` (alias `typst`) and `3d`.
+This reference covers mathematical formula rendering and hardware-accelerated 3D scenes in J2V: `math` (legacy alias `typst`) and `3d`.
 
 ---
 
 ## 1. Dynamic Extension Architecture
 
-To keep the core `j2v` CLI binary lightweight and fast to compile, `j2v-math` and `j2v-3d` are engineered as standalone dynamic C-ABI libraries (`cdylib`):
+To keep the core `j2v` CLI binary lightweight, `j2v-math` and `j2v-3d` are standalone dynamic C-ABI libraries (`cdylib`):
 
-| Extension | Library File (Windows) | Library File (Linux) | Library File (macOS) | Technology |
+| Extension | Windows | Linux | macOS | Technology |
 | :--- | :--- | :--- | :--- | :--- |
-| **`j2v-math`** | `j2v_math.dll` | `libj2v_math.so` | `libj2v_math.dylib` | Typst math compiler, bundled New Computer Modern vector fonts. |
+| **`j2v-math`** | `j2v_math.dll` | `libj2v_math.so` | `libj2v_math.dylib` | RaTeX LaTeX parser/layout, embedded KaTeX fonts, DisplayList JSON. |
 | **`j2v-3d`** | `j2v_3d.dll` | `libj2v_3d.so` | `libj2v_3d.dylib` | WGPU hardware acceleration, Kiss3d, glTF 2.0 loader. |
 
 ### Dynamic Plugin Loading Resolution Order
 
 When a `math` or `3d` node is encountered, `j2v` searches for the matching extension using `libloading`:
-1. Environment variables: `J2V_MATH_PLUGIN` or `J2V_3D_PLUGIN`.
+
+1. `J2V_RATEX_PLUGIN` (preferred) or legacy `J2V_MATH_PLUGIN`; `J2V_3D_PLUGIN` for 3D.
 2. Directory containing the running `j2v` executable (`<exe_dir>/`).
-3. Extensions folder: `<exe_dir>/extensions/` or `<exe_dir>/plugins/`.
+3. `<exe_dir>/extensions/`, `<exe_dir>/plugins/`, or `<exe_dir>/lib/`.
 4. Target build output folders (`./target/release/`, `./target/debug/`).
 
-> [!NOTE]
-> If a plugin is missing, corrupt, or unsupported by the current GPU, the core engine **does not panic or fail the render**. It logs a warning and falls back gracefully to a stylized preview card or wireframe.
->
-> For full technical details on C ABI function signatures, search path discovery, and premultiplied alpha rules, see the [**Dynamic Plugins Reference**](../dynamic-plugins.md).
+If a plugin is missing, corrupt, or uses an unsupported ABI, J2V logs a warning and renders a styled fallback card instead of failing the render.
 
 ---
 
-## 2. `math` / `typst` Node
+## 2. `math` Node
 
-The `math` node renders scientific, technical, and mathematical notation using the Typst typesetting system and bundled New Computer Modern Math fonts. No LaTeX installation or external font files are required. The tag `'typst'` is an interchangeable alias.
+The `math` node renders LaTeX with RaTeX and embedded KaTeX fonts. RaTeX produces an em-based DisplayList; J2V caches static equations as Skia pictures and interpolates DisplayList items for equation-state transitions. No browser, JavaScript runtime, TeX installation, or external font files are required.
+
+The legacy `typst` tag remains an alias for `math`, but its syntax is now LaTeX/RaTeX.
 
 ### A. Minimal Example
 
 ```json
 {
   "tag": "math",
-  "content": "$ e^(i pi) + 1 = 0 $",
+  "content": "e^{i\\pi}+1=0",
   "style": {
     "color": "#38bdf8",
     "fontSize": 36,
     "width": "480px",
-    "height": "120px"
+    "height": "120px",
+    "objectFit": "contain"
   }
 }
 ```
 
-> [!TIP]
-> Surrounding dollar signs (`$ ... $`) are optional. If omitted, the engine automatically wraps the input string in Typst math mode.
+Surrounding `$...$` or `$$...$$` delimiters are optional.
 
 ### B. Attribute Reference
 
 | Property | Placement | Type | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `content` | node | `string` | `""` | Math formula in Typst syntax. (Alias: `attrs.formula`, `attrs.math`, or `attrs.code`). |
-| `fit` | `attrs` | `string` | `"contain"` | Scaling mode within layout bounds: `"contain"`, `"cover"`, `"fill"`, `"none"` (§C). |
-| `color` | `attrs` / `style`| `string` | `"#ffffff"` | Primary formula color. Any hex, RGB, or RGBA string. `attrs.color` overrides `style.color`. |
-| `fontSize` | `style` | `number` | `24` | Base font size hint in points/pixels. |
-| `width` / `height` | `style` | `length` | `auto` | Dimensions of the container. If omitted or `auto`, the node uses intrinsic bounding box measurements. |
+| `content` | node | `string` | `""` | LaTeX equation. Aliases: `attrs.formula`, `attrs.math`, `attrs.code`. |
+| `mathStates` | `attrs` | `string[]` | `[]` | Ordered discrete equations. When non-empty, authoritative over static formula sources. |
+| `mathState` | `attrs` | `number` | `0` | Fractional zero-based selector. Integer values select one state; fractional values morph adjacent states. Clamped to the valid range. |
+| `mathTransition` | `attrs` | `string` \| `object` | `"morph"` | Visual transition policy; does not control duration or easing. |
+| `display` | `attrs` | `boolean` | `true` | Use display style. `false` selects inline/text style. |
+| `objectFit` | `style` | `string` | `"contain"` | Scaling mode: `contain`, `cover`, `fill`, or `none`. |
+| `objectPosition` | `style` | `string` | `"50% 50%"` | Positioning of the fitted equation inside its layout box. |
+| `color` | `style` | `string` | `"#ffffff"` | Default equation color. LaTeX color commands can override individual subtrees. |
+| `fontSize` | `style` | `number` | `32` | Base equation size in points/pixels. |
+| `width` / `height` | `style` | `length` | `auto` | Container dimensions. Auto sizing uses the maximum envelope of all `mathStates`. |
 | `backgroundColor` | `style` | `string` | `null` | Background color for equation card backdrops. |
 | `borderRadius` | `style` | `length` | `0` | Corner radius for container clipping. |
 | `padding` | `style` | `length` | `0` | Inner padding around the formula. |
 
-### C. Scaling Modes (`attrs.fit`)
+### C. Scaling Modes (`style.objectFit`)
 
-- **`"contain"` (Default)**: Scales the formula uniformly to fit inside the node bounds while preserving its aspect ratio. Never distorts or crops.
-- **`"cover"`**: Scales the formula uniformly to fill the box completely, clipping overflow if aspect ratios differ.
-- **`"fill"`**: Stretches the formula non-uniformly to match exact `width` and `height`.
-- **`"none"`**: Renders at natural unscaled size anchored at the top-left corner.
+- **`contain`**: Uniformly fits the equation inside the node without cropping.
+- **`cover`**: Uniformly fills the node and clips overflow.
+- **`fill`**: Stretches the equation to the exact node width and height.
+- **`none`**: Uses natural size and clips only when it exceeds the node.
 
-### D. Typst Math Syntax Cheat Sheet
+### D. Equation-State Animation
 
-| Category | Example Syntax | Output |
-| :--- | :--- | :--- |
-| **Fractions & Roots** | `$ a / b $`, `$ sqrt(x^2 + y^2) $`, `$ root(3, x) $` | $\frac{a}{b}$, $\sqrt{x^2 + y^2}$, $\sqrt[3]{x}$ |
-| **Calculus** | `$ integral_0^oo e^(-x) dif x $`, `$ (partial f) / (partial x) $` | $\int_0^\infty e^{-x} dx$, $\frac{\partial f}{\partial x}$ |
-| **Greek Letters** | `$ alpha, beta, gamma, theta, lambda, pi, sigma, omega $` | $\alpha, \beta, \gamma, \theta, \lambda, \pi, \sigma, \omega$ |
-| **Matrices** | `$ mat(1, 2; 3, 4) $`, `$ mat(cos theta, -sin theta; sin theta, cos theta) $` | 2D matrix rows separated by `;` |
-| **Vectors & Sets** | `$ vec(x, y, z) $`, `$ RR, CC, ZZ, NN $` | Column vector, number sets |
-| **Limits & Sums** | `$ lim_(x -> 0) (sin x) / x = 1 $`, `$ sum_(k=1)^n k $` | $\lim_{x \to 0} \frac{\sin x}{x} = 1$, $\sum_{k=1}^n k$ |
+```json
+{
+  "tag": "math",
+  "attrs": {
+    "mathStates": [
+      "\\frac{(a+b)^2}{2}",
+      "\\frac{a^2+2ab+b^2}{2}"
+    ],
+    "mathState": 0,
+    "mathTransition": { "type": "morph" }
+  },
+  "animations": [
+    {
+      "trigger": "0.8s",
+      "duration": "1.4s",
+      "easing": "easeInOut",
+      "properties": {
+        "attrs.mathState": { "from": 0, "to": 1 }
+      }
+    }
+  ]
+}
+```
 
-### E. Fallback Behavior
+`mathTransition` accepts:
 
-If `j2v_math.dll` / `libj2v_math.so` is missing or a formula contains invalid syntax, the node renders a styled dark card displaying a `∑` glyph and the formula string, accompanied by a diagnostic warning in stderr.
+| Type | Behavior |
+| :--- | :--- |
+| `morph` | Match and move same-size glyphs; fade changed-size glyphs; interpolate lines, rectangles, and compatible paths. Default. |
+| `crossfade` | Fade between complete equations. |
+| `slide` | Directional fade-slide. Object options: `direction` (`left`, `right`, `up`, `down`) and `distance` (pixels, default 24). |
+| `none` | Snap to the nearest integer state. |
+
+String shorthand is accepted, for example `"mathTransition": "crossfade"`.
+
+`mathState` may also be a frame expression such as `"={{ progress }}"` or an `onFrame` attribute patch. Values are baked before rendering; workers never execute Rhai.
+
+### E. LaTeX Syntax Quick Reference
+
+| Category | LaTeX |
+| :--- | :--- |
+| Fractions and roots | `\frac{a}{b}`, `\sqrt{x}`, `\sqrt[3]{x}` |
+| Calculus | `\int_0^\infty e^{-x}\,dx`, `\frac{\partial f}{\partial x}` |
+| Greek letters | `\alpha`, `\beta`, `\gamma`, `\theta`, `\pi` |
+| Matrices | `\begin{pmatrix}1&2\\3&4\end{pmatrix}` |
+| Vectors and sets | `\vec{x}`, `\mathbb{R}`, `\mathbf{v}` |
+| Limits and sums | `\sum_{k=1}^{n} k`, `\lim_{x\to 0}\frac{\sin x}{x}=1` |
+
+See the [RaTeX equation how-to](../../how-to/render-ratex-math-formulas.md) and [`examples/ratex-math-demo.json`](../../../examples/ratex-math-demo.json).
+
+### F. Fallback Behavior
+
+If the plugin is missing, uses the old Typst SVG ABI, or a formula fails RaTeX parsing/layout, the node renders a styled error card with a formula preview and emits a diagnostic warning.
 
 ---
-
 ## 3. `3d` Node
 
 The `3d` node renders hardware-accelerated 3D graphics, procedural primitives, and glTF/GLB models using WGPU and Kiss3d.

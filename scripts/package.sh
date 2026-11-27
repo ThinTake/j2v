@@ -183,6 +183,7 @@ fi
 
 # Copy license and docs
 [ -f "LICENSE" ] && cp "LICENSE" "${STAGING_DIR}/"
+[ -d "licenses" ] && cp -r licenses "${STAGING_DIR}/"
 [ -f "README.md" ] && cp "README.md" "${STAGING_DIR}/"
 [ -d "docs" ] && cp -r docs/* "${STAGING_DIR}/docs/"
 
@@ -199,7 +200,7 @@ fi
 # Copy curated examples
 CURATED_EXAMPLES=(
   "showcase.json"
-  "typst-math-demo.json"
+  "ratex-math-demo.json"
   "3d-demo.json"
   "text-showcase-test.json"
   "rich-code-demo.json"

@@ -124,8 +124,8 @@ The table below lists all 55 node tags recognized by the J2V engine, grouped by 
 | **`lottie`** | Graphics & FX | Bodymovin vector animation player powered by Skia Skottie | [`graphics-and-fx.md`](graphics-and-fx.md#5-lottie-node) |
 | **`particles`** | Graphics & FX | Mulberry32 PRNG 2D particle simulation (confetti, snow, embers) | [`graphics-and-fx.md`](graphics-and-fx.md#6-particles-node) |
 | **`icon`** | Graphics & FX | Vendored icon packs (lucide, tabler, simple, material) — `<icon set="lucide" name="terminal" />` | [`icons.md`](icons.md) |
-| **`math`** | Math & 3D | Typst mathematical notation, bundled New Computer Modern fonts | [`math-and-3d.md`](math-and-3d.md#2-math--typst-node) |
-| **`typst`** | Math & 3D | Interchangeable alias for `math` | [`math-and-3d.md`](math-and-3d.md#2-math--typst-node) |
+| **`math`** | Math & 3D | RaTeX/LaTeX equations, embedded KaTeX fonts, equation-state morphing | [`math-and-3d.md`](math-and-3d.md#2-math-node) |
+| **`typst`** | Math & 3D | Legacy alias for `math`; now uses RaTeX/LaTeX syntax | [`math-and-3d.md`](math-and-3d.md#2-math-node) |
 | **`3d`** | Math & 3D | Hardware WGPU/Kiss3d 3D scenes, primitives, glTF models, alpha transparency | [`math-and-3d.md`](math-and-3d.md#3-3d-node) |
 | **`camera`** | Interactive | Virtual director's camera: 2D zoom/pan, 3D rig, tracking, shake | [`interactive-and-cues.md`](interactive-and-cues.md#2-camera-node) |
 | **`cursor`** | Interactive | Simulated mouse pointer, Bibata vector art, waypoints, click ripples | [`interactive-and-cues.md`](interactive-and-cues.md#3-cursor-node) |

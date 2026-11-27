@@ -19,7 +19,7 @@ Every headline must fit on **at most 2 lines**. Viewers cannot pause to decipher
 - **Genre-Specific Font Pairings (Never use plain Inter for every genre!)**:
   - *Explainer / Editorial / History (`explainer`, `recap-digest`)*: `"fonts": ["Playfair Display", "Inter"]` or `["Fraunces", "DM Sans"]` — Serif 700/800 for headlines, Sans 500/700 for labels & numbers.
   - *Broadcast News & Financial Press (`news-brief`, `business-data`)*: `"fonts": ["Merriweather", "Inter"]` or `["Playfair Display", "Inter"]` — authoritative editorial headline + condensed/bold sans chyrons.
-  - *STEM & University Lecture (`stem-lecture`)*: `"fonts": ["Playfair Display", "Inter", "JetBrains Mono"]` + native `'math'` (New Computer Modern).
+  - *STEM & University Lecture (`stem-lecture`)*: `"fonts": ["Playfair Display", "Inter", "JetBrains Mono"]` + native `'math'` (RaTeX/LaTeX with KaTeX fonts).
   - *Product Launch & Vertical Shorts (`promo-launch`, `vertical-short`)*: `"fonts": ["Outfit", "Inter"]` or `["Plus Jakarta Sans", "JetBrains Mono"]` (800/900 geometric display).
   - *Coding & DevTools (`coding-tutorial`)*: `"fonts": ["Inter", "JetBrains Mono"]`.
 

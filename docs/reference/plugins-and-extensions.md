@@ -30,7 +30,7 @@ flowchart TD
         BakeTable --> Worker1["Worker Thread 1: O(1) Lookup"]
         BakeTable --> Worker2["Worker Thread 2: O(1) Lookup"]
         BakeTable --> WorkerN["Worker Thread N: O(1) Lookup"]
-        Worker1 --> ExtPlugins["Dynamic C ABI Plugins (Typst Math / Kiss3d 3D)"]
+        Worker1 --> ExtPlugins["Dynamic C ABI Plugins (RaTeX Math / Kiss3d 3D)"]
         Worker2 --> ExtPlugins
         WorkerN --> ExtPlugins
     end
@@ -45,7 +45,7 @@ flowchart TD
 | **Component Templates** | Modular UI components (`<ui-card>`, `<leaderboard>`) | Phase 1 (Project Load) | **No** (JSON + Rhai) | Expands once to native AST primitives | [**Templates Reference**](templates.md) |
 | **Rhai Scripting** | Sandboxed data formatting, math, colors, string manipulation | Phase 1 & Phase 2 | **No** (Embedded VM) | Resource-limited sandboxed execution | [**Rhai Scripting Reference**](rhai-scripting.md) |
 | **Frame Dynamics** | Kinetic math expressions, physics accumulators, audio reactivity | Phase 2 (Pre-Baking) | **No** (Declarative expressions) | Pre-baked into $O(1)$ frame lookup table | [**Frame Dynamics Reference**](frame-dynamics.md) |
-| **Dynamic C ABI Plugins** | Vector math typesetting (Typst) and 3D scenes (Kiss3d/WGPU) | Phase 3 (Render Loop) | **Yes** (Shared `cdylib`) | Native C/C++ throughput, GPU acceleration | [**Dynamic Plugins Reference**](dynamic-plugins.md) |
+| **Dynamic C ABI Plugins** | LaTeX math layout (RaTeX) and 3D scenes (Kiss3d/WGPU) | Phase 3 (Render Loop) | **Yes** (Shared `cdylib`) | Native Rust/C++ throughput, GPU acceleration | [**Dynamic Plugins Reference**](dynamic-plugins.md) |
 
 ---
 
@@ -79,7 +79,7 @@ Drive visual properties with continuous math, physics, or audio analysis:
 Extend J2V with heavy native graphics and math compilation:
 - **Platform Artifacts**: Shared library filenames (`j2v_math.dll` / `libj2v_math.so` and `j2v_3d.dll` / `libj2v_3d.so`).
 - **Discovery Order**: Search precedence across environment overrides, executable paths, and working directories.
-- **C ABI Signatures**: Strict `extern "C"` functions for Typst compilation and Kiss3d 3D scene lifecycle.
+- **C ABI Signatures**: Strict `extern "C"` functions for RaTeX DisplayList generation, embedded font access, and Kiss3d 3D scene lifecycle.
 - **Premultiplied Alpha**: Color compositing invariants preventing dark fringe artifacts.
 - **Fallback Preview Cards**: Graceful degradation to stylized preview cards without aborting video rendering.
 

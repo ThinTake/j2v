@@ -248,6 +248,12 @@ if (Test-Path "$RepoRoot\LICENSE") {
     Write-Host "  [+] LICENSE" -ForegroundColor Gray
 }
 
+# Copy extension license notices (RaTeX MIT + KaTeX OFL)
+if (Test-Path "$RepoRoot\licenses") {
+    Copy-Item -Recurse "$RepoRoot\licenses" "$StagingDir\licenses"
+    Write-Host "  [+] licenses (RaTeX / KaTeX notices)" -ForegroundColor Gray
+}
+
 # Generate / Copy THIRD_PARTY_LICENSES.md
 $GenScript = Join-Path $RepoRoot "scripts\generate-third-party-licenses.py"
 if (Test-Path $GenScript) {
@@ -274,7 +280,7 @@ if (Test-Path "$RepoRoot\docs") {
 # Copy curated examples
 $CuratedExamples = @(
     "showcase.json",
-    "typst-math-demo.json",
+    "ratex-math-demo.json",
     "3d-demo.json",
     "text-showcase-test.json",
     "rich-code-demo.json",
@@ -312,7 +318,7 @@ This portable distribution contains everything required to run J2V without insta
 ````
 $PackageName/
 ├── $ExeName               # Standalone J2V executable
-├── extensions/          # Dynamic C-ABI extensions (Typst math & 3D rendering)
+├── extensions/          # Dynamic C-ABI extensions (RaTeX math & 3D rendering)
 │   ├── $MathLibName
 │   └── $ThreeDLibName
 ├── assets/
@@ -322,6 +328,7 @@ $PackageName/
 ├── docs/                # Comprehensive documentation, API references, and tutorials
 ├── QUICKSTART.md        # This file
 ├── LICENSE              # J2V License (ThinTake (OPC) Private Limited)
+├── licenses/            # RaTeX MIT and KaTeX SIL OFL notices
 └── THIRD_PARTY_LICENSES.md # Third-party notices and open-source licenses
 ````
 

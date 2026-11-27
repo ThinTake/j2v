@@ -21,7 +21,7 @@ J2V embeds 10 TrueType/OpenType font families directly within its asset distribu
 | **Noto Sans TC** | `NotoSansTC-VariableFont_wght.ttf` | Variable font<br>`wght`: 100–900 | Traditional Chinese Hanzi (Taiwan / Hong Kong Big5 standard). | `sans-serif` (when glyph missing in Latin) |
 | **Noto Sans Symbols** | `NotoSansSymbols-VariableFont_wght.ttf` | Variable font<br>`wght`: 100–900 | Mathematical operators, geometric shapes, Braille, technical symbols. | None (symbol fallback) |
 | **Noto Sans Symbols 2** | `NotoSansSymbols2-Regular.ttf` | Static TrueType | Extended symbols, arrows, transport icons, pictographic characters. | None (symbol fallback) |
-| **New Computer Modern Math** | Bundled via `j2v-math` (`typst-assets`) | OpenType MATH table | High-precision mathematical formula typesetting, integrals, brackets, and LaTeX expressions. | Registered in Typst math world |
+| **KaTeX Math** | Bundled via `j2v-math` (`ratex-katex-fonts`) | TrueType | Native LaTeX equations, scripts, integrals, delimiters, matrices, and fraction bars. | Exposed by the math plugin and registered as Skia typefaces on demand |
 
 ### Asset Discovery Hierarchy
 

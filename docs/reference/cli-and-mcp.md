@@ -53,7 +53,7 @@ j2v --mcp
 | `J2V_PROGRESS` | `1`, `0` | Emits throttled `[j2v-progress] {json}` frame-progress lines on stderr during `--json` renders (used by `j2v-server` for live job progress). Stdout stays pure JSON. |
 | `J2V_ENCODER` | `software`, `auto`, `nvenc`, `qsv`, `amf`, `videotoolbox`, `vaapi` | Default video encoder selection. |
 | `J2V_HWACCEL` | `none`, `auto`, `d3d11va`, `vaapi`, `videotoolbox`, `cuda` | Default hardware decoder for `video` source assets. |
-| `J2V_MATH_PLUGIN` | File path | Explicit path to `j2v_math.dll` / `libj2v_math.so`. |
+| `J2V_RATEX_PLUGIN` | File path | Explicit path to `j2v_math.dll` / `libj2v_math.so`. `J2V_MATH_PLUGIN` remains a legacy alias. |
 | `J2V_3D_PLUGIN` | File path | Explicit path to `j2v_3d.dll` / `libj2v_3d.so`. |
 | `SARVAM_API_KEY` | String | API key for Sarvam AI Indic voice synthesis. |
 

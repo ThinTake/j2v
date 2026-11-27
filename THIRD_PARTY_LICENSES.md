@@ -115,9 +115,15 @@ All bundled fonts are licensed under the **SIL Open Font License, Version 1.1 (O
   - Includes `Noto Sans Mono`, `Noto Sans JP`, `Noto Sans KR`, `Noto Sans SC`, `Noto Sans TC`, `Noto Sans Symbols`, and `Noto Color Emoji`.
   - Copyright: *Copyright 2022 The Noto Project Authors (github.com/notofonts)*
   - License: SIL Open Font License 1.1.
-- **New Computer Modern** (bundled in dynamic math plugin `j2v-math` via `typst-assets`):
-  - Copyright: *Copyright (c) 2019-2023 Antonis Tsolomitis*
-  - License: SIL Open Font License 1.1 / GUST Font License.
+- **KaTeX Math Fonts** (embedded in dynamic math plugin `j2v-math` via `ratex-katex-fonts`):
+  - Upstream: [github.com/KaTeX/KaTeX](https://github.com/KaTeX/KaTeX)
+  - Copyright: *Copyright (c) 2009-2010, Design Science, Inc.; Khan Academy and contributors*
+  - License: SIL Open Font License 1.1 ([`licenses/ratex/SIL-OFL-1.1.txt`](licenses/ratex/SIL-OFL-1.1.txt)).
+  - Attribution: [`licenses/ratex/KaTeX-fonts-NOTICE.txt`](licenses/ratex/KaTeX-fonts-NOTICE.txt).
+- **RaTeX** (math parser/layout in dynamic plugin `j2v-math`):
+  - Upstream: [github.com/erweixin/RaTeX](https://github.com/erweixin/RaTeX)
+  - Copyright: *Copyright (c) erweixin*
+  - License: MIT ([`licenses/ratex/RaTeX-LICENSE.txt`](licenses/ratex/RaTeX-LICENSE.txt)).
 
 ---
 
@@ -162,7 +168,7 @@ and streaming uncompressed YUV video and PCM audio frames over standard OS pipes
 
 ## 8. Complete Rust Crates Inventory
 
-The following 858 third-party crates are included in J2V's dependency graph:
+The following 742 third-party crates are included in J2V's dependency graph:
 
 | Crate | Version | License | Repository |
 | :--- | :--- | :--- | :--- |
@@ -185,7 +191,6 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `anstyle-wincon` | `3.0.11` | MIT OR Apache-2.0 | [https://github.com/rust-cli/anstyle.git](https://github.com/rust-cli/anstyle.git) |
 | `anyhow` | `1.0.104` | MIT OR Apache-2.0 | [https://github.com/dtolnay/anyhow](https://github.com/dtolnay/anyhow) |
 | `approx` | `0.5.1` | Apache-2.0 | [https://github.com/brendanzab/approx](https://github.com/brendanzab/approx) |
-| `ar_archive_writer` | `0.5.3` | Apache-2.0 WITH LLVM-exception | [https://github.com/rust-lang/ar_archive_writer](https://github.com/rust-lang/ar_archive_writer) |
 | `arbitrary` | `1.5.0` | MIT OR Apache-2.0 | [https://github.com/rust-fuzz/arbitrary/](https://github.com/rust-fuzz/arbitrary/) |
 | `arg_enum_proc_macro` | `0.3.4` | MIT | [https://github.com/lu-zero/arg_enum_proc_macro](https://github.com/lu-zero/arg_enum_proc_macro) |
 | `arrayref` | `0.3.9` | BSD-2-Clause | [https://github.com/droundy/arrayref](https://github.com/droundy/arrayref) |
@@ -206,17 +211,12 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `avif-serialize` | `0.8.9` | BSD-3-Clause | [https://github.com/kornelski/avif-serialize](https://github.com/kornelski/avif-serialize) |
 | `axum` | `0.8.9` | MIT | [https://github.com/tokio-rs/axum](https://github.com/tokio-rs/axum) |
 | `axum-core` | `0.5.6` | MIT | [https://github.com/tokio-rs/axum](https://github.com/tokio-rs/axum) |
-| `az` | `1.3.0` | MIT/Apache-2.0 | [https://gitlab.com/tspiteri/az](https://gitlab.com/tspiteri/az) |
 | `base64` | `0.13.1` | MIT/Apache-2.0 | [https://github.com/marshallpierce/rust-base64](https://github.com/marshallpierce/rust-base64) |
 | `base64` | `0.22.1` | MIT OR Apache-2.0 | [https://github.com/marshallpierce/rust-base64](https://github.com/marshallpierce/rust-base64) |
 | `base64` | `0.23.1` | MIT OR Apache-2.0 | [https://github.com/marshallpierce/rust-base64](https://github.com/marshallpierce/rust-base64) |
-| `biblatex` | `0.12.0` | MIT OR Apache-2.0 | [https://github.com/typst/biblatex](https://github.com/typst/biblatex) |
-| `bincode` | `1.3.3` | MIT | [https://github.com/servo/bincode](https://github.com/servo/bincode) |
 | `bindgen` | `0.72.1` | BSD-3-Clause | [https://github.com/rust-lang/rust-bindgen](https://github.com/rust-lang/rust-bindgen) |
 | `bit-set` | `0.10.0` | Apache-2.0 OR MIT | [https://github.com/contain-rs/bit-set](https://github.com/contain-rs/bit-set) |
-| `bit-set` | `0.8.0` | Apache-2.0 OR MIT | [https://github.com/contain-rs/bit-set](https://github.com/contain-rs/bit-set) |
 | `bit-set` | `0.9.1` | Apache-2.0 OR MIT | [https://github.com/contain-rs/bit-set](https://github.com/contain-rs/bit-set) |
-| `bit-vec` | `0.8.0` | Apache-2.0 OR MIT | [https://github.com/contain-rs/bit-vec](https://github.com/contain-rs/bit-vec) |
 | `bit-vec` | `0.9.1` | Apache-2.0 OR MIT | [https://github.com/contain-rs/bit-vec](https://github.com/contain-rs/bit-vec) |
 | `bit_field` | `0.10.3` | Apache-2.0/MIT | [https://github.com/phil-opp/rust-bit-field](https://github.com/phil-opp/rust-bit-field) |
 | `bitflags` | `1.3.2` | MIT/Apache-2.0 | [https://github.com/bitflags/bitflags](https://github.com/bitflags/bitflags) |
@@ -229,7 +229,6 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `borsh` | `1.8.1` | MIT OR Apache-2.0 | [https://github.com/near/borsh-rs](https://github.com/near/borsh-rs) |
 | `built` | `0.8.1` | MIT | [https://github.com/lukaslueg/built](https://github.com/lukaslueg/built) |
 | `bumpalo` | `3.20.3` | MIT OR Apache-2.0 | [https://github.com/fitzgen/bumpalo](https://github.com/fitzgen/bumpalo) |
-| `by_address` | `1.2.1` | MIT OR Apache-2.0 | [https://github.com/mbrubeck/by_address](https://github.com/mbrubeck/by_address) |
 | `bytemuck` | `1.25.2` | Zlib OR Apache-2.0 OR MIT | [https://github.com/Lokathor/bytemuck](https://github.com/Lokathor/bytemuck) |
 | `bytemuck_derive` | `1.12.1` | Zlib OR Apache-2.0 OR MIT | [https://github.com/Lokathor/bytemuck](https://github.com/Lokathor/bytemuck) |
 | `byteorder` | `1.5.0` | Unlicense OR MIT | [https://github.com/BurntSushi/byteorder](https://github.com/BurntSushi/byteorder) |
@@ -243,27 +242,17 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `cfg-if` | `1.0.5` | MIT OR Apache-2.0 | [https://github.com/rust-lang/cfg-if](https://github.com/rust-lang/cfg-if) |
 | `cfg_aliases` | `0.2.2` | MIT | [https://github.com/katharostech/cfg_aliases](https://github.com/katharostech/cfg_aliases) |
 | `chacha20` | `0.10.2` | MIT OR Apache-2.0 | [https://github.com/RustCrypto/stream-ciphers](https://github.com/RustCrypto/stream-ciphers) |
-| `chinese-number` | `0.7.8` | MIT | [https://github.com/magiclen/chinese-number](https://github.com/magiclen/chinese-number) |
-| `chinese-variant` | `1.1.6` | MIT | [https://github.com/magiclen/chinese-variant](https://github.com/magiclen/chinese-variant) |
 | `chrono` | `0.4.45` | MIT OR Apache-2.0 | [https://github.com/chronotope/chrono](https://github.com/chronotope/chrono) |
-| `ciborium` | `0.2.2` | Apache-2.0 | [https://github.com/enarx/ciborium](https://github.com/enarx/ciborium) |
-| `ciborium-io` | `0.2.2` | Apache-2.0 | [https://github.com/enarx/ciborium](https://github.com/enarx/ciborium) |
-| `ciborium-ll` | `0.2.2` | Apache-2.0 | [https://github.com/enarx/ciborium](https://github.com/enarx/ciborium) |
-| `citationberg` | `0.7.0` | MIT OR Apache-2.0 | [https://github.com/typst/citationberg](https://github.com/typst/citationberg) |
 | `clang-sys` | `1.9.1` | Apache-2.0 | [https://github.com/KyleMayes/clang-sys](https://github.com/KyleMayes/clang-sys) |
 | `clap` | `4.6.7` | MIT OR Apache-2.0 | [https://github.com/clap-rs/clap](https://github.com/clap-rs/clap) |
 | `clap_builder` | `4.6.7` | MIT OR Apache-2.0 | [https://github.com/clap-rs/clap](https://github.com/clap-rs/clap) |
 | `clap_derive` | `4.6.7` | MIT OR Apache-2.0 | [https://github.com/clap-rs/clap](https://github.com/clap-rs/clap) |
 | `clap_lex` | `1.1.1` | MIT OR Apache-2.0 | [https://github.com/clap-rs/clap](https://github.com/clap-rs/clap) |
-| `cobs` | `0.3.0` | MIT OR Apache-2.0 | [https://github.com/jamesmunns/cobs.rs](https://github.com/jamesmunns/cobs.rs) |
 | `codespan-reporting` | `0.13.1` | Apache-2.0 | [https://github.com/brendanzab/codespan](https://github.com/brendanzab/codespan) |
-| `codex` | `0.3.0` | Apache-2.0 | [https://github.com/typst/codex](https://github.com/typst/codex) |
 | `color` | `0.3.3` | Apache-2.0 OR MIT | [https://github.com/linebender/color](https://github.com/linebender/color) |
 | `color_quant` | `1.1.0` | MIT | [https://github.com/image-rs/color_quant.git](https://github.com/image-rs/color_quant.git) |
 | `colorchoice` | `1.0.5` | MIT OR Apache-2.0 | [https://github.com/rust-cli/anstyle.git](https://github.com/rust-cli/anstyle.git) |
 | `combine` | `4.6.9` | MIT | [https://github.com/Marwes/combine](https://github.com/Marwes/combine) |
-| `comemo` | `0.5.1` | MIT OR Apache-2.0 | [https://github.com/typst/comemo](https://github.com/typst/comemo) |
-| `comemo-macros` | `0.5.1` | MIT OR Apache-2.0 | [https://github.com/typst/comemo](https://github.com/typst/comemo) |
 | `compact_str` | `0.10.0` | MIT | [https://github.com/ParkMyCar/compact_str](https://github.com/ParkMyCar/compact_str) |
 | `concurrent-queue` | `2.5.0` | Apache-2.0 OR MIT | [https://github.com/smol-rs/concurrent-queue](https://github.com/smol-rs/concurrent-queue) |
 | `console` | `0.15.11` | MIT | [https://github.com/console-rs/console](https://github.com/console-rs/console) |
@@ -278,7 +267,6 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `core-graphics` | `0.23.2` | MIT OR Apache-2.0 | [https://github.com/servo/core-foundation-rs](https://github.com/servo/core-foundation-rs) |
 | `core-graphics-types` | `0.1.3` | MIT OR Apache-2.0 | [https://github.com/servo/core-foundation-rs](https://github.com/servo/core-foundation-rs) |
 | `core_detect` | `1.0.0` | MIT/Apache-2.0 | [https://github.com/thomcc/core_detect](https://github.com/thomcc/core_detect) |
-| `core_maths` | `0.1.1` | MIT | [https://github.com/robertbastian/core_maths](https://github.com/robertbastian/core_maths) |
 | `cpufeatures` | `0.2.17` | MIT OR Apache-2.0 | [https://github.com/RustCrypto/utils](https://github.com/RustCrypto/utils) |
 | `cpufeatures` | `0.3.1` | MIT OR Apache-2.0 | [https://github.com/RustCrypto/utils](https://github.com/RustCrypto/utils) |
 | `crc32fast` | `1.5.2` | MIT OR Apache-2.0 | [https://github.com/srijs/rust-crc32fast](https://github.com/srijs/rust-crc32fast) |
@@ -291,8 +279,6 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `cssparser` | `0.37.0` | MPL-2.0 | [https://github.com/servo/rust-cssparser](https://github.com/servo/rust-cssparser) |
 | `cssparser-color` | `0.5.0` | MPL-2.0 | [https://github.com/servo/rust-cssparser](https://github.com/servo/rust-cssparser) |
 | `cssparser-macros` | `0.7.1` | MPL-2.0 | [https://github.com/servo/rust-cssparser](https://github.com/servo/rust-cssparser) |
-| `csv` | `1.4.0` | Unlicense/MIT | [https://github.com/BurntSushi/rust-csv](https://github.com/BurntSushi/rust-csv) |
-| `csv-core` | `0.1.13` | Unlicense/MIT | [https://github.com/BurntSushi/rust-csv](https://github.com/BurntSushi/rust-csv) |
 | `cursor-icon` | `1.2.0` | MIT OR Apache-2.0 OR Zlib | [https://github.com/rust-windowing/cursor-icon](https://github.com/rust-windowing/cursor-icon) |
 | `darling` | `0.20.11` | MIT | [https://github.com/TedDriggs/darling](https://github.com/TedDriggs/darling) |
 | `darling` | `0.24.1` | MIT | [https://github.com/TedDriggs/darling](https://github.com/TedDriggs/darling) |
@@ -321,13 +307,10 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `dtoa` | `1.0.11` | MIT OR Apache-2.0 | [https://github.com/dtolnay/dtoa](https://github.com/dtolnay/dtoa) |
 | `dtoa-short` | `0.3.5` | MPL-2.0 | [https://github.com/upsuper/dtoa-short](https://github.com/upsuper/dtoa-short) |
 | `dyn-clone` | `1.0.20` | MIT OR Apache-2.0 | [https://github.com/dtolnay/dyn-clone](https://github.com/dtolnay/dyn-clone) |
-| `ecow` | `0.2.6` | MIT OR Apache-2.0 | [https://github.com/typst/ecow](https://github.com/typst/ecow) |
 | `either` | `1.19.0` | MIT OR Apache-2.0 | [https://github.com/rayon-rs/either](https://github.com/rayon-rs/either) |
 | `ena` | `0.14.4` | MIT OR Apache-2.0 | [https://github.com/rust-lang/ena](https://github.com/rust-lang/ena) |
 | `encode_unicode` | `1.0.0` | Apache-2.0 OR MIT | [https://github.com/tormol/encode_unicode](https://github.com/tormol/encode_unicode) |
 | `encoding_rs` | `0.8.42` | (Apache-2.0 OR MIT) AND BSD-3-Clause | [https://github.com/hsivonen/encoding_rs](https://github.com/hsivonen/encoding_rs) |
-| `enum-ordinalize` | `4.4.2` | MIT | [https://github.com/magiclen/enum-ordinalize](https://github.com/magiclen/enum-ordinalize) |
-| `enum-ordinalize-derive` | `4.4.2` | MIT | [https://github.com/magiclen/enum-ordinalize](https://github.com/magiclen/enum-ordinalize) |
 | `equator` | `0.4.2` | MIT | [https://github.com/sarah-ek/equator/](https://github.com/sarah-ek/equator/) |
 | `equator-macro` | `0.4.2` | MIT | [https://github.com/sarah-ek/equator/](https://github.com/sarah-ek/equator/) |
 | `equivalent` | `1.0.2` | Apache-2.0 OR MIT | [https://github.com/indexmap-rs/equivalent](https://github.com/indexmap-rs/equivalent) |
@@ -336,12 +319,9 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `euclid` | `0.22.14` | MIT OR Apache-2.0 | [https://github.com/servo/euclid](https://github.com/servo/euclid) |
 | `exr` | `1.74.2` | BSD-3-Clause | [https://github.com/johannesvollmer/exrs](https://github.com/johannesvollmer/exrs) |
 | `extended` | `0.1.0` | MIT | [https://github.com/depp/extended-rs](https://github.com/depp/extended-rs) |
-| `fancy-regex` | `0.16.2` | MIT | [https://github.com/fancy-regex/fancy-regex](https://github.com/fancy-regex/fancy-regex) |
 | `fastrand` | `2.5.0` | Apache-2.0 OR MIT | [https://github.com/smol-rs/fastrand](https://github.com/smol-rs/fastrand) |
 | `fax` | `0.2.7` | MIT | [https://github.com/pdf-rs/fax](https://github.com/pdf-rs/fax) |
 | `fdeflate` | `0.3.7` | MIT OR Apache-2.0 | [https://github.com/image-rs/fdeflate](https://github.com/image-rs/fdeflate) |
-| `fearless_simd` | `0.4.1` | Apache-2.0 OR MIT | [https://github.com/linebender/fearless_simd](https://github.com/linebender/fearless_simd) |
-| `fearless_simd` | `1.1.0` | Apache-2.0 OR MIT | [https://github.com/linebender/fearless_simd](https://github.com/linebender/fearless_simd) |
 | `filetime` | `0.2.29` | MIT/Apache-2.0 | [https://github.com/alexcrichton/filetime](https://github.com/alexcrichton/filetime) |
 | `find-msvc-tools` | `0.1.14` | MIT OR Apache-2.0 | [https://github.com/rust-lang/cc-rs](https://github.com/rust-lang/cc-rs) |
 | `fixedbitset` | `0.5.7` | MIT OR Apache-2.0 | [https://github.com/petgraph/fixedbitset](https://github.com/petgraph/fixedbitset) |
@@ -350,10 +330,8 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `fnv` | `1.0.7` | Apache-2.0 / MIT | [https://github.com/servo/rust-fnv](https://github.com/servo/rust-fnv) |
 | `foldhash` | `0.1.5` | Zlib | [https://github.com/orlp/foldhash](https://github.com/orlp/foldhash) |
 | `foldhash` | `0.2.0` | Zlib | [https://github.com/orlp/foldhash](https://github.com/orlp/foldhash) |
-| `font-types` | `0.11.3` | MIT OR Apache-2.0 | [https://github.com/googlefonts/fontations](https://github.com/googlefonts/fontations) |
 | `font-types` | `0.12.6` | MIT OR Apache-2.0 | [https://github.com/googlefonts/fontations](https://github.com/googlefonts/fontations) |
 | `fontconfig-parser` | `0.5.8` | MIT | [https://github.com/Riey/fontconfig-parser](https://github.com/Riey/fontconfig-parser) |
-| `fontdb` | `0.23.0` | MIT | [https://github.com/RazrFalcon/fontdb](https://github.com/RazrFalcon/fontdb) |
 | `fontdb` | `0.24.0` | MIT | [https://github.com/RazrFalcon/fontdb](https://github.com/RazrFalcon/fontdb) |
 | `foreign-types` | `0.5.0` | MIT/Apache-2.0 | [https://github.com/sfackler/foreign-types](https://github.com/sfackler/foreign-types) |
 | `foreign-types-macros` | `0.2.4` | MIT/Apache-2.0 | [https://github.com/sfackler/foreign-types](https://github.com/sfackler/foreign-types) |
@@ -378,8 +356,6 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `glam` | `0.29.3` | MIT OR Apache-2.0 | [https://github.com/bitshifter/glam-rs](https://github.com/bitshifter/glam-rs) |
 | `glam` | `0.33.12` | MIT OR Apache-2.0 | [https://github.com/bitshifter/glam-rs](https://github.com/bitshifter/glam-rs) |
 | `glamx` | `0.3.1` | MIT OR Apache-2.0 | [https://github.com/dimforge/glamx](https://github.com/dimforge/glamx) |
-| `glidesort` | `0.1.2` | MIT OR Apache-2.0 | [https://github.com/orlp/glidesort](https://github.com/orlp/glidesort) |
-| `glifo` | `0.1.1` | Apache-2.0 OR MIT | [https://github.com/linebender/vello](https://github.com/linebender/vello) |
 | `glob` | `0.3.4` | MIT OR Apache-2.0 | [https://github.com/rust-lang/glob](https://github.com/rust-lang/glob) |
 | `glow` | `0.17.0` | MIT OR Apache-2.0 OR Zlib | [https://github.com/grovesNL/glow](https://github.com/grovesNL/glow) |
 | `gltf` | `1.4.1` | MIT OR Apache-2.0 | [https://github.com/gltf-rs/gltf](https://github.com/gltf-rs/gltf) |
@@ -388,23 +364,11 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `glutin_wgl_sys` | `0.6.1` | Apache-2.0 | [https://github.com/rust-windowing/glutin](https://github.com/rust-windowing/glutin) |
 | `gpu-allocator` | `0.28.0` | MIT OR Apache-2.0 | [https://github.com/Traverse-Research/gpu-allocator](https://github.com/Traverse-Research/gpu-allocator) |
 | `grid` | `0.15.0` | MIT | [https://github.com/becheran/grid](https://github.com/becheran/grid) |
-| `guillotiere` | `0.7.0` | MIT/Apache-2.0 | [https://github.com/nical/guillotiere](https://github.com/nical/guillotiere) |
 | `half` | `2.7.1` | MIT OR Apache-2.0 | [https://github.com/VoidStarKat/half-rs](https://github.com/VoidStarKat/half-rs) |
 | `harfrust` | `0.12.0` | MIT | [https://github.com/harfbuzz/harfrust](https://github.com/harfbuzz/harfrust) |
 | `hashbrown` | `0.15.5` | MIT OR Apache-2.0 | [https://github.com/rust-lang/hashbrown](https://github.com/rust-lang/hashbrown) |
 | `hashbrown` | `0.16.1` | MIT OR Apache-2.0 | [https://github.com/rust-lang/hashbrown](https://github.com/rust-lang/hashbrown) |
 | `hashbrown` | `0.17.1` | MIT OR Apache-2.0 | [https://github.com/rust-lang/hashbrown](https://github.com/rust-lang/hashbrown) |
-| `hayagriva` | `0.10.1` | MIT OR Apache-2.0 | [https://github.com/typst/hayagriva](https://github.com/typst/hayagriva) |
-| `hayro` | `0.7.1` | Apache-2.0 OR MIT | [https://github.com/LaurenzV/hayro](https://github.com/LaurenzV/hayro) |
-| `hayro-ccitt` | `0.3.0` | Apache-2.0 OR MIT | [https://github.com/LaurenzV/hayro](https://github.com/LaurenzV/hayro) |
-| `hayro-ccitt` | `0.4.0` | Apache-2.0 OR MIT | [https://github.com/LaurenzV/hayro](https://github.com/LaurenzV/hayro) |
-| `hayro-cmap` | `0.1.0` | Apache-2.0 OR MIT | [https://github.com/LaurenzV/hayro](https://github.com/LaurenzV/hayro) |
-| `hayro-interpret` | `0.7.0` | Apache-2.0 OR MIT | [https://github.com/LaurenzV/hayro](https://github.com/LaurenzV/hayro) |
-| `hayro-jbig2` | `0.3.1` | Apache-2.0 OR MIT | [https://github.com/LaurenzV/hayro](https://github.com/LaurenzV/hayro) |
-| `hayro-jpeg2000` | `0.3.5` | Apache-2.0 OR MIT | [https://github.com/LaurenzV/hayro](https://github.com/LaurenzV/hayro) |
-| `hayro-postscript` | `0.1.0` | Apache-2.0 OR MIT | [https://github.com/LaurenzV/hayro](https://github.com/LaurenzV/hayro) |
-| `hayro-svg` | `0.7.0` | Apache-2.0 OR MIT | [https://github.com/LaurenzV/hayro](https://github.com/LaurenzV/hayro) |
-| `hayro-syntax` | `0.7.2` | Apache-2.0 OR MIT | [https://github.com/LaurenzV/hayro](https://github.com/LaurenzV/hayro) |
 | `heck` | `0.5.0` | MIT OR Apache-2.0 | [https://github.com/withoutboats/heck](https://github.com/withoutboats/heck) |
 | `hermit-abi` | `0.5.3` | MIT OR Apache-2.0 | [https://github.com/hermit-os/hermit-rs](https://github.com/hermit-os/hermit-rs) |
 | `hound` | `3.5.1` | Apache-2.0 | [https://github.com/ruuda/hound](https://github.com/ruuda/hound) |
@@ -418,31 +382,20 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `hyper` | `1.12.0` | MIT | [https://github.com/hyperium/hyper](https://github.com/hyperium/hyper) |
 | `hyper-rustls` | `0.27.10` | Apache-2.0 OR ISC OR MIT | [https://github.com/rustls/hyper-rustls](https://github.com/rustls/hyper-rustls) |
 | `hyper-util` | `0.1.21` | MIT | [https://github.com/hyperium/hyper-util](https://github.com/hyperium/hyper-util) |
-| `hypher` | `0.1.8` | MIT OR Apache-2.0 | [https://github.com/typst/hypher](https://github.com/typst/hypher) |
 | `iana-time-zone` | `0.1.65` | MIT OR Apache-2.0 | [https://github.com/strawlab/iana-time-zone](https://github.com/strawlab/iana-time-zone) |
 | `iana-time-zone-haiku` | `0.1.2` | MIT OR Apache-2.0 | [https://github.com/strawlab/iana-time-zone](https://github.com/strawlab/iana-time-zone) |
-| `icu_collator` | `2.3.1` | Unicode-3.0 | [https://github.com/unicode-org/icu4x](https://github.com/unicode-org/icu4x) |
-| `icu_collator_data` | `2.3.0` | Unicode-3.0 | [https://github.com/unicode-org/icu4x](https://github.com/unicode-org/icu4x) |
 | `icu_collections` | `2.3.0` | Unicode-3.0 | [https://github.com/unicode-org/icu4x](https://github.com/unicode-org/icu4x) |
-| `icu_locale` | `2.3.1` | Unicode-3.0 | [https://github.com/unicode-org/icu4x](https://github.com/unicode-org/icu4x) |
 | `icu_locale_core` | `2.3.0` | Unicode-3.0 | [https://github.com/unicode-org/icu4x](https://github.com/unicode-org/icu4x) |
-| `icu_locale_data` | `2.3.0` | Unicode-3.0 | [https://github.com/unicode-org/icu4x](https://github.com/unicode-org/icu4x) |
-| `icu_locale_fallback` | `2.3.0` | Unicode-3.0 | [https://github.com/unicode-org/icu4x](https://github.com/unicode-org/icu4x) |
-| `icu_locale_fallback_data` | `2.3.0` | Unicode-3.0 | [https://github.com/unicode-org/icu4x](https://github.com/unicode-org/icu4x) |
 | `icu_normalizer` | `2.3.0` | Unicode-3.0 | [https://github.com/unicode-org/icu4x](https://github.com/unicode-org/icu4x) |
 | `icu_normalizer_data` | `2.3.0` | Unicode-3.0 | [https://github.com/unicode-org/icu4x](https://github.com/unicode-org/icu4x) |
 | `icu_properties` | `2.3.0` | Unicode-3.0 | [https://github.com/unicode-org/icu4x](https://github.com/unicode-org/icu4x) |
 | `icu_properties_data` | `2.3.0` | Unicode-3.0 | [https://github.com/unicode-org/icu4x](https://github.com/unicode-org/icu4x) |
 | `icu_provider` | `2.3.1` | Unicode-3.0 | [https://github.com/unicode-org/icu4x](https://github.com/unicode-org/icu4x) |
-| `icu_provider_blob` | `2.3.0` | Unicode-3.0 | [https://github.com/unicode-org/icu4x](https://github.com/unicode-org/icu4x) |
-| `icu_segmenter` | `2.3.0` | Unicode-3.0 | [https://github.com/unicode-org/icu4x](https://github.com/unicode-org/icu4x) |
-| `icu_segmenter_data` | `2.3.0` | Unicode-3.0 | [https://github.com/unicode-org/icu4x](https://github.com/unicode-org/icu4x) |
 | `ident_case` | `1.0.1` | MIT/Apache-2.0 | [https://github.com/TedDriggs/ident_case](https://github.com/TedDriggs/ident_case) |
 | `idna` | `1.1.0` | MIT OR Apache-2.0 | [https://github.com/servo/rust-url/](https://github.com/servo/rust-url/) |
 | `idna_adapter` | `1.2.2` | Apache-2.0 OR MIT | [https://github.com/hsivonen/idna_adapter](https://github.com/hsivonen/idna_adapter) |
 | `image` | `0.25.10` | MIT OR Apache-2.0 | [https://github.com/image-rs/image](https://github.com/image-rs/image) |
 | `image-webp` | `0.2.4` | MIT OR Apache-2.0 | [https://github.com/image-rs/image-webp](https://github.com/image-rs/image-webp) |
-| `imagesize` | `0.14.0` | MIT | [https://github.com/Roughsketch/imagesize](https://github.com/Roughsketch/imagesize) |
 | `imagesize` | `0.15.0` | MIT | [https://github.com/Roughsketch/imagesize](https://github.com/Roughsketch/imagesize) |
 | `imgref` | `1.12.3` | CC0-1.0 OR Apache-2.0 | [https://github.com/kornelski/imgref](https://github.com/kornelski/imgref) |
 | `indexmap` | `2.14.2` | Apache-2.0 OR MIT | [https://github.com/indexmap-rs/indexmap](https://github.com/indexmap-rs/indexmap) |
@@ -466,7 +419,6 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `json-patch` | `4.2.0` | MIT/Apache-2.0 | [https://github.com/idubrov/json-patch](https://github.com/idubrov/json-patch) |
 | `jsonptr` | `0.7.1` | MIT OR Apache-2.0 | [https://github.com/chanced/jsonptr](https://github.com/chanced/jsonptr) |
 | `jsonwebtoken` | `9.3.1` | MIT | [https://github.com/Keats/jsonwebtoken](https://github.com/Keats/jsonwebtoken) |
-| `kamadak-exif` | `0.6.1` | BSD-2-Clause | [https://github.com/kamadak/exif-rs](https://github.com/kamadak/exif-rs) |
 | `keccak` | `0.1.6` | Apache-2.0 OR MIT | [https://github.com/RustCrypto/sponges/tree/master/keccak](https://github.com/RustCrypto/sponges/tree/master/keccak) |
 | `khronos-egl` | `6.0.0` | MIT/Apache-2.0 | [https://github.com/timothee-haudebourg/khronos-egl](https://github.com/timothee-haudebourg/khronos-egl) |
 | `khronos_api` | `3.1.0` | Apache-2.0 | [https://github.com/brendanzab/gl-rs/](https://github.com/brendanzab/gl-rs/) |
@@ -492,11 +444,9 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `libredox` | `0.1.25` | MIT | [https://gitlab.redox-os.org/redox-os/libredox.git](https://gitlab.redox-os.org/redox-os/libredox.git) |
 | `lightningcss` | `1.0.0-alpha.72` | MPL-2.0 | [https://github.com/parcel-bundler/lightningcss](https://github.com/parcel-bundler/lightningcss) |
 | `lightningcss-derive` | `1.0.0-alpha.43` | MPL-2.0 | [https://github.com/parcel-bundler/lightningcss](https://github.com/parcel-bundler/lightningcss) |
-| `linebender_resource_handle` | `0.1.1` | Apache-2.0 OR MIT | [https://github.com/linebender/raw_resource_handle](https://github.com/linebender/raw_resource_handle) |
 | `linked-hash-map` | `0.5.6` | MIT/Apache-2.0 | [https://github.com/contain-rs/linked-hash-map](https://github.com/contain-rs/linked-hash-map) |
 | `linux-raw-sys` | `0.12.1` | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | [https://github.com/sunfishcode/linux-raw-sys](https://github.com/sunfishcode/linux-raw-sys) |
 | `linux-raw-sys` | `0.4.15` | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | [https://github.com/sunfishcode/linux-raw-sys](https://github.com/sunfishcode/linux-raw-sys) |
-| `lipsum` | `0.9.1` | MIT | [https://github.com/mgeisler/lipsum/](https://github.com/mgeisler/lipsum/) |
 | `litemap` | `0.8.3` | Unicode-3.0 | [https://github.com/unicode-org/icu4x](https://github.com/unicode-org/icu4x) |
 | `litrs` | `1.0.1` | MIT OR Apache-2.0 | [https://github.com/LukasKalbertodt/litrs](https://github.com/LukasKalbertodt/litrs) |
 | `lock_api` | `0.4.14` | MIT OR Apache-2.0 | [https://github.com/Amanieu/parking_lot](https://github.com/Amanieu/parking_lot) |
@@ -525,7 +475,6 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `moxcms` | `0.8.1` | BSD-3-Clause OR Apache-2.0 | [https://github.com/awxkee/moxcms.git](https://github.com/awxkee/moxcms.git) |
 | `multer` | `3.1.0` | MIT | [https://github.com/rwf2/multer](https://github.com/rwf2/multer) |
 | `multiversion_no_op` | `1.0.0` | Apache-2.0 OR MIT | [https://github.com/hsivonen/multiversion_no_op](https://github.com/hsivonen/multiversion_no_op) |
-| `mutate_once` | `0.1.2` | BSD-2-Clause | [https://github.com/kamadak/mutate_once-rs](https://github.com/kamadak/mutate_once-rs) |
 | `naga` | `30.0.1` | MIT OR Apache-2.0 | [https://github.com/gfx-rs/wgpu](https://github.com/gfx-rs/wgpu) |
 | `naga-types` | `30.0.1` | MIT OR Apache-2.0 | [https://github.com/gfx-rs/wgpu](https://github.com/gfx-rs/wgpu) |
 | `ndk` | `0.9.0` | MIT OR Apache-2.0 | [https://github.com/rust-mobile/ndk](https://github.com/rust-mobile/ndk) |
@@ -580,7 +529,6 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `objc2-uniform-type-identifiers` | `0.2.2` | MIT | [https://github.com/madsmtm/objc2](https://github.com/madsmtm/objc2) |
 | `objc2-user-notifications` | `0.2.2` | MIT | [https://github.com/madsmtm/objc2](https://github.com/madsmtm/objc2) |
 | `objc2-user-notifications` | `0.3.2` | Zlib OR Apache-2.0 OR MIT | [https://github.com/madsmtm/objc2](https://github.com/madsmtm/objc2) |
-| `object` | `0.39.1` | Apache-2.0 OR MIT | [https://github.com/gimli-rs/object](https://github.com/gimli-rs/object) |
 | `once_cell` | `1.21.4` | MIT OR Apache-2.0 | [https://github.com/matklad/once_cell](https://github.com/matklad/once_cell) |
 | `once_cell_polyfill` | `1.70.2` | MIT OR Apache-2.0 | [https://github.com/polyfill-rs/once_cell_polyfill](https://github.com/polyfill-rs/once_cell_polyfill) |
 | `oneshot` | `0.2.1` | MIT OR Apache-2.0 | [https://github.com/faern/oneshot](https://github.com/faern/oneshot) |
@@ -588,9 +536,6 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `ordered-float` | `5.5.0` | MIT | [https://github.com/reem/rust-ordered-float](https://github.com/reem/rust-ordered-float) |
 | `owned_ttf_parser` | `0.15.2` | Apache-2.0 | [https://github.com/alexheretic/owned-ttf-parser](https://github.com/alexheretic/owned-ttf-parser) |
 | `owned_ttf_parser` | `0.25.1` | Apache-2.0 | [https://github.com/alexheretic/owned-ttf-parser](https://github.com/alexheretic/owned-ttf-parser) |
-| `palette` | `0.7.7` | MIT OR Apache-2.0 | [https://github.com/Ogeon/palette](https://github.com/Ogeon/palette) |
-| `palette_derive` | `0.7.7` | MIT OR Apache-2.0 | [https://github.com/Ogeon/palette](https://github.com/Ogeon/palette) |
-| `palette_math` | `0.7.7` | MIT OR Apache-2.0 | [https://github.com/Ogeon/palette](https://github.com/Ogeon/palette) |
 | `parcel_selectors` | `0.28.3` | MPL-2.0 | [https://github.com/parcel-bundler/lightningcss](https://github.com/parcel-bundler/lightningcss) |
 | `parking_lot` | `0.12.5` | MIT OR Apache-2.0 | [https://github.com/Amanieu/parking_lot](https://github.com/Amanieu/parking_lot) |
 | `parking_lot_core` | `0.9.12` | MIT OR Apache-2.0 | [https://github.com/Amanieu/parking_lot](https://github.com/Amanieu/parking_lot) |
@@ -599,7 +544,6 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `pastey` | `0.2.3` | MIT OR Apache-2.0 | [https://github.com/as1100k/pastey](https://github.com/as1100k/pastey) |
 | `pathdiff` | `0.2.3` | MIT/Apache-2.0 | [https://github.com/Manishearth/pathdiff](https://github.com/Manishearth/pathdiff) |
 | `pem` | `3.0.6` | MIT | [https://github.com/jcreekmore/pem-rs.git](https://github.com/jcreekmore/pem-rs.git) |
-| `peniko` | `0.6.1` | Apache-2.0 OR MIT | [https://github.com/linebender/peniko](https://github.com/linebender/peniko) |
 | `percent-encoding` | `2.3.2` | MIT OR Apache-2.0 | [https://github.com/servo/rust-url/](https://github.com/servo/rust-url/) |
 | `petgraph` | `0.8.3` | MIT OR Apache-2.0 | [https://github.com/petgraph/petgraph](https://github.com/petgraph/petgraph) |
 | `phf` | `0.11.3` | MIT | [https://github.com/rust-phf/rust-phf](https://github.com/rust-phf/rust-phf) |
@@ -610,21 +554,18 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `phf_macros` | `0.13.1` | MIT | [https://github.com/rust-phf/rust-phf](https://github.com/rust-phf/rust-phf) |
 | `phf_shared` | `0.11.3` | MIT | [https://github.com/rust-phf/rust-phf](https://github.com/rust-phf/rust-phf) |
 | `phf_shared` | `0.13.1` | MIT | [https://github.com/rust-phf/rust-phf](https://github.com/rust-phf/rust-phf) |
-| `pic-scale` | `0.7.12` | BSD-3-Clause OR Apache-2.0 | [https://github.com/awxkee/pic-scale](https://github.com/awxkee/pic-scale) |
 | `pico-args` | `0.5.0` | MIT | [https://github.com/RazrFalcon/pico-args](https://github.com/RazrFalcon/pico-args) |
 | `pin-project` | `1.1.13` | Apache-2.0 OR MIT | [https://github.com/taiki-e/pin-project](https://github.com/taiki-e/pin-project) |
 | `pin-project-internal` | `1.1.13` | Apache-2.0 OR MIT | [https://github.com/taiki-e/pin-project](https://github.com/taiki-e/pin-project) |
 | `pin-project-lite` | `0.2.17` | Apache-2.0 OR MIT | [https://github.com/taiki-e/pin-project-lite](https://github.com/taiki-e/pin-project-lite) |
 | `pkg-config` | `0.3.34` | MIT OR Apache-2.0 | [https://github.com/rust-lang/pkg-config-rs](https://github.com/rust-lang/pkg-config-rs) |
 | `plain` | `0.2.3` | MIT/Apache-2.0 | [https://github.com/randomites/plain](https://github.com/randomites/plain) |
-| `plist` | `1.10.1` | MIT | [https://github.com/ebarnard/rust-plist/](https://github.com/ebarnard/rust-plist/) |
 | `png` | `0.18.1` | MIT OR Apache-2.0 | [https://github.com/image-rs/image-png](https://github.com/image-rs/image-png) |
 | `polling` | `3.11.0` | Apache-2.0 OR MIT | [https://github.com/smol-rs/polling](https://github.com/smol-rs/polling) |
 | `pollster` | `1.0.1` | Apache-2.0/MIT | [https://github.com/zesterer/pollster](https://github.com/zesterer/pollster) |
 | `polycool` | `0.4.0` | MIT OR Apache-2.0 | [https://github.com/linebender/kurbo](https://github.com/linebender/kurbo) |
 | `portable-atomic` | `1.15.0` | Apache-2.0 OR MIT | [https://github.com/taiki-e/portable-atomic](https://github.com/taiki-e/portable-atomic) |
 | `portable-atomic-util` | `0.2.8` | Apache-2.0 OR MIT | [https://github.com/taiki-e/portable-atomic-util](https://github.com/taiki-e/portable-atomic-util) |
-| `postcard` | `1.1.3` | MIT OR Apache-2.0 | [https://github.com/jamesmunns/postcard](https://github.com/jamesmunns/postcard) |
 | `potential_utf` | `0.1.6` | Unicode-3.0 | [https://github.com/unicode-org/icu4x](https://github.com/unicode-org/icu4x) |
 | `powerfmt` | `0.2.1` | MIT OR Apache-2.0 | [https://github.com/jhpratt/powerfmt](https://github.com/jhpratt/powerfmt) |
 | `ppv-lite86` | `0.2.21` | MIT OR Apache-2.0 | [https://github.com/cryptocorrosion/cryptocorrosion](https://github.com/cryptocorrosion/cryptocorrosion) |
@@ -634,20 +575,16 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `prettyplease` | `0.3.0` | MIT OR Apache-2.0 | [https://github.com/dtolnay/prettyplease](https://github.com/dtolnay/prettyplease) |
 | `primal-check` | `0.3.4` | MIT OR Apache-2.0 | [https://github.com/huonw/primal](https://github.com/huonw/primal) |
 | `proc-macro-crate` | `3.5.0` | MIT OR Apache-2.0 | [https://github.com/bkchr/proc-macro-crate](https://github.com/bkchr/proc-macro-crate) |
-| `proc-macro-hack` | `0.5.20+deprecated` | MIT OR Apache-2.0 | [https://github.com/dtolnay/proc-macro-hack](https://github.com/dtolnay/proc-macro-hack) |
 | `proc-macro2` | `1.0.107` | MIT OR Apache-2.0 | [https://github.com/dtolnay/proc-macro2](https://github.com/dtolnay/proc-macro2) |
 | `profiling` | `1.0.18` | MIT OR Apache-2.0 | [https://github.com/aclysma/profiling](https://github.com/aclysma/profiling) |
 | `profiling-procmacros` | `1.0.18` | MIT OR Apache-2.0 | [https://github.com/aclysma/profiling](https://github.com/aclysma/profiling) |
-| `psm` | `0.1.32` | MIT OR Apache-2.0 | [https://github.com/rust-lang/stacker/](https://github.com/rust-lang/stacker/) |
 | `pulp` | `0.22.3` | MIT | [https://github.com/sarah-quinones/pulp/](https://github.com/sarah-quinones/pulp/) |
 | `pulp-wasm-simd-flag` | `0.1.1` | MIT | [https://github.com/sarah-quinones/pulp/](https://github.com/sarah-quinones/pulp/) |
 | `pxfm` | `0.1.30` | BSD-3-Clause OR Apache-2.0 | [https://github.com/awxkee/pxfm](https://github.com/awxkee/pxfm) |
 | `qoi` | `0.4.1` | MIT/Apache-2.0 | [https://github.com/aldanor/qoi-rust](https://github.com/aldanor/qoi-rust) |
 | `qrcode-generator` | `6.1.2` | MIT | [https://github.com/magiclen/qrcode-generator](https://github.com/magiclen/qrcode-generator) |
 | `quick-error` | `2.0.1` | MIT/Apache-2.0 | [http://github.com/tailhook/quick-error](http://github.com/tailhook/quick-error) |
-| `quick-xml` | `0.38.4` | MIT | [https://github.com/tafia/quick-xml](https://github.com/tafia/quick-xml) |
 | `quick-xml` | `0.41.0` | MIT | [https://github.com/tafia/quick-xml](https://github.com/tafia/quick-xml) |
-| `quick-xml` | `0.42.0` | MIT | [https://github.com/tafia/quick-xml](https://github.com/tafia/quick-xml) |
 | `quinn` | `0.11.12` | MIT OR Apache-2.0 | [https://github.com/quinn-rs/quinn](https://github.com/quinn-rs/quinn) |
 | `quinn-proto` | `0.11.19` | MIT OR Apache-2.0 | [https://github.com/quinn-rs/quinn](https://github.com/quinn-rs/quinn) |
 | `quinn-udp` | `0.5.16` | MIT OR Apache-2.0 | [https://github.com/quinn-rs/quinn](https://github.com/quinn-rs/quinn) |
@@ -657,13 +594,18 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `rand` | `0.10.3` | MIT OR Apache-2.0 | [https://github.com/rust-random/rand](https://github.com/rust-random/rand) |
 | `rand` | `0.8.8` | MIT OR Apache-2.0 | [https://github.com/rust-random/rand](https://github.com/rust-random/rand) |
 | `rand` | `0.9.5` | MIT OR Apache-2.0 | [https://github.com/rust-random/rand](https://github.com/rust-random/rand) |
-| `rand_chacha` | `0.3.1` | MIT OR Apache-2.0 | [https://github.com/rust-random/rand](https://github.com/rust-random/rand) |
 | `rand_chacha` | `0.9.0` | MIT OR Apache-2.0 | [https://github.com/rust-random/rand](https://github.com/rust-random/rand) |
 | `rand_core` | `0.10.1` | MIT OR Apache-2.0 | [https://github.com/rust-random/rand_core](https://github.com/rust-random/rand_core) |
 | `rand_core` | `0.6.4` | MIT OR Apache-2.0 | [https://github.com/rust-random/rand](https://github.com/rust-random/rand) |
 | `rand_core` | `0.9.5` | MIT OR Apache-2.0 | [https://github.com/rust-random/rand](https://github.com/rust-random/rand) |
 | `rand_pcg` | `0.10.2` | MIT OR Apache-2.0 | [https://github.com/rust-random/rngs](https://github.com/rust-random/rngs) |
 | `range-alloc` | `0.1.5` | MIT OR Apache-2.0 | [https://github.com/gfx-rs/range-alloc](https://github.com/gfx-rs/range-alloc) |
+| `ratex-font` | `0.1.16` | MIT | [https://github.com/erweixin/RaTeX](https://github.com/erweixin/RaTeX) |
+| `ratex-katex-fonts` | `0.1.16` | MIT | [https://github.com/erweixin/RaTeX](https://github.com/erweixin/RaTeX) |
+| `ratex-layout` | `0.1.16` | MIT | [https://github.com/erweixin/RaTeX](https://github.com/erweixin/RaTeX) |
+| `ratex-lexer` | `0.1.16` | MIT | [https://github.com/erweixin/RaTeX](https://github.com/erweixin/RaTeX) |
+| `ratex-parser` | `0.1.16` | MIT | [https://github.com/erweixin/RaTeX](https://github.com/erweixin/RaTeX) |
+| `ratex-types` | `0.1.16` | MIT | [https://github.com/erweixin/RaTeX](https://github.com/erweixin/RaTeX) |
 | `rav1e` | `0.8.1` | BSD-2-Clause | [https://github.com/xiph/rav1e/](https://github.com/xiph/rav1e/) |
 | `ravif` | `0.13.0` | BSD-3-Clause | [https://github.com/kornelski/cavif-rs](https://github.com/kornelski/cavif-rs) |
 | `raw-cpuid` | `11.6.0` | MIT | [https://github.com/gz/rust-cpuid](https://github.com/gz/rust-cpuid) |
@@ -671,7 +613,6 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `raw-window-metal` | `1.1.0` | MIT OR Apache-2.0 | [https://github.com/rust-windowing/raw-window-metal](https://github.com/rust-windowing/raw-window-metal) |
 | `rayon` | `1.12.0` | MIT OR Apache-2.0 | [https://github.com/rayon-rs/rayon](https://github.com/rayon-rs/rayon) |
 | `rayon-core` | `1.13.0` | MIT OR Apache-2.0 | [https://github.com/rayon-rs/rayon](https://github.com/rayon-rs/rayon) |
-| `read-fonts` | `0.39.2` | MIT OR Apache-2.0 | [https://github.com/googlefonts/fontations](https://github.com/googlefonts/fontations) |
 | `read-fonts` | `0.41.0` | MIT OR Apache-2.0 | [https://github.com/googlefonts/fontations](https://github.com/googlefonts/fontations) |
 | `realfft` | `3.5.0` | MIT | [https://github.com/HEnquist/realfft](https://github.com/HEnquist/realfft) |
 | `reborrow` | `0.5.5` | MIT | [https://github.com/sarah-ek/reborrow/](https://github.com/sarah-ek/reborrow/) |
@@ -692,11 +633,9 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `ring` | `0.17.14` | Apache-2.0 AND ISC | [https://github.com/briansmith/ring](https://github.com/briansmith/ring) |
 | `rmcp` | `3.5.1` | Apache-2.0 | [https://github.com/modelcontextprotocol/rust-sdk/](https://github.com/modelcontextprotocol/rust-sdk/) |
 | `rmcp-macros` | `3.5.1` | Apache-2.0 | [https://github.com/modelcontextprotocol/rust-sdk/](https://github.com/modelcontextprotocol/rust-sdk/) |
-| `roman-numerals-rs` | `3.1.0` | 0BSD OR CC0-1.0 | [https://github.com/AA-Turner/roman-numerals/](https://github.com/AA-Turner/roman-numerals/) |
 | `roxmltree` | `0.20.0` | MIT OR Apache-2.0 | [https://github.com/RazrFalcon/roxmltree](https://github.com/RazrFalcon/roxmltree) |
 | `roxmltree` | `0.21.1` | MIT OR Apache-2.0 | [https://github.com/RazrFalcon/roxmltree](https://github.com/RazrFalcon/roxmltree) |
 | `rubato` | `5.0.1` | MIT OR Apache-2.0 | [https://github.com/HEnquist/rubato](https://github.com/HEnquist/rubato) |
-| `rust_decimal` | `1.43.0` | MIT | [https://github.com/paupino/rust-decimal](https://github.com/paupino/rust-decimal) |
 | `rustc-hash` | `1.1.0` | Apache-2.0/MIT | [https://github.com/rust-lang-nursery/rustc-hash](https://github.com/rust-lang-nursery/rustc-hash) |
 | `rustc-hash` | `2.1.3` | Apache-2.0 OR MIT | [https://github.com/rust-lang/rustc-hash](https://github.com/rust-lang/rustc-hash) |
 | `rustc_version` | `0.4.1` | MIT OR Apache-2.0 | [https://github.com/djc/rustc-version-rs](https://github.com/djc/rustc-version-rs) |
@@ -708,7 +647,6 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `rustls-webpki` | `0.103.15` | ISC | [https://github.com/rustls/webpki](https://github.com/rustls/webpki) |
 | `rusttype` | `0.9.3` | MIT / Apache-2.0 | [https://gitlab.redox-os.org/redox-os/rusttype](https://gitlab.redox-os.org/redox-os/rusttype) |
 | `rustversion` | `1.0.23` | MIT OR Apache-2.0 | [https://github.com/dtolnay/rustversion](https://github.com/dtolnay/rustversion) |
-| `rustybuzz` | `0.20.1` | MIT | [https://github.com/harfbuzz/rustybuzz](https://github.com/harfbuzz/rustybuzz) |
 | `ryu` | `1.0.23` | Apache-2.0 OR BSL-1.0 | [https://github.com/dtolnay/ryu](https://github.com/dtolnay/ryu) |
 | `safe_arch` | `1.2.0` | Zlib OR Apache-2.0 OR MIT | [https://github.com/Lokathor/safe_arch](https://github.com/Lokathor/safe_arch) |
 | `same-file` | `1.0.6` | Unlicense/MIT | [https://github.com/BurntSushi/same-file](https://github.com/BurntSushi/same-file) |
@@ -724,10 +662,8 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `serde_derive_internals` | `0.30.0` | MIT OR Apache-2.0 | [https://github.com/serde-rs/serde](https://github.com/serde-rs/serde) |
 | `serde_json` | `1.0.154` | MIT OR Apache-2.0 | [https://github.com/serde-rs/json](https://github.com/serde-rs/json) |
 | `serde_path_to_error` | `0.1.20` | MIT OR Apache-2.0 | [https://github.com/dtolnay/path-to-error](https://github.com/dtolnay/path-to-error) |
-| `serde_spanned` | `0.6.9` | MIT OR Apache-2.0 | [https://github.com/toml-rs/toml](https://github.com/toml-rs/toml) |
 | `serde_spanned` | `1.1.2` | MIT OR Apache-2.0 | [https://github.com/toml-rs/toml](https://github.com/toml-rs/toml) |
 | `serde_urlencoded` | `0.7.1` | MIT/Apache-2.0 | [https://github.com/nox/serde_urlencoded](https://github.com/nox/serde_urlencoded) |
-| `serde_yaml` | `0.9.34+deprecated` | MIT OR Apache-2.0 | [https://github.com/dtolnay/serde-yaml](https://github.com/dtolnay/serde-yaml) |
 | `sha2` | `0.10.9` | MIT OR Apache-2.0 | [https://github.com/RustCrypto/hashes](https://github.com/RustCrypto/hashes) |
 | `sha2` | `0.11.1` | MIT OR Apache-2.0 | [https://github.com/RustCrypto/hashes](https://github.com/RustCrypto/hashes) |
 | `sha3` | `0.10.9` | MIT OR Apache-2.0 | [https://github.com/RustCrypto/hashes](https://github.com/RustCrypto/hashes) |
@@ -746,7 +682,6 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `skia-bindings` | `0.153.3` | MIT | [https://github.com/rust-skia/rust-skia](https://github.com/rust-skia/rust-skia) |
 | `skia-safe` | `0.153.3` | MIT | [https://github.com/rust-skia/rust-skia](https://github.com/rust-skia/rust-skia) |
 | `skia-svg-macros` | `0.2.0` | MIT | [https://github.com/rust-skia/rust-skia](https://github.com/rust-skia/rust-skia) |
-| `skrifa` | `0.42.1` | MIT OR Apache-2.0 | [https://github.com/googlefonts/fontations](https://github.com/googlefonts/fontations) |
 | `skrifa` | `0.44.0` | MIT OR Apache-2.0 | [https://github.com/googlefonts/fontations](https://github.com/googlefonts/fontations) |
 | `slab` | `0.4.12` | MIT | [https://github.com/tokio-rs/slab](https://github.com/tokio-rs/slab) |
 | `slotmap` | `1.1.1` | Zlib | [https://github.com/orlp/slotmap](https://github.com/orlp/slotmap) |
@@ -761,15 +696,12 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `spirv` | `0.4.0+sdk-1.4.341.0` | Apache-2.0 | [https://github.com/gfx-rs/rspirv](https://github.com/gfx-rs/rspirv) |
 | `sse-stream` | `0.2.6` | MIT OR Apache-2.0 | [https://github.com/4t145/sse-stream/](https://github.com/4t145/sse-stream/) |
 | `stable_deref_trait` | `1.2.1` | MIT OR Apache-2.0 | [https://github.com/storyyeller/stable_deref_trait](https://github.com/storyyeller/stable_deref_trait) |
-| `stacker` | `0.1.25` | MIT OR Apache-2.0 | [https://github.com/rust-lang/stacker](https://github.com/rust-lang/stacker) |
 | `static_assertions` | `1.1.0` | MIT OR Apache-2.0 | [https://github.com/nvzqz/static-assertions-rs](https://github.com/nvzqz/static-assertions-rs) |
 | `streaming-iterator` | `0.1.9` | MIT OR Apache-2.0 | [https://github.com/sfackler/streaming-iterator](https://github.com/sfackler/streaming-iterator) |
 | `strength_reduce` | `0.2.4` | MIT OR Apache-2.0 | [http://github.com/ejmahler/strength_reduce](http://github.com/ejmahler/strength_reduce) |
 | `strict-num` | `0.1.1` | MIT | [https://github.com/RazrFalcon/strict-num](https://github.com/RazrFalcon/strict-num) |
 | `string_cache` | `0.9.0` | MIT OR Apache-2.0 | [https://github.com/servo/string-cache](https://github.com/servo/string-cache) |
 | `strsim` | `0.11.1` | MIT | [https://github.com/rapidfuzz/strsim-rs](https://github.com/rapidfuzz/strsim-rs) |
-| `strum` | `0.27.2` | MIT | [https://github.com/Peternator7/strum](https://github.com/Peternator7/strum) |
-| `strum_macros` | `0.27.2` | MIT | [https://github.com/Peternator7/strum](https://github.com/Peternator7/strum) |
 | `subtle` | `2.6.1` | BSD-3-Clause | [https://github.com/dalek-cryptography/subtle](https://github.com/dalek-cryptography/subtle) |
 | `svgtypes` | `0.16.1` | Apache-2.0 OR MIT | [https://github.com/linebender/svgtypes](https://github.com/linebender/svgtypes) |
 | `symphonia` | `0.6.1` | MPL-2.0 | [https://github.com/pdeljanov/Symphonia](https://github.com/pdeljanov/Symphonia) |
@@ -793,7 +725,6 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `syn` | `3.0.8` | MIT OR Apache-2.0 | [https://github.com/dtolnay/syn](https://github.com/dtolnay/syn) |
 | `sync_wrapper` | `1.0.2` | Apache-2.0 | [https://github.com/Actyx/sync_wrapper](https://github.com/Actyx/sync_wrapper) |
 | `synstructure` | `0.14.0` | MIT | [https://github.com/mystor/synstructure](https://github.com/mystor/synstructure) |
-| `syntect` | `5.3.0` | MIT | [https://github.com/trishume/syntect](https://github.com/trishume/syntect) |
 | `taffy` | `0.7.7` | MIT | [https://github.com/DioxusLabs/taffy](https://github.com/DioxusLabs/taffy) |
 | `tar` | `0.4.46` | MIT OR Apache-2.0 | [https://github.com/composefs/tar-rs](https://github.com/composefs/tar-rs) |
 | `tempfile` | `3.27.0` | MIT OR Apache-2.0 | [https://github.com/Stebalien/tempfile](https://github.com/Stebalien/tempfile) |
@@ -820,14 +751,10 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `tokio-rustls` | `0.26.6` | MIT OR Apache-2.0 | [https://github.com/rustls/tokio-rustls](https://github.com/rustls/tokio-rustls) |
 | `tokio-stream` | `0.1.19` | MIT | [https://github.com/tokio-rs/tokio](https://github.com/tokio-rs/tokio) |
 | `tokio-util` | `0.7.20` | MIT | [https://github.com/tokio-rs/tokio](https://github.com/tokio-rs/tokio) |
-| `toml` | `0.8.23` | MIT OR Apache-2.0 | [https://github.com/toml-rs/toml](https://github.com/toml-rs/toml) |
 | `toml` | `1.1.8+spec-1.1.0` | MIT OR Apache-2.0 | [https://github.com/toml-rs/toml](https://github.com/toml-rs/toml) |
-| `toml_datetime` | `0.6.11` | MIT OR Apache-2.0 | [https://github.com/toml-rs/toml](https://github.com/toml-rs/toml) |
 | `toml_datetime` | `1.1.2+spec-1.1.0` | MIT OR Apache-2.0 | [https://github.com/toml-rs/toml](https://github.com/toml-rs/toml) |
-| `toml_edit` | `0.22.27` | MIT OR Apache-2.0 | [https://github.com/toml-rs/toml](https://github.com/toml-rs/toml) |
 | `toml_edit` | `0.25.17+spec-1.1.0` | MIT OR Apache-2.0 | [https://github.com/toml-rs/toml](https://github.com/toml-rs/toml) |
 | `toml_parser` | `1.1.5+spec-1.1.0` | MIT OR Apache-2.0 | [https://github.com/toml-rs/toml](https://github.com/toml-rs/toml) |
-| `toml_write` | `0.1.2` | MIT OR Apache-2.0 | [https://github.com/toml-rs/toml](https://github.com/toml-rs/toml) |
 | `toml_writer` | `1.1.3+spec-1.1.0` | MIT OR Apache-2.0 | [https://github.com/toml-rs/toml](https://github.com/toml-rs/toml) |
 | `tower` | `0.5.3` | MIT | [https://github.com/tower-rs/tower](https://github.com/tower-rs/tower) |
 | `tower-http` | `0.6.11` | MIT | [https://github.com/tower-rs/tower-http](https://github.com/tower-rs/tower-http) |
@@ -870,47 +797,21 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `try-lock` | `0.2.5` | MIT | [https://github.com/seanmonstar/try-lock](https://github.com/seanmonstar/try-lock) |
 | `ttf-parser` | `0.15.2` | MIT OR Apache-2.0 | [https://github.com/RazrFalcon/ttf-parser](https://github.com/RazrFalcon/ttf-parser) |
 | `ttf-parser` | `0.25.1` | MIT OR Apache-2.0 | [https://github.com/harfbuzz/ttf-parser](https://github.com/harfbuzz/ttf-parser) |
-| `two-face` | `0.4.5` | MIT OR Apache-2.0 | [https://github.com/CosmicHorrorDev/two-face](https://github.com/CosmicHorrorDev/two-face) |
-| `typed-arena` | `2.0.2` | MIT | [https://github.com/SimonSapin/rust-typed-arena](https://github.com/SimonSapin/rust-typed-arena) |
 | `typed-path` | `0.12.3` | MIT OR Apache-2.0 | [https://github.com/chipsenkbeil/typed-path](https://github.com/chipsenkbeil/typed-path) |
 | `typenum` | `1.20.1` | MIT OR Apache-2.0 | [https://github.com/paholg/typenum](https://github.com/paholg/typenum) |
-| `typst` | `0.15.1` | Apache-2.0 | [https://github.com/typst/typst](https://github.com/typst/typst) |
-| `typst-assets` | `0.15.1` | Apache-2.0 | [https://github.com/typst/typst-assets](https://github.com/typst/typst-assets) |
-| `typst-eval` | `0.15.1` | Apache-2.0 | [https://github.com/typst/typst](https://github.com/typst/typst) |
-| `typst-html` | `0.15.1` | Apache-2.0 | [https://github.com/typst/typst](https://github.com/typst/typst) |
-| `typst-layout` | `0.15.1` | Apache-2.0 | [https://github.com/typst/typst](https://github.com/typst/typst) |
-| `typst-library` | `0.15.1` | Apache-2.0 | [https://github.com/typst/typst](https://github.com/typst/typst) |
-| `typst-macros` | `0.15.1` | Apache-2.0 | [https://github.com/typst/typst](https://github.com/typst/typst) |
-| `typst-realize` | `0.15.1` | Apache-2.0 | [https://github.com/typst/typst](https://github.com/typst/typst) |
-| `typst-svg` | `0.15.1` | Apache-2.0 | [https://github.com/typst/typst](https://github.com/typst/typst) |
-| `typst-syntax` | `0.15.1` | Apache-2.0 | [https://github.com/typst/typst](https://github.com/typst/typst) |
-| `typst-timing` | `0.15.1` | Apache-2.0 | [https://github.com/typst/typst](https://github.com/typst/typst) |
-| `typst-utils` | `0.15.1` | Apache-2.0 | [https://github.com/typst/typst](https://github.com/typst/typst) |
-| `unic-langid` | `0.9.6` | MIT OR Apache-2.0 | [https://github.com/zbraniecki/unic-locale](https://github.com/zbraniecki/unic-locale) |
-| `unic-langid-impl` | `0.9.6` | MIT OR Apache-2.0 | [https://github.com/zbraniecki/unic-locale](https://github.com/zbraniecki/unic-locale) |
-| `unic-langid-macros` | `0.9.6` | MIT OR Apache-2.0 | [https://github.com/zbraniecki/unic-locale](https://github.com/zbraniecki/unic-locale) |
-| `unic-langid-macros-impl` | `0.9.6` | MIT OR Apache-2.0 | [https://github.com/zbraniecki/unic-locale](https://github.com/zbraniecki/unic-locale) |
 | `unicase` | `2.10.0` | MIT OR Apache-2.0 | [https://github.com/seanmonstar/unicase](https://github.com/seanmonstar/unicase) |
 | `unicode-bidi` | `0.3.18` | MIT OR Apache-2.0 | [https://github.com/servo/unicode-bidi](https://github.com/servo/unicode-bidi) |
-| `unicode-bidi-mirroring` | `0.4.0` | MIT/Apache-2.0 | [https://github.com/RazrFalcon/unicode-bidi-mirroring](https://github.com/RazrFalcon/unicode-bidi-mirroring) |
-| `unicode-ccc` | `0.4.0` | MIT/Apache-2.0 | [https://github.com/RazrFalcon/unicode-ccc](https://github.com/RazrFalcon/unicode-ccc) |
 | `unicode-ident` | `1.0.27` | (MIT OR Apache-2.0) AND Unicode-3.0 | [https://github.com/dtolnay/unicode-ident](https://github.com/dtolnay/unicode-ident) |
-| `unicode-math-class` | `0.1.0` | MIT OR Apache-2.0 | [https://github.com/typst/unicode-math-class](https://github.com/typst/unicode-math-class) |
 | `unicode-normalization` | `0.1.26` | (MIT OR Apache-2.0) AND Unicode-3.0 | [https://github.com/unicode-rs/unicode-normalization](https://github.com/unicode-rs/unicode-normalization) |
-| `unicode-properties` | `0.1.4` | MIT/Apache-2.0 | [https://github.com/unicode-rs/unicode-properties](https://github.com/unicode-rs/unicode-properties) |
 | `unicode-script` | `0.5.8` | MIT OR Apache-2.0 | [https://github.com/unicode-rs/unicode-script](https://github.com/unicode-rs/unicode-script) |
 | `unicode-segmentation` | `1.13.3` | MIT OR Apache-2.0 | [https://github.com/unicode-rs/unicode-segmentation](https://github.com/unicode-rs/unicode-segmentation) |
 | `unicode-vo` | `0.1.0` | MIT/Apache-2.0 | [https://github.com/RazrFalcon/unicode-vo](https://github.com/RazrFalcon/unicode-vo) |
 | `unicode-width` | `0.2.2` | MIT OR Apache-2.0 | [https://github.com/unicode-rs/unicode-width](https://github.com/unicode-rs/unicode-width) |
 | `unicode-xid` | `0.2.6` | MIT OR Apache-2.0 | [https://github.com/unicode-rs/unicode-xid](https://github.com/unicode-rs/unicode-xid) |
-| `unsafe-libyaml` | `0.2.11` | MIT | [https://github.com/dtolnay/unsafe-libyaml](https://github.com/dtolnay/unsafe-libyaml) |
-| `unscanny` | `0.1.0` | MIT OR Apache-2.0 | [https://github.com/typst/unscanny](https://github.com/typst/unscanny) |
 | `untrusted` | `0.9.0` | ISC | [https://github.com/briansmith/untrusted](https://github.com/briansmith/untrusted) |
 | `url` | `2.5.8` | MIT OR Apache-2.0 | [https://github.com/servo/rust-url](https://github.com/servo/rust-url) |
 | `urlencoding` | `2.1.3` | MIT | [https://github.com/kornelski/rust_urlencoding](https://github.com/kornelski/rust_urlencoding) |
-| `usvg` | `0.47.0` | Apache-2.0 OR MIT | [https://github.com/linebender/resvg](https://github.com/linebender/resvg) |
 | `usvg` | `0.48.1` | Apache-2.0 OR MIT | [https://github.com/linebender/resvg](https://github.com/linebender/resvg) |
-| `utf16_iter` | `1.0.5` | Apache-2.0 OR MIT | [https://github.com/hsivonen/utf16_iter](https://github.com/hsivonen/utf16_iter) |
 | `utf8_iter` | `1.0.4` | Apache-2.0 OR MIT | [https://github.com/hsivonen/utf8_iter](https://github.com/hsivonen/utf8_iter) |
 | `utf8parse` | `0.2.2` | Apache-2.0 OR MIT | [https://github.com/alacritty/vte](https://github.com/alacritty/vte) |
 | `uuid` | `1.28.0` | Apache-2.0 OR MIT | [https://github.com/uuid-rs/uuid](https://github.com/uuid-rs/uuid) |
@@ -918,9 +819,6 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `v_frame` | `0.3.9` | BSD-2-Clause | [https://github.com/rust-av/v_frame](https://github.com/rust-av/v_frame) |
 | `v_htmlescape` | `0.17.0` | MIT/Apache-2.0 | [https://github.com/zzau13/v_escape](https://github.com/zzau13/v_escape) |
 | `valuable` | `0.1.1` | MIT | [https://github.com/tokio-rs/valuable](https://github.com/tokio-rs/valuable) |
-| `vello_common` | `0.0.8` | Apache-2.0 OR MIT | [https://github.com/linebender/vello](https://github.com/linebender/vello) |
-| `vello_common` | `0.0.9` | Apache-2.0 OR MIT | [https://github.com/linebender/vello](https://github.com/linebender/vello) |
-| `vello_cpu` | `0.0.8` | Apache-2.0 OR MIT | [https://github.com/linebender/vello](https://github.com/linebender/vello) |
 | `version_check` | `0.9.5` | MIT/Apache-2.0 | [https://github.com/SergioBenitez/version_check](https://github.com/SergioBenitez/version_check) |
 | `visibility` | `0.1.1` | Zlib OR MIT OR Apache-2.0 | [https://github.com/danielhenrymantilla/visibility.rs](https://github.com/danielhenrymantilla/visibility.rs) |
 | `walkdir` | `2.5.0` | Unlicense/MIT | [https://github.com/BurntSushi/walkdir](https://github.com/BurntSushi/walkdir) |
@@ -932,11 +830,6 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `wasm-bindgen-macro` | `0.2.129` | MIT OR Apache-2.0 | [https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/macro](https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/macro) |
 | `wasm-bindgen-macro-support` | `0.2.129` | MIT OR Apache-2.0 | [https://github.com/wasm-bindgen/wasm-bindgen/tree/main/crates/macro-support](https://github.com/wasm-bindgen/wasm-bindgen/tree/main/crates/macro-support) |
 | `wasm-bindgen-shared` | `0.2.129` | MIT OR Apache-2.0 | [https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/shared](https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/shared) |
-| `wasmi` | `1.1.0` | MIT/Apache-2.0 | [https://github.com/wasmi-labs/wasmi](https://github.com/wasmi-labs/wasmi) |
-| `wasmi_collections` | `1.1.0` | MIT/Apache-2.0 | [https://github.com/wasmi-labs/wasmi](https://github.com/wasmi-labs/wasmi) |
-| `wasmi_core` | `1.1.0` | MIT/Apache-2.0 | [https://github.com/wasmi-labs/wasmi](https://github.com/wasmi-labs/wasmi) |
-| `wasmi_ir` | `1.1.0` | MIT/Apache-2.0 | [https://github.com/wasmi-labs/wasmi](https://github.com/wasmi-labs/wasmi) |
-| `wasmparser` | `0.239.0` | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | [https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasmparser](https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasmparser) |
 | `wasmparser` | `0.260.0` | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | [https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasmparser](https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasmparser) |
 | `wayland-backend` | `0.3.17` | MIT | [https://github.com/smithay/wayland-rs](https://github.com/smithay/wayland-rs) |
 | `wayland-client` | `0.31.15` | MIT | [https://github.com/smithay/wayland-rs](https://github.com/smithay/wayland-rs) |
@@ -990,10 +883,8 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `windows_x86_64_gnullvm` | `0.52.6` | MIT OR Apache-2.0 | [https://github.com/microsoft/windows-rs](https://github.com/microsoft/windows-rs) |
 | `windows_x86_64_msvc` | `0.52.6` | MIT OR Apache-2.0 | [https://github.com/microsoft/windows-rs](https://github.com/microsoft/windows-rs) |
 | `winit` | `0.30.13` | Apache-2.0 | [https://github.com/rust-windowing/winit](https://github.com/rust-windowing/winit) |
-| `winnow` | `0.7.15` | MIT | [https://github.com/winnow-rs/winnow](https://github.com/winnow-rs/winnow) |
 | `winnow` | `1.0.4` | MIT | [https://github.com/winnow-rs/winnow](https://github.com/winnow-rs/winnow) |
 | `wit-bindgen` | `0.57.1` | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | [https://github.com/bytecodealliance/wit-bindgen](https://github.com/bytecodealliance/wit-bindgen) |
-| `write16` | `1.0.0` | Apache-2.0 OR MIT | [https://github.com/hsivonen/write16](https://github.com/hsivonen/write16) |
 | `writeable` | `0.6.4` | Unicode-3.0 | [https://github.com/unicode-org/icu4x](https://github.com/unicode-org/icu4x) |
 | `x11-dl` | `2.21.0` | MIT | [https://github.com/AltF02/x11-rs.git](https://github.com/AltF02/x11-rs.git) |
 | `x11rb` | `0.13.2` | MIT OR Apache-2.0 | [https://github.com/psychon/x11rb](https://github.com/psychon/x11rb) |
@@ -1006,7 +897,6 @@ The following 858 third-party crates are included in J2V's dependency graph:
 | `xmlwriter` | `0.1.0` | MIT | [https://github.com/RazrFalcon/xmlwriter](https://github.com/RazrFalcon/xmlwriter) |
 | `xz2` | `0.1.7` | MIT/Apache-2.0 | [https://github.com/alexcrichton/xz2-rs](https://github.com/alexcrichton/xz2-rs) |
 | `y4m` | `0.8.0` | MIT | [https://github.com/image-rs/y4m.git](https://github.com/image-rs/y4m.git) |
-| `yaml-rust` | `0.4.5` | MIT/Apache-2.0 | [https://github.com/chyh1990/yaml-rust](https://github.com/chyh1990/yaml-rust) |
 | `yoke` | `0.8.3` | Unicode-3.0 | [https://github.com/unicode-org/icu4x](https://github.com/unicode-org/icu4x) |
 | `yoke-derive` | `0.8.4` | Unicode-3.0 | [https://github.com/unicode-org/icu4x](https://github.com/unicode-org/icu4x) |
 | `zerocopy` | `0.8.63` | BSD-2-Clause OR Apache-2.0 OR MIT | [https://github.com/google/zerocopy](https://github.com/google/zerocopy) |

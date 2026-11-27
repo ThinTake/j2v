@@ -1842,6 +1842,9 @@ pub fn paint_node_with_keyframes(
             crate::math_node::render_math_node(
                 canvas,
                 resolved,
+                animated_content.as_deref().or(node.content.as_deref()),
+                attrs,
+                style,
                 local_rect,
                 border_radius,
                 math_cache,

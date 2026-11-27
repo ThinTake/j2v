@@ -8,5 +8,5 @@ Both need their plugin file next to the `j2v` binary: set `J2V_MATH_PLUGIN` / `J
 {"tag": "3d", "attrs": {"src": "assets/robot.glb", "camera": {"position": [0, 2, 5], "lookAt": [0, 1, 0], "fov": 45}}, "style": {"width": "640px", "height": "480px"}}
 ```
 
-- `math` (alias `typst`): formula in `content` (or `attrs.formula/math/code`). `attrs.fit: contain|cover|fill|none`.
+- `math` (legacy alias `typst`): LaTeX formula in `content` (or `attrs.formula/math/code`), or ordered `attrs.mathStates`. Animate fractional `attrs.mathState`; set `attrs.mathTransition` to `morph`, `crossfade`, `slide`, or `none`. Use `style.objectFit: contain|cover|fill|none`.
 - `3d`: `primitive(cube|sphere|cylinder|cone)` or `src/gltf/model` or `objects[]`. `camera{position/lookAt/fov}`, `lights`, `background`, `rotation` (supports `time * N` spin), `playbackRate`.

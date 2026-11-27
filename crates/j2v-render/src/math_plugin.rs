@@ -1,11 +1,13 @@
-//! Dynamic loader for the J2V Typst Math extension (`j2v-math`).
+//! Dynamic loader for the J2V RaTeX math extension (`j2v-math`).
 //!
-//! Loads `libj2v_math.so` / `j2v_math.dll` / `libj2v_math.dylib` dynamically at runtime
-//! using `libloading`. Core `j2v-render` does not link against Typst or its dependencies.
+//! The plugin parses LaTeX, lays it out with RaTeX, and returns a versioned
+//! DisplayList JSON document. Core `j2v-render` does not link against RaTeX.
 
 use std::ffi::{c_char, CStr, CString};
 use std::path::PathBuf;
 use std::sync::OnceLock;
+
+pub const MATH_ABI_VERSION: u32 = 2;
 
 #[repr(C)]
 struct MathCompileParamsC {
@@ -19,23 +21,26 @@ struct MathCompileParamsC {
 struct MathCompileResultC {
     width: f32,
     height: f32,
-    svg_data: *mut c_char,
+    display_list_json: *mut c_char,
     error_msg: *mut c_char,
 }
 
 type VersionFn = unsafe extern "C" fn() -> u32;
 type CompileFn = unsafe extern "C" fn(*const MathCompileParamsC, *mut MathCompileResultC) -> i32;
 type FreeStringFn = unsafe extern "C" fn(*mut c_char);
+type FontDataFn = unsafe extern "C" fn(*const c_char, *mut *const u8, *mut usize) -> i32;
 
-/// Loaded dynamic extension handle for Typst math rendering.
+/// Loaded dynamic extension handle for RaTeX math rendering.
 pub struct MathPlugin {
     _lib: libloading::Library,
     version_fn: VersionFn,
     compile_fn: CompileFn,
     free_string_fn: FreeStringFn,
+    font_data_fn: FontDataFn,
 }
 
-// Function pointers and Library are thread-safe
+// Function pointers and Library are thread-safe. RaTeX compilation uses only
+// per-call state and immutable shared metric tables.
 unsafe impl Send for MathPlugin {}
 unsafe impl Sync for MathPlugin {}
 
@@ -50,19 +55,11 @@ impl MathPlugin {
                 continue;
             }
             match unsafe { libloading::Library::new(path) } {
-                Ok(lib) => {
-                    match unsafe { Self::bind(lib) } {
-                        Ok(plugin) => {
-                            return Ok(plugin);
-                        }
-                        Err(e) => {
-                            errors.push(format!("{}: {}", path.display(), e));
-                        }
-                    }
-                }
-                Err(e) => {
-                    errors.push(format!("{}: {}", path.display(), e));
-                }
+                Ok(lib) => match unsafe { Self::bind(lib) } {
+                    Ok(plugin) => return Ok(plugin),
+                    Err(e) => errors.push(format!("{}: {}", path.display(), e)),
+                },
+                Err(e) => errors.push(format!("{}: {}", path.display(), e)),
             }
         }
 
@@ -79,11 +76,11 @@ impl MathPlugin {
         };
 
         Err(format!(
-            "Failed to load Typst math extension dynamic library (libj2v_math.so / j2v_math.dll).\n\
+            "Failed to load RaTeX math extension dynamic library (libj2v_math.so / j2v_math.dll).\n\
              Searched locations:\n{}\n\
              Errors: {}\n\
              To fix this, place libj2v_math in the same directory as j2v or in extensions/, \
-             or set the J2V_MATH_PLUGIN environment variable.",
+             or set the J2V_RATEX_PLUGIN environment variable.",
             searched_locations, err_details
         ))
     }
@@ -95,8 +92,11 @@ impl MathPlugin {
         let version_fn = *version_sym;
 
         let version = version_fn();
-        if version != 1 {
-            return Err(format!("Unsupported math extension ABI version: {}", version));
+        if version != MATH_ABI_VERSION {
+            return Err(format!(
+                "Unsupported math extension ABI version: {} (expected {})",
+                version, MATH_ABI_VERSION
+            ));
         }
 
         let compile_sym: libloading::Symbol<CompileFn> = lib
@@ -109,11 +109,17 @@ impl MathPlugin {
             .map_err(|e| format!("Missing symbol j2v_math_free_string: {}", e))?;
         let free_string_fn = *free_sym;
 
+        let font_sym: libloading::Symbol<FontDataFn> = lib
+            .get(b"j2v_math_font_data\0")
+            .map_err(|e| format!("Missing symbol j2v_math_font_data: {}", e))?;
+        let font_data_fn = *font_sym;
+
         Ok(Self {
             _lib: lib,
             version_fn,
             compile_fn,
             free_string_fn,
+            font_data_fn,
         })
     }
 
@@ -122,7 +128,7 @@ impl MathPlugin {
         unsafe { (self.version_fn)() }
     }
 
-    /// Compile a Typst math formula to SVG string with intrinsic width and height.
+    /// Compile a LaTeX formula to DisplayList JSON with intrinsic dimensions.
     pub fn compile(
         &self,
         formula: &str,
@@ -143,20 +149,20 @@ impl MathPlugin {
         let mut result = MathCompileResultC {
             width: 0.0,
             height: 0.0,
-            svg_data: std::ptr::null_mut(),
+            display_list_json: std::ptr::null_mut(),
             error_msg: std::ptr::null_mut(),
         };
 
         let status = unsafe { (self.compile_fn)(&params, &mut result) };
 
-        if status == 0 && !result.svg_data.is_null() {
-            let svg_str = unsafe { CStr::from_ptr(result.svg_data) }
+        if status == 0 && !result.display_list_json.is_null() {
+            let json = unsafe { CStr::from_ptr(result.display_list_json) }
                 .to_string_lossy()
                 .into_owned();
             let width = result.width;
             let height = result.height;
-            unsafe { (self.free_string_fn)(result.svg_data) };
-            Ok((svg_str, width, height))
+            unsafe { (self.free_string_fn)(result.display_list_json) };
+            Ok((json, width, height))
         } else {
             let err_msg = if !result.error_msg.is_null() {
                 let msg = unsafe { CStr::from_ptr(result.error_msg) }
@@ -165,9 +171,28 @@ impl MathPlugin {
                 unsafe { (self.free_string_fn)(result.error_msg) };
                 msg
             } else {
-                format!("Math compilation failed with status {}", status)
+                format!("RaTeX math compilation failed with status {}", status)
             };
             Err(err_msg)
+        }
+    }
+
+    /// Retrieve immutable embedded font bytes for a RaTeX font ID.
+    pub fn font_data(&self, font_id: &str) -> Result<&'static [u8], String> {
+        let c_id =
+            CString::new(font_id).map_err(|e| format!("Invalid font ID (interior null): {}", e))?;
+        let mut data = std::ptr::null();
+        let mut len = 0usize;
+        let status = unsafe { (self.font_data_fn)(c_id.as_ptr(), &mut data, &mut len) };
+        match status {
+            0 if !data.is_null() && len > 0 => Ok(unsafe { std::slice::from_raw_parts(data, len) }),
+            0 => Err("RaTeX math plugin returned empty font data".to_string()),
+            1 => Err(format!(
+                "RaTeX math plugin has no embedded font '{font_id}'"
+            )),
+            _ => Err(format!(
+                "RaTeX math plugin font query failed with status {status}"
+            )),
         }
     }
 }
@@ -191,12 +216,16 @@ fn resolve_candidate_paths() -> Vec<PathBuf> {
     let mut candidates = Vec::new();
     let file_name = extension_file_name();
 
-    // 1. Explicit environment variable
+    // 1. Explicit environment variables. `J2V_RATEX_PLUGIN` is preferred;
+    // `J2V_MATH_PLUGIN` remains accepted because the artifact name is stable.
+    if let Ok(path_str) = std::env::var("J2V_RATEX_PLUGIN") {
+        candidates.push(PathBuf::from(path_str));
+    }
     if let Ok(path_str) = std::env::var("J2V_MATH_PLUGIN") {
         candidates.push(PathBuf::from(path_str));
     }
 
-    // 2. Next to current executable & extensions/ subfolder
+    // 2. Next to current executable & extensions/ subfolder.
     if let Ok(exe) = std::env::current_exe() {
         if let Some(exe_dir) = exe.parent() {
             candidates.push(exe_dir.join(file_name));
@@ -206,16 +235,31 @@ fn resolve_candidate_paths() -> Vec<PathBuf> {
         }
     }
 
-    // 3. Current working directory & subfolders
+    // 3. Current working directory & subfolders.
     if let Ok(cwd) = std::env::current_dir() {
         candidates.push(cwd.join(file_name));
         candidates.push(cwd.join("extensions").join(file_name));
         candidates.push(cwd.join("plugins").join(file_name));
         candidates.push(cwd.join("target").join("release").join(file_name));
         candidates.push(cwd.join("target").join("debug").join(file_name));
-        candidates.push(cwd.join("rust").join("target").join("release").join(file_name));
-        candidates.push(cwd.join("rust").join("target").join("debug").join(file_name));
-        candidates.push(cwd.join("..").join("target").join("release").join(file_name));
+        candidates.push(
+            cwd.join("rust")
+                .join("target")
+                .join("release")
+                .join(file_name),
+        );
+        candidates.push(
+            cwd.join("rust")
+                .join("target")
+                .join("debug")
+                .join(file_name),
+        );
+        candidates.push(
+            cwd.join("..")
+                .join("target")
+                .join("release")
+                .join(file_name),
+        );
         candidates.push(cwd.join("..").join("target").join("debug").join(file_name));
     }
 

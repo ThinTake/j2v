@@ -34,7 +34,7 @@ const STANDARD_NODE_FIELDS: &[&str] = &[
 ];
 
 const COMMON_MISPLACED_ATTRS: &[&str] = &[
-    "src", "alt", "href", "volume", "loop", "controls", "lang", "value", "math", "scene", "objects", "gltf",
+    "src", "alt", "href", "volume", "loop", "controls", "lang", "value", "math", "mathStates", "mathState", "mathTransition", "scene", "objects", "gltf",
     "commands", "events", "preset", "count",
 ];
 
@@ -335,24 +335,191 @@ pub fn validate_node(
                         .or_else(|| a.get("code"))
                         .and_then(|v| v.as_str())
                 })
-                .or(content);
+                .or(content)
+                .map(str::trim)
+                .filter(|s| !s.is_empty());
 
-            let has_equation = formula_opt.map(|s| !s.trim().is_empty()).unwrap_or(false)
-                || children.map(|c| !c.is_empty()).unwrap_or(false);
-            if !has_equation {
+            let states_value = attrs.and_then(|a| a.get("mathStates"));
+            let states = states_value.and_then(Value::as_array);
+            let has_states = states.is_some_and(|states| !states.is_empty());
+            let has_state_controls = attrs
+                .is_some_and(|a| a.contains_key("mathState") || a.contains_key("mathTransition"));
+
+            if formula_opt.is_none() && !has_states {
                 issues.push(ValidationError {
                     path: ptr.to_rfc6902(),
                     message: format!("Missing mathematical equation for {} node", node_label),
                     severity: ValidationSeverity::Error,
-                    suggestion: Some("Provide equation text via 'attrs.math', 'attrs.formula', 'attrs.code', or 'content': \"attrs\": {\"math\": \"E = m c^2\"}".to_string()),
+                    suggestion: Some("Provide LaTeX via 'content' / 'attrs.math', or an array of equations via 'attrs.mathStates': \"attrs\": {\"mathStates\": [\"x=1\", \"x=2\"]}".to_string()),
                     scene: scene.map(|s| s.to_string()),
                     scene_index,
                     node_id: node_id.map(|s| s.to_string()),
                     node_tag: Some(tag.to_string()),
                     file: None,
                 });
-            } else if let Some(formula) = formula_opt {
-                validate_math_formula(formula, ptr, scene, scene_index, node_id, tag, issues);
+            }
+
+            if let Some(formula) = formula_opt {
+                let mut formula_ptr = ptr.clone();
+                if content.is_some_and(|s| !s.trim().is_empty()) {
+                    formula_ptr.push("content");
+                } else if attrs.is_some_and(|a| a.contains_key("math")) {
+                    formula_ptr.push("attrs");
+                    formula_ptr.push("math");
+                } else if attrs.is_some_and(|a| a.contains_key("formula")) {
+                    formula_ptr.push("attrs");
+                    formula_ptr.push("formula");
+                } else {
+                    formula_ptr.push("attrs");
+                    formula_ptr.push("code");
+                }
+                validate_math_formula(
+                    formula,
+                    &formula_ptr,
+                    scene,
+                    scene_index,
+                    node_id,
+                    tag,
+                    issues,
+                );
+                if has_states {
+                    issues.push(ValidationError {
+                        path: format!("{}/attrs/mathStates", ptr.to_rfc6902()),
+                        message: "Both a static formula and 'mathStates' are supplied; 'mathStates' is authoritative".to_string(),
+                        severity: ValidationSeverity::Warning,
+                        suggestion: Some("Remove the static formula or remove 'mathStates'.".to_string()),
+                        scene: scene.map(|s| s.to_string()),
+                        scene_index,
+                        node_id: node_id.map(|s| s.to_string()),
+                        node_tag: Some(tag.to_string()),
+                        file: None,
+                    });
+                }
+            }
+
+            if states_value.is_some() {
+                let mut states_ptr = ptr.clone();
+                states_ptr.push("attrs");
+                states_ptr.push("mathStates");
+                if let Some(states) = states {
+                    if states.is_empty() {
+                        issues.push(ValidationError {
+                            path: states_ptr.to_rfc6902(),
+                            message: "'mathStates' must contain at least one equation".to_string(),
+                            severity: ValidationSeverity::Error,
+                            suggestion: Some(
+                                "Add one or more non-empty LaTeX strings.".to_string(),
+                            ),
+                            scene: scene.map(|s| s.to_string()),
+                            scene_index,
+                            node_id: node_id.map(|s| s.to_string()),
+                            node_tag: Some(tag.to_string()),
+                            file: None,
+                        });
+                    }
+                    for (index, state) in states.iter().enumerate() {
+                        let mut state_ptr = states_ptr.clone();
+                        state_ptr.push_index(index);
+                        match state.as_str().map(str::trim).filter(|s| !s.is_empty()) {
+                            Some(formula) => validate_math_formula(
+                                formula,
+                                &state_ptr,
+                                scene,
+                                scene_index,
+                                node_id,
+                                tag,
+                                issues,
+                            ),
+                            None => issues.push(ValidationError {
+                                path: state_ptr.to_rfc6902(),
+                                message: "Each 'mathStates' entry must be a non-empty LaTeX string"
+                                    .to_string(),
+                                severity: ValidationSeverity::Error,
+                                suggestion: Some(
+                                    "Use a string such as \"\\\\frac{a}{b}\".".to_string(),
+                                ),
+                                scene: scene.map(|s| s.to_string()),
+                                scene_index,
+                                node_id: node_id.map(|s| s.to_string()),
+                                node_tag: Some(tag.to_string()),
+                                file: None,
+                            }),
+                        }
+                    }
+                } else {
+                    issues.push(ValidationError {
+                        path: states_ptr.to_rfc6902(),
+                        message: "'mathStates' must be an array of LaTeX strings".to_string(),
+                        severity: ValidationSeverity::Error,
+                        suggestion: Some("Use: \"mathStates\": [\"x=1\", \"x=2\"]".to_string()),
+                        scene: scene.map(|s| s.to_string()),
+                        scene_index,
+                        node_id: node_id.map(|s| s.to_string()),
+                        node_tag: Some(tag.to_string()),
+                        file: None,
+                    });
+                }
+            }
+
+            if let Some(attrs) = attrs {
+                if let Some(value) = attrs.get("mathState") {
+                    let parsed = match value {
+                        Value::Number(number) => number.as_f64(),
+                        Value::String(text) => text.trim().parse::<f64>().ok(),
+                        _ => None,
+                    };
+                    match parsed.filter(|v| v.is_finite()) {
+                        Some(state) => {
+                            if let Some(states) = states {
+                                let max = states.len().saturating_sub(1) as f64;
+                                if state < 0.0 || state > max {
+                                    issues.push(ValidationError {
+                                        path: format!("{}/attrs/mathState", ptr.to_rfc6902()),
+                                        message: format!("'mathState' {} is outside 0..={}", state, max),
+                                        severity: ValidationSeverity::Warning,
+                                        suggestion: Some("The renderer clamps the value, but authoring within range avoids surprises.".to_string()),
+                                        scene: scene.map(|s| s.to_string()),
+                                        scene_index,
+                                        node_id: node_id.map(|s| s.to_string()),
+                                        node_tag: Some(tag.to_string()),
+                                        file: None,
+                                    });
+                                }
+                            }
+                        }
+                        None => issues.push(ValidationError {
+                            path: format!("{}/attrs/mathState", ptr.to_rfc6902()),
+                            message: "'mathState' must be a finite number".to_string(),
+                            severity: ValidationSeverity::Error,
+                            suggestion: Some("Use 0 for the first state, 1 for the second, or a fractional value to morph.".to_string()),
+                            scene: scene.map(|s| s.to_string()),
+                            scene_index,
+                            node_id: node_id.map(|s| s.to_string()),
+                            node_tag: Some(tag.to_string()),
+                            file: None,
+                        }),
+                    }
+                }
+                if let Some(value) = attrs.get("mathTransition") {
+                    validate_math_transition(value, ptr, scene, scene_index, node_id, tag, issues);
+                }
+                if has_state_controls && !has_states {
+                    issues.push(ValidationError {
+                        path: ptr.join("attrs"),
+                        message:
+                            "'mathState' / 'mathTransition' have no effect without 'mathStates'"
+                                .to_string(),
+                        severity: ValidationSeverity::Warning,
+                        suggestion: Some(
+                            "Add 'mathStates' or remove the state controls.".to_string(),
+                        ),
+                        scene: scene.map(|s| s.to_string()),
+                        scene_index,
+                        node_id: node_id.map(|s| s.to_string()),
+                        node_tag: Some(tag.to_string()),
+                        file: None,
+                    });
+                }
             }
         }
         "3d" => {
@@ -1107,130 +1274,204 @@ fn validate_math_formula(
     tag: &str,
     issues: &mut Vec<ValidationError>,
 ) {
-    let math_path = format!("{}/attrs/math", ptr.to_rfc6902());
-
-    // Check for frac(...) warning
-    if formula.contains("frac(") {
+    let math_path = ptr.to_rfc6902();
+    let mut push = |message: String, suggestion: Option<&str>, severity: ValidationSeverity| {
         issues.push(ValidationError {
             path: math_path.clone(),
-            message: "Typst math syntax does not use 'frac(...)'. Use division '/' instead (e.g. '(a) / (b)')".to_string(),
-            severity: ValidationSeverity::Warning,
-            suggestion: Some("Replace 'frac(numerator, denominator)' with '(numerator) / (denominator)'.".to_string()),
+            message,
+            severity,
+            suggestion: suggestion.map(str::to_string),
             scene: scene.map(|s| s.to_string()),
             scene_index,
             node_id: node_id.map(|s| s.to_string()),
             node_tag: Some(tag.to_string()),
             file: None,
         });
+    };
+
+    if formula.len() > 16 * 1024 {
+        push(
+            "Math formula exceeds 16 KiB".to_string(),
+            Some("Shorten the formula or split it across multiple math nodes."),
+            ValidationSeverity::Error,
+        );
+    }
+    if formula.contains('\0') {
+        push(
+            "Math formula contains an interior NUL".to_string(),
+            Some("Remove the NUL character from the formula string."),
+            ValidationSeverity::Error,
+        );
+    }
+    if formula.contains("frac(") {
+        push(
+            "LaTeX fractions use braces, not function-call syntax".to_string(),
+            Some("Use '\\frac{numerator}{denominator}'."),
+            ValidationSeverity::Warning,
+        );
     }
 
-    if formula.contains('\\') {
-        // Find all backslash macro occurrences like \quad, \cdot, \alpha
-        let mut i = 0;
-        let bytes = formula.as_bytes();
-        let mut seen = std::collections::HashSet::new();
-        while i < bytes.len() {
-            if bytes[i] == b'\\' {
-                let start = i;
-                i += 1;
-                while i < bytes.len() && (bytes[i].is_ascii_alphabetic() || bytes[i] == b'_') {
-                    i += 1;
+    let mut depth = 0i32;
+    let mut escaped = false;
+    for ch in formula.chars() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        match ch {
+            '\\' => escaped = true,
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth < 0 {
+                    break;
                 }
-                if i > start + 1 {
-                    let macro_str = &formula[start..i];
-                    let macro_name = &formula[start + 1..i];
-                    if seen.insert(macro_name.to_lowercase()) {
-                        let (message, suggestion) = match macro_name.to_lowercase().as_str() {
-                            "quad" => (
-                                "Typst math syntax does not use '\\quad'. Use 'quad' or space instead".to_string(),
-                                "Replace '\\quad' with 'quad' or whitespace: 'x quad y'.".to_string(),
-                            ),
-                            "qquad" => (
-                                "Typst math syntax does not use '\\qquad'. Use 'space.quad' or multiple spaces instead".to_string(),
-                                "Replace '\\qquad' with 'space.quad' or multiple spaces.".to_string(),
-                            ),
-                            "cdot" => (
-                                "Typst math syntax does not use '\\cdot'. Use 'dot' or 'cdot' without backslash".to_string(),
-                                "Replace '\\cdot' with 'dot' or 'cdot': 'a dot b'.".to_string(),
-                            ),
-                            "cdots" => (
-                                "Typst math syntax does not use '\\cdots'. Use 'dots.c' instead".to_string(),
-                                "Replace '\\cdots' with 'dots.c'.".to_string(),
-                            ),
-                            "ldots" => (
-                                "Typst math syntax does not use '\\ldots'. Use 'dots.h' or '...' instead".to_string(),
-                                "Replace '\\ldots' with 'dots.h' or '...'.".to_string(),
-                            ),
-                            "frac" => (
-                                "Typst math syntax does not use '\\frac'. Use division '/' instead".to_string(),
-                                "Replace '\\frac{a}{b}' with '(a) / (b)'.".to_string(),
-                            ),
-                            "times" => (
-                                "Typst math syntax does not use '\\times'. Use 'times' without backslash".to_string(),
-                                "Replace '\\times' with 'times'.".to_string(),
-                            ),
-                            "sqrt" => (
-                                "Typst math syntax does not use '\\sqrt'. Use 'sqrt(...)' function call".to_string(),
-                                "Replace '\\sqrt{x}' with 'sqrt(x)'.".to_string(),
-                            ),
-                            "text" | "mathrm" => (
-                                "Typst math syntax does not use '\\text{...}'. Use double quotes for text".to_string(),
-                                "Wrap text in double quotes inside the formula: '\"text\"'.".to_string(),
-                            ),
-                            "mathbf" => (
-                                "Typst math syntax does not use '\\mathbf{...}'. Use 'bold(...)'".to_string(),
-                                "Replace '\\mathbf{x}' with 'bold(x)'.".to_string(),
-                            ),
-                            "mathit" => (
-                                "Typst math syntax does not use '\\mathit{...}'. Use 'italic(...)'".to_string(),
-                                "Replace '\\mathit{x}' with 'italic(x)'.".to_string(),
-                            ),
-                            "left" | "right" => (
-                                "Typst math automatically sizes delimiters; remove '\\left' and '\\right'".to_string(),
-                                "Remove '\\left' and '\\right': Typst natively sizes parentheses, brackets, and braces.".to_string(),
-                            ),
-                            "int" => (
-                                "Typst math syntax uses 'integral' instead of '\\int'".to_string(),
-                                "Replace '\\int' with 'integral'.".to_string(),
-                            ),
-                            "sum" => (
-                                "Typst math syntax uses 'sum' instead of '\\sum'".to_string(),
-                                "Replace '\\sum' with 'sum'.".to_string(),
-                            ),
-                            "prod" => (
-                                "Typst math syntax uses 'product' instead of '\\prod'".to_string(),
-                                "Replace '\\prod' with 'product'.".to_string(),
-                            ),
-                            "infty" => (
-                                "Typst math syntax uses 'infinity' or 'oo' instead of '\\infty'".to_string(),
-                                "Replace '\\infty' with 'infinity' or 'oo'.".to_string(),
-                            ),
-                            "partial" => (
-                                "Typst math syntax uses 'partial' instead of '\\partial'".to_string(),
-                                "Replace '\\partial' with 'partial'.".to_string(),
-                            ),
-                            name => (
-                                format!("Typst math syntax uses plain identifiers without backslashes (found '{}')", macro_str),
-                                format!("Remove backslash: Typst natively supports '{}' without '\\'.", name),
-                            ),
-                        };
-                        issues.push(ValidationError {
-                            path: math_path.clone(),
-                            message,
-                            severity: ValidationSeverity::Error,
-                            suggestion: Some(suggestion),
-                            scene: scene.map(|s| s.to_string()),
-                            scene_index,
-                            node_id: node_id.map(|s| s.to_string()),
-                            node_tag: Some(tag.to_string()),
-                            file: None,
-                        });
-                    }
+            }
+            _ => {}
+        }
+    }
+    if depth != 0 {
+        push(
+            "Unbalanced braces in LaTeX formula".to_string(),
+            Some("Every '{' must have a matching '}'."),
+            ValidationSeverity::Error,
+        );
+    }
+
+    if let Some(reason) = validate_latex_environments(formula) {
+        push(
+            reason,
+            Some("Make sure each '\\begin{name}' has a matching '\\end{name}'."),
+            ValidationSeverity::Error,
+        );
+    }
+}
+
+fn validate_latex_environments(formula: &str) -> Option<String> {
+    let mut stack: Vec<&str> = Vec::new();
+    let mut cursor = 0usize;
+    while cursor < formula.len() {
+        let rest = &formula[cursor..];
+        let begin = rest.find("\\begin{");
+        let end = rest.find("\\end{");
+        let (position, is_begin) = match (begin, end) {
+            (Some(begin), Some(end)) if begin <= end => (begin, true),
+            (Some(_), Some(end)) | (None, Some(end)) => (end, false),
+            (Some(begin), None) => (begin, true),
+            (None, None) => break,
+        };
+        let absolute = cursor + position;
+        let open = if is_begin { "\\begin{" } else { "\\end{" };
+        let name_start = absolute + open.len();
+        let Some(relative_close) = formula[name_start..].find('}') else {
+            return Some("Unterminated LaTeX environment command".to_string());
+        };
+        let name_end = name_start + relative_close;
+        let name = &formula[name_start..name_end];
+        if is_begin {
+            stack.push(name);
+        } else if stack.pop() != Some(name) {
+            return Some(format!("Mismatched LaTeX environment '\\end{{{name}}}'"));
+        }
+        cursor = name_end + 1;
+    }
+    if let Some(name) = stack.last() {
+        Some(format!("Unclosed LaTeX environment '{name}'"))
+    } else {
+        None
+    }
+}
+
+fn validate_math_transition(
+    value: &Value,
+    ptr: &JsonPointer,
+    scene: Option<&str>,
+    scene_index: Option<usize>,
+    node_id: Option<&str>,
+    tag: &str,
+    issues: &mut Vec<ValidationError>,
+) {
+    let valid_kind = |kind: &str| {
+        matches!(
+            kind.to_ascii_lowercase().as_str(),
+            "morph"
+                | "glyph"
+                | "path"
+                | "crossfade"
+                | "fade"
+                | "slide"
+                | "fade-slide"
+                | "fadeslide"
+                | "none"
+                | "snap"
+                | "step"
+        )
+    };
+    let mut invalid_path = None;
+    let mut message = None;
+    let mut suggestion = None;
+
+    if let Some(kind) = value.as_str() {
+        if !valid_kind(kind) {
+            invalid_path = Some("mathTransition");
+            message = Some(format!("Unknown math transition '{kind}'"));
+            suggestion = Some("Use 'morph', 'crossfade', 'slide', or 'none'.");
+        }
+    } else if let Some(object) = value.as_object() {
+        if let Some(kind) = object.get("type").or_else(|| object.get("preset")) {
+            if let Some(kind) = kind.as_str() {
+                if !valid_kind(kind) {
+                    invalid_path = Some("mathTransition/type");
+                    message = Some(format!("Unknown math transition '{kind}'"));
+                    suggestion = Some("Use 'morph', 'crossfade', 'slide', or 'none'.");
                 }
             } else {
-                i += 1;
+                invalid_path = Some("mathTransition/type");
+                message = Some("'mathTransition.type' must be a string".to_string());
             }
         }
+        if let Some(direction) = object.get("direction") {
+            if !direction.as_str().is_some_and(|direction| {
+                matches!(
+                    direction.to_ascii_lowercase().as_str(),
+                    "left" | "right" | "up" | "down"
+                )
+            }) {
+                invalid_path = Some("mathTransition/direction");
+                message =
+                    Some("'mathTransition.direction' must be left, right, up, or down".to_string());
+            }
+        }
+        if let Some(distance) = object.get("distance") {
+            let valid = distance.as_f64().is_some_and(|d| d.is_finite() && d >= 0.0)
+                || distance
+                    .as_str()
+                    .and_then(|s| s.parse::<f64>().ok())
+                    .is_some_and(|d| d.is_finite() && d >= 0.0);
+            if !valid {
+                invalid_path = Some("mathTransition/distance");
+                message = Some(
+                    "'mathTransition.distance' must be a finite non-negative number".to_string(),
+                );
+            }
+        }
+    } else {
+        invalid_path = Some("mathTransition");
+        message = Some("'mathTransition' must be a string or object".to_string());
+    }
+
+    if let (Some(path), Some(message)) = (invalid_path, message) {
+        issues.push(ValidationError {
+            path: format!("{}/attrs/{}", ptr.to_rfc6902(), path),
+            message,
+            severity: ValidationSeverity::Error,
+            suggestion: suggestion.map(str::to_string),
+            scene: scene.map(|s| s.to_string()),
+            scene_index,
+            node_id: node_id.map(|s| s.to_string()),
+            node_tag: Some(tag.to_string()),
+            file: None,
+        });
     }
 }
 

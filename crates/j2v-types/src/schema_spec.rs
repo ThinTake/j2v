@@ -105,8 +105,9 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
                 "common": ["attrs.color", "attrs.backgroundColor", "attrs.errorCorrection ('L', 'M', 'Q', 'H')"]
             },
             "math": {
-                "required": ["attrs.math, attrs.formula, attrs.code, or node content"],
-                "notes": "Typst vector math syntax: division '/' instead of '\\frac', double quotes '\"text\"' instead of '\\text', plain identifiers without backslashes (e.g. 'alpha', 'sum', 'integral')."
+                "required": ["attrs.math, attrs.formula, attrs.code, node content, or attrs.mathStates"],
+                "common": ["attrs.mathStates (array of LaTeX equations)", "attrs.mathState (fractional zero-based state selector)", "attrs.mathTransition ('morph' | 'crossfade' | 'slide' | 'none')", "attrs.display (boolean; default true)"],
+                "notes": "Native RaTeX/KaTeX LaTeX rendering. Use '\\frac{a}{b}', '\\sqrt{x}', '\\sum', '\\int', '\\alpha', etc. Animate attrs.mathState with property animations or frame expressions to morph between equations."
             },
             "chart": {
                 "required": ["attrs.data (array of { label, value, color })"],

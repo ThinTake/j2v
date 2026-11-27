@@ -61,7 +61,7 @@ quadrantChart
 - [**How to Use Google & Custom Fonts**](how-to/use-google-and-custom-fonts.md): Load custom TTF/OTF typefaces, configure Google Fonts auto-downloading, and manage font caching.
 - [**How to Configure Scene Transitions**](how-to/configure-scene-transitions.md): Configure cinematic cuts, wipes, dissolves, and procedural glitch transitions.
 - [**How to Render Hardware-Accelerated 3D**](how-to/render-hardware-accelerated-3d.md): Render 3D geometric primitives, glTF/GLB models, and timeline math animations via WGPU/Kiss3d.
-- [**How to Render Typst Math Formulas**](how-to/render-typst-math-formulas.md): Typeset beautiful vector mathematical proofs and equations with bundled New Computer Modern fonts.
+- [**How to Render and Animate RaTeX Equations**](how-to/render-ratex-math-formulas.md): Typeset LaTeX equations with embedded KaTeX fonts and morph between equation states.
 - [**How to Perform Surgical JSON Patching**](how-to/surgical-json-patching.md): Use RFC 6902 JSON patches for automated, non-destructive AI agent video editing.
 
 ---
