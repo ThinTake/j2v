@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="J2V - JSON to Video Engine">
+  
+  <rect x="0" y="0" width="512" height="512" rx="112" ry="112" fill="#FFFFFF" />
+
+  
+  <path d="M 122,114 C 90,114 82,130 82,162 L 82,210 C 82,238 68,256 50,256 C 68,256 82,274 82,302 L 82,350 C 82,382 90,398 122,398" fill="none" stroke="#2563EB" stroke-width="38" stroke-linecap="round" stroke-linejoin="round" />
+
+  
+  <path d="M 390,114 C 422,114 430,130 430,162 L 430,210 C 430,238 444,256 462,256 C 444,256 430,274 430,302 L 430,350 C 430,382 422,398 390,398" fill="none" stroke="#2563EB" stroke-width="38" stroke-linecap="round" stroke-linejoin="round" />
+
+  
+  <rect x="142" y="142" width="228" height="228" rx="91.2" ry="91.2" fill="#F97316" />
+
+  
+  <path d="M 221,206 Q 221,194 231.3,200.1 L 314.7,249.9 Q 325,256 314.7,262.1 L 231.3,311.9 Q 221,318 221,306 Z" fill="#FFFFFF" />
+</svg>
