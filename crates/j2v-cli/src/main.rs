@@ -1631,7 +1631,15 @@ fn main() {
                 }
             };
 
-            let project_dir = project.parent().unwrap_or_else(|| std::path::Path::new("."));
+            let project_dir = project
+                .parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or_else(|| std::path::Path::new("."));
+            let target_output = output.unwrap_or_else(|| project.clone());
+            let output_dir = target_output
+                .parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or_else(|| std::path::Path::new("."));
             let target_scenes_dir = project_dir.join(&dir);
             if let Err(e) = fs::create_dir_all(&target_scenes_dir) {
                 eprintln!("\x1b[1;31m✕ Failed to create scenes directory '{:?}': {}\x1b[0m", target_scenes_dir, e);
@@ -1652,7 +1660,17 @@ fn main() {
                             std::process::exit(1);
                         }
 
-                        let rel_path = format!("{}/{}", dir.display(), filename);
+                        let rel_dir = target_scenes_dir
+                            .strip_prefix(output_dir)
+                            .ok()
+                            .filter(|p| !p.as_os_str().is_empty())
+                            .map(|p| p.to_path_buf())
+                            .unwrap_or_else(|| dir.clone());
+                        let rel_path = format!(
+                            "{}/{}",
+                            rel_dir.to_string_lossy().replace('\\', "/").trim_end_matches('/'),
+                            filename
+                        );
                         new_scenes.push(SceneItem::Reference(SceneReference {
                             ref_path: rel_path,
                             id: None,
@@ -1683,7 +1701,6 @@ fn main() {
                 keyframes: raw_project.keyframes,
             };
 
-            let target_output = output.unwrap_or_else(|| project.clone());
             let updated_json = serde_json::to_string_pretty(&updated_project).unwrap();
             if let Err(e) = fs::write(&target_output, updated_json) {
                 eprintln!("\x1b[1;31m✕ Failed to write updated project to '{:?}': {}\x1b[0m", target_output, e);

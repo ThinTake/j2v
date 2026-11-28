@@ -120,6 +120,16 @@ pub struct TemplateDefinition {
     pub fragments: HashMap<String, Value>,
 }
 
+/// Returns true when `tag` matches a built-in J2V primitive or slot tag
+/// that templates must not shadow.
+pub fn is_reserved_primitive_tag(tag: &str) -> bool {
+    let lower = tag.trim().to_ascii_lowercase();
+    lower == "slot"
+        || j2v_types::validator::fuzzy::KNOWN_TAGS
+            .iter()
+            .any(|t| *t == lower)
+}
+
 impl TemplateDefinition {
     /// Parses a template JSON value. `fallback_name` is the file stem used
     /// when `"name"` is omitted; `path` is the file path for diagnostics.
@@ -134,6 +144,15 @@ impl TemplateDefinition {
             .and_then(|v| v.as_str())
             .unwrap_or(fallback_name)
             .to_string();
+        if is_reserved_primitive_tag(&name) || is_reserved_primitive_tag(fallback_name) {
+            return Err(TemplateError::InvalidDefinition {
+                path: path.to_string(),
+                reason: format!(
+                    "template name '{}' shadows a built-in J2V primitive tag",
+                    if is_reserved_primitive_tag(&name) { &name } else { fallback_name }
+                ),
+            });
+        }
         let description = obj
             .get("description")
             .and_then(|v| v.as_str())

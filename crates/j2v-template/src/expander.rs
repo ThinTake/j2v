@@ -22,11 +22,12 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::rc::Rc;
+use std::sync::{atomic::AtomicU64, Arc};
 
 use rhai::{Dynamic, Engine, ImmutableString, Map, Scope, AST};
 use serde_json::Value;
 
-use crate::engine::{compile_script, map_eval_error};
+use crate::engine::{compile_script, create_engine_with_op_budget, map_eval_error, MAX_SCRIPT_BYTES, MAX_TOTAL_EXPAND_OPS};
 use crate::error::{best_match, TemplateError, TemplateResult};
 use crate::namespace::namespace_instance;
 use crate::registry::TemplateRegistry;
@@ -37,6 +38,30 @@ use crate::slots::{SlotAssignment, splice_slots};
 pub const MAX_TEMPLATE_DEPTH: usize = 16;
 /// Hard cap on total expanded nodes (catches exponential blowups).
 pub const MAX_EXPANDED_NODES: usize = 10_000;
+/// Hard cap on JSON value visits during expansion (prevents tagless object DoS).
+pub const MAX_VALUE_VISITS: usize = 250_000;
+
+/// Escapes template/frame expression delimiters (`{{` and `={{`) in untrusted
+/// text so literal user data is never compiled or evaluated as Rhai.
+pub fn escape_template_braces(s: &str) -> String {
+    if !s.contains("{{") {
+        return s.to_string();
+    }
+    let mut out = String::with_capacity(s.len() + 8);
+    let mut rest = s;
+    while let Some(idx) = rest.find("{{") {
+        if idx > 0 && rest.as_bytes()[idx - 1] == b'=' {
+            out.push_str(&rest[..idx - 1]);
+            out.push_str("\\={{");
+        } else {
+            out.push_str(&rest[..idx]);
+            out.push_str("\\{{");
+        }
+        rest = &rest[idx + 2..];
+    }
+    out.push_str(rest);
+    out
+}
 
 /// Outcome of lenient expression evaluation.
 enum Lenient {
@@ -65,18 +90,22 @@ pub struct ExpandStats {
 pub fn expand_project_value(
     root: &mut Value,
     registry: &TemplateRegistry,
-    engine: &Engine,
+    _engine: &Engine,
     _project_vars: &HashMap<String, String>,
     project_dir: &Path,
 ) -> TemplateResult<ExpandStats> {
+    let total_ops = Arc::new(AtomicU64::new(0));
+    let scoped_engine = create_engine_with_op_budget(total_ops, MAX_TOTAL_EXPAND_OPS);
     let mut ex = Expander {
-        engine,
+        engine: &scoped_engine,
         registry,
         project_dir: project_dir.to_path_buf(),
         depth: 0,
         stack: Vec::new(),
         instance_seq: 0,
-        node_count: 0,
+        node_count: Rc::new(RefCell::new(0)),
+        value_visits: Rc::new(RefCell::new(0)),
+        ast_cache: HashMap::new(),
         stats: ExpandStats::default(),
         literal_warned: HashSet::new(),
     };
@@ -97,7 +126,19 @@ pub fn expand_project_value(
                 resolve_onframe_files(node, project_dir, Some(registry), &format!("{}/nodes/{}", at, n))?;
             }
             let scope = Map::new();
-            ex.expand_node_list(&mut list, &scope, None, &format!("{}/nodes", at))?;
+            let nodes_at = format!("{}/nodes", at);
+            ex.expand_node_list(&mut list, &scope, None, &nodes_at)?;
+            for (n, node) in list.iter_mut().enumerate() {
+                if node.is_object() {
+                    let node_at = format!("{}/{}", nodes_at, n);
+                    crate::hoist::hoist_frame_exprs_deep(node).map_err(|e| match e {
+                        TemplateError::Expression { path, at: _, reason } => {
+                            TemplateError::Expression { path, at: node_at, reason }
+                        }
+                        other => other,
+                    })?;
+                }
+            }
             *nodes = list;
         }
     }
@@ -109,6 +150,17 @@ pub fn expand_project_value(
         }
         let scope = Map::new();
         ex.expand_node_list(&mut list, &scope, None, &at)?;
+        for (n, node) in list.iter_mut().enumerate() {
+            if node.is_object() {
+                let node_at = format!("{}/{}", at, n);
+                crate::hoist::hoist_frame_exprs_deep(node).map_err(|e| match e {
+                    TemplateError::Expression { path, at: _, reason } => {
+                        TemplateError::Expression { path, at: node_at, reason }
+                    }
+                    other => other,
+                })?;
+            }
+        }
         *overlays = list;
     }
     Ok(ex.stats)
@@ -121,7 +173,9 @@ struct Expander<'a> {
     depth: usize,
     stack: Vec<String>,
     instance_seq: usize,
-    node_count: usize,
+    node_count: Rc<RefCell<usize>>,
+    value_visits: Rc<RefCell<usize>>,
+    ast_cache: HashMap<String, Option<AST>>,
     stats: ExpandStats,
     /// Expressions already reported as literal fallbacks (dedupe).
     literal_warned: HashSet<String>,
@@ -160,20 +214,6 @@ impl<'a> Expander<'a> {
             }
         }
         *list = out;
-        // Final step: syntax-check frame hooks, then hoist `={{ }}` sites
-        // out of typed fields into per-node `frameExprs` (idempotent).
-        for node in list.iter_mut() {
-            if node.is_object() {
-                let at_item = at.to_string();
-                self.check_frame_hooks_deep(node, &at_item)?;
-                crate::hoist::hoist_frame_exprs_deep(node).map_err(|e| match e {
-                    TemplateError::Expression { path, at: _, reason } => {
-                        TemplateError::Expression { path, at: at_item, reason }
-                    }
-                    other => other,
-                })?;
-            }
-        }
         Ok(())
     }
 
@@ -186,6 +226,7 @@ impl<'a> Expander<'a> {
         at: &str,
         out: &mut Vec<Value>,
     ) -> TemplateResult<()> {
+        self.bump_visits(1, at)?;
         // Non-object children (numbers, plain strings) pass through untouched.
         let tag = match node.get("tag").and_then(|t| t.as_str()) {
             Some(t) => t.to_string(),
@@ -425,7 +466,11 @@ impl<'a> Expander<'a> {
                 script_ast: loaded.script_ast.clone(),
                 base_scope: scope.clone(),
                 def_path: loaded.def.path.clone(),
+                project_dir: self.project_dir.clone(),
                 custom_tags: self.registry.tags(),
+                frag_stack: Rc::new(RefCell::new(Vec::new())),
+                node_count: Rc::clone(&self.node_count),
+                value_visits: Rc::clone(&self.value_visits),
                 warned: Rc::new(RefCell::new(HashSet::new())),
                 warnings: Rc::new(RefCell::new(Vec::new())),
             };
@@ -526,6 +571,7 @@ impl<'a> Expander<'a> {
         frag: Option<&FragCtx>,
         at: &str,
     ) -> TemplateResult<()> {
+        self.bump_visits(1, at)?;
         match value {
             Value::String(s) => {
                 if !s.contains("{{") {
@@ -615,6 +661,7 @@ impl<'a> Expander<'a> {
         at: &str,
         in_style: bool,
     ) -> TemplateResult<()> {
+        self.bump_visits(1, at)?;
         match value {
             Value::String(s) => {
                 if is_frame_expression(s) {
@@ -712,11 +759,36 @@ impl<'a> Expander<'a> {
         let def_path = frag
             .map(|f| f.def_path.clone())
             .unwrap_or_else(|| "<project>".to_string());
-        let expr_ast = match self.engine.compile(expr) {
-            Ok(ast) => ast,
-            Err(_) => {
-                self.warn_literal_once(expr, &def_path, at, frag);
-                return Ok(Lenient::Literal);
+        if expr.len() > MAX_SCRIPT_BYTES {
+            return Err(TemplateError::ScriptLimitExceeded {
+                at: at.to_string(),
+                reason: format!(
+                    "expression size {} bytes exceeds maximum {} bytes (in '{}')",
+                    expr.len(),
+                    MAX_SCRIPT_BYTES,
+                    def_path
+                ),
+            });
+        }
+        let expr_ast = if let Some(cached) = self.ast_cache.get(expr) {
+            match cached {
+                Some(ast) => ast.clone(),
+                None => {
+                    self.warn_literal_once(expr, &def_path, at, frag);
+                    return Ok(Lenient::Literal);
+                }
+            }
+        } else {
+            match self.engine.compile(expr) {
+                Ok(ast) => {
+                    self.ast_cache.insert(expr.to_string(), Some(ast.clone()));
+                    ast
+                }
+                Err(_) => {
+                    self.ast_cache.insert(expr.to_string(), None);
+                    self.warn_literal_once(expr, &def_path, at, frag);
+                    return Ok(Lenient::Literal);
+                }
             }
         };
         let script_ast = frag.and_then(|f| f.script_ast.clone());
@@ -808,10 +880,11 @@ impl<'a> Expander<'a> {
     }
 
     fn bump_nodes(&mut self, n: usize, at: &str) -> TemplateResult<()> {
-        self.node_count += n;
-        if self.node_count > MAX_EXPANDED_NODES {
+        let mut count = self.node_count.borrow_mut();
+        *count += n;
+        if *count > MAX_EXPANDED_NODES {
             return Err(TemplateError::NodeLimit {
-                nodes: self.node_count,
+                nodes: *count,
                 limit: MAX_EXPANDED_NODES,
                 at: at.to_string(),
             });
@@ -819,6 +892,25 @@ impl<'a> Expander<'a> {
         self.stats.nodes_generated += n;
         Ok(())
     }
+
+    fn bump_visits(&self, n: usize, at: &str) -> TemplateResult<()> {
+        bump_shared_visits(&self.value_visits, n, at)
+    }
+}
+
+fn bump_shared_visits(counter: &Rc<RefCell<usize>>, n: usize, at: &str) -> TemplateResult<()> {
+    let mut visits = counter.borrow_mut();
+    *visits += n;
+    if *visits > MAX_VALUE_VISITS {
+        return Err(TemplateError::ScriptLimitExceeded {
+            at: at.to_string(),
+            reason: format!(
+                "template expansion visited {} values (limit {})",
+                *visits, MAX_VALUE_VISITS
+            ),
+        });
+    }
+    Ok(())
 }
 
 fn check_frame_exprs_in(
@@ -939,6 +1031,19 @@ fn resolve_onframe_node(
                     ),
                 }
             })?;
+            if let Ok(meta) = std::fs::metadata(&path) {
+                if meta.len() > MAX_SCRIPT_BYTES as u64 {
+                    return Err(TemplateError::ScriptLimitExceeded {
+                        at: at.to_string(),
+                        reason: format!(
+                            "onFrame file '{}' ({} bytes) exceeds maximum {} bytes",
+                            path.display(),
+                            meta.len(),
+                            MAX_SCRIPT_BYTES
+                        ),
+                    });
+                }
+            }
             let src = std::fs::read_to_string(&path).map_err(|e| TemplateError::Io {
                 path: path.display().to_string(),
                 reason: e.to_string(),
@@ -1365,9 +1470,13 @@ struct FragCtx {
     script_ast: Option<AST>,
     base_scope: Map,
     def_path: String,
+    project_dir: std::path::PathBuf,
     /// Registered template tags: `{{ }}` inside nested custom-tag subtrees
     /// is left for the nested template's own expansion (own scope).
     custom_tags: Vec<String>,
+    frag_stack: Rc<RefCell<Vec<String>>>,
+    node_count: Rc<RefCell<usize>>,
+    value_visits: Rc<RefCell<usize>>,
     /// Shared literal-fallback dedupe + warnings for this template instance.
     warned: Rc<RefCell<HashSet<String>>>,
     warnings: Rc<RefCell<Vec<TemplateWarning>>>,
@@ -1379,7 +1488,11 @@ struct FragFrame {
     script_ast: Option<AST>,
     base_scope: Map,
     def_path: String,
+    project_dir: std::path::PathBuf,
     custom_tags: Vec<String>,
+    frag_stack: Rc<RefCell<Vec<String>>>,
+    node_count: Rc<RefCell<usize>>,
+    value_visits: Rc<RefCell<usize>>,
     warned: Rc<RefCell<HashSet<String>>>,
     warnings: Rc<RefCell<Vec<TemplateWarning>>>,
     at: String,
@@ -1404,7 +1517,11 @@ impl FragGuard {
                 script_ast: ctx.script_ast.clone(),
                 base_scope: ctx.base_scope.clone(),
                 def_path: ctx.def_path.clone(),
+                project_dir: ctx.project_dir.clone(),
                 custom_tags: ctx.custom_tags.clone(),
+                frag_stack: Rc::clone(&ctx.frag_stack),
+                node_count: Rc::clone(&ctx.node_count),
+                value_visits: Rc::clone(&ctx.value_visits),
                 warned: Rc::clone(&ctx.warned),
                 warnings: Rc::clone(&ctx.warnings),
                 at: at.to_string(),
@@ -1422,6 +1539,14 @@ impl Drop for FragGuard {
     }
 }
 
+struct FragNameGuard(Rc<RefCell<Vec<String>>>);
+
+impl Drop for FragNameGuard {
+    fn drop(&mut self) {
+        self.0.borrow_mut().pop();
+    }
+}
+
 /// Native `fragment(name, vars)` callable from any `{{ }}` expression while
 /// a template with `fragments` is being expanded.
 fn fragment_native(
@@ -1434,7 +1559,17 @@ fn fragment_native(
             rhai::Position::NONE,
         ))
     };
-    FRAG_STACK.with(|s| {
+    let (
+        engine_ptr,
+        mut node,
+        mut scope,
+        def_path,
+        project_dir,
+        at,
+        frag_stack,
+        node_count,
+        value_visits,
+    ) = FRAG_STACK.with(|s| {
         let stack = s.borrow();
         let frame = stack
             .last()
@@ -1442,21 +1577,53 @@ fn fragment_native(
         let frag = frame.fragments.get(name.as_str()).ok_or_else(|| {
             err(format!("unknown fragment '{}' (in {})", name, frame.def_path))
         })?;
-        let mut node = frag.clone();
-        // Merge call vars over the template scope.
-        let mut scope = frame.base_scope.clone();
-        for (k, v) in vars.iter() {
-            scope.insert(k.clone(), v.clone());
+        Ok::<_, Box<rhai::EvalAltResult>>((
+            frame.engine,
+            frag.clone(),
+            frame.base_scope.clone(),
+            frame.def_path.clone(),
+            frame.project_dir.clone(),
+            frame.at.clone(),
+            Rc::clone(&frame.frag_stack),
+            Rc::clone(&frame.node_count),
+            Rc::clone(&frame.value_visits),
+        ))
+    })?;
+
+    let name_str = name.to_string();
+    {
+        let mut stack = frag_stack.borrow_mut();
+        if stack.contains(&name_str) || stack.len() >= MAX_TEMPLATE_DEPTH {
+            let mut cycle = stack.clone();
+            cycle.push(name_str);
+            return Err(err(format!(
+                "fragment recursion limit exceeded ({} levels): {}",
+                MAX_TEMPLATE_DEPTH,
+                cycle.join(" -> ")
+            )));
         }
-        // Interpolate the fragment with the merged scope (nested
-        // fragment() calls re-enter through the same TLS stack).
-        let engine: &Engine = unsafe { &*frame.engine };
-        let mut sub = ExpanderLite { engine };
-        sub.interpolate(&mut node, &scope, &frame.def_path, &frame.at)
-            .map_err(|e| err(e.to_string()))?;
-        rhai::serde::to_dynamic(&node)
-            .map_err(|e| err(format!("fragment '{}' produced non-JSON values: {}", name, e)))
-    })
+        stack.push(name_str);
+    }
+    let _name_guard = FragNameGuard(frag_stack);
+
+    // Merge call vars over the template scope.
+    for (k, v) in vars.iter() {
+        scope.insert(k.clone(), v.clone());
+    }
+    // Interpolate the fragment with the merged scope (nested
+    // fragment() calls re-enter through the same TLS stack).
+    let engine: &Engine = unsafe { &*engine_ptr };
+    let mut sub = ExpanderLite {
+        engine,
+        project_dir: &project_dir,
+        node_count: &node_count,
+        value_visits: &value_visits,
+        local_nodes: 0,
+    };
+    sub.interpolate(&mut node, &scope, &def_path, &at)
+        .map_err(|e| err(e.to_string()))?;
+    rhai::serde::to_dynamic(&node)
+        .map_err(|e| err(format!("fragment '{}' produced non-JSON values: {}", name, e)))
 }
 
 /// True when `value` is a node object whose tag is a registered template
@@ -1478,6 +1645,10 @@ fn is_custom_tag(value: &Value) -> bool {
 ///   (they expand with the nested template's own scope).
 struct ExpanderLite<'a> {
     engine: &'a Engine,
+    project_dir: &'a Path,
+    node_count: &'a Rc<RefCell<usize>>,
+    value_visits: &'a Rc<RefCell<usize>>,
+    local_nodes: usize,
 }
 
 impl<'a> ExpanderLite<'a> {
@@ -1495,6 +1666,7 @@ impl<'a> ExpanderLite<'a> {
         at: &str,
         in_style_string: bool,
     ) -> TemplateResult<()> {
+        bump_shared_visits(self.value_visits, 1, at)?;
         if is_custom_tag(value) {
             return Ok(());
         }
@@ -1541,13 +1713,28 @@ impl<'a> ExpanderLite<'a> {
                 Ok(())
             }
             Value::Object(map) => {
+                if map.contains_key("tag") {
+                    self.local_nodes += 1;
+                    let total = *self.node_count.borrow() + self.local_nodes;
+                    if total > MAX_EXPANDED_NODES {
+                        return Err(TemplateError::NodeLimit {
+                            nodes: total,
+                            limit: MAX_EXPANDED_NODES,
+                            at: at.to_string(),
+                        });
+                    }
+                }
                 // `onFrame` file refs inside fragments resolve vs the
-                // template directory (kept raw here would fail typed parse
-                // downstream, since only `file:` strings are schema-valid).
-                let base = std::path::PathBuf::from(def_path)
-                    .parent()
-                    .map(|p| p.to_path_buf())
-                    .unwrap_or_else(|| std::path::PathBuf::from("."));
+                // template directory (or `project_dir` for `<builtin>:` templates).
+                let base = if def_path.starts_with('<') {
+                    self.project_dir.to_path_buf()
+                } else {
+                    std::path::PathBuf::from(def_path)
+                        .parent()
+                        .filter(|p| !p.as_os_str().is_empty())
+                        .map(|p| p.to_path_buf())
+                        .unwrap_or_else(|| self.project_dir.to_path_buf())
+                };
                 resolve_onframe_node(map, &base, at)?;
                 // Children first with splice semantics, then other fields.
                 if let Some(children) = map.get_mut("children").and_then(|v| v.as_array_mut()) {

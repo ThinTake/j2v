@@ -43,7 +43,7 @@ Root fields: `version, meta{title,author,description,width,height,fps,background
 - Absolute: `"2.5s"`, `"500ms"`, `"45f"` (frames, fps-aware), `"1m"`, or `"0"`. **Bare numbers are NOT seconds** — `"2.5"` is read as a node id and fails resolution.
 - Timecodes (`"01:23.45"`) work only in CLI `-t` selectors (`j2v frame -t …`), never inside JSON.
 - Relative: `node@start`, `node@end`, `node@50%`, bare `node` (= `@end`). Offset: `"hero@start + 0.3s"`, `"voice@end - 200ms"`. Hyphenated ids (`card-1`) are safe.
-- Word: `vo@word:hello` (only occurrence), `vo@word:hello#2`, `vo@word:hello#last`, `vo@word:12` (12th token — stable for numbers/symbols), `vo@word:"new engine"` (phrase run), sub-positions `~end` (default is start) and `~50%`. Matching ignores case/punctuation (`"Hello,"` = `hello`).
+- Word: `vo@word:hello` (only occurrence), `vo@word:hello#2`, `vo@word:hello#last`, `vo@word:12` (12th whitespace token, 1-based — stable for numbers/symbols), `vo@word:"new engine"` (phrase run), sub-positions `~end` (default is start) and `~50%`. J2V splits on whitespace (`split_whitespace()`) and trims only leading/trailing non-alphanumeric chars + lowercases (`"Hello,"` = `hello`), keeping internal hyphens/apostrophes intact (`"sixty-seven,"` = `sixty-seven`, `"don't"` = `don't`).
 - `triggerBy`: single `"vo@word:forty"` or array (waits for ALL = takes the max). Word anchors work in `start`, `duration` (`"until:vo@word:done~end + 0.5s"`), `triggerBy`, and animation triggers (rebased to node-local seconds).
 - `duration: "until:target@start"` holds until a target arrives. `"until:voice@end"` syncs to narration. `"until:x@start|2.5s"` adds a readable minimum.
 - Anchors re-resolve when narration length changes, so visuals stay in sync with zero retiming.

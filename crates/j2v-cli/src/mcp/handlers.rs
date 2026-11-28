@@ -391,38 +391,27 @@ pub fn handle_inspect_narrator_tokens(params: InspectNarratorTokensParams) -> Ca
                 .unwrap_or("");
 
             let tokens: Vec<serde_json::Value> = if !rn.node.words.is_empty() {
-                rn.node.words.iter().enumerate().map(|(idx, w)| {
-                    let clean = w.text.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase();
-                    serde_json::json!({
-                        "index": idx + 1,
-                        "word": w.text,
-                        "clean": clean,
-                        "start": w.start,
-                        "end": w.end,
-                        "estimated": w.estimated,
-                        "anchorStart": format!("{}@word:{}", nid, if clean.is_empty() { format!("{}", idx + 1) } else { clean.clone() }),
-                        "anchorEnd": format!("{}@word:{}~end", nid, if clean.is_empty() { format!("{}", idx + 1) } else { clean }),
-                    })
-                }).collect()
+                let items: Vec<(&str, f64, f64, bool)> = rn
+                    .node
+                    .words
+                    .iter()
+                    .map(|w| (w.text.as_str(), w.start, w.end, w.estimated))
+                    .collect();
+                build_narrator_token_entries(nid, &items)
             } else if !text.is_empty() {
                 let words: Vec<&str> = text.split_whitespace().collect();
                 let dur = (rn.resolved_end - rn.resolved_start).max(0.1);
                 let per_word = dur / (words.len().max(1) as f64);
-                words.iter().enumerate().map(|(idx, &w)| {
-                    let clean = w.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase();
-                    let s = idx as f64 * per_word;
-                    let e = (idx + 1) as f64 * per_word;
-                    serde_json::json!({
-                        "index": idx + 1,
-                        "word": w,
-                        "clean": clean,
-                        "start": (s * 1000.0).round() / 1000.0,
-                        "end": (e * 1000.0).round() / 1000.0,
-                        "estimated": true,
-                        "anchorStart": format!("{}@word:{}", nid, if clean.is_empty() { format!("{}", idx + 1) } else { clean.clone() }),
-                        "anchorEnd": format!("{}@word:{}~end", nid, if clean.is_empty() { format!("{}", idx + 1) } else { clean }),
+                let items: Vec<(&str, f64, f64, bool)> = words
+                    .iter()
+                    .enumerate()
+                    .map(|(idx, &w)| {
+                        let s = (idx as f64 * per_word * 1000.0).round() / 1000.0;
+                        let e = ((idx + 1) as f64 * per_word * 1000.0).round() / 1000.0;
+                        (w, s, e, true)
                     })
-                }).collect()
+                    .collect();
+                build_narrator_token_entries(nid, &items)
             } else {
                 Vec::new()
             };
@@ -445,6 +434,54 @@ pub fn handle_inspect_narrator_tokens(params: InspectNarratorTokensParams) -> Ca
     });
 
     tool_success(&payload)
+}
+
+/// Builds token entries for `inspect_narrator_tokens` using `j2v_timeline::words::token_key`
+/// and adding `#<occurrence>` disambiguation when a normalized token repeats.
+fn build_narrator_token_entries(
+    narrator_id: &str,
+    items: &[(&str, f64, f64, bool)],
+) -> Vec<serde_json::Value> {
+    use std::collections::HashMap;
+    let cleans: Vec<String> = items
+        .iter()
+        .map(|(w, _, _, _)| j2v_timeline::words::token_key(w))
+        .collect();
+    let mut totals: HashMap<&str, usize> = HashMap::new();
+    for c in &cleans {
+        if !c.is_empty() {
+            *totals.entry(c.as_str()).or_insert(0) += 1;
+        }
+    }
+    let mut seen: HashMap<&str, usize> = HashMap::new();
+    items
+        .iter()
+        .enumerate()
+        .map(|(idx, (word, start, end, estimated))| {
+            let clean = &cleans[idx];
+            let selector = if clean.is_empty() {
+                format!("{}", idx + 1)
+            } else {
+                let occ = seen.entry(clean.as_str()).or_insert(0);
+                *occ += 1;
+                if totals.get(clean.as_str()).copied().unwrap_or(0) > 1 {
+                    format!("{}#{}", clean, *occ)
+                } else {
+                    clean.clone()
+                }
+            };
+            serde_json::json!({
+                "index": idx + 1,
+                "word": word,
+                "clean": clean,
+                "start": start,
+                "end": end,
+                "estimated": estimated,
+                "anchorStart": format!("{}@word:{}", narrator_id, selector),
+                "anchorEnd": format!("{}@word:{}~end", narrator_id, selector),
+            })
+        })
+        .collect()
 }
 
 pub fn handle_get_duration(params: GetDurationParams) -> CallToolResult {

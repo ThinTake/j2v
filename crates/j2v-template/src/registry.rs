@@ -13,14 +13,14 @@
 //! otherwise from a sibling `<stem>.rhai` file when it exists.
 
 use std::collections::{HashMap, HashSet};
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 use rhai::AST;
 use serde::{Deserialize, Serialize};
 
-use crate::engine::compile_script;
+use crate::engine::{compile_helper_script, MAX_SCRIPT_BYTES};
 use crate::error::{best_match, TemplateError, TemplateResult};
-use crate::schema::TemplateDefinition;
+use crate::schema::{is_reserved_primitive_tag, TemplateDefinition};
 
 /// Describes where a template was resolved from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -336,6 +336,15 @@ impl TemplateRegistry {
         // 1. Explicit registrations win over everything.
         let mut explicit_paths: HashMap<String, PathBuf> = HashMap::new();
         for (tag, source) in explicit {
+            if is_reserved_primitive_tag(tag) {
+                return Err(TemplateError::InvalidDefinition {
+                    path: tag.clone(),
+                    reason: format!(
+                        "template tag '{}' shadows a built-in J2V primitive tag",
+                        tag
+                    ),
+                });
+            }
             let (src, script_override) = match source {
                 j2v_types::TemplateSource::Path(p) => (p.clone(), None),
                 j2v_types::TemplateSource::Detailed { src, script } => {
@@ -495,11 +504,15 @@ fn discover_dir(
     paths.sort();
 
     for path in paths {
+        if !j2v_types::is_contained_path(dir, &path) {
+            continue;
+        }
         if path.is_dir() {
             let candidate = path.join("template.json");
-            if candidate.is_file() {
+            if candidate.is_file() && j2v_types::is_contained_path(dir, &candidate) {
                 if let Some(stem) = path.file_name().and_then(|s| s.to_str()) {
-                    if !registry.templates.contains_key(stem)
+                    if !is_reserved_primitive_tag(stem)
+                        && !registry.templates.contains_key(stem)
                         && !shadowed(stem, &candidate, claimed)
                     {
                         let loaded = load_template_file(engine, stem, &candidate, None, dir)?;
@@ -513,7 +526,7 @@ fn discover_dir(
             continue;
         }
         if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
-            if stem.is_empty() || stem.starts_with('.') {
+            if stem.is_empty() || stem.starts_with('.') || is_reserved_primitive_tag(stem) {
                 continue;
             }
             if registry.templates.contains_key(stem) || shadowed(stem, &path, claimed) {
@@ -566,7 +579,7 @@ fn load_template_str(
             .script_path
             .clone()
             .unwrap_or_else(|| format!("{}:inlineScript", def.path));
-        Some(compile_script(engine, &combined, &script_label, &def.path)?)
+        Some(compile_helper_script(engine, &combined, &script_label, &def.path)?)
     };
 
     Ok(LoadedTemplate {
@@ -597,7 +610,9 @@ fn load_template_file(
         TemplateDefinition::parse(&value, tag, &path.display().to_string())?;
 
     // Resolve the companion Rhai script.
+    let mut explicit_script = false;
     let script_path: Option<PathBuf> = if let Some(s) = script_override {
+        explicit_script = true;
         Some(join_contained(base_dir, &s).ok_or_else(|| {
             TemplateError::InvalidDefinition {
                 path: path.display().to_string(),
@@ -605,6 +620,7 @@ fn load_template_file(
             }
         })?)
     } else if let Some(declared) = def.script_path.clone() {
+        explicit_script = true;
         let parent = path.parent().unwrap_or(base_dir);
         Some(join_contained(parent, &declared).ok_or_else(|| {
             TemplateError::InvalidDefinition {
@@ -614,7 +630,8 @@ fn load_template_file(
         })?)
     } else {
         let sibling = path.with_extension("rhai");
-        if sibling.is_file() {
+        let parent = path.parent().unwrap_or(base_dir);
+        if sibling.is_file() && j2v_types::is_contained_path(parent, &sibling) {
             Some(sibling)
         } else {
             None
@@ -622,6 +639,19 @@ fn load_template_file(
     };
 
     if let Some(sp) = script_path {
+        if let Ok(meta) = std::fs::metadata(&sp) {
+            if meta.len() > MAX_SCRIPT_BYTES as u64 {
+                return Err(TemplateError::ScriptLimitExceeded {
+                    at: def.path.clone(),
+                    reason: format!(
+                        "template script '{}' ({} bytes) exceeds maximum {} bytes",
+                        sp.display(),
+                        meta.len(),
+                        MAX_SCRIPT_BYTES
+                    ),
+                });
+            }
+        }
         let src = std::fs::read_to_string(&sp).map_err(|e| TemplateError::Io {
             path: sp.display().to_string(),
             reason: e.to_string(),
@@ -630,25 +660,32 @@ fn load_template_file(
         def.script_path = Some(sp.display().to_string());
     }
 
-    // Compile inline + companion helpers into one AST.
-    let mut combined = String::new();
+    // Compile inline + companion helpers into one function-only AST.
+    // Auto-discovered sibling `<stem>.rhai` files may double as `onFrame: "file:..."`
+    // hooks, so strip top-level statements from them instead of failing load.
+    let mut script_ast: Option<AST> = None;
     if let Some(inline) = &def.inline_script {
-        combined.push_str(inline);
-        combined.push('\n');
+        if !inline.trim().is_empty() {
+            let label = format!("{}:inlineScript", def.path);
+            let ast = compile_helper_script(engine, inline, &label, &def.path)?;
+            script_ast = Some(ast);
+        }
     }
     if let Some(src) = &def.script_source {
-        combined.push_str(src);
-        combined.push('\n');
+        if !src.trim().is_empty() {
+            let label = def.script_path.as_deref().unwrap_or(&def.path);
+            let ast = if explicit_script {
+                compile_helper_script(engine, src, label, &def.path)?
+            } else {
+                crate::engine::compile_script(engine, src, label, &def.path)?
+                    .clone_functions_only()
+            };
+            script_ast = Some(match script_ast {
+                Some(prev) => prev.merge(&ast),
+                None => ast,
+            });
+        }
     }
-    let script_ast = if combined.trim().is_empty() {
-        None
-    } else {
-        let script_label = def
-            .script_path
-            .clone()
-            .unwrap_or_else(|| format!("{}:inlineScript", def.path));
-        Some(compile_script(engine, &combined, &script_label, &def.path)?)
-    };
 
     Ok(LoadedTemplate {
         def,
@@ -657,24 +694,8 @@ fn load_template_file(
     })
 }
 
-/// Joins `rel` onto `base`, rejecting absolute paths and `..` escapes.
+/// Joins `rel` onto `base`, rejecting absolute paths, Windows prefixes,
+/// `..` escapes, and symlink/junction escapes.
 pub(crate) fn join_contained(base: &Path, rel: &str) -> Option<PathBuf> {
-    let rel_path = Path::new(rel);
-    if rel_path.is_absolute() {
-        return None;
-    }
-    let mut depth: i32 = 0;
-    for comp in rel_path.components() {
-        match comp {
-            Component::ParentDir => {
-                depth -= 1;
-                if depth < 0 {
-                    return None;
-                }
-            }
-            Component::Normal(_) => depth += 1,
-            Component::CurDir | Component::Prefix(_) | Component::RootDir => {}
-        }
-    }
-    Some(base.join(rel_path))
+    j2v_types::join_contained(base, rel)
 }

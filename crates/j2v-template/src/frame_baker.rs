@@ -36,13 +36,17 @@ use j2v_types::WordTiming;
 use rhai::{Dynamic, Engine, ImmutableString, Map, Scope, AST};
 use serde_json::Value;
 
-use crate::engine::map_eval_error;
+use crate::engine::{
+    compile_script, map_eval_error, MAX_BAKED_BYTES_PROJECT, MAX_BAKED_FRAMES_PER_NODE,
+    MAX_BAKED_FRAMES_PROJECT, MAX_BAKE_FPS,
+};
 use crate::error::{TemplateError, TemplateResult};
 
 #[derive(Debug, Default)]
 pub struct BakeStats {
     pub nodes_baked: usize,
     pub frames_baked: u64,
+    pub baked_bytes: usize,
 }
 
 /// One reactive `={{ ... }}` site inside a node.
@@ -304,14 +308,12 @@ fn bake_one_node(
             ),
         });
     }
-    let script_ast: Option<AST> = match node.node.script.as_deref() {
-        Some(src) if !src.trim().is_empty() => Some(engine.compile(src).map_err(|e| {
-            TemplateError::Bake {
-                node: node_label(node),
-                at: String::new(),
-                reason: format!("cannot compile template helper script: {}", e),
-            }
-        })?),
+    let mut script_ast: Option<AST> = match node.node.script.as_deref() {
+        Some(src) if !src.trim().is_empty() => {
+            let mut ast = compile_script(engine, src, "<template-script>", &node_label(node))?;
+            ast.clear_statements();
+            Some(ast)
+        }
         _ => None,
     };
 
@@ -333,22 +335,14 @@ fn bake_one_node(
                 ),
             });
         };
-        let expr_ast = engine.compile(expr).map_err(|e| TemplateError::Bake {
-            node: node_label(node),
-            at: path.clone(),
-            reason: format!("cannot parse frame expression: {}", e),
-        })?;
-        let ast = script_ast.as_ref().map(|s| s.merge(&expr_ast)).unwrap_or(expr_ast);
+        let expr_ast = compile_script(engine, expr, "<frame-expr>", path)?;
+        let ast = script_ast.as_mut().map(|s| s.merge(&expr_ast)).unwrap_or(expr_ast);
         sites.push(ReactiveSite { target, ast });
     }
 
     let hook_ast: Option<AST> = match node.node.on_frame.as_deref() {
         Some(src) if !src.trim().is_empty() => {
-            let parsed_ast = engine.compile(src).map_err(|e| TemplateError::Bake {
-                node: node_label(node),
-                at: String::new(),
-                reason: format!("cannot parse onFrame hook: {}", e),
-            })?;
+            let parsed_ast = compile_script(engine, src, "<onFrame>", &node_label(node))?;
             let ast = script_ast.as_ref().map(|s| s.merge(&parsed_ast)).unwrap_or(parsed_ast);
             Some(ast)
         }
@@ -359,14 +353,43 @@ fn bake_one_node(
         return Ok(());
     }
 
+    if fps > MAX_BAKE_FPS {
+        return Err(TemplateError::ScriptLimitExceeded {
+            at: format!("node '{}'", node_label(node)),
+            reason: format!(
+                "project fps {} exceeds maximum pre-bake fps {}",
+                fps, MAX_BAKE_FPS
+            ),
+        });
+    }
+
     // ---- active frame window (ONLY frames this node is visible in) ----
     let lifespan = (node.resolved_end - node.resolved_start).max(0.0);
     let start_frame = (node.resolved_start * fps as f64).floor().max(0.0) as u64;
     let end_frame = (node.resolved_end * fps as f64).ceil().max(0.0) as u64;
-    let count = end_frame.saturating_sub(start_frame) as usize;
-    if count == 0 {
+    let count_u64 = end_frame.saturating_sub(start_frame);
+    if count_u64 == 0 {
         return Ok(());
     }
+    if count_u64 > MAX_BAKED_FRAMES_PER_NODE as u64 {
+        return Err(TemplateError::ScriptLimitExceeded {
+            at: format!("node '{}'", node_label(node)),
+            reason: format!(
+                "node spans {} frames (limit {} per node)",
+                count_u64, MAX_BAKED_FRAMES_PER_NODE
+            ),
+        });
+    }
+    if stats.frames_baked.saturating_add(count_u64) > MAX_BAKED_FRAMES_PROJECT {
+        return Err(TemplateError::ScriptLimitExceeded {
+            at: format!("node '{}'", node_label(node)),
+            reason: format!(
+                "project pre-bake total would exceed {} frames",
+                MAX_BAKED_FRAMES_PROJECT
+            ),
+        });
+    }
+    let count = count_u64 as usize;
 
     // ---- audio envelope (opt-in only) ----
     let audio_src: Option<String> = node
@@ -559,6 +582,19 @@ fn bake_one_node(
             state = s;
         }
 
+        stats.baked_bytes = stats
+            .baked_bytes
+            .saturating_add(estimate_frame_bytes(&content, &style_patches, &attr_patches));
+        if stats.baked_bytes > MAX_BAKED_BYTES_PROJECT {
+            return Err(TemplateError::ScriptLimitExceeded {
+                at: format!("node '{}'", node_label(node)),
+                reason: format!(
+                    "pre-baked frame data exceeded {} bytes limit",
+                    MAX_BAKED_BYTES_PROJECT
+                ),
+            });
+        }
+
         frames.push(j2v_types::FrameOverride {
             content,
             style_patches,
@@ -574,6 +610,31 @@ fn bake_one_node(
     stats.nodes_baked += 1;
     stats.frames_baked += count as u64;
     Ok(())
+}
+
+fn estimate_frame_bytes(
+    content: &Option<String>,
+    style_patches: &HashMap<String, Value>,
+    attr_patches: &HashMap<String, Value>,
+) -> usize {
+    let mut bytes = content.as_ref().map(|s| s.len()).unwrap_or(0);
+    for (k, v) in style_patches.iter().chain(attr_patches.iter()) {
+        bytes = bytes.saturating_add(k.len());
+        bytes = bytes.saturating_add(estimate_json_bytes(v));
+    }
+    bytes
+}
+
+fn estimate_json_bytes(v: &Value) -> usize {
+    match v {
+        Value::Null | Value::Bool(_) | Value::Number(_) => 8,
+        Value::String(s) => s.len(),
+        Value::Array(arr) => arr.iter().map(estimate_json_bytes).sum(),
+        Value::Object(map) => map
+            .iter()
+            .map(|(k, val)| k.len().saturating_add(estimate_json_bytes(val)))
+            .sum(),
+    }
 }
 
 /// Attribute keys that animate presentation without affecting layout.

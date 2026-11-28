@@ -6,6 +6,11 @@
 //! - strict operation / call-depth / allocation limits so a bad script
 //!   terminates fast instead of freezing the CLI.
 
+use std::sync::{
+    atomic::{AtomicU64, Ordering},
+    Arc,
+};
+
 use rhai::Engine;
 
 use crate::error::{TemplateError, TemplateResult};
@@ -26,6 +31,18 @@ pub const MAX_STRING_SIZE: usize = 64 * 1024;
 pub const MAX_ARRAY_SIZE: usize = 4_096;
 /// Max object-map size.
 pub const MAX_MAP_SIZE: usize = 1_024;
+/// Max source byte length accepted for any compiled Rhai script/expression.
+pub const MAX_SCRIPT_BYTES: usize = 256 * 1024;
+/// Max cumulative Rhai operations across a single project expansion pass.
+pub const MAX_TOTAL_EXPAND_OPS: u64 = 5_000_000;
+/// Max FPS accepted for frame pre-baking.
+pub const MAX_BAKE_FPS: u32 = 240;
+/// Max pre-baked frames per single dynamic node (100 min @ 30fps).
+pub const MAX_BAKED_FRAMES_PER_NODE: usize = 180_000;
+/// Max pre-baked frames across an entire project.
+pub const MAX_BAKED_FRAMES_PROJECT: u64 = 1_000_000;
+/// Max cumulative patch string bytes stored in pre-baked frames per project.
+pub const MAX_BAKED_BYTES_PROJECT: usize = 128 * 1024 * 1024;
 
 /// Builds the sandboxed Rhai engine shared by expansion and frame baking.
 pub fn create_engine() -> Engine {
@@ -46,6 +63,24 @@ pub fn create_engine() -> Engine {
     engine
 }
 
+/// Builds an expansion engine that enforces a cumulative operation budget
+/// across all template evaluations in a single project load.
+pub fn create_engine_with_op_budget(total_ops: Arc<AtomicU64>, max_total_ops: u64) -> Engine {
+    let mut engine = create_engine();
+    engine.on_progress(move |_ops| {
+        let used = total_ops.fetch_add(1, Ordering::Relaxed) + 1;
+        if used > max_total_ops {
+            Some(rhai::Dynamic::from(format!(
+                "cumulative template Rhai operation budget ({}) exceeded",
+                max_total_ops
+            )))
+        } else {
+            None
+        }
+    });
+    engine
+}
+
 /// Builds an engine tuned for frame pre-baking (tighter op budget, since it
 /// runs once per active frame per dynamic node).
 pub fn create_frame_engine() -> Engine {
@@ -61,6 +96,17 @@ pub fn compile_script(
     path: &str,
     at: &str,
 ) -> TemplateResult<rhai::AST> {
+    if source.len() > MAX_SCRIPT_BYTES {
+        return Err(TemplateError::ScriptLimitExceeded {
+            at: at.to_string(),
+            reason: format!(
+                "script size {} bytes exceeds maximum {} bytes (in '{}')",
+                source.len(),
+                MAX_SCRIPT_BYTES,
+                path
+            ),
+        });
+    }
     engine.compile(source).map_err(|e| {
         let msg = format_parse_error(&e);
         // Rhai `ParseError` for resource exhaustion vs syntax errors:
@@ -78,6 +124,28 @@ pub fn compile_script(
             }
         }
     })
+}
+
+/// Compiles a template helper script (`script` / `inlineScript`) and ensures it
+/// contains only `fn` definitions (no top-level executable statements).
+pub fn compile_helper_script(
+    engine: &Engine,
+    source: &str,
+    path: &str,
+    at: &str,
+) -> TemplateResult<rhai::AST> {
+    let ast = compile_script(engine, source, path, at)?;
+    let stmts_only = ast.clone_statements_only();
+    let mut cleared = stmts_only.clone();
+    cleared.clear_statements();
+    if format!("{:?}", stmts_only) != format!("{:?}", cleared) {
+        return Err(TemplateError::Script {
+            path: path.to_string(),
+            at: at.to_string(),
+            reason: "template helper scripts may only contain 'fn' definitions (top-level statements are not allowed)".to_string(),
+        });
+    }
+    Ok(ast)
 }
 
 /// Human-friendly rendering of a Rhai parse error (includes line/position).

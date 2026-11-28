@@ -1656,3 +1656,150 @@ fn test_builtin_bento_cards_stack_cluster_expand() {
         assert!(tags.contains(&t.to_string()), "{:?}", tags);
     }
 }
+
+// ---------------------------------------------------------------------------
+// Phase 1 Security & Hardening Regression Tests
+// ---------------------------------------------------------------------------
+
+#[test]
+fn fragment_cycle_is_rejected_without_stack_overflow() {
+    let dir = tempfile::tempdir().unwrap();
+    let self_cycle = r##"{
+        "name": "self-frag",
+        "root": { "tag": "div", "children": ["{{ fragment(\"loop\", #{}) }}"] },
+        "fragments": {
+            "loop": { "tag": "div", "children": ["{{ fragment(\"loop\", #{}) }}"] }
+        }
+    }"##;
+    write_template(dir.path(), "self-frag", self_cycle);
+    let mut project = test_project_body();
+    project["scenes"][0]["nodes"] = json!([{ "tag": "self-frag" }]);
+    let registry = TemplateRegistry::load(&engine(), &HashMap::new(), dir.path()).unwrap();
+    let err = crate::expander::expand_project_value(
+        &mut project, &registry, &engine(), &Default::default(), dir.path(),
+    )
+    .unwrap_err();
+    assert!(err.to_string().contains("recursion limit"), "got: {}", err);
+
+    let mutual_cycle = r##"{
+        "name": "ab-frag",
+        "root": { "tag": "div", "children": ["{{ fragment(\"a\", #{}) }}"] },
+        "fragments": {
+            "a": { "tag": "div", "children": ["{{ fragment(\"b\", #{}) }}"] },
+            "b": { "tag": "div", "children": ["{{ fragment(\"a\", #{}) }}"] }
+        }
+    }"##;
+    write_template(dir.path(), "ab-frag", mutual_cycle);
+    let mut project2 = test_project_body();
+    project2["scenes"][0]["nodes"] = json!([{ "tag": "ab-frag" }]);
+    let registry2 = TemplateRegistry::load(&engine(), &HashMap::new(), dir.path()).unwrap();
+    let err2 = crate::expander::expand_project_value(
+        &mut project2, &registry2, &engine(), &Default::default(), dir.path(),
+    )
+    .unwrap_err();
+    assert!(err2.to_string().contains("recursion limit"), "got: {}", err2);
+}
+
+#[test]
+fn path_containment_blocks_prefixes_and_escapes() {
+    let dir = tempfile::tempdir().unwrap();
+    for bad_rel in [
+        "../secret.rhai",
+        "hooks/../../secret.rhai",
+        "\\Windows\\secret.rhai",
+        "/etc/passwd",
+        "C:secret.rhai",
+        "a\0b.rhai",
+    ] {
+        let raw = json!({
+            "version": "1.0",
+            "meta": { "title": "t", "width": 640, "height": 480, "fps": 30 },
+            "scenes": [{ "id": "s", "duration": "1s", "nodes": [
+                { "tag": "div", "onFrame": format!("file:{}", bad_rel) }
+            ]}]
+        })
+        .to_string();
+        let err = parse_project_with_templates(&raw, dir.path()).unwrap_err();
+        assert!(
+            err.to_string().contains("escapes its directory"),
+            "expected containment error for {:?}, got: {}",
+            bad_rel,
+            err
+        );
+
+        let mut explicit = HashMap::new();
+        explicit.insert(
+            "evil".to_string(),
+            j2v_types::TemplateSource::Path(bad_rel.to_string()),
+        );
+        assert!(
+            TemplateRegistry::load(&engine(), &explicit, dir.path()).is_err(),
+            "expected registry error for {:?}",
+            bad_rel
+        );
+    }
+}
+
+#[test]
+fn frame_baker_rejects_excessive_fps_and_frame_counts() {
+    let dir = tempfile::tempdir().unwrap();
+    let huge_fps = json!({
+        "version": "1.0",
+        "meta": { "title": "t", "width": 640, "height": 480, "fps": 100000 },
+        "scenes": [{ "id": "s", "duration": "1s", "nodes": [
+            { "tag": "div", "id": "n1", "onFrame": "state.x = t" }
+        ]}]
+    })
+    .to_string();
+    let (p1, _) = parse_project_with_templates(&huge_fps, dir.path()).unwrap();
+    let mut r1 = j2v_timeline::resolve_project(&p1).unwrap();
+    let err1 = bake_resolved_project(&mut r1, &j2v_audio::AudioCache::with_base_dir(dir.path()))
+        .unwrap_err();
+    assert!(err1.to_string().contains("fps"), "got: {}", err1);
+
+    let huge_dur = json!({
+        "version": "1.0",
+        "meta": { "title": "t", "width": 640, "height": 480, "fps": 30 },
+        "scenes": [{ "id": "s", "duration": "1000000s", "nodes": [
+            { "tag": "div", "id": "n1", "duration": "1000000s", "onFrame": "state.x = t" }
+        ]}]
+    })
+    .to_string();
+    let (p2, _) = parse_project_with_templates(&huge_dur, dir.path()).unwrap();
+    let mut r2 = j2v_timeline::resolve_project(&p2).unwrap();
+    let err2 = bake_resolved_project(&mut r2, &j2v_audio::AudioCache::with_base_dir(dir.path()))
+        .unwrap_err();
+    assert!(err2.to_string().contains("limit"), "got: {}", err2);
+}
+
+#[test]
+fn rejects_helper_top_level_statements_and_primitive_shadowing() {
+    let dir = tempfile::tempdir().unwrap();
+    let with_stmt = json!({
+        "name": "bad-script",
+        "inlineScript": "let x = 1; fn ok() { 2 }",
+        "root": { "tag": "div" }
+    })
+    .to_string();
+    write_template(dir.path(), "bad-script", &with_stmt);
+    let err = TemplateRegistry::load(&engine(), &HashMap::new(), dir.path()).unwrap_err();
+    assert!(err.to_string().contains("top-level statements"), "got: {}", err);
+
+    for reserved in ["div", "narrator", "slot"] {
+        let dir2 = tempfile::tempdir().unwrap();
+        write_template(dir2.path(), reserved, r#"{"root":{"tag":"div"}}"#);
+        let mut explicit = HashMap::new();
+        explicit.insert(
+            reserved.to_string(),
+            j2v_types::TemplateSource::Path(format!("templates/{}.json", reserved)),
+        );
+        assert!(
+            TemplateRegistry::load(&engine(), &explicit, dir2.path()).is_err(),
+            "expected error shadowing primitive tag '{}'",
+            reserved
+        );
+    }
+
+    let escaped = escape_template_braces("a {{ 1+1 }} b ={{ t }}");
+    assert_eq!(escaped, "a \\{{ 1+1 }} b \\={{ t }}");
+}

@@ -77,6 +77,63 @@ pub fn load_raw_project_file(path: impl AsRef<std::path::Path>) -> Result<RawPro
     parse_raw_project_json(&raw)
 }
 
+/// Joins `rel` onto `base`, rejecting absolute paths, Windows drive/root
+/// prefixes, `..` escapes, and symlink/junction escapes outside `base`.
+pub fn join_contained(base: &std::path::Path, rel: &str) -> Option<std::path::PathBuf> {
+    use std::path::{Component, Path};
+    if rel.is_empty() || rel.contains('\0') {
+        return None;
+    }
+    let rel_path = Path::new(rel);
+    if rel_path.is_absolute() {
+        return None;
+    }
+    let mut depth: i32 = 0;
+    for comp in rel_path.components() {
+        match comp {
+            Component::Prefix(_) | Component::RootDir => return None,
+            Component::ParentDir => {
+                depth -= 1;
+                if depth < 0 {
+                    return None;
+                }
+            }
+            Component::Normal(_) => depth += 1,
+            Component::CurDir => {}
+        }
+    }
+    let joined = base.join(rel_path);
+    if !is_contained_path(base, &joined) {
+        return None;
+    }
+    Some(joined)
+}
+
+/// Verifies via canonicalization that `target` (or its deepest existing ancestor)
+/// does not escape `base` through symlinks or junctions.
+pub fn is_contained_path(base: &std::path::Path, target: &std::path::Path) -> bool {
+    let Ok(base_canon) = base.canonicalize() else {
+        return true;
+    };
+    if std::fs::symlink_metadata(target).is_ok() {
+        return target
+            .canonicalize()
+            .map(|t| t.starts_with(&base_canon))
+            .unwrap_or(false);
+    }
+    let mut ancestor = target.parent();
+    while let Some(a) = ancestor {
+        if std::fs::symlink_metadata(a).is_ok() {
+            return a
+                .canonicalize()
+                .map(|ac| ac.starts_with(&base_canon))
+                .unwrap_or(false);
+        }
+        ancestor = a.parent();
+    }
+    true
+}
+
 /// Bundles a project value by inlining all external scene references ($ref / src)
 /// into self-contained scene objects directly at the raw JSON level.
 /// This preserves exact node attributes, styles, and custom fields without converting
@@ -103,7 +160,12 @@ pub fn bundle_project_value(
                     .and_then(|v| v.as_str());
 
                 if let Some(ref_path) = ref_path {
-                    let full_ref_path = base_dir.join(ref_path);
+                    let full_ref_path = join_contained(base_dir, ref_path).ok_or_else(|| {
+                        ProjectParseError::Reference(format!(
+                            "Referenced scene path '{}' escapes the project directory",
+                            ref_path
+                        ))
+                    })?;
                     let scene_raw = std::fs::read_to_string(&full_ref_path).map_err(|e| {
                         ProjectParseError::Reference(format!(
                             "Failed to read referenced scene file {:?}: {}",
@@ -182,23 +244,28 @@ pub fn bundle_project_value_with_provenance(
                 None => scene_sources.push(None),
                 Some(ref_path) => {
                     let display = ref_path.replace('\\', "/");
-                    let full_ref_path = base_dir.join(&ref_path);
                     let loaded: Result<serde_json::Value, String> =
-                        std::fs::read_to_string(&full_ref_path)
-                            .map_err(|e| {
-                                format!(
-                                    "Failed to read referenced scene file '{}': {}",
-                                    display, e
-                                )
-                            })
-                            .and_then(|raw| {
-                                serde_json::from_str(&raw).map_err(|e| {
+                        match join_contained(base_dir, &ref_path) {
+                            None => Err(format!(
+                                "Referenced scene path '{}' escapes the project directory",
+                                display
+                            )),
+                            Some(full_ref_path) => std::fs::read_to_string(&full_ref_path)
+                                .map_err(|e| {
                                     format!(
-                                        "Invalid JSON in referenced scene file '{}': {}",
+                                        "Failed to read referenced scene file '{}': {}",
                                         display, e
                                     )
                                 })
-                            });
+                                .and_then(|raw| {
+                                    serde_json::from_str(&raw).map_err(|e| {
+                                        format!(
+                                            "Invalid JSON in referenced scene file '{}': {}",
+                                            display, e
+                                        )
+                                    })
+                                }),
+                        };
                     match loaded {
                         Err(msg) => {
                             issues.push(ValidationError {
@@ -811,5 +878,23 @@ mod style_unit_tests {
             let raw = project_with_style(style.clone()).to_string();
             parse_project_json(&raw).unwrap_or_else(|e| panic!("{style} should parse: {e}"));
         }
+    }
+
+    #[test]
+    fn bundle_and_join_contained_reject_path_escapes() {
+        let base = std::env::temp_dir().join("j2v_test_join_contained");
+        let _ = std::fs::create_dir_all(&base);
+        for bad in ["../secret.json", "a/../../secret.json", "\\secret.json", "C:secret.json", "/etc/passwd"] {
+            assert!(join_contained(&base, bad).is_none(), "expected None for {bad}");
+            let proj = serde_json::json!({
+                "version": "1.0",
+                "meta": { "title": "t", "width": 640, "height": 480, "fps": 30 },
+                "scenes": [{ "$ref": bad }]
+            });
+            assert!(bundle_project_value(&proj, &base).is_err(), "expected bundle err for {bad}");
+            let prov = bundle_project_value_with_provenance(&proj, &base);
+            assert!(!prov.issues.is_empty(), "expected provenance issue for {bad}");
+        }
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

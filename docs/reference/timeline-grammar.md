@@ -93,10 +93,9 @@ WordSub      ::= "start" | "end" | Percentage
 | `vo@word:engine~end` | End of the word (default sub-anchor is start) |
 | `vo@word:engine~50%` | Midpoint (useful for karaoke-style wipes) |
 
-Matching is case-insensitive on each token's alphanumeric core
-(`"Hello,"` matches `hello`). Offsets work as usual and clamp to the
+Tokenization splits narration text on whitespace (`split_whitespace()`), and matching normalizes each token by trimming only leading and trailing non-alphanumeric characters and lowercasing (`trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase()`, so `"Hello,"` matches `hello`). Internal hyphens and apostrophes stay intact as a single token (`"sixty-seven,"` matches `sixty-seven`; `"don't"` matches `don't`); pure punctuation tokens have no alphanumeric core and are only addressable by 1-based index (`vo@word:12`). Offsets work as usual and clamp to the
 narrator interval. Quote multi-word selectors, and quote words containing
-`+`/`-` (e.g. `word:"cost+1.2s"`), so the offset splitter doesn't consume
+`+`/`-` followed by a duration (e.g. `word:"cost+1.2s"`), so the offset splitter doesn't consume
 them.
 
 Word anchors work everywhere a time expression is accepted: `start`, `end`,

@@ -267,6 +267,48 @@ async fn test_mcp_inspect_narrator_tokens() {
 }
 
 #[tokio::test]
+async fn test_mcp_inspect_narrator_tokens_disambiguates_repeats_and_hyphens() {
+    let proj = serde_json::json!({
+        "version": "1.0",
+        "meta": { "title": "Narrator Repeat Test", "width": 1920, "height": 1080, "fps": 30 },
+        "scenes": [
+            {
+                "id": "scene-1",
+                "duration": "5s",
+                "nodes": [
+                    {
+                        "id": "vo1",
+                        "tag": "narrator",
+                        "attrs": { "text": "Count the sixty-seven, and the apples." }
+                    }
+                ]
+            }
+        ]
+    });
+
+    let res = handle_inspect_narrator_tokens(InspectNarratorTokensParams {
+        project_id: None,
+        project: Some(proj),
+        project_path: None,
+        scene: None,
+        narrator_id: None,
+    });
+
+    assert_eq!(res.is_error, Some(false));
+    let text = match &res.content[0] {
+        rmcp::model::ContentBlock::Text(t) => &t.text,
+        _ => panic!("Expected text content"),
+    };
+    let val: serde_json::Value = serde_json::from_str(text).unwrap();
+    let tokens = val["narrators"][0]["tokens"].as_array().unwrap();
+    assert_eq!(tokens[1]["anchorStart"], "vo1@word:the#1");
+    assert_eq!(tokens[2]["clean"], "sixty-seven");
+    assert_eq!(tokens[2]["anchorStart"], "vo1@word:sixty-seven");
+    assert_eq!(tokens[4]["anchorStart"], "vo1@word:the#2");
+    assert_eq!(tokens[4]["anchorEnd"], "vo1@word:the#2~end");
+}
+
+#[tokio::test]
 async fn test_mcp_get_duration() {
     let proj = create_sample_project();
     let res = handle_get_duration(GetDurationParams {
