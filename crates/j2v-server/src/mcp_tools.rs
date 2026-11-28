@@ -1346,6 +1346,24 @@ impl ServerHandler for J2vServerMcpServer {
         let tcc = rmcp::handler::server::tool::ToolCallContext::new(self, request, context);
         Self::tool_router().call(tcc).await
     }
+
+    fn get_info(&self) -> rmcp::model::ServerConfig {
+        rmcp::model::ServerConfig::new(
+            rmcp::model::ServerCapabilities::builder()
+                .enable_tools()
+                .build(),
+        )
+        .with_server_info(
+            rmcp::model::Implementation::new("j2v-server", env!("CARGO_PKG_VERSION"))
+                .with_title("J2V Server")
+                .with_description("J2V HTTP Video Rendering Service")
+                .with_website_url("https://thintake.in/j2v")
+                .with_icons(j2v_cli::mcp::mcp_server_icons()),
+        )
+        .with_instructions(
+            "J2V HTTP Video Rendering Service, Asynchronous Queue & MCP Server".to_string(),
+        )
+    }
 }
 
 #[cfg(test)]

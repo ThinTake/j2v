@@ -4,7 +4,7 @@ pub mod server;
 pub mod types;
 
 use rmcp::ServiceExt;
-pub use server::J2vMcpServer;
+pub use server::{J2vMcpServer, MCP_ICON_BASE_URL, mcp_server_icons};
 
 /// Returns true if the tool name corresponds to a workspace file-editing tool
 /// that duplicates native coding-agent filesystem capabilities (write_file, edit_file).

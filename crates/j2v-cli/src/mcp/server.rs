@@ -46,6 +46,36 @@ impl J2vMcpServer {
     }
 }
 
+/// Base URL for the hosted MCP server icons advertised in
+/// `initialize -> serverInfo.icons`. PNGs are the MUST-support fallback,
+/// SVG (`sizes: ["any"]`) is the crisp-scaling enhancement.
+pub const MCP_ICON_BASE_URL: &str = "https://assets.thintake.in/j2v";
+
+/// Icon set advertised in `initialize -> serverInfo.icons`.
+/// Keep in sync with `dist/mcp-icons/mcp-server-icons.json`.
+pub fn mcp_server_icons() -> Vec<rmcp::model::Icon> {
+    let base = MCP_ICON_BASE_URL;
+    vec![
+        rmcp::model::Icon::new(format!("{base}/j2v-icon-48.png"))
+            .with_mime_type("image/png")
+            .with_sizes(vec!["48x48".to_string()]),
+        rmcp::model::Icon::new(format!("{base}/j2v-icon-256.png"))
+            .with_mime_type("image/png")
+            .with_sizes(vec!["256x256".to_string()]),
+        rmcp::model::Icon::new(format!("{base}/j2v-icon.svg"))
+            .with_mime_type("image/svg+xml")
+            .with_sizes(vec!["any".to_string()]),
+        rmcp::model::Icon::new(format!("{base}/j2v-icon-mark-256.png"))
+            .with_mime_type("image/png")
+            .with_sizes(vec!["256x256".to_string()])
+            .with_theme(rmcp::model::IconTheme::Light),
+        rmcp::model::Icon::new(format!("{base}/j2v-icon-mark-light-256.png"))
+            .with_mime_type("image/png")
+            .with_sizes(vec!["256x256".to_string()])
+            .with_theme(rmcp::model::IconTheme::Dark),
+    ]
+}
+
 #[tool_router]
 impl J2vMcpServer {
     // --- Validation ---
@@ -452,5 +482,21 @@ impl ServerHandler for J2vMcpServer {
         }
         let tcc = rmcp::handler::server::tool::ToolCallContext::new(self, request, context);
         Self::tool_router().call(tcc).await
+    }
+
+    fn get_info(&self) -> rmcp::model::ServerConfig {
+        rmcp::model::ServerConfig::new(
+            rmcp::model::ServerCapabilities::builder()
+                .enable_tools()
+                .build(),
+        )
+        .with_server_info(
+            rmcp::model::Implementation::new("j2v", env!("CARGO_PKG_VERSION"))
+                .with_title("J2V")
+                .with_description("J2V JSON-to-Video Engine")
+                .with_website_url("https://thintake.in/j2v")
+                .with_icons(crate::mcp::mcp_server_icons()),
+        )
+        .with_instructions("J2V JSON-to-Video Engine MCP Server".to_string())
     }
 }
