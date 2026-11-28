@@ -1,0 +1,17 @@
+[package]
+name = "j2v-agent-script"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+j2v-timeline.workspace = true
+j2v-template.workspace = true
+regex.workspace = true
+rhai.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

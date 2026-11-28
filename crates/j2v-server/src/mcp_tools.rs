@@ -89,6 +89,23 @@ fn relativize_workspace_paths_keys(
                     changed = true;
                 }
             }
+            if let Some(sheets) = payload.get_mut("sheets").and_then(|s| s.as_array_mut()) {
+                for sheet in sheets.iter_mut() {
+                    for key in keys {
+                        let abs = match sheet.get(*key).and_then(|v| v.as_str()) {
+                            Some(s) => s.to_string(),
+                            None => continue,
+                        };
+                        let norm = abs.replace('\\', "/");
+                        if let Some(rel) = norm.strip_prefix(&prefix) {
+                            sheet[*key] = serde_json::Value::String(rel.to_string());
+                            sheet[format!("{}AbsolutePath", *key)] =
+                                serde_json::Value::String(abs);
+                            changed = true;
+                        }
+                    }
+                }
+            }
             if changed {
                 if let Ok(s) = serde_json::to_string_pretty(&payload) {
                     item["text"] = serde_json::Value::String(s);
@@ -872,7 +889,13 @@ impl J2vServerMcpServer {
                 params.project_path = Some(p_file.to_string_lossy().to_string());
             }
         }
-        handle_validate_project(params)
+        tokio::task::spawn_blocking(move || handle_validate_project(params))
+            .await
+            .unwrap_or_else(|e| {
+                CallToolResult::error(vec![ContentBlock::text(
+                    format!("validate_project task failed: {}", e),
+                )])
+            })
     }
 
     #[tool(
@@ -1061,7 +1084,13 @@ impl J2vServerMcpServer {
                 params.output_path = Some(out.to_string_lossy().to_string());
             }
         }
-        let result = handle_capture_strip(params);
+        let result = tokio::task::spawn_blocking(move || handle_capture_strip(params))
+            .await
+            .unwrap_or_else(|e| {
+                CallToolResult::error(vec![ContentBlock::text(
+                    format!("capture_strip task failed: {}", e),
+                )])
+            });
         match workspace_dir {
             Some(dir) => relativize_workspace_paths(result, &dir),
             None => result,
@@ -1214,6 +1243,51 @@ impl J2vServerMcpServer {
         // Route output into the project workspace when a projectId is supplied.
         handle_preview_icons(params)
     }
+
+    #[tool(
+        name = "run_rhai",
+        description = "Execute a sandboxed Rhai automation script strictly jailed inside a project workspace ('projects/<projectId>/'). Supports workspace-jailed fs_* I/O, JSON, regex, XML escape, gcd, J2V stdlib math/easing, and j2v_word_tokens/j2v_word_anchors."
+    )]
+    pub async fn run_rhai(
+        &self,
+        Parameters(params): Parameters<RunRhaiParams>,
+    ) -> CallToolResult {
+        let Some(ref raw_pid) = params.project_id else {
+            return CallToolResult::error(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "error": "run_rhai on j2v-server requires 'projectId' so script I/O remains isolated to its project workspace"
+                }))
+                .unwrap(),
+            )]);
+        };
+        let pid = match crate::projects::sanitize_project_id(raw_pid) {
+            Ok(id) => id,
+            Err(e) => {
+                return CallToolResult::error(vec![ContentBlock::text(
+                    serde_json::to_string_pretty(&serde_json::json!({ "error": e })).unwrap(),
+                )]);
+            }
+        };
+        let proj_dir = self.queue.projects_dir.join(&pid);
+        if !proj_dir.is_dir() {
+            return CallToolResult::error(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "error": format!("Project workspace '{}' does not exist", pid)
+                }))
+                .unwrap(),
+            )]);
+        }
+        tokio::task::spawn_blocking(move || handle_run_rhai_in_workspace(&proj_dir, params))
+            .await
+            .unwrap_or_else(|e| {
+                CallToolResult::error(vec![ContentBlock::text(
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "error": format!("run_rhai task failed: {}", e)
+                    }))
+                    .unwrap(),
+                )])
+            })
+    }
 }
 
 #[tool_handler(
@@ -1328,6 +1402,7 @@ mod tests {
             "list_styles",
             "check_connected_services",
             "get_project_schema",
+            "run_rhai",
         ];
 
         for name in &tool_names {
@@ -1556,6 +1631,81 @@ mod tests {
         assert!(server.get_tool("read_project_file").is_some());
         assert!(server.get_tool("patch_project_file").is_some());
         assert!(server.get_tool("delete_project_file").is_some());
+    }
+
+    #[tokio::test]
+    async fn test_server_run_rhai_tenant_isolation() {
+        use rmcp::ServerHandler;
+        let tmp = tempfile::tempdir().unwrap();
+        let projects_dir = tmp.path().join("projects");
+        let p_a = projects_dir.join("proj-a");
+        let p_b = projects_dir.join("proj-b");
+        std::fs::create_dir_all(&p_a).unwrap();
+        std::fs::create_dir_all(&p_b).unwrap();
+        std::fs::write(p_b.join("secret.txt"), "tenant-b-secret").unwrap();
+
+        let (notify_tx, _) = tokio::sync::mpsc::channel(1);
+        let auth = crate::auth::AuthConfig::new(None);
+        let queue = JobQueue::new(
+            tmp.path().join("artifacts").to_string_lossy().as_ref(),
+            tmp.path().join("assets").to_string_lossy().as_ref(),
+            projects_dir.to_string_lossy().as_ref(),
+            1,
+            auth,
+            notify_tx,
+            std::path::PathBuf::from("j2v"),
+        );
+        let server = J2vServerMcpServer::new(queue);
+        // run_rhai is workspace-jailed and available by default without file tools.
+        assert!(server.get_tool("run_rhai").is_some());
+
+        // Missing projectId must be rejected on server.
+        let missing_res = server
+            .run_rhai(Parameters(RunRhaiParams {
+                project_id: None,
+                workspace: None,
+                script: r#"1 + 1"#.to_string(),
+                args: None,
+                timeout_ms: None,
+            }))
+            .await;
+        assert_eq!(missing_res.is_error, Some(true));
+
+        // Cross-tenant traversal via projectId or script path must fail.
+        let bad_pid = server
+            .run_rhai(Parameters(RunRhaiParams {
+                project_id: Some("../proj-b".to_string()),
+                workspace: None,
+                script: r#"fs_read("secret.txt")"#.to_string(),
+                args: None,
+                timeout_ms: None,
+            }))
+            .await;
+        assert_eq!(bad_pid.is_error, Some(true));
+
+        let cross_read = server
+            .run_rhai(Parameters(RunRhaiParams {
+                project_id: Some("proj-a".to_string()),
+                workspace: None,
+                script: r#"fs_read("../proj-b/secret.txt")"#.to_string(),
+                args: None,
+                timeout_ms: None,
+            }))
+            .await;
+        assert_eq!(cross_read.is_error, Some(true));
+
+        // Valid write inside proj-a succeeds and remains isolated to proj-a.
+        let ok_res = server
+            .run_rhai(Parameters(RunRhaiParams {
+                project_id: Some("proj-a".to_string()),
+                workspace: None,
+                script: r#"fs_write("out.json", to_json(#{ ok: true })); fs_exists("out.json")"#.to_string(),
+                args: None,
+                timeout_ms: None,
+            }))
+            .await;
+        assert_eq!(ok_res.is_error, Some(false));
+        assert!(p_a.join("out.json").exists());
     }
 }
 

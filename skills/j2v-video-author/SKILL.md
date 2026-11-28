@@ -110,9 +110,9 @@ New-Item -ItemType Directory -Force -Path .j2v/assets | Out-Null
 j2v assets fetch-photo "tokyo tower at night" --out .j2v/assets  # real photo + PHOTO: credit
 j2v assets preview-voice --text "Pipeline covers Q3…" --lang en --model supertonic-local:supertonic-3 --voice M1  # hear the persona, warms TTS cache
 j2v assets music --mood news --out .j2v/assets                  # bed + ducking snippet
-j2v validate project.json --json                          # must be 0 errors, 0 warnings
+j2v validate project.json --json                          # must be 0 errors, 0 warnings (--align-mode estimate / --scenes 0..4 supported)
 j2v inspect project.json --timings --json                 # verify @word: spans
-j2v strip project.json -n 8 -c 4 -o .j2v/strip.png        # 8-frame contact sheet
+j2v strip project.json -n 8 -c 4 -o .j2v/strip.png        # 8-frame contact sheet (--scenes 0..14 --frames-per-scene 3 --scenes-per-sheet 5 for batches)
 j2v frame project.json -t "scene_id@75%" -o .j2v/spot.png # sample SETTLED state
 j2v frame project.json -t 2.0s --inspect-overlay -o .j2v/inspect.png # safe zones, 3D gizmos, bounds
 j2v studio project.json                                        # launch studio or get headless inspector guidance

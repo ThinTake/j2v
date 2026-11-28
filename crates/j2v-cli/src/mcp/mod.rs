@@ -30,8 +30,20 @@ pub async fn run_mcp_stdio() -> Result<(), Box<dyn std::error::Error + Send + Sy
 pub async fn run_mcp_stdio_with_options(
     enable_file_tools: bool,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    let workspace_root = std::env::var("J2V_WORKSPACE")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from(".")));
+    run_mcp_stdio_with_workspace(enable_file_tools, workspace_root).await
+}
+
+pub async fn run_mcp_stdio_with_workspace(
+    enable_file_tools: bool,
+    workspace_root: std::path::PathBuf,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     eprintln!("[j2v-mcp] Initializing J2V stdio MCP server (Rust native)...");
-    let server = J2vMcpServer::new_with_options(enable_file_tools);
+    let server = J2vMcpServer::new_with_options(enable_file_tools).with_workspace_root(workspace_root);
     let running = server.serve(rmcp::transport::stdio()).await?;
     eprintln!(
         "[j2v-mcp] Listening for MCP requests on stdio. Tools registered (file_tools={}):",
@@ -43,6 +55,7 @@ pub async fn run_mcp_stdio_with_options(
     eprintln!("  - get_duration");
     eprintln!("  - capture_frame");
     eprintln!("  - capture_strip");
+    eprintln!("  - run_rhai");
     if enable_file_tools {
         eprintln!("  - patch_project");
     }

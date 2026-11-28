@@ -38,6 +38,10 @@ pub struct Cli {
     #[arg(long, alias = "file-tools", env = "J2V_ENABLE_FILE_TOOLS")]
     pub enable_file_tools: bool,
 
+    /// Workspace root directory jailing `run_rhai` scripts in MCP mode (defaults to current directory)
+    #[arg(long, alias = "workspace-root", env = "J2V_WORKSPACE")]
+    pub workspace: Option<PathBuf>,
+
     /// Explicit path to a J2V configuration JSON file
     #[arg(long, global = true)]
     pub config: Option<PathBuf>,
@@ -56,6 +60,15 @@ pub enum Commands {
         /// Output results in JSON format
         #[arg(long)]
         json: bool,
+
+        /// Word-level alignment mode override (auto/off/required/estimate).
+        /// Also J2V_ALIGN_MODE.
+        #[arg(long)]
+        align_mode: Option<String>,
+
+        /// Filter validation to specific scene IDs, 0-based indices, or ranges (e.g. "0..4", "intro,outro").
+        #[arg(long = "scenes", value_delimiter = ',')]
+        scenes: Option<Vec<String>>,
     },
 
     /// Apply RFC 6902 JSON patch operations to project.json
@@ -144,6 +157,18 @@ pub enum Commands {
         /// Scope contact sheet sampling strictly to a specific scene
         #[arg(short, long)]
         scene: Option<String>,
+
+        /// Batched multi-scene QA mode: scene IDs, 0-based indices, ranges (e.g. "0..4"), or "all"
+        #[arg(long = "scenes", value_delimiter = ',')]
+        scenes: Option<Vec<String>>,
+
+        /// Frames sampled per scene in batched `--scenes` mode (default: 3)
+        #[arg(long)]
+        frames_per_scene: Option<usize>,
+
+        /// Maximum scenes stacked per paginated QA sheet in batched `--scenes` mode
+        #[arg(long)]
+        scenes_per_sheet: Option<usize>,
 
         /// Range start time selector
         #[arg(long)]
@@ -340,6 +365,10 @@ pub enum Commands {
         /// Enable workspace file-editing and patching MCP tools (disabled by default)
         #[arg(long, alias = "file-tools", env = "J2V_ENABLE_FILE_TOOLS")]
         enable_file_tools: bool,
+
+        /// Workspace root directory jailing `run_rhai` scripts (defaults to current directory)
+        #[arg(long, alias = "workspace-root", env = "J2V_WORKSPACE")]
+        workspace: Option<PathBuf>,
     },
 
     /// List available TTS voices from the configured service catalog
@@ -738,15 +767,39 @@ fn main() {
     let mcp_requested = cli.mcp || matches!(cli.command, Some(Commands::Mcp { .. }));
     if mcp_requested {
         let enable_file_tools = cli.enable_file_tools
-            || matches!(cli.command, Some(Commands::Mcp { enable_file_tools: true }))
+            || matches!(
+                cli.command,
+                Some(Commands::Mcp {
+                    enable_file_tools: true,
+                    ..
+                })
+            )
             || std::env::var("J2V_ENABLE_FILE_TOOLS")
                 .map(|v| v == "1" || v.eq_ignore_ascii_case("true") || v.eq_ignore_ascii_case("yes"))
                 .unwrap_or(false);
+        let cmd_workspace = match &cli.command {
+            Some(Commands::Mcp { workspace, .. }) => workspace.clone(),
+            _ => None,
+        };
+        let workspace_root = cli
+            .workspace
+            .clone()
+            .or(cmd_workspace)
+            .or_else(|| {
+                std::env::var("J2V_WORKSPACE")
+                    .ok()
+                    .filter(|s| !s.trim().is_empty())
+                    .map(PathBuf::from)
+            })
+            .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")));
         let rt = tokio::runtime::Builder::new_multi_thread()
             .enable_all()
             .build()
             .expect("Failed to initialize Tokio runtime for MCP server");
-        if let Err(e) = rt.block_on(mcp::run_mcp_stdio_with_options(enable_file_tools)) {
+        if let Err(e) = rt.block_on(mcp::run_mcp_stdio_with_workspace(
+            enable_file_tools,
+            workspace_root,
+        )) {
             eprintln!("[j2v-mcp] Server error: {}", e);
             std::process::exit(1);
         }
@@ -880,8 +933,19 @@ fn main() {
                 println!("{:#?}", resolved);
             }
         }
-        Commands::Validate { project, json } => {
-            commands::validate::run_validate_command(&project, json);
+        Commands::Validate {
+            project,
+            json,
+            align_mode,
+            scenes,
+        } => {
+            commands::validate::run_validate_command(
+                &project,
+                json,
+                align_mode.as_deref(),
+                scenes.as_deref(),
+                cli.config.as_deref(),
+            );
         }
         Commands::Patch {
             project,
@@ -933,6 +997,9 @@ fn main() {
             every,
             times,
             scene,
+            scenes,
+            frames_per_scene,
+            scenes_per_sheet,
             from,
             to,
             columns,
@@ -950,6 +1017,9 @@ fn main() {
                 every: every.as_deref(),
                 times: times.as_deref(),
                 scene: scene.as_deref(),
+                scenes: scenes.as_deref(),
+                frames_per_scene,
+                scenes_per_sheet,
                 from: from.as_deref(),
                 to: to.as_deref(),
                 columns,

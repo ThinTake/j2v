@@ -11,7 +11,7 @@ use j2v_render::{
     compose_contact_sheet, default_strip_columns, render_frames_parallel, render_project_frame,
     FontRegistry, FramePixelFormat, HwAccelMode, ImageCache, LottieCache, MathCache,
     ParallelRenderOptions, QrMatrixCache, RenderContext, RenderResources, SharedFontRegistry,
-    StripFrameItem, StripLabelStyle, StripOptions, SvgCache, VideoCache, VideoDecodeOptions,
+    StripFrameItem, StripOptions, SvgCache, VideoCache, VideoDecodeOptions,
 };
 use j2v_timeline::resolve_project;
 use j2v_types::{parse_project_json_with_base_dir, validate_project_value, Project};
@@ -113,6 +113,14 @@ pub fn resolve_project_input(
     project: Option<&serde_json::Value>,
     project_path: Option<&str>,
 ) -> Result<ResolvedProjectInput, String> {
+    resolve_project_input_with_align(project, project_path, None)
+}
+
+pub fn resolve_project_input_with_align(
+    project: Option<&serde_json::Value>,
+    project_path: Option<&str>,
+    align_mode: Option<&str>,
+) -> Result<ResolvedProjectInput, String> {
     let (raw_value, base_dir, source_file) = resolve_raw_value_and_dir(project, project_path)?;
     // Bundle external scene refs, then expand reusable node templates.
     let bundled = j2v_types::bundle_project_value(&raw_value, &base_dir)
@@ -126,7 +134,10 @@ pub fn resolve_project_input(
     let _ = j2v_css::apply_project_stylesheets(&mut parsed_project);
 
     // Warm-TTS-cache injection & word timing alignment
-    let align = j2v_audio::AlignOverrides::from_env();
+    let mut align = j2v_audio::AlignOverrides::from_env();
+    if let Some(m) = align_mode {
+        align.mode = Some(crate::project_load::normalize_align_mode(m)?);
+    }
     let tts = j2v_audio::TtsManager::with_config(&parsed_project, &base_dir, align.config_path.as_deref());
     tts.inject_cached_durations(&mut parsed_project);
     if j2v_timeline::project_uses_word_refs(&parsed_project)
@@ -174,22 +185,17 @@ pub fn handle_validate_project(params: ValidateProjectParams) -> CallToolResult 
         .as_ref()
         .and_then(|p| crate::project_load::main_file_label(p));
 
-    let tree = crate::project_load::prepare_validation_tree_from_value_with_files(
+    let (report, _) = match crate::project_load::validate_project_value_with_options(
         &val,
         &base_dir,
         main_file.as_deref(),
-    );
-    let mut report = j2v_types::validate_project_value_with_sources(
-        &tree.target,
-        &tree.scene_sources,
-        main_file.as_deref(),
-    );
-    report = crate::project_load::merge_validation_report(
-        report,
-        &tree,
-        &base_dir,
-        &j2v_audio::AlignOverrides::from_env(),
-    );
+        params.align_mode.as_deref(),
+        params.scenes.as_deref(),
+        None,
+    ) {
+        Ok(r) => r,
+        Err(e) => return tool_error(e),
+    };
 
     let val_json = serde_json::to_value(&report).unwrap();
     if report.success {
@@ -748,9 +754,10 @@ pub fn handle_capture_frame(params: CaptureFrameParams) -> CallToolResult {
 
 pub fn handle_capture_strip(params: CaptureStripParams) -> CallToolResult {
     let _three_d_guard = ThreeDCacheGuard;
-    let resolved_input = match resolve_project_input(
+    let resolved_input = match resolve_project_input_with_align(
         params.project.as_ref(),
         params.project_path.as_deref(),
+        params.align_mode.as_deref(),
     ) {
         Ok(r) => r,
         Err(e) => return tool_error(e),
@@ -765,6 +772,126 @@ pub fn handle_capture_strip(params: CaptureStripParams) -> CallToolResult {
         Ok(r) => r,
         Err(e) => return tool_error(e),
     };
+
+    let title = if resolved_input.project.meta.title.is_empty() {
+        "j2v"
+    } else {
+        &resolved_input.project.meta.title
+    };
+    let sanitized_title = title
+        .to_lowercase()
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' })
+        .collect::<String>();
+
+    let default_output = PathBuf::from(format!("{}-strip.png", sanitized_title));
+    let final_output = params
+        .output_path
+        .as_ref()
+        .map(PathBuf::from)
+        .unwrap_or(default_output);
+
+    let default_thumb_w = if resolved.width >= resolved.height { 720 } else { 420 };
+    let thumb_w = params.thumb_width.unwrap_or(default_thumb_w);
+    let label_style = crate::commands::strip::parse_label_style(
+        params.label_style.as_deref().unwrap_or("bar"),
+    );
+
+    if params.scenes.is_some()
+        || params.frames_per_scene.is_some()
+        || params.scenes_per_sheet.is_some()
+    {
+        let scene_specs: Vec<String> = match params.scenes.as_ref() {
+            Some(serde_json::Value::Array(arr)) => arr
+                .iter()
+                .filter_map(|v| {
+                    v.as_str()
+                        .map(str::to_string)
+                        .or_else(|| v.as_u64().map(|n| n.to_string()))
+                })
+                .collect(),
+            Some(serde_json::Value::String(s)) => {
+                crate::project_load::expand_scene_specs(&[s.clone()])
+            }
+            Some(_) => {
+                return tool_error("Invalid 'scenes' parameter: expected array of strings/indices or comma-separated string");
+            }
+            None => vec!["all".to_string()],
+        };
+        let fps_count = params.frames_per_scene.unwrap_or(3).max(1);
+        let scene_groups = match crate::time_selector::resolve_scene_strip_times(
+            &resolved,
+            &scene_specs,
+            fps_count,
+        ) {
+            Ok(g) => g,
+            Err(e) => return tool_error(format!("Invalid batched strip configuration: {}", e)),
+        };
+
+        let start = Instant::now();
+        let sheets = match crate::commands::strip::execute_batched_scene_strips(
+            &resolved,
+            &resolved_input.project,
+            &resolved_input.base_dir,
+            &scene_groups,
+            params.columns,
+            thumb_w,
+            params.gap.unwrap_or(12),
+            params.pad.unwrap_or(20),
+            label_style,
+            params.scenes_per_sheet,
+            &final_output,
+        ) {
+            Ok(s) => s,
+            Err(e) => return tool_error(e),
+        };
+        let elapsed = start.elapsed().as_secs_f64() * 1000.0;
+        let total_frames: usize = sheets.iter().map(|s| s.frame_count).sum();
+        let sheets_json: Vec<serde_json::Value> = sheets
+            .iter()
+            .map(|s| {
+                serde_json::json!({
+                    "sheetIndex": s.sheet_index,
+                    "outputPath": s.output_path.to_string_lossy(),
+                    "scenes": s.scenes,
+                    "frameCount": s.frame_count,
+                    "columns": s.columns,
+                    "rows": s.rows,
+                    "bytes": s.bytes,
+                })
+            })
+            .collect();
+
+        let font_reg = FontRegistry::new();
+        let layout_cache = j2v_render::SceneLayoutCache::new();
+        let overflow_warnings = j2v_render::check_project_overflows(&resolved, &font_reg, &layout_cache);
+
+        let mut payload = serde_json::json!({
+            "success": true,
+            "batched": true,
+            "outputPath": sheets[0].output_path.to_string_lossy(),
+            "sheetCount": sheets.len(),
+            "sceneCount": scene_groups.len(),
+            "totalFrames": total_frames,
+            "thumbWidth": thumb_w,
+            "sheets": sheets_json,
+            "renderTimeMs": elapsed,
+        });
+        if !overflow_warnings.is_empty() {
+            payload["warnings"] = serde_json::to_value(&overflow_warnings).unwrap();
+        }
+        let mut blocks = vec![ContentBlock::text(
+            serde_json::to_string_pretty(&payload).unwrap(),
+        )];
+        if params.return_image.unwrap_or(true) {
+            use base64::Engine;
+            for sheet in sheets.iter().take(10) {
+                let b64 = base64::prelude::BASE64_STANDARD.encode(&sheet.png_bytes);
+                blocks.push(ContentBlock::image(b64, "image/png"));
+            }
+        }
+        return CallToolResult::success(blocks);
+    }
 
     let times_str_holder: Option<String> = match params.times {
         Some(serde_json::Value::Array(arr)) => {
@@ -791,24 +918,6 @@ pub fn handle_capture_strip(params: CaptureStripParams) -> CallToolResult {
         Ok(t) => t,
         Err(e) => return tool_error(format!("Invalid strip sampling configuration: {}", e)),
     };
-
-    let title = if resolved_input.project.meta.title.is_empty() {
-        "j2v"
-    } else {
-        &resolved_input.project.meta.title
-    };
-    let sanitized_title = title
-        .to_lowercase()
-        .chars()
-        .map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' })
-        .collect::<String>();
-
-    let default_output = PathBuf::from(format!("{}-strip.png", sanitized_title));
-    let final_output = params
-        .output_path
-        .as_ref()
-        .map(PathBuf::from)
-        .unwrap_or(default_output);
 
     let start = Instant::now();
 
@@ -865,15 +974,6 @@ pub fn handle_capture_strip(params: CaptureStripParams) -> CallToolResult {
     let cols = params.columns.unwrap_or_else(|| {
         default_strip_columns(frame_items.len())
     });
-
-    let default_thumb_w = if resolved.width >= resolved.height { 720 } else { 420 };
-    let thumb_w = params.thumb_width.unwrap_or(default_thumb_w);
-
-    let label_style = match params.label_style.as_deref().unwrap_or("bar").to_lowercase().as_str() {
-        "badge" => StripLabelStyle::Badge,
-        "none" => StripLabelStyle::None,
-        _ => StripLabelStyle::Bar,
-    };
 
     let opts = StripOptions {
         columns: cols,
@@ -2033,6 +2133,48 @@ pub fn handle_preview_icons(params: PreviewIconsParams) -> CallToolResult {
         blocks.push(ContentBlock::image(b64, "image/png"));
     }
     CallToolResult::success(blocks)
+}
+
+/// Runs a workspace-jailed Rhai automation script strictly contained inside `workspace_root`.
+pub fn handle_run_rhai_in_workspace(
+    workspace_root: &Path,
+    params: RunRhaiParams,
+) -> CallToolResult {
+    let effective_root = match params.workspace.as_deref().map(str::trim) {
+        None | Some("") | Some(".") => workspace_root.to_path_buf(),
+        Some(sub) => match j2v_types::join_contained(workspace_root, sub) {
+            Some(p) if p.is_dir() => p,
+            Some(p) => {
+                return tool_error(format!(
+                    "Workspace subdirectory '{}' ({:?}) does not exist or is not a directory",
+                    sub, p
+                ));
+            }
+            None => {
+                return tool_error(format!(
+                    "Workspace subdirectory '{}' escapes the configured workspace root",
+                    sub
+                ));
+            }
+        },
+    };
+
+    let mut config = j2v_agent_script::RunRhaiConfig::default();
+    if let Some(ms) = params.timeout_ms {
+        let clamped = ms.clamp(100, 30_000);
+        config.timeout = std::time::Duration::from_millis(clamped);
+    }
+
+    match j2v_agent_script::run_rhai(&effective_root, &params.script, params.args.as_ref(), &config) {
+        Ok(out) => tool_success(&serde_json::to_value(&out).unwrap()),
+        Err(e) => tool_error(e.to_string()),
+    }
+}
+
+/// Runs `handle_run_rhai_in_workspace` jailed to the process current working directory.
+pub fn handle_run_rhai(params: RunRhaiParams) -> CallToolResult {
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    handle_run_rhai_in_workspace(&cwd, params)
 }
 
 

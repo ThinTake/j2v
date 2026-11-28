@@ -22,16 +22,16 @@ Whenever a guide or reference mentions a CLI command or workflow, use the corres
 | CLI Concept in Docs | Remote Server MCP Tool | Purpose & Notes |
 | :--- | :--- | :--- |
 | `New-Item -ItemType Directory ...` | `create_project` | Initializes an isolated project workspace on the server with standard folders (`templates/`, `scenes/`, `scripts/`, `assets/`) and initial `project.json`. |
-| `j2v bundle ...` / `j2v split ...` | `batch_write_project_files` / `write_project_file` | Create or update `project.json`, `scenes/*.json`, `templates/*.json`, or `scripts/*.rhai` directly on the server. **Prefer `batch_write_project_files`** to stage `project.json` and all modular scenes in one atomic round-trip. Server automatically resolves and inlines `$ref` scenes on-the-fly. |
+| `j2v bundle ...` / `j2v split ...` | `batch_write_project_files` / `write_project_file` / `run_rhai` | Create or update `project.json`, `scenes/*.json`, `templates/*.json`, or `scripts/*.rhai` directly on the server. Use **`run_rhai`** (`projectId`) for bulk data normalization, multi-scene `$ref` compilation, procedural SVG generation, `j2v_word_anchors`, or companion Markdown deliverables inside the jailed workspace (`projects/<projectId>/`). **Prefer `batch_write_project_files`** to stage multiple files in one round-trip. |
 | Downloading / saving assets locally | `upload_asset` | Upload PNG, JPG, WebP, SVG, MP3, WAV, TTF, or GLB assets directly into `projects/<projectId>/assets/<filename>` via base64 or text. |
 | Patching files with jq / editor | `patch_project_file` | Apply atomic RFC 6902 JSON patch operations or exact target-string replacement to any project file on the server. |
 | Reading project files | `read_project_file` | Read the UTF-8 text or base64 representation of any file in a project workspace. |
-| `j2v validate project.json` | `validate_project` | Validate project syntax, node hierarchy, styles, timeline references, and external scene files (`projectId: "..."`). Returns RFC 6902 JSON pointer errors and warnings. |
+| `j2v validate project.json` | `validate_project` | Validate project syntax, node hierarchy, styles, timeline references, and external scene files (`projectId: "..."`, optional `alignMode` & `scenes` slice filter). Returns RFC 6902 JSON pointer errors and warnings. |
 | `j2v inspect project.json` | `inspect_timeline` | Inspect the resolved DAG timeline: scene intervals, active node start/end times, and speech alignment verification without rendering. |
 | Word token alignment inspection | `inspect_narrator_tokens` | Verify exact aligned word tokens and generated `@word:<token>` syntax anchors for narrator nodes without guessing. |
 | `j2v duration project.json` | `get_duration` | Calculate instant total project duration and individual scene intervals in seconds and frames. |
 | `j2v frame project.json -t ...` | `capture_frame` | Extract and render a single keyframe at a settled timestamp. Returns the rendered image block directly (`returnImage: true`). |
-| `j2v strip project.json ...` | `capture_strip` | Generate an evenly spaced filmstrip / contact sheet across scenes. Returns the rendered contact sheet image directly. |
+| `j2v strip project.json ...` | `capture_strip` | Generate an evenly spaced filmstrip / contact sheet across scenes (supports batched multi-scene `scenes`, `framesPerScene`, `scenesPerSheet`, `alignMode`). Returns the rendered contact sheet image(s) directly. |
 | `j2v render project.json -o ...` | `start_render` | Enqueue a process-isolated video render task to the server's asynchronous task queue. Returns immediately with `jobId`. |
 | Polling render progress | `get_render_status` | Query active render progress, FPS, elapsed time, error diagnostics, and final video artifact URL (`/artifacts/<jobId>/<file>`). |
 | Terminating a render | `cancel_render` | Cancel a running or queued render task. |

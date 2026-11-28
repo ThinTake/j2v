@@ -27,6 +27,7 @@ This directory is the **canonical home of agent-oriented J2V knowledge**.
 | `templates.md` | Reusable template file layout, props schema, slots, fragments |
 | `frame-dynamics.md` | Phase table (`{{ }}` vs `={{ }}` vs `onFrame`), frame scope, recipes |
 | `rhai-language.md` | Rhai 1.27 syntax subset usable in J2V |
+| `run-rhai.md` | Workspace-jailed `run_rhai` agent scripting runtime (`fs_*`, JSON, regex, XML, word-anchor helpers) |
 | `j2v-stdlib.md` | Every J2V-registered Rhai function with signatures |
 | `spec.md` | Director SPEC: Canvas Density Contract, 70-25-5 surface budget, Anti-Slop numeric bans |
 | `design-and-typography.md` | Type scale, 2-line invariant, safe zones, 7 palettes, 4 background systems |

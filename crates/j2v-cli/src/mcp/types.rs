@@ -24,6 +24,11 @@ pub struct ValidateProjectParams {
     #[serde(alias = "project_path")]
     #[schemars(description = "Path to a project JSON file on disk. Provide either this, projectId, or project.")]
     pub project_path: Option<String>,
+    #[serde(alias = "align_mode")]
+    #[schemars(description = "Optional word-level alignment mode override ('auto', 'estimate', 'off', or 'required').")]
+    pub align_mode: Option<String>,
+    #[schemars(description = "Optional scene filter (scene IDs, 0-based indices, or inclusive ranges like '0..4') to validate a subset without cloning project.json.")]
+    pub scenes: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
@@ -133,6 +138,17 @@ pub struct CaptureStripParams {
     #[serde(alias = "return_image")]
     #[schemars(description = "Return rendered contact sheet image bytes directly as an MCP Image content block in the tool result (default: true).")]
     pub return_image: Option<bool>,
+    #[schemars(description = "Batched multi-scene QA mode: scene IDs, 0-based indices, ranges ('0..4'), or 'all' (array or comma-separated string).")]
+    pub scenes: Option<serde_json::Value>,
+    #[serde(alias = "frames_per_scene")]
+    #[schemars(description = "Frames to sample per scene in batched 'scenes' mode (default: 3).")]
+    pub frames_per_scene: Option<usize>,
+    #[serde(alias = "scenes_per_sheet")]
+    #[schemars(description = "Maximum scenes to place on each paginated QA contact sheet in batched 'scenes' mode.")]
+    pub scenes_per_sheet: Option<usize>,
+    #[serde(alias = "align_mode")]
+    #[schemars(description = "Optional word-level alignment mode override ('auto', 'estimate', 'off', or 'required').")]
+    pub align_mode: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
@@ -470,6 +486,23 @@ pub struct PreviewIconsParams {
     pub output: Option<String>,
     #[schemars(description = "Return rendered PNG bytes as an MCP Image block (default true).")]
     pub return_image: Option<bool>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct RunRhaiParams {
+    #[serde(alias = "project_id")]
+    #[schemars(description = "Optional project workspace ID (required on multi-tenant j2v-server).")]
+    pub project_id: Option<String>,
+    #[schemars(description = "Optional relative subdirectory inside the MCP workspace root (path escapes rejected).")]
+    pub workspace: Option<String>,
+    #[schemars(description = "Rhai script source code executed inside the workspace-jailed sandbox (no shell/network; only workspace fs_* + JSON/regex/XML/word helpers).")]
+    pub script: String,
+    #[schemars(description = "Optional JSON object/value bound to `args` inside the Rhai script scope.")]
+    pub args: Option<serde_json::Value>,
+    #[serde(alias = "timeout_ms")]
+    #[schemars(description = "Optional execution timeout in milliseconds (100..=30000, default: 10000).")]
+    pub timeout_ms: Option<u64>,
 }
 
 

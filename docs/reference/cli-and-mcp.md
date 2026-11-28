@@ -41,6 +41,7 @@ j2v --mcp
 | :--- | :--- | :--- |
 | `--mcp` | | Starts the Model Context Protocol (MCP) server over `stdio` (equivalent to `j2v mcp`). |
 | `--enable-file-tools` | `--file-tools` | Enables workspace file-editing and patching MCP tools (`patch_project`, `write_project_file`, `batch_write_project_files`, `patch_project_file`, `delete_project_file`, `read_project_file`). Disabled by default for coding agents. |
+| `--workspace` | `--workspace-root` | Workspace root directory jailing `run_rhai` scripts in MCP mode (defaults to current working directory). |
 | `--help` | `-h` | Prints usage synopsis and available options. |
 | `--version` | `-V` | Prints version information. |
 
@@ -49,6 +50,7 @@ j2v --mcp
 | Variable | Values | Description |
 | :--- | :--- | :--- |
 | `J2V_ENABLE_FILE_TOOLS` | `true`, `1`, `false` | Enables MCP file-editing tools when set to `true` (default: `false`). |
+| `J2V_WORKSPACE` | Directory path | Sets the workspace jail root for `run_rhai` in MCP mode. |
 | `J2V_PROFILE` | `1`, `0` | Enables microsecond-level stage timing breakdown (threads, encoder, decode, raster, readback, pipe). |
 | `J2V_PROGRESS` | `1`, `0` | Emits throttled `[j2v-progress] {json}` frame-progress lines on stderr during `--json` renders (used by `j2v-server` for live job progress). Stdout stays pure JSON. |
 | `J2V_ENCODER` | `software`, `auto`, `nvenc`, `qsv`, `amf`, `videotoolbox`, `vaapi` | Default video encoder selection. |
@@ -75,6 +77,8 @@ j2v validate [project] [OPTIONS]
 | :--- | :--- | :--- | :--- |
 | `project` | Path | `project.json` | Path to the target J2V project file. |
 | `--json` | Flag | `false` | Outputs validation results as structured JSON. |
+| `--align-mode` | String | `auto` | Word-level alignment override (`auto`, `estimate`, `off`/`none`, `required`/`forced`). |
+| `--scenes` | CSV / List | None | Filter validation to specific scene IDs, 0-based indices, or ranges (e.g. `0..4`, `intro,outro`) without cloning `project.json`. |
 
 #### Key Diagnostic Capabilities
 
@@ -241,6 +245,9 @@ j2v strip [project] [OPTIONS]
 | `--every` | String | None | Sample interval (e.g. `"1.5s"`, `"500ms"`, `"30f"`). |
 | `--times` | String | None | Comma-separated list of time selectors (e.g. `"0s,intro@50%,end"`). |
 | `-s`, `--scene` | String | None | Restricts contact sheet sampling strictly to a specific scene. |
+| `--scenes` | CSV / List | None | Batched multi-scene QA mode: scene IDs, 0-based indices, ranges (`0..4`), or `all` rendered from one loaded project pass. |
+| `--frames-per-scene` | Integer | `3` | Frames sampled evenly per scene in batched `--scenes` mode. |
+| `--scenes-per-sheet` | Integer | All | Maximum scenes stacked per paginated QA contact sheet (`<stem>-01.png`, `<stem>-02.png`, ...). |
 | `--from` | String | Start | Start of sampling interval. |
 | `--to` | String | End | End of sampling interval. |
 | `-c`, `--columns` | Integer | Auto | Number of grid columns (auto-balanced if omitted). |
@@ -249,6 +256,7 @@ j2v strip [project] [OPTIONS]
 | `--pad` | Integer | `20` | Outer canvas padding in pixels. |
 | `--label_style` | String | `"bar"` | Label mode: `"bar"` (bottom footer), `"badge"` (corner pill), or `"none"`. |
 | `-o`, `--output` | Path | Auto | Output path (default: `./<title>-strip.png`). |
+| `--align-mode` | String | `auto` | Word-level alignment mode override (`auto`, `estimate`, `off`/`none`, `required`/`forced`). |
 | `--json` | Flag | `false` | Outputs contact sheet grid metadata in JSON format. |
 
 #### Visual Presentation Invariant
@@ -516,10 +524,13 @@ The server runs over standard I/O:
 # Option 1: Dedicated subcommand (file-editing tools disabled by default)
 j2v mcp
 
-# Option 2: Global flag
+# Option 2: Pin workspace jail for `run_rhai` scripts
+j2v mcp --workspace ./projects/my-video
+
+# Option 3: Global flag
 j2v --mcp
 
-# Option 3: Enable file-editing tools (for remote/sandboxed agents without filesystem access)
+# Option 4: Enable file-editing tools (for remote/sandboxed agents without filesystem access)
 j2v mcp --enable-file-tools
 # or set environment variable:
 export J2V_ENABLE_FILE_TOOLS=true
@@ -559,12 +570,13 @@ All MCP tools accept either an inline project JSON object/string via `project` o
 
 | Tool Name | Description | Key Parameters |
 | :--- | :--- | :--- |
-| `validate_project` | Validates a project. Emits RFC 6902 pointers, fuzzy typo fixes, and speech/math checks. | `project`, `projectPath` |
+| `validate_project` | Validates a project. Emits RFC 6902 pointers, fuzzy typo fixes, and speech/math checks. | `project`, `projectPath`, `alignMode`, `scenes` |
 | `inspect_timeline` | Inspects DAG resolution, boundaries, node lifespans, and pre-flight timing anomalies. | `project`, `projectPath`, `scene`, `frames` |
 | `inspect_narrator_tokens` | Inspects word-level speech alignment tokens and generated `@word:<token>` anchor targets. | `project`, `projectPath`, `nodeId`, `scene` |
 | `get_duration` | Instant duration query with scene breakdown and frame counts. | `project`, `projectPath`, `scene`, `fps` |
 | `capture_frame` | Extracts a single frame without video encoding. Returns direct image block by default. | `project`, `projectPath`, `time`, `scene`, `outputPath`, `width`, `format`, `returnImage` |
-| `capture_strip` | Generates a contact sheet thumbnail grid. Returns direct image block by default. | `project`, `projectPath`, `count`, `every`, `times`, `scene`, `columns`, `thumbWidth`, `returnImage`, `outputPath` |
+| `capture_strip` | Generates a contact sheet thumbnail grid (including batched paginated multi-scene QA sheets). | `project`, `projectPath`, `count`, `every`, `times`, `scene`, `scenes`, `framesPerScene`, `scenesPerSheet`, `alignMode`, `columns`, `thumbWidth`, `returnImage`, `outputPath` |
+| `run_rhai` | Executes a workspace-jailed Rhai automation script (`fs_*`, JSON, regex, `xml_escape`, `gcd`, `j2v_word_anchors`, stdlib) with no shell/network access. | `script`, `args`, `workspace`, `timeoutMs`, `projectId` (server) |
 | `render_video` | Stream-renders full MP4 or transparent WebM video. | `project`, `projectPath`, `outputPath`, `alpha`, `fps`, `threads`, `preset`, `crf`, `encoder`, `hwaccel` |
 | `list_voices` | Lists TTS voices from the config catalog (optional service/model/language/gender/query filters). | `service`, `model`, `language`, `projectPath`, `gender`, `query`, `includeDisabled` |
 | `list_languages` | Lists all supported TTS languages across enabled services, with the owning `service`/`model` per language. | `projectPath`, `query`, `includeDisabled` |

@@ -4,7 +4,13 @@ use std::path::Path;
 
 use j2v_types::{ValidationError, ValidationReport, ValidationSeverity};
 
-pub fn run_validate_command(project_path: &Path, json: bool) {
+pub fn run_validate_command(
+    project_path: &Path,
+    json: bool,
+    align_mode: Option<&str>,
+    scenes: Option<&[String]>,
+    config_path: Option<&Path>,
+) {
     if !project_path.exists() {
         if json {
             println!(
@@ -64,29 +70,32 @@ pub fn run_validate_command(project_path: &Path, json: bool) {
     let base_dir = project_path.parent().unwrap_or_else(|| Path::new("."));
     let main_file = crate::project_load::main_file_label(project_path);
 
-    // ---- template-aware checks (usage + expansion) ----
-    // `prepare_validation_tree_from_value_with_files` bundles `$ref`s
-    // best-effort (per-scene errors, never all-or-nothing), checks template
-    // usage, and expands; core validation then runs on the expanded tree
-    // (custom tags gone, pure primitives) with per-scene file provenance,
-    // and template/bundle diagnostics are merged in.
-    let tree = crate::project_load::prepare_validation_tree_from_value_with_files(
+    let (mut report, tree) = match crate::project_load::validate_project_value_with_options(
         &val,
         base_dir,
         main_file.as_deref(),
-    );
-    let mut report = j2v_types::validate_project_value_with_sources(
-        &tree.target,
-        &tree.scene_sources,
-        main_file.as_deref(),
-    );
-    report = crate::project_load::merge_validation_report(
-        report,
-        &tree,
-        base_dir,
-        &j2v_audio::AlignOverrides::from_env(),
-    );
+        align_mode,
+        scenes,
+        config_path,
+    ) {
+        Ok(r) => r,
+        Err(e) => {
+            if json {
+                println!(
+                    "{}",
+                    serde_json::json!({
+                        "success": false,
+                        "error": e
+                    })
+                );
+            } else {
+                eprintln!("\n\x1b[1;31m✕ {}\x1b[0m\n", e);
+            }
+            std::process::exit(1);
+        }
+    };
     append_animation_name_warnings(&mut report, &tree.target);
+    crate::project_load::remap_report_scene_indices(&mut report, &tree);
 
     if json {
         println!("{}", serde_json::to_string_pretty(&report).unwrap());

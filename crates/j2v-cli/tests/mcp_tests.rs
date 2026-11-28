@@ -43,6 +43,8 @@ async fn test_mcp_validate_project() {
         project_id: None,
         project: Some(proj),
         project_path: None,
+        align_mode: None,
+        scenes: None,
     });
 
     assert_eq!(res.is_error, Some(false));
@@ -100,6 +102,8 @@ async fn test_mcp_validate_project_returns_warnings() {
         project_id: None,
         project: Some(proj_with_warnings),
         project_path: None,
+        align_mode: None,
+        scenes: None,
     });
 
     assert_eq!(res.is_error, Some(false));
@@ -176,6 +180,8 @@ async fn test_mcp_validate_project_returns_overflow_warnings() {
         project_id: None,
         project: Some(proj_with_overflow),
         project_path: None,
+        align_mode: None,
+        scenes: None,
     });
 
     assert_eq!(res.is_error, Some(false));
@@ -380,6 +386,10 @@ async fn test_mcp_capture_strip() {
         label_style: Some("badge".to_string()),
         output_path: Some(out_file.to_string_lossy().to_string()),
         return_image: Some(true),
+        scenes: None,
+        frames_per_scene: None,
+        scenes_per_sheet: None,
+        align_mode: None,
     });
 
     assert_eq!(res.is_error, Some(false));
@@ -387,6 +397,64 @@ async fn test_mcp_capture_strip() {
     assert!(out_file.metadata().unwrap().len() > 100);
     // Verify direct image content block is returned
     assert!(res.content.iter().any(|c| matches!(c, rmcp::model::ContentBlock::Image { .. })));
+}
+
+#[tokio::test]
+async fn test_mcp_capture_strip_batched_paginated() {
+    let mut proj = create_sample_project();
+    proj["scenes"].as_array_mut().unwrap().push(json!({
+        "id": "scene-3",
+        "duration": "1s",
+        "background": "#336699",
+        "nodes": []
+    }));
+    let tmp_dir = tempfile::tempdir().unwrap();
+    let out_file = tmp_dir.path().join("qa.png");
+
+    let res = handle_capture_strip(CaptureStripParams {
+        project_id: None,
+        project: Some(proj),
+        project_path: None,
+        times: None,
+        every: None,
+        count: None,
+        scene: None,
+        from: None,
+        to: None,
+        columns: None,
+        thumb_width: Some(160),
+        gap: Some(4),
+        pad: Some(8),
+        label_style: Some("bar".to_string()),
+        output_path: Some(out_file.to_string_lossy().to_string()),
+        return_image: Some(true),
+        scenes: Some(json!(["0..2"])),
+        frames_per_scene: Some(2),
+        scenes_per_sheet: Some(2),
+        align_mode: Some("estimate".to_string()),
+    });
+
+    assert_eq!(res.is_error, Some(false));
+    let sheet1 = tmp_dir.path().join("qa-01.png");
+    let sheet2 = tmp_dir.path().join("qa-02.png");
+    assert!(sheet1.exists(), "expected paginated sheet 1");
+    assert!(sheet2.exists(), "expected paginated sheet 2");
+
+    let text = match &res.content[0] {
+        rmcp::model::ContentBlock::Text(t) => &t.text,
+        _ => panic!("Expected text content"),
+    };
+    let val: serde_json::Value = serde_json::from_str(text).unwrap();
+    assert_eq!(val["batched"], true);
+    assert_eq!(val["sheetCount"], 2);
+    assert_eq!(val["sceneCount"], 3);
+    assert_eq!(val["totalFrames"], 6);
+    let img_count = res
+        .content
+        .iter()
+        .filter(|c| matches!(c, rmcp::model::ContentBlock::Image { .. }))
+        .count();
+    assert_eq!(img_count, 2);
 }
 
 #[tokio::test]
@@ -607,6 +675,7 @@ async fn test_mcp_schema_portability() {
         "preview_voice",
         "suggest_music",
         "get_project_schema",
+        "run_rhai",
     ];
 
     for name in &tool_names {
@@ -932,6 +1001,245 @@ async fn test_mcp_file_tools_enabled() {
     let server = J2vMcpServer::new().with_file_tools(true);
     assert!(server.get_tool("patch_project").is_some());
     assert!(server.get_tool("validate_project").is_some());
+    assert!(server.get_tool("run_rhai").is_some());
+}
+
+#[tokio::test]
+async fn test_mcp_run_rhai_default_enabled_and_jailed() {
+    use rmcp::ServerHandler;
+    let tmp = tempfile::tempdir().unwrap();
+    // run_rhai is workspace-jailed and intentionally available without --enable-file-tools.
+    let server = J2vMcpServer::new().with_workspace_root(tmp.path().to_path_buf());
+    assert!(server.get_tool("run_rhai").is_some());
+
+    let err_res = handle_run_rhai_in_workspace(
+        tmp.path(),
+        RunRhaiParams {
+            project_id: None,
+            workspace: Some("../escape".to_string()),
+            script: r#"fs_write("a.txt", "x")"#.to_string(),
+            args: None,
+            timeout_ms: None,
+        },
+    );
+    assert_eq!(err_res.is_error, Some(true));
+}
+
+#[test]
+fn test_phase2_e2e_rhai_replay_without_python() {
+    let dir = tempfile::tempdir().unwrap();
+    let content_dir = dir.path().join("content");
+    std::fs::create_dir_all(&content_dir).unwrap();
+
+    // Part 1 uses an object map for `quizzes`; Part 2 uses an array list (heterogeneous shapes).
+    std::fs::write(
+        content_dir.join("part1.json"),
+        serde_json::to_string_pretty(&json!({
+            "lessons": [{
+                "id": "fractions",
+                "title": "Equivalent Fractions",
+                "narration": "Equivalent fractions represent the same portion of a whole even when the numerator changes."
+            }],
+            "quizzes": {
+                "q1": { "prompt": "What equals 2/4?", "answer": "1/2" }
+            }
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    std::fs::write(
+        content_dir.join("part2.json"),
+        serde_json::to_string_pretty(&json!({
+            "lessons": [],
+            "quizzes": [
+                { "prompt": "Simplify 6/12", "answer": "1/2" }
+            ]
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+
+    // 1. Run all UC-1..UC-5 build/SVG/anchor/QA/workbook tasks via sandboxed Rhai (no Python/shell).
+    let build_script = r###"
+        let parts = fs_glob("content/*.json");
+        let all_lessons = [];
+        let all_quizzes = [];
+        for p in parts {
+            let data = parse_json(fs_read(p));
+            for l in data.lessons {
+                all_lessons.push(l);
+            }
+            if type_of(data.quizzes) == "map" {
+                for key in data.quizzes.keys() {
+                    all_quizzes.push(data.quizzes[key]);
+                }
+            } else {
+                for q in data.quizzes {
+                    all_quizzes.push(q);
+                }
+            }
+        }
+
+        // Procedural SVG using gcd + xml_escape + lerp
+        let reduced_num = 6 / gcd(6, 12);
+        let reduced_den = 12 / gcd(6, 12);
+        let svg_title = xml_escape("Fractions <1/2> & 6/12");
+        let mid_x = lerp(20, 220, 0.5);
+        let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 80">
+            <text x="${mid_x}" y="30" fill="#ffffff">${svg_title}: ${reduced_num}/${reduced_den}</text>
+        </svg>`;
+        fs_write("assets/fraction.svg", svg);
+
+        // Compile modular scene $refs + word-synchronized narrator anchors
+        let lesson = all_lessons[0];
+        let anchors = j2v_word_anchors(lesson.narration, "vo", [0.25, 0.75]);
+
+        fs_write("scenes/01-intro.json", to_json_pretty(#{
+            id: "intro",
+            duration: "2s",
+            background: "#0f172a",
+            nodes: [
+                #{
+                    id: "hero",
+                    tag: "text",
+                    attrs: #{ text: args.courseTitle },
+                    style: #{ color: "#f8fafc", fontSize: "36px", left: "40px", top: "40px" }
+                }
+            ]
+        }));
+
+        fs_write("scenes/02-lesson.json", to_json_pretty(#{
+            id: lesson.id,
+            nodes: [
+                #{
+                    id: "vo",
+                    tag: "narrator",
+                    start: "0s",
+                    attrs: #{ text: lesson.narration }
+                },
+                #{
+                    id: "diagram",
+                    tag: "img",
+                    start: anchors[0],
+                    attrs: #{ src: "assets/fraction.svg" },
+                    style: #{ width: "240px", height: "80px", left: "40px", top: "60px" }
+                },
+                #{
+                    id: "callout",
+                    tag: "text",
+                    start: anchors[1],
+                    attrs: #{ text: lesson.title },
+                    style: #{ color: "#38bdf8", fontSize: "28px", left: "40px", top: "170px" }
+                }
+            ]
+        }));
+
+        fs_write("scenes/03-quiz.json", to_json_pretty(#{
+            id: "quiz",
+            duration: "2s",
+            background: "#1e293b",
+            nodes: [
+                #{
+                    id: "qtext",
+                    tag: "text",
+                    attrs: #{ text: all_quizzes[0].prompt },
+                    style: #{ color: "#e2e8f0", fontSize: "28px", left: "40px", top: "40px" }
+                }
+            ]
+        }));
+
+        fs_write("project.json", to_json_pretty(#{
+            version: "1.0",
+            meta: #{ title: args.courseTitle, width: 640, height: 360, fps: 30 },
+            scenes: [
+                #{ "$ref": "scenes/01-intro.json" },
+                #{ "$ref": "scenes/02-lesson.json" },
+                #{ "$ref": "scenes/03-quiz.json" }
+            ]
+        }));
+
+        // Generate transcript + practice workbook Markdown artifacts
+        let total_words = word_count(lesson.narration);
+        fs_write("transcript.md", `# Transcript\n\n## ${lesson.title}\n${lesson.narration}\n`);
+        let wb = "# Workbook\n\n";
+        for q in all_quizzes {
+            wb += `- **Q:** ${q.prompt} _(Ans: ${q.answer})_\n`;
+        }
+        fs_write("practice-workbook.md", wb);
+
+        #{
+            lessons: all_lessons.len(),
+            quizzes: all_quizzes.len(),
+            words: total_words,
+            anchors: anchors
+        }
+    "###;
+
+    let rhai_res = handle_run_rhai_in_workspace(
+        dir.path(),
+        RunRhaiParams {
+            project_id: None,
+            workspace: None,
+            script: build_script.to_string(),
+            args: Some(json!({ "courseTitle": "Basic Arithmetic" })),
+            timeout_ms: None,
+        },
+    );
+    assert_eq!(
+        rhai_res.is_error,
+        Some(false),
+        "run_rhai failed: {:?}",
+        rhai_res.content
+    );
+    assert!(dir.path().join("project.json").exists());
+    assert!(dir.path().join("assets/fraction.svg").exists());
+    assert!(dir.path().join("transcript.md").exists());
+    assert!(dir.path().join("practice-workbook.md").exists());
+
+    // 2. Validate scene slice offline via native alignMode='estimate' + scenes=['1..2'] (no cloning).
+    let proj_path = dir.path().join("project.json");
+    let slice_val = handle_validate_project(ValidateProjectParams {
+        project_id: None,
+        project: None,
+        project_path: Some(proj_path.to_string_lossy().to_string()),
+        align_mode: Some("estimate".to_string()),
+        scenes: Some(vec!["1..2".to_string()]),
+    });
+    assert_eq!(slice_val.is_error, Some(false), "{:?}", slice_val.content);
+    let slice_json: serde_json::Value = match &slice_val.content[0] {
+        rmcp::model::ContentBlock::Text(t) => serde_json::from_str(&t.text).unwrap(),
+        _ => panic!("expected text"),
+    };
+    assert_eq!(slice_json["success"], true);
+    assert_eq!(slice_json["summary"]["scenes"], 2);
+
+    // 3. Generate paginated batched QA contact sheets across all 3 scenes (2 per sheet -> 2 sheets).
+    let qa_out = dir.path().join(".j2v/qa.png");
+    let strip_res = handle_capture_strip(CaptureStripParams {
+        project_id: None,
+        project: None,
+        project_path: Some(proj_path.to_string_lossy().to_string()),
+        times: None,
+        every: None,
+        count: None,
+        scene: None,
+        from: None,
+        to: None,
+        columns: None,
+        thumb_width: Some(180),
+        gap: Some(4),
+        pad: Some(8),
+        label_style: Some("bar".to_string()),
+        output_path: Some(qa_out.to_string_lossy().to_string()),
+        return_image: Some(true),
+        scenes: Some(json!(["0..2"])),
+        frames_per_scene: Some(2),
+        scenes_per_sheet: Some(2),
+        align_mode: Some("estimate".to_string()),
+    });
+    assert_eq!(strip_res.is_error, Some(false), "{:?}", strip_res.content);
+    assert!(dir.path().join(".j2v/qa-01.png").exists());
+    assert!(dir.path().join(".j2v/qa-02.png").exists());
 }
 
 

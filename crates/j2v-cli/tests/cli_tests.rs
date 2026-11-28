@@ -79,6 +79,127 @@ fn test_cli_validate_warns_on_unknown_animation_name() {
 }
 
 #[test]
+fn test_cli_validate_align_mode_and_scenes_filter() {
+    let tmp_dir = tempfile::tempdir().expect("create temp dir");
+    let scenes_dir = tmp_dir.path().join("scenes");
+    fs::create_dir_all(&scenes_dir).unwrap();
+    fs::write(
+        scenes_dir.join("01-bad.json"),
+        serde_json::to_string_pretty(&serde_json::json!({
+            "id": "s-bad",
+            "duration": "1s",
+            "nodes": [{ "id": "b1", "tag": "unknown-bogus-tag" }]
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    fs::write(
+        scenes_dir.join("02-word.json"),
+        serde_json::to_string_pretty(&serde_json::json!({
+            "id": "s-word",
+            "nodes": [
+                { "id": "vo", "tag": "narrator", "attrs": { "text": "Hello world test" } },
+                { "id": "card", "tag": "text", "start": "vo@word:world", "attrs": { "text": "Hi" } }
+            ]
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    let proj_path = tmp_dir.path().join("project.json");
+    fs::write(
+        &proj_path,
+        serde_json::to_string_pretty(&serde_json::json!({
+            "version": "1.0",
+            "meta": { "title": "subset", "width": 640, "height": 360, "fps": 30 },
+            "scenes": [
+                { "$ref": "scenes/01-bad.json" },
+                { "$ref": "scenes/02-word.json" }
+            ]
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+
+    // Validate only scene index 1 with align_mode=estimate -> no aligner required, skips scene 0 warnings
+    let out = Command::new(env!("CARGO_BIN_EXE_j2v"))
+        .args(&[
+            "validate",
+            proj_path.to_str().unwrap(),
+            "--align-mode",
+            "estimate",
+            "--scenes",
+            "1",
+            "--json",
+        ])
+        .output()
+        .expect("run j2v validate");
+    assert!(out.status.success(), "stderr: {}", String::from_utf8_lossy(&out.stderr));
+    let val: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(val["success"], true);
+    assert_eq!(val["summary"]["scenes"], 1);
+    let warn_strs: Vec<_> = val["warnings"]
+        .as_array()
+        .map(|a| a.iter().filter_map(|w| w["message"].as_str()).collect())
+        .unwrap_or_default();
+    assert!(!warn_strs.iter().any(|m| m.contains("unknown-bogus-tag")));
+}
+
+#[test]
+fn test_cli_strip_batched_paginated() {
+    let tmp_dir = tempfile::tempdir().expect("create temp dir");
+    let proj_path = tmp_dir.path().join("multi.json");
+    fs::write(
+        &proj_path,
+        serde_json::to_string_pretty(&serde_json::json!({
+            "version": "1.0",
+            "meta": { "title": "batched-cli", "width": 320, "height": 180, "fps": 30 },
+            "scenes": [
+                { "id": "s1", "duration": "1s", "background": "#112233", "nodes": [] },
+                { "id": "s2", "duration": "1s", "background": "#223344", "nodes": [] },
+                { "id": "s3", "duration": "1s", "background": "#334455", "nodes": [] }
+            ]
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    let out_base = tmp_dir.path().join("qa.png");
+
+    let output = Command::new(env!("CARGO_BIN_EXE_j2v"))
+        .args(&[
+            "strip",
+            proj_path.to_str().unwrap(),
+            "--scenes",
+            "0..2",
+            "--frames-per-scene",
+            "2",
+            "--scenes-per-sheet",
+            "2",
+            "--thumb-width",
+            "180",
+            "-o",
+            out_base.to_str().unwrap(),
+            "--json",
+        ])
+        .output()
+        .expect("failed to execute batched j2v strip");
+
+    assert!(
+        output.status.success(),
+        "stdout: {}\nstderr: {}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let v: serde_json::Value =
+        serde_json::from_slice(&output.stdout).expect("parse strip json");
+    assert_eq!(v["batched"], true);
+    assert_eq!(v["sheetCount"], 2);
+    assert_eq!(v["sceneCount"], 3);
+    assert_eq!(v["totalFrames"], 6);
+    assert!(tmp_dir.path().join("qa-01.png").exists());
+    assert!(tmp_dir.path().join("qa-02.png").exists());
+}
+
+#[test]
 fn test_cli_patch_dry_run() {
     let example = get_example_path("examples/3d-demo.json");
     let output = Command::new(env!("CARGO_BIN_EXE_j2v"))

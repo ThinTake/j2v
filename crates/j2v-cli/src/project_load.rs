@@ -34,6 +34,138 @@ pub struct ValidationTree {
     /// Project file name (e.g. `"project.json"`) used as the origin file
     /// for inline scenes and project-level issues.
     pub main_file: Option<String>,
+    /// Original 0-based scene indices when validation was filtered to a subset
+    /// via `--scenes` / `scenes` (`filtered_idx -> original_idx`).
+    pub scene_index_map: Option<Vec<usize>>,
+}
+
+/// Validates `--align-mode` / `alignMode` overrides.
+pub fn normalize_align_mode(raw: &str) -> Result<String, String> {
+    let norm = raw.trim().to_ascii_lowercase();
+    match norm.as_str() {
+        "auto" | "estimate" | "none" | "off" | "forced" | "required" => Ok(norm),
+        _ => Err(format!(
+            "Invalid alignMode '{}'. Expected one of: auto, estimate, off (or none), required (or forced).",
+            raw
+        )),
+    }
+}
+
+/// Flattens comma-separated scene selectors into clean trimmed tokens.
+pub fn expand_scene_specs(specs: &[String]) -> Vec<String> {
+    specs
+        .iter()
+        .flat_map(|s| s.split(','))
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+/// True when every scene selector token can be resolved purely by index/range/`all`
+/// without needing to read scene IDs from external `$ref` files first.
+fn specs_are_positional_only(tokens: &[String]) -> bool {
+    !tokens.is_empty()
+        && tokens.iter().all(|tok| {
+            tok.eq_ignore_ascii_case("all")
+                || tok.parse::<usize>().is_ok()
+                || parse_inclusive_range(tok).is_some()
+        })
+}
+
+fn parse_inclusive_range(tok: &str) -> Option<(usize, usize)> {
+    let (start_s, end_s) = if let Some(pair) = tok.split_once("..=") {
+        pair
+    } else if let Some(pair) = tok.split_once("..") {
+        pair
+    } else {
+        return None;
+    };
+    let start = start_s.trim().parse::<usize>().ok()?;
+    let end = end_s.trim().parse::<usize>().ok()?;
+    Some((start, end))
+}
+
+/// Resolves scene selectors (`"0"`, `"0..4"`, `"0..=4"`, `"intro"`, `"all"`)
+/// into deduplicated 0-based indices preserving selection order.
+pub fn resolve_scene_selection(
+    scene_ids: &[Option<&str>],
+    specs: &[String],
+) -> Result<Vec<usize>, String> {
+    let tokens = expand_scene_specs(specs);
+    if tokens.is_empty() {
+        return Err("Scene filter cannot be empty".to_string());
+    }
+    let len = scene_ids.len();
+    if len == 0 {
+        return Err("Project contains no scenes to select".to_string());
+    }
+
+    let mut out = Vec::new();
+    let mut push_unique = |idx: usize| {
+        if !out.contains(&idx) {
+            out.push(idx);
+        }
+    };
+
+    for tok in tokens {
+        if tok.eq_ignore_ascii_case("all") {
+            for idx in 0..len {
+                push_unique(idx);
+            }
+            continue;
+        }
+        if let Some((start, end)) = parse_inclusive_range(&tok) {
+            if start > end || end >= len {
+                return Err(format!(
+                    "Scene range '{}' is out of bounds for {} scene(s) (valid indices 0..={})",
+                    tok,
+                    len,
+                    len - 1
+                ));
+            }
+            for idx in start..=end {
+                push_unique(idx);
+            }
+            continue;
+        }
+        if let Ok(idx) = tok.parse::<usize>() {
+            if idx < len {
+                push_unique(idx);
+                continue;
+            }
+            // Fall through to ID check in case a scene actually has numeric ID > len,
+            // though normally out-of-range index should report clearly.
+            if let Some(found) = scene_ids
+                .iter()
+                .position(|id| id.is_some_and(|s| s.eq_ignore_ascii_case(&tok)))
+            {
+                push_unique(found);
+                continue;
+            }
+            return Err(format!(
+                "Scene index '{}' is out of bounds (project has {} scene(s), 0..={})",
+                tok,
+                len,
+                len - 1
+            ));
+        }
+
+        if let Some(found) = scene_ids
+            .iter()
+            .position(|id| id.is_some_and(|s| s.eq_ignore_ascii_case(&tok)))
+        {
+            push_unique(found);
+        } else {
+            let known: Vec<&str> = scene_ids.iter().flatten().copied().collect();
+            return Err(format!(
+                "Scene '{}' not found. Known scene IDs: {:?}",
+                tok, known
+            ));
+        }
+    }
+
+    Ok(out)
 }
 
 /// File name of a project path for `file` provenance
@@ -56,7 +188,70 @@ pub fn prepare_validation_tree_from_value_with_files(
     base_dir: &Path,
     main_file: Option<&str>,
 ) -> ValidationTree {
-    let bundled = j2v_types::bundle_project_value_with_provenance(val, base_dir);
+    prepare_validation_tree_from_value_with_options(val, base_dir, main_file, None)
+        .expect("unfiltered validation tree preparation cannot fail scene filter")
+}
+
+/// Variant of [`prepare_validation_tree_from_value_with_files`] that optionally
+/// scopes bundling/expansion/validation to selected scenes (`scene_filters`).
+pub fn prepare_validation_tree_from_value_with_options(
+    val: &serde_json::Value,
+    base_dir: &Path,
+    main_file: Option<&str>,
+    scene_filters: Option<&[String]>,
+) -> Result<ValidationTree, String> {
+    let filter_tokens = scene_filters.map(expand_scene_specs).filter(|t| !t.is_empty());
+    let mut scene_index_map: Option<Vec<usize>> = None;
+
+    let mut prefiltered_val;
+    let bundle_input = if let Some(ref tokens) = filter_tokens {
+        if specs_are_positional_only(tokens) {
+            if let Some(arr) = val.get("scenes").and_then(|v| v.as_array()) {
+                let raw_ids: Vec<Option<&str>> = arr
+                    .iter()
+                    .map(|s| s.get("id").and_then(|v| v.as_str()))
+                    .collect();
+                let indices = resolve_scene_selection(&raw_ids, tokens)?;
+                prefiltered_val = val.clone();
+                let subset: Vec<serde_json::Value> =
+                    indices.iter().filter_map(|&i| arr.get(i).cloned()).collect();
+                prefiltered_val["scenes"] = serde_json::Value::Array(subset);
+                scene_index_map = Some(indices);
+                &prefiltered_val
+            } else {
+                val
+            }
+        } else {
+            val
+        }
+    } else {
+        val
+    };
+
+    let mut bundled = j2v_types::bundle_project_value_with_provenance(bundle_input, base_dir);
+    if let Some(ref tokens) = filter_tokens {
+        if scene_index_map.is_none() {
+            if let Some(arr) = bundled.value.get("scenes").and_then(|v| v.as_array()).cloned() {
+                let ids: Vec<Option<&str>> = arr
+                    .iter()
+                    .map(|s| s.get("id").and_then(|v| v.as_str()))
+                    .collect();
+                let indices = resolve_scene_selection(&ids, tokens)?;
+                let subset_scenes: Vec<serde_json::Value> =
+                    indices.iter().filter_map(|&i| arr.get(i).cloned()).collect();
+                let subset_sources: Vec<Option<String>> = indices
+                    .iter()
+                    .map(|&i| bundled.scene_sources.get(i).cloned().flatten())
+                    .collect();
+                bundled.value["scenes"] = serde_json::Value::Array(subset_scenes);
+                bundled.scene_sources = subset_sources;
+                scene_index_map = Some(indices);
+            } else {
+                return Err("Project contains no scenes array to filter".to_string());
+            }
+        }
+    }
+
     let target_val = bundled.value;
     let mut scene_sources = bundled.scene_sources;
     let main = main_file.map(|s| s.to_string());
@@ -132,6 +327,7 @@ pub fn prepare_validation_tree_from_value_with_files(
         registry_ok,
         scene_sources,
         main_file: main.clone(),
+        scene_index_map,
     };
     // Disjoint field borrows: issues mutably, provenance immutably.
     annotate_issues_in_place(
@@ -140,7 +336,75 @@ pub fn prepare_validation_tree_from_value_with_files(
         &tree.scene_sources,
         &tree.main_file,
     );
-    tree
+    Ok(tree)
+}
+
+/// Shared CLI/MCP project validation pipeline with optional `alignMode` override
+/// and `scenes` subset filtering.
+pub fn validate_project_value_with_options(
+    val: &serde_json::Value,
+    base_dir: &Path,
+    main_file: Option<&str>,
+    align_mode: Option<&str>,
+    scenes: Option<&[String]>,
+    config_path: Option<&Path>,
+) -> Result<(j2v_types::ValidationReport, ValidationTree), String> {
+    let mut align = AlignOverrides::from_env();
+    if let Some(raw_mode) = align_mode {
+        align.mode = Some(normalize_align_mode(raw_mode)?);
+    }
+    if let Some(cfg) = config_path {
+        align.config_path = Some(cfg.to_path_buf());
+    }
+
+    let tree = prepare_validation_tree_from_value_with_options(
+        val,
+        base_dir,
+        main_file,
+        scenes,
+    )?;
+    let mut report = j2v_types::validate_project_value_with_sources(
+        &tree.target,
+        &tree.scene_sources,
+        main_file,
+    );
+    report = merge_validation_report(report, &tree, base_dir, &align);
+    remap_report_scene_indices(&mut report, &tree);
+    Ok((report, tree))
+}
+
+/// Maps filtered validation issue `scene_index` values and `/scenes/<n>` paths
+/// back to the original `project.json` scene indices when `scenes` filtering was active.
+pub fn remap_report_scene_indices(report: &mut j2v_types::ValidationReport, tree: &ValidationTree) {
+    let Some(ref map) = tree.scene_index_map else {
+        return;
+    };
+    let remap_issue = |issue: &mut j2v_types::ValidationError| {
+        if let Some(filtered_idx) = issue.scene_index {
+            if let Some(&orig_idx) = map.get(filtered_idx) {
+                issue.scene_index = Some(orig_idx);
+            }
+        }
+        if let Some(rest) = issue.path.strip_prefix("/scenes/") {
+            let mut parts = rest.splitn(2, '/');
+            if let Some(idx_str) = parts.next() {
+                if let Ok(filtered_idx) = idx_str.parse::<usize>() {
+                    if let Some(&orig_idx) = map.get(filtered_idx) {
+                        issue.path = match parts.next() {
+                            Some(tail) => format!("/scenes/{}/{}", orig_idx, tail),
+                            None => format!("/scenes/{}", orig_idx),
+                        };
+                    }
+                }
+            }
+        }
+    };
+    for err in &mut report.errors {
+        remap_issue(err);
+    }
+    for w in &mut report.warnings {
+        remap_issue(w);
+    }
 }
 
 /// Legacy entry point (no file provenance for inline scenes).

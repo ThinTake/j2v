@@ -18,6 +18,9 @@ pub struct StripArgs<'a> {
     pub every: Option<&'a str>,
     pub times: Option<&'a str>,
     pub scene: Option<&'a str>,
+    pub scenes: Option<&'a [String]>,
+    pub frames_per_scene: Option<usize>,
+    pub scenes_per_sheet: Option<usize>,
     pub from: Option<&'a str>,
     pub to: Option<&'a str>,
     pub columns: Option<usize>,
@@ -29,6 +32,159 @@ pub struct StripArgs<'a> {
     pub json: bool,
     pub align_mode: Option<String>,
     pub config: Option<&'a PathBuf>,
+}
+
+/// Single rendered QA contact sheet page produced in batched multi-scene strip mode.
+pub struct RenderedStripSheet {
+    pub output_path: PathBuf,
+    pub sheet_index: usize,
+    pub scenes: Vec<String>,
+    pub frame_count: usize,
+    pub columns: usize,
+    pub rows: usize,
+    pub bytes: usize,
+    pub png_bytes: Vec<u8>,
+}
+
+pub fn parse_label_style(raw: &str) -> StripLabelStyle {
+    match raw.to_lowercase().as_str() {
+        "badge" => StripLabelStyle::Badge,
+        "none" => StripLabelStyle::None,
+        _ => StripLabelStyle::Bar,
+    }
+}
+
+fn paginated_sheet_path(base: &Path, page_idx: usize, total_pages: usize) -> PathBuf {
+    if total_pages <= 1 {
+        return base.to_path_buf();
+    }
+    let stem = base
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("strip");
+    let ext = base
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("png");
+    let parent = base.parent().unwrap_or_else(|| Path::new(""));
+    parent.join(format!("{}-{:02}.{}", stem, page_idx + 1, ext))
+}
+
+/// Renders batched multi-scene paginated QA contact sheets while reusing a single
+/// loaded/baked project, RenderContext, FontRegistry, and asset caches.
+#[allow(clippy::too_many_arguments)]
+pub fn execute_batched_scene_strips(
+    resolved: &j2v_timeline::ResolvedProject,
+    project: &j2v_types::Project,
+    base_dir: &Path,
+    scene_groups: &[(usize, String, Vec<crate::time_selector::ResolvedTime>)],
+    columns: Option<usize>,
+    thumb_width: u32,
+    gap: u32,
+    pad: u32,
+    label_style: StripLabelStyle,
+    scenes_per_sheet: Option<usize>,
+    output_base: &Path,
+) -> Result<Vec<RenderedStripSheet>, String> {
+    if scene_groups.is_empty() {
+        return Err("No scenes matched batched strip selection".to_string());
+    }
+
+    let mut ctx = RenderContext::new(resolved.width as i32, resolved.height as i32)
+        .map_err(|e| format!("Failed to initialize render context: {}", e))?;
+
+    let mut font_reg = FontRegistry::new();
+    font_reg.load_project_fonts(project, base_dir);
+    let image_cache = ImageCache::with_base_dir(base_dir);
+    let video_cache = VideoCache::with_base_dir(base_dir);
+    let lottie_cache = LottieCache::with_base_dir(base_dir);
+    let svg_cache = SvgCache::with_base_dir(base_dir);
+    let qr_cache = QrMatrixCache::new();
+    let audio_cache = AudioCache::with_base_dir(base_dir);
+    let math_cache = MathCache::new();
+
+    let per_sheet = scenes_per_sheet
+        .unwrap_or(scene_groups.len())
+        .max(1);
+    let chunks: Vec<_> = scene_groups.chunks(per_sheet).collect();
+    let total_pages = chunks.len();
+    let buffer_size = (resolved.width * resolved.height * 4) as usize;
+    let mut sheets = Vec::with_capacity(total_pages);
+
+    for (page_idx, chunk) in chunks.iter().enumerate() {
+        let mut sheet_items = Vec::new();
+        let mut sheet_scenes = Vec::with_capacity(chunk.len());
+        let max_per_scene = chunk.iter().map(|(_, _, t)| t.len()).max().unwrap_or(1).max(1);
+
+        for (sc_idx, sc_id, times) in *chunk {
+            sheet_scenes.push(sc_id.clone());
+            for st in times {
+                render_project_frame(
+                    resolved,
+                    st.seconds,
+                    &mut ctx,
+                    &font_reg,
+                    &image_cache,
+                    &video_cache,
+                    &lottie_cache,
+                    &svg_cache,
+                    &qr_cache,
+                    &audio_cache,
+                    &math_cache,
+                );
+                let mut rgba = vec![0u8; buffer_size];
+                ctx.extract_pixels(&mut rgba).map_err(|e| {
+                    format!(
+                        "Failed to extract pixels for scene '{}' at {:.2}s: {}",
+                        sc_id, st.seconds, e
+                    )
+                })?;
+                let card_idx = sheet_items.len();
+                sheet_items.push(StripFrameItem {
+                    rgba_bytes: rgba,
+                    width: resolved.width,
+                    height: resolved.height,
+                    seconds: st.seconds,
+                    frame: st.frame,
+                    index: card_idx,
+                    scene_id: Some(format!("{:03}:{}", sc_idx + 1, sc_id)),
+                });
+            }
+        }
+
+        let cols = columns.unwrap_or(max_per_scene).max(1);
+        let rows = (sheet_items.len() + cols - 1) / cols;
+        let opts = StripOptions {
+            columns: cols,
+            thumb_width,
+            gap,
+            pad,
+            label_style,
+        };
+        let png_bytes = compose_contact_sheet(&sheet_items, &opts)
+            .map_err(|e| format!("Failed to compose QA sheet {}: {}", page_idx + 1, e))?;
+        let out_path = paginated_sheet_path(output_base, page_idx, total_pages);
+        if let Some(parent) = out_path.parent() {
+            if !parent.as_os_str().is_empty() {
+                let _ = fs::create_dir_all(parent);
+            }
+        }
+        fs::write(&out_path, &png_bytes)
+            .map_err(|e| format!("Failed to write QA sheet {:?}: {}", out_path, e))?;
+
+        sheets.push(RenderedStripSheet {
+            output_path: out_path,
+            sheet_index: page_idx + 1,
+            scenes: sheet_scenes,
+            frame_count: sheet_items.len(),
+            columns: cols,
+            rows,
+            bytes: png_bytes.len(),
+            png_bytes,
+        });
+    }
+
+    Ok(sheets)
 }
 
 pub fn run_strip_command(args: StripArgs) {
@@ -129,6 +285,115 @@ pub fn run_strip_command(args: StripArgs) {
     };
     let resolved = loaded.resolved;
 
+    let default_output = PathBuf::from("strip.png");
+    let final_output = args.output_path.unwrap_or(&default_output);
+    let base_dir = args.project_path.parent().unwrap_or_else(|| Path::new("."));
+    let default_thumb_w = if resolved.width >= resolved.height { 720 } else { 420 };
+    let thumb_w = args.thumb_width.unwrap_or(default_thumb_w);
+    let style = parse_label_style(args.label_style);
+    let warnings: Vec<j2v_types::ValidationError> = pre_report
+        .map(|r| r.warnings)
+        .unwrap_or_default();
+
+    if args.scenes.is_some() || args.frames_per_scene.is_some() || args.scenes_per_sheet.is_some() {
+        let scene_specs = args
+            .scenes
+            .map(|s| s.to_vec())
+            .unwrap_or_else(|| vec!["all".to_string()]);
+        let fps_count = args.frames_per_scene.unwrap_or(3).max(1);
+        let scene_groups = match crate::time_selector::resolve_scene_strip_times(
+            &resolved,
+            &scene_specs,
+            fps_count,
+        ) {
+            Ok(g) => g,
+            Err(e) => {
+                if args.json {
+                    println!("{}", serde_json::json!({ "success": false, "error": e }));
+                } else {
+                    eprintln!("\n\x1b[1;31m✕ Invalid batched strip configuration: {}\x1b[0m\n", e);
+                }
+                std::process::exit(1);
+            }
+        };
+        let sheets = match execute_batched_scene_strips(
+            &resolved,
+            &loaded.project,
+            base_dir,
+            &scene_groups,
+            args.columns,
+            thumb_w,
+            args.gap.unwrap_or(12),
+            args.pad.unwrap_or(20),
+            style,
+            args.scenes_per_sheet,
+            final_output,
+        ) {
+            Ok(s) => s,
+            Err(e) => {
+                if args.json {
+                    println!("{}", serde_json::json!({ "success": false, "error": e }));
+                } else {
+                    eprintln!("\n\x1b[1;31m✕ {}\x1b[0m\n", e);
+                }
+                std::process::exit(1);
+            }
+        };
+
+        let elapsed = start.elapsed().as_secs_f64() * 1000.0;
+        let total_frames: usize = sheets.iter().map(|s| s.frame_count).sum();
+        if args.json {
+            let sheets_json: Vec<serde_json::Value> = sheets
+                .iter()
+                .map(|s| {
+                    serde_json::json!({
+                        "sheetIndex": s.sheet_index,
+                        "outputPath": s.output_path,
+                        "scenes": s.scenes,
+                        "frameCount": s.frame_count,
+                        "columns": s.columns,
+                        "rows": s.rows,
+                        "bytes": s.bytes,
+                    })
+                })
+                .collect();
+            let mut resp = serde_json::json!({
+                "success": true,
+                "batched": true,
+                "outputPath": sheets[0].output_path,
+                "sheetCount": sheets.len(),
+                "sceneCount": scene_groups.len(),
+                "totalFrames": total_frames,
+                "thumbWidth": thumb_w,
+                "sheets": sheets_json,
+                "renderTimeMs": elapsed,
+            });
+            if !warnings.is_empty() {
+                resp["warnings"] = serde_json::to_value(&warnings).unwrap();
+            }
+            println!("{}", resp);
+        } else {
+            println!(
+                "\x1b[1;32m✓ Generated {} QA contact sheet(s) covering {} scene(s) ({} frames)\x1b[0m",
+                sheets.len(),
+                scene_groups.len(),
+                total_frames
+            );
+            for s in &sheets {
+                println!(
+                    "\x1b[36m  Sheet {}: {:?} ({} scenes, {} frames, {:.1} KB)\x1b[0m",
+                    s.sheet_index,
+                    s.output_path,
+                    s.scenes.len(),
+                    s.frame_count,
+                    s.bytes as f64 / 1024.0
+                );
+            }
+            println!("\x1b[90m  Rendered in {:.2}ms\x1b[0m\n", elapsed);
+        }
+        return;
+    }
+
     // Sample strip timestamps
     let sample_times = match resolve_strip_times(
         &resolved,
@@ -150,9 +415,6 @@ pub fn run_strip_command(args: StripArgs) {
         }
     };
 
-    let default_output = PathBuf::from("strip.png");
-    let final_output = args.output_path.unwrap_or(&default_output);
-
     // Initialize render context
     let mut ctx = match RenderContext::new(resolved.width as i32, resolved.height as i32) {
         Ok(c) => c,
@@ -162,7 +424,6 @@ pub fn run_strip_command(args: StripArgs) {
         }
     };
 
-    let base_dir = args.project_path.parent().unwrap_or_else(|| Path::new("."));
     let mut font_reg = FontRegistry::new();
     font_reg.load_project_fonts(&loaded.project, base_dir);
     let image_cache = ImageCache::with_base_dir(base_dir);
@@ -212,15 +473,6 @@ pub fn run_strip_command(args: StripArgs) {
         .columns
         .unwrap_or_else(|| default_strip_columns(frame_items.len()));
 
-    let default_thumb_w = if resolved.width >= resolved.height { 720 } else { 420 };
-    let thumb_w = args.thumb_width.unwrap_or(default_thumb_w);
-
-    let style = match args.label_style.to_lowercase().as_str() {
-        "badge" => StripLabelStyle::Badge,
-        "none" => StripLabelStyle::None,
-        _ => StripLabelStyle::Bar,
-    };
-
     let opts = StripOptions {
         columns: cols,
         thumb_width: thumb_w,
@@ -249,10 +501,6 @@ pub fn run_strip_command(args: StripArgs) {
 
     let elapsed = start.elapsed().as_secs_f64() * 1000.0;
     let file_size = png_bytes.len();
-
-    let warnings: Vec<j2v_types::ValidationError> = pre_report
-        .map(|r| r.warnings)
-        .unwrap_or_default();
 
     if args.json {
         let rows = (frame_items.len() + cols - 1) / cols;

@@ -7,22 +7,41 @@ use rmcp::{
 use crate::mcp::handlers::*;
 use crate::mcp::types::*;
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct J2vMcpServer {
     pub enable_file_tools: bool,
+    pub workspace_root: std::path::PathBuf,
+}
+
+impl Default for J2vMcpServer {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl J2vMcpServer {
     pub fn new() -> Self {
-        Self { enable_file_tools: false }
+        Self {
+            enable_file_tools: false,
+            workspace_root: std::env::current_dir()
+                .unwrap_or_else(|_| std::path::PathBuf::from(".")),
+        }
     }
 
     pub fn new_with_options(enable_file_tools: bool) -> Self {
-        Self { enable_file_tools }
+        Self {
+            enable_file_tools,
+            ..Self::new()
+        }
     }
 
     pub fn with_file_tools(mut self, enable: bool) -> Self {
         self.enable_file_tools = enable;
+        self
+    }
+
+    pub fn with_workspace_root(mut self, workspace_root: std::path::PathBuf) -> Self {
+        self.workspace_root = workspace_root;
         self
     }
 }
@@ -38,7 +57,9 @@ impl J2vMcpServer {
         &self,
         Parameters(params): Parameters<ValidateProjectParams>,
     ) -> CallToolResult {
-        handle_validate_project(params)
+        tokio::task::spawn_blocking(move || handle_validate_project(params))
+            .await
+            .unwrap_or_else(|e| rmcp::model::CallToolResult::error(vec![rmcp::model::ContentBlock::text(format!("validate_project task failed: {e}"))]))
     }
 
     // --- Timeline Inspection ---
@@ -97,7 +118,9 @@ impl J2vMcpServer {
         &self,
         Parameters(params): Parameters<CaptureStripParams>,
     ) -> CallToolResult {
-        handle_capture_strip(params)
+        tokio::task::spawn_blocking(move || handle_capture_strip(params))
+            .await
+            .unwrap_or_else(|e| rmcp::model::CallToolResult::error(vec![rmcp::model::ContentBlock::text(format!("capture_strip task failed: {e}"))]))
     }
 
     // --- Patch Project ---
@@ -360,6 +383,21 @@ impl J2vMcpServer {
         Parameters(params): Parameters<PreviewIconsParams>,
     ) -> CallToolResult {
         handle_preview_icons(params)
+    }
+
+    // --- Sandboxed Agent Scripting ---
+    #[tool(
+        name = "run_rhai",
+        description = "Execute a sandboxed Rhai script jailed to the configured workspace directory (workspace-jailed fs_read/fs_write/fs_mkdir/fs_list/fs_glob/fs_copy/fs_remove, parse_json/to_json/to_json_pretty, regex_*, xml_escape, gcd, j2v_word_tokens, j2v_word_anchors, and j2v stdlib math/easing). Replaces unsafe Python/shell scripts; no shell, network, or outside-workspace access."
+    )]
+    pub async fn run_rhai(
+        &self,
+        Parameters(params): Parameters<RunRhaiParams>,
+    ) -> CallToolResult {
+        let root = self.workspace_root.clone();
+        tokio::task::spawn_blocking(move || handle_run_rhai_in_workspace(&root, params))
+            .await
+            .unwrap_or_else(|e| rmcp::model::CallToolResult::error(vec![rmcp::model::ContentBlock::text(format!("run_rhai task failed: {e}"))]))
     }
 }
 

@@ -11,6 +11,7 @@ path = "src/main.rs"
 [dependencies]
 j2v-types.workspace = true
 j2v-template.workspace = true
+j2v-agent-script.workspace = true
 j2v-cli = { path = "../j2v-cli" }
 tokio = { version = "1", features = ["full"] }
 tokio-util = "0.7"
@@ -43,4 +44,7 @@ windows-sys = { version = "0.59", features = [
     "Win32_System_Threading",
     "Win32_Security",
 ] }
+
+[dev-dependencies]
+tempfile = "3"
 

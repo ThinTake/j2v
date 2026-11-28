@@ -47,16 +47,22 @@ The virtual machine enforces strict execution limits configured in [`crates/j2v-
 
 | Parameter | Limit | Constant | Scope & Behavior |
 | :--- | :--- | :--- | :--- |
-| **Expansion Ops Budget** | `50,000` operations | `MAX_OPS_EXPAND` | Load-time template expansion (`{{ }}`). Halts infinite `while` or recursive `for` loops. |
+| **Expansion Ops Budget** | `50,000` per expr / `500,000` project-wide | `MAX_OPS_EXPAND` / `MAX_TOTAL_EXPAND_OPS` | Load-time template expansion (`{{ }}`). Halts both per-expression and cumulative template DoS loops. |
 | **Frame Bake Ops Budget** | `10,000` operations | `MAX_OPS_FRAME` | Per-frame evaluation (`={{ }}` and `onFrame`). Evaluated once per active frame per node. |
+| **Frame Bake Caps** | `240` FPS · `108,000` frames/node · `1,000,000` frames/project (`256 MB`) | `MAX_BAKE_FPS` / `MAX_BAKED_*` | Bounds pre-baked frame memory across high-FPS or ultra-long timelines. |
+| **Script / Expression Size** | `64 KB` (`65,536` bytes) | `MAX_SCRIPT_BYTES` | Checked before compiling any template helper, `onFrame` script, or inline expression. |
 | **Call Depth** | `32` stack frames | `MAX_CALL_LEVELS` | Maximum function call recursion depth. Protects against host stack exhaustion. |
 | **Expression Nesting Depth** | `128` levels | `MAX_EXPR_DEPTH` | Maximum expression depth in top-level script statements. |
 | **Function Expression Depth**| `64` levels | `MAX_FN_EXPR_DEPTH` | Maximum nested expression depth inside custom Rhai function bodies. |
 | **String Allocation Cap** | `64 KB` (`65,536` bytes) | `MAX_STRING_SIZE` | Hard cap on dynamically concatenated or allocated strings. |
 | **Array Capacity** | `4,096` elements | `MAX_ARRAY_SIZE` | Prevents runaway memory allocation inside procedural generation loops. |
 | **Object Map Capacity** | `1,024` keys | `MAX_MAP_SIZE` | Maximum key-value pairs permitted in a single Rhai object map (`#{ ... }`). |
-| **Template Composition Depth**| `16` levels | `MAX_TEMPLATE_DEPTH` | Cycle-safe template nesting. Detects dependency cycles (`A -> B -> A`). |
-| **Project Node Expansion Cap**| `10,000` nodes | `MAX_EXPANDED_NODES`| Project-wide cap on total generated AST nodes to prevent exponential macro blowups. |
+| **Template & Fragment Depth** | `16` levels | `MAX_TEMPLATE_DEPTH` | Cycle-safe template nesting and `fragment()` call stack (`A -> B -> A` rejected). |
+| **Project Node Expansion Cap**| `10,000` nodes | `MAX_EXPANDED_NODES`| Project-wide cap on generated AST nodes (including cumulative transient `fragment()` evaluations). |
+
+### 1.3 Agent Automation Runtime vs Template Runtime
+
+`j2v-template` (described above) runs inside `project.json` and has **zero filesystem/OS APIs**. For external agent automation workflows (compiling multi-scene `$ref` trees from JSON inputs, generating standalone SVG files, or writing Markdown deliverables), use the separate workspace-jailed MCP tool **`run_rhai`** ([Agent Rhai Sandbox Reference](agent-rhai-sandbox.md) / [`docs/agent/run-rhai.md`](file:///C:REPO_ROOT/orca/j2v-rust/docs/agent/run-rhai.md)). Also available: `j2v_template::escape_template_braces` for embedders sanitizing untrusted text before inserting into project JSON, and top-level statement rejection on explicit helper `script` / `inlineScript` definitions.
 
 > [!CAUTION]
 > If a script exceeds any operation budget, Rhai terminates immediately with `TemplateError::ScriptLimitExceeded`. In infinite loops or excessive loops, the engine does not freeze or block worker threads.

@@ -6,13 +6,16 @@ Run in order (MCP tool or CLI — identical checks). Stop on any failure, fix th
 
 `validate_project` · `j2v validate project.json --json`
 
+- For offline/pre-TTS checks of `@word:` anchors, pass `alignMode: "estimate"` (`--align-mode estimate`). To check specific slices of a multi-scene project without cloning `project.json`, pass `scenes: ["0..4"]` (`--scenes 0..4` or scene IDs).
 - Read exact RFC 6902 `path` (`/scenes/0/nodes/2/style/fontSize`).
-- When using `@word:` refs, verify every referenced word exists verbatim in its `'narrator'` text and run `j2v inspect project.json --timings --json` to confirm word spans resolve cleanly.
+- When using `@word:` refs, verify every referenced word exists verbatim in its `'narrator'` text and run `inspect_narrator_tokens` / `j2v inspect project.json --timings --json` to confirm word spans resolve cleanly.
 - Warnings count: the validator also flags **faded spoilers** (a node visible at scene start with a later-triggered `opacity.from < 0.6`). Fix every one before proceeding — a warning-clean validate is the gate.
 
 ## 2. Contact-Sheet Filmstrip (`strip.png`)
 
 `capture_strip` · `j2v strip project.json -n 8 -c 4 -o .j2v/strip.png`
+
+- For large multi-scene projects, use **batched paginated mode** in one call instead of external scripts or loops: `capture_strip({ projectPath: "project.json", scenes: ["0..14"], framesPerScene: 3, scenesPerSheet: 5, alignMode: "estimate", outputPath: ".j2v/qa.png" })` (CLI: `j2v strip project.json --scenes 0..14 --frames-per-scene 3 --scenes-per-sheet 5 -o .j2v/qa.png`), producing `.j2v/qa-01.png`, `.j2v/qa-02.png`, etc. from a single loaded project pass.
 
 > [!TIP]
 > In MCP environments, `capture_strip` and `capture_frame` return the rendered image block directly in the tool response (`returnImage: true` by default), allowing AI agents to audit layout visually in a single turn without separate file-reading operations.

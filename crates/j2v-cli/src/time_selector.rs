@@ -499,6 +499,49 @@ pub fn resolve_strip_times(
     Ok(result)
 }
 
+/// Resolves per-scene evenly spaced sample timestamps for batched QA contact sheets.
+pub fn resolve_scene_strip_times(
+    resolved: &ResolvedProject,
+    scene_specs: &[String],
+    frames_per_scene: usize,
+) -> Result<Vec<(usize, String, Vec<ResolvedTime>)>, String> {
+    if resolved.scenes.is_empty() {
+        return Err("Project contains no scenes to sample".to_string());
+    }
+    let scene_ids: Vec<Option<&str>> = resolved
+        .scenes
+        .iter()
+        .map(|s| Some(s.id.as_str()))
+        .collect();
+    let indices = crate::project_load::resolve_scene_selection(&scene_ids, scene_specs)?;
+    let count = frames_per_scene.max(1);
+    let mut out = Vec::with_capacity(indices.len());
+
+    for idx in indices {
+        let scene = &resolved.scenes[idx];
+        let span = scene.duration.max(0.001);
+        let mut times = Vec::with_capacity(count);
+        for i in 0..count {
+            let t = scene.start_time + ((i as f64 + 0.5) / (count as f64)) * span;
+            let sec = t
+                .min(scene.start_time + span - 0.001)
+                .max(scene.start_time)
+                .clamp(0.0, resolved.total_duration);
+            let frame = (sec * (resolved.fps as f64)).round() as u64;
+            times.push(ResolvedTime {
+                seconds: sec,
+                frame,
+                scene_index: Some(idx),
+                scene_id: Some(scene.id.clone()),
+                label: format!("{:.2}s (f{})", sec, frame),
+            });
+        }
+        out.push((idx, scene.id.clone(), times));
+    }
+
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

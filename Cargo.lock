@@ -2310,6 +2310,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "j2v-agent-script"
+version = "0.1.13"
+dependencies = [
+ "j2v-template",
+ "j2v-timeline",
+ "regex",
+ "rhai",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "j2v-animation"
 version = "0.1.13"
 dependencies = [
@@ -2348,6 +2362,7 @@ dependencies = [
  "clap",
  "image",
  "indicatif",
+ "j2v-agent-script",
  "j2v-animation",
  "j2v-audio",
  "j2v-css",
@@ -2478,6 +2493,7 @@ dependencies = [
  "base64 0.22.1",
  "chrono",
  "clap",
+ "j2v-agent-script",
  "j2v-cli",
  "j2v-template",
  "j2v-types",
@@ -2491,6 +2507,7 @@ dependencies = [
  "serde_urlencoded",
  "sha2 0.10.9",
  "subtle",
+ "tempfile",
  "thiserror 2.0.21",
  "tokio",
  "tokio-util",

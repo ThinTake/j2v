@@ -88,7 +88,8 @@ quadrantChart
 - [**Fonts & Typography Reference**](reference/fonts-and-typography.md): Typeface resolution, text layout metrics, and HarfBuzz shaping properties.
 - [**Plugins & Extensions Overview**](reference/plugins-and-extensions.md): Architectural overview and navigation hub across all extension mechanisms.
 - [**Reusable Component Templates Reference**](reference/templates.md): Custom semantic tags, property schemas, slot distribution, and namespacing.
-- [**Rhai Scripting Reference**](reference/rhai-scripting.md): Sandboxed scripting engine, operations budgets, standard library, and `fragment()` API.
+- [**Rhai Scripting Reference**](reference/rhai-scripting.md): Sandboxed template scripting engine, operations budgets, standard library, and `fragment()` API.
+- [**Agent Rhai Sandbox Reference (`run_rhai`)**](reference/agent-rhai-sandbox.md): Workspace-jailed Rhai automation runtime (`fs_*`, JSON, regex, word-anchor helpers, quotas, and tenant isolation).
 - [**Frame Dynamics & Pre-Baking Reference**](reference/frame-dynamics.md): Reactive expressions `={{ ... }}`, `onFrame` hooks, audio analysis, and the `BakedNodeFrames` model.
 - [**Dynamic C ABI Plugins Reference**](reference/dynamic-plugins.md): Standalone C ABI extensions (`j2v-math`, `j2v-3d`), search paths, and fallback cards.
 - [**CLI Commands & Native MCP Reference**](reference/cli-and-mcp.md): Complete command-line arguments, profiling flags, and Model Context Protocol tool specifications.
