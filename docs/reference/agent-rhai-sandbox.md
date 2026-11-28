@@ -20,21 +20,21 @@ This document specifies J2V's **agent-level sandboxed Rhai runtime** implemented
 
 Every path argument passed to `fs_*` helpers undergoes:
 
-1. **Lexical Rejection:** Rejects empty strings, `NUL` (`\0`) or ASCII control characters, leading `/` or `\`, Windows drive prefixes (`C:`), colons (`:`), `Component::Prefix` / `Component::RootDir`, and `.git`.
+1. **Lexical Rejection:** Rejects empty strings, `NUL` (`\0`) or ASCII control characters, leading `/` or `\`, Windows drive prefixes (`C:`), colons (`:`), `Component::Prefix` / `Component::RootDir`, and `.git` at any path depth (case-insensitive).
 2. **Depth Tracking:** Normalizes `.` and `..` in memory; rejects immediately if relative traversal drops below workspace depth `0`.
 3. **Symlink & Ancestor Canonicalization:**
    - Existing targets (`fs_read`, `fs_exists`, `fs_is_file`, `fs_is_dir`, `fs_list`, `fs_copy` src): runs `symlink_metadata()` + `canonicalize()` and verifies `starts_with(&root_canon)`. Dangling or escaping symlinks fail closed.
    - New targets (`fs_write`, `fs_mkdir`, `fs_copy` dst): refuses writing through an existing symlink (`ProtectedPath`), canonicalizes the deepest existing ancestor verifying `starts_with(&root_canon)`, and appends the clean remaining components.
-   - Removal (`fs_remove`): blocks workspace root (`.` / `""`), `.git`, `.j2v`, and `.j2v/.trash`; verifies parent containment; unlinks symlinks directly without dereferencing; soft-deletes user files outside `.j2v/` into `.j2v/.trash/`.
+   - Removal (`fs_remove`): blocks workspace root (`.` / `""`), `.git`, `.j2v`, and `.j2v/.trash` (case-insensitive); verifies parent containment; unlinks symlinks directly without dereferencing; soft-deletes user files outside `.j2v/` into `.j2v/.trash/`.
 
-### Extension Blocklist & Disk Quotas (`FsPolicy`)
+### Extension Hygiene & Disk Quotas (`FsPolicy`)
 
 | Policy Check | Default | Enforcement |
 | :--- | :--- | :--- |
-| **Blocked Extensions** | `.exe`, `.dll`, `.so`, `.dylib`, `.bat`, `.cmd`, `.ps1`, `.psm1`, `.psd1`, `.sh`, `.bash`, `.zsh`, `.py`, `.pyw`, `.pyc`, `.vbs`, `.vbe`, `.com`, `.msi`, `.scr`, `.hta`, `.cpl`, `.jar`, `.app` | Rejected case-insensitively on `fs_write` and `fs_copy`. |
-| **Max Single File Size** | `16 MB` (`16 * 1024 * 1024` bytes) | Enforced on `fs_read`, `fs_write`, `fs_copy`, and Rhai `set_max_string_size`. |
-| **Workspace Byte Quota** | `500 MB` (`500 * 1024 * 1024` bytes) | Verified against live workspace usage (delta-adjusted on overwrite) before writes/copies. |
-| **Workspace File Count Cap** | `2,000` files | Verified before creating new files in `fs_write` / `fs_copy`. |
+| **Blocked Extensions** *(best-effort hygiene)* | `.exe`, `.dll`, `.so`, `.dylib`, `.bat`, `.cmd`, `.ps1`, `.psm1`, `.psd1`, `.sh`, `.bash`, `.zsh`, `.py`, `.pyw`, `.pyc`, `.vbs`, `.vbe`, `.js`, `.mjs`, `.cjs`, `.rb`, `.pl`, `.php`, `.com`, `.msi`, `.scr`, `.hta`, `.cpl`, `.jar`, `.app` | Rejected case-insensitively on `fs_write` and `fs_copy`. *Note: this is a workspace hygiene guardrail rather than an execution boundary (OS/container sandboxing enforces execution isolation).* |
+| **Max Single File Size** | `16 MB` (`16 * 1024 * 1024` bytes) | Enforced on `fs_read`, `fs_write`, `fs_copy`, Rhai `set_max_string_size`, and `regex_replace_all` output. |
+| **Workspace Byte Quota** | `500 MB` (`500 * 1024 * 1024` bytes) | Checked against cached workspace usage across `fs_write` and `fs_copy`. |
+| **Workspace Entry Cap** | `2,000` entries (files + directories) | Enforced incrementally on `fs_write`, `fs_copy`, and `fs_mkdir`. |
 
 ---
 
@@ -42,8 +42,9 @@ Every path argument passed to `fs_*` helpers undergoes:
 
 | Setting | Default | Purpose |
 | :--- | :--- | :--- |
-| **Operations Budget** | `10,000,000` ops | Supports 75+ scene compilation loops while halting infinite loops. |
-| **Wall-Clock Timeout** | `10,000 ms` (`timeoutMs` clamped `100..=30_000`) | Checked in `engine.on_progress(...)`; aborts long-running scripts cleanly. |
+| **Operations Budget** | `10,000,000` ops | Supports 75+ scene compilation loops while halting infinite loops (`opsUsed` tracks `on_progress` ticks; trivial constant scripts may report `0`). |
+| **Max Script Source Size** | `1 MB` (`1,048,576` bytes) | Checked before `engine.compile(script)` to prevent parser/AST memory spikes. |
+| **Wall-Clock Timeout** | `10,000 ms` (`timeoutMs` clamped `100..=30_000`) | Checked in `engine.on_progress(...)` as well as inside `fs_*`, `regex_*`, and `j2v_word_anchors` native loops. |
 | **Call Stack / Expr Depth** | `64` levels · `128` top-level / `64` fn | Prevents stack exhaustion on deep recursion or expressions. |
 | **Collections** | `50,000` array items · `50,000` map keys | Bounds transient in-memory data structures. |
 | **`eval()` Disabled** | Disabled | `engine.disable_symbol("eval")`. |

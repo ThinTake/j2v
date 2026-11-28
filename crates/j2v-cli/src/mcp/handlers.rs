@@ -818,7 +818,7 @@ pub fn handle_capture_strip(params: CaptureStripParams) -> CallToolResult {
             }
             None => vec!["all".to_string()],
         };
-        let fps_count = params.frames_per_scene.unwrap_or(3).max(1);
+        let fps_count = params.frames_per_scene.unwrap_or(3);
         let scene_groups = match crate::time_selector::resolve_scene_strip_times(
             &resolved,
             &scene_specs,

@@ -226,16 +226,29 @@ pub fn run_strip_command(args: StripArgs) {
         if let Some(c) = args.config {
             pre_align.config_path = Some(c.clone());
         }
-        let tree = crate::project_load::prepare_validation_tree_from_value(
+        let tree = match crate::project_load::prepare_validation_tree_from_value_with_options(
             &val,
             args.project_path.parent().unwrap_or_else(|| Path::new(".")),
-        );
-        let report = crate::project_load::merge_validation_report(
+            None,
+            args.scenes,
+        ) {
+            Ok(t) => t,
+            Err(e) => {
+                if args.json {
+                    println!("{}", serde_json::json!({ "success": false, "error": e }));
+                } else {
+                    eprintln!("\n\x1b[1;31m✕ Invalid strip scene selection: {}\x1b[0m\n", e);
+                }
+                std::process::exit(1);
+            }
+        };
+        let mut report = crate::project_load::merge_validation_report(
             validate_project_value(&tree.target),
             &tree,
             args.project_path.parent().unwrap_or_else(|| Path::new(".")),
             &pre_align,
         );
+        crate::project_load::remap_report_scene_indices(&mut report, &tree);
         if !report.success {
             if args.json {
                 println!(
@@ -300,7 +313,7 @@ pub fn run_strip_command(args: StripArgs) {
             .scenes
             .map(|s| s.to_vec())
             .unwrap_or_else(|| vec!["all".to_string()]);
-        let fps_count = args.frames_per_scene.unwrap_or(3).max(1);
+        let fps_count = args.frames_per_scene.unwrap_or(3);
         let scene_groups = match crate::time_selector::resolve_scene_strip_times(
             &resolved,
             &scene_specs,

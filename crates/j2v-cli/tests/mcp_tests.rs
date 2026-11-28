@@ -1023,6 +1023,31 @@ async fn test_mcp_run_rhai_default_enabled_and_jailed() {
         },
     );
     assert_eq!(err_res.is_error, Some(true));
+
+    // Excessive strip frames_per_scene / total frames must be rejected cleanly.
+    let strip_excess = handle_capture_strip(CaptureStripParams {
+        project_id: None,
+        project: Some(create_sample_project()),
+        project_path: None,
+        times: None,
+        every: None,
+        count: None,
+        scene: None,
+        from: None,
+        to: None,
+        columns: None,
+        thumb_width: None,
+        gap: None,
+        pad: None,
+        label_style: None,
+        output_path: None,
+        return_image: Some(false),
+        scenes: Some(json!(["all"])),
+        frames_per_scene: Some(25),
+        scenes_per_sheet: None,
+        align_mode: None,
+    });
+    assert_eq!(strip_excess.is_error, Some(true));
 }
 
 #[test]

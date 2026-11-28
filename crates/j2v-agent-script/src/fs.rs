@@ -1,8 +1,8 @@
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::{Arc, Mutex};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use regex::RegexBuilder;
 use rhai::{Array, Dynamic, Engine, EvalAltResult, ImmutableString};
@@ -47,10 +47,31 @@ pub struct WorkspaceFs {
     root_canon: PathBuf,
     policy: FsPolicy,
     stats: Arc<FsStats>,
+    /// Cached `(entry_count, total_bytes)` (counting files and directories) to avoid O(N^2) scans.
+    cached_usage: Arc<Mutex<Option<(usize, u64)>>>,
+    deadline: Option<(Instant, u64)>,
+}
+
+fn is_j2v_root(segs: &[String]) -> bool {
+    !segs.is_empty() && segs[0].eq_ignore_ascii_case(".j2v")
+}
+
+fn is_trash_path(segs: &[String]) -> bool {
+    segs.len() >= 2
+        && segs[0].eq_ignore_ascii_case(".j2v")
+        && segs[1].eq_ignore_ascii_case(".trash")
 }
 
 impl WorkspaceFs {
     pub fn new(workspace_root: &Path, policy: FsPolicy) -> Result<Self, AgentScriptError> {
+        Self::new_with_deadline(workspace_root, policy, None)
+    }
+
+    pub fn new_with_deadline(
+        workspace_root: &Path,
+        policy: FsPolicy,
+        deadline: Option<(Instant, u64)>,
+    ) -> Result<Self, AgentScriptError> {
         let root_canon = workspace_root.canonicalize().map_err(|e| {
             AgentScriptError::InvalidWorkspace(format!(
                 "cannot canonicalize {:?}: {}",
@@ -67,6 +88,8 @@ impl WorkspaceFs {
             root_canon,
             policy,
             stats: Arc::new(FsStats::default()),
+            cached_usage: Arc::new(Mutex::new(None)),
+            deadline,
         })
     }
 
@@ -75,6 +98,15 @@ impl WorkspaceFs {
             self.stats.files_written.load(Ordering::Relaxed),
             self.stats.bytes_written.load(Ordering::Relaxed),
         )
+    }
+
+    fn check_deadline(&self) -> Result<(), AgentScriptError> {
+        if let Some((dl, timeout_ms)) = self.deadline {
+            if Instant::now() > dl {
+                return Err(AgentScriptError::Timeout(timeout_ms));
+            }
+        }
+        Ok(())
     }
 
     fn normalize_rel(&self, raw: &str, allow_root: bool) -> Result<Vec<String>, AgentScriptError> {
@@ -109,7 +141,7 @@ impl WorkspaceFs {
                     return Err(AgentScriptError::PathEscape(raw.to_string()));
                 }
             }
-            if stack.is_empty() && seg.eq_ignore_ascii_case(".git") {
+            if seg.eq_ignore_ascii_case(".git") {
                 return Err(AgentScriptError::ProtectedPath(raw.to_string()));
             }
             stack.push(seg.to_string());
@@ -133,10 +165,9 @@ impl WorkspaceFs {
             reason: e.to_string(),
         })?;
         if meta.file_type().is_symlink() {
-            // Canonicalize symlink target and require it stays strictly inside root_canon.
-            let canon = candidate.canonicalize().map_err(|_| {
-                AgentScriptError::PathEscape(raw.to_string())
-            })?;
+            let canon = candidate
+                .canonicalize()
+                .map_err(|_| AgentScriptError::PathEscape(raw.to_string()))?;
             if !canon.starts_with(&self.root_canon) {
                 return Err(AgentScriptError::PathEscape(raw.to_string()));
             }
@@ -152,13 +183,15 @@ impl WorkspaceFs {
         Ok((segs, canon))
     }
 
+    /// Returns `(segs, resolved_path, missing_dir_count)` for creates/writes.
     fn resolve_for_create(
         &self,
         raw: &str,
         check_extension: bool,
-    ) -> Result<(Vec<String>, PathBuf), AgentScriptError> {
+        creating_dir_leaf: bool,
+    ) -> Result<(Vec<String>, PathBuf, usize), AgentScriptError> {
         let segs = self.normalize_rel(raw, false)?;
-        if segs.len() >= 2 && segs[0] == ".j2v" && segs[1] == ".trash" {
+        if is_trash_path(&segs) {
             return Err(AgentScriptError::ProtectedPath(raw.to_string()));
         }
         if check_extension {
@@ -189,24 +222,36 @@ impl WorkspaceFs {
                 Err(_) => break,
             }
         }
+        let missing_segments = segs.len().saturating_sub(idx);
+        let new_dirs = if creating_dir_leaf {
+            missing_segments
+        } else {
+            missing_segments.saturating_sub(1)
+        };
         for seg in &segs[idx..] {
             candidate.push(seg);
         }
-        Ok((segs, candidate))
+        Ok((segs, candidate, new_dirs))
     }
 
     fn workspace_usage(&self) -> Result<(usize, u64), AgentScriptError> {
-        let mut files = 0usize;
+        let mut entries = 0usize;
         let mut bytes = 0u64;
         let mut stack = vec![self.root_canon.clone()];
         while let Some(dir) = stack.pop() {
+            self.check_deadline()?;
             let rd = fs::read_dir(&dir).map_err(|e| AgentScriptError::Io {
                 path: dir.to_string_lossy().to_string(),
                 reason: e.to_string(),
             })?;
             for entry in rd.flatten() {
+                self.check_deadline()?;
                 let path = entry.path();
-                if path.file_name().and_then(|n| n.to_str()) == Some(".git") {
+                if path
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|n| n.eq_ignore_ascii_case(".git"))
+                {
                     continue;
                 }
                 let Ok(meta) = fs::symlink_metadata(&path) else {
@@ -216,34 +261,74 @@ impl WorkspaceFs {
                     continue;
                 }
                 if meta.is_dir() {
+                    entries = entries.saturating_add(1);
                     stack.push(path);
                 } else if meta.is_file() {
-                    files += 1;
+                    entries = entries.saturating_add(1);
                     bytes = bytes.saturating_add(meta.len());
                 }
             }
         }
-        Ok((files, bytes))
+        Ok((entries, bytes))
     }
 
-    fn check_quota_for_write(&self, target: &Path, new_len: u64) -> Result<(), AgentScriptError> {
-        let (existing_files, existing_bytes) = self.workspace_usage()?;
-        let (delta_files, old_len) = match fs::symlink_metadata(target) {
-            Ok(meta) if meta.is_file() => (0usize, meta.len()),
-            _ => (1usize, 0u64),
-        };
-        let projected_files = existing_files.saturating_add(delta_files);
-        if projected_files > self.policy.max_workspace_files {
+    fn current_usage(&self) -> Result<(usize, u64), AgentScriptError> {
+        if let Ok(guard) = self.cached_usage.lock() {
+            if let Some(u) = *guard {
+                return Ok(u);
+            }
+        }
+        let fresh = self.workspace_usage()?;
+        if let Ok(mut guard) = self.cached_usage.lock() {
+            *guard = Some(fresh);
+        }
+        Ok(fresh)
+    }
+
+    fn record_usage_delta(&self, delta_entries: isize, delta_bytes: i64) {
+        if let Ok(mut guard) = self.cached_usage.lock() {
+            if let Some((e, b)) = *guard {
+                let next_e = if delta_entries >= 0 {
+                    e.saturating_add(delta_entries as usize)
+                } else {
+                    e.saturating_sub((-delta_entries) as usize)
+                };
+                let next_b = if delta_bytes >= 0 {
+                    b.saturating_add(delta_bytes as u64)
+                } else {
+                    b.saturating_sub((-delta_bytes) as u64)
+                };
+                *guard = Some((next_e, next_b));
+            }
+        }
+    }
+
+    fn invalidate_usage_cache(&self) {
+        if let Ok(mut guard) = self.cached_usage.lock() {
+            *guard = None;
+        }
+    }
+
+    fn check_quota_for_create(
+        &self,
+        new_entries: usize,
+        delta_bytes: i64,
+    ) -> Result<(), AgentScriptError> {
+        let (existing_entries, existing_bytes) = self.current_usage()?;
+        let projected_entries = existing_entries.saturating_add(new_entries);
+        if projected_entries > self.policy.max_workspace_files {
             return Err(AgentScriptError::QuotaExceeded {
                 reason: format!(
-                    "workspace file count {} exceeds maximum {}",
-                    projected_files, self.policy.max_workspace_files
+                    "workspace entry count {} exceeds maximum {}",
+                    projected_entries, self.policy.max_workspace_files
                 ),
             });
         }
-        let projected_bytes = existing_bytes
-            .saturating_sub(old_len)
-            .saturating_add(new_len);
+        let projected_bytes = if delta_bytes >= 0 {
+            existing_bytes.saturating_add(delta_bytes as u64)
+        } else {
+            existing_bytes.saturating_sub((-delta_bytes) as u64)
+        };
         if projected_bytes > self.policy.max_workspace_bytes {
             return Err(AgentScriptError::QuotaExceeded {
                 reason: format!(
@@ -256,6 +341,7 @@ impl WorkspaceFs {
     }
 
     pub fn read_text(&self, raw_path: &str) -> Result<String, AgentScriptError> {
+        self.check_deadline()?;
         let (_, canon) = self.resolve_existing(raw_path, false)?;
         let meta = fs::metadata(&canon).map_err(|e| AgentScriptError::Io {
             path: raw_path.to_string(),
@@ -281,6 +367,7 @@ impl WorkspaceFs {
     }
 
     pub fn write_text(&self, raw_path: &str, content: &str) -> Result<(), AgentScriptError> {
+        self.check_deadline()?;
         if content.len() > self.policy.max_file_bytes {
             return Err(AgentScriptError::FileTooLarge {
                 path: raw_path.to_string(),
@@ -288,14 +375,20 @@ impl WorkspaceFs {
                 limit: self.policy.max_file_bytes,
             });
         }
-        let (_, target) = self.resolve_for_create(raw_path, true)?;
-        if target.exists() && target.is_dir() {
-            return Err(AgentScriptError::Io {
-                path: raw_path.to_string(),
-                reason: "target exists and is a directory".to_string(),
-            });
-        }
-        self.check_quota_for_write(&target, content.len() as u64)?;
+        let (_, target, new_dirs) = self.resolve_for_create(raw_path, true, false)?;
+        let (is_existing_file, old_len) = match fs::symlink_metadata(&target) {
+            Ok(meta) if meta.is_dir() => {
+                return Err(AgentScriptError::Io {
+                    path: raw_path.to_string(),
+                    reason: "target exists and is a directory".to_string(),
+                });
+            }
+            Ok(meta) if meta.is_file() => (true, meta.len()),
+            _ => (false, 0u64),
+        };
+        let added_entries = new_dirs.saturating_add(usize::from(!is_existing_file));
+        let delta_bytes = (content.len() as i64).saturating_sub(old_len as i64);
+        self.check_quota_for_create(added_entries, delta_bytes)?;
         if let Some(parent) = target.parent() {
             fs::create_dir_all(parent).map_err(|e| AgentScriptError::Io {
                 path: raw_path.to_string(),
@@ -306,6 +399,7 @@ impl WorkspaceFs {
             path: raw_path.to_string(),
             reason: e.to_string(),
         })?;
+        self.record_usage_delta(added_entries as isize, delta_bytes);
         self.stats.files_written.fetch_add(1, Ordering::Relaxed);
         self.stats
             .bytes_written
@@ -330,14 +424,23 @@ impl WorkspaceFs {
     }
 
     pub fn mkdir(&self, raw_path: &str) -> Result<(), AgentScriptError> {
-        let (_, target) = self.resolve_for_create(raw_path, false)?;
+        self.check_deadline()?;
+        let (_, target, new_dirs) = self.resolve_for_create(raw_path, false, true)?;
+        if new_dirs > 0 {
+            self.check_quota_for_create(new_dirs, 0)?;
+        }
         fs::create_dir_all(&target).map_err(|e| AgentScriptError::Io {
             path: raw_path.to_string(),
             reason: e.to_string(),
-        })
+        })?;
+        if new_dirs > 0 {
+            self.record_usage_delta(new_dirs as isize, 0);
+        }
+        Ok(())
     }
 
     pub fn list(&self, raw_dir: &str) -> Result<Vec<String>, AgentScriptError> {
+        self.check_deadline()?;
         let dir_arg = if raw_dir.trim().is_empty() { "." } else { raw_dir };
         let (base_segs, canon) = self.resolve_existing(dir_arg, true)?;
         if !canon.is_dir() {
@@ -352,8 +455,9 @@ impl WorkspaceFs {
             reason: e.to_string(),
         })?;
         for entry in rd.flatten() {
+            self.check_deadline()?;
             let name = entry.file_name().to_string_lossy().to_string();
-            if name == ".git" {
+            if name.eq_ignore_ascii_case(".git") {
                 continue;
             }
             let Ok(meta) = fs::symlink_metadata(entry.path()) else {
@@ -371,28 +475,34 @@ impl WorkspaceFs {
     }
 
     pub fn glob(&self, pattern: &str) -> Result<Vec<String>, AgentScriptError> {
+        self.check_deadline()?;
         if pattern.is_empty() || pattern.contains('\0') {
             return Err(AgentScriptError::PathEscape(pattern.to_string()));
         }
         let norm = pattern.replace('\\', "/");
         if norm.starts_with('/')
             || (norm.len() >= 2 && norm.as_bytes()[0].is_ascii_alphabetic() && norm.as_bytes()[1] == b':')
-            || norm.split('/').any(|s| s == ".." || s.contains(':'))
+            || norm.split('/').any(|s| s == ".." || s.contains(':') || s.eq_ignore_ascii_case(".git"))
         {
             return Err(AgentScriptError::PathEscape(pattern.to_string()));
         }
 
-        let re = compile_glob_regex(&norm).map_err(|e| AgentScriptError::Runtime(e))?;
+        let re = compile_glob_regex(&norm).map_err(AgentScriptError::Runtime)?;
         let mut out = Vec::new();
         let mut stack: Vec<(PathBuf, Vec<String>)> = vec![(self.root_canon.clone(), Vec::new())];
         while let Some((dir, segs)) = stack.pop() {
+            self.check_deadline()?;
             let rd = fs::read_dir(&dir).map_err(|e| AgentScriptError::Io {
                 path: pattern.to_string(),
                 reason: e.to_string(),
             })?;
             for entry in rd.flatten() {
+                self.check_deadline()?;
                 let name = entry.file_name().to_string_lossy().to_string();
-                if name == ".git" || (segs.as_slice() == [".j2v"] && name == ".trash") {
+                let in_j2v_trash = segs.len() == 1
+                    && segs[0].eq_ignore_ascii_case(".j2v")
+                    && name.eq_ignore_ascii_case(".trash");
+                if name.eq_ignore_ascii_case(".git") || in_j2v_trash {
                     continue;
                 }
                 let path = entry.path();
@@ -417,13 +527,13 @@ impl WorkspaceFs {
     }
 
     pub fn copy(&self, src_raw: &str, dst_raw: &str) -> Result<(), AgentScriptError> {
+        self.check_deadline()?;
         let (_, src_canon) = self.resolve_existing(src_raw, false)?;
         let src_meta = fs::symlink_metadata(&src_canon).map_err(|e| AgentScriptError::Io {
             path: src_raw.to_string(),
             reason: e.to_string(),
         })?;
         if src_meta.is_file() {
-            let (_, dst_target) = self.resolve_for_create(dst_raw, true)?;
             if src_meta.len() > self.policy.max_file_bytes as u64 {
                 return Err(AgentScriptError::FileTooLarge {
                     path: src_raw.to_string(),
@@ -431,7 +541,20 @@ impl WorkspaceFs {
                     limit: self.policy.max_file_bytes,
                 });
             }
-            self.check_quota_for_write(&dst_target, src_meta.len())?;
+            let (_, dst_target, new_dirs) = self.resolve_for_create(dst_raw, true, false)?;
+            let (is_existing_file, old_len) = match fs::symlink_metadata(&dst_target) {
+                Ok(meta) if meta.is_file() => (true, meta.len()),
+                Ok(meta) if meta.is_dir() => {
+                    return Err(AgentScriptError::Io {
+                        path: dst_raw.to_string(),
+                        reason: "destination exists and is a directory".to_string(),
+                    });
+                }
+                _ => (false, 0u64),
+            };
+            let added_entries = new_dirs.saturating_add(usize::from(!is_existing_file));
+            let delta_bytes = (src_meta.len() as i64).saturating_sub(old_len as i64);
+            self.check_quota_for_create(added_entries, delta_bytes)?;
             if let Some(parent) = dst_target.parent() {
                 fs::create_dir_all(parent).map_err(|e| AgentScriptError::Io {
                     path: dst_raw.to_string(),
@@ -442,26 +565,26 @@ impl WorkspaceFs {
                 path: dst_raw.to_string(),
                 reason: e.to_string(),
             })?;
+            self.record_usage_delta(added_entries as isize, delta_bytes);
             self.stats.files_written.fetch_add(1, Ordering::Relaxed);
             self.stats.bytes_written.fetch_add(copied, Ordering::Relaxed);
             return Ok(());
         }
 
         if src_meta.is_dir() {
-            let (dst_segs, dst_root) = self.resolve_for_create(dst_raw, false)?;
-            fs::create_dir_all(&dst_root).map_err(|e| AgentScriptError::Io {
-                path: dst_raw.to_string(),
-                reason: e.to_string(),
-            })?;
+            let (dst_segs, _, _) = self.resolve_for_create(dst_raw, false, true)?;
+            self.mkdir(dst_raw)?;
             let mut stack = vec![(src_canon, dst_segs)];
             while let Some((cur_src, cur_dst_segs)) = stack.pop() {
+                self.check_deadline()?;
                 let rd = fs::read_dir(&cur_src).map_err(|e| AgentScriptError::Io {
                     path: src_raw.to_string(),
                     reason: e.to_string(),
                 })?;
                 for entry in rd.flatten() {
+                    self.check_deadline()?;
                     let name = entry.file_name().to_string_lossy().to_string();
-                    if name == ".git" {
+                    if name.eq_ignore_ascii_case(".git") {
                         continue;
                     }
                     let path = entry.path();
@@ -478,7 +601,6 @@ impl WorkspaceFs {
                         self.mkdir(&child_rel)?;
                         stack.push((path, child_segs));
                     } else if meta.is_file() {
-                        let (_, child_target) = self.resolve_for_create(&child_rel, true)?;
                         if meta.len() > self.policy.max_file_bytes as u64 {
                             return Err(AgentScriptError::FileTooLarge {
                                 path: child_rel,
@@ -486,11 +608,22 @@ impl WorkspaceFs {
                                 limit: self.policy.max_file_bytes,
                             });
                         }
-                        self.check_quota_for_write(&child_target, meta.len())?;
-                        let copied = fs::copy(&path, &child_target).map_err(|e| AgentScriptError::Io {
-                            path: child_rel,
-                            reason: e.to_string(),
-                        })?;
+                        let (_, child_target, child_dirs) =
+                            self.resolve_for_create(&child_rel, true, false)?;
+                        let (is_existing_file, old_len) = match fs::symlink_metadata(&child_target) {
+                            Ok(m) if m.is_file() => (true, m.len()),
+                            _ => (false, 0u64),
+                        };
+                        let added_entries =
+                            child_dirs.saturating_add(usize::from(!is_existing_file));
+                        let delta_bytes = (meta.len() as i64).saturating_sub(old_len as i64);
+                        self.check_quota_for_create(added_entries, delta_bytes)?;
+                        let copied =
+                            fs::copy(&path, &child_target).map_err(|e| AgentScriptError::Io {
+                                path: child_rel,
+                                reason: e.to_string(),
+                            })?;
+                        self.record_usage_delta(added_entries as isize, delta_bytes);
                         self.stats.files_written.fetch_add(1, Ordering::Relaxed);
                         self.stats.bytes_written.fetch_add(copied, Ordering::Relaxed);
                     }
@@ -506,8 +639,9 @@ impl WorkspaceFs {
     }
 
     pub fn remove(&self, raw_path: &str) -> Result<(), AgentScriptError> {
+        self.check_deadline()?;
         let segs = self.normalize_rel(raw_path, false)?;
-        if segs == [".j2v"] || (segs.len() >= 2 && segs[0] == ".j2v" && segs[1] == ".trash") {
+        if (segs.len() == 1 && is_j2v_root(&segs)) || is_trash_path(&segs) {
             return Err(AgentScriptError::ProtectedPath(raw_path.to_string()));
         }
         let candidate = segs.iter().fold(self.root_canon.clone(), |p, s| p.join(s));
@@ -540,7 +674,7 @@ impl WorkspaceFs {
             return Err(AgentScriptError::PathEscape(raw_path.to_string()));
         }
 
-        if self.policy.soft_delete_to_trash && segs[0] != ".j2v" {
+        let result = if self.policy.soft_delete_to_trash && !is_j2v_root(&segs) {
             let trash_dir = self.root_canon.join(".j2v").join(".trash");
             fs::create_dir_all(&trash_dir).map_err(|e| AgentScriptError::Io {
                 path: raw_path.to_string(),
@@ -553,13 +687,11 @@ impl WorkspaceFs {
             let seq = TRASH_SEQ.fetch_add(1, Ordering::Relaxed);
             let leaf = segs.last().map(String::as_str).unwrap_or("item");
             let trash_dst = trash_dir.join(format!("{}-{}-{}", millis, seq, leaf));
-            return fs::rename(&canon, &trash_dst).map_err(|e| AgentScriptError::Io {
+            fs::rename(&canon, &trash_dst).map_err(|e| AgentScriptError::Io {
                 path: raw_path.to_string(),
                 reason: e.to_string(),
-            });
-        }
-
-        if canon.is_dir() {
+            })
+        } else if canon.is_dir() {
             fs::remove_dir_all(&canon).map_err(|e| AgentScriptError::Io {
                 path: raw_path.to_string(),
                 reason: e.to_string(),
@@ -569,10 +701,16 @@ impl WorkspaceFs {
                 path: raw_path.to_string(),
                 reason: e.to_string(),
             })
+        };
+        if result.is_ok() {
+            self.invalidate_usage_cache();
         }
+        result
     }
 }
 
+/// Best-effort workspace hygiene denylist for executable/interpreter extensions.
+/// Not a host security boundary on its own (OS/container sandboxing enforces execution isolation).
 fn check_writable_extension(raw_path: &str, filename: &str) -> Result<(), AgentScriptError> {
     let ext = Path::new(filename)
         .extension()
@@ -598,6 +736,12 @@ fn check_writable_extension(raw_path: &str, filename: &str) -> Result<(), AgentS
                 | "pyc"
                 | "vbs"
                 | "vbe"
+                | "js"
+                | "mjs"
+                | "cjs"
+                | "rb"
+                | "pl"
+                | "php"
                 | "com"
                 | "msi"
                 | "scr"

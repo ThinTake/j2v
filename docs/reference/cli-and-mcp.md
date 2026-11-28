@@ -245,8 +245,8 @@ j2v strip [project] [OPTIONS]
 | `--every` | String | None | Sample interval (e.g. `"1.5s"`, `"500ms"`, `"30f"`). |
 | `--times` | String | None | Comma-separated list of time selectors (e.g. `"0s,intro@50%,end"`). |
 | `-s`, `--scene` | String | None | Restricts contact sheet sampling strictly to a specific scene. |
-| `--scenes` | CSV / List | None | Batched multi-scene QA mode: scene IDs, 0-based indices, ranges (`0..4`), or `all` rendered from one loaded project pass. |
-| `--frames-per-scene` | Integer | `3` | Frames sampled evenly per scene in batched `--scenes` mode. |
+| `--scenes` | CSV / List | None | Batched multi-scene QA mode: scene IDs, 0-based indices, ranges (`0..4`), or `all` rendered from one loaded project pass (max `100` total frames per invocation). |
+| `--frames-per-scene` | Integer | `3` | Frames sampled evenly per scene in batched `--scenes` mode (`1..=20`). |
 | `--scenes-per-sheet` | Integer | All | Maximum scenes stacked per paginated QA contact sheet (`<stem>-01.png`, `<stem>-02.png`, ...). |
 | `--from` | String | Start | Start of sampling interval. |
 | `--to` | String | End | End of sampling interval. |

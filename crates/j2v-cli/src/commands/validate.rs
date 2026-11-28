@@ -70,7 +70,7 @@ pub fn run_validate_command(
     let base_dir = project_path.parent().unwrap_or_else(|| Path::new("."));
     let main_file = crate::project_load::main_file_label(project_path);
 
-    let (mut report, tree) = match crate::project_load::validate_project_value_with_options(
+    let (report, _tree) = match crate::project_load::validate_project_value_with_options(
         &val,
         base_dir,
         main_file.as_deref(),
@@ -94,9 +94,6 @@ pub fn run_validate_command(
             std::process::exit(1);
         }
     };
-    append_animation_name_warnings(&mut report, &tree.target);
-    crate::project_load::remap_report_scene_indices(&mut report, &tree);
-
     if json {
         println!("{}", serde_json::to_string_pretty(&report).unwrap());
         if !report.success {
@@ -202,7 +199,7 @@ fn print_issue_details(issue: &j2v_types::ValidationError) {
 /// declared `@keyframes` rule, a top-level `keyframes{}` entry, or a built-in
 /// utility animation. This is intentionally a warning: the renderer skips an
 /// unknown animation rather than failing the whole project.
-fn append_animation_name_warnings(report: &mut ValidationReport, raw: &serde_json::Value) {
+pub(crate) fn append_animation_name_warnings(report: &mut ValidationReport, raw: &serde_json::Value) {
     let fps = report.summary.fps as f32;
     let mut known: BTreeSet<String> = BTreeSet::new();
 

@@ -24,12 +24,12 @@ Full language guide: `get_doc agent/rhai-language`. Key rules that avoid errors:
 
 | Guardrail | Default Limit | Behavior on Violation |
 | :--- | :--- | :--- |
-| **Path jailing** | Workspace root only (`projects/<projectId>/` on server; `--workspace` or CWD on CLI MCP) | Blocks `..` escapes, leading `/` or `\`, drive prefixes (`C:`), `:`, `\0`, symlinks outside root, `.git`, and `.j2v/.trash` |
-| **Executable blocklist** | No binary/script writes | Blocks `.exe`, `.dll`, `.so`, `.dylib`, `.bat`, `.cmd`, `.ps1`, `.sh`, `.py`, `.vbs`, `.com`, `.msi`, `.jar`, etc. |
-| **Single file read/write** | `16 MB` (`16 * 1024 * 1024` bytes) | Fails with size limit error (`set_max_string_size` also `16 MB`) |
-| **Workspace disk quota** | `500 MB` / `2,000` files total | Fails before exceeding total workspace byte or file count cap |
+| **Path jailing** | Workspace root only (`projects/<projectId>/` on server; `--workspace` or CWD on CLI MCP) | Blocks `..` escapes, leading `/` or `\`, drive prefixes (`C:`), `:`, `\0`, symlinks outside root, `.git` at any depth, and `.j2v/.trash` (case-insensitive) |
+| **Extension hygiene** | Best-effort denylist on write/copy | Blocks `.exe`, `.dll`, `.so`, `.dylib`, `.bat`, `.cmd`, `.ps1`, `.sh`, `.py`, `.js`, `.mjs`, `.cjs`, `.rb`, `.pl`, `.php`, `.vbs`, `.com`, `.msi`, `.jar`, etc. (OS/container sandboxing enforces execution isolation) |
+| **Single file & script** | `16 MB` max file/string · `1 MB` max script source | Fails with size/compile error (`regex_replace_all` output also capped at `16 MB`) |
+| **Workspace disk quota** | `500 MB` / `2,000` entries (files + dirs) total | Checked incrementally across `fs_write`, `fs_copy`, and `fs_mkdir` |
 | **Operations & depth** | `10,000,000` ops · call depth `64` · array/map `50,000` | Halts infinite loops cleanly |
-| **Wall-clock timeout** | `10,000 ms` (`timeoutMs` configurable `100..=30_000`) | Terminates with timeout error |
+| **Wall-clock timeout** | `10,000 ms` (`timeoutMs` configurable `100..=30_000`) | Checked in VM progress AND inside `fs_*`, `regex_*`, and `j2v_word_anchors` |
 | **Soft delete** | Enabled outside `.j2v/` | `fs_remove` moves user files to `.j2v/.trash/` instead of permanent unlink |
 
 ---

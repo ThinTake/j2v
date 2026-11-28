@@ -459,19 +459,45 @@ pub fn resolve_strip_times(
 
         let mut t = range_start;
         while t < range_end - 1e-6 {
+            if raw_times.len() >= MAX_STRIP_TOTAL_FRAMES {
+                return Err(format!(
+                    "Strip sampling at interval '{}' exceeds maximum {} frames; increase interval or narrow --from/--to",
+                    every_str, MAX_STRIP_TOTAL_FRAMES
+                ));
+            }
             raw_times.push(t);
             t += step;
         }
         if raw_times.is_empty() || (range_end - raw_times.last().unwrap() > step * 0.5) {
+            if raw_times.len() >= MAX_STRIP_TOTAL_FRAMES {
+                return Err(format!(
+                    "Strip sampling at interval '{}' exceeds maximum {} frames; increase interval or narrow --from/--to",
+                    every_str, MAX_STRIP_TOTAL_FRAMES
+                ));
+            }
             raw_times.push((range_end - 0.001).max(range_start));
         }
     } else {
-        let count = count_opt.unwrap_or(8).max(1);
+        let count = count_opt.unwrap_or(8);
+        if count == 0 || count > MAX_STRIP_TOTAL_FRAMES {
+            return Err(format!(
+                "Strip frame count {} out of bounds (must be 1..={})",
+                count, MAX_STRIP_TOTAL_FRAMES
+            ));
+        }
         let span = range_end - range_start;
         for i in 0..count {
             let t = range_start + ((i as f64 + 0.5) / (count as f64)) * span;
             raw_times.push(t.min(range_end - 0.001));
         }
+    }
+
+    if raw_times.len() > MAX_STRIP_TOTAL_FRAMES {
+        return Err(format!(
+            "Requested {} strip frames, exceeding maximum {}",
+            raw_times.len(),
+            MAX_STRIP_TOTAL_FRAMES
+        ));
     }
 
     // Sort and deduplicate
@@ -499,6 +525,11 @@ pub fn resolve_strip_times(
     Ok(result)
 }
 
+/// Hard cap on frames sampled per scene in batched multi-scene strip mode.
+pub const MAX_STRIP_FRAMES_PER_SCENE: usize = 20;
+/// Hard cap on total frames rendered in a single strip call (CPU/OOM guard).
+pub const MAX_STRIP_TOTAL_FRAMES: usize = 100;
+
 /// Resolves per-scene evenly spaced sample timestamps for batched QA contact sheets.
 pub fn resolve_scene_strip_times(
     resolved: &ResolvedProject,
@@ -508,13 +539,29 @@ pub fn resolve_scene_strip_times(
     if resolved.scenes.is_empty() {
         return Err("Project contains no scenes to sample".to_string());
     }
+    if frames_per_scene == 0 || frames_per_scene > MAX_STRIP_FRAMES_PER_SCENE {
+        return Err(format!(
+            "framesPerScene ({}) must be between 1 and {}",
+            frames_per_scene, MAX_STRIP_FRAMES_PER_SCENE
+        ));
+    }
     let scene_ids: Vec<Option<&str>> = resolved
         .scenes
         .iter()
         .map(|s| Some(s.id.as_str()))
         .collect();
     let indices = crate::project_load::resolve_scene_selection(&scene_ids, scene_specs)?;
-    let count = frames_per_scene.max(1);
+    let count = frames_per_scene;
+    let total_frames = indices.len().saturating_mul(count);
+    if total_frames > MAX_STRIP_TOTAL_FRAMES {
+        return Err(format!(
+            "Batched strip requests {} frames ({} scenes × {} framesPerScene), exceeding maximum {}; slice scenes into smaller batches (e.g. \"0..24\")",
+            total_frames,
+            indices.len(),
+            count,
+            MAX_STRIP_TOTAL_FRAMES
+        ));
+    }
     let mut out = Vec::with_capacity(indices.len());
 
     for idx in indices {

@@ -142,6 +142,30 @@ fn test_cli_validate_align_mode_and_scenes_filter() {
         .map(|a| a.iter().filter_map(|w| w["message"].as_str()).collect())
         .unwrap_or_default();
     assert!(!warn_strs.iter().any(|m| m.contains("unknown-bogus-tag")));
+
+    // Permutation filter (--scenes 1,0): error on original scene 0 must still map to /scenes/0/ and sceneIndex 0
+    let perm_out = Command::new(env!("CARGO_BIN_EXE_j2v"))
+        .args(&[
+            "validate",
+            proj_path.to_str().unwrap(),
+            "--align-mode",
+            "estimate",
+            "--scenes",
+            "1,0",
+            "--json",
+        ])
+        .output()
+        .expect("run j2v validate with permutation");
+    assert!(perm_out.status.success(), "stderr: {}", String::from_utf8_lossy(&perm_out.stderr));
+    let perm_val: serde_json::Value = serde_json::from_slice(&perm_out.stdout).unwrap();
+    let bogus_warn = perm_val["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|w| w["message"].as_str().unwrap_or("").contains("unknown-bogus-tag"))
+        .expect("expected warning from original scene 0");
+    assert_eq!(bogus_warn["sceneIndex"], 0, "double remap would corrupt 0 -> 1");
+    assert_eq!(bogus_warn["path"], "/scenes/0/nodes/0/tag");
 }
 
 #[test]

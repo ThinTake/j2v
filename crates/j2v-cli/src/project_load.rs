@@ -369,6 +369,7 @@ pub fn validate_project_value_with_options(
         main_file,
     );
     report = merge_validation_report(report, &tree, base_dir, &align);
+    crate::commands::validate::append_animation_name_warnings(&mut report, &tree.target);
     remap_report_scene_indices(&mut report, &tree);
     Ok((report, tree))
 }
