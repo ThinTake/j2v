@@ -1803,3 +1803,39 @@ fn rejects_helper_top_level_statements_and_primitive_shadowing() {
     let escaped = escape_template_braces("a {{ 1+1 }} b ={{ t }}");
     assert_eq!(escaped, "a \\{{ 1+1 }} b \\={{ t }}");
 }
+
+#[test]
+fn fragment_loop_hits_cumulative_node_limit() {
+    let dir = tempfile::tempdir().unwrap();
+    let tpl = r##"{
+        "name": "frag-flood",
+        "root": {
+            "tag": "div",
+            "attrs": {
+                "count": "{{ let n = 0; for i in 0..3500 { let f = fragment(\"item\", #{}); n += 1; } n }}"
+            }
+        },
+        "fragments": {
+            "item": {
+                "tag": "div",
+                "children": [
+                    { "tag": "text", "text": "a" },
+                    { "tag": "text", "text": "b" }
+                ]
+            }
+        }
+    }"##;
+    write_template(dir.path(), "frag-flood", tpl);
+    let mut project = test_project_body();
+    project["scenes"][0]["nodes"] = json!([{ "tag": "frag-flood" }]);
+    let registry = TemplateRegistry::load(&engine(), &HashMap::new(), dir.path()).unwrap();
+    let err = crate::expander::expand_project_value(
+        &mut project, &registry, &engine(), &Default::default(), dir.path(),
+    )
+    .unwrap_err();
+    assert!(
+        err.to_string().contains("produced 10001 nodes (limit 10000)"),
+        "expected cumulative fragment node limit error, got: {}",
+        err
+    );
+}

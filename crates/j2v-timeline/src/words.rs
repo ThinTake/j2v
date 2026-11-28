@@ -2,8 +2,8 @@
 //!
 //! Shared by the timeline resolver (scene-relative `@word:` anchors) and the
 //! CLI time selector (`-t "vo@word:cat"` frame extraction). Matching is
-//! case-insensitive on each token's alphanumeric core; a bare word with
-//! multiple occurrences is an error (never a silent first-match).
+//! case-insensitive on each token's outer-punctuation-trimmed core; a bare word
+//! with multiple occurrences resolves to `#1` with an informational notice.
 
 use j2v_types::WordTiming;
 

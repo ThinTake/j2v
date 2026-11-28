@@ -135,10 +135,7 @@ pub fn compile_helper_script(
     at: &str,
 ) -> TemplateResult<rhai::AST> {
     let ast = compile_script(engine, source, path, at)?;
-    let stmts_only = ast.clone_statements_only();
-    let mut cleared = stmts_only.clone();
-    cleared.clear_statements();
-    if format!("{:?}", stmts_only) != format!("{:?}", cleared) {
+    if !ast.statements().is_empty() {
         return Err(TemplateError::Script {
             path: path.to_string(),
             at: at.to_string(),

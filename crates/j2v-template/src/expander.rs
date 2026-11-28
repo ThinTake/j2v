@@ -43,6 +43,10 @@ pub const MAX_VALUE_VISITS: usize = 250_000;
 
 /// Escapes template/frame expression delimiters (`{{` and `={{`) in untrusted
 /// text so literal user data is never compiled or evaluated as Rhai.
+///
+/// This is a public utility for embedders and callers sanitizing untrusted
+/// external strings before splicing them into template/project JSON; it is
+/// intentionally not applied automatically to authored project documents.
 pub fn escape_template_braces(s: &str) -> String {
     if !s.contains("{{") {
         return s.to_string();
@@ -470,6 +474,7 @@ impl<'a> Expander<'a> {
                 custom_tags: self.registry.tags(),
                 frag_stack: Rc::new(RefCell::new(Vec::new())),
                 node_count: Rc::clone(&self.node_count),
+                frag_transient_nodes: Rc::new(RefCell::new(0)),
                 value_visits: Rc::clone(&self.value_visits),
                 warned: Rc::new(RefCell::new(HashSet::new())),
                 warnings: Rc::new(RefCell::new(Vec::new())),
@@ -797,6 +802,18 @@ impl<'a> Expander<'a> {
         for (k, v) in scope_vars.iter() {
             scope.push_dynamic(k.clone(), v.clone());
         }
+        // Reset cumulative transient fragment node count when this outer evaluation finishes
+        // so `splice_dynamic` / AST traversal can commit the final nodes without double-counting.
+        struct FragTransientReset<'a>(Option<&'a Rc<RefCell<usize>>>);
+        impl Drop for FragTransientReset<'_> {
+            fn drop(&mut self) {
+                if let Some(c) = self.0 {
+                    *c.borrow_mut() = 0;
+                }
+            }
+        }
+        let _reset_guard = FragTransientReset(frag.map(|f| &f.frag_transient_nodes));
+
         // `fragment()` resolves via the TLS stack (FragGuard active during
         // root interpolation).
         self.engine
@@ -1476,6 +1493,7 @@ struct FragCtx {
     custom_tags: Vec<String>,
     frag_stack: Rc<RefCell<Vec<String>>>,
     node_count: Rc<RefCell<usize>>,
+    frag_transient_nodes: Rc<RefCell<usize>>,
     value_visits: Rc<RefCell<usize>>,
     /// Shared literal-fallback dedupe + warnings for this template instance.
     warned: Rc<RefCell<HashSet<String>>>,
@@ -1492,6 +1510,7 @@ struct FragFrame {
     custom_tags: Vec<String>,
     frag_stack: Rc<RefCell<Vec<String>>>,
     node_count: Rc<RefCell<usize>>,
+    frag_transient_nodes: Rc<RefCell<usize>>,
     value_visits: Rc<RefCell<usize>>,
     warned: Rc<RefCell<HashSet<String>>>,
     warnings: Rc<RefCell<Vec<TemplateWarning>>>,
@@ -1521,6 +1540,7 @@ impl FragGuard {
                 custom_tags: ctx.custom_tags.clone(),
                 frag_stack: Rc::clone(&ctx.frag_stack),
                 node_count: Rc::clone(&ctx.node_count),
+                frag_transient_nodes: Rc::clone(&ctx.frag_transient_nodes),
                 value_visits: Rc::clone(&ctx.value_visits),
                 warned: Rc::clone(&ctx.warned),
                 warnings: Rc::clone(&ctx.warnings),
@@ -1568,6 +1588,7 @@ fn fragment_native(
         at,
         frag_stack,
         node_count,
+        frag_transient_nodes,
         value_visits,
     ) = FRAG_STACK.with(|s| {
         let stack = s.borrow();
@@ -1586,6 +1607,7 @@ fn fragment_native(
             frame.at.clone(),
             Rc::clone(&frame.frag_stack),
             Rc::clone(&frame.node_count),
+            Rc::clone(&frame.frag_transient_nodes),
             Rc::clone(&frame.value_visits),
         ))
     })?;
@@ -1617,8 +1639,8 @@ fn fragment_native(
         engine,
         project_dir: &project_dir,
         node_count: &node_count,
+        frag_transient_nodes: &frag_transient_nodes,
         value_visits: &value_visits,
-        local_nodes: 0,
     };
     sub.interpolate(&mut node, &scope, &def_path, &at)
         .map_err(|e| err(e.to_string()))?;
@@ -1647,8 +1669,8 @@ struct ExpanderLite<'a> {
     engine: &'a Engine,
     project_dir: &'a Path,
     node_count: &'a Rc<RefCell<usize>>,
+    frag_transient_nodes: &'a Rc<RefCell<usize>>,
     value_visits: &'a Rc<RefCell<usize>>,
-    local_nodes: usize,
 }
 
 impl<'a> ExpanderLite<'a> {
@@ -1714,8 +1736,12 @@ impl<'a> ExpanderLite<'a> {
             }
             Value::Object(map) => {
                 if map.contains_key("tag") {
-                    self.local_nodes += 1;
-                    let total = *self.node_count.borrow() + self.local_nodes;
+                    let transient = {
+                        let mut c = self.frag_transient_nodes.borrow_mut();
+                        *c += 1;
+                        *c
+                    };
+                    let total = *self.node_count.borrow() + transient;
                     if total > MAX_EXPANDED_NODES {
                         return Err(TemplateError::NodeLimit {
                             nodes: total,

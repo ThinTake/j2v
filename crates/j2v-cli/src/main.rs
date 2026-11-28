@@ -1631,16 +1631,23 @@ fn main() {
                 }
             };
 
-            let project_dir = project
-                .parent()
-                .filter(|p| !p.as_os_str().is_empty())
-                .unwrap_or_else(|| std::path::Path::new("."));
             let target_output = output.unwrap_or_else(|| project.clone());
             let output_dir = target_output
                 .parent()
                 .filter(|p| !p.as_os_str().is_empty())
                 .unwrap_or_else(|| std::path::Path::new("."));
-            let target_scenes_dir = project_dir.join(&dir);
+            let target_scenes_dir = output_dir.join(&dir);
+            let rel_dir = match target_scenes_dir.strip_prefix(output_dir) {
+                Ok(p) if !p.as_os_str().is_empty() => p.to_path_buf(),
+                Ok(_) => std::path::PathBuf::from("."),
+                Err(_) => {
+                    eprintln!(
+                        "\x1b[1;31m✕ Scenes directory '{:?}' must be inside output directory '{:?}' so scene $refs remain valid\x1b[0m",
+                        target_scenes_dir, output_dir
+                    );
+                    std::process::exit(1);
+                }
+            };
             if let Err(e) = fs::create_dir_all(&target_scenes_dir) {
                 eprintln!("\x1b[1;31m✕ Failed to create scenes directory '{:?}': {}\x1b[0m", target_scenes_dir, e);
                 std::process::exit(1);
@@ -1660,12 +1667,6 @@ fn main() {
                             std::process::exit(1);
                         }
 
-                        let rel_dir = target_scenes_dir
-                            .strip_prefix(output_dir)
-                            .ok()
-                            .filter(|p| !p.as_os_str().is_empty())
-                            .map(|p| p.to_path_buf())
-                            .unwrap_or_else(|| dir.clone());
                         let rel_path = format!(
                             "{}/{}",
                             rel_dir.to_string_lossy().replace('\\', "/").trim_end_matches('/'),

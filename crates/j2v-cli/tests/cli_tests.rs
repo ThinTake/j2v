@@ -239,6 +239,64 @@ fn test_cli_split_and_bundle_roundtrip() {
 }
 
 #[test]
+fn test_cli_split_relocates_scenes_with_output_in_different_dir() {
+    let example = get_example_path("examples/3d-demo.json");
+    let tmp_dir = tempfile::tempdir().expect("create temp dir");
+    let input_dir = tmp_dir.path().join("a");
+    let output_dir = tmp_dir.path().join("b");
+    std::fs::create_dir_all(&input_dir).unwrap();
+    std::fs::create_dir_all(&output_dir).unwrap();
+
+    let input_proj = input_dir.join("proj.json");
+    std::fs::copy(&example, &input_proj).unwrap();
+    let out_proj = output_dir.join("out.json");
+
+    let split_output = Command::new(env!("CARGO_BIN_EXE_j2v"))
+        .args(&[
+            "split",
+            input_proj.to_str().unwrap(),
+            "-d",
+            "scenes",
+            "-o",
+            out_proj.to_str().unwrap(),
+        ])
+        .output()
+        .expect("failed to execute j2v split");
+
+    assert!(
+        split_output.status.success(),
+        "Split should succeed: {}",
+        String::from_utf8_lossy(&split_output.stderr)
+    );
+    assert!(out_proj.exists(), "Output project should exist");
+    assert!(
+        output_dir.join("scenes").exists(),
+        "Scenes directory should be created next to output project"
+    );
+    assert!(
+        !input_dir.join("scenes").exists(),
+        "Scenes directory should not be written next to input project when --output relocates"
+    );
+
+    let bundle_file = tmp_dir.path().join("rebundled_relocated.json");
+    let bundle_output = Command::new(env!("CARGO_BIN_EXE_j2v"))
+        .args(&[
+            "bundle",
+            out_proj.to_str().unwrap(),
+            "-o",
+            bundle_file.to_str().unwrap(),
+        ])
+        .output()
+        .expect("failed to execute j2v bundle");
+
+    assert!(
+        bundle_output.status.success(),
+        "Re-bundle of relocated split project should succeed: {}",
+        String::from_utf8_lossy(&bundle_output.stderr)
+    );
+}
+
+#[test]
 fn test_cli_sfx_list_json() {
     let output = Command::new(env!("CARGO_BIN_EXE_j2v"))
         .args(&["sfx", "list", "--json"])

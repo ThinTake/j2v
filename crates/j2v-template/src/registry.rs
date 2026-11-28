@@ -661,8 +661,11 @@ fn load_template_file(
     }
 
     // Compile inline + companion helpers into one function-only AST.
-    // Auto-discovered sibling `<stem>.rhai` files may double as `onFrame: "file:..."`
-    // hooks, so strip top-level statements from them instead of failing load.
+    // Note: explicit `script` / `scriptPath` sources reject top-level statements
+    // via `compile_helper_script`, whereas auto-discovered sibling `<stem>.rhai`
+    // files strip top-level statements via `clone_functions_only()` because they
+    // intentionally double as `onFrame: "file:<stem>.rhai"` hooks (kept for
+    // backward compatibility).
     let mut script_ast: Option<AST> = None;
     if let Some(inline) = &def.inline_script {
         if !inline.trim().is_empty() {

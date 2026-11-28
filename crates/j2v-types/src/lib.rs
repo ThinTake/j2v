@@ -111,9 +111,13 @@ pub fn join_contained(base: &std::path::Path, rel: &str) -> Option<std::path::Pa
 
 /// Verifies via canonicalization that `target` (or its deepest existing ancestor)
 /// does not escape `base` through symlinks or junctions.
+///
+/// Fails closed (`false`) if `base` cannot be canonicalized. Note that this is a
+/// point-in-time check prior to reading; do not rely on it against concurrent
+/// writers swapping symlinks between validation and file open (TOCTOU).
 pub fn is_contained_path(base: &std::path::Path, target: &std::path::Path) -> bool {
     let Ok(base_canon) = base.canonicalize() else {
-        return true;
+        return false;
     };
     if std::fs::symlink_metadata(target).is_ok() {
         return target
@@ -896,5 +900,14 @@ mod style_unit_tests {
             assert!(!prov.issues.is_empty(), "expected provenance issue for {bad}");
         }
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn is_contained_path_fails_closed_when_base_missing() {
+        let missing_base = std::env::temp_dir().join("j2v_missing_base_dir_for_containment_test");
+        let _ = std::fs::remove_dir_all(&missing_base);
+        let candidate = missing_base.join("scene.json");
+        assert!(!is_contained_path(&missing_base, &candidate));
+        assert!(join_contained(&missing_base, "scene.json").is_none());
     }
 }
