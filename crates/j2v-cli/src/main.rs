@@ -866,7 +866,7 @@ fn main() {
                 });
                 println!("{}", serde_json::to_string_pretty(&out).unwrap());
             } else {
-                println!("\nJ2V Native Timeline Inspection:");
+                println!("\nJ2V Timeline Inspection:");
                 println!("  Project:        {:?}", project);
                 println!(
                     "  Total Duration: {:.2}s ({} frames @ {} fps)",

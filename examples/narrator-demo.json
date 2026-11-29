@@ -32,7 +32,7 @@
           "tag": "narrator",
           "start": "0.5s",
           "attrs": {
-            "text": "Welcome to J2V native video engine. This narration is synthesized using high-speed neural speech synthesis.",
+            "text": "Welcome to J2V video engine. This narration is synthesized using high-speed neural speech synthesis.",
             "lang": "en",
             "model": "supertonic-local:supertonic-3",
             "voice": "M1",
@@ -76,7 +76,7 @@
           "duration": "until:narrator-en@end",
           "attrs": {
             "showFrame": true,
-            "code": "{\n  \"tag\": \"narrator\",\n  \"id\": \"narrator-en\",\n  \"attrs\": {\n    \"text\": \"Welcome to J2V native video engine...\",\n    \"lang\": \"en\",\n    \"voice\": \"M1\"\n  }\n}",
+            "code": "{\n  \"tag\": \"narrator\",\n  \"id\": \"narrator-en\",\n  \"attrs\": {\n    \"text\": \"Welcome to J2V video engine...\",\n    \"lang\": \"en\",\n    \"voice\": \"M1\"\n  }\n}",
             "lang": "json",
             "theme": "tokyo-night"
           },

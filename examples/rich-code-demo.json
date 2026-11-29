@@ -379,7 +379,7 @@
             "scrollDuration": "5s",
             "highlightLines": [18, 19]
           },
-          "content": "use std::collections::HashMap;\n\npub struct Config {\n    pub title: String,\n    pub width: u32,\n    pub height: u32,\n    pub fps: u32,\n    pub values: HashMap<String, String>,\n}\n\nimpl Config {\n    pub fn default_1080p() -> Self {\n        Self {\n            title: String::from(\"J2V Native\"),\n            width: 1920,\n            height: 1080,\n            fps: 60,\n            values: HashMap::new(), // [!code highlight]\n        }\n    }\n\n    pub fn validate(&self) -> bool {\n        self.width > 0 && self.height > 0 && self.fps > 0\n    }\n}\n",
+          "content": "use std::collections::HashMap;\n\npub struct Config {\n    pub title: String,\n    pub width: u32,\n    pub height: u32,\n    pub fps: u32,\n    pub values: HashMap<String, String>,\n}\n\nimpl Config {\n    pub fn default_1080p() -> Self {\n        Self {\n            title: String::from(\"J2V\"),\n            width: 1920,\n            height: 1080,\n            fps: 60,\n            values: HashMap::new(), // [!code highlight]\n        }\n    }\n\n    pub fn validate(&self) -> bool {\n        self.width > 0 && self.height > 0 && self.fps > 0\n    }\n}\n",
           "style": {
             "x": "140px",
             "y": "130px",

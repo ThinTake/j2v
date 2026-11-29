@@ -431,7 +431,7 @@ impl J2vMcpServer {
     }
 }
 
-#[tool_handler(name = "j2v", version = "0.1.0", instructions = "Native J2V JSON-to-Video Engine MCP Server")]
+#[tool_handler(name = "j2v", version = "0.1.0", instructions = "J2V JSON-to-Video Engine MCP Server")]
 impl ServerHandler for J2vMcpServer {
     async fn list_tools(
         &self,

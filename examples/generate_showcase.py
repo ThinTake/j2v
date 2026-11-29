@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generates the comprehensive 21-scene CSS styles showcase for J2V Native Rust.
+Generates the comprehensive 21-scene CSS styles showcase for J2V.
 Demonstrates all 104 currently supported CSS styles (Phases 1-6).
 """
 
@@ -5280,7 +5280,7 @@ def scene_12_gradient_text():
                                     },
                                     {
                                         "tag": "h1",
-                                        "content": "100% NATIVE RUST ENGINE ACCELERATION",
+                                        "content": "100% RUST ENGINE ACCELERATION",
                                         "style": {
                                             "background": "linear-gradient(90deg, #34d399, #10b981, #06b6d4)",
                                             "backgroundClip": "text",
@@ -7096,7 +7096,7 @@ def scene_17_subtitles_line_control():
                                         "children": [
                                             {
                                                 "tag": "p",
-                                                "content": "J2V Native Rust dynamically clamps multi-line user subtitles and speech captions to exactly two lines with an automatic Unicode ellipsis whenever content overflows the allocated container.",
+                                                "content": "J2V dynamically clamps multi-line user subtitles and speech captions to exactly two lines with an automatic Unicode ellipsis whenever content overflows the allocated container.",
                                                 "style": {
                                                     "fontSize": 24.0,
                                                     "fontWeight": 600,
@@ -9222,7 +9222,7 @@ def main():
     project = {
         "version": "1.0",
         "meta": {
-            "title": "J2V Native Rust — CSS Styles Complete Showcase",
+            "title": "J2V — CSS Styles Complete Showcase",
             "width": 1920,
             "height": 1080,
             "fps": 30,

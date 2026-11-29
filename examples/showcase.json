@@ -38,7 +38,7 @@
             {
               "tag": "h1",
               "id": "headline",
-              "content": "J2V Native <i>Rust</i> Engine",
+              "content": "J2V <i>Rust</i> Engine",
               "style": {
                 "color": "#f8fafc",
                 "fontSize": "72px",

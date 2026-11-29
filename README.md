@@ -1,4 +1,4 @@
-# J2V Native (Rust + Google Skia)
+# J2V (Rust + Google Skia)
 
 High-performance native JSON-to-Video renderer implemented in pure Rust, eliminating the browser/Chromium dependency while supporting declarative JSON projects with familiar CSS properties and narration synchronization.
 

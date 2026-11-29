@@ -1217,7 +1217,7 @@
                     "border": "2px solid #22c55e"
                   },
                   "children": [
-                    { "tag": "td", "content": "★ J2V Native Rust + Skia (Our Engine)", "style": { "padding": "24px", "fontSize": "22px", "fontWeight": "bold", "color": "#4ade80" } },
+                    { "tag": "td", "content": "★ J2V Rust + Skia (Our Engine)", "style": { "padding": "24px", "fontSize": "22px", "fontWeight": "bold", "color": "#4ade80" } },
                     { "tag": "td", "content": "120.0+ FPS (Realtime)", "style": { "padding": "24px", "fontSize": "22px", "fontWeight": "bold", "textAlign": "center", "color": "#38bdf8" } },
                     { "tag": "td", "content": "140 MB", "style": { "padding": "24px", "fontSize": "22px", "fontWeight": "bold", "textAlign": "center", "color": "#4ade80" } },
                     { "tag": "td", "content": "< 20ms (MMS-300m Aligned)", "style": { "padding": "24px", "fontSize": "22px", "fontWeight": "bold", "textAlign": "center", "color": "#facc15" } },

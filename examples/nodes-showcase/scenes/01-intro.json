@@ -28,7 +28,7 @@
           "children": [
             {
               "tag": "span",
-              "content": "J2V NATIVE ENGINE  •  MODULAR SCENES ($ref / src)",
+              "content": "J2V ENGINE  •  MODULAR SCENES ($ref / src)",
               "style": {
                 "color": "${accentCyan}",
                 "fontSize": "20px",

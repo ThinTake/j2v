@@ -61,7 +61,7 @@
                 {
                   "tag": "div",
                   "style": { "fontSize": "15px", "fontWeight": 800, "letterSpacing": "2px", "color": "#38bdf8", "textTransform": "uppercase" },
-                  "content": "J2V NATIVE CSS ANIMATIONS · PART 1"
+                  "content": "J2V CSS ANIMATIONS · PART 1"
                 },
                 {
                   "tag": "h1",
@@ -308,7 +308,7 @@
                 {
                   "tag": "div",
                   "style": { "fontSize": "15px", "fontWeight": 800, "letterSpacing": "2px", "color": "#10b981", "textTransform": "uppercase" },
-                  "content": "J2V NATIVE CSS ANIMATIONS · PART 2"
+                  "content": "J2V CSS ANIMATIONS · PART 2"
                 },
                 {
                   "tag": "h1",
@@ -763,7 +763,7 @@
                 {
                   "tag": "div",
                   "style": { "fontSize": "15px", "fontWeight": 800, "letterSpacing": "2px", "color": "#c084fc", "textTransform": "uppercase" },
-                  "content": "J2V NATIVE CSS ANIMATIONS · PART 3"
+                  "content": "J2V CSS ANIMATIONS · PART 3"
                 },
                 {
                   "tag": "h1",
@@ -966,7 +966,7 @@
                 {
                   "tag": "div",
                   "style": { "fontSize": "15px", "fontWeight": 800, "letterSpacing": "2px", "color": "#f43f5e", "textTransform": "uppercase" },
-                  "content": "J2V NATIVE CSS ANIMATIONS · PART 4"
+                  "content": "J2V CSS ANIMATIONS · PART 4"
                 },
                 {
                   "tag": "h1",

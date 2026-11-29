@@ -58,7 +58,7 @@
                     },
                     {
                       "tag": "span",
-                      "content": "J2V NATIVE RUST ENGINE",
+                      "content": "J2V RUST ENGINE",
                       "style": {
                         "fontSize": "11px",
                         "fontWeight": 700,
@@ -454,7 +454,7 @@
                     },
                     {
                       "tag": "span",
-                      "content": "Full Native Rust Execution",
+                      "content": "Full Rust Execution",
                       "style": {
                         "fontSize": "16px",
                         "color": "#f43f5e",

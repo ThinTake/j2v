@@ -1,7 +1,7 @@
 {
   "version": "1.0",
   "meta": {
-    "title": "J2V Native Rust — Color Animation Showcase",
+    "title": "J2V — Color Animation Showcase",
     "width": 1920,
     "height": 1080,
     "fps": 30,
@@ -1180,7 +1180,7 @@
               "children": [
                 {
                   "tag": "span",
-                  "content": "J2V NATIVE RUST ENGINE",
+                  "content": "J2V RUST ENGINE",
                   "style": {
                     "fontSize": "12px",
                     "fontWeight": 800,

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generates `qrcode-node-demo.json` for J2V Native Rust.
+Generates `qrcode-node-demo.json` for J2V.
 
 Six scenes covering every option of the `<qrcode>` node:
 

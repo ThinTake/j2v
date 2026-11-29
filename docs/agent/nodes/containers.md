@@ -293,7 +293,7 @@ To compare features, competitor tools, or old vs new workflows, **always use sid
       },
       "children": [
         { "tag": "div", "style": { "color": "${accent}", "fontSize": "15px", "fontWeight": 700, "letterSpacing": "1.5px" }, "content": "NEXT-GENERATION" },
-        { "tag": "h3", "style": { "color": "${text}", "fontSize": "32px", "fontWeight": 800 }, "content": "Native J2V Pipeline" },
+        { "tag": "h3", "style": { "color": "${text}", "fontSize": "32px", "fontWeight": 800 }, "content": "J2V Pipeline" },
         {
           "tag": "div",
           "style": { "display": "flex", "flexDirection": "column", "gap": "14px" },

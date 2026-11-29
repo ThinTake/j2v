@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generates the complete modular CSS styles showcase for J2V Native Rust.
+Generates the complete modular CSS styles showcase for J2V.
 Covers all 139 supported CSS style properties from `KNOWN_CSS_PROPERTIES`.
 
 Each style property has its own separate scene file in `examples/css-styles/scenes/`:
@@ -240,7 +240,7 @@ def build_header(prop, idx, total, tagline, theme):
                             },
                             {
                                 "tag": "span",
-                                "content": "J2V NATIVE RUST ENGINE",
+                                "content": "J2V RUST ENGINE",
                                 "style": {
                                     "fontSize": "11px",
                                     "fontWeight": 700,
@@ -2059,7 +2059,7 @@ def generate_scene_for_prop(prop, idx, total):
             ],
             "children": [
                 {"tag": "h2", "content": f"{prop}", "style": {"fontSize": "32px", "fontWeight": 900, "color": "#ffffff"}},
-                {"tag": "span", "content": "Full Native Rust Execution", "style": {"fontSize": "16px", "color": theme["accent"], "marginTop": "8px"}}
+                {"tag": "span", "content": "Full Rust Execution", "style": {"fontSize": "16px", "color": theme["accent"], "marginTop": "8px"}}
             ]
         }]
 
@@ -2110,7 +2110,7 @@ def main():
     master_project = {
         "version": "1.0",
         "meta": {
-            "title": "J2V Native Rust — CSS Styles Complete Showcase (139 Properties)",
+            "title": "J2V — CSS Styles Complete Showcase (139 Properties)",
             "width": 1920,
             "height": 1080,
             "fps": 30,

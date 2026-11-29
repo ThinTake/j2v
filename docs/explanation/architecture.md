@@ -24,7 +24,7 @@ flowchart LR
         IPC --> FFmpeg1["FFmpeg Process"]
     end
 
-    subgraph J2VStack["J2V Native Architecture"]
+    subgraph J2VStack["J2V Architecture"]
         direction TB
         JSON["Declarative JSON AST"] --> RustEngine["Native Rust Workspace Engine"]
         RustEngine --> TaffyLayout["Taffy Flexbox / HarfBuzz Text Layout"]
@@ -69,7 +69,7 @@ J2V was designed from the ground up as a native, zero-browser video engine. It r
 
 ### Performance & Operational Comparison
 
-| Metric / Dimension | Headless Chromium / Remotion | J2V Native Engine |
+| Metric / Dimension | Headless Chromium / Remotion | J2V Engine |
 | :--- | :--- | :--- |
 | **Runtime Dependencies** | Node.js, npm, Chromium binary (~300MB), shared libs | Single standalone binary (~40MB) |
 | **Startup / Cold-Boot Latency** | 1,500 ms – 3,500 ms (V8 + browser launch) | < 25 ms |

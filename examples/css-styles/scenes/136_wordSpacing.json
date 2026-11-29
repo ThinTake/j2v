@@ -58,7 +58,7 @@
                     },
                     {
                       "tag": "span",
-                      "content": "J2V NATIVE RUST ENGINE",
+                      "content": "J2V RUST ENGINE",
                       "style": {
                         "fontSize": "11px",
                         "fontWeight": 700,

@@ -1293,7 +1293,7 @@ impl J2vServerMcpServer {
 #[tool_handler(
     name = "j2v-server",
     version = "0.1.0",
-    instructions = "Native J2V HTTP Video Rendering Service, Asynchronous Queue & MCP Server"
+    instructions = "J2V HTTP Video Rendering Service, Asynchronous Queue & MCP Server"
 )]
 impl ServerHandler for J2vServerMcpServer {
     async fn list_tools(

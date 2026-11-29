@@ -1,7 +1,7 @@
 {
   "version": "1.0",
   "meta": {
-    "title": "J2V Native Rust \u2014 Motion Graphics Showcase",
+    "title": "J2V — Motion Graphics Showcase",
     "width": 1920,
     "height": 1080,
     "fps": 30,
@@ -94,7 +94,7 @@
             {
               "tag": "h1",
               "id": "hero_title",
-              "content": "J2V NATIVE RUST",
+              "content": "J2V RUST",               
               "style": {
                 "color": "#ffffff",
                 "fontSize": "92px",
@@ -349,7 +349,7 @@
                   "children": [
                     {
                       "tag": "h3",
-                      "content": "\u2705 J2V Native Rust",
+                      "content": "\u2705 J2V Rust",
                       "style": {
                         "color": "#34d399",
                         "fontSize": "36px",
@@ -2861,7 +2861,7 @@
               "children": [
                 {
                   "tag": "h1",
-                  "content": "J2V NATIVE COMPLETE \ud83c\udfc6",
+                  "content": "J2V COMPLETE \ud83c\udfc6",
                   "style": {
                     "color": "#ffffff",
                     "fontSize": "72px",
