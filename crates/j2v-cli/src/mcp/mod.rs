@@ -54,6 +54,7 @@ pub async fn run_mcp_stdio_with_workspace(
     eprintln!("  - inspect_narrator_tokens");
     eprintln!("  - get_duration");
     eprintln!("  - capture_frame");
+    eprintln!("  - preview_svg");
     eprintln!("  - capture_strip");
     eprintln!("  - run_rhai");
     if enable_file_tools {

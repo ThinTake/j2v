@@ -147,6 +147,10 @@ Renders full SVG 1.1 / 2.0 vector documents with linear/radial gradients, clippi
 | `objectPosition` | `style` | `string` | `"center"` | CSS alignment position (e.g. `"center"`, `"left top"`). |
 | `width` / `height` | `style` | `length` | `auto` | Layout dimensions. When omitted, derives from SVG intrinsic dimensions. |
 
+#### Standalone PNG Preview
+
+Use `j2v svg-to-png <file.svg> -o .j2v/preview.png` or MCP `preview_svg({ svg })` / `preview_svg({ svgPath })` to rasterize artwork without creating a J2V project. The export shares this node's `usvg` → Skia vector painter, uses intrinsic dimensions unless overridden, preserves transparency by default, and returns an MCP Image block by default. Standalone previews accept embedded data-URI assets but intentionally ignore external file/URL image references.
+
 ### C. SVG Animation Attributes (Incremental Diagrams)
 
 Static SVGs render frozen. For step-by-step builds, wrap each step in a

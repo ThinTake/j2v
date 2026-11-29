@@ -169,7 +169,7 @@ flowchart TD
 - **Alpha Video Export**: Streams YUVA 4:2:0 planar frames into `libvpx-vp9` with `alpha_mode=1` for transparent `.webm` video production.
 
 ### 9. `j2v-cli`
-- **Command Dispatch**: CLI subcommands: `validate`, `patch`, `frame`, `strip`, `render`, `duration`, `inspect`, `bundle`, `split`, `voices`.
+- **Command Dispatch**: CLI subcommands: `validate`, `patch`, `frame`, `svg-to-png`, `strip`, `render`, `duration`, `inspect`, `bundle`, `split`, `voices`.
 - **Built-in Model Context Protocol (MCP) Server**: Native stdio MCP server enabling AI coding agents to inspect, validate, tweak, and render videos through standard tool calls.
 
 ---

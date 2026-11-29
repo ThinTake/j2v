@@ -139,6 +139,24 @@ impl J2vMcpServer {
         handle_capture_frame(params)
     }
 
+    // --- Standalone SVG Preview ---
+    #[tool(
+        name = "preview_svg",
+        description = "Rasterize a static SVG directly to PNG without a J2V project or FFmpeg. Provide inline svg markup or an svgPath, optionally set width/height/background, and receive outputPath plus an MCP Image block by default."
+    )]
+    pub async fn preview_svg(
+        &self,
+        Parameters(params): Parameters<PreviewSvgParams>,
+    ) -> CallToolResult {
+        tokio::task::spawn_blocking(move || handle_preview_svg(params))
+            .await
+            .unwrap_or_else(|e| {
+                rmcp::model::CallToolResult::error(vec![rmcp::model::ContentBlock::text(
+                    format!("preview_svg task failed: {}", e),
+                )])
+            })
+    }
+
     // --- Contact Sheet / Filmstrip ---
     #[tool(
         name = "capture_strip",

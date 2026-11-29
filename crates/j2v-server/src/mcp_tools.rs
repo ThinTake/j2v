@@ -86,6 +86,11 @@ fn relativize_workspace_paths_keys(
                     payload[*key] = serde_json::Value::String(rel.to_string());
                     payload[format!("{}AbsolutePath", *key)] =
                         serde_json::Value::String(abs.clone());
+                    if *key == "outputPath" {
+                        // Preserve the legacy key while honoring the documented
+                        // outputAbsolutePath response contract.
+                        payload["outputAbsolutePath"] = serde_json::Value::String(abs.clone());
+                    }
                     changed = true;
                 }
             }
@@ -118,6 +123,32 @@ fn relativize_workspace_paths_keys(
     } else {
         result
     }
+}
+
+/// Resolves SVG source and PNG output paths inside one project workspace.
+fn resolve_svg_workspace_paths(
+    projects_dir: &Path,
+    project_id: &str,
+    svg_path: Option<&str>,
+    output_path: Option<&str>,
+) -> Result<(PathBuf, Option<PathBuf>, PathBuf), String> {
+    let pid = crate::projects::sanitize_project_id(project_id)?;
+    let project_dir = projects_dir.join(&pid);
+    if !project_dir.is_dir() {
+        return Err(format!("Project workspace '{}' does not exist", pid));
+    }
+
+    let source = match svg_path {
+        Some(path) => Some(
+            j2v_types::join_contained(&project_dir, path)
+                .ok_or_else(|| format!("SVG path '{}' escapes the project workspace", path))?,
+        ),
+        None => None,
+    };
+    let output_rel = output_path.unwrap_or(".j2v/svg-preview.png");
+    let output = j2v_types::join_contained(&project_dir, output_rel)
+        .ok_or_else(|| format!("Output path '{}' escapes the project workspace", output_rel))?;
+    Ok((project_dir, source, output))
 }
 
 /// Resolves a remote voice tool's `projectId` to the workspace `project.json`.
@@ -1062,6 +1093,49 @@ impl J2vServerMcpServer {
     }
 
     #[tool(
+        name = "preview_svg",
+        description = "Rasterize static SVG markup or a project SVG file directly to PNG without project JSON or FFmpeg. When projectId is given, svgPath and outputPath must be workspace-relative and are contained inside that workspace; the response reports workspace-relative outputPath plus outputAbsolutePath and includes an MCP Image block by default."
+    )]
+    pub async fn preview_svg(
+        &self,
+        Parameters(mut params): Parameters<PreviewSvgParams>,
+    ) -> CallToolResult {
+        let mut workspace_dir: Option<PathBuf> = None;
+        if let Some(ref project_id) = params.project_id {
+            let (project_dir, source, output) = match resolve_svg_workspace_paths(
+                &self.queue.projects_dir,
+                project_id,
+                params.svg_path.as_deref(),
+                params.output_path.as_deref(),
+            ) {
+                Ok(paths) => paths,
+                Err(e) => {
+                    return CallToolResult::error(vec![ContentBlock::text(
+                        serde_json::to_string_pretty(&serde_json::json!({ "error": e }))
+                            .unwrap_or_else(|_| e.to_string()),
+                    )]);
+                }
+            };
+            params.svg_path = source.map(|path| path.to_string_lossy().to_string());
+            params.output_path = Some(output.to_string_lossy().to_string());
+            workspace_dir = Some(project_dir);
+        }
+
+        let result = tokio::task::spawn_blocking(move || handle_preview_svg(params))
+            .await
+            .unwrap_or_else(|e| {
+                CallToolResult::error(vec![ContentBlock::text(format!(
+                    "preview_svg task failed: {}",
+                    e
+                ))])
+            });
+        match workspace_dir {
+            Some(dir) => relativize_workspace_paths(result, &dir),
+            None => result,
+        }
+    }
+
+    #[tool(
         name = "capture_strip",
         description = "Generate an evenly sampled contact sheet / filmstrip image across the project timeline or a specific scene. When projectId is given, a relative outputPath (or the default) resolves inside the project workspace (e.g. '.j2v/strip.png') so read_project_file can fetch it; the response reports the workspace-relative outputPath plus outputAbsolutePath."
     )]
@@ -1370,6 +1444,17 @@ impl ServerHandler for J2vServerMcpServer {
 mod tests {
     use super::*;
 
+    fn svg_test_root() -> PathBuf {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap()
+            .parent()
+            .unwrap()
+            .join(".j2v");
+        std::fs::create_dir_all(&root).unwrap();
+        root
+    }
+
     #[test]
     fn test_server_mcp_schema_portability() {
         let (notify_tx, _) = tokio::sync::mpsc::channel(1);
@@ -1411,6 +1496,7 @@ mod tests {
             "list_voices",
             "preview_voice",
             "capture_frame",
+            "preview_svg",
             "capture_strip",
             "patch_project",
             "list_docs",
@@ -1625,6 +1711,7 @@ mod tests {
         assert!(server.get_tool("list_projects").is_some());
         assert!(server.get_tool("list_project_files").is_some());
         assert!(server.get_tool("start_render").is_some());
+        assert!(server.get_tool("preview_svg").is_some());
     }
 
     #[tokio::test]
@@ -1649,6 +1736,107 @@ mod tests {
         assert!(server.get_tool("read_project_file").is_some());
         assert!(server.get_tool("patch_project_file").is_some());
         assert!(server.get_tool("delete_project_file").is_some());
+    }
+
+    #[test]
+    fn test_svg_workspace_paths_are_contained() {
+        let root = tempfile::Builder::new()
+            .prefix("j2v-svg-paths-")
+            .tempdir_in(svg_test_root())
+            .unwrap();
+        let projects = root.path().join("projects");
+        let project = projects.join("demo");
+        std::fs::create_dir_all(&project).unwrap();
+
+        let (workspace, source, output) = resolve_svg_workspace_paths(
+            &projects,
+            "demo",
+            Some("assets/diagram.svg"),
+            Some(".j2v/diagram.png"),
+        )
+        .unwrap();
+        assert_eq!(workspace, project);
+        assert_eq!(source, Some(project.join("assets/diagram.svg")));
+        assert_eq!(output, project.join(".j2v/diagram.png"));
+
+        assert!(resolve_svg_workspace_paths(
+            &projects,
+            "demo",
+            Some("../other/secret.svg"),
+            None
+        )
+        .is_err());
+        assert!(resolve_svg_workspace_paths(
+            &projects,
+            "demo",
+            None,
+            Some("../escape.png")
+        )
+        .is_err());
+        assert!(resolve_svg_workspace_paths(&projects, "missing", None, None).is_err());
+        assert!(resolve_svg_workspace_paths(
+            &projects,
+            "demo",
+            Some(&project.join("diagram.svg").to_string_lossy()),
+            None
+        )
+        .is_err());
+    }
+
+    #[tokio::test]
+    async fn test_server_preview_svg_uses_project_workspace() {
+        let root = tempfile::Builder::new()
+            .prefix("j2v-svg-server-")
+            .tempdir_in(svg_test_root())
+            .unwrap();
+        let projects = root.path().join("projects");
+        let project = projects.join("demo");
+        std::fs::create_dir_all(&project).unwrap();
+        std::fs::write(
+            project.join("diagram.svg"),
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="#38bdf8"/></svg>"##,
+        )
+        .unwrap();
+
+        let (notify_tx, _) = tokio::sync::mpsc::channel(1);
+        let queue = JobQueue::new(
+            root.path().join("artifacts"),
+            root.path().join("assets"),
+            &projects,
+            1,
+            crate::auth::AuthConfig::new(None),
+            notify_tx,
+            std::path::PathBuf::from("j2v"),
+        );
+        let server = J2vServerMcpServer::new(queue);
+        let result = server
+            .preview_svg(Parameters(PreviewSvgParams {
+                project_id: Some("demo".to_string()),
+                svg: None,
+                svg_path: Some("diagram.svg".to_string()),
+                output_path: Some(".j2v/diagram.png".to_string()),
+                width: Some(80),
+                height: None,
+                background: None,
+                return_image: Some(true),
+            }))
+            .await;
+
+        assert_eq!(result.is_error, Some(false));
+        assert_eq!(result.content.len(), 2);
+        let text = match &result.content[0] {
+            ContentBlock::Text(text) => &text.text,
+            _ => panic!("expected metadata text"),
+        };
+        let payload: serde_json::Value = serde_json::from_str(text).unwrap();
+        assert_eq!(payload["outputPath"], ".j2v/diagram.png");
+        assert!(payload["outputAbsolutePath"].is_string());
+        assert!(payload["outputPathAbsolutePath"].is_string());
+        assert!(project.join(".j2v/diagram.png").is_file());
+        match &result.content[1] {
+            ContentBlock::Image(image) => assert_eq!(image.mime_type, "image/png"),
+            _ => panic!("expected PNG image content"),
+        }
     }
 
     #[tokio::test]

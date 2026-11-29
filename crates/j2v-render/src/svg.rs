@@ -485,6 +485,21 @@ pub fn parse_svg_str(svg_str: &str) -> Result<usvg::Tree, String> {
     parse_svg(svg_str.as_bytes())
 }
 
+/// Parses standalone preview SVG without allowing external local file reads.
+///
+/// Embedded data-URI assets still work. Arbitrary string `href` values are
+/// ignored so untrusted inline SVG cannot pull server-side files into a PNG.
+pub(crate) fn parse_svg_isolated(svg_data: &[u8]) -> Result<usvg::Tree, String> {
+    let mut opt = usvg::Options::default();
+    opt.font_family = "sans-serif".to_string();
+    opt.fontdb = shared_svg_fontdb();
+    opt.image_href_resolver = usvg::ImageHrefResolver {
+        resolve_data: usvg::ImageHrefResolver::default_data_resolver(),
+        resolve_string: Box::new(|_, _| None),
+    };
+    usvg::Tree::from_data(svg_data, &opt).map_err(|e| format!("Failed to parse SVG: {}", e))
+}
+
 /// Injects CSS color into the root `<svg>` tag if `currentColor` is used,
 /// allowing usvg to inherit the parent node's text color.
 pub fn inject_current_color(svg_text: &str, color: &str) -> String {

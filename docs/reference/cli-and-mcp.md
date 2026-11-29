@@ -228,6 +228,32 @@ The `--time` selector accepts multiple formats:
 
 ---
 
+### 3.3b `j2v svg-to-png`
+
+Rasterizes one static SVG directly to PNG through J2V's native `usvg` → Skia path. No project JSON, timeline, audio, or FFmpeg is required. Use it to preview SVG artwork created by an agent before embedding it in a video.
+
+```bash
+j2v svg-to-png <input.svg-or-dash> [OPTIONS]
+```
+
+| Parameter | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `input` | Path | Required | SVG file path, or `-` to read markup from stdin. |
+| `-o`, `--output` | Path | Auto | Destination PNG. Defaults to `.j2v/<input-stem>.png`, or `.j2v/svg-preview.png` for stdin. |
+| `-w`, `--width` | Integer | Intrinsic | Output width. When height is omitted, aspect ratio is preserved. |
+| `--height` | Integer | Intrinsic | Output height. When width is omitted, aspect ratio is preserved. |
+| `--background` | Color | `transparent` | Canvas background for transparent areas and letterboxing. |
+| `--json` | Flag | `false` | Returns `success`, `outputPath`, `width`, `height`, `bytes`, and `renderTimeMs`. |
+
+When both dimensions are supplied, the SVG is fitted with `contain` and centered. Output is limited to 16,384 pixels per side and 64 megapixels. SVG animation and scripts are not evaluated; the static document uses the same vector painter as the `<svg>` node. Embedded data-URI assets work, but external file/URL image references are intentionally ignored so inline SVG cannot read server-side files. J2V `${variable}` interpolation and inherited `currentColor` require project context, so pass resolved SVG markup to the standalone preview.
+
+```bash
+j2v svg-to-png .j2v/diagram.svg --width 1200 -o .j2v/diagram.png --json
+Get-Content .j2v/diagram.svg -Raw | j2v svg-to-png - -o .j2v/diagram.png
+```
+
+---
+
 ### 3.4 `j2v strip`
 
 Renders an evenly spaced filmstrip / contact sheet grid of frame thumbnails into a single high-resolution image.
@@ -564,7 +590,7 @@ Add J2V to your `claude_desktop_config.json` (or matching client configuration):
 
 ### 4.3 Exported Tools & Parameter Schemas
 
-All MCP tools accept either an inline project JSON object/string via `project` or a local file path via `projectPath`.
+Project-oriented MCP tools accept either an inline project JSON object/string via `project` or a local file path via `projectPath`. Standalone asset tools such as `preview_svg` instead accept inline content or an asset path.
 
 #### Core Engine Tools (Active by Default)
 
@@ -575,6 +601,7 @@ All MCP tools accept either an inline project JSON object/string via `project` o
 | `inspect_narrator_tokens` | Inspects word-level speech alignment tokens and generated `@word:<token>` anchor targets. | `project`, `projectPath`, `nodeId`, `scene` |
 | `get_duration` | Instant duration query with scene breakdown and frame counts. | `project`, `projectPath`, `scene`, `fps` |
 | `capture_frame` | Extracts a single frame without video encoding. Returns direct image block by default. | `project`, `projectPath`, `time`, `scene`, `outputPath`, `width`, `format`, `returnImage` |
+| `preview_svg` | Rasterizes inline SVG markup or an SVG file directly to PNG. Returns an Image block by default. | `svg`, `svgPath`, `outputPath`, `width`, `height`, `background`, `returnImage`, `projectId` (server) |
 | `capture_strip` | Generates a contact sheet thumbnail grid (including batched paginated multi-scene QA sheets). | `project`, `projectPath`, `count`, `every`, `times`, `scene`, `scenes`, `framesPerScene`, `scenesPerSheet`, `alignMode`, `columns`, `thumbWidth`, `returnImage`, `outputPath` |
 | `run_rhai` | Executes a workspace-jailed Rhai automation script (`fs_*`, JSON, regex, `xml_escape`, `gcd`, `j2v_word_anchors`, stdlib) with no shell/network access. | `script`, `args`, `workspace`, `timeoutMs`, `projectId` (server) |
 | `render_video` | Stream-renders full MP4 or transparent WebM video. | `project`, `projectPath`, `outputPath`, `alpha`, `fps`, `threads`, `preset`, `crf`, `encoder`, `hwaccel` |
@@ -601,7 +628,7 @@ All MCP tools accept either an inline project JSON object/string via `project` o
 | `get_icon` | One icon as SVG and/or `{tag:'icon',attrs:{…}}` node. | `set`, `name`, `variant`, `color`, `strokeWidth`, `format` |
 | `preview_icons` | Labeled PNG contact sheet for a query or `set:name` list (+ Image block). | `query`, `icons`, `set`, `variant`, `limit`, `columns`, `size`, `color`, `background`, `output`, `returnImage` |
 
-> Local `j2v mcp` addresses projects by `projectPath`; the remote J2V server uses `projectId`. Both expose `list_languages`, `list_voices`, and `preview_voice`; on the remote server, `preview_voice` writes a workspace-relative WAV under `.j2v/voice-previews/` by default.
+> Local `j2v mcp` addresses projects by `projectPath`; the remote J2V server uses `projectId`. Both expose `list_languages`, `list_voices`, and `preview_voice`; on the remote server, `preview_voice` writes a workspace-relative WAV under `.j2v/voice-previews/` by default. For `preview_svg`, the remote server requires workspace-relative `svgPath` and `outputPath` values when `projectId` is supplied, anchors them inside `projects/<projectId>/`, and returns both workspace-relative `outputPath` and `outputAbsolutePath`. Without `projectId`, paths resolve against the server process working directory.
 
 #### Workspace File Tools (Gated behind `--enable-file-tools`)
 
@@ -639,6 +666,24 @@ All MCP tools accept either an inline project JSON object/string via `project` o
   }
 }
 ```
+
+#### Tool Call Example: `preview_svg` (Direct Image Return)
+
+```json
+{
+  "name": "preview_svg",
+  "arguments": {
+    "projectId": "promo",
+    "svgPath": "assets/architecture.svg",
+    "outputPath": ".j2v/architecture.png",
+    "width": 1200,
+    "background": "transparent",
+    "returnImage": true
+  }
+}
+```
+
+Use `svg` instead of `svgPath` to pass raw markup inline. On local `j2v mcp`, omit `projectId` and use a normal local path.
 
 #### Tool Call Example: `patch_project`
 

@@ -137,6 +137,32 @@ pub enum Commands {
         inspect_overlay: bool,
     },
 
+    /// Convert a static SVG file (or stdin) directly to PNG without a project
+    SvgToPng {
+        /// SVG file path, or '-' to read SVG markup from stdin
+        input: PathBuf,
+
+        /// Destination PNG file (default: .j2v/<input-stem>.png)
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+
+        /// Output width in pixels (height preserves the SVG aspect ratio)
+        #[arg(short, long)]
+        width: Option<u32>,
+
+        /// Output height in pixels (width preserves the SVG aspect ratio)
+        #[arg(long)]
+        height: Option<u32>,
+
+        /// Canvas background color (default: transparent)
+        #[arg(long, default_value = "transparent")]
+        background: String,
+
+        /// Output results in JSON format
+        #[arg(long)]
+        json: bool,
+    },
+
     /// Render an evenly sampled filmstrip / contact sheet of multiple frames
     Strip {
         #[arg(default_value = "project.json")]
@@ -990,6 +1016,36 @@ fn main() {
                 inspect_overlay,
             });
             j2v_render::clear_three_d_cache();
+        }
+        Commands::SvgToPng {
+            input,
+            output,
+            width,
+            height,
+            background,
+            json,
+        } => {
+            if let Err(e) = commands::svg::run_svg_to_png(commands::svg::SvgToPngArgs {
+                input: &input,
+                output: output.as_ref().map(|path| path.as_path()),
+                width,
+                height,
+                background: &background,
+                json,
+            }) {
+                if json {
+                    println!(
+                        "{}",
+                        serde_json::json!({
+                            "success": false,
+                            "error": e.to_string(),
+                        })
+                    );
+                } else {
+                    eprintln!("Error: {}", e);
+                }
+                std::process::exit(1);
+            }
         }
         Commands::Strip {
             project,

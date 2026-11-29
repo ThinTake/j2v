@@ -99,6 +99,31 @@ pub struct CaptureFrameParams {
 
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+pub struct PreviewSvgParams {
+    #[serde(alias = "project_id")]
+    #[schemars(description = "Optional project workspace ID on j2v-server. When supplied, svgPath and outputPath must be workspace-relative and are contained inside this project; otherwise paths resolve against the server working directory.")]
+    pub project_id: Option<String>,
+    #[schemars(description = "Raw static SVG markup. Provide exactly one of svg or svgPath.")]
+    pub svg: Option<String>,
+    #[serde(alias = "svg_path")]
+    #[schemars(description = "Path to an SVG file. Provide exactly one of svg or svgPath.")]
+    pub svg_path: Option<String>,
+    #[serde(alias = "output_path", alias = "output")]
+    #[schemars(description = "Destination PNG file (default: ./.j2v/svg-preview.png).")]
+    pub output_path: Option<String>,
+    #[schemars(description = "Output width in pixels; height preserves aspect ratio when omitted.")]
+    pub width: Option<u32>,
+    #[schemars(description = "Output height in pixels; width preserves aspect ratio when omitted.")]
+    pub height: Option<u32>,
+    #[schemars(description = "Canvas background color (default: transparent).")]
+    pub background: Option<String>,
+    #[serde(alias = "return_image")]
+    #[schemars(description = "Return rendered PNG bytes as an MCP Image content block (default true).")]
+    pub return_image: Option<bool>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct CaptureStripParams {
     #[serde(alias = "project_id")]
     #[schemars(description = "Optional ID of project workspace stored on server (e.g. 'my-video').")]

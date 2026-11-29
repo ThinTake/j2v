@@ -47,7 +47,7 @@ Open your terminal in the extracted folder and run:
 
 > [!NOTE]
 > **FFmpeg Requirements**:
-> - Inspecting timelines (`inspect`, `duration`), validating syntax (`validate`), patching JSON (`patch`), generating frame previews (`frame`), rendering contact sheets (`strip`), consulting documentation (`docs`, `nodes`, `styles`), and running the MCP pair-programming server (`mcp`) all run **100% natively with zero external dependencies**.
+> - Inspecting timelines (`inspect`, `duration`), validating syntax (`validate`), patching JSON (`patch`), generating frame previews (`frame`), converting SVG artwork (`svg-to-png`), rendering contact sheets (`strip`), consulting documentation (`docs`, `nodes`, `styles`), and running the MCP pair-programming server (`mcp`) all run **100% natively with zero external dependencies**.
 > - Full streaming video rendering (`j2v render`) streams directly to FFmpeg. If you want to render `.mp4` or `.webm` videos, ensure `ffmpeg` is available on your system `PATH`:
 >   - **Windows**: `winget install Gyan.FFmpeg`
 >   - **macOS**: `brew install ffmpeg`
@@ -130,6 +130,7 @@ j2v [COMMAND] [OPTIONS]
 | **`validate`** | Full structural, semantic, and timeline diagnostic   | RFC 6902 JSON pointer paths, actionable fix suggestions, fuzzy typo matcher                        |
 | **`patch`**    | RFC 6902 JSON Patch applicator                       | In-place or new file, `--dry-run`, stdin piping, automatic post-patch validation                   |
 | **`frame`**    | Single frame snapshot extraction                     | Scene-relative time syntax (`hero@1.5s`), Lanczos3 scaling (`--width`), `png`/`jpeg`/`webp`        |
+| **`svg-to-png`** | Direct static SVG rasterization for agent previews | File or stdin input, intrinsic/explicit sizing, transparent background, no project or FFmpeg     |
 | **`strip`**    | Contact sheet / filmstrip generator                  | Distinct frame cards with crisp 1px borders &amp; timecode footer bars to prevent background bleed |
 | **`render`**   | Stream-render complete MP4 or transparent WebM video | Direct in-memory pipe to FFmpeg, multithreaded rendering, sample-accurate audio mix                |
 | **`duration`** | Instant video duration calculator                    | Resolves DAG, transitions, and audio duration in &lt; 1ms                                          |
@@ -662,6 +663,7 @@ j2v studio project.json
   - Box styling: background color, linear/radial gradients, border radius, borders, and soft drop shadows.
   - Typography: multiline text wrapping, custom fonts, weights, alignments, inline markup spans (`<b>`, `<i>`, `<br>`), and typewriter effect.
   - Image rendering: local and remote assets with `object-fit` (`contain`, `cover`, `fill`).
+  - Standalone SVG previews: native `svg-to-png` CLI and `preview_svg` MCP tool rasterize static SVG files or inline markup directly to PNG, preserving transparency and avoiding wrapper projects or FFmpeg.
   - Shapes: circles, ovals, rectangles, lines, and SVG paths (`<path d="...">`).
   - Icons (`icon`): vendored packs (lucide, tabler outline+filled, simple-icons brands, material symbols outlined+rounded+sharp) — `<icon set="lucide" name="terminal" size="24" color="${accent}" />` with `search_icons` / `get_icon` / `preview_icons` MCP tools and `j2v icons` CLI. See `examples/icons-showcase.json`.
 - **QR Codes (`qrcode`):**

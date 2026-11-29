@@ -200,7 +200,7 @@ granular scopes restrict per tool:
 
 | Scope | MCP tools | REST |
 |-------|-----------|------|
-| `mcp:read` | `list_*`, `get_*`, `read_project_file`, `validate_project`, `inspect_timeline`, `get_duration`, `capture_frame`, `capture_strip`, docs/nodes/styles, status checks | `GET`, `POST /api/validate`, `POST /api/frame` |
+| `mcp:read` | `list_*`, `get_*`, `read_project_file`, `validate_project`, `inspect_timeline`, `get_duration`, `capture_frame`, `preview_svg`, `capture_strip`, docs/nodes/styles, status checks | `GET`, `POST /api/validate`, `POST /api/frame` |
 | `mcp:write` | above + `start_render`, `submit_render_job`, `upload_asset`, `create_project`, `write_project_file`, `patch_project_file`, `patch_project` | above + `POST`/`PUT`/`PATCH` |
 | `mcp:admin` | above + `cancel_render`, `delete_project`, `delete_project_file` | above + `DELETE`, `POST /api/jobs/{id}/cancel` |
 

@@ -37,6 +37,7 @@ pub mod qrcode_node;
 pub mod renderer;
 pub mod shapes;
 pub mod svg;
+pub mod svg_export;
 pub mod shader_node;
 pub mod shader_pipeline;
 pub mod table_node;
@@ -98,6 +99,10 @@ pub use svg::{
     render_usvg_tree, render_usvg_tree_anim, render_usvg_tree_in_box,
     render_usvg_tree_in_box_anim, SvgAnim, SvgCache, MAX_SVG_CACHE_ENTRIES,
     MAX_SVG_CONTENT_ENTRIES,
+};
+pub use svg_export::{
+    render_svg_to_png, SvgExportError, SvgPngOptions, SvgPngResult, MAX_SVG_EXPORT_DIMENSION,
+    MAX_SVG_EXPORT_PIXELS,
 };
 pub use icon_node::{drain_render_issues, icon_natural_size, icon_size, render_icon};
 pub use icon_sheet::{render_icon_sheet, IconSheetItem, IconSheetOptions};

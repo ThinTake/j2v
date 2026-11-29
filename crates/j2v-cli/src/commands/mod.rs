@@ -6,6 +6,7 @@ pub mod icons;
 pub mod patch;
 pub mod sfx;
 pub mod strip;
+pub mod svg;
 pub mod templates;
 pub mod validate;
 pub mod voices;

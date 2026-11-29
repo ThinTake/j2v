@@ -752,6 +752,61 @@ pub fn handle_capture_frame(params: CaptureFrameParams) -> CallToolResult {
     CallToolResult::success(blocks)
 }
 
+pub fn handle_preview_svg(params: PreviewSvgParams) -> CallToolResult {
+    let svg_data = match (params.svg.as_deref(), params.svg_path.as_deref()) {
+        (Some(_), Some(_)) => {
+            return tool_error("Provide exactly one of 'svg' or 'svgPath', not both.".to_string());
+        }
+        (None, None) => {
+            return tool_error("Provide either 'svg' markup or an 'svgPath' file.".to_string());
+        }
+        (Some(svg), None) => svg.as_bytes().to_vec(),
+        (None, Some(path)) => match fs::read(path) {
+            Ok(bytes) => bytes,
+            Err(e) => {
+                return tool_error(format!("Failed to read SVG file '{}': {}", path, e));
+            }
+        },
+    };
+
+    let output = params
+        .output_path
+        .as_ref()
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(".j2v/svg-preview.png"));
+    let result = match crate::commands::svg::preview_svg_bytes(
+        &svg_data,
+        &output,
+        j2v_render::SvgPngOptions {
+            width: params.width,
+            height: params.height,
+            background: params.background.clone().unwrap_or_else(|| "transparent".to_string()),
+        },
+    ) {
+        Ok(result) => result,
+        Err(e) => return tool_error(e.to_string()),
+    };
+
+    let payload = serde_json::json!({
+        "success": true,
+        "outputPath": result.output_path,
+        "width": result.width,
+        "height": result.height,
+        "bytes": result.bytes,
+        "renderTimeMs": result.render_time_ms,
+    });
+    let mut blocks = vec![ContentBlock::text(
+        serde_json::to_string_pretty(&payload)
+            .unwrap_or_else(|_| "{\"success\":true}".to_string()),
+    )];
+    if params.return_image.unwrap_or(true) {
+        use base64::Engine;
+        let b64 = base64::prelude::BASE64_STANDARD.encode(&result.png);
+        blocks.push(ContentBlock::image(b64, "image/png"));
+    }
+    CallToolResult::success(blocks)
+}
+
 pub fn handle_capture_strip(params: CaptureStripParams) -> CallToolResult {
     let _three_d_guard = ThreeDCacheGuard;
     let resolved_input = match resolve_project_input_with_align(

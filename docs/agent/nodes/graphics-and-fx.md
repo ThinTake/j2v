@@ -15,6 +15,8 @@ When an explainer, STEM lecture, news map, or architecture breakdown needs an at
 }
 ```
 
+**Preview before embedding:** call `preview_svg({ svg: "<svg…>" })` (or `preview_svg({ svgPath: ".j2v/diagram.svg" })`) to get a PNG Image block in one MCP turn. CLI parity: `j2v svg-to-png .j2v/diagram.svg -o .j2v/diagram.png --width 1200`. The preview uses the same native SVG vector painter as the node, preserves transparency by default, and needs no project JSON or FFmpeg. Embed assets as data URIs; standalone previews ignore external file/URL image references.
+
 ## 2. Param-Driven `svg` Builds (Preferred) + Layered Choreography (When Entrances Differ)
 
 **Default — param-driven single node (no layer splitting):** keep ONE `svg` with each step wrapped in `<g id="step-N">` and drive paint-only attrs from `onFrame` — `step` (visible-group count), `progress` 0..1 (+ `reveal: "fade"`), `draw`/`drawIds` (stroke trace), `visibleIds` allowlist, `highlightIds` + `dimOpacity` (focus tours). Rhai emits numbers only, e.g. `#{ attrs: #{ step: 1 + floor(progress * 2.99), draw: progress } }` or `#{ attrs: #{ visibleIds: ids, draw: progress } }`. Single parse, zero re-layout, word-sync via `word.index` (`attrs.audioId` on the narrator). Full catalog: `examples/svg-animations-demo.json` scenes 01–08, 11–12 (steps, draw-on, highlight, narration-track sync, map route marker).
