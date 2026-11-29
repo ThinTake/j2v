@@ -437,17 +437,20 @@
             "padding": "32px",
             "boxSizing": "border-box",
             "display": "flex",
-            "flexDirection": "column",
-            "justifyContent": "spaceBetween"
+            "flexDirection": "row",
+            "alignItems": "stretch",
+            "justifyContent": "spaceBetween",
+            "gap": "28px"
           },
           "children": [
             {
               "tag": "div",
               "style": {
+                "flex": 1,
                 "display": "flex",
-                "flexDirection": "row",
-                "alignItems": "center",
-                "justifyContent": "spaceBetween"
+                "flexDirection": "column",
+                "justifyContent": "spaceBetween",
+                "gap": "20px"
               },
               "children": [
                 {
@@ -455,7 +458,7 @@
                   "style": {
                     "display": "flex",
                     "flexDirection": "column",
-                    "gap": "16px"
+                    "gap": "14px"
                   },
                   "children": [
                     {
@@ -492,7 +495,7 @@
                     {
                       "tag": "div",
                       "style": {
-                        "padding": "14px 0px"
+                        "padding": "12px 0px"
                       },
                       "children": [
                         {
@@ -545,87 +548,30 @@
                 },
                 {
                   "tag": "div",
+                  "id": "j2v_promo_whatsapp_cta",
                   "style": {
-                    "display": "flex",
-                    "flexDirection": "column",
-                    "alignItems": "center",
-                    "gap": "8px",
-                    "backgroundColor": "#F8FAFC",
-                    "borderWidth": "1px",
-                    "borderStyle": "solid",
-                    "borderColor": "#E2E8F0",
+                    "backgroundColor": "#2563EB",
                     "borderRadius": "10px",
-                    "padding": "12px 14px"
-                  },
-                  "children": [
-                    {
-                      "tag": "qrcode",
-                      "attrs": {
-                        "text": "https://thintake.in",
-                        "dotsType": "rounded",
-                        "cornersSquareType": "extra-rounded",
-                        "cornersDotType": "dots",
-                        "dotsColor": "#0F172A",
-                        "cornersColor": "#2563EB",
-                        "backgroundColor": "#FFFFFF",
-                        "margin": 2
-                      },
-                      "style": {
-                        "width": "152px",
-                        "height": "152px",
-                        "borderRadius": "8px"
-                      }
-                    },
-                    {
-                      "tag": "span",
-                      "content": "SCAN · thintake.in",
-                      "style": {
-                        "fontFamily": "JetBrains Mono",
-                        "fontSize": "12px",
-                        "fontWeight": 500,
-                        "color": "#475569",
-                        "whiteSpace": "nowrap"
-                      }
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "tag": "div",
-              "id": "j2v_promo_whatsapp_cta",
-              "style": {
-                "backgroundColor": "#2563EB",
-                "borderRadius": "10px",
-                "padding": "22px 28px",
-                "display": "flex",
-                "flexDirection": "row",
-                "alignItems": "center",
-                "justifyContent": "spaceBetween",
-                "transformOrigin": "center center"
-              },
-              "animations": [
-                {
-                  "triggerBy": "j2v_promo_vo@word:message",
-                  "duration": "0.5s",
-                  "easing": "spring(220, 14)",
-                  "properties": {
-                    "transform": {
-                      "from": "scale(1.0)",
-                      "to": "scale(1.03)"
-                    }
-                  }
-                }
-              ],
-              "children": [
-                {
-                  "tag": "div",
-                  "style": {
+                    "padding": "22px 26px",
                     "display": "flex",
                     "flexDirection": "row",
                     "alignItems": "center",
-                    "gap": "14px"
+                    "gap": "16px",
+                    "transformOrigin": "center center"
                   },
+                  "animations": [
+                    {
+                      "triggerBy": "j2v_promo_vo@word:message",
+                      "duration": "0.5s",
+                      "easing": "spring(220, 14)",
+                      "properties": {
+                        "transform": {
+                          "from": "scale(1.0)",
+                          "to": "scale(1.03)"
+                        }
+                      }
+                    }
+                  ],
                   "children": [
                     {
                       "tag": "icon",
@@ -633,11 +579,11 @@
                         "set": "simple",
                         "name": "whatsapp",
                         "color": "#FFFFFF",
-                        "size": 34
+                        "size": 36
                       },
                       "style": {
-                        "width": "34px",
-                        "height": "34px"
+                        "width": "36px",
+                        "height": "36px"
                       }
                     },
                     {
@@ -650,7 +596,7 @@
                       "children": [
                         {
                           "tag": "span",
-                          "content": "MESSAGE ON WHATSAPP",
+                          "content": "MESSAGE ON WHATSAPP FOR DETAILS",
                           "style": {
                             "fontFamily": "Plus Jakarta Sans",
                             "fontSize": "13px",
@@ -665,7 +611,7 @@
                           "content": "91-8003355507",
                           "style": {
                             "fontFamily": "JetBrains Mono",
-                            "fontSize": "34px",
+                            "fontSize": "36px",
                             "fontWeight": 700,
                             "color": "#FFFFFF",
                             "whiteSpace": "nowrap"
@@ -674,27 +620,54 @@
                       ]
                     }
                   ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "column",
+                "alignItems": "center",
+                "justifyContent": "center",
+                "gap": "12px",
+                "backgroundColor": "#F8FAFC",
+                "borderWidth": "1px",
+                "borderStyle": "solid",
+                "borderColor": "#E2E8F0",
+                "borderRadius": "10px",
+                "padding": "18px 20px",
+                "flexShrink": 0
+              },
+              "children": [
+                {
+                  "tag": "qrcode",
+                  "attrs": {
+                    "text": "https://thintake.in",
+                    "dotsType": "rounded",
+                    "cornersSquareType": "extra-rounded",
+                    "cornersDotType": "dots",
+                    "dotsColor": "#0F172A",
+                    "cornersColor": "#2563EB",
+                    "backgroundColor": "#FFFFFF",
+                    "margin": 2
+                  },
+                  "style": {
+                    "width": "272px",
+                    "height": "272px",
+                    "borderRadius": "8px"
+                  }
                 },
                 {
-                  "tag": "div",
+                  "tag": "span",
+                  "content": "SCAN · thintake.in",
                   "style": {
-                    "backgroundColor": "#1D4ED8",
-                    "borderRadius": "8px",
-                    "padding": "10px 18px"
-                  },
-                  "children": [
-                    {
-                      "tag": "span",
-                      "content": "GET A VIDEO",
-                      "style": {
-                        "fontFamily": "Plus Jakarta Sans",
-                        "fontSize": "15px",
-                        "fontWeight": 700,
-                        "color": "#FFFFFF",
-                        "whiteSpace": "nowrap"
-                      }
-                    }
-                  ]
+                    "fontFamily": "JetBrains Mono",
+                    "fontSize": "14px",
+                    "fontWeight": 500,
+                    "color": "#475569",
+                    "whiteSpace": "nowrap"
+                  }
                 }
               ]
             }
