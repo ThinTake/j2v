@@ -1,0 +1,31 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "J2V Sponsor & Credit End Scene (Vertical)",
+    "author": "ThinTake.in",
+    "description": "5-8 second vertical promotional end-credit scene for J2V — fast, budget-friendly AI video creator powered by text LLMs.",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "background": "#F8FAFC"
+  },
+  "fonts": [
+    {
+      "family": "Plus Jakarta Sans",
+      "weights": [500, 600, 700]
+    },
+    {
+      "family": "Inter",
+      "weights": [400, 500]
+    },
+    {
+      "family": "JetBrains Mono",
+      "weights": [400, 500, 700]
+    }
+  ],
+  "scenes": [
+    {
+      "$ref": "j2v-credit-vertical.scene.json"
+    }
+  ]
+}
