@@ -485,6 +485,7 @@ mod tests {
                         timeout_ms: None,
                         default_model: Some("supertonic-3".to_string()),
                         models: Vec::new(),
+                        ..Default::default()
                     },
                 )]
                 .into_iter()

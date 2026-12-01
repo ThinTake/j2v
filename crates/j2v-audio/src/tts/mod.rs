@@ -7,7 +7,10 @@ pub mod types;
 
 pub use cache::TtsCache;
 pub use dotenv::{load_dotenv_cwd, load_dotenv_dir};
-pub use manager::{measured_audio_file_duration, read_wav_duration, read_wav_file_duration, TtsManager};
+pub use manager::{
+    measured_audio_file_duration, normalize_tts_bytes, read_wav_duration, read_wav_file_duration,
+    TtsManager,
+};
 pub use registry::{base_language, normalize_language_tag, ResolvedModel, ResolvedService, TtsRegistry};
 pub use types::{
     ResolvedTtsRequest, TtsError, TtsLanguage, TtsLanguageFilter, TtsRequest, TtsVoice, TtsVoiceFilter,

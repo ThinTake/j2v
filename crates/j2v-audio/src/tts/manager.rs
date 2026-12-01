@@ -44,7 +44,7 @@ fn is_wav_bytes(bytes: &[u8]) -> bool {
 /// transcoded to 32-bit float WAV at native rate via Symphonia so the cache,
 /// duration measurement, and mixer all stay on the WAV path. Returns the
 /// cache bytes plus the decoded duration when a transcode happened.
-fn normalize_tts_bytes(bytes: Vec<u8>) -> (Vec<u8>, Option<f64>) {
+pub fn normalize_tts_bytes(bytes: Vec<u8>) -> (Vec<u8>, Option<f64>) {
     if is_wav_bytes(&bytes) {
         return (bytes, None);
     }
@@ -212,7 +212,7 @@ impl TtsManager {
                         }
                     }
 
-                    let cache_key = TtsCache::compute_key(
+                    let cache_key = TtsCache::compute_key_for_service(
                         &resolved.service_id,
                         &resolved.model,
                         &resolved.lang,
@@ -220,6 +220,7 @@ impl TtsManager {
                         resolved.pace,
                         resolved.pitch,
                         &resolved.text,
+                        self.registry.get_service(&resolved.service_id),
                     );
 
                     let audio_path: PathBuf = if !self.no_cache && self.cache.exists(&cache_key) {
@@ -328,7 +329,7 @@ impl TtsManager {
             model: Self::node_model(node),
         };
         let resolved = self.registry.resolve_request(&req).ok()?;
-        Some(TtsCache::compute_key(
+        Some(TtsCache::compute_key_for_service(
             &resolved.service_id,
             &resolved.model,
             &resolved.lang,
@@ -336,6 +337,7 @@ impl TtsManager {
             resolved.pace,
             resolved.pitch,
             &resolved.text,
+            self.registry.get_service(&resolved.service_id),
         ))
     }
 

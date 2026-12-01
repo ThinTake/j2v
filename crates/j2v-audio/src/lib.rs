@@ -14,7 +14,7 @@ pub use align::{
 };
 pub use j2v_types::AlignMode;
 pub use tts::{
-    load_dotenv_cwd, load_dotenv_dir, measured_audio_file_duration, read_wav_duration,
-    read_wav_file_duration, ResolvedService, TtsCache, TtsError, TtsLanguage, TtsLanguageFilter,
-    TtsManager, TtsRegistry, TtsRequest, TtsVoice, TtsVoiceFilter,
+    load_dotenv_cwd, load_dotenv_dir, measured_audio_file_duration, normalize_tts_bytes,
+    read_wav_duration, read_wav_file_duration, ResolvedService, TtsCache, TtsError, TtsLanguage,
+    TtsLanguageFilter, TtsManager, TtsRegistry, TtsRequest, TtsVoice, TtsVoiceFilter,
 };

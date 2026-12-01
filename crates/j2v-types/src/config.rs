@@ -53,6 +53,11 @@ fn canonical_service_key(raw: &str) -> String {
         "apikeyenv" | "api_key_env" | "keyenv" => "apiKeyEnv",
         "timeoutms" | "timeout_ms" | "timeout" => "timeoutMs",
         "defaultmodel" | "default_model" | "model" => "defaultModel",
+        "responseformat" | "response_format" | "format" | "audioformat" => "responseFormat",
+        "pcmsamplerate" | "pcm_sample_rate" | "samplerate" | "sampleratehz" => "pcmSampleRate",
+        "pcmchannels" | "pcm_channels" | "channels" => "pcmChannels",
+        "sendspeed" | "send_speed" => "sendSpeed",
+        "sendlanguage" | "send_language" | "sendlang" => "sendLanguage",
         "models" => "models",
         other => other,
     };
@@ -82,6 +87,7 @@ fn blank_service_for(id: &str) -> crate::project::TtsServiceDefinition {
         timeout_ms: None,
         default_model: None,
         models: Vec::new(),
+        ..Default::default()
     }
 }
 
@@ -340,6 +346,62 @@ impl J2vConfig {
                     svc.timeout_ms = Some(v);
                 }
                 "defaultModel" => svc.default_model = Some(val_trimmed.to_string()),
+                "responseFormat" => {
+                    let lower = val_trimmed.to_ascii_lowercase();
+                    let canonical = match lower.as_str() {
+                        "wav" => "wav",
+                        "mp3" => "mp3",
+                        "pcm" | "pcm16" | "s16le" => "pcm",
+                        other => {
+                            return Err(ConfigError::InvalidValue {
+                                key: norm.clone(),
+                                message: format!(
+                                    "invalid responseFormat '{}'. Supported formats are: 'wav', 'mp3', 'pcm'",
+                                    other
+                                ),
+                            });
+                        }
+                    };
+                    svc.response_format = Some(canonical.to_string());
+                }
+                "pcmSampleRate" => {
+                    let v = val_trimmed
+                        .parse::<u32>()
+                        .ok()
+                        .filter(|&n| n > 0)
+                        .ok_or_else(|| ConfigError::InvalidValue {
+                            key: norm.clone(),
+                            message: "Expected a positive integer sample rate in Hz (e.g. 44100)"
+                                .to_string(),
+                        })?;
+                    svc.pcm_sample_rate = Some(v);
+                }
+                "pcmChannels" => {
+                    let v = val_trimmed
+                        .parse::<u16>()
+                        .ok()
+                        .filter(|&n| n > 0)
+                        .ok_or_else(|| ConfigError::InvalidValue {
+                            key: norm.clone(),
+                            message: "Expected a positive integer channel count (e.g. 1)"
+                                .to_string(),
+                        })?;
+                    svc.pcm_channels = Some(v);
+                }
+                "sendSpeed" => {
+                    let v = val_trimmed.parse::<bool>().map_err(|_| ConfigError::InvalidValue {
+                        key: norm.clone(),
+                        message: "Expected 'true' or 'false'".to_string(),
+                    })?;
+                    svc.send_speed = Some(v);
+                }
+                "sendLanguage" => {
+                    let v = val_trimmed.parse::<bool>().map_err(|_| ConfigError::InvalidValue {
+                        key: norm.clone(),
+                        message: "Expected 'true' or 'false'".to_string(),
+                    })?;
+                    svc.send_language = Some(v);
+                }
                 "enabled" => {
                     let v = val_trimmed.parse::<bool>().map_err(|_| ConfigError::InvalidValue {
                         key: norm.clone(),
@@ -462,6 +524,11 @@ impl J2vConfig {
                 "apiKeyEnv" => svc.api_key_env.clone(),
                 "timeoutMs" => svc.timeout_ms.map(|t| t.to_string()),
                 "defaultModel" => svc.default_model.clone(),
+                "responseFormat" => svc.response_format.clone(),
+                "pcmSampleRate" => svc.pcm_sample_rate.map(|r| r.to_string()),
+                "pcmChannels" => svc.pcm_channels.map(|c| c.to_string()),
+                "sendSpeed" => svc.send_speed.map(|b| b.to_string()),
+                "sendLanguage" => svc.send_language.map(|b| b.to_string()),
                 "enabled" => Some(svc.enabled.to_string()),
                 _ => None,
             };
@@ -506,6 +573,11 @@ impl J2vConfig {
                         "apiKeyEnv" => svc.api_key_env.take().is_some(),
                         "timeoutMs" => svc.timeout_ms.take().is_some(),
                         "defaultModel" => svc.default_model.take().is_some(),
+                        "responseFormat" => svc.response_format.take().is_some(),
+                        "pcmSampleRate" => svc.pcm_sample_rate.take().is_some(),
+                        "pcmChannels" => svc.pcm_channels.take().is_some(),
+                        "sendSpeed" => svc.send_speed.take().is_some(),
+                        "sendLanguage" => svc.send_language.take().is_some(),
                         "enabled" => {
                             svc.enabled = true;
                             true
@@ -626,6 +698,21 @@ impl J2vConfig {
                 }
                 if let Some(v) = &svc.default_model {
                     pairs.push((format!("tts.services.{}.defaultModel", id), v.clone()));
+                }
+                if let Some(v) = &svc.response_format {
+                    pairs.push((format!("tts.services.{}.responseFormat", id), v.clone()));
+                }
+                if let Some(v) = svc.pcm_sample_rate {
+                    pairs.push((format!("tts.services.{}.pcmSampleRate", id), v.to_string()));
+                }
+                if let Some(v) = svc.pcm_channels {
+                    pairs.push((format!("tts.services.{}.pcmChannels", id), v.to_string()));
+                }
+                if let Some(v) = svc.send_speed {
+                    pairs.push((format!("tts.services.{}.sendSpeed", id), v.to_string()));
+                }
+                if let Some(v) = svc.send_language {
+                    pairs.push((format!("tts.services.{}.sendLanguage", id), v.to_string()));
                 }
                 if let Some(v) = svc.timeout_ms {
                     pairs.push((format!("tts.services.{}.timeoutMs", id), v.to_string()));
@@ -776,5 +863,43 @@ mod tests {
         assert!(sarvam.models.iter().any(|m| m.name == "bulbul:v3"));
         let local = &cfg.services["supertonic-local"];
         assert!(local.models.iter().any(|m| m.name == "supertonic-3"));
+    }
+
+    #[test]
+    fn test_service_audio_format_and_flags_roundtrip() {
+        let mut cfg = J2vConfig::default();
+        cfg.set_value("tts.services.heygen.responseFormat", "pcm16").unwrap();
+        cfg.set_value("tts.services.heygen.pcmSampleRate", "44100").unwrap();
+        cfg.set_value("tts.services.heygen.pcmChannels", "1").unwrap();
+        cfg.set_value("tts.services.heygen.sendSpeed", "false").unwrap();
+        cfg.set_value("tts.services.heygen.sendLanguage", "false").unwrap();
+
+        assert_eq!(cfg.get_value("tts.services.heygen.format").as_deref(), Some("pcm"));
+        assert_eq!(cfg.get_value("tts.services.heygen.sampleRate").as_deref(), Some("44100"));
+        assert_eq!(cfg.get_value("tts.services.heygen.channels").as_deref(), Some("1"));
+        assert_eq!(cfg.get_value("tts.services.heygen.sendSpeed").as_deref(), Some("false"));
+        assert_eq!(cfg.get_value("tts.services.heygen.sendLang").as_deref(), Some("false"));
+
+        let pairs = cfg.to_key_value_pairs();
+        assert!(pairs.contains(&("tts.services.heygen.responseFormat".to_string(), "pcm".to_string())));
+        assert!(pairs.contains(&("tts.services.heygen.pcmSampleRate".to_string(), "44100".to_string())));
+        assert!(pairs.contains(&("tts.services.heygen.pcmChannels".to_string(), "1".to_string())));
+        assert!(pairs.contains(&("tts.services.heygen.sendSpeed".to_string(), "false".to_string())));
+        assert!(pairs.contains(&("tts.services.heygen.sendLanguage".to_string(), "false".to_string())));
+
+        assert!(cfg.set_value("tts.services.heygen.responseFormat", "ogg").is_err());
+        assert!(cfg.set_value("tts.services.heygen.pcmSampleRate", "0").is_err());
+        assert!(cfg.set_value("tts.services.heygen.pcmChannels", "0").is_err());
+
+        assert!(cfg.unset_value("tts.services.heygen.responseFormat").unwrap());
+        assert!(cfg.unset_value("tts.services.heygen.pcmSampleRate").unwrap());
+        assert!(cfg.unset_value("tts.services.heygen.pcmChannels").unwrap());
+        assert!(cfg.unset_value("tts.services.heygen.sendSpeed").unwrap());
+        assert!(cfg.unset_value("tts.services.heygen.sendLanguage").unwrap());
+        assert_eq!(cfg.get_value("tts.services.heygen.responseFormat"), None);
+        assert_eq!(cfg.get_value("tts.services.heygen.pcmSampleRate"), None);
+        assert_eq!(cfg.get_value("tts.services.heygen.pcmChannels"), None);
+        assert_eq!(cfg.get_value("tts.services.heygen.sendSpeed"), None);
+        assert_eq!(cfg.get_value("tts.services.heygen.sendLanguage"), None);
     }
 }

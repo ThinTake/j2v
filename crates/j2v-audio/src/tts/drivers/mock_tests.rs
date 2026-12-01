@@ -111,6 +111,11 @@ fn service(kind: TtsServiceKind, base_url: String, api_key: Option<String>) -> R
         api_key_env: None,
         timeout_ms: 10_000,
         default_model: Some("m".to_string()),
+        response_format: "wav".to_string(),
+        pcm_sample_rate: 44_100,
+        pcm_channels: 1,
+        send_speed: true,
+        send_language: true,
         models: HashMap::new(),
         enabled: true,
     }
@@ -154,6 +159,56 @@ fn openai_compat_posts_speech_schema_with_auth_and_clamps() {
     assert_eq!(payload["response_format"], "wav");
     assert_eq!(payload["speed"], 4.0, "pace clamps to 4.0");
     assert_eq!(payload["lang"], "en", "lang forwarded for local daemons");
+}
+
+#[test]
+fn openai_compat_pcm_response_is_wrapped_into_wav() {
+    let captured: Arc<Mutex<Option<CapturedRequest>>> = Arc::new(Mutex::new(None));
+    let pcm = vec![0u8; 1764]; // 10 ms of 44.1 kHz mono s16
+    let base = serve_once(200, "OK", "audio/pcm", pcm.clone(), captured.clone());
+    let mut svc = service(TtsServiceKind::OpenaiCompatible, base, Some("or-key".to_string()));
+    svc.response_format = "pcm".to_string();
+    svc.pcm_sample_rate = 44_100;
+    svc.pcm_channels = 1;
+    svc.send_speed = false;
+    svc.send_language = false;
+
+    let out = super::openai_compat::synthesize(&svc, &req("heygen/heygen-voice-1-turbo:free", "en", "nadine", 1.0, 0.0))
+        .expect("synthesize ok");
+
+    // Headerless PCM is wrapped so downstream WAV-only stages keep working.
+    assert_eq!(&out[0..4], b"RIFF");
+    assert_eq!(&out[8..12], b"WAVE");
+    assert_eq!(out.len(), 44 + pcm.len());
+    let reader = hound::WavReader::new(std::io::Cursor::new(out)).expect("valid wav");
+    assert_eq!(reader.spec().sample_rate, 44_100);
+    assert_eq!(reader.spec().channels, 1);
+    assert_eq!(reader.duration(), 882);
+
+    let cap = captured.lock().expect("lock").take().expect("request captured");
+    let payload: serde_json::Value = serde_json::from_slice(&cap.body).expect("json body");
+    assert_eq!(payload["response_format"], "pcm");
+    assert_eq!(payload["model"], "heygen/heygen-voice-1-turbo:free");
+    assert!(
+        payload.get("speed").is_none(),
+        "sendSpeed=false must omit speed (HeyGen rejects non-1 speed)"
+    );
+    assert!(
+        payload.get("lang").is_none(),
+        "sendLanguage=false must omit lang (strict providers reject unknown fields)"
+    );
+}
+
+#[test]
+fn openai_compat_keeps_wav_bytes_when_pcm_requested() {
+    // Some endpoints ignore `response_format: "pcm"`; never double-wrap.
+    let captured: Arc<Mutex<Option<CapturedRequest>>> = Arc::new(Mutex::new(None));
+    let wav = b"RIFF\0\0\0\0WAVEfake".to_vec();
+    let base = serve_once(200, "OK", "audio/wav", wav.clone(), captured);
+    let mut svc = service(TtsServiceKind::OpenaiCompatible, base, None);
+    svc.response_format = "pcm".to_string();
+    let out = super::openai_compat::synthesize(&svc, &req("m", "en", "v", 1.0, 0.0)).expect("ok");
+    assert_eq!(out, wav);
 }
 
 #[test]

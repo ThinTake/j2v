@@ -50,7 +50,7 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
         "tts": {
             "defaultModel": "string strict 'service:model' fallback (e.g. 'supertonic-local:supertonic-3')",
             "defaultVoice": "string (default voice id within the active model)",
-            "services": "map serviceId -> { kind ('openaiCompatible' | 'sarvam' | 'elevenlabs'), enabled (default true), displayName, baseUrl, apiKey, apiKeyEnv, timeoutMs, defaultModel, models[] }",
+            "services": "map serviceId -> { kind ('openaiCompatible' | 'sarvam' | 'elevenlabs'), enabled (default true), displayName, baseUrl, apiKey, apiKeyEnv, timeoutMs, defaultModel, responseFormat ('wav' | 'mp3' | 'pcm', default 'wav'), pcmSampleRate (default 44100), pcmChannels (default 1), sendSpeed (default true), sendLanguage (default true), models[] }",
             "cacheDir": "string (cache folder, default: '.j2v/cache/tts')",
             "noCache": "boolean (default: false)",
             "align": {

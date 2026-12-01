@@ -207,6 +207,19 @@ flowchart TD
       "defaultModel": "bulbul:v4-flash",
       "models": [{ "name": "bulbul:v4-flash", "defaultVoice": "aparna_hi_customer",
                    "languages": ["hi-IN", "en-IN", "..."], "voices": [...] }]
+    },
+    "heygen": {                         // pcm-only provider behind OpenRouter
+      "kind": "openaiCompatible",
+      "baseUrl": "https://openrouter.ai/api/v1",
+      "apiKeyEnv": "OPENROUTER_API_KEY",
+      "defaultModel": "heygen/heygen-voice-1-turbo:free",
+      "responseFormat": "pcm",          // "wav" (default) | "mp3" | "pcm"
+      "pcmSampleRate": 44100,           // sample rate of the headerless pcm stream
+      "pcmChannels": 1,                 // channel count of the headerless pcm stream
+      "sendSpeed": false,               // HeyGen has no speed control (non-1 speed is a 400)
+      "sendLanguage": false,            // HeyGen detects the language from `input`
+      "models": [{ "name": "heygen/heygen-voice-1-turbo:free", "defaultVoice": "nadine",
+                   "languages": ["en", "hi", "..."], "voices": [...] }]
     }
   }
 }
@@ -217,7 +230,7 @@ flowchart TD
 1. **Model**: node `attrs.model` (strict `"service:model"`, split on the first `:`), else `tts.defaultModel`. Anything else is a hard error.
 2. **Voice**: node `attrs.voice`, else the model's `defaultVoice`, else `tts.defaultVoice`. Unknown voice ids pass through with a warning (custom/cloned voices); known voices are validated against their language list (`*` matches all, otherwise exact or base-tag match).
 3. **Service**: must be `enabled`; referencing a disabled/unknown service or model is an explicit error naming the available `service:model` pairs.
-4. **`lang`**: forwarded to the provider (`language_code` for Sarvam, `lang` for OpenAI-compatible) and used only for voice validation — never for service selection.
+4. **`lang`**: forwarded to the provider (`language_code` for Sarvam, `lang` for OpenAI-compatible unless `sendLanguage: false`) and used only for voice validation — never for service selection.
 
 ### Defaults cascade
 
@@ -229,7 +242,19 @@ Global config (`~/.j2v/config.json`) ← local project config (`.j2v/config.json
 
 ### 1. `openaiCompatible` — OpenAI `/audio/speech`
 
-Covers OpenAI, OpenRouter, local Supertonic/Kokoro endpoints. `POST {baseUrl}/audio/speech` with `{ model, input, voice, response_format: "wav", speed: pace(0.25–4.0) }` and `Authorization: Bearer <apiKey>`. `pitch` is ignored (warned once).
+Covers OpenAI, OpenRouter, local Supertonic/Kokoro endpoints. `POST {baseUrl}/audio/speech` with `{ model, input, voice, response_format, speed, lang }` and `Authorization: Bearer <apiKey>`. `pitch` is ignored (warned once).
+
+Optional service fields tune the request per provider:
+
+| Field | Default | Meaning |
+| :--- | :--- | :--- |
+| `responseFormat` | `"wav"` | `"wav"` \| `"mp3"` \| `"pcm"`. Unknown values fall back to `"wav"`. |
+| `pcmSampleRate` | `44100` | Sample rate used to wrap a headerless `pcm` response into WAV. |
+| `pcmChannels` | `1` | Channel count used to wrap a headerless `pcm` response into WAV. |
+| `sendSpeed` | `true` | Forward narrator `pace` as `speed`. |
+| `sendLanguage` | `true` | Forward narrator `lang` as `lang`. |
+
+**PCM providers.** Some models (e.g. `heygen/heygen-voice-1-turbo:free` on OpenRouter) only return headerless signed 16-bit little-endian PCM and reject `wav`/`mp3`. Set `responseFormat: "pcm"` and the driver prepends a 44-byte RIFF/WAVE header at `pcmSampleRate`/`pcmChannels`, so the disk cache, duration probing, and mixer stay on the WAV path. A provider that answers with a real WAV container despite the `pcm` request is passed through untouched (never double-wrapped). HeyGen also has no speed control (a `speed` other than `1` is a `400`) and detects the language from the text, so its service entry sets `sendSpeed: false` and `sendLanguage: false`.
 
 ### 2. `sarvam` — Sarvam AI `/text-to-speech`
 

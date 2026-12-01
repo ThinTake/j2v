@@ -516,8 +516,52 @@ pub struct TtsServiceDefinition {
     pub timeout_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub default_model: Option<String>,
+    /// `openaiCompatible` audio response format: `"wav"` (default), `"mp3"`,
+    /// or `"pcm"`. Headerless `pcm` (signed 16-bit little-endian) is wrapped
+    /// into a WAV container by the driver so the rest of the audio pipeline
+    /// stays on the WAV path. Some providers (e.g. HeyGen Voice) only support
+    /// `"pcm"`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub response_format: Option<String>,
+    /// Sample rate of a headerless `pcm` response (default 44100).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pcm_sample_rate: Option<u32>,
+    /// Channel count of a headerless `pcm` response (default 1 = mono).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pcm_channels: Option<u16>,
+    /// Send the narrator `pace` as the OpenAI-compatible `speed` field
+    /// (default true). Set false for providers with no speed control, which
+    /// reject any `speed` other than 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub send_speed: Option<bool>,
+    /// Send the narrator `lang` as the OpenAI-compatible `lang` field
+    /// (default true). Set false for strict providers that reject unknown
+    /// request fields.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub send_language: Option<bool>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub models: Vec<TtsModelDefinition>,
+}
+
+impl Default for TtsServiceDefinition {
+    fn default() -> Self {
+        Self {
+            kind: None,
+            display_name: None,
+            enabled: true,
+            base_url: None,
+            api_key: None,
+            api_key_env: None,
+            timeout_ms: None,
+            default_model: None,
+            response_format: None,
+            pcm_sample_rate: None,
+            pcm_channels: None,
+            send_speed: None,
+            send_language: None,
+            models: Vec::new(),
+        }
+    }
 }
 
 /// Authored voice entry inside a model catalog. `model`/`service` are stamped
@@ -609,6 +653,21 @@ impl TtsConfig {
                     }
                     if let Some(v) = svc.default_model {
                         existing.default_model = Some(v);
+                    }
+                    if let Some(v) = svc.response_format {
+                        existing.response_format = Some(v);
+                    }
+                    if let Some(v) = svc.pcm_sample_rate {
+                        existing.pcm_sample_rate = Some(v);
+                    }
+                    if let Some(v) = svc.pcm_channels {
+                        existing.pcm_channels = Some(v);
+                    }
+                    if let Some(v) = svc.send_speed {
+                        existing.send_speed = Some(v);
+                    }
+                    if let Some(v) = svc.send_language {
+                        existing.send_language = Some(v);
                     }
                     for m in svc.models {
                         match existing.models.iter_mut().find(|e| e.name == m.name) {

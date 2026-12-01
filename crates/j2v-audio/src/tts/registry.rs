@@ -63,6 +63,16 @@ pub struct ResolvedService {
     pub api_key_env: Option<String>,
     pub timeout_ms: u64,
     pub default_model: Option<String>,
+    /// OpenAI-compatible audio response format: "wav" | "mp3" | "pcm".
+    pub response_format: String,
+    /// Sample rate used when wrapping headerless `pcm` responses into WAV.
+    pub pcm_sample_rate: u32,
+    /// Channel count used when wrapping headerless `pcm` responses into WAV.
+    pub pcm_channels: u16,
+    /// Whether to forward the narrator `pace` as the `speed` request field.
+    pub send_speed: bool,
+    /// Whether to forward the narrator `lang` as the `lang` request field.
+    pub send_language: bool,
     pub models: HashMap<String, ResolvedModel>,
     pub enabled: bool,
 }
@@ -160,6 +170,16 @@ fn default_base_url(kind: TtsServiceKind) -> &'static str {
     }
 }
 
+/// Canonicalizes a configured `responseFormat` to `"wav"`, `"mp3"`, or
+/// `"pcm"`. Unknown values fall back to `"wav"` (the OpenAI default).
+fn normalize_response_format(raw: Option<&str>) -> String {
+    match raw.map(|s| s.trim().to_ascii_lowercase()).as_deref() {
+        Some("pcm") | Some("pcm16") | Some("s16le") => "pcm".to_string(),
+        Some("mp3") | Some("mpeg") => "mp3".to_string(),
+        _ => "wav".to_string(),
+    }
+}
+
 impl TtsRegistry {
     /// Builds the registry from the merged `TtsConfig`, always layered on top
     /// of the built-in default catalog (`data/default-tts.json`). User config
@@ -243,6 +263,11 @@ impl TtsRegistry {
                 api_key_env: def.api_key_env.clone(),
                 timeout_ms: def.timeout_ms.unwrap_or_else(|| default_timeout(kind)),
                 default_model: def.default_model.clone(),
+                response_format: normalize_response_format(def.response_format.as_deref()),
+                pcm_sample_rate: def.pcm_sample_rate.filter(|r| *r > 0).unwrap_or(44_100),
+                pcm_channels: def.pcm_channels.filter(|c| *c > 0).unwrap_or(1),
+                send_speed: def.send_speed.unwrap_or(true),
+                send_language: def.send_language.unwrap_or(true),
                 models,
                 enabled: def.enabled,
             };
@@ -649,6 +674,7 @@ mod tests {
             timeout_ms: None,
             default_model: None,
             models: Vec::new(),
+            ..Default::default()
         }
     }
 
@@ -710,6 +736,44 @@ mod tests {
         assert!(msg.contains("baremodel"), "{msg}");
         assert!(msg.contains("sarvam:bulbul:v4-flash"), "{msg}");
         assert!(msg.contains("supertonic-local:supertonic-3"), "{msg}");
+    }
+
+    #[test]
+    fn response_format_defaults_and_pcm_overrides_resolve() {
+        // Defaults: wav / 44.1 kHz / mono, speed and lang forwarded.
+        let registry = TtsRegistry::from_config(None);
+        let svc = registry.get_service("supertonic-local").expect("built-in service");
+        assert_eq!(svc.response_format, "wav");
+        assert_eq!(svc.pcm_sample_rate, 44_100);
+        assert_eq!(svc.pcm_channels, 1);
+        assert!(svc.send_speed);
+        assert!(svc.send_language);
+
+        // Explicit pcm config for a pcm-only provider (e.g. HeyGen Voice).
+        let mut svc_def = blank_svc();
+        svc_def.response_format = Some("PCM".to_string());
+        svc_def.pcm_sample_rate = Some(44_100);
+        svc_def.pcm_channels = Some(1);
+        svc_def.send_speed = Some(false);
+        svc_def.send_language = Some(false);
+        let cfg = single_service_config("heygen", svc_def);
+        let registry = TtsRegistry::from_config(Some(&cfg));
+        let svc = registry.get_service("heygen").expect("heygen service");
+        assert_eq!(svc.response_format, "pcm");
+        assert!(!svc.send_speed);
+        assert!(!svc.send_language);
+
+        // Unknown formats fall back to wav; zero sample rate/channels to defaults.
+        let mut svc_def = blank_svc();
+        svc_def.response_format = Some("flac".to_string());
+        svc_def.pcm_sample_rate = Some(0);
+        svc_def.pcm_channels = Some(0);
+        let cfg = single_service_config("odd", svc_def);
+        let registry = TtsRegistry::from_config(Some(&cfg));
+        let svc = registry.get_service("odd").expect("odd service");
+        assert_eq!(svc.response_format, "wav");
+        assert_eq!(svc.pcm_sample_rate, 44_100);
+        assert_eq!(svc.pcm_channels, 1);
     }
 
     #[test]

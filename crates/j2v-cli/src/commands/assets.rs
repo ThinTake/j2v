@@ -604,7 +604,7 @@ pub fn preview_voice_to_dir(
         })
         .unwrap_or_else(|| base_dir.join(".j2v/cache/tts"));
     let cache = j2v_audio::TtsCache::new(&cache_dir);
-    let key = j2v_audio::TtsCache::compute_key(
+    let key = j2v_audio::TtsCache::compute_key_for_service(
         &resolved.service_id,
         &resolved.model,
         &resolved.lang,
@@ -612,6 +612,7 @@ pub fn preview_voice_to_dir(
         resolved.pace,
         resolved.pitch,
         &resolved.text,
+        registry.get_service(&resolved.service_id),
     );
 
     let (bytes, cache_hit) = match cache.read(&key) {
@@ -620,6 +621,7 @@ pub fn preview_voice_to_dir(
             let b = registry
                 .synthesize(&req)
                 .map_err(|e| format!("TTS synthesis failed: {}", e))?;
+            let (b, _) = j2v_audio::normalize_tts_bytes(b);
             cache
                 .write(&key, &b)
                 .map_err(|e| format!("cannot write TTS cache: {}", e))?;
