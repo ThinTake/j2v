@@ -565,6 +565,8 @@ The Docker stack automatically provides:
 - **Embedded Healthchecks**: Monitored endpoints (`/health` for J2V server and Aligner, `/docs` for Supertonic).
 - **Internal Service Mesh**: `j2v-network` bridge routing internal traffic without exposing TTS or Aligner ports publicly unless desired.
 
+> Running only the backend TTS / aligner services for a natively built `j2v`? See [`services/README.md`](services/README.md) — it covers profiles, published host ports, WSL access, and wiring the CLI to them.
+
 ---
 
 ### 9. `j2v bundle` &amp; `j2v split` — Modular Scene Management

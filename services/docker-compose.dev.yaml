@@ -1,0 +1,120 @@
+# ==============================================================================
+# Dev variant of services/docker-compose.yaml — publishes every helper service
+# to the host so it can be reached from the host OS and from WSL.
+#
+# services/docker-compose.yaml hard-codes its host ports (`7788:7788`, ...).
+# This file mirrors it, but:
+#   * binds explicitly on 0.0.0.0 so WSL / LAN clients can connect,
+#   * lets every host port be remapped via env vars (no collisions, no edits),
+#   * reads HF_TOKEN from the environment instead of a committed literal,
+#   * adds healthchecks so `docker compose --wait` blocks until models load.
+#
+# Usage (from the repository root):
+#   docker compose -f services/docker-compose.dev.yaml --profile all up -d
+#   docker compose -f services/docker-compose.dev.yaml --profile all up -d --wait
+#
+# Then from the host or WSL:
+#   curl http://localhost:7788/docs      # Supertonic TTS
+#   curl http://localhost:8880/health    # Kokoro TTS
+#   curl http://localhost:7799/health    # MMS aligner (+ UI at http://localhost:7799/)
+#
+# Point a locally built `j2v` CLI at these published ports instead of the
+# in-network DNS names used by the full stack:
+#   export SUPERTONIC_ENDPOINT=http://127.0.0.1:7788/v1
+#   export KOKORO_ENDPOINT=http://127.0.0.1:8880/v1
+#   export J2V_ALIGN_ENDPOINT=http://127.0.0.1:7799/align
+#
+# Reachability notes:
+#   * Docker running inside WSL      -> `localhost:<port>` works as-is.
+#   * Docker Desktop (WSL2 backend)  -> ports land on the Windows host; from a
+#     WSL distro use the host IP (`ip route show default`) or `hostname.local`
+#     if `localhost` is not forwarded on your build.
+#   * Containers in the same stack should keep using service names
+#     (`http://supertonic:7788/v1`), which publishing does not change.
+#
+# Override any published port in `.env` or the shell:
+#   SUPERTONIC_HOST_PORT=17788
+#   KOKORO_HOST_PORT=18880
+#   ALIGNER_HOST_PORT=17799
+#   J2V_BIND_ADDR=127.0.0.1      # localhost-only instead of all interfaces
+# ==============================================================================
+
+# Shared environment variables for HF credentials and cache
+x-common-env: &common-env
+  HF_TOKEN: ${HF_TOKEN:-}
+  HF_HOME: /root/.cache/huggingface
+  HF_HUB_CACHE: /root/.cache/huggingface/hub
+  TRANSFORMERS_CACHE: /root/.cache/huggingface/hub
+  OMP_NUM_THREADS: "4"
+
+services:
+  # Supertonic TTS
+  supertonic:
+    build:
+      context: supertonic
+      dockerfile: Dockerfile
+    working_dir: /app
+    restart: unless-stopped
+    ports:
+      - "${J2V_BIND_ADDR:-0.0.0.0}:${SUPERTONIC_HOST_PORT:-7788}:7788"
+    environment:
+      <<: *common-env
+    volumes:
+      - hf-shared-cache:/root/.cache/huggingface
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7788/docs')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    profiles: ["supertonic", "all"]
+
+  # Kokoro FastAPI TTS
+  kokoro:
+    build:
+      context: kokoro
+      dockerfile: Dockerfile
+    image: ghcr.io/remsky/kokoro-fastapi-cpu:latest
+    restart: unless-stopped
+    ports:
+      - "${J2V_BIND_ADDR:-0.0.0.0}:${KOKORO_HOST_PORT:-8880}:8880"
+    environment:
+      <<: *common-env
+      ONNX_NUM_THREADS: "4"
+    volumes:
+      - hf-shared-cache:/root/.cache/huggingface
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8880/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    profiles: ["kokoro", "all"]
+
+  # MMS 300m 1130 Forced Aligner (ONNX CPU)
+  mms-aligner:
+    build:
+      context: aligner
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${J2V_BIND_ADDR:-0.0.0.0}:${ALIGNER_HOST_PORT:-7799}:7799"
+    environment:
+      <<: *common-env
+      ENABLE_UI: 1
+    volumes:
+      - hf-shared-cache:/root/.cache/huggingface
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7799/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "4.0"
+          memory: 4G
+
+volumes:
+  hf-shared-cache:
