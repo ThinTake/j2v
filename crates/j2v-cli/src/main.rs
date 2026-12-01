@@ -431,6 +431,10 @@ pub enum Commands {
         #[arg(long, alias = "tags")]
         audio_tags: bool,
 
+        /// Filter audio tags by category (e.g. sound, delivery, emotion, pacing). Only applies with --audio-tags.
+        #[arg(long)]
+        category: Option<String>,
+
         /// Include disabled services (enabled=false) in listings
         #[arg(long)]
         include_disabled: bool,
@@ -1853,6 +1857,7 @@ fn main() {
             query,
             list_languages,
             audio_tags,
+            category,
             include_disabled,
             json,
         } => {
@@ -1865,6 +1870,7 @@ fn main() {
                 query,
                 list_languages,
                 audio_tags,
+                category,
                 include_disabled,
                 json,
                 cli.config,

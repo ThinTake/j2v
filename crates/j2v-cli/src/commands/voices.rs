@@ -13,6 +13,7 @@ pub fn run_voices(
     query: Option<String>,
     list_languages: bool,
     audio_tags: bool,
+    category: Option<String>,
     include_disabled: bool,
     json: bool,
     config: Option<PathBuf>,
@@ -52,7 +53,7 @@ pub fn run_voices(
         let models = registry.list_audio_tags(&TtsAudioTagFilter {
             service: service.clone(),
             model: model.clone(),
-            category: None,
+            category: category.clone(),
             query: query.clone(),
             include_disabled,
         });

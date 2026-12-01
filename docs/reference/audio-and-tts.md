@@ -320,6 +320,7 @@ j2v voices --list-languages --include-disabled
 # List configured models and supported speech audio tags ([laugh], [whisper], ...)
 j2v voices --audio-tags
 j2v voices --audio-tags --service eleven --json
+j2v voices --audio-tags --category delivery --query whisper
 ```
 
 ### Model Context Protocol (MCP) Tools
