@@ -37,6 +37,7 @@ pub mod qrcode_node;
 pub mod renderer;
 pub mod shapes;
 pub mod svg;
+mod svg_filter;
 pub mod svg_export;
 pub mod shader_node;
 pub mod shader_pipeline;

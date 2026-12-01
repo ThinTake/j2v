@@ -3,9 +3,10 @@ use j2v_types::style::ObjectFit;
 use skia_safe::{
     canvas::SaveLayerRec,
     gradient::{self, Colors, Gradient, Interpolation},
-    BlendMode, Canvas, Color4f, Data, Image, Matrix, Paint, PaintCap, PaintJoin, PaintStyle,
-    Path as SkiaPath, PathBuilder as SkiaPathBuilder, PathEffect, PathFillType, Point, Rect,
-    TileMode,
+    surfaces, BlendMode, Canvas, Color4f, CubicResampler, Data, FilterMode, Image, Matrix,
+    MipmapMode, Paint, PaintCap, PaintJoin, PaintStyle, Path as SkiaPath,
+    PathBuilder as SkiaPathBuilder, PathEffect, PathFillType, PathOp, Point, Rect,
+    SamplingOptions, TileMode,
 };
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::hash::{Hash, Hasher};
@@ -936,42 +937,65 @@ fn render_node_anim(
     }
 }
 
-fn render_group(
+fn to_skia_matrix(ts: usvg::Transform) -> Matrix {
+    Matrix::new_all(ts.sx, ts.kx, ts.tx, ts.ky, ts.sy, ts.ty, 0.0, 0.0, 1.0)
+}
+
+fn usvg_path_to_skia(path: &usvg::Path) -> SkiaPath {
+    let mut builder = SkiaPathBuilder::new();
+    for seg in path.data().segments() {
+        match seg {
+            usvg::tiny_skia_path::PathSegment::MoveTo(p) => {
+                builder.move_to((p.x, p.y));
+            }
+            usvg::tiny_skia_path::PathSegment::LineTo(p) => {
+                builder.line_to((p.x, p.y));
+            }
+            usvg::tiny_skia_path::PathSegment::QuadTo(p1, p2) => {
+                builder.quad_to((p1.x, p1.y), (p2.x, p2.y));
+            }
+            usvg::tiny_skia_path::PathSegment::CubicTo(p1, p2, p3) => {
+                builder.cubic_to((p1.x, p1.y), (p2.x, p2.y), (p3.x, p3.y));
+            }
+            usvg::tiny_skia_path::PathSegment::Close => {
+                builder.close();
+            }
+        }
+    }
+    builder.detach()
+}
+
+fn mask_chain_has_empty_root(mut mask: Option<&usvg::Mask>) -> bool {
+    while let Some(m) = mask {
+        if m.root().children().is_empty() {
+            return true;
+        }
+        mask = m.mask();
+    }
+    false
+}
+
+fn group_has_nested_clip(group: &usvg::Group) -> bool {
+    group.children().iter().any(|child| match child {
+        usvg::Node::Group(g) => g.clip_path().is_some() || group_has_nested_clip(g),
+        usvg::Node::Text(t) => group_has_nested_clip(t.flattened()),
+        _ => false,
+    })
+}
+
+fn clip_requires_layer(clip: &usvg::ClipPath) -> bool {
+    if group_has_nested_clip(clip.root()) {
+        return true;
+    }
+    clip.clip_path().is_some_and(clip_requires_layer)
+}
+
+fn render_group_children(
     canvas: &Canvas,
     group: &usvg::Group,
     anim: Option<&SvgAnim>,
     draw_scope: bool,
-    opacity_mul: f32,
 ) {
-    canvas.save();
-
-    // 1. Group Transform
-    let ts = group.transform();
-    if ts != usvg::Transform::identity() {
-        let matrix = Matrix::new_all(ts.sx, ts.kx, ts.tx, ts.ky, ts.sy, ts.ty, 0.0, 0.0, 1.0);
-        canvas.concat(&matrix);
-    }
-
-    // 2. Clip Path
-    if let Some(ref clip) = group.clip_path() {
-        apply_clip_path(canvas, clip);
-    }
-
-    // 3. Opacity & Blend Mode Compositing Layer (multiplied by animation fade/dim)
-    let opacity = group.opacity().get() * opacity_mul;
-    let blend_mode = convert_blend_mode(group.blend_mode());
-    let needs_layer = opacity < 0.999 || blend_mode != BlendMode::SrcOver;
-
-    if needs_layer {
-        let mut layer_paint = Paint::default();
-        layer_paint.set_alpha_f(opacity.clamp(0.0, 1.0));
-        layer_paint.set_blend_mode(blend_mode);
-        let mut rec = SaveLayerRec::default();
-        rec = rec.paint(&layer_paint);
-        canvas.save_layer(&rec);
-    }
-
-    // 4. Render children in document order
     for child in group.children() {
         match anim {
             Some(a) => {
@@ -992,8 +1016,93 @@ fn render_group(
             None => render_node(canvas, child),
         }
     }
+}
 
-    if needs_layer {
+fn render_group(
+    canvas: &Canvas,
+    group: &usvg::Group,
+    anim: Option<&SvgAnim>,
+    draw_scope: bool,
+    opacity_mul: f32,
+) {
+    if mask_chain_has_empty_root(group.mask()) {
+        return;
+    }
+
+    canvas.save();
+
+    // 1. Group Transform
+    let ts = group.transform();
+    if ts != usvg::Transform::identity() {
+        canvas.concat(&to_skia_matrix(ts));
+    }
+
+    // 2. Determine isolation & compositing requirements.
+    // SVG / resvg order: children -> filters -> clip_path -> mask -> opacity/blend_mode.
+    let opacity = (group.opacity().get() * opacity_mul).clamp(0.0, 1.0);
+    let blend_mode = convert_blend_mode(group.blend_mode());
+    let has_mask = group.mask().is_some();
+    let has_filters = !group.filters().is_empty();
+    let clip = group.clip_path();
+    let clip_after_layer = clip.is_some_and(|c| has_filters || clip_requires_layer(c));
+
+    // Apply simple vector clip_path directly when no filters or nested clip layers are present.
+    if let Some(c) = clip {
+        if !clip_after_layer {
+            apply_clip_path(canvas, c);
+        }
+    }
+
+    let needs_outer_layer = opacity < 0.999
+        || blend_mode != BlendMode::SrcOver
+        || group.isolate()
+        || has_mask
+        || clip_after_layer;
+
+    if needs_outer_layer {
+        let mut layer_paint = Paint::default();
+        layer_paint.set_alpha_f(opacity);
+        layer_paint.set_blend_mode(blend_mode);
+        let rec = SaveLayerRec::default().paint(&layer_paint);
+        canvas.save_layer(&rec);
+    }
+
+    // 3. Filters (in group's local coordinates, before clip_path and mask)
+    let compiled_filter = if has_filters {
+        crate::svg_filter::build_image_filter(group.filters(), |c, g| {
+            render_group(c, g, None, false, 1.0);
+        })
+    } else {
+        None
+    };
+
+    if let Some(ref img_filter) = compiled_filter {
+        let mut filter_paint = Paint::default();
+        filter_paint.set_image_filter(img_filter.clone());
+        let rec = SaveLayerRec::default().paint(&filter_paint);
+        canvas.save_layer(&rec);
+    }
+
+    // 4. Render children in document order
+    render_group_children(canvas, group, anim, draw_scope);
+
+    if compiled_filter.is_some() {
+        canvas.restore();
+    }
+
+    // 5. Post-filter / complex clip_path via DstIn layer
+    if clip_after_layer {
+        if let Some(c) = clip {
+            apply_clip_layer(canvas, c);
+        }
+    }
+
+    // 6. Mask (luminance or alpha, including linked mask chains)
+    if let Some(mask) = group.mask() {
+        apply_mask(canvas, mask);
+    }
+
+    if needs_outer_layer {
         canvas.restore();
     }
 
@@ -1007,31 +1116,12 @@ fn render_path(
     draw_scope: bool,
     opacity_mul: f32,
 ) {
-    let mut builder = SkiaPathBuilder::new();
-
-    // Convert tiny_skia_path segments directly to Skia Path
-    for seg in path.data().segments() {
-        match seg {
-            usvg::tiny_skia_path::PathSegment::MoveTo(p) => {
-                builder.move_to((p.x, p.y));
-            }
-            usvg::tiny_skia_path::PathSegment::LineTo(p) => {
-                builder.line_to((p.x, p.y));
-            }
-            usvg::tiny_skia_path::PathSegment::QuadTo(p1, p2) => {
-                builder.quad_to((p1.x, p1.y), (p2.x, p2.y));
-            }
-            usvg::tiny_skia_path::PathSegment::CubicTo(p1, p2, p3) => {
-                builder.cubic_to((p1.x, p1.y), (p2.x, p2.y), (p3.x, p3.y));
-            }
-            usvg::tiny_skia_path::PathSegment::Close => {
-                builder.close();
-            }
-        }
+    if !path.is_visible() {
+        return;
     }
-    let mut skia_path = builder.detach();
 
-    let is_antialiased = path.rendering_mode() != usvg::ShapeRendering::CrispEdges;
+    let mut skia_path = usvg_path_to_skia(path);
+    let is_antialiased = path.rendering_mode().use_shape_antialiasing();
 
     // Stroke draw-on: reveal `draw` fraction of the path length via a dash
     // window. When a `drawIds` allowlist is present, only matching paths
@@ -1055,6 +1145,11 @@ fn render_path(
     };
 
     let draw_fill = |canvas: &Canvas, skia_path: &mut SkiaPath| {
+        // Horizontal and vertical lines cannot be filled.
+        let bounds = path.data().bounds();
+        if bounds.width() == 0.0 || bounds.height() == 0.0 {
+            return;
+        }
         if let Some(ref fill) = path.fill() {
             // Fill-only shapes fade in with draw progress so draw-on does not
             // pop solid fills; stroked shapes keep their fill steady.
@@ -1080,7 +1175,7 @@ fn render_path(
                 }
             }
 
-            apply_paint(&mut paint, fill.paint(), fill_opacity.clamp(0.0, 1.0));
+            apply_paint(canvas, &mut paint, fill.paint(), fill_opacity.clamp(0.0, 1.0));
             canvas.draw_path(skia_path, &paint);
         }
     };
@@ -1127,6 +1222,7 @@ fn render_path(
             }
 
             apply_paint(
+                canvas,
                 &mut paint,
                 stroke.paint(),
                 (stroke.opacity().get() * opacity_mul).clamp(0.0, 1.0),
@@ -1148,7 +1244,38 @@ fn render_path(
     }
 }
 
-fn apply_paint(paint: &mut Paint, usvg_paint: &usvg::Paint, opacity: f32) {
+fn gradient_colors_and_mode(
+    base: &usvg::BaseGradient,
+    opacity: f32,
+) -> (Vec<Color4f>, Vec<f32>, TileMode) {
+    let colors: Vec<Color4f> = base
+        .stops()
+        .iter()
+        .map(|s| {
+            Color4f::new(
+                s.color().red as f32 / 255.0,
+                s.color().green as f32 / 255.0,
+                s.color().blue as f32 / 255.0,
+                s.opacity().get() * opacity,
+            )
+        })
+        .collect();
+    let positions: Vec<f32> = base.stops().iter().map(|s| s.offset().get()).collect();
+    let tile_mode = match base.spread_method() {
+        usvg::SpreadMethod::Pad => TileMode::Clamp,
+        usvg::SpreadMethod::Reflect => TileMode::Mirror,
+        usvg::SpreadMethod::Repeat => TileMode::Repeat,
+    };
+    (colors, positions, tile_mode)
+}
+
+fn matrix_scale(m: &Matrix) -> (f32, f32) {
+    let sx = (m.scale_x() * m.scale_x() + m.skew_y() * m.skew_y()).sqrt();
+    let sy = (m.skew_x() * m.skew_x() + m.scale_y() * m.scale_y()).sqrt();
+    (sx, sy)
+}
+
+fn apply_paint(canvas: &Canvas, paint: &mut Paint, usvg_paint: &usvg::Paint, opacity: f32) {
     match usvg_paint {
         usvg::Paint::Color(c) => {
             let col = Color4f::new(
@@ -1161,106 +1288,228 @@ fn apply_paint(paint: &mut Paint, usvg_paint: &usvg::Paint, opacity: f32) {
         }
         usvg::Paint::LinearGradient(ref lg) => {
             let pts = (Point::new(lg.x1(), lg.y1()), Point::new(lg.x2(), lg.y2()));
-
-            let colors: Vec<Color4f> = lg
-                .stops()
-                .iter()
-                .map(|s| {
-                    Color4f::new(
-                        s.color().red as f32 / 255.0,
-                        s.color().green as f32 / 255.0,
-                        s.color().blue as f32 / 255.0,
-                        s.opacity().get() * opacity,
-                    )
-                })
-                .collect();
-
-            let positions: Vec<f32> = lg.stops().iter().map(|s| s.offset().get()).collect();
-
-            let tile_mode = match lg.spread_method() {
-                usvg::SpreadMethod::Pad => TileMode::Clamp,
-                usvg::SpreadMethod::Reflect => TileMode::Mirror,
-                usvg::SpreadMethod::Repeat => TileMode::Repeat,
-            };
-
+            let (colors, positions, tile_mode) = gradient_colors_and_mode(lg, opacity);
             let colors_spec = Colors::new(&colors, Some(positions.as_slice()), tile_mode, None);
             let grad = Gradient::new(colors_spec, Interpolation::default());
-            let shader = gradient::shaders::linear_gradient(pts, &grad, None);
+            let local_matrix = to_skia_matrix(lg.transform());
+            let shader = gradient::shaders::linear_gradient(pts, &grad, Some(&local_matrix));
             paint.set_shader(shader);
         }
         usvg::Paint::RadialGradient(ref rg) => {
-            let center = Point::new(rg.cx(), rg.cy());
-            let radius = rg.r().get();
-
-            let colors: Vec<Color4f> = rg
-                .stops()
-                .iter()
-                .map(|s| {
-                    Color4f::new(
-                        s.color().red as f32 / 255.0,
-                        s.color().green as f32 / 255.0,
-                        s.color().blue as f32 / 255.0,
-                        s.opacity().get() * opacity,
-                    )
-                })
-                .collect();
-
-            let positions: Vec<f32> = rg.stops().iter().map(|s| s.offset().get()).collect();
-
-            let tile_mode = match rg.spread_method() {
-                usvg::SpreadMethod::Pad => TileMode::Clamp,
-                usvg::SpreadMethod::Reflect => TileMode::Mirror,
-                usvg::SpreadMethod::Repeat => TileMode::Repeat,
-            };
-
+            let (colors, positions, tile_mode) = gradient_colors_and_mode(rg, opacity);
             let colors_spec = Colors::new(&colors, Some(positions.as_slice()), tile_mode, None);
             let grad = Gradient::new(colors_spec, Interpolation::default());
-            let shader = gradient::shaders::radial_gradient((center, radius), &grad, None);
+            let local_matrix = to_skia_matrix(rg.transform());
+            let has_focal_offset = (rg.fx() - rg.cx()).abs() > 1e-5
+                || (rg.fy() - rg.cy()).abs() > 1e-5
+                || rg.fr().get() > 1e-5;
+            let shader = if has_focal_offset {
+                gradient::shaders::two_point_conical_gradient(
+                    (Point::new(rg.fx(), rg.fy()), rg.fr().get()),
+                    (Point::new(rg.cx(), rg.cy()), rg.r().get()),
+                    &grad,
+                    Some(&local_matrix),
+                )
+            } else {
+                gradient::shaders::radial_gradient(
+                    (Point::new(rg.cx(), rg.cy()), rg.r().get()),
+                    &grad,
+                    Some(&local_matrix),
+                )
+            };
             paint.set_shader(shader);
         }
-        usvg::Paint::Pattern(_) => {
-            // Fallback for pattern fill
-            paint.set_color4f(Color4f::new(0.5, 0.5, 0.5, opacity), None);
+        usvg::Paint::Pattern(ref patt) => {
+            let rect = patt.rect();
+            let patt_matrix = to_skia_matrix(patt.transform());
+            let combined = Matrix::concat(&canvas.local_to_device_as_3x3(), &patt_matrix);
+            let (raw_sx, raw_sy) = matrix_scale(&combined);
+            let sx = if raw_sx.is_finite() && raw_sx > 0.0 { raw_sx } else { 1.0 };
+            let sy = if raw_sy.is_finite() && raw_sy > 0.0 { raw_sy } else { 1.0 };
+
+            const MAX_TILE_DIM: i32 = 4096;
+            let tile_w = ((rect.width() * sx).round() as i32).clamp(1, MAX_TILE_DIM);
+            let tile_h = ((rect.height() * sy).round() as i32).clamp(1, MAX_TILE_DIM);
+            let eff_sx = tile_w as f32 / rect.width();
+            let eff_sy = tile_h as f32 / rect.height();
+
+            if let Some(mut tile_surface) = surfaces::raster_n32_premul((tile_w, tile_h)) {
+                let tile_canvas = tile_surface.canvas();
+                tile_canvas.clear(skia_safe::Color::TRANSPARENT);
+                tile_canvas.scale((eff_sx, eff_sy));
+                render_group(tile_canvas, patt.root(), None, false, 1.0);
+                let tile_img = tile_surface.image_snapshot();
+
+                let mut local_matrix = patt_matrix;
+                local_matrix.pre_translate((rect.x(), rect.y()));
+                local_matrix.pre_scale((1.0 / eff_sx, 1.0 / eff_sy), None);
+
+                let sampling = SamplingOptions::from(CubicResampler::mitchell());
+                if let Some(shader) =
+                    tile_img.to_shader((TileMode::Repeat, TileMode::Repeat), sampling, Some(&local_matrix))
+                {
+                    paint.set_shader(shader);
+                    paint.set_alpha_f(opacity);
+                    return;
+                }
+            }
+            paint.set_color4f(Color4f::new(0.0, 0.0, 0.0, 0.0), None);
+        }
+    }
+}
+
+fn collect_clip_paths_in_group(
+    group: &usvg::Group,
+    parent_ts: &Matrix,
+    out: &mut Vec<SkiaPath>,
+) {
+    for child in group.children() {
+        match child {
+            usvg::Node::Path(ref path) => {
+                if !path.is_visible() {
+                    continue;
+                }
+                let mut skia_path = usvg_path_to_skia(path);
+                if let Some(ref fill) = path.fill() {
+                    skia_path.set_fill_type(match fill.rule() {
+                        usvg::FillRule::NonZero => PathFillType::Winding,
+                        usvg::FillRule::EvenOdd => PathFillType::EvenOdd,
+                    });
+                }
+                if parent_ts != Matrix::i() {
+                    skia_path = skia_path.with_transform(parent_ts);
+                }
+                out.push(skia_path);
+            }
+            usvg::Node::Text(ref text) => {
+                collect_clip_paths_in_group(text.flattened(), parent_ts, out);
+            }
+            usvg::Node::Group(ref g) => {
+                let child_ts = Matrix::concat(parent_ts, &to_skia_matrix(g.transform()));
+                collect_clip_paths_in_group(g, &child_ts, out);
+            }
+            usvg::Node::Image(_) => {}
         }
     }
 }
 
 fn apply_clip_path(canvas: &Canvas, clip: &usvg::ClipPath) {
-    let ts = clip.transform();
-    if ts != usvg::Transform::identity() {
-        let matrix = Matrix::new_all(ts.sx, ts.kx, ts.tx, ts.ky, ts.sy, ts.ty, 0.0, 0.0, 1.0);
-        canvas.concat(&matrix);
+    if let Some(sub_clip) = clip.clip_path() {
+        apply_clip_path(canvas, sub_clip);
     }
 
-    for child in clip.root().children() {
-        if let usvg::Node::Path(ref path) = child {
-            let mut builder = SkiaPathBuilder::new();
-            for seg in path.data().segments() {
-                match seg {
-                    usvg::tiny_skia_path::PathSegment::MoveTo(p) => {
-                        builder.move_to((p.x, p.y));
-                    }
-                    usvg::tiny_skia_path::PathSegment::LineTo(p) => {
-                        builder.line_to((p.x, p.y));
-                    }
-                    usvg::tiny_skia_path::PathSegment::QuadTo(p1, p2) => {
-                        builder.quad_to((p1.x, p1.y), (p2.x, p2.y));
-                    }
-                    usvg::tiny_skia_path::PathSegment::CubicTo(p1, p2, p3) => {
-                        builder.cubic_to((p1.x, p1.y), (p2.x, p2.y), (p3.x, p3.y));
-                    }
-                    usvg::tiny_skia_path::PathSegment::Close => {
-                        builder.close();
-                    }
+    let clip_ts = to_skia_matrix(clip.transform());
+    let mut paths = Vec::new();
+    collect_clip_paths_in_group(clip.root(), &clip_ts, &mut paths);
+
+    let mut iter = paths.into_iter();
+    let Some(mut combined) = iter.next() else {
+        canvas.clip_rect(Rect::new_empty(), skia_safe::ClipOp::Intersect, true);
+        return;
+    };
+    for p in iter {
+        if let Some(unioned) = SkiaPath::op(&combined, &p, PathOp::Union) {
+            combined = unioned;
+        }
+    }
+    canvas.clip_path(&combined, skia_safe::ClipOp::Intersect, true);
+}
+
+fn draw_clip_mask_group(canvas: &Canvas, group: &usvg::Group) {
+    for child in group.children() {
+        match child {
+            usvg::Node::Path(ref path) => {
+                if !path.is_visible() {
+                    continue;
                 }
+                let mut skia_path = usvg_path_to_skia(path);
+                if let Some(ref fill) = path.fill() {
+                    skia_path.set_fill_type(match fill.rule() {
+                        usvg::FillRule::NonZero => PathFillType::Winding,
+                        usvg::FillRule::EvenOdd => PathFillType::EvenOdd,
+                    });
+                }
+                let mut paint = Paint::default();
+                paint.set_style(PaintStyle::Fill);
+                paint.set_anti_alias(path.rendering_mode().use_shape_antialiasing());
+                paint.set_color(skia_safe::Color::BLACK);
+                canvas.draw_path(&skia_path, &paint);
             }
-            let skia_path = builder.detach();
-            canvas.clip_path(&skia_path, skia_safe::ClipOp::Intersect, true);
+            usvg::Node::Text(ref text) => {
+                draw_clip_mask_group(canvas, text.flattened());
+            }
+            usvg::Node::Group(ref g) => {
+                canvas.save();
+                let ts = g.transform();
+                if ts != usvg::Transform::identity() {
+                    canvas.concat(&to_skia_matrix(ts));
+                }
+                if let Some(nested_clip) = g.clip_path() {
+                    let rec = SaveLayerRec::default();
+                    canvas.save_layer(&rec);
+                    draw_clip_mask_group(canvas, g);
+                    apply_clip_layer(canvas, nested_clip);
+                    canvas.restore();
+                } else {
+                    draw_clip_mask_group(canvas, g);
+                }
+                canvas.restore();
+            }
+            usvg::Node::Image(_) => {}
         }
     }
 }
 
+fn apply_clip_layer(canvas: &Canvas, clip: &usvg::ClipPath) {
+    if let Some(sub_clip) = clip.clip_path() {
+        apply_clip_layer(canvas, sub_clip);
+    }
+
+    let mut mask_paint = Paint::default();
+    mask_paint.set_blend_mode(BlendMode::DstIn);
+    canvas.save_layer(&SaveLayerRec::default().paint(&mask_paint));
+    canvas.save();
+    let ts = clip.transform();
+    if ts != usvg::Transform::identity() {
+        canvas.concat(&to_skia_matrix(ts));
+    }
+    draw_clip_mask_group(canvas, clip.root());
+    canvas.restore();
+    canvas.restore();
+}
+
+fn apply_mask(canvas: &Canvas, mask: &usvg::Mask) {
+    if mask.root().children().is_empty() {
+        let mut clear_paint = Paint::default();
+        clear_paint.set_blend_mode(BlendMode::Clear);
+        canvas.draw_paint(&clear_paint);
+        return;
+    }
+
+    if let Some(sub_mask) = mask.mask() {
+        apply_mask(canvas, sub_mask);
+    }
+
+    let mut mask_layer_paint = Paint::default();
+    mask_layer_paint.set_blend_mode(BlendMode::DstIn);
+    if mask.kind() == usvg::MaskType::Luminance {
+        mask_layer_paint.set_color_filter(skia_safe::luma_color_filter::new());
+    }
+
+    canvas.save_layer(&SaveLayerRec::default().paint(&mask_layer_paint));
+    canvas.save();
+    let mr = mask.rect();
+    let clip_rect = Rect::from_xywh(mr.x(), mr.y(), mr.width(), mr.height());
+    canvas.clip_rect(clip_rect, skia_safe::ClipOp::Intersect, true);
+    render_group(canvas, mask.root(), None, false, 1.0);
+    canvas.restore();
+    canvas.restore();
+}
+
 fn render_image_node(canvas: &Canvas, img: &usvg::Image) {
+    if !img.is_visible() {
+        return;
+    }
     match img.kind() {
         usvg::ImageKind::PNG(ref d)
         | usvg::ImageKind::JPEG(ref d)
@@ -1268,7 +1517,24 @@ fn render_image_node(canvas: &Canvas, img: &usvg::Image) {
         | usvg::ImageKind::WEBP(ref d) => {
             if let Some(skia_img) = Image::from_encoded(Data::new_copy(d.as_slice())) {
                 let dest = Rect::from_wh(img.size().width(), img.size().height());
-                canvas.draw_image_rect(&skia_img, None, dest, &Paint::default());
+                let sampling = match img.rendering_mode() {
+                    usvg::ImageRendering::OptimizeSpeed
+                    | usvg::ImageRendering::CrispEdges
+                    | usvg::ImageRendering::Pixelated => SamplingOptions::from(FilterMode::Nearest),
+                    usvg::ImageRendering::Smooth => {
+                        SamplingOptions::new(FilterMode::Linear, MipmapMode::None)
+                    }
+                    usvg::ImageRendering::OptimizeQuality | usvg::ImageRendering::HighQuality => {
+                        SamplingOptions::from(CubicResampler::mitchell())
+                    }
+                };
+                canvas.draw_image_rect_with_sampling_options(
+                    &skia_img,
+                    None,
+                    dest,
+                    sampling,
+                    &Paint::default(),
+                );
             }
         }
         usvg::ImageKind::SVG(ref sub_tree) => {
@@ -1282,7 +1548,7 @@ fn render_text_node(canvas: &Canvas, text: &usvg::Text) {
     render_group(canvas, text.flattened(), None, false, 1.0);
 }
 
-fn convert_blend_mode(bm: usvg::BlendMode) -> BlendMode {
+pub(crate) fn convert_blend_mode(bm: usvg::BlendMode) -> BlendMode {
     match bm {
         usvg::BlendMode::Normal => BlendMode::SrcOver,
         usvg::BlendMode::Multiply => BlendMode::Multiply,
@@ -1606,5 +1872,249 @@ mod tests {
         assert!(injected.contains("style=\"color: #ff4f00;\""));
         let tree = parse_svg_str(&injected);
         assert!(tree.is_ok(), "injected currentColor SVG must parse cleanly: {:?}", tree.err());
+    }
+
+    fn render_svg_to_surface(svg: &str, w: i32, h: i32) -> skia_safe::Surface {
+        let tree = parse_svg_str(svg).expect("parse svg");
+        let mut surface = surfaces::raster_n32_premul((w, h)).expect("surface");
+        surface.canvas().clear(skia_safe::Color::TRANSPARENT);
+        render_usvg_tree(
+            surface.canvas(),
+            &tree,
+            Rect::from_wh(w as f32, h as f32),
+            ObjectFit::Contain,
+        );
+        surface
+    }
+
+    fn pixel_at(surface: &mut skia_safe::Surface, x: i32, y: i32) -> skia_safe::Color {
+        surface.peek_pixels().expect("pixels").get_color((x, y))
+    }
+
+    #[test]
+    fn test_svg_luminance_mask_cutout() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+            <defs>
+                <mask id="m">
+                    <rect x="0" y="0" width="200" height="200" fill="#FFFFFF" />
+                    <rect x="60" y="60" width="80" height="80" fill="#000000" />
+                </mask>
+            </defs>
+            <rect x="20" y="20" width="160" height="160" fill="#2DD4BF" mask="url(#m)" />
+        </svg>"##;
+        let mut s = render_svg_to_surface(svg, 200, 200);
+        let visible = pixel_at(&mut s, 30, 30);
+        assert!(visible.a() > 240, "unmasked region must be opaque, got {:?}", visible);
+        assert!(visible.g() > 180, "unmasked region must keep teal color, got {:?}", visible);
+        let hole = pixel_at(&mut s, 100, 100);
+        assert_eq!(hole.a(), 0, "black mask cutout must be transparent, got {:?}", hole);
+
+        // Semi-transparent white in luminance mask must attenuate by opacity as well
+        let half_svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+            <defs><mask id="m"><rect width="100" height="100" fill="#ffffff" fill-opacity="0.5"/></mask></defs>
+            <rect width="100" height="100" fill="#ff0000" mask="url(#m)"/>
+        </svg>"##;
+        let mut s2 = render_svg_to_surface(half_svg, 100, 100);
+        let px = pixel_at(&mut s2, 50, 50);
+        assert!((110..=145).contains(&px.a()), "50% opacity white luminance mask should yield ~128 alpha, got {:?}", px);
+    }
+
+    #[test]
+    fn test_svg_twotap_cutout_gap() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+            <defs>
+                <mask id="tt-cutout-light">
+                    <rect x="0" y="0" width="512" height="512" fill="#FFFFFF" />
+                    <rect x="160" y="64" width="288" height="288" rx="120" ry="120" fill="#000000" />
+                </mask>
+            </defs>
+            <rect x="0" y="0" width="512" height="512" rx="112" ry="112" fill="#FFFFFF" />
+            <rect x="88" y="184" width="240" height="240" rx="96" ry="96" fill="#0D9488" mask="url(#tt-cutout-light)" />
+            <rect x="184" y="88" width="240" height="240" rx="96" ry="96" fill="#F97316" />
+        </svg>"##;
+        let mut s = render_svg_to_surface(svg, 512, 512);
+        // Point inside the ~24px cutout gap between teal rect and orange rect:
+        // Teal rect covers [88..328, 184..424], mask cuts [160..448, 64..352] (rx=120),
+        // Orange rect starts at x=184, y=88 (rx=96). At (172, 260), inside teal and mask cutout, outside orange:
+        let gap = pixel_at(&mut s, 172, 260);
+        assert!(gap.r() > 245 && gap.g() > 245 && gap.b() > 245, "cutout gap must show white background, got {:?}", gap);
+        let teal = pixel_at(&mut s, 120, 360);
+        assert!(teal.g() > 120 && teal.r() < 40, "bottom-left must remain teal, got {:?}", teal);
+        let orange = pixel_at(&mut s, 320, 200);
+        assert!(orange.r() > 230 && orange.b() < 40, "top-right must remain orange, got {:?}", orange);
+    }
+
+    #[test]
+    fn test_svg_alpha_nested_and_empty_masks() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+            <defs>
+                <mask id="inner" maskUnits="userSpaceOnUse" x="0" y="0" width="80" height="100">
+                    <rect x="0" y="0" width="80" height="100" fill="#ffffff"/>
+                </mask>
+                <mask id="alpha_m" maskUnits="userSpaceOnUse" mask-type="alpha" mask="url(#inner)" x="10" y="10" width="80" height="80">
+                    <rect x="10" y="10" width="80" height="80" fill="#000000"/>
+                </mask>
+                <mask id="empty_m"/>
+            </defs>
+            <rect width="100" height="100" fill="#ff0000" mask="url(#alpha_m)"/>
+            <rect width="100" height="100" fill="#00ff00" mask="url(#empty_m)"/>
+        </svg>"##;
+        let mut s = render_svg_to_surface(svg, 100, 100);
+        // Inside both alpha_m [10..90, 10..90] and inner [0..80, 0..100] -> red; empty_m draws nothing
+        let inside = pixel_at(&mut s, 50, 50);
+        assert!(inside.a() > 240 && inside.r() > 240 && inside.g() < 10, "expected red inside mask intersection, got {:?}", inside);
+        // Outside inner (x=85 > 80) -> masked out
+        let clipped_by_inner = pixel_at(&mut s, 85, 50);
+        assert_eq!(clipped_by_inner.a(), 0, "expected transparent outside linked mask rect, got {:?}", clipped_by_inner);
+        // Outside alpha_m (x=5 < 10) -> masked out
+        let clipped_by_outer = pixel_at(&mut s, 5, 50);
+        assert_eq!(clipped_by_outer.a(), 0, "expected transparent outside mask rect, got {:?}", clipped_by_outer);
+
+        // Also test default maskUnits="objectBoundingBox" with percentages
+        let obb_svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+            <defs>
+                <mask id="obb" x="20%" y="20%" width="60%" height="60%">
+                    <rect x="0" y="0" width="100" height="100" fill="#ffffff"/>
+                </mask>
+            </defs>
+            <rect x="0" y="0" width="100" height="100" fill="#0000ff" mask="url(#obb)"/>
+        </svg>"##;
+        let mut s_obb = render_svg_to_surface(obb_svg, 100, 100);
+        assert!(pixel_at(&mut s_obb, 50, 50).b() > 240);
+        assert_eq!(pixel_at(&mut s_obb, 10, 50).a(), 0);
+    }
+
+    #[test]
+    fn test_svg_clip_path_union_transform_and_nested() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120">
+            <defs>
+                <clipPath id="two" transform="translate(10, 0)">
+                    <rect x="0" y="10" width="30" height="30"/>
+                    <rect x="50" y="10" width="30" height="30"/>
+                </clipPath>
+                <clipPath id="inner_c">
+                    <rect x="0" y="0" width="100" height="30"/>
+                </clipPath>
+                <clipPath id="nested_c">
+                    <g clip-path="url(#inner_c)">
+                        <rect x="0" y="0" width="100" height="100"/>
+                    </g>
+                </clipPath>
+            </defs>
+            <g clip-path="url(#two)">
+                <rect x="0" y="0" width="120" height="50" fill="#0000ff"/>
+            </g>
+            <g clip-path="url(#nested_c)">
+                <rect x="0" y="60" width="100" height="50" fill="#00ff00"/>
+            </g>
+            <rect x="10" y="90" width="20" height="20" fill="#ff0000"/>
+        </svg>"##;
+        let mut s = render_svg_to_surface(svg, 120, 120);
+        // Union of [10..40, 10..40] and [60..90, 10..40] after translate(10, 0)
+        assert!(pixel_at(&mut s, 25, 25).b() > 240, "first clip rect must be visible");
+        assert!(pixel_at(&mut s, 75, 25).b() > 240, "second clip rect must be unioned and visible");
+        assert_eq!(pixel_at(&mut s, 45, 25).a(), 0, "gap between clip rects must be clipped out");
+        assert_eq!(pixel_at(&mut s, 5, 25).a(), 0, "clip transform must shift clip to x>=10");
+        // nested_c clips to y < 30, so green rect at y=60..110 is clipped out
+        assert_eq!(pixel_at(&mut s, 50, 75).a(), 0, "nested clipPath inside clipPath must clip green rect");
+        // Following red rect at (10, 90) must not have its CTM corrupted by earlier clipPath transform
+        let red = pixel_at(&mut s, 20, 100);
+        assert!(red.r() > 240 && red.a() > 240, "subsequent sibling must not inherit clipPath transform, got {:?}", red);
+    }
+
+    #[test]
+    fn test_svg_gradients_object_bbox_and_focal() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200">
+            <defs>
+                <linearGradient id="lg" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#ff0000"/>
+                    <stop offset="100%" stop-color="#0000ff"/>
+                </linearGradient>
+                <radialGradient id="rg" cx="50%" cy="50%" r="50%" fx="25%" fy="50%">
+                    <stop offset="0%" stop-color="#ffffff"/>
+                    <stop offset="100%" stop-color="#000000"/>
+                </radialGradient>
+            </defs>
+            <rect x="40" y="10" width="120" height="60" fill="url(#lg)"/>
+            <rect x="40" y="90" width="100" height="100" fill="url(#rg)"/>
+        </svg>"##;
+        let mut s = render_svg_to_surface(svg, 200, 200);
+        let left = pixel_at(&mut s, 45, 40);
+        let mid = pixel_at(&mut s, 100, 40);
+        let right = pixel_at(&mut s, 155, 40);
+        assert!(left.r() > 220 && left.b() < 30, "linearGradient left should be red, got {:?}", left);
+        assert!(mid.r() > 90 && mid.b() > 90, "linearGradient mid should be purple, got {:?}", mid);
+        assert!(right.b() > 220 && right.r() < 30, "linearGradient right should be blue, got {:?}", right);
+
+        let focal = pixel_at(&mut s, 65, 140);
+        let edge = pixel_at(&mut s, 138, 140);
+        assert!(focal.r() > 230 && focal.g() > 230 && focal.b() > 230, "radialGradient focal point should be white, got {:?}", focal);
+        assert!(edge.r() < 40 && edge.g() < 40 && edge.b() < 40, "radialGradient outer edge should be black, got {:?}", edge);
+    }
+
+    #[test]
+    fn test_svg_pattern_fill() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80">
+            <defs>
+                <pattern id="p" width="20" height="20" patternUnits="userSpaceOnUse">
+                    <rect x="0" y="0" width="10" height="10" fill="#ff0000"/>
+                    <rect x="10" y="10" width="10" height="10" fill="#0000ff"/>
+                </pattern>
+            </defs>
+            <rect width="80" height="80" fill="url(#p)"/>
+        </svg>"##;
+        let mut s = render_svg_to_surface(svg, 80, 80);
+        assert!(pixel_at(&mut s, 5, 5).r() > 240);
+        assert!(pixel_at(&mut s, 25, 25).r() > 240);
+        assert!(pixel_at(&mut s, 15, 15).b() > 240);
+        assert!(pixel_at(&mut s, 35, 35).b() > 240);
+        assert_eq!(pixel_at(&mut s, 15, 5).a(), 0);
+    }
+
+    #[test]
+    fn test_svg_visibility_hidden_and_isolation() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+            <rect width="100" height="100" fill="#00ff00"/>
+            <rect x="10" y="10" width="30" height="30" fill="#ff0000" visibility="hidden"/>
+            <g style="isolation: isolate">
+                <rect x="60" y="60" width="30" height="30" fill="#ffffff" style="mix-blend-mode: difference"/>
+            </g>
+        </svg>"##;
+        let mut s = render_svg_to_surface(svg, 100, 100);
+        let hidden = pixel_at(&mut s, 25, 25);
+        assert!(hidden.g() > 240 && hidden.r() < 10, "visibility=hidden rect must not paint, got {:?}", hidden);
+        // Isolated group composites white (difference against empty layer = white) via SrcOver onto green -> white
+        let isolated = pixel_at(&mut s, 75, 75);
+        assert!(isolated.r() > 240 && isolated.g() > 240 && isolated.b() > 240, "isolated group must not blend with backdrop, got {:?}", isolated);
+    }
+
+    #[test]
+    fn test_svg_filters_blur_shadow_and_color_matrix() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120">
+            <defs>
+                <filter id="blur" x="-50%" y="-50%" width="200%" height="200%">
+                    <feGaussianBlur stdDeviation="4"/>
+                </filter>
+                <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
+                    <feDropShadow dx="15" dy="15" stdDeviation="0" flood-color="#0000ff" flood-opacity="1"/>
+                </filter>
+                <filter id="invert">
+                    <feColorMatrix type="matrix" values="-1 0 0 0 1  0 -1 0 0 1  0 0 -1 0 1  0 0 0 1 0"/>
+                </filter>
+            </defs>
+            <rect x="20" y="20" width="40" height="40" fill="#ff0000" filter="url(#blur)"/>
+            <rect x="80" y="20" width="40" height="40" fill="#00ff00" filter="url(#shadow)"/>
+            <rect x="145" y="20" width="40" height="40" fill="#ff0000" filter="url(#invert)"/>
+        </svg>"##;
+        let mut s = render_svg_to_surface(svg, 200, 120);
+        // Blur spreads outside the 20..60 rect
+        let blur_halo = pixel_at(&mut s, 16, 40);
+        assert!(blur_halo.a() > 10 && blur_halo.r() > 0, "feGaussianBlur must spread outside rect, got {:?}", blur_halo);
+        // DropShadow shifted by (+15, +15) -> (80..120, 20..60) casts blue shadow at (128, 68)
+        let shadow_px = pixel_at(&mut s, 128, 68);
+        assert!(shadow_px.b() > 200 && shadow_px.g() < 30, "feDropShadow must render blue shadow, got {:?}", shadow_px);
+        // ColorMatrix inverts red (#ff0000) to cyan (#00ffff)
+        let inverted = pixel_at(&mut s, 165, 40);
+        assert!(inverted.r() < 20 && inverted.g() > 230 && inverted.b() > 230, "feColorMatrix invert must produce cyan, got {:?}", inverted);
     }
 }
