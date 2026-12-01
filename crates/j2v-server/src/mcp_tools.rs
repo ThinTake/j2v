@@ -428,6 +428,27 @@ pub struct ServerListVoicesParams {
 
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+pub struct ServerListAudioTagsParams {
+    #[schemars(description = "Optional service id filter (e.g. 'eleven', 'supertonic-local').")]
+    pub service: Option<String>,
+    #[schemars(description = "Optional model name or 'service:model' filter.")]
+    pub model: Option<String>,
+    #[schemars(description = "Optional tag category filter (e.g. 'sound', 'delivery', 'emotion', 'pacing').")]
+    pub category: Option<String>,
+    #[schemars(description = "Optional search keyword to match in tag name, description, aliases, or category.")]
+    pub query: Option<String>,
+    #[serde(alias = "project_id")]
+    #[schemars(description = "Optional project workspace ID. Its project.json TTS config is applied.")]
+    pub project_id: Option<String>,
+    #[serde(alias = "project_path")]
+    #[schemars(description = "Optional path to a project JSON file on the server for TTS config.")]
+    pub project_path: Option<String>,
+    #[schemars(description = "Include disabled services (default: false).")]
+    pub include_disabled: Option<bool>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct ServerPreviewVoiceParams {
     #[schemars(description = "Sample text, max 200 chars. Uses the exact render TTS routing and warms the shared cache.")]
     pub text: String,
@@ -1002,7 +1023,7 @@ impl J2vServerMcpServer {
 
     #[tool(
         name = "list_voices",
-        description = "List voices from the configured TTS service catalog with optional service/model/language/gender/query filters. Discover voice IDs here, then audition with preview_voice; never hardcode them."
+        description = "List voices from the configured TTS service catalog with optional service/model/language/gender/query filters, plus per-model speech audio-tag support summaries. Discover voice IDs here, then audition with preview_voice; never hardcode them."
     )]
     pub async fn list_voices(
         &self,
@@ -1020,6 +1041,29 @@ impl J2vServerMcpServer {
             gender: params.gender,
             model: params.model,
             query: params.query,
+            include_disabled: params.include_disabled,
+        })
+    }
+
+    #[tool(
+        name = "list_audio_tags",
+        description = "List configured TTS models and their supported inline [tag] speech audio tags (e.g. [laugh], [sigh], [whisper]). Models without audioTags report supportsAudioTags=false and strip [tag] markers before synthesis."
+    )]
+    pub async fn list_audio_tags(
+        &self,
+        Parameters(params): Parameters<ServerListAudioTagsParams>,
+    ) -> CallToolResult {
+        let project_path = resolve_voice_project_path(
+            &self.queue.projects_dir,
+            &params.project_id,
+            &params.project_path,
+        );
+        handle_list_audio_tags(ListAudioTagsParams {
+            service: params.service,
+            model: params.model,
+            category: params.category,
+            query: params.query,
+            project_path,
             include_disabled: params.include_disabled,
         })
     }
@@ -1494,6 +1538,7 @@ mod tests {
             "get_duration",
             "list_languages",
             "list_voices",
+            "list_audio_tags",
             "preview_voice",
             "capture_frame",
             "preview_svg",

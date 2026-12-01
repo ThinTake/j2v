@@ -563,6 +563,7 @@ pub fn merge_validation_report(
             // or configured aligner). Service failures surface here as
             // validation errors instead of masking as timeline errors.
             let tts = TtsManager::with_config(&project, base_dir, align.config_path.as_deref());
+            validate_narrator_audio_tags(&project, &tts.registry, &mut report.warnings);
             tts.inject_cached_durations(&mut project);
             if j2v_timeline::project_uses_word_refs(&project)
                 || align.mode.as_deref() == Some("forced")
@@ -653,6 +654,165 @@ pub fn merge_validation_report(
         &tree.main_file,
     );
     report
+}
+
+/// Validates inline `[tag]` speech audio tags in `narrator` nodes against the
+/// merged TTS registry (`default-tts.json` + global/local/project config).
+/// Emits warnings when a model has no `audioTags` support (tags will be
+/// stripped before synthesis) or when an unlisted tag is used on a supporting model.
+fn validate_narrator_audio_tags(
+    project: &j2v_types::Project,
+    registry: &j2v_audio::TtsRegistry,
+    warnings: &mut Vec<j2v_types::ValidationError>,
+) {
+    fn walk_nodes(
+        nodes: &[j2v_types::Node],
+        prefix: &str,
+        scene_id: &str,
+        scene_idx: usize,
+        registry: &j2v_audio::TtsRegistry,
+        warnings: &mut Vec<j2v_types::ValidationError>,
+    ) {
+        for (idx, node) in nodes.iter().enumerate() {
+            let node_ptr = format!("{}/{}", prefix, idx);
+            if node.tag == "narrator" {
+                let has_src = node
+                    .attrs
+                    .get("src")
+                    .and_then(|v| v.as_str())
+                    .map(|s| !s.trim().is_empty())
+                    .unwrap_or(false);
+                let text = node
+                    .attrs
+                    .get("text")
+                    .and_then(|v| v.as_str())
+                    .or_else(|| node.content.as_deref())
+                    .unwrap_or("");
+                if !has_src && !text.trim().is_empty() {
+                    let tags = j2v_types::extract_speech_tags(text);
+                    if !tags.is_empty() {
+                        let model_attr = node
+                            .attrs
+                            .get("model")
+                            .and_then(|v| v.as_str())
+                            .map(str::trim)
+                            .filter(|s| !s.is_empty());
+                        if let Ok((svc_id, model_name)) = registry.resolve_model(model_attr) {
+                            let label = j2v_types::format_node_label(
+                                Some(&node.tag),
+                                node.id.as_deref(),
+                            );
+                            let text_ptr = if node.attrs.contains_key("text") {
+                                format!("{}/attrs/text", node_ptr)
+                            } else {
+                                format!("{}/content", node_ptr)
+                            };
+                            if let Some(model) = registry.get_model(&svc_id, &model_name) {
+                                if model.audio_tags.is_empty() {
+                                    let found = tags
+                                        .iter()
+                                        .map(|t| format!("[{}]", t.tag))
+                                        .collect::<Vec<_>>()
+                                        .join(", ");
+                                    warnings.push(j2v_types::ValidationError {
+                                        path: text_ptr,
+                                        message: format!(
+                                            "Speech audio tag(s) {} used on {}, but model '{}:{}' does not declare audioTags support; tags will be stripped before TTS synthesis",
+                                            found, label, svc_id, model_name
+                                        ),
+                                        severity: j2v_types::ValidationSeverity::Warning,
+                                        suggestion: Some(
+                                            "Pick a tag-capable model via `j2v voices --audio-tags` / MCP `list_audio_tags`, configure `audioTags` on the model, or escape literal brackets with `\\[`."
+                                                .to_string(),
+                                        ),
+                                        scene: Some(scene_id.to_string()),
+                                        scene_index: Some(scene_idx),
+                                        node_id: node.id.clone(),
+                                        node_tag: Some("narrator".to_string()),
+                                        file: None,
+                                    });
+                                } else {
+                                    let candidates: Vec<&str> = model
+                                        .audio_tags
+                                        .iter()
+                                        .flat_map(|t| {
+                                            std::iter::once(t.tag.as_str())
+                                                .chain(t.aliases.iter().map(|a| a.as_str()))
+                                        })
+                                        .collect();
+                                    let supported_preview = model
+                                        .audio_tags
+                                        .iter()
+                                        .take(10)
+                                        .map(|t| t.syntax.as_str())
+                                        .collect::<Vec<_>>()
+                                        .join(", ");
+                                    for occ in &tags {
+                                        let known = model
+                                            .audio_tags
+                                            .iter()
+                                            .any(|t| t.matches_tag(&occ.tag));
+                                        if !known {
+                                            let best = j2v_types::validator::fuzzy::find_best_match(
+                                                &occ.tag,
+                                                &candidates,
+                                                2,
+                                            );
+                                            let suggestion = match best {
+                                                Some(m) => format!(
+                                                    "Did you mean '[{}]'? Supported tags for '{}:{}': {}",
+                                                    m, svc_id, model_name, supported_preview
+                                                ),
+                                                None => format!(
+                                                    "Supported tags for '{}:{}': {} (query full list via `list_audio_tags`)",
+                                                    svc_id, model_name, supported_preview
+                                                ),
+                                            };
+                                            warnings.push(j2v_types::ValidationError {
+                                                path: text_ptr.clone(),
+                                                message: format!(
+                                                    "Speech audio tag '[{}]' on {} is not in the '{}:{}' audioTags catalog",
+                                                    occ.raw, label, svc_id, model_name
+                                                ),
+                                                severity: j2v_types::ValidationSeverity::Warning,
+                                                suggestion: Some(suggestion),
+                                                scene: Some(scene_id.to_string()),
+                                                scene_index: Some(scene_idx),
+                                                node_id: node.id.clone(),
+                                                node_tag: Some("narrator".to_string()),
+                                                file: None,
+                                            });
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if !node.children.is_empty() {
+                walk_nodes(
+                    &node.children,
+                    &format!("{}/children", node_ptr),
+                    scene_id,
+                    scene_idx,
+                    registry,
+                    warnings,
+                );
+            }
+        }
+    }
+
+    for (si, scene) in project.scenes.iter().enumerate() {
+        walk_nodes(
+            &scene.nodes,
+            &format!("/scenes/{}/nodes", si),
+            &scene.id,
+            si,
+            registry,
+            warnings,
+        );
+    }
 }
 
 /// Compiles `project.styles` from an expanded project value and surfaces

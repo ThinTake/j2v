@@ -50,7 +50,7 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
         "tts": {
             "defaultModel": "string strict 'service:model' fallback (e.g. 'supertonic-local:supertonic-3')",
             "defaultVoice": "string (default voice id within the active model)",
-            "services": "map serviceId -> { kind ('openaiCompatible' | 'sarvam' | 'elevenlabs'), enabled (default true), displayName, baseUrl, apiKey, apiKeyEnv, timeoutMs, defaultModel, responseFormat ('wav' | 'mp3' | 'pcm', default 'wav'), pcmSampleRate (default 44100), pcmChannels (default 1), sendSpeed (default true), sendLanguage (default true), models[] }",
+            "services": "map serviceId -> { kind ('openaiCompatible' | 'sarvam' | 'elevenlabs'), enabled (default true), displayName, baseUrl, apiKey, apiKeyEnv, timeoutMs, defaultModel, responseFormat ('wav' | 'mp3' | 'pcm', default 'wav'), pcmSampleRate (default 44100), pcmChannels (default 1), sendSpeed (default true), sendLanguage (default true), models[] (each model supports name, displayName, defaultVoice, languages[], voices[], audioTags[]) }",
             "cacheDir": "string (cache folder, default: '.j2v/cache/tts')",
             "noCache": "boolean (default: false)",
             "align": {
@@ -89,7 +89,7 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
                 "common": ["attrs.sfx (see sfxCatalog: click, pop, tick, typing, whoosh, chime, success, error, thud, shutter, swoosh, ding, riser, notification, keypress)", "attrs.volume", "attrs.pan", "attrs.loop", "attrs.pitch (sfx frequency multiplier 0.25..4)", "attrs.seed", "attrs.cps (typing ticks/sec)", "attrs.syncTo (typing target node id)", "attrs.humanize", "attrs.duration (sfx length override)", "attrs.ducking"]
             },
             "narrator": {
-                "required": ["attrs.text (speech script) or attrs.src (prerecorded audio)"],
+                "required": ["attrs.text (speech script; supports inline [tag] speech audio tags on models that declare audioTags) or attrs.src (prerecorded audio)"],
                 "common": ["attrs.model strict 'service:model' (e.g. 'sarvam:bulbul:v4-flash'; falls back to tts.defaultModel)", "attrs.voice", "attrs.speechDuration (explicit speech length override)", "attrs.pace (0.1 - 5.0, 1.0 is normal)", "attrs.pitch (-1.0 - 1.0, sarvam only)", "attrs.lang (e.g. 'en', 'hi')"]
             },
             "rich-code": {

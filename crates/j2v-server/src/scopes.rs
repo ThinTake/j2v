@@ -100,6 +100,7 @@ pub fn tool_scope_map() -> &'static HashMap<&'static str, &'static str> {
         // TTS voice discovery (read-only; preview writes a cached WAV)
         m.insert("list_languages", SCOPE_READ);
         m.insert("list_voices", SCOPE_READ);
+        m.insert("list_audio_tags", SCOPE_READ);
         m.insert("preview_voice", SCOPE_READ);
         m
     })
@@ -184,6 +185,7 @@ mod tests {
         assert_eq!(required_scope_for_tool("list_assets"), SCOPE_READ);
         assert_eq!(required_scope_for_tool("list_languages"), SCOPE_READ);
         assert_eq!(required_scope_for_tool("list_voices"), SCOPE_READ);
+        assert_eq!(required_scope_for_tool("list_audio_tags"), SCOPE_READ);
         assert_eq!(required_scope_for_tool("preview_voice"), SCOPE_READ);
         assert_eq!(required_scope_for_tool("preview_svg"), SCOPE_READ);
         assert_eq!(required_scope_for_tool("unknown_future_tool"), SCOPE_READ);

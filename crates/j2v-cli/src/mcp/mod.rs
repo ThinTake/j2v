@@ -63,6 +63,7 @@ pub async fn run_mcp_stdio_with_workspace(
     eprintln!("  - render_video");
     eprintln!("  - list_voices");
     eprintln!("  - list_languages");
+    eprintln!("  - list_audio_tags");
     eprintln!("  - list_docs / get_doc / search_docs");
     eprintln!("  - list_nodes / get_node / list_styles / search_styles");
     eprintln!("  - get_project_schema");

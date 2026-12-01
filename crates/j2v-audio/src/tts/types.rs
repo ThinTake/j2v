@@ -58,6 +58,45 @@ pub struct TtsLanguageFilter {
     pub include_disabled: bool,
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TtsAudioTagInfo {
+    pub tag: String,
+    pub syntax: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub category: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub example: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub aliases: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TtsModelTagSummary {
+    pub service: String,
+    pub model: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display_name: Option<String>,
+    pub kind: String,
+    pub enabled: bool,
+    pub supports_audio_tags: bool,
+    pub audio_tag_count: usize,
+    #[serde(default)]
+    pub audio_tags: Vec<TtsAudioTagInfo>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct TtsAudioTagFilter {
+    pub service: Option<String>,
+    pub model: Option<String>,
+    pub category: Option<String>,
+    pub query: Option<String>,
+    pub include_disabled: bool,
+}
+
 /// Raw synthesis request. `model` is the strict `"service:model"` value from
 /// the narrator node (or `None` to use `tts.defaultModel`).
 #[derive(Debug, Clone)]

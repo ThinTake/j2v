@@ -533,6 +533,12 @@ async fn test_mcp_list_voices_and_languages() {
     let val_en: serde_json::Value = serde_json::from_str(text_en).unwrap();
     assert!(val_en["voices"].as_array().map(|a| !a.is_empty()).unwrap_or(false));
     assert!(val_en["voiceCount"].as_u64().unwrap() >= 5);
+    assert!(
+        val_en["models"]
+            .as_array()
+            .is_some_and(|m| m.iter().any(|item| item["supportsAudioTags"] == false)),
+        "list_voices should summarize per-model audio tag support: {val_en}"
+    );
 
     // 3. List voices for Hindi (served by the sarvam catalog)
     let res_hi = server
@@ -664,6 +670,7 @@ async fn test_mcp_schema_portability() {
         "render_video",
         "list_voices",
         "list_languages",
+        "list_audio_tags",
         "list_docs",
         "get_doc",
         "search_docs",
@@ -1265,6 +1272,115 @@ fn test_phase2_e2e_rhai_replay_without_python() {
     assert_eq!(strip_res.is_error, Some(false), "{:?}", strip_res.content);
     assert!(dir.path().join(".j2v/qa-01.png").exists());
     assert!(dir.path().join(".j2v/qa-02.png").exists());
+}
+
+#[tokio::test]
+async fn test_mcp_list_audio_tags_and_narrator_tokens_stripping() {
+    let dir = tempfile::tempdir().unwrap();
+    let proj_path = dir.path().join("project.json");
+    let proj = json!({
+        "version": "1.0",
+        "meta": { "title": "tags-test", "width": 640, "height": 360, "fps": 30 },
+        "tts": {
+            "defaultModel": "eleven:eleven_v3",
+            "align": { "mode": "estimate" },
+            "services": {
+                "eleven": {
+                    "kind": "elevenlabs",
+                    "defaultModel": "eleven_v3",
+                    "models": [{
+                        "name": "eleven_v3",
+                        "displayName": "Eleven v3",
+                        "defaultVoice": "rachel",
+                        "languages": ["en"],
+                        "voices": [{ "id": "rachel", "name": "Rachel", "gender": "female", "languages": ["en"] }],
+                        "audioTags": [
+                            "laugh",
+                            {
+                                "tag": "whisper",
+                                "category": "delivery",
+                                "description": "Soft whispered speech",
+                                "example": "[whisper] Watch closely."
+                            }
+                        ]
+                    }]
+                }
+            }
+        },
+        "scenes": [{
+            "id": "s1",
+            "duration": "4s",
+            "nodes": [
+                {
+                    "id": "vo",
+                    "tag": "narrator",
+                    "attrs": {
+                        "text": "[whisper] Hello [laugh] world!",
+                        "model": "eleven:eleven_v3",
+                        "voice": "rachel"
+                    }
+                },
+                {
+                    "id": "cap",
+                    "tag": "captions",
+                    "attrs": { "audioId": "vo", "wordHighlight": true }
+                }
+            ]
+        }]
+    });
+    std::fs::write(&proj_path, serde_json::to_string_pretty(&proj).unwrap()).unwrap();
+
+    let server = J2vMcpServer::new();
+    let tags_res = server
+        .list_audio_tags(rmcp::handler::server::wrapper::Parameters(
+            ListAudioTagsParams {
+                service: Some("eleven".to_string()),
+                model: None,
+                category: None,
+                query: None,
+                project_path: Some(proj_path.to_string_lossy().to_string()),
+                include_disabled: None,
+            },
+        ))
+        .await;
+    assert_eq!(tags_res.is_error, Some(false));
+    let tags_text = match &tags_res.content[0] {
+        rmcp::model::ContentBlock::Text(t) => &t.text,
+        _ => panic!("expected text"),
+    };
+    let tags_json: serde_json::Value = serde_json::from_str(tags_text).unwrap();
+    assert_eq!(tags_json["modelCount"], 1);
+    assert_eq!(tags_json["models"][0]["supportsAudioTags"], true);
+    assert_eq!(tags_json["models"][0]["audioTagCount"], 2);
+
+    // Inspect narrator tokens: tags are stripped from @word: tokens and spokenText is exposed.
+    let tok_res = server
+        .inspect_narrator_tokens(rmcp::handler::server::wrapper::Parameters(
+            InspectNarratorTokensParams {
+                project_id: None,
+                project: None,
+                project_path: Some(proj_path.to_string_lossy().to_string()),
+                scene: None,
+                narrator_id: Some("vo".to_string()),
+            },
+        ))
+        .await;
+    assert_eq!(tok_res.is_error, Some(false));
+    let tok_text = match &tok_res.content[0] {
+        rmcp::model::ContentBlock::Text(t) => &t.text,
+        _ => panic!("expected text"),
+    };
+    let tok_json: serde_json::Value = serde_json::from_str(tok_text).unwrap();
+    let narrator = &tok_json["narrators"][0];
+    assert_eq!(narrator["spokenText"], "Hello world!");
+    assert_eq!(narrator["audioTags"], json!(["[whisper]", "[laugh]"]));
+    let words: Vec<&str> = narrator["tokens"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["word"].as_str().unwrap())
+        .collect();
+    assert_eq!(words, vec!["Hello", "world!"]);
 }
 
 

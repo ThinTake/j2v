@@ -1,10 +1,16 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Mutex, OnceLock};
 
-use j2v_types::{TtsConfig, TtsLanguageRef, TtsServiceKind};
+use j2v_types::{
+    extract_speech_tags, strip_speech_tags, unescape_speech_brackets, TtsConfig, TtsLanguageRef,
+    TtsServiceKind,
+};
 
 use super::drivers;
-use super::types::{ResolvedTtsRequest, TtsError, TtsLanguage, TtsLanguageFilter, TtsRequest, TtsVoice, TtsVoiceFilter};
+use super::types::{
+    ResolvedTtsRequest, TtsAudioTagFilter, TtsAudioTagInfo, TtsError, TtsLanguage,
+    TtsLanguageFilter, TtsModelTagSummary, TtsRequest, TtsVoice, TtsVoiceFilter,
+};
 
 /// Remembers which unknown-voice warnings were already emitted so a shared
 /// custom voice id warns once per `service:model:voice` instead of per node.
@@ -27,6 +33,58 @@ fn warn_unknown_voice_once(service_id: &str, model_name: &str, voice: &str) {
     }
 }
 
+fn warned_stripped_tags() -> &'static Mutex<HashSet<String>> {
+    static WARNED: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
+    WARNED.get_or_init(|| Mutex::new(HashSet::new()))
+}
+
+fn warn_stripped_tags_once(service_id: &str, model_name: &str, tags: &[String]) {
+    let key = format!("{}:{}", service_id, model_name);
+    let fresh = warned_stripped_tags()
+        .lock()
+        .map(|mut set| set.insert(key))
+        .unwrap_or(true);
+    if fresh {
+        let preview = tags
+            .iter()
+            .take(4)
+            .map(|t| format!("[{}]", t))
+            .collect::<Vec<_>>()
+            .join(", ");
+        eprintln!(
+            "Warning: TTS model '{}:{}' does not declare speech audioTags support; stripping {} before synthesis",
+            service_id, model_name, preview
+        );
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct ModelAudioTag {
+    pub tag: String,
+    pub syntax: String,
+    pub category: Option<String>,
+    pub description: Option<String>,
+    pub example: Option<String>,
+    pub aliases: Vec<String>,
+}
+
+impl ModelAudioTag {
+    pub fn matches_tag(&self, normalized: &str) -> bool {
+        self.tag == normalized || self.aliases.iter().any(|a| a == normalized)
+    }
+
+    pub fn to_info(&self) -> TtsAudioTagInfo {
+        TtsAudioTagInfo {
+            tag: self.tag.clone(),
+            syntax: self.syntax.clone(),
+            category: self.category.clone(),
+            description: self.description.clone(),
+            example: self.example.clone(),
+            aliases: self.aliases.clone(),
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct ResolvedModel {
     pub name: String,
@@ -34,6 +92,7 @@ pub struct ResolvedModel {
     pub default_voice: Option<String>,
     pub languages: Vec<ModelLanguage>,
     pub voices: Vec<ModelVoice>,
+    pub audio_tags: Vec<ModelAudioTag>,
 }
 
 #[derive(Debug, Clone)]
@@ -224,6 +283,24 @@ impl TtsRegistry {
                         languages: v.languages.clone(),
                     })
                     .collect();
+                let audio_tags = m
+                    .audio_tags
+                    .iter()
+                    .filter_map(|t| {
+                        let tag = t.tag_name();
+                        if tag.is_empty() {
+                            return None;
+                        }
+                        Some(ModelAudioTag {
+                            syntax: format!("[{}]", tag),
+                            tag,
+                            category: t.category().map(str::to_string),
+                            description: t.description().map(str::to_string),
+                            example: t.example().map(str::to_string),
+                            aliases: t.aliases(),
+                        })
+                    })
+                    .collect();
                 models.insert(
                     m.name.clone(),
                     ResolvedModel {
@@ -232,6 +309,7 @@ impl TtsRegistry {
                         default_voice: m.default_voice.clone(),
                         languages,
                         voices,
+                        audio_tags,
                     },
                 );
             }
@@ -373,6 +451,43 @@ impl TtsRegistry {
         self.services.get(id)
     }
 
+    pub fn get_model(&self, service_id: &str, model_name: &str) -> Option<&ResolvedModel> {
+        self.services
+            .get(service_id)
+            .and_then(|s| s.models.get(model_name))
+    }
+
+    pub fn supports_audio_tags(&self, service_id: &str, model_name: &str) -> bool {
+        self.get_model(service_id, model_name)
+            .map(|m| !m.audio_tags.is_empty())
+            .unwrap_or(false)
+    }
+
+    /// Prepares `raw_text` for TTS synthesis and cache keying against `(service_id, model_name)`.
+    ///
+    /// Returns `(effective_text, stripped_tags)`:
+    /// - If the model declares `audioTags`, `[tag]` markers are preserved intact and
+    ///   escaped brackets (`\[` / `\]`) are unescaped.
+    /// - If the model does NOT declare `audioTags`, any `[tag]` occurrences are
+    ///   stripped so the TTS model will not literally read them aloud.
+    pub fn prepare_tts_text(
+        &self,
+        service_id: &str,
+        model_name: &str,
+        raw_text: &str,
+    ) -> (String, Vec<String>) {
+        let trimmed = raw_text.trim();
+        let occs = extract_speech_tags(trimmed);
+        if occs.is_empty() {
+            return (unescape_speech_brackets(trimmed), Vec::new());
+        }
+        if self.supports_audio_tags(service_id, model_name) {
+            return (unescape_speech_brackets(trimmed), Vec::new());
+        }
+        let stripped_tags: Vec<String> = occs.into_iter().map(|o| o.tag).collect();
+        (strip_speech_tags(trimmed), stripped_tags)
+    }
+
     /// Metadata for services backing `list_voices` results (id, display
     /// name, driver kind, enabled flag) for CLI/MCP output.
     pub fn describe_services(&self, include_disabled: bool) -> Vec<TtsServiceInfo> {
@@ -470,28 +585,17 @@ impl TtsRegistry {
     }
 
     pub fn synthesize(&self, request: &TtsRequest) -> Result<Vec<u8>, TtsError> {
-        let (service_id, model_name) = self.resolve_model(request.model.as_deref())?;
-        let voice = self.resolve_voice(&service_id, &model_name, request.voice.as_deref())?;
-        self.validate_voice_language(&service_id, &model_name, &voice, &request.lang)?;
-        let svc = self.services.get(&service_id).ok_or_else(|| TtsError::UnknownService {
-            service: service_id.clone(),
+        let resolved = self.resolve_request(request)?;
+        let svc = self.services.get(&resolved.service_id).ok_or_else(|| TtsError::UnknownService {
+            service: resolved.service_id.clone(),
             available: self.available_list(),
         })?;
         if svc.base_url.trim().is_empty() {
             return Err(TtsError::InvalidParam(format!(
                 "TTS service '{}' has no baseUrl configured (tts.services.{}.baseUrl)",
-                service_id, service_id
+                resolved.service_id, resolved.service_id
             )));
         }
-        let resolved = ResolvedTtsRequest {
-            service_id: service_id.clone(),
-            model: model_name.clone(),
-            text: request.text.clone(),
-            lang: request.lang.clone(),
-            voice,
-            pace: request.pace,
-            pitch: request.pitch,
-        };
         match svc.kind {
             TtsServiceKind::OpenaiCompatible => drivers::synthesize_openai_compat(svc, &resolved),
             TtsServiceKind::Sarvam => drivers::synthesize_sarvam(svc, &resolved),
@@ -504,10 +608,15 @@ impl TtsRegistry {
         let (service_id, model_name) = self.resolve_model(request.model.as_deref())?;
         let voice = self.resolve_voice(&service_id, &model_name, request.voice.as_deref())?;
         self.validate_voice_language(&service_id, &model_name, &voice, &request.lang)?;
+        let (effective_text, stripped) =
+            self.prepare_tts_text(&service_id, &model_name, &request.text);
+        if !stripped.is_empty() {
+            warn_stripped_tags_once(&service_id, &model_name, &stripped);
+        }
         Ok(ResolvedTtsRequest {
             service_id,
             model: model_name,
-            text: request.text.clone(),
+            text: effective_text,
             lang: request.lang.clone(),
             voice,
             pace: request.pace,
@@ -651,6 +760,130 @@ impl TtsRegistry {
         list.sort_by(|a, b| a.code.cmp(&b.code));
         list
     }
+
+    /// Lists configured models and their declared speech audio tags.
+    pub fn list_audio_tags(&self, filter: &TtsAudioTagFilter) -> Vec<TtsModelTagSummary> {
+        let mut services: Vec<&ResolvedService> = self.services.values().collect();
+        if filter.include_disabled {
+            services.extend(self.disabled.values());
+        }
+        services.sort_by(|a, b| a.id.cmp(&b.id));
+
+        let (filter_svc_from_model, filter_model_name) = match filter.model.as_deref() {
+            Some(m) => {
+                if let Some((s, mn)) = TtsConfig::split_model_value(m) {
+                    (Some(s), Some(mn))
+                } else {
+                    (None, Some(m.trim().to_string()))
+                }
+            }
+            None => (None, None),
+        };
+        let eff_service = filter.service.as_deref().or(filter_svc_from_model.as_deref());
+
+        let cat_filter = filter
+            .category
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_ascii_lowercase);
+        let query_filter = filter
+            .query
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_ascii_lowercase);
+
+        let mut out = Vec::new();
+        for svc in services {
+            if let Some(f) = eff_service {
+                if !svc.id.eq_ignore_ascii_case(f) {
+                    continue;
+                }
+            }
+            let mut models: Vec<&ResolvedModel> = svc.models.values().collect();
+            models.sort_by(|a, b| a.name.cmp(&b.name));
+            for model in models {
+                if let Some(m) = filter_model_name.as_deref() {
+                    if !model.name.eq_ignore_ascii_case(m) {
+                        continue;
+                    }
+                }
+                let supports_audio_tags = !model.audio_tags.is_empty();
+                let mut tags: Vec<TtsAudioTagInfo> = model
+                    .audio_tags
+                    .iter()
+                    .filter(|t| {
+                        if let Some(cat) = cat_filter.as_deref() {
+                            if !t
+                                .category
+                                .as_deref()
+                                .map(|c| c.eq_ignore_ascii_case(cat))
+                                .unwrap_or(false)
+                            {
+                                return false;
+                            }
+                        }
+                        if let Some(q) = query_filter.as_deref() {
+                            let hit = t.tag.contains(q)
+                                || t.syntax.contains(q)
+                                || t.category
+                                    .as_deref()
+                                    .map(|c| c.to_ascii_lowercase().contains(q))
+                                    .unwrap_or(false)
+                                || t.description
+                                    .as_deref()
+                                    .map(|d| d.to_ascii_lowercase().contains(q))
+                                    .unwrap_or(false)
+                                || t.aliases.iter().any(|a| a.contains(q));
+                            if !hit {
+                                return false;
+                            }
+                        }
+                        true
+                    })
+                    .map(ModelAudioTag::to_info)
+                    .collect();
+                tags.sort_by(|a, b| a.tag.cmp(&b.tag));
+
+                if (cat_filter.is_some() || query_filter.is_some()) && tags.is_empty() {
+                    continue;
+                }
+
+                out.push(TtsModelTagSummary {
+                    service: svc.id.clone(),
+                    model: model.name.clone(),
+                    display_name: model.display_name.clone(),
+                    kind: svc.kind.as_str().to_string(),
+                    enabled: svc.enabled,
+                    supports_audio_tags,
+                    audio_tag_count: tags.len(),
+                    audio_tags: tags,
+                });
+            }
+        }
+        out
+    }
+
+    /// Summarizes model audio-tag capabilities for the `(service, model)` pairs
+    /// appearing in a `list_voices` result.
+    pub fn summarize_models_for_voices(
+        &self,
+        voices: &[TtsVoice],
+        include_disabled: bool,
+    ) -> Vec<TtsModelTagSummary> {
+        let mut seen: HashSet<(String, String)> = HashSet::new();
+        for v in voices {
+            seen.insert((v.service.clone(), v.model.clone()));
+        }
+        let all = self.list_audio_tags(&TtsAudioTagFilter {
+            include_disabled,
+            ..Default::default()
+        });
+        all.into_iter()
+            .filter(|m| seen.contains(&(m.service.clone(), m.model.clone())))
+            .collect()
+    }
 }
 
 #[cfg(test)]
@@ -787,6 +1020,7 @@ mod tests {
             default_voice: None,
             languages: vec![j2v_types::TtsLanguageRef::Code("en".to_string())],
             voices: Vec::new(),
+            audio_tags: Vec::new(),
         });
         let mut svc_b = blank_svc();
         svc_b.models.push(j2v_types::TtsModelDefinition {
@@ -795,6 +1029,7 @@ mod tests {
             default_voice: None,
             languages: vec![j2v_types::TtsLanguageRef::Code("en".to_string())],
             voices: Vec::new(),
+            audio_tags: Vec::new(),
         });
         for _ in 0..5 {
             let mut cfg = TtsConfig::default();
@@ -805,5 +1040,61 @@ mod tests {
             let en = langs.iter().find(|l| l.code.eq_ignore_ascii_case("en")).expect("en present");
             assert_eq!(en.service, "aaa-first");
         }
+    }
+
+    #[test]
+    fn audio_tags_discovery_and_stripping_respect_model_support() {
+        let mut eleven = blank_svc();
+        eleven.default_model = Some("eleven_v3".to_string());
+        eleven.models.push(j2v_types::TtsModelDefinition {
+            name: "eleven_v3".to_string(),
+            display_name: Some("Eleven v3".to_string()),
+            default_voice: Some("rachel".to_string()),
+            languages: vec![j2v_types::TtsLanguageRef::Code("en".to_string())],
+            voices: Vec::new(),
+            audio_tags: vec![
+                j2v_types::TtsAudioTagRef::Name("laugh".to_string()),
+                j2v_types::TtsAudioTagRef::Detailed(j2v_types::TtsAudioTagDetail {
+                    tag: "whisper".to_string(),
+                    category: Some("delivery".to_string()),
+                    description: Some("Soft whispered delivery".to_string()),
+                    example: Some("[whisper] Keep this secret.".to_string()),
+                    aliases: vec!["whispering".to_string()],
+                }),
+            ],
+        });
+        let cfg = single_service_config("eleven", eleven);
+        let registry = TtsRegistry::from_config(Some(&cfg));
+
+        assert!(registry.supports_audio_tags("eleven", "eleven_v3"));
+        assert!(!registry.supports_audio_tags("supertonic-local", "supertonic-3"));
+
+        // Supporting model preserves [tag] in effective text and cache request
+        let (eff_supported, stripped_supported) =
+            registry.prepare_tts_text("eleven", "eleven_v3", "[whisper] Hello [laugh] world!");
+        assert_eq!(eff_supported, "[whisper] Hello [laugh] world!");
+        assert!(stripped_supported.is_empty());
+
+        // Non-supporting model strips [tag] so TTS doesn't read it aloud
+        let (eff_plain, stripped_plain) = registry.prepare_tts_text(
+            "supertonic-local",
+            "supertonic-3",
+            "[excited] Hello [laugh], world!",
+        );
+        assert_eq!(eff_plain, "Hello, world!");
+        assert_eq!(stripped_plain, vec!["excited".to_string(), "laugh".to_string()]);
+
+        // list_audio_tags filtering
+        let all_models = registry.list_audio_tags(&TtsAudioTagFilter::default());
+        assert!(all_models.iter().any(|m| m.service == "eleven" && m.supports_audio_tags));
+        assert!(all_models.iter().any(|m| m.service == "supertonic-local" && !m.supports_audio_tags));
+
+        let delivery_only = registry.list_audio_tags(&TtsAudioTagFilter {
+            category: Some("delivery".to_string()),
+            ..Default::default()
+        });
+        assert_eq!(delivery_only.len(), 1);
+        assert_eq!(delivery_only[0].audio_tags.len(), 1);
+        assert_eq!(delivery_only[0].audio_tags[0].tag, "whisper");
     }
 }

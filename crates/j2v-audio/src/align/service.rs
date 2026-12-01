@@ -291,12 +291,13 @@ fn estimate_all_words(project: &mut Project, fps: u32, report: &mut AlignReport)
         if !node.words.is_empty() {
             continue;
         }
-        let text = narrator_text(node);
+        let raw_text = narrator_text(node);
+        let text = narrator_spoken_text(node);
         if text.is_empty() {
             continue;
         }
         let pace = narrator_pace(node);
-        let duration = narrator_effective_duration(node, &text, pace, fps);
+        let duration = narrator_effective_duration(node, &raw_text, pace, fps);
         let words = estimate_word_spans(&text, duration);
         if words.is_empty() {
             continue;
@@ -370,6 +371,13 @@ pub fn narrator_text(node: &Node) -> String {
         .unwrap_or("")
         .trim()
         .to_string()
+}
+
+/// Returns narrator text with inline speech audio tags (e.g. `[laugh]`)
+/// stripped and literal `\[...\]` unescaped, for forced alignment, word-span
+/// estimation, `@word:` anchors, and auto-generated `<captions>` subtitles.
+pub fn narrator_spoken_text(node: &Node) -> String {
+    j2v_types::strip_speech_tags(&narrator_text(node))
 }
 
 pub fn narrator_lang(node: &Node) -> String {
@@ -518,7 +526,8 @@ fn align_one_narrator(
     allow_network: bool,
     report: &mut AlignReport,
 ) -> Result<(), AlignError> {
-    let text = narrator_text(node);
+    let raw_text = narrator_text(node);
+    let text = narrator_spoken_text(node);
     if text.is_empty() {
         return Ok(());
     }
@@ -527,7 +536,7 @@ fn align_one_narrator(
     }
     let lang = narrator_lang(node);
     let pace = narrator_pace(node);
-    let duration = narrator_effective_duration(node, &text, pace, fps);
+    let duration = narrator_effective_duration(node, &raw_text, pace, fps);
     let offset = narrator_offset_secs(node, fps);
     let rate = narrator_rate(node);
     let audio = narrator_audio_bytes(node, base_dir);
@@ -757,5 +766,42 @@ mod tests {
         assert!(estimate_word_spans("", 2.0).is_empty());
         assert!(estimate_word_spans("hello", 0.0).is_empty());
         assert!(estimate_word_spans("hello", f64::NAN).is_empty());
+    }
+
+    #[test]
+    fn estimate_all_words_strips_speech_audio_tags() {
+        let mut proj: Project = serde_json::from_value(serde_json::json!({
+            "version": "1.0",
+            "meta": { "title": "t", "width": 1920, "height": 1080, "fps": 30 },
+            "scenes": [{
+                "id": "s1",
+                "duration": "4s",
+                "nodes": [
+                    {
+                        "id": "vo",
+                        "tag": "narrator",
+                        "attrs": { "text": "[excited] Welcome [clears throat] to [laugh] J2V!" }
+                    },
+                    {
+                        "id": "card",
+                        "tag": "div",
+                        "start": "vo@word:J2V"
+                    }
+                ]
+            }]
+        }))
+        .unwrap();
+        let overrides = AlignOverrides {
+            mode: Some("estimate".to_string()),
+            ..Default::default()
+        };
+        let report = ensure_word_timings(&mut proj, Path::new("."), &overrides).unwrap();
+        assert_eq!(report.narrators_aligned, 1);
+        let words: Vec<&str> = proj.scenes[0].nodes[0]
+            .words
+            .iter()
+            .map(|w| w.text.as_str())
+            .collect();
+        assert_eq!(words, vec!["Welcome", "to", "J2V!"]);
     }
 }

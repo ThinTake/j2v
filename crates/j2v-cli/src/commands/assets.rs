@@ -592,6 +592,8 @@ pub fn preview_voice_to_dir(
     let resolved = registry
         .resolve_request(&req)
         .map_err(|e| format!("TTS voice resolution failed: {}", e))?;
+    let (_, stripped_audio_tags) =
+        registry.prepare_tts_text(&resolved.service_id, &resolved.model, &text);
 
     let cache_dir: PathBuf = tts_cfg
         .and_then(|c| c.cache_dir.as_deref())
@@ -637,13 +639,15 @@ pub fn preview_voice_to_dir(
         .map_err(|e| format!("cannot write {}: {}", dest.display(), e))?;
     let duration = j2v_audio::read_wav_file_duration(&dest);
     let rel = dest.to_string_lossy().replace('\\', "/");
-    Ok(serde_json::json!({
+    let mut payload = serde_json::json!({
         "path": rel,
         "bytes": bytes.len(),
         "durationSecs": duration,
         "cacheHit": cache_hit,
         "service": resolved.service_id,
         "model": resolved.model,
+        "supportsAudioTags": registry.supports_audio_tags(&resolved.service_id, &resolved.model),
+        "effectiveText": resolved.text,
         "narratorAttrs": {
             "text": text,
             "lang": lang,
@@ -653,7 +657,11 @@ pub fn preview_voice_to_dir(
             "pitch": pitch,
         },
         "hint": "reuse these narratorAttrs verbatim in the scene narrator node; the render warms from the same cache key",
-    }))
+    });
+    if !stripped_audio_tags.is_empty() {
+        payload["strippedAudioTags"] = serde_json::json!(stripped_audio_tags);
+    }
+    Ok(payload)
 }
 
 // ---------------------------------------------------------------------------

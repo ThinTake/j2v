@@ -291,6 +291,24 @@ pub struct ListLanguagesParams {
     pub include_disabled: Option<bool>,
 }
 
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ListAudioTagsParams {
+    #[schemars(description = "Optional service id filter (e.g. 'eleven', 'supertonic-local').")]
+    pub service: Option<String>,
+    #[schemars(description = "Optional model name or 'service:model' filter (e.g. 'eleven_v3', 'eleven:eleven_v3').")]
+    pub model: Option<String>,
+    #[schemars(description = "Optional tag category filter (e.g. 'sound', 'delivery', 'emotion', 'pacing').")]
+    pub category: Option<String>,
+    #[schemars(description = "Optional search keyword to match in tag name, description, aliases, or category.")]
+    pub query: Option<String>,
+    #[serde(alias = "project_path")]
+    #[schemars(description = "Optional path to a project JSON file to resolve project-specific TTS config.")]
+    pub project_path: Option<String>,
+    #[schemars(description = "Include disabled services (default: false).")]
+    pub include_disabled: Option<bool>,
+}
+
 // --- Embedded Docs (single-source agent knowledge) ---
 
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]

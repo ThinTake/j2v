@@ -208,6 +208,21 @@ flowchart TD
       "models": [{ "name": "bulbul:v4-flash", "defaultVoice": "aparna_hi_customer",
                    "languages": ["hi-IN", "en-IN", "..."], "voices": [...] }]
     },
+    "eleven": {                         // model declaring speech audio tags
+      "kind": "elevenlabs",
+      "apiKeyEnv": "ELEVENLABS_API_KEY",
+      "defaultModel": "eleven_v3",
+      "models": [{
+        "name": "eleven_v3",
+        "defaultVoice": "rachel",
+        "languages": ["en"],
+        "voices": [...],
+        "audioTags": [
+          "laugh",
+          { "tag": "whisper", "category": "delivery", "description": "Soft whispered speech", "example": "[whisper] Watch closely." }
+        ]
+      }]
+    },
     "heygen": {                         // pcm-only provider behind OpenRouter
       "kind": "openaiCompatible",
       "baseUrl": "https://openrouter.ai/api/v1",
@@ -301,12 +316,22 @@ j2v voices --language hi-IN --json
 
 # Include disabled services
 j2v voices --list-languages --include-disabled
+
+# List configured models and supported speech audio tags ([laugh], [whisper], ...)
+j2v voices --audio-tags
+j2v voices --audio-tags --service eleven --json
 ```
 
 ### Model Context Protocol (MCP) Tools
-AI pair-programming agents can query voices programmatically using MCP:
+AI pair-programming agents can query voices and audio tags programmatically using MCP:
 - **`list_languages`**: Returns all supported languages with their owning `service`/`model`.
-- **`list_voices`**: Returns filtered voice objects (`service`, `model`, `gender`, `query`, `includeDisabled` filters).
+- **`list_voices`**: Returns filtered voice objects plus per-model `models[]` summaries (`supportsAudioTags`, `audioTags`).
+- **`list_audio_tags`**: Lists configured models and their supported `[tag]` speech audio tags (`service`, `model`, `category`, `query`, `includeDisabled` filters).
+
+### Speech Audio Tags Behavior
+- **Tag syntax**: English words or short phrases in square brackets inside `narrator` `attrs.text` (e.g. `[laugh]`, `[clears throat]`, `[whisper]`). Escape literal brackets with `\[...\]`. Numeric brackets like `[2024]` are ignored.
+- **Model gating**: Models with non-empty `audioTags` receive the raw `[tag]` markers in TTS requests. Models without `audioTags` emit a `j2v validate` warning and automatically strip `[tag]` markers before TTS synthesis and cache-key hashing so tags are never read aloud.
+- **Alignment & Subtitles**: `[tag]` markers are stripped before `estimate_narrator_duration`, forced word alignment, `@word:` indexing, and `<captions audioId="...">` subtitle synthesis. Standalone `.srt`/`.vtt` files are untouched.
 
 ---
 

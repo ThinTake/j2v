@@ -474,3 +474,115 @@ fn test_cli_sfx_preview_writes_wav() {
     assert_eq!(v["name"].as_str(), Some("click"));
 }
 
+#[test]
+fn test_cli_voices_audio_tags_and_validate_warnings() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let proj_path = dir.path().join("tags-validate.json");
+    let proj = serde_json::json!({
+        "version": "1.0",
+        "meta": { "title": "audio-tags-cli", "width": 640, "height": 360, "fps": 30 },
+        "tts": {
+            "services": {
+                "eleven": {
+                    "kind": "elevenlabs",
+                    "models": [{
+                        "name": "eleven_v3",
+                        "defaultVoice": "rachel",
+                        "languages": ["en"],
+                        "voices": [{ "id": "rachel", "name": "Rachel", "gender": "female", "languages": ["en"] }],
+                        "audioTags": ["laugh", "sigh", "whisper"]
+                    }]
+                }
+            }
+        },
+        "scenes": [{
+            "id": "s1",
+            "duration": "4s",
+            "nodes": [
+                {
+                    "id": "vo_plain",
+                    "tag": "narrator",
+                    "attrs": {
+                        "text": "[laugh] Hello world",
+                        "model": "supertonic-local:supertonic-3",
+                        "voice": "M1"
+                    }
+                },
+                {
+                    "id": "vo_typo",
+                    "tag": "narrator",
+                    "start": "vo_plain@end",
+                    "attrs": {
+                        "text": "[luagh] Hello again",
+                        "model": "eleven:eleven_v3",
+                        "voice": "rachel"
+                    }
+                }
+            ]
+        }]
+    });
+    fs::write(&proj_path, serde_json::to_string_pretty(&proj).unwrap()).unwrap();
+
+    // 1. j2v voices --audio-tags --project <file> --json
+    let voices_out = Command::new(env!("CARGO_BIN_EXE_j2v"))
+        .args(&[
+            "voices",
+            "--audio-tags",
+            "--project",
+            proj_path.to_str().unwrap(),
+            "--json",
+        ])
+        .output()
+        .expect("failed to execute j2v voices --audio-tags");
+    assert!(
+        voices_out.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&voices_out.stderr)
+    );
+    let voices_json: serde_json::Value =
+        serde_json::from_str(&String::from_utf8_lossy(&voices_out.stdout)).expect("valid JSON");
+    let models = voices_json["models"].as_array().expect("models array");
+    assert!(models.iter().any(|m| {
+        m["service"] == "eleven"
+            && m["model"] == "eleven_v3"
+            && m["supportsAudioTags"] == true
+            && m["audioTagCount"] == 3
+    }));
+    assert!(models.iter().any(|m| {
+        m["service"] == "supertonic-local" && m["supportsAudioTags"] == false
+    }));
+
+    // 2. j2v validate warns on unsupported model tag and fuzzy-suggests typo on supporting model
+    let val_out = Command::new(env!("CARGO_BIN_EXE_j2v"))
+        .args(&["validate", proj_path.to_str().unwrap(), "--json"])
+        .output()
+        .expect("failed to execute j2v validate");
+    assert!(
+        val_out.status.success(),
+        "warnings should not fail validation: {}",
+        String::from_utf8_lossy(&val_out.stderr)
+    );
+    let val_json: serde_json::Value =
+        serde_json::from_str(&String::from_utf8_lossy(&val_out.stdout)).expect("valid JSON");
+    let warnings = val_json["warnings"].as_array().expect("warnings array");
+    assert!(
+        warnings.iter().any(|w| {
+            w["message"]
+                .as_str()
+                .is_some_and(|m| m.contains("does not declare audioTags support"))
+        }),
+        "expected unsupported audioTags warning, got {warnings:?}"
+    );
+    assert!(
+        warnings.iter().any(|w| {
+            w["message"]
+                .as_str()
+                .is_some_and(|m| m.contains("[luagh]"))
+                && w["suggestion"]
+                    .as_str()
+                    .is_some_and(|s| s.contains("[laugh]"))
+        }),
+        "expected fuzzy tag typo suggestion, got {warnings:?}"
+    );
+}
+

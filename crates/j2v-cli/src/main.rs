@@ -427,6 +427,10 @@ pub enum Commands {
         #[arg(long)]
         list_languages: bool,
 
+        /// List configured models and their supported [tag] speech audio tags
+        #[arg(long, alias = "tags")]
+        audio_tags: bool,
+
         /// Include disabled services (enabled=false) in listings
         #[arg(long)]
         include_disabled: bool,
@@ -1848,6 +1852,7 @@ fn main() {
             service,
             query,
             list_languages,
+            audio_tags,
             include_disabled,
             json,
         } => {
@@ -1859,6 +1864,7 @@ fn main() {
                 service,
                 query,
                 list_languages,
+                audio_tags,
                 include_disabled,
                 json,
                 cli.config,

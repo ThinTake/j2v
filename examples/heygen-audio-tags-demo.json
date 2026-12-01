@@ -1,0 +1,767 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "HeyGen Voice Turbo — Speech Audio Tags Demo",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#070b14"
+  },
+  "tts": {
+    "defaultModel": "heygen:heygen/heygen-voice-1-turbo:free",
+    "defaultVoice": "nadine",
+    "align": {
+      "mode": "estimate"
+    }
+  },
+  "scenes": [
+    {
+      "id": "scene-emotion-and-laugh",
+      "duration": "until:vo1@end + 0.5s",
+      "background": "radial-gradient(circle at 25% 20%, #172554 0%, #070b14 70%)",
+      "nodes": [
+        {
+          "id": "vo1",
+          "tag": "narrator",
+          "start": "0.4s",
+          "attrs": {
+            "text": "[warm] Hey everyone, welcome to J2V. [excited] Today our narrator can actually react to the story! [laughs] Even mid-sentence, without breaking subtitles.",
+            "lang": "en",
+            "model": "heygen:heygen/heygen-voice-1-turbo:free",
+            "voice": "sabrina",
+            "volume": 1.0
+          }
+        },
+        {
+          "id": "s1-shell",
+          "tag": "div",
+          "start": "0s",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "64px 88px 180px 88px",
+            "boxSizing": "border-box",
+            "gap": "32px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "center",
+                "width": "100%"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "10px"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "HEYGEN VOICE TURBO FREE · OPENROUTER",
+                      "style": {
+                        "fontSize": "18px",
+                        "fontWeight": 700,
+                        "letterSpacing": 2.5,
+                        "color": "#38bdf8"
+                      }
+                    },
+                    {
+                      "tag": "h1",
+                      "content": "Expressive Speech Audio Tags",
+                      "style": {
+                        "fontSize": "54px",
+                        "fontWeight": 800,
+                        "color": "#f8fafc",
+                        "margin": "0"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "backgroundColor": "#0f172a",
+                    "border": "1px solid #1e293b",
+                    "borderRadius": "14px",
+                    "padding": "14px 24px",
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "4px"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "VOICE: sabrina (en-US)",
+                      "style": { "fontSize": "16px", "fontWeight": 700, "color": "#e2e8f0" }
+                    },
+                    {
+                      "tag": "span",
+                      "content": "TAGS: [warm] · [excited] · [laughs]",
+                      "style": { "fontSize": "15px", "color": "#38bdf8" }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "gap": "32px",
+                "width": "100%",
+                "flex": 1
+              },
+              "children": [
+                {
+                  "id": "s1-script-card",
+                  "tag": "div",
+                  "triggerBy": "vo1@start",
+                  "animationIn": { "preset": "fadeIn", "duration": "0.4s" },
+                  "style": {
+                    "flex": 1.15,
+                    "backgroundColor": "#0f172a",
+                    "border": "1px solid #1e293b",
+                    "borderRadius": "24px",
+                    "padding": "36px",
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "justifyContent": "spaceBetween",
+                    "gap": "20px"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "AUTHORED SCRIPT (SENT TO HEYGEN TTS)",
+                      "style": { "fontSize": "16px", "fontWeight": 700, "letterSpacing": 1.8, "color": "#94a3b8" }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "[warm] Hey everyone, welcome to J2V. [excited] Today our narrator can actually react to the story! [laughs] Even mid-sentence, without breaking subtitles.",
+                      "style": {
+                        "fontSize": "32px",
+                        "lineHeight": 1.45,
+                        "color": "#f1f5f9",
+                        "margin": "0"
+                      }
+                    },
+                    {
+                      "tag": "div",
+                      "style": { "display": "flex", "flexDirection": "row", "gap": "12px" },
+                      "children": [
+                        {
+                          "tag": "span",
+                          "content": "[warm] emotion",
+                          "style": { "fontSize": "16px", "fontWeight": 700, "color": "#fbbf24", "backgroundColor": "#29200b", "padding": "8px 16px", "borderRadius": "999px" }
+                        },
+                        {
+                          "tag": "span",
+                          "content": "[excited] emotion",
+                          "style": { "fontSize": "16px", "fontWeight": 700, "color": "#38bdf8", "backgroundColor": "#0b2436", "padding": "8px 16px", "borderRadius": "999px" }
+                        },
+                        {
+                          "tag": "span",
+                          "content": "[laughs] acoustic event",
+                          "style": { "fontSize": "16px", "fontWeight": 700, "color": "#34d399", "backgroundColor": "#08291e", "padding": "8px 16px", "borderRadius": "999px" }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "s1-wave-card",
+                  "tag": "div",
+                  "triggerBy": "vo1@start",
+                  "animationIn": { "preset": "fadeIn", "duration": "0.45s" },
+                  "style": {
+                    "flex": 0.85,
+                    "backgroundColor": "#0f172a",
+                    "border": "1px solid #1e293b",
+                    "borderRadius": "24px",
+                    "padding": "36px",
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "justifyContent": "spaceBetween",
+                    "gap": "20px"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "LIVE VOICE ENVELOPE",
+                      "style": { "fontSize": "16px", "fontWeight": 700, "letterSpacing": 1.8, "color": "#94a3b8" }
+                    },
+                    {
+                      "tag": "waveform",
+                      "attrs": {
+                        "audioId": "vo1",
+                        "mode": "bars",
+                        "bars": 42,
+                        "gap": 6,
+                        "radius": 5,
+                        "mirror": true,
+                        "gradient": ["#38bdf8", "#818cf8"]
+                      },
+                      "style": { "width": "100%", "height": "280px" }
+                    },
+                    {
+                      "tag": "span",
+                      "content": "Subtitles below stay clean — tags never appear on screen.",
+                      "style": { "fontSize": "18px", "color": "#cbd5e1" }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "s1-captions",
+          "tag": "captions",
+          "triggerBy": "vo1@start",
+          "duration": "until:vo1@end",
+          "style": {
+            "position": "absolute",
+            "left": "220px",
+            "top": "880px",
+            "width": "1480px",
+            "height": "140px",
+            "fontSize": "34px",
+            "fontWeight": 600
+          },
+          "attrs": {
+            "audioId": "vo1",
+            "wordHighlight": true,
+            "highlightColor": "#38bdf8",
+            "maxLines": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "scene-whisper-and-secret",
+      "duration": "until:vo2@end + 0.5s",
+      "transition": { "preset": "fade", "duration": "0.45s" },
+      "background": "radial-gradient(circle at 75% 25%, #311042 0%, #070b14 70%)",
+      "nodes": [
+        {
+          "id": "vo2",
+          "tag": "narrator",
+          "start": "0.35s",
+          "attrs": {
+            "text": "[as if sharing a secret] Want to know the best part? [whispers] The tags steer the voice, [pause] while J2V automatically strips them from word sync and captions.",
+            "lang": "en",
+            "model": "heygen:heygen/heygen-voice-1-turbo:free",
+            "voice": "weston",
+            "volume": 1.0
+          }
+        },
+        {
+          "id": "s2-shell",
+          "tag": "div",
+          "start": "0s",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "64px 88px 180px 88px",
+            "boxSizing": "border-box",
+            "gap": "32px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "center",
+                "width": "100%"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": { "display": "flex", "flexDirection": "column", "gap": "10px" },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "SCENARIO & DELIVERY STEERING",
+                      "style": { "fontSize": "18px", "fontWeight": 700, "letterSpacing": 2.5, "color": "#c084fc" }
+                    },
+                    {
+                      "tag": "h1",
+                      "content": "Clean Subtitles & @word: Anchors",
+                      "style": { "fontSize": "52px", "fontWeight": 800, "color": "#f8fafc", "margin": "0" }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "backgroundColor": "#140f24",
+                    "border": "1px solid #31214f",
+                    "borderRadius": "14px",
+                    "padding": "14px 24px",
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "4px"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "VOICE: weston (en-US)",
+                      "style": { "fontSize": "16px", "fontWeight": 700, "color": "#e2e8f0" }
+                    },
+                    {
+                      "tag": "span",
+                      "content": "TAGS: [as if sharing a secret] · [whispers] · [pause]",
+                      "style": { "fontSize": "15px", "color": "#c084fc" }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "gap": "32px",
+                "width": "100%",
+                "flex": 1
+              },
+              "children": [
+                {
+                  "id": "s2-pipeline",
+                  "tag": "div",
+                  "triggerBy": "vo2@start",
+                  "animationIn": { "preset": "fadeIn", "duration": "0.4s" },
+                  "style": {
+                    "flex": 1.15,
+                    "backgroundColor": "#110d1f",
+                    "border": "1px solid #2d2147",
+                    "borderRadius": "24px",
+                    "padding": "36px",
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "justifyContent": "center",
+                    "gap": "22px"
+                  },
+                  "children": [
+                    {
+                      "tag": "div",
+                      "style": { "backgroundColor": "#1c1533", "borderRadius": "16px", "padding": "22px 26px", "display": "flex", "flexDirection": "column", "gap": "6px" },
+                      "children": [
+                        { "tag": "span", "content": "1. TTS Synthesis", "style": { "fontSize": "22px", "fontWeight": 700, "color": "#c084fc" } },
+                        { "tag": "span", "content": "Keeps [tags] when the model declares audioTags; strips them for non-tag models.", "style": { "fontSize": "20px", "color": "#e2e8f0" } }
+                      ]
+                    },
+                    {
+                      "tag": "div",
+                      "style": { "backgroundColor": "#1c1533", "borderRadius": "16px", "padding": "22px 26px", "display": "flex", "flexDirection": "column", "gap": "6px" },
+                      "children": [
+                        { "tag": "span", "content": "2. Word Alignment & @word:", "style": { "fontSize": "22px", "fontWeight": 700, "color": "#38bdf8" } },
+                        { "tag": "span", "content": "Aligns only spoken words so stage directions never become @word: targets.", "style": { "fontSize": "20px", "color": "#e2e8f0" } }
+                      ]
+                    },
+                    {
+                      "tag": "div",
+                      "style": { "backgroundColor": "#1c1533", "borderRadius": "16px", "padding": "22px 26px", "display": "flex", "flexDirection": "column", "gap": "6px" },
+                      "children": [
+                        { "tag": "span", "content": "3. <captions audioId=\"...\">", "style": { "fontSize": "22px", "fontWeight": 700, "color": "#34d399" } },
+                        { "tag": "span", "content": "Renders clean, broadcast-ready karaoke subtitles.", "style": { "fontSize": "20px", "color": "#e2e8f0" } }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "s2-wave",
+                  "tag": "div",
+                  "triggerBy": "vo2@start",
+                  "animationIn": { "preset": "fadeIn", "duration": "0.45s" },
+                  "style": {
+                    "flex": 0.85,
+                    "backgroundColor": "#110d1f",
+                    "border": "1px solid #2d2147",
+                    "borderRadius": "24px",
+                    "padding": "36px",
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "justifyContent": "spaceBetween"
+                  },
+                  "children": [
+                    { "tag": "span", "content": "WHISPER TO NORMAL DYNAMICS", "style": { "fontSize": "16px", "fontWeight": 700, "letterSpacing": 1.8, "color": "#a78bfa" } },
+                    {
+                      "tag": "waveform",
+                      "attrs": {
+                        "audioId": "vo2",
+                        "mode": "bars",
+                        "bars": 42,
+                        "gap": 6,
+                        "radius": 5,
+                        "mirror": true,
+                        "gradient": ["#c084fc", "#f472b6"]
+                      },
+                      "style": { "width": "100%", "height": "280px" }
+                    },
+                    { "tag": "span", "content": "Notice the drop in energy during [whispers] and [pause].", "style": { "fontSize": "18px", "color": "#cbd5e1" } }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "s2-captions",
+          "tag": "captions",
+          "triggerBy": "vo2@start",
+          "duration": "until:vo2@end",
+          "style": {
+            "position": "absolute",
+            "left": "220px",
+            "top": "880px",
+            "width": "1480px",
+            "height": "140px",
+            "fontSize": "34px",
+            "fontWeight": 600
+          },
+          "attrs": {
+            "audioId": "vo2",
+            "wordHighlight": true,
+            "highlightColor": "#c084fc",
+            "maxLines": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "scene-hindi-audio-tags",
+      "duration": "until:vo_hi@end + 0.5s",
+      "transition": { "preset": "fade", "duration": "0.45s" },
+      "background": "radial-gradient(circle at 25% 25%, #431407 0%, #070b14 70%)",
+      "nodes": [
+        {
+          "id": "vo_hi",
+          "tag": "narrator",
+          "start": "0.35s",
+          "attrs": {
+            "text": "[warm] नमस्ते दोस्तों! आज हम हिंदी में भी आवाज़ के भाव बदल सकते हैं। [excited] बस अंग्रेज़ी में टैग लिखिए, [chuckles] और बाकी काम अपने आप हो जाएगा।",
+            "lang": "hi",
+            "model": "heygen:heygen/heygen-voice-1-turbo:free",
+            "voice": "gareth",
+            "volume": 1.0
+          }
+        },
+        {
+          "id": "s_hi_shell",
+          "tag": "div",
+          "start": "0s",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "64px 88px 180px 88px",
+            "boxSizing": "border-box",
+            "gap": "32px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "center",
+                "width": "100%"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": { "display": "flex", "flexDirection": "column", "gap": "10px" },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "MULTILINGUAL NARRATION · HINDI (hi)",
+                      "style": { "fontSize": "18px", "fontWeight": 700, "letterSpacing": 2.5, "color": "#fb923c" }
+                    },
+                    {
+                      "tag": "h1",
+                      "content": "Hindi Speech + English Audio Tags",
+                      "style": { "fontSize": "52px", "fontWeight": 800, "color": "#f8fafc", "margin": "0" }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "backgroundColor": "#1c1208",
+                    "border": "1px solid #4a2810",
+                    "borderRadius": "14px",
+                    "padding": "14px 24px",
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "4px"
+                  },
+                  "children": [
+                    { "tag": "span", "content": "VOICE: gareth (lang: hi)", "style": { "fontSize": "16px", "fontWeight": 700, "color": "#e2e8f0" } },
+                    { "tag": "span", "content": "TAGS: [warm] · [excited] · [chuckles]", "style": { "fontSize": "15px", "color": "#fb923c" } }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "gap": "32px",
+                "width": "100%",
+                "flex": 1
+              },
+              "children": [
+                {
+                  "id": "s_hi_script_card",
+                  "tag": "div",
+                  "triggerBy": "vo_hi@start",
+                  "animationIn": { "preset": "fadeIn", "duration": "0.4s" },
+                  "style": {
+                    "flex": 1.15,
+                    "backgroundColor": "#16100a",
+                    "border": "1px solid #3f2814",
+                    "borderRadius": "24px",
+                    "padding": "36px",
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "justifyContent": "spaceBetween",
+                    "gap": "20px"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "HINDI SCRIPT WITH ENGLISH TAGS",
+                      "style": { "fontSize": "16px", "fontWeight": 700, "letterSpacing": 1.8, "color": "#fdba74" }
+                    },
+                    {
+                      "tag": "p",
+                      "content": "[warm] नमस्ते दोस्तों! आज हम हिंदी में भी आवाज़ के भाव बदल सकते हैं। [excited] बस अंग्रेज़ी में टैग लिखिए, [chuckles] और बाकी काम अपने आप हो जाएगा।",
+                      "style": {
+                        "fontSize": "32px",
+                        "lineHeight": 1.5,
+                        "color": "#f8fafc",
+                        "margin": "0"
+                      }
+                    },
+                    {
+                      "tag": "span",
+                      "content": "Tags stay in English even for Hindi scripts — captions show clean Devanagari.",
+                      "style": { "fontSize": "18px", "color": "#fed7aa" }
+                    }
+                  ]
+                },
+                {
+                  "id": "s_hi_wave_card",
+                  "tag": "div",
+                  "triggerBy": "vo_hi@start",
+                  "animationIn": { "preset": "fadeIn", "duration": "0.45s" },
+                  "style": {
+                    "flex": 0.85,
+                    "backgroundColor": "#16100a",
+                    "border": "1px solid #3f2814",
+                    "borderRadius": "24px",
+                    "padding": "36px",
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "justifyContent": "spaceBetween",
+                    "gap": "20px"
+                  },
+                  "children": [
+                    { "tag": "span", "content": "HINDI VOICE ENVELOPE", "style": { "fontSize": "16px", "fontWeight": 700, "letterSpacing": 1.8, "color": "#fdba74" } },
+                    {
+                      "tag": "waveform",
+                      "attrs": {
+                        "audioId": "vo_hi",
+                        "mode": "bars",
+                        "bars": 42,
+                        "gap": 6,
+                        "radius": 5,
+                        "mirror": true,
+                        "gradient": ["#fb923c", "#f59e0b"]
+                      },
+                      "style": { "width": "100%", "height": "280px" }
+                    },
+                    { "tag": "span", "content": "HeyGen auto-detects Hindi from Devanagari text.", "style": { "fontSize": "18px", "color": "#cbd5e1" } }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "s_hi_captions",
+          "tag": "captions",
+          "triggerBy": "vo_hi@start",
+          "duration": "until:vo_hi@end",
+          "style": {
+            "position": "absolute",
+            "left": "220px",
+            "top": "880px",
+            "width": "1480px",
+            "height": "140px",
+            "fontSize": "34px",
+            "fontWeight": 600
+          },
+          "attrs": {
+            "audioId": "vo_hi",
+            "wordHighlight": true,
+            "highlightColor": "#fb923c",
+            "maxLines": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "scene-discover-and-render",
+      "duration": "until:vo3@end + 0.6s",
+      "transition": { "preset": "fade", "duration": "0.45s" },
+      "background": "radial-gradient(circle at 50% 25%, #064e3b 0%, #070b14 70%)",
+      "nodes": [
+        {
+          "id": "vo3",
+          "tag": "narrator",
+          "start": "0.35s",
+          "attrs": {
+            "text": "[calm] One config file, over a hundred expressive tags. [chuckles] Ready to direct your next voiceover? [excited] Run it right from the CLI!",
+            "lang": "en",
+            "model": "heygen:heygen/heygen-voice-1-turbo:free",
+            "voice": "nadine",
+            "volume": 1.0
+          }
+        },
+        {
+          "id": "s3-shell",
+          "tag": "div",
+          "start": "0s",
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "width": "100%",
+            "height": "100%",
+            "padding": "64px 88px 180px 88px",
+            "boxSizing": "border-box",
+            "gap": "28px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "center",
+                "width": "100%"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": { "display": "flex", "flexDirection": "column", "gap": "10px" },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "AGENT DISCOVERY & RENDERING",
+                      "style": { "fontSize": "18px", "fontWeight": 700, "letterSpacing": 2.5, "color": "#34d399" }
+                    },
+                    {
+                      "tag": "h1",
+                      "content": "Query Tags, Validate, Render",
+                      "style": { "fontSize": "52px", "fontWeight": 800, "color": "#f8fafc", "margin": "0" }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "backgroundColor": "#091f1a",
+                    "border": "1px solid #134e3a",
+                    "borderRadius": "14px",
+                    "padding": "14px 24px",
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "4px"
+                  },
+                  "children": [
+                    { "tag": "span", "content": "VOICE: nadine (en-GB)", "style": { "fontSize": "16px", "fontWeight": 700, "color": "#e2e8f0" } },
+                    { "tag": "span", "content": "TAGS: [calm] · [chuckles] · [excited]", "style": { "fontSize": "15px", "color": "#34d399" } }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "s3-code",
+              "tag": "rich-code",
+              "triggerBy": "vo3@start",
+              "animationIn": { "preset": "fadeIn", "duration": "0.4s" },
+              "attrs": {
+                "showFrame": true,
+                "lang": "bash",
+                "theme": "tokyo-night",
+                "code": "# 1. Discover supported tags for HeyGen Voice Turbo Free\nj2v --config .j2v/heygen-openrouter.config.json voices --audio-tags\n\n# 2. Validate tags, voices, and timeline\nj2v --config .j2v/heygen-openrouter.config.json validate examples/heygen-audio-tags-demo.json\n\n# 3. Render with OpenRouter HeyGen Voice Turbo Free (OPENROUTER_API_KEY in .env)\nj2v --config .j2v/heygen-openrouter.config.json render examples/heygen-audio-tags-demo.json -o .j2v/heygen-tags.mp4"
+              },
+              "style": {
+                "width": "100%",
+                "height": "320px",
+                "borderRadius": "18px",
+                "fontSize": "22px"
+              }
+            },
+            {
+              "id": "s3-wave",
+              "tag": "waveform",
+              "triggerBy": "vo3@start",
+              "attrs": {
+                "audioId": "vo3",
+                "mode": "bars",
+                "bars": 64,
+                "gap": 6,
+                "radius": 4,
+                "mirror": true,
+                "gradient": ["#34d399", "#38bdf8"]
+              },
+              "style": { "width": "100%", "height": "140px" }
+            }
+          ]
+        },
+        {
+          "id": "s3-captions",
+          "tag": "captions",
+          "triggerBy": "vo3@start",
+          "duration": "until:vo3@end",
+          "style": {
+            "position": "absolute",
+            "left": "220px",
+            "top": "880px",
+            "width": "1480px",
+            "height": "140px",
+            "fontSize": "34px",
+            "fontWeight": 600
+          },
+          "attrs": {
+            "audioId": "vo3",
+            "wordHighlight": true,
+            "highlightColor": "#34d399",
+            "maxLines": 2
+          }
+        }
+      ]
+    }
+  ]
+}

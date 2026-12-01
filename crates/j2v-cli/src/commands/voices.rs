@@ -1,5 +1,5 @@
 use std::path::PathBuf;
-use j2v_audio::{load_dotenv_dir, TtsLanguageFilter, TtsRegistry, TtsVoiceFilter};
+use j2v_audio::{load_dotenv_dir, TtsAudioTagFilter, TtsLanguageFilter, TtsRegistry, TtsVoiceFilter};
 use j2v_types::load_project_file;
 use serde_json::json;
 
@@ -12,6 +12,7 @@ pub fn run_voices(
     service: Option<String>,
     query: Option<String>,
     list_languages: bool,
+    audio_tags: bool,
     include_disabled: bool,
     json: bool,
     config: Option<PathBuf>,
@@ -46,7 +47,56 @@ pub fn run_voices(
     }
     let registry = TtsRegistry::from_config(app_config.get_tts_config());
 
-    // 2. Language catalog (default when no voice filters are given).
+    // 2a. Audio tag catalog (--audio-tags)
+    if audio_tags {
+        let models = registry.list_audio_tags(&TtsAudioTagFilter {
+            service: service.clone(),
+            model: model.clone(),
+            category: None,
+            query: query.clone(),
+            include_disabled,
+        });
+        if json {
+            let output = json!({
+                "defaultModel": registry.default_model(),
+                "modelCount": models.len(),
+                "models": models,
+            });
+            println!("{}", serde_json::to_string_pretty(&output)?);
+        } else {
+            println!("TTS Models & Speech Audio Tags ({}):", models.len());
+            println!(
+                "Default Model: {}\n",
+                registry
+                    .default_model()
+                    .unwrap_or("(none — set tts.defaultModel)")
+            );
+            for m in &models {
+                let status = if m.supports_audio_tags {
+                    format!("{} tag(s)", m.audio_tag_count)
+                } else {
+                    "audioTags: unsupported (tags stripped)".to_string()
+                };
+                println!("  • {}:{} [{}] — {}", m.service, m.model, m.kind, status);
+                for t in &m.audio_tags {
+                    let cat = t
+                        .category
+                        .as_deref()
+                        .map(|c| format!(" ({})", c))
+                        .unwrap_or_default();
+                    let desc = t
+                        .description
+                        .as_deref()
+                        .map(|d| format!(" — {}", d))
+                        .unwrap_or_default();
+                    println!("      {}{}{}", t.syntax, cat, desc);
+                }
+            }
+        }
+        return Ok(());
+    }
+
+    // 2b. Language catalog (default when no voice filters are given).
     let want_voices = language.is_some()
         || service.is_some()
         || model.is_some()
@@ -102,6 +152,7 @@ pub fn run_voices(
         include_disabled,
     };
     let voices = registry.list_voices(&filter);
+    let models = registry.summarize_models_for_voices(&voices, include_disabled);
     let lang_label = language.clone().unwrap_or_default();
 
     if json {
@@ -119,6 +170,7 @@ pub fn run_voices(
             "model": model,
             "voiceCount": voices.len(),
             "services": services,
+            "models": models,
             "voices": voices
         });
         println!("{}", serde_json::to_string_pretty(&output)?);

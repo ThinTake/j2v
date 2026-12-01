@@ -10,6 +10,7 @@ pub mod sfx;
 pub mod project;
 pub mod scene;
 pub mod schema_spec;
+pub mod speech_tags;
 pub mod style;
 pub mod style_string;
 pub mod validator;
@@ -30,9 +31,13 @@ pub use computed::{compute_node_styles, expand_style_shorthands, StyleContext, D
 pub use config::{ConfigError, J2vConfig};
 pub use data_uri::{DataUri, DataUriError};
 pub use node::{BakedNodeFrames, FrameOverride, Node, TemplateSource, TriggerBy, WordTiming};
-pub use project::{AlignConfig, AlignMode, AudioTracks, DuckingSetting, FontDefinition, Project, ProjectAudioTrack, ProjectMeta, RawProject, TtsConfig, TtsLanguageDetail, TtsLanguageRef, TtsModelDefinition, TtsServiceDefinition, TtsServiceKind, TtsVoiceDef, default_tts_config, DEFAULT_TTS_JSON};
+pub use project::{AlignConfig, AlignMode, AudioTracks, DuckingSetting, FontDefinition, Project, ProjectAudioTrack, ProjectMeta, RawProject, TtsAudioTagDetail, TtsAudioTagRef, TtsConfig, TtsLanguageDetail, TtsLanguageRef, TtsModelDefinition, TtsServiceDefinition, TtsServiceKind, TtsVoiceDef, default_tts_config, DEFAULT_TTS_JSON};
 pub use scene::{Scene, SceneItem, SceneReference, SceneTransition, TransitionKind};
 pub use schema_spec::get_project_spec;
+pub use speech_tags::{
+    extract_speech_tags, normalize_speech_tag, strip_speech_tags, unescape_speech_brackets,
+    SpeechTagOccurrence,
+};
 pub use style::{
     default_font_size_for_tag, default_font_weight_for_tag, normalize_style_patch_key,
     ua_font_size_for_tag, ua_text_defaults, BackfaceVisibility, BackgroundRepeat, BorderStyle,

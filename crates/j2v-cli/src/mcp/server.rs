@@ -198,7 +198,7 @@ impl J2vMcpServer {
     // --- Voice Discovery & Speech ---
     #[tool(
         name = "list_voices",
-        description = "List available TTS voices from the configured service catalog. Filter by service, model, language, gender, or query. Narrator nodes select voices with strict 'model=\"service:model\"' plus 'voice'; defaults come from tts.defaultModel/tts.defaultVoice."
+        description = "List available TTS voices from the configured service catalog along with per-model speech audio-tag capability summaries (supportsAudioTags/audioTags). Filter by service, model, language, gender, or query. Narrator nodes select voices with strict 'model=\"service:model\"' plus 'voice'; defaults come from tts.defaultModel/tts.defaultVoice."
     )]
     pub async fn list_voices(
         &self,
@@ -216,6 +216,17 @@ impl J2vMcpServer {
         Parameters(params): Parameters<ListLanguagesParams>,
     ) -> CallToolResult {
         handle_list_languages(params)
+    }
+
+    #[tool(
+        name = "list_audio_tags",
+        description = "List configured TTS models and their supported inline [tag] speech audio tags (e.g. [laugh], [sigh], [whisper]). Models without audioTags report supportsAudioTags=false and strip [tag] markers before synthesis."
+    )]
+    pub async fn list_audio_tags(
+        &self,
+        Parameters(params): Parameters<ListAudioTagsParams>,
+    ) -> CallToolResult {
+        handle_list_audio_tags(params)
     }
 
     // --- Agent Assets (mirrors `j2v assets …`) ---

@@ -481,6 +481,78 @@ impl TtsLanguageRef {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct TtsAudioTagDetail {
+    pub tag: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub category: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub example: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub aliases: Vec<String>,
+}
+
+/// A speech audio tag entry in a model catalog: either a bare name (`"laugh"`
+/// or `"[laugh]"`) or a detailed object with category, description, example,
+/// and aliases.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum TtsAudioTagRef {
+    Name(String),
+    Detailed(TtsAudioTagDetail),
+}
+
+impl TtsAudioTagRef {
+    /// Canonical normalized tag name (lowercase, no surrounding brackets).
+    pub fn tag_name(&self) -> String {
+        match self {
+            TtsAudioTagRef::Name(s) => crate::speech_tags::normalize_speech_tag(s),
+            TtsAudioTagRef::Detailed(d) => crate::speech_tags::normalize_speech_tag(&d.tag),
+        }
+    }
+
+    /// Bracketed syntax ready to paste into `narrator` `attrs.text`.
+    pub fn syntax(&self) -> String {
+        format!("[{}]", self.tag_name())
+    }
+
+    pub fn category(&self) -> Option<&str> {
+        match self {
+            TtsAudioTagRef::Name(_) => None,
+            TtsAudioTagRef::Detailed(d) => d.category.as_deref(),
+        }
+    }
+
+    pub fn description(&self) -> Option<&str> {
+        match self {
+            TtsAudioTagRef::Name(_) => None,
+            TtsAudioTagRef::Detailed(d) => d.description.as_deref(),
+        }
+    }
+
+    pub fn example(&self) -> Option<&str> {
+        match self {
+            TtsAudioTagRef::Name(_) => None,
+            TtsAudioTagRef::Detailed(d) => d.example.as_deref(),
+        }
+    }
+
+    pub fn aliases(&self) -> Vec<String> {
+        match self {
+            TtsAudioTagRef::Name(_) => Vec::new(),
+            TtsAudioTagRef::Detailed(d) => d
+                .aliases
+                .iter()
+                .map(|a| crate::speech_tags::normalize_speech_tag(a))
+                .filter(|a| !a.is_empty())
+                .collect(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TtsModelDefinition {
@@ -493,6 +565,11 @@ pub struct TtsModelDefinition {
     pub languages: Vec<TtsLanguageRef>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub voices: Vec<crate::project::TtsVoiceDef>,
+    /// Optional list of inline `[tag]` speech audio tags supported by this
+    /// model (e.g. `["laugh", {"tag": "whisper", "category": "delivery"}]`).
+    /// Empty means the model does not support speech audio tags.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub audio_tags: Vec<TtsAudioTagRef>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -685,6 +762,9 @@ impl TtsConfig {
                                 if !m.voices.is_empty() {
                                     e.voices = m.voices;
                                 }
+                                if !m.audio_tags.is_empty() {
+                                    e.audio_tags = m.audio_tags;
+                                }
                             }
                         }
                     }
@@ -859,5 +939,67 @@ mod tests {
             serde_json::from_value(serde_json::json!({})).expect("empty meta should parse");
         assert_eq!(meta.root_color, None);
         assert_eq!(ProjectMeta::default().root_color, None);
+    }
+
+    #[test]
+    fn tts_audio_tag_ref_accepts_string_and_object_forms() {
+        let model: TtsModelDefinition = serde_json::from_value(serde_json::json!({
+            "name": "eleven_v3",
+            "audioTags": [
+                "[Laugh]",
+                {
+                    "tag": "Clears Throat",
+                    "category": "sound",
+                    "description": "Speaker clears their throat before continuing.",
+                    "example": "[clears throat] Let us begin.",
+                    "aliases": ["ahem", "[throat clear]"]
+                }
+            ]
+        }))
+        .expect("model with audioTags should parse");
+        assert_eq!(model.audio_tags.len(), 2);
+        assert_eq!(model.audio_tags[0].tag_name(), "laugh");
+        assert_eq!(model.audio_tags[0].syntax(), "[laugh]");
+        assert_eq!(model.audio_tags[1].tag_name(), "clears throat");
+        assert_eq!(model.audio_tags[1].syntax(), "[clears throat]");
+        assert_eq!(model.audio_tags[1].category(), Some("sound"));
+        assert_eq!(
+            model.audio_tags[1].aliases(),
+            vec!["ahem".to_string(), "throat clear".to_string()]
+        );
+    }
+
+    #[test]
+    fn tts_config_merge_overrides_audio_tags_when_non_empty() {
+        let mut base: TtsConfig = serde_json::from_value(serde_json::json!({
+            "services": {
+                "eleven": {
+                    "models": [{ "name": "eleven_v3", "audioTags": ["laugh"] }]
+                }
+            }
+        }))
+        .unwrap();
+        let overlay_empty: TtsConfig = serde_json::from_value(serde_json::json!({
+            "services": {
+                "eleven": {
+                    "models": [{ "name": "eleven_v3" }]
+                }
+            }
+        }))
+        .unwrap();
+        base.merge_from(&overlay_empty);
+        assert_eq!(base.services["eleven"].models[0].audio_tags.len(), 1);
+
+        let overlay_new: TtsConfig = serde_json::from_value(serde_json::json!({
+            "services": {
+                "eleven": {
+                    "models": [{ "name": "eleven_v3", "audioTags": ["sigh", "whisper"] }]
+                }
+            }
+        }))
+        .unwrap();
+        base.merge_from(&overlay_new);
+        assert_eq!(base.services["eleven"].models[0].audio_tags.len(), 2);
+        assert_eq!(base.services["eleven"].models[0].audio_tags[0].tag_name(), "sigh");
     }
 }

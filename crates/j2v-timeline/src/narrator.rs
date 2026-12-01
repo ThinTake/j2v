@@ -1,12 +1,14 @@
 /// Estimates speech duration from script text, pace factor, and speech rate.
 /// Standard human conversational rate is ~150 words per minute (2.5 words per second).
+/// Inline speech audio tags (e.g. `[laugh]`, `[clears throat]`) are stripped
+/// before counting spoken words so delivery tags do not inflate duration.
 pub fn estimate_narrator_duration(text: &str, pace: f64) -> f64 {
-    let trimmed = text.trim();
-    if trimmed.is_empty() {
+    let spoken = j2v_types::strip_speech_tags(text);
+    if spoken.is_empty() {
         return 0.6; // Minimum default duration
     }
 
-    let word_count = trimmed.split_whitespace().count() as f64;
+    let word_count = spoken.split_whitespace().count() as f64;
     let base_seconds = word_count / 2.5;
     let effective_pace = pace.clamp(0.2, 5.0);
     let adjusted_seconds = (base_seconds / effective_pace).max(0.6);
@@ -30,5 +32,12 @@ mod tests {
 
         // Empty text gets minimum 0.6s
         assert_eq!(estimate_narrator_duration("", 1.0), 0.6);
+    }
+
+    #[test]
+    fn test_estimate_narrator_duration_ignores_speech_audio_tags() {
+        let tagged = "[excited] Welcome [clears throat] to our [laugh] product walkthrough";
+        assert_eq!(estimate_narrator_duration(tagged, 1.0), 2.0);
+        assert_eq!(estimate_narrator_duration("[laugh]", 1.0), 0.6);
     }
 }

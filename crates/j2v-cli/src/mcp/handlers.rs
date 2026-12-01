@@ -395,6 +395,8 @@ pub fn handle_inspect_narrator_tokens(params: InspectNarratorTokensParams) -> Ca
             let text = rn.node.attrs.get("text").and_then(|v| v.as_str())
                 .or_else(|| rn.node.content.as_deref())
                 .unwrap_or("");
+            let spoken_text = j2v_types::strip_speech_tags(text);
+            let audio_tags = j2v_types::extract_speech_tags(text);
 
             let tokens: Vec<serde_json::Value> = if !rn.node.words.is_empty() {
                 let items: Vec<(&str, f64, f64, bool)> = rn
@@ -404,8 +406,8 @@ pub fn handle_inspect_narrator_tokens(params: InspectNarratorTokensParams) -> Ca
                     .map(|w| (w.text.as_str(), w.start, w.end, w.estimated))
                     .collect();
                 build_narrator_token_entries(nid, &items)
-            } else if !text.is_empty() {
-                let words: Vec<&str> = text.split_whitespace().collect();
+            } else if !spoken_text.is_empty() {
+                let words: Vec<&str> = spoken_text.split_whitespace().collect();
                 let dur = (rn.resolved_end - rn.resolved_start).max(0.1);
                 let per_word = dur / (words.len().max(1) as f64);
                 let items: Vec<(&str, f64, f64, bool)> = words
@@ -422,7 +424,7 @@ pub fn handle_inspect_narrator_tokens(params: InspectNarratorTokensParams) -> Ca
                 Vec::new()
             };
 
-            narrators_out.push(serde_json::json!({
+            let mut entry = serde_json::json!({
                 "id": nid,
                 "sceneId": scene.id,
                 "start": rn.resolved_start,
@@ -430,7 +432,14 @@ pub fn handle_inspect_narrator_tokens(params: InspectNarratorTokensParams) -> Ca
                 "text": text,
                 "tokensCount": tokens.len(),
                 "tokens": tokens,
-            }));
+            });
+            if !audio_tags.is_empty() {
+                entry["spokenText"] = serde_json::json!(spoken_text);
+                entry["audioTags"] = serde_json::json!(
+                    audio_tags.iter().map(|t| format!("[{}]", t.tag)).collect::<Vec<_>>()
+                );
+            }
+            narrators_out.push(entry);
         }
     }
 
@@ -1545,13 +1554,11 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
     }
 }
 
-pub fn handle_list_voices(params: ListVoicesParams) -> CallToolResult {
-    let base_dir = params
-        .project_path
-        .as_deref()
+fn registry_for_project_path(project_path: Option<&str>) -> j2v_audio::TtsRegistry {
+    let base_dir = project_path
         .map(Path::new)
         .and_then(|p| p.parent());
-    let tts_config = if let Some(path_str) = params.project_path.as_deref() {
+    let tts_config = if let Some(path_str) = project_path {
         let path = PathBuf::from(path_str);
         if let Ok((proj, _)) = j2v_template::load_project_with_templates(&path) {
             proj.get_tts_config().cloned()
@@ -1566,17 +1573,23 @@ pub fn handle_list_voices(params: ListVoicesParams) -> CallToolResult {
     if let Some(cfg) = tts_config.as_ref() {
         app_config.merge_tts(cfg);
     }
-    let registry = j2v_audio::TtsRegistry::from_config(app_config.get_tts_config());
+    j2v_audio::TtsRegistry::from_config(app_config.get_tts_config())
+}
+
+pub fn handle_list_voices(params: ListVoicesParams) -> CallToolResult {
+    let registry = registry_for_project_path(params.project_path.as_deref());
+    let include_disabled = params.include_disabled.unwrap_or(false);
     let filter = j2v_audio::TtsVoiceFilter {
         service: params.service.clone(),
         model: params.model.clone(),
         language: params.language.clone(),
         gender: params.gender,
         query: params.query,
-        include_disabled: params.include_disabled.unwrap_or(false),
+        include_disabled,
     };
 
     let voices = registry.list_voices(&filter);
+    let models = registry.summarize_models_for_voices(&voices, include_disabled);
     let mut service_ids: Vec<&str> = voices.iter().map(|v| v.service.as_str()).collect();
     service_ids.sort_unstable();
     service_ids.dedup();
@@ -1592,33 +1605,14 @@ pub fn handle_list_voices(params: ListVoicesParams) -> CallToolResult {
         "defaultModel": registry.default_model(),
         "voiceCount": voices.len(),
         "services": services,
+        "models": models,
         "voices": voices,
     });
     tool_success(&output)
 }
 
 pub fn handle_list_languages(params: ListLanguagesParams) -> CallToolResult {
-    let base_dir = params
-        .project_path
-        .as_deref()
-        .map(Path::new)
-        .and_then(|p| p.parent());
-    let tts_config = if let Some(path_str) = params.project_path.as_deref() {
-        let path = PathBuf::from(path_str);
-        if let Ok((proj, _)) = j2v_template::load_project_with_templates(&path) {
-            proj.get_tts_config().cloned()
-        } else {
-            None
-        }
-    } else {
-        None
-    };
-
-    let mut app_config = j2v_types::J2vConfig::load_resolved(base_dir, None);
-    if let Some(cfg) = tts_config.as_ref() {
-        app_config.merge_tts(cfg);
-    }
-    let registry = j2v_audio::TtsRegistry::from_config(app_config.get_tts_config());
+    let registry = registry_for_project_path(params.project_path.as_deref());
     let filter = j2v_audio::TtsLanguageFilter {
         query: params.query,
         include_disabled: params.include_disabled.unwrap_or(false),
@@ -1637,6 +1631,25 @@ pub fn handle_list_languages(params: ListLanguagesParams) -> CallToolResult {
                 "model": l.model,
             })
         }).collect::<Vec<_>>()
+    });
+    tool_success(&output)
+}
+
+pub fn handle_list_audio_tags(params: ListAudioTagsParams) -> CallToolResult {
+    let registry = registry_for_project_path(params.project_path.as_deref());
+    let filter = j2v_audio::TtsAudioTagFilter {
+        service: params.service,
+        model: params.model,
+        category: params.category,
+        query: params.query,
+        include_disabled: params.include_disabled.unwrap_or(false),
+    };
+
+    let models = registry.list_audio_tags(&filter);
+    let output = serde_json::json!({
+        "defaultModel": registry.default_model(),
+        "modelCount": models.len(),
+        "models": models,
     });
     tool_success(&output)
 }
