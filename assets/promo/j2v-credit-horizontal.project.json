@@ -23,6 +23,45 @@
       "weights": [400, 500, 700]
     }
   ],
+  "tts": {
+    "defaultModel": "heygen:heygen/heygen-voice-1-turbo:free",
+    "defaultVoice": "sabrina",
+    "services": {
+      "heygen": {
+        "kind": "openaiCompatible",
+        "displayName": "HeyGen Voice (OpenRouter)",
+        "baseUrl": "https://openrouter.ai/api/v1",
+        "apiKeyEnv": "OPENROUTER_API_KEY",
+        "timeoutMs": 180000,
+        "defaultModel": "heygen/heygen-voice-1-turbo:free",
+        "responseFormat": "pcm",
+        "pcmSampleRate": 44100,
+        "pcmChannels": 1,
+        "sendSpeed": false,
+        "sendLanguage": false,
+        "models": [
+          {
+            "name": "heygen/heygen-voice-1-turbo:free",
+            "displayName": "HeyGen Voice Turbo (free)",
+            "defaultVoice": "sabrina",
+            "languages": [{ "code": "en", "name": "English" }],
+            "voices": [
+              { "id": "sabrina", "name": "Sabrina", "gender": "female", "languages": ["*"] },
+              { "id": "nadine", "name": "Nadine", "gender": "female", "languages": ["*"] },
+              { "id": "tabitha", "name": "Tabitha", "gender": "female", "languages": ["*"] },
+              { "id": "noelle", "name": "Noelle", "gender": "female", "languages": ["*"] },
+              { "id": "meredith", "name": "Meredith", "gender": "female", "languages": ["*"] },
+              { "id": "vincent", "name": "Vincent", "gender": "male", "languages": ["*"] },
+              { "id": "bram", "name": "Bram", "gender": "male", "languages": ["*"] },
+              { "id": "gareth", "name": "Gareth", "gender": "male", "languages": ["*"] },
+              { "id": "lucian", "name": "Lucian", "gender": "male", "languages": ["*"] },
+              { "id": "weston", "name": "Weston", "gender": "male", "languages": ["*"] }
+            ]
+          }
+        ]
+      }
+    }
+  },
   "scenes": [
     {
       "$ref": "j2v-credit-horizontal.scene.json"
