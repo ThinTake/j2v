@@ -32,7 +32,7 @@ pub use config::{ConfigError, J2vConfig};
 pub use data_uri::{DataUri, DataUriError};
 pub use node::{BakedNodeFrames, FrameOverride, Node, TemplateSource, TriggerBy, WordTiming};
 pub use project::{AlignConfig, AlignMode, AudioTracks, DuckingSetting, FontDefinition, Project, ProjectAudioTrack, ProjectMeta, RawProject, TtsAudioTagDetail, TtsAudioTagRef, TtsConfig, TtsLanguageDetail, TtsLanguageRef, TtsModelDefinition, TtsServiceDefinition, TtsServiceKind, TtsVoiceDef, default_tts_config, DEFAULT_TTS_JSON};
-pub use scene::{Scene, SceneItem, SceneReference, SceneTransition, TransitionKind};
+pub use scene::{Scene, SceneBeat, SceneItem, SceneReference, SceneTransition, TransitionKind};
 pub use schema_spec::get_project_spec;
 pub use speech_tags::{
     extract_speech_tags, normalize_speech_tag, strip_speech_tags, unescape_speech_brackets,

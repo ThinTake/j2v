@@ -1,0 +1,149 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Beats Choreography Demo",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#0b0f19"
+  },
+  "tts": {
+    "defaultModel": "supertonic-local:supertonic-3",
+    "defaultVoice": "M1",
+    "align": {
+      "mode": "auto"
+    }
+  },
+  "scenes": [
+    {
+      "id": "pipeline",
+      "duration": "12s",
+      "background": "#0b0f19",
+      "beats": [
+        { "at": "0s", "show": ["#hero"] },
+        { "at": "vo@word:pipeline", "show": ["#diagram", "#card-1"], "preset": "fadeInUp", "stagger": "80ms" },
+        { "at": "vo@word:latency", "dim": ["#card-1"], "show": ["#card-2", "#log"] },
+        { "at": "vo@word:summary", "hide": ["#card-1", "#card-2"], "show": ["#takeaway"] }
+      ],
+      "nodes": [
+        {
+          "tag": "narrator",
+          "id": "vo",
+          "start": "0.4s",
+          "attrs": {
+            "text": "Our pipeline ingests events in real time. P99 latency stays flat as load grows. In summary the system holds its guarantees.",
+            "lang": "en",
+            "model": "supertonic-local:supertonic-3",
+            "voice": "M1",
+            "pace": 1.0
+          }
+        },
+        {
+          "tag": "div",
+          "id": "hero",
+          "style": {
+            "position": "absolute",
+            "left": "104px",
+            "top": "64px",
+            "width": "720px",
+            "fontSize": "64px",
+            "fontWeight": 800,
+            "color": "#e2e8f0"
+          },
+          "content": "Pipeline under load"
+        },
+        {
+          "tag": "div",
+          "id": "diagram",
+          "style": {
+            "position": "absolute",
+            "left": "104px",
+            "top": "220px",
+            "width": "880px",
+            "height": "360px",
+            "backgroundColor": "#1e293b",
+            "borderRadius": "18px",
+            "padding": "28px",
+            "boxSizing": "border-box",
+            "color": "#e2e8f0",
+            "fontSize": "26px"
+          },
+          "content": "ingest -> pipeline -> serve"
+        },
+        {
+          "tag": "div",
+          "id": "cards",
+          "style": {
+            "position": "absolute",
+            "left": "104px",
+            "top": "620px",
+            "width": "880px",
+            "display": "flex",
+            "flexDirection": "column",
+            "gap": "16px"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "id": "card-1",
+              "style": {
+                "backgroundColor": "#181825",
+                "borderRadius": "14px",
+                "padding": "20px 24px",
+                "color": "#e2e8f0",
+                "fontSize": "24px"
+              },
+              "content": "P99 latency stays flat"
+            },
+            {
+              "tag": "div",
+              "id": "card-2",
+              "style": {
+                "backgroundColor": "#181825",
+                "borderRadius": "14px",
+                "padding": "20px 24px",
+                "color": "#e2e8f0",
+                "fontSize": "24px"
+              },
+              "content": "Backpressure absorbs spikes"
+            }
+          ]
+        },
+        {
+          "tag": "terminal",
+          "id": "log",
+          "style": {
+            "position": "absolute",
+            "left": "1040px",
+            "top": "220px",
+            "width": "776px",
+            "height": "360px"
+          },
+          "attrs": {
+            "commands": [
+              { "cmd": "j2v validate beats.json", "output": "ok: 0 errors" },
+              { "cmd": "j2v inspect beats.json", "output": "vo 0.4s -> 6.2s" }
+            ]
+          }
+        },
+        {
+          "tag": "div",
+          "id": "takeaway",
+          "style": {
+            "position": "absolute",
+            "left": "104px",
+            "top": "620px",
+            "width": "880px",
+            "backgroundColor": "#14532d",
+            "borderRadius": "14px",
+            "padding": "24px 28px",
+            "color": "#ffffff",
+            "fontSize": "28px",
+            "fontWeight": 700
+          },
+          "content": "Takeaway: guarantees hold at peak"
+        }
+      ]
+    }
+  ]
+}

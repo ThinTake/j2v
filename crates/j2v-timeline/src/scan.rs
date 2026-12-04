@@ -125,7 +125,7 @@ pub fn project_uses_word_refs(project: &Project) -> bool {
     project
         .scenes
         .iter()
-        .any(|s| s.nodes.iter().any(node_uses_word))
+        .any(|s| s.beats.iter().any(|b| str_uses_word(&b.at)) || s.nodes.iter().any(node_uses_word))
         || project.overlays.iter().any(node_uses_word)
 }
 
@@ -186,5 +186,60 @@ mod tests {
             serde_json::json!([{"at": "vo@word:gateway", "reveal": ["api"]}]),
         );
         assert!(node_uses_word(&diag));
+    }
+
+    #[test]
+    fn detects_word_refs_only_in_beats() {
+        use j2v_types::{Project, ProjectMeta, Scene, SceneBeat};
+        let project = Project {
+            version: "1.0".to_string(),
+            meta: ProjectMeta::default(),
+            scenes: vec![Scene {
+                id: "s".to_string(),
+                duration: Some("5s".to_string()),
+                background: None,
+                transition: None,
+                beats: vec![SceneBeat {
+                    at: "vo@word:pipeline".to_string(),
+                    show: vec!["#hero".to_string()],
+                    dim: vec![],
+                    hide: vec![],
+                    preset: None,
+                    stagger: None,
+                }],
+                nodes: vec![Node {
+                    tag: "div".to_string(),
+                    id: Some("hero".to_string()),
+                    ..Default::default()
+                }],
+            }],
+            ..Default::default()
+        };
+        assert!(project_uses_word_refs(&project));
+        let plain = Project {
+            version: "1.0".to_string(),
+            meta: ProjectMeta::default(),
+            scenes: vec![Scene {
+                id: "s".to_string(),
+                duration: Some("5s".to_string()),
+                background: None,
+                transition: None,
+                beats: vec![SceneBeat {
+                    at: "1s".to_string(),
+                    show: vec!["#hero".to_string()],
+                    dim: vec![],
+                    hide: vec![],
+                    preset: None,
+                    stagger: None,
+                }],
+                nodes: vec![Node {
+                    tag: "div".to_string(),
+                    id: Some("hero".to_string()),
+                    ..Default::default()
+                }],
+            }],
+            ..Default::default()
+        };
+        assert!(!project_uses_word_refs(&plain));
     }
 }

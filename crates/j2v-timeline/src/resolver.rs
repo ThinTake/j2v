@@ -723,6 +723,194 @@ fn format_seconds(value: f64) -> String {
     s
 }
 
+/// Normalizes a beat target id: `"#card-1"` and `"card-1"` are equivalent.
+fn normalize_beat_id(raw: &str) -> &str {
+    let s = raw.trim();
+    let s = s.strip_prefix('#').unwrap_or(s);
+    s.trim()
+}
+
+fn find_beat_node_mut<'a>(
+    nodes: &'a mut [j2v_types::Node],
+    target: &str,
+) -> Option<&'a mut j2v_types::Node> {
+    for n in nodes.iter_mut() {
+        if n.id.as_deref() == Some(target) {
+            return Some(n);
+        }
+        if let Some(found) = find_beat_node_mut(&mut n.children, target) {
+            return Some(found);
+        }
+    }
+    None
+}
+
+fn parse_stagger_secs(stagger: Option<&String>, fps: u32) -> Result<f64, TimelineError> {
+    let Some(s) = stagger else {
+        return Ok(0.0);
+    };
+    let tv = parse_time_value(s).map_err(|reason| TimelineError::ParseError {
+        value: s.clone(),
+        reason,
+    })?;
+    match tv {
+        TimeValue::Absolute { value, unit } => Ok(unit.to_seconds(value, fps).max(0.0)),
+        TimeValue::Relative { .. } => Err(TimelineError::ParseError {
+            value: s.clone(),
+            reason: "beats stagger must be an absolute duration (e.g. \"80ms\", \"0.2s\")".to_string(),
+        }),
+    }
+}
+
+fn reindex_beat_nodes(
+    resolver: &mut SceneResolver,
+    nodes: &[j2v_types::Node],
+) -> Result<(), TimelineError> {
+    resolver.nodes.clear();
+    resolver.resolved_starts.clear();
+    resolver.resolved_ends.clear();
+    resolver.computing.clear();
+    resolver.index_nodes(nodes, None)
+}
+
+/// Applies scene-level `beats` choreography to `nodes` in place.
+///
+/// Beats act as fallback defaults via parsed `TimeValue` math (never string
+/// concatenation): `beat.at` is parsed once and `stagger * idx` (or the
+/// `hide` exit duration) is added numerically. Explicit node timing
+/// (`start`/`triggerBy` for `show`, `end`/`duration` for `hide`) and parent
+/// inheritance for `0s` beats win over beat defaults.
+fn apply_scene_beats(
+    resolver: &mut SceneResolver,
+    nodes: &mut [j2v_types::Node],
+    beats: &[j2v_types::SceneBeat],
+    fps: u32,
+) -> Result<(), TimelineError> {
+    use std::collections::HashMap as Map;
+    for beat in beats {
+        let parsed_at = parse_time_value(&beat.at).map_err(|reason| {
+            TimelineError::ParseError {
+                value: beat.at.clone(),
+                reason,
+            }
+        })?;
+        // Resolve the beat base time against current timings (prior beats
+        // already applied). Word anchors clamp inside the narrator interval
+        // via `resolve_time_value`, matching node timing.
+        let base_secs = resolver.resolve_time_value(&parsed_at)?;
+        let stagger_secs = parse_stagger_secs(beat.stagger.as_ref(), fps)?;
+
+        // SHOW: fallback start + entrance preset.
+        for (idx, raw_target) in beat.show.iter().enumerate() {
+            let target = normalize_beat_id(raw_target);
+            if target.is_empty() {
+                continue;
+            }
+            let Some(node) = find_beat_node_mut(nodes, target) else {
+                // Unknown targets are reported by the validator; resolution
+                // must not fail on them.
+                continue;
+            };
+            let beat_secs = base_secs + stagger_secs * (idx as f64);
+            let is_zero = beat_secs.abs() < 1e-9;
+            let has_explicit_timing =
+                node.start.is_some() || node.trigger_by.is_some();
+            // `0s` beats never override parent inheritance: a child with no
+            // explicit start keeps inheriting its parent, and a top-level
+            // node already resolves to 0.0 by default.
+            if !is_zero && !has_explicit_timing {
+                node.start = Some(format_seconds(beat_secs));
+            }
+            // Frame 0 stays opaque: no entrance on a true-zero beat.
+            if !is_zero && node.animation_in.is_none() {
+                node.animation_in = Some(j2v_types::AnimationIn {
+                    preset: beat
+                        .preset
+                        .clone()
+                        .unwrap_or_else(|| "popIn".to_string()),
+                    duration: "0.45s".to_string(),
+                    delay: None,
+                    easing: None,
+                    distance: None,
+                    speed: None,
+                    typing: None,
+                    caret: None,
+                });
+            }
+        }
+        reindex_beat_nodes(resolver, nodes)?;
+
+        // HIDE: fallback end + exit preset.
+        for raw_target in beat.hide.iter() {
+            let target = normalize_beat_id(raw_target);
+            if target.is_empty() {
+                continue;
+            }
+            let Some(node) = find_beat_node_mut(nodes, target) else {
+                continue;
+            };
+            let has_explicit_end = node.end.is_some() || node.duration.is_some();
+            if node.animation_out.is_none() {
+                node.animation_out = Some(j2v_types::AnimationOut {
+                    preset: "fadeOut".to_string(),
+                    duration: "0.3s".to_string(),
+                    easing: None,
+                    distance: None,
+                });
+            }
+            if !has_explicit_end {
+                // Clamp so `resolved_end >= resolved_start`; never silently
+                // hide the node prematurely.
+                let start = match resolver.resolve_start(target) {
+                    Ok(s) => s,
+                    Err(TimelineError::UnknownReference { .. }) => continue,
+                    Err(e) => return Err(e),
+                };
+                let out_dur = 0.3;
+                let end = (base_secs + out_dur).max(start);
+                node.end = Some(format_seconds(end));
+            }
+        }
+        reindex_beat_nodes(resolver, nodes)?;
+
+        // DIM: append a soft opacity dip starting at the beat.
+        for raw_target in beat.dim.iter() {
+            let target = normalize_beat_id(raw_target);
+            if target.is_empty() {
+                continue;
+            }
+            let start = match resolver.resolve_start(target) {
+                Ok(s) => s,
+                Err(TimelineError::UnknownReference { .. }) => continue,
+                Err(e) => return Err(e),
+            };
+            let Some(node) = find_beat_node_mut(nodes, target) else {
+                continue;
+            };
+            let local = (base_secs - start).max(0.0);
+            let mut properties: Map<String, j2v_types::KeyframeProperty> = Map::new();
+            properties.insert(
+                "opacity".to_string(),
+                j2v_types::KeyframeProperty {
+                    from: None,
+                    to: serde_json::json!(0.4),
+                },
+            );
+            node.animations.push(j2v_types::PropertyAnimation {
+                trigger_by: None,
+                trigger: format_seconds(local),
+                duration: "0.35s".to_string(),
+                easing: None,
+                color_space: None,
+                hue: None,
+                properties,
+            });
+        }
+        reindex_beat_nodes(resolver, nodes)?;
+    }
+    Ok(())
+}
+
 /// Parses a transition duration string to seconds. Relative references are
 /// meaningless for cuts; only absolute values apply.
 fn transition_duration_secs(duration: &str, fps: u32) -> f64 {
@@ -836,6 +1024,9 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
 
         let mut resolver = SceneResolver::new(&scene.id, fps);
         resolver.index_nodes(&scene_nodes, None)?;
+        if !scene.beats.is_empty() {
+            apply_scene_beats(&mut resolver, &mut scene_nodes, &scene.beats, fps)?;
+        }
 
         // Compute end for all nodes to find natural scene duration
         let node_ids: Vec<String> = resolver.nodes.keys().cloned().collect();
@@ -922,7 +1113,6 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
         all_warnings.extend(resolver.warnings);
 
         resolved_scenes.push(ResolvedScene {
-
             id: scene.id.clone(),
             start_time,
             duration: scene_duration,
@@ -1077,6 +1267,7 @@ mod nested_attr_tests {
                 duration: Some("5s".to_string()),
                 background: None,
                 transition: None,
+                beats: vec![],
                 nodes,
             }],
             ..Default::default()
@@ -1185,5 +1376,258 @@ mod nested_attr_tests {
             .expect("diagram node");
         assert!((arch.resolved_attr_times["steps.0.at"] - 0.2).abs() < 1e-6);
         assert!((arch.resolved_attr_times["steps.1.at"] - 1.5).abs() < 1e-6);
+    }
+}
+
+#[cfg(test)]
+mod beats_tests {
+    use super::*;
+    use j2v_types::{Node, Project, ProjectMeta, Scene, SceneBeat, WordTiming};
+
+    fn word(text: &str, start: f64, end: f64) -> WordTiming {
+        WordTiming { text: text.to_string(), start, end, score: 0.9, estimated: false }
+    }
+
+    fn narrator_with_words(id: &str, words: Vec<WordTiming>, total: f64) -> Node {
+        Node {
+            tag: "narrator".to_string(),
+            id: Some(id.to_string()),
+            start: Some("0s".to_string()),
+            content: Some(words.iter().map(|w| w.text.clone()).collect::<Vec<_>>().join(" ")),
+            attrs: [("_tts_duration".to_string(), serde_json::json!(total))].into_iter().collect(),
+            words,
+            ..Default::default()
+        }
+    }
+
+    fn div_node(id: &str) -> Node {
+        Node {
+            tag: "div".to_string(),
+            id: Some(id.to_string()),
+            ..Default::default()
+        }
+    }
+
+    fn project_with_beats(nodes: Vec<Node>, beats: Vec<SceneBeat>, duration: Option<&str>) -> Project {
+        Project {
+            version: "1.0".to_string(),
+            meta: ProjectMeta::default(),
+            scenes: vec![Scene {
+                id: "s".to_string(),
+                duration: duration.map(|s| s.to_string()),
+                background: None,
+                transition: None,
+                beats,
+                nodes,
+            }],
+            ..Default::default()
+        }
+    }
+
+    fn resolved_node<'a>(project: &'a ResolvedProject, id: &str) -> &'a ResolvedNode {
+        // Search top-level then recursively (beats may target nested children).
+        fn find<'b>(nodes: &'b [ResolvedNode], id: &str) -> Option<&'b ResolvedNode> {
+            for n in nodes {
+                if n.id.as_deref() == Some(id) {
+                    return Some(n);
+                }
+                if let Some(hit) = find(&n.children, id) {
+                    return Some(hit);
+                }
+            }
+            None
+        }
+        find(&project.scenes[0].nodes, id).unwrap_or_else(|| panic!("node {} missing", id))
+    }
+
+    #[test]
+    fn test_beats_stagger_zero_produces_offsets() {
+        let beats = vec![
+            SceneBeat {
+                at: "0s".to_string(),
+                show: vec!["#hero".to_string(), "#side".to_string()],
+                dim: vec![],
+                hide: vec![],
+                preset: None,
+                stagger: Some("80ms".to_string()),
+            },
+        ];
+        let project = project_with_beats(
+            vec![div_node("hero"), div_node("side")],
+            beats,
+            Some("5s"),
+        );
+        let resolved = resolve_project(&project).expect("beats resolve");
+        let hero = resolved_node(&resolved, "hero");
+        let side = resolved_node(&resolved, "side");
+        assert!((hero.resolved_start - 0.0).abs() < 1e-6, "hero {:?}", hero.resolved_start);
+        assert!((side.resolved_start - 0.08).abs() < 1e-6, "side {:?}", side.resolved_start);
+        // Stagger uses parsed TimeValue math, so no string-concat parse errors.
+    }
+
+    #[test]
+    fn test_beats_stagger_with_word_offset_ref() {
+        let vo = narrator_with_words(
+            "vo",
+            vec![word("pipeline", 0.5, 0.9), word("latency", 1.2, 1.6)],
+            2.0,
+        );
+        let beats = vec![SceneBeat {
+            at: "vo@word:pipeline + 0.2s".to_string(),
+            show: vec!["#diagram".to_string(), "#card-1".to_string()],
+            dim: vec![],
+            hide: vec![],
+            preset: Some("fadeInUp".to_string()),
+            stagger: Some("80ms".to_string()),
+        }];
+        let project = project_with_beats(
+            vec![vo, div_node("diagram"), div_node("card-1")],
+            beats,
+            Some("6s"),
+        );
+        let resolved = resolve_project(&project).expect("word stagger resolve");
+        // vo@word:pipeline starts at narrator-local 0.5; +0.2 offset = 0.7.
+        let d = resolved_node(&resolved, "diagram");
+        let c = resolved_node(&resolved, "card-1");
+        assert!((d.resolved_start - 0.7).abs() < 1e-6, "diagram {:?}", d.resolved_start);
+        assert!((c.resolved_start - 0.78).abs() < 1e-6, "card {:?}", c.resolved_start);
+        assert_eq!(d.node.animation_in.as_ref().map(|a| a.preset.as_str()), Some("fadeInUp"));
+    }
+
+    #[test]
+    fn test_beats_preserve_explicit_timing_and_animation_in() {
+        let beats = vec![SceneBeat {
+            at: "1s".to_string(),
+            show: vec!["#a".to_string(), "#b".to_string()],
+            dim: vec![],
+            hide: vec![],
+            preset: Some("fadeInUp".to_string()),
+            stagger: Some("80ms".to_string()),
+        }];
+        let mut a = div_node("a");
+        a.start = Some("2s".to_string());
+        a.duration = Some("1s".to_string());
+        a.animation_in = Some(j2v_types::AnimationIn {
+            preset: "slideInLeft".to_string(),
+            duration: "0.6s".to_string(),
+            delay: None,
+            easing: None,
+            distance: None,
+            speed: None,
+            typing: None,
+            caret: None,
+        });
+        let mut b = div_node("b");
+        b.end = Some("4s".to_string());
+        let project = project_with_beats(vec![a, b], beats, Some("6s"));
+        let resolved = resolve_project(&project).expect("preserve resolve");
+        let ra = resolved_node(&resolved, "a");
+        let rb = resolved_node(&resolved, "b");
+        // Explicit start/duration/end win over beat defaults.
+        assert!((ra.resolved_start - 2.0).abs() < 1e-6);
+        assert!((ra.resolved_end - 3.0).abs() < 1e-6);
+        assert_eq!(ra.node.animation_in.as_ref().unwrap().preset, "slideInLeft");
+        // `b` keeps explicit end; beat start still applies (no explicit start).
+        assert!((rb.resolved_end - 4.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn test_beats_zero_at_injects_no_animation_in() {
+        let beats = vec![SceneBeat {
+            at: "0s".to_string(),
+            show: vec!["#hero".to_string()],
+            dim: vec![],
+            hide: vec![],
+            preset: None,
+            stagger: None,
+        }];
+        let project = project_with_beats(vec![div_node("hero")], beats, Some("3s"));
+        let resolved = resolve_project(&project).expect("zero resolve");
+        let hero = resolved_node(&resolved, "hero");
+        assert!((hero.resolved_start - 0.0).abs() < 1e-6);
+        assert!(hero.node.animation_in.is_none(), "Frame 0 must stay opaque: {:?}", hero.node.animation_in);
+    }
+
+    #[test]
+    fn test_beats_nested_child_zero_keeps_parent_inheritance() {
+        // Child nested under a parent: a `0s` beat must not override parent
+        // `resolve_start(pid)` inheritance with `"0s"`.
+        let child = div_node("child");
+        let mut parent = div_node("parent");
+        parent.start = Some("1s".to_string());
+        parent.duration = Some("4s".to_string());
+        parent.children = vec![child];
+        let beats = vec![SceneBeat {
+            at: "0s".to_string(),
+            show: vec!["#child".to_string()],
+            dim: vec![],
+            hide: vec![],
+            preset: None,
+            stagger: None,
+        }];
+        let project = project_with_beats(vec![parent], beats, Some("6s"));
+        let resolved = resolve_project(&project).expect("nested resolve");
+        let child_r = resolved_node(&resolved, "child");
+        assert!((child_r.resolved_start - 1.0).abs() < 1e-6, "child should inherit parent 1s, got {}", child_r.resolved_start);
+        assert!(child_r.node.animation_in.is_none());
+    }
+
+    #[test]
+    fn test_beats_terminal_pinned_until_scene_end() {
+        // Stateful nodes without explicit duration/end stay pinned to the
+        // scene end even when beat-managed via show/dim.
+        let mut term = Node {
+            tag: "terminal".to_string(),
+            id: Some("term".to_string()),
+            ..Default::default()
+        };
+        term.attrs.insert("commands".to_string(), serde_json::json!([{"cmd": "echo hi", "output": "hi"}]));
+        let beats = vec![
+            SceneBeat {
+                at: "1s".to_string(),
+                show: vec!["#term".to_string()],
+                dim: vec![],
+                hide: vec![],
+                preset: None,
+                stagger: None,
+            },
+            SceneBeat {
+                at: "2s".to_string(),
+                show: vec![],
+                dim: vec!["#term".to_string()],
+                hide: vec![],
+                preset: None,
+                stagger: None,
+            },
+        ];
+        let project = project_with_beats(vec![term], beats, Some("5s"));
+        let resolved = resolve_project(&project).expect("terminal resolve");
+        let t = resolved_node(&resolved, "term");
+        assert!((t.resolved_start - 1.0).abs() < 1e-6);
+        assert!((t.resolved_end - 5.0).abs() < 1e-6, "terminal must pin to scene end, got {}", t.resolved_end);
+        // Dim appends a soft opacity dip without snapping `from`.
+        let dim_anim = t.node.animations.iter().find(|a| {
+            a.properties.get("opacity").map(|k| k.to == serde_json::json!(0.4)).unwrap_or(false)
+        }).expect("dim animation present");
+        assert_eq!(dim_anim.duration, "0.35s");
+        assert!(dim_anim.properties.get("opacity").unwrap().from.is_none());
+    }
+
+    #[test]
+    fn test_beats_hide_sets_exit_end_clamped() {
+        let beats = vec![SceneBeat {
+            at: "2s".to_string(),
+            show: vec![],
+            dim: vec![],
+            hide: vec!["#card".to_string()],
+            preset: None,
+            stagger: None,
+        }];
+        let project = project_with_beats(vec![div_node("card")], beats, Some("6s"));
+        let resolved = resolve_project(&project).expect("hide resolve");
+        let card = resolved_node(&resolved, "card");
+        // hide end = (beat + 0.3s).max(start) = 2.3.
+        assert!((card.resolved_end - 2.3).abs() < 1e-6, "card end {:?}", card.resolved_end);
+        assert_eq!(card.node.animation_out.as_ref().map(|a| a.preset.as_str()), Some("fadeOut"));
     }
 }

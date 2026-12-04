@@ -30,13 +30,52 @@ pub fn validate_scene_choreography(
         return;
     };
 
+    let beat_managed = collect_beat_managed_ids(scene_val);
+
     let mut nodes_ptr = scene_ptr.clone();
     nodes_ptr.push("nodes");
     for (idx, node) in nodes.iter().enumerate() {
         nodes_ptr.push_index(idx);
-        walk_node(node, &nodes_ptr, scene_idx, scene_id, issues);
+        walk_node(node, &nodes_ptr, scene_idx, scene_id, &beat_managed, issues);
         nodes_ptr.pop();
     }
+}
+
+/// Ids progressively mounted by `beats[*].show` with a non-zero `at`.
+///
+/// Such nodes resolve to a later `resolved_start` during timeline resolution,
+/// so they must not be treated as pre-mounted at `t = 0s` for the
+/// faded-spoiler lint. Beats at a true-zero time (`"0s"`) still mount at the
+/// first frame and are therefore not exempt.
+fn collect_beat_managed_ids(scene_val: &Value) -> std::collections::HashSet<String> {
+    let mut out = std::collections::HashSet::new();
+    let Some(beats) = scene_val.get("beats").and_then(|v| v.as_array()) else {
+        return out;
+    };
+    for beat in beats {
+        let Some(obj) = beat.as_object() else {
+            continue;
+        };
+        let at_zero = obj
+            .get("at")
+            .and_then(|v| v.as_str())
+            .map(is_zero_time)
+            .unwrap_or(true);
+        if at_zero {
+            continue;
+        }
+        if let Some(show) = obj.get("show").and_then(|v| v.as_array()) {
+            for tok in show {
+                if let Some(raw) = tok.as_str() {
+                    let norm = raw.trim().trim_start_matches('#').trim();
+                    if !norm.is_empty() {
+                        out.insert(norm.to_string());
+                    }
+                }
+            }
+        }
+    }
+    out
 }
 
 fn walk_node(
@@ -44,9 +83,14 @@ fn walk_node(
     ptr: &JsonPointer,
     scene_idx: usize,
     scene_id: Option<&str>,
+    beat_managed: &std::collections::HashSet<String>,
     issues: &mut Vec<ValidationError>,
 ) {
-    if mounts_at_scene_start(node) {
+    let node_id = node.get("id").and_then(|v| v.as_str());
+    let is_beat_managed = node_id
+        .map(|id| beat_managed.contains(id.trim()))
+        .unwrap_or(false);
+    if !is_beat_managed && mounts_at_scene_start(node) {
         lint_faded_spoilers(node, ptr, scene_idx, scene_id, issues);
     }
 
@@ -55,7 +99,7 @@ fn walk_node(
         child_ptr.push("children");
         for (idx, child) in children.iter().enumerate() {
             child_ptr.push_index(idx);
-            walk_node(child, &child_ptr, scene_idx, scene_id, issues);
+            walk_node(child, &child_ptr, scene_idx, scene_id, beat_managed, issues);
             child_ptr.pop();
         }
     }
@@ -352,5 +396,44 @@ mod tests {
             "/nodes/0/children/0/animations/0/properties/opacity/from"
         );
         assert_eq!(issues[0].node_id.as_deref(), Some("nested-card"));
+    }
+
+    #[test]
+    fn beat_managed_nodes_are_not_flagged() {
+        let scene = json!({
+            "id": "s0",
+            "beats": [{"at": "vo@word:second", "show": ["#card-2"]}],
+            "nodes": [{
+                "tag": "div",
+                "id": "card-2",
+                "animations": [{
+                    "triggerBy": "vo@word:second",
+                    "duration": "0.6s",
+                    "properties": { "opacity": { "from": 0.28, "to": 1.0 } }
+                }]
+            }]
+        });
+        let issues = run(scene);
+        assert!(issues.is_empty(), "beat-managed node should not flag: {:?}", issues);
+    }
+
+    #[test]
+    fn beat_at_zero_still_flags() {
+        let scene = json!({
+            "id": "s0",
+            "beats": [{"at": "0s", "show": ["#card-2"]}],
+            "nodes": [{
+                "tag": "div",
+                "id": "card-2",
+                "start": "0s",
+                "animations": [{
+                    "triggerBy": "vo@word:second",
+                    "duration": "0.6s",
+                    "properties": { "opacity": { "from": 0.28, "to": 1.0 } }
+                }]
+            }]
+        });
+        let issues = run(scene);
+        assert_eq!(issues.len(), 1, "zero-at beat still mounts at start: {:?}", issues);
     }
 }

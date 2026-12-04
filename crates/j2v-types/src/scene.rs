@@ -13,7 +13,31 @@ pub struct Scene {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transition: Option<SceneTransition>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub beats: Vec<SceneBeat>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub nodes: Vec<Node>,
+}
+
+/// One progressive reveal step in a scene-level `beats` choreography.
+///
+/// `at` is a full J2V timeline expression (`"0s"`, `"vo@word:pipeline"`,
+/// `"vo@word:pipeline + 0.2s"`). `show`/`dim`/`hide` list target node ids
+/// with optional `#` prefix (`"#card-1"` and `"card-1"` are equivalent).
+/// Targets are resolved recursively into `node.children`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SceneBeat {
+    pub at: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub show: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dim: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hide: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preset: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stagger: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

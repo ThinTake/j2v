@@ -53,6 +53,7 @@ mod tests {
                 duration: None, // Auto-computed!
                 background: None,
                 transition: None,
+                beats: vec![],
                 nodes: vec![
                     Node {
                         tag: "narrator".to_string(),
@@ -145,6 +146,7 @@ mod tests {
                 duration: None,
                 background: None,
                 transition: None,
+                beats: vec![],
                 nodes: vec![
                     Node {
                         tag: "div".to_string(),
@@ -184,6 +186,7 @@ mod tests {
             duration: Some(duration.to_string()),
             background: None,
             transition,
+            beats: vec![],
             nodes: vec![],
         }
     }
@@ -474,6 +477,7 @@ mod tests {
                 duration: Some("3s".to_string()),
                 background: None,
                 transition: None,
+                beats: vec![],
                 nodes: vec![
                     Node {
                         tag: "narrator".to_string(),
@@ -633,6 +637,7 @@ mod tests {
                 duration: None,
                 background: None,
                 transition: None,
+                beats: vec![],
                 nodes,
             }],
             ..Default::default()
@@ -710,6 +715,7 @@ mod tests {
                 duration: None,
                 background: None,
                 transition: None,
+                beats: vec![],
                 nodes,
             }],
             ..Default::default()
@@ -744,6 +750,7 @@ mod tests {
                 duration: Some("4s".to_string()),
                 background: None,
                 transition: None,
+                beats: vec![],
                 nodes: vec![word_narrator(), card],
             }],
             ..Default::default()
@@ -801,6 +808,7 @@ mod tests {
                 duration: Some("10s".to_string()),
                 background: None,
                 transition: None,
+                beats: vec![],
                 nodes: vec![
                     node("div", "card", "1s", true),
                     node("div", "bare", "0s", false),
@@ -866,6 +874,7 @@ mod tests {
                 duration: Some("10s".to_string()),
                 background: None,
                 transition: None,
+                beats: vec![],
                 nodes: vec![card, hold],
             }],
             ..Default::default()

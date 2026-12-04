@@ -832,6 +832,7 @@ mod tests {
                 duration: Some("3s".to_string()),
                 background: None,
                 transition: None,
+                beats: vec![],
                 nodes: vec![Node {
                     tag: "h1".to_string(),
                     style: Some(j2v_types::style::Style {

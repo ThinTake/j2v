@@ -340,7 +340,36 @@ A scene item can be defined **inline** or as an **external reference** to a sepa
 | `duration` | `string` | *(auto)* | No | Fixed scene duration (e.g. `"6s"`, `"180f"`, `"00:06.00"`). When omitted, the scene duration automatically equals the maximum end time of its contained nodes. |
 | `background` | `string` | *(project bg)* | No | Scene background color or gradient. Overrides `meta.background` for the lifespan of this scene. |
 | `transition` | `SceneTransition` | *(cut/fade)* | No | Cut transition governing the entrance into this scene from the previous scene. |
+| `beats` | `SceneBeat[]` | `[]` | No | Progressive reveal choreography. Each beat lowers to node `start`/`end` + entrance/exit presets during timeline resolution (see below). |
 | `nodes` | `Node[]` | `[]` | No | Hierarchical array of visual, media, and narration nodes rendered within the scene. |
+
+### Scene Beats (`beats[]`)
+
+Beats author progressive reveals without hand-writing per-node `start`/`triggerBy` chains. Each beat is a fallback default applied in order during timeline resolution:
+
+```json
+{
+  "id": "scene-pipeline",
+  "beats": [
+    { "at": "0s", "show": ["#hero"] },
+    { "at": "vo@word:pipeline", "show": ["#diagram", "#card-1"], "preset": "fadeInUp", "stagger": "80ms" },
+    { "at": "vo@word:latency", "dim": ["#card-1"], "show": ["#card-2"] },
+    { "at": "vo@word:summary", "hide": ["#card-1", "#card-2"], "show": ["#takeaway"] }
+  ],
+  "nodes": []
+}
+```
+
+| Property | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `at` | `string` | *(required)* | Full timeline expression (`"0s"`, `"vo@word:pipeline + 0.2s"`). Parsed once as `TimeValue`; `stagger` is added numerically (never string-concatenated). |
+| `show` | `string[]` | `[]` | Node ids to mount at `at + stagger*idx`. `"#card-1"` and `"card-1"` are equivalent; children are resolved recursively. Sets `start` only when the node has neither `start` nor `triggerBy`; injects `animationIn: { preset, duration: "0.45s" }` only when `animationIn` is absent and `at` is non-zero (Frame 0 stays opaque, and `0s` beats never override parent inheritance). Default preset is `"popIn"`. |
+| `dim` | `string[]` | `[]` | Nodes to soften at `at`. Appends `animations[]: { trigger, duration: "0.35s", properties: { opacity: { to: 0.4 } } }` with `from` unset so it interpolates from the resolved opacity. |
+| `hide` | `string[]` | `[]` | Nodes to unmount at `at`. Sets `end` to `(at + 0.3s).max(start)` only when the node has neither `end` nor `duration`; always ensures `animationOut: { preset: "fadeOut", duration: "0.3s" }` is present. Explicit `end`/`duration` win (validator warns). |
+| `preset` | `string` | `"popIn"` | Entrance preset used for injected `show` `animationIn`. Must be a known animation preset. |
+| `stagger` | `string` | `"0s"` | Absolute duration between consecutive `show` targets (`"80ms"`, `"0.2s"`). Relative expressions are rejected. |
+
+Notes: `beats[*].at` participates in word-alignment scanning (`project_uses_word_refs`), so `@word:` cues used only in beats still trigger alignment. Stateful nodes (`terminal`, `counter`, `progress`) without `duration`/`end` stay pinned to the scene end unless an explicit `hide` beat ends them. Unknown beat targets are validation errors; explicit-timing conflicts are validation warnings.
 
 ### External Scene Reference (`SceneReference`)
 

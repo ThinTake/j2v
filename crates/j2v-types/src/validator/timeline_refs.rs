@@ -1044,6 +1044,256 @@ pub fn validate_scene_timeline_and_refs(
             }
         }
     }
+
+    validate_scene_beats(
+        scene_obj,
+        scene_ptr,
+        scene_index,
+        scene_id,
+        &collected,
+        &defined_ids,
+        &defined_id_keys,
+        &id_to_tag,
+        issues,
+    );
+}
+
+fn normalize_beat_target(raw: &str) -> &str {
+    let s = raw.trim();
+    let s = s.strip_prefix('#').unwrap_or(s);
+    s.trim()
+}
+
+#[allow(clippy::too_many_arguments)]
+fn validate_scene_beats(
+    scene_obj: &serde_json::Map<String, Value>,
+    scene_ptr: &JsonPointer,
+    scene_index: usize,
+    scene_id: &str,
+    nodes: &[SceneNodeInfo],
+    defined_ids: &HashMap<&str, (String, usize)>,
+    defined_id_keys: &[&str],
+    id_to_tag: &HashMap<&str, &str>,
+    issues: &mut Vec<ValidationError>,
+) {
+    let Some(beats) = scene_obj.get("beats").and_then(|v| v.as_array()) else {
+        return;
+    };
+    let scene_path = scene_ptr.to_rfc6902();
+    for (b_idx, beat) in beats.iter().enumerate() {
+        let beat_obj = match beat.as_object() {
+            Some(o) => o,
+            None => {
+                issues.push(ValidationError {
+                    path: format!("{}/beats/{}", scene_path, b_idx),
+                    message: format!("Expected beats[{}] in scene '{}' to be an object", b_idx, scene_id),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some("Define each beat as {\"at\": \"0s\", \"show\": [\"#hero\"]}.".to_string()),
+                    scene: Some(scene_id.to_string()),
+                    scene_index: Some(scene_index),
+                    node_id: None,
+                    node_tag: None,
+                    file: None,
+                });
+                continue;
+            }
+        };
+        // `at` is required and is a full timeline expression.
+        match beat_obj.get("at").and_then(|v| v.as_str()) {
+            Some(at_str) => {
+                validate_nested_time_ref(
+                    at_str,
+                    format!("{}/beats/{}/at", scene_path, b_idx),
+                    id_to_tag,
+                    nodes,
+                    defined_ids,
+                    defined_id_keys,
+                    scene_id,
+                    scene_index,
+                    None,
+                    "beats",
+                    issues,
+                );
+            }
+            None => {
+                issues.push(ValidationError {
+                    path: format!("{}/beats/{}/at", scene_path, b_idx),
+                    message: format!("Missing required property 'at' on beats[{}] in scene '{}'", b_idx, scene_id),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some("Add a timeline expression like \"0s\" or \"vo@word:pipeline\".".to_string()),
+                    scene: Some(scene_id.to_string()),
+                    scene_index: Some(scene_index),
+                    node_id: None,
+                    node_tag: None,
+                    file: None,
+                });
+            }
+        }
+        // `stagger` must be an absolute duration.
+        if let Some(stag_val) = beat_obj.get("stagger") {
+            if let Some(s) = stag_val.as_str() {
+                let stag_path = format!("{}/beats/{}/stagger", scene_path, b_idx);
+                check_time_string(
+                    s,
+                    &stag_path,
+                    Some(scene_id),
+                    Some(scene_index),
+                    None,
+                    Some("beats"),
+                    issues,
+                );
+                if s.contains('@') || s.trim().starts_with("until:") {
+                    issues.push(ValidationError {
+                        path: stag_path,
+                        message: format!("Beat stagger '{}' must be an absolute duration (e.g. \"80ms\")", s),
+                        severity: ValidationSeverity::Error,
+                        suggestion: Some("Use an absolute duration like \"80ms\" or \"0.2s\".".to_string()),
+                        scene: Some(scene_id.to_string()),
+                        scene_index: Some(scene_index),
+                        node_id: None,
+                        node_tag: Some("beats".to_string()),
+                        file: None,
+                    });
+                }
+            } else if stag_val.as_f64().is_none() {
+                issues.push(ValidationError {
+                    path: format!("{}/beats/{}/stagger", scene_path, b_idx),
+                    message: format!("Beat stagger on beats[{}] must be a duration string", b_idx),
+                    severity: ValidationSeverity::Error,
+                    suggestion: Some("Use an absolute duration like \"80ms\".".to_string()),
+                    scene: Some(scene_id.to_string()),
+                    scene_index: Some(scene_index),
+                    node_id: None,
+                    node_tag: None,
+                    file: None,
+                });
+            }
+        }
+        // `preset` becomes an `animationIn` preset; warn on typos.
+        if let Some(preset) = beat_obj.get("preset").and_then(|v| v.as_str()) {
+            if !KNOWN_ANIMATION_PRESETS.contains(&preset) {
+                let suggestion = if let Some(best) = find_best_match(preset, KNOWN_ANIMATION_PRESETS, 3) {
+                    Some(format!("Did you mean '{}'?", best))
+                } else {
+                    Some("Supported animation presets include: 'fadeIn', 'fadeInUp', 'popIn', 'slideInLeft', etc.".to_string())
+                };
+                issues.push(ValidationError {
+                    path: format!("{}/beats/{}/preset", scene_path, b_idx),
+                    message: format!("Unknown beat preset '{}' in scene '{}'", preset, scene_id),
+                    severity: ValidationSeverity::Warning,
+                    suggestion,
+                    scene: Some(scene_id.to_string()),
+                    scene_index: Some(scene_index),
+                    node_id: None,
+                    node_tag: Some("beats".to_string()),
+                    file: None,
+                });
+            }
+        }
+        // Target id lists with `#` normalization + explicit-timing conflict warnings.
+        for field in ["show", "dim", "hide"] {
+            let Some(arr) = beat_obj.get(field).and_then(|v| v.as_array()) else {
+                continue;
+            };
+            for (t_idx, tok) in arr.iter().enumerate() {
+                let Some(raw) = tok.as_str() else {
+                    issues.push(ValidationError {
+                        path: format!("{}/beats/{}/{}/{}", scene_path, b_idx, field, t_idx),
+                        message: format!("Beat '{}' target must be a node id string", field),
+                        severity: ValidationSeverity::Error,
+                        suggestion: Some("Use \"#card-1\" or \"card-1\".".to_string()),
+                        scene: Some(scene_id.to_string()),
+                        scene_index: Some(scene_index),
+                        node_id: None,
+                        node_tag: Some("beats".to_string()),
+                        file: None,
+                    });
+                    continue;
+                };
+                let norm = normalize_beat_target(raw);
+                if norm.is_empty() {
+                    continue;
+                }
+                if !defined_ids.contains_key(norm) {
+                    let suggestion = if let Some(best) = find_best_match(norm, defined_id_keys, 3) {
+                        Some(format!("Did you mean '{}'? Available IDs in this scene: {:?}", best, defined_id_keys))
+                    } else {
+                        Some(format!("Node '{}' is not defined in scene '{}'. Available IDs: {:?}", norm, scene_id, defined_id_keys))
+                    };
+                    issues.push(ValidationError {
+                        path: format!("{}/beats/{}/{}/{}", scene_path, b_idx, field, t_idx),
+                        message: format!("Unknown beat target '{}' in '{}' of beats[{}]", raw, field, b_idx),
+                        severity: ValidationSeverity::Error,
+                        suggestion,
+                        scene: Some(scene_id.to_string()),
+                        scene_index: Some(scene_index),
+                        node_id: None,
+                        node_tag: Some("beats".to_string()),
+                        file: None,
+                    });
+                    continue;
+                }
+                // Conflict warnings: explicit node timing wins over beat defaults.
+                if let Some(info) = nodes.iter().find(|n| n.id == Some(norm)) {
+                    let obj = info.val.as_object();
+                    if field == "show" {
+                        let has_start = obj
+                            .and_then(|o| o.get("start"))
+                            .is_some_and(|v| !v.is_null());
+                        let has_trigger = obj
+                            .and_then(|o| o.get("triggerBy"))
+                            .is_some_and(|v| !v.is_null());
+                        if has_start || has_trigger {
+                            issues.push(ValidationError {
+                                path: format!("{}/beats/{}/{}/{}", scene_path, b_idx, field, t_idx),
+                                message: format!(
+                                    "Beat 'show' target '{}' has an explicit {} which overrides the beat timing",
+                                    norm,
+                                    if has_trigger { "'triggerBy'" } else { "'start'" }
+                                ),
+                                severity: ValidationSeverity::Warning,
+                                suggestion: Some(
+                                    "Remove the node-level timing to let the beat drive it, or remove the beat target to keep explicit timing.".to_string(),
+                                ),
+                                scene: Some(scene_id.to_string()),
+                                scene_index: Some(scene_index),
+                                node_id: Some(norm.to_string()),
+                                node_tag: Some(info.tag.to_string()),
+                                file: None,
+                            });
+                        }
+                    }
+                    if field == "hide" {
+                        let has_end = obj
+                            .and_then(|o| o.get("end"))
+                            .is_some_and(|v| !v.is_null());
+                        let has_dur = obj
+                            .and_then(|o| o.get("duration"))
+                            .is_some_and(|v| !v.is_null());
+                        if has_end || has_dur {
+                            issues.push(ValidationError {
+                                path: format!("{}/beats/{}/{}/{}", scene_path, b_idx, field, t_idx),
+                                message: format!(
+                                    "Beat 'hide' target '{}' has an explicit {} which overrides the beat exit",
+                                    norm,
+                                    if has_end { "'end'" } else { "'duration'" }
+                                ),
+                                severity: ValidationSeverity::Warning,
+                                suggestion: Some(
+                                    "Remove the node-level timing to let the beat drive it, or remove the beat target to keep explicit timing.".to_string(),
+                                ),
+                                scene: Some(scene_id.to_string()),
+                                scene_index: Some(scene_index),
+                                node_id: Some(norm.to_string()),
+                                node_tag: Some(info.tag.to_string()),
+                                file: None,
+                            });
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 /// Shared easing validation: strict parse via [`EasingSpec`], fuzzy suggestions
@@ -1210,5 +1460,123 @@ mod nested_ref_tests {
         let report = crate::validate_project_value(&project);
         let hit = report.errors.iter().find(|e| e.path == "/scenes/0/nodes/1/attrs/steps/0/at");
         assert!(hit.is_some(), "expected RFC6902 error at steps/0/at, got: {:?}", report.errors);
+    }
+
+    #[test]
+    fn test_beats_at_unknown_ref_reports_rfc6902_path() {
+        let project = json!({
+            "meta": {"title": "t", "width": 1920, "height": 1080, "fps": 30},
+            "scenes": [{
+                "id": "s",
+                "duration": "5s",
+                "beats": [{"at": "missing@word:hello", "show": ["#hero"]}],
+                "nodes": [
+                    {"tag": "narrator", "id": "vo", "attrs": {"text": "hello world"}},
+                    {"tag": "div", "id": "hero"}
+                ]
+            }]
+        });
+        let report = crate::validate_project_value(&project);
+        let hit = report.errors.iter().find(|e| e.path == "/scenes/0/beats/0/at");
+        assert!(hit.is_some(), "expected RFC6902 error at beats/0/at, got: {:?}", report.errors);
+    }
+
+    #[test]
+    fn test_beats_unknown_target_and_hash_normalization() {
+        let project = json!({
+            "meta": {"title": "t", "width": 1920, "height": 1080, "fps": 30},
+            "scenes": [{
+                "id": "s",
+                "duration": "5s",
+                "beats": [
+                    {"at": "1s", "show": ["#card-1"]},
+                    {"at": "2s", "show": ["#ghost"]},
+                    {"at": "2s", "hide": ["card-1"]}
+                ],
+                "nodes": [
+                    {"tag": "div", "id": "card-1"}
+                ]
+            }]
+        });
+        let report = crate::validate_project_value(&project);
+        // `#card-1` normalizes to `card-1` and passes.
+        assert!(
+            !report.errors.iter().any(|e| e.path == "/scenes/0/beats/0/show/0"),
+            "hash-prefixed target should pass, got: {:?}",
+            report.errors
+        );
+        // Unknown `ghost` errors with exact pointer.
+        let hit = report.errors.iter().find(|e| e.path == "/scenes/0/beats/1/show/0");
+        assert!(hit.is_some(), "expected unknown target error, got: {:?}", report.errors);
+        // Bare `card-1` (no hash) also normalizes and passes.
+        assert!(
+            !report.errors.iter().any(|e| e.path == "/scenes/0/beats/2/hide/0"),
+            "bare id should pass, got: {:?}",
+            report.errors
+        );
+    }
+
+    #[test]
+    fn test_beats_stagger_must_be_absolute() {
+        let project = json!({
+            "meta": {"title": "t", "width": 1920, "height": 1080, "fps": 30},
+            "scenes": [{
+                "id": "s",
+                "duration": "5s",
+                "beats": [{"at": "1s", "show": ["#a"], "stagger": "vo@start"}],
+                "nodes": [{"tag": "div", "id": "a"}]
+            }]
+        });
+        let report = crate::validate_project_value(&project);
+        let hit = report.errors.iter().find(|e| e.path == "/scenes/0/beats/0/stagger");
+        assert!(hit.is_some(), "expected stagger error, got: {:?}", report.errors);
+    }
+
+    #[test]
+    fn test_beats_conflict_warnings_for_explicit_timing() {
+        let project = json!({
+            "meta": {"title": "t", "width": 1920, "height": 1080, "fps": 30},
+            "scenes": [{
+                "id": "s",
+                "duration": "6s",
+                "beats": [
+                    {"at": "1s", "show": ["#a"]},
+                    {"at": "2s", "hide": ["#b"]}
+                ],
+                "nodes": [
+                    {"tag": "div", "id": "a", "start": "2s"},
+                    {"tag": "div", "id": "b", "duration": "1s"}
+                ]
+            }]
+        });
+        let report = crate::validate_project_value(&project);
+        let all: Vec<_> = report.errors.iter().chain(report.warnings.iter()).collect();
+        let show_warn = all.iter().find(|e| e.path == "/scenes/0/beats/0/show/0");
+        assert!(show_warn.is_some(), "expected show conflict warning, got errors: {:?} warnings: {:?}", report.errors, report.warnings);
+        assert_eq!(show_warn.unwrap().severity, crate::validator::ValidationSeverity::Warning);
+        let hide_warn = all.iter().find(|e| e.path == "/scenes/0/beats/1/hide/0");
+        assert!(hide_warn.is_some(), "expected hide conflict warning, got errors: {:?} warnings: {:?}", report.errors, report.warnings);
+    }
+
+    #[test]
+    fn test_beats_nested_child_target_resolves() {
+        let project = json!({
+            "meta": {"title": "t", "width": 1920, "height": 1080, "fps": 30},
+            "scenes": [{
+                "id": "s",
+                "duration": "5s",
+                "beats": [{"at": "1s", "show": ["#nested"]}],
+                "nodes": [{
+                    "tag": "div", "id": "wrap",
+                    "children": [{"tag": "div", "id": "nested"}]
+                }]
+            }]
+        });
+        let report = crate::validate_project_value(&project);
+        assert!(
+            !report.errors.iter().any(|e| e.path == "/scenes/0/beats/0/show/0"),
+            "nested child id should resolve, got: {:?}",
+            report.errors
+        );
     }
 }

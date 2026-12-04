@@ -411,6 +411,7 @@ mod tests {
                 duration: Some("10s".to_string()),
                 background: None,
                 transition: None,
+                beats: vec![],
                 nodes,
             }],
             templates: Default::default(),

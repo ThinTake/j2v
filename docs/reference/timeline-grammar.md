@@ -380,7 +380,19 @@ Visualizer and subtitles tied directly to narration:
 
 ---
 
-## 8. Project-Level Overlay Node Anchoring
+## 8. Scene Beats Choreography (`beats[]`)
+
+Beats are scene-level fallback defaults applied in array order before natural-duration computation. They lower to the same fields as hand-written timing, so precedence matches `resolve_start` (`triggerBy` > `start` > parent > `0.0`) and `resolve_end` (`end` > `duration` > narrator/pinning):
+
+1. `at` is parsed once via `parse_time_value`. `show` offsets use `base + stagger_secs * idx` (e.g. `vo@word:pipeline + 0.2s` with `80ms` stagger → `0.7s`, `0.78s`); `hide` uses `(base + 0.3s).max(start)`. No string concatenation.
+2. `show` sets `start` only when `start` and `triggerBy` are absent. `at: "0s"` sets nothing (top-level already `0.0`; nested children keep parent inheritance) and injects no `animationIn` so Frame 0 stays opaque.
+3. `show` injects `animationIn: { preset: beat.preset ?? "popIn", duration: "0.45s" }` only when absent.
+4. `hide` sets `end` only when `end` and `duration` are absent, clamped `>= start`; it always ensures `animationOut: { preset: "fadeOut", duration: "0.3s" }`.
+5. `dim` appends `{ trigger: (base - node_start).max(0), duration: "0.35s", opacity: { to: 0.4 } }` with no `from`.
+6. Targets accept `"#id"` or `"id"` and resolve recursively into `children`. Unknown ids are validator errors (resolution skips them); explicit-timing conflicts are validator warnings.
+7. `beats[*].at` is scanned by `project_uses_word_refs`, and `beats[*].show` ids are exempt from the faded-spoiler choreography lint (except `at: "0s"`).
+
+## 9. Project-Level Overlay Node Anchoring
 
 Overlay nodes declared in root `overlays: []` operate in **global video timeline seconds** rather than scene-local seconds.
 

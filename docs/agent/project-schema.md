@@ -35,8 +35,9 @@ Root fields: `version, meta{title,author,description,width,height,fps,background
 - `fonts`: system family names just work (`"Inter"` auto-downloads); custom faces add `src` + `weights`.
 - `styles`: shared stylesheets (CSS syntax, so kebab-case and `@keyframes` rules are supported here). Nodes opt in via `"attrs": {"class": "card"}` (or `className`). Built-in utility classes (e.g. `.animate-spin`, `.animate-bounce`, `.animate-pulse`, `.animate-float`, `.animate-glow`, `.animate-pop-in`) work out of the box in every project.
 - `keyframes`: optional map of named keyframe rules (`name -> KeyframesRule`), complementing `@keyframes` parsed from `styles[]`.
-- Scene: `id*` (no spaces), `duration`, `background`, `transition{preset,duration,easing,…}`, `nodes[]`. For $\ge 3$ scenes or $> 10$ nodes per scene, author modular files with `{"$ref": "scenes/01-hook.json"}` (J2V automatically inlines and resolves them across all tools; CLI `j2v split` decomposes existing files).
+- Scene: `id*` (no spaces), `duration`, `background`, `transition{preset,duration,easing,…}`, `beats[]`, `nodes[]`. For $\ge 3$ scenes or $> 10$ nodes per scene, author modular files with `{"$ref": "scenes/01-hook.json"}` (J2V automatically inlines and resolves them across all tools; CLI `j2v split` decomposes existing files).
 - Node core: `tag*, id, start, duration, end, triggerBy (string|string[]), content, attrs{}, style{}, animationIn, animationOut, animations[], children[], onFrame`. Never mix `content` + `children`.
+- Beats (prefer over per-node `triggerBy` chains for 2+ reveals): `beats: [{at, show[], dim[], hide[], preset, stagger}]`. `show` mounts (`start` + `popIn`/`preset` 0.45s), `dim` softens to `0.4` over 0.35s, `hide` unmounts (`fadeOut` 0.3s). Ids accept `#` prefix and resolve into `children`. Example: `{at: "vo@word:pipeline", show: ["#diagram", "#card-1"], preset: "fadeInUp", stagger: "80ms"}`. `0s` beats mount with no entrance; explicit node timing always wins (validator warns).
 
 ## Time Values in JSON (units required)
 

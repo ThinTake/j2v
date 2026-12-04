@@ -205,6 +205,7 @@ mod tests {
                 duration: Some("3s".to_string()),
                 background: None,
                 transition: None,
+                beats: vec![],
                 nodes: vec![node_with("div", None, Some("animate-spin"))],
             }],
             templates: Default::default(),
