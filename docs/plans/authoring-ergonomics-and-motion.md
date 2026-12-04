@@ -71,16 +71,17 @@ Add tests: cyclic graph does not infinite-loop; 5-node LR graph stays inside `re
 
 ---
 
-## Phase 8: First-Class `beats` Choreography & Auto-Pinning
+## Phase 8: First-Class `beats` Choreography & Timeline Safety
 
 ### Goal
-Let agents author progressive scene reveals using a compact scene-level `beats` array that desugars into standard `ResolvedNode` timings and property animations before layout/rendering—plus auto-pin stateful nodes (`terminal`, `counter`, `progress`) so they never vanish mid-scene.
+Let agents author progressive scene reveals using a compact scene-level `beats` array that lowers cleanly into node timing and property animations during timeline resolution—without clobbering explicit node `start`/`duration`/`end` overrides, breaking compound time offsets, or missing word-alignment scans. Also verify that stateful nodes (`terminal`, `counter`, `progress`) without `duration`/`end` stay pinned until scene end even when beat-managed.
 
 ### Files to Modify
-1. `crates/j2v-types/src/scene.rs` (add optional `beats: Vec<SceneBeat>` to `Scene`)
-2. `crates/j2v-timeline/src/resolver.rs` (add pre-resolution desugaring pass `expand_scene_beats(&mut Scene)` + auto-pinning defaults)
-3. `crates/j2v-types/src/validator/structural.rs` & `timeline_refs.rs` (validate beat target IDs and `at` time refs)
-4. `crates/j2v-types/src/validator/choreography.rs` (recognize beat-managed nodes so they aren't falsely flagged)
+1. `crates/j2v-types/src/scene.rs` (add `SceneBeat` struct and optional `beats: Vec<SceneBeat>` to `Scene`)
+2. `crates/j2v-timeline/src/scan.rs` (update `project_uses_word_refs` to scan `scene.beats[*].at` so TTS word alignment triggers when `@word:` refs live only in `beats`)
+3. `crates/j2v-timeline/src/resolver.rs` (apply `scene.beats` using parsed `TimeValue` math inside `SceneResolver`—not string concatenation—respecting explicit node timing and parent inheritance; add regression tests for stateful node pinning)
+4. `crates/j2v-types/src/validator/structural.rs` & `timeline_refs.rs` (validate `beats[*].at`, `beats[*].stagger`, and target IDs recursively including `#id` normalization; warn when a beat targets a node whose explicit `start`/`triggerBy`/`duration`/`end` overrides or conflicts with the beat)
+5. `crates/j2v-types/src/validator/choreography.rs` (recognize beat-managed nodes referenced by `beats[*].show` so they aren't falsely flagged)
 
 ### JSON Schema
 ```json
@@ -97,22 +98,34 @@ Let agents author progressive scene reveals using a compact scene-level `beats` 
 ```
 
 ### Architectural Decisions
-- **Desugar Early, Keep Downstream Unchanged**: `expand_scene_beats` runs at the very start of scene resolution (before DAG solving) and translates each beat into existing AST primitives:
-  - `show: ["#a", "#b"]` with `stagger: "80ms"` → sets `triggerBy: beat.at` (plus `+ 0.08s * idx`) and default `animationIn: { preset: beat.preset.unwrap_or("popIn"), duration: "0.45s" }` on those nodes (unless `beat.at == "0s"`, in which case **no `animationIn`** is added so Frame 0 stays opaque).
-  - `dim: ["#a"]` → appends a `PropertyAnimation` at `triggerBy: beat.at`, `duration: "0.35s"`, `properties: { "opacity": { from: 1.0, to: 0.4 } }`.
-  - `hide: ["#a"]` → sets `end: beat.at` (or adds `animationOut: { preset: "fadeOut", duration: "0.3s" }` ending at `beat.at + 0.3s`).
-- **Auto-Pinning Stateful Nodes**: In `j2v-timeline/src/resolver.rs`, when a node has `tag` in `["terminal", "counter", "progress"]` and **neither** `duration` nor `end` is explicitly set in JSON, default its `resolved_end` to the scene's resolved end instead of collapsing to typing/roll duration.
+- **Apply `beats` via Parsed `TimeValue` Math, Never String Concatenation**:
+  - `parse_time_value` rejects `"0s + 0.08s"` (`try_parse_absolute` has no `+`), `"intro@end + 0.2s + 0.08s"` (`parse_relative_components` splits on the first `+`/`-`), and `"vo@word:x + 0.2s + 0.08s"` (`split_word_offset` splits right-to-left once).
+  - Do **not** build strings like `format!("{} + {}s", beat.at, offset)`. Parse `beat.at` into `TimeValue` once and add `stagger * idx` (or `hide` exit duration) numerically—either as beat fallback times inside `SceneResolver` (`InternalNodeEntry`) or by merging into `TimeValue::Absolute`/`Relative` offsets converted via `fps`.
+- **Preserve Precedence: Explicit `start`, `triggerBy`, `duration`, `end`, and Parent Inheritance Win**:
+  - In `SceneResolver::resolve_start`, `triggerBy` overrides `start`, and in `resolve_end`, `end` overrides `duration`. Therefore, beats must act as **fallback defaults**, never silently clobbering node-level timing:
+  - `show: ["#a", "#b"]` with `stagger: "80ms"`:
+    - Only sets node start to `resolve_time_value(&parsed_at) + stagger_secs * idx` when the node has **neither** `triggerBy` **nor** `start`.
+    - When `beat.at` resolves to `0.0s` (with `stagger * idx == 0.0`), inject **no** `animationIn` (so Frame 0 stays opaque) and, for child nodes nested under a parent, do **not** override parent `resolve_start(pid)` inheritance with `"0s"`.
+    - Only injects `animationIn: { preset: beat.preset.unwrap_or("popIn"), duration: "0.45s" }` when `node.animation_in.is_none()`.
+  - `dim: ["#a"]`:
+    - Appends a `PropertyAnimation` starting at `beat.at`, `duration: "0.35s"`, interpolating `opacity` to `0.4` (leaving `from` unset so it interpolates smoothly from the node's resolved opacity rather than snapping to `1.0`).
+  - `hide: ["#a"]`:
+    - Only sets end timing when the node has **neither** explicit `end` **nor** explicit `duration` (if explicit timing exists, preserve it and emit a validator warning).
+    - Adds `animationOut: { preset: "fadeOut", duration: "0.3s" }` only when `node.animation_out.is_none()`, resolves the exit end arithmetically as `(beat_time + out_dur).max(resolved_start)` (or `beat_time.max(resolved_start)` consistently—pick one and clamp `>= resolved_start` so `resolved_end < resolved_start` never silently hides the node prematurely).
+- **Stateful Node Pinning Verification (`terminal`, `counter`, `progress`)**:
+  - `build_resolved_nodes` in `j2v-timeline/src/resolver.rs` already clamps nodes without explicit `end`/`duration` to `end.max(scene_duration)` (and children to parent `end`). Do **not** query `scene_duration` inside `SceneResolver::resolve_end` (which would be circular when `scene.duration` is omitted and `natural_duration` depends on `resolve_end`). Instead, ensure `beats` expansion does not inject artificial `duration`/`end` on stateful nodes except via explicit `hide`, so they remain pinned until scene end.
 
 ### Pitfalls for the Implementing Agent
-- Preserve explicit node overrides: if a node already specifies its own `animationIn`, `expand_scene_beats` should only fill in `triggerBy` and not clobber the author's custom preset.
-- Search recursively into `node.children` when matching beat `#id` targets, since cards usually live inside layout `div`s.
+- Normalize beat IDs (`"#card-1"` and `"card-1"`) and search recursively into `node.children`, since cards usually live inside layout `div`s.
+- Update `j2v_timeline::project_uses_word_refs` in `crates/j2v-timeline/src/scan.rs` to inspect `scene.beats[*].at`; otherwise `@word:` cues used only in `beats` will skip audio alignment in `j2v-cli` and fail during `resolve_project`.
+- Remember that `validate_scene_choreography` and `validate_scene_timeline_and_refs` inspect the raw JSON `Value` before `resolve_project` runs, so both validators must read `scene.beats` directly.
 
 ### Verification
 ```bash
 cargo test -p j2v-timeline
 cargo test -p j2v-types
 ```
-Add tests: `beats` with `stagger` produces offset `resolved_start`s; `at: "0s"` does not inject `animationIn`; `terminal` without `duration` stays active until scene end.
+Add tests: `beats` with `stagger` on both `"0s"` and offset refs (`"vo@word:pipeline + 0.2s"`) produces offset `resolved_start`s without parse errors; explicit `start`/`duration`/`end`/`animationIn` on a node are preserved over beat defaults; `project_uses_word_refs` returns `true` when `@word:` appears only in `scene.beats[*].at`; `at: "0s"` does not inject `animationIn`; `terminal` without `duration` stays active until scene end.
 
 ---
 
@@ -316,7 +329,7 @@ Verify `--draft` outputs a valid 15fps 720p MP4 and that `samples = 1` vs `sampl
 | Phase | Feature | Primary Crate(s) | Complexity | Depends On |
 | :--- | :--- | :--- | :--- | :--- |
 | **Phase 7** | Declarative `<diagram>` / `<flow>` Node | `j2v-render`, `j2v-timeline`, `j2v-types` | High | Phases 1, 2, 3 |
-| **Phase 8** | First-Class `beats` & Auto-Pinning | `j2v-types`, `j2v-timeline` | Medium | None |
+| **Phase 8** | First-Class `beats` Choreography & Timeline Safety | `j2v-types`, `j2v-timeline` | Medium | None |
 | **Phase 9** | Brand & Design System Packs (`theme`) | `j2v-types`, `j2v-cli` | Medium | None |
 | **Phase 10** | Scene-Level Narrative Templates | `templates/`, `j2v-template`, `docs/` | Low | Phase 8 (optional) |
 | **Phase 11** | Shared-Element Magic Move (`morphId`) | `j2v-types`, `j2v-render` | High | None |
