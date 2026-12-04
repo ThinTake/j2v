@@ -1,0 +1,211 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Presenter Explainer Demo — point, circle, trace, connect, rest",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#0F172A"
+  },
+  "scenes": [
+    {
+      "id": "explainer",
+      "background": "#0F172A",
+      "duration": "until:vo@end + 0.5s",
+      "nodes": [
+        {
+          "id": "vo",
+          "tag": "narrator",
+          "start": "0.4s",
+          "attrs": {
+            "text": "Our p99 latency stayed flat until morning traffic spikes hit. The handler on line four parses each batch, and the chart shows recovery after the fix. Thanks!",
+            "lang": "en",
+            "model": "supertonic-local:supertonic-3",
+            "voice": "M1",
+            "pace": 1.0
+          }
+        },
+        {
+          "id": "title",
+          "tag": "h1",
+          "start": "0s",
+          "duration": "until:vo@end + 0.5s",
+          "content": "Why p99 latency spiked — and how we fixed it",
+          "style": {
+            "left": "100px",
+            "top": "56px",
+            "width": "1720px",
+            "height": "70px",
+            "color": "#F8FAFC",
+            "fontSize": "44px",
+            "fontWeight": 800
+          },
+          "animations": [
+            {
+              "triggerBy": "vo@word:flat",
+              "duration": "0.1s",
+              "properties": {
+                "opacity": { "from": 1.0, "to": 1.0 }
+              }
+            }
+          ]
+        },
+        {
+          "id": "subtitle",
+          "tag": "p",
+          "start": "0s",
+          "duration": "until:vo@end + 0.5s",
+          "content": "A guided tour: point, circle the KPI, trace the handler, connect it to the recovery chart.",
+          "style": {
+            "left": "100px",
+            "top": "134px",
+            "width": "1720px",
+            "height": "36px",
+            "color": "#94A3B8",
+            "fontSize": "22px"
+          }
+        },
+        {
+          "id": "kpi-latency",
+          "tag": "div",
+          "start": "0s",
+          "duration": "until:vo@end + 0.5s",
+          "style": {
+            "left": "100px",
+            "top": "200px",
+            "width": "520px",
+            "height": "220px",
+            "backgroundColor": "#1E293B",
+            "borderRadius": "20px",
+            "padding": "20px",
+            "boxSizing": "border-box",
+            "display": "flex",
+            "flexDirection": "column",
+            "justifyContent": "center",
+            "gap": "6px"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "p99 LATENCY",
+              "style": { "color": "#94A3B8", "fontSize": "20px", "fontWeight": 700 }
+            },
+            {
+              "tag": "h2",
+              "content": "0.48ms → 4.20ms",
+              "style": { "color": "#F8FAFC", "fontSize": "44px", "fontWeight": 800 }
+            },
+            {
+              "tag": "p",
+              "content": "morning traffic spike",
+              "style": { "color": "#FBBF24", "fontSize": "22px" }
+            }
+          ]
+        },
+        {
+          "id": "context-card",
+          "tag": "div",
+          "start": "0s",
+          "duration": "until:vo@end + 0.5s",
+          "style": {
+            "left": "700px",
+            "top": "200px",
+            "width": "1120px",
+            "height": "220px",
+            "backgroundColor": "#1E293B",
+            "borderRadius": "20px",
+            "padding": "20px",
+            "boxSizing": "border-box",
+            "display": "flex",
+            "flexDirection": "column",
+            "justifyContent": "center",
+            "gap": "6px"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "WHAT WE CHECK",
+              "style": { "color": "#94A3B8", "fontSize": "20px", "fontWeight": 700 }
+            },
+            {
+              "tag": "p",
+              "content": "Follow the orange guide: it points at the KPI, circles the spike, underlines the handler on line 4, then links the fix to the recovery chart.",
+              "style": { "color": "#F8FAFC", "fontSize": "24px" }
+            }
+          ]
+        },
+        {
+          "id": "api-code",
+          "tag": "rich-code",
+          "start": "0s",
+          "duration": "until:vo@end + 0.5s",
+          "attrs": {
+            "lang": "typescript",
+            "title": "pipeline.ts",
+            "showLineNumbers": true,
+            "fontSize": 20.0
+          },
+          "content": "function handleBatch(batch) {\n  const t0 = performance.now();\n  const rows = batch.filter(keepValid);\n  const handler = compile(rows);\n  return handler.run();\n}",
+          "style": {
+            "left": "100px",
+            "top": "460px",
+            "width": "820px",
+            "height": "480px",
+            "boxSizing": "border-box"
+          }
+        },
+        {
+          "id": "p99-chart",
+          "tag": "chart",
+          "start": "0s",
+          "duration": "until:vo@end + 0.5s",
+          "attrs": {
+            "type": "bar",
+            "title": "p99 latency (ms)",
+            "showGrid": true,
+            "showValues": true,
+            "showLabels": true,
+            "data": [
+              { "label": "00:00", "value": 0.48, "color": "#10B981" },
+              { "label": "06:00", "value": 0.52, "color": "#10B981" },
+              { "label": "09:00", "value": 4.2, "color": "#EF4444" },
+              { "label": "12:00", "value": 0.51, "color": "#10B981" }
+            ]
+          },
+          "style": {
+            "left": "960px",
+            "top": "460px",
+            "width": "860px",
+            "height": "480px",
+            "backgroundColor": "#1E293B",
+            "borderRadius": "20px",
+            "padding": "24px",
+            "boxSizing": "border-box"
+          }
+        },
+        {
+          "id": "guide",
+          "tag": "presenter",
+          "start": "0s",
+          "duration": "until:vo@end + 0.5s",
+          "attrs": {
+            "tool": "pencil",
+            "color": "#F97316",
+            "size": 36,
+            "strokeWidth": 3.5,
+            "roughness": 1.4,
+            "humanize": 0.6,
+            "seed": 42,
+            "actions": [
+              { "at": "vo@word:latency", "do": "point", "target": "#kpi-latency", "anchor": "center" },
+              { "at": "vo@word:spikes", "do": "circle", "target": "#kpi-latency", "padding": 8 },
+              { "at": "vo@word:handler", "do": "trace", "target": "#api-code:line(4)", "ink": "underline" },
+              { "at": "vo@word:chart", "do": "connect", "from": "#kpi-latency", "to": "#p99-chart", "curve": 0.25 },
+              { "at": "vo@word:thanks", "do": "rest" }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

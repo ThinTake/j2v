@@ -1,4 +1,4 @@
-# Interactive & Cues (`camera`, `cursor`, `callout`, `compare`)
+# Interactive & Cues (`camera`, `cursor`, `callout`, `compare`, `presenter`)
 
 ```json
 {"tag": "camera", "attrs": {"zoom": 1.08, "panX": "-20px"}, "children": [{"tag": "div", "id": "app-stage"}]}
@@ -41,6 +41,21 @@
     {"tag": "img", "attrs": {"src": "assets/shot-graded.jpg"}, "style": {"width": "100%", "height": "100%", "objectFit": "cover"}}
   ]
 }
+{
+  "tag": "presenter",
+  "start": "0s",
+  "duration": "until:vo@end + 0.5s",
+  "attrs": {
+    "tool": "pencil", "color": "#F97316", "size": 36, "humanize": 0.6, "seed": 42,
+    "actions": [
+      { "at": "vo@word:latency", "do": "point", "target": "#kpi-latency" },
+      { "at": "vo@word:spikes", "do": "circle", "target": "#kpi-latency", "padding": 8 },
+      { "at": "vo@word:handler", "do": "trace", "target": "#api-code:line(4)", "ink": "underline" },
+      { "at": "vo@word:chart", "do": "connect", "from": "#kpi-latency", "to": "#p99-chart" },
+      { "at": "vo@word:thanks", "do": "rest" }
+    ]
+  }
+}
 ```
 
 ## Critical Rules & Engine Gotchas
@@ -58,3 +73,7 @@
    - In dynamic waypoints, use `target: "#button-id"` or `target: { "id": "button-id", "anchor": "center" }` with `"hold": "0.6s"` before `"action": "click"`. Percentage coordinates (`"x": "60%"`) are also supported.
 4. **PURPOSEFUL `camera` TRAVEL**:
    - Use `camera` for slow Ken Burns push-ins on `img` photos (`zoom: 1.0 → 1.08`) or word-synced focus shifts between stage regions.
+5. **`presenter` 2–4 GESTURES PER SCENE (NO GESTURE SOUP)**:
+   - Keep **2–4 gestures per scene** (`point` → 1 ink verb → `connect` → `rest`). Never stack 6+ circles/boxes — one idea, one gesture, synced to `vo@word:`.
+   - Target sub-elements directly: `"#api-code:line(4)"`, `"#api-code:lines(4..6)"`, `"#copy:text(\"0.48ms\")"`, `"#tbl:cell(2,1)"`, `"#diagram:#db_node"`. Both `"#id:line(4)"` and `"id:line(4)"` work; lines/rows/cells are 1-based.
+   - Verify placement in one frame: `j2v frame project.json -t "scene@60%" --inspect-overlay -o .j2v/presenter-inspect.png` shows each action as a dashed `#F97316` rect + `"N: verb"` badge.

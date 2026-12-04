@@ -353,3 +353,95 @@ To create an animated split reveal, tween `attrs.position`:
 > ```
 > Reserve `compare` strictly for before/after visual proof: full-bleed photos, shader render comparisons, resolution enhancements, or full-viewport canvas drawings.
 
+---
+
+## 6. `presenter` Node
+
+The `presenter` node directs human-style explanations: pointing, tracing lines, circling / underlining / boxing elements with tip-locked ink, connecting two elements with a curved arrow, and resting out of the way. Pointer motion uses Fitts's-law travel windows with `cubic-bezier(0.22, 1.0, 0.36, 1.0)` easing plus deterministic `humanize` micro-drift, so parallel Skia workers render frames out of order with pure `frame = f(t)` evaluation.
+
+### A. Minimal Example
+
+```json
+{
+  "tag": "presenter",
+  "start": "0s",
+  "duration": "until:vo@end + 0.5s",
+  "attrs": {
+    "tool": "pencil",
+    "color": "#F97316",
+    "size": 36,
+    "strokeWidth": 3.5,
+    "roughness": 1.4,
+    "humanize": 0.6,
+    "seed": 42,
+    "actions": [
+      { "at": "vo@word:latency", "do": "point", "target": "#kpi-latency", "anchor": "center" },
+      { "at": "vo@word:spikes + 0.1s", "do": "circle", "target": "#kpi-latency", "padding": 8 },
+      { "at": "vo@word:handler", "do": "trace", "target": "#api-code:line(4)", "ink": "underline" },
+      { "at": "vo@word:chart", "do": "connect", "from": "#kpi-latency", "to": "#p99-chart" },
+      { "at": "vo@word:thanks", "do": "rest" }
+    ]
+  }
+}
+```
+
+### B. Attribute Reference
+
+| Attribute | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `tool` | `string` | `"pencil"` | Pointer tool: `"pencil"` \| `"pointer"` \| `"default"` \| `"laser"` \| `"highlighter"` \| `"none"`. `laser` renders a glowing core + halo + 6-sample fading trail; `none` hides the pointer (ink still paints). |
+| `color` | `string` | `"#F97316"` | Primary ink & laser color. |
+| `pointerColor` | `string` | `"#FFFFFF"` | Bibata cursor body fill override. |
+| `pointerBorder` | `string` | `"#0F172A"` | Bibata cursor outline override. |
+| `size` | `number` | `34` | Pointer glyph size in px. |
+| `strokeWidth` | `number` | `3.5` | Ink stroke width in px. |
+| `roughness` | `number` | `1.4` | Hand-drawn wobble (`0.0` = clean). Ink uses `roughness`, `seed`, `iterations: 2`. |
+| `humanize` | `number` | `0.5` | Organic drift & arc intensity `0.0..1.0`. `0` disables micro-drift and travel-arc bow. |
+| `seed` | `integer` | `42` | Deterministic PRNG seed (travel-arc sign, ink wobble, drift phase). |
+| `autoHide` | `string` \| `number` | `null` | Fade pointer out after idle hold > `autoHide` (e.g. `"1.5s"`). |
+| `actions` | `array` | `[]` | Ordered gesture list (§C). `at` / `until` accept full timeline expressions (`"vo@word:latency"`, `"1.5s"`, `"45f"`), resolved to scene-relative seconds. |
+
+### C. Action Fields (`attrs.actions[*]`)
+
+| Field | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `at` | `string` \| `number` | **Yes** | Action start (timeline expression). |
+| `until` | `string` \| `number` | `null` | Action end; overrides `duration`. |
+| `duration` | `string` \| `number` | verb default | Explicit draw/hold length. Defaults: `point 0.0s`, `tap 0.35s`, `trace 1.0s`, `circle`/`box`/`underline`/`bracket`/`cross 0.75s`, `connect 0.65s`, `rest 0.45s`. |
+| `do` | `string` | `"point"` | Verb: `point` \| `tap` \| `trace` \| `circle` \| `box` \| `underline` \| `bracket` \| `cross` \| `connect` \| `rest`. |
+| `target` | `string` | `null` | Target element with optional sub-target (§D): `"#card"`, `"#code:line(4)"`, `"#copy:text(\"0.48ms\")"`. |
+| `anchor` | `string` | `"center"` | Anchor on target for `point`/`tap`: `"center"`, `"top-left"`, `"top-right"`, `"bottom-left"`, `"bottom-right"`, `"top"`, `"bottom"`, `"left"`, `"right"`. |
+| `offset` | `[number, number]` | `[0, 0]` | Pixel offset `[dx, dy]` from anchor / target. |
+| `from` / `to` | `string` | `null` | `connect` endpoints (closest edge-centers linked with a curved arrow; `curve > 0` bows left, `< 0` bows right). |
+| `ink` | `string` | `"none"` | `trace` ink: `"none"` \| `"underline"` \| `"highlight"` (horizontal midline band). Ink verbs keep paint by default. |
+| `color` | `string` | node `color` | Per-action ink override. |
+| `keepInk` | `boolean` | `true` for ink verbs | Keep stroke visible after the action ends. |
+| `fadeAfter` | `string` \| `number` | `null` | Fade kept ink out over `0.5s` starting `fadeAfter` after action end. |
+| `padding` | `number` | `8` | Outset around target rect in px for ink verbs. |
+| `curve` | `number` | `0.25` | Arc curvature for `connect` / travel bows. |
+
+Verb behavior:
+- `point`: hover with `micro_drift(t, seed, humanize)` until the next action departs (Fitts travel window `[t_k - dt.min(gap), t_k]`, `dt = (0.22 + 0.00035 * d).clamp(0.25, 0.75)`).
+- `tap`: click dip `scale 1.0 -> 0.85 -> 1.0` + ripple.
+- `trace`: sweeps the tip horizontally across `target` (`rect.bottom + 4` for `underline`, vertical midline for `highlight`).
+- `circle`, `box`, `underline`, `bracket`, `cross`: builds a `StrokePath` via `build_rect_stroke_path` on `rect.with_outset(padding)`; tip locks to `stroke.sample_at(eased_p)`.
+- `connect`: builds a `StrokePath` via `build_connector_stroke_path` (shaft + arrowhead); tip locks to the leading edge.
+- `rest`: glides to `(canvas_w - 60, canvas_h - 60)` and fades pointer opacity to `0.0` (`keepInk` strokes stay).
+
+### D. Shared Sub-Element Target Selector (`#id:subtarget`)
+
+`<presenter>`, `<cursor>`, and `<callout>` share one resolver (`crates/j2v-render/src/target.rs`). Both `"#api-code:line(4)"` and `"api-code:line(4)"` parse identically. 1-based indexing for humans; `0` or out-of-bounds returns `None` and the caller falls back gracefully (never panics).
+
+| Syntax | Example | Resolves to |
+| :--- | :--- | :--- |
+| `#id` (whole) | `"#kpi-latency"` | Node layout rect. |
+| `#id:line(n)` | `"#code:line(4)"` | 1-based code line `n` (`line_height = fontSize * 1.55`, header chrome + padding + scroll offset). |
+| `#id:lines(a..b)` | `"#code:lines(4..6)"` | Inclusive 1-based line range. |
+| `#id:text("...")` | `"#copy:text(\"latency\")"` | First case-insensitive substring match in `p`/`h1`-`h6`/`span`/`div`/`li` via Skia paragraph rects. |
+| `#id:row(r)` | `"#tbl:row(2)"` | 1-based table row (`0` = header), even-split from table attrs + node rect. |
+| `#id:cell(r,c)` | `"#tbl:cell(2,1)"` | 1-based `(row, col)` cell. |
+| `#id:#svg_id` | `"#diagram:#db_node"` | Nested SVG element `id`, mapped from `viewBox` space into the node rect via `objectFit`. |
+
+> [!NOTE]
+> `presenter` renders as a scene overlay (like `cursor`/`callout`): never clip it to a `0x0` box, and target coordinates are rebased by the scene origin so nested padded containers resolve correctly.
+

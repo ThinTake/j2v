@@ -8,6 +8,8 @@
 //! - 3D coordinate axis gizmos (X=Red, Y=Green, Z=Blue) for 3D elements and transformed nodes
 //! - Status HUD with global time, active scene, resolution, and fps
 
+use std::collections::HashMap;
+
 use serde::Serialize;
 use skia_safe::{
     Canvas, Color4f, Paint, PaintStyle, PathEffect, Point, RRect, Rect,
@@ -17,6 +19,8 @@ use skia_safe::{
 use j2v_timeline::types::{ResolvedNode, ResolvedProject};
 use crate::fonts::FontRegistry;
 use crate::layout_bridge::{get_node_key, SceneLayoutCache};
+use crate::svg::SvgCache;
+use crate::target::{resolve_target_rect, TargetResolveContext};
 use crate::text::{create_paragraph, TextRenderParams};
 
 #[derive(Debug, Clone, Serialize)]
@@ -251,6 +255,9 @@ pub fn render_inspect_overlay(
         }
     }
 
+    // 4b. Presenter action target overlays (dashed #F97316 + numbered badges).
+    render_presenter_action_overlays(canvas, project, time, layout_cache, font_registry);
+
     // 5. Heads-Up Display (HUD) Chip at Top-Left
     let scene_str = frame_state.active_scenes.first().map_or("none", |s| s.scene.id.as_str());
     let hud_text = format!(
@@ -283,6 +290,217 @@ pub fn render_inspect_overlay(
     hud_para.paint(canvas, Point::new(32.0, 16.0));
 
     canvas.restore();
+}
+
+/// Renders `<presenter>` action target rects for visual QA.
+///
+/// For every active `presenter` node, each resolved action's target rect is
+/// drawn with a dashed `#F97316` outline plus a small numbered badge
+/// (`"1: point"`, `"2: circle"`, `"3: trace"`) so agents viewing
+/// `--inspect-overlay` PNGs can verify placement in a single frame.
+///
+/// Pure `f(t)`: deterministic, no mutable state, unresolvable targets are
+/// skipped (never panics).
+fn render_presenter_action_overlays(
+    canvas: &Canvas,
+    project: &ResolvedProject,
+    time: f64,
+    layout_cache: &SceneLayoutCache,
+    font_registry: &FontRegistry,
+) {
+    let w = project.width as f32;
+    let h = project.height as f32;
+    let frame_state = project.get_frame_state(time);
+
+    let mut outline = Paint::default();
+    outline.set_style(PaintStyle::Stroke);
+    outline.set_stroke_width(2.0);
+    // #F97316 (249, 115, 22).
+    outline.set_color4f(Color4f::new(0.976, 0.451, 0.086, 0.95), None);
+    outline.set_anti_alias(true);
+    if let Some(effect) = PathEffect::dash(&[10.0, 6.0], 0.0) {
+        outline.set_path_effect(effect);
+    }
+
+    let mut badge_bg = Paint::default();
+    badge_bg.set_style(PaintStyle::Fill);
+    badge_bg.set_color4f(Color4f::new(0.976, 0.451, 0.086, 0.95), None);
+    badge_bg.set_anti_alias(true);
+
+    // Temporary SVG cache for `#svg:#element` sub-targets (inline markup
+    // parses on demand; file-backed SVG without a warmed cache skips cleanly).
+    let svg_cache = SvgCache::new();
+
+    for active_scene in &frame_state.active_scenes {
+        let node_refs: Vec<&ResolvedNode> = active_scene.scene.nodes.iter().collect();
+        let layout = layout_cache.get_or_compute(
+            &active_scene.scene.id,
+            &node_refs,
+            w,
+            h,
+            font_registry,
+        );
+
+        // Local times for scrolled `code` targets (mirrors `painter.rs`).
+        let mut local_times: HashMap<String, f64> = HashMap::new();
+        for st in &active_scene.active_nodes {
+            if let Some(id) = st.node.id.as_deref() {
+                local_times.insert(id.to_string(), st.local_time);
+            }
+            let key = get_node_key(st.node);
+            local_times.entry(key).or_insert(st.local_time);
+        }
+
+        let ctx = TargetResolveContext {
+            scene_nodes: &node_refs,
+            abs_bounds: &layout.abs_node_bounds,
+            font_registry,
+            svg_cache: &svg_cache,
+            paragraph_cache: None,
+            local_times: Some(&local_times),
+        };
+
+        for st in &active_scene.active_nodes {
+            if !st.node.tag.eq_ignore_ascii_case("presenter") {
+                continue;
+            }
+            let actions = st
+                .node
+                .node
+                .attrs
+                .get("actions")
+                .and_then(|v| v.as_array())
+                .cloned()
+                .unwrap_or_default();
+            if actions.is_empty() {
+                continue;
+            }
+            for (idx, act) in actions.iter().enumerate() {
+                let verb = act
+                    .get("do")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("point");
+                let verb_lower = verb.trim().to_ascii_lowercase();
+                if verb_lower == "rest" {
+                    continue;
+                }
+                let mut rects: Vec<kurbo::Rect> = Vec::new();
+                if verb_lower == "connect" {
+                    if let Some(from) = act.get("from").and_then(|v| v.as_str()) {
+                        if let Some(r) = resolve_target_rect(from, &ctx) {
+                            rects.push(r);
+                        }
+                    }
+                    let to_raw = act
+                        .get("to")
+                        .and_then(|v| v.as_str())
+                        .or_else(|| act.get("target").and_then(|v| v.as_str()));
+                    if let Some(to) = to_raw {
+                        if let Some(r) = resolve_target_rect(to, &ctx) {
+                            // Avoid pushing the same rect twice.
+                            if rects.iter().all(|e| {
+                                (e.x0 - r.x0).abs() > 0.5
+                                    || (e.y0 - r.y0).abs() > 0.5
+                                    || (e.x1 - r.x1).abs() > 0.5
+                                    || (e.y1 - r.y1).abs() > 0.5
+                            }) {
+                                rects.push(r);
+                            }
+                        }
+                    }
+                } else if let Some(target) = act.get("target").and_then(|v| v.as_str()) {
+                    if let Some(r) = resolve_target_rect(target, &ctx) {
+                        rects.push(r);
+                    }
+                }
+                // Explicit x/y fallback: 32x32 marker so the badge still shows.
+                if rects.is_empty() {
+                    let x = parse_overlay_coord(act.get("x"), w);
+                    let y = parse_overlay_coord(act.get("y"), h);
+                    if let (Some(x), Some(y)) = (x, y) {
+                        rects.push(kurbo::Rect::new(
+                            x as f64 - 16.0,
+                            y as f64 - 16.0,
+                            x as f64 + 16.0,
+                            y as f64 + 16.0,
+                        ));
+                    }
+                }
+                if rects.is_empty() {
+                    continue;
+                }
+                let label = format!("{}: {}", idx + 1, verb_lower);
+                for r in &rects {
+                    let bw = r.width() as f32;
+                    let bh = r.height() as f32;
+                    if bw <= 0.0 || bh <= 0.0 {
+                        continue;
+                    }
+                    let rect = Rect::from_ltrb(
+                        r.x0 as f32,
+                        r.y0 as f32,
+                        r.x1 as f32,
+                        r.y1 as f32,
+                    );
+                    canvas.draw_rect(rect, &outline);
+                    draw_presenter_badge(canvas, rect, &label, font_registry, &badge_bg);
+                }
+            }
+        }
+    }
+}
+
+fn parse_overlay_coord(v: Option<&serde_json::Value>, base: f32) -> Option<f32> {
+    v.and_then(|val| {
+        if let Some(n) = val.as_f64() {
+            Some(n as f32)
+        } else if let Some(s) = val.as_str() {
+            let t = s.trim();
+            if let Some(p) = t.strip_suffix('%') {
+                p.trim().parse::<f32>().ok().map(|pct| base * (pct / 100.0))
+            } else {
+                t.parse::<f32>().ok()
+            }
+        } else {
+            None
+        }
+    })
+}
+
+fn draw_presenter_badge(
+    canvas: &Canvas,
+    target: Rect,
+    label: &str,
+    font_registry: &FontRegistry,
+    bg: &Paint,
+) {
+    let params = TextRenderParams {
+        text: label,
+        font_family: "Google Sans",
+        font_size: 11.0,
+        font_weight: 700,
+        color: Color4f::new(1.0, 1.0, 1.0, 1.0),
+        text_align: TextAlign::Left,
+        ..Default::default()
+    };
+    let para = create_paragraph(&params, font_registry, 220.0);
+    let text_w = para.max_intrinsic_width().max(20.0);
+    let text_h = para.height().max(12.0);
+    let chip_w = text_w + 12.0;
+    let chip_h = text_h + 6.0;
+    // Prefer above the rect; fall back inside when near the top edge.
+    let chip_y = if target.top() >= chip_h + 4.0 {
+        target.top() - chip_h - 4.0
+    } else {
+        target.top() + 4.0
+    };
+    let chip_rect = RRect::new_rect_xy(
+        Rect::from_xywh(target.left(), chip_y, chip_w, chip_h),
+        4.0,
+        4.0,
+    );
+    canvas.draw_rrect(chip_rect, bg);
+    para.paint(canvas, skia_safe::Point::new(target.left() + 6.0, chip_y + 3.0));
 }
 
 /// Draws an RGB 3D axis coordinate gizmo centered at `(cx, cy)`.

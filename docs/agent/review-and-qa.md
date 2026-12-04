@@ -11,6 +11,15 @@ Run in order (MCP tool or CLI — identical checks). Stop on any failure, fix th
 - When using `@word:` refs, verify every referenced word exists verbatim in its `'narrator'` text and run `inspect_narrator_tokens` / `j2v inspect project.json --timings --json` to confirm word spans resolve cleanly.
 - Warnings count: the validator also flags **faded spoilers** (a node visible at scene start with a later-triggered `opacity.from < 0.6`). Fix every one before proceeding — a warning-clean validate is the gate.
 
+## 1.5 Deterministic Layout Telemetry (`inspect_layout` — BEFORE Any PNG)
+
+`inspect_layout` · `j2v inspect project.json --layout --time "scene_id@75%" --json`
+
+- Run **before** `capture_strip` / `capture_frame`: catches sibling overlaps, wrapped pills/headlines, canvas dead zones, and WCAG contrast failures without rendering pixels.
+- Defaults to `scene@75%` when `time` is omitted (`inspect_layout({ projectPath, scene, time })` in MCP). Audit one settled timestamp per scene (e.g. `"0@75%"`, `"1@75%"`) and fix JSON first — then spend GPU on filmstrips.
+- Reads exact `overlaps[]` (`nodeA ↔ nodeB`, `area`, `ratio`), `emptyZones[]` (`"bottom 420px empty (y > 660)"`), `textMetrics[]` (`wrappedPillWarning`), and `contrastIssues[]` (`ratio` vs `threshold 4.5 / 3.0`). Zero overlaps + zero contrast issues is the gate to Step 2.
+- `presenter` check: `j2v frame project.json -t "scene@60%" --inspect-overlay -o .j2v/presenter-inspect.png` draws each presenter action target as a dashed `#F97316` rect + `"N: verb"` badge — verify placement in one frame.
+
 ## 2. Contact-Sheet Filmstrip (`strip.png`)
 
 `capture_strip` · `j2v strip project.json -n 8 -c 4 -o .j2v/strip.png`
