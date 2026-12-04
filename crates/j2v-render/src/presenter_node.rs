@@ -333,6 +333,29 @@ fn kurbo_to_skia(r: KurboRect) -> Rect {
     Rect::from_ltrb(r.x0 as f32, r.y0 as f32, r.x1 as f32, r.y1 as f32)
 }
 
+/// Rebase a scene-space stroke into presenter-local px. The Skia canvas is
+/// translated by `scene_origin` before painting (like cursor/callout), and
+/// entry/exit points are rebased the same way — an un-rebased stroke would
+/// paint shifted by `+(ox, oy)` (e.g. a top-left circle landing
+/// bottom-right). Arclength tables are translation-invariant, so only the
+/// points move.
+fn rebase_stroke_to_local(stroke: StrokePath, ox: f32, oy: f32) -> StrokePath {
+    if ox == 0.0 && oy == 0.0 {
+        return stroke;
+    }
+    StrokePath::from_groups(
+        stroke
+            .groups
+            .into_iter()
+            .map(|g| {
+                g.into_iter()
+                    .map(|p| Point::new(p.x - ox, p.y - oy))
+                    .collect()
+            })
+            .collect(),
+    )
+}
+
 fn annotation_spec_for(cfg: &PresenterConfig) -> AnnotationSpec {
     AnnotationSpec {
         kind: AnnotationType::Circle,
@@ -564,7 +587,18 @@ pub fn resolve_presenter_actions(
                     let r = raw
                         .get("target")
                         .and_then(|v| v.as_str())
-                        .and_then(|t| resolve_single_target(t, ctx, abs_bounds));
+                        .and_then(|t| {
+                            // Code lines hug the painted text so the tip
+                            // travels the code, not the full-bleed width.
+                            if let Some(c) = ctx {
+                                if let Some(tr) =
+                                    crate::target::resolve_code_line_text_rect(t, c)
+                                {
+                                    return Some(tr);
+                                }
+                            }
+                            resolve_single_target(t, ctx, abs_bounds)
+                        });
                     if let Some(rect) = r {
                         let (sx, ex, y_fixed) = if ink == "highlight" {
                             let mid_y = ((rect.y0 + rect.y1) / 2.0) as f32;
@@ -676,7 +710,7 @@ pub fn resolve_presenter_actions(
             at_local: p.at_local,
             end_local: p.end_local,
             duration: p.duration,
-            stroke,
+            stroke: stroke.map(|s| rebase_stroke_to_local(s, ox, oy)),
             entry: to_local(entry_scene),
             exit: to_local(exit_scene),
             ink_color,
@@ -1435,6 +1469,49 @@ mod tests {
         assert_eq!(ea.pointer_opacity, 0.0);
         // Ink with keepInk=true remains after rest.
         assert!(!evaluate_inks(&actions, 3.2).is_empty());
+    }
+
+    #[test]
+    fn test_presenter_stroke_rebased_to_local_origin() {
+        // Regression: ink strokes were painted in scene space while the
+        // canvas is translated by scene_origin, shifting e.g. a top-left
+        // circle to the bottom-right. Strokes must live in local space
+        // like entry/exit points.
+        let card = test_node("div", Some("card"));
+        let rect = KurboRect::new(100.0, 100.0, 300.0, 200.0);
+        let mut bounds = HashMap::new();
+        bounds.insert("card".to_string(), rect);
+        let fonts = FontRegistry::new();
+        let svgs = SvgCache::new();
+        let nodes: Vec<&j2v_timeline::types::ResolvedNode> = vec![&card];
+        let ctx = ctx_for(&nodes, &bounds, &fonts, &svgs);
+        let mut attrs = HashMap::new();
+        attrs.insert("humanize".to_string(), serde_json::json!(0.0));
+        attrs.insert(
+            "actions".to_string(),
+            serde_json::json!([
+                {"do": "circle", "at": "1s", "duration": "0.75s", "target": "#card", "padding": 8}
+            ]),
+        );
+        let (_, actions) = resolve_presenter_actions(
+            &attrs,
+            None,
+            0.0,
+            Some(&ctx),
+            Some(&bounds),
+            (50.0, 25.0),
+            (1920.0, 1080.0),
+        );
+        assert_eq!(actions.len(), 1);
+        let stroke = actions[0].stroke.clone().expect("circle stroke");
+        let (tip0, _) = stroke.sample_at(0.0).expect("sample");
+        // Tip locks to entry (offset [0,0]) in local px.
+        assert!((tip0.x as f64 - actions[0].entry.0 as f64).abs() < 0.6);
+        assert!((tip0.y as f64 - actions[0].entry.1 as f64).abs() < 0.6);
+        // Local space: card (100..300, 100..200) padded 8, rebased by
+        // (50, 25) -> x in [42..258], y in [67..183].
+        assert!(tip0.x >= 42.0 && tip0.x <= 258.0, "x={}", tip0.x);
+        assert!(tip0.y >= 67.0 && tip0.y <= 183.0, "y={}", tip0.y);
     }
 
     #[test]

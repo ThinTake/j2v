@@ -393,6 +393,80 @@ pub fn code_line_rect(
     ))
 }
 
+/// Tight horizontal text bounds for 1-based inclusive source lines
+/// `[start_line, end_line]`: same y-span as [`code_line_rect`] but `x0` at
+/// the code text start (past the line-number gutter) and `x1` at the end of
+/// the longest painted line.
+///
+/// Used by `<presenter>` trace so the tip travels the code text rather than
+/// the full-bleed node width (which includes trailing blank space).
+/// Falls back to the full-width [`code_line_rect`] for blank lines.
+pub fn code_line_text_rect(
+    node: &ResolvedNode,
+    node_rect: KurboRect,
+    start_line: usize,
+    end_line: usize,
+    local_time: f64,
+    font_registry: &FontRegistry,
+) -> Option<KurboRect> {
+    let base = code_line_rect(node, node_rect, start_line, end_line, local_time)?;
+    let attrs = &node.node.attrs;
+    let font_size = attrs
+        .get("fontSize")
+        .and_then(|v| v.as_f64())
+        .map(|f| f as f32)
+        .unwrap_or(20.0);
+    let raw = node
+        .node
+        .content
+        .as_deref()
+        .or_else(|| attrs.get("code").and_then(|v| v.as_str()))
+        .unwrap_or("");
+    let clean = preprocess_code(raw).clean_code;
+    let lines: Vec<&str> = clean.lines().collect();
+    let total = lines.len().max(1);
+    let (lo, hi) = if start_line <= end_line {
+        (start_line, end_line)
+    } else {
+        (end_line, start_line)
+    };
+    if lo == 0 || lo > total {
+        return Some(base);
+    }
+    let hi = hi.min(total);
+    // Same text x-origin as `render_code_node`: gutter + 14px pad.
+    let show_numbers = attr_bool(attrs, "showLineNumbers", true);
+    let gutter_w = if show_numbers {
+        gutter_width_for(total, font_size)
+    } else {
+        20.0
+    };
+    let code_x = node_rect.x0 as f32 + gutter_w + 14.0;
+    let mut widest = 0.0f32;
+    for line in &lines[lo - 1..hi] {
+        // Tabs render as 4 spaces; trailing spaces paint nothing.
+        let expanded = line.replace('\t', "    ");
+        let visible = expanded.trim_end();
+        if visible.is_empty() {
+            continue;
+        }
+        widest = widest.max(measure_text_width(visible, font_registry, font_size));
+    }
+    if widest <= 0.5 {
+        return Some(base);
+    }
+    let x1 = (code_x + widest + 2.0).min(node_rect.x1 as f32);
+    if x1 <= code_x + 1.0 {
+        return Some(base);
+    }
+    Some(KurboRect::new(
+        code_x as f64,
+        base.y0,
+        x1 as f64,
+        base.y1,
+    ))
+}
+
 /// Truncates per-line token runs to a typewriter budget (chars). Returns the
 /// visible lines plus the source-line index holding the cursor, if typing is
 /// still in progress. Char-based (not byte-based) so multibyte text survives.

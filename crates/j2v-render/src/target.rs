@@ -234,6 +234,39 @@ pub fn resolve_target_rect(
     }
 }
 
+/// Tight text-bounds variant for `#code:line(n)` / `#code:lines(a..b)`
+/// targets (x-span hugs the painted code text instead of the full-bleed
+/// node width). Used by `<presenter>` trace so the tip travels the code,
+/// not trailing blank space. Returns `None` for non-code targets — callers
+/// fall back to [`resolve_target_rect`].
+pub fn resolve_code_line_text_rect(
+    raw_target: &str,
+    ctx: &TargetResolveContext<'_>,
+) -> Option<KurboRect> {
+    let sel = parse_target_selector(raw_target);
+    if sel.node_id.is_empty() {
+        return None;
+    }
+    let (a, b) = match sel.sub {
+        SubTarget::Line(n) => (n, n),
+        SubTarget::Lines(a, b) => (a, b),
+        _ => return None,
+    };
+    let node = find_node_by_id(ctx.scene_nodes, &sel.node_id)?;
+    if !is_code_tag(&node.tag) {
+        return None;
+    }
+    let rect = ctx.abs_bounds.get(&sel.node_id).copied()?;
+    if rect.width() <= 0.0 || rect.height() <= 0.0 {
+        return None;
+    }
+    let lt = ctx
+        .local_times
+        .and_then(|m| m.get(&sel.node_id).copied())
+        .unwrap_or(0.0);
+    crate::code_node::code_line_text_rect(node, rect, a, b, lt, ctx.font_registry)
+}
+
 /// Maps an anchor name to a point inside `rect`.
 ///
 /// Recognized: `top-left`, `top`, `top-right`, `left`, `center`, `right`,
@@ -663,6 +696,46 @@ mod tests {
         assert!(r.x0 >= mid - 1.0, "x0={} mid={mid} w={w}", r.x0);
         assert!(r.x1 <= rect.x1 + 1.0);
         assert!(r.x1 > r.x0 && r.y1 > r.y0);
+    }
+
+    #[test]
+    fn test_code_line_text_rect_hugs_text() {
+        let node = resolved_node("code", "code", Some("l1\n  longer line here\nl3"));
+        let rect = KurboRect::new(0.0, 0.0, 800.0, 200.0);
+        let mut bounds = HashMap::new();
+        bounds.insert("code".to_string(), rect);
+        let fonts = FontRegistry::new();
+        let svgs = SvgCache::new();
+        let nodes: Vec<&ResolvedNode> = vec![&node];
+        let ctx = TargetResolveContext {
+            scene_nodes: &nodes,
+            abs_bounds: &bounds,
+            font_registry: &fonts,
+            svg_cache: &svgs,
+            paragraph_cache: None,
+            local_times: None,
+        };
+        let full = resolve_target_rect("#code:line(2)", &ctx).expect("line 2");
+        let tight = resolve_code_line_text_rect("#code:line(2)", &ctx).expect("tight");
+        // Same line span vertically ...
+        assert!((tight.y0 - full.y0).abs() < 0.5);
+        assert!((tight.y1 - full.y1).abs() < 0.5);
+        // ... but hugging the text horizontally, not the full node width.
+        assert!(tight.x0 > full.x0 + 10.0, "x0={}", tight.x0);
+        assert!(tight.x1 < full.x1 - 100.0, "x1={}", tight.x1);
+        assert!(tight.x1 > tight.x0 + 10.0);
+        // Non-code targets fall back (None here).
+        let p = resolved_node("p", "p", Some("hello"));
+        let nodes2: Vec<&ResolvedNode> = vec![&p];
+        let ctx2 = TargetResolveContext {
+            scene_nodes: &nodes2,
+            abs_bounds: &bounds,
+            font_registry: &fonts,
+            svg_cache: &svgs,
+            paragraph_cache: None,
+            local_times: None,
+        };
+        assert!(resolve_code_line_text_rect("#p:line(1)", &ctx2).is_none());
     }
 
     #[test]
