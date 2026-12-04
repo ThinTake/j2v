@@ -2290,6 +2290,98 @@ fn paint_caption(
     }
     canvas.restore();
 }
+
+/// Bounding rect for a 1-based table row (`row`, `0` = header) or a 1-based
+/// `(row, col)` cell inside `table`'s scene-absolute `node_rect`.
+///
+/// Rows are collected in document order (`thead` → `tbody`/`tfoot` → direct
+/// `tr` children); columns divide `node_rect` evenly. Returns `None` when the
+/// tag is not `table`, when `row`/`col` is `0` (except `row == 0` header
+/// lookup), or when indices are out of bounds.
+pub fn table_cell_rect(
+    table: &ResolvedNode,
+    node_rect: KurboRect,
+    row: usize,
+    col: Option<usize>,
+) -> Option<KurboRect> {
+    if !table.tag.eq_ignore_ascii_case("table") {
+        return None;
+    }
+    // Collect rows in document order: (is_header, cell_count).
+    let mut rows: Vec<(bool, usize)> = Vec::new();
+    for child in &table.children {
+        let tag = child.tag.to_ascii_lowercase();
+        match tag.as_str() {
+            "tr" => {
+                let n = child
+                    .children
+                    .iter()
+                    .filter(|c| {
+                        c.tag.eq_ignore_ascii_case("td") || c.tag.eq_ignore_ascii_case("th")
+                    })
+                    .count()
+                    .max(1);
+                rows.push((false, n));
+            }
+            "thead" | "tbody" | "tfoot" => {
+                let is_head = tag == "thead";
+                for sub in &child.children {
+                    if !sub.tag.eq_ignore_ascii_case("tr") {
+                        continue;
+                    }
+                    let n = sub
+                        .children
+                        .iter()
+                        .filter(|c| {
+                            c.tag.eq_ignore_ascii_case("td")
+                                || c.tag.eq_ignore_ascii_case("th")
+                        })
+                        .count()
+                        .max(1);
+                    rows.push((is_head, n));
+                }
+            }
+            _ => {}
+        }
+    }
+    if rows.is_empty() {
+        return None;
+    }
+    // Resolve the row index: `0` means the header row (first thead row).
+    let row_idx = if row == 0 {
+        rows.iter().position(|(h, _)| *h)?
+    } else {
+        row.checked_sub(1)?
+    };
+    if row_idx >= rows.len() {
+        return None;
+    }
+    let total_rows = rows.len();
+    let max_cols = rows.iter().map(|(_, n)| *n).max().unwrap_or(1).max(1);
+    let w = node_rect.width();
+    let h = node_rect.height();
+    if !w.is_finite() || !h.is_finite() || w <= 0.0 || h <= 0.0 {
+        return None;
+    }
+    let row_h = h / total_rows as f64;
+    let col_w = w / max_cols as f64;
+    let y0 = node_rect.y0 + row_idx as f64 * row_h;
+    let y1 = y0 + row_h;
+    match col {
+        None => Some(KurboRect::new(node_rect.x0, y0, node_rect.x1, y1)),
+        Some(c) => {
+            if c == 0 {
+                return None;
+            }
+            let cells_in_row = rows[row_idx].1;
+            if c > cells_in_row {
+                return None;
+            }
+            let x0 = node_rect.x0 + (c - 1) as f64 * col_w;
+            Some(KurboRect::new(x0, y0, x0 + col_w, y1))
+        }
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

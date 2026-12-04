@@ -1,0 +1,693 @@
+//! Shared sub-element target resolver (`#id:subtarget`).
+//!
+//! Single target-rect resolver shared by `<presenter>`, `<cursor>` and
+//! `<callout>` so agents can point at whole nodes (`#card`) as well as
+//! specific code lines (`#code:line(4)`), line ranges (`#code:lines(4..6)`),
+//! text substrings (`#copy:text("0.48ms")`), table rows/cells
+//! (`#tbl:row(2)`, `#tbl:cell(2,1)`) and nested SVG elements (`#arch:#db_node`).
+//!
+//! Pure functional evaluation: no per-frame allocation beyond small rects,
+//! no panics (unresolvable targets return `None`).
+
+use std::collections::HashMap;
+
+use j2v_timeline::types::ResolvedNode;
+use kurbo::Rect as KurboRect;
+
+use crate::fonts::FontRegistry;
+use crate::svg::SvgCache;
+use crate::text::ParagraphCache;
+
+/// Sub-element selector after `#node_id`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SubTarget {
+    Whole,
+    /// 1-based line number: `#code:line(4)`.
+    Line(usize),
+    /// 1-based inclusive line range: `#code:lines(4..6)`.
+    Lines(usize, usize),
+    /// First case-insensitive substring match in a text node: `#copy:text("0.48ms")`.
+    Text(String),
+    /// 1-based table row (`0` = header): `#tbl:row(2)`.
+    Row(usize),
+    /// 1-based (row, col): `#tbl:cell(2,1)`.
+    Cell(usize, usize),
+    /// Nested SVG element id: `#arch:#db_node`.
+    SvgId(String),
+}
+
+/// Parsed `#node_id[:subtarget]` selector.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TargetSelector {
+    pub node_id: String,
+    pub sub: SubTarget,
+}
+
+/// Parses `#node[:sub]` into [`TargetSelector`].
+///
+/// Both `"#api-code:line(4)"` and `"api-code:line(4)"` parse identically to
+/// `node_id = "api-code"`. Unknown sub-target syntax falls back to [`SubTarget::Whole`].
+pub fn parse_target_selector(raw: &str) -> TargetSelector {
+    let s = raw.trim().trim_start_matches('#').trim().to_string();
+    if s.is_empty() {
+        return TargetSelector {
+            node_id: String::new(),
+            sub: SubTarget::Whole,
+        };
+    }
+    let Some(colon) = s.find(':') else {
+        return TargetSelector {
+            node_id: s,
+            sub: SubTarget::Whole,
+        };
+    };
+    let node_id = s[..colon].trim().to_string();
+    let sub_raw = s[colon + 1..].trim();
+    if node_id.is_empty() {
+        return TargetSelector {
+            node_id,
+            sub: SubTarget::Whole,
+        };
+    }
+    if sub_raw.is_empty() {
+        return TargetSelector {
+            node_id,
+            sub: SubTarget::Whole,
+        };
+    }
+    // Nested SVG element: `#diagram:#box1` (sub starts with `#`).
+    if let Some(stripped) = sub_raw.strip_prefix('#') {
+        let id = stripped.trim();
+        if id.is_empty() {
+            return TargetSelector {
+                node_id,
+                sub: SubTarget::Whole,
+            };
+        }
+        return TargetSelector {
+            node_id,
+            sub: SubTarget::SvgId(id.to_string()),
+        };
+    }
+    let lower = sub_raw.to_ascii_lowercase();
+    // line(n)
+    if lower.starts_with("line(") && sub_raw.ends_with(')') {
+        let inner = &sub_raw[5..sub_raw.len() - 1];
+        if let Ok(n) = inner.trim().parse::<usize>() {
+            return TargetSelector {
+                node_id,
+                sub: SubTarget::Line(n),
+            };
+        }
+        return TargetSelector {
+            node_id,
+            sub: SubTarget::Whole,
+        };
+    }
+    // lines(a..b)
+    if lower.starts_with("lines(") && sub_raw.ends_with(')') {
+        let inner = &sub_raw[6..sub_raw.len() - 1];
+        if let Some((a_s, b_s)) = inner.split_once("..") {
+            if let (Ok(a), Ok(b)) = (a_s.trim().parse::<usize>(), b_s.trim().parse::<usize>()) {
+                return TargetSelector {
+                    node_id,
+                    sub: SubTarget::Lines(a, b),
+                };
+            }
+        }
+        return TargetSelector {
+            node_id,
+            sub: SubTarget::Whole,
+        };
+    }
+    // text("needle")
+    if lower.starts_with("text(") && sub_raw.ends_with(')') {
+        let inner = &sub_raw[5..sub_raw.len() - 1].trim();
+        let needle = inner
+            .strip_prefix('"')
+            .and_then(|s| s.strip_suffix('"'))
+            .or_else(|| {
+                inner
+                    .strip_prefix('\'')
+                    .and_then(|s| s.strip_suffix('\''))
+            })
+            .unwrap_or(inner)
+            .to_string();
+        if needle.is_empty() {
+            return TargetSelector {
+                node_id,
+                sub: SubTarget::Whole,
+            };
+        }
+        return TargetSelector {
+            node_id,
+            sub: SubTarget::Text(needle),
+        };
+    }
+    // row(n)
+    if lower.starts_with("row(") && sub_raw.ends_with(')') {
+        let inner = &sub_raw[4..sub_raw.len() - 1];
+        if let Ok(n) = inner.trim().parse::<usize>() {
+            return TargetSelector {
+                node_id,
+                sub: SubTarget::Row(n),
+            };
+        }
+        return TargetSelector {
+            node_id,
+            sub: SubTarget::Whole,
+        };
+    }
+    // cell(r,c)
+    if lower.starts_with("cell(") && sub_raw.ends_with(')') {
+        let inner = &sub_raw[5..sub_raw.len() - 1];
+        if let Some((r_s, c_s)) = inner.split_once(',') {
+            if let (Ok(r), Ok(c)) = (r_s.trim().parse::<usize>(), c_s.trim().parse::<usize>()) {
+                return TargetSelector {
+                    node_id,
+                    sub: SubTarget::Cell(r, c),
+                };
+            }
+        }
+        return TargetSelector {
+            node_id,
+            sub: SubTarget::Whole,
+        };
+    }
+    TargetSelector {
+        node_id,
+        sub: SubTarget::Whole,
+    }
+}
+
+/// Context for resolving a target selector to a scene-absolute rect.
+pub struct TargetResolveContext<'a> {
+    pub scene_nodes: &'a [&'a ResolvedNode],
+    pub abs_bounds: &'a HashMap<String, KurboRect>,
+    pub font_registry: &'a FontRegistry,
+    pub svg_cache: &'a SvgCache,
+    pub paragraph_cache: Option<&'a ParagraphCache>,
+    pub local_times: Option<&'a HashMap<String, f64>>,
+}
+
+/// Resolves `#node[:sub]` to a scene-absolute rect. Returns `None` when the
+/// node, bounds, or sub-element cannot be found (callers fall back or skip).
+pub fn resolve_target_rect(
+    raw_target: &str,
+    ctx: &TargetResolveContext<'_>,
+) -> Option<KurboRect> {
+    let sel = parse_target_selector(raw_target);
+    if sel.node_id.is_empty() {
+        return None;
+    }
+    let node = find_node_by_id(ctx.scene_nodes, &sel.node_id)?;
+    let rect = ctx.abs_bounds.get(&sel.node_id).copied()?;
+    if rect.width() <= 0.0 || rect.height() <= 0.0 {
+        return None;
+    }
+    match sel.sub {
+        SubTarget::Whole => Some(rect),
+        SubTarget::Line(n) => {
+            if !is_code_tag(&node.tag) {
+                return None;
+            }
+            let lt = ctx
+                .local_times
+                .and_then(|m| m.get(&sel.node_id).copied())
+                .unwrap_or(0.0);
+            crate::code_node::code_line_rect(node, rect, n, n, lt)
+        }
+        SubTarget::Lines(a, b) => {
+            if !is_code_tag(&node.tag) {
+                return None;
+            }
+            let lt = ctx
+                .local_times
+                .and_then(|m| m.get(&sel.node_id).copied())
+                .unwrap_or(0.0);
+            crate::code_node::code_line_rect(node, rect, a, b, lt)
+        }
+        SubTarget::Text(ref needle) => text_sub_rect(node, rect, needle, ctx),
+        SubTarget::Row(r) => crate::table_node::table_cell_rect(node, rect, r, None),
+        SubTarget::Cell(r, c) => crate::table_node::table_cell_rect(node, rect, r, Some(c)),
+        SubTarget::SvgId(ref svg_id) => svg_sub_rect(node, rect, svg_id, ctx),
+    }
+}
+
+/// Maps an anchor name to a point inside `rect`.
+///
+/// Recognized: `top-left`, `top`, `top-right`, `left`, `center`, `right`,
+/// `bottom-left`, `bottom`, `bottom-right` (plus `topleft`-style aliases,
+/// case-insensitive). Unknown anchors fall back to `center`.
+pub fn resolve_anchor_point(rect: &KurboRect, anchor: &str) -> (f32, f32) {
+    let x0 = rect.x0 as f32;
+    let y0 = rect.y0 as f32;
+    let x1 = rect.x1 as f32;
+    let y1 = rect.y1 as f32;
+    let w = rect.width() as f32;
+    let h = rect.height() as f32;
+    match anchor.to_ascii_lowercase().as_str() {
+        "top-left" | "topleft" => (x0, y0),
+        "top" => (x0 + w * 0.5, y0),
+        "top-right" | "topright" => (x1, y0),
+        "left" => (x0, y0 + h * 0.5),
+        "center" => (x0 + w * 0.5, y0 + h * 0.5),
+        "right" => (x1, y0 + h * 0.5),
+        "bottom-left" | "bottomleft" => (x0, y1),
+        "bottom" => (x0 + w * 0.5, y1),
+        "bottom-right" | "bottomright" => (x1, y1),
+        _ => (x0 + w * 0.5, y0 + h * 0.5),
+    }
+}
+
+fn is_code_tag(tag: &str) -> bool {
+    tag.eq_ignore_ascii_case("code") || tag.eq_ignore_ascii_case("rich-code")
+}
+
+fn find_node_by_id<'a>(
+    nodes: &[&'a ResolvedNode],
+    id: &str,
+) -> Option<&'a ResolvedNode> {
+    for n in nodes {
+        if n.id.as_deref() == Some(id) {
+            return Some(n);
+        }
+        if !n.children.is_empty() {
+            let refs: Vec<&ResolvedNode> = n.children.iter().collect();
+            if let Some(found) = find_node_by_id(&refs, id) {
+                return Some(found);
+            }
+        }
+    }
+    None
+}
+
+fn is_text_tag(tag: &str) -> bool {
+    matches!(
+        tag.to_ascii_lowercase().as_str(),
+        "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "span" | "div" | "li"
+    )
+}
+
+fn text_sub_rect(
+    node: &ResolvedNode,
+    rect: KurboRect,
+    needle: &str,
+    ctx: &TargetResolveContext<'_>,
+) -> Option<KurboRect> {
+    if !is_text_tag(&node.tag) {
+        return None;
+    }
+    if needle.is_empty() {
+        return None;
+    }
+    let content = node
+        .node
+        .content
+        .as_deref()
+        .or_else(|| node.node.attrs.get("text").and_then(|v| v.as_str()))
+        .unwrap_or("");
+    if content.is_empty() {
+        return None;
+    }
+    let style = node.node.style.as_ref();
+    let font_family = style
+        .and_then(|s| s.font_family.as_deref())
+        .unwrap_or("Google Sans");
+    let default_size = j2v_types::style::default_font_size_for_tag(&node.tag);
+    let font_size = style
+        .and_then(|s| s.font_size)
+        .map(|v| match v {
+            j2v_types::values::LengthPercentage::Points(p) => p,
+            j2v_types::values::LengthPercentage::Percent(p) => p.max(8.0),
+            j2v_types::values::LengthPercentage::Relative(_) => default_size,
+        })
+        .unwrap_or(default_size);
+    let default_weight = j2v_types::style::default_font_weight_for_tag(&node.tag);
+    let font_weight = style
+        .and_then(|s| s.font_weight)
+        .map(|w| w.to_u16())
+        .unwrap_or(default_weight);
+    let width = (rect.width() as f32).max(1.0);
+    let params = crate::text::TextRenderParams {
+        text: content,
+        font_family,
+        font_size,
+        font_weight,
+        color: skia_safe::Color4f::new(1.0, 1.0, 1.0, 1.0),
+        text_align: skia_safe::textlayout::TextAlign::Left,
+        ..Default::default()
+    };
+    let para = crate::text::create_paragraph(&params, ctx.font_registry, width);
+    // Case-insensitive first match; offsets are UTF-16 for Skia.
+    let hay = content.to_lowercase();
+    let ndl = needle.to_lowercase();
+    let byte_start = hay.find(ndl.as_str())?;
+    let utf16_start = hay[..byte_start].encode_utf16().count();
+    let utf16_len = ndl.encode_utf16().count();
+    if utf16_len == 0 {
+        return None;
+    }
+    let range = utf16_start..utf16_start + utf16_len;
+    let boxes = para.get_rects_for_range(
+        range,
+        skia_safe::textlayout::RectHeightStyle::Tight,
+        skia_safe::textlayout::RectWidthStyle::Tight,
+    );
+    if boxes.is_empty() {
+        return None;
+    }
+    let mut x0 = f32::INFINITY;
+    let mut y0 = f32::INFINITY;
+    let mut x1 = f32::NEG_INFINITY;
+    let mut y1 = f32::NEG_INFINITY;
+    for b in &boxes {
+        let r = b.rect;
+        if r.width() <= 0.0 || r.height() <= 0.0 {
+            continue;
+        }
+        x0 = x0.min(r.left());
+        y0 = y0.min(r.top());
+        x1 = x1.max(r.right());
+        y1 = y1.max(r.bottom());
+    }
+    if !x0.is_finite() || !y0.is_finite() || x1 <= x0 || y1 <= y0 {
+        return None;
+    }
+    Some(KurboRect::new(
+        rect.x0 + x0 as f64,
+        rect.y0 + y0 as f64,
+        rect.x0 + x1 as f64,
+        rect.y0 + y1 as f64,
+    ))
+}
+
+fn svg_sub_rect(
+    node: &ResolvedNode,
+    rect: KurboRect,
+    svg_id: &str,
+    ctx: &TargetResolveContext<'_>,
+) -> Option<KurboRect> {
+    if !node.tag.eq_ignore_ascii_case("svg") {
+        return None;
+    }
+    if svg_id.is_empty() {
+        return None;
+    }
+    let attrs = &node.node.attrs;
+    let src = attrs.get("src").and_then(|v| v.as_str()).map(str::trim);
+    // Inline markup (content / attrs.content / inline src) vs file/src lookup.
+    let inline = node
+        .node
+        .content
+        .as_deref()
+        .or_else(|| attrs.get("content").and_then(|v| v.as_str()))
+        .or_else(|| {
+            src.filter(|s| s.starts_with('<') || s.contains("<svg"))
+        });
+    let tree = if let Some(markup) = inline {
+        let key = format!("target:{}", node.id.as_deref().unwrap_or(&node.tag));
+        ctx.svg_cache.get_or_parse_str(&key, markup).ok()?
+    } else if let Some(s) = src {
+        if s.is_empty() {
+            return None;
+        }
+        ctx.svg_cache.get_or_load(s).ok()?
+    } else {
+        return None;
+    };
+    let target = tree.node_by_id(svg_id)?;
+    let bbox = target.abs_bounding_box();
+    if bbox.width() <= 0.0 || bbox.height() <= 0.0 {
+        return None;
+    }
+    // Map from SVG viewBox space into `node_rect` with the node's ObjectFit
+    // transform (mirrors `render_usvg_tree_in_box`).
+    let svg_w = tree.size().width();
+    let svg_h = tree.size().height();
+    if svg_w <= 0.0 || svg_h <= 0.0 {
+        return None;
+    }
+    let box_w = rect.width() as f32;
+    let box_h = rect.height() as f32;
+    if box_w <= 0.0 || box_h <= 0.0 {
+        return None;
+    }
+    let fit = node
+        .node
+        .style
+        .as_ref()
+        .and_then(|s| s.object_fit)
+        .unwrap_or(j2v_types::style::ObjectFit::Contain);
+    let pos = node
+        .node
+        .style
+        .as_ref()
+        .and_then(|s| s.object_position.as_deref());
+    let (pos_x, pos_y) = crate::image_node::parse_object_position(pos);
+    use j2v_types::style::ObjectFit as Fit;
+    let (scale_x, scale_y, drawn_w, drawn_h) = match fit {
+        Fit::Fill => (box_w / svg_w, box_h / svg_h, box_w, box_h),
+        Fit::Contain => {
+            let s = (box_w / svg_w).min(box_h / svg_h);
+            (s, s, svg_w * s, svg_h * s)
+        }
+        Fit::Cover => {
+            let s = (box_w / svg_w).max(box_h / svg_h);
+            (s, s, svg_w * s, svg_h * s)
+        }
+        Fit::None => (1.0, 1.0, svg_w, svg_h),
+    };
+    let (offset_x, offset_y) = if matches!(fit, Fit::Fill) {
+        (rect.x0 as f32, rect.y0 as f32)
+    } else {
+        (
+            rect.x0 as f32 + (box_w - drawn_w) * pos_x,
+            rect.y0 as f32 + (box_h - drawn_h) * pos_y,
+        )
+    };
+    Some(KurboRect::new(
+        (offset_x + bbox.x() * scale_x) as f64,
+        (offset_y + bbox.y() * scale_y) as f64,
+        (offset_x + (bbox.x() + bbox.width()) * scale_x) as f64,
+        (offset_y + (bbox.y() + bbox.height()) * scale_y) as f64,
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn resolved_node(id: &str, tag: &str, content: Option<&str>) -> ResolvedNode {
+        let node: j2v_types::Node =
+            serde_json::from_str(&format!(r#"{{"tag": "{tag}"}}"#)).unwrap();
+        let mut node = node;
+        node.content = content.map(|s| s.to_string());
+        ResolvedNode {
+            id: Some(id.to_string()),
+            tag: tag.to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node,
+            children: vec![],
+            resolved_attr_times: Default::default(),
+        }
+    }
+
+    #[test]
+    fn test_parse_all_subtarget_variants() {
+        // Whole (with and without leading #).
+        assert_eq!(
+            parse_target_selector("#card"),
+            TargetSelector {
+                node_id: "card".into(),
+                sub: SubTarget::Whole
+            }
+        );
+        assert_eq!(
+            parse_target_selector("card"),
+            TargetSelector {
+                node_id: "card".into(),
+                sub: SubTarget::Whole
+            }
+        );
+        // Line.
+        assert_eq!(
+            parse_target_selector("#code:line(4)"),
+            TargetSelector {
+                node_id: "code".into(),
+                sub: SubTarget::Line(4)
+            }
+        );
+        assert_eq!(
+            parse_target_selector("code:line(4)"),
+            TargetSelector {
+                node_id: "code".into(),
+                sub: SubTarget::Line(4)
+            }
+        );
+        // Lines.
+        assert_eq!(
+            parse_target_selector("#code:lines(4..6)"),
+            TargetSelector {
+                node_id: "code".into(),
+                sub: SubTarget::Lines(4, 6)
+            }
+        );
+        assert_eq!(
+            parse_target_selector("code:lines(4..6)"),
+            TargetSelector {
+                node_id: "code".into(),
+                sub: SubTarget::Lines(4, 6)
+            }
+        );
+        // Text.
+        assert_eq!(
+            parse_target_selector("#copy:text(\"0.48ms\")"),
+            TargetSelector {
+                node_id: "copy".into(),
+                sub: SubTarget::Text("0.48ms".into())
+            }
+        );
+        assert_eq!(
+            parse_target_selector("copy:text(\"0.48ms\")"),
+            TargetSelector {
+                node_id: "copy".into(),
+                sub: SubTarget::Text("0.48ms".into())
+            }
+        );
+        // Row.
+        assert_eq!(
+            parse_target_selector("#tbl:row(2)"),
+            TargetSelector {
+                node_id: "tbl".into(),
+                sub: SubTarget::Row(2)
+            }
+        );
+        assert_eq!(
+            parse_target_selector("tbl:row(2)"),
+            TargetSelector {
+                node_id: "tbl".into(),
+                sub: SubTarget::Row(2)
+            }
+        );
+        // Cell.
+        assert_eq!(
+            parse_target_selector("#tbl:cell(2,1)"),
+            TargetSelector {
+                node_id: "tbl".into(),
+                sub: SubTarget::Cell(2, 1)
+            }
+        );
+        assert_eq!(
+            parse_target_selector("tbl:cell(2,1)"),
+            TargetSelector {
+                node_id: "tbl".into(),
+                sub: SubTarget::Cell(2, 1)
+            }
+        );
+        // SvgId.
+        assert_eq!(
+            parse_target_selector("#diagram:#box1"),
+            TargetSelector {
+                node_id: "diagram".into(),
+                sub: SubTarget::SvgId("box1".into())
+            }
+        );
+        assert_eq!(
+            parse_target_selector("diagram:#box1"),
+            TargetSelector {
+                node_id: "diagram".into(),
+                sub: SubTarget::SvgId("box1".into())
+            }
+        );
+    }
+
+    #[test]
+    fn test_resolve_code_lines_step_by_line_height() {
+        let node = resolved_node("code", "code", Some("l1\nl2\nl3\nl4"));
+        let rect = KurboRect::new(10.0, 20.0, 310.0, 220.0);
+        let mut bounds = HashMap::new();
+        bounds.insert("code".to_string(), rect);
+        let fonts = FontRegistry::new();
+        let svgs = SvgCache::new();
+        let nodes: Vec<&ResolvedNode> = vec![&node];
+        let ctx = TargetResolveContext {
+            scene_nodes: &nodes,
+            abs_bounds: &bounds,
+            font_registry: &fonts,
+            svg_cache: &svgs,
+            paragraph_cache: None,
+            local_times: None,
+        };
+        let r1 = resolve_target_rect("#code:line(1)", &ctx).expect("line 1");
+        let r3 = resolve_target_rect("#code:line(3)", &ctx).expect("line 3");
+        // Default fontSize 20 -> line_height 31.
+        let dy = r3.y0 - r1.y0;
+        assert!((dy - 2.0 * 20.0 * 1.55).abs() < 0.5, "dy={dy}");
+        assert!((r1.y1 - r1.y0 - 20.0 * 1.55).abs() < 0.5);
+    }
+
+    #[test]
+    fn test_resolve_text_substring_in_right_half() {
+        let node = resolved_node("p", "p", Some("Hello world"));
+        let fonts = FontRegistry::new();
+        // Tight layout width (mirrors real Taffy content-width bounds): shape
+        // once to get the intrinsic width so "world" sits in the right half.
+        let probe_params = crate::text::TextRenderParams {
+            text: "Hello world",
+            font_family: "Google Sans",
+            font_size: 16.0,
+            font_weight: 400,
+            color: skia_safe::Color4f::new(1.0, 1.0, 1.0, 1.0),
+            text_align: skia_safe::textlayout::TextAlign::Left,
+            ..Default::default()
+        };
+        let probe = crate::text::create_paragraph(&probe_params, &fonts, 100_000.0);
+        let w = probe.max_intrinsic_width().max(40.0) as f64 + 1.0;
+        let rect = KurboRect::new(0.0, 0.0, w, 100.0);
+        let mut bounds = HashMap::new();
+        bounds.insert("p".to_string(), rect);
+        let svgs = SvgCache::new();
+        let nodes: Vec<&ResolvedNode> = vec![&node];
+        let ctx = TargetResolveContext {
+            scene_nodes: &nodes,
+            abs_bounds: &bounds,
+            font_registry: &fonts,
+            svg_cache: &svgs,
+            paragraph_cache: None,
+            local_times: None,
+        };
+        let r = resolve_target_rect("#p:text(\"world\")", &ctx).expect("text rect");
+        let mid = rect.x0 + rect.width() / 2.0;
+        assert!(r.x0 >= mid - 1.0, "x0={} mid={mid} w={w}", r.x0);
+        assert!(r.x1 <= rect.x1 + 1.0);
+        assert!(r.x1 > r.x0 && r.y1 > r.y0);
+    }
+
+    #[test]
+    fn test_resolve_svg_id_maps_viewbox_to_node() {
+        let svg = r#"<svg viewBox="0 0 200 100" xmlns="http://www.w3.org/2000/svg"><rect id="box1" x="100" y="20" width="50" height="40"/></svg>"#;
+        let node = resolved_node("diagram", "svg", Some(svg));
+        let rect = KurboRect::new(0.0, 0.0, 400.0, 200.0);
+        let mut bounds = HashMap::new();
+        bounds.insert("diagram".to_string(), rect);
+        let fonts = FontRegistry::new();
+        let svgs = SvgCache::new();
+        let nodes: Vec<&ResolvedNode> = vec![&node];
+        let ctx = TargetResolveContext {
+            scene_nodes: &nodes,
+            abs_bounds: &bounds,
+            font_registry: &fonts,
+            svg_cache: &svgs,
+            paragraph_cache: None,
+            local_times: None,
+        };
+        let r = resolve_target_rect("#diagram:#box1", &ctx).expect("svg rect");
+        // Contain scale 2: (100,20,50,40) -> (200,40,300,120).
+        assert!((r.x0 - 200.0).abs() < 1.5, "x0={}", r.x0);
+        assert!((r.y0 - 40.0).abs() < 1.5, "y0={}", r.y0);
+        assert!((r.x1 - 300.0).abs() < 1.5, "x1={}", r.x1);
+        assert!((r.y1 - 120.0).abs() < 1.5, "y1={}", r.y1);
+    }
+}

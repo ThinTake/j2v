@@ -42,6 +42,7 @@ pub mod svg_export;
 pub mod shader_node;
 pub mod shader_pipeline;
 pub mod table_node;
+pub mod target;
 pub mod terminal_node;
 pub mod text;
 pub mod three_d_node;

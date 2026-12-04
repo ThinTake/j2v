@@ -356,24 +356,7 @@ fn round2(v: f64) -> f64 {
 }
 
 fn resolve_target_anchor(rect: &KurboRect, anchor: &str) -> (f32, f32) {
-    let x0 = rect.x0 as f32;
-    let y0 = rect.y0 as f32;
-    let x1 = rect.x1 as f32;
-    let y1 = rect.y1 as f32;
-    let w = rect.width() as f32;
-    let h = rect.height() as f32;
-    match anchor.to_ascii_lowercase().as_str() {
-        "top-left" | "topleft" => (x0, y0),
-        "top" => (x0 + w * 0.5, y0),
-        "top-right" | "topright" => (x1, y0),
-        "left" => (x0, y0 + h * 0.5),
-        "center" => (x0 + w * 0.5, y0 + h * 0.5),
-        "right" => (x1, y0 + h * 0.5),
-        "bottom-left" | "bottomleft" => (x0, y1),
-        "bottom" => (x0 + w * 0.5, y1),
-        "bottom-right" | "bottomright" => (x1, y1),
-        _ => (x0 + w * 0.5, y0 + h * 0.5),
-    }
+    crate::target::resolve_anchor_point(rect, anchor)
 }
 
 fn parse_coord_value(v: Option<&serde_json::Value>, base: f32) -> Option<f64> {
@@ -415,8 +398,11 @@ fn resolve_waypoint_coords(
     node_bounds: Option<&HashMap<String, KurboRect>>,
 ) -> (Option<f64>, Option<f64>) {
     if let Some(target_val) = wp.get("target").and_then(|v| v.as_str()) {
-        let target_id = target_val.trim_start_matches('#').trim();
-        if let Some(target_rect) = node_bounds.and_then(|m| m.get(target_id)) {
+        // Shared selector parsing (`#id:subtarget`); without full resolve
+        // context only the whole-node rect is available, so sub-targets
+        // gracefully fall back to the whole rect anchor.
+        let sel = crate::target::parse_target_selector(target_val);
+        if let Some(target_rect) = node_bounds.and_then(|m| m.get(&sel.node_id)) {
             let anchor = wp.get("anchor").and_then(|v| v.as_str()).unwrap_or("center");
             let (ax, ay) = resolve_target_anchor(target_rect, anchor);
             let (dx, dy) = attr_offset_from_value(wp).unwrap_or((0.0, 0.0));

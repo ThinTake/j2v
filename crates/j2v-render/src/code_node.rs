@@ -2,7 +2,9 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use j2v_timeline::query::ActiveNodeState;
+use j2v_timeline::types::ResolvedNode;
 use j2v_types::style::Style;
+use kurbo::Rect as KurboRect;
 use lumis::highlight::highlight_iter;
 use lumis::languages::Language;
 use lumis::themes::{self, Theme};
@@ -326,6 +328,69 @@ pub fn scroll_first_visible(
     let duration = attr_secs(attrs, "scrollDuration", DEFAULT_SCROLL_DURATION).max(0.001);
     let t = ((local_time - delay) / duration).clamp(0.0, 1.0);
     (from + (to - from) * t).clamp(1.0, total) as f32
+}
+
+/// Bounding rect for 1-based inclusive source lines `[start_line, end_line]`
+/// inside a `code` / `rich-code` node's scene-absolute rect.
+///
+/// Uses the exact same `line_height = font_size * 1.55`, header chrome height
+/// (`showFrame`), top padding, and scroll-offset math as [`render_code_node`]
+/// so `<presenter>` / `<cursor>` / `<callout>` lock onto the painted lines.
+/// Returns `None` on `0` or out-of-bounds lines.
+pub fn code_line_rect(
+    node: &ResolvedNode,
+    node_rect: KurboRect,
+    start_line: usize,
+    end_line: usize,
+    local_time: f64,
+) -> Option<KurboRect> {
+    if start_line == 0 || end_line == 0 {
+        return None;
+    }
+    let (lo, hi) = if start_line <= end_line {
+        (start_line, end_line)
+    } else {
+        (end_line, start_line)
+    };
+    let attrs = &node.node.attrs;
+    let font_size = attrs
+        .get("fontSize")
+        .and_then(|v| v.as_f64())
+        .map(|f| f as f32)
+        .unwrap_or(20.0);
+    let line_height = font_size * 1.55;
+    if !line_height.is_finite() || line_height <= 0.0 {
+        return None;
+    }
+    let show_frame = attr_bool(attrs, "showFrame", false);
+    let header_h = if show_frame { CODE_HEADER_HEIGHT } else { 0.0 };
+    // Source text: `content` canonical, `code` attr fallback (mirrors painter).
+    let raw = node
+        .node
+        .content
+        .as_deref()
+        .or_else(|| attrs.get("code").and_then(|v| v.as_str()))
+        .unwrap_or("");
+    let clean = preprocess_code(raw).clean_code;
+    let total_lines = clean.lines().count().max(1);
+    if lo > total_lines {
+        return None;
+    }
+    let hi = hi.min(total_lines);
+    let first = scroll_first_visible(attrs, local_time, total_lines);
+    let skip_px = (first - 1.0).max(0.0) as f32 * line_height;
+    let start_y_base = node_rect.y0 as f32 + header_h + CODE_BODY_PAD_TOP;
+    let y0 = start_y_base + (lo - 1) as f32 * line_height - skip_px;
+    let y1 = y0 + (hi - lo + 1) as f32 * line_height;
+    if !y0.is_finite() || !y1.is_finite() || y1 <= y0 {
+        return None;
+    }
+    Some(KurboRect::new(
+        node_rect.x0,
+        y0 as f64,
+        node_rect.x1,
+        y1 as f64,
+    ))
 }
 
 /// Truncates per-line token runs to a typewriter budget (chars). Returns the
