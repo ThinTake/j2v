@@ -57,7 +57,7 @@ The #1 AI video failure is rendering news, explainers, STEM lectures, and financ
 ## 2. The Visual Centerpiece & Image Authenticity Contract
 
 1. **Example — avoid static presentation slides**:
-   - Dedicate **45%–65% of the stage** to a visual, graphical, or media anchor (`img`, `video`, multi-element `svg`, `chart`, `compare` image wipe, `rich-code`+`terminal`, `math`+`3d`), OR give cards high visual craft (distinct surface contrast, pill badges, `lucide` icons, and word-synced motion).
+   - Dedicate **45%–65% of the stage** to a visual, graphical, or media anchor (`img`, `video`, `<diagram>`/`<flow>`, multi-element `svg`, `chart`, `compare` image wipe, `rich-code`+`terminal`, `math`+`3d`), OR give cards high visual craft (distinct surface contrast, pill badges, `lucide` icons, and word-synced motion).
    - Example: scenes of plain unstyled bullet lists tend to read as slides — prefer side-by-side comparative cards with icons, or a visual anchor.
 2. **Real vs. Generated Images (journalism rule + creative examples)**:
    - **News, Documentary, History, Geography, Real People & Organizations**:
@@ -66,7 +66,7 @@ The #1 AI video failure is rendering news, explainers, STEM lectures, and financ
      - **When offline or no real photo exists for a metric beat**: Use authentic data journalism graphics — custom `svg` locator maps, timelines, `chart` visualizations, and official filing quote cards.
    - **Conceptual Explainers, Product Promos & Creative Shorts**:
      - Use image generation or search tools **only if available in your toolset** (saving to `.j2v/assets/`).
-     - Otherwise (or alongside images), craft **attentive multi-element inline `svg` illustrations** (≥8 vector paths/shapes: cross-sections, isometric diagrams, force vectors, signal flows) paired with `callout` leader lines and `compare` image sliders.
+     - Otherwise (or alongside images), use **`<diagram>` / `<flow>`** for node-edge topologies, architectural stacks (`stack`), HTTP/RPC timelines (`sequence`), timing charts (`waterfall`), and `mindmap`/`radial` trees, OR craft **attentive multi-element inline `svg` illustrations** (≥8 vector paths/shapes: cross-sections, isometric diagrams, force vectors, signal flows) paired with `callout` leader lines and `compare` image sliders.
 
 ---
 

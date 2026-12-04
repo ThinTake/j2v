@@ -126,17 +126,20 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
                 "common": ["attrs.set ('lucide' | 'tabler' | 'simple' | 'material')", "attrs.variant (tabler: 'outline'|'filled'; material: 'outlined'|'rounded'|'sharp')", "attrs.size (e.g. 24)", "attrs.color ('#hex', '${var}', or 'brand' for Simple Icons)", "attrs.strokeWidth", "attrs.draw / attrs.step / attrs.progress (SVG reveal)"]
             },
             "diagram": {
-                "required": ["attrs.nodes (array of { id, label, sublabel?, icon?, color? })"],
+                "required": ["attrs.nodes (array of { id, label, sublabel?, badge?, icon?, color?, start?, duration? })"],
                 "common": [
+                    "attrs.layout ('layered' | 'stack' | 'sequence' | 'waterfall' | 'mindmap' | 'radial', default 'layered')",
                     "attrs.edges (array of { from, to, label?, dashed?, color? })",
+                    "attrs.groups (array of { label, nodes[], color? } for stack brackets)",
                     "attrs.steps (array of { at, reveal?, highlight? })",
-                    "attrs.direction ('LR' | 'TB', default 'LR')",
+                    "attrs.direction ('LR' | 'TB' | 'BT' | 'bilateral' | 'radial', default 'LR')",
                     "attrs.nodeGap (number, default 48)",
                     "attrs.layerGap (number, default 96)",
                     "attrs.edgeStyle ('curved' | 'orthogonal' | 'straight', default 'curved')",
-                    "attrs.theme ('card' | 'minimal' | 'pill', default 'card')"
+                    "attrs.theme ('card' | 'minimal' | 'pill', default 'card')",
+                    "attrs.unit (waterfall axis unit, default 'ms') / attrs.totalDuration"
                 ],
-                "notes": "Alias tag: 'flow'. Sub-nodes and edges are addressable via '#id:nodeId' and '#id:from->to'."
+                "notes": "Alias tag: 'flow'. Supports layered graphs, OSI stacks, sequence diagrams, latency waterfalls, and bilateral/radial mindmaps. Sub-nodes and edges are addressable via '#id:nodeId' and '#id:from->to'."
             },
             "table": {
                 "structure": "Direct children must be <tr>, <thead>, <tbody>, <tfoot>, <caption>, <colgroup>, or <col>. Column spans use 'attrs.colspan' on <th> or <td> cells."

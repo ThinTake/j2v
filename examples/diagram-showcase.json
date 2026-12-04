@@ -1,7 +1,7 @@
 {
   "version": "1.0",
   "meta": {
-    "title": "Diagram & Flow Node Showcase — Layouts, Themes, Edge Styles, Cycles & Presenter",
+    "title": "Diagram & Flow Node Showcase — All Layouts + Before & After Comparisons",
     "width": 1920,
     "height": 1080,
     "fps": 30,
@@ -58,7 +58,7 @@
                   "children": [
                     {
                       "tag": "p",
-                      "content": "01 · DIAGRAM TAG · LR · THEME: CARD · EDGE: CURVED",
+                      "content": "01 · DIAGRAM TAG · LAYERED LR · THEME: CARD · EDGE: CURVED",
                       "style": { "color": "#38BDF8", "fontSize": "16px", "fontWeight": 700, "letterSpacing": "2px" }
                     },
                     {
@@ -104,6 +104,7 @@
                   "duration": "until:vo1@end + 0.8s",
                   "style": { "width": "100%", "height": "100%" },
                   "attrs": {
+                    "layout": "layered",
                     "direction": "LR",
                     "nodeGap": 64,
                     "layerGap": 110,
@@ -286,7 +287,7 @@
     {
       "id": "pill-straight-cyclic",
       "background": "#0B1120",
-      "duration": "5s",
+      "duration": "4.8s",
       "transition": { "preset": "fade", "duration": "0.4s" },
       "nodes": [
         {
@@ -317,19 +318,19 @@
                   "children": [
                     {
                       "tag": "p",
-                      "content": "03 · CYCLIC GRAPH · THEME: PILL · EDGE: STRAIGHT · NO STEPS",
+                      "content": "03 · CYCLIC GRAPH · THEME: PILL · EDGE: STRAIGHT · ANIMATED RETRY",
                       "style": { "color": "#10B981", "fontSize": "16px", "fontWeight": 700, "letterSpacing": "2px" }
                     },
                     {
                       "tag": "h1",
-                      "content": "Deterministic Cycle Breaking & Immediate Render",
+                      "content": "Deterministic Cycle Breaking & Animated Retry Loop",
                       "style": { "color": "#F8FAFC", "fontSize": "48px", "fontWeight": 800, "letterSpacing": "-1px" }
                     }
                   ]
                 },
                 {
                   "tag": "span",
-                  "content": "steps omitted → visible at t = 0",
+                  "content": "steps animate forward + back-edge loop",
                   "style": {
                     "color": "#10B981",
                     "backgroundColor": "#0F1E22",
@@ -360,7 +361,7 @@
                   "id": "retry-loop",
                   "tag": "diagram",
                   "start": "0s",
-                  "duration": "5s",
+                  "duration": "4.8s",
                   "style": { "width": "100%", "height": "100%" },
                   "attrs": {
                     "direction": "LR",
@@ -381,6 +382,687 @@
                       { "from": "verify", "to": "done", "label": "Pass", "color": "#10B981" },
                       { "from": "verify", "to": "worker", "label": "Retry Backoff", "dashed": true, "color": "#F59E0B" },
                       { "from": "verify", "to": "dlq", "label": "Max Tries", "dashed": true, "color": "#F43F5E" }
+                    ],
+                    "steps": [
+                      { "at": "0.15s", "reveal": ["queue"], "highlight": ["queue"] },
+                      { "at": "0.7s", "reveal": ["queue->worker", "worker"], "highlight": ["worker"] },
+                      { "at": "1.25s", "reveal": ["worker->verify", "verify"], "highlight": ["verify"] },
+                      { "at": "1.85s", "reveal": ["verify->worker"], "highlight": ["verify->worker", "worker"] },
+                      { "at": "2.65s", "reveal": ["verify->done", "done"], "highlight": ["verify->done", "done"] },
+                      { "at": "3.3s", "reveal": ["verify->dlq", "dlq"], "highlight": ["verify->dlq", "dlq"] }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cyclic-tour",
+          "tag": "presenter",
+          "start": "0s",
+          "duration": "4.8s",
+          "attrs": {
+            "tool": "highlighter",
+            "color": "#F59E0B",
+            "size": 34,
+            "strokeWidth": 4.0,
+            "humanize": 0.45,
+            "seed": 7,
+            "actions": [
+              { "at": "2.0s", "do": "trace", "target": "#retry-loop:verify->worker", "ink": "highlight" },
+              { "at": "3.8s", "do": "rest" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "osi-before-after",
+      "background": "#0B1120",
+      "duration": "4.5s",
+      "transition": { "preset": "fade", "duration": "0.4s" },
+      "nodes": [
+        {
+          "tag": "flex",
+          "style": {
+            "width": "100%",
+            "height": "100%",
+            "boxSizing": "border-box",
+            "padding": "56px 88px",
+            "flexDirection": "column",
+            "justifyContent": "spaceBetween",
+            "gap": "20px"
+          },
+          "children": [
+            {
+              "tag": "flex",
+              "style": { "flexDirection": "column", "gap": "6px", "borderBottom": "1px solid #1E293B", "paddingBottom": "14px" },
+              "children": [
+                {
+                  "tag": "p",
+                  "content": "04 · BEFORE vs AFTER · OSI 7-LAYER MODEL",
+                  "style": { "color": "#38BDF8", "fontSize": "16px", "fontWeight": 700, "letterSpacing": "2px" }
+                },
+                {
+                  "tag": "h1",
+                  "content": "Layered TB Chain (Before) → Stack Layout with Groups (After)",
+                  "style": { "color": "#F8FAFC", "fontSize": "42px", "fontWeight": 800, "letterSpacing": "-1px" }
+                }
+              ]
+            },
+            {
+              "tag": "flex",
+              "style": { "flex": "1 1 0%", "width": "100%", "flexDirection": "row", "gap": "28px" },
+              "children": [
+                {
+                  "tag": "flex",
+                  "style": {
+                    "flex": "1 1 0%",
+                    "height": "100%",
+                    "backgroundColor": "#0F172A",
+                    "border": "1px solid #334155",
+                    "borderRadius": "18px",
+                    "padding": "20px",
+                    "boxSizing": "border-box",
+                    "flexDirection": "column",
+                    "gap": "12px"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "BEFORE · layout: \"layered\" (TB chain)",
+                      "style": { "color": "#94A3B8", "backgroundColor": "#1E293B", "borderRadius": "8px", "padding": "6px 14px", "fontSize": "16px", "fontWeight": 700, "alignSelf": "flex-start", "whiteSpace": "nowrap" }
+                    },
+                    {
+                      "id": "osi-before",
+                      "tag": "diagram",
+                      "style": { "flex": "1 1 0%", "width": "100%" },
+                      "attrs": {
+                        "layout": "layered",
+                        "direction": "TB",
+                        "layerGap": 30,
+                        "nodes": [
+                          { "id": "l7", "label": "Application", "sublabel": "HTTP, DNS", "icon": "lucide:globe", "color": "#38BDF8" },
+                          { "id": "l6", "label": "Presentation", "sublabel": "TLS, JSON", "icon": "lucide:lock", "color": "#818CF8" },
+                          { "id": "l5", "label": "Session", "sublabel": "Sockets", "icon": "lucide:link", "color": "#A78BFA" },
+                          { "id": "l4", "label": "Transport", "sublabel": "TCP / UDP", "icon": "lucide:arrow-left-right", "color": "#10B981" },
+                          { "id": "l3", "label": "Network", "sublabel": "IPv4 / IPv6", "icon": "lucide:network", "color": "#F59E0B" },
+                          { "id": "l2", "label": "Data Link", "sublabel": "Ethernet", "icon": "lucide:cable", "color": "#F97316" },
+                          { "id": "l1", "label": "Physical", "sublabel": "Fiber / RF", "icon": "lucide:radio", "color": "#F43F5E" }
+                        ],
+                        "edges": [
+                          { "from": "l7", "to": "l6" },
+                          { "from": "l6", "to": "l5" },
+                          { "from": "l5", "to": "l4" },
+                          { "from": "l4", "to": "l3" },
+                          { "from": "l3", "to": "l2" },
+                          { "from": "l2", "to": "l1" }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "flex",
+                  "style": {
+                    "flex": "1 1 0%",
+                    "height": "100%",
+                    "backgroundColor": "#0F172A",
+                    "border": "1px solid #38BDF8",
+                    "borderRadius": "18px",
+                    "padding": "20px",
+                    "boxSizing": "border-box",
+                    "flexDirection": "column",
+                    "gap": "12px"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "AFTER · layout: \"stack\" (OSI bars + groups)",
+                      "style": { "color": "#38BDF8", "backgroundColor": "#0E2A3F", "borderRadius": "8px", "padding": "6px 14px", "fontSize": "16px", "fontWeight": 700, "alignSelf": "flex-start", "whiteSpace": "nowrap" }
+                    },
+                    {
+                      "id": "osi-after",
+                      "tag": "diagram",
+                      "style": { "flex": "1 1 0%", "width": "100%" },
+                      "attrs": {
+                        "layout": "stack",
+                        "nodes": [
+                          { "id": "l7", "badge": "L7", "label": "Application", "sublabel": "HTTP, DNS, gRPC", "icon": "lucide:globe", "color": "#38BDF8" },
+                          { "id": "l6", "badge": "L6", "label": "Presentation", "sublabel": "TLS 1.3, Encoding", "icon": "lucide:lock", "color": "#818CF8" },
+                          { "id": "l5", "badge": "L5", "label": "Session", "sublabel": "Auth, Keep-Alive", "icon": "lucide:link", "color": "#A78BFA" },
+                          { "id": "l4", "badge": "L4", "label": "Transport", "sublabel": "TCP / QUIC Segments", "icon": "lucide:arrow-left-right", "color": "#10B981" },
+                          { "id": "l3", "badge": "L3", "label": "Network", "sublabel": "IPv4 / IPv6 Packets", "icon": "lucide:network", "color": "#F59E0B" },
+                          { "id": "l2", "badge": "L2", "label": "Data Link", "sublabel": "Ethernet Frames", "icon": "lucide:cable", "color": "#F97316" },
+                          { "id": "l1", "badge": "L1", "label": "Physical", "sublabel": "Fiber / Copper / RF", "icon": "lucide:radio", "color": "#F43F5E" }
+                        ],
+                        "groups": [
+                          { "label": "Host Layers", "nodes": ["l7", "l6", "l5", "l4"], "color": "#38BDF8" },
+                          { "label": "Media Layers", "nodes": ["l3", "l2", "l1"], "color": "#F59E0B" }
+                        ],
+                        "edges": [
+                          { "from": "l7", "to": "l4", "label": "Encap" }
+                        ],
+                        "steps": [
+                          { "at": "0.1s", "reveal": ["l7", "l6", "l5", "l4", "l3", "l2", "l1", "l7->l4"], "highlight": ["l4"] }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "http-sequence-before-after",
+      "background": "#0B1120",
+      "duration": "5s",
+      "transition": { "preset": "fade", "duration": "0.4s" },
+      "nodes": [
+        {
+          "tag": "flex",
+          "style": {
+            "width": "100%",
+            "height": "100%",
+            "boxSizing": "border-box",
+            "padding": "56px 88px",
+            "flexDirection": "column",
+            "justifyContent": "spaceBetween",
+            "gap": "20px"
+          },
+          "children": [
+            {
+              "tag": "flex",
+              "style": { "flexDirection": "column", "gap": "6px", "borderBottom": "1px solid #1E293B", "paddingBottom": "14px" },
+              "children": [
+                {
+                  "tag": "p",
+                  "content": "05 · BEFORE vs AFTER · HTTP REQUEST SEQUENCE",
+                  "style": { "color": "#10B981", "fontSize": "16px", "fontWeight": 700, "letterSpacing": "2px" }
+                },
+                {
+                  "tag": "h1",
+                  "content": "Cyclic Graph (Before) → Chronological Lifelines (After)",
+                  "style": { "color": "#F8FAFC", "fontSize": "42px", "fontWeight": 800, "letterSpacing": "-1px" }
+                }
+              ]
+            },
+            {
+              "tag": "flex",
+              "style": { "flex": "1 1 0%", "width": "100%", "flexDirection": "row", "gap": "28px" },
+              "children": [
+                {
+                  "tag": "flex",
+                  "style": {
+                    "flex": "1 1 0%",
+                    "height": "100%",
+                    "backgroundColor": "#0F172A",
+                    "border": "1px solid #334155",
+                    "borderRadius": "18px",
+                    "padding": "20px",
+                    "boxSizing": "border-box",
+                    "flexDirection": "column",
+                    "gap": "12px"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "BEFORE · layout: \"layered\" (back-edges overlap)",
+                      "style": { "color": "#94A3B8", "backgroundColor": "#1E293B", "borderRadius": "8px", "padding": "6px 14px", "fontSize": "16px", "fontWeight": 700, "alignSelf": "flex-start", "whiteSpace": "nowrap" }
+                    },
+                    {
+                      "id": "seq-before",
+                      "tag": "diagram",
+                      "style": { "flex": "1 1 0%", "width": "100%" },
+                      "attrs": {
+                        "layout": "layered",
+                        "direction": "LR",
+                        "nodes": [
+                          { "id": "browser", "label": "Browser", "icon": "lucide:monitor", "color": "#38BDF8" },
+                          { "id": "api", "label": "API Server", "icon": "lucide:server", "color": "#F97316" },
+                          { "id": "db", "label": "Postgres", "icon": "lucide:database", "color": "#10B981" }
+                        ],
+                        "edges": [
+                          { "from": "browser", "to": "api", "label": "1. TLS" },
+                          { "from": "browser", "to": "api", "label": "2. GET /me" },
+                          { "from": "api", "to": "db", "label": "3. SELECT" },
+                          { "from": "db", "to": "api", "label": "4. Rows", "dashed": true },
+                          { "from": "api", "to": "browser", "label": "5. 200 OK", "dashed": true }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "flex",
+                  "style": {
+                    "flex": "1 1 0%",
+                    "height": "100%",
+                    "backgroundColor": "#0F172A",
+                    "border": "1px solid #10B981",
+                    "borderRadius": "18px",
+                    "padding": "20px",
+                    "boxSizing": "border-box",
+                    "flexDirection": "column",
+                    "gap": "12px"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "AFTER · layout: \"sequence\" (animated chronological sweep)",
+                      "style": { "color": "#10B981", "backgroundColor": "#0D2B22", "borderRadius": "8px", "padding": "6px 14px", "fontSize": "16px", "fontWeight": 700, "alignSelf": "flex-start", "whiteSpace": "nowrap" }
+                    },
+                    {
+                      "id": "seq-after",
+                      "tag": "diagram",
+                      "style": { "flex": "1 1 0%", "width": "100%" },
+                      "attrs": {
+                        "layout": "sequence",
+                        "nodes": [
+                          { "id": "browser", "label": "Browser", "sublabel": "Client", "icon": "lucide:monitor", "color": "#38BDF8" },
+                          { "id": "api", "label": "API Server", "sublabel": "Edge", "icon": "lucide:server", "color": "#F97316" },
+                          { "id": "db", "label": "Postgres", "sublabel": "Primary", "icon": "lucide:database", "color": "#10B981" }
+                        ],
+                        "edges": [
+                          { "from": "browser", "to": "api", "label": "1. TLS Handshake", "color": "#38BDF8" },
+                          { "from": "browser", "to": "api", "label": "2. GET /v1/me", "color": "#F97316" },
+                          { "from": "api", "to": "api", "label": "3. Verify JWT", "color": "#A78BFA" },
+                          { "from": "api", "to": "db", "label": "4. SELECT user", "color": "#10B981" },
+                          { "from": "db", "to": "api", "label": "5. Row Tuple", "dashed": true, "color": "#10B981" },
+                          { "from": "api", "to": "browser", "label": "6. 200 OK JSON", "dashed": true, "color": "#38BDF8" }
+                        ],
+                        "steps": [
+                          { "at": "0.1s", "reveal": ["browser", "api", "db"], "highlight": ["browser"] },
+                          { "at": "0.6s", "reveal": ["browser->api#1"], "highlight": ["browser->api#1"] },
+                          { "at": "1.1s", "reveal": ["browser->api#2"], "highlight": ["browser->api#2"] },
+                          { "at": "1.6s", "reveal": ["api->api#1"], "highlight": ["api->api#1", "api"] },
+                          { "at": "2.15s", "reveal": ["api->db#1"], "highlight": ["api->db#1", "db"] },
+                          { "at": "2.7s", "reveal": ["db->api#1"], "highlight": ["db->api#1"] },
+                          { "at": "3.25s", "reveal": ["api->browser#1"], "highlight": ["api->browser#1", "browser"] }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "http-waterfall-before-after",
+      "background": "#0B1120",
+      "duration": "4.5s",
+      "transition": { "preset": "fade", "duration": "0.4s" },
+      "nodes": [
+        {
+          "tag": "flex",
+          "style": {
+            "width": "100%",
+            "height": "100%",
+            "boxSizing": "border-box",
+            "padding": "56px 88px",
+            "flexDirection": "column",
+            "justifyContent": "spaceBetween",
+            "gap": "20px"
+          },
+          "children": [
+            {
+              "tag": "flex",
+              "style": { "flexDirection": "column", "gap": "6px", "borderBottom": "1px solid #1E293B", "paddingBottom": "14px" },
+              "children": [
+                {
+                  "tag": "p",
+                  "content": "06 · BEFORE vs AFTER · HTTP REQUEST WATERFALL TIMELINE",
+                  "style": { "color": "#F59E0B", "fontSize": "16px", "fontWeight": 700, "letterSpacing": "2px" }
+                },
+                {
+                  "tag": "h1",
+                  "content": "Equal Boxes (Before) → Calibrated Millisecond Axis (After)",
+                  "style": { "color": "#F8FAFC", "fontSize": "42px", "fontWeight": 800, "letterSpacing": "-1px" }
+                }
+              ]
+            },
+            {
+              "tag": "flex",
+              "style": { "flex": "1 1 0%", "width": "100%", "flexDirection": "row", "gap": "28px" },
+              "children": [
+                {
+                  "tag": "flex",
+                  "style": {
+                    "flex": "1 1 0%",
+                    "height": "100%",
+                    "backgroundColor": "#0F172A",
+                    "border": "1px solid #334155",
+                    "borderRadius": "18px",
+                    "padding": "20px",
+                    "boxSizing": "border-box",
+                    "flexDirection": "column",
+                    "gap": "12px"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "BEFORE · layout: \"layered\" (no duration scale)",
+                      "style": { "color": "#94A3B8", "backgroundColor": "#1E293B", "borderRadius": "8px", "padding": "6px 14px", "fontSize": "16px", "fontWeight": 700, "alignSelf": "flex-start", "whiteSpace": "nowrap" }
+                    },
+                    {
+                      "id": "wf-before",
+                      "tag": "diagram",
+                      "style": { "flex": "1 1 0%", "width": "100%" },
+                      "attrs": {
+                        "layout": "layered",
+                        "direction": "TB",
+                        "layerGap": 34,
+                        "nodes": [
+                          { "id": "dns", "label": "DNS Lookup", "sublabel": "18ms", "icon": "lucide:search", "color": "#38BDF8" },
+                          { "id": "tcp", "label": "TCP Connect", "sublabel": "26ms", "icon": "lucide:plug", "color": "#818CF8" },
+                          { "id": "tls", "label": "TLS Handshake", "sublabel": "44ms", "icon": "lucide:lock", "color": "#A78BFA" },
+                          { "id": "ttfb", "label": "Server TTFB", "sublabel": "82ms", "icon": "lucide:server", "color": "#F59E0B" },
+                          { "id": "dl", "label": "Body Download", "sublabel": "30ms", "icon": "lucide:download", "color": "#10B981" }
+                        ],
+                        "edges": [
+                          { "from": "dns", "to": "tcp" },
+                          { "from": "tcp", "to": "tls" },
+                          { "from": "tls", "to": "ttfb" },
+                          { "from": "ttfb", "to": "dl" }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "flex",
+                  "style": {
+                    "flex": "1 1 0%",
+                    "height": "100%",
+                    "backgroundColor": "#0F172A",
+                    "border": "1px solid #F59E0B",
+                    "borderRadius": "18px",
+                    "padding": "20px",
+                    "boxSizing": "border-box",
+                    "flexDirection": "column",
+                    "gap": "12px"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "AFTER · layout: \"waterfall\" (0–200ms axis)",
+                      "style": { "color": "#F59E0B", "backgroundColor": "#2D210B", "borderRadius": "8px", "padding": "6px 14px", "fontSize": "16px", "fontWeight": 700, "alignSelf": "flex-start", "whiteSpace": "nowrap" }
+                    },
+                    {
+                      "id": "wf-after",
+                      "tag": "diagram",
+                      "style": { "flex": "1 1 0%", "width": "100%" },
+                      "attrs": {
+                        "layout": "waterfall",
+                        "unit": "ms",
+                        "totalDuration": 200,
+                        "nodes": [
+                          { "id": "dns", "label": "DNS Lookup", "sublabel": "api.example.com", "icon": "lucide:search", "start": 0, "duration": 18, "color": "#38BDF8" },
+                          { "id": "tcp", "label": "TCP Connect", "sublabel": "SYN / ACK", "icon": "lucide:plug", "start": 18, "duration": 26, "color": "#818CF8" },
+                          { "id": "tls", "label": "TLS 1.3", "sublabel": "0-RTT Setup", "icon": "lucide:lock", "start": 44, "duration": 44, "color": "#A78BFA" },
+                          { "id": "ttfb", "label": "Server TTFB", "sublabel": "Waiting (200 OK)", "icon": "lucide:server", "start": 88, "duration": 82, "color": "#F59E0B" },
+                          { "id": "dl", "label": "Body Download", "sublabel": "14.2 KB gzip", "icon": "lucide:download", "start": 170, "duration": 30, "color": "#10B981" }
+                        ],
+                        "steps": [
+                          { "at": "0.1s", "reveal": ["dns", "tcp", "tls", "ttfb", "dl"], "highlight": ["ttfb"] }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mindmap-before-after",
+      "background": "#0B1120",
+      "duration": "4.5s",
+      "transition": { "preset": "fade", "duration": "0.4s" },
+      "nodes": [
+        {
+          "tag": "flex",
+          "style": {
+            "width": "100%",
+            "height": "100%",
+            "boxSizing": "border-box",
+            "padding": "56px 88px",
+            "flexDirection": "column",
+            "justifyContent": "spaceBetween",
+            "gap": "20px"
+          },
+          "children": [
+            {
+              "tag": "flex",
+              "style": { "flexDirection": "column", "gap": "6px", "borderBottom": "1px solid #1E293B", "paddingBottom": "14px" },
+              "children": [
+                {
+                  "tag": "p",
+                  "content": "07 · BEFORE vs AFTER · MINDMAP",
+                  "style": { "color": "#F97316", "fontSize": "16px", "fontWeight": 700, "letterSpacing": "2px" }
+                },
+                {
+                  "tag": "h1",
+                  "content": "One-Sided Tree (Before) → Bilateral Mindmap (After)",
+                  "style": { "color": "#F8FAFC", "fontSize": "42px", "fontWeight": 800, "letterSpacing": "-1px" }
+                }
+              ]
+            },
+            {
+              "tag": "flex",
+              "style": { "flex": "1 1 0%", "width": "100%", "flexDirection": "row", "gap": "28px" },
+              "children": [
+                {
+                  "tag": "flex",
+                  "style": {
+                    "flex": "1 1 0%",
+                    "height": "100%",
+                    "backgroundColor": "#0F172A",
+                    "border": "1px solid #334155",
+                    "borderRadius": "18px",
+                    "padding": "20px",
+                    "boxSizing": "border-box",
+                    "flexDirection": "column",
+                    "gap": "12px"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "BEFORE · layout: \"layered\" (LR tree)",
+                      "style": { "color": "#94A3B8", "backgroundColor": "#1E293B", "borderRadius": "8px", "padding": "6px 14px", "fontSize": "16px", "fontWeight": 700, "alignSelf": "flex-start", "whiteSpace": "nowrap" }
+                    },
+                    {
+                      "id": "mm-before",
+                      "tag": "diagram",
+                      "style": { "flex": "1 1 0%", "width": "100%" },
+                      "attrs": {
+                        "layout": "layered",
+                        "direction": "LR",
+                        "nodeGap": 28,
+                        "layerGap": 64,
+                        "theme": "pill",
+                        "nodes": [
+                          { "id": "root", "label": "J2V Engine", "icon": "lucide:cpu", "color": "#F97316" },
+                          { "id": "tl", "label": "Timeline DAG", "color": "#38BDF8" },
+                          { "id": "skia", "label": "Skia Render", "color": "#10B981" },
+                          { "id": "audio", "label": "48kHz Audio", "color": "#A78BFA" },
+                          { "id": "tpl", "label": "Rhai Baking", "color": "#F59E0B" },
+                          { "id": "word", "label": "@word Sync" },
+                          { "id": "yuv", "label": "YUV420p Pipe" }
+                        ],
+                        "edges": [
+                          { "from": "root", "to": "tl" },
+                          { "from": "root", "to": "skia" },
+                          { "from": "root", "to": "audio" },
+                          { "from": "root", "to": "tpl" },
+                          { "from": "tl", "to": "word" },
+                          { "from": "skia", "to": "yuv" }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "flex",
+                  "style": {
+                    "flex": "1 1 0%",
+                    "height": "100%",
+                    "backgroundColor": "#0F172A",
+                    "border": "1px solid #F97316",
+                    "borderRadius": "18px",
+                    "padding": "20px",
+                    "boxSizing": "border-box",
+                    "flexDirection": "column",
+                    "gap": "12px"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "content": "AFTER · layout: \"mindmap\" (animated radial growth)",
+                      "style": { "color": "#F97316", "backgroundColor": "#2E190B", "borderRadius": "8px", "padding": "6px 14px", "fontSize": "16px", "fontWeight": 700, "alignSelf": "flex-start", "whiteSpace": "nowrap" }
+                    },
+                    {
+                      "id": "mm-after",
+                      "tag": "diagram",
+                      "style": { "flex": "1 1 0%", "width": "100%" },
+                      "attrs": {
+                        "layout": "mindmap",
+                        "theme": "pill",
+                        "nodeGap": 30,
+                        "layerGap": 64,
+                        "nodes": [
+                          { "id": "root", "label": "J2V Engine", "sublabel": "Rust + Skia", "icon": "lucide:cpu", "color": "#F97316" },
+                          { "id": "tl", "label": "Timeline DAG", "icon": "lucide:clock", "color": "#38BDF8" },
+                          { "id": "skia", "label": "Skia Render", "icon": "lucide:layers", "color": "#10B981" },
+                          { "id": "audio", "label": "48kHz Audio", "icon": "lucide:volume-2", "color": "#A78BFA" },
+                          { "id": "tpl", "label": "Rhai Baking", "icon": "lucide:code", "color": "#F59E0B" },
+                          { "id": "word", "label": "@word Sync" },
+                          { "id": "yuv", "label": "YUV420p Pipe" }
+                        ],
+                        "edges": [
+                          { "from": "root", "to": "tl" },
+                          { "from": "root", "to": "skia" },
+                          { "from": "root", "to": "audio" },
+                          { "from": "root", "to": "tpl" },
+                          { "from": "tl", "to": "word" },
+                          { "from": "skia", "to": "yuv" }
+                        ],
+                        "steps": [
+                          { "at": "0.15s", "reveal": ["root"], "highlight": ["root"] },
+                          { "at": "0.9s", "reveal": ["root->tl", "tl", "root->skia", "skia", "root->audio", "audio", "root->tpl", "tpl"], "highlight": ["tl", "skia", "audio", "tpl"] },
+                          { "at": "1.8s", "reveal": ["tl->word", "word", "skia->yuv", "yuv"], "highlight": ["word", "yuv"] },
+                          { "at": "2.75s", "highlight": ["root", "word", "yuv"] }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mindmap-radial-full",
+      "background": "#0B1120",
+      "duration": "4.5s",
+      "transition": { "preset": "fade", "duration": "0.4s" },
+      "nodes": [
+        {
+          "tag": "flex",
+          "style": {
+            "width": "100%",
+            "height": "100%",
+            "boxSizing": "border-box",
+            "padding": "56px 88px",
+            "flexDirection": "column",
+            "justifyContent": "spaceBetween",
+            "gap": "20px"
+          },
+          "children": [
+            {
+              "tag": "flex",
+              "style": { "flexDirection": "row", "justifyContent": "spaceBetween", "alignItems": "flex-end", "borderBottom": "1px solid #1E293B", "paddingBottom": "14px" },
+              "children": [
+                {
+                  "tag": "flex",
+                  "style": { "flexDirection": "column", "gap": "6px" },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "08 · LAYOUT: RADIAL · 360° POLAR MINDMAP",
+                      "style": { "color": "#A78BFA", "fontSize": "16px", "fontWeight": 700, "letterSpacing": "2px" }
+                    },
+                    {
+                      "tag": "h1",
+                      "content": "Radial Hub-and-Spoke Concept Map",
+                      "style": { "color": "#F8FAFC", "fontSize": "46px", "fontWeight": 800, "letterSpacing": "-1px" }
+                    }
+                  ]
+                },
+                {
+                  "tag": "span",
+                  "content": "layout: \"radial\"",
+                  "style": { "color": "#A78BFA", "backgroundColor": "#1E1633", "border": "1px solid #3B2D66", "borderRadius": "999px", "padding": "8px 18px", "fontSize": "18px", "fontWeight": 600, "whiteSpace": "nowrap" }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "flex": "1 1 0%",
+                "width": "100%",
+                "backgroundColor": "#0F172A",
+                "border": "1px solid #1E293B",
+                "borderRadius": "20px",
+                "padding": "24px",
+                "boxSizing": "border-box"
+              },
+              "children": [
+                {
+                  "id": "radial-map",
+                  "tag": "diagram",
+                  "style": { "width": "100%", "height": "100%" },
+                  "attrs": {
+                    "layout": "radial",
+                    "theme": "pill",
+                    "layerGap": 120,
+                    "nodes": [
+                      { "id": "hub", "label": "Video Graph", "sublabel": "Declarative AST", "icon": "lucide:sparkles", "color": "#F97316" },
+                      { "id": "voice", "label": "Narration", "icon": "lucide:mic", "color": "#38BDF8" },
+                      { "id": "motion", "label": "Motion", "icon": "lucide:zap", "color": "#10B981" },
+                      { "id": "layout", "label": "Taffy CSS", "icon": "lucide:layers", "color": "#A78BFA" },
+                      { "id": "export", "label": "FFmpeg Pipe", "icon": "lucide:film", "color": "#F59E0B" },
+                      { "id": "tts", "label": "TTS Cache" },
+                      { "id": "align", "label": "@word Sync" },
+                      { "id": "spring", "label": "Springs" },
+                      { "id": "ink", "label": "StrokePath" }
+                    ],
+                    "edges": [
+                      { "from": "hub", "to": "voice" },
+                      { "from": "hub", "to": "motion" },
+                      { "from": "hub", "to": "layout" },
+                      { "from": "hub", "to": "export" },
+                      { "from": "voice", "to": "tts" },
+                      { "from": "voice", "to": "align" },
+                      { "from": "motion", "to": "spring" },
+                      { "from": "motion", "to": "ink" }
+                    ],
+                    "steps": [
+                      { "at": "0.15s", "reveal": ["hub"], "highlight": ["hub"] },
+                      { "at": "0.9s", "reveal": ["hub->voice", "voice", "hub->motion", "motion", "hub->layout", "layout", "hub->export", "export"], "highlight": ["voice", "motion", "layout", "export"] },
+                      { "at": "1.8s", "reveal": ["voice->tts", "tts", "voice->align", "align", "motion->spring", "spring", "motion->ink", "ink"], "highlight": ["tts", "align", "spring", "ink"] },
+                      { "at": "2.8s", "highlight": ["hub", "voice->align", "align", "motion->spring", "spring"] }
                     ]
                   }
                 }

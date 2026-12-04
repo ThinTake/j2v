@@ -37,13 +37,54 @@ For architecture topologies, pipelines, and state machines, **prefer `<diagram>`
 
 | Attr | Values | Default | Notes |
 |---|---|---|---|
-| `direction` | `"LR"` \| `"TB"` | `"LR"` | Rank axis (`LR` left-to-right, `TB` top-to-bottom). |
+| `layout` | `"layered"` \| `"stack"` \| `"sequence"` \| `"waterfall"` \| `"mindmap"` \| `"radial"` | `"layered"` | Choose `"stack"` for OSI/tiers, `"sequence"` for actor lifelines, `"waterfall"` for ms timelines, `"mindmap"`/`"radial"` for trees. |
+| `direction` | `"LR"` \| `"TB"` \| `"BT"` \| `"bilateral"` \| `"radial"` | `"LR"` | Rank/orientation axis. |
 | `edgeStyle` | `"curved"` \| `"orthogonal"` \| `"straight"` | `"curved"` | Bézier curves, 90° elbows, or straight lines. |
 | `theme` | `"card"` \| `"minimal"` \| `"pill"` | `"card"` | Node box styling (`pill` uses full capsule ends). |
-| `nodeGap` / `layerGap` | `number` (px) | `48` / `96` | Spacing within a rank / between ranks. |
-| `nodes[*]` | `{ id, label, sublabel?, icon?, color? }` | **required** | Boxes auto-measure `[140..280]px` × `64..88px` and scale down uniformly to fit. |
-| `edges[*]` | `{ from, to, label?, dashed?, color? }` | `[]` | Cycles and back-edges are handled cleanly without infinite loops. |
+| `nodeGap` / `layerGap` | `number` (px) | `48` / `96` | Spacing within a rank / between ranks (`12` default in `stack`). |
+| `nodes[*]` | `{ id, label, sublabel?, badge?, icon?, color?, start?, duration? }` | **required** | `badge` is used by `stack`; `start`/`duration` drive `waterfall` bars. |
+| `edges[*]` | `{ from, to, label?, dashed?, color? }` | `[]` | In `sequence`, edges draw top-to-bottom in array order (repeated pairs supported via `"from->to#1"`). |
+| `groups[*]` | `{ label, nodes[], color? }` | `[]` | Left-rail brackets in `stack` mode. |
 | `steps[*]` | `{ at, reveal?, highlight? }` | `[]` | `at` supports `vo@word:`, `1.0s`, etc. Omit `steps` to show all at `0s`. |
+
+## Layout Recipes
+
+Compact paste-ready `attrs` for each specialized layout (`"layered"` is shown above):
+
+- **Stack (`"stack"` — OSI / architecture / layer cakes)**:
+```json
+"layout": "stack",
+"groups": [{ "id": "transport", "label": "Transport", "color": "#a855f7" }],
+"nodes": [
+  { "id": "l7", "label": "L7 · Application", "sublabel": "HTTP/3, gRPC", "badge": "L7", "group": "app" },
+  { "id": "l4", "label": "L4 · Transport", "sublabel": "TCP, QUIC", "badge": "L4", "group": "transport" }
+],
+"edges": [{ "from": "l7", "to": "l4", "label": "encapsulate" }]
+```
+- **Sequence (`"sequence"` — HTTP/RPC timelines & lifelines)**:
+```json
+"layout": "sequence",
+"nodes": [{ "id": "client", "label": "Client" }, { "id": "api", "label": "API Gateway" }],
+"edges": [
+  { "from": "client", "to": "api", "label": "1. POST /auth" },
+  { "from": "api", "to": "client", "label": "2. 200 OK", "style": "dashed" }
+]
+```
+- **Waterfall (`"waterfall"` — request timing / Gantt bars)**:
+```json
+"layout": "waterfall", "unit": "ms", "totalDuration": 320,
+"nodes": [
+  { "id": "dns", "label": "DNS", "start": 0, "duration": 25, "color": "#38bdf8" },
+  { "id": "tls", "label": "TLS 1.3", "start": 25, "duration": 70, "color": "#a855f7" }
+]
+```
+- **Mindmap / Radial (`"mindmap"` or `"radial"` — central hub + branches)**:
+```json
+"layout": "mindmap", "root": "hub",
+"nodes": [{ "id": "hub", "label": "Core" }, { "id": "b1", "label": "Branch A", "color": "#38bdf8" }],
+"edges": [{ "from": "hub", "to": "b1" }]
+```
+Use `"layout": "radial"` with `root` to place children in equal 360° rings around the center.
 
 ## Presenter Targeting (`#id:node` & `#id:from->to`)
 

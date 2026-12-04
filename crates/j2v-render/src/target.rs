@@ -510,7 +510,11 @@ fn diagram_edge_sub_rect(
         local_container,
         ctx.font_registry,
     );
-    let edge = layout.edges.iter().find(|e| e.from == from && e.to == to)?;
+    let occ = format!("{from}->{to}");
+    let edge = layout
+        .edges
+        .iter()
+        .find(|e| e.occurrence_key == occ || (e.from == from && e.to == to))?;
     let b = edge.bounds;
     Some(KurboRect::new(
         rect.x0 + b.left() as f64,

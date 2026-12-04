@@ -260,7 +260,7 @@ Recipes in `motion-recipes`, `spec 1b/2b`, `vertical-short`, `storyboard`, `stor
    - Always include `"boxSizing": "border-box"` when specifying `width: "100%"` or `height: "100%"` alongside `padding` or `border`.
 4. **Visual Centerpiece Example (~45%+):**
    - Example: text-only bullet slides tend to underperform — prefer a photo/diagram/chart/compare/code anchor.
-   - Examples of anchors: real `img` photo with Ken Burns push-in, rich multi-element `svg` vector diagram ($\ge 8$ shapes), `chart`, `compare` before/after wipe, live typing `rich-code`, or `math` derivation.
+   - Examples of anchors: real `img` photo with Ken Burns push-in, declarative `<diagram>` / `<flow>` (`layered`, `stack`, `sequence`, `waterfall`, `mindmap`, `radial`), rich multi-element `svg` vector diagram ($\ge 8$ shapes), `chart`, `compare` before/after wipe, live typing `rich-code`, or `math` derivation.
 5. **Real-World Photos & Authenticity**:
    - For news/history/real figures: prefer real photos (no AI-generated imagery).
    - Download authentic public-domain or Wikimedia Commons photos, verify they are $>5\text{ KB}$, and always provide a `PHOTO:` / `SOURCE:` attribution credit.

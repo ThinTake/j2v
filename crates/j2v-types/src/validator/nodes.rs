@@ -1775,14 +1775,43 @@ fn validate_diagram_node(
         return;
     };
 
+    if let Some(layout) = attrs_obj.get("layout").and_then(|v| v.as_str()) {
+        let l = layout.trim().to_ascii_lowercase();
+        if !matches!(
+            l.as_str(),
+            "layered"
+                | "stack"
+                | "osi"
+                | "layers"
+                | "sequence"
+                | "seq"
+                | "uml"
+                | "waterfall"
+                | "timeline"
+                | "gantt"
+                | "mindmap"
+                | "radial"
+        ) {
+            issues.push(make_issue(
+                format!("{}/attrs/layout", ptr.to_rfc6902()),
+                format!("Unknown diagram layout '{}' on {}", layout, node_label),
+                ValidationSeverity::Warning,
+                Some("Supported values: 'layered' (default), 'stack', 'sequence', 'waterfall', 'mindmap', or 'radial'.".to_string()),
+            ));
+        }
+    }
+
     if let Some(dir) = attrs_obj.get("direction").and_then(|v| v.as_str()) {
         let u = dir.trim().to_ascii_uppercase();
-        if !matches!(u.as_str(), "LR" | "TB" | "TD" | "HORIZONTAL" | "VERTICAL") {
+        if !matches!(
+            u.as_str(),
+            "LR" | "TB" | "TD" | "BT" | "HORIZONTAL" | "VERTICAL" | "BILATERAL" | "RADIAL"
+        ) {
             issues.push(make_issue(
                 format!("{}/attrs/direction", ptr.to_rfc6902()),
                 format!("Unknown diagram direction '{}' on {}", dir, node_label),
                 ValidationSeverity::Warning,
-                Some("Supported values: 'LR' (default) or 'TB'.".to_string()),
+                Some("Supported values: 'LR' (default), 'TB', 'BT', 'bilateral', or 'radial'.".to_string()),
             ));
         }
     }
@@ -1938,7 +1967,8 @@ fn validate_diagram_node(
                         }
                         if let Some((a, b)) = tok.split_once("->") {
                             let a = a.trim();
-                            let b = b.trim();
+                            let b_raw = b.trim();
+                            let b = b_raw.split_once('#').map(|(id, _)| id.trim()).unwrap_or(b_raw);
                             if !diagram_node_ids.contains(a) || !diagram_node_ids.contains(b) {
                                 issues.push(make_issue(
                                     format!("{}/attrs/steps/{}/{}/{}", ptr.to_rfc6902(), s_idx, field, t_idx),
