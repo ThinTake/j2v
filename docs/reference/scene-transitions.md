@@ -1,6 +1,6 @@
 # Scene Transitions Reference
 
-This document provides a comprehensive technical specification of scene transitions in the J2V engine, detailing the cut overlap timing model, the 26 transition presets (25 standard built-ins + `shader` supporting 25 curated GL-Transitions and custom GLSL), parametric mask controls, deterministic procedural seeding, and the project outro transition.
+This document provides a comprehensive technical specification of scene transitions in the J2V engine, detailing the cut overlap timing model, the 27 transition presets (26 standard built-ins + `shader` supporting 25 curated GL-Transitions and custom GLSL), shared-element Magic Move (`morphId` / `preset: "morph"`), parametric mask controls, deterministic procedural seeding, and the project outro transition.
 
 ---
 
@@ -90,7 +90,7 @@ The `SceneTransition` struct (`crates/j2v-types/src/scene.rs`) defines the JSON 
 
 | Property | Type | Default | Valid Range | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `preset` | `string` | `"fade"` | 26 Presets | Preset identifier (see §5 & §10). Unknown names throw a validation error. |
+| `preset` | `string` | `"fade"` | 27 Presets | Preset identifier (see §5, §10 & §11). Unknown names throw a validation error. |
 | `duration` | `string` | `"0.5s"` | $> 0$ | Overlap duration (`"0.8s"`, `"800ms"`, `"24f"`). Subject to clamping. |
 | `easing` | `string` | Per preset | Named / Bézier | Curve applied to cut progress $p \in [0, 1]$. |
 | `count` | `integer` | Per preset | $1 \le n \le 128$ | Slat count (`blinds`), stroke bands (`paintBrush`), drops (`liquidDrops`), or slices (`glitch`). |
@@ -107,9 +107,9 @@ The `SceneTransition` struct (`crates/j2v-types/src/scene.rs`) defines the JSON 
 
 ---
 
-## 5. Catalog of 25 Standard Built-in Presets
+## 5. Catalog of 26 Standard Built-in Presets
 
-Presets fall into three categories: **Basic Cuts**, **Slides & Wipes**, and **Procedural & Graphic Masks**. (For custom fragment shader and GL-Transitions, see [§10. Custom GLSL & GL-Transitions](#10-custom-glsl--gl-transitions-preset-shader)).
+Presets fall into four categories: **Basic Cuts**, **Slides & Wipes**, **Procedural & Graphic Masks**, and **Shared-Element Magic Move**. (For custom fragment shader and GL-Transitions, see [§10. Custom GLSL & GL-Transitions](#10-custom-glsl--gl-transitions-preset-shader). For Magic Move interpolation math, see [§11. Shared-Element Magic Move](#11-shared-element-magic-move-morphid--preset-morph).)
 
 ### 1. Basic Cuts
 
@@ -158,6 +158,7 @@ Procedural transitions use mathematical geometries and pseudo-random noise field
 | `pageTurn` | `easeInOut` | — | 2D corner curl geometry traveling diagonally from top-right to bottom-left, complete with fold shadow and backface flap. |
 | `inkDrop` | `linear` (timing is choreographed; `easing` is ignored) | `color`, `seed` | A single hero drop falls with a gravity ease from above the frame, lands at ~42% height, then expands as a circle until it covers the frame. `color` paints the falling drop and a thin rim; without it the bubble shows the incoming scene directly. |
 | `blockReveal` | `linear` (timing is choreographed; `easing` is ignored) | `color` | A solid band sweeps in from the left at heading height, expands vertically to a fullscreen color hold, then slides off to the right revealing the incoming scene beneath. Defaults to `#111111` without `color`. |
+| `morph` | `linear` (fixed `cubic-bezier(0.22, 1.0, 0.36, 1.0)` runs internally; `easing` is ignored) | `duration` only | Shared-element Magic Move. Nodes sharing `morphId` across the cut interpolate as one element (see §11); all other layers crossfade as the base. |
 
 ---
 
@@ -181,6 +182,7 @@ The table below summarizes which optional parameters apply to each transition pr
 | `pageTurn` | — | — | — | — | — | — | — |
 | `inkDrop` | — | — | — | — | — | **Yes** | **Yes** |
 | `blockReveal` | — | — | — | — | — | **Yes** | — |
+| `morph` | — | — | — | — | — | — | — |
 | `shader` | — | — | — | — | — | — | *(custom)* |
 
 > [!NOTE]
@@ -329,4 +331,67 @@ You can specify any of the 25 bundled GL-Transitions directly by name without ex
 | `polar` | — | Polar coordinate swirl |
 | `stereo` | — | Stereo 3D chromatic displacement |
 | `wipe` | — | Linear directional wipe |
+
+---
+
+## 11. Shared-Element Magic Move (`morphId` / `preset: "morph"`)
+
+Magic Move animates an element that exists in both scenes as one continuous object instead of crossfading two snapshots. Give the outgoing and incoming nodes the same `morphId`; during the cut the renderer interpolates the resolved Taffy box, `borderRadius`, and `backgroundColor`/`color` (Oklab), then crossfades the inner content on top.
+
+```json
+{
+  "scenes": [
+    {
+      "id": "a", "duration": "2s",
+      "nodes": [
+        {"tag": "div", "id": "hero", "morphId": "title",
+         "style": {"position": "absolute", "left": "600px", "top": "400px",
+                   "width": "200px", "height": "120px",
+                   "backgroundColor": "#2563EB", "borderRadius": "8px"}}
+      ]
+    },
+    {
+      "id": "b", "duration": "2s",
+      "transition": {"preset": "morph", "duration": "1s"},
+      "nodes": [
+        {"tag": "div", "id": "hero", "morphId": "title",
+         "style": {"position": "absolute", "left": "112px", "top": "72px",
+                   "width": "200px", "height": "120px",
+                   "backgroundColor": "#7C3AED", "borderRadius": "24px"}}
+      ]
+    }
+  ]
+}
+```
+
+### Triggering
+
+| Incoming `transition.preset` | Shared `morphId`? | `duration` | Result |
+| :--- | :---: | :---: | :--- |
+| `morph` | yes or no | `> 0` | Magic Move runs (explicit). |
+| `fade` / `dissolve` / any non-`cut` | yes | `> 0` | Magic Move auto-runs; base is that preset's blend. |
+| any | no | `> 0` | Normal transition, no overlay. |
+| `cut` | yes | any | No overlay (`cut` has zero overlap). |
+| any | any | `0` | No overlay. |
+
+`easing` is ignored on the `morph` path; progress always eases as fixed `cubic-bezier(0.22, 1.0, 0.36, 1.0)` (`j2v_animation::Easing::CubicBezier(0.22, 1, 0.36, 1)`).
+
+### What interpolates at progress `p` (`e = cubic(0.22,1,0.36,1)(p)`)
+
+- **Bounding rect:** `lerp(abs_bounds_a, abs_bounds_b, e)` from each scene's `ComputedSceneLayout` (`abs_node_bounds`, Taffy + HarfBuzz measurement).
+- **`borderRadius`:** uniform `borderRadius` first, else mean of per-corner radii; `%` resolves against mean `(w+h)/2`.
+- **`backgroundColor`/`color`:** Oklab lerp (`j2v_animation::lerp_color_oklab`); a missing side falls back to the present side so the morph never flashes through black.
+- **Inner content:** leaf pairs render each node into offscreen Skia surfaces at `1-e` / `e` alpha, scaled into the interpolated rect and composited on top. Container pairs fall back to the interpolated background rect.
+
+Non-matched nodes render through the normal base blend (`fade`/`dissolve` crossfade, default `0.5s`) with matched `morphId` nodes skipped in both passes (skip-list into `painter.rs`, AST never mutated), so endpoints never ghost.
+
+### Authoring rules (`morphId`)
+
+- Node field is `morphId` (camelCase; `morph_id` accepted). Trimmed, non-empty, case-sensitive.
+- Must be **unique within a scene** (children recurse). Duplicates emit a validation warning at `/scenes/i/nodes/.../morphId` and the renderer pairs the first occurrence in document order.
+- Pairing is by id across **adjacent** scenes only; unmatched ids render normally.
+- See `examples/morph-magic-move-demo.json` for a runnable three-cut showcase (explicit `morph`, auto-trigger on `fade`, multi-pair + radius/color/content coverage).
+
+> [!NOTE]
+> The bundled GL-Transition named `"morph"` (`preset: "shader", glTransition: "morph"`) is unrelated chromatic-displacement shader noise. Shared-element Magic Move is `preset: "morph"` with `morphId` nodes — no `glTransition` involved.
 

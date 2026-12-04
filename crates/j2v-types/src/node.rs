@@ -139,6 +139,12 @@ pub struct Node {
     /// Design-system surface (e.g. `"dark"`, `"light"`) from `theme.surfaces`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub surface: Option<String>,
+    /// Shared-element identifier for Magic Move transitions (`morphId`).
+    /// Nodes with the same non-empty `morphId` in adjacent scenes are
+    /// interpolated as one element during the cut. Must be unique within a
+    /// single scene (duplicates emit a validation warning).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub morph_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

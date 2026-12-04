@@ -567,6 +567,7 @@ Defines the cut or blend between scenes. J2V enforces a single cut model: the in
 | `pageTurn` | 2.5D Curl | `easeInOut` | Corner-curl page turn simulation with drop-shadow and backface. |
 | `inkDrop` | Cover Reveal | `linear` | Paint drop falls from above, lands, and expands to fullscreen (`color` for drop + rim; clean bubble without it). |
 | `blockReveal` | Cover Reveal | `linear` | Heading-height band sweeps in, expands to a fullscreen hold, then slides off (`color`, defaults to `#111111`). |
+| `morph` | Shared-Element Magic Move | `linear` (fixed `cubic-bezier(0.22, 1, 0.36, 1)`; `easing` ignored) | Interpolates nodes sharing `morphId` (box + radius + Oklab bg, content crossfade on top); base layers crossfade. See `scene-transitions.md` §11. |
 
 ---
 
@@ -606,6 +607,7 @@ Every visual item, media playback element, text block, or narration anchor withi
 | :--- | :--- | :--- | :--- |
 | `tag` | `string` | *(required)* | Node tag type (e.g. `"text"`, `"rect"`, `"circle"`, `"image"`, `"video"`, `"audio"`, `"narrator"`, `"code"`, `"rich-code"`, `"table"`, `"terminal"`, `"chart"`, `"qrcode"`, `"callout"`, `"particles"`, `"lottie"`, `"math"`, `"3d"`). |
 | `id` | `string` | `None` | Optional identifier for timeline targeting, relative anchors, and animation chaining. |
+| `morphId` | `string` | `None` | Shared-element Magic Move id. Same non-empty id in adjacent scenes interpolates as one element during the cut (`preset: "morph"` or auto-trigger on any non-`cut` transition with shared ids). Unique per scene; duplicates warn. |
 | `start` | `string` | `"0s"` | Node start time. Supports absolute times (`"1.5s"`, `"45f"`) or relative anchors (`"otherNode@end + 0.2s"`). |
 | `duration` | `string` | *(auto/scene)*| Node duration. Supports absolute times or dynamic duration bounds (`"until:otherNode@start\|1.5s"`). Visual nodes without an explicit end default to extending through the scene duration. |
 | `end` | `string` | `None` | Absolute or relative end timestamp (alternative to declaring `duration`). |

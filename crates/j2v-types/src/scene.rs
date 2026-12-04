@@ -249,6 +249,10 @@ pub enum TransitionKind {
     GlitchReveal,
     /// Corner-curl page turn (2D approximation with shadow + backface).
     PageTurn,
+    /// Shared-element Magic Move: interpolate nodes sharing `morphId`
+    /// across the cut (bounding box + radius + background, crossfaded
+    /// content on top). Base layers blend as a crossfade.
+    Morph,
     /// Custom GLSL fragment shader or built-in GL-Transition.
     Shader,
 }
@@ -263,6 +267,9 @@ impl TransitionKind {
             // Choreographed on raw cut progress; easing would only warp the
             // fixed beats, so these default to linear (and ignore the value).
             TransitionKind::InkDrop | TransitionKind::BlockReveal => "linear",
+            // Magic Move runs its own fixed cubic-bezier(0.22, 1.0, 0.36, 1.0)
+            // easing internally; the outer cut easing is ignored.
+            TransitionKind::Morph => "linear",
             TransitionKind::Pixelate | TransitionKind::Dissolve => "easeOut",
             _ => "easeInOut",
         }

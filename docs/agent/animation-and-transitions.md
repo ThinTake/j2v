@@ -68,9 +68,9 @@ Use `animations: [...]` to choreograph focus shifts, spotlight ignitions, row hi
 
 Springs fill the animation's `duration` (wall-clock speed); `stiffness`/`damping`/`mass` control shape and the curve lands exactly on 1. Example: `{"animationIn": {"preset": "popIn", "duration": "0.9s", "easing": "spring(220, 14)"}}`.
 
-## 5. Scene Transitions (25)
+## 5. Scene Transitions (26)
 
-`cut` (0 overlap), `fade`(`crossfade`), `dissolve`, `fadeToBlack`, `zoomIn`, `zoomOut`, `slideLeft/Right/Up/Down`, `wipeLeft/Right/Up/Down`, `diagonalWipe`(`wipeDiagonal`, `angle` 45, `feather` 0.15), `blinds`(`count` 8, `direction`), `pixelate`, `paintBrush`, `liquidStreaks`(`intensity` 0.7), `liquidDrops`(`count` 7), `glitch`/`glitchReveal`(`count` 24, `intensity` 0.7), `pageTurn`, `inkDrop`(`color`: paint drop falls from above, lands, expands to fullscreen), `blockReveal`(`color`: heading-height band sweeps in → expands to fullscreen hold → slides off).
+`cut` (0 overlap), `fade`(`crossfade`), `dissolve`, `fadeToBlack`, `zoomIn`, `zoomOut`, `slideLeft/Right/Up/Down`, `wipeLeft/Right/Up/Down`, `diagonalWipe`(`wipeDiagonal`, `angle` 45, `feather` 0.15), `blinds`(`count` 8, `direction`), `pixelate`, `paintBrush`, `liquidStreaks`(`intensity` 0.7), `liquidDrops`(`count` 7), `glitch`/`glitchReveal`(`count` 24, `intensity` 0.7), `pageTurn`, `inkDrop`(`color`: paint drop falls from above, lands, expands to fullscreen), `blockReveal`(`color`: heading-height band sweeps in → expands to fullscreen hold → slides off), `morph` (shared-element Magic Move — see below).
 
 ```json
 {"transition": {"preset": "diagonalWipe", "duration": "0.6s", "easing": "easeInOutCubic", "angle": 45, "feather": 0.2}}
@@ -79,6 +79,25 @@ Springs fill the animation's `duration` (wall-clock speed); `stiffness`/`damping
 ```
 
 > `inkDrop` and `blockReveal` are choreographed on raw cut progress (fixed fall/sweep/expand/exit beats), so `easing` is ignored and both default to `linear`. `inkDrop` without `color` renders a clean incoming-scene bubble; `blockReveal` without `color` falls back to `#111111`.
+
+## 5b. Shared-Element Magic Move (`morphId` + `preset: "morph"`)
+
+Give the same `morphId` to one node in scene A and one node in scene B — the renderer flies it across the cut instead of crossfading two copies:
+
+```json
+{"tag": "div", "id": "hero-a", "morphId": "title",
+ "style": {"position": "absolute", "left": "600px", "top": "400px",
+           "width": "200px", "height": "120px", "backgroundColor": "#2563EB"}}
+{"transition": {"preset": "morph", "duration": "1s"}}
+{"tag": "div", "id": "hero-b", "morphId": "title",
+ "style": {"position": "absolute", "left": "112px", "top": "72px",
+           "width": "200px", "height": "120px", "backgroundColor": "#7C3AED"}}
+```
+
+- **Trigger:** explicit `preset: "morph"`, or auto when adjacent scenes share any `morphId` and the incoming transition is non-`cut` with `duration > 0`. `cut` / zero-duration never morphs.
+- **What moves:** absolute Taffy box `lerp(a, b, e)`, `borderRadius` lerp, `backgroundColor` Oklab lerp, leaf content crossfade (`1-e`/`e` offscreen surfaces scaled into the interp rect) on top; everything else crossfades underneath with matched nodes skipped (no ghosting).
+- **Easing:** fixed `cubic-bezier(0.22, 1, 0.36, 1)`; `transition.easing` is ignored.
+- **Rules:** one `morphId` per scene (duplicates warn at `/scenes/i/nodes/.../morphId`, first wins); pairing is adjacent-scenes only. Runnable: `examples/morph-magic-move-demo.json`.
 
 ---
 

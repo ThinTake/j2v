@@ -2181,6 +2181,7 @@ fn paint_block_children(
             math_cache,
             keyframes,
             fps,
+            None,
         );
         // Nested blocks continue below this block's own text.
         if !child.children.is_empty() && !child.tag.eq_ignore_ascii_case("table") {

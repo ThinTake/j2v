@@ -77,6 +77,7 @@ Configure transitions using the `transition` object on a scene:
 - `pageTurn`: Simulated 2D corner curl with shadow and backface flap.
 - `inkDrop`: A single paint drop falls from above, lands, and expands to cover the frame. Pass `color` (e.g. `"#C8102E"`) for the drop + rim; without it the bubble reveals Scene B directly.
 - `blockReveal`: A solid `color` band sweeps in at heading height, expands to a fullscreen hold, then slides off revealing Scene B. See `examples/animations/` for runnable demos.
+- `morph`: Shared-element Magic Move — nodes with the same `morphId` in adjacent scenes interpolate as one element (box + `borderRadius` + Oklab `backgroundColor`, content crossfade on top). See §4b below and `examples/morph-magic-move-demo.json`.
 
 ---
 
@@ -173,6 +174,31 @@ Save as `transition-showcase.json`:
   ]
 }
 ```
+
+---
+
+## 4b. Recipe: Shared-Element Magic Move
+
+Keep the same `morphId` on one element per scene; the cut flies it from A to B while everything else crossfades underneath (matched nodes are skipped in both base passes, so endpoints never ghost).
+
+```json
+{
+  "id": "scene-b",
+  "transition": {"preset": "morph", "duration": "1s"},
+  "nodes": [
+    {"tag": "div", "id": "hero-b", "morphId": "title",
+     "style": {"position": "absolute", "left": "112px", "top": "72px",
+               "width": "200px", "height": "120px",
+               "backgroundColor": "#7C3AED", "borderRadius": "24px"}}
+  ]
+}
+```
+
+- Pair it with scene A holding `{"tag": "div", "id": "hero-a", "morphId": "title", "style": {"position": "absolute", "left": "600px", "top": "400px", "width": "200px", "height": "120px", "backgroundColor": "#2563EB", "borderRadius": "8px"}}`.
+- Explicit `preset: "morph"` always runs when `duration > 0`. Or skip the preset: any shared `morphId` plus a non-`cut` transition with `duration > 0` auto-triggers (base uses that preset's blend).
+- Easing is fixed `cubic-bezier(0.22, 1, 0.36, 1)`; `transition.easing` is ignored. Box, radius, and Oklab background interpolate; leaf content crossfades via offscreen surfaces.
+- One `morphId` per scene — duplicates warn (`/scenes/i/nodes/.../morphId`) and only the first pairs.
+- Full three-cut demo: `examples/morph-magic-move-demo.json` (`j2v strip` / `j2v render` it to see explicit morph, auto-trigger, and multi-pair coverage).
 
 ---
 

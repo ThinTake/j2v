@@ -51,6 +51,30 @@ pub fn mat4_to_m44(m: &Mat4) -> skia_safe::M44 {
     m44
 }
 
+/// Shared-element Magic Move skip-list.
+///
+/// When the renderer composites a `morph` cut, matched `morphId` nodes are
+/// skipped in the base scene A / scene B passes (so they aren't double-drawn)
+/// and composited once as an interpolated element on top. The AST is never
+/// mutated: callers pass `Some(&set)` of matched ids, `None` disables skipping.
+pub fn morph_id_of(node: &j2v_types::Node) -> Option<&str> {
+    node.morph_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+}
+
+/// True when `node` carries a `morphId` contained in `skip`.
+pub fn is_morph_skipped(
+    node: &j2v_types::Node,
+    skip: Option<&std::collections::HashSet<String>>,
+) -> bool {
+    match (morph_id_of(node), skip) {
+        (Some(id), Some(set)) => set.contains(id),
+        _ => false,
+    }
+}
+
 /// Canonical property name used to detect a `zIndex` animation, accepting
 /// `zIndex`, `z-index`, `z_index`, and their `style.`-prefixed variants.
 fn is_z_index_property(prop: &str) -> bool {
@@ -785,6 +809,52 @@ pub fn paint_node(
         math_cache,
         None,
         30.0,
+        None,
+    )
+}
+
+/// Skip-aware entry point for Magic Move base passes. `skip_morph_ids`
+/// contains matched `morphId`s that must not be double-drawn; `None`
+/// disables skipping. The AST is never mutated.
+pub fn paint_node_with_skip(
+    canvas: &Canvas,
+    resolved: &ResolvedNode,
+    active_state: &ActiveNodeState<'_>,
+    bounds: KurboRect,
+    layout: Option<&crate::layout_bridge::ComputedSceneLayout>,
+    active_nodes: Option<&std::collections::HashMap<String, &ActiveNodeState<'_>>>,
+    font_registry: &FontRegistry,
+    image_cache: &ImageCache,
+    video_cache: &VideoCache,
+    lottie_cache: &LottieCache,
+    svg_cache: &SvgCache,
+    qr_cache: &QrMatrixCache,
+    paragraph_cache: Option<&crate::text::ParagraphCache>,
+    audio_cache: &AudioCache,
+    math_cache: &crate::math_node::MathCache,
+    keyframes: Option<&std::collections::BTreeMap<String, j2v_types::animation::KeyframesRule>>,
+    fps: f32,
+    skip_morph_ids: Option<&std::collections::HashSet<String>>,
+) {
+    paint_node_with_keyframes(
+        canvas,
+        resolved,
+        active_state,
+        bounds,
+        layout,
+        active_nodes,
+        font_registry,
+        image_cache,
+        video_cache,
+        lottie_cache,
+        svg_cache,
+        qr_cache,
+        paragraph_cache,
+        audio_cache,
+        math_cache,
+        keyframes,
+        fps,
+        skip_morph_ids,
     )
 }
 
@@ -806,7 +876,13 @@ pub fn paint_node_with_keyframes(
     math_cache: &crate::math_node::MathCache,
     keyframes: Option<&std::collections::BTreeMap<String, j2v_types::animation::KeyframesRule>>,
     fps: f32,
+    skip_morph_ids: Option<&std::collections::HashSet<String>>,
 ) {
+    // Magic Move base passes skip matched morphId nodes so they aren't
+    // double-drawn beneath the interpolated element.
+    if is_morph_skipped(&resolved.node, skip_morph_ids) {
+        return;
+    }
     let fps = fps.max(1.0);
     let fps_u32 = fps.round() as u32;
     let node = &resolved.node;
@@ -2091,6 +2167,7 @@ pub fn paint_node_with_keyframes(
                             math_cache,
                             keyframes,
                             fps,
+                            skip_morph_ids,
                         );
                         canvas.restore();
                     }
@@ -2127,6 +2204,7 @@ pub fn paint_node_with_keyframes(
                             math_cache,
                             keyframes,
                             fps,
+                            skip_morph_ids,
                         );
                         canvas.restore();
                     }
@@ -2361,6 +2439,7 @@ pub fn paint_node_with_keyframes(
                                 math_cache,
                                 keyframes,
                                 fps,
+                                skip_morph_ids,
                             );
                         }
                     }
@@ -2416,6 +2495,7 @@ pub fn paint_node_with_keyframes(
                         math_cache,
                         keyframes,
                         fps,
+                        skip_morph_ids,
                     );
                 }
             }

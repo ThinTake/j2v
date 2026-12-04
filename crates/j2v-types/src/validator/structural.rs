@@ -413,6 +413,9 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
 
         // Progressive-choreography lints (faded spoilers pre-mounted at 0s)
         validate_scene_choreography(scene_val, &scene_ptr, s_idx, scene_id, &mut issues);
+
+        // Shared-element Magic Move: duplicate morphIds inside one scene.
+        check_duplicate_morph_ids(scene_val, &scene_ptr, s_idx, scene_id, &mut issues);
     }
 
     // Validate overlay IDs uniqueness and check collisions with scene IDs
@@ -469,6 +472,76 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
     ValidationReport::new(summary, issues)
 }
 
+/// Shared-element Magic Move guardrail: `morphId` must be unique within a
+/// single scene (recursing into `children`). Duplicates warn; the renderer
+/// pairs the first occurrence in document order.
+fn check_duplicate_morph_ids(
+    scene_val: &Value,
+    scene_ptr: &JsonPointer,
+    scene_index: usize,
+    scene_id: Option<&str>,
+    issues: &mut Vec<ValidationError>,
+) {
+    fn walk(
+        nodes: &Value,
+        ptr: &JsonPointer,
+        seen: &mut std::collections::HashMap<String, String>,
+        scene_id: Option<&str>,
+        scene_index: usize,
+        issues: &mut Vec<ValidationError>,
+    ) {
+        let arr = match nodes.as_array() {
+            Some(a) => a,
+            None => return,
+        };
+        for (i, n) in arr.iter().enumerate() {
+            let mut node_ptr = ptr.clone();
+            node_ptr.push_index(i);
+            if let Some(mid) = n
+                .get("morphId")
+                .or_else(|| n.get("morph_id"))
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                if let Some(first_path) = seen.get(mid) {
+                    issues.push(ValidationError {
+                        path: node_ptr.join("morphId"),
+                        message: format!(
+                            "Duplicate morphId '{}' in scene '{}' (first at {}); Magic Move pairs the first occurrence",
+                            mid,
+                            scene_id.unwrap_or("untitled"),
+                            first_path,
+                        ),
+                        severity: ValidationSeverity::Warning,
+                        suggestion: Some(
+                            "Give each shared element a unique morphId within its scene.".to_string(),
+                        ),
+                        scene: scene_id.map(|s| s.to_string()),
+                        scene_index: Some(scene_index),
+                        node_id: n.get("id").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                        node_tag: n.get("tag").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                        file: None,
+                    });
+                } else {
+                    seen.insert(mid.to_string(), node_ptr.join("morphId"));
+                }
+            }
+            if let Some(children) = n.get("children") {
+                let mut child_ptr = node_ptr.clone();
+                child_ptr.push("children");
+                walk(children, &child_ptr, seen, scene_id, scene_index, issues);
+            }
+        }
+    }
+
+    if let Some(nodes) = scene_val.get("nodes") {
+        let mut ptr = scene_ptr.clone();
+        ptr.push("nodes");
+        let mut seen = std::collections::HashMap::new();
+        walk(nodes, &ptr, &mut seen, scene_id, scene_index, issues);
+    }
+}
 /// Warn when sidechain ducking is configured but no narrator exists to duck
 /// under: `project.audio[]` tracks or `audio` nodes with a truthy `ducking`
 /// key while no scene contains a `narrator` node.

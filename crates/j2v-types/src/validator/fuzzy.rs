@@ -372,6 +372,7 @@ pub const KNOWN_TRANSITION_PRESETS: &[&str] = &[
     "inkDrop",
     "blockReveal",
     "pageTurn",
+    "morph",
     "zoomIn",
     "zoomOut",
     "shader",

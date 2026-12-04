@@ -1,0 +1,194 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Morph Magic Move Demo — shared-element cuts",
+    "width": 1280,
+    "height": 720,
+    "fps": 30,
+    "background": "#000000"
+  },
+  "scenes": [
+    {
+      "id": "a",
+      "duration": "2s",
+      "background": "#0B0F19",
+      "nodes": [
+        {
+          "tag": "div",
+          "id": "hero-a",
+          "morphId": "title",
+          "content": "TITLE",
+          "style": {
+            "position": "absolute",
+            "left": "600px",
+            "top": "400px",
+            "width": "200px",
+            "height": "120px",
+            "backgroundColor": "#2563EB",
+            "borderRadius": "8px",
+            "color": "#FFFFFF",
+            "fontSize": "36px",
+            "fontWeight": 800,
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "div",
+          "id": "badge-a",
+          "morphId": "badge",
+          "content": "v1",
+          "style": {
+            "position": "absolute",
+            "left": "600px",
+            "top": "540px",
+            "width": "160px",
+            "height": "48px",
+            "backgroundColor": "#F97316",
+            "borderRadius": "24px",
+            "color": "#FFFFFF",
+            "fontSize": "22px",
+            "fontWeight": 700,
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "text",
+          "id": "label-a",
+          "content": "Scene A — explicit morph",
+          "style": {
+            "position": "absolute",
+            "left": "112px",
+            "top": "72px",
+            "color": "#94A3B8",
+            "fontSize": "28px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "b",
+      "duration": "2s",
+      "background": "#0B0F19",
+      "transition": { "preset": "morph", "duration": "1s" },
+      "nodes": [
+        {
+          "tag": "div",
+          "id": "hero-b",
+          "morphId": "title",
+          "content": "TITLE",
+          "style": {
+            "position": "absolute",
+            "left": "112px",
+            "top": "72px",
+            "width": "200px",
+            "height": "120px",
+            "backgroundColor": "#7C3AED",
+            "borderRadius": "24px",
+            "color": "#FFFFFF",
+            "fontSize": "36px",
+            "fontWeight": 800,
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "div",
+          "id": "badge-b",
+          "morphId": "badge",
+          "content": "v2 — bigger",
+          "style": {
+            "position": "absolute",
+            "left": "112px",
+            "top": "220px",
+            "width": "240px",
+            "height": "64px",
+            "backgroundColor": "#EF4444",
+            "borderRadius": "32px",
+            "color": "#FFFFFF",
+            "fontSize": "22px",
+            "fontWeight": 700,
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "text",
+          "id": "headline-b",
+          "morphId": "headline",
+          "content": "Shared element",
+          "style": {
+            "position": "absolute",
+            "left": "112px",
+            "top": "360px",
+            "color": "#FFFFFF",
+            "fontSize": "40px",
+            "fontWeight": 700
+          }
+        },
+        {
+          "tag": "text",
+          "id": "label-b",
+          "content": "Scene B — base layers crossfade under the overlay",
+          "style": {
+            "position": "absolute",
+            "left": "112px",
+            "top": "640px",
+            "color": "#94A3B8",
+            "fontSize": "24px"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c",
+      "duration": "2.5s",
+      "background": "#111827",
+      "transition": { "preset": "fade", "duration": "0.8s" },
+      "nodes": [
+        {
+          "tag": "div",
+          "id": "hero-c",
+          "morphId": "title",
+          "content": "TITLE",
+          "style": {
+            "position": "absolute",
+            "left": "840px",
+            "top": "480px",
+            "width": "200px",
+            "height": "120px",
+            "backgroundColor": "#059669",
+            "borderRadius": "8px",
+            "color": "#FFFFFF",
+            "fontSize": "36px",
+            "fontWeight": 800,
+            "textAlign": "center"
+          }
+        },
+        {
+          "tag": "text",
+          "id": "headline-c",
+          "morphId": "headline",
+          "content": "Shared element",
+          "style": {
+            "position": "absolute",
+            "left": "840px",
+            "top": "420px",
+            "color": "#FDE68A",
+            "fontSize": "40px",
+            "fontWeight": 700
+          }
+        },
+        {
+          "tag": "text",
+          "id": "label-c",
+          "content": "Scene C — auto-trigger on fade (no preset morph)",
+          "style": {
+            "position": "absolute",
+            "left": "112px",
+            "top": "72px",
+            "color": "#94A3B8",
+            "fontSize": "24px"
+          }
+        }
+      ]
+    }
+  ]
+}

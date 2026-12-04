@@ -1,4 +1,4 @@
-use j2v_timeline::types::{ResolvedProject, ResolvedScene};
+use j2v_timeline::types::{ResolvedNode, ResolvedProject, ResolvedScene};
 use skia_safe::{BlendMode, Canvas, Color4f};
 
 use crate::assets::ImageCache;
@@ -9,7 +9,7 @@ use crate::painter::paint_node_with_keyframes;
 use crate::math_node::MathCache;
 use crate::qrcode_node::QrMatrixCache;
 use crate::svg::SvgCache;
-use crate::transition_blend::blend_transition;
+use crate::transition_blend::{blend_transition, morph};
 use crate::video::VideoCache;
 
 pub struct SceneCaches<'a> {
@@ -71,11 +71,23 @@ pub fn render_project_frame(
         let in_scene = &project.scenes[ov.in_index];
         let out_local = time - out_scene.start_time;
         let in_local = time - in_scene.start_time;
+        // Shared-element Magic Move: pair nodes by `morphId` across the cut.
+        let morph_pairs = collect_morph_pairs(out_scene, in_scene);
+        let use_morph = morph::is_triggered(
+            ov.spec.preset,
+            ov.spec.duration,
+            !morph_pairs.is_empty(),
+        );
+        let morph_skip: Option<std::collections::HashSet<String>> = if use_morph {
+            Some(morph_pairs.iter().map(|(id, _, _)| id.clone()).collect())
+        } else {
+            None
+        };
         let pair = ctx.scratch_pair();
         match pair {
             Ok((surf_a, surf_b)) => {
                 let t0 = std::time::Instant::now();
-                render_scene_into(
+                render_scene_into_with_skip(
                     surf_a.canvas(),
                     project,
                     out_scene,
@@ -83,9 +95,10 @@ pub fn render_project_frame(
                     &caches,
                     None,
                     true,
+                    morph_skip.as_ref(),
                 );
                 let t1 = std::time::Instant::now();
-                render_scene_into(
+                render_scene_into_with_skip(
                     surf_b.canvas(),
                     project,
                     in_scene,
@@ -93,6 +106,7 @@ pub fn render_project_frame(
                     &caches,
                     None,
                     true,
+                    morph_skip.as_ref(),
                 );
                 let t2 = std::time::Instant::now();
                 let img_a = surf_a.image_snapshot();
@@ -112,6 +126,19 @@ pub fn render_project_frame(
                     h,
                     caches.images.base_dir(),
                 );
+                if use_morph {
+                    draw_morph_overlay(
+                        ctx.surface.canvas(),
+                        project,
+                        &caches,
+                        out_scene,
+                        in_scene,
+                        out_local,
+                        in_local,
+                        &morph_pairs,
+                        ov.progress,
+                    );
+                }
                 let t4 = std::time::Instant::now();
                 if std::env::var("J2V_TRANSITION_TIMING").is_ok() {
                     eprintln!(
@@ -376,6 +403,30 @@ pub fn render_scene_into(
     pre_collected_active_nodes: Option<&[j2v_timeline::query::ActiveNodeState<'_>]>,
     is_base_layer: bool,
 ) {
+    render_scene_into_with_skip(
+        canvas,
+        project,
+        scene,
+        local_time,
+        caches,
+        pre_collected_active_nodes,
+        is_base_layer,
+        None,
+    )
+}
+
+/// Skip-aware scene render for Magic Move base passes. Matched `morphId`s are
+/// skipped so they aren't double-drawn beneath the interpolated element.
+pub fn render_scene_into_with_skip(
+    canvas: &Canvas,
+    project: &ResolvedProject,
+    scene: &ResolvedScene,
+    local_time: f64,
+    caches: &SceneCaches,
+    pre_collected_active_nodes: Option<&[j2v_timeline::query::ActiveNodeState<'_>]>,
+    is_base_layer: bool,
+    skip_morph_ids: Option<&std::collections::HashSet<String>>,
+) {
     // 1. Draw scene / project background layer
     paint_scene_background_layer(canvas, project, scene, is_base_layer, caches);
 
@@ -430,10 +481,274 @@ pub fn render_scene_into(
                     caches.maths,
                     Some(caches.keyframes),
                     caches.fps,
+                    skip_morph_ids,
                 );
             }
         }
     }
+}
+
+/// Collects `morphId -> node` (first occurrence wins) recursing into children.
+fn collect_morph_nodes<'a>(
+    nodes: &'a [ResolvedNode],
+    map: &mut std::collections::HashMap<String, &'a ResolvedNode>,
+) {
+    for n in nodes {
+        if let Some(id) = crate::painter::morph_id_of(&n.node) {
+            map.entry(id.to_string()).or_insert(n);
+        }
+        if !n.children.is_empty() {
+            collect_morph_nodes(&n.children, map);
+        }
+    }
+}
+
+/// Pairs nodes sharing a `morphId` across adjacent scenes. Duplicate ids
+/// within one scene warn at validation time; the first occurrence wins here.
+fn collect_morph_pairs<'a>(
+    out_scene: &'a ResolvedScene,
+    in_scene: &'a ResolvedScene,
+) -> Vec<(String, &'a ResolvedNode, &'a ResolvedNode)> {
+    let mut map_a = std::collections::HashMap::new();
+    let mut map_b = std::collections::HashMap::new();
+    collect_morph_nodes(&out_scene.nodes, &mut map_a);
+    collect_morph_nodes(&in_scene.nodes, &mut map_b);
+    let mut pairs = Vec::new();
+    for (id, a) in map_a {
+        if let Some(b) = map_b.remove(&id) {
+            pairs.push((id, a, b));
+        }
+    }
+    pairs.sort_by(|x, y| x.0.cmp(&y.0));
+    pairs
+}
+
+/// Magic Move overlay: interpolates each matched pair's absolute Taffy box,
+/// `borderRadius`, and `backgroundColor` (Oklab), crossfades leaf content via
+/// offscreen surfaces, and composites on top of the blended base.
+#[allow(clippy::too_many_arguments)]
+fn draw_morph_overlay(
+    canvas: &Canvas,
+    project: &ResolvedProject,
+    caches: &SceneCaches,
+    out_scene: &ResolvedScene,
+    in_scene: &ResolvedScene,
+    out_local: f64,
+    in_local: f64,
+    pairs: &[(String, &ResolvedNode, &ResolvedNode)],
+    progress: f32,
+) {
+    if pairs.is_empty() {
+        return;
+    }
+    let e = morph::eased_progress(progress);
+    let w = project.width as f32;
+    let h = project.height as f32;
+
+    let out_nodes: Vec<&ResolvedNode> = out_scene.nodes.iter().collect();
+    let in_nodes: Vec<&ResolvedNode> = in_scene.nodes.iter().collect();
+    let layout_a = caches.layouts.get_or_compute_at(
+        &out_scene.id,
+        &out_nodes,
+        w,
+        h,
+        caches.fonts,
+        out_local,
+        project.fps,
+    );
+    let layout_b = caches.layouts.get_or_compute_at(
+        &in_scene.id,
+        &in_nodes,
+        w,
+        h,
+        caches.fonts,
+        in_local,
+        project.fps,
+    );
+
+    // Active states for isolated leaf renders (fall back to bg rect when
+    // a morph node is inactive at the sampled local time).
+    let active_a = j2v_timeline::query::collect_active_nodes(&out_scene.nodes, out_local, project.fps);
+    let active_b = j2v_timeline::query::collect_active_nodes(&in_scene.nodes, in_local, project.fps);
+    let map_a: std::collections::HashMap<String, &j2v_timeline::query::ActiveNodeState<'_>> = active_a
+        .iter()
+        .map(|an| (crate::layout_bridge::get_node_key(an.node), an))
+        .collect();
+    let map_b: std::collections::HashMap<String, &j2v_timeline::query::ActiveNodeState<'_>> = active_b
+        .iter()
+        .map(|an| (crate::layout_bridge::get_node_key(an.node), an))
+        .collect();
+
+    for (_id, node_a, node_b) in pairs {
+        let key_a = crate::layout_bridge::get_node_key(node_a);
+        let key_b = crate::layout_bridge::get_node_key(node_b);
+        let bounds_a = layout_a
+            .abs_node_bounds
+            .get(&key_a)
+            .or_else(|| layout_a.node_bounds.get(&key_a));
+        let bounds_b = layout_b
+            .abs_node_bounds
+            .get(&key_b)
+            .or_else(|| layout_b.node_bounds.get(&key_b));
+        let (Some(ba), Some(bb)) = (bounds_a, bounds_b) else {
+            continue;
+        };
+        if ba.width() <= 0.5 || ba.height() <= 0.5 || bb.width() <= 0.5 || bb.height() <= 0.5 {
+            continue;
+        }
+        let interp = morph::lerp_kurbo_rect(*ba, *bb, e);
+        let iw = interp.width() as f32;
+        let ih = interp.height() as f32;
+        if iw <= 0.5 || ih <= 0.5 {
+            continue;
+        }
+        let dst = skia_safe::Rect::from_xywh(
+            interp.x0 as f32,
+            interp.y0 as f32,
+            iw,
+            ih,
+        );
+
+        let wa = ba.width() as f32;
+        let ha = ba.height() as f32;
+        let wb = bb.width() as f32;
+        let hb = bb.height() as f32;
+        let bg = morph::lerp_bg(
+            morph::node_bg(&node_a.node),
+            morph::node_bg(&node_b.node),
+            e,
+        );
+        let radius = morph::lerp_radius(
+            morph::node_radius(&node_a.node, wa, ha),
+            morph::node_radius(&node_b.node, wb, hb),
+            e,
+        )
+        .clamp(0.0, (iw.min(ih) * 0.5).max(0.0));
+
+        // Leaf content crossfade via offscreen surfaces, scaled into the
+        // interpolated rect. Containers fall back to the interpolated bg.
+        let leaf_a = node_a.children.is_empty();
+        let leaf_b = node_b.children.is_empty();
+        let mut drew_content = false;
+        if leaf_a && leaf_b {
+            if let (Some(st_a), Some(st_b)) =
+                (map_a.get(&key_a), map_b.get(&key_b))
+            {
+                if let Some(pair) =
+                    render_morph_leaf_pair(caches, node_a, *st_a, wa, ha, node_b, *st_b, wb, hb)
+                {
+                    canvas.save();
+                    if radius > 0.5 {
+                        let rrect = skia_safe::RRect::new_rect_xy(dst, radius, radius);
+                        canvas.clip_rrect(rrect, None, true);
+                    } else {
+                        canvas.clip_rect(dst, None, true);
+                    }
+                    if e < 0.999 {
+                        let mut pa = skia_safe::Paint::default();
+                        pa.set_alpha(((1.0 - e).clamp(0.0, 1.0) * 255.0).round() as u8);
+                        canvas.draw_image_rect(
+                            &pair.0,
+                            None,
+                            dst,
+                            &pa,
+                        );
+                    }
+                    if e > 0.001 {
+                        let mut pb = skia_safe::Paint::default();
+                        pb.set_alpha((e.clamp(0.0, 1.0) * 255.0).round() as u8);
+                        canvas.draw_image_rect(
+                            &pair.1,
+                            None,
+                            dst,
+                            &pb,
+                        );
+                    }
+                    canvas.restore();
+                    drew_content = true;
+                }
+            }
+        }
+        if !drew_content {
+            if let Some(c) = bg {
+                let mut paint = skia_safe::Paint::default();
+                paint.set_anti_alias(true);
+                paint.set_color4f(Color4f::new(c.r, c.g, c.b, c.a), None);
+                if radius > 0.5 {
+                    canvas.draw_rrect(skia_safe::RRect::new_rect_xy(dst, radius, radius), &paint);
+                } else {
+                    canvas.draw_rect(dst, &paint);
+                }
+            }
+        }
+    }
+}
+
+/// Renders two leaf morph nodes into offscreen surfaces of their own sizes.
+/// Returns `None` when surfaces can't be allocated so the caller falls back
+/// to the interpolated background rect.
+fn render_morph_leaf_pair(
+    caches: &SceneCaches,
+    node_a: &ResolvedNode,
+    st_a: &j2v_timeline::query::ActiveNodeState<'_>,
+    wa: f32,
+    ha: f32,
+    node_b: &ResolvedNode,
+    st_b: &j2v_timeline::query::ActiveNodeState<'_>,
+    wb: f32,
+    hb: f32,
+) -> Option<(skia_safe::Image, skia_safe::Image)> {
+    let wai = wa.round().clamp(2.0, 2048.0) as i32;
+    let hai = ha.round().clamp(2.0, 2048.0) as i32;
+    let wbi = wb.round().clamp(2.0, 2048.0) as i32;
+    let hbi = hb.round().clamp(2.0, 2048.0) as i32;
+    let mut surf_a = skia_safe::surfaces::raster_n32_premul((wai, hai))?;
+    let mut surf_b = skia_safe::surfaces::raster_n32_premul((wbi, hbi))?;
+    surf_a.canvas().clear(skia_safe::Color::TRANSPARENT);
+    surf_b.canvas().clear(skia_safe::Color::TRANSPARENT);
+    let bounds_a = kurbo::Rect::new(0.0, 0.0, wai as f64, hai as f64);
+    let bounds_b = kurbo::Rect::new(0.0, 0.0, wbi as f64, hbi as f64);
+    paint_node_with_keyframes(
+        surf_a.canvas(),
+        node_a,
+        st_a,
+        bounds_a,
+        None,
+        None,
+        caches.fonts,
+        caches.images,
+        caches.videos,
+        caches.lotties,
+        caches.svgs,
+        caches.qrs,
+        Some(&caches.paragraphs),
+        caches.audios,
+        caches.maths,
+        Some(caches.keyframes),
+        caches.fps,
+        None,
+    );
+    paint_node_with_keyframes(
+        surf_b.canvas(),
+        node_b,
+        st_b,
+        bounds_b,
+        None,
+        None,
+        caches.fonts,
+        caches.images,
+        caches.videos,
+        caches.lotties,
+        caches.svgs,
+        caches.qrs,
+        Some(&caches.paragraphs),
+        caches.audios,
+        caches.maths,
+        Some(caches.keyframes),
+        caches.fps,
+        None,
+    );
+    Some((surf_a.image_snapshot(), surf_b.image_snapshot()))
 }
 
 /// Renders project-level overlay nodes onto `canvas` on top of all scenes.
@@ -501,6 +816,7 @@ pub fn render_overlays_into(
                     caches.maths,
                     Some(caches.keyframes),
                     caches.fps,
+                    None,
                 );
             }
         }

@@ -14,6 +14,155 @@ use skia_safe::{
     Matrix, Paint, PathBuilder, Point, Rect, TileMode,
 };
 
+/// Shared-element Magic Move ("morph") helpers.
+///
+/// Pure functions of `(progress, bounds_a, bounds_b)`: parallel Skia workers
+/// render frames out of order, so no mutable animation state is stored.
+pub mod morph {
+    use super::Rect;
+    use j2v_types::TransitionKind;
+
+    /// Eased Magic Move progress: fixed `cubic-bezier(0.22, 1.0, 0.36, 1.0)`.
+    pub fn eased_progress(p: f32) -> f32 {
+        j2v_animation::Easing::CubicBezier(0.22, 1.0, 0.36, 1.0).evaluate(p.clamp(0.0, 1.0))
+    }
+
+    /// Linear interpolation of bounding rects (`x, y, w, h`).
+    pub fn lerp_rect(
+        ax: f32,
+        ay: f32,
+        aw: f32,
+        ah: f32,
+        bx: f32,
+        by: f32,
+        bw: f32,
+        bh: f32,
+        t: f32,
+    ) -> (f32, f32, f32, f32) {
+        let t = t.clamp(0.0, 1.0);
+        (
+            ax + (bx - ax) * t,
+            ay + (by - ay) * t,
+            aw + (bw - aw) * t,
+            ah + (bh - ah) * t,
+        )
+    }
+
+    /// Interpolates two kurbo layout rects.
+    pub fn lerp_kurbo_rect(a: kurbo::Rect, b: kurbo::Rect, t: f32) -> kurbo::Rect {
+        let t = t.clamp(0.0, 1.0) as f64;
+        kurbo::Rect::new(
+            a.x0 + (b.x0 - a.x0) * t,
+            a.y0 + (b.y0 - a.y0) * t,
+            a.x1 + (b.x1 - a.x1) * t,
+            a.y1 + (b.y1 - a.y1) * t,
+        )
+    }
+
+    /// Interpolates two Skia rects.
+    pub fn lerp_skia_rect(a: Rect, b: Rect, t: f32) -> Rect {
+        let t = t.clamp(0.0, 1.0);
+        Rect::from_xywh(
+            a.x() + (b.x() - a.x()) * t,
+            a.y() + (b.y() - a.y()) * t,
+            a.width() + (b.width() - a.width()) * t,
+            a.height() + (b.height() - a.height()) * t,
+        )
+    }
+
+    /// Interpolates border radius in px.
+    pub fn lerp_radius(a: f32, b: f32, t: f32) -> f32 {
+        let t = t.clamp(0.0, 1.0);
+        a + (b - a) * t
+    }
+
+    /// Interpolates two CSS colors in Oklab. Missing sides fall back to the
+    /// present side so a morph never flashes through black.
+    pub fn lerp_bg(
+        a: Option<j2v_types::Color>,
+        b: Option<j2v_types::Color>,
+        t: f32,
+    ) -> Option<j2v_types::Color> {
+        match (a, b) {
+            (Some(x), Some(y)) => Some(j2v_animation::lerp_color_oklab(x, y, t.clamp(0.0, 1.0))),
+            (Some(x), None) => Some(x),
+            (None, Some(y)) => Some(y),
+            (None, None) => None,
+        }
+    }
+
+    /// Parses an optional CSS color string (`#rrggbb`, named, `rgb()`, ...).
+    pub fn parse_bg(s: Option<&str>) -> Option<j2v_types::Color> {
+        let s = s?.trim();
+        if s.is_empty() {
+            return None;
+        }
+        j2v_types::values::Color::parse_color4(s)
+            .or_else(|| j2v_types::values::Color::from_hex(s))
+    }
+
+    /// Background color of a node: `backgroundColor` first, then `background`
+    /// when it parses as a solid color (gradients return `None`).
+    pub fn node_bg(node: &j2v_types::Node) -> Option<j2v_types::Color> {
+        let st = node.style.as_ref()?;
+        if let Some(c) = st.background_color {
+            return Some(c);
+        }
+        parse_bg(st.background.as_deref())
+    }
+
+    /// Uniform border radius in px: `borderRadius` first, else the mean of any
+    /// per-corner radii that parse as px. Percentages resolve against the
+    /// mean of `w`/`h`.
+    pub fn node_radius(node: &j2v_types::Node, w: f32, h: f32) -> f32 {
+        let st = match node.style.as_ref() {
+            Some(s) => s,
+            None => return 0.0,
+        };
+        let dim = ((w + h) * 0.5).max(1.0);
+        let mut uniform = st.border_radius.as_ref().map(|v| length_to_px(v, dim));
+        if uniform.is_none() {
+            let corners = [
+                st.border_top_left_radius.as_ref(),
+                st.border_top_right_radius.as_ref(),
+                st.border_bottom_left_radius.as_ref(),
+                st.border_bottom_right_radius.as_ref(),
+            ];
+            let mut sum = 0.0;
+            let mut n = 0u32;
+            for c in corners.into_iter().flatten() {
+                sum += length_to_px(c, dim);
+                n += 1;
+            }
+            if n > 0 {
+                uniform = Some(sum / n as f32);
+            }
+        }
+        uniform.unwrap_or(0.0).max(0.0)
+    }
+
+    fn length_to_px(v: &j2v_types::values::LengthPercentage, dim: f32) -> f32 {
+        match v {
+            j2v_types::values::LengthPercentage::Points(px) => *px,
+            j2v_types::values::LengthPercentage::Percent(p) => p * dim,
+            j2v_types::values::LengthPercentage::Relative(_) => 0.0,
+        }
+    }
+
+    /// True when the Magic Move overlay path should run: explicit
+    /// `"preset": "morph"`, or any shared `morphId` with a non-zero cut.
+    pub fn is_triggered(preset: TransitionKind, duration_secs: f64, has_shared_ids: bool) -> bool {
+        if preset == TransitionKind::Morph {
+            return duration_secs > 0.0;
+        }
+        // `Cut` never overlaps, so there is no window to morph in.
+        if preset == TransitionKind::Cut {
+            return false;
+        }
+        has_shared_ids && duration_secs > 0.0
+    }
+}
+
 /// Blend snapshots A (outgoing) and B (incoming) onto `canvas` (which must be
 /// W×H, matching the snapshots). `frame` is the global frame index used to
 /// animate time-varying effects (glitch); mask-stable effects derive layout
@@ -41,6 +190,15 @@ pub fn blend_transition(
         TransitionKind::Fade | TransitionKind::Dissolve => {
             draw_full(canvas, img_a, None);
             draw_full(canvas, img_b, Some(&alpha_paint(e)));
+        }
+        TransitionKind::Morph => {
+            // Magic Move base: plain crossfade of the non-morph layers.
+            // The renderer skips matched `morphId` nodes in both snapshots
+            // and composites the interpolated element on top, so the base
+            // must not ghost the endpoints.
+            let me = morph::eased_progress(p);
+            draw_full(canvas, img_a, None);
+            draw_full(canvas, img_b, Some(&alpha_paint(me)));
         }
         TransitionKind::FadeToBlack => {
             canvas.clear(skia_safe::Color::BLACK);
@@ -1192,5 +1350,176 @@ mod benches {
         blend_transition(surf.canvas(), &a, &b, &s, 1.0, 1, w, h, None);
         let c1 = px(&mut surf, 160, 90);
         assert!(c1.2 > 150, "p=1 should be to color (blue), got {:?}", c1);
+    }
+}
+
+#[cfg(test)]
+mod morph_tests {
+    use super::morph;
+    use j2v_types::TransitionKind;
+
+    #[test]
+    fn test_morph_eased_progress_endpoints_and_monotonic() {
+        assert!((morph::eased_progress(0.0) - 0.0).abs() < 1e-5);
+        assert!((morph::eased_progress(1.0) - 1.0).abs() < 1e-5);
+        let mid = morph::eased_progress(0.5);
+        assert!(
+            mid > 0.5 && mid < 1.0,
+            "morph cubic (0.22,1,0.36,1) should ease out at midpoint, got {}",
+            mid
+        );
+        // Monotonic: sampled progress never goes backwards (pure f(p)).
+        let mut prev = 0.0;
+        for i in 1..=10 {
+            let v = morph::eased_progress(i as f32 / 10.0);
+            assert!(v >= prev, "morph easing must be monotonic, got {} < {}", v, prev);
+            prev = v;
+        }
+    }
+
+    #[test]
+    fn test_morph_lerp_rect_midpoint() {
+        let (x, y, w, h) = morph::lerp_rect(600.0, 400.0, 200.0, 120.0, 112.0, 72.0, 200.0, 120.0, 0.5);
+        assert!((x - 356.0).abs() < 1e-4, "mid x should be 356, got {}", x);
+        assert!((y - 236.0).abs() < 1e-4, "mid y should be 236, got {}", y);
+        assert!((w - 200.0).abs() < 1e-4);
+        assert!((h - 120.0).abs() < 1e-4);
+        // Endpoints are exact.
+        let (x0, y0, _, _) = morph::lerp_rect(600.0, 400.0, 200.0, 120.0, 112.0, 72.0, 200.0, 120.0, 0.0);
+        assert!((x0 - 600.0).abs() < 1e-4 && (y0 - 400.0).abs() < 1e-4);
+        let (x1, y1, _, _) = morph::lerp_rect(600.0, 400.0, 200.0, 120.0, 112.0, 72.0, 200.0, 120.0, 1.0);
+        assert!((x1 - 112.0).abs() < 1e-4 && (y1 - 72.0).abs() < 1e-4);
+    }
+
+    #[test]
+    fn test_morph_lerp_bg_and_radius() {
+        let red = j2v_types::values::Color::parse_color4("#ff0000").unwrap();
+        let blue = j2v_types::values::Color::parse_color4("#0000ff").unwrap();
+        // Endpoints return inputs exactly.
+        assert_eq!(morph::lerp_bg(Some(red), Some(blue), 0.0), Some(red));
+        assert_eq!(morph::lerp_bg(Some(red), Some(blue), 1.0), Some(blue));
+        // Midpoint is neither endpoint (Oklab interpolation).
+        let mid = morph::lerp_bg(Some(red), Some(blue), 0.5).unwrap();
+        assert!((mid.r - red.r).abs() > 0.05 && (mid.r - blue.r).abs() > 0.05);
+        // Missing sides fall back instead of flashing through black.
+        assert_eq!(morph::lerp_bg(Some(red), None, 0.5), Some(red));
+        assert_eq!(morph::lerp_bg(None, Some(blue), 0.5), Some(blue));
+        assert_eq!(morph::lerp_bg(None, None, 0.5), None);
+        // Radius lerp.
+        assert!((morph::lerp_radius(0.0, 24.0, 0.5) - 12.0).abs() < 1e-4);
+    }
+
+    #[test]
+    fn test_morph_is_triggered() {
+        // Explicit morph preset with a real cut triggers.
+        assert!(morph::is_triggered(TransitionKind::Morph, 0.5, true));
+        assert!(morph::is_triggered(TransitionKind::Morph, 0.5, false));
+        assert!(!morph::is_triggered(TransitionKind::Morph, 0.0, true));
+        // Cut never morphs (no overlap window).
+        assert!(!morph::is_triggered(TransitionKind::Cut, 0.5, true));
+        // Auto-trigger: shared morphId + non-zero cut.
+        assert!(morph::is_triggered(TransitionKind::Fade, 0.5, true));
+        assert!(!morph::is_triggered(TransitionKind::Fade, 0.5, false));
+        assert!(!morph::is_triggered(TransitionKind::Fade, 0.0, true));
+    }
+
+    /// Phase 11 verification: `#hero` (`morphId: "title"`) moves from
+    /// `(600, 400)` in Scene 1 to `(112, 72)` in Scene 2. At midpoint
+    /// `p = 0.5` the pixels lie near the eased interpolated midpoint
+    /// without ghosting at the start/end corners.
+    #[test]
+    fn test_morph_midpoint_interpolates_without_ghosting() {
+        use crate::context::RenderContext;
+        use crate::fonts::FontRegistry;
+        use crate::layout_bridge::SceneLayoutCache;
+        use crate::{assets::ImageCache, video::VideoCache};
+        use crate::{lottie_node::LottieCache, math_node::MathCache};
+        use crate::{qrcode_node::QrMatrixCache, svg::SvgCache};
+
+        let json = r##"{
+            "version": "1.0",
+            "meta": {"title": "morph", "width": 1280, "height": 720, "fps": 30, "background": "#000000"},
+            "scenes": [
+                {"id": "a", "duration": "2s", "background": "#000000",
+                 "nodes": [{"tag": "div", "id": "hero", "morphId": "title",
+                   "style": {"position": "absolute", "left": "600px", "top": "400px",
+                             "width": "200px", "height": "120px", "backgroundColor": "#ff0000"}}]},
+                {"id": "b", "duration": "2s", "background": "#000000",
+                 "transition": {"preset": "morph", "duration": "1s"},
+                 "nodes": [{"tag": "div", "id": "hero", "morphId": "title",
+                   "style": {"position": "absolute", "left": "112px", "top": "72px",
+                             "width": "200px", "height": "120px", "backgroundColor": "#ff0000"}}]}
+            ]
+        }"##;
+        let proj = j2v_types::parse_project_json(json).expect("parse");
+        let resolved = j2v_timeline::resolve_project(&proj).expect("resolve");
+        // Sanity: morph preset survived resolution with a real overlap.
+        let spec = resolved.scenes[1].transition.as_ref().expect("transition");
+        assert_eq!(spec.preset, TransitionKind::Morph);
+        assert!(spec.duration > 0.0);
+
+        // Overlap is [1.0, 2.0); midpoint p=0.5 is t=1.5.
+        let mut ctx = RenderContext::new(1280, 720).unwrap();
+        let fonts = FontRegistry::new();
+        let images = ImageCache::new();
+        let videos = VideoCache::new();
+        let lotties = LottieCache::new();
+        let svgs = SvgCache::new();
+        let qrs = QrMatrixCache::new();
+        let maths = MathCache::new();
+        let render_at = |t: f64, ctx: &mut RenderContext| -> Vec<u8> {
+            crate::renderer::render_project_frame(
+                &resolved, t, ctx, &fonts, &images, &videos, &lotties, &svgs, &qrs,
+                &j2v_audio::AudioCache::new(), &maths,
+            );
+            let mut buf = vec![0u8; 1280 * 720 * 4];
+            ctx.extract_pixels(&mut buf).expect("pixels");
+            buf
+        };
+        let px = |buf: &[u8], x: u32, y: u32| -> (u8, u8, u8) {
+            let i = ((y * 1280 + x) * 4) as usize;
+            (buf[i], buf[i + 1], buf[i + 2])
+        };
+
+        let mid = render_at(1.5, &mut ctx);
+        let e = morph::eased_progress(0.5);
+        let ex = 600.0 + (112.0 - 600.0) * e;
+        let ey = 400.0 + (72.0 - 400.0) * e;
+        let cx = (ex + 100.0).round() as u32;
+        let cy = (ey + 60.0).round() as u32;
+
+        // Interpolated hero is solid red at its center.
+        let c = px(&mid, cx, cy);
+        assert!(
+            c.0 > 200 && c.1 < 80 && c.2 < 80,
+            "midpoint center ({},{}) should be hero red, got {:?} (e={})",
+            cx, cy, c, e
+        );
+
+        // No ghosting: start/end corners are background black at midpoint.
+        // (Base passes skip matched morphIds; only the overlay draws.)
+        let start = px(&mid, 610, 410);
+        assert!(
+            start.0 < 80,
+            "start corner should not ghost at midpoint, got {:?}",
+            start
+        );
+        // End corner (122,82) lies inside the end box but the eased overlay
+        // (e≈0.8) has already moved past it; it must be background.
+        let end = px(&mid, 122, 82);
+        assert!(
+            end.0 < 80,
+            "end corner should not ghost at midpoint, got {:?}",
+            end
+        );
+
+        // Determinism: same timestamp renders byte-identical pixels.
+        let mut ctx2 = RenderContext::new(1280, 720).unwrap();
+        let mid2 = render_at(1.5, &mut ctx2);
+        assert_eq!(mid, mid2, "morph midpoint must be deterministic");
+
+        // Layout cache is untouched: silence unused-import warning in
+        // minimal test builds that skip layout introspection.
+        let _ = SceneLayoutCache::new();
     }
 }

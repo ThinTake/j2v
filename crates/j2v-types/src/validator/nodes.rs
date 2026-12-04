@@ -10,6 +10,8 @@ const STANDARD_NODE_FIELDS: &[&str] = &[
     "id",
     "role",
     "surface",
+    "morphId",
+    "morph_id",
     "start",
     "duration",
     "end",
