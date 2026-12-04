@@ -788,6 +788,52 @@ pub fn validate_node(
                 });
             }
         }
+        "presenter" => {
+            let has_actions = attrs
+                .and_then(|a| a.get("actions").and_then(|v| v.as_array()))
+                .map(|w| !w.is_empty())
+                .unwrap_or(false);
+            if !has_actions {
+                issues.push(ValidationError {
+                    path: ptr.join("attrs"),
+                    message: format!("{} has no actions defined", node_label),
+                    severity: ValidationSeverity::Warning,
+                    suggestion: Some("Provide 'attrs.actions' with presenter gestures (e.g. {\"do\": \"point\", \"target\": \"#card\"}).".to_string()),
+                    scene: scene.map(|s| s.to_string()),
+                    scene_index,
+                    node_id: node_id.map(|s| s.to_string()),
+                    node_tag: Some(tag.to_string()),
+                    file: None,
+                });
+            }
+            if let Some(arr) = attrs.and_then(|a| a.get("actions")).and_then(|v| v.as_array()) {
+                let valid_verbs = [
+                    "point", "tap", "trace", "circle", "box", "underline", "bracket", "cross",
+                    "connect", "rest",
+                ];
+                for (a_idx, act) in arr.iter().enumerate() {
+                    let base = format!("{}/attrs/actions/{}", ptr.to_rfc6902(), a_idx);
+                    if let Some(do_val) = act.get("do").and_then(|v| v.as_str()) {
+                        if !valid_verbs.contains(&do_val.trim().to_ascii_lowercase().as_str()) {
+                            issues.push(ValidationError {
+                                path: format!("{base}/do"),
+                                message: format!("Unknown presenter verb '{do_val}' on {node_label}"),
+                                severity: ValidationSeverity::Warning,
+                                suggestion: Some("Use one of: point, tap, trace, circle, box, underline, bracket, cross, connect, rest.".to_string()),
+                                scene: scene.map(|s| s.to_string()),
+                                scene_index,
+                                node_id: node_id.map(|s| s.to_string()),
+                                node_tag: Some(tag.to_string()),
+                                file: None,
+                            });
+                        }
+                    }
+                    if let Some(tool) = act.get("tool").and_then(|v| v.as_str()).or_else(|| attrs.and_then(|a| a.get("tool")).and_then(|v| v.as_str())) {
+                        let _ = tool;
+                    }
+                }
+            }
+        }
         "table" => {
             if let Some(ch) = children {
                 for (c_idx, child_val) in ch.iter().enumerate() {

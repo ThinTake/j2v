@@ -267,7 +267,7 @@ pub const KNOWN_TAGS: &[&str] = &[
     // Tables
     "table", "thead", "tbody", "tfoot", "caption", "colgroup", "col", "tr", "th", "td",
     // Specialized
-    "camera", "cursor", "narrator", "ticker", "callout", "compare", "captions",
+    "camera", "cursor", "narrator", "ticker", "callout", "compare", "captions", "presenter",
 ];
 
 /// Known animation presets.

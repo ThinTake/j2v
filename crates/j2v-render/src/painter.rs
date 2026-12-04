@@ -22,6 +22,7 @@ use crate::code_node::render_code_node;
 use crate::compare_node::render_compare_chrome;
 use crate::counter_node::render_counter_node;
 use crate::cursor_node::render_cursor_node;
+use crate::presenter_node::render_presenter_node;
 use crate::filters;
 use crate::fonts::FontRegistry;
 use crate::image_node::render_image;
@@ -953,7 +954,7 @@ pub fn paint_node_with_keyframes(
             "chart" | "rich-code" | "lottie" | "skottie" | "kpi" | "qrcode"
                 | "video" | "img" | "image" | "svg" | "shape" | "camera" | "narrator"
                 | "progress" | "counter" | "ticker"
-                | "callout" | "cursor" | "compare"
+                | "callout" | "cursor" | "compare" | "presenter"
                 | "waveform" | "captions" | "table"
                 | "math" | "typst"
                 | "3d"
@@ -1254,7 +1255,7 @@ pub fn paint_node_with_keyframes(
                     "chart" | "rich-code" | "lottie" | "skottie" | "kpi" | "qrcode"
                         | "video" | "img" | "image" | "svg" | "shape" | "camera" | "narrator"
                         | "progress" | "counter" | "ticker"
-                        | "callout" | "cursor" | "compare"
+                        | "callout" | "cursor" | "compare" | "presenter"
                         | "waveform" | "captions" | "table"
                         | "math" | "typst"
                         | "3d"
@@ -1976,6 +1977,56 @@ pub fn paint_node_with_keyframes(
                 font_registry,
                 svg_cache,
                 paragraph_cache,
+            );
+        }
+
+        "presenter" => {
+            // Scene overlay: never clipped to a 0x0 box — like cursor/callout
+            // the node draws in scene space rebased by its own origin.
+            let scene_origin = layout.and_then(|l| {
+                let key = crate::layout_bridge::get_node_key(resolved);
+                l.abs_node_bounds
+                    .get(&key)
+                    .map(|b| (b.x0 as f32, b.y0 as f32))
+            });
+            let node_bounds = layout.map(|l| &l.abs_node_bounds);
+            let canvas_size: (f32, f32) = layout
+                .map(|l| (l.root_bounds.width() as f32, l.root_bounds.height() as f32))
+                .filter(|(cw, ch)| *cw > 0.0 && *ch > 0.0)
+                .unwrap_or((1920.0, 1080.0));
+            // Collect active scene nodes for `#id:subtarget` resolution plus
+            // per-node local times for scrolled code targets.
+            let (scene_refs_vec, times_map_opt): (
+                Vec<&ResolvedNode>,
+                Option<HashMap<String, f64>>,
+            ) = match (layout, active_nodes) {
+                (Some(_), Some(map)) => {
+                    let refs: Vec<&ResolvedNode> = map.values().map(|st| st.node).collect();
+                    let mut lt = HashMap::new();
+                    for (k, st) in map.iter() {
+                        if let Some(id) = st.node.id.as_deref() {
+                            lt.insert(id.to_string(), st.local_time);
+                        }
+                        lt.entry(k.clone()).or_insert(st.local_time);
+                    }
+                    (refs, Some(lt))
+                }
+                _ => (Vec::new(), None),
+            };
+            render_presenter_node(
+                canvas,
+                local_rect,
+                attrs,
+                style,
+                active_state,
+                scene_origin,
+                node_bounds,
+                Some(scene_refs_vec.as_slice()),
+                font_registry,
+                svg_cache,
+                paragraph_cache,
+                canvas_size,
+                times_map_opt.as_ref(),
             );
         }
 

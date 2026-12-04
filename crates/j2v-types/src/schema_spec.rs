@@ -72,7 +72,7 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
             "code": ["rich-code", "terminal"],
             "dataGraphics": ["counter", "progress", "qrcode", "math", "typst", "3d", "lottie", "svg", "shape", "particles", "icon"],
             "tables": ["table", "thead", "tbody", "tfoot", "caption", "colgroup", "col", "tr", "th", "td"],
-            "specialized": ["narrator", "captions", "cursor", "ticker", "callout", "compare"]
+            "specialized": ["narrator", "captions", "cursor", "ticker", "callout", "compare", "presenter"]
         },
         "allTags": KNOWN_TAGS,
         "keyAttributes": {

@@ -32,6 +32,7 @@ pub mod overflow;
 pub mod painter;
 pub mod parallel;
 pub mod particles_node;
+pub mod presenter_node;
 pub mod progress_node;
 pub mod qrcode_node;
 pub mod renderer;
@@ -93,6 +94,7 @@ pub use particles_node::{
     compute_particles, render_particles_node, Mulberry32, Particle, ParticleEmission, ParticleShape,
     ResolvedParticlesOpts,
 };
+pub use presenter_node::{evaluate_presenter, render_presenter_node};
 pub use progress_node::{evaluate_progress_ratio, render_progress_node};
 pub use qrcode_node::{render_qr_node, QrMatrix, QrMatrixCache};
 pub use renderer::{render_overlays_into, render_project_frame};
