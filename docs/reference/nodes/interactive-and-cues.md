@@ -426,7 +426,7 @@ Verb behavior:
 - `trace`: sweeps the tip horizontally across `target` (`rect.bottom + 4` for `underline`, vertical midline for `highlight`).
 - `circle`, `box`, `underline`, `bracket`, `cross`: builds a `StrokePath` via `build_rect_stroke_path` on `rect.with_outset(padding)`; tip locks to `stroke.sample_at(eased_p)`.
 - `connect`: builds a `StrokePath` via `build_connector_stroke_path` (shaft + arrowhead); tip locks to the leading edge.
-- `rest`: glides to `(canvas_w - 60, canvas_h - 60)` and fades pointer opacity to `0.0` (`keepInk` strokes stay).
+- `rest`: fades the pointer out in place over its duration (`0.45s` default, opacity `1.0 -> 0.0`), staying where the previous gesture ended (`keepInk` strokes stay).
 
 ### D. Shared Sub-Element Target Selector (`#id:subtarget`)
 

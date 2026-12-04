@@ -769,8 +769,15 @@ pub fn resolve_presenter_actions(
                     }
                 }
                 PresenterVerb::Rest => {
-                    let pt = (canvas_size.0 - 60.0, canvas_size.1 - 60.0);
-                    (pt, pt, None)
+                    // Fade out in place: settle where the previous gesture
+                    // ended instead of gliding to a corner.
+                    let pt = out
+                        .last()
+                        .map(|a| a.exit)
+                        .unwrap_or((canvas_size.0 - 60.0, canvas_size.1 - 60.0));
+                    // Already local space (previous exit); to_local below
+                    // must not shift it again, so pre-add the origin.
+                    ((pt.0 + ox, pt.1 + oy), (pt.0 + ox, pt.1 + oy), None)
                 }
             };
         out.push(ResolvedAction {
@@ -1547,6 +1554,9 @@ mod tests {
         // t=2.6: in rest glide, pointer fading.
         let er = evaluate_presenter(&actions, &cfg, 2.6, (1920.0, 1080.0), (0.0, 0.0));
         assert!(er.pointer_opacity < 1.0 && er.pointer_opacity > 0.0);
+        // Rest fades in place where the circle ended (no corner glide).
+        assert!((er.x - actions[1].exit.0 as f64).abs() < 1.0);
+        assert!((er.y - actions[1].exit.1 as f64).abs() < 1.0);
         // Ink still visible during rest.
         assert!(!evaluate_inks(&actions, 2.6).is_empty());
         // t=3.2: after rest, pointer hidden.
