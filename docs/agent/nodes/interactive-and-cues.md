@@ -77,3 +77,5 @@
    - Keep **2–4 gestures per scene** (`point` → 1 ink verb → `connect` → `rest`). Never stack 6+ circles/boxes — one idea, one gesture, synced to `vo@word:`.
    - Target sub-elements directly: `"#api-code:line(4)"`, `"#api-code:lines(4..6)"`, `"#copy:text(\"0.48ms\")"`, `"#tbl:cell(2,1)"`, `"#diagram:#db_node"`. Both `"#id:line(4)"` and `"id:line(4)"` work; lines/rows/cells are 1-based.
    - Verify placement in one frame: `j2v frame project.json -t "scene@60%" --inspect-overlay -o .j2v/presenter-inspect.png` shows each action as a dashed `#F97316` rect + `"N: verb"` badge.
+6. **FULL VERB TOUR EXAMPLE**:
+   - `examples/presenter-explainer-demo.json` demos all 10 verbs (`point`, `tap`, `trace`, `circle`, `box`, `underline`, `bracket`, `cross`, `connect`, `rest`), `laser` / `ghost (tool: none)` / `highlighter` tools, per-action `color` / `keepInk` / `fadeAfter`, and every `#id:subtarget` form (`:line`, `:lines`, `:text`, `:row`, `:cell`, `:#svg_id`) across 3 scenes. Copy its patterns for new work.

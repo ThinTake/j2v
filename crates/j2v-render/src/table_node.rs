@@ -3578,4 +3578,42 @@ mod tests {
             assert!(g.cells.iter().all(|c| c.rect.left.is_finite()));
         }
     }
+
+    #[test]
+    fn test_table_cell_rect_slices_rows_and_columns() {
+        let table = node(serde_json::json!({
+            "tag": "table",
+            "children": [
+                {"tag": "thead", "children": [
+                    {"tag": "tr", "children": [
+                        {"tag": "th", "content": "Metric"},
+                        {"tag": "th", "content": "Value"}
+                    ]}
+                ]},
+                {"tag": "tbody", "children": [
+                    {"tag": "tr", "children": [
+                        {"tag": "td", "content": "Growth"},
+                        {"tag": "td", "content": "+32%"}
+                    ]},
+                    {"tag": "tr", "children": [
+                        {"tag": "td", "content": "Churn"},
+                        {"tag": "td", "content": "1.1%"}
+                    ]}
+                ]}
+            ]
+        }));
+        let rect = KurboRect::new(0.0, 0.0, 440.0, 300.0);
+        // Row 0 = header; rows split evenly in thirds.
+        let head = table_cell_rect(&table, rect, 0, None).expect("header");
+        assert!((head.y0 - 0.0).abs() < 1e-6 && (head.y1 - 100.0).abs() < 1e-6);
+        assert!((head.x1 - head.x0 - 440.0).abs() < 1e-6);
+        // Cell (2,1): first body row, first column.
+        let cell = table_cell_rect(&table, rect, 2, Some(1)).expect("cell");
+        assert!((cell.x0 - 0.0).abs() < 1e-6 && (cell.x1 - 220.0).abs() < 1e-6);
+        assert!((cell.y0 - 100.0).abs() < 1e-6 && (cell.y1 - 200.0).abs() < 1e-6);
+        // Out-of-range column and zero column are rejected, never panic.
+        assert!(table_cell_rect(&table, rect, 2, Some(3)).is_none());
+        assert!(table_cell_rect(&table, rect, 2, Some(0)).is_none());
+        assert!(table_cell_rect(&table, rect, 9, None).is_none());
+    }
 }
