@@ -374,6 +374,8 @@ mod tests {
         Node {
             tag: tag.to_string(),
             id: None,
+            role: None,
+            surface: None,
             start: None,
             duration: None,
             end: None,
@@ -406,6 +408,7 @@ mod tests {
             audio,
             outro: None,
             tts: None,
+            theme: None,
             scenes: vec![Scene {
                 id: "s".to_string(),
                 duration: Some("10s".to_string()),

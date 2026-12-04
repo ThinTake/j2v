@@ -2,6 +2,7 @@ pub mod animation;
 pub mod baked;
 pub mod computed;
 pub mod config;
+pub mod theme;
 pub mod data_uri;
 pub mod easing;
 pub mod math;
@@ -27,11 +28,12 @@ pub use math::{
 };
 pub use sfx::{find_sfx, sfx_names, sfx_out_of_range_note, suggest_sfx, SfxError, SfxInfo, SfxSpec, SFX_CATALOG};
 pub use baked::{apply_frame_override, is_layout_affecting_style_prop};
-pub use computed::{compute_node_styles, expand_style_shorthands, StyleContext, DEFAULT_ROOT_FONT_SIZE};
+pub use computed::{compute_node_styles, compute_node_styles_with_theme, expand_style_shorthands, fill_theme_missing, StyleContext, DEFAULT_ROOT_FONT_SIZE};
 pub use config::{ConfigError, J2vConfig};
 pub use data_uri::{DataUri, DataUriError};
 pub use node::{BakedNodeFrames, FrameOverride, Node, TemplateSource, TriggerBy, WordTiming};
 pub use project::{AlignConfig, AlignMode, AudioTracks, DuckingSetting, FontDefinition, Project, ProjectAudioTrack, ProjectMeta, RawProject, TtsAudioTagDetail, TtsAudioTagRef, TtsConfig, TtsLanguageDetail, TtsLanguageRef, TtsModelDefinition, TtsServiceDefinition, TtsServiceKind, TtsVoiceDef, default_tts_config, DEFAULT_TTS_JSON};
+pub use theme::{ForbiddenPair, Guardrails, Theme, ThemeReference, ThemeSource};
 pub use scene::{Scene, SceneBeat, SceneItem, SceneReference, SceneTransition, TransitionKind};
 pub use schema_spec::get_project_spec;
 pub use speech_tags::{
@@ -515,6 +517,24 @@ pub fn parse_project_json_with_base_dir(
         substitute_variables(&mut val, &vars_map);
     }
 
+    // Resolve `theme` (preset / `$ref` / inline): loads external brand.json,
+    // expands `${colors.*}`, publishes `theme.*` variables, and normalizes to
+    // inline so typed parsing sees guardrails without further IO.
+    if val.get("theme").is_some() {
+        match crate::theme::resolve_theme_value(&mut val, base_dir) {
+            Ok(Some(theme)) => {
+                for (k, v) in theme.color_variables() {
+                    vars_map.entry(k).or_insert(v);
+                }
+                for (k, v) in &theme.colors {
+                    vars_map.entry(k.clone()).or_insert_with(|| v.clone());
+                }
+            }
+            Ok(None) => {}
+            Err(e) => return Err(ProjectParseError::Validation(e)),
+        }
+    }
+
     let raw_project: RawProject = serde_json::from_value(val)?;
     let mut resolved_scenes = Vec::with_capacity(raw_project.scenes.len());
 
@@ -576,6 +596,7 @@ pub fn parse_project_json_with_base_dir(
         audio: raw_project.audio,
         outro: raw_project.outro,
         tts: raw_project.tts,
+        theme: raw_project.theme,
         scenes: resolved_scenes,
         overlays: raw_project.overlays,
         templates: raw_project.templates,

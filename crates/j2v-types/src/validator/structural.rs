@@ -17,6 +17,7 @@ const ROOT_KNOWN_FIELDS: &[&str] = &[
     "fonts",
     "audio",
     "tts",
+    "theme",
     "outro",
     "templates",
     "styles",
@@ -462,6 +463,8 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
     };
 
     check_ducking_has_narrator(root_obj, scenes_arr, &mut issues);
+
+    super::style::validate_theme_guardrails(root, &mut issues);
 
     ValidationReport::new(summary, issues)
 }

@@ -1896,6 +1896,7 @@ fn main() {
                 audio: raw_project.audio,
                 outro: raw_project.outro,
                 tts: raw_project.tts,
+                theme: raw_project.theme,
                 scenes: new_scenes,
                 overlays: raw_project.overlays,
                 templates: raw_project.templates,

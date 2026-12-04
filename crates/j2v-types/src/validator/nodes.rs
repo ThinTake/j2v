@@ -8,6 +8,8 @@ use super::style::validate_style_object;
 const STANDARD_NODE_FIELDS: &[&str] = &[
     "tag",
     "id",
+    "role",
+    "surface",
     "start",
     "duration",
     "end",

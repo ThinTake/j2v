@@ -1,0 +1,156 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Theme Brand Pack Demo",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#090D16"
+  },
+  "theme": {
+    "name": "studio-flat",
+    "colors": {
+      "primary": "#2563EB",
+      "secondary": "#F97316",
+      "surfaceLight": "#FFFFFF",
+      "surfaceDark": "#090D16",
+      "inkPrimary": "#0F172A",
+      "inkInverse": "#FFFFFF",
+      "borderLight": "#E2E8F0",
+      "borderDark": "#1E293B"
+    },
+    "surfaces": {
+      "light": {
+        "backgroundColor": "${colors.surfaceLight}",
+        "color": "${colors.inkPrimary}",
+        "borderColor": "${colors.borderLight}"
+      },
+      "dark": {
+        "backgroundColor": "${colors.surfaceDark}",
+        "color": "${colors.inkInverse}",
+        "borderColor": "${colors.borderDark}"
+      }
+    },
+    "roles": {
+      "display": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "72px",
+        "fontWeight": 700,
+        "letterSpacing": "-1.5px"
+      },
+      "headline": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "48px",
+        "fontWeight": 700
+      },
+      "body": {
+        "fontFamily": "Inter",
+        "fontSize": "26px",
+        "lineHeight": 1.5
+      },
+      "mono": {
+        "fontFamily": "JetBrains Mono",
+        "fontSize": "22px",
+        "fontVariantNumeric": "tabular-nums"
+      }
+    },
+    "guardrails": {
+      "flatFirst": true,
+      "forbiddenPairs": [
+        {
+          "fg": "#FF0000",
+          "bg": "#00FF00",
+          "reason": "Demo guardrail: never use red on green"
+        }
+      ]
+    }
+  },
+  "styles": [".accent { color: #F97316; }"],
+  "scenes": [
+    {
+      "id": "brand",
+      "duration": "6s",
+      "background": "#090D16",
+      "nodes": [
+        {
+          "tag": "div",
+          "id": "hero",
+          "start": "0s",
+          "duration": "6s",
+          "surface": "dark",
+          "role": "display",
+          "style": {
+            "position": "absolute",
+            "left": "112px",
+            "top": "72px",
+            "width": "1696px"
+          },
+          "content": "Studio Flat"
+        },
+        {
+          "tag": "div",
+          "id": "lede",
+          "start": "0.4s",
+          "duration": "5.6s",
+          "surface": "dark",
+          "role": "body",
+          "style": {
+            "position": "absolute",
+            "left": "112px",
+            "top": "220px",
+            "width": "900px"
+          },
+          "content": "One theme drives every surface and type role."
+        },
+        {
+          "tag": "div",
+          "id": "sheet-wins",
+          "start": "0.8s",
+          "duration": "5.2s",
+          "surface": "dark",
+          "role": "body",
+          "attrs": { "class": "accent" },
+          "style": {
+            "position": "absolute",
+            "left": "112px",
+            "top": "330px",
+            "width": "900px"
+          },
+          "content": "Stylesheet .accent beats the surface ink."
+        },
+        {
+          "tag": "div",
+          "id": "inline-wins",
+          "start": "1.2s",
+          "duration": "4.8s",
+          "role": "headline",
+          "style": {
+            "position": "absolute",
+            "left": "112px",
+            "top": "440px",
+            "width": "900px",
+            "fontSize": "20px"
+          },
+          "content": "Inline 20px beats the 48px headline role."
+        },
+        {
+          "tag": "div",
+          "id": "token-chip",
+          "start": "1.6s",
+          "duration": "4.4s",
+          "role": "mono",
+          "style": {
+            "position": "absolute",
+            "left": "112px",
+            "top": "540px",
+            "backgroundColor": "${theme.primary}",
+            "color": "#FFFFFF",
+            "borderRadius": "12px",
+            "padding": "12px 20px"
+          },
+          "content": "theme.primary token"
+        }
+      ]
+    }
+  ]
+}

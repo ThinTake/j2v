@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use thiserror::Error;
 
-use j2v_types::{compute_node_styles, StyleContext, DEFAULT_ROOT_FONT_SIZE};
+use j2v_types::{compute_node_styles_with_theme, StyleContext, DEFAULT_ROOT_FONT_SIZE};
 
 use crate::narrator::estimate_narrator_duration;
 use crate::parser::{parse_duration_value, parse_time_value};
@@ -1012,6 +1012,12 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
         }
     }
 
+    // Brand theme (preset or inline; `$ref` is resolved to inline by the
+    // loaders before typed parsing, so the resolver stays file-IO free).
+    let theme_opt = project
+        .theme
+        .as_ref()
+        .and_then(|s| s.resolved_inline());
     for (scene_idx, scene) in project.scenes.iter().enumerate() {
         // Phase 1 load-time CSS: apply cascade, then resolve
         // relative units. Never runs per-frame.
@@ -1020,7 +1026,7 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
             j2v_css::apply_sheets_to_nodes(&mut scene_nodes, compiled);
         }
         j2v_css::apply_sheets_to_nodes(&mut scene_nodes, builtin_sheet);
-        compute_node_styles(&mut scene_nodes, &style_context);
+        compute_node_styles_with_theme(&mut scene_nodes, &style_context, theme_opt.as_ref());
 
         let mut resolver = SceneResolver::new(&scene.id, fps);
         resolver.index_nodes(&scene_nodes, None)?;
@@ -1145,7 +1151,7 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
         j2v_css::apply_sheets_to_nodes(&mut overlay_nodes, compiled);
     }
     j2v_css::apply_sheets_to_nodes(&mut overlay_nodes, builtin_sheet);
-    compute_node_styles(&mut overlay_nodes, &style_context);
+    compute_node_styles_with_theme(&mut overlay_nodes, &style_context, theme_opt.as_ref());
 
     let resolved_overlays = if !overlay_nodes.is_empty() {
         let mut overlay_resolver = SceneResolver::new("__project_overlays__", fps);

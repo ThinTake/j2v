@@ -399,6 +399,7 @@ mod tests {
             audio: None,
             outro: None,
             tts: Some(tts),
+            theme: None,
             scenes: vec![],
             templates: Default::default(),
             styles: vec![],

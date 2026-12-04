@@ -318,9 +318,94 @@ impl ComputedTextStyle {
 /// Resolves relative units and computes inherited text styles for a tree of
 /// nodes in place.
 pub fn compute_node_styles(nodes: &mut [Node], ctx: &StyleContext) {
+    compute_node_styles_with_theme(nodes, ctx, None);
+}
+
+/// Theme-aware computed-style pass.
+///
+/// Cascade: `UA defaults < theme.surfaces[node.surface] <
+/// theme.roles[node.role] < CSS stylesheet < node.style`. Stylesheets are
+/// already merged into `node.style` by the load-time cascade before this
+/// runs, so theme application uses fill-missing semantics: explicit inline
+/// (and sheet-provided) values always win over theme defaults.
+pub fn compute_node_styles_with_theme(
+    nodes: &mut [Node],
+    ctx: &StyleContext,
+    theme: Option<&crate::theme::Theme>,
+) {
+    if let Some(t) = theme {
+        apply_theme_to_nodes(nodes, t);
+    }
     let root = ComputedTextStyle::root(ctx);
     for node in nodes {
         compute_one_node(node, ctx, &root, true);
+    }
+}
+
+/// Merges `theme.surfaces` then `theme.roles` into each node's style with
+/// fill-missing semantics (inline always wins). Recurses into children.
+pub fn apply_theme_to_nodes(nodes: &mut [Node], theme: &crate::theme::Theme) {
+    for node in nodes {
+        let mut combined = Style::default();
+        let mut has_theme = false;
+        if let Some(surface) = node.surface.as_deref() {
+            if let Some(s) = theme.surface_style(surface.trim()) {
+                overlay_theme_style(&mut combined, s);
+                has_theme = true;
+            }
+        }
+        if let Some(role) = node.role.as_deref() {
+            if let Some(r) = theme.role_style(role.trim()) {
+                overlay_theme_style(&mut combined, r);
+                has_theme = true;
+            }
+        }
+        if has_theme {
+            match node.style.as_mut() {
+                Some(existing) => fill_theme_missing(existing, &combined),
+                None => {
+                    if !combined.is_empty() {
+                        node.style = Some(combined);
+                    }
+                }
+            }
+        }
+        if !node.children.is_empty() {
+            apply_theme_to_nodes(&mut node.children, theme);
+        }
+    }
+}
+
+/// `src` wins over `dst` (used to layer role over surface).
+fn overlay_theme_style(dst: &mut Style, src: &Style) {
+    let src_val = serde_json::to_value(src).unwrap_or_default();
+    let dst_val = serde_json::to_value(&*dst).unwrap_or_default();
+    if let (Some(s), Some(d)) = (src_val.as_object(), dst_val.as_object()) {
+        let mut merged = d.clone();
+        for (k, v) in s {
+            merged.insert(k.clone(), v.clone());
+        }
+        if let Ok(st) = serde_json::from_value::<Style>(serde_json::Value::Object(merged)) {
+            *dst = st;
+        }
+    }
+}
+
+/// Fills only unset (`None`) slots in `dst` from theme `src`, so inline
+/// styles always win.
+pub fn fill_theme_missing(dst: &mut Style, src: &Style) {
+    let src_val = serde_json::to_value(src).unwrap_or_default();
+    let dst_val = serde_json::to_value(&*dst).unwrap_or_default();
+    if let (Some(s), Some(d)) = (src_val.as_object(), dst_val.as_object()) {
+        let mut merged = d.clone();
+        for (k, v) in s {
+            if !merged.contains_key(k) {
+                merged.insert(k.clone(), v.clone());
+            }
+        }
+        if let Ok(st) = serde_json::from_value::<Style>(serde_json::Value::Object(merged)) {
+            *dst = st;
+        }
     }
 }
 

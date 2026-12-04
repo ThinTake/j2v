@@ -1,6 +1,6 @@
 # Project Schema Reference
 
-> **Agent summary:** root fields `version, meta{title,author,description,width,height,fps,background,rootFontSize,rootColor}, variables, fonts, audio[], tts{}, templates{}, styles[], keyframes{}, scenes[] (min 1), overlays[], outro{}`. Scene needs `id` + `nodes[]`; node core is `tag*, id, start|triggerBy, duration|until:|end`. JSON times need units (`"2.5s"`, never bare numbers). Narration: one node per idea, sync via `vo@word:word#2~end`. Fast path: `j2v docs show agent/project-schema`. MCP: `get_doc {id:"agent/project-schema"}`.
+> **Agent summary:** root fields `version, meta{title,author,description,width,height,fps,background,rootFontSize,rootColor}, variables, fonts, audio[], tts{}, theme{}$ref|preset|inline, templates{}, styles[], keyframes{}, scenes[] (min 1), overlays[], outro{}`. Scene needs `id` + `nodes[]`; node core is `tag*, id, role, surface, start|triggerBy, duration|until:|end`. JSON times need units (`"2.5s"`, never bare numbers). Narration: one node per idea, sync via `vo@word:word#2~end`. Fast path: `j2v docs show agent/project-schema`. MCP: `get_doc {id:"agent/project-schema"}`.
 
 This document provides the complete, authoritative specification for the J2V (JSON-to-Video) root `Project` schema. It defines all top-level properties, metadata configurations, scene hierarchies, reusable node templates, font definitions, audio tracks, and variable substitution mechanisms.
 
@@ -75,6 +75,7 @@ The root of every `.json` file passed to J2V represents a `Project`.
 | `fonts` | `FontDefinition[]` | `[]` | No | Font family declarations, local font file paths, and font weights/styles. |
 | `audio` | `ProjectAudioTrack \| ProjectAudioTrack[]` | `None` | No | Global timeline audio tracks (such as background music or global voiceovers). |
 | `tts` | `TtsConfig` | `None` | No | Config-driven TTS services catalog (strict `service:model` selection + defaults). |
+| `theme` | `string \| { $ref } \| Theme` | `None` | No | Brand pack: preset name (`"editorial-paper"`, `"chalkboard"`, `"broadcast"`), external ref (`{"$ref": "brand.json"}`), or inline object. See `theme` below. |
 | `templates` | `object` | `{}` | No | Reusable component registrations mapping custom tags to JSON template files and companion scripts. |
 | `styles` | `string[]` | `[]` | No | Project-level stylesheets containing CSS class rules and `@keyframes` definitions. |
 | `keyframes` | `object` | `{}` | No | Optional dictionary mapping animation names to `KeyframesRule` objects. |
@@ -140,6 +141,48 @@ The `variables` map provides declarative string templating across the entire pro
 2. Both `${key}` and bare `$key` tokens are replaced within all string values in the AST.
 3. Nested variable definitions support both primitive values (`"key": "value"`, `"key": 42`) and object notation (`"key": { "value": "value" }`).
 4. Variable substitution applies to all child elements, including external modular scene files referenced via `$ref` / `src`.
+
+---
+
+## `theme` (brand packs)
+
+Reusable design tokens so nodes declare intent (`"role": "headline"`, `"surface": "dark"`) instead of repeating CSS. Three forms:
+
+```json
+"theme": "editorial-paper",
+"theme": { "$ref": "brand.json" },
+"theme": {
+  "name": "studio-flat",
+  "colors": { "primary": "#2563EB", "surfaceDark": "#090D16", "inkInverse": "#FFFFFF" },
+  "surfaces": {
+    "dark": { "backgroundColor": "${colors.surfaceDark}", "color": "${colors.inkInverse}" }
+  },
+  "roles": {
+    "headline": { "fontFamily": "Plus Jakarta Sans", "fontSize": "48px", "fontWeight": 700 }
+  },
+  "guardrails": {
+    "flatFirst": true,
+    "forbiddenPairs": [
+      { "fg": "#2563EB", "bg": "#090D16", "reason": "Use #FFFFFF or #F97316 on dark surfaces" }
+    ]
+  }
+}
+```
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `name` | `string` | Pack label (informational). |
+| `colors` | `object` | Token map (`name -> "#hex"`). `${colors.x}` expands inside the theme's own surfaces/roles. |
+| `surfaces` | `object` | `surface` name -> `Style` (e.g. `light`, `dark`: background + ink + border). |
+| `roles` | `object` | `role` name -> `Style` (typography: `display`, `headline`, `body`, `mono`). |
+| `guardrails.flatFirst` | `boolean` | When `true`, warns on `boxShadow` or `linear-gradient` backgrounds. |
+| `guardrails.forbiddenPairs` | `object[]` | `{fg, bg, reason}` — warns when a node's resolved `color` matches `fg` on ancestor `backgroundColor` `bg`. |
+
+Rules:
+- **Cascade:** `UA defaults` < `theme.surfaces[node.surface]` < `theme.roles[node.role]` < `CSS stylesheet` < `node.style`. Inline always wins (e.g. `role: "headline"` gives 48px, but `style.fontSize: "20px"` overrides it).
+- **Variables:** each color is exposed as `${theme.<name>}` (plus bare `${<name>}` when unset), usable in any style/svg/attr string.
+- **Refs:** `{"$ref": "brand.json"}` loads relative to the project file (contained paths only); unknown presets or bad refs are validation errors at `/theme`.
+- **Nodes:** `role`/`surface` are trimmed, case-sensitive keys into `roles`/`surfaces`; unknown names are ignored silently (no style injected).
 
 ---
 

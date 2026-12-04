@@ -21,6 +21,8 @@ pub struct Project {
     pub outro: Option<SceneTransition>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tts: Option<TtsConfig>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub theme: Option<crate::theme::ThemeSource>,
     #[serde(default)]
     pub scenes: Vec<Scene>,
     /// Project-level overlay nodes (logos, watermarks, speaker badges)
@@ -71,6 +73,8 @@ pub struct RawProject {
     pub outro: Option<SceneTransition>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tts: Option<TtsConfig>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub theme: Option<crate::theme::ThemeSource>,
     #[serde(default)]
     pub scenes: Vec<SceneItem>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

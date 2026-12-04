@@ -122,6 +122,18 @@ pub fn expand_project_value_full(
     mut val: serde_json::Value,
     base_dir: &Path,
 ) -> TemplateResult<(serde_json::Value, TemplateLoadStats)> {
+    // 1b. Resolve `theme` first so `theme.*` variables are available to
+    // templates and `${}` substitution (preset / `$ref` / inline).
+    // Failures surface as template errors so `validate` reports the path.
+    match j2v_types::theme::resolve_theme_value(&mut val, base_dir) {
+        Ok(_) => {}
+        Err(e) => {
+            return Err(TemplateError::InvalidDefinition {
+                path: "<project>/theme".to_string(),
+                reason: e,
+            })
+        }
+    }
     // 2. Extract + substitute ${variables} (pre-expansion: caller attrs).
     let mut vars = extract_variables(&val);
     if !vars.is_empty() {

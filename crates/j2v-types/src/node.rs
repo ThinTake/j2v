@@ -133,6 +133,12 @@ pub struct Node {
     // Content and attributes
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub content: Option<String>,
+    /// Design-system role (e.g. `"headline"`, `"body"`) from `theme.roles`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<String>,
+    /// Design-system surface (e.g. `"dark"`, `"light"`) from `theme.surfaces`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub surface: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

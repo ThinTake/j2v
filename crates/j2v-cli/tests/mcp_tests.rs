@@ -540,7 +540,8 @@ async fn test_mcp_list_voices_and_languages() {
         "list_voices should summarize per-model audio tag support: {val_en}"
     );
 
-    // 3. List voices for Hindi (served by the sarvam catalog)
+    // 3. List voices for Hindi (served by the sarvam catalog; include
+    // disabled so a machine-local config that disables sarvam can't flake us)
     let res_hi = server
         .list_voices(rmcp::handler::server::wrapper::Parameters(
             ListVoicesParams {
@@ -550,7 +551,7 @@ async fn test_mcp_list_voices_and_languages() {
                 gender: None,
                 model: None,
                 query: None,
-                include_disabled: None,
+                include_disabled: Some(true),
             },
         ))
         .await;

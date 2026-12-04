@@ -200,6 +200,7 @@ mod tests {
             audio: None,
             outro: None,
             tts: None,
+            theme: None,
             scenes: vec![j2v_types::scene::Scene {
                 id: "s1".to_string(),
                 duration: Some("3s".to_string()),

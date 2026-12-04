@@ -193,12 +193,19 @@ fn test_cli_voices_respects_custom_config() {
 }
 
 // Voices catalog golden test: service/model/kind/enabled shape of --json output.
+// Isolated from ambient config (`J2V_CONFIG` may disable sarvam on dev
+// machines): point global config at a nonexistent temp file so defaults apply.
 #[test]
 fn test_cli_voices_json_catalog_shape() {
     use std::collections::HashSet;
 
+    let dir = tempdir().expect("tempdir");
+    let empty_config = dir.path().join("empty-config.json");
+
     let out = Command::new(env!("CARGO_BIN_EXE_j2v"))
         .args(&["voices", "--service", "sarvam", "--json"])
+        .env("J2V_CONFIG", &empty_config)
+        .current_dir(dir.path())
         .output()
         .expect("j2v voices --json");
     assert!(out.status.success());

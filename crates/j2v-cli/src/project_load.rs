@@ -252,9 +252,20 @@ pub fn prepare_validation_tree_from_value_with_options(
         }
     }
 
-    let target_val = bundled.value;
+    let mut target_val = bundled.value;
     let mut scene_sources = bundled.scene_sources;
     let main = main_file.map(|s| s.to_string());
+
+    // Phase 9: load external `theme: {"$ref": "brand.json"}` relative to the
+    // project file, publish `theme.*` variables, and normalize to inline so
+    // validation sees guardrails. Failures become validation errors.
+    let mut theme_error: Option<String> = None;
+    match j2v_types::theme::resolve_theme_value(&mut target_val, base_dir) {
+        Ok(_) => {}
+        Err(e) => {
+            theme_error = Some(e);
+        }
+    }
 
     let engine = j2v_template::create_engine();
     let mut template_issues = bundled.issues;
@@ -318,6 +329,20 @@ pub fn prepare_validation_tree_from_value_with_options(
     let target = expanded_val.clone().unwrap_or_else(|| target_val.clone());
     if expanded_val.is_some() {
         scene_sources = remap_sources(&target, &target_val, &scene_sources);
+    }
+    if let Some(msg) = theme_error {
+        // Surface theme load failures without hiding other issues.
+        template_issues.push(j2v_types::ValidationError {
+            path: "/theme".to_string(),
+            message: format!("Theme reference error: {}", msg),
+            severity: j2v_types::ValidationSeverity::Error,
+            suggestion: Some("Ensure the theme preset name or $ref path is correct and relative to the project file.".to_string()),
+            scene: None,
+            scene_index: None,
+            node_id: None,
+            node_tag: None,
+            file: None,
+        });
     }
     let mut tree = ValidationTree {
         target,
