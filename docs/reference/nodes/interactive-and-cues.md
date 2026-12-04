@@ -423,7 +423,7 @@ The `presenter` node directs human-style explanations: pointing, tracing lines, 
 Verb behavior:
 - `point`: hover with `micro_drift(t, seed, humanize)` until the next action departs (Fitts travel window `[t_k - dt.min(gap), t_k]`, `dt = (0.22 + 0.00035 * d).clamp(0.25, 0.75)`).
 - `tap`: click dip `scale 1.0 -> 0.85 -> 1.0` + ripple.
-- `trace`: sweeps the tip horizontally across `target` (`rect.bottom + 4` for `underline`, vertical midline for `highlight`).
+- `trace`: sweeps the tip across `target` (`rect.bottom + 4` for `underline`, vertical midline for `highlight`). When `ink` is set the tip locks to the ink stroke (a multi-line range inks every line in order and the tip travels line by line); with `ink: "none"` it sweeps straight from entry to exit.
 - `circle`, `box`, `underline`, `bracket`, `cross`: builds a `StrokePath` via `build_rect_stroke_path` on `rect.with_outset(padding)`; tip locks to `stroke.sample_at(eased_p)`.
 - `connect`: builds a `StrokePath` via `build_connector_stroke_path` (shaft + arrowhead); tip locks to the leading edge.
 - `rest`: fades the pointer out in place over its duration (`0.45s` default, opacity `1.0 -> 0.0`), staying where the previous gesture ended (`keepInk` strokes stay).
@@ -444,4 +444,24 @@ Verb behavior:
 
 > [!NOTE]
 > `presenter` renders as a scene overlay (like `cursor`/`callout`): never clip it to a `0x0` box, and target coordinates are rebased by the scene origin so nested padded containers resolve correctly.
+
+---
+
+### E. Narration Pacing — Let Every Gesture Finish
+
+Gestures are anchored to words (`"at": "vo@word:latency"`), but ink draws in **seconds**. If two anchors land closer together than draw + travel time, the pointer visibly jumps (travel windows clamp to the available gap) even though ink always completes over its own `duration`.
+
+**Gap rule**: space consecutive `at` anchors by at least **draw `duration` + ~0.3s travel**. At the default narration pace (~150 WPM / 2.5 words per second) that means **~4–5 words between gesture anchors**:
+
+```json
+{ "at": "vo@word:latency", "do": "point", "target": "#kpi-latency" },
+{ "at": "vo@word:spikes", "do": "circle", "target": "#kpi-latency", "padding": 8 },
+{ "at": "vo@word:handler", "do": "trace", "target": "#api-code:line(4)", "ink": "underline" }
+```
+
+- `point` holds for free (`duration 0.0s`), so it needs no gap after it — only travel *into* the next gesture (~0.25–0.75s by distance).
+- Ink verbs (`circle`/`box`/`underline`/`bracket`/`cross` 0.75s, `trace` 1.0s, `connect` 0.65s, `tap` 0.35s) always paint to completion even when the pointer departs early; only the pointer's travel compresses.
+- A multi-line `trace` draws every line inside one `duration` — budget ~1.5–2.0s (or an explicit `"duration"`) for ranges of 3+ lines so the tip doesn't rush.
+- Put `rest` on the **final word** (`"thanks"`) and keep the presenter at `"duration": "until:vo@end + 0.5s"` so the 0.45s fade-out completes on screen inside the scene tail.
+- Exact aligner timings can shift words ±0.3s versus the offline estimate — keep a word of margin around tight sequences, then verify with `j2v frame -t "vo@word:<anchor> + 0.4s" --inspect-overlay` and the settled-frame spot-checks in `agent/review-and-qa.md`.
 

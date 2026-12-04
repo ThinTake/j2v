@@ -19,6 +19,7 @@ Run in order (MCP tool or CLI — identical checks). Stop on any failure, fix th
 - Defaults to `scene@75%` when `time` is omitted (`inspect_layout({ projectPath, scene, time })` in MCP). Audit one settled timestamp per scene (e.g. `"0@75%"`, `"1@75%"`) and fix JSON first — then spend GPU on filmstrips.
 - Reads exact `overlaps[]` (`nodeA ↔ nodeB`, `area`, `ratio`), `emptyZones[]` (`"bottom 420px empty (y > 660)"`), `textMetrics[]` (`wrappedPillWarning`), and `contrastIssues[]` (`ratio` vs `threshold 4.5 / 3.0`). Zero overlaps + zero contrast issues is the gate to Step 2.
 - `presenter` check: `j2v frame project.json -t "scene@60%" --inspect-overlay -o .j2v/presenter-inspect.png` draws each presenter action target as a dashed `#F97316` rect + `"N: verb"` badge — verify placement in one frame.
+- `presenter` pacing check: extract one frame **mid-gesture** per ink verb (`-t "vo@word:<anchor> + 0.4s"`): ink must be visibly drawing or done, never absent; the pointer must ride the ink, never jump mid-travel. If a gesture is cut off or the pointer teleports, the narration is too dense — spread that section's `@word:` anchors ~4–5 words apart (see `reference/nodes/interactive-and-cues.md` §E) and re-strip.
 
 ## 2. Contact-Sheet Filmstrip (`strip.png`)
 
