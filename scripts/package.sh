@@ -186,6 +186,8 @@ fi
 [ -d "licenses" ] && cp -r licenses "${STAGING_DIR}/"
 [ -f "README.md" ] && cp "README.md" "${STAGING_DIR}/"
 [ -d "docs" ] && cp -r docs/* "${STAGING_DIR}/docs/"
+# Internal design plans are never distributed.
+rm -rf "${STAGING_DIR}/docs/plans"
 
 # Generate or copy THIRD_PARTY_LICENSES.md
 if [ -f "scripts/generate-third-party-licenses.py" ] && command -v python3 >/dev/null 2>&1; then

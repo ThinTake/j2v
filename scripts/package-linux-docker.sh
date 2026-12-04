@@ -113,6 +113,8 @@ echo "--> Copying bundled assets and documentation..."
 [ -d "assets/fonts" ] && cp -r assets/fonts "${STAGING_DIR}/assets/"
 [ -d "templates" ] && cp -r templates/* "${STAGING_DIR}/templates/"
 [ -d "docs" ] && cp -r docs/* "${STAGING_DIR}/docs/"
+# Internal design plans are never distributed.
+rm -rf "${STAGING_DIR}/docs/plans"
 
 CURATED_EXAMPLES=(
   "showcase.json"

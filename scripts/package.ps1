@@ -274,6 +274,10 @@ if (Test-Path $GenScript) {
 # Copy documentation
 if (Test-Path "$RepoRoot\docs") {
     Copy-Item -Recurse "$RepoRoot\docs\*" "$StagingDir\docs\"
+    # Internal design plans are never distributed.
+    if (Test-Path "$StagingDir\docs\plans") {
+        Remove-Item -Recurse -Force "$StagingDir\docs\plans"
+    }
     Write-Host "  [+] docs (User guide, tutorials, and Diataxis reference)" -ForegroundColor Gray
 }
 

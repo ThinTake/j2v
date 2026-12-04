@@ -147,6 +147,10 @@ if (Test-Path "$RepoRoot\templates") {
 # Documentation
 if (Test-Path "$RepoRoot\docs") {
     Copy-Item -Recurse -Force "$RepoRoot\docs\*" "$StagingDir\docs\"
+    # Internal design plans are never distributed.
+    if (Test-Path "$StagingDir\docs\plans") {
+        Remove-Item -Recurse -Force "$StagingDir\docs\plans"
+    }
     Write-Host "  [+] docs/ (Guides, references, tutorials)" -ForegroundColor Gray
 }
 

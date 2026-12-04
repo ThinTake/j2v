@@ -86,6 +86,9 @@ fn docs_root_override() -> Option<PathBuf> {
     None
 }
 
+/// Docs subdirectories that are internal-only and never served.
+const EXCLUDED_DOC_DIRS: &[&str] = &["plans"];
+
 fn walk_md(dir: &Path, out: &mut Vec<PathBuf>) {
     let entries = match std::fs::read_dir(dir) {
         Ok(e) => e,
@@ -96,7 +99,7 @@ fn walk_md(dir: &Path, out: &mut Vec<PathBuf>) {
     for p in sorted {
         if p.is_dir() {
             if let Some(n) = p.file_name().and_then(|n| n.to_str()) {
-                if n.starts_with('.') {
+                if n.starts_with('.') || EXCLUDED_DOC_DIRS.contains(&n) {
                     continue;
                 }
             }

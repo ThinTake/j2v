@@ -916,6 +916,8 @@ cp target/release/libj2v_math.so target/release/libj2v_3d.so dist/${PKG_NAME}/ex
 cp -r assets/fonts dist/${PKG_NAME}/assets/
 cp examples/showcase.json examples/ratex-math-demo.json examples/3d-demo.json dist/${PKG_NAME}/examples/
 cp -r docs/* dist/${PKG_NAME}/docs/
+# Internal design plans are never distributed.
+rm -rf dist/${PKG_NAME}/docs/plans
 cp README.md LICENSE dist/${PKG_NAME}/
 
 # 4. Create tarball (.tar.gz)

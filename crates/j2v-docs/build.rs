@@ -21,6 +21,9 @@ fn title_of(text: &str, stem_fallback: &str) -> String {
     stem_fallback.to_string()
 }
 
+/// Docs subdirectories that are internal-only and never embedded in the binary.
+const EXCLUDED_DOC_DIRS: &[&str] = &["plans"];
+
 fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
     let entries = match fs::read_dir(dir) {
         Ok(e) => e,
@@ -30,9 +33,9 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
     sorted.sort();
     for p in sorted {
         if p.is_dir() {
-            // Skip scratch dirs that must never ship inside the binary.
+            // Skip scratch/internal dirs that must never ship inside the binary.
             if let Some(name) = p.file_name().and_then(|n| n.to_str()) {
-                if name.starts_with('.') {
+                if name.starts_with('.') || EXCLUDED_DOC_DIRS.contains(&name) {
                     continue;
                 }
             }
