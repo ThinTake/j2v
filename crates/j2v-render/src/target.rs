@@ -34,6 +34,10 @@ pub enum SubTarget {
     Cell(usize, usize),
     /// Nested SVG element id: `#arch:#db_node`.
     SvgId(String),
+    /// Sub-node inside a `<diagram>` / `<flow>`: `#arch:api`.
+    DiagramNode(String),
+    /// Directed edge inside a `<diagram>` / `<flow>`: `#arch:api->db`.
+    DiagramEdge(String, String),
 }
 
 /// Parsed `#node_id[:subtarget]` selector.
@@ -174,6 +178,28 @@ pub fn parse_target_selector(raw: &str) -> TargetSelector {
             sub: SubTarget::Whole,
         };
     }
+    // Diagram edge: `#arch:api->db`
+    if let Some((from_s, to_s)) = sub_raw.split_once("->") {
+        let from = from_s.trim();
+        let to = to_s.trim();
+        if !from.is_empty() && !to.is_empty() {
+            return TargetSelector {
+                node_id,
+                sub: SubTarget::DiagramEdge(from.to_string(), to.to_string()),
+            };
+        }
+        return TargetSelector {
+            node_id,
+            sub: SubTarget::Whole,
+        };
+    }
+    // Diagram node: `#arch:api` (non-empty identifier without call parens).
+    if !sub_raw.contains('(') && !sub_raw.contains(')') && !sub_raw.contains(char::is_whitespace) {
+        return TargetSelector {
+            node_id,
+            sub: SubTarget::DiagramNode(sub_raw.to_string()),
+        };
+    }
     TargetSelector {
         node_id,
         sub: SubTarget::Whole,
@@ -231,6 +257,8 @@ pub fn resolve_target_rect(
         SubTarget::Row(r) => crate::table_node::table_cell_rect(node, rect, r, None),
         SubTarget::Cell(r, c) => crate::table_node::table_cell_rect(node, rect, r, Some(c)),
         SubTarget::SvgId(ref svg_id) => svg_sub_rect(node, rect, svg_id, ctx),
+        SubTarget::DiagramNode(ref sub_id) => diagram_node_sub_rect(node, rect, sub_id, ctx),
+        SubTarget::DiagramEdge(ref from, ref to) => diagram_edge_sub_rect(node, rect, from, to, ctx),
     }
 }
 
@@ -436,6 +464,60 @@ pub fn resolve_anchor_point(rect: &KurboRect, anchor: &str) -> (f32, f32) {
         "bottom-right" | "bottomright" => (x1, y1),
         _ => (x0 + w * 0.5, y0 + h * 0.5),
     }
+}
+
+fn is_diagram_tag(tag: &str) -> bool {
+    tag.eq_ignore_ascii_case("diagram") || tag.eq_ignore_ascii_case("flow")
+}
+
+fn diagram_node_sub_rect(
+    node: &ResolvedNode,
+    rect: KurboRect,
+    sub_id: &str,
+    ctx: &TargetResolveContext<'_>,
+) -> Option<KurboRect> {
+    if !is_diagram_tag(&node.tag) || sub_id.is_empty() {
+        return None;
+    }
+    let local_container = skia_safe::Rect::from_wh(rect.width() as f32, rect.height() as f32);
+    let layout = crate::diagram_node::compute_diagram_layout(
+        &node.node.attrs,
+        local_container,
+        ctx.font_registry,
+    );
+    let sub = layout.node_rects.get(sub_id)?;
+    Some(KurboRect::new(
+        rect.x0 + sub.left() as f64,
+        rect.y0 + sub.top() as f64,
+        rect.x0 + sub.right() as f64,
+        rect.y0 + sub.bottom() as f64,
+    ))
+}
+
+fn diagram_edge_sub_rect(
+    node: &ResolvedNode,
+    rect: KurboRect,
+    from: &str,
+    to: &str,
+    ctx: &TargetResolveContext<'_>,
+) -> Option<KurboRect> {
+    if !is_diagram_tag(&node.tag) || from.is_empty() || to.is_empty() {
+        return None;
+    }
+    let local_container = skia_safe::Rect::from_wh(rect.width() as f32, rect.height() as f32);
+    let layout = crate::diagram_node::compute_diagram_layout(
+        &node.node.attrs,
+        local_container,
+        ctx.font_registry,
+    );
+    let edge = layout.edges.iter().find(|e| e.from == from && e.to == to)?;
+    let b = edge.bounds;
+    Some(KurboRect::new(
+        rect.x0 + b.left() as f64,
+        rect.y0 + b.top() as f64,
+        rect.x0 + b.right() as f64,
+        rect.y0 + b.bottom() as f64,
+    ))
 }
 
 fn is_code_tag(tag: &str) -> bool {
@@ -1066,5 +1148,77 @@ mod tests {
         assert!((r.y0 - 40.0).abs() < 1.5, "y0={}", r.y0);
         assert!((r.x1 - 300.0).abs() < 1.5, "x1={}", r.x1);
         assert!((r.y1 - 120.0).abs() < 1.5, "y1={}", r.y1);
+    }
+
+    #[test]
+    fn test_parse_and_resolve_diagram_node_and_edge() {
+        assert_eq!(
+            parse_target_selector("#arch:api"),
+            TargetSelector {
+                node_id: "arch".into(),
+                sub: SubTarget::DiagramNode("api".into())
+            }
+        );
+        assert_eq!(
+            parse_target_selector("#arch:api->db"),
+            TargetSelector {
+                node_id: "arch".into(),
+                sub: SubTarget::DiagramEdge("api".into(), "db".into())
+            }
+        );
+
+        let mut node: j2v_types::Node = serde_json::from_str(r#"{"tag": "diagram"}"#).unwrap();
+        node.attrs = serde_json::from_str(
+            r#"{
+                "direction": "LR",
+                "nodes": [
+                    { "id": "client", "label": "Client" },
+                    { "id": "api", "label": "API Gateway" },
+                    { "id": "db", "label": "Postgres" }
+                ],
+                "edges": [
+                    { "from": "client", "to": "api" },
+                    { "from": "api", "to": "db" }
+                ]
+            }"#,
+        )
+        .unwrap();
+        let resolved = ResolvedNode {
+            id: Some("arch".to_string()),
+            tag: "diagram".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node,
+            children: vec![],
+            resolved_attr_times: Default::default(),
+        };
+        let rect = KurboRect::new(100.0, 50.0, 1060.0, 590.0);
+        let mut bounds = HashMap::new();
+        bounds.insert("arch".to_string(), rect);
+        let fonts = FontRegistry::new();
+        let svgs = SvgCache::new();
+        let nodes: Vec<&ResolvedNode> = vec![&resolved];
+        let ctx = TargetResolveContext {
+            scene_nodes: &nodes,
+            abs_bounds: &bounds,
+            font_registry: &fonts,
+            svg_cache: &svgs,
+            paragraph_cache: None,
+            local_times: None,
+        };
+
+        let api_rect = resolve_target_rect("#arch:api", &ctx).expect("diagram sub-node api");
+        let expected_layout = crate::diagram_node::compute_diagram_layout(
+            &resolved.node.attrs,
+            skia_safe::Rect::from_wh(rect.width() as f32, rect.height() as f32),
+            &fonts,
+        );
+        let local_api = expected_layout.node_rects["api"];
+        assert!((api_rect.x0 - (rect.x0 + local_api.left() as f64)).abs() < 0.1);
+        assert!((api_rect.y0 - (rect.y0 + local_api.top() as f64)).abs() < 0.1);
+
+        let edge_rect = resolve_target_rect("#arch:api->db", &ctx).expect("diagram edge api->db");
+        assert!(edge_rect.x0 >= rect.x0 && edge_rect.x1 <= rect.x1);
+        assert!(edge_rect.width() > 0.0 && edge_rect.height() > 0.0);
     }
 }

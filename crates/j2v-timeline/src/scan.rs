@@ -82,6 +82,39 @@ fn node_uses_word(node: &Node) -> bool {
     {
         return true;
     }
+    if node.tag.eq_ignore_ascii_case("diagram") || node.tag.eq_ignore_ascii_case("flow") {
+        if let Some(arr) = node.attrs.get("steps").and_then(|v| v.as_array()) {
+            if arr
+                .iter()
+                .filter_map(|s| s.get("at").and_then(|v| v.as_str()))
+                .any(str_uses_word)
+            {
+                return true;
+            }
+        }
+    }
+    if node.tag.eq_ignore_ascii_case("presenter") {
+        if let Some(arr) = node.attrs.get("actions").and_then(|v| v.as_array()) {
+            for act in arr {
+                for key in ["at", "until"] {
+                    if act.get(key).and_then(|v| v.as_str()).is_some_and(str_uses_word) {
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    if node.tag.eq_ignore_ascii_case("cursor") {
+        if let Some(arr) = node.attrs.get("waypoints").and_then(|v| v.as_array()) {
+            if arr
+                .iter()
+                .filter_map(|wp| wp.get("time").and_then(|v| v.as_str()))
+                .any(str_uses_word)
+            {
+                return true;
+            }
+        }
+    }
     node.children.iter().any(node_uses_word)
 }
 
@@ -143,5 +176,15 @@ mod tests {
         assert!(node_uses_word(&cap));
         let n = node_with(Some("vo@end"), None);
         assert!(!node_uses_word(&n));
+
+        let mut diag = Node {
+            tag: "diagram".to_string(),
+            ..Default::default()
+        };
+        diag.attrs.insert(
+            "steps".to_string(),
+            serde_json::json!([{"at": "vo@word:gateway", "reveal": ["api"]}]),
+        );
+        assert!(node_uses_word(&diag));
     }
 }

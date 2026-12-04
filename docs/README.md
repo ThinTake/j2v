@@ -79,9 +79,10 @@ quadrantChart
   - [Data Display (`chart`, `counter`, `ticker`, `progress`)](reference/nodes/data-display.md)
   - [Data Tables (`table`)](reference/nodes/tables.md)
   - [Media Nodes (`image`, `video`, `audio`, `narrator`)](reference/nodes/media.md)
-  - [Graphics & FX (`svg`, `qrcode`, `particles`)](reference/nodes/graphics-and-fx.md)
+  - [Graphics & FX (`svg`, `qrcode`, `particles`, `icon`)](reference/nodes/graphics-and-fx.md)
+  - [Diagrams & Flowcharts (`diagram`, `flow`)](reference/nodes/diagram.md)
   - [Math & 3D (`math`, `three-d`)](reference/nodes/math-and-3d.md)
-  - [Interactive & Cues (`cursor`, `waveform`, `compare`)](reference/nodes/interactive-and-cues.md)
+  - [Interactive & Cues (`camera`, `cursor`, `callout`, `compare`, `presenter`)](reference/nodes/interactive-and-cues.md)
 - [**Animation Presets & Easings**](reference/animation-presets-easings.md): Cubic-bezier presets, physical springs, and keyframe mechanics.
 - [**Scene Transitions Reference**](reference/scene-transitions.md): Transition presets (`fade`, `wipe`, `slide`, `glitch`, `pixelate`, etc.) and blend masks.
 - [**Audio & TTS Reference**](reference/audio-and-tts.md): TTS engine configuration, voice parameters, and audio stream attributes.

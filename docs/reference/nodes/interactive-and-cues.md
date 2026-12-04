@@ -443,6 +443,8 @@ Verb behavior:
 | `#id:row(r)` | `"#tbl:row(2)"` | 1-based table row (`0` = header), even-split from table attrs + node rect. |
 | `#id:cell(r,c)` | `"#tbl:cell(2,1)"` | 1-based `(row, col)` cell. |
 | `#id:#svg_id` | `"#diagram:#db_node"` | Nested SVG element `id`, mapped from `viewBox` space into the node rect via `objectFit`. |
+| `#id:nodeId` | `"#arch:api"` | Sub-node box inside a `<diagram>` / `<flow>` node. |
+| `#id:from->to` | `"#arch:api->db"` | Directed edge bounding rect inside a `<diagram>` / `<flow>` node. |
 
 > [!NOTE]
 > `presenter` renders as a scene overlay (like `cursor`/`callout`): never clip it to a `0x0` box, and target coordinates are rebased by the scene origin so nested padded containers resolve correctly.

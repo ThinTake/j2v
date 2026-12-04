@@ -22,6 +22,7 @@ use crate::code_node::render_code_node;
 use crate::compare_node::render_compare_chrome;
 use crate::counter_node::render_counter_node;
 use crate::cursor_node::render_cursor_node;
+use crate::diagram_node::render_diagram_node;
 use crate::presenter_node::render_presenter_node;
 use crate::filters;
 use crate::fonts::FontRegistry;
@@ -958,7 +959,7 @@ pub fn paint_node_with_keyframes(
                 | "waveform" | "captions" | "table"
                 | "math" | "typst"
                 | "3d"
-                | "particles" | "terminal" | "icon" | "shader"
+                | "particles" | "terminal" | "icon" | "shader" | "diagram" | "flow"
         ));
 
     if !is_text_content {
@@ -1259,7 +1260,7 @@ pub fn paint_node_with_keyframes(
                         | "waveform" | "captions" | "table"
                         | "math" | "typst"
                         | "3d"
-                        | "particles" | "terminal" | "shader"
+                        | "particles" | "terminal" | "shader" | "diagram" | "flow"
                 )) =>
         {
             // `content` is canonical; `attrs.text` is accepted as a fallback for
@@ -2027,6 +2028,19 @@ pub fn paint_node_with_keyframes(
                 paragraph_cache,
                 canvas_size,
                 times_map_opt.as_ref(),
+            );
+        }
+
+        "diagram" | "flow" => {
+            render_diagram_node(
+                canvas,
+                local_rect,
+                attrs,
+                style,
+                active_state,
+                font_registry,
+                svg_cache,
+                paragraph_cache,
             );
         }
 

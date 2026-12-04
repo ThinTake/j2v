@@ -105,7 +105,7 @@ j2v [COMMAND] [OPTIONS]
 | **`split`**    | Monolithic project splitter                          | Splits scenes into modular JSON files referenced with `$ref`                                       |
 | **`mcp`**      | Model Context Protocol server                        | Native stdio MCP server for pair-programming with AI agents (Cursor, Claude, Antigravity)          |
 | **`docs`**     | Embedded interactive documentation                   | Search (`docs search`), list (`docs list`), or view (`docs show <id>`) without a browser           |
-| **`nodes`**    | 54-tag node vocabulary reference                     | Category lists (`nodes list`) and tag specifications (`nodes show <tag>`)                          |
+| **`nodes`**    | 59-tag node vocabulary reference                     | Category lists (`nodes list`) and tag specifications (`nodes show <tag>`)                          |
 | **`styles`**   | CSS style property guide                             | Fast reference for all 165+ supported CSS properties (`styles list`, `styles show <prop>`)          |
 | **`skill`**    | Agent skill stub installer                           | Installs specialized agent skills (`j2v-video-author`, `j2v-rhai-templates`)                       |
 | **`voices`**   | Text-to-speech voice catalog                         | Lists available neural TTS voices from the configured service catalog                                    |

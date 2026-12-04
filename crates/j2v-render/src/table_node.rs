@@ -559,6 +559,7 @@ pub fn intrinsic_size_for_tag(tag: &str) -> Option<(f32, f32)> {
         "3d" => Some((400.0, 400.0)),
         "terminal" => Some((700.0, 380.0)),
         "particles" => Some((600.0, 400.0)),
+        "diagram" | "flow" => Some((800.0, 480.0)),
         _ => None,
     }
 }

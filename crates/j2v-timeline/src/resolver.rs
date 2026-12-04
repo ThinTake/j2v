@@ -530,8 +530,9 @@ impl<'a> SceneResolver<'a> {
         self.resolve_nested_time_value(&tv, node_start)
     }
 
-    /// Resolves nested timeline expressions inside `cursor` waypoint `time`
-    /// and `presenter` action `at`/`until` fields into scene-relative seconds.
+    /// Resolves nested timeline expressions inside `cursor` waypoint `time`,
+    /// `presenter` action `at`/`until`, and `diagram`/`flow` `steps[*].at`
+    /// fields into scene-relative seconds.
     ///
     /// Runs after all scene nodes have their `resolved_start`/`resolved_end`
     /// finalized so forward references resolve cleanly. Absolute values are
@@ -578,6 +579,26 @@ impl<'a> SceneResolver<'a> {
                             node.resolved_attr_times
                                 .insert(format!("actions.{i}.{key}"), scene_secs);
                         }
+                    }
+                }
+            }
+        }
+        if node.tag.eq_ignore_ascii_case("diagram") || node.tag.eq_ignore_ascii_case("flow") {
+            if let Some(arr) = node.node.attrs.get("steps").and_then(|v| v.as_array()).cloned() {
+                for (i, step) in arr.iter().enumerate() {
+                    if let Some(at_val) = step.get("at") {
+                        let scene_secs = if let Some(n) = at_val.as_f64() {
+                            node_start + n
+                        } else if let Some(s) = at_val.as_str() {
+                            if s.trim().is_empty() {
+                                continue;
+                            }
+                            self.resolve_nested_time_str(s, node_start)?
+                        } else {
+                            continue;
+                        };
+                        node.resolved_attr_times
+                            .insert(format!("steps.{i}.at"), scene_secs);
                     }
                 }
             }
@@ -1130,5 +1151,39 @@ mod nested_attr_tests {
             .expect("presenter node");
         assert!((p.resolved_attr_times["actions.0.at"] - 0.1).abs() < 1e-6);
         assert!((p.resolved_attr_times["actions.0.until"] - 1.2).abs() < 1e-6);
+    }
+
+    #[test]
+    fn test_diagram_steps_word_anchors_resolve() {
+        let vo = narrator_with_words(
+            "vo",
+            vec![word("client", 0.2, 0.5), word("gateway", 0.9, 1.4)],
+            2.0,
+        );
+        let diagram = Node {
+            tag: "diagram".to_string(),
+            id: Some("arch".to_string()),
+            start: Some("0.5s".to_string()),
+            duration: Some("4s".to_string()),
+            attrs: [(
+                "steps".to_string(),
+                serde_json::json!([
+                    {"at": "vo@word:client", "reveal": ["client"]},
+                    {"at": "1.0s", "reveal": ["client->api", "api"]},
+                ]),
+            )]
+            .into_iter()
+            .collect(),
+            ..Default::default()
+        };
+        let project = project_with_nodes(vec![diagram, vo]);
+        let resolved = resolve_project(&project).expect("resolve");
+        let arch = resolved.scenes[0]
+            .nodes
+            .iter()
+            .find(|n| n.id.as_deref() == Some("arch"))
+            .expect("diagram node");
+        assert!((arch.resolved_attr_times["steps.0.at"] - 0.2).abs() < 1e-6);
+        assert!((arch.resolved_attr_times["steps.1.at"] - 1.5).abs() < 1e-6);
     }
 }

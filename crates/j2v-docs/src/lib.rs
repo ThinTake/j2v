@@ -904,11 +904,19 @@ mod tests {
     fn node_catalog_excludes_readme() {
         let nodes = list_nodes(None);
         assert!(!nodes.iter().any(|d| d.id.ends_with("/README")));
-        // 10 agent cheatsheets (code-and-terminal, containers, data-display,
-        // graphics-and-fx, icons, interactive-and-cues, math-and-3d, media,
-        // tables, typography). Reference-only pages dedupe into these stems;
-        // README is not a group.
-        assert_eq!(nodes.len(), 10);
+        // 11 agent cheatsheets (code-and-terminal, containers, data-display,
+        // diagram, graphics-and-fx, icons, interactive-and-cues, math-and-3d,
+        // media, tables, typography). Reference-only pages dedupe into these
+        // stems; README is not a group.
+        assert_eq!(nodes.len(), 11);
+    }
+
+    #[test]
+    fn node_catalog_covers_diagram() {
+        let nodes = list_nodes(None);
+        assert!(nodes.iter().any(|d| d.id.ends_with("/diagram")));
+        let (_, body, _) = get_node("diagram", Some(4000)).expect("diagram node");
+        assert!(body.contains("direction") && body.contains("edgeStyle"));
     }
 
     #[test]

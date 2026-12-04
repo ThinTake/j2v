@@ -15,6 +15,7 @@ pub mod compare_node;
 pub mod context;
 pub mod counter_node;
 pub mod cursor_node;
+pub mod diagram_node;
 pub mod filmstrip;
 pub mod filters;
 pub mod fonts;
@@ -78,6 +79,7 @@ pub use cursor_node::{
     cursor_hotspot, cursor_svg_source, evaluate_cursor, evaluate_cursor_with_bounds,
     recolor_cursor_svg, render_cursor_node, EvaluatedCursor,
 };
+pub use diagram_node::{compute_diagram_layout, render_diagram_node, DiagramLayout};
 pub use filmstrip::{compose_contact_sheet, default_strip_columns, StripFrameItem, StripLabelStyle, StripOptions};
 pub use fonts::FontRegistry;
 pub use fonts::SharedFontRegistry;

@@ -1,6 +1,6 @@
 # Node Catalog & Universal Properties Reference
 
-This document serves as the master catalog index for all **55 supported node tags** in the J2V engine, detailing universal timing properties, animation contracts, layout integration, and tag categories.
+This document serves as the master catalog index for all **59 supported node tags** in the J2V engine, detailing universal timing properties, animation contracts, layout integration, and tag categories.
 
 ---
 
@@ -12,7 +12,7 @@ Every node in J2V shares a common core schema derived from the Rust AST definiti
 
 | Property | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `tag` | `string` | *(required)* | Identifies the node type. Must be one of the 55 supported tags (§2). |
+| `tag` | `string` | *(required)* | Identifies the node type. Must be one of the 59 supported tags (§2). |
 | `id` | `string` | `null` | Unique identifier for timeline dependencies, camera tracking, and relative triggers. |
 | `start` | `string` \| `number` | `"0s"` | Starting offset relative to the scene beginning (e.g. `"1.5s"`, `"45f"`, `"01:23.45"`). |
 | `duration` | `string` \| `number` | *auto* | Lifespan duration. Supports dynamic bounds (e.g. `"until:next_node@start\|1.5s"`). |
@@ -101,9 +101,9 @@ Enables arbitrary property tweening across the node's lifespan:
 
 ---
 
-## 2. Master Catalog Index (All 54 Tags)
+## 2. Master Catalog Index (All 59 Tags)
 
-The table below lists all 55 node tags recognized by the J2V engine, grouped by functional domain:
+The table below lists all 59 node tags recognized by the J2V engine, grouped by functional domain:
 
 | Tag | Category | Description | Reference Guide |
 | :--- | :--- | :--- | :--- |
@@ -124,6 +124,9 @@ The table below lists all 55 node tags recognized by the J2V engine, grouped by 
 | **`lottie`** | Graphics & FX | Bodymovin vector animation player powered by Skia Skottie | [`graphics-and-fx.md`](graphics-and-fx.md#5-lottie-node) |
 | **`particles`** | Graphics & FX | Mulberry32 PRNG 2D particle simulation (confetti, snow, embers) | [`graphics-and-fx.md`](graphics-and-fx.md#6-particles-node) |
 | **`icon`** | Graphics & FX | Vendored icon packs (lucide, tabler, simple, material) — `<icon set="lucide" name="terminal" />` | [`icons.md`](icons.md) |
+| **`shader`** | Graphics & FX | Custom GLSL fragment shader surface | [`graphics-and-fx.md`](graphics-and-fx.md) |
+| **`diagram`** | Graphics & FX | Declarative layered architecture diagrams & flowcharts (`LR`/`TB`, themes, `steps`) | [`diagram.md`](diagram.md) |
+| **`flow`** | Graphics & FX | Alias for `diagram` | [`diagram.md`](diagram.md) |
 | **`math`** | Math & 3D | RaTeX/LaTeX equations, embedded KaTeX fonts, equation-state morphing | [`math-and-3d.md`](math-and-3d.md#2-math-node) |
 | **`typst`** | Math & 3D | Legacy alias for `math`; now uses RaTeX/LaTeX syntax | [`math-and-3d.md`](math-and-3d.md#2-math-node) |
 | **`3d`** | Math & 3D | Hardware WGPU/Kiss3d 3D scenes, primitives, glTF models, alpha transparency | [`math-and-3d.md`](math-and-3d.md#3-3d-node) |
@@ -131,6 +134,7 @@ The table below lists all 55 node tags recognized by the J2V engine, grouped by 
 | **`cursor`** | Interactive | Simulated mouse pointer, Bibata vector art, waypoints, click ripples | [`interactive-and-cues.md`](interactive-and-cues.md#3-cursor-node) |
 | **`callout`** | Interactive | Target point spotlight, leader line, auto-flipping label bubble | [`interactive-and-cues.md`](interactive-and-cues.md#4-callout-node) |
 | **`compare`** | Interactive | Split before/after visual slider wipe with draggable handle chrome | [`interactive-and-cues.md`](interactive-and-cues.md#5-compare-node) |
+| **`presenter`** | Interactive | Tip-locked pointer & hand-drawn ink gestures (`point`, `circle`, `trace`, `connect`, `rest`) | [`interactive-and-cues.md`](interactive-and-cues.md#6-presenter-node) |
 | **`h1`** | Typography | Primary headline level 1 (default `fontSize: 32px`, bold) | [`typography.md`](typography.md) |
 | **`h2`** | Typography | Sub-headline level 2 (default `fontSize: 24px`, bold) | [`typography.md`](typography.md) |
 | **`h3`** | Typography | Section header level 3 (default `fontSize: 20px`, bold) | [`typography.md`](typography.md) |

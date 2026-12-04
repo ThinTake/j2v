@@ -70,7 +70,7 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
             "layout": ["div", "flex", "grid", "row", "ul", "ol", "li", "hr"],
             "media": ["video", "img", "audio", "waveform", "chart", "kpi"],
             "code": ["rich-code", "terminal"],
-            "dataGraphics": ["counter", "progress", "qrcode", "math", "typst", "3d", "lottie", "svg", "shape", "particles", "icon"],
+            "dataGraphics": ["counter", "progress", "qrcode", "math", "typst", "3d", "lottie", "svg", "shape", "particles", "icon", "diagram", "flow"],
             "tables": ["table", "thead", "tbody", "tfoot", "caption", "colgroup", "col", "tr", "th", "td"],
             "specialized": ["narrator", "captions", "cursor", "ticker", "callout", "compare", "presenter"]
         },
@@ -124,6 +124,19 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
             "icon": {
                 "required": ["attrs.name (e.g. 'terminal'); attrs.set defaults to 'lucide'"],
                 "common": ["attrs.set ('lucide' | 'tabler' | 'simple' | 'material')", "attrs.variant (tabler: 'outline'|'filled'; material: 'outlined'|'rounded'|'sharp')", "attrs.size (e.g. 24)", "attrs.color ('#hex', '${var}', or 'brand' for Simple Icons)", "attrs.strokeWidth", "attrs.draw / attrs.step / attrs.progress (SVG reveal)"]
+            },
+            "diagram": {
+                "required": ["attrs.nodes (array of { id, label, sublabel?, icon?, color? })"],
+                "common": [
+                    "attrs.edges (array of { from, to, label?, dashed?, color? })",
+                    "attrs.steps (array of { at, reveal?, highlight? })",
+                    "attrs.direction ('LR' | 'TB', default 'LR')",
+                    "attrs.nodeGap (number, default 48)",
+                    "attrs.layerGap (number, default 96)",
+                    "attrs.edgeStyle ('curved' | 'orthogonal' | 'straight', default 'curved')",
+                    "attrs.theme ('card' | 'minimal' | 'pill', default 'card')"
+                ],
+                "notes": "Alias tag: 'flow'. Sub-nodes and edges are addressable via '#id:nodeId' and '#id:from->to'."
             },
             "table": {
                 "structure": "Direct children must be <tr>, <thead>, <tbody>, <tfoot>, <caption>, <colgroup>, or <col>. Column spans use 'attrs.colspan' on <th> or <td> cells."

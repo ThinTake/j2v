@@ -1,0 +1,394 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Diagram & Flow Node Showcase — Layouts, Themes, Edge Styles, Cycles & Presenter",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#0B1120"
+  },
+  "tts": {
+    "align": {
+      "mode": "estimate"
+    }
+  },
+  "scenes": [
+    {
+      "id": "lr-card-curved-presenter",
+      "background": "#0B1120",
+      "duration": "until:vo1@end + 0.8s",
+      "nodes": [
+        {
+          "id": "vo1",
+          "tag": "narrator",
+          "start": "0.3s",
+          "attrs": {
+            "text": "Every request leaves the mobile client, hits the API gateway, fans out to auth and Redis cache, and persists safely to Postgres. Thanks!",
+            "lang": "en",
+            "model": "supertonic-local:supertonic-3",
+            "voice": "M1",
+            "pace": 1.0
+          }
+        },
+        {
+          "tag": "flex",
+          "style": {
+            "width": "100%",
+            "height": "100%",
+            "boxSizing": "border-box",
+            "padding": "64px 96px",
+            "flexDirection": "column",
+            "justifyContent": "spaceBetween",
+            "gap": "24px"
+          },
+          "children": [
+            {
+              "tag": "flex",
+              "style": {
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "flex-end",
+                "borderBottom": "1px solid #1E293B",
+                "paddingBottom": "18px"
+              },
+              "children": [
+                {
+                  "tag": "flex",
+                  "style": { "flexDirection": "column", "gap": "8px" },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "01 · DIAGRAM TAG · LR · THEME: CARD · EDGE: CURVED",
+                      "style": { "color": "#38BDF8", "fontSize": "16px", "fontWeight": 700, "letterSpacing": "2px" }
+                    },
+                    {
+                      "tag": "h1",
+                      "content": "Progressive Architecture & Presenter Sub-Targets",
+                      "style": { "color": "#F8FAFC", "fontSize": "48px", "fontWeight": 800, "letterSpacing": "-1px" }
+                    }
+                  ]
+                },
+                {
+                  "tag": "span",
+                  "content": "#arch:api  ·  #arch:cache->db",
+                  "style": {
+                    "color": "#F97316",
+                    "backgroundColor": "#172033",
+                    "border": "1px solid #334155",
+                    "borderRadius": "999px",
+                    "padding": "8px 18px",
+                    "fontSize": "18px",
+                    "fontWeight": 600,
+                    "whiteSpace": "nowrap",
+                    "flexShrink": 0
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "flex": "1 1 0%",
+                "width": "100%",
+                "backgroundColor": "#0F172A",
+                "border": "1px solid #1E293B",
+                "borderRadius": "20px",
+                "padding": "24px",
+                "boxSizing": "border-box"
+              },
+              "children": [
+                {
+                  "id": "arch",
+                  "tag": "diagram",
+                  "start": "0s",
+                  "duration": "until:vo1@end + 0.8s",
+                  "style": { "width": "100%", "height": "100%" },
+                  "attrs": {
+                    "direction": "LR",
+                    "nodeGap": 64,
+                    "layerGap": 110,
+                    "edgeStyle": "curved",
+                    "theme": "card",
+                    "nodes": [
+                      { "id": "client", "label": "Mobile Client", "sublabel": "HTTPS / TLS 1.3", "icon": "lucide:smartphone", "color": "#38BDF8" },
+                      { "id": "api", "label": "API Gateway", "sublabel": "Edge Router", "icon": "lucide:server", "color": "#F97316" },
+                      { "id": "auth", "label": "Auth Service", "sublabel": "JWT Verify", "icon": "lucide:shield-check", "color": "#818CF8" },
+                      { "id": "cache", "label": "Redis Cache", "sublabel": "Sub-ms Reads", "icon": "lucide:zap", "color": "#FBBF24" },
+                      { "id": "db", "label": "Postgres", "sublabel": "Primary Store", "icon": "lucide:database", "color": "#10B981" }
+                    ],
+                    "edges": [
+                      { "from": "client", "to": "api", "label": "HTTPS" },
+                      { "from": "api", "to": "auth", "label": "Verify" },
+                      { "from": "api", "to": "cache", "label": "Lookup", "dashed": true, "color": "#FBBF24" },
+                      { "from": "auth", "to": "db", "label": "Audit" },
+                      { "from": "cache", "to": "db", "label": "SQL Write", "color": "#10B981" }
+                    ],
+                    "steps": [
+                      { "at": "vo1@word:client", "reveal": ["client"], "highlight": ["client"] },
+                      { "at": "vo1@word:gateway", "reveal": ["client->api", "api"], "highlight": ["api"] },
+                      { "at": "vo1@word:auth", "reveal": ["api->auth", "auth", "api->cache", "cache"], "highlight": ["auth", "cache"] },
+                      { "at": "vo1@word:Postgres", "reveal": ["auth->db", "cache->db", "db"], "highlight": ["cache->db", "db"] }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tour",
+          "tag": "presenter",
+          "start": "0s",
+          "duration": "until:vo1@end + 0.8s",
+          "attrs": {
+            "tool": "pencil",
+            "color": "#F97316",
+            "size": 36,
+            "strokeWidth": 3.5,
+            "humanize": 0.55,
+            "seed": 42,
+            "actions": [
+              { "at": "vo1@word:gateway + 0.45s", "do": "circle", "target": "#arch:api", "padding": 10 },
+              { "at": "vo1@word:Postgres + 0.5s", "do": "trace", "target": "#arch:cache->db", "ink": "highlight", "tool": "highlighter", "color": "#10B981" },
+              { "at": "vo1@word:Thanks", "do": "rest" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "tb-minimal-orthogonal-flow",
+      "background": "#0F172A",
+      "duration": "until:vo2@end + 0.8s",
+      "transition": { "preset": "fade", "duration": "0.4s" },
+      "nodes": [
+        {
+          "id": "vo2",
+          "tag": "narrator",
+          "start": "0.3s",
+          "attrs": {
+            "text": "Using the flow tag vertically, events enter ingestion, split across validation and enrichment, merge into the warehouse, and fire alerts when anomalies appear.",
+            "lang": "en",
+            "model": "supertonic-local:supertonic-3",
+            "voice": "M1",
+            "pace": 1.0
+          }
+        },
+        {
+          "tag": "flex",
+          "style": {
+            "width": "100%",
+            "height": "100%",
+            "boxSizing": "border-box",
+            "padding": "64px 96px",
+            "flexDirection": "row",
+            "justifyContent": "spaceBetween",
+            "alignItems": "stretch",
+            "gap": "48px"
+          },
+          "children": [
+            {
+              "tag": "flex",
+              "style": {
+                "flex": "0 0 540px",
+                "flexDirection": "column",
+                "justifyContent": "center",
+                "gap": "22px"
+              },
+              "children": [
+                {
+                  "tag": "p",
+                  "content": "02 · FLOW ALIAS · TB · THEME: MINIMAL · ORTHOGONAL",
+                  "style": { "color": "#A78BFA", "fontSize": "16px", "fontWeight": 700, "letterSpacing": "2px" }
+                },
+                {
+                  "tag": "h1",
+                  "content": "Top-Down Branching & Barycenter Ordering",
+                  "style": { "color": "#F8FAFC", "fontSize": "52px", "fontWeight": 800, "lineHeight": 1.08, "letterSpacing": "-1px" }
+                },
+                {
+                  "tag": "p",
+                  "content": "Two-pass barycenter sorting untangles parallel fan-out and convergence automatically with 90-degree orthogonal elbows.",
+                  "style": { "color": "#94A3B8", "fontSize": "24px", "lineHeight": 1.5 }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "flex": "1 1 0%",
+                "height": "100%",
+                "backgroundColor": "#090E1A",
+                "border": "1px solid #1E293B",
+                "borderRadius": "20px",
+                "padding": "28px",
+                "boxSizing": "border-box"
+              },
+              "children": [
+                {
+                  "id": "pipeline",
+                  "tag": "flow",
+                  "start": "0s",
+                  "duration": "until:vo2@end + 0.8s",
+                  "style": { "width": "100%", "height": "100%" },
+                  "attrs": {
+                    "direction": "TB",
+                    "nodeGap": 56,
+                    "layerGap": 84,
+                    "edgeStyle": "orthogonal",
+                    "theme": "minimal",
+                    "nodes": [
+                      { "id": "ingest", "label": "Event Ingest", "sublabel": "Kafka Topic", "icon": "lucide:inbox", "color": "#38BDF8" },
+                      { "id": "validate", "label": "Schema Check", "sublabel": "JSON Pointer", "icon": "lucide:shield-check", "color": "#10B981" },
+                      { "id": "enrich", "label": "Geo Enrich", "sublabel": "Async Lookup", "icon": "lucide:sparkles", "color": "#A78BFA" },
+                      { "id": "warehouse", "label": "Warehouse", "sublabel": "Parquet Lake", "icon": "lucide:layers", "color": "#F59E0B" },
+                      { "id": "alerts", "label": "Pager Alerts", "sublabel": "Anomaly Hook", "icon": "lucide:bell", "color": "#F43F5E" }
+                    ],
+                    "edges": [
+                      { "from": "ingest", "to": "validate", "label": "Raw" },
+                      { "from": "ingest", "to": "enrich", "label": "Copy" },
+                      { "from": "validate", "to": "warehouse", "label": "Valid" },
+                      { "from": "enrich", "to": "warehouse", "label": "Joined" },
+                      { "from": "warehouse", "to": "alerts", "label": "Spike", "dashed": true, "color": "#F43F5E" }
+                    ],
+                    "steps": [
+                      { "at": "vo2@word:ingestion", "reveal": ["ingest"], "highlight": ["ingest"] },
+                      { "at": "vo2@word:validation", "reveal": ["ingest->validate", "validate", "ingest->enrich", "enrich"], "highlight": ["validate", "enrich"] },
+                      { "at": "vo2@word:warehouse", "reveal": ["validate->warehouse", "enrich->warehouse", "warehouse"], "highlight": ["warehouse"] },
+                      { "at": "vo2@word:alerts", "reveal": ["warehouse->alerts", "alerts"], "highlight": ["warehouse->alerts", "alerts"] }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flow-tour",
+          "tag": "presenter",
+          "start": "0s",
+          "duration": "until:vo2@end + 0.8s",
+          "attrs": {
+            "tool": "pencil",
+            "color": "#10B981",
+            "size": 34,
+            "strokeWidth": 3.0,
+            "humanize": 0.5,
+            "seed": 19,
+            "actions": [
+              { "at": "vo2@word:validation + 0.45s", "do": "box", "target": "#pipeline:validate", "padding": 8 },
+              { "at": "vo2@word:anomalies", "do": "rest" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "pill-straight-cyclic",
+      "background": "#0B1120",
+      "duration": "5s",
+      "transition": { "preset": "fade", "duration": "0.4s" },
+      "nodes": [
+        {
+          "tag": "flex",
+          "style": {
+            "width": "100%",
+            "height": "100%",
+            "boxSizing": "border-box",
+            "padding": "64px 96px",
+            "flexDirection": "column",
+            "justifyContent": "spaceBetween",
+            "gap": "24px"
+          },
+          "children": [
+            {
+              "tag": "flex",
+              "style": {
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "flex-end",
+                "borderBottom": "1px solid #1E293B",
+                "paddingBottom": "18px"
+              },
+              "children": [
+                {
+                  "tag": "flex",
+                  "style": { "flexDirection": "column", "gap": "8px" },
+                  "children": [
+                    {
+                      "tag": "p",
+                      "content": "03 · CYCLIC GRAPH · THEME: PILL · EDGE: STRAIGHT · NO STEPS",
+                      "style": { "color": "#10B981", "fontSize": "16px", "fontWeight": 700, "letterSpacing": "2px" }
+                    },
+                    {
+                      "tag": "h1",
+                      "content": "Deterministic Cycle Breaking & Immediate Render",
+                      "style": { "color": "#F8FAFC", "fontSize": "48px", "fontWeight": 800, "letterSpacing": "-1px" }
+                    }
+                  ]
+                },
+                {
+                  "tag": "span",
+                  "content": "steps omitted → visible at t = 0",
+                  "style": {
+                    "color": "#10B981",
+                    "backgroundColor": "#0F1E22",
+                    "border": "1px solid #1E3A3A",
+                    "borderRadius": "999px",
+                    "padding": "8px 18px",
+                    "fontSize": "18px",
+                    "fontWeight": 600,
+                    "whiteSpace": "nowrap",
+                    "flexShrink": 0
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": {
+                "flex": "1 1 0%",
+                "width": "100%",
+                "backgroundColor": "#0F172A",
+                "border": "1px solid #1E293B",
+                "borderRadius": "20px",
+                "padding": "24px",
+                "boxSizing": "border-box"
+              },
+              "children": [
+                {
+                  "id": "retry-loop",
+                  "tag": "diagram",
+                  "start": "0s",
+                  "duration": "5s",
+                  "style": { "width": "100%", "height": "100%" },
+                  "attrs": {
+                    "direction": "LR",
+                    "nodeGap": 56,
+                    "layerGap": 110,
+                    "edgeStyle": "straight",
+                    "theme": "pill",
+                    "nodes": [
+                      { "id": "queue", "label": "Job Queue", "sublabel": "FIFO", "icon": "lucide:list-ordered", "color": "#38BDF8" },
+                      { "id": "worker", "label": "Worker", "sublabel": "Execute", "icon": "lucide:cpu", "color": "#818CF8" },
+                      { "id": "verify", "label": "Verify", "sublabel": "Health Check", "icon": "lucide:refresh-cw", "color": "#F59E0B" },
+                      { "id": "done", "label": "Committed", "sublabel": "200 OK", "icon": "lucide:check", "color": "#10B981" },
+                      { "id": "dlq", "label": "Dead Letter", "sublabel": "Exhausted", "icon": "lucide:circle-alert", "color": "#F43F5E" }
+                    ],
+                    "edges": [
+                      { "from": "queue", "to": "worker", "label": "Dequeue" },
+                      { "from": "worker", "to": "verify", "label": "Result" },
+                      { "from": "verify", "to": "done", "label": "Pass", "color": "#10B981" },
+                      { "from": "verify", "to": "worker", "label": "Retry Backoff", "dashed": true, "color": "#F59E0B" },
+                      { "from": "verify", "to": "dlq", "label": "Max Tries", "dashed": true, "color": "#F43F5E" }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

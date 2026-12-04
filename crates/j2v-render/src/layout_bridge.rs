@@ -873,6 +873,7 @@ fn build_taffy_node_inner(
                 | "progress" | "counter" | "ticker" | "math" | "typst"
                 | "3d" | "particles" | "terminal" | "icon"
                 | "callout" | "cursor" | "compare" | "waveform" | "captions"
+                | "diagram" | "flow"
         ));
 
     let context = if is_text_tag {

@@ -1281,6 +1281,18 @@ pub fn validate_node(
                 }
             }
         }
+        "diagram" | "flow" => {
+            validate_diagram_node(
+                attrs,
+                ptr,
+                &node_label,
+                scene,
+                scene_index,
+                node_id,
+                tag,
+                issues,
+            );
+        }
         "shader" => {
             let has_src = attrs.and_then(|a| a.get("src")).is_some();
             let has_glsl = attrs.and_then(|a| a.get("glsl")).is_some();
@@ -1727,5 +1739,284 @@ fn validate_narrator_voice(
                 file: None,
             });
         }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn validate_diagram_node(
+    attrs: Option<&serde_json::Map<String, Value>>,
+    ptr: &JsonPointer,
+    node_label: &str,
+    scene: Option<&str>,
+    scene_index: Option<usize>,
+    node_id: Option<&str>,
+    tag: &str,
+    issues: &mut Vec<ValidationError>,
+) {
+    let make_issue = |path: String, message: String, severity: ValidationSeverity, suggestion: Option<String>| ValidationError {
+        path,
+        message,
+        severity,
+        suggestion,
+        scene: scene.map(|s| s.to_string()),
+        scene_index,
+        node_id: node_id.map(|s| s.to_string()),
+        node_tag: Some(tag.to_string()),
+        file: None,
+    };
+
+    let Some(attrs_obj) = attrs else {
+        issues.push(make_issue(
+            ptr.join("attrs"),
+            format!("Missing required attribute 'nodes' for {} node", node_label),
+            ValidationSeverity::Error,
+            Some("Provide 'attrs.nodes' as a non-empty array of { \"id\": ..., \"label\": ... }.".to_string()),
+        ));
+        return;
+    };
+
+    if let Some(dir) = attrs_obj.get("direction").and_then(|v| v.as_str()) {
+        let u = dir.trim().to_ascii_uppercase();
+        if !matches!(u.as_str(), "LR" | "TB" | "TD" | "HORIZONTAL" | "VERTICAL") {
+            issues.push(make_issue(
+                format!("{}/attrs/direction", ptr.to_rfc6902()),
+                format!("Unknown diagram direction '{}' on {}", dir, node_label),
+                ValidationSeverity::Warning,
+                Some("Supported values: 'LR' (default) or 'TB'.".to_string()),
+            ));
+        }
+    }
+
+    if let Some(es) = attrs_obj.get("edgeStyle").and_then(|v| v.as_str()) {
+        let l = es.trim().to_ascii_lowercase();
+        if !matches!(l.as_str(), "curved" | "orthogonal" | "ortho" | "elbow" | "straight" | "line") {
+            issues.push(make_issue(
+                format!("{}/attrs/edgeStyle", ptr.to_rfc6902()),
+                format!("Unknown diagram edgeStyle '{}' on {}", es, node_label),
+                ValidationSeverity::Warning,
+                Some("Supported values: 'curved' (default), 'orthogonal', or 'straight'.".to_string()),
+            ));
+        }
+    }
+
+    if let Some(th) = attrs_obj.get("theme").and_then(|v| v.as_str()) {
+        let l = th.trim().to_ascii_lowercase();
+        if !matches!(l.as_str(), "card" | "minimal" | "pill") {
+            issues.push(make_issue(
+                format!("{}/attrs/theme", ptr.to_rfc6902()),
+                format!("Unknown diagram theme '{}' on {}", th, node_label),
+                ValidationSeverity::Warning,
+                Some("Supported values: 'card' (default), 'minimal', or 'pill'.".to_string()),
+            ));
+        }
+    }
+
+    let mut diagram_node_ids = std::collections::HashSet::new();
+    match attrs_obj.get("nodes").and_then(|v| v.as_array()) {
+        None => {
+            issues.push(make_issue(
+                format!("{}/attrs/nodes", ptr.to_rfc6902()),
+                format!("Missing required 'attrs.nodes' array on {}", node_label),
+                ValidationSeverity::Error,
+                Some("Add 'attrs.nodes': [{ \"id\": \"api\", \"label\": \"API\" }].".to_string()),
+            ));
+        }
+        Some(nodes_arr) if nodes_arr.is_empty() => {
+            issues.push(make_issue(
+                format!("{}/attrs/nodes", ptr.to_rfc6902()),
+                format!("'attrs.nodes' on {} must contain at least one node", node_label),
+                ValidationSeverity::Error,
+                Some("Add at least one node object with 'id' and 'label'.".to_string()),
+            ));
+        }
+        Some(nodes_arr) => {
+            for (idx, item) in nodes_arr.iter().enumerate() {
+                let item_ptr = format!("{}/attrs/nodes/{}", ptr.to_rfc6902(), idx);
+                let Some(obj) = item.as_object() else {
+                    issues.push(make_issue(
+                        item_ptr,
+                        format!("Diagram node entry at index {} must be an object", idx),
+                        ValidationSeverity::Error,
+                        Some("Use { \"id\": \"...\", \"label\": \"...\" }.".to_string()),
+                    ));
+                    continue;
+                };
+                match obj.get("id").and_then(|v| v.as_str()).map(str::trim).filter(|s| !s.is_empty()) {
+                    None => {
+                        issues.push(make_issue(
+                            format!("{}/id", item_ptr),
+                            format!("Diagram node at index {} is missing a non-empty 'id'", idx),
+                            ValidationSeverity::Error,
+                            Some("Add a unique string 'id' to each diagram node.".to_string()),
+                        ));
+                    }
+                    Some(id) => {
+                        if !diagram_node_ids.insert(id) {
+                            issues.push(make_issue(
+                                format!("{}/id", item_ptr),
+                                format!("Duplicate diagram node id '{}' in {}", id, node_label),
+                                ValidationSeverity::Error,
+                                Some("Each node in 'attrs.nodes' must have a unique 'id'.".to_string()),
+                            ));
+                        }
+                    }
+                }
+                if obj.get("label").and_then(|v| v.as_str()).map(str::trim).filter(|s| !s.is_empty()).is_none() {
+                    issues.push(make_issue(
+                        format!("{}/label", item_ptr),
+                        format!("Diagram node at index {} is missing 'label'", idx),
+                        ValidationSeverity::Warning,
+                        Some("Provide a display 'label' string.".to_string()),
+                    ));
+                }
+                if let Some(icon) = obj.get("icon").and_then(|v| v.as_str()).map(str::trim).filter(|s| !s.is_empty()) {
+                    let (pfx, short_name) = j2v_icons::split_set_prefix(icon);
+                    let set = pfx.unwrap_or("lucide");
+                    if j2v_icons::get(set, short_name, None).is_err() {
+                        issues.push(make_issue(
+                            format!("{}/icon", item_ptr),
+                            format!("Unknown icon '{}' in diagram node on {}", icon, node_label),
+                            ValidationSeverity::Warning,
+                            Some("Use a valid icon name like 'lucide:server' or 'lucide:database'.".to_string()),
+                        ));
+                    }
+                }
+            }
+        }
+    }
+
+    if let Some(edges_arr) = attrs_obj.get("edges").and_then(|v| v.as_array()) {
+        for (idx, item) in edges_arr.iter().enumerate() {
+            let item_ptr = format!("{}/attrs/edges/{}", ptr.to_rfc6902(), idx);
+            let Some(obj) = item.as_object() else {
+                issues.push(make_issue(
+                    item_ptr,
+                    format!("Diagram edge at index {} must be an object", idx),
+                    ValidationSeverity::Error,
+                    Some("Use { \"from\": \"a\", \"to\": \"b\" }.".to_string()),
+                ));
+                continue;
+            };
+            for endpoint in ["from", "to"] {
+                match obj.get(endpoint).and_then(|v| v.as_str()).map(str::trim).filter(|s| !s.is_empty()) {
+                    None => {
+                        issues.push(make_issue(
+                            format!("{}/{}", item_ptr, endpoint),
+                            format!("Diagram edge at index {} is missing '{}'", idx, endpoint),
+                            ValidationSeverity::Error,
+                            Some("Specify both 'from' and 'to' node IDs.".to_string()),
+                        ));
+                    }
+                    Some(target_id) if !diagram_node_ids.is_empty() && !diagram_node_ids.contains(target_id) => {
+                        issues.push(make_issue(
+                            format!("{}/{}", item_ptr, endpoint),
+                            format!("Diagram edge '{}' references unknown node '{}'", endpoint, target_id),
+                            ValidationSeverity::Error,
+                            Some("Reference an existing node 'id' declared in 'attrs.nodes'.".to_string()),
+                        ));
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    if let Some(steps_arr) = attrs_obj.get("steps").and_then(|v| v.as_array()) {
+        for (s_idx, step) in steps_arr.iter().enumerate() {
+            let Some(step_obj) = step.as_object() else {
+                continue;
+            };
+            for field in ["reveal", "highlight"] {
+                if let Some(list) = step_obj.get(field).and_then(|v| v.as_array()) {
+                    for (t_idx, tok_val) in list.iter().enumerate() {
+                        let Some(raw) = tok_val.as_str() else {
+                            continue;
+                        };
+                        let tok = raw.trim().trim_start_matches('#').trim();
+                        if tok.is_empty() || diagram_node_ids.is_empty() {
+                            continue;
+                        }
+                        if let Some((a, b)) = tok.split_once("->") {
+                            let a = a.trim();
+                            let b = b.trim();
+                            if !diagram_node_ids.contains(a) || !diagram_node_ids.contains(b) {
+                                issues.push(make_issue(
+                                    format!("{}/attrs/steps/{}/{}/{}", ptr.to_rfc6902(), s_idx, field, t_idx),
+                                    format!("Diagram step '{}' references unknown edge '{}'", field, tok),
+                                    ValidationSeverity::Warning,
+                                    Some("Use 'from->to' with node IDs declared in 'attrs.nodes'.".to_string()),
+                                ));
+                            }
+                        } else if !diagram_node_ids.contains(tok) {
+                            issues.push(make_issue(
+                                format!("{}/attrs/steps/{}/{}/{}", ptr.to_rfc6902(), s_idx, field, t_idx),
+                                format!("Diagram step '{}' references unknown node '{}'", field, tok),
+                                ValidationSeverity::Warning,
+                                Some("Reference a node ID declared in 'attrs.nodes'.".to_string()),
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod diagram_validator_tests {
+    use serde_json::json;
+
+    #[test]
+    fn test_diagram_node_validation_accepts_valid_and_rejects_broken_refs() {
+        let valid = json!({
+            "meta": {"title": "t", "width": 1920, "height": 1080, "fps": 30},
+            "scenes": [{
+                "id": "s",
+                "duration": "5s",
+                "nodes": [{
+                    "tag": "diagram",
+                    "id": "arch",
+                    "attrs": {
+                        "direction": "LR",
+                        "edgeStyle": "curved",
+                        "theme": "card",
+                        "nodes": [
+                            {"id": "client", "label": "Client", "icon": "lucide:smartphone"},
+                            {"id": "api", "label": "API", "icon": "lucide:server"}
+                        ],
+                        "edges": [
+                            {"from": "client", "to": "api", "label": "REST"}
+                        ],
+                        "steps": [
+                            {"at": "0.5s", "reveal": ["client", "client->api", "api"]}
+                        ]
+                    }
+                }]
+            }]
+        });
+        let ok_report = crate::validate_project_value(&valid);
+        assert!(ok_report.errors.is_empty(), "unexpected errors: {:?}", ok_report.errors);
+
+        let invalid = json!({
+            "meta": {"title": "t", "width": 1920, "height": 1080, "fps": 30},
+            "scenes": [{
+                "id": "s",
+                "duration": "5s",
+                "nodes": [{
+                    "tag": "flow",
+                    "id": "arch",
+                    "attrs": {
+                        "nodes": [{"id": "client", "label": "Client"}],
+                        "edges": [{"from": "client", "to": "ghost"}]
+                    }
+                }]
+            }]
+        });
+        let err_report = crate::validate_project_value(&invalid);
+        assert!(
+            err_report.errors.iter().any(|e| e.path == "/scenes/0/nodes/0/attrs/edges/0/to"),
+            "expected edge error, got: {:?}",
+            err_report.errors
+        );
     }
 }

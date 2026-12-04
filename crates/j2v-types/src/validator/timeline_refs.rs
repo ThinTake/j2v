@@ -1021,6 +1021,27 @@ pub fn validate_scene_timeline_and_refs(
                     }
                 }
             }
+            if node.tag.eq_ignore_ascii_case("diagram") || node.tag.eq_ignore_ascii_case("flow") {
+                if let Some(steps) = attrs.get("steps").and_then(|v| v.as_array()) {
+                    for (s_idx, step) in steps.iter().enumerate() {
+                        if let Some(t) = step.get("at").and_then(|v| v.as_str()) {
+                            validate_nested_time_ref(
+                                t,
+                                format!("{}/attrs/steps/{}/at", node.path, s_idx),
+                                &id_to_tag,
+                                &collected,
+                                &defined_ids,
+                                &defined_id_keys,
+                                scene_id,
+                                scene_index,
+                                node.id,
+                                node.tag,
+                                issues,
+                            );
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -1168,5 +1189,26 @@ mod nested_ref_tests {
         let report = crate::validate_project_value(&project);
         let hit = report.errors.iter().find(|e| e.path == "/scenes/0/nodes/1/attrs/waypoints/0/time");
         assert!(hit.is_some(), "expected RFC6902 error at waypoints/0/time, got: {:?}", report.errors);
+    }
+
+    #[test]
+    fn test_invalid_word_ref_in_diagram_step_reports_rfc6902_path() {
+        let project = json!({
+            "meta": {"title": "t", "width": 1920, "height": 1080, "fps": 30},
+            "scenes": [{
+                "id": "s",
+                "duration": "5s",
+                "nodes": [
+                    {"tag": "narrator", "id": "vo", "attrs": {"text": "hello world"}},
+                    {"tag": "diagram", "id": "arch", "attrs": {
+                        "nodes": [{"id": "api", "label": "API"}],
+                        "steps": [{"at": "missing@word:hello", "reveal": ["api"]}]
+                    }}
+                ]
+            }]
+        });
+        let report = crate::validate_project_value(&project);
+        let hit = report.errors.iter().find(|e| e.path == "/scenes/0/nodes/1/attrs/steps/0/at");
+        assert!(hit.is_some(), "expected RFC6902 error at steps/0/at, got: {:?}", report.errors);
     }
 }
