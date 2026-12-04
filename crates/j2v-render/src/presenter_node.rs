@@ -24,7 +24,6 @@ use crate::annotate::{
 use crate::fonts::FontRegistry;
 use crate::svg::SvgCache;
 use crate::target::TargetResolveContext;
-use crate::text::{create_paragraph, TextRenderParams};
 
 // ---------------------------------------------------------------------------
 // Deterministic micro-drift (`humanize`)
@@ -833,25 +832,20 @@ pub struct EvaluatedPresenter {
     pub ripple_opacity: f64,
 }
 
-/// Live tool timeline at node-local `t`: which pointer tool to draw, how
-/// deep the swap pop is (`dip` in `0.0..=1.0`, peaking exactly on the
-/// boundary), and the auto-hiding switch-label opacity.
-///
-/// The tool switches exactly at each action boundary, so travel into an
-/// action keeps the previous pen; the pop + label sell the swap and fade
-/// away on their own. Pure `f(t)`, deterministic, no allocation beyond the
-/// returned borrow.
+/// Live tool + swap dip at node-local `t`: which pointer tool to draw,
+/// and how deep the swap pop is (`dip` in `0.0..=1.0`, peaking exactly on
+/// the boundary). The tool switches exactly at each action boundary;
+/// travel into an action keeps the previous pen. Pure `f(t)`,
+/// deterministic, no allocation beyond the returned borrow.
 pub fn tool_switch_at<'a>(
     actions: &'a [ResolvedAction],
     default_tool: &'a str,
     t: f64,
-) -> (&'a str, f32, f32) {
+) -> (&'a str, f32) {
     const POP_HALF_WIDTH: f64 = 0.12;
-    const LABEL_AFTER: f64 = 0.6;
     let mut cur = default_tool;
     let mut prev = default_tool;
     let mut dip = 0.0f32;
-    let mut label = 0.0f32;
     // Actions resolve sorted by `at`, so a single pass suffices.
     for a in actions {
         if a.at_local <= t {
@@ -862,18 +856,10 @@ pub fn tool_switch_at<'a>(
             if d <= 1.0 {
                 dip = dip.max(1.0 - d);
             }
-            if t >= a.at_local - POP_HALF_WIDTH && t <= a.at_local + LABEL_AFTER {
-                let op = if t < a.at_local {
-                    ((t - (a.at_local - POP_HALF_WIDTH)) / POP_HALF_WIDTH) as f32
-                } else {
-                    (1.0 - (t - a.at_local) / LABEL_AFTER) as f32
-                };
-                label = label.max(op.clamp(0.0, 1.0));
-            }
         }
         prev = a.tool.as_str();
     }
-    (cur, dip, label)
+    (cur, dip)
 }
 
 /// Ink visibility per action at time `t`.
@@ -1259,52 +1245,6 @@ fn fill_paint(color: Color4f) -> Paint {
     p
 }
 
-/// Auto-hiding tool-switch chip: a small pill above the pointer tip naming
-/// the newly selected pen. Pops in on the switch boundary and fades out on
-/// its own (`opacity` from `tool_switch_at`).
-fn draw_tool_switch_chip(
-    canvas: &Canvas,
-    x: f32,
-    y: f32,
-    tool: &str,
-    accent: Color4f,
-    opacity: f32,
-    font_registry: &FontRegistry,
-) {
-    let label = tool.to_ascii_uppercase();
-    let params = TextRenderParams {
-        text: &label,
-        font_family: "Google Sans",
-        font_size: 11.0,
-        font_weight: 800,
-        color: Color4f::new(1.0, 1.0, 1.0, opacity),
-        text_align: skia_safe::textlayout::TextAlign::Left,
-        ..Default::default()
-    };
-    let para = create_paragraph(&params, font_registry, 160.0);
-    let chip_w = para.max_intrinsic_width() + 16.0;
-    let chip_h = para.height() + 6.0;
-    let rect = Rect::from_xywh(x - chip_w / 2.0, y - chip_h - 6.0, chip_w, chip_h);
-    let rrect = skia_safe::RRect::new_rect_xy(rect, 7.0, 7.0);
-    let mut bg = Paint::default();
-    bg.set_style(PaintStyle::Fill);
-    bg.set_color4f(Color4f::new(0.06, 0.09, 0.16, 0.92 * opacity), None);
-    bg.set_anti_alias(true);
-    canvas.draw_rrect(rrect, &bg);
-    let mut border = Paint::default();
-    border.set_style(PaintStyle::Stroke);
-    border.set_stroke_width(1.5);
-    let mut bc = accent;
-    bc.a *= opacity;
-    border.set_color4f(bc, None);
-    border.set_anti_alias(true);
-    canvas.draw_rrect(rrect, &border);
-    para.paint(
-        canvas,
-        Point::new(x - chip_w / 2.0 + 8.0, y - chip_h - 6.0 + 3.0),
-    );
-}
-
 fn normalize_css_color(input: &str, fallback: &str) -> String {
     let parsed = J2vColor::from_hex(input).or_else(|| J2vColor::from_rgb_str(input));
     match parsed {
@@ -1432,7 +1372,7 @@ pub fn render_presenter_node(
     // 2. Pointer at evaluated position.
     let ev = evaluate_presenter(&actions, &cfg, t, canvas_size, (ox, oy));
     // Live tool: per-action override with a swap pop + auto-hiding label.
-    let (live_tool, dip, label_op) = tool_switch_at(&actions, &cfg.tool, t);
+    let (live_tool, dip) = tool_switch_at(&actions, &cfg.tool, t);
     let scale_mul = 1.0 - 0.35 * dip;
     if ev.pointer_opacity <= 0.001 || live_tool == "none" {
         return;
@@ -1553,11 +1493,6 @@ pub fn render_presenter_node(
                 }
             }
         }
-    }
-    // Auto-hiding tool-switch chip: pops up over the tip when the pen
-    // changes and fades away on its own.
-    if label_op > 0.01 && live_tool != "none" {
-        draw_tool_switch_chip(canvas, cx, cy - 8.0, live_tool, cfg.color, label_op, font_registry);
     }
 }
 
@@ -1891,21 +1826,20 @@ mod tests {
         );
         assert_eq!(fallback[0].tool, "pencil");
 
-        // Switch timeline: pencil before/at 2s, highlighter after.
-        let (t0, dip0, _) = tool_switch_at(&actions, "pencil", 1.5);
+        // Switch timeline: pencil before/at 2s, highlighter after, with a
+        // scale-pop peaking exactly on the boundary.
+        let (t0, dip0) = tool_switch_at(&actions, "pencil", 1.5);
         assert_eq!(t0, "pencil");
         assert_eq!(dip0, 0.0);
-        let (t1, dip1, label1) = tool_switch_at(&actions, "pencil", 2.0);
+        let (t1, dip1) = tool_switch_at(&actions, "pencil", 2.0);
         assert_eq!(t1, "highlighter");
         assert!((dip1 - 1.0).abs() < 1e-5, "dip={dip1}");
-        assert!(label1 > 0.9, "label={label1}");
-        // Label lingers then fades on its own.
-        let (_, _, mid) = tool_switch_at(&actions, "pencil", 2.3);
-        assert!(mid > 0.3 && mid < 1.0, "mid={mid}");
-        let (_, dip2, label2) = tool_switch_at(&actions, "pencil", 3.0);
-        assert_eq!(dip2, 0.0);
-        assert_eq!(label2, 0.0);
-        let (t3, _, _) = tool_switch_at(&actions, "pencil", 4.5);
+        // Pop decays each side of the boundary.
+        let (_, edge) = tool_switch_at(&actions, "pencil", 2.0 + 0.11);
+        assert!(edge > 0.0 && edge < 0.5, "edge={edge}");
+        let (_, gone) = tool_switch_at(&actions, "pencil", 3.0);
+        assert_eq!(gone, 0.0);
+        let (t3, _) = tool_switch_at(&actions, "pencil", 4.5);
         assert_eq!(t3, "pencil");
     }
 

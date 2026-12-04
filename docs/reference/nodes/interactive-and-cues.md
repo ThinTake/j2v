@@ -409,7 +409,7 @@ The `presenter` node directs human-style explanations: pointing, tracing lines, 
 | `until` | `string` \| `number` | `null` | Action end; overrides `duration`. |
 | `duration` | `string` \| `number` | verb default | Explicit draw/hold length. Defaults: `point 0.0s`, `tap 0.35s`, `trace 1.0s`, `circle`/`box`/`underline`/`bracket`/`cross 0.75s`, `connect 0.65s`, `rest 0.45s`. |
 | `do` | `string` | `"point"` | Verb: `point` \| `tap` \| `trace` \| `circle` \| `box` \| `underline` \| `bracket` \| `cross` \| `connect` \| `rest`. |
-| `tool` | `string` | node `tool` | Per-action pen override (`"pencil"` \| `"pointer"` \| `"default"` \| `"laser"` \| `"highlighter"` \| `"none"`). The pen swaps exactly at the action's `at` with a quick scale-pop and an auto-hiding name chip; travel into the action keeps the previous pen. Use `"tool": "none"` for ghost ink with no visible pointer. |
+| `tool` | `string` | node `tool` | Per-action pen override (`"pencil"` \| `"pointer"` \| `"default"` \| `"laser"` \| `"highlighter"` \| `"none"`). The pen swaps exactly at the action's `at` with a quick scale-pop; travel into the action keeps the previous pen. Use `"tool": "none"` for ghost ink with no visible pointer. |
 | `target` | `string` | `null` | Target element with optional sub-target (§D): `"#card"`, `"#code:line(4)"`, `"#copy:text(\"0.48ms\")"`. |
 | `anchor` | `string` | `"center"` | Anchor on target for `point`/`tap`: `"center"`, `"top-left"`, `"top-right"`, `"bottom-left"`, `"bottom-right"`, `"top"`, `"bottom"`, `"left"`, `"right"`. |
 | `offset` | `[number, number]` | `[0, 0]` | Pixel offset `[dx, dy]` from anchor / target. |
@@ -428,7 +428,7 @@ Verb behavior:
 - `circle`, `box`, `underline`, `bracket`, `cross`: builds a `StrokePath` via `build_rect_stroke_path` on `rect.with_outset(padding)`; tip locks to `stroke.sample_at(eased_p)`.
 - `connect`: builds a `StrokePath` via `build_connector_stroke_path` (shaft + arrowhead); tip locks to the leading edge.
 - `rest`: fades the pointer out in place over its duration (`0.45s` default, opacity `1.0 -> 0.0`), staying where the previous gesture ended (`keepInk` strokes stay).
-- `tool` switching: an action-level `"tool"` swaps the pen exactly at that action's `at` (scale-pop + auto-hiding `TOOL` name chip above the tip, fading over ~0.6s). Travel into the action still uses the previous pen, so author the switch on the word where the new pen should start drawing. Pair `"ink": "highlight"` traces with `"tool": "highlighter"` for the nib visual.
+- `tool` switching: an action-level `"tool"` swaps the pen exactly at that action's `at` with a quick scale-pop. Travel into the action still uses the previous pen, so author the switch on the word where the new pen should start drawing. Pair `"ink": "highlight"` traces with `"tool": "highlighter"` for the nib visual.
 
 ### D. Shared Sub-Element Target Selector (`#id:subtarget`)
 
