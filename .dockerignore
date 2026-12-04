@@ -34,7 +34,6 @@ apps/
 examples/
 services/
 scripts/
-editor-plan/
 .agents/
 .opencode/
 .github/

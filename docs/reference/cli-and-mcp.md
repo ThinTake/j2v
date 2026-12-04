@@ -516,28 +516,6 @@ j2v skill show --skill j2v-rhai-templates
 
 ---
 
-### 3.12 `j2v studio`
-
-Launches the interactive J2V Studio desktop application with hot-reloading on JSON file save, or provides immediate headless visual inspector alternatives when running in non-GUI / AI-agent environments.
-
-```bash
-j2v studio [project] [OPTIONS]
-```
-
-#### Arguments & Options
-
-| Parameter | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `project` | Path | `project.json` | Path to target project JSON file. |
-| `--json` | Flag | `false` | Outputs launch status or headless fallback suggestions in JSON format. |
-
-When J2V Studio is not installed locally, `j2v studio` guides agents to use headless inspector mode:
-```bash
-j2v frame project.json -t 0s --inspect-overlay -o .j2v/inspect.png
-```
-
----
-
 ## 4. Built-In Model Context Protocol (MCP) Server
 
 J2V embeds a native stdio Model Context Protocol (MCP) server powered by the official Rust `rmcp` implementation. It enables AI coding agents (Claude Desktop, Cursor, Gemini CLI) to validate, inspect, edit, and render videos directly through structured JSON-RPC tool calls.

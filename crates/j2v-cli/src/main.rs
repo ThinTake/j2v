@@ -498,16 +498,6 @@ pub enum Commands {
         action: SkillAction,
     },
 
-    /// Launch the interactive J2V Studio desktop GUI or inspect spatial layout
-    Studio {
-        #[arg(default_value = "project.json")]
-        project: PathBuf,
-
-        /// Output results in JSON format
-        #[arg(long)]
-        json: bool,
-    },
-
     /// Print complete project specification, node types, animations, easings, and syntax
     Schema {
         /// Optional section filter: all (default), project, nodes, animations, timeline, or styles
@@ -1956,65 +1946,6 @@ fn main() {
                 commands::sfx::sfx_preview(name, pitch, duration, output, json)
             }
         },
-        Commands::Studio { project, json } => {
-            let studio_candidates = [
-                "j2v_studio.exe",
-                "j2v-studio.exe",
-                "studio.exe",
-                "../studio/build/windows/x64/runner/Release/j2v_studio.exe",
-                "packages/studio/build/windows/x64/runner/Release/j2v_studio.exe",
-            ];
-            let exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(|p| p.to_path_buf()));
-            let mut found_exe = None;
-            for candidate in &studio_candidates {
-                if let Some(ref dir) = exe_dir {
-                    let local = dir.join(candidate);
-                    if local.exists() {
-                        found_exe = Some(local);
-                        break;
-                    }
-                }
-                let cur = std::path::Path::new(candidate);
-                if cur.exists() {
-                    found_exe = Some(cur.to_path_buf());
-                    break;
-                }
-            }
-
-            if let Some(exe) = found_exe {
-                if !json {
-                    println!("\x1b[1;32m✓ Launching J2V Studio: {:?}\x1b[0m", exe);
-                }
-                let mut cmd = std::process::Command::new(exe);
-                cmd.arg(&project);
-                match cmd.spawn() {
-                    Ok(_) => {
-                        if json {
-                            println!("{}", serde_json::json!({ "success": true, "launched": true, "project": project }));
-                        }
-                    }
-                    Err(e) => {
-                        if json {
-                            println!("{}", serde_json::json!({ "success": false, "error": format!("Failed to spawn studio: {}", e) }));
-                        } else {
-                            eprintln!("\x1b[31m✕ Failed to launch studio: {}\x1b[0m", e);
-                        }
-                    }
-                }
-            } else {
-                if json {
-                    println!("{}", serde_json::json!({
-                        "success": false,
-                        "error": "J2V Studio desktop application not found",
-                        "hint": "Use headless inspector mode: 'j2v frame <project.json> -t <time> --inspect-overlay' for immediate visual and spatial feedback."
-                    }));
-                } else {
-                    println!("\n\x1b[1;33mℹ J2V Studio desktop application not found in PATH or adjacent directories.\x1b[0m");
-                    println!("  To inspect layouts, 3D angles, and coordinates without a GUI, use headless inspector mode:");
-                    println!("    \x1b[36mj2v frame {} -t 0s --inspect-overlay -o .j2v/inspect.png\x1b[0m\n", project.display());
-                }
-            }
-        }
         Commands::Schema { section } => {
             let spec = j2v_types::get_project_spec(section.as_deref());
             println!("{}", serde_json::to_string_pretty(&spec).unwrap());

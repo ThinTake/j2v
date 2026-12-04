@@ -15,7 +15,6 @@ members = [
     "crates/j2v-css",
     "crates/j2v-docs",
     "crates/j2v-server",
-    "crates/j2v-editor-core",
     "crates/j2v-icons",
     "crates/j2v-agent-script",
 ]

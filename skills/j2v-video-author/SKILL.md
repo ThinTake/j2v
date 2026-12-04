@@ -116,7 +116,6 @@ j2v strip project.json -n 8 -c 4 -o .j2v/strip.png        # 8-frame contact shee
 j2v frame project.json -t "scene_id@75%" -o .j2v/spot.png # sample SETTLED state
 j2v frame project.json -t 2.0s --inspect-overlay -o .j2v/inspect.png # safe zones, 3D gizmos, bounds
 j2v svg-to-png .j2v/diagram.svg -o .j2v/diagram.png # preview standalone SVG; MCP: preview_svg
-j2v studio project.json                                        # launch studio or get headless inspector guidance
 j2v render project.json -o .j2v/final.mp4                 # --alpha needs .webm + transparent bg
 ```
 

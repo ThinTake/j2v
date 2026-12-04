@@ -76,45 +76,11 @@ The native engine is structured into modular workspace crates:
 | **`j2v-audio`**     | Symphonia decode-once cache, rubato single-resample to 48 kHz, equal-power-pan offline mixer (`audio` nodes, `video` audio, project `audio[]` tracks).                                                                                                      |
 | **`j2v-cli`**       | Standalone unified CLI (`j2v`) with commands for timeline inspection, single-frame PNG rendering, filmstrip generation, and streaming MP4 video rendering.                                                                                                  |
 | **`j2v-server`**    | Standalone HTTP microservice (`j2v-server`) with streamable MCP over HTTP, asynchronous job queue, child process isolation, watchdog timeout, TTL artifact cleaner, and web dashboard.                                                                       |
-| **`j2v-editor-core`** | Interactive editor engine crate and C-ABI dynamic library (`j2v_editor_core.dll`) providing session state, sub-8ms Skia frame rendering, DAG spatial hit-testing, and RFC 6902 patch history.                                                                 |
 
 
 ---
 
-## 2. 🎬 J2V Video Studio (Desktop Visual / GUI Editor)
-
-> [!WARNING]
-> **Status: Experimental, Untested & Preview-Only**:
-> J2V Studio is currently in an early experimental stage and is **untested**. At this time, its **only functional purpose is to preview the video before rendering**. Other visual editing features (such as interactive timeline manipulation, canvas transform gizmos, asset managers, and visual property editing) are either incomplete, non-functional, or may not work properly. For production validation, inspection, and rendering, always use the battle-tested standalone CLI (`j2v`) or native MCP server.
-
-**J2V Studio** (`apps/j2v_studio`) is an experimental desktop companion for J2V projects built with **Flutter Desktop** and powered by the native Rust engine (`j2v-editor-core`):
-
-- **Sub-8ms Near-Real-Time Preview**: Direct GPU-backed texture rendering via Google Skia with zero IPC overhead.
-- **Interactive Playback & Scrubbing**: Fluid 60 FPS playback, continuous playhead scrub slider, frame stepping (`Left`/`Right`), and loop mode.
-- **Interactive Canvas Viewport**: Centered canvas with smooth zoom (Fit, 25% to 200%) and pan controls.
-- **Diagnostics & HUD**: Timecode display (`MM:SS.ms`), scene badge, frame counter, and real-time render latency indicator.
-- **Extensible Multi-Phase Architecture**: Roadmap covers outliner tree, dynamic DAG timeline, canvas transform gizmos, asset manager, and video render dialog (see [`editor-plan/`](./editor-plan/)).
-
-### Launching the Studio App
-
-```powershell
-# 1. Build the native engine dynamic library
-$env:CARGO_TARGET_DIR = "C:\rust\target"; $env:CARGO_HOME = "C:\rust\cargo_home"
-cargo build -p j2v-editor-core
-
-# 2. Run the desktop studio app via Flutter
-cd apps/j2v_studio
-flutter run -d windows
-```
-
-Or run the compiled standalone Windows executable directly:
-```powershell
-& "apps\j2v_studio\build\windows\x64\runner\Debug\j2v_studio.exe"
-```
-
----
-
-## 3. CLI Tools &amp; Usage
+## 2. CLI Tools &amp; Usage
 
 The engine compiles to a single high-performance standalone executable: `j2v`.
 
@@ -638,18 +604,6 @@ j2v voices --language hi --config custom-config.json
 ```
 
 For complete schema details and key aliases, see [`CONFIG.md`](CONFIG.md).
-
----
-
-### 11. `j2v studio` — Visual Desktop Preview & Hot-Reload
-
-Connects the Flutter-based J2V Studio GUI to a project with instant hot-reloading on JSON file save, or provides immediate headless visual inspector alternatives when running in headless or agent environments:
-
-```bash
-j2v studio project.json
-```
-
----
 
 ## 3. Core Features Implemented
 
