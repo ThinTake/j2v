@@ -296,6 +296,7 @@ mod tests {
                 ..Default::default()
             },
             children: Vec::new(),
+            resolved_attr_times: Default::default(),
         };
 
         let (w, h) = measure_three_d_node(&node);
@@ -315,6 +316,7 @@ mod tests {
                 ..Default::default()
             },
             children: Vec::new(),
+            resolved_attr_times: Default::default(),
         };
 
         let mut surface = surfaces::raster_n32_premul((400, 300)).expect("surface");

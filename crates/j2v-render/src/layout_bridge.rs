@@ -1124,6 +1124,7 @@ mod tests {
                 ..Default::default()
             },
             children: Vec::new(),
+            resolved_attr_times: Default::default(),
         };
 
         let child = ResolvedNode {
@@ -1138,6 +1139,7 @@ mod tests {
                 ..Default::default()
             },
             children: vec![grandchild],
+            resolved_attr_times: Default::default(),
         };
 
         let inter_node = ResolvedNode {
@@ -1152,6 +1154,7 @@ mod tests {
                 ..Default::default()
             },
             children: vec![child],
+            resolved_attr_times: Default::default(),
         };
 
         let layout = compute_scene_layout(&[&inter_node], 1920.0, 1080.0, &font_reg);

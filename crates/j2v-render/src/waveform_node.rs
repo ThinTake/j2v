@@ -478,6 +478,7 @@ mod tests {
             resolved_end: 5.0,
             node,
             children: vec![],
+            resolved_attr_times: Default::default(),
         }
     }
 
@@ -634,6 +635,7 @@ mod tests {
             resolved_end: 4.0,
             node: audio_node,
             children: vec![],
+            resolved_attr_times: Default::default(),
         };
         let audio_state = ANS {
             node: &audio_resolved,

@@ -610,6 +610,7 @@ mod tests {
                 ..Default::default()
             },
             children: vec![],
+            resolved_attr_times: Default::default(),
         }
     }
 

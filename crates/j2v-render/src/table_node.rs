@@ -2313,6 +2313,7 @@ mod tests {
             resolved_end: 10.0,
             node: parsed,
             children,
+            resolved_attr_times: Default::default(),
         }
     }
 

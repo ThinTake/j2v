@@ -2128,6 +2128,7 @@ mod tests {
                 ..Default::default()
             },
             children: Vec::new(),
+            resolved_attr_times: Default::default(),
         };
         let (width, height) = measure_math_node(&node);
         assert!(width > 0.0);

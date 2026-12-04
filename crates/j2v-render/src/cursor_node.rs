@@ -434,7 +434,7 @@ pub fn evaluate_cursor(
     default_type: &str,
     default_ripple_color: &str,
 ) -> EvaluatedCursor {
-    evaluate_cursor_with_bounds(waypoints, local_time, default_type, default_ripple_color, None)
+    evaluate_cursor_with_bounds(waypoints, local_time, default_type, default_ripple_color, None, None, 0.0)
 }
 
 pub fn evaluate_cursor_with_bounds(
@@ -443,6 +443,8 @@ pub fn evaluate_cursor_with_bounds(
     default_type: &str,
     default_ripple_color: &str,
     node_bounds: Option<&HashMap<String, KurboRect>>,
+    resolved_attr_times: Option<&HashMap<String, f64>>,
+    node_start: f64,
 ) -> EvaluatedCursor {
     if waypoints.is_empty() {
         return EvaluatedCursor {
@@ -457,10 +459,25 @@ pub fn evaluate_cursor_with_bounds(
     }
 
     // 1. Resolve and sort by time.
+    // When the timeline has pre-resolved nested `waypoints.{i}.time` values
+    // (scene-relative seconds), prefer them and rebase to node-local by
+    // subtracting `node_start`. Absolute `"1.5s"` entries were stored as
+    // `node_start + 1.5`, so this subtraction restores node-local timing and
+    // keeps `@word:` anchors consistent. Falls back to legacy parsing when
+    // no pre-resolved map is available (preserves all existing unit tests).
     let mut resolved: Vec<ResolvedWaypoint> = waypoints
         .iter()
-        .map(|wp| {
-            let time = wp.get("time").map(parse_time_secs_value).unwrap_or(0.0);
+        .enumerate()
+        .map(|(i, wp)| {
+            let time = if let Some(map) = resolved_attr_times {
+                if let Some(&scene_secs) = map.get(&format!("waypoints.{i}.time")) {
+                    scene_secs - node_start
+                } else {
+                    wp.get("time").map(parse_time_secs_value).unwrap_or(0.0)
+                }
+            } else {
+                wp.get("time").map(parse_time_secs_value).unwrap_or(0.0)
+            };
             let hold = wp.get("hold").map(parse_time_secs_value);
             let click_duration = wp
                 .get("clickDuration")
@@ -722,7 +739,15 @@ pub fn render_cursor_node(
     } else {
         waypoints
     };
-    let ev = evaluate_cursor_with_bounds(&effective_waypoints, active_state.local_time, default_type, default_ripple, node_bounds);
+    let ev = evaluate_cursor_with_bounds(
+        &effective_waypoints,
+        active_state.local_time,
+        default_type,
+        default_ripple,
+        node_bounds,
+        Some(&active_state.node.resolved_attr_times),
+        active_state.node.resolved_start,
+    );
 
     let (ox, oy) = scene_origin.unwrap_or((0.0, 0.0));
     let cx = ev.x as f32 - ox;
@@ -853,6 +878,7 @@ mod tests {
             resolved_end: 5.0,
             node,
             children: vec![],
+            resolved_attr_times: std::collections::HashMap::new(),
         }
     }
 
@@ -1237,11 +1263,11 @@ mod tests {
             {"time": "1s", "target": "btn", "anchor": "top-right", "offset": [10, -5]}
         ]));
         // t=0 -> center: (100 + 200/2, 200 + 60/2) = (200, 230)
-        let ev0 = evaluate_cursor_with_bounds(&w, 0.0, "default", "blue", Some(&bounds));
+        let ev0 = evaluate_cursor_with_bounds(&w, 0.0, "default", "blue", Some(&bounds), None, 0.0);
         assert_eq!((ev0.x, ev0.y), (200.0, 230.0));
 
         // t=1 -> top-right + offset: (300 + 10, 200 - 5) = (310, 195)
-        let ev1 = evaluate_cursor_with_bounds(&w, 1.0, "default", "blue", Some(&bounds));
+        let ev1 = evaluate_cursor_with_bounds(&w, 1.0, "default", "blue", Some(&bounds), None, 0.0);
         assert_eq!((ev1.x, ev1.y), (310.0, 195.0));
     }
 
@@ -1251,7 +1277,7 @@ mod tests {
             {"time": "0s", "x": "50%", "y": "25%"}
         ]));
         // 50% of 1920 = 960, 25% of 1080 = 270
-        let ev = evaluate_cursor_with_bounds(&w, 0.0, "default", "blue", None);
+        let ev = evaluate_cursor_with_bounds(&w, 0.0, "default", "blue", None, None, 0.0);
         assert_eq!((ev.x, ev.y), (960.0, 270.0));
     }
 

@@ -639,6 +639,7 @@ mod tests {
             resolved_end: 2.0,
             node,
             children: vec![],
+            resolved_attr_times: Default::default(),
         }
     }
 

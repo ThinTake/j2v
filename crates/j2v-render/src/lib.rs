@@ -175,6 +175,7 @@ mod tests {
             resolved_end: 5.0,
             node,
             children: vec![],
+            resolved_attr_times: Default::default(),
         };
         let active_state = ActiveNodeState {
             node: &dummy_resolved,
@@ -221,6 +222,7 @@ mod tests {
             resolved_end: 5.0,
             node,
             children: vec![],
+            resolved_attr_times: Default::default(),
         };
         let active_state = ActiveNodeState {
             node: &dummy_resolved,
@@ -447,6 +449,7 @@ mod tests {
             resolved_end: 5.0,
             node: node_3d,
             children: Vec::new(),
+            resolved_attr_times: Default::default(),
         };
         let active = ActiveNodeState {
             node: &resolved,
@@ -492,6 +495,7 @@ mod tests {
             resolved_end: 5.0,
             node: node_backface_hidden,
             children: Vec::new(),
+            resolved_attr_times: Default::default(),
         };
         let active_bf = ActiveNodeState {
             node: &resolved_bf,
@@ -555,6 +559,7 @@ mod tests {
                 resolved_end: 5.0,
                 node,
                 children: vec![],
+                resolved_attr_times: Default::default(),
             };
             let active = ActiveNodeState {
                 node: &resolved,
@@ -683,6 +688,7 @@ mod tests {
             resolved_end: 5.0,
             node: pattern_node,
             children: Vec::new(),
+            resolved_attr_times: Default::default(),
         };
 
         let active = ActiveNodeState {
@@ -750,6 +756,7 @@ mod tests {
             resolved_end: 5.0,
             node: svg_node,
             children: Vec::new(),
+            resolved_attr_times: Default::default(),
         };
 
         let active = ActiveNodeState {
@@ -797,6 +804,7 @@ mod tests {
             resolved_end: 5.0,
             node: data_uri_node,
             children: Vec::new(),
+            resolved_attr_times: Default::default(),
         };
 
         let active_img = ActiveNodeState {
@@ -1048,9 +1056,11 @@ mod tests {
                     resolved_end: 5.0,
                     children: Vec::new(),
                     node: clipped_node.children[0].clone(),
+                    resolved_attr_times: Default::default(),
                 }
             ],
             node: clipped_node,
+            resolved_attr_times: Default::default(),
         };
 
         let active = ActiveNodeState {
@@ -1190,6 +1200,7 @@ mod tests {
                     resolved_end: 5.0,
                     children: Vec::new(),
                     node: parent_node.children[0].clone(),
+                    resolved_attr_times: Default::default(),
                 },
                 j2v_timeline::types::ResolvedNode {
                     id: Some("text_child".to_string()),
@@ -1198,9 +1209,11 @@ mod tests {
                     resolved_end: 5.0,
                     children: Vec::new(),
                     node: parent_node.children[1].clone(),
+                    resolved_attr_times: Default::default(),
                 },
             ],
             node: parent_node,
+            resolved_attr_times: Default::default(),
         };
 
         let active = ActiveNodeState {

@@ -462,6 +462,7 @@ mod tests {
             resolved_end: 5.0,
             node,
             children: Vec::new(),
+            resolved_attr_times: Default::default(),
         }
     }
 
@@ -756,6 +757,7 @@ mod tests {
                 ..Default::default()
             },
             children: Vec::new(),
+            resolved_attr_times: Default::default(),
         };
 
         let card = make_box_node("s1-card-spec", 50.0, 50.0, 400.0, 590.0);

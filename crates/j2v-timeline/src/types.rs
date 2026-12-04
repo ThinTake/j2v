@@ -116,6 +116,8 @@ pub struct ResolvedNode {
     pub node: j2v_types::Node,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<ResolvedNode>,
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub resolved_attr_times: HashMap<String, f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

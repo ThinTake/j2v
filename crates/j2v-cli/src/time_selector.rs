@@ -631,6 +631,7 @@ mod tests {
                         ..Default::default()
                     },
                     children: vec![],
+                    resolved_attr_times: Default::default(),
                 },
             ],
             warnings: vec![],
@@ -664,6 +665,7 @@ mod tests {
                 ..Default::default()
             },
             children: vec![],
+            resolved_attr_times: Default::default(),
         }];
         p
     }

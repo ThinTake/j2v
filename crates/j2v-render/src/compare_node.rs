@@ -299,6 +299,7 @@ mod tests {
             resolved_end: 5.0,
             node: node.children[0].clone(),
             children: vec![],
+            resolved_attr_times: Default::default(),
         };
         let after = j2v_timeline::types::ResolvedNode {
             id: None,
@@ -307,6 +308,7 @@ mod tests {
             resolved_end: 5.0,
             node: node.children[1].clone(),
             children: vec![],
+            resolved_attr_times: Default::default(),
         };
         let resolved = j2v_timeline::types::ResolvedNode {
             id: None,
@@ -315,6 +317,7 @@ mod tests {
             resolved_end: 5.0,
             node,
             children: vec![before, after],
+            resolved_attr_times: Default::default(),
         };
         let root_state = ActiveNodeState {
             node: &resolved,

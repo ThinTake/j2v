@@ -305,6 +305,85 @@ fn check_animation_anchor_target(
     }
 }
 
+/// Validates a nested timeline expression inside `cursor.attrs.waypoints[*].time`
+/// or `presenter.attrs.actions[*].{at,until}` using the same reference checks
+/// as `node.triggerBy`: unknown-id existence, `@word:` narrator-targeting,
+/// and `@in:end`/`@out:start` animation guards.
+#[allow(clippy::too_many_arguments)]
+fn validate_nested_time_ref(
+    time_str: &str,
+    prop_ptr: String,
+    id_to_tag: &HashMap<&str, &str>,
+    nodes: &[SceneNodeInfo],
+    defined_ids: &HashMap<&str, (String, usize)>,
+    defined_id_keys: &[&str],
+    scene_id: &str,
+    scene_index: usize,
+    node_id: Option<&str>,
+    node_tag: &str,
+    issues: &mut Vec<ValidationError>,
+) {
+    check_time_string(
+        time_str,
+        &prop_ptr,
+        Some(scene_id),
+        Some(scene_index),
+        node_id,
+        Some(node_tag),
+        issues,
+    );
+    let ref_id_opt = if time_str.trim().starts_with("until:") {
+        parse_until_ref_id(time_str)
+    } else {
+        parse_relative_ref_id(time_str)
+    };
+    if let Some(ref_id) = ref_id_opt {
+        if !defined_ids.contains_key(ref_id) {
+            let suggestion = if let Some(best) = find_best_match(ref_id, defined_id_keys, 3) {
+                Some(format!("Did you mean '{}'? Available IDs in this scene: {:?}", best, defined_id_keys))
+            } else {
+                Some(format!("Node '{}' is not defined in scene '{}'. Available IDs: {:?}", ref_id, scene_id, defined_id_keys))
+            };
+            issues.push(ValidationError {
+                path: prop_ptr.clone(),
+                message: format!(
+                    "Unknown reference '{}' in '{}' of {}",
+                    ref_id,
+                    prop_ptr.rsplit('/').next().unwrap_or(&prop_ptr),
+                    format_node_label(Some(node_tag), node_id)
+                ),
+                severity: ValidationSeverity::Error,
+                suggestion,
+                scene: Some(scene_id.to_string()),
+                scene_index: Some(scene_index),
+                node_id: node_id.map(|s| s.to_string()),
+                node_tag: Some(node_tag.to_string()),
+                file: None,
+            });
+        }
+    }
+    check_word_ref_target(
+        time_str,
+        prop_ptr.clone(),
+        id_to_tag,
+        scene_id,
+        scene_index,
+        node_id,
+        node_tag,
+        issues,
+    );
+    check_animation_anchor_target(
+        time_str,
+        prop_ptr,
+        nodes,
+        scene_id,
+        scene_index,
+        node_id,
+        node_tag,
+        issues,
+    );
+}
+
 pub fn validate_scene_timeline_and_refs(
     scene_val: &Value,
     scene_ptr: &JsonPointer,
@@ -895,6 +974,54 @@ pub fn validate_scene_timeline_and_refs(
                 );
             }
         }
+
+        // Nested timeline refs: cursor waypoints + presenter actions.
+        if let Some(attrs) = obj.get("attrs").and_then(|v| v.as_object()) {
+            if node.tag == "cursor" {
+                if let Some(wps) = attrs.get("waypoints").and_then(|v| v.as_array()) {
+                    for (w_idx, wp) in wps.iter().enumerate() {
+                        if let Some(t) = wp.get("time").and_then(|v| v.as_str()) {
+                            validate_nested_time_ref(
+                                t,
+                                format!("{}/attrs/waypoints/{}/time", node.path, w_idx),
+                                &id_to_tag,
+                                &collected,
+                                &defined_ids,
+                                &defined_id_keys,
+                                scene_id,
+                                scene_index,
+                                node.id,
+                                node.tag,
+                                issues,
+                            );
+                        }
+                    }
+                }
+            }
+            if node.tag == "presenter" {
+                if let Some(actions) = attrs.get("actions").and_then(|v| v.as_array()) {
+                    for (a_idx, act) in actions.iter().enumerate() {
+                        for key in ["at", "until"] {
+                            if let Some(t) = act.get(key).and_then(|v| v.as_str()) {
+                                validate_nested_time_ref(
+                                    t,
+                                    format!("{}/attrs/actions/{}/{}", node.path, a_idx, key),
+                                    &id_to_tag,
+                                    &collected,
+                                    &defined_ids,
+                                    &defined_id_keys,
+                                    scene_id,
+                                    scene_index,
+                                    node.id,
+                                    node.tag,
+                                    issues,
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -996,5 +1123,50 @@ fn validate_easing_str(
                 file: None,
             });
         }
+    }
+}
+
+#[cfg(test)]
+mod nested_ref_tests {
+    use serde_json::json;
+
+    #[test]
+    fn test_invalid_word_ref_in_presenter_action_reports_rfc6902_path() {
+        let project = json!({
+            "meta": {"title": "t", "width": 1920, "height": 1080, "fps": 30},
+            "scenes": [{
+                "id": "s",
+                "duration": "5s",
+                "nodes": [
+                    {"tag": "narrator", "id": "vo", "attrs": {"text": "hello world"}},
+                    {"tag": "presenter", "id": "p", "attrs": {
+                        "actions": [{"at": "missing@word:hello", "do": "point", "target": "#card"}]
+                    }}
+                ]
+            }]
+        });
+        let report = crate::validate_project_value(&project);
+        let hit = report.errors.iter().find(|e| e.path == "/scenes/0/nodes/1/attrs/actions/0/at");
+        assert!(hit.is_some(), "expected RFC6902 error at actions/0/at, got: {:?}", report.errors);
+    }
+
+    #[test]
+    fn test_invalid_word_ref_in_cursor_waypoint_reports_rfc6902_path() {
+        let project = json!({
+            "meta": {"title": "t", "width": 1920, "height": 1080, "fps": 30},
+            "scenes": [{
+                "id": "s",
+                "duration": "5s",
+                "nodes": [
+                    {"tag": "narrator", "id": "vo", "attrs": {"text": "hello world"}},
+                    {"tag": "cursor", "id": "cur", "attrs": {
+                        "waypoints": [{"time": "missing@word:hello", "x": 10, "y": 20}]
+                    }}
+                ]
+            }]
+        });
+        let report = crate::validate_project_value(&project);
+        let hit = report.errors.iter().find(|e| e.path == "/scenes/0/nodes/1/attrs/waypoints/0/time");
+        assert!(hit.is_some(), "expected RFC6902 error at waypoints/0/time, got: {:?}", report.errors);
     }
 }

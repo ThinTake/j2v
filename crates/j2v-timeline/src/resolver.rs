@@ -485,6 +485,109 @@ impl<'a> SceneResolver<'a> {
         })
     }
 
+    fn resolve_nested_time_value(&mut self, tv: &TimeValue, node_start: f64) -> Result<f64, TimelineError> {
+        match tv {
+            TimeValue::Absolute { value, unit } => Ok(node_start + unit.to_seconds(*value, self.fps)),
+            TimeValue::Relative { .. } => self.resolve_time_value(tv),
+        }
+    }
+
+    fn resolve_nested_time_str(&mut self, raw: &str, node_start: f64) -> Result<f64, TimelineError> {
+        let s = raw.trim();
+        if s.is_empty() {
+            return Err(TimelineError::ParseError {
+                value: raw.to_string(),
+                reason: "Empty nested time value".to_string(),
+            });
+        }
+        // Bare numbers are node-local seconds (legacy waypoint behavior).
+        if let Ok(n) = s.parse::<f64>() {
+            return Ok(node_start + n);
+        }
+        // Presenter `until` may use the `until:` duration grammar.
+        if s.starts_with("until:") {
+            let dur = crate::parser::parse_duration_value(s).map_err(|reason| TimelineError::ParseError {
+                value: s.to_string(),
+                reason,
+            })?;
+            match dur {
+                DurationValue::Value(tv) => return self.resolve_nested_time_value(&tv, node_start),
+                DurationValue::Until { target_id, target_anchor, offset, offset_unit, min_duration } => {
+                    let target_time = self.resolve_anchor(&target_id, &target_anchor)?
+                        + offset_unit.to_seconds(offset, self.fps);
+                    if let Some(md) = min_duration {
+                        let min_secs = self.resolve_nested_time_value(&md, node_start)?;
+                        return Ok(target_time.max(min_secs));
+                    }
+                    return Ok(target_time);
+                }
+            }
+        }
+        let tv = parse_time_value(s).map_err(|reason| TimelineError::ParseError {
+            value: s.to_string(),
+            reason,
+        })?;
+        self.resolve_nested_time_value(&tv, node_start)
+    }
+
+    /// Resolves nested timeline expressions inside `cursor` waypoint `time`
+    /// and `presenter` action `at`/`until` fields into scene-relative seconds.
+    ///
+    /// Runs after all scene nodes have their `resolved_start`/`resolved_end`
+    /// finalized so forward references resolve cleanly. Absolute values are
+    /// node-local (offset by `node.resolved_start`); relative anchors
+    /// (`@word:`, `@phrase:`, `after:`, `@start`/`@end`, ...) resolve via the
+    /// existing scene solver and are already scene-relative.
+    pub fn resolve_nested_attr_times(&mut self, node: &mut ResolvedNode) -> Result<(), TimelineError> {
+        let node_start = node.resolved_start;
+        if node.tag == "cursor" {
+            if let Some(arr) = node.node.attrs.get("waypoints").and_then(|v| v.as_array()).cloned() {
+                for (i, wp) in arr.iter().enumerate() {
+                    if let Some(time_val) = wp.get("time") {
+                        let scene_secs = if let Some(n) = time_val.as_f64() {
+                            node_start + n
+                        } else if let Some(s) = time_val.as_str() {
+                            if s.trim().is_empty() {
+                                continue;
+                            }
+                            self.resolve_nested_time_str(s, node_start)?
+                        } else {
+                            continue;
+                        };
+                        node.resolved_attr_times
+                            .insert(format!("waypoints.{i}.time"), scene_secs);
+                    }
+                }
+            }
+        }
+        if node.tag == "presenter" {
+            if let Some(arr) = node.node.attrs.get("actions").and_then(|v| v.as_array()).cloned() {
+                for (i, act) in arr.iter().enumerate() {
+                    for key in ["at", "until"] {
+                        if let Some(v) = act.get(key) {
+                            let scene_secs = if let Some(n) = v.as_f64() {
+                                node_start + n
+                            } else if let Some(s) = v.as_str() {
+                                if s.trim().is_empty() {
+                                    continue;
+                                }
+                                self.resolve_nested_time_str(s, node_start)?
+                            } else {
+                                continue;
+                            };
+                            node.resolved_attr_times
+                                .insert(format!("actions.{i}.{key}"), scene_secs);
+                        }
+                    }
+                }
+            }
+        }
+        for child in &mut node.children {
+            self.resolve_nested_attr_times(child)?;
+        }
+        Ok(())
+    }
+
     pub fn build_resolved_nodes(
         &mut self,
         nodes: &[j2v_types::Node],
@@ -542,6 +645,7 @@ impl<'a> SceneResolver<'a> {
                 resolved_end: end,
                 node: resolved_node,
                 children,
+                resolved_attr_times: HashMap::new(),
             });
         }
 
@@ -790,7 +894,10 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
         }
 
         let start_time = current_global_time;
-        let resolved_nodes = resolver.build_resolved_nodes(&scene_nodes, None, scene_duration)?;
+        let mut resolved_nodes = resolver.build_resolved_nodes(&scene_nodes, None, scene_duration)?;
+        for rn in &mut resolved_nodes {
+            resolver.resolve_nested_attr_times(rn)?;
+        }
         all_warnings.extend(resolver.warnings);
 
         resolved_scenes.push(ResolvedScene {
@@ -854,7 +961,10 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
             overlay_resolver.word_tables.remove(overlay_id);
         }
 
-        let res_overlays = overlay_resolver.build_resolved_nodes(&overlay_nodes, None, current_global_time)?;
+        let mut res_overlays = overlay_resolver.build_resolved_nodes(&overlay_nodes, None, current_global_time)?;
+        for rn in &mut res_overlays {
+            overlay_resolver.resolve_nested_attr_times(rn)?;
+        }
         all_warnings.extend(overlay_resolver.warnings);
         res_overlays
     } else {
@@ -914,4 +1024,111 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
         warnings: all_warnings,
         keyframes,
     })
+}
+
+#[cfg(test)]
+mod nested_attr_tests {
+    use super::*;
+    use j2v_types::{Node, Project, ProjectMeta, Scene, WordTiming};
+
+    fn word(text: &str, start: f64, end: f64) -> WordTiming {
+        WordTiming { text: text.to_string(), start, end, score: 0.9, estimated: false }
+    }
+
+    fn narrator_with_words(id: &str, words: Vec<WordTiming>, total: f64) -> Node {
+        Node {
+            tag: "narrator".to_string(),
+            id: Some(id.to_string()),
+            start: Some("0s".to_string()),
+            content: Some(words.iter().map(|w| w.text.clone()).collect::<Vec<_>>().join(" ")),
+            attrs: [("_tts_duration".to_string(), serde_json::json!(total))].into_iter().collect(),
+            words,
+            ..Default::default()
+        }
+    }
+
+    fn project_with_nodes(nodes: Vec<Node>) -> Project {
+        Project {
+            version: "1.0".to_string(),
+            meta: ProjectMeta::default(),
+            scenes: vec![Scene {
+                id: "s".to_string(),
+                duration: Some("5s".to_string()),
+                background: None,
+                transition: None,
+                nodes,
+            }],
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn test_cursor_waypoint_word_anchor_resolves() {
+        let vo = narrator_with_words(
+            "vo",
+            vec![word("deploy", 0.2, 0.6), word("service", 0.6, 1.0)],
+            1.0,
+        );
+        let cursor = Node {
+            tag: "cursor".to_string(),
+            id: Some("cur".to_string()),
+            start: Some("0s".to_string()),
+            duration: Some("3s".to_string()),
+            attrs: [(
+                "waypoints".to_string(),
+                serde_json::json!([
+                    {"time": "vo@word:deploy", "x": 10, "y": 20},
+                    {"time": "1.5s", "x": 30, "y": 40},
+                ]),
+            )]
+            .into_iter()
+            .collect(),
+            ..Default::default()
+        };
+        let project = project_with_nodes(vec![vo, cursor]);
+        let resolved = resolve_project(&project).expect("resolve");
+        let cur = resolved.scenes[0]
+            .nodes
+            .iter()
+            .find(|n| n.id.as_deref() == Some("cur"))
+            .expect("cursor node");
+        // vo starts at 0.0; deploy starts at narrator-local 0.2.
+        assert!((cur.resolved_attr_times["waypoints.0.time"] - 0.2).abs() < 1e-6);
+        // Absolute waypoint is node-local: cursor starts at 0.0 + 1.5s.
+        assert!((cur.resolved_attr_times["waypoints.1.time"] - 1.5).abs() < 1e-6);
+    }
+
+    #[test]
+    fn test_presenter_actions_word_anchors_resolve() {
+        let vo = narrator_with_words(
+            "vo",
+            vec![word("start", 0.1, 0.4), word("middle", 0.4, 0.8), word("end", 0.8, 1.2)],
+            1.2,
+        );
+        // Presenter placed before the narrator to prove forward refs work.
+        let presenter = Node {
+            tag: "presenter".to_string(),
+            id: Some("p".to_string()),
+            start: Some("0s".to_string()),
+            duration: Some("4s".to_string()),
+            attrs: [(
+                "actions".to_string(),
+                serde_json::json!([
+                    {"at": "vo@word:start", "until": "vo@word:end~end", "do": "circle", "target": "#card"},
+                ]),
+            )]
+            .into_iter()
+            .collect(),
+            ..Default::default()
+        };
+        let project = project_with_nodes(vec![presenter, vo]);
+        let resolved = resolve_project(&project).expect("resolve");
+        let p = resolved.scenes[0]
+            .nodes
+            .iter()
+            .find(|n| n.id.as_deref() == Some("p"))
+            .expect("presenter node");
+        assert!((p.resolved_attr_times["actions.0.at"] - 0.1).abs() < 1e-6);
+        assert!((p.resolved_attr_times["actions.0.until"] - 1.2).abs() < 1e-6);
+    }
 }
