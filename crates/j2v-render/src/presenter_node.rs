@@ -356,6 +356,52 @@ fn rebase_stroke_to_local(stroke: StrokePath, ox: f32, oy: f32) -> StrokePath {
     )
 }
 
+/// Ink + travel geometry for tracing a multi-line code range: one
+/// underline (or highlight centerline) per line, drawn top to bottom, so
+/// every line gets ink instead of only the last one. Entry/exit are the
+/// stroke endpoints so the tip travels line by line via `sample_at`.
+fn trace_range_geometry(
+    cfg: &PresenterConfig,
+    ink: &str,
+    line_rects: &[KurboRect],
+    padding: f32,
+) -> ((f32, f32), (f32, f32), Option<StrokePath>) {
+    let mut groups: Vec<Vec<Point>> = Vec::new();
+    for (i, r) in line_rects.iter().enumerate() {
+        let padded = rect_outset(*r, padding);
+        let mut spec = annotation_spec_for(cfg);
+        spec.roughness = cfg.roughness;
+        // Distinct deterministic waves per line.
+        spec.seed = cfg.seed.wrapping_add(i as u64);
+        let sk = kurbo_to_skia(padded);
+        if ink == "highlight" {
+            groups.extend(highlight_centerline_path(sk, &spec).groups);
+        } else {
+            spec.kind = AnnotationType::Underline;
+            groups.extend(
+                build_rect_stroke_path(AnnotationType::Underline, sk, &spec).groups,
+            );
+        }
+    }
+    let stroke = if groups.is_empty() {
+        None
+    } else {
+        Some(StrokePath::from_groups(groups))
+    };
+    let (e0, e1) = match &stroke {
+        Some(s) => (
+            s.sample_at(0.0)
+                .map(|(p, _)| p)
+                .unwrap_or(Point::new(0.0, 0.0)),
+            s.sample_at(1.0)
+                .map(|(p, _)| p)
+                .unwrap_or(Point::new(0.0, 0.0)),
+        ),
+        None => (Point::new(0.0, 0.0), Point::new(0.0, 0.0)),
+    };
+    ((e0.x, e0.y), (e1.x, e1.y), stroke)
+}
+
 fn annotation_spec_for(cfg: &PresenterConfig) -> AnnotationSpec {
     AnnotationSpec {
         kind: AnnotationType::Circle,
@@ -584,7 +630,31 @@ pub fn resolve_presenter_actions(
                     (pt, pt, None)
                 }
                 PresenterVerb::Trace => {
-                    let r = raw
+                    // Multi-line code range: ink every line in order and let
+                    // the tip travel line by line via the stroke.
+                    let multi = if ink == "underline" || ink == "highlight" {
+                        match (
+                            raw.get("target").and_then(|v| v.as_str()),
+                            ctx,
+                        ) {
+                            (Some(t), Some(c)) => {
+                                crate::target::resolve_code_lines_individually(t, c)
+                                    .filter(|v| v.len() >= 2)
+                            }
+                            _ => None,
+                        }
+                    } else {
+                        None
+                    };
+                    if let Some(rects) = multi {
+                        let (entry_scene, exit_scene, stroke) =
+                            trace_range_geometry(&cfg, &ink, &rects, padding);
+                        (
+                            (entry_scene.0 + off_x, entry_scene.1 + off_y),
+                            (exit_scene.0 + off_x, exit_scene.1 + off_y),
+                            stroke,
+                        )
+                    } else if let Some(rect) = raw
                         .get("target")
                         .and_then(|v| v.as_str())
                         .and_then(|t| {
@@ -598,8 +668,7 @@ pub fn resolve_presenter_actions(
                                 }
                             }
                             resolve_single_target(t, ctx, abs_bounds)
-                        });
-                    if let Some(rect) = r {
+                        }) {
                         let (sx, ex, y_fixed) = if ink == "highlight" {
                             let mid_y = ((rect.y0 + rect.y1) / 2.0) as f32;
                             (rect.x0 as f32, rect.x1 as f32, mid_y)
@@ -960,6 +1029,22 @@ pub fn evaluate_presenter(
                     };
                 }
                 PresenterVerb::Trace => {
+                    // Tip rides the ink when present (multi-line ranges ink
+                    // every line in order); otherwise sweep straight across.
+                    if let Some(stroke) = &a.stroke {
+                        let (tip, _) = stroke.sample_at(p as f32).unwrap_or((
+                            Point::new(a.entry.0, a.entry.1),
+                            (1.0, 0.0),
+                        ));
+                        return EvaluatedPresenter {
+                            x: tip.x as f64,
+                            y: tip.y as f64,
+                            pointer_opacity: 1.0,
+                            pointer_scale: 1.0,
+                            ripple_scale: 0.0,
+                            ripple_opacity: 0.0,
+                        };
+                    }
                     let x = a.entry.0 + (a.exit.0 - a.entry.0) * p as f32;
                     let y = a.entry.1 + (a.exit.1 - a.entry.1) * p as f32;
                     return EvaluatedPresenter {
@@ -1559,6 +1644,70 @@ mod tests {
         // Text center (~100 + ~55), nowhere near the block center (500).
         assert!((actions[0].entry.0 - 500.0).abs() > 150.0);
         assert!(actions[0].entry.0 > 100.0 && actions[0].entry.0 < 400.0);
+    }
+
+    #[test]
+    fn test_presenter_trace_range_inks_every_line() {
+        // Tracing lines(1..3) inks all three lines in order and the tip
+        // travels line by line instead of only covering the last line.
+        let styled: j2v_types::Node = serde_json::from_str(
+            r#"{"tag": "rich-code", "content": "a\nlonger line here\nc\nd", "attrs": {"fontSize": 20.0}}"#,
+        )
+        .unwrap();
+        let code = j2v_timeline::types::ResolvedNode {
+            id: Some("code".to_string()),
+            tag: "rich-code".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 10.0,
+            node: styled,
+            children: vec![],
+            resolved_attr_times: Default::default(),
+        };
+        let rect = KurboRect::new(100.0, 100.0, 900.0, 400.0);
+        let mut bounds = HashMap::new();
+        bounds.insert("code".to_string(), rect);
+        let fonts = FontRegistry::new();
+        let svgs = SvgCache::new();
+        let nodes: Vec<&j2v_timeline::types::ResolvedNode> = vec![&code];
+        let ctx = ctx_for(&nodes, &bounds, &fonts, &svgs);
+        let mut attrs = HashMap::new();
+        attrs.insert("humanize".to_string(), serde_json::json!(0.0));
+        attrs.insert(
+            "actions".to_string(),
+            serde_json::json!([
+                {"do": "trace", "at": "1s", "duration": "1.2s", "target": "#code:lines(1..3)", "ink": "underline"}
+            ]),
+        );
+        let (cfg, actions) = resolve_presenter_actions(
+            &attrs,
+            None,
+            0.0,
+            Some(&ctx),
+            Some(&bounds),
+            (0.0, 0.0),
+            (1920.0, 1080.0),
+        );
+        assert_eq!(actions.len(), 1);
+        let stroke = actions[0].stroke.clone().expect("range ink");
+        // ≥3 lines drawn (2 passes each) in top-to-bottom order.
+        assert!(stroke.groups.len() >= 3, "groups={}", stroke.groups.len());
+        let (tip0, _) = stroke.sample_at(0.0).expect("start");
+        let (tip1, _) = stroke.sample_at(1.0).expect("end");
+        assert!(tip1.y > tip0.y + 30.0, "y0={} y1={}", tip0.y, tip1.y);
+        assert!((actions[0].entry.0 as f64 - tip0.x as f64).abs() < 1.0);
+        assert!((actions[0].exit.0 as f64 - tip1.x as f64).abs() < 1.0);
+        // Mid-action the tip rides the middle line, not a straight
+        // entry->exit diagonal (whose mid-y would sit between lines).
+        let em = evaluate_presenter(&actions, &cfg, 1.6, (1920.0, 1080.0), (0.0, 0.0));
+        let line_pitch = 20.0 * 1.55;
+        // Line 1 spans y 116..147; padding outset (8px) puts its
+        // underline at ~155; line 2's at ~186.
+        let first_underline = 100.0 + 16.0 + line_pitch + 8.0;
+        assert!(
+            (em.y - (first_underline + line_pitch)).abs() < line_pitch * 0.75,
+            "tip y={} should sit near line 2",
+            em.y
+        );
     }
 
     #[test]

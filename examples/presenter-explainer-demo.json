@@ -460,7 +460,7 @@
               { "at": "vo2@word:range", "do": "trace", "target": "#tour-code:lines(2..4)", "ink": "underline" },
               { "at": "vo2@word:table", "do": "point", "target": "#spec-table:cell(2,1)", "anchor": "center" },
               { "at": "vo2@word:diagram", "do": "connect", "from": "#spec-table", "to": "#arch:#db", "curve": 0.3 },
-              { "at": "vo2@word:fades", "do": "box", "target": "#spec-table:row(2)", "fadeAfter": "2s", "padding": 4 },
+              { "at": "vo2@word:fades", "do": "box", "target": "#spec-table:row(2)", "fadeAfter": "1s", "padding": 4 },
               { "at": "vo2@word:thanks", "do": "rest" }
             ]
           }

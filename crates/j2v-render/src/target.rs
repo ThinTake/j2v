@@ -333,6 +333,52 @@ fn tighten_whole_rect(
     KurboRect::new(x0, rect.y0, x1, rect.y1)
 }
 
+/// One tight rect per line for `#code:lines(a..b)` (document order).
+/// Used by `<presenter>` trace to underline/highlight every line in a
+/// range instead of only the last one. Returns `None` unless at least two
+/// lines resolve (single lines use the single-rect path).
+pub fn resolve_code_lines_individually(
+    raw_target: &str,
+    ctx: &TargetResolveContext<'_>,
+) -> Option<Vec<KurboRect>> {
+    let sel = parse_target_selector(raw_target);
+    if sel.node_id.is_empty() {
+        return None;
+    }
+    let (a, b) = match sel.sub {
+        SubTarget::Lines(a, b) => (a.min(b), a.max(b)),
+        _ => return None,
+    };
+    if a == b {
+        return None;
+    }
+    let node = find_node_by_id(ctx.scene_nodes, &sel.node_id)?;
+    if !is_code_tag(&node.tag) {
+        return None;
+    }
+    let rect = ctx.abs_bounds.get(&sel.node_id).copied()?;
+    if rect.width() <= 0.0 || rect.height() <= 0.0 {
+        return None;
+    }
+    let lt = ctx
+        .local_times
+        .and_then(|m| m.get(&sel.node_id).copied())
+        .unwrap_or(0.0);
+    let mut out = Vec::new();
+    for n in a..=b {
+        if let Some(r) =
+            crate::code_node::code_line_text_rect(node, rect, n, n, lt, ctx.font_registry)
+        {
+            out.push(r);
+        }
+    }
+    if out.len() >= 2 {
+        Some(out)
+    } else {
+        None
+    }
+}
+
 /// Tight text-bounds variant for `#code:line(n)` / `#code:lines(a..b)`
 /// targets (x-span hugs the painted code text instead of the full-bleed
 /// node width). Used by `<presenter>` trace so the tip travels the code,
@@ -954,6 +1000,46 @@ mod tests {
         assert!((r.x0 - 70.0).abs() < 2.0, "x0={}", r.x0);
         assert!(r.x1 < 400.0 && r.x1 > r.x0 + 50.0, "x1={}", r.x1);
         assert!((r.y0 - rect.y0).abs() < 1e-6 && (r.y1 - rect.y1).abs() < 1e-6);
+    }
+
+    #[test]
+    fn test_resolve_code_lines_individually_orders_lines() {
+        let node = resolved_node("code", "code", Some("l1\nlonger line here\nl3\nl4"));
+        let rect = KurboRect::new(10.0, 20.0, 810.0, 220.0);
+        let mut bounds = HashMap::new();
+        bounds.insert("code".to_string(), rect);
+        let fonts = FontRegistry::new();
+        let svgs = SvgCache::new();
+        let nodes: Vec<&ResolvedNode> = vec![&node];
+        let ctx = TargetResolveContext {
+            scene_nodes: &nodes,
+            abs_bounds: &bounds,
+            font_registry: &fonts,
+            svg_cache: &svgs,
+            paragraph_cache: None,
+            local_times: None,
+        };
+        let rects = resolve_code_lines_individually("#code:lines(2..4)", &ctx).expect("range");
+        assert_eq!(rects.len(), 3);
+        assert!(rects[0].y0 < rects[1].y0 && rects[1].y0 < rects[2].y0);
+        for r in &rects {
+            assert!(r.x1 < rect.x1 - 100.0, "tight x1={}", r.x1);
+        }
+        // Single line and non-code targets fall back to None.
+        assert!(resolve_code_lines_individually("#code:line(2)", &ctx).is_none());
+        let p = resolved_node("p", "p", Some("hello"));
+        let mut bounds2 = HashMap::new();
+        bounds2.insert("p".to_string(), rect);
+        let nodes2: Vec<&ResolvedNode> = vec![&p];
+        let ctx2 = TargetResolveContext {
+            scene_nodes: &nodes2,
+            abs_bounds: &bounds2,
+            font_registry: &fonts,
+            svg_cache: &svgs,
+            paragraph_cache: None,
+            local_times: None,
+        };
+        assert!(resolve_code_lines_individually("#p:lines(1..2)", &ctx2).is_none());
     }
 
     #[test]
