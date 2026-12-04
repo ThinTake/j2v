@@ -1515,6 +1515,53 @@ mod tests {
     }
 
     #[test]
+    fn test_presenter_point_hugs_text_block() {
+        // Pointing at a whole text node targets the glyphs, not the
+        // trailing blank space of a wide block.
+        let styled: j2v_types::Node = serde_json::from_str(
+            r#"{"tag": "p", "content": "Hi there"}"#,
+        )
+        .unwrap();
+        let headline = j2v_timeline::types::ResolvedNode {
+            id: Some("copy".to_string()),
+            tag: "p".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 10.0,
+            node: styled,
+            children: vec![],
+            resolved_attr_times: Default::default(),
+        };
+        let rect = KurboRect::new(100.0, 100.0, 900.0, 160.0);
+        let mut bounds = HashMap::new();
+        bounds.insert("copy".to_string(), rect);
+        let fonts = FontRegistry::new();
+        let svgs = SvgCache::new();
+        let nodes: Vec<&j2v_timeline::types::ResolvedNode> = vec![&headline];
+        let ctx = ctx_for(&nodes, &bounds, &fonts, &svgs);
+        let mut attrs = HashMap::new();
+        attrs.insert("humanize".to_string(), serde_json::json!(0.0));
+        attrs.insert(
+            "actions".to_string(),
+            serde_json::json!([
+                {"do": "point", "at": "1s", "target": "#copy", "anchor": "center"}
+            ]),
+        );
+        let (_, actions) = resolve_presenter_actions(
+            &attrs,
+            None,
+            0.0,
+            Some(&ctx),
+            Some(&bounds),
+            (0.0, 0.0),
+            (1920.0, 1080.0),
+        );
+        assert_eq!(actions.len(), 1);
+        // Text center (~100 + ~55), nowhere near the block center (500).
+        assert!((actions[0].entry.0 - 500.0).abs() > 150.0);
+        assert!(actions[0].entry.0 > 100.0 && actions[0].entry.0 < 400.0);
+    }
+
+    #[test]
     fn test_presenter_renders_ink_pixels_around_target() {
         let card = test_node("div", Some("card"));
         let rect = KurboRect::new(100.0, 100.0, 300.0, 200.0);

@@ -206,7 +206,7 @@ pub fn resolve_target_rect(
         return None;
     }
     match sel.sub {
-        SubTarget::Whole => Some(rect),
+        SubTarget::Whole => Some(tighten_whole_rect(node, rect, ctx)),
         SubTarget::Line(n) => {
             if !is_code_tag(&node.tag) {
                 return None;
@@ -232,6 +232,105 @@ pub fn resolve_target_rect(
         SubTarget::Cell(r, c) => crate::table_node::table_cell_rect(node, rect, r, Some(c)),
         SubTarget::SvgId(ref svg_id) => svg_sub_rect(node, rect, svg_id, ctx),
     }
+}
+
+/// Shrinks a whole-node rect to its painted content for text-bearing and
+/// code nodes so pointers and ink hug glyphs instead of trailing blank
+/// space. Falls back to the full `rect` when the content already fills the
+/// box (wrapped/multi-line text, full-bleed code), is empty, or belongs to
+/// a container with element children.
+fn tighten_whole_rect(
+    node: &ResolvedNode,
+    rect: KurboRect,
+    ctx: &TargetResolveContext<'_>,
+) -> KurboRect {
+    // Code blocks hug their widest line (full height is kept).
+    if node.tag.eq_ignore_ascii_case("code") || node.tag.eq_ignore_ascii_case("rich-code") {
+        let lt = ctx
+            .local_times
+            .and_then(|m| {
+                node.id
+                    .as_deref()
+                    .and_then(|id| m.get(id).copied())
+            })
+            .unwrap_or(0.0);
+        if let Some(r) =
+            crate::code_node::code_line_text_rect(node, rect, 1, usize::MAX, lt, ctx.font_registry)
+        {
+            if r.x1 > r.x0 + 1.0 && r.x1 <= rect.x1 + 1.0 {
+                return KurboRect::new(r.x0, rect.y0, r.x1, rect.y1);
+            }
+        }
+        return rect;
+    }
+    if !is_text_tag(&node.tag) || !node.children.is_empty() {
+        return rect;
+    }
+    let content = node
+        .node
+        .content
+        .as_deref()
+        .or_else(|| node.node.attrs.get("text").and_then(|v| v.as_str()))
+        .unwrap_or("");
+    if content.trim().is_empty() {
+        return rect;
+    }
+    let style = node.node.style.as_ref();
+    let font_family = style
+        .and_then(|s| s.font_family.as_deref())
+        .unwrap_or("Google Sans");
+    let default_size = j2v_types::style::default_font_size_for_tag(&node.tag);
+    let font_size = style
+        .and_then(|s| s.font_size)
+        .map(|v| match v {
+            j2v_types::values::LengthPercentage::Points(p) => p,
+            j2v_types::values::LengthPercentage::Percent(p) => p.max(8.0),
+            j2v_types::values::LengthPercentage::Relative(_) => default_size,
+        })
+        .unwrap_or(default_size);
+    let default_weight = j2v_types::style::default_font_weight_for_tag(&node.tag);
+    let font_weight = style
+        .and_then(|s| s.font_weight)
+        .map(|w| w.to_u16())
+        .unwrap_or(default_weight);
+    let width = (rect.width() as f32).max(1.0);
+    let params = crate::text::TextRenderParams {
+        text: content,
+        font_family,
+        font_size,
+        font_weight,
+        color: skia_safe::Color4f::new(1.0, 1.0, 1.0, 1.0),
+        text_align: skia_safe::textlayout::TextAlign::Left,
+        ..Default::default()
+    };
+    let para = crate::text::create_paragraph(&params, ctx.font_registry, width);
+    // Wrapped text fills the block: keep the full rect.
+    if para.line_number() != 1 {
+        return rect;
+    }
+    let w = para.max_intrinsic_width() as f64;
+    if !(w > 1.0) || w >= rect.width() - 1.0 {
+        return rect;
+    }
+    let align = style
+        .and_then(|s| s.text_align)
+        .unwrap_or(j2v_types::style::TextAlign::Left);
+    let (mut x0, mut x1) = match align {
+        j2v_types::style::TextAlign::Left | j2v_types::style::TextAlign::Justify => {
+            (rect.x0, rect.x0 + w)
+        }
+        j2v_types::style::TextAlign::Center => {
+            let cx = rect.x0 + rect.width() / 2.0;
+            (cx - w / 2.0, cx + w / 2.0)
+        }
+        j2v_types::style::TextAlign::Right => (rect.x1 - w, rect.x1),
+    };
+    x0 = x0.max(rect.x0);
+    x1 = x1.min(rect.x1);
+    if x1 <= x0 + 1.0 {
+        return rect;
+    }
+    KurboRect::new(x0, rect.y0, x1, rect.y1)
 }
 
 /// Tight text-bounds variant for `#code:line(n)` / `#code:lines(a..b)`
@@ -736,6 +835,125 @@ mod tests {
             local_times: None,
         };
         assert!(resolve_code_line_text_rect("#p:line(1)", &ctx2).is_none());
+    }
+
+    #[test]
+    fn test_whole_text_node_hugs_content() {
+        let fonts = FontRegistry::new();
+        let svgs = SvgCache::new();
+        // Short single-line text in a wide block hugs the glyphs.
+        let node = resolved_node("copy", "p", Some("Hi there"));
+        let rect = KurboRect::new(0.0, 0.0, 800.0, 60.0);
+        let mut bounds = HashMap::new();
+        bounds.insert("copy".to_string(), rect);
+        let nodes: Vec<&ResolvedNode> = vec![&node];
+        let ctx = TargetResolveContext {
+            scene_nodes: &nodes,
+            abs_bounds: &bounds,
+            font_registry: &fonts,
+            svg_cache: &svgs,
+            paragraph_cache: None,
+            local_times: None,
+        };
+        let r = resolve_target_rect("#copy", &ctx).expect("tight");
+        assert!(r.x0.abs() < 1.0, "x0={}", r.x0);
+        assert!(r.x1 < rect.x1 - 200.0, "x1={}", r.x1);
+        assert!(r.x1 > r.x0 + 20.0);
+        assert!((r.y0 - rect.y0).abs() < 1e-6 && (r.y1 - rect.y1).abs() < 1e-6);
+        // Wrapped long text keeps the full block rect.
+        let long = "word ".repeat(60);
+        let node2 = resolved_node("para", "p", Some(long.trim_end()));
+        let rect2 = KurboRect::new(0.0, 0.0, 200.0, 300.0);
+        let mut bounds2 = HashMap::new();
+        bounds2.insert("para".to_string(), rect2);
+        let nodes2: Vec<&ResolvedNode> = vec![&node2];
+        let ctx2 = TargetResolveContext {
+            scene_nodes: &nodes2,
+            abs_bounds: &bounds2,
+            font_registry: &fonts,
+            svg_cache: &svgs,
+            paragraph_cache: None,
+            local_times: None,
+        };
+        let r2 = resolve_target_rect("#para", &ctx2).expect("wrapped");
+        assert!((r2.x1 - r2.x0 - 200.0).abs() < 1.0);
+    }
+
+    #[test]
+    fn test_whole_text_node_respects_alignment_and_children() {
+        let fonts = FontRegistry::new();
+        let svgs = SvgCache::new();
+        // Centered text stays symmetric around the block center.
+        let styled: j2v_types::Node = serde_json::from_str(
+            r#"{"tag": "p", "content": "Hi", "style": {"textAlign": "center"}}"#,
+        )
+        .unwrap();
+        let centered = ResolvedNode {
+            id: Some("mid".to_string()),
+            tag: "p".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node: styled,
+            children: vec![],
+            resolved_attr_times: Default::default(),
+        };
+        let rect = KurboRect::new(0.0, 0.0, 800.0, 60.0);
+        let mut bounds = HashMap::new();
+        bounds.insert("mid".to_string(), rect);
+        let nodes: Vec<&ResolvedNode> = vec![&centered];
+        let ctx = TargetResolveContext {
+            scene_nodes: &nodes,
+            abs_bounds: &bounds,
+            font_registry: &fonts,
+            svg_cache: &svgs,
+            paragraph_cache: None,
+            local_times: None,
+        };
+        let r = resolve_target_rect("#mid", &ctx).expect("centered");
+        assert!(((r.x0 + r.x1) / 2.0 - 400.0).abs() < 2.0);
+        assert!(r.x1 - r.x0 < 400.0);
+        // A container with element children keeps the full block rect.
+        let mut parent = resolved_node("box", "div", Some("hi"));
+        parent
+            .children
+            .push(resolved_node("kid", "span", Some("x")));
+        let mut bounds2 = HashMap::new();
+        bounds2.insert("box".to_string(), rect);
+        let nodes2: Vec<&ResolvedNode> = vec![&parent];
+        let ctx2 = TargetResolveContext {
+            scene_nodes: &nodes2,
+            abs_bounds: &bounds2,
+            font_registry: &fonts,
+            svg_cache: &svgs,
+            paragraph_cache: None,
+            local_times: None,
+        };
+        let r2 = resolve_target_rect("#box", &ctx2).expect("container");
+        assert!((r2.x1 - r2.x0 - 800.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn test_whole_code_node_hugs_widest_line() {
+        let fonts = FontRegistry::new();
+        let svgs = SvgCache::new();
+        let node = resolved_node("code", "code", Some("a\nlonger line here\nc"));
+        let rect = KurboRect::new(0.0, 0.0, 800.0, 200.0);
+        let mut bounds = HashMap::new();
+        bounds.insert("code".to_string(), rect);
+        let nodes: Vec<&ResolvedNode> = vec![&node];
+        let ctx = TargetResolveContext {
+            scene_nodes: &nodes,
+            abs_bounds: &bounds,
+            font_registry: &fonts,
+            svg_cache: &svgs,
+            paragraph_cache: None,
+            local_times: None,
+        };
+        let r = resolve_target_rect("#code", &ctx).expect("code");
+        // Gutter (56px for 3 lines @20px) + 14px pad.
+        assert!((r.x0 - 70.0).abs() < 2.0, "x0={}", r.x0);
+        assert!(r.x1 < 400.0 && r.x1 > r.x0 + 50.0, "x1={}", r.x1);
+        assert!((r.y0 - rect.y0).abs() < 1e-6 && (r.y1 - rect.y1).abs() < 1e-6);
     }
 
     #[test]
