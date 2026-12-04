@@ -75,8 +75,9 @@
    - Use `camera` for slow Ken Burns push-ins on `img` photos (`zoom: 1.0 → 1.08`) or word-synced focus shifts between stage regions.
 5. **`presenter` 2–4 GESTURES PER SCENE (NO GESTURE SOUP)**:
    - Keep **2–4 gestures per scene** (`point` → 1 ink verb → `connect` → `rest`). Never stack 6+ circles/boxes — one idea, one gesture, synced to `vo@word:`.
+   - Per-action `"tool"` swaps the pen at that action's `at` (pop + auto-hiding name chip); travel keeps the old pen. Pair `"ink": "highlight"` with `"tool": "highlighter"`, `"tool": "none"` for ghost ink.
    - **Leave gaps so ink finishes**: space anchors **~4–5 words apart** (draw 0.65–1.0s + ~0.3s travel at ~2.5 wps). Cramped anchors clamp the travel window and the pointer jumps. `point` holds free; put `rest` on the last word with `"duration": "until:vo@end + 0.5s"` tail.
    - Target sub-elements directly: `"#api-code:line(4)"`, `"#api-code:lines(4..6)"`, `"#copy:text(\"0.48ms\")"`, `"#tbl:cell(2,1)"`, `"#diagram:#db_node"`. Both `"#id:line(4)"` and `"id:line(4)"` work; lines/rows/cells are 1-based.
    - Verify placement in one frame: `j2v frame project.json -t "scene@60%" --inspect-overlay -o .j2v/presenter-inspect.png` shows each action as a dashed `#F97316` rect + `"N: verb"` badge.
 6. **FULL VERB TOUR EXAMPLE**:
-   - `examples/presenter-explainer-demo.json` demos all 10 verbs (`point`, `tap`, `trace`, `circle`, `box`, `underline`, `bracket`, `cross`, `connect`, `rest`), `laser` / `ghost (tool: none)` / `highlighter` tools, per-action `color` / `keepInk` / `fadeAfter`, and every `#id:subtarget` form (`:line`, `:lines`, `:text`, `:row`, `:cell`, `:#svg_id`) across 3 scenes. Copy its patterns for new work.
+   - `examples/presenter-explainer-demo.json` demos all 10 verbs (`point`, `tap`, `trace`, `circle`, `box`, `underline`, `bracket`, `cross`, `connect`, `rest`), `laser` / ghost (`tool: none`) / `highlighter` tools, per-action `tool` switches with auto-hiding chips, per-action `color` / `keepInk` / `fadeAfter`, and every `#id:subtarget` form (`:line`, `:lines`, `:text`, `:row`, `:cell`, `:#svg_id`) across 3 scenes. Copy its patterns for new work.

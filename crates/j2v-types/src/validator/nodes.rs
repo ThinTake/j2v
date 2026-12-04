@@ -811,6 +811,30 @@ pub fn validate_node(
                     "point", "tap", "trace", "circle", "box", "underline", "bracket", "cross",
                     "connect", "rest",
                 ];
+                let valid_tools = [
+                    "pencil", "pointer", "default", "laser", "highlighter", "none",
+                ];
+                let tool_issue = |path: String, value: &str| ValidationError {
+                    path,
+                    message: format!("Unknown presenter tool '{value}' on {node_label}"),
+                    severity: ValidationSeverity::Warning,
+                    suggestion: Some(
+                        "Use one of: pencil, pointer, default, laser, highlighter, none.".to_string(),
+                    ),
+                    scene: scene.map(|s| s.to_string()),
+                    scene_index,
+                    node_id: node_id.map(|s| s.to_string()),
+                    node_tag: Some(tag.to_string()),
+                    file: None,
+                };
+                if let Some(node_tool) = attrs
+                    .and_then(|a| a.get("tool"))
+                    .and_then(|v| v.as_str())
+                {
+                    if !valid_tools.contains(&node_tool.trim().to_ascii_lowercase().as_str()) {
+                        issues.push(tool_issue(format!("{}/tool", ptr.join("attrs")), node_tool));
+                    }
+                }
                 for (a_idx, act) in arr.iter().enumerate() {
                     let base = format!("{}/attrs/actions/{}", ptr.to_rfc6902(), a_idx);
                     if let Some(do_val) = act.get("do").and_then(|v| v.as_str()) {
@@ -828,8 +852,10 @@ pub fn validate_node(
                             });
                         }
                     }
-                    if let Some(tool) = act.get("tool").and_then(|v| v.as_str()).or_else(|| attrs.and_then(|a| a.get("tool")).and_then(|v| v.as_str())) {
-                        let _ = tool;
+                    if let Some(tool_val) = act.get("tool").and_then(|v| v.as_str()) {
+                        if !valid_tools.contains(&tool_val.trim().to_ascii_lowercase().as_str()) {
+                            issues.push(tool_issue(format!("{base}/tool"), tool_val));
+                        }
                     }
                 }
             }

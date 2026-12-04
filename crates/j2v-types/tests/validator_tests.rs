@@ -1511,3 +1511,38 @@ fn test_gl_transition_typo_warns_with_suggestion() {
     assert!(warning.message.contains("Unknown bundled GL-Transition 'rippl'"));
     assert_eq!(warning.suggestion.as_deref(), Some("Did you mean 'ripple'?"));
 }
+
+#[test]
+fn test_presenter_tool_values_validate() {
+    let project = json!({
+        "meta": { "title": "tools", "width": 1920, "height": 1080, "fps": 30 },
+        "scenes": [{ "id": "s1", "duration": "5s", "nodes": [
+            { "tag": "presenter", "id": "ok", "attrs": {
+                "tool": "pencil",
+                "actions": [
+                    { "at": "0.5s", "do": "point", "target": "#card" },
+                    { "at": "1.5s", "do": "trace", "target": "#card", "ink": "highlight", "tool": "highlighter" }
+                ]
+            }},
+            { "tag": "presenter", "id": "bad-node-tool", "attrs": {
+                "tool": "crayon",
+                "actions": [{ "at": "0.5s", "do": "point", "target": "#card" }]
+            }},
+            { "tag": "presenter", "id": "bad-action-tool", "attrs": {
+                "actions": [{ "at": "0.5s", "do": "circle", "target": "#card", "tool": "wand" }]
+            }},
+            { "tag": "div", "id": "card" },
+        ]}]
+    });
+    let report = validate_project_value(&project);
+    assert!(report.success, "Errors: {:?}", report.errors);
+    let paths: Vec<&str> = report.warnings.iter().map(|w| w.path.as_str()).collect();
+    assert!(paths.iter().any(|p| p.ends_with("/attrs/tool")),
+        "node tool warning with RFC 6902 path: {paths:?}");
+    assert!(paths.iter().any(|p| p.ends_with("/attrs/actions/0/tool")),
+        "action tool warning with RFC 6902 path: {paths:?}");
+    assert!(report.warnings.iter().any(|w| w.message.contains("crayon")));
+    assert!(report.warnings.iter().any(|w| w.message.contains("wand")));
+    assert!(!report.warnings.iter().any(|w| w.node_id.as_deref() == Some("ok")),
+        "valid tools flagged: {:?}", report.warnings);
+}

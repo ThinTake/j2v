@@ -455,7 +455,7 @@
               { "at": "vo2@word:bracket", "do": "bracket", "target": "#warn-note" },
               { "at": "vo2@word:cross", "do": "cross", "target": "#old-price" },
               { "at": "vo2@word:highlight", "do": "point", "target": "#tour-headline:text(\"highlight\")", "anchor": "center" },
-              { "at": "vo2@word:sweep", "duration": "0.5s", "do": "trace", "target": "#tour-headline", "ink": "highlight" },
+              { "at": "vo2@word:sweep", "duration": "0.5s", "do": "trace", "target": "#tour-headline", "ink": "highlight", "tool": "highlighter" },
               { "at": "vo2@word:cyan", "do": "circle", "target": "#price-card", "color": "#22D3EE", "padding": 10 },
               { "at": "vo2@word:range", "do": "trace", "target": "#tour-code:lines(2..4)", "ink": "underline" },
               { "at": "vo2@word:table", "do": "point", "target": "#spec-table:cell(2,1)", "anchor": "center" },

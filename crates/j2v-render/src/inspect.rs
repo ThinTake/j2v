@@ -375,6 +375,13 @@ fn render_presenter_action_overlays(
             if actions.is_empty() {
                 continue;
             }
+            let node_tool = st
+                .node
+                .node
+                .attrs
+                .get("tool")
+                .and_then(|v| v.as_str())
+                .unwrap_or("pencil");
             for (idx, act) in actions.iter().enumerate() {
                 let verb = act
                     .get("do")
@@ -429,7 +436,16 @@ fn render_presenter_action_overlays(
                 if rects.is_empty() {
                     continue;
                 }
-                let label = format!("{}: {}", idx + 1, verb_lower);
+                let label = if let Some(atool) = act
+                    .get("tool")
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.trim().to_ascii_lowercase())
+                    .filter(|s| s != &node_tool.trim().to_ascii_lowercase())
+                {
+                    format!("{}: {} [{}]", idx + 1, verb_lower, atool)
+                } else {
+                    format!("{}: {}", idx + 1, verb_lower)
+                };
                 for r in &rects {
                     let bw = r.width() as f32;
                     let bh = r.height() as f32;

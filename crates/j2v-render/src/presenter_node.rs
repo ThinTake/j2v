@@ -24,6 +24,7 @@ use crate::annotate::{
 use crate::fonts::FontRegistry;
 use crate::svg::SvgCache;
 use crate::target::TargetResolveContext;
+use crate::text::{create_paragraph, TextRenderParams};
 
 // ---------------------------------------------------------------------------
 // Deterministic micro-drift (`humanize`)
@@ -309,6 +310,12 @@ pub struct ResolvedAction {
     pub at_local: f64,
     pub end_local: f64,
     pub duration: f64,
+    /// Pointer tool live during this action (`attrs.tool` default unless the
+    /// action sets its own `tool`: pencil | pointer | default | laser |
+    /// highlighter | none). The tool switches exactly at the action start
+    /// with a quick scale-pop and an auto-hiding label; travel into the
+    /// action keeps the previous pen.
+    pub tool: String,
     /// Ink stroke to paint (circle/box/underline/bracket/cross/connect, or
     /// trace with `ink != "none"`). `None` for point/tap/rest/plain trace.
     pub stroke: Option<StrokePath>,
@@ -588,6 +595,19 @@ pub fn resolve_presenter_actions(
             .and_then(|v| v.as_str())
             .and_then(parse_color_opt)
             .unwrap_or(cfg.color);
+        // Per-action tool override; unknown values fall back to the node
+        // default (the validator warns on those).
+        let tool = raw
+            .get("tool")
+            .and_then(|v| v.as_str())
+            .map(|s| s.trim().to_ascii_lowercase())
+            .filter(|s| {
+                matches!(
+                    s.as_str(),
+                    "pencil" | "pointer" | "default" | "laser" | "highlighter" | "none"
+                )
+            })
+            .unwrap_or_else(|| cfg.tool.clone());
         let default_keep = p.verb.is_ink_verb()
             || (p.verb == PresenterVerb::Trace && ink != "none");
         let keep_ink = raw
@@ -786,6 +806,7 @@ pub fn resolve_presenter_actions(
             at_local: p.at_local,
             end_local: p.end_local,
             duration: p.duration,
+            tool,
             stroke: stroke.map(|s| rebase_stroke_to_local(s, ox, oy)),
             entry: to_local(entry_scene),
             exit: to_local(exit_scene),
@@ -810,6 +831,49 @@ pub struct EvaluatedPresenter {
     pub pointer_scale: f64,
     pub ripple_scale: f64,
     pub ripple_opacity: f64,
+}
+
+/// Live tool timeline at node-local `t`: which pointer tool to draw, how
+/// deep the swap pop is (`dip` in `0.0..=1.0`, peaking exactly on the
+/// boundary), and the auto-hiding switch-label opacity.
+///
+/// The tool switches exactly at each action boundary, so travel into an
+/// action keeps the previous pen; the pop + label sell the swap and fade
+/// away on their own. Pure `f(t)`, deterministic, no allocation beyond the
+/// returned borrow.
+pub fn tool_switch_at<'a>(
+    actions: &'a [ResolvedAction],
+    default_tool: &'a str,
+    t: f64,
+) -> (&'a str, f32, f32) {
+    const POP_HALF_WIDTH: f64 = 0.12;
+    const LABEL_AFTER: f64 = 0.6;
+    let mut cur = default_tool;
+    let mut prev = default_tool;
+    let mut dip = 0.0f32;
+    let mut label = 0.0f32;
+    // Actions resolve sorted by `at`, so a single pass suffices.
+    for a in actions {
+        if a.at_local <= t {
+            cur = a.tool.as_str();
+        }
+        if a.tool.as_str() != prev {
+            let d = ((t - a.at_local).abs() / POP_HALF_WIDTH) as f32;
+            if d <= 1.0 {
+                dip = dip.max(1.0 - d);
+            }
+            if t >= a.at_local - POP_HALF_WIDTH && t <= a.at_local + LABEL_AFTER {
+                let op = if t < a.at_local {
+                    ((t - (a.at_local - POP_HALF_WIDTH)) / POP_HALF_WIDTH) as f32
+                } else {
+                    (1.0 - (t - a.at_local) / LABEL_AFTER) as f32
+                };
+                label = label.max(op.clamp(0.0, 1.0));
+            }
+        }
+        prev = a.tool.as_str();
+    }
+    (cur, dip, label)
 }
 
 /// Ink visibility per action at time `t`.
@@ -1195,6 +1259,52 @@ fn fill_paint(color: Color4f) -> Paint {
     p
 }
 
+/// Auto-hiding tool-switch chip: a small pill above the pointer tip naming
+/// the newly selected pen. Pops in on the switch boundary and fades out on
+/// its own (`opacity` from `tool_switch_at`).
+fn draw_tool_switch_chip(
+    canvas: &Canvas,
+    x: f32,
+    y: f32,
+    tool: &str,
+    accent: Color4f,
+    opacity: f32,
+    font_registry: &FontRegistry,
+) {
+    let label = tool.to_ascii_uppercase();
+    let params = TextRenderParams {
+        text: &label,
+        font_family: "Google Sans",
+        font_size: 11.0,
+        font_weight: 800,
+        color: Color4f::new(1.0, 1.0, 1.0, opacity),
+        text_align: skia_safe::textlayout::TextAlign::Left,
+        ..Default::default()
+    };
+    let para = create_paragraph(&params, font_registry, 160.0);
+    let chip_w = para.max_intrinsic_width() + 16.0;
+    let chip_h = para.height() + 6.0;
+    let rect = Rect::from_xywh(x - chip_w / 2.0, y - chip_h - 6.0, chip_w, chip_h);
+    let rrect = skia_safe::RRect::new_rect_xy(rect, 7.0, 7.0);
+    let mut bg = Paint::default();
+    bg.set_style(PaintStyle::Fill);
+    bg.set_color4f(Color4f::new(0.06, 0.09, 0.16, 0.92 * opacity), None);
+    bg.set_anti_alias(true);
+    canvas.draw_rrect(rrect, &bg);
+    let mut border = Paint::default();
+    border.set_style(PaintStyle::Stroke);
+    border.set_stroke_width(1.5);
+    let mut bc = accent;
+    bc.a *= opacity;
+    border.set_color4f(bc, None);
+    border.set_anti_alias(true);
+    canvas.draw_rrect(rrect, &border);
+    para.paint(
+        canvas,
+        Point::new(x - chip_w / 2.0 + 8.0, y - chip_h - 6.0 + 3.0),
+    );
+}
+
 fn normalize_css_color(input: &str, fallback: &str) -> String {
     let parsed = J2vColor::from_hex(input).or_else(|| J2vColor::from_rgb_str(input));
     match parsed {
@@ -1321,7 +1431,10 @@ pub fn render_presenter_node(
     }
     // 2. Pointer at evaluated position.
     let ev = evaluate_presenter(&actions, &cfg, t, canvas_size, (ox, oy));
-    if ev.pointer_opacity <= 0.001 || cfg.tool == "none" {
+    // Live tool: per-action override with a swap pop + auto-hiding label.
+    let (live_tool, dip, label_op) = tool_switch_at(&actions, &cfg.tool, t);
+    let scale_mul = 1.0 - 0.35 * dip;
+    if ev.pointer_opacity <= 0.001 || live_tool == "none" {
         return;
     }
     let op = ev.pointer_opacity.clamp(0.0, 1.0) as f32;
@@ -1337,11 +1450,11 @@ pub fn render_presenter_node(
         p.set_anti_alias(true);
         canvas.draw_circle(Point::new(cx, cy), 22.0 * ev.ripple_scale as f32, &p);
     }
-    match cfg.tool.as_str() {
+    match live_tool {
         "laser" => {
             // Glowing core + soft halo + 6-sample fading trail.
-            let core_r = cfg.size * 0.18;
-            let halo_r = cfg.size * 0.45;
+            let core_r = cfg.size * 0.18 * scale_mul;
+            let halo_r = cfg.size * 0.45 * scale_mul;
             for k in (1..=6).rev() {
                 let past = evaluate_presenter(
                     &actions,
@@ -1379,8 +1492,8 @@ pub fn render_presenter_node(
             canvas.save();
             canvas.translate((cx, cy));
             canvas.rotate(45.0, None);
-            let w = cfg.size * 0.55;
-            let h = cfg.size * 0.28;
+            let w = cfg.size * 0.55 * scale_mul;
+            let h = cfg.size * 0.28 * scale_mul;
             let mut c = cfg.color;
             c.a *= 0.9 * op;
             canvas.draw_rect(Rect::from_xywh(-w / 2.0, -h / 2.0, w, h), &fill_paint(c));
@@ -1394,7 +1507,7 @@ pub fn render_presenter_node(
         }
         _ => {
             // Bibata pointer art (pencil / pointer / default).
-            let cursor_type = match cfg.tool.as_str() {
+            let cursor_type = match live_tool {
                 "pointer" => "pointer",
                 "default" => "default",
                 _ => "pencil",
@@ -1419,7 +1532,7 @@ pub fn render_presenter_node(
                     crate::cursor_node::recolor_cursor_svg(src, &color_s, &border_s);
                 let key = format!("presenter:{cursor_type}:{color_s}:{border_s}");
                 if let Ok(tree) = svg_cache.get_or_parse_str(&key, &recolored) {
-                    let s = cfg.size * ev.pointer_scale as f32;
+                    let s = cfg.size * ev.pointer_scale as f32 * scale_mul;
                     let (hx, hy) = crate::cursor_node::cursor_hotspot(cursor_type);
                     // Fade via layer alpha: draw with an opacity-modulated paint
                     // is not supported for usvg trees, so use saveLayer.
@@ -1440,6 +1553,11 @@ pub fn render_presenter_node(
                 }
             }
         }
+    }
+    // Auto-hiding tool-switch chip: pops up over the tip when the pen
+    // changes and fades away on its own.
+    if label_op > 0.01 && live_tool != "none" {
+        draw_tool_switch_chip(canvas, cx, cy - 8.0, live_tool, cfg.color, label_op, font_registry);
     }
 }
 
@@ -1718,6 +1836,77 @@ mod tests {
             "tip y={} should sit near line 2",
             em.y
         );
+    }
+
+    #[test]
+    fn test_presenter_per_action_tool_override_and_switch() {
+        // Node default pencil; middle action swaps to highlighter and back.
+        let card = test_node("div", Some("card"));
+        let rect = KurboRect::new(100.0, 100.0, 300.0, 200.0);
+        let mut bounds = HashMap::new();
+        bounds.insert("card".to_string(), rect);
+        let fonts = FontRegistry::new();
+        let svgs = SvgCache::new();
+        let nodes: Vec<&j2v_timeline::types::ResolvedNode> = vec![&card];
+        let ctx = ctx_for(&nodes, &bounds, &fonts, &svgs);
+        let mut attrs = HashMap::new();
+        attrs.insert("tool".to_string(), serde_json::json!("pencil"));
+        attrs.insert("humanize".to_string(), serde_json::json!(0.0));
+        attrs.insert(
+            "actions".to_string(),
+            serde_json::json!([
+                {"do": "point", "at": "1s", "target": "#card"},
+                {"do": "trace", "at": "2s", "duration": "0.6s", "target": "#card", "ink": "highlight", "tool": "highlighter"},
+                {"do": "point", "at": "4s", "target": "#card"}
+            ]),
+        );
+        let (_, actions) = resolve_presenter_actions(
+            &attrs,
+            None,
+            0.0,
+            Some(&ctx),
+            Some(&bounds),
+            (0.0, 0.0),
+            (1920.0, 1080.0),
+        );
+        assert_eq!(actions.len(), 3);
+        assert_eq!(actions[0].tool, "pencil");
+        assert_eq!(actions[1].tool, "highlighter");
+        assert_eq!(actions[2].tool, "pencil");
+        // Unknown per-action tool falls back to the node default.
+        attrs.insert(
+            "actions".to_string(),
+            serde_json::json!([
+                {"do": "point", "at": "1s", "target": "#card", "tool": "wand"}
+            ]),
+        );
+        let (_, fallback) = resolve_presenter_actions(
+            &attrs,
+            None,
+            0.0,
+            Some(&ctx),
+            Some(&bounds),
+            (0.0, 0.0),
+            (1920.0, 1080.0),
+        );
+        assert_eq!(fallback[0].tool, "pencil");
+
+        // Switch timeline: pencil before/at 2s, highlighter after.
+        let (t0, dip0, _) = tool_switch_at(&actions, "pencil", 1.5);
+        assert_eq!(t0, "pencil");
+        assert_eq!(dip0, 0.0);
+        let (t1, dip1, label1) = tool_switch_at(&actions, "pencil", 2.0);
+        assert_eq!(t1, "highlighter");
+        assert!((dip1 - 1.0).abs() < 1e-5, "dip={dip1}");
+        assert!(label1 > 0.9, "label={label1}");
+        // Label lingers then fades on its own.
+        let (_, _, mid) = tool_switch_at(&actions, "pencil", 2.3);
+        assert!(mid > 0.3 && mid < 1.0, "mid={mid}");
+        let (_, dip2, label2) = tool_switch_at(&actions, "pencil", 3.0);
+        assert_eq!(dip2, 0.0);
+        assert_eq!(label2, 0.0);
+        let (t3, _, _) = tool_switch_at(&actions, "pencil", 4.5);
+        assert_eq!(t3, "pencil");
     }
 
     #[test]
