@@ -985,6 +985,23 @@ impl J2vServerMcpServer {
     }
 
     #[tool(
+        name = "inspect_layout",
+        description = "Audit a scene layout for visual defects without rendering PNGs: sibling overlaps, wrapped pills/headlines, canvas occupancy/dead zones, and WCAG text contrast. Defaults to scene@75% when time is omitted."
+    )]
+    pub async fn inspect_layout(
+        &self,
+        Parameters(mut params): Parameters<InspectLayoutParams>,
+    ) -> CallToolResult {
+        if params.project.is_none() && params.project_path.is_none() {
+            if let Some(ref pid) = params.project_id {
+                let p_file = self.queue.projects_dir.join(pid).join("project.json");
+                params.project_path = Some(p_file.to_string_lossy().to_string());
+            }
+        }
+        handle_inspect_layout(params)
+    }
+
+    #[tool(
         name = "get_duration",
         description = "Calculate instant total project duration and individual scene intervals in seconds and frames without rendering pixels."
     )]

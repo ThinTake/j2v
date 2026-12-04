@@ -196,6 +196,23 @@ pub struct InspectNarratorTokensParams {
 
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
+pub struct InspectLayoutParams {
+    #[serde(alias = "project_id")]
+    #[schemars(description = "Optional ID of project workspace stored on server (e.g. 'my-video').")]
+    pub project_id: Option<String>,
+    #[schemars(description = "Inline J2V video project JSON object or string. Provide either this, projectId, or projectPath.")]
+    pub project: Option<serde_json::Value>,
+    #[serde(alias = "project_path")]
+    #[schemars(description = "Path to a project JSON file on disk. Provide either this, projectId, or project.")]
+    pub project_path: Option<String>,
+    #[schemars(description = "Optional scene ID or 0-based index to audit. Defaults to the scene containing `time`.")]
+    pub scene: Option<String>,
+    #[schemars(description = "When to audit: seconds ('12.5'), frames ('f90'), timecode ('01:02.5'), scene@offset ('intro@75%'), or 'end'. Defaults to scene@75% when omitted.")]
+    pub time: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct PatchProjectParams {
     #[serde(alias = "project_id")]
     #[schemars(description = "Optional ID of project workspace stored on server (e.g. 'my-video').")]

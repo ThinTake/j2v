@@ -23,6 +23,7 @@ pub mod icon_node;
 pub mod icon_sheet;
 pub mod image_node;
 pub mod inspect;
+pub mod layout_audit;
 pub mod layout_bridge;
 pub mod lottie_node;
 pub mod mask;

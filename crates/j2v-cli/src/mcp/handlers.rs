@@ -499,6 +499,70 @@ fn build_narrator_token_entries(
         .collect()
 }
 
+pub fn handle_inspect_layout(params: InspectLayoutParams) -> CallToolResult {
+    let resolved_input = match resolve_project_input(
+        params.project.as_ref(),
+        params.project_path.as_deref(),
+    ) {
+        Ok(r) => r,
+        Err(e) => return tool_error(e),
+    };
+
+    let validation = validate_project_value(&resolved_input.raw_value);
+    if !validation.success {
+        return tool_validation_error(
+            "Project validation failed",
+            &serde_json::to_value(&validation).unwrap(),
+        );
+    }
+
+    let resolved = match resolve_and_bake(&resolved_input) {
+        Ok(r) => r,
+        Err(e) => return tool_error(e),
+    };
+
+    if resolved.scenes.is_empty() {
+        return tool_error("Project contains no scenes to audit");
+    }
+
+    // Default to scene@75% when `time` is omitted (spec §Phase 5).
+    let time_str = if let Some(ref t) = params.time {
+        t.clone()
+    } else if let Some(ref s) = params.scene {
+        format!("{s}@75%")
+    } else {
+        format!("{}@75%", resolved.scenes[0].id)
+    };
+
+    let resolved_time =
+        match crate::time_selector::parse_time_selector(&time_str, &resolved, params.scene.as_deref())
+        {
+            Ok(t) => t,
+            Err(e) => return tool_error(format!("Invalid time selector: {}", e)),
+        };
+
+    let scene_idx = resolved_time.scene_index.unwrap_or(0);
+    if scene_idx >= resolved.scenes.len() {
+        return tool_error(format!(
+            "Scene index {} out of range ({} scenes)",
+            scene_idx,
+            resolved.scenes.len()
+        ));
+    }
+
+    let mut font_reg = FontRegistry::new();
+    font_reg.load_project_fonts(&resolved_input.project, &resolved_input.base_dir);
+    let layout_cache = j2v_render::SceneLayoutCache::new();
+    let report = j2v_render::layout_audit::audit_scene_layout(
+        &resolved,
+        scene_idx,
+        resolved_time.seconds,
+        &font_reg,
+        &layout_cache,
+    );
+    tool_success(&serde_json::to_value(&report).unwrap())
+}
+
 pub fn handle_get_duration(params: GetDurationParams) -> CallToolResult {
     let (raw_val, _base_dir, _source_file) = match resolve_raw_value_and_dir(
         params.project.as_ref(),

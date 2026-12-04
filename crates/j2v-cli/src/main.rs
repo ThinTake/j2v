@@ -363,6 +363,20 @@ pub enum Commands {
         /// the full resolved timeline.
         #[arg(long, default_value_t = false)]
         timings: bool,
+
+        /// Run deterministic layout audit (overlaps, contrast, pills, occupancy)
+        /// instead of dumping the resolved timeline.
+        #[arg(long, default_value_t = false)]
+        layout: bool,
+
+        /// Time selector for `--layout` (e.g. "scene_id@75%", "1.5s", "0@50%").
+        /// Defaults to "0@75%" when omitted.
+        #[arg(long)]
+        time: Option<String>,
+
+        /// Scope `--layout` time relative to a specific scene (ID or 0-based index).
+        #[arg(short, long)]
+        scene: Option<String>,
     },
 
     /// Bundle a modular project with external scene files into a single standalone project.json
@@ -922,7 +936,7 @@ fn main() {
                 println!("  Resolved in:    {:.2}ms\n", elapsed);
             }
         }
-        Commands::Inspect { project, json, align_mode, timings } => {
+        Commands::Inspect { project, json, align_mode, timings, layout, time, scene } => {
             let mut align = j2v_audio::AlignOverrides::from_env();
             if align_mode.is_some() {
                 align.mode = align_mode;
@@ -938,6 +952,69 @@ fn main() {
                 }
             };
             let resolved = loaded.resolved;
+
+            if layout {
+                let time_str = time.as_deref().unwrap_or("0@75%");
+                let resolved_time = match j2v_cli::time_selector::parse_time_selector(
+                    time_str,
+                    &resolved,
+                    scene.as_deref(),
+                ) {
+                    Ok(t) => t,
+                    Err(e) => {
+                        eprintln!("\x1b[1;31m✕ Invalid time selector: {}\x1b[0m", e);
+                        std::process::exit(1);
+                    }
+                };
+                let scene_idx = resolved_time.scene_index.unwrap_or(0);
+                if scene_idx >= resolved.scenes.len() {
+                    eprintln!(
+                        "\x1b[1;31m✕ Scene index {} out of range ({} scenes)\x1b[0m",
+                        scene_idx,
+                        resolved.scenes.len()
+                    );
+                    std::process::exit(1);
+                }
+                let base_dir = project.parent().unwrap_or_else(|| std::path::Path::new("."));
+                let mut font_reg = FontRegistry::new();
+                font_reg.load_project_fonts(&loaded.project, base_dir);
+                let layout_cache = j2v_render::SceneLayoutCache::new();
+                let report = j2v_render::layout_audit::audit_scene_layout(
+                    &resolved,
+                    scene_idx,
+                    resolved_time.seconds,
+                    &font_reg,
+                    &layout_cache,
+                );
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&report).unwrap());
+                } else {
+                    println!(
+                        "Layout audit: scene '{}' @ {:.2}s ({}x{})",
+                        report.scene_id,
+                        report.timestamp,
+                        report.canvas[0] as u32,
+                        report.canvas[1] as u32
+                    );
+                    println!("  occupancy: {:.1}%", report.occupancy_ratio * 100.0);
+                    for z in &report.empty_zones {
+                        println!("  empty zone: {}", z);
+                    }
+                    println!("  overlaps: {}", report.overlaps.len());
+                    for o in &report.overlaps {
+                        println!("    • {} ↔ {} ({:.0}px²)", o.node_a, o.node_b, o.area);
+                    }
+                    println!("  text nodes: {}", report.text_metrics.len());
+                    println!("  contrast issues: {}", report.contrast_issues.len());
+                    for c in &report.contrast_issues {
+                        println!(
+                            "    • {} fg {} on {} ratio {:.2} (threshold {:.1})",
+                            c.node_id, c.fg, c.bg, c.ratio, c.threshold
+                        );
+                    }
+                }
+                return;
+            }
 
             if timings {
                 // Focused dump: every node carrying a word-timing table.

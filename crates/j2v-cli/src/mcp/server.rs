@@ -115,6 +115,17 @@ impl J2vMcpServer {
         handle_inspect_narrator_tokens(params)
     }
 
+    #[tool(
+        name = "inspect_layout",
+        description = "Audit a scene layout for visual defects without rendering PNGs: sibling overlaps, wrapped pills/headlines, canvas occupancy/dead zones, and WCAG text contrast. Defaults to scene@75% when time is omitted."
+    )]
+    pub async fn inspect_layout(
+        &self,
+        Parameters(params): Parameters<InspectLayoutParams>,
+    ) -> CallToolResult {
+        handle_inspect_layout(params)
+    }
+
     // --- Duration ---
     #[tool(
         name = "get_duration",
