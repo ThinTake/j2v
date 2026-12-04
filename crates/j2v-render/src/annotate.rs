@@ -666,6 +666,480 @@ fn slice_progress(progress: f32, index: usize, total: usize) -> f32 {
 }
 
 // ---------------------------------------------------------------------------
+// StrokePath geometry engine (Phase 2: shared ink geometry for `<mark>` & `<presenter>`)
+// ---------------------------------------------------------------------------
+
+/// Ordered hand-drawn stroke passes/segments with arclength parameterization.
+///
+/// `groups` holds the raw polylines (e.g. 2 overlapping circle loops, or 2
+/// cross diagonals). `group_cum_lengths[g][i]` is the cumulative Euclidean
+/// arclength up to `groups[g][i]` (same length as `groups[g]`), and
+/// `total_length` is the sum across all groups. Both `sample_at` and
+/// `paint_prefix` walk the same cumulative tables so the painted ink tip and
+/// the pen-tip query match to `< 0.1px` on every frame.
+#[derive(Debug, Clone)]
+pub struct StrokePath {
+    /// Ordered stroke passes/segments (e.g. 2 overlapping circle loops, or 2 cross diagonals).
+    pub groups: Vec<Vec<Point>>,
+    /// Cumulative arclength per group, matching `groups[g].len()`.
+    group_cum_lengths: Vec<Vec<f32>>,
+    /// Total arclength across all groups.
+    pub total_length: f32,
+}
+
+impl StrokePath {
+    pub fn from_groups(groups: Vec<Vec<Point>>) -> Self {
+        let mut group_cum_lengths: Vec<Vec<f32>> = Vec::with_capacity(groups.len());
+        let mut total = 0.0f32;
+        for g in &groups {
+            let mut cum = Vec::with_capacity(g.len());
+            let mut acc = 0.0f32;
+            for (i, p) in g.iter().enumerate() {
+                if i == 0 {
+                    cum.push(0.0);
+                } else {
+                    let q = &g[i - 1];
+                    acc += (p.x - q.x).hypot(p.y - q.y);
+                    cum.push(acc);
+                }
+            }
+            total += acc;
+            group_cum_lengths.push(cum);
+        }
+        Self {
+            groups,
+            group_cum_lengths,
+            total_length: total,
+        }
+    }
+
+    fn first_point(&self) -> Option<(Point, (f32, f32))> {
+        for g in &self.groups {
+            if g.is_empty() {
+                continue;
+            }
+            if g.len() == 1 {
+                return Some((g[0], (1.0, 0.0)));
+            }
+            // Tangent from first non-degenerate segment.
+            for w in g.windows(2) {
+                let dx = w[1].x - w[0].x;
+                let dy = w[1].y - w[0].y;
+                let len = dx.hypot(dy);
+                if len > 1e-9 {
+                    return Some((g[0], (dx / len, dy / len)));
+                }
+            }
+            return Some((g[0], (1.0, 0.0)));
+        }
+        None
+    }
+
+    fn last_point(&self) -> Option<(Point, (f32, f32))> {
+        for g in self.groups.iter().rev() {
+            if g.is_empty() {
+                continue;
+            }
+            if g.len() == 1 {
+                return Some((g[0], (1.0, 0.0)));
+            }
+            for w in g.windows(2).rev() {
+                let dx = w[1].x - w[0].x;
+                let dy = w[1].y - w[0].y;
+                let len = dx.hypot(dy);
+                if len > 1e-9 {
+                    return Some((*g.last().unwrap(), (dx / len, dy / len)));
+                }
+            }
+            return Some((*g.last().unwrap(), (1.0, 0.0)));
+        }
+        None
+    }
+
+    /// Returns (tip_position, unit_tangent) at normalized progress in [0.0, 1.0].
+    /// Uses arclength parameterization so the pen moves at constant speed
+    /// regardless of point density.
+    pub fn sample_at(&self, progress: f32) -> Option<(Point, (f32, f32))> {
+        if self.groups.is_empty() {
+            return None;
+        }
+        let p = if !progress.is_finite() {
+            if progress.is_sign_negative() {
+                0.0
+            } else {
+                1.0
+            }
+        } else {
+            progress.clamp(0.0, 1.0)
+        };
+        if p <= 0.0 {
+            return self.first_point();
+        }
+        if self.total_length <= 1e-9 {
+            // Degenerate (all points coincident): progress 1 => last, else first.
+            if p >= 1.0 {
+                return self.last_point().or_else(|| self.first_point());
+            }
+            return self.first_point();
+        }
+        if p >= 1.0 {
+            return self.last_point();
+        }
+        let mut remaining = p * self.total_length;
+        for (gi, g) in self.groups.iter().enumerate() {
+            if g.len() < 2 {
+                continue;
+            }
+            let cum = &self.group_cum_lengths[gi];
+            let glen = *cum.last().unwrap_or(&0.0);
+            if glen <= 1e-9 {
+                continue;
+            }
+            if remaining > glen {
+                remaining -= glen;
+                continue;
+            }
+            // Target lies within this group.
+            let target = remaining.clamp(0.0, glen);
+            for i in 1..cum.len() {
+                if cum[i] + 1e-9 >= target {
+                    let seg_len = cum[i] - cum[i - 1];
+                    if seg_len <= 1e-9 {
+                        continue;
+                    }
+                    let t = ((target - cum[i - 1]) / seg_len).clamp(0.0, 1.0);
+                    let a = &g[i - 1];
+                    let b = &g[i];
+                    let x = a.x + (b.x - a.x) * t;
+                    let y = a.y + (b.y - a.y) * t;
+                    let dx = b.x - a.x;
+                    let dy = b.y - a.y;
+                    let len = dx.hypot(dy);
+                    if len <= 1e-9 {
+                        return Some((Point::new(x, y), (1.0, 0.0)));
+                    }
+                    return Some((Point::new(x, y), (dx / len, dy / len)));
+                }
+            }
+            // Fallthrough (fp rounding): return last point of this group.
+            let last = *g.last().unwrap();
+            // Tangent from last segment.
+            for w in g.windows(2).rev() {
+                let dx = w[1].x - w[0].x;
+                let dy = w[1].y - w[0].y;
+                let len = dx.hypot(dy);
+                if len > 1e-9 {
+                    return Some((last, (dx / len, dy / len)));
+                }
+            }
+            return Some((last, (1.0, 0.0)));
+        }
+        // Rounding edge: return last point.
+        self.last_point()
+    }
+
+    /// Paints the prefix [0.0..=progress] of all groups in order using `paint`.
+    /// Interpolates the final fractional segment by arclength so the painted
+    /// ink tip and `sample_at(progress)` match to `< 0.1px`.
+    pub fn paint_prefix(&self, canvas: &Canvas, progress: f32, paint: &Paint) {
+        if self.groups.is_empty() {
+            return;
+        }
+        let p = if !progress.is_finite() {
+            if progress.is_sign_negative() {
+                return;
+            } else {
+                1.0
+            }
+        } else {
+            progress.clamp(0.0, 1.0)
+        };
+        if p <= 0.0 {
+            return;
+        }
+        if p >= 1.0 {
+            for g in &self.groups {
+                if let Some(path) = path_through(g, g.len()) {
+                    canvas.draw_path(&path, paint);
+                }
+            }
+            return;
+        }
+        if self.total_length <= 1e-9 {
+            return;
+        }
+        let mut remaining = p * self.total_length;
+        for (gi, g) in self.groups.iter().enumerate() {
+            if g.len() < 2 {
+                continue;
+            }
+            let cum = &self.group_cum_lengths[gi];
+            let glen = *cum.last().unwrap_or(&0.0);
+            if glen <= 1e-9 {
+                continue;
+            }
+            if remaining >= glen - 1e-6 {
+                if let Some(path) = path_through(g, g.len()) {
+                    canvas.draw_path(&path, paint);
+                }
+                remaining -= glen;
+                if remaining <= 1e-9 {
+                    break;
+                }
+                continue;
+            }
+            if remaining <= 1e-9 {
+                break;
+            }
+            // Partial group: draw points up to the segment containing `remaining`.
+            let target = remaining.clamp(0.0, glen);
+            let mut upto: usize = 1;
+            for i in 1..cum.len() {
+                if cum[i] + 1e-9 >= target {
+                    upto = i;
+                    break;
+                }
+                upto = i;
+            }
+            let seg_len = cum[upto] - cum[upto - 1];
+            let tip = if seg_len <= 1e-9 {
+                g[upto]
+            } else {
+                let t = ((target - cum[upto - 1]) / seg_len).clamp(0.0, 1.0);
+                let a = &g[upto - 1];
+                let b = &g[upto];
+                Point::new(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
+            };
+            let mut b = skia_safe::PathBuilder::new();
+            b.move_to(g[0]);
+            for pt in &g[1..upto] {
+                b.line_to(*pt);
+            }
+            b.line_to(tip);
+            canvas.draw_path(&b.detach(), paint);
+            break;
+        }
+    }
+}
+
+/// Builds the hand-drawn stroke groups for a single `Rect` target.
+///
+/// Covers all stroke-based [`AnnotationType`]s (`Underline`, `StrikeThrough`,
+/// `Box`, `Circle`, `CrossedOff`, `Bracket`). For `Highlight`, returns the
+/// centerline path (same as [`highlight_centerline_path`]) so callers can
+/// treat every kind uniformly.
+pub fn build_rect_stroke_path(
+    kind: AnnotationType,
+    rect: Rect,
+    spec: &AnnotationSpec,
+) -> StrokePath {
+    if kind == AnnotationType::Highlight {
+        return highlight_centerline_path(rect, spec);
+    }
+    let mut rng = Mulberry32::new(spec.seed as u32);
+    let passes = spec.iterations.max(1);
+    let mut all: Vec<Vec<Point>> = Vec::new();
+    match kind {
+        AnnotationType::Underline | AnnotationType::StrikeThrough => {
+            let is_under = kind == AnnotationType::Underline;
+            let y_base = if is_under {
+                rect.bottom()
+            } else {
+                (rect.top() + rect.bottom()) * 0.5
+            };
+            let waves = ((rect.right() - rect.left()) / 110.0).clamp(1.0, 8.0);
+            let amp = spec.roughness * 1.4;
+            for pass in 0..passes {
+                let phase = rng.next_f32() * std::f32::consts::TAU;
+                let y = y_base + pass as f32 * 1.5;
+                let mut pts = wavy_line(
+                    rect.left(),
+                    rect.right(),
+                    y,
+                    waves,
+                    amp,
+                    phase,
+                    &mut rng,
+                );
+                if spec.rtl {
+                    pts.reverse();
+                }
+                all.push(pts);
+            }
+        }
+        AnnotationType::Box => {
+            for pass in 0..passes {
+                let mut pts = rect_loop(rect, spec.roughness, &mut rng);
+                let off = pass as f32 * 1.2;
+                if off > 0.0 {
+                    for p in pts.iter_mut() {
+                        p.x += off;
+                        p.y += off;
+                    }
+                }
+                if spec.rtl {
+                    pts.reverse();
+                }
+                all.push(pts);
+            }
+        }
+        AnnotationType::Circle => {
+            for pass in 0..passes {
+                let mut pts = superellipse_loop(rect, spec.curve, spec.roughness, &mut rng);
+                let off = pass as f32 * 1.2;
+                if off > 0.0 {
+                    for p in pts.iter_mut() {
+                        p.x += off;
+                        p.y += off;
+                    }
+                }
+                if spec.rtl {
+                    pts.reverse();
+                }
+                all.push(pts);
+            }
+        }
+        AnnotationType::CrossedOff => {
+            for pass in 0..passes {
+                let off = pass as f32 * 1.2;
+                let mut d1 = jittered_segment(
+                    rect.left(),
+                    rect.top(),
+                    rect.right(),
+                    rect.bottom(),
+                    spec.roughness,
+                    &mut rng,
+                );
+                let mut d2 = jittered_segment(
+                    rect.right(),
+                    rect.top(),
+                    rect.left(),
+                    rect.bottom(),
+                    spec.roughness,
+                    &mut rng,
+                );
+                if off > 0.0 {
+                    for p in d1.iter_mut().chain(d2.iter_mut()) {
+                        p.x += off;
+                        p.y += off;
+                    }
+                }
+                if spec.rtl {
+                    d1.reverse();
+                    d2.reverse();
+                }
+                all.push(d1);
+                all.push(d2);
+            }
+        }
+        AnnotationType::Bracket => {
+            for pass in 0..passes {
+                let off = pass as f32 * 1.2;
+                for s in &spec.brackets {
+                    let mut pts = bracket_side_points(*s, rect, spec.roughness, &mut rng);
+                    if off > 0.0 {
+                        for p in pts.iter_mut() {
+                            p.x += off;
+                            p.y += off;
+                        }
+                    }
+                    if spec.rtl {
+                        pts.reverse();
+                    }
+                    all.push(pts);
+                }
+            }
+        }
+        AnnotationType::Highlight => unreachable!(),
+    }
+    StrokePath::from_groups(all)
+}
+
+/// Centerline path for a highlight band so `<presenter>` can move a
+/// highlighter tip along the leading edge of a highlight wipe.
+pub fn highlight_centerline_path(rect: Rect, spec: &AnnotationSpec) -> StrokePath {
+    let mut rng = Mulberry32::new(spec.seed as u32);
+    let phase = rng.next_f32() * std::f32::consts::TAU;
+    let waves = ((rect.right() - rect.left()) / 110.0).clamp(1.0, 8.0);
+    let amp = spec.roughness * 1.4;
+    let y = (rect.top() + rect.bottom()) * 0.5;
+    let mut pts = wavy_line(rect.left(), rect.right(), y, waves, amp, phase, &mut rng);
+    if spec.rtl {
+        pts.reverse();
+    }
+    StrokePath::from_groups(vec![pts])
+}
+
+/// Curved hand-drawn connector arrow from `from` to `to` (curve > 0 bows left of vector, < 0 bows right).
+/// Returns 2 groups: [shaft_polyline, arrowhead_polyline] so the pen draws the shaft, then the tip.
+pub fn build_connector_stroke_path(
+    from: Point,
+    to: Point,
+    curve: f32,
+    roughness: f32,
+    seed: u64,
+) -> StrokePath {
+    let mut rng = Mulberry32::new(seed as u32);
+    let dx = to.x - from.x;
+    let dy = to.y - from.y;
+    let len = dx.hypot(dy);
+    if len < 1e-6 {
+        let shaft = vec![from, to];
+        let head = vec![to, to];
+        return StrokePath::from_groups(vec![shaft, head]);
+    }
+    let inv = 1.0 / len;
+    // Unit perpendicular (left of vector).
+    let px = -dy * inv;
+    let py = dx * inv;
+    let bow = curve * len * 0.25;
+    let mx = (from.x + to.x) * 0.5 + px * bow;
+    let my = (from.y + to.y) * 0.5 + py * bow;
+    let n = ((len / 10.0).clamp(8.0, 60.0)) as usize;
+    let mut shaft = Vec::with_capacity(n + 1);
+    for i in 0..=n {
+        let t = i as f32 / n as f32;
+        let mt = 1.0 - t;
+        let x = mt * mt * from.x + 2.0 * mt * t * mx + t * t * to.x;
+        let y = mt * mt * from.y + 2.0 * mt * t * my + t * t * to.y;
+        let off = if i == 0 || i == n {
+            0.0
+        } else {
+            (rng.next_f32() - 0.5) * roughness * 1.6
+        };
+        shaft.push(Point::new(x + px * off, y + py * off));
+    }
+    // Arrowhead: tangent of the quadratic at t = 1 is 2*(to - control).
+    let mut tx = to.x - mx;
+    let mut ty = to.y - my;
+    let tlen = tx.hypot(ty);
+    if tlen <= 1e-9 {
+        tx = dx * inv;
+        ty = dy * inv;
+    } else {
+        tx /= tlen;
+        ty /= tlen;
+    }
+    let size = (len * 0.15).clamp(8.0, 24.0);
+    // Reverse direction, rotated +/- 25deg for barbs.
+    let ang = 25.0f32.to_radians();
+    let (s, c) = ang.sin_cos();
+    let rx = -tx;
+    let ry = -ty;
+    // Rotate reverse by +ang and -ang.
+    let lx = rx * c - ry * s;
+    let ly = rx * s + ry * c;
+    let bx = rx * c + ry * s;
+    let by = -rx * s + ry * c;
+    let jit_l = (rng.next_f32() - 0.5) * roughness;
+    let jit_r = (rng.next_f32() - 0.5) * roughness;
+    let left_end = Point::new(to.x + lx * size + px * jit_l, to.y + ly * size + py * jit_l);
+    let right_end = Point::new(to.x + bx * size + px * jit_r, to.y + by * size + py * jit_r);
+    let head = vec![left_end, to, right_end];
+    StrokePath::from_groups(vec![shaft, head])
+}
+
+// ---------------------------------------------------------------------------
 // Paint
 // ---------------------------------------------------------------------------
 
@@ -733,142 +1207,25 @@ pub fn paint_annotation(
             }
         }
         AnnotationType::Underline | AnnotationType::StrikeThrough => {
-            let is_under = spec.kind == AnnotationType::Underline;
             for (i, t) in targets.iter().enumerate() {
                 let p = slice_progress(progress, i, targets.len());
                 if p <= 0.0 {
                     continue;
                 }
-                let y = if is_under {
-                    t.bottom() + (font_size * 0.12).clamp(3.0, 8.0) - pad * 0.5
-                } else {
-                    t.top() + (t.height() - pad) * 0.5
-                };
-                draw_wavy_stroke(canvas, t.left(), t.right(), y, spec, p, color, stroke_w, font_size);
+                let path = build_rect_stroke_path(spec.kind, *t, spec);
+                path.paint_prefix(canvas, p, &stroke_paint(color, stroke_w));
             }
         }
-        AnnotationType::Box => {
-            draw_groups(canvas, spec, progress, color, stroke_w, |r, roughness, rng| {
-                vec![rect_loop(r, roughness, rng)]
-            }, &targets);
-        }
-        AnnotationType::Circle => {
-            let curve = spec.curve;
-            draw_groups(canvas, spec, progress, color, stroke_w, |r, roughness, rng| {
-                vec![superellipse_loop(r, curve, roughness, rng)]
-            }, &targets);
-        }
-        AnnotationType::CrossedOff => {
-            draw_groups(canvas, spec, progress, color, stroke_w, |r, roughness, rng| {
-                vec![
-                    jittered_segment(r.left(), r.top(), r.right(), r.bottom(), roughness, rng),
-                    jittered_segment(r.right(), r.top(), r.left(), r.bottom(), roughness, rng),
-                ]
-            }, &targets);
-        }
-        AnnotationType::Bracket => {
-            let sides = spec.brackets.clone();
-            draw_groups(canvas, spec, progress, color, stroke_w, |r, roughness, rng| {
-                sides
-                    .iter()
-                    .map(|s| bracket_side_points(*s, r, roughness, rng))
-                    .collect()
-            }, &targets);
-        }
-    }
-}
-
-/// Stroke groups drawn in order (svelte `applyStrokeProgress`): each pass and
-/// group takes a slice of the global progress; later passes get a tiny
-/// deterministic offset so overlaps feel hand-inked.
-fn draw_groups(
-    canvas: &Canvas,
-    spec: &AnnotationSpec,
-    progress: f32,
-    color: Color4f,
-    stroke_w: f32,
-    build: impl Fn(Rect, f32, &mut Mulberry32) -> Vec<Vec<Point>>,
-    targets: &[Rect],
-) {
-    // Non-multiline shapes always have exactly one target (union box).
-    let target = match targets.first() {
-        Some(t) => *t,
-        None => return,
-    };
-    let passes = spec.iterations.max(1);
-    let groups_per_pass = match spec.kind {
-        AnnotationType::CrossedOff => 2,
-        AnnotationType::Bracket => spec.brackets.len().max(1),
-        _ => 1,
-    };
-    let total = (passes * groups_per_pass) as f32;
-    for pass in 0..passes {
-        let mut rng = Mulberry32::new(spec.seed as u32 + pass as u32 * 7919);
-        let mut groups = build(target, spec.roughness, &mut rng);
-        if spec.rtl {
-            for g in groups.iter_mut() {
-                g.reverse();
-            }
-        }
-        for (g, pts) in groups.into_iter().enumerate() {
-            let seq = (pass * groups_per_pass + g) as f32;
-            let pp = (progress * total - seq).clamp(0.0, 1.0);
-            if pp <= 0.0 {
-                continue;
-            }
-            // Later passes shift a hair so re-strokes read as hand ink.
-            let off = pass as f32 * 1.2;
-            let shifted: Vec<Point> = if off > 0.0 {
-                pts.iter().map(|p| Point::new(p.x + off, p.y + off)).collect()
-            } else {
-                pts
+        AnnotationType::Box
+        | AnnotationType::Circle
+        | AnnotationType::CrossedOff
+        | AnnotationType::Bracket => {
+            let target = match targets.first() {
+                Some(t) => *t,
+                None => return,
             };
-            let count = prefix_count(shifted.len(), pp);
-            if let Some(path) = path_through(&shifted, count) {
-                canvas.draw_path(&path, &stroke_paint(color, stroke_w));
-            }
-        }
-    }
-}
-
-/// Wavy horizontal stroke revealed left-to-right (or right-to-left).
-fn draw_wavy_stroke(
-    canvas: &Canvas,
-    x0: f32,
-    x1: f32,
-    y: f32,
-    spec: &AnnotationSpec,
-    progress: f32,
-    color: Color4f,
-    stroke_w: f32,
-    font_size: f32,
-) {
-    let passes = spec.iterations.max(1);
-    let total = passes as f32;
-    let waves = ((x1 - x0) / 110.0).clamp(1.0, 8.0);
-    let amp = spec.roughness * 1.4;
-    for pass in 0..passes {
-        let pp = (progress * total - pass as f32).clamp(0.0, 1.0);
-        if pp <= 0.0 {
-            continue;
-        }
-        let mut rng = Mulberry32::new(spec.seed as u32 + pass as u32 * 104729 + 11);
-        let phase = rng.next_f32() * std::f32::consts::TAU;
-        let off = pass as f32 * 1.5;
-        let mut pts = wavy_line(x0, x1, y + off, waves, amp, phase, &mut rng);
-        if spec.rtl {
-            pts.reverse();
-        }
-        let count = prefix_count(pts.len(), pp);
-        if let Some(path) = path_through(&pts, count) {
-            // Later passes are fainter marker-streak overlaps.
-            let c = if pass == 0 {
-                color
-            } else {
-                Color4f::new(color.r, color.g, color.b, color.a * 0.45)
-            };
-            let _ = font_size;
-            canvas.draw_path(&path, &stroke_paint(c, stroke_w));
+            let path = build_rect_stroke_path(spec.kind, target, spec);
+            path.paint_prefix(canvas, progress, &stroke_paint(color, stroke_w));
         }
     }
 }
@@ -1081,5 +1438,70 @@ mod tests {
         let b = bracket_side_points(BracketSide::Right, r, 0.0, &mut rng);
         assert!(b.len() >= 4);
         assert_eq!(b.first().unwrap().x, 190.0);
+    }
+
+    #[test]
+    fn test_stroke_path_endpoints_match_groups() {
+        let g0 = vec![Point::new(0.0, 0.0), Point::new(10.0, 0.0)];
+        let g1 = vec![
+            Point::new(20.0, 5.0),
+            Point::new(30.0, 5.0),
+            Point::new(40.0, 5.0),
+        ];
+        let path = StrokePath::from_groups(vec![g0.clone(), g1.clone()]);
+        let (p0, _) = path.sample_at(0.0).expect("sample 0");
+        assert!((p0.x - g0[0].x).abs() < 1e-6 && (p0.y - g0[0].y).abs() < 1e-6);
+        let (p1, _) = path.sample_at(1.0).expect("sample 1");
+        let last = g1.last().unwrap();
+        assert!((p1.x - last.x).abs() < 1e-6 && (p1.y - last.y).abs() < 1e-6);
+        // Empty leading groups are skipped.
+        let empty: Vec<Point> = vec![];
+        let path2 = StrokePath::from_groups(vec![empty, g0.clone()]);
+        let (q0, _) = path2.sample_at(0.0).expect("sample 0 with empty");
+        assert!((q0.x - g0[0].x).abs() < 1e-6);
+        // Trailing empty groups do not affect endpoint.
+        let path3 = StrokePath::from_groups(vec![g0.clone(), vec![]]);
+        let (q1, _) = path3.sample_at(1.0).expect("sample 1 with trailing empty");
+        let g0last = g0.last().unwrap();
+        assert!((q1.x - g0last.x).abs() < 1e-6 && (q1.y - g0last.y).abs() < 1e-6);
+    }
+
+    #[test]
+    fn test_stroke_path_midpoint_straight_line() {
+        let path = StrokePath::from_groups(vec![vec![
+            Point::new(0.0, 0.0),
+            Point::new(100.0, 0.0),
+        ]]);
+        let (p, tangent) = path.sample_at(0.5).expect("sample mid");
+        assert!((p.x - 50.0).abs() < 1e-4, "x={} expected 50", p.x);
+        assert!(p.y.abs() < 1e-4, "y={} expected 0", p.y);
+        assert!((tangent.0 - 1.0).abs() < 1e-6, "tx={}", tangent.0);
+        assert!(tangent.1.abs() < 1e-6, "ty={}", tangent.1);
+    }
+
+    #[test]
+    fn test_connector_path_shaft_and_arrowhead_deterministic() {
+        let from = Point::new(0.0, 0.0);
+        let to = Point::new(100.0, 0.0);
+        let a = build_connector_stroke_path(from, to, 0.25, 1.4, 42);
+        let b = build_connector_stroke_path(from, to, 0.25, 1.4, 42);
+        assert_eq!(a.groups.len(), 2, "expected [shaft, arrowhead]");
+        assert!(a.groups[0].len() >= 2, "shaft non-empty");
+        assert!(a.groups[1].len() >= 2, "arrowhead non-empty");
+        assert_eq!(a.groups.len(), b.groups.len());
+        for (ga, gb) in a.groups.iter().zip(b.groups.iter()) {
+            assert_eq!(ga.len(), gb.len());
+            for (pa, pb) in ga.iter().zip(gb.iter()) {
+                assert!(pa.x == pb.x && pa.y == pb.y, "identical seeds must be bit-identical");
+            }
+        }
+        // Shaft starts at `from` and ends at `to` (endpoints pinned).
+        let shaft = &a.groups[0];
+        assert!((shaft.first().unwrap().x - from.x).abs() < 1e-6);
+        assert!((shaft.last().unwrap().x - to.x).abs() < 1e-4);
+        // Different seeds still produce valid geometry (non-degenerate).
+        let c = build_connector_stroke_path(from, to, 0.25, 1.4, 43);
+        assert_eq!(c.groups.len(), 2);
+        assert!(c.groups[0].len() >= 2 && c.groups[1].len() >= 2);
     }
 }
