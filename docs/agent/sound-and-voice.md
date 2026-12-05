@@ -66,7 +66,7 @@ Each `'narrator'` builds a word-timestamp table before the timeline DAG resolves
   - `explainer` / `recap-digest`: `0.12 – 0.15`
   - `business-data` / `coding-tutorial` / `stem-lecture`: `0.08 – 0.10`
   - `news-brief`: `0.06 – 0.08` (or omit entirely)
-- **Transient SFX (`'audio'` in scene)**: `0.75 – 0.85` on focal counter pops or UI clicks. Prefer procedural `"attrs": {"sfx": "pop"}` — no files, deterministic, offline. Catalog: `click pop tick typing whoosh chime success error thud shutter swoosh ding riser notification keypress` (+ aliases `button-click keyboard camera positive negative rise notify key`). Audition: `j2v sfx list` / `j2v sfx preview whoosh` (MCP: `list_sfx` / `preview_sfx`). Notice: top-level `project.audio[]` entries **must** include a valid `src` or be omitted entirely.
+- **Transient SFX (`'audio'` in scene)**: `0.75 – 0.85` on focal counter pops or UI clicks. Prefer procedural `"attrs": {"sfx": "pop"}` — no files, deterministic, offline. Catalog: `click pop tick typing whoosh chime success error thud shutter swoosh ding riser notification keypress soft_pop soft_click pen_scratch subtle_whoosh` (+ aliases `button-click keyboard camera positive negative rise notify key softpop softclick penscratch scratch subtlewhoosh`). Audition: `j2v sfx list` / `j2v sfx preview whoosh` (MCP: `list_sfx` / `preview_sfx`). Notice: top-level `project.audio[]` entries **must** include a valid `src` or be omitted entirely.
 
 ### 3b. Procedural SFX Recipes
 
@@ -82,6 +82,19 @@ Each `'narrator'` builds a word-timestamp table before the timeline DAG resolves
 - Animation-event SFX: `{ "tag": "audio", "start": "card@in:end", "attrs": { "sfx": "pop" } }` lands exactly when the entrance finishes; `card@out:start` fires as the exit begins. The timing follows the target's `animationIn`/`animationOut` automatically (missing animation → `@start`/`@end` fallback + warning). Offsets compose (`card@in:end + 0.15s`).
 - Transitions: `swoosh` for snappy cuts, `whoosh` for airy scene motion, `riser` into a reveal + `ding`/`notification` on landing.
 - Full example: `examples/sfx-demo.json`.
+
+### 3c. Auto-Foley (Zero-Boilerplate Micro-SFX)
+
+One block replaces per-card `<audio>` nodes. The engine watches mounts, taps, ink strokes, camera moves, and cuts, then schedules the four soft presets (`soft_pop`, `soft_click`, `pen_scratch`, `subtle_whoosh`) at −18 dB with −6 dB voice ducking:
+
+```json
+"autoSfx": { "enabled": true, "style": "subtle-editorial", "gainDb": -18.0, "minGapMs": 180 }
+```
+
+- `popIn`/`scaleIn`/`fadeInUp` mounts (`t > 0.05s`) → `soft_pop`; cursor/presenter taps → `soft_click`; presenter `circle`/`underline`/`box`/`connect` or `<mark annotate>` → `pen_scratch` (`min(duration, 0.5s)`); camera zoom Δ>0.12 or non-`cut` transitions → `subtle_whoosh`.
+- Same-type cues inside `minGapMs` collapse (5 staggered cards 60ms apart → 2 cues); survivors get deterministic ±4% pitch jitter so repeats never sound synthetic.
+- Styles: `subtle-editorial` (default), `crisp-tech` (brighter), `minimal` (quieter). Absent/`enabled:false` = silence.
+- Full example: `examples/auto-foley-demo.json` (render it and listen — it ships with a two-scene voiceover so you can hear the cues duck under speech).
 
 ### 3a. Sidechain Ducking (Music Dips Under Voice)
 

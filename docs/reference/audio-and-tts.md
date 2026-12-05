@@ -137,8 +137,42 @@ No audio files needed: the engine synthesizes UI sounds deterministically, offli
 | `riser` | Rising tension sweep (build-ups) | 1.20s | `rise` |
 | `notification` | Bell + high sparkle (alerts) | 0.80s | `notify` |
 | `keypress` | Single mechanical keypress grain | 0.03s | `key` |
+| `soft_pop` | Soft entrance pop (auto-foley mounts) | 0.10s | `softpop` |
+| `soft_click` | Soft UI click (auto-foley taps) | 0.05s | `softclick` |
+| `pen_scratch` | Pen scratch (auto-foley ink/annotate strokes) | 0.30s | `penscratch`, `scratch` |
+| `subtle_whoosh` | Subtle whoosh (auto-foley camera moves/transitions) | 0.50s | `subtlewhoosh`, `soft_whoosh`, `softwhoosh` |
 
-Rules: with no explicit node `duration`, the segment lasts the clip's own length; with a `duration`, the clip plays into that window (`loop` repeats). Discover/audition: `j2v sfx list [--json]`, `j2v sfx preview <name> [-o .j2v/sfx/<name>.wav]`, MCP `list_sfx` / `preview_sfx` (returns the WAV path, never a binary blob). Full example: `examples/sfx-demo.json`.
+Rules: with no explicit node `duration`, the segment lasts the clip's own length; with a `duration`, the clip plays into that window (`loop` repeats). Discover/audition: `j2v sfx list [--json]`, `j2v sfx preview <name> [-o .j2v/sfx/<name>.wav]`, MCP `list_sfx` / `preview_sfx` (returns the WAV path, never a binary blob). Full example: `examples/sfx-demo.json`. The four `soft_*`/`pen_*`/`subtle_*` presets are voiced for **auto-foley** (§3c) but work as manual `attrs.sfx` too.
+
+### 3c. Auto-Foley / Motion-Linked Micro-SFX (`autoSfx`)
+
+Set one project-level block and the engine schedules subtle procedural cues from visual events automatically — no per-card `<audio>` boilerplate. Absent `autoSfx` (or `"enabled": false`) means zero cues.
+
+```json
+{
+  "autoSfx": {
+    "enabled": true,
+    "style": "subtle-editorial",
+    "gainDb": -18.0,
+    "minGapMs": 180
+  }
+}
+```
+
+| Property | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `enabled` | `boolean` | `true` | Master switch. `false` emits zero cues. |
+| `style` | `string` | `"subtle-editorial"` | `"subtle-editorial"` (default) \| `"crisp-tech"` (1.12× brighter pitch) \| `"minimal"` (0.7× quieter). |
+| `gainDb` | `number` | `-18.0` | Output gain in dB (stays under narration; mixed peaks land below −12 dBFS). |
+| `minGapMs` | `number` | `180` | Debounce window in ms: same-type cues closer than this are dropped (staggers never machine-gun). |
+
+**Event extraction rules** (times are global seconds on the resolved timeline):
+- Node with `animationIn` (`popIn`/`scaleIn`/`fadeInUp`) mounting at `t > 0.05s` → `soft_pop` at `global_start`.
+- `cursor` waypoint with `click`/`doubleClick`/`tap` action, or `presenter` action with `tap`/`click` verb → `soft_click` at the action time.
+- `presenter` `circle`/`underline`/`box`/`connect` action, or any node carrying `<mark annotate>` (`attrs.annotate*` / `annotate` in content) → `pen_scratch` stretched to `min(action.duration, 0.5s)`.
+- `camera` node whose animated `zoom` delta exceeds `0.12`, or any scene with a non-`cut` transition (`duration > 0`) → `subtle_whoosh`.
+
+**Post-pass**: cues sort chronologically; same-type cues inside `minGapMs` are dropped; survivors get deterministic ±4% pitch jitter (sorted-index seeded × style mult). Every cue ducks −6 dB (`≈0.501` gain, 0.05s attack / 0.2s release) while any `narrator` segment is active. Audition: render once and listen — `j2v render auto-foley-demo.json -o .j2v/auto-foley-demo.mp4`. Full example: `examples/auto-foley-demo.json` (ships with a two-scene voiceover so you can hear the cues duck under speech).
 
 ### Audio from `video` Nodes
 `video` nodes automatically demux their embedded audio tracks. If a video asset has no audio stream, J2V skips audio mixing silently without logging errors or failing the render.

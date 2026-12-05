@@ -7,4 +7,5 @@ pub mod dsp;
 pub mod schedule;
 pub mod synth;
 
+pub use schedule::{collect_auto_sfx_events, SfxEvent};
 pub use synth::synthesize;

@@ -5,7 +5,7 @@ use std::process::{Command, Stdio};
 use std::time::Instant;
 
 use image::{imageops::FilterType, ImageBuffer, ImageFormat, Rgba};
-use j2v_audio::{collect_audio_segments, mix_segments, write_stereo_f32_wav, AudioCache};
+use j2v_audio::{collect_audio_segments, collect_auto_sfx_events, mix_segments_with_auto_sfx, write_stereo_f32_wav, AudioCache};
 use j2v_encoder::{plan_video_encoder, VideoEncodeRequest, VideoEncoderKind};
 use j2v_render::{
     compose_contact_sheet, default_strip_columns, render_frames_parallel, render_project_frame,
@@ -1402,7 +1402,12 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
     } else {
         let audio_cache = AudioCache::with_base_dir(base_dir);
         let segments = collect_audio_segments(&resolved_input.project, &resolved);
-        if segments.is_empty() {
+        let auto_cfg = resolved_input.project.auto_sfx.clone().unwrap_or(j2v_types::AutoSfxConfig {
+            enabled: false,
+            ..Default::default()
+        });
+        let auto_events = collect_auto_sfx_events(&resolved, &auto_cfg);
+        if segments.is_empty() && auto_events.is_empty() {
             None
         } else {
             for seg in &segments {
@@ -1419,7 +1424,7 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
                     );
                 }
             }
-            match mix_segments(&segments, &audio_cache, resolved.total_duration, audio_rate) {
+            match mix_segments_with_auto_sfx(&segments, &auto_events, &auto_cfg, &audio_cache, resolved.total_duration, audio_rate) {
                 Ok(bus) => {
                     let tmp = std::env::temp_dir().join(format!(
                         "j2v_mix_{}_{}.wav",

@@ -36,6 +36,10 @@ pub fn synthesize(spec: &SfxSpec, sample_rate: u32) -> Result<AudioClip, SfxErro
         "riser" => voice_riser(&mut rng, sr, pitch, spec.default_len() as f64),
         "notification" => voice_notification(&mut rng, sr, pitch),
         "keypress" => voice_keypress(&mut rng, sr, pitch),
+        "soft_pop" => voice_soft_pop(&mut rng, sr, pitch),
+        "soft_click" => voice_soft_click(&mut rng, sr, pitch),
+        "pen_scratch" => voice_pen_scratch(&mut rng, sr, pitch, spec.default_len() as f64),
+        "subtle_whoosh" => voice_subtle_whoosh(&mut rng, sr, pitch, spec.default_len() as f64),
         other => {
             return Err(SfxError::UnknownName {
                 name: other.to_string(),
@@ -385,6 +389,99 @@ fn voice_keypress(rng: &mut Rng, sr: f64, pitch: f64) -> Vec<f32> {
     out
 }
 
+/// Soft auto-foley entrance pop: gentle 550→280 Hz sine glide, 80 ms.
+/// Quieter attack than `pop` so staggered cards stay delicate.
+fn voice_soft_pop(rng: &mut Rng, sr: f64, pitch: f64) -> Vec<f32> {
+    let n = secs(sr, 0.08);
+    let mut out = vec![0.0f32; n];
+    let mut phase = 0.0;
+    for i in 0..n {
+        let t = i as f64 / sr;
+        let k = (t / 0.06).min(1.0);
+        let f = 550.0f64 * pitch * (280.0f64 / 550.0f64).powf(k);
+        phase += 2.0 * std::f64::consts::PI * f / sr;
+        let tone = phase.sin() * exp_decay(t, 0.025);
+        let click = if t < 0.002 { rng.sample() * 0.12 * exp_decay(t, 0.0006) } else { 0.0 };
+        out[i] = (tone * 0.8 + click) as f32;
+    }
+    out
+}
+
+/// Soft auto-foley click: short highpassed snap + 3 kHz body, 40 ms.
+fn voice_soft_click(rng: &mut Rng, sr: f64, pitch: f64) -> Vec<f32> {
+    let n = secs(sr, 0.04);
+    let mut hp = Biquad::highpass(3200.0 * pitch, 0.707, sr);
+    let mut out = vec![0.0f32; n];
+    for i in 0..n {
+        let t = i as f64 / sr;
+        let snap = hp.tick(rng.sample()) * exp_decay(t, 0.001) * 0.6;
+        let body = (2.0 * std::f64::consts::PI * 3000.0 * pitch * t).sin()
+            * exp_decay(t, 0.005)
+            * 0.6;
+        out[i] = (snap + body) as f32;
+    }
+    out
+}
+
+/// Pencil dragging on paper: broadband friction with midrange body
+/// (stick-slip judder) under airy top hiss, loudness fluttering
+/// irregularly but never dropping out. Deliberately resonance-free —
+/// no bandpass pings. Two passes: the first shapes deterministic
+/// modulators (peak-normalized so the texture is stable across sample
+/// rates), the second applies them to the friction bed.
+fn voice_pen_scratch(rng: &mut Rng, sr: f64, pitch: f64, len: f64) -> Vec<f32> {
+    let len = len.clamp(0.05, 0.5);
+    let n = secs(sr, len);
+    let mut flutter = vec![0.0f64; n];
+    let mut wander = vec![0.0f64; n];
+    let mut lp_fast = OnePole::lowpass(120.0, sr);
+    let mut lp_slow = OnePole::lowpass(4.0, sr);
+    for i in 0..n {
+        let nz = rng.sample();
+        flutter[i] = lp_fast.tick(nz);
+        wander[i] = lp_slow.tick(nz);
+    }
+    let peak = |v: &[f64]| v.iter().fold(0.0f64, |m, x| m.max(x.abs())).max(1e-9);
+    let fp = peak(&flutter);
+    let wp = peak(&wander);
+    // Body + air (gentle slopes, no resonant Q anywhere).
+    let mut hp = Biquad::highpass(2000.0 * pitch, 0.6, sr);
+    let mut lp = Biquad::lowpass(700.0 * pitch, 0.6, sr);
+    let mut out = vec![0.0f32; n];
+    for i in 0..n {
+        let t = i as f64 / sr;
+        // Signed raggedness: drag never drops out, just breathes.
+        let ragged = 0.68 + 0.32 * (flutter[i] / fp);
+        let pressure = 0.72 + 0.28 * (wander[i].abs() / wp);
+        let env = attack_ramp(t, len * 0.25)
+            * (0.5 + 0.5 * exp_decay((t - len * 0.25).max(0.0), len * 0.45));
+        let nz = rng.sample();
+        let friction = hp.tick(nz) * ragged + lp.tick(nz) * 0.30;
+        out[i] = (friction * pressure * env) as f32;
+    }
+    out
+}
+
+/// Gentle auto-foley whoosh: noise through a slow 500→2200→900 Hz sweep.
+fn voice_subtle_whoosh(rng: &mut Rng, sr: f64, pitch: f64, len: f64) -> Vec<f32> {
+    let len = len.clamp(0.1, 1.0);
+    let n = secs(sr, len);
+    let mut out = vec![0.0f32; n];
+    for i in 0..n {
+        let t = i as f64 / sr;
+        let u = t / len;
+        let center = if u < 0.4 {
+            500.0 + (2200.0 - 500.0) * (u / 0.4)
+        } else {
+            2200.0 + (900.0 - 2200.0) * ((u - 0.4) / 0.6)
+        };
+        let mut bp = Biquad::bandpass(center * pitch, 1.1, sr);
+        let env = attack_ramp(t, len * 0.3) * exp_decay((t - len * 0.3).max(0.0), len * 0.3);
+        out[i] = (bp.tick(rng.sample()) * env * 1.1) as f32;
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -394,6 +491,42 @@ mod tests {
         let mut attrs = HashMap::new();
         attrs.insert("sfx".to_string(), serde_json::json!(name));
         SfxSpec::parse_attrs(&attrs).unwrap().unwrap()
+    }
+
+    #[test]
+    fn pen_scratch_is_broadband_drag_not_pings_or_fizz() {
+        // Pencil dragging on paper: continuous broadband friction with
+        // midrange stick-slip body under airy top hiss — no resonant
+        // bandpass pings, no top-only fizz. Guards the texture against
+        // regressions to either failure mode.
+        use super::super::dsp::Biquad;
+        let clip = synthesize(&spec("pen_scratch"), 48000).unwrap();
+        let ch = &clip.frames[0];
+        let peak = ch.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+        let rms = (ch.iter().map(|v| v * v).sum::<f32>() / ch.len() as f32).sqrt();
+        let crest = peak / rms;
+        assert!(
+            (2.8..=4.5).contains(&crest),
+            "pen_scratch crest {crest:.2}, expected continuous drag (~3.7)"
+        );
+        let mut hp = Biquad::highpass(4000.0, 0.7, 48000.0);
+        let mut lp = Biquad::lowpass(800.0, 0.7, 48000.0);
+        let (mut e_hp, mut e_lp) = (0.0f64, 0.0f64);
+        for v in ch.iter() {
+            let h = hp.tick(*v as f64);
+            let l = lp.tick(*v as f64);
+            e_hp += h * h;
+            e_lp += l * l;
+        }
+        let ratio = e_hp / e_lp.max(1e-12);
+        assert!(
+            ratio > 40.0,
+            "pen_scratch hf/lf {ratio:.1}, expected airy top over body"
+        );
+        // Deterministic: same seed → identical friction.
+        let a = synthesize(&spec("pen_scratch"), 48000).unwrap();
+        let b = synthesize(&spec("pen_scratch"), 48000).unwrap();
+        assert_eq!(a.frames, b.frames);
     }
 
     #[test]
@@ -419,7 +552,8 @@ mod tests {
 
     #[test]
     fn first_last_samples_near_zero_and_peak_normalized() {
-        for name in ["click", "pop", "chime", "thud", "swoosh", "ding", "riser", "notification", "keypress"] {
+        for name in ["click", "pop", "chime", "thud", "swoosh", "ding", "riser", "notification", "keypress",
+                     "soft_pop", "soft_click", "pen_scratch", "subtle_whoosh"] {
             let clip = synthesize(&spec(name), 48000).unwrap();
             let ch = &clip.frames[0];
             assert!(ch[0].abs() < 0.05, "{name} fade-in");

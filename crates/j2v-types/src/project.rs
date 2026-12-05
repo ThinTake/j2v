@@ -23,6 +23,11 @@ pub struct Project {
     pub tts: Option<TtsConfig>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub theme: Option<crate::theme::ThemeSource>,
+    /// Automatic motion-linked micro-SFX (Phase 12): procedural `soft_pop`,
+    /// `soft_click`, `pen_scratch`, and `subtle_whoosh` cues scheduled from
+    /// visual events and ducked beneath narration. Absent = disabled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auto_sfx: Option<AutoSfxConfig>,
     #[serde(default)]
     pub scenes: Vec<Scene>,
     /// Project-level overlay nodes (logos, watermarks, speaker badges)
@@ -75,6 +80,8 @@ pub struct RawProject {
     pub tts: Option<TtsConfig>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub theme: Option<crate::theme::ThemeSource>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auto_sfx: Option<AutoSfxConfig>,
     #[serde(default)]
     pub scenes: Vec<SceneItem>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -292,6 +299,106 @@ pub struct DuckingSetting {
     pub attack: Option<f32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub release: Option<f32>,
+}
+
+/// Motion-linked micro-SFX style preset (`autoSfx.style`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum AutoSfxStyle {
+    /// Soft, warm, editorial feel (default).
+    #[default]
+    SubtleEditorial,
+    /// Brighter, snappier transients.
+    CrispTech,
+    /// Quieter and sparser (reduced gain).
+    Minimal,
+}
+
+impl AutoSfxStyle {
+    pub fn parse(s: &str) -> Self {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "crisp-tech" | "crisp_tech" | "crisptech" | "crisp" | "tech" => {
+                AutoSfxStyle::CrispTech
+            }
+            "minimal" | "min" | "quiet" => AutoSfxStyle::Minimal,
+            _ => AutoSfxStyle::SubtleEditorial,
+        }
+    }
+}
+
+/// Automatic Foley / motion-linked micro-SFX config (`autoSfx`).
+///
+/// ```json
+/// { "autoSfx": { "enabled": true, "style": "subtle-editorial",
+///                "gainDb": -18.0, "minGapMs": 180 } }
+/// ```
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutoSfxConfig {
+    /// Master switch. `false` emits zero cues.
+    #[serde(default = "default_auto_sfx_enabled")]
+    pub enabled: bool,
+    /// `"subtle-editorial"` (default) | `"crisp-tech"` | `"minimal"`.
+    #[serde(default)]
+    pub style: AutoSfxStyle,
+    /// Output gain in decibels (default `-18.0`, stays under narration).
+    #[serde(default = "default_auto_sfx_gain_db")]
+    pub gain_db: f32,
+    /// Debounce window in milliseconds: events of the same type closer than
+    /// this are dropped so rapid staggers never machine-gun (default `180`).
+    #[serde(default = "default_auto_sfx_min_gap_ms")]
+    pub min_gap_ms: f64,
+}
+
+impl Default for AutoSfxConfig {
+    fn default() -> Self {
+        Self {
+            enabled: default_auto_sfx_enabled(),
+            style: AutoSfxStyle::default(),
+            gain_db: default_auto_sfx_gain_db(),
+            min_gap_ms: default_auto_sfx_min_gap_ms(),
+        }
+    }
+}
+
+impl AutoSfxConfig {
+    /// Linear gain multiplier from `gain_db`.
+    pub fn gain_linear(&self) -> f32 {
+        10f32.powf(self.gain_db / 20.0).clamp(0.0, 1.0)
+    }
+
+    /// Debounce window in seconds.
+    pub fn min_gap_secs(&self) -> f64 {
+        (self.min_gap_ms.max(0.0)) / 1000.0
+    }
+
+    /// Style pitch multiplier (crisp-tech runs slightly brighter).
+    pub fn style_pitch_mult(&self) -> f32 {
+        match self.style {
+            AutoSfxStyle::CrispTech => 1.12,
+            _ => 1.0,
+        }
+    }
+
+    /// Style gain multiplier (minimal runs quieter).
+    pub fn style_gain_mult(&self) -> f32 {
+        match self.style {
+            AutoSfxStyle::Minimal => 0.7,
+            _ => 1.0,
+        }
+    }
+}
+
+fn default_auto_sfx_enabled() -> bool {
+    true
+}
+
+fn default_auto_sfx_gain_db() -> f32 {
+    -18.0
+}
+
+fn default_auto_sfx_min_gap_ms() -> f64 {
+    180.0
 }
 
 impl ProjectAudioTrack {
@@ -894,6 +1001,43 @@ mod tests {
         assert!(cfg.default_model.is_some());
         let sarvam = cfg.services.get("sarvam").expect("sarvam present");
         assert_eq!(sarvam.kind, Some(TtsServiceKind::Sarvam));
+    }
+
+    #[test]
+    fn auto_sfx_config_defaults_and_camel_case() {
+        let cfg: AutoSfxConfig = serde_json::from_value(serde_json::json!({}))
+            .expect("empty autoSfx parses with defaults");
+        assert!(cfg.enabled);
+        assert_eq!(cfg.style, AutoSfxStyle::SubtleEditorial);
+        assert!((cfg.gain_db - (-18.0)).abs() < 1e-6);
+        assert!((cfg.min_gap_ms - 180.0).abs() < 1e-9);
+
+        let cfg: AutoSfxConfig = serde_json::from_value(serde_json::json!({
+            "enabled": true, "style": "crisp-tech",
+            "gainDb": -12.0, "minGapMs": 90
+        }))
+        .expect("camelCase autoSfx parses");
+        assert_eq!(cfg.style, AutoSfxStyle::CrispTech);
+        assert!((cfg.gain_db - (-12.0)).abs() < 1e-6);
+        assert!((cfg.min_gap_ms - 90.0).abs() < 1e-9);
+
+        let project: Project = serde_json::from_value(serde_json::json!({
+            "version": "1.0",
+            "meta": {},
+            "autoSfx": { "enabled": true, "style": "minimal" },
+            "scenes": [{ "id": "s", "duration": "1s", "nodes": [] }]
+        }))
+        .expect("project autoSfx parses");
+        let cfg = project.auto_sfx.expect("autoSfx present");
+        assert_eq!(cfg.style, AutoSfxStyle::Minimal);
+        assert!((cfg.gain_linear() - 10f32.powf(-18.0 / 20.0)).abs() < 1e-6);
+
+        let bare: Project = serde_json::from_value(serde_json::json!({
+            "version": "1.0", "meta": {},
+            "scenes": [{ "id": "s", "duration": "1s", "nodes": [] }]
+        }))
+        .expect("project without autoSfx parses");
+        assert!(bare.auto_sfx.is_none());
     }
 
     #[test]

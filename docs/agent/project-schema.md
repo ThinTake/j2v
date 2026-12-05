@@ -9,7 +9,7 @@
 }
 ```
 
-Root fields: `version, meta{title,author,description,width,height,fps,background,rootFontSize,rootColor}, variables, fonts, audio[], tts{}, theme{}, templates{}, styles[], keyframes{}, scenes[] (min 1), overlays[], outro{preset,duration}`. All keys camelCase.
+Root fields: `version, meta{title,author,description,width,height,fps,background,rootFontSize,rootColor}, variables, fonts, audio[], tts{}, theme{}, autoSfx{}, templates{}, styles[], keyframes{}, scenes[] (min 1), overlays[], outro{preset,duration}`. All keys camelCase.
 - `meta.author` and `meta.description`: Optional container metadata tags written to MP4/WebM files (default: `"ThinTake.in"` and `"Created using J2V by ThinTake.in"`).
 
 ```json
@@ -38,6 +38,7 @@ Root fields: `version, meta{title,author,description,width,height,fps,background
 - Scene: `id*` (no spaces), `duration`, `background`, `transition{preset,duration,easing,…}`, `beats[]`, `nodes[]`. For $\ge 3$ scenes or $> 10$ nodes per scene, author modular files with `{"$ref": "scenes/01-hook.json"}` (J2V automatically inlines and resolves them across all tools; CLI `j2v split` decomposes existing files).
 - Node core: `tag*, id, morphId, role, surface, start, duration, end, triggerBy (string|string[]), content, attrs{}, style{}, animationIn, animationOut, animations[], children[], onFrame`. Never mix `content` + `children`. `morphId`: same non-empty id in adjacent scenes flies as one element across the cut (explicit `preset: "morph"` or auto on any shared-id non-`cut` cut); unique per scene.
 - Theme (prefer over repeating CSS): `"theme": "editorial-paper" | {"$ref": "brand.json"} | {colors, surfaces, roles, guardrails}`. Nodes take `role` (typography: `display/headline/body/mono`) + `surface` (`light/dark`); cascade is surface < role < stylesheet < inline, so inline `style.fontSize` beats the role. Colors auto-expose as `${theme.primary}`. Guardrails warn (never error): `flatFirst` flags `boxShadow`/`linear-gradient`, `forbiddenPairs` flags bad `fg`-on-`bg` with the custom `reason`.
+- Auto-foley (zero-boilerplate micro-SFX): `"autoSfx": {"enabled": true, "style": "subtle-editorial", "gainDb": -18.0, "minGapMs": 180}`. `popIn`/`scaleIn`/`fadeInUp` mounts → `soft_pop`; cursor/presenter taps → `soft_click`; presenter ink (`circle`/`underline`/`box`/`connect`) or `<mark annotate>` → `pen_scratch`; camera zoom Δ>0.12 or non-`cut` transitions → `subtle_whoosh`. Same-type cues inside `minGapMs` collapse; survivors get ±4% pitch jitter and duck −6 dB under narration. Absent/`enabled:false` = silence. Example: `examples/auto-foley-demo.json`.
 - Beats (prefer over per-node `triggerBy` chains for 2+ reveals): `beats: [{at, show[], dim[], hide[], preset, stagger}]`. `show` mounts (`start` + `popIn`/`preset` 0.45s), `dim` softens to `0.4` over 0.35s, `hide` unmounts (`fadeOut` 0.3s). Ids accept `#` prefix and resolve into `children`. Example: `{at: "vo@word:pipeline", show: ["#diagram", "#card-1"], preset: "fadeInUp", stagger: "80ms"}`. `0s` beats mount with no entrance; explicit node timing always wins (validator warns).
 
 ## Time Values in JSON (units required)

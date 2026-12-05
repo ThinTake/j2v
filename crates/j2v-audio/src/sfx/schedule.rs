@@ -10,10 +10,374 @@
 //! Only `rich-code` targets with `typing: true` get a scheduled track —
 //! otherwise (and for `terminal`, whose chunk schedule is command-based)
 //! synthesis falls back to the `cps` metronome.
+//!
+//! Also hosts Phase 12 auto-foley: [`collect_auto_sfx_events`] schedules
+//! subtle procedural cues (`soft_pop`, `soft_click`, `pen_scratch`,
+//! `subtle_whoosh`) from visual events, with debounce + deterministic pitch
+//! jitter. Mixing (gain + voice ducking) lives in `crate::mix`.
 
 use std::collections::HashMap;
 
 use serde_json::Value;
+
+use j2v_timeline::{ResolvedNode, ResolvedProject};
+use j2v_types::AutoSfxConfig;
+
+/// One scheduled auto-foley cue (global seconds on the project timeline).
+#[derive(Debug, Clone, PartialEq)]
+pub struct SfxEvent {
+    /// Global start time in seconds.
+    pub time: f64,
+    /// Procedural preset name (`soft_pop`, `soft_click`, `pen_scratch`,
+    /// `subtle_whoosh`).
+    pub preset: String,
+    /// Clip length override in seconds (`pen_scratch` stretches to
+    /// `min(action.duration, 0.5)`; `None` = catalog default).
+    pub duration: Option<f32>,
+    /// Frequency multiplier (style mult × deterministic ±4% jitter).
+    pub pitch: f32,
+}
+
+/// Collects auto-foley cues from a resolved project.
+///
+/// Event extraction rules (Phase 12):
+/// - Node with `animationIn` (`popIn`, `scaleIn`, `fadeInUp`) at global
+///   start `> 0.05s` → `soft_pop` at `global_start`.
+/// - `cursor` waypoint with `click`/`doubleClick`/`tap` action, or
+///   `presenter` action with `tap`/`click` verb → `soft_click` at the
+///   action time.
+/// - `presenter` `circle`/`underline`/`box`/`connect` action, or any node
+///   carrying `<mark annotate>` (`attrs.annotate*` or `annotate` in content)
+///   → `pen_scratch` stretched to `min(action.duration, 0.5s)`.
+/// - `camera` node whose animated `zoom` delta exceeds `0.12`, or any scene
+///   with a non-`cut` transition of `duration > 0` → `subtle_whoosh`.
+///
+/// Post-pass: events sort chronologically; any event within `minGapMs` of
+/// the previous event of the same type is dropped; each surviving event gets
+/// a deterministic ±4% pitch jitter (seeded by its sorted index) multiplied
+/// by the style pitch mult. `enabled: false` emits zero cues.
+pub fn collect_auto_sfx_events(
+    project: &ResolvedProject,
+    cfg: &AutoSfxConfig,
+) -> Vec<SfxEvent> {
+    if !cfg.enabled {
+        return Vec::new();
+    }
+    let fps = project.fps.max(1);
+    let mut out: Vec<SfxEvent> = Vec::new();
+
+    for scene in &project.scenes {
+        // Scene entrance: non-cut transitions whoosh at the cut.
+        if let Some(tr) = &scene.transition {
+            if tr.duration > 0.0 && tr.preset != j2v_types::TransitionKind::Cut {
+                out.push(SfxEvent {
+                    time: scene.start_time.max(0.0),
+                    preset: "subtle_whoosh".to_string(),
+                    duration: None,
+                    pitch: 1.0,
+                });
+            }
+        }
+        for n in &scene.nodes {
+            collect_node_events(n, scene.start_time, fps, &mut out);
+        }
+    }
+    for n in &project.overlays {
+        collect_node_events(n, 0.0, fps, &mut out);
+    }
+
+    // Chronological order; ties broken by preset for determinism.
+    out.sort_by(|a, b| {
+        a.time
+            .partial_cmp(&b.time)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then_with(|| a.preset.cmp(&b.preset))
+    });
+
+    // Debounce per preset type.
+    let min_gap = cfg.min_gap_secs();
+    let mut kept: Vec<SfxEvent> = Vec::with_capacity(out.len());
+    let mut last_by_preset: HashMap<String, f64> = HashMap::new();
+    for ev in out {
+        if let Some(prev) = last_by_preset.get(&ev.preset).copied() {
+            if ev.time - prev < min_gap {
+                continue;
+            }
+        }
+        last_by_preset.insert(ev.preset.clone(), ev.time);
+        kept.push(ev);
+    }
+
+    // Deterministic ±4% pitch jitter seeded by sorted index, times style mult.
+    let pitch_mult = cfg.style_pitch_mult();
+    for (i, ev) in kept.iter_mut().enumerate() {
+        let h = (i as u64)
+            .wrapping_mul(0x9E3779B1)
+            .wrapping_add(0x85EBCA6B);
+        let unit = ((h >> 16) % 1000) as f32 / 1000.0; // 0.0..1.0
+        let jitter = unit * 0.08 - 0.04;
+        ev.pitch = (pitch_mult * (1.0 + jitter)).clamp(0.25, 4.0);
+    }
+    kept
+}
+
+fn collect_node_events(
+    node: &ResolvedNode,
+    scene_start: f64,
+    fps: u32,
+    out: &mut Vec<SfxEvent>,
+) {
+    let global_start = scene_start + node.resolved_start;
+
+    // 1. Entrance mounts.
+    if let Some(ai) = &node.node.animation_in {
+        let preset = ai.preset.trim().to_ascii_lowercase();
+        if matches!(preset.as_str(), "popin" | "scalein" | "fadeinup") && global_start > 0.05 {
+            out.push(SfxEvent {
+                time: global_start,
+                preset: "soft_pop".to_string(),
+                duration: None,
+                pitch: 1.0,
+            });
+        }
+    }
+
+    // 2. Cursor clicks / taps.
+    if node.tag == "cursor" {
+        if let Some(arr) = node.node.attrs.get("waypoints").and_then(|v| v.as_array()) {
+            for (i, wp) in arr.iter().enumerate() {
+                let action = wp
+                    .get("action")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .trim()
+                    .to_ascii_lowercase();
+                let is_click = matches!(
+                    action.as_str(),
+                    "click" | "doubleclick" | "double-click" | "tap"
+                );
+                if !is_click {
+                    continue;
+                }
+                let t = waypoint_global_time(node, scene_start, i, wp, fps, global_start);
+                out.push(SfxEvent {
+                    time: t,
+                    preset: "soft_click".to_string(),
+                    duration: None,
+                    pitch: 1.0,
+                });
+            }
+        }
+    }
+
+    // 3. Presenter taps + ink strokes.
+    if node.tag == "presenter" {
+        if let Some(arr) = node.node.attrs.get("actions").and_then(|v| v.as_array()) {
+            for (i, act) in arr.iter().enumerate() {
+                let verb = act
+                    .get("do")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .trim()
+                    .to_ascii_lowercase();
+                let t = presenter_action_global_time(node, scene_start, i, act, fps, global_start);
+                if verb == "tap" || verb == "click" {
+                    out.push(SfxEvent {
+                        time: t,
+                        preset: "soft_click".to_string(),
+                        duration: None,
+                        pitch: 1.0,
+                    });
+                } else if matches!(
+                    verb.as_str(),
+                    "circle" | "underline" | "box" | "connect"
+                ) {
+                    let dur = presenter_action_duration(act).clamp(0.05, 0.5);
+                    out.push(SfxEvent {
+                        time: t,
+                        preset: "pen_scratch".to_string(),
+                        duration: Some(dur as f32),
+                        pitch: 1.0,
+                    });
+                }
+            }
+        }
+    }
+
+    // 4. `<mark annotate>` strokes (node-level attrs or inline content).
+    if is_annotate_node(node) {
+        let dur = annotate_duration(node, fps).clamp(0.05, 0.5);
+        out.push(SfxEvent {
+            time: global_start,
+            preset: "pen_scratch".to_string(),
+            duration: Some(dur as f32),
+            pitch: 1.0,
+        });
+    }
+
+    // 5. Camera push-ins: animated zoom delta > 0.12.
+    if node.tag == "camera" {
+        for anim in &node.node.animations {
+            if let Some((from, to)) = zoom_delta(anim) {
+                if (to - from).abs() > 0.12 {
+                    let t = global_start + parse_trigger_secs(anim.trigger.trim(), fps);
+                    out.push(SfxEvent {
+                        time: t.max(global_start),
+                        preset: "subtle_whoosh".to_string(),
+                        duration: None,
+                        pitch: 1.0,
+                    });
+                    break;
+                }
+            }
+        }
+    }
+
+    for child in &node.children {
+        collect_node_events(child, scene_start, fps, out);
+    }
+}
+
+/// Cursor waypoint time → global seconds. Prefers the Phase-1 resolved
+/// `waypoints.{i}.time` (scene-relative); falls back to node-local parsing.
+fn waypoint_global_time(
+    node: &ResolvedNode,
+    scene_start: f64,
+    i: usize,
+    wp: &Value,
+    fps: u32,
+    node_global_start: f64,
+) -> f64 {
+    if let Some(&scene_secs) = node
+        .resolved_attr_times
+        .get(&format!("waypoints.{i}.time"))
+    {
+        return scene_start + scene_secs;
+    }
+    node_global_start + parse_value_secs(wp.get("time"), fps)
+}
+
+/// Presenter action `at` → global seconds (same resolved-first rule).
+fn presenter_action_global_time(
+    node: &ResolvedNode,
+    scene_start: f64,
+    i: usize,
+    act: &Value,
+    fps: u32,
+    node_global_start: f64,
+) -> f64 {
+    if let Some(&scene_secs) = node
+        .resolved_attr_times
+        .get(&format!("actions.{i}.at"))
+    {
+        return scene_start + scene_secs;
+    }
+    node_global_start + parse_value_secs(act.get("at"), fps)
+}
+
+/// Presenter action duration: explicit `duration`, else `until - at`, else
+/// the verb default (ink verbs ~0.7s). Mirrors the renderer's fallback
+/// durations closely enough for SFX stretching.
+fn presenter_action_duration(act: &Value) -> f64 {
+    if let Some(d) = act.get("duration") {
+        let s = parse_value_secs(Some(d), 30);
+        if s > 0.0 {
+            return s;
+        }
+    }
+    if let (Some(at), Some(until)) = (act.get("at"), act.get("until")) {
+        let a = parse_value_secs(Some(at), 30);
+        let u = parse_value_secs(Some(until), 30);
+        if u > a {
+            return u - a;
+        }
+    }
+    0.7
+}
+
+fn parse_value_secs(v: Option<&Value>, fps: u32) -> f64 {
+    match v {
+        None => 0.0,
+        Some(Value::Number(n)) => n.as_f64().unwrap_or(0.0).max(0.0),
+        Some(Value::String(s)) => parse_trigger_secs(s.trim(), fps),
+        _ => 0.0,
+    }
+}
+
+fn parse_trigger_secs(s: &str, fps: u32) -> f64 {
+    if s.is_empty() {
+        return 0.0;
+    }
+    if let Ok(n) = s.parse::<f64>() {
+        return n.max(0.0);
+    }
+    j2v_animation::parse_time_secs(s, fps as f32) as f64
+}
+
+/// `(from, to)` zoom values when the animation tweens `zoom` (or `scale`).
+fn zoom_delta(anim: &j2v_types::PropertyAnimation) -> Option<(f64, f64)> {
+    for key in ["zoom", "scale"] {
+        if let Some(prop) = anim.properties.get(key) {
+            let to = value_f64(&prop.to)?;
+            let from = prop
+                .from
+                .as_ref()
+                .and_then(value_f64)
+                .unwrap_or(to);
+            return Some((from, to));
+        }
+    }
+    None
+}
+
+fn value_f64(v: &Value) -> Option<f64> {
+    if let Some(n) = v.as_f64() {
+        return Some(n);
+    }
+    if let Some(s) = v.as_str() {
+        let t = s.trim().trim_end_matches("px").trim();
+        if let Ok(n) = t.parse::<f64>() {
+            return Some(n);
+        }
+    }
+    None
+}
+
+/// True when the node carries an annotate stroke: `tag == "mark"` with
+/// annotate attrs, node-level `annotate`/`annotateType` attrs, or inline
+/// `<mark ... annotate ...>` markup in `content`.
+fn is_annotate_node(node: &ResolvedNode) -> bool {
+    // Presenter ink is handled by its own action rule; a presenter node's
+    // own annotate attrs (if any) should not double-fire.
+    if node.tag == "presenter" {
+        return false;
+    }
+    let attrs = &node.node.attrs;
+    if attrs.contains_key("annotate") || attrs.contains_key("annotateType") {
+        return true;
+    }
+    if node.tag == "mark" {
+        return attrs.keys().any(|k| k.to_ascii_lowercase().contains("annotate"));
+    }
+    if let Some(content) = node.node.content.as_deref() {
+        return content.to_ascii_lowercase().contains("annotate");
+    }
+    false
+}
+
+/// Annotate stroke length: `annotateDuration`/`annotateSpan`/`duration`
+/// attrs (seconds or TimeValue), else `0.5s`.
+fn annotate_duration(node: &ResolvedNode, fps: u32) -> f64 {
+    for key in ["annotateDuration", "annotateSpan", "annotate-duration", "duration"] {
+        if let Some(v) = node.node.attrs.get(key) {
+            let s = parse_value_secs(Some(v), fps);
+            if s > 0.0 {
+                return s;
+            }
+        }
+    }
+    0.5
+}
 
 /// Must match `code_node::DEFAULT_TYPING_SPEED` (chars/sec).
 pub const DEFAULT_TYPING_SPEED: f64 = 40.0;
@@ -207,5 +571,181 @@ mod tests {
         assert!((times[0] - 1.0).abs() < 1e-9);
         assert!((times[1] - 2.0).abs() < 1e-9);
         assert!(linear_reveal_times("a b", 3.0).len() == 2);
+    }
+
+    // -- Phase 12 auto-foley tests -------------------------------------------
+
+    fn pop_card(id: &str, start: f64) -> ResolvedNode {
+        ResolvedNode {
+            id: Some(id.to_string()),
+            tag: "div".to_string(),
+            resolved_start: start,
+            resolved_end: start + 1.0,
+            node: j2v_types::Node {
+                tag: "div".to_string(),
+                id: Some(id.to_string()),
+                role: None,
+                surface: None,
+                morph_id: None,
+                start: None,
+                duration: None,
+                end: None,
+                trigger_by: None,
+                content: None,
+                attrs: HashMap::new(),
+                style: None,
+                animation_in: Some(j2v_types::AnimationIn {
+                    preset: "popIn".to_string(),
+                    duration: "0.45s".to_string(),
+                    delay: None,
+                    easing: None,
+                    distance: None,
+                    speed: None,
+                    typing: None,
+                    caret: None,
+                }),
+                animation_out: None,
+                animations: vec![],
+                children: vec![],
+                slot: None,
+                allow_overflow: None,
+                on_frame: None,
+                frame_exprs: Default::default(),
+                script: None,
+                baked_frames: None,
+                words: Default::default(),
+                raw: None,
+                unprocessed: None,
+            },
+            children: vec![],
+            resolved_attr_times: HashMap::new(),
+        }
+    }
+
+    fn auto_project(nodes: Vec<ResolvedNode>) -> ResolvedProject {
+        ResolvedProject {
+            total_duration: 10.0,
+            fps: 30,
+            width: 1280,
+            height: 720,
+            background: "#000000".to_string(),
+            outro: None,
+            scenes: vec![j2v_timeline::ResolvedScene {
+                id: "s".to_string(),
+                start_time: 0.0,
+                duration: 10.0,
+                background: None,
+                transition: None,
+                nodes,
+            }],
+            overlays: vec![],
+            warnings: vec![],
+            keyframes: Default::default(),
+        }
+    }
+
+    fn subtle_cfg() -> j2v_types::AutoSfxConfig {
+        j2v_types::AutoSfxConfig {
+            enabled: true,
+            style: j2v_types::AutoSfxStyle::SubtleEditorial,
+            gain_db: -18.0,
+            min_gap_ms: 180.0,
+        }
+    }
+
+    #[test]
+    fn auto_sfx_staggered_cards_debounce_to_two_cues() {
+        // 5 cards 60ms apart with minGapMs 180: keep t=0.5 and t=0.68 only.
+        let nodes = vec![
+            pop_card("c0", 0.50),
+            pop_card("c1", 0.56),
+            pop_card("c2", 0.62),
+            pop_card("c3", 0.68),
+            pop_card("c4", 0.74),
+        ];
+        let project = auto_project(nodes);
+        let events = collect_auto_sfx_events(&project, &subtle_cfg());
+        assert_eq!(events.len(), 2, "{events:?}");
+        assert!((events[0].time - 0.50).abs() < 1e-9, "{events:?}");
+        assert!((events[1].time - 0.68).abs() < 1e-9, "{events:?}");
+        assert!(events.iter().all(|e| e.preset == "soft_pop"), "{events:?}");
+    }
+
+    #[test]
+    fn auto_sfx_disabled_emits_zero_cues() {
+        let nodes = vec![pop_card("c0", 0.5), pop_card("c1", 1.0)];
+        let project = auto_project(nodes);
+        let cfg = j2v_types::AutoSfxConfig {
+            enabled: false,
+            ..subtle_cfg()
+        };
+        assert!(collect_auto_sfx_events(&project, &cfg).is_empty());
+    }
+
+    #[test]
+    fn auto_sfx_mount_at_zero_is_ignored() {
+        // `t > 0.05s` rule: a card mounting at frame 0 must not pop.
+        let project = auto_project(vec![pop_card("c0", 0.0)]);
+        assert!(collect_auto_sfx_events(&project, &subtle_cfg()).is_empty());
+    }
+
+    #[test]
+    fn auto_sfx_cursor_click_emits_soft_click() {
+        let mut attrs = HashMap::new();
+        attrs.insert(
+            "waypoints".to_string(),
+            serde_json::json!([{ "time": "1s", "action": "click", "x": 100, "y": 100 }]),
+        );
+        let node = ResolvedNode {
+            id: Some("cur".to_string()),
+            tag: "cursor".to_string(),
+            resolved_start: 0.5,
+            resolved_end: 2.0,
+            node: j2v_types::Node {
+                tag: "cursor".to_string(),
+                id: Some("cur".to_string()),
+                role: None,
+                surface: None,
+                morph_id: None,
+                start: None,
+                duration: None,
+                end: None,
+                trigger_by: None,
+                content: None,
+                attrs,
+                style: None,
+                animation_in: None,
+                animation_out: None,
+                animations: vec![],
+                children: vec![],
+                slot: None,
+                allow_overflow: None,
+                on_frame: None,
+                frame_exprs: Default::default(),
+                script: None,
+                baked_frames: None,
+                words: Default::default(),
+                raw: None,
+                unprocessed: None,
+            },
+            children: vec![],
+            resolved_attr_times: HashMap::new(),
+        };
+        let events = collect_auto_sfx_events(&auto_project(vec![node]), &subtle_cfg());
+        assert_eq!(events.len(), 1, "{events:?}");
+        assert_eq!(events[0].preset, "soft_click");
+        assert!((events[0].time - 1.5).abs() < 1e-9, "{events:?}");
+    }
+
+    #[test]
+    fn auto_sfx_pitch_jitter_is_deterministic_and_bounded() {
+        let nodes = vec![pop_card("c0", 0.5), pop_card("c1", 2.0)];
+        let project = auto_project(nodes);
+        let a = collect_auto_sfx_events(&project, &subtle_cfg());
+        let b = collect_auto_sfx_events(&project, &subtle_cfg());
+        assert_eq!(a, b);
+        for e in &a {
+            assert!((e.pitch - 1.0).abs() <= 0.041, "{}", e.pitch);
+        }
     }
 }

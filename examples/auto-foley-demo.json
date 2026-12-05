@@ -1,0 +1,457 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Auto-Foley Demo — motion-linked micro-SFX, zero audio nodes",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#0b0f19"
+  },
+  "autoSfx": {
+    "enabled": true,
+    "style": "subtle-editorial",
+    "gainDb": -18.0,
+    "minGapMs": 180
+  },
+  "scenes": [
+    {
+      "id": "mounts-and-taps",
+      "duration": "6s",
+      "background": "#0b0f19",
+      "nodes": [
+        {
+          "id": "demo-title",
+          "tag": "text",
+          "start": "0s",
+          "content": "Auto-foley: mounts pop, taps click, ink scratches — no <audio> nodes",
+          "style": { "left": "160px", "top": "64px", "fontSize": "36px", "fontWeight": 800, "color": "#FAFAFA" }
+        },
+        {
+          "id": "vo1",
+          "tag": "narrator",
+          "start": "0.3s",
+          "attrs": {
+            "text": "Cards pop in softly. The cursor clicks, and the pen circles each highlight.",
+            "lang": "en",
+            "model": "supertonic-local:supertonic-3",
+            "voice": "M1",
+            "pace": 1.1,
+            "volume": 1.0
+          }
+        },
+        {
+          "id": "vo1-caption",
+          "tag": "text",
+          "triggerBy": "vo1@start",
+          "duration": "until:vo1@end",
+          "content": "“Cards pop in softly. The cursor clicks, and the pen circles each highlight.”",
+          "style": { "left": "160px", "top": "980px", "fontSize": "24px", "fontStyle": "italic", "color": "#94A3B8" }
+        },
+        {
+          "id": "card-a",
+          "tag": "div",
+          "start": "0.4s",
+          "animationIn": { "preset": "popIn", "duration": "0.45s" },
+          "style": { "left": "160px", "top": "170px", "width": "520px", "height": "170px", "backgroundColor": "#141418", "border": "1px solid #27272A", "borderRadius": "16px", "display": "flex", "flexDirection": "column", "justifyContent": "center", "padding": "20px 24px", "boxSizing": "border-box" },
+          "children": [
+            { "tag": "text", "content": "soft_pop", "style": { "fontSize": "34px", "fontWeight": 800, "color": "#FAFAFA" } },
+            { "tag": "text", "content": "popIn mount at 0.4s", "style": { "fontSize": "20px", "color": "#A1A1AA" } }
+          ]
+        },
+        {
+          "id": "card-b",
+          "tag": "div",
+          "start": "1.4s",
+          "animationIn": { "preset": "scaleIn", "duration": "0.45s" },
+          "style": { "left": "700px", "top": "170px", "width": "520px", "height": "170px", "backgroundColor": "#141418", "border": "1px solid #27272A", "borderRadius": "16px", "display": "flex", "flexDirection": "column", "justifyContent": "center", "padding": "20px 24px", "boxSizing": "border-box" },
+          "children": [
+            { "tag": "text", "content": "soft_pop", "style": { "fontSize": "34px", "fontWeight": 800, "color": "#FAFAFA" } },
+            { "tag": "text", "content": "scaleIn mount at 1.4s", "style": { "fontSize": "20px", "color": "#A1A1AA" } }
+          ]
+        },
+        {
+          "id": "card-c",
+          "tag": "div",
+          "start": "2.4s",
+          "animationIn": { "preset": "fadeInUp", "duration": "0.45s" },
+          "style": { "left": "1240px", "top": "170px", "width": "520px", "height": "170px", "backgroundColor": "#141418", "border": "1px solid #27272A", "borderRadius": "16px", "display": "flex", "flexDirection": "column", "justifyContent": "center", "padding": "20px 24px", "boxSizing": "border-box" },
+          "children": [
+            { "tag": "text", "content": "soft_pop", "style": { "fontSize": "34px", "fontWeight": 800, "color": "#FAFAFA" } },
+            { "tag": "text", "content": "fadeInUp mount at 2.4s", "style": { "fontSize": "20px", "color": "#A1A1AA" } }
+          ]
+        },
+        {
+          "id": "note-annotate",
+          "tag": "text",
+          "start": "2.8s",
+          "content": "Watch the key metric closely",
+          "attrs": { "annotate": "circle", "annotateColor": "#F97316" },
+          "style": { "left": "160px", "top": "380px", "fontSize": "30px", "fontWeight": 700, "color": "#FAFAFA" }
+        },
+        {
+          "tag": "cursor",
+          "id": "demo-cursor",
+          "start": "0.2s",
+          "duration": "5s",
+          "attrs": {
+            "color": "#ffffff",
+            "border": "#000000",
+            "size": 44,
+            "type": "default",
+            "waypoints": [
+              { "time": "0s", "x": 200, "y": 600, "type": "default", "easing": "linear" },
+              { "time": "3.0s", "x": 420, "y": "240", "type": "pointer", "curve": 0.4, "easing": "easeInOut" },
+              { "time": "3.2s", "action": "click", "clickDuration": "0.4s", "rippleColor": "rgba(56, 189, 248, 0.6)" }
+            ]
+          },
+          "style": { "width": "100px", "height": "100px" }
+        },
+        {
+          "id": "demo-guide",
+          "tag": "presenter",
+          "start": "0s",
+          "duration": "5.6s",
+          "attrs": {
+            "tool": "pencil",
+            "color": "#F97316",
+            "actions": [
+              { "at": "0.6s", "do": "tap", "target": "#card-a", "anchor": "center" },
+              { "at": "1.8s", "do": "circle", "target": "#card-b", "padding": 8 },
+              { "at": "2.8s", "do": "underline", "target": "#note-annotate" },
+              { "at": "4.0s", "do": "box", "target": "#card-c", "padding": 8 }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "verb-tour",
+      "background": "#0F172A",
+      "duration": "until:tour-vo@end + 0.5s",
+      "transition": { "preset": "fade", "duration": "0.6s" },
+      "nodes": [
+        {
+          "id": "tour-vo",
+          "tag": "narrator",
+          "start": "0.4s",
+          "attrs": {
+            "text": "Tap the deploy button to ship it, and underline it too. Box the pricing card, then bracket the warning and cross out the old price. Point at the highlight word, and watch the headline sweep glow cyan. Trace the line range in the code. The table cell shows growth, and the diagram links the database. Then the row box ink fades away. Thanks!",
+            "lang": "en",
+            "model": "supertonic-local:supertonic-3",
+            "voice": "M1",
+            "pace": 1.0,
+            "volume": 1.0
+          }
+        },
+        {
+          "id": "tour-title",
+          "tag": "h1",
+          "start": "0s",
+          "duration": "until:tour-vo@end + 0.5s",
+          "content": "Presenter verb tour — ink sounds, moves stay silent",
+          "style": {
+            "left": "100px",
+            "top": "56px",
+            "width": "1720px",
+            "height": "70px",
+            "color": "#F8FAFC",
+            "fontSize": "42px",
+            "fontWeight": 800
+          }
+        },
+        {
+          "id": "tour-headline",
+          "tag": "p",
+          "start": "0s",
+          "duration": "until:tour-vo@end + 0.5s",
+          "content": "Watch the headline highlight sweep glow cyan across the words.",
+          "style": {
+            "left": "100px",
+            "top": "134px",
+            "width": "1720px",
+            "height": "44px",
+            "color": "#F8FAFC",
+            "fontSize": "26px"
+          }
+        },
+        {
+          "id": "deploy-btn",
+          "tag": "div",
+          "start": "0s",
+          "duration": "until:tour-vo@end + 0.5s",
+          "style": {
+            "left": "100px",
+            "top": "220px",
+            "width": "360px",
+            "height": "140px",
+            "backgroundColor": "#2563EB",
+            "borderRadius": "16px",
+            "boxSizing": "border-box",
+            "display": "flex",
+            "alignItems": "center",
+            "justifyContent": "center"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "Deploy",
+              "style": { "color": "#FFFFFF", "fontSize": "30px", "fontWeight": 800 }
+            }
+          ]
+        },
+        {
+          "id": "price-card",
+          "tag": "div",
+          "start": "0s",
+          "duration": "until:tour-vo@end + 0.5s",
+          "style": {
+            "left": "500px",
+            "top": "200px",
+            "width": "560px",
+            "height": "220px",
+            "backgroundColor": "#1E293B",
+            "borderRadius": "20px",
+            "padding": "20px",
+            "boxSizing": "border-box",
+            "display": "flex",
+            "flexDirection": "column",
+            "justifyContent": "center",
+            "gap": "6px"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "PRO PLAN",
+              "style": { "color": "#94A3B8", "fontSize": "20px", "fontWeight": 700 }
+            },
+            {
+              "tag": "h2",
+              "content": "$49/mo",
+              "style": { "color": "#F8FAFC", "fontSize": "44px", "fontWeight": 800 }
+            },
+            {
+              "id": "old-price",
+              "tag": "p",
+              "content": "$79/mo legacy",
+              "style": { "color": "#F87171", "fontSize": "22px" }
+            }
+          ]
+        },
+        {
+          "id": "warn-note",
+          "tag": "div",
+          "start": "0s",
+          "duration": "until:tour-vo@end + 0.5s",
+          "style": {
+            "left": "1100px",
+            "top": "200px",
+            "width": "720px",
+            "height": "220px",
+            "backgroundColor": "#431407",
+            "borderRadius": "20px",
+            "padding": "20px",
+            "boxSizing": "border-box",
+            "display": "flex",
+            "flexDirection": "column",
+            "justifyContent": "center",
+            "gap": "6px"
+          },
+          "children": [
+            {
+              "tag": "p",
+              "content": "WARNING",
+              "style": { "color": "#FBBF24", "fontSize": "20px", "fontWeight": 700 }
+            },
+            {
+              "tag": "p",
+              "content": "Never ship on Fridays.",
+              "style": { "color": "#F8FAFC", "fontSize": "24px" }
+            }
+          ]
+        },
+        {
+          "id": "tour-code",
+          "tag": "rich-code",
+          "start": "0s",
+          "duration": "until:tour-vo@end + 0.5s",
+          "attrs": {
+            "lang": "typescript",
+            "title": "deploy.ts",
+            "showLineNumbers": true,
+            "fontSize": 20.0
+          },
+          "content": "function deploy(env) {\n  const checks = preflight(env);\n  const bundle = pack(checks);\n  const receipt = ship(bundle);\n  return receipt.url;\n}",
+          "style": {
+            "left": "100px",
+            "top": "540px",
+            "width": "820px",
+            "height": "400px",
+            "boxSizing": "border-box"
+          }
+        },
+        {
+          "id": "spec-table",
+          "tag": "table",
+          "start": "0s",
+          "duration": "until:tour-vo@end + 0.5s",
+          "style": {
+            "left": "960px",
+            "top": "540px",
+            "width": "440px",
+            "backgroundColor": "#1E293B",
+            "borderRadius": "16px",
+            "color": "#F8FAFC"
+          },
+          "children": [
+            {
+              "tag": "thead",
+              "children": [
+                {
+                  "tag": "tr",
+                  "children": [
+                    { "tag": "th", "content": "Metric", "style": { "padding": "12px 16px", "fontSize": "20px", "textAlign": "left" } },
+                    { "tag": "th", "content": "Value", "style": { "padding": "12px 16px", "fontSize": "20px", "textAlign": "right" } }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "tbody",
+              "children": [
+                {
+                  "tag": "tr",
+                  "children": [
+                    { "tag": "td", "content": "Growth", "style": { "padding": "12px 16px", "fontSize": "20px" } },
+                    { "tag": "td", "content": "+32%", "style": { "padding": "12px 16px", "fontSize": "20px", "textAlign": "right", "color": "#4ADE80" } }
+                  ]
+                },
+                {
+                  "tag": "tr",
+                  "children": [
+                    { "tag": "td", "content": "Churn", "style": { "padding": "12px 16px", "fontSize": "20px" } },
+                    { "tag": "td", "content": "1.1%", "style": { "padding": "12px 16px", "fontSize": "20px", "textAlign": "right", "color": "#94A3B8" } }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "arch",
+          "tag": "svg",
+          "start": "0s",
+          "duration": "until:tour-vo@end + 0.5s",
+          "content": "<svg viewBox=\"0 0 400 300\" xmlns=\"http://www.w3.org/2000/svg\"><rect id=\"api\" x=\"220\" y=\"30\" width=\"150\" height=\"70\" rx=\"12\" fill=\"#1E293B\" stroke=\"#38BDF8\" stroke-width=\"3\"/><text x=\"295\" y=\"72\" fill=\"#F8FAFC\" font-size=\"24\" text-anchor=\"middle\">API</text><rect id=\"db\" x=\"30\" y=\"200\" width=\"150\" height=\"70\" rx=\"12\" fill=\"#1E293B\" stroke=\"#38BDF8\" stroke-width=\"3\"/><text x=\"105\" y=\"242\" fill=\"#F8FAFC\" font-size=\"24\" text-anchor=\"middle\">DB</text><line x1=\"230\" y1=\"100\" x2=\"120\" y2=\"200\" stroke=\"#475569\" stroke-width=\"3\" stroke-dasharray=\"8 6\"/></svg>",
+          "style": {
+            "left": "1440px",
+            "top": "540px",
+            "width": "380px",
+            "height": "400px"
+          }
+        },
+        {
+          "id": "tour-legend",
+          "tag": "text",
+          "start": "0s",
+          "duration": "until:tour-vo@end + 0.5s",
+          "content": "Sound map: tap → click · circle / underline / box / connect → pen scratch · point / trace / bracket / cross / rest → silent",
+          "style": { "left": "100px", "top": "972px", "width": "1720px", "fontSize": "22px", "color": "#94A3B8" }
+        },
+        {
+          "id": "guide-tour",
+          "tag": "presenter",
+          "start": "0s",
+          "duration": "until:tour-vo@end + 0.5s",
+          "attrs": {
+            "tool": "pencil",
+            "color": "#F97316",
+            "size": 36,
+            "strokeWidth": 3.5,
+            "roughness": 1.4,
+            "humanize": 0.6,
+            "seed": 7,
+            "actions": [
+              { "at": "tour-vo@word:tap", "do": "tap", "target": "#deploy-btn", "anchor": "center" },
+              { "at": "tour-vo@word:underline", "do": "underline", "target": "#deploy-btn", "padding": 6 },
+              { "at": "tour-vo@word:box", "do": "box", "target": "#price-card", "padding": 10 },
+              { "at": "tour-vo@word:bracket", "do": "bracket", "target": "#warn-note" },
+              { "at": "tour-vo@word:cross", "do": "cross", "target": "#old-price" },
+              { "at": "tour-vo@word:highlight", "do": "point", "target": "#tour-headline:text(\"highlight\")", "anchor": "center" },
+              { "at": "tour-vo@word:sweep", "duration": "0.5s", "do": "trace", "target": "#tour-headline", "ink": "highlight", "tool": "highlighter" },
+              { "at": "tour-vo@word:cyan", "do": "circle", "target": "#price-card", "color": "#22D3EE", "padding": 10 },
+              { "at": "tour-vo@word:range", "do": "trace", "target": "#tour-code:lines(2..4)", "ink": "underline" },
+              { "at": "tour-vo@word:table", "do": "point", "target": "#spec-table:cell(2,1)", "anchor": "center" },
+              { "at": "tour-vo@word:diagram", "do": "connect", "from": "#spec-table", "to": "#arch:#db", "curve": 0.3 },
+              { "at": "tour-vo@word:fades", "do": "box", "target": "#spec-table:row(2)", "fadeAfter": "1s", "padding": 4 },
+              { "at": "tour-vo@word:thanks", "do": "rest" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "camera-push",
+      "duration": "5s",
+      "background": "#0b0f19",
+      "transition": { "preset": "fade", "duration": "0.6s" },
+      "nodes": [
+        {
+          "id": "push-title",
+          "tag": "text",
+          "start": "0s",
+          "content": "Camera push-in + cut whoosh (subtle_whoosh)",
+          "style": { "left": "160px", "top": "64px", "fontSize": "36px", "fontWeight": 800, "color": "#FAFAFA" }
+        },
+        {
+          "id": "vo2",
+          "tag": "narrator",
+          "start": "0.3s",
+          "attrs": {
+            "text": "The camera pushes in, while the cut whooshes underneath.",
+            "lang": "en",
+            "model": "supertonic-local:supertonic-3",
+            "voice": "M1",
+            "pace": 1.0,
+            "volume": 1.0
+          }
+        },
+        {
+          "id": "vo2-caption",
+          "tag": "text",
+          "triggerBy": "vo2@start",
+          "duration": "until:vo2@end",
+          "content": "“The camera pushes in, while the cut whooshes underneath.”",
+          "style": { "left": "160px", "top": "980px", "fontSize": "24px", "fontStyle": "italic", "color": "#94A3B8" }
+        },
+        {
+          "tag": "camera",
+          "id": "push-cam",
+          "attrs": { "zoom": 1.0, "panX": 0.0 },
+          "animations": [
+            {
+              "trigger": "0.2s",
+              "duration": "2s",
+              "properties": {
+                "zoom": { "from": 1.0, "to": 1.6 },
+                "panX": { "from": 0.0, "to": 120.0 }
+              }
+            }
+          ],
+          "children": [
+            {
+              "id": "push-card",
+              "tag": "div",
+              "start": "0.3s",
+              "animationIn": { "preset": "popIn", "duration": "0.45s" },
+              "style": { "left": "660px", "top": "390px", "width": "600px", "height": "300px", "backgroundColor": "#1E293B", "borderRadius": "24px", "display": "flex", "flexDirection": "column", "justifyContent": "center", "padding": "32px", "boxSizing": "border-box" },
+              "children": [
+                { "tag": "text", "content": "Push in", "style": { "fontSize": "48px", "fontWeight": 800, "color": "#FAFAFA" } },
+                { "tag": "text", "content": "zoom 1.0 → 1.6 hums underneath", "style": { "fontSize": "24px", "color": "#A1A1AA" } }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

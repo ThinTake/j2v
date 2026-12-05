@@ -460,7 +460,7 @@ j2v icons sheet --icons lucide:terminal,simple:github,material:play_arrow
 ### 3.9c `j2v sfx` (procedural UI sound effects — CLI parity for `list_sfx`)
 
 ```bash
-j2v sfx list                          # 15 sounds, descriptions, defaults, aliases
+j2v sfx list                          # 19 sounds, descriptions, defaults, aliases
 j2v sfx list --json                   # machine-readable catalog
 j2v sfx preview whoosh                # synthesize to .j2v/sfx/whoosh.wav
 j2v sfx preview click --pitch 1.2 -o .j2v/sfx/click-hi.wav

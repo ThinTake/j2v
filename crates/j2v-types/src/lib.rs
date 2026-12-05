@@ -32,7 +32,7 @@ pub use computed::{compute_node_styles, compute_node_styles_with_theme, expand_s
 pub use config::{ConfigError, J2vConfig};
 pub use data_uri::{DataUri, DataUriError};
 pub use node::{BakedNodeFrames, FrameOverride, Node, TemplateSource, TriggerBy, WordTiming};
-pub use project::{AlignConfig, AlignMode, AudioTracks, DuckingSetting, FontDefinition, Project, ProjectAudioTrack, ProjectMeta, RawProject, TtsAudioTagDetail, TtsAudioTagRef, TtsConfig, TtsLanguageDetail, TtsLanguageRef, TtsModelDefinition, TtsServiceDefinition, TtsServiceKind, TtsVoiceDef, default_tts_config, DEFAULT_TTS_JSON};
+pub use project::{AlignConfig, AlignMode, AudioTracks, AutoSfxConfig, AutoSfxStyle, DuckingSetting, FontDefinition, Project, ProjectAudioTrack, ProjectMeta, RawProject, TtsAudioTagDetail, TtsAudioTagRef, TtsConfig, TtsLanguageDetail, TtsLanguageRef, TtsModelDefinition, TtsServiceDefinition, TtsServiceKind, TtsVoiceDef, default_tts_config, DEFAULT_TTS_JSON};
 pub use theme::{ForbiddenPair, Guardrails, Theme, ThemeReference, ThemeSource};
 pub use scene::{Scene, SceneBeat, SceneItem, SceneReference, SceneTransition, TransitionKind};
 pub use schema_spec::get_project_spec;
@@ -597,6 +597,7 @@ pub fn parse_project_json_with_base_dir(
         outro: raw_project.outro,
         tts: raw_project.tts,
         theme: raw_project.theme,
+        auto_sfx: raw_project.auto_sfx,
         scenes: resolved_scenes,
         overlays: raw_project.overlays,
         templates: raw_project.templates,

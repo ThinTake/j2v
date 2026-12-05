@@ -1,6 +1,6 @@
 # Project Schema Reference
 
-> **Agent summary:** root fields `version, meta{title,author,description,width,height,fps,background,rootFontSize,rootColor}, variables, fonts, audio[], tts{}, theme{}$ref|preset|inline, templates{}, styles[], keyframes{}, scenes[] (min 1), overlays[], outro{}`. Scene needs `id` + `nodes[]`; node core is `tag*, id, role, surface, start|triggerBy, duration|until:|end`. JSON times need units (`"2.5s"`, never bare numbers). Narration: one node per idea, sync via `vo@word:word#2~end`. Fast path: `j2v docs show agent/project-schema`. MCP: `get_doc {id:"agent/project-schema"}`.
+> **Agent summary:** root fields `version, meta{title,author,description,width,height,fps,background,rootFontSize,rootColor}, variables, fonts, audio[], tts{}, theme{}$ref|preset|inline, autoSfx{}, templates{}, styles[], keyframes{}, scenes[] (min 1), overlays[], outro{}`. Scene needs `id` + `nodes[]`; node core is `tag*, id, role, surface, start|triggerBy, duration|until:|end`. JSON times need units (`"2.5s"`, never bare numbers). Narration: one node per idea, sync via `vo@word:word#2~end`. Fast path: `j2v docs show agent/project-schema`. MCP: `get_doc {id:"agent/project-schema"}`.
 
 This document provides the complete, authoritative specification for the J2V (JSON-to-Video) root `Project` schema. It defines all top-level properties, metadata configurations, scene hierarchies, reusable node templates, font definitions, audio tracks, and variable substitution mechanisms.
 
@@ -76,6 +76,7 @@ The root of every `.json` file passed to J2V represents a `Project`.
 | `audio` | `ProjectAudioTrack \| ProjectAudioTrack[]` | `None` | No | Global timeline audio tracks (such as background music or global voiceovers). |
 | `tts` | `TtsConfig` | `None` | No | Config-driven TTS services catalog (strict `service:model` selection + defaults). |
 | `theme` | `string \| { $ref } \| Theme` | `None` | No | Brand pack: preset name (`"editorial-paper"`, `"chalkboard"`, `"broadcast"`), external ref (`{"$ref": "brand.json"}`), or inline object. See `theme` below. |
+| `autoSfx` | `AutoSfxConfig` | `None` | No | Motion-linked micro-SFX: `{enabled, style, gainDb, minGapMs}`. Absent/`enabled:false` = silence. See `reference/audio-and-tts` §3c. |
 | `templates` | `object` | `{}` | No | Reusable component registrations mapping custom tags to JSON template files and companion scripts. |
 | `styles` | `string[]` | `[]` | No | Project-level stylesheets containing CSS class rules and `@keyframes` definitions. |
 | `keyframes` | `object` | `{}` | No | Optional dictionary mapping animation names to `KeyframesRule` objects. |
@@ -291,6 +292,32 @@ Configures the config-driven Text-to-Speech subsystem. `'narrator'` nodes select
 | `services` | `object` | `{}` | Map of service id → `{ kind ("openaiCompatible" \| "sarvam" \| "elevenlabs"), enabled, displayName, baseUrl, apiKey, apiKeyEnv, timeoutMs, defaultModel, responseFormat, pcmSampleRate, pcmChannels, sendSpeed, sendLanguage, models[] }`. `kind` is optional and inferred from the service id (`*sarvam*` → `sarvam`, `eleven*` → `elevenlabs`, else `openaiCompatible`); `enabled` defaults to `true`. `responseFormat` (`"wav"` \| `"mp3"` \| `"pcm"`, default `"wav"`) plus `pcmSampleRate` (default `44100`) and `pcmChannels` (default `1`) control OpenAI-compatible audio output; headerless PCM is wrapped into WAV by the driver. `sendSpeed` / `sendLanguage` (both default `true`) forward the narrator `pace` / `lang` fields. Each model has `{ name, displayName, defaultVoice, languages[], voices[] }`. |
 | `cacheDir` | `string` | `".j2v/cache/tts"` | Disk directory for storing synthesized `.wav` files. |
 | `noCache` | `boolean` | `false` | When `true`, bypasses disk caching and forces network re-synthesis on every run. |
+
+---
+
+## `autoSfx`
+
+Motion-linked micro-SFX (Phase 12). One block schedules subtle procedural cues from visual events — no per-card `<audio>` nodes. Absent (or `"enabled": false`) means zero cues.
+
+```json
+{
+  "autoSfx": {
+    "enabled": true,
+    "style": "subtle-editorial",
+    "gainDb": -18.0,
+    "minGapMs": 180
+  }
+}
+```
+
+| Property | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `enabled` | `boolean` | `true` | Master switch. `false` emits zero cues. |
+| `style` | `string` | `"subtle-editorial"` | `"subtle-editorial"` (default) \| `"crisp-tech"` (1.12× brighter pitch) \| `"minimal"` (0.7× quieter). |
+| `gainDb` | `number` | `-18.0` | Output gain in dB; mixed peaks land below −12 dBFS. |
+| `minGapMs` | `number` | `180` | Same-type debounce window in ms. |
+
+Fires: `popIn`/`scaleIn`/`fadeInUp` mounts (`t > 0.05s`) → `soft_pop`; cursor/presenter taps → `soft_click`; presenter `circle`/`underline`/`box`/`connect` or `<mark annotate>` → `pen_scratch` (`min(duration, 0.5s)`, plus an extra −4.4 dB trim — friction hiss is harsh by nature); camera zoom Δ>0.12 or non-`cut` transitions → `subtle_whoosh`. Cues duck −6 dB under narration. Example: `examples/auto-foley-demo.json` (mounts + full 13-verb presenter tour + camera push, all voiced — the legend card shows which verbs sound and which stay silent).
 
 ---
 

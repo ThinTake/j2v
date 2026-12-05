@@ -1,5 +1,6 @@
 use crate::decode::{AudioCache, AudioError};
 use crate::segments::AudioSegment;
+use crate::sfx::SfxEvent;
 
 /// Output sample rate for the master bus. 48 kHz is the MP4/AAC standard and
 /// FFmpeg's preferred rate — mixing here means the final encode never
@@ -8,7 +9,7 @@ pub const DEFAULT_SAMPLE_RATE: u32 = 48000;
 
 /// Human-readable list of supported audio options (used by CLI help).
 pub const ATTRS_DOC: &str =
-    "audio/video attrs: src* (or sfx*), sfx (click|pop|tick|typing|whoosh|chime|success|error|thud|shutter|swoosh|ding|riser|notification|keypress + aliases), volume 0..1, pan -1..1, loop, playing, offset (s|TimeValue), muted, playbackRate 0.1..10 (video/audio nodes), ducking true|{depth 0..1, attack s, release s} (audio nodes dip under narration); sfx params pitch 0.25..4, seed, cps 1..60, syncTo <node-id>, humanize 0..1, duration s; project audio tracks add start, duration";
+    "audio/video attrs: src* (or sfx*), sfx (click|pop|tick|typing|whoosh|chime|success|error|thud|shutter|swoosh|ding|riser|notification|keypress|soft_pop|soft_click|pen_scratch|subtle_whoosh + aliases), volume 0..1, pan -1..1, loop, playing, offset (s|TimeValue), muted, playbackRate 0.1..10 (video/audio nodes), ducking true|{depth 0..1, attack s, release s} (audio nodes dip under narration); sfx params pitch 0.25..4, seed, cps 1..60, syncTo <node-id>, humanize 0..1, duration s; project audio tracks add start, duration";
 
 /// Equal-power stereo gains for `pan` in [-1, 1].
 /// Constant-power law (`cos² + sin² = 1`) keeps perceived loudness flat
@@ -17,6 +18,110 @@ pub fn pan_gains(pan: f32) -> (f32, f32) {
     let p = pan.clamp(-1.0, 1.0);
     let angle = (p + 1.0) * std::f32::consts::FRAC_PI_4;
     (angle.cos(), angle.sin())
+}
+
+/// -6 dB ducking depth applied to auto-foley beneath active narration.
+pub const AUTO_SFX_DUCK_DEPTH: f32 = 0.501_187_2; // 10^(-6/20)
+
+/// Extra per-preset trim for harsh-by-nature cues. `pen_scratch` is dense
+/// high-frequency friction; it sits 0.6× (−4.4 dB) below the other cues so
+/// ink strokes stay textural instead of intrusive. (Synthesis is
+/// peak-normalized, so timbre alone cannot fix loudness — the trim must live
+/// in the mix path.)
+fn auto_sfx_preset_trim(preset: &str) -> f32 {
+    match preset {
+        "pen_scratch" => 0.6,
+        _ => 1.0,
+    }
+}
+
+/// Converts auto-foley [`SfxEvent`]s into mixable [`AudioSegment`]s.
+///
+/// Gain comes from `cfg.gain_db` (default −18 dB) times the style gain
+/// mult and the per-preset trim; every cue ducks to [`AUTO_SFX_DUCK_DEPTH`]
+/// (−6 dB) while a `narrator` segment is active. Unknown preset names are
+/// skipped (the validator reports them); synthesis itself never fails the mix.
+pub fn auto_sfx_segments(
+    events: &[SfxEvent],
+    cfg: &j2v_types::AutoSfxConfig,
+) -> Vec<AudioSegment> {
+    if !cfg.enabled || events.is_empty() {
+        return Vec::new();
+    }
+    let volume = (cfg.gain_linear() * cfg.style_gain_mult()).clamp(0.0, 1.0);
+    if volume <= 0.0 {
+        return Vec::new();
+    }
+    let duck = crate::segments::DuckConfig {
+        depth: AUTO_SFX_DUCK_DEPTH,
+        attack: 0.05,
+        release: 0.2,
+    };
+    let mut out = Vec::with_capacity(events.len());
+    for (i, ev) in events.iter().enumerate() {
+        if ev.time.is_nan() || ev.time < 0.0 {
+            continue;
+        }
+        if j2v_types::find_sfx(&ev.preset).is_none() {
+            continue;
+        }
+        let spec = j2v_types::SfxSpec {
+            name: ev.preset.clone(),
+            pitch: ev.pitch.clamp(0.25, 4.0),
+            duration: ev.duration,
+            seed: (i as u32).wrapping_mul(0x9E37_79B1) ^ 0x51F0_3A27,
+            cps: None,
+            sync_to: None,
+            humanize: 0.7,
+            tick_times: None,
+        };
+        let len = spec.default_len() as f64;
+        if len <= 0.0 {
+            continue;
+        }
+        let volume = (volume * auto_sfx_preset_trim(&ev.preset)).clamp(0.0, 1.0);
+        out.push(AudioSegment {
+            src: String::new(),
+            sfx: Some(spec),
+            global_start: ev.time,
+            global_end: ev.time + len,
+            source_start: 0.0,
+            volume,
+            pan: 0.0,
+            loop_: false,
+            playback_rate: 1.0,
+            duck: Some(duck),
+            is_voice: false,
+        });
+    }
+    out.sort_by(|a, b| {
+        a.global_start
+            .partial_cmp(&b.global_start)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    out
+}
+
+/// Mixes authored `segments` plus auto-foley `events` into one interleaved
+/// stereo `f32` bus. Auto cues carry voice-ducking so they sit beneath
+/// narration; when `events` is empty (or the config is disabled) this is
+/// identical to [`mix_segments`].
+pub fn mix_segments_with_auto_sfx(
+    segments: &[AudioSegment],
+    auto_events: &[SfxEvent],
+    auto_cfg: &j2v_types::AutoSfxConfig,
+    cache: &AudioCache,
+    total_duration: f64,
+    sample_rate: u32,
+) -> Result<Vec<f32>, AudioError> {
+    let auto = auto_sfx_segments(auto_events, auto_cfg);
+    if auto.is_empty() {
+        return mix_segments(segments, cache, total_duration, sample_rate);
+    }
+    let mut all = Vec::with_capacity(segments.len() + auto.len());
+    all.extend_from_slice(segments);
+    all.extend(auto);
+    mix_segments(&all, cache, total_duration, sample_rate)
 }
 
 /// Merge narrator windows into a sorted, non-overlapping voice-activity list
@@ -537,5 +642,82 @@ mod tests {
         let d = DuckConfig::parse(Some(&json!({"depth": 7.0, "attack": -1.0, "release": 99.0}))).unwrap();
         assert_eq!(d.depth, 1.0);
         assert!(d.attack >= 0.02 && d.release <= 5.0);
+    }
+
+    fn auto_cfg() -> j2v_types::AutoSfxConfig {
+        j2v_types::AutoSfxConfig {
+            enabled: true,
+            style: j2v_types::AutoSfxStyle::SubtleEditorial,
+            gain_db: -18.0,
+            min_gap_ms: 180.0,
+        }
+    }
+
+    fn auto_event(preset: &str, time: f64) -> crate::sfx::SfxEvent {
+        crate::sfx::SfxEvent {
+            time,
+            preset: preset.to_string(),
+            duration: None,
+            pitch: 1.0,
+        }
+    }
+
+    #[test]
+    fn test_auto_sfx_segments_duck_beneath_voice() {
+        let events = vec![auto_event("soft_pop", 1.0)];
+        let segs = auto_sfx_segments(&events, &auto_cfg());
+        assert_eq!(segs.len(), 1);
+        let s = &segs[0];
+        assert_eq!(s.global_start, 1.0);
+        assert!((s.volume - 10f32.powf(-18.0 / 20.0)).abs() < 1e-6, "{}", s.volume);
+        let duck = s.duck.expect("auto cues duck under narration");
+        assert!((duck.depth - AUTO_SFX_DUCK_DEPTH).abs() < 1e-6);
+        assert!(!s.is_voice);
+    }
+
+    #[test]
+    fn test_auto_sfx_disabled_segments_empty() {
+        let cfg = j2v_types::AutoSfxConfig { enabled: false, ..auto_cfg() };
+        assert!(auto_sfx_segments(&[auto_event("soft_pop", 0.5)], &cfg).is_empty());
+        assert!(auto_sfx_segments(&[], &auto_cfg()).is_empty());
+    }
+
+    #[test]
+    fn test_auto_sfx_pen_scratch_carries_extra_trim() {
+        // Friction hiss is harsh by nature: it mixes 0.6× below its siblings.
+        let segs = auto_sfx_segments(&[auto_event("pen_scratch", 0.5)], &auto_cfg());
+        assert_eq!(segs.len(), 1);
+        let expected = 10f32.powf(-18.0 / 20.0) * 0.6;
+        assert!((segs[0].volume - expected).abs() < 1e-6, "{}", segs[0].volume);
+        let pop = auto_sfx_segments(&[auto_event("soft_pop", 0.5)], &auto_cfg());
+        assert!((pop[0].volume - 10f32.powf(-18.0 / 20.0)).abs() < 1e-6);
+    }
+
+    #[test]
+    fn test_auto_sfx_mixed_buffer_peaks_below_minus_12_dbfs() {
+        // -12 dBFS == 10^(-12/20) ≈ 0.2512 linear.
+        let peak_limit = 10f32.powf(-12.0 / 20.0);
+        let events = vec![
+            auto_event("soft_pop", 0.1),
+            auto_event("soft_click", 0.5),
+            auto_event("subtle_whoosh", 0.9),
+            auto_event("pen_scratch", 1.3),
+        ];
+        let cache = AudioCache::new();
+        let bus =
+            mix_segments_with_auto_sfx(&[], &events, &auto_cfg(), &cache, 2.0, 48000).unwrap();
+        assert_eq!(bus.len(), 48000 * 2 * 2);
+        let peak = bus.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+        assert!(peak > 0.001, "bus should carry audible cues, got {peak}");
+        assert!(peak < peak_limit, "peak {peak} exceeds -12 dBFS ({peak_limit})");
+    }
+
+    #[test]
+    fn test_auto_sfx_mix_matches_plain_mix_when_no_events() {
+        let cache = AudioCache::new();
+        let with_auto =
+            mix_segments_with_auto_sfx(&[], &[], &auto_cfg(), &cache, 0.5, 48000).unwrap();
+        let plain = mix_segments(&[], &cache, 0.5, 48000).unwrap();
+        assert_eq!(with_auto, plain);
     }
 }

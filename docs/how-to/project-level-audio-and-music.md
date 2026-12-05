@@ -70,6 +70,28 @@ For pinpoint sound effects (e.g. card whooshes, button clicks, pop sounds), plac
 
 File-based SFX still work when you need a signature sound (`"attrs": {"src": "assets/sfx/whoosh.wav", "volume": 0.8, "pan": -0.3}`); `src` wins if both are set. Audition the catalog with `j2v sfx list` / `j2v sfx preview whoosh -o .j2v/sfx/whoosh.wav`.
 
+### 3b. Auto-Foley (`autoSfx` — Zero-Boilerplate Micro-SFX)
+
+For tactile motion feel without authoring dozens of `<audio>` nodes, set one project-level block:
+
+```json
+{
+  "version": "1.0",
+  "meta": { "title": "Auto Foley Demo" },
+  "autoSfx": { "enabled": true, "style": "subtle-editorial", "gainDb": -18.0, "minGapMs": 180 },
+  "scenes": []
+}
+```
+
+| Property | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `enabled` | `boolean` | `true` | Master switch. `false` (or omitting `autoSfx`) emits zero cues. |
+| `style` | `string` | `"subtle-editorial"` | `"subtle-editorial"` \| `"crisp-tech"` (brighter) \| `"minimal"` (quieter). |
+| `gainDb` | `number` | `-18.0` | Output gain in dB; mixed peaks stay below −12 dBFS. |
+| `minGapMs` | `number` | `180` | Same-type debounce in ms (rapid staggers collapse to one cue). |
+
+What fires: `popIn`/`scaleIn`/`fadeInUp` mounts → `soft_pop`; cursor/presenter taps → `soft_click`; presenter ink (`circle`/`underline`/`box`/`connect`) or `<mark annotate>` → `pen_scratch` (stretched to `min(duration, 0.5s)`); camera zoom Δ>0.12 or non-`cut` transitions → `subtle_whoosh`. Cues duck −6 dB under narration. See `examples/auto-foley-demo.json` (render + listen: `j2v render examples/auto-foley-demo.json -o .j2v/auto-foley-demo.mp4` — it ships with a two-scene voiceover so you can hear the ducking).
+
 ---
 
 ## 4. Voiceover & Automatic Video Audio Extraction

@@ -376,6 +376,7 @@ mod tests {
             id: None,
             role: None,
             surface: None,
+            morph_id: None,
             start: None,
             duration: None,
             end: None,
@@ -409,6 +410,7 @@ mod tests {
             outro: None,
             tts: None,
             theme: None,
+            auto_sfx: None,
             scenes: vec![Scene {
                 id: "s".to_string(),
                 duration: Some("10s".to_string()),

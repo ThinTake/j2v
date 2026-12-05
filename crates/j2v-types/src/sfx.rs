@@ -126,6 +126,34 @@ pub static SFX_CATALOG: &[SfxInfo] = &[
         default_duration: 0.03,
         tags: &["ui", "keyboard", "key", "mechanical"],
     },
+    SfxInfo {
+        name: "soft_pop",
+        aliases: &["softpop"],
+        description: "Soft bubble pop for auto-foley entrances (popIn/scaleIn/fadeInUp)",
+        default_duration: 0.10,
+        tags: &["auto", "foley", "soft", "pop", "entrance"],
+    },
+    SfxInfo {
+        name: "soft_click",
+        aliases: &["softclick"],
+        description: "Soft UI click for auto-foley cursor/presenter taps",
+        default_duration: 0.05,
+        tags: &["auto", "foley", "soft", "click", "tap"],
+    },
+    SfxInfo {
+        name: "pen_scratch",
+        aliases: &["penscratch", "scratch"],
+        description: "Pen scratch for auto-foley presenter ink and annotate strokes",
+        default_duration: 0.30,
+        tags: &["auto", "foley", "pen", "ink", "annotate"],
+    },
+    SfxInfo {
+        name: "subtle_whoosh",
+        aliases: &["subtlewhoosh", "soft_whoosh", "softwhoosh"],
+        description: "Subtle airy whoosh for auto-foley camera moves and transitions",
+        default_duration: 0.50,
+        tags: &["auto", "foley", "motion", "whoosh", "transition", "camera"],
+    },
 ];
 
 /// Look up a catalog entry by canonical name or alias (case-insensitive).
@@ -360,10 +388,11 @@ mod tests {
     }
 
     #[test]
-    fn catalog_has_all_fifteen() {
-        assert_eq!(SFX_CATALOG.len(), 15);
+    fn catalog_has_all_nineteen() {
+        assert_eq!(SFX_CATALOG.len(), 19);
         for n in ["click", "pop", "tick", "typing", "whoosh", "chime", "success", "error", "thud", "shutter",
-                  "swoosh", "ding", "riser", "notification", "keypress"] {
+                  "swoosh", "ding", "riser", "notification", "keypress",
+                  "soft_pop", "soft_click", "pen_scratch", "subtle_whoosh"] {
             assert!(find_sfx(n).is_some(), "{n}");
         }
     }

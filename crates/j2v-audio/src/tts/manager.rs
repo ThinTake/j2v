@@ -400,6 +400,7 @@ mod tests {
             outro: None,
             tts: Some(tts),
             theme: None,
+            auto_sfx: None,
             scenes: vec![],
             templates: Default::default(),
             styles: vec![],
