@@ -94,22 +94,37 @@ if [ "${SKIP_BUILD}" = false ]; then
   BUILD_ARGS+=("-p" "j2v-cli" "-p" "j2v-server" "-p" "j2v-math" "-p" "j2v-3d")
 
   cargo "${BUILD_ARGS[@]}"
+
+  echo "--> Compiling live preview desktop app (${PROFILE})..."
+  PREVIEW_BUILD_ARGS=("build" "--manifest-path" "${REPO_ROOT}/apps/j2v-preview/Cargo.toml")
+  if [ "${PROFILE}" = "release" ]; then
+    PREVIEW_BUILD_ARGS+=("--release")
+  fi
+  if [ -n "${TARGET}" ]; then
+    PREVIEW_BUILD_ARGS+=("--target" "${TARGET}")
+  fi
+  cargo "${PREVIEW_BUILD_ARGS[@]}"
 else
   echo "--> Skipping cargo build (--skip-build specified)..."
 fi
 
 # 4. Locate Compiled Binaries
+PROFILE_DIR="${PROFILE}"
+if [ "${PROFILE}" = "dev" ]; then
+  PROFILE_DIR="debug"
+fi
+
 if [ -n "${TARGET}" ]; then
-  BINARY_DIR="target/${TARGET}/${PROFILE}"
+  BINARY_DIR="target/${TARGET}/${PROFILE_DIR}"
 else
-  BINARY_DIR="target/${PROFILE}"
+  BINARY_DIR="target/${PROFILE_DIR}"
 fi
 
 if [ ! -d "${BINARY_DIR}" ] && [ -n "${CARGO_TARGET_DIR:-}" ]; then
   if [ -n "${TARGET}" ]; then
-    BINARY_DIR="${CARGO_TARGET_DIR}/${TARGET}/${PROFILE}"
+    BINARY_DIR="${CARGO_TARGET_DIR}/${TARGET}/${PROFILE_DIR}"
   else
-    BINARY_DIR="${CARGO_TARGET_DIR}/${PROFILE}"
+    BINARY_DIR="${CARGO_TARGET_DIR}/${PROFILE_DIR}"
   fi
 fi
 
@@ -125,6 +140,19 @@ fi
 EXE_PATH="${BINARY_DIR}/${EXE_NAME}"
 MATH_PATH="${BINARY_DIR}/${MATH_LIB}"
 THREE_D_PATH="${BINARY_DIR}/${THREE_D_LIB}"
+
+PREVIEW_EXE_NAME="j2v-preview"
+PREVIEW_EXE_PATH="${BINARY_DIR}/${PREVIEW_EXE_NAME}"
+if [ ! -f "${PREVIEW_EXE_PATH}" ]; then
+  if [ -n "${TARGET}" ]; then
+    PREVIEW_ALT="apps/j2v-preview/target/${TARGET}/${PROFILE_DIR}/${PREVIEW_EXE_NAME}"
+  else
+    PREVIEW_ALT="apps/j2v-preview/target/${PROFILE_DIR}/${PREVIEW_EXE_NAME}"
+  fi
+  if [ -f "${PREVIEW_ALT}" ]; then
+    PREVIEW_EXE_PATH="${PREVIEW_ALT}"
+  fi
+fi
 
 if [ ! -f "${EXE_PATH}" ]; then
   echo "Error: Binary not found at ${EXE_PATH}"
@@ -151,10 +179,22 @@ if [ -f "${SERVER_EXE_PATH}" ]; then
   chmod +x "${STAGING_DIR}/j2v-server"
 fi
 
+if [ -f "${PREVIEW_EXE_PATH}" ]; then
+  cp "${PREVIEW_EXE_PATH}" "${STAGING_DIR}/${PREVIEW_EXE_NAME}"
+  chmod +x "${STAGING_DIR}/${PREVIEW_EXE_NAME}"
+elif [ "${SKIP_BUILD}" = false ]; then
+  echo "Error: Preview binary not found at ${PREVIEW_EXE_PATH}"
+  exit 1
+else
+  echo "Warning: Preview binary not found at ${PREVIEW_EXE_PATH}; skipping."
+fi
+
 # Strip symbols if strip command is available and profile is release
 if [ "${PROFILE}" = "release" ] && command -v strip >/dev/null 2>&1; then
-  echo "--> Stripping symbols from release binary..."
+  echo "--> Stripping symbols from release binaries..."
   strip "${STAGING_DIR}/${EXE_NAME}" || true
+  [ -f "${STAGING_DIR}/j2v-server" ] && strip "${STAGING_DIR}/j2v-server" || true
+  [ -f "${STAGING_DIR}/${PREVIEW_EXE_NAME}" ] && strip "${STAGING_DIR}/${PREVIEW_EXE_NAME}" || true
 fi
 
 if [ -f "${MATH_PATH}" ]; then
@@ -256,13 +296,18 @@ Run directly from this directory:
 ./j2v strip examples/showcase.json -n 6 -c 3 -o filmstrip.png
 ```
 
-### 5. Render Video (MP4 / WebM)
+### 5. Launch Live Desktop Preview
+```bash
+./j2v preview examples/showcase.json
+```
+
+### 6. Render Video (MP4 / WebM)
 ```bash
 ./j2v render examples/showcase.json -o showcase.mp4
 ```
 
 > **FFmpeg Note**:
-> `validate`, `frame`, `strip`, `inspect`, `duration`, and `mcp` run 100% natively without FFmpeg.
+> `validate`, `frame`, `strip`, `preview`, `inspect`, `duration`, and `mcp` run 100% natively without FFmpeg.
 > Full streaming video rendering (`j2v render`) requires FFmpeg installed on system PATH.
 
 EOF

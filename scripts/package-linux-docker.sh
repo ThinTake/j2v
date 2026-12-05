@@ -72,7 +72,7 @@ echo "Output Dir   : ${STAGING_DIR}"
 # 3. Build Docker builder stage
 if [ "${SKIP_BUILD}" = false ]; then
   echo "--> Building Linux binaries via Docker (${IMAGE_NAME})..."
-  docker build --target builder -t "${IMAGE_NAME}" .
+  docker build --target builder-dist -t "${IMAGE_NAME}" .
   echo "--> Docker build completed successfully."
 else
   echo "--> Skipping docker build (--skip-build specified)..."
@@ -101,6 +101,10 @@ echo "  [+] j2v"
 docker cp "${TEMP_CONTAINER}:/out/j2v-server" "${STAGING_DIR}/j2v-server"
 chmod +x "${STAGING_DIR}/j2v-server"
 echo "  [+] j2v-server"
+
+docker cp "${TEMP_CONTAINER}:/out/j2v-preview" "${STAGING_DIR}/j2v-preview"
+chmod +x "${STAGING_DIR}/j2v-preview"
+echo "  [+] j2v-preview"
 
 docker cp "${TEMP_CONTAINER}:/out/libj2v_math.so" "${STAGING_DIR}/extensions/libj2v_math.so"
 echo "  [+] extensions/libj2v_math.so"
@@ -148,7 +152,7 @@ This package contains everything required to run J2V on Linux or WSL without ins
 
 ## 1. Make Executable
 ```bash
-chmod +x j2v j2v-server
+chmod +x j2v j2v-server j2v-preview
 ```
 
 ## 2. Verify Installation
@@ -172,13 +176,18 @@ chmod +x j2v j2v-server
 ./j2v strip examples/showcase.json -n 6 -c 3 -o filmstrip.png
 ```
 
-## 6. Render Streaming Video (MP4 / WebM)
+## 6. Launch Live Desktop Preview
+```bash
+./j2v preview examples/showcase.json
+```
+
+## 7. Render Streaming Video (MP4 / WebM)
 ```bash
 ./j2v render examples/showcase.json -o showcase.mp4
 ```
 
 > **FFmpeg Note**:
-> Frame capture, validation, filmstrips, inspection, and the MCP server run natively without FFmpeg.
+> Frame capture, validation, filmstrips, live preview, inspection, and the MCP server run natively without FFmpeg.
 > Full video rendering (`./j2v render`) requires FFmpeg installed on your PATH:
 > - **Debian/Ubuntu/WSL**: `sudo apt install ffmpeg`
 > - **Fedora/RHEL**: `sudo dnf install ffmpeg`

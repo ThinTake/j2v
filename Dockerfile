@@ -86,6 +86,26 @@ RUN --mount=type=cache,id=j2v-cargo-registry,target=/usr/local/cargo/registry,sh
        /out/
 
 # ==============================================================================
+# Stage 1b: Optional Linux Distribution Builder (adds desktop j2v-preview binary)
+# Used by scripts/package-linux-docker.{ps1,sh}; headless `runtime` builds skip it.
+# ==============================================================================
+FROM builder AS builder-dist
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libasound2-dev \
+    libxkbcommon-dev \
+ && rm -rf /var/lib/apt/lists/*
+
+COPY apps/j2v-preview/ apps/j2v-preview/
+
+RUN --mount=type=cache,id=j2v-cargo-registry,target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,id=j2v-cargo-git,target=/usr/local/cargo/git,sharing=locked \
+    --mount=type=cache,id=j2v-build-cache,target=/build \
+    CARGO_TARGET_DIR=/build/${TARGETARCH} \
+    cargo build --release --locked --manifest-path apps/j2v-preview/Cargo.toml && \
+    cp /build/${TARGETARCH}/release/j2v-preview /out/j2v-preview
+
+# ==============================================================================
 # Stage 2: Minimal Production Runtime
 # ==============================================================================
 FROM debian:bookworm-slim AS runtime

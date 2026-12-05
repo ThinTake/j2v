@@ -3,8 +3,8 @@
     Builds and packages J2V for Linux (x64) using Docker.
 
 .DESCRIPTION
-    Uses the multi-stage Dockerfile's builder target to compile Linux release binaries
-    (j2v, j2v-server, libj2v_math.so, libj2v_3d.so), extracts them, and bundles them
+    Uses the multi-stage Dockerfile's builder-dist target to compile Linux release binaries
+    (j2v, j2v-server, j2v-preview, libj2v_math.so, libj2v_3d.so), extracts them, and bundles them
     with all font assets, templates, docs, curated examples, and licenses into a
     complete portable distribution folder (dist/j2v-v<version>-linux-x64) and .tar.gz archive.
 
@@ -82,7 +82,7 @@ Write-Host "Output Dir   : $StagingDir" -ForegroundColor Green
 # 3. Build Docker image (builder stage)
 if (-not $SkipBuild) {
     Write-Host "`n--> Building Linux binaries via Docker ($ImageName)..." -ForegroundColor Yellow
-    & docker build --target builder -t $ImageName .
+    & docker build --target builder-dist -t $ImageName .
     if ($LASTEXITCODE -ne 0) {
         Write-Error "Docker build failed."
         exit $LASTEXITCODE
@@ -112,12 +112,15 @@ try {
         throw "Failed to create temporary extraction container."
     }
 
-    # Extract CLI and Server
+    # Extract CLI, Server, and Live Preview
     & docker cp "$TempContainer`:/out/j2v" "$StagingDir/j2v"
     Write-Host "  [+] j2v (Linux CLI binary)" -ForegroundColor Gray
 
     & docker cp "$TempContainer`:/out/j2v-server" "$StagingDir/j2v-server"
     Write-Host "  [+] j2v-server (Linux HTTP/MCP Server binary)" -ForegroundColor Gray
+
+    & docker cp "$TempContainer`:/out/j2v-preview" "$StagingDir/j2v-preview"
+    Write-Host "  [+] j2v-preview (Linux Live Preview desktop binary)" -ForegroundColor Gray
 
     # Extract dynamic extensions
     & docker cp "$TempContainer`:/out/libj2v_math.so" "$StagingDir/extensions/libj2v_math.so"
@@ -207,7 +210,7 @@ This package contains everything required to run J2V on Linux or WSL without ins
 
 ## 1. Make Executable
 ```bash
-chmod +x j2v j2v-server
+chmod +x j2v j2v-server j2v-preview
 ```
 
 ## 2. Verify Installation
@@ -231,13 +234,18 @@ chmod +x j2v j2v-server
 ./j2v strip examples/showcase.json -n 6 -c 3 -o filmstrip.png
 ```
 
-## 6. Render Streaming Video (MP4 / WebM)
+## 6. Launch Live Desktop Preview
+```bash
+./j2v preview examples/showcase.json
+```
+
+## 7. Render Streaming Video (MP4 / WebM)
 ```bash
 ./j2v render examples/showcase.json -o showcase.mp4
 ```
 
 > **FFmpeg Note**:
-> Frame capture, validation, filmstrips, inspection, and the MCP server run natively without FFmpeg.
+> Frame capture, validation, filmstrips, live preview, inspection, and the MCP server run natively without FFmpeg.
 > Full video rendering (\`./j2v render\`) requires FFmpeg installed on your PATH:
 > - **Debian/Ubuntu/WSL**: \`sudo apt install ffmpeg\`
 > - **Fedora/RHEL**: \`sudo dnf install ffmpeg\`

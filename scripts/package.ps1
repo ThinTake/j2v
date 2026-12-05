@@ -127,20 +127,36 @@ if (-not $SkipBuild) {
         Write-Error "Cargo build failed with exit code $LASTEXITCODE."
         exit $LASTEXITCODE
     }
+
+    $PreviewBuildArgs = @("build", "--manifest-path", "$RepoRoot\apps\j2v-preview\Cargo.toml")
+    if ($Profile -eq "release") {
+        $PreviewBuildArgs += "--release"
+    }
+    if ($Target -ne "") {
+        $PreviewBuildArgs += @("--target", $Target)
+    }
+
+    Write-Host "Running: cargo $($PreviewBuildArgs -join ' ')" -ForegroundColor DarkGray
+    & cargo @PreviewBuildArgs
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "Preview app Cargo build failed with exit code $LASTEXITCODE."
+        exit $LASTEXITCODE
+    }
     Write-Host "--> Compilation completed successfully." -ForegroundColor Green
 } else {
     Write-Host "`n--> Skipping compilation (-SkipBuild enabled)..." -ForegroundColor DarkYellow
 }
 
 # 4. Locate Compiled Binaries
+$ProfileDir = if ($Profile -eq "dev") { "debug" } else { $Profile }
 $SearchDirs = @()
 if ($Target -ne "") {
-    if ($env:CARGO_TARGET_DIR) { $SearchDirs += "$env:CARGO_TARGET_DIR\$Target\$Profile" }
-    $SearchDirs += "$RepoRoot\target\$Target\$Profile"
+    if ($env:CARGO_TARGET_DIR) { $SearchDirs += "$env:CARGO_TARGET_DIR\$Target\$ProfileDir" }
+    $SearchDirs += "$RepoRoot\target\$Target\$ProfileDir"
 } else {
-    if ($env:CARGO_TARGET_DIR) { $SearchDirs += "$env:CARGO_TARGET_DIR\$Profile" }
-    $SearchDirs += "$RepoRoot\target\$Profile"
-    $SearchDirs += "C:\rust\target\$Profile"
+    if ($env:CARGO_TARGET_DIR) { $SearchDirs += "$env:CARGO_TARGET_DIR\$ProfileDir" }
+    $SearchDirs += "$RepoRoot\target\$ProfileDir"
+    $SearchDirs += "C:\rust\target\$ProfileDir"
 }
 
 $BinaryDir = $null
@@ -159,6 +175,7 @@ if (-not $BinaryDir) {
 Write-Host "`nUsing binaries from: $BinaryDir" -ForegroundColor DarkCyan
 
 $ExeName = if ($IsWindows -or ($env:OS -like "*Windows*")) { "j2v.exe" } else { "j2v" }
+$PreviewExeName = if ($IsWindows -or ($env:OS -like "*Windows*")) { "j2v-preview.exe" } else { "j2v-preview" }
 $MathLibName = if ($IsWindows -or ($env:OS -like "*Windows*")) {
     "j2v_math.dll"
 } elseif ($IsMacOS) {
@@ -178,6 +195,21 @@ $ThreeDLibName = if ($IsWindows -or ($env:OS -like "*Windows*")) {
 $ExePath = Join-Path $BinaryDir $ExeName
 $MathLibPath = Join-Path $BinaryDir $MathLibName
 $ThreeDLibPath = Join-Path $BinaryDir $ThreeDLibName
+
+$PreviewSearchDirs = @($BinaryDir)
+if ($Target -ne "") {
+    $PreviewSearchDirs += "$RepoRoot\apps\j2v-preview\target\$Target\$ProfileDir"
+} else {
+    $PreviewSearchDirs += "$RepoRoot\apps\j2v-preview\target\$ProfileDir"
+}
+$PreviewExePath = $null
+foreach ($dir in $PreviewSearchDirs) {
+    $candidate = Join-Path $dir $PreviewExeName
+    if (Test-Path $candidate) {
+        $PreviewExePath = $candidate
+        break
+    }
+}
 
 if (-not (Test-Path $ExePath)) {
     Write-Error "Main executable not found: $ExePath"
@@ -210,6 +242,17 @@ $ServerExePath = Join-Path $BinaryDir $ServerExeName
 if (Test-Path $ServerExePath) {
     Copy-Item $ServerExePath "$StagingDir\$ServerExeName"
     Write-Host "  [+] $ServerExeName (HTTP Server & Asynchronous Queue)" -ForegroundColor Gray
+}
+
+# Copy live preview desktop app
+if ($PreviewExePath -and (Test-Path $PreviewExePath)) {
+    Copy-Item $PreviewExePath "$StagingDir\$PreviewExeName"
+    Write-Host "  [+] $PreviewExeName (Live Preview desktop utility)" -ForegroundColor Gray
+} elseif (-not $SkipBuild) {
+    Write-Error "Preview executable ($PreviewExeName) not found in: $($PreviewSearchDirs -join ', ')"
+    exit 1
+} else {
+    Write-Warning "Preview executable ($PreviewExeName) not found; skipping."
 }
 
 # Copy extensions
@@ -322,6 +365,8 @@ This portable distribution contains everything required to run J2V without insta
 ````
 $PackageName/
 ├── $ExeName               # Standalone J2V executable
+├── $ServerExeName        # HTTP Server & asynchronous queue
+├── $PreviewExeName       # Live Desktop Preview utility (invoked via 'j2v preview')
 ├── extensions/          # Dynamic C-ABI extensions (RaTeX math & 3D rendering)
 │   ├── $MathLibName
 │   └── $ThreeDLibName
@@ -366,14 +411,20 @@ Inspect transitions and visual timing without rendering a full video:
 ./$ExeName strip examples/showcase.json -n 6 -c 3 -o filmstrip.png
 ```
 
-### 5. Render Video (MP4 / WebM)
+### 5. Launch Live Desktop Preview
+Inspect playback, scrub frames, and adjust preview quality interactively:
+```bash
+./$ExeName preview examples/showcase.json
+```
+
+### 6. Render Video (MP4 / WebM)
 Render full streaming video with 48kHz audio synchronization:
 ```bash
 ./$ExeName render examples/showcase.json -o showcase.mp4
 ```
 
 > **FFmpeg Note**:
-> - Commands like `validate`, `inspect`, `duration`, `frame`, `strip`, `docs`, and `mcp` run **100% natively** without FFmpeg.
+> - Commands like `validate`, `inspect`, `duration`, `frame`, `strip`, `preview`, `docs`, and `mcp` run **100% natively** without FFmpeg.
 > - Full streaming video rendering (`j2v render`) requires FFmpeg installed on your `PATH`.
 >   - **Windows**: `winget install Gyan.FFmpeg`
 >   - **macOS**: `brew install ffmpeg`

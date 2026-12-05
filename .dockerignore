@@ -30,7 +30,10 @@ build/
 # NOTE: docs/, templates/, and assets/ MUST stay included — j2v-docs embeds docs/ via
 # build.rs, j2v-template embeds templates/ via include_str!, and the runtime stage
 # copies assets/fonts and templates/. Internal docs/plans/ is excluded below.
-apps/
+apps/*
+!apps/j2v-preview/
+apps/j2v-preview/target/
+apps/j2v-preview/.j2v/
 docs/plans/
 examples/
 services/

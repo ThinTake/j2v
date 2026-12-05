@@ -22,11 +22,11 @@ resolves the repository root from its own location. Every script supports
 
 ## Packaging — `package.sh` / `package.ps1`
 
-Compiles `j2v-cli`, `j2v-server`, and the dynamic extensions (`j2v-math`,
-`j2v-3d`), then assembles a self-contained folder with the binaries,
-`extensions/`, bundled fonts, docs, curated examples, and a generated
-`QUICKSTART.md`. Compresses to `.zip` (Windows) or `.tar.gz` (Unix) unless
-told otherwise.
+Compiles `j2v-cli`, `j2v-server`, the standalone desktop live-preview app
+(`apps/j2v-preview`), and the dynamic extensions (`j2v-math`, `j2v-3d`), then
+assembles a self-contained folder with the binaries, `extensions/`, bundled
+fonts, docs, curated examples, and a generated `QUICKSTART.md`. Compresses to
+`.zip` (Windows) or `.tar.gz` (Unix) unless told otherwise.
 
 **Prerequisites:** Rust toolchain (`cargo`), `strip` (optional, release only),
 `zip`/`tar` handled by the OS.
