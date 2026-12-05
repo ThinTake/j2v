@@ -363,7 +363,7 @@ impl J2vMcpServer {
     // --- Template Discovery & Inspection ---
     #[tool(
         name = "list_templates",
-        description = "ALWAYS call first before hand-building any device mockup (phone/tablet/laptop/browser), bento grid, or row/column layout from divs — a bundled template almost certainly exists. Returns templates grouped by category (devices, layout, general) with per-category descriptions; pass category to filter. Then get_template for the snippet."
+        description = "ALWAYS call first before hand-building any device mockup (phone/tablet/laptop/browser), bento grid, row/column layout, or scene flex shell from divs — a bundled template almost certainly exists. Returns templates grouped by category (devices, layout, scenes, general) with per-category descriptions; pass category to filter. Then get_template for the snippet."
     )]
     pub async fn list_templates(
         &self,

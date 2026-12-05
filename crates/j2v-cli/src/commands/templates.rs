@@ -96,8 +96,9 @@ pub fn templates_list(project: Option<PathBuf>, category: Option<String>, json: 
         let order = |c: &str| match c {
             "devices" => 0,
             "layout" => 1,
-            "general" => 2,
-            _ => 3,
+            "scenes" => 2,
+            "general" => 3,
+            _ => 4,
         };
         order(&a.0).cmp(&order(&b.0)).then_with(|| a.0.cmp(&b.0))
     });
@@ -131,7 +132,7 @@ pub fn templates_list(project: Option<PathBuf>, category: Option<String>, json: 
 
     println!("Tip: Run `j2v templates show <tag>` for props, slots, and snippet examples.");
     if filter.is_none() {
-        println!("Tip: Run `j2v templates list --category <name>` to filter (e.g. devices, layout).");
+        println!("Tip: Run `j2v templates list --category <name>` to filter (e.g. devices, layout, scenes).");
     }
 }
 
@@ -314,5 +315,5 @@ pub fn templates_paths(project: Option<PathBuf>, json: bool) {
         );
     }
     println!();
-    println!("Built-in fallback: yes (devices: iphone, android, desktop, computer, laptop, tablet, browser; layout: bento-grid, bento-card, bento-cards, stack, cluster)");
+    println!("Built-in fallback: yes (devices: iphone, android, desktop, computer, laptop, tablet, browser; layout: bento-grid, bento-card, bento-cards, stack, cluster; scenes: scene-split-explainer, scene-metric-monument, scene-code-walkthrough, scene-comparison-cards, scene-news-chyron, scene-quote-proof)");
 }

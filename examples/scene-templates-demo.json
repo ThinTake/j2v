@@ -1,0 +1,245 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Scene Narrative Templates Showcase",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#0A0A0C"
+  },
+  "tts": {
+    "defaultModel": "supertonic-local:supertonic-3",
+    "defaultVoice": "M1",
+    "align": { "mode": "auto" }
+  },
+  "autoSfx": { "enabled": true, "style": "subtle-editorial", "gainDb": -18.0, "minGapMs": 180 },
+  "scenes": [
+    {
+      "id": "split-explainer",
+      "background": "#0A0A0C",
+      "nodes": [
+        {
+          "tag": "narrator",
+          "id": "vo1",
+          "start": "0.3s",
+          "attrs": { "text": "Scene templates eliminate boilerplate flex shells. Templates expand once, resolve through the timeline graph, and rasterize in Skia.", "lang": "en", "pace": 1.05 }
+        },
+        {
+          "tag": "scene-split-explainer",
+          "id": "s1_tpl",
+          "duration": "until:vo1@end + 0.5s",
+          "attrs": {
+            "kicker": "01 · SCENE-SPLIT-EXPLAINER",
+            "title": "40/60 Narrative Architecture",
+            "lead": "Pair structured copy on the left with an interactive diagram, chart, or illustration in the right visual slot.",
+            "footerText": "Zero hand-built flex shells · Safe 72px 112px margins",
+            "accent": "#38BDF8"
+          },
+          "children": [
+            {
+              "tag": "diagram",
+              "slot": "visual",
+              "style": { "width": "100%", "height": "100%" },
+              "attrs": {
+                "direction": "LR",
+                "theme": "card",
+                "nodes": [
+                  { "id": "tpl", "label": "Template", "sublabel": "expand", "icon": "lucide:layout-template", "color": "#38BDF8" },
+                  { "id": "dag", "label": "DAG", "sublabel": "resolve", "icon": "lucide:git-branch", "color": "#A78BFA" },
+                  { "id": "skia", "label": "Skia", "sublabel": "raster", "icon": "lucide:cpu", "color": "#10B981" }
+                ],
+                "edges": [
+                  { "from": "tpl", "to": "dag", "label": "AST" },
+                  { "from": "dag", "to": "skia", "label": "frames" }
+                ],
+                "steps": [
+                  { "at": "0s", "reveal": ["tpl"] },
+                  { "at": "vo1@word:timeline", "reveal": ["tpl->dag", "dag"], "highlight": ["dag"] },
+                  { "at": "vo1@word:Skia", "reveal": ["dag->skia", "skia"], "highlight": ["skia"] }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "metric-monument",
+      "background": "#0B0F17",
+      "transition": { "preset": "fade", "duration": "0.5s" },
+      "nodes": [
+        {
+          "tag": "narrator",
+          "id": "vo2",
+          "start": "0.3s",
+          "attrs": { "text": "The metric monument spotlights one decisive number at one hundred fifty nine frames per second.", "lang": "en", "pace": 1.05 }
+        },
+        {
+          "tag": "scene-metric-monument",
+          "id": "s2_tpl",
+          "duration": "until:vo2@end + 0.5s",
+          "attrs": {
+            "kicker": "02 · SCENE-METRIC-MONUMENT",
+            "title": "Native Multi-Threaded Throughput",
+            "value": 159,
+            "suffix": " FPS",
+            "rollDuration": "1.6s",
+            "sublabel": "Parallel worker surfaces render 1080p frames directly to planar YUV420p.",
+            "proof": "Verified on commodity desktop CPU · Zero Chromium processes",
+            "accent": "#10B981"
+          }
+        }
+      ]
+    },
+    {
+      "id": "code-walkthrough",
+      "background": "#0A0A0C",
+      "transition": { "preset": "fade", "duration": "0.5s" },
+      "nodes": [
+        {
+          "tag": "narrator",
+          "id": "vo3",
+          "start": "0.3s",
+          "attrs": { "text": "Code walkthroughs combine syntax-highlighted Rust with a pinned terminal and a presenter pointer.", "lang": "en", "pace": 1.05 }
+        },
+        {
+          "tag": "scene-code-walkthrough",
+          "id": "s3_tpl",
+          "duration": "until:vo3@end + 0.5s",
+          "attrs": {
+            "kicker": "03 · SCENE-CODE-WALKTHROUGH",
+            "title": "Code + Terminal + Presenter",
+            "language": "rust",
+            "codeTitle": "pipeline.rs",
+            "terminalTitle": "j2v-cli — zsh",
+            "code": "pub fn render_video(project: &Project) -> Result<()> {\n    let resolved = j2v_timeline::resolve_project(project)?;\n    j2v_render::render_frames_parallel(&resolved, &cfg)\n}",
+            "commands": [
+              { "cmd": "j2v validate scene-templates-demo.json --json", "output": "{\"valid\": true, \"errors\": 0, \"warnings\": 0}" },
+              { "cmd": "j2v render scene-templates-demo.json -o out.mp4", "output": "Done · 1920x1080 30fps" }
+            ],
+            "accent": "#F97316"
+          },
+          "children": [
+            {
+              "tag": "presenter",
+              "slot": "presenter",
+              "start": "0s",
+              "duration": "until:vo3@end + 0.4s",
+              "attrs": {
+                "tool": "pencil",
+                "color": "#F97316",
+                "actions": [
+                  { "at": "vo3@word:Rust", "do": "circle", "target": "#s3_tpl__code_pane:line(2)" },
+                  { "at": "vo3@word:terminal", "do": "box", "target": "#s3_tpl__terminal_pane", "padding": 6 },
+                  { "at": "vo3@word:pointer", "do": "rest" }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "comparison-cards",
+      "background": "#0A0A0C",
+      "transition": { "preset": "slideLeft", "duration": "0.5s" },
+      "nodes": [
+        {
+          "tag": "narrator",
+          "id": "vo4",
+          "start": "0.3s",
+          "attrs": { "text": "Comparison cards turn plain JSON arrays into two or three column feature grids.", "lang": "en", "pace": 1.05 }
+        },
+        {
+          "tag": "scene-comparison-cards",
+          "id": "s4_tpl",
+          "duration": "until:vo4@end + 0.5s",
+          "attrs": {
+            "kicker": "04 · SCENE-COMPARISON-CARDS",
+            "title": "Declarative Trade-Off Matrix",
+            "cards": [
+              { "badge": "BROWSER DOM", "icon": "lucide:clock", "title": "Chromium Workers", "accent": "#EF4444", "points": ["Heavy memory usage", "Manual timestamp fragility"] },
+              { "badge": "J2V ENGINE", "icon": "lucide:zap", "title": "Native Skia Core", "highlight": true, "accent": "#10B981", "points": ["Deterministic Taffy layout", "Word-synced narration DAG"] },
+              { "badge": "SCENE TEMPLATES", "icon": "lucide:layout-template", "title": "6 Bundled Shells", "accent": "#38BDF8", "points": ["Safe-zone padding built in", "Named copy & visual slots"] }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "news-chyron",
+      "background": "#0F141C",
+      "transition": { "preset": "fade", "duration": "0.5s" },
+      "nodes": [
+        {
+          "tag": "narrator",
+          "id": "vo5",
+          "start": "0.3s",
+          "attrs": { "text": "News chyrons wrap a full-bleed camera shot with a photo credit and a broadcast lower third.", "lang": "en", "pace": 1.05 }
+        },
+        {
+          "tag": "scene-news-chyron",
+          "id": "s5_tpl",
+          "duration": "until:vo5@end + 0.5s",
+          "attrs": {
+            "kicker": "05 · BREAKING DISPATCH",
+            "title": "Scene Templates Cut Video Authoring Overhead by 70%",
+            "subheadline": "SCENE-NEWS-CHYRON  ///  FULL-BLEED CAMERA BACKDROP  ///  ZERO CLIPPING",
+            "src": "assets/cyberpunk-city.png",
+            "credit": "J2V STUDIO ASSETS",
+            "zoom": 1.08,
+            "accent": "#C8102E"
+          }
+        }
+      ]
+    },
+    {
+      "id": "quote-proof",
+      "background": "#F5EFE6",
+      "transition": { "preset": "fade", "duration": "0.5s" },
+      "nodes": [
+        {
+          "tag": "narrator",
+          "id": "vo6",
+          "start": "0.3s",
+          "attrs": { "text": "And quote proof pairs editorial typography with supporting evidence on any surface palette.", "lang": "en", "pace": 1.05 }
+        },
+        {
+          "tag": "scene-quote-proof",
+          "id": "s6_tpl",
+          "duration": "until:vo6@end + 0.5s",
+          "attrs": {
+            "kicker": "06 · SCENE-QUOTE-PROOF",
+            "title": "When templates enforce layout invariants, agents focus purely on storytelling.",
+            "attribution": "J2V Architecture Guide",
+            "role": "Category: scenes · 6 built-in narrative shells",
+            "accent": "#D94E28",
+            "surface": "#FFFDF9",
+            "textColor": "#1C1917",
+            "mutedColor": "#57534E",
+            "borderColor": "#D8CEBE"
+          },
+          "children": [
+            {
+              "tag": "chart",
+              "slot": "visual",
+              "style": { "width": "100%", "height": "460px", "fontSize": "18px" },
+              "attrs": {
+                "type": "bar",
+                "showValues": true,
+                "showLabels": true,
+                "textColor": "#57534E",
+                "valueColor": "#1C1917",
+                "gridColor": "rgba(28, 25, 23, 0.12)",
+                "data": [
+                  { "label": "Custom CSS", "value": 640, "color": "#A8A29E" },
+                  { "label": "Scene Tpl", "value": 195, "color": "#D94E28" }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

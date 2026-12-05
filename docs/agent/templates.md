@@ -38,7 +38,7 @@ of pure `fn`s. Top-level statements ignored.
 - `name` defaults to file stem. `description` documents slots.
 - `category` (optional for your own templates, defaults `general`):
   `devices` = device mockup with a screen slot, `layout` = grid/flex
-  primitive, `general` = anything else. Drives `--category` filtering.
+  primitive, `scenes` = full-viewport narrative scene shell, `general` = anything else. Drives `--category` filtering.
 - `props` values: full `{type, required, default}` or shorthand `"string"`.
   Types: `string|number|bool|boolean|color|array|object|map`.
   `required:true` + `default` together → `InvalidDefinition`.
@@ -152,6 +152,19 @@ Filter while browsing: `list_templates { "category": "devices" }` /
 | Dashboard / stat grid | `<bento-grid>` + `<bento-card>` (`layout`) | `repeat(columns, 1fr)` grid, `span N` feature cells |
 | Data-driven card grid | `<bento-cards items={...}>` (`layout`) | Array-driven via `cells()`/`fragment()` — no `$for` needed |
 | Vertical stack / row | `<stack>` / `<cluster>` (`layout`) | Flex column / wrapping flex row, gap + alignment props |
+
+### Narrative Scene Shells (`category: "scenes"`)
+
+Use `list_templates { "category": "scenes" }` / `j2v templates list --category scenes`. Every scene shell sets `width: "100%"`, `height: "100%"`, `boxSizing: "border-box"`, safe-zone `72px 112px` padding, props (`kicker`, `title`, `accent`), and named slots (`copy`, `visual`, `footer`).
+
+| Template | Layout & Components | Slots | Key Props |
+| :--- | :--- | :--- | :--- |
+| `<scene-split-explainer>` | 40% narrative column + 60% visual stage | `copy`, `visual`, `footer` | `kicker`, `title`, `lead`, `footerText`, `accent` |
+| `<scene-metric-monument>` | Hero animated `<counter>` + bottom proof strip | `copy`, `visual`, `footer` | `kicker`, `title`, `from`, `value`, `decimals`, `prefix`, `suffix`, `sublabel`, `proof`, `accent` |
+| `<scene-code-walkthrough>` | `<rich-code>` + pinned `<terminal>` + presenter hook | `copy`, `visual`, `footer`, `presenter` | `kicker`, `title`, `language`, `code`, `codeTitle`, `terminalTitle`, `commands`, `accent` |
+| `<scene-comparison-cards>` | 2- or 3-column comparative cards (`cards` array) | `copy`, `visual`, `footer` | `kicker`, `title`, `columns`, `cards` (`{badge,icon,title,points,highlight,accent}`), `accent` |
+| `<scene-news-chyron>` | Full-bleed `<camera>` photo + `PHOTO:` credit + 2-tier chyron | `copy`, `visual`, `footer` | `kicker`, `title`, `subheadline`, `src`, `credit`, `zoom`, `accent` |
+| `<scene-quote-proof>` | Editorial pull-quote + attribution + right visual slot | `copy`, `visual`, `footer` | `kicker`, `title`, `attribution`, `role`, `accent` |
 
 - `devices`: realistic device mockups with a customizable screen slot. Put
   your app UI in the `screen` slot — never recreate bezels, notches, or

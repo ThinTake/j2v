@@ -1451,18 +1451,32 @@ fn test_template_categories() {
     for tag in ["bento-grid", "bento-card", "bento-cards", "stack", "cluster"] {
         assert_eq!(by_tag.get(tag), Some(&"layout"), "{tag} must be layout");
     }
+    for tag in [
+        "scene-split-explainer",
+        "scene-metric-monument",
+        "scene-code-walkthrough",
+        "scene-comparison-cards",
+        "scene-news-chyron",
+        "scene-quote-proof",
+    ] {
+        assert_eq!(by_tag.get(tag), Some(&"scenes"), "{tag} must be scenes");
+    }
 
     // Category catalog carries agent-facing descriptions with counts.
     let counts = category_counts(&all);
     let names: Vec<&str> = counts.iter().map(|(n, _)| n.as_str()).collect();
     assert!(names.contains(&"devices"));
     assert!(names.contains(&"layout"));
+    assert!(names.contains(&"scenes"));
     let devices_n = counts.iter().find(|(n, _)| n == "devices").unwrap().1;
     let layout_n = counts.iter().find(|(n, _)| n == "layout").unwrap().1;
+    let scenes_n = counts.iter().find(|(n, _)| n == "scenes").unwrap().1;
     assert_eq!(devices_n, 7);
     assert_eq!(layout_n, 5);
+    assert_eq!(scenes_n, 6);
     assert!(category_description("devices").contains("screen slot"));
     assert!(category_description("layout").contains("bento"));
+    assert!(category_description("scenes").contains("safe-zone"));
 
     // Schema parsing: explicit category kept, missing defaults to general.
     let with_cat = TemplateDefinition::parse(
@@ -1838,4 +1852,157 @@ fn fragment_loop_hits_cumulative_node_limit() {
         "expected cumulative fragment node limit error, got: {}",
         err
     );
+}
+
+#[test]
+fn test_builtin_scene_templates_metadata_slots_and_expansion() {
+    let e = engine();
+    let expected = [
+        "scene-split-explainer",
+        "scene-metric-monument",
+        "scene-code-walkthrough",
+        "scene-comparison-cards",
+        "scene-news-chyron",
+        "scene-quote-proof",
+    ];
+
+    for (tag, raw_json) in j2v_template::BUILTIN_TEMPLATES {
+        if expected.contains(tag) {
+            let line_count = raw_json.lines().count();
+            assert!(
+                line_count < 80,
+                "scene template '{}' has {} lines (must be strictly < 80)",
+                tag,
+                line_count
+            );
+        }
+    }
+
+    for tag in expected {
+        let info = TemplateRegistry::find_info(tag, None, &e)
+            .unwrap_or_else(|| panic!("missing builtin scene template '{}'", tag));
+        assert_eq!(info.category, "scenes", "{tag}");
+        for slot in ["copy", "visual", "footer"] {
+            assert!(
+                info.slots.contains(&slot.to_string()),
+                "template '{}' must declare slot '{}', got {:?}",
+                tag,
+                slot,
+                info.slots
+            );
+        }
+        for prop in ["kicker", "title", "accent"] {
+            assert!(
+                info.props.iter().any(|p| p.name == prop),
+                "template '{}' must declare prop '{}'",
+                tag,
+                prop
+            );
+        }
+    }
+    let code_info = TemplateRegistry::find_info("scene-code-walkthrough", None, &e).unwrap();
+    assert!(
+        code_info.slots.contains(&"presenter".to_string()),
+        "scene-code-walkthrough must declare presenter slot: {:?}",
+        code_info.slots
+    );
+
+    // Expand all 6 scenes in a single multi-scene project, exercising slot routing + 3-col cards + chyron image.
+    let raw = json!({
+        "version": "1.0",
+        "meta": { "title": "Scenes Test", "width": 1920, "height": 1080, "fps": 30 },
+        "scenes": [
+            {
+                "id": "s1", "duration": "3s",
+                "nodes": [{
+                    "tag": "scene-split-explainer",
+                    "id": "split",
+                    "attrs": { "kicker": "ARCH", "title": "DAG Timeline", "accent": "#10B981" },
+                    "children": [
+                        { "tag": "div", "slot": "visual", "id": "vis_box", "style": { "width": "100%", "height": "100%" } },
+                        { "tag": "p", "slot": "copy", "content": "Custom copy block" },
+                        { "tag": "p", "slot": "footer", "content": "Custom footer note" }
+                    ]
+                }]
+            },
+            {
+                "id": "s2", "duration": "3s",
+                "nodes": [{
+                    "tag": "scene-metric-monument",
+                    "id": "metric",
+                    "attrs": { "title": "Frame Rate", "value": 240, "suffix": " FPS", "accent": "#F97316" }
+                }]
+            },
+            {
+                "id": "s3", "duration": "3s",
+                "nodes": [{
+                    "tag": "scene-code-walkthrough",
+                    "id": "code_scene",
+                    "attrs": { "title": "Fast Render", "language": "rust" },
+                    "children": [
+                        { "tag": "presenter", "slot": "presenter", "attrs": { "actions": [{ "at": "0.5s", "do": "point", "target": "#code_scene__code_pane:line(1)" }] } }
+                    ]
+                }]
+            },
+            {
+                "id": "s4", "duration": "3s",
+                "nodes": [{
+                    "tag": "scene-comparison-cards",
+                    "id": "cmp",
+                    "attrs": {
+                        "title": "Three Options",
+                        "cards": [
+                            { "badge": "A", "title": "Alpha", "points": ["Fast"] },
+                            { "badge": "B", "title": "Beta", "highlight": true, "points": ["Faster", "Clean"] },
+                            { "badge": "C", "title": "Gamma", "points": ["Hosted"] }
+                        ]
+                    }
+                }]
+            },
+            {
+                "id": "s5", "duration": "3s",
+                "nodes": [{
+                    "tag": "scene-news-chyron",
+                    "id": "news",
+                    "attrs": { "title": "Breaking Bench", "src": "examples/assets/cyberpunk-city.png", "credit": "STUDIO" }
+                }]
+            },
+            {
+                "id": "s6", "duration": "3s",
+                "nodes": [{
+                    "tag": "scene-quote-proof",
+                    "id": "quote",
+                    "attrs": { "title": "Zero jitter across cuts.", "attribution": "Ada", "role": "CTO" },
+                    "children": [{ "tag": "div", "slot": "visual", "style": { "width": "100%", "height": "100%" } }]
+                }]
+            }
+        ]
+    });
+
+    let (expanded, stats) = j2v_template::expand_project_value_full(raw, Path::new(".")).unwrap();
+    assert_eq!(stats.templates_expanded, 6);
+    assert!(stats.warnings.is_empty(), "unexpected warnings: {:?}", stats.warnings);
+
+    // Check safe-zone box-sizing invariant across every expanded scene root.
+    for s_idx in 0..6 {
+        let root = &expanded["scenes"][s_idx]["nodes"][0];
+        assert_eq!(root["tag"], "div", "scene {s_idx} root tag");
+        assert_eq!(root["style"]["boxSizing"], "border-box", "scene {s_idx}");
+        assert_eq!(root["style"]["width"], "100%", "scene {s_idx}");
+        assert_eq!(root["style"]["height"], "100%", "scene {s_idx}");
+        assert_eq!(root["style"]["padding"], "72px 112px", "scene {s_idx}");
+    }
+
+    // Check 3-column comparison grid expansion.
+    let cmp_root = &expanded["scenes"][3]["nodes"][0];
+    let grid = &cmp_root["children"][1];
+    assert_eq!(grid["style"]["gridTemplateColumns"], "repeat(3, 1fr)");
+    assert_eq!(grid["children"].as_array().unwrap().len(), 3);
+
+    // Check news chyron camera + photo expansion when `src` is provided.
+    let news_root = &expanded["scenes"][4]["nodes"][0];
+    let cam = &news_root["children"][0];
+    assert_eq!(cam["tag"], "camera");
+    assert_eq!(cam["children"][0]["tag"], "img");
+    assert_eq!(cam["children"][0]["attrs"]["src"], "examples/assets/cyberpunk-city.png");
 }

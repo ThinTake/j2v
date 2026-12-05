@@ -7,7 +7,7 @@
 //! 4. `<exe_dir>/templates/<tag>.json` (shipped next to the `j2v` binary).
 //! 5. `<exe_dir>/assets/templates/<tag>.json`.
 //! 6. User data directory (`~/.local/share/j2v/templates` or `%LOCALAPPDATA%/j2v/templates`).
-//! 7. Built-in embedded fallback templates (`devices`: iphone, android, desktop, computer, laptop, tablet, browser; `layout`: bento-grid, bento-card, bento-cards, stack, cluster).
+//! 7. Built-in embedded fallback templates (`devices`: iphone, android, desktop, computer, laptop, tablet, browser; `layout`: bento-grid, bento-card, bento-cards, stack, cluster; `scenes`: scene-split-explainer, scene-metric-monument, scene-code-walkthrough, scene-comparison-cards, scene-news-chyron, scene-quote-proof).
 //!
 //! A companion Rhai script is loaded from the `"script"` field when present,
 //! otherwise from a sibling `<stem>.rhai` file when it exists.
@@ -76,8 +76,9 @@ pub struct TemplateDiscoveryInfo {
 /// Curated template categories with agent-facing descriptions.
 ///
 /// Keep this vocabulary small: `devices` (device mockups with a screen slot),
-/// `layout` (grid/flex composition primitives), and `general` (fallback for
-/// user/project templates that declare no category).
+/// `layout` (grid/flex composition primitives), `scenes` (full-viewport narrative
+/// scene shells), and `general` (fallback for user/project templates that declare
+/// no category).
 pub static TEMPLATE_CATEGORIES: &[(&str, &str)] = &[
     (
         "devices",
@@ -86,6 +87,10 @@ pub static TEMPLATE_CATEGORIES: &[(&str, &str)] = &[
     (
         "layout",
         "Composable layout primitives — bento grids, cards, and flex rows/columns. Always prefer these over hand-rolled grids or flex containers.",
+    ),
+    (
+        "scenes",
+        "Full-viewport narrative scene shells with safe-zone padding and named copy/visual/footer slots — split explainers, metric monuments, code walkthroughs, comparison cards, news chyrons, and quote proofs. Always prefer these over hand-building scene flex shells.",
     ),
     (
         "general",
@@ -147,6 +152,12 @@ pub static BUILTIN_TEMPLATES: &[(&str, &str)] = &[
     ("bento-cards", include_str!("../../../templates/bento-cards.json")),
     ("stack", include_str!("../../../templates/stack.json")),
     ("cluster", include_str!("../../../templates/cluster.json")),
+    ("scene-split-explainer", include_str!("../../../templates/scene-split-explainer.json")),
+    ("scene-metric-monument", include_str!("../../../templates/scene-metric-monument.json")),
+    ("scene-code-walkthrough", include_str!("../../../templates/scene-code-walkthrough.json")),
+    ("scene-comparison-cards", include_str!("../../../templates/scene-comparison-cards.json")),
+    ("scene-news-chyron", include_str!("../../../templates/scene-news-chyron.json")),
+    ("scene-quote-proof", include_str!("../../../templates/scene-quote-proof.json")),
 ];
 
 /// One loaded template: definition + compiled Rhai helper script (if any).

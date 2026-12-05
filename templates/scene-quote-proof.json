@@ -1,0 +1,78 @@
+{
+  "name": "scene-quote-proof",
+  "description": "Editorial pull-quote stage with oversized quote mark, attribution/role, copy/footer slots on the left, and a side visual proof slot on the right.",
+  "category": "scenes",
+  "props": {
+    "kicker": { "type": "string", "default": "EVIDENCE & QUOTE" },
+    "title": { "type": "string", "default": "Deterministic layout turns motion graphics into a repeatable build artifact." },
+    "attribution": { "type": "string", "default": "Dr. Elena Vance" },
+    "role": { "type": "string", "default": "Principal Systems Architect" },
+    "accent": { "type": "color", "default": "#D94E28" },
+    "surface": { "type": "color", "default": "#141418" },
+    "textColor": { "type": "color", "default": "#FAFAFA" },
+    "mutedColor": { "type": "color", "default": "#A1A1AA" },
+    "borderColor": { "type": "color", "default": "#27272A" }
+  },
+  "root": {
+    "tag": "div",
+    "id": "quote_shell",
+    "style": {
+      "width": "100%", "height": "100%", "boxSizing": "border-box",
+      "padding": "72px 112px", "display": "flex", "flexDirection": "row",
+      "justifyContent": "spaceBetween", "alignItems": "stretch", "gap": "56px"
+    },
+    "children": [
+      {
+        "tag": "div",
+        "id": "quote_col",
+        "style": { "flex": "1.15 1 0%", "height": "100%", "display": "flex", "flexDirection": "column", "justifyContent": "spaceBetween", "padding": "16px 0", "boxSizing": "border-box" },
+        "children": [
+          {
+            "tag": "div",
+            "style": { "display": "flex", "flexDirection": "column", "gap": "18px" },
+            "children": [
+              { "tag": "p", "style": { "fontSize": "16px", "fontWeight": 700, "letterSpacing": "2px", "textTransform": "uppercase", "color": "{{ props.accent }}" }, "content": "{{ props.kicker }}" },
+              { "tag": "p", "style": { "fontSize": "88px", "fontWeight": 900, "lineHeight": 0.75, "color": "{{ props.accent }}" }, "content": "“" },
+              { "tag": "h1", "style": { "fontSize": "44px", "fontWeight": 700, "lineHeight": 1.22, "color": "{{ props.textColor }}" }, "content": "{{ props.title }}" },
+              { "tag": "slot", "name": "copy" }
+            ]
+          },
+          {
+            "tag": "div",
+            "style": { "display": "flex", "flexDirection": "column", "gap": "14px" },
+            "children": [
+              {
+                "tag": "div",
+                "style": { "borderLeft": "5px solid {{ props.accent }}", "paddingLeft": "20px", "display": "flex", "flexDirection": "column", "gap": "4px" },
+                "children": [
+                  { "tag": "p", "style": { "fontSize": "24px", "fontWeight": 700, "color": "{{ props.textColor }}" }, "content": "{{ props.attribution }}" },
+                  { "tag": "p", "style": { "fontSize": "18px", "color": "{{ props.mutedColor }}" }, "content": "{{ props.role }}" }
+                ]
+              },
+              { "tag": "slot", "name": "footer" }
+            ]
+          }
+        ]
+      },
+      {
+        "tag": "div",
+        "id": "quote_visual",
+        "style": {
+          "flex": "0.85 1 0%", "height": "100%", "backgroundColor": "{{ props.surface }}",
+          "borderRadius": "20px", "padding": "32px", "boxSizing": "border-box",
+          "border": "1px solid {{ props.borderColor }}", "display": "flex",
+          "flexDirection": "column", "justifyContent": "center", "alignItems": "center", "overflow": "hidden"
+        },
+        "children": [
+          {
+            "tag": "slot",
+            "name": "visual",
+            "children": [
+              { "tag": "p", "style": { "fontSize": "22px", "color": "{{ props.mutedColor }}" }, "content": "Supporting proof visual slot" }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

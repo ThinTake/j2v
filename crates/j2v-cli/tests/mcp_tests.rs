@@ -917,6 +917,39 @@ async fn test_mcp_list_templates_category_filter() {
     let devices = cats.iter().find(|c| c["name"] == "devices").unwrap();
     assert!(devices["description"].as_str().unwrap().contains("screen slot"));
 
+    // Scenes filter returns all 6 scene-level narrative templates.
+    let res_scenes = server
+        .list_templates(rmcp::handler::server::wrapper::Parameters(
+            ListTemplatesParams {
+                project_path: None,
+                category: Some("scenes".to_string()),
+            },
+        ))
+        .await;
+    assert_eq!(res_scenes.is_error, Some(false));
+    let text_scenes = match &res_scenes.content[0] {
+        rmcp::model::ContentBlock::Text(t) => &t.text,
+        _ => panic!("Expected text content"),
+    };
+    let val_scenes: serde_json::Value = serde_json::from_str(text_scenes).unwrap();
+    assert_eq!(val_scenes["category"], "scenes");
+    let scene_tags: Vec<&str> = val_scenes["templates"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|t| t["tag"].as_str())
+        .collect();
+    for expected in [
+        "scene-split-explainer",
+        "scene-metric-monument",
+        "scene-code-walkthrough",
+        "scene-comparison-cards",
+        "scene-news-chyron",
+        "scene-quote-proof",
+    ] {
+        assert!(scene_tags.contains(&expected), "{scene_tags:?}");
+    }
+
     // Unknown category yields an empty list (no error — agents can recover).
     let res_empty = server
         .list_templates(rmcp::handler::server::wrapper::Parameters(
