@@ -1,0 +1,9 @@
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-dbg-in-tests = true
+
+disallowed-methods = [
+  { path = "std::env::var", reason = "read CLI/env once at startup and pass via LaunchConfig" },
+  { path = "std::time::SystemTime::now", reason = "use virtual clock or engine timestamps for deterministic scenes and tests" },
+]

@@ -17,7 +17,9 @@ members = [
     "crates/j2v-server",
     "crates/j2v-icons",
     "crates/j2v-agent-script",
+    "crates/j2v-live-core",
 ]
+exclude = ["apps/j2v-preview"]
 
 [workspace.package]
 version = "0.1.17"
@@ -80,6 +82,7 @@ rubato = { version = "5.0" }
 hound = { version = "3.5" }
 audioadapter = { version = "5.0" }
 audioadapter-buffers = { version = "5.2" }
+cpal = "0.15"
 
 # Internal workspace crates
 j2v-types = { path = "crates/j2v-types" }
@@ -94,6 +97,7 @@ j2v-template = { path = "crates/j2v-template" }
 j2v-docs = { path = "crates/j2v-docs" }
 j2v-icons = { path = "crates/j2v-icons" }
 j2v-agent-script = { path = "crates/j2v-agent-script" }
+j2v-live-core = { path = "crates/j2v-live-core" }
 
 [profile.dev]
 debug = 1

@@ -7,8 +7,16 @@ pub enum RenderSurfaceMode {
 pub struct RenderContext {
     pub surface: Surface,
     pub mode: RenderSurfaceMode,
+    /// Physical surface pixel width.
     pub width: i32,
+    /// Physical surface pixel height.
     pub height: i32,
+    /// Logical project width (used to compute raster scale).
+    pub logical_width: i32,
+    /// Logical project height (used to compute raster scale).
+    pub logical_height: i32,
+    /// Active rasterization scale factor (e.g. 0.25, 0.5, 0.75, 1.0).
+    pub render_scale: f32,
     scratch_a: Option<Surface>,
     scratch_b: Option<Surface>,
     scaled_surface: Option<(i32, i32, Surface)>,
@@ -20,14 +28,32 @@ pub struct RenderContext {
 
 impl RenderContext {
     pub fn new(width: i32, height: i32) -> Result<Self, String> {
-        let surface = surfaces::raster_n32_premul((width, height))
+        Self::new_scaled(width, height, 1.0)
+    }
+
+    /// Creates a `RenderContext` whose Skia surface is allocated at
+    /// `round(logical * scale)` while keeping logical project dimensions for
+    /// coordinate scaling during `render_project_frame`.
+    pub fn new_scaled(logical_width: i32, logical_height: i32, scale: f32) -> Result<Self, String> {
+        let clamped_scale = scale.clamp(0.1, 2.0);
+        let (phys_w, phys_h, render_scale) = if (clamped_scale - 1.0).abs() < 1e-4 {
+            (logical_width.max(2), logical_height.max(2), 1.0)
+        } else {
+            let pw = ((logical_width as f32 * clamped_scale).round() as i32).max(2);
+            let ph = ((logical_height as f32 * clamped_scale).round() as i32).max(2);
+            (pw, ph, clamped_scale)
+        };
+        let surface = surfaces::raster_n32_premul((phys_w, phys_h))
             .ok_or_else(|| "Failed to allocate Skia CPU raster surface".to_string())?;
 
         Ok(Self {
             surface,
             mode: RenderSurfaceMode::CpuRaster,
-            width,
-            height,
+            width: phys_w,
+            height: phys_h,
+            logical_width: logical_width.max(2),
+            logical_height: logical_height.max(2),
+            render_scale,
             scratch_a: None,
             scratch_b: None,
             scaled_surface: None,
@@ -35,6 +61,23 @@ impl RenderContext {
             paragraph_cache: crate::text::ParagraphCache::new(),
             background_cache: crate::background::BackgroundCache::new(),
         })
+    }
+
+    /// Returns the `(sx, sy)` canvas scale factors mapping logical project
+    /// coordinates onto physical surface pixels.
+    #[inline]
+    pub fn canvas_scale(&self) -> (f32, f32) {
+        if (self.render_scale - 1.0).abs() < 1e-4
+            && self.width == self.logical_width
+            && self.height == self.logical_height
+        {
+            (1.0, 1.0)
+        } else {
+            (
+                self.width as f32 / self.logical_width.max(1) as f32,
+                self.height as f32 / self.logical_height.max(1) as f32,
+            )
+        }
     }
 
     /// Two scratch surfaces matching the main surface size, allocated once
@@ -206,5 +249,105 @@ impl RenderContext {
             .bytes()
             .ok_or_else(|| "Skia surface has no pixel data".to_string())?;
         f(bytes, w, h, order)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        render_project_frame, FontRegistry, ImageCache, LottieCache, MathCache, QrMatrixCache,
+        SvgCache, VideoCache,
+    };
+    use j2v_timeline::types::{ResolvedProject, ResolvedScene, ResolvedTransition};
+    use j2v_types::TransitionKind;
+
+    #[test]
+    fn test_render_context_scaled_dimensions_and_transition() {
+        let ctx_25 = RenderContext::new_scaled(1920, 1080, 0.25).unwrap();
+        assert_eq!((ctx_25.width, ctx_25.height), (480, 270));
+        assert_eq!((ctx_25.logical_width, ctx_25.logical_height), (1920, 1080));
+
+        let ctx_50 = RenderContext::new_scaled(1920, 1080, 0.50).unwrap();
+        assert_eq!((ctx_50.width, ctx_50.height), (960, 540));
+
+        let ctx_75 = RenderContext::new_scaled(1920, 1080, 0.75).unwrap();
+        assert_eq!((ctx_75.width, ctx_75.height), (1440, 810));
+
+        let project = ResolvedProject {
+            width: 320,
+            height: 180,
+            fps: 30,
+            total_duration: 2.0,
+            background: "#112233".to_string(),
+            warnings: vec![],
+            scenes: vec![
+                ResolvedScene {
+                    id: "s1".to_string(),
+                    start_time: 0.0,
+                    duration: 1.5,
+                    background: Some("#ff0000".to_string()),
+                    transition: None,
+                    nodes: vec![],
+                },
+                ResolvedScene {
+                    id: "s2".to_string(),
+                    start_time: 1.0,
+                    duration: 1.0,
+                    background: Some("#0000ff".to_string()),
+                    transition: Some(ResolvedTransition {
+                        preset: TransitionKind::Fade,
+                        duration: 0.5,
+                        easing: "linear".to_string(),
+                        count: None,
+                        angle: None,
+                        feather: None,
+                        direction: None,
+                        intensity: None,
+                        color: None,
+                        seed: 1,
+                        src: None,
+                        glsl: None,
+                        gl_transition: None,
+                        uniforms: None,
+                    }),
+                    nodes: vec![],
+                },
+            ],
+            outro: None,
+            overlays: vec![],
+            keyframes: Default::default(),
+        };
+
+        let fonts = FontRegistry::new();
+        let images = ImageCache::new();
+        let videos = VideoCache::new();
+        let lotties = LottieCache::new();
+        let svgs = SvgCache::new();
+        let qrs = QrMatrixCache::new();
+        let audios = j2v_audio::AudioCache::new();
+        let maths = MathCache::new();
+
+        let mut ctx_scaled = RenderContext::new_scaled(320, 180, 0.25).unwrap();
+        assert_eq!((ctx_scaled.width, ctx_scaled.height), (80, 45));
+        render_project_frame(
+            &project,
+            1.25,
+            &mut ctx_scaled,
+            &fonts,
+            &images,
+            &videos,
+            &lotties,
+            &svgs,
+            &qrs,
+            &audios,
+            &maths,
+        );
+        let mut buf = vec![0u8; 80 * 45 * 4];
+        ctx_scaled.extract_pixels(&mut buf).unwrap();
+        // Midpoint of red -> blue linear fade should have both red and blue channels populated.
+        let r = buf[0];
+        let b = buf[2];
+        assert!(r > 100 && b > 100, "expected blended R/B, got R={r} B={b}");
     }
 }

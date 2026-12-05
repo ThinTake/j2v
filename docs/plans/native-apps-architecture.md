@@ -35,7 +35,7 @@ j2v-rust (Free / Source-Available)
 │   ├── audio_clock.rs          # Pre-mixed 48kHz stereo bus via cpal (sample-driven clock)
 │   ├── inspect_bridge.rs       # Viewport <-> canvas hit-testing over abs_node_bounds
 │   └── watcher.rs              # Feature-gated (`watch`) notify file watcher & dep graph
-├── crates/j2v-preview          # App 1: Simple CLI Preview Utility (separate binary)
+├── apps/j2v-preview            # App 1: Standalone Rune workspace (isolated from root [patch.crates-io])
 └── crates/j2v-cli              # Adds `j2v preview <path>` -> execs sibling `j2v-preview`
 
 j2v-studio (App 2: Two-Mode Desktop App — separate workspace crate or private repo)
@@ -46,8 +46,9 @@ j2v-studio (App 2: Two-Mode Desktop App — separate workspace crate or private 
     └── export_runner.rs        # Background --draft and full MP4/WebM render jobs
 ```
 
-### Why Sibling Binary for `j2v preview`?
-When the user runs `j2v preview project.json [--time 4.2s]`, `j2v-cli` locates and spawns the sibling `j2v-preview` binary (passing the project path and flags). This keeps headless CI/Docker builds of `j2v` completely free of desktop graphics dependencies while preserving a seamless CLI UX.
+### Why Separate Workspace & Sibling Binary for `j2v preview`?
+1. **`[patch.crates-io]` & Dependency Isolation:** `anomalyco/rune` requires root-level `[patch.crates-io]` overrides (`winit`, `wgpu-hal`, `naga`, `parley_engine`, `sctk-adwaita`, `accesskit_*`), whereas `j2v-3d` links `vendor/kiss3d` (`wgpu = "30"`, `winit = "0.30"`). Keeping `apps/j2v-preview` in its own standalone Cargo workspace (excluded from root `Cargo.toml`) avoids patch collisions and keeps headless CI/Docker builds of `j2v` and `j2v-server` completely free of desktop graphics dependencies.
+2. **Seamless CLI UX:** When the user runs `j2v preview project.json [--time 4.2s]`, `j2v-cli` locates and spawns the sibling `j2v-preview` binary (passing the project path and flags). If `j2v-preview` is not installed alongside `j2v` or on `PATH`, it reports a clean end-user error.
 
 ---
 
@@ -56,34 +57,32 @@ When the user runs `j2v preview project.json [--time 4.2s]`, `j2v-cli` locates a
 Implements the GUI-agnostic engine defined in `docs/plans/native-studio-preview.md`:
 
 - **Pure Random-Access Rendering:** Calls `j2v_render::render_project_frame` on background worker threads sharing immutable `RenderResources` (`FontRegistry`, `ImageCache`, `VideoCache`, `LottieCache`, `SvgCache`, `QrMatrixCache`, `AudioCache`, `MathCache`) plus `SceneLayoutCache`, `ParagraphCache`, and `BackgroundCache`.
-- **Adaptive Preview Resolution:**
-  - During active scrubbing: calls `RenderContext::extract_pixels_premul_scaled()` at 50%–75% scale (e.g., 960×540) for ~4–10ms latency.
-  - On pointer release / pause: refines to 100% native scale in the background and pushes the upgraded RGBA8 frame.
-- **Frame Ring-Buffer (LRU):** 60–120 frame LRU cache around the playhead with ahead-of-playhead pre-rendering for locked 30/60fps playback.
-- **Audio-Driven Clock:** Pre-mixes the project audio bus once on load/reload into `Arc<Vec<f32>>` (48 kHz stereo) via `j2v-audio` and streams via `cpal`. Playback video timestamps derive strictly from the audio output sample counter so speech, captions, and presenter animations never drift.
-- **Hit-Testing & Spatial Info:** Wraps `j2v_render::collect_frame_inspect_info()` and `SceneLayoutCache::abs_node_bounds` to map viewport `(x, y)` coordinates to the deepest hovered/clicked node.
+- **Preview Quality & Scaled Rasterization:**
+  - Supports `25%`, `50%`, `75%`, `100%`, and `Auto` (defaulting to `Auto`, which starts at `100%` and automatically steps down when Skia rasterization time exceeds the frame budget).
+  - Uses `RenderContext::new_scaled(logical_w, logical_h, scale)` so Skia rasterizes directly at the scaled pixel dimensions while `SceneLayoutCache` remains in logical project coordinates (genuine raster speedup without layout shift).
+- **Frame Ring-Buffer (LRU):** Memory-bounded LRU cache around the playhead with ahead-of-playhead pre-rendering for locked 30/60fps playback.
+- **Audio-Driven Clock:** Pre-mixes the project audio bus once on load/reload into `Arc<Vec<f32>>` (48 kHz stereo) via `j2v-audio` and streams via `cpal` (with atomic volume/mute control and wall-clock fallback when muted/headless). Playback video timestamps derive strictly from the audio output sample counter so speech, captions, and presenter animations never drift.
+- **Hit-Testing & Spatial Info (Phase 3 / `j2v-studio`):** Wraps `j2v_render::collect_frame_inspect_info()` and `SceneLayoutCache::abs_node_bounds` to map viewport `(x, y)` coordinates to the deepest hovered/clicked node.
 
 ### Clean UI Boundary
 `j2v-live-core` communicates with any GUI frontend strictly through channels/handles:
-- **UI → Engine (`EngineCommand`):** `LoadProject(PathBuf)`, `Seek(f64)`, `SetPlaying(bool)`, `SetScale(PreviewScale)`, `Reload`, `HitTest { x, y }`, `ExportFramePng(PathBuf)`.
-- **Engine → UI (`EngineEvent`):** `FrameReady(FrameBuffer { width, height, timestamp, rgba: Arc<[u8]> })`, `ProjectLoaded(ProjectSummary)`, `DiagnosticsUpdated(Vec<ValidationDiagnostic>)`, `PlaybackTick(f64)`.
+- **UI → Engine (`EngineCommand`):** `LoadProject`, `SeekSeconds(f64)`, `SeekFrame(u64)`, `StepFrames(i64)`, `SetPlaying(bool)`, `TogglePlayPause`, `SetQuality(PreviewQuality)`, `SetVolume(f32)`, `SetMuted(bool)`, `Shutdown`.
+- **Engine → UI (`EngineEvent`):** `FrameReady(FrameBuffer { width, height, timestamp, frame_index, quality_used, render_ms, rgba: Arc<[u8]> })`, `ProjectLoaded(ProjectSummary)`, `LoadFailed(String)`, `PlaybackStateChanged`, `QualityAdapted`, `AudioDeviceWarning`.
 
 ---
 
-## 4. App 1: `j2v-preview` (Free CLI Preview Utility)
+## 4. App 1: `j2v-preview` (Source-Available CLI Preview Utility)
 
-**Launch:** `j2v preview <project.json> [--time <selector>] [--scale <0.5|1.0>]`
+**Launch:** `j2v preview <project.json> [--time <selector>] [--quality <25|50|75|100|auto>] [--muted]`
 
 ### Features
-- **Live Canvas:** GPU texture blit of `FrameBuffer`, fit-to-window, 50%/100%/200% zoom, pan, and alpha checkerboard toggle for transparent projects.
+- **Live Canvas:** `rune::Pixels` RGBA8 texture blit (`SurfaceFit::Fit`) with alpha checkerboard backdrop for transparent projects and live resolution/render-time indicator.
+- **Timeline Scrubber:** Scene boundary markers + seek slider + current timecode / total duration / frame index readout.
 - **Transport Controls:**
-  - `Space`: Play / Pause
-  - `←` / `→`: Step ±1 frame (`Shift` = ±10 frames)
-  - `[` / `]`: Jump to previous / next scene
-  - `R`: Manual reload from disk
-  - `Ctrl+S` / `Cmd+S`: Save current frame PNG to `.j2v/snapshot-<time>.png`
-- **Minimal Timeline Bar:** Scene color blocks + playhead scrubber + current timecode / frame index / FPS readout.
-- **Optional Safe-Zone Overlay:** Toggleable 90% action-safe / 80% title-safe margins (`G`).
+  - `Space` / Play-Pause button: Play / Pause
+  - `←` / `→` / Prev-Next buttons: Step ±1 frame (`Shift` = ±10 frames)
+- **Volume Control:** Mute toggle (`M`) + 0%–100% volume slider controlling the 48 kHz audio bus in real time.
+- **Preview Quality Switch:** `25% | 50% | 75% | 100% | Auto` (default `Auto`), allowing smooth playback when hardware cannot keep up with 100% quality.
 
 ### Explicitly Out of Scope for `j2v-preview`
 - Continuous file-watching / hot-reload

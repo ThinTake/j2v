@@ -74,7 +74,9 @@ The native engine is structured into modular workspace crates:
 | **`j2v-3d`**        | Independent dynamic library extension (`cdylib`) providing hardware-accelerated 3D rendering, geometric primitives, glTF/GLB models, and timeline math animations via WGPU &amp; Kiss3d.                                                                    |
 | **`j2v-encoder`**   | In-memory RGBA to PNG image encoder, contact-sheet filmstrip generator (`create_filmstrip`).                                                                                                                                                                |
 | **`j2v-audio`**     | Symphonia decode-once cache, rubato single-resample to 48 kHz, equal-power-pan offline mixer (`audio` nodes, `video` audio, project `audio[]` tracks).                                                                                                      |
-| **`j2v-cli`**       | Standalone unified CLI (`j2v`) with commands for timeline inspection, single-frame PNG rendering, filmstrip generation, and streaming MP4 video rendering.                                                                                                  |
+| **`j2v-live-core`** | Headless live playback engine: coordinator actor, scaled Skia CPU render pool, 128 MB frame LRU cache, and 48 kHz `cpal` sample-driven audio clock (zero GUI dependencies).                                                                                |
+| **`j2v-preview`**   | Standalone native desktop preview utility (`apps/j2v-preview`, built on `anomalyco/rune`): real-time scrubbing, play/pause, frame stepping, audio volume/mute, and `25%–100%`/`Auto` preview quality switch.                                                 |
+| **`j2v-cli`**       | Standalone unified CLI (`j2v`) with commands for timeline inspection, single-frame PNG rendering, filmstrip generation, streaming MP4 video rendering, and launching `j2v-preview`.                                                                        |
 | **`j2v-server`**    | Standalone HTTP microservice (`j2v-server`) with streamable MCP over HTTP, asynchronous job queue, child process isolation, watchdog timeout, TTL artifact cleaner, and web dashboard.                                                                       |
 
 
@@ -99,6 +101,7 @@ j2v [COMMAND] [OPTIONS]
 | **`svg-to-png`** | Direct static SVG rasterization for agent previews | File or stdin input, intrinsic/explicit sizing, transparent background, no project or FFmpeg     |
 | **`strip`**    | Contact sheet / filmstrip generator                  | Distinct frame cards with crisp 1px borders &amp; timecode footer bars to prevent background bleed |
 | **`render`**   | Stream-render complete MP4 or transparent WebM video | Direct in-memory pipe to FFmpeg, multithreaded rendering, sample-accurate audio mix                |
+| **`preview`**  | Interactive native live preview window               | Real-time timeline scrubber, play/pause (`cpal` 48 kHz audio), ±1 frame step, volume/mute, `25%–100%`/`Auto` quality switch |
 | **`duration`** | Instant video duration calculator                    | Resolves DAG, transitions, and audio duration in &lt; 1ms                                          |
 | **`inspect`**  | Timeline DAG structure inspector                     | Dumps resolved scene timelines, node intervals, and transitions                                    |
 | **`bundle`**   | Modular project bundler                              | Resolves external scene `$ref` pointers into a single consolidated JSON                           |
@@ -335,6 +338,23 @@ correct.
 
 `j2v frame` and `j2v filmstrip` already preserve alpha in PNG/WebP output,
 and now honour `"background": "transparent"` instead of painting black.
+
+---
+
+### 5b. `j2v preview` — Native Interactive Preview Utility
+
+Launches the standalone [`j2v-preview`](apps/j2v-preview/README.md) desktop window to scrub, play back with 48 kHz synchronized audio, step frame-by-frame, control volume, and switch raster quality (`Auto`, `25%`, `50%`, `75%`, `100%`) without encoding a video file.
+
+```bash
+# Open interactive preview at the start of project.json (Auto quality)
+j2v preview project.json
+
+# Jump to a scene-relative timestamp at 50% quality with audio muted
+j2v preview examples/narrator-demo.json --time "scene-english-narration@50%" --quality 50 --muted
+```
+
+- **Shortcuts:** `Space` (Play/Pause), `←`/`→` (Step ±1 frame; `Shift` = ±10 frames), `M` (Mute/Unmute), `0`–`4` (`Auto` / `25%` / `50%` / `75%` / `100%` quality).
+- **Standalone Build & Docs:** See [`apps/j2v-preview/README.md`](apps/j2v-preview/README.md) for workspace isolation details, build commands, and headless snapshot testing.
 
 ---
 

@@ -137,6 +137,24 @@ pub enum Commands {
         inspect_overlay: bool,
     },
 
+    /// Open native live preview window for real-time scrubbing and playback
+    Preview {
+        #[arg(default_value = "project.json")]
+        project: PathBuf,
+
+        /// Initial playhead time selector (e.g. "4.2s", "intro@50%")
+        #[arg(short, long)]
+        time: Option<String>,
+
+        /// Initial preview quality: auto, 25, 50, 75, or 100
+        #[arg(short, long)]
+        quality: Option<String>,
+
+        /// Start with audio muted
+        #[arg(long, default_value_t = false)]
+        muted: bool,
+    },
+
     /// Convert a static SVG file (or stdin) directly to PNG without a project
     SvgToPng {
         /// SVG file path, or '-' to read SVG markup from stdin
@@ -1091,6 +1109,19 @@ fn main() {
                 inspect_overlay,
             });
             j2v_render::clear_three_d_cache();
+        }
+        Commands::Preview {
+            project,
+            time,
+            quality,
+            muted,
+        } => {
+            commands::preview::run_preview_command(commands::preview::PreviewArgs {
+                project: &project,
+                time: time.as_deref(),
+                quality: quality.as_deref(),
+                muted,
+            });
         }
         Commands::SvgToPng {
             input,

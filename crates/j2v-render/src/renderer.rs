@@ -63,6 +63,10 @@ pub fn render_project_frame(
     let frame_state = project.get_frame_state(time);
     let w = project.width as f32;
     let h = project.height as f32;
+    let (sx, sy) = ctx.canvas_scale();
+    let is_scaled = (sx - 1.0).abs() > 1e-4 || (sy - 1.0).abs() > 1e-4;
+    let blend_w = ctx.width as f32;
+    let blend_h = ctx.height as f32;
 
     // 1. Live cut between two scenes: snapshot both, blend once.
     let mut rendered_transition = false;
@@ -87,27 +91,47 @@ pub fn render_project_frame(
         match pair {
             Ok((surf_a, surf_b)) => {
                 let t0 = std::time::Instant::now();
-                render_scene_into_with_skip(
-                    surf_a.canvas(),
-                    project,
-                    out_scene,
-                    out_local,
-                    &caches,
-                    None,
-                    true,
-                    morph_skip.as_ref(),
-                );
+                {
+                    let ca = surf_a.canvas();
+                    if is_scaled {
+                        ca.save();
+                        ca.scale((sx, sy));
+                    }
+                    render_scene_into_with_skip(
+                        ca,
+                        project,
+                        out_scene,
+                        out_local,
+                        &caches,
+                        None,
+                        true,
+                        morph_skip.as_ref(),
+                    );
+                    if is_scaled {
+                        ca.restore();
+                    }
+                }
                 let t1 = std::time::Instant::now();
-                render_scene_into_with_skip(
-                    surf_b.canvas(),
-                    project,
-                    in_scene,
-                    in_local,
-                    &caches,
-                    None,
-                    true,
-                    morph_skip.as_ref(),
-                );
+                {
+                    let cb = surf_b.canvas();
+                    if is_scaled {
+                        cb.save();
+                        cb.scale((sx, sy));
+                    }
+                    render_scene_into_with_skip(
+                        cb,
+                        project,
+                        in_scene,
+                        in_local,
+                        &caches,
+                        None,
+                        true,
+                        morph_skip.as_ref(),
+                    );
+                    if is_scaled {
+                        cb.restore();
+                    }
+                }
                 let t2 = std::time::Instant::now();
                 let img_a = surf_a.image_snapshot();
                 let img_b = surf_b.image_snapshot();
@@ -122,13 +146,18 @@ pub fn render_project_frame(
                     ov.spec,
                     ov.progress,
                     frame_state.frame_index,
-                    w,
-                    h,
+                    blend_w,
+                    blend_h,
                     caches.images.base_dir(),
                 );
                 if use_morph {
+                    let canvas = ctx.surface.canvas();
+                    if is_scaled {
+                        canvas.save();
+                        canvas.scale((sx, sy));
+                    }
                     draw_morph_overlay(
-                        ctx.surface.canvas(),
+                        canvas,
                         project,
                         &caches,
                         out_scene,
@@ -138,6 +167,9 @@ pub fn render_project_frame(
                         &morph_pairs,
                         ov.progress,
                     );
+                    if is_scaled {
+                        canvas.restore();
+                    }
                 }
                 let t4 = std::time::Instant::now();
                 if std::env::var("J2V_TRANSITION_TIMING").is_ok() {
@@ -153,8 +185,13 @@ pub fn render_project_frame(
             }
             Err(_) => {
                 // Scratch allocation failed: fall through to a hard cut.
+                let canvas = ctx.surface.canvas();
+                if is_scaled {
+                    canvas.save();
+                    canvas.scale((sx, sy));
+                }
                 render_scene_into(
-                    ctx.surface.canvas(),
+                    canvas,
                     project,
                     if ov.progress < 0.5 {
                         out_scene
@@ -166,6 +203,9 @@ pub fn render_project_frame(
                     None,
                     true,
                 );
+                if is_scaled {
+                    canvas.restore();
+                }
                 rendered_transition = true;
             }
         }
@@ -195,6 +235,10 @@ pub fn render_project_frame(
     // 4. Steady state: direct render of every active scene.
     if !rendered_transition {
         let canvas = ctx.surface.canvas();
+        if is_scaled {
+            canvas.save();
+            canvas.scale((sx, sy));
+        }
         if frame_state.active_scenes.is_empty() {
             draw_project_background(canvas, &project.background, w, h, &caches.backgrounds);
         } else {
@@ -210,17 +254,28 @@ pub fn render_project_frame(
                 );
             }
         }
+        if is_scaled {
+            canvas.restore();
+        }
     }
 
     // 5. Project-level overlay nodes rendered on top of composite canvas
     if !project.overlays.is_empty() {
+        let canvas = ctx.surface.canvas();
+        if is_scaled {
+            canvas.save();
+            canvas.scale((sx, sy));
+        }
         render_overlays_into(
-            ctx.surface.canvas(),
+            canvas,
             project,
             time,
             &caches,
             Some(&frame_state.active_overlays),
         );
+        if is_scaled {
+            canvas.restore();
+        }
     }
 }
 
@@ -241,12 +296,36 @@ fn blend_edge_from_bg(
 ) {
     let w = project.width as f32;
     let h = project.height as f32;
+    let (sx, sy) = ctx.canvas_scale();
+    let is_scaled = (sx - 1.0).abs() > 1e-4 || (sy - 1.0).abs() > 1e-4;
+    let blend_w = ctx.width as f32;
+    let blend_h = ctx.height as f32;
     // Edge base is always the project background: entrances arrive from it,
     // outros dissolve into it.
     match ctx.scratch_pair() {
         Ok((surf_a, surf_b)) => {
-            draw_project_background(surf_a.canvas(), &project.background, w, h, &caches.backgrounds);
-            render_scene_into(surf_b.canvas(), project, scene, local_time, caches, None, true);
+            {
+                let ca = surf_a.canvas();
+                if is_scaled {
+                    ca.save();
+                    ca.scale((sx, sy));
+                }
+                draw_project_background(ca, &project.background, w, h, &caches.backgrounds);
+                if is_scaled {
+                    ca.restore();
+                }
+            }
+            {
+                let cb = surf_b.canvas();
+                if is_scaled {
+                    cb.save();
+                    cb.scale((sx, sy));
+                }
+                render_scene_into(cb, project, scene, local_time, caches, None, true);
+                if is_scaled {
+                    cb.restore();
+                }
+            }
             let img_bg = surf_a.image_snapshot();
             let img_scene = surf_b.image_snapshot();
             let (a, b) = if incoming {
@@ -261,16 +340,23 @@ fn blend_edge_from_bg(
                 spec,
                 progress,
                 frame,
-                w,
-                h,
+                blend_w,
+                blend_h,
                 caches.images.base_dir(),
             );
         }
         Err(_) => {
             // Fallback: plain alpha fade without snapshots.
             let canvas = ctx.surface.canvas();
+            if is_scaled {
+                canvas.save();
+                canvas.scale((sx, sy));
+            }
             draw_project_background(canvas, &project.background, w, h, &caches.backgrounds);
             render_scene_into(canvas, project, scene, local_time, caches, None, false);
+            if is_scaled {
+                canvas.restore();
+            }
         }
     }
 }
