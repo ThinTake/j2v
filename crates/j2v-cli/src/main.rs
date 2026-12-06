@@ -524,7 +524,7 @@ pub enum Commands {
         action: commands::config::ConfigAction,
     },
 
-    /// Install / inspect the J2V agent skill stubs (j2v-video-author, j2v-rhai-templates)
+    /// Install / inspect the J2V agent skill stubs (j2v-video-author, j2v-server-video-author, j2v-rhai-templates)
     Skill {
         #[command(subcommand)]
         action: SkillAction,
@@ -642,7 +642,7 @@ pub enum SkillAction {
         #[arg(long)]
         dir: Option<PathBuf>,
 
-        /// Which skill to install: j2v-video-author, j2v-rhai-templates, or all (default)
+        /// Which skill to install: j2v-video-author, j2v-server-video-author, j2v-rhai-templates, or all (default)
         #[arg(long)]
         skill: Option<String>,
 

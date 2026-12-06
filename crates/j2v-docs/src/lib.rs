@@ -659,6 +659,11 @@ pub const SKILLS: &[SkillInfo] = &[
         template_id: "agent/SKILL",
     },
     SkillInfo {
+        name: "j2v-server-video-author",
+        dir: "j2v-server-video-author",
+        template_id: "agent/server-video-author",
+    },
+    SkillInfo {
         name: "j2v-rhai-templates",
         dir: "j2v-rhai-templates",
         template_id: "agent/rhai-templates",
@@ -788,7 +793,7 @@ mod tests {
 
     #[test]
     fn skill_registry_covers_all_skills() {
-        assert_eq!(SKILLS.len(), 2);
+        assert_eq!(SKILLS.len(), 3);
         for info in SKILLS {
             let stub = skill_stub_for(info.name)
                 .unwrap_or_else(|e| panic!("stub for {}: {}", info.name, e));
@@ -828,6 +833,7 @@ mod tests {
         assert!(ext_dir.join("stem-lecture.md").exists());
         assert!(ext_dir.join("news-brief.md").exists());
         assert!(ext_dir.join("recap-digest.md").exists());
+        assert!(ext_dir.join("saas-reel.md").exists());
         std::fs::remove_dir_all(&root).ok();
     }
 
@@ -842,6 +848,7 @@ mod tests {
             "agent/extensions/stem-lecture",
             "agent/extensions/news-brief",
             "agent/extensions/recap-digest",
+            "agent/extensions/saas-reel",
         ] {
             let (doc, body, _) = get_doc(ext, None, None)
                 .unwrap_or_else(|e| panic!("missing extension {ext}: {e}"));

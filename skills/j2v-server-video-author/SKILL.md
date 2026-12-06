@@ -7,6 +7,8 @@ description: Author broadcast-quality videos using the remote J2V Render Server 
 
 Author and render broadcast-quality videos entirely on a remote **J2V Render Server** using its Model Context Protocol (MCP) tools. You interact directly with the server's isolated project workspaces to stage modular templates, scene fragments, Rhai scripts, and visual/audio assets without requiring local disk access or CLI binaries.
 
+> Single-source docs: every guide lives inside the J2V server binary and is served by `list_docs` / `get_doc` / `search_docs` / `list_nodes` / `list_styles`. **Prefer the docs tools over guessing.**
+
 > [!IMPORTANT]
 > **CRITICAL: IGNORE ALL CLI REFERENCES IN EMBEDDED DOCUMENTATION & GUIDES**
 > Documentation pages and guides returned by `get_doc`, `search_docs`, or `list_docs` frequently illustrate concepts using the standalone CLI binary (`j2v validate`, `j2v render`, `j2v frame`, `j2v strip`, shell commands, etc.).
@@ -103,16 +105,18 @@ Before creating nodes, check connected speech services to know whether word-leve
 
 ### Step 2: The One Thing & Genre Starting Point (Examples)
 Define one headline, one viewer task, and one concrete datum traveling hook → payoff.
-Load the genre extension guide via `get_doc` (e.g. `get_doc(id: "agent/extensions/news-brief")` or `explainer`, `stem-lecture`, `business-data`, `promo-launch`, `coding-tutorial`, `vertical-short`, `recap-digest`). Then fill the `agent/storyboard` brief (title, viewer task, one datum, 3-7 chapters with visual proof per chapter, narration draft) and lock tokens + empty shells before story nodes.
+Load the genre extension guide via `get_doc` (e.g. `get_doc(id: "agent/extensions/news-brief")` or `explainer`, `stem-lecture`, `business-data`, `promo-launch`, `coding-tutorial`, `vertical-short`, `recap-digest`, `saas-reel`). Then fill the `agent/storyboard` brief (title, viewer task, one datum, 3-7 chapters with visual proof per chapter, narration draft) and lock tokens + empty shells before story nodes.
 
-**Genre Starting Points (examples, remix freely — avoid default dark-blue/purple `#090d16` or full `pattern:grid` without a genre reason):**
-- **`news-brief` (BBC / Reuters)**: Daylight `#F4F5F7` + Ink `#0F141C` + Crimson `#C8102E`, sharp corners, real `img` photos only (`0` AI images), two-tier chyrons, `ticker`.
+**Genre Starting Points (Creative Defaults — Soft, remix freely; avoid default dark-blue/purple `#090d16` or full `pattern:grid` without a genre reason):**
+- **`news-brief` (BBC / Reuters)**: Daylight `#F4F5F7` + Ink `#0F141C` + Crimson `#C8102E`, sharp corners, real `img` photos only (`0` AI images — Hard Rule), two-tier chyrons, `ticker`.
 - **`explainer` (Vox / Kurzgesagt)**: Warm Paper `#F5EFE6` + Terracotta `#D94E28` + Cobalt `#1E56A0`, serif headings (`Fraunces`), bespoke `svg` vector diagrams, `compare` wipes, `callout` leader pins.
 - **`stem-lecture` (3Blue1Brown / MIT)**: Forest Chalkboard `#122620` (Chalk `#FAF6EE`, Amber `#F59E0B`) or Textbook Ivory `#FAF7F0`, coordinate plots, `chart`, color-matched `math` RaTeX/LaTeX formulas.
 - **`business-data` (FT / Economist)**: FT Warm Salmon `#FFF1E5` or Swiss Ivory `#F8FAFC` + Claret `#990F3D` / Teal `#0F766E`, `chart` (`area`, `line`, `bar`, `donut`), `table` with `progress`.
 - **`promo-launch` (Apple Bento / Linear)**: Daylight Alabaster `#F7F7F5` or Carbon Matte `#0A0A0C` + International Orange `#FF4F00`, UI cards with `cursor`, product `img`, `camera` zoom.
 - **`coding-tutorial` (Catppuccin / Gruvbox)**: Warm Espresso `#181825` + Peach `#FAB387`, architecture `svg` + live `rich-code` (`typing: true`) + pinned `terminal`.
 - **`vertical-short` (Reels / TikTok / Shorts)**: Platform-safe cage ($y \in [180..1480\text{px}]$), high-contrast Acid Lime `#BEF264` on Charcoal `#111113`, giant Zone-2 visual centerpiece + Zone-3 karaoke `captions`.
+- **`recap-digest` (Monocle / The Verge)**: Warm Stone `#F2EFE9` + `2px solid #111111` ink borders + Crimson `#E11D48`, top `progress` (`mode: "segmented"`) rail, giant `108px` item numerals (`01`–`04`), and right-hand proof frame.
+- **`saas-reel` (Notion / Linear Vertical Reel)**: Warm Paper `#FBFBFD` + `pattern:dots`, Accent Orange `#EA580C`, `Caveat` + `Plus Jakarta Sans`, `<phone-frame>` mockups, lined paper registers, notification toasts, and `<mark>` highlights.
 
 ### Step 3: Upload Project Assets (Abundance: 15-20 candidates, use strongest 70%)
 Upload any non-text visual centerpieces (real photos, company logos, background audio tracks, custom SVG icons) using `upload_asset`:

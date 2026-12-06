@@ -21,6 +21,12 @@ On macOS/Linux:
 bash scripts/link-skills.sh
 ```
 
-`docs/agent/` remains the canonical source for the `j2v-video-author` and
-`j2v-rhai-templates` SKILL.md bodies. After editing docs, refresh the installed
-copies with `j2v skill install --force` (it writes through the junctions).
+`docs/agent/` is the canonical source for the three binary-embedded skills:
+`j2v-video-author` (`docs/agent/SKILL.md` + `docs/agent/extensions/*.md`),
+`j2v-server-video-author` (`docs/agent/server-video-author.md`), and
+`j2v-rhai-templates` (`docs/agent/rhai-templates.md`). After editing docs,
+refresh the installed copies with `j2v skill install --skill all --force`
+(it writes through the symlinks/junctions).
+
+`j2v-brag` stays repo-distributed rather than embedded in the `j2v` binary
+because it bundles ~30 MB of CC0/CC-BY audio assets under `skills/j2v-brag/assets/`.
