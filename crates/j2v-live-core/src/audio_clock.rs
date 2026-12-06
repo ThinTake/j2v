@@ -20,14 +20,75 @@ pub struct AudioClock {
     pub device_warning: Option<String>,
 }
 
+const SAMPLE_BITS: u32 = 48;
+const SAMPLE_MASK: u64 = (1u64 << SAMPLE_BITS) - 1;
+
+#[inline]
+fn pack_playhead(epoch: u16, sample: u64) -> u64 {
+    ((epoch as u64) << SAMPLE_BITS) | (sample & SAMPLE_MASK)
+}
+
+#[inline]
+fn unpack_playhead(word: u64) -> (u16, u64) {
+    ((word >> SAMPLE_BITS) as u16, word & SAMPLE_MASK)
+}
+
 struct AudioClockShared {
     pcm: Arc<Vec<f32>>,
     total_frames: u64,
     playing: AtomicBool,
-    /// Current stereo frame position in `[0, total_frames]` at 48 kHz.
-    sample_pos: AtomicU64,
+    /// Packed `(seek_epoch: u16 << 48) | (sample_pos: u48)` at 48 kHz.
+    /// Packing the epoch with the sample position lets `compare_exchange` in the
+    /// `cpal` callback detect any concurrent `seek_seconds()` (even to the same
+    /// sample) so an in-flight buffer never clobbers a seek.
+    playhead: AtomicU64,
     volume_bits: AtomicU32,
     muted: AtomicBool,
+}
+
+impl AudioClockShared {
+    fn update_playhead(&self, mut f: impl FnMut(u16, u64) -> (u16, u64)) {
+        let mut cur = self.playhead.load(Ordering::Acquire);
+        loop {
+            let (epoch, sample) = unpack_playhead(cur);
+            let (next_epoch, next_sample) = f(epoch, sample);
+            let next = pack_playhead(next_epoch, next_sample);
+            match self.playhead.compare_exchange_weak(
+                cur,
+                next,
+                Ordering::AcqRel,
+                Ordering::Acquire,
+            ) {
+                Ok(_) => break,
+                Err(actual) => cur = actual,
+            }
+        }
+    }
+
+    fn seek_to_sample(&self, sample: u64) {
+        let clamped = sample.min(self.total_frames);
+        self.update_playhead(|epoch, _| (epoch.wrapping_add(1), clamped));
+    }
+
+    fn advance_from_callback(&self, start_word: u64, next_sample: u64) -> Option<u64> {
+        let (epoch, _) = unpack_playhead(start_word);
+        let clamped = next_sample.min(self.total_frames);
+        let next_word = pack_playhead(epoch, clamped);
+        match self.playhead.compare_exchange(
+            start_word,
+            next_word,
+            Ordering::AcqRel,
+            Ordering::Acquire,
+        ) {
+            Ok(_) => {
+                if clamped >= self.total_frames {
+                    self.playing.store(false, Ordering::Release);
+                }
+                Some(next_word)
+            }
+            Err(_) => None,
+        }
+    }
 }
 
 struct WallFallback {
@@ -43,7 +104,7 @@ impl AudioClock {
             pcm,
             total_frames: total_frames.max(1),
             playing: AtomicBool::new(false),
-            sample_pos: AtomicU64::new(0),
+            playhead: AtomicU64::new(0),
             volume_bits: AtomicU32::new(1.0_f32.to_bits()),
             muted: AtomicBool::new(initial_muted),
         });
@@ -78,7 +139,7 @@ impl AudioClock {
                 pcm: Arc::new(Vec::new()),
                 total_frames: total_frames.max(1),
                 playing: AtomicBool::new(false),
-                sample_pos: AtomicU64::new(0),
+                playhead: AtomicU64::new(0),
                 volume_bits: AtomicU32::new(1.0_f32.to_bits()),
                 muted: AtomicBool::new(false),
             }),
@@ -114,7 +175,7 @@ impl AudioClock {
         let clamped = seconds.clamp(0.0, max_t);
         let sample = ((clamped * DEFAULT_SAMPLE_RATE as f64).round() as u64)
             .min(self.shared.total_frames);
-        self.shared.sample_pos.store(sample, Ordering::Release);
+        self.shared.seek_to_sample(sample);
         if let Ok(mut fb) = self.fallback.lock() {
             fb.anchor_time = clamped;
             if self.is_playing() {
@@ -150,7 +211,7 @@ impl AudioClock {
     /// Current playback time in seconds. Automatically pauses if end is reached.
     pub fn current_time_secs(&self) -> f64 {
         if self.using_audio_callback {
-            let pos = self.shared.sample_pos.load(Ordering::Acquire);
+            let (_, pos) = unpack_playhead(self.shared.playhead.load(Ordering::Acquire));
             return (pos as f64 / DEFAULT_SAMPLE_RATE as f64).min(self.total_duration_secs());
         }
         let max_t = self.total_duration_secs();
@@ -166,7 +227,7 @@ impl AudioClock {
                     }
                     let sample = ((t * DEFAULT_SAMPLE_RATE as f64).round() as u64)
                         .min(self.shared.total_frames);
-                    self.shared.sample_pos.store(sample, Ordering::Release);
+                    self.shared.update_playhead(|epoch, _| (epoch, sample));
                     return t;
                 }
             }
@@ -190,7 +251,7 @@ fn open_cpal_stream(shared: Arc<AudioClockShared>) -> Result<cpal::Stream, Strin
     let config: cpal::StreamConfig = default_cfg.config();
 
     let mut frac_pos: f64 = 0.0;
-    let mut last_seen_sample: u64 = 0;
+    let mut last_seen_word: u64 = 0;
     let mut current_gain: f32 = 0.0;
 
     let stream = device
@@ -205,10 +266,11 @@ fn open_cpal_stream(shared: Arc<AudioClockShared>) -> Result<cpal::Stream, Strin
                     0.0
                 };
 
-                let shared_pos = shared.sample_pos.load(Ordering::Acquire);
-                if shared_pos != last_seen_sample {
+                let start_word = shared.playhead.load(Ordering::Acquire);
+                let (_, shared_pos) = unpack_playhead(start_word);
+                if start_word != last_seen_word {
                     frac_pos = shared_pos as f64;
-                    last_seen_sample = shared_pos;
+                    last_seen_word = start_word;
                 }
 
                 let step = DEFAULT_SAMPLE_RATE as f64 / out_rate as f64;
@@ -257,10 +319,8 @@ fn open_cpal_stream(shared: Arc<AudioClockShared>) -> Result<cpal::Stream, Strin
 
                 if playing {
                     let next_sample = (frac_pos.round() as u64).min(total_frames);
-                    last_seen_sample = next_sample;
-                    shared.sample_pos.store(next_sample, Ordering::Release);
-                    if next_sample >= total_frames {
-                        shared.playing.store(false, Ordering::Release);
+                    if let Some(new_word) = shared.advance_from_callback(start_word, next_sample) {
+                        last_seen_word = new_word;
                     }
                 }
             },
@@ -298,5 +358,52 @@ mod tests {
 
         clock.set_muted(true);
         assert!(clock.is_muted());
+    }
+
+    #[test]
+    fn test_concurrent_seek_wins_over_in_flight_callback() {
+        let mut clock = AudioClock::headless(10.0);
+        clock.using_audio_callback = true;
+        clock.set_playing(true);
+
+        // Callback snapshots start_word at t = 1.0s.
+        clock.seek_seconds(1.0);
+        let start_word = clock.shared.playhead.load(Ordering::Acquire);
+
+        // While callback is mid-buffer, user seeks to t = 7.5s.
+        clock.seek_seconds(7.5);
+
+        // Callback finishes rendering old buffer (even past total_frames!) and
+        // tries to commit; CAS must reject it without clobbering position or playing.
+        let next_sample = clock.shared.total_frames + 100;
+        assert!(
+            clock
+                .shared
+                .advance_from_callback(start_word, next_sample)
+                .is_none()
+        );
+        assert!((clock.current_time_secs() - 7.5).abs() < 1e-4);
+        assert!(clock.is_playing());
+
+        // Same-sample seek (seek back to current sample 7.5s) also bumps epoch.
+        let before_same_seek = clock.shared.playhead.load(Ordering::Acquire);
+        clock.seek_seconds(7.5);
+        assert!(
+            clock
+                .shared
+                .advance_from_callback(before_same_seek, 400_000)
+                .is_none()
+        );
+        assert!((clock.current_time_secs() - 7.5).abs() < 1e-4);
+
+        // Uncontested callback advance succeeds and pauses at EOF.
+        let current_word = clock.shared.playhead.load(Ordering::Acquire);
+        assert!(
+            clock
+                .shared
+                .advance_from_callback(current_word, clock.shared.total_frames)
+                .is_some()
+        );
+        assert!(!clock.is_playing());
     }
 }

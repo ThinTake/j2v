@@ -9,7 +9,10 @@
 //! `(local_time, seed, resolved_actions, layout)`. Parallel Skia workers
 //! render frames out of order.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::hash::{Hash, Hasher};
+use std::sync::Arc;
 
 use j2v_timeline::query::ActiveNodeState;
 use j2v_types::style::Style;
@@ -87,17 +90,17 @@ fn attr_str<'a>(attrs: &'a HashMap<String, serde_json::Value>, key: &str) -> Opt
     attrs.get(key).and_then(|v| v.as_str())
 }
 
-fn parse_time_secs_value(v: &serde_json::Value) -> f64 {
+fn parse_time_secs_value(v: &serde_json::Value, fps: f32) -> f64 {
     if let Some(n) = v.as_f64() {
         n
     } else if let Some(s) = v.as_str() {
-        j2v_animation::interpolate::parse_time_secs(s, 30.0) as f64
+        j2v_animation::interpolate::parse_time_secs(s, fps.max(1.0)) as f64
     } else {
         0.0
     }
 }
 
-fn parse_secs_str(s: &str) -> Option<f64> {
+fn parse_secs_str(s: &str, fps: f32) -> Option<f64> {
     let t = s.trim();
     if t.is_empty() {
         return None;
@@ -105,7 +108,7 @@ fn parse_secs_str(s: &str) -> Option<f64> {
     if let Ok(n) = t.parse::<f64>() {
         return Some(n);
     }
-    Some(j2v_animation::interpolate::parse_time_secs(t, 30.0) as f64)
+    Some(j2v_animation::interpolate::parse_time_secs(t, fps.max(1.0)) as f64)
 }
 
 fn parse_color_opt(s: &str) -> Option<Color4f> {
@@ -183,7 +186,7 @@ impl Default for PresenterConfig {
 }
 
 impl PresenterConfig {
-    pub fn from_attrs(attrs: &HashMap<String, serde_json::Value>) -> Self {
+    pub fn from_attrs(attrs: &HashMap<String, serde_json::Value>, fps: f32) -> Self {
         let mut cfg = Self::default();
         if let Some(t) = attr_str(attrs, "tool") {
             let v = t.trim().to_ascii_lowercase();
@@ -227,7 +230,7 @@ impl PresenterConfig {
             if let Some(n) = v.as_f64() {
                 cfg.auto_hide = Some(n.max(0.0));
             } else if let Some(s) = v.as_str() {
-                cfg.auto_hide = parse_secs_str(s).map(|n| n.max(0.0));
+                cfg.auto_hide = parse_secs_str(s, fps).map(|n| n.max(0.0));
             }
         }
         cfg
@@ -312,12 +315,14 @@ pub struct ResolvedAction {
     /// Pointer tool live during this action (`attrs.tool` default unless the
     /// action sets its own `tool`: pencil | pointer | default | laser |
     /// highlighter | none). The tool switches exactly at the action start
-    /// with a quick scale-pop and an auto-hiding label; travel into the
-    /// action keeps the previous pen.
+    /// with a quick scale-pop; travel into the action keeps the previous pen.
     pub tool: String,
     /// Ink stroke to paint (circle/box/underline/bracket/cross/connect, or
     /// trace with `ink != "none"`). `None` for point/tap/rest/plain trace.
     pub stroke: Option<StrokePath>,
+    /// True when this action is a `trace` with `ink: "highlight"` (painted as
+    /// a wide translucent marker band rather than a thin pen stroke).
+    pub is_highlight: bool,
     /// Pointer entry/exit in local px.
     pub entry: (f32, f32),
     pub exit: (f32, f32),
@@ -492,8 +497,9 @@ pub fn resolve_presenter_actions(
     abs_bounds: Option<&HashMap<String, KurboRect>>,
     scene_origin: (f32, f32),
     canvas_size: (f32, f32),
+    fps: f32,
 ) -> (PresenterConfig, Vec<ResolvedAction>) {
-    let cfg = PresenterConfig::from_attrs(attrs);
+    let cfg = PresenterConfig::from_attrs(attrs, fps);
     let (ox, oy) = scene_origin;
     let raw_actions: Vec<serde_json::Value> = attrs
         .get("actions")
@@ -524,21 +530,27 @@ pub fn resolve_presenter_actions(
             if let Some(&scene_secs) = map.get(&format!("actions.{i}.at")) {
                 scene_secs - node_start
             } else {
-                act.get("at").map(parse_time_secs_value).unwrap_or(0.0)
+                act.get("at")
+                    .map(|v| parse_time_secs_value(v, fps))
+                    .unwrap_or(0.0)
             }
         } else {
-            act.get("at").map(parse_time_secs_value).unwrap_or(0.0)
+            act.get("at")
+                .map(|v| parse_time_secs_value(v, fps))
+                .unwrap_or(0.0)
         };
         let until_local: Option<f64> = if let Some(map) = resolved_attr_times {
             if let Some(&scene_secs) = map.get(&format!("actions.{i}.until")) {
                 Some(scene_secs - node_start)
             } else {
-                act.get("until").map(parse_time_secs_value)
+                act.get("until").map(|v| parse_time_secs_value(v, fps))
             }
         } else {
-            act.get("until").map(parse_time_secs_value)
+            act.get("until").map(|v| parse_time_secs_value(v, fps))
         };
-        let explicit_dur: Option<f64> = act.get("duration").map(parse_time_secs_value);
+        let explicit_dur: Option<f64> = act
+            .get("duration")
+            .map(|v| parse_time_secs_value(v, fps));
         let (duration, end_local) = match (explicit_dur, until_local) {
             (Some(d), _) => (d.max(0.0), at_local + d.max(0.0)),
             (None, Some(u)) => ((u - at_local).max(0.0), u.max(at_local)),
@@ -617,11 +629,12 @@ pub fn resolve_presenter_actions(
             if let Some(n) = v.as_f64() {
                 Some(n.max(0.0))
             } else if let Some(s) = v.as_str() {
-                parse_secs_str(s).map(|n| n.max(0.0))
+                parse_secs_str(s, fps).map(|n| n.max(0.0))
             } else {
                 None
             }
         });
+        let is_highlight = p.verb == PresenterVerb::Trace && ink == "highlight";
         // Geometry per verb (scene space first, then rebase to local).
         let to_local = |pt: (f32, f32)| (pt.0 - ox, pt.1 - oy);
         let (entry_scene, exit_scene, stroke): ((f32, f32), (f32, f32), Option<StrokePath>) =
@@ -806,7 +819,8 @@ pub fn resolve_presenter_actions(
             end_local: p.end_local,
             duration: p.duration,
             tool,
-            stroke: stroke.map(|s| rebase_stroke_to_local(s, ox, oy)),
+            stroke: stroke.map(|s| rebase_stroke_to_local(s, ox - off_x, oy - off_y)),
+            is_highlight,
             entry: to_local(entry_scene),
             exit: to_local(exit_scene),
             ink_color,
@@ -1169,9 +1183,8 @@ pub fn evaluate_presenter(
         let hold_end = if k + 1 < actions.len() {
             let nxt = &actions[k + 1];
             let dx = nxt.entry.0 - a.exit.0;
-            let dy = nxt.entry.1 - nxt.entry.1;
-            let _ = dy;
-            let d = dx.hypot(nxt.entry.1 - a.exit.1);
+            let dy = nxt.entry.1 - a.exit.1;
+            let d = dx.hypot(dy);
             let dt = (0.22 + 0.00035 * d).clamp(0.25, 0.75) as f64;
             let gap = (nxt.at_local - a.end_local).max(0.0);
             nxt.at_local - dt.min(gap)
@@ -1262,6 +1275,177 @@ fn normalize_css_color(input: &str, fallback: &str) -> String {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Thread-Local Memoization
+// ---------------------------------------------------------------------------
+
+const MAX_PRESENTER_CACHE_ENTRIES: usize = 64;
+
+type CachedPresenterEntry = (u64, Arc<(PresenterConfig, Vec<ResolvedAction>)>);
+
+thread_local! {
+    static PRESENTER_ACTION_CACHE: RefCell<Vec<CachedPresenterEntry>> =
+        const { RefCell::new(Vec::new()) };
+}
+
+struct HashWriter<'a, H: Hasher>(&'a mut H);
+
+impl<H: Hasher> std::io::Write for HashWriter<'_, H> {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.0.write(buf);
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+fn hash_json_value(v: &serde_json::Value, h: &mut impl Hasher) {
+    match v {
+        serde_json::Value::Null => 0u8.hash(h),
+        serde_json::Value::Bool(b) => {
+            1u8.hash(h);
+            b.hash(h);
+        }
+        serde_json::Value::Number(n) => {
+            2u8.hash(h);
+            if let Some(u) = n.as_u64() {
+                0u8.hash(h);
+                u.hash(h);
+            } else if let Some(i) = n.as_i64() {
+                1u8.hash(h);
+                i.hash(h);
+            } else if let Some(f) = n.as_f64() {
+                2u8.hash(h);
+                f.to_bits().hash(h);
+            }
+        }
+        serde_json::Value::String(s) => {
+            3u8.hash(h);
+            s.hash(h);
+        }
+        serde_json::Value::Array(arr) => {
+            4u8.hash(h);
+            arr.len().hash(h);
+            for item in arr {
+                hash_json_value(item, h);
+            }
+        }
+        serde_json::Value::Object(map) => {
+            5u8.hash(h);
+            map.len().hash(h);
+            for (k, val) in map {
+                k.hash(h);
+                hash_json_value(val, h);
+            }
+        }
+    }
+}
+
+fn hash_sorted_attrs(attrs: &HashMap<String, serde_json::Value>, h: &mut impl Hasher) {
+    let mut keys: Vec<&str> = attrs.keys().map(String::as_str).collect();
+    keys.sort_unstable();
+    keys.len().hash(h);
+    for k in keys {
+        k.hash(h);
+        if let Some(v) = attrs.get(k) {
+            hash_json_value(v, h);
+        }
+    }
+}
+
+fn hash_target_node_state(node: &j2v_timeline::types::ResolvedNode, h: &mut impl Hasher) {
+    node.tag.hash(h);
+    node.node.content.hash(h);
+    hash_sorted_attrs(&node.node.attrs, h);
+    if let Some(ref style) = node.node.style {
+        1u8.hash(h);
+        let _ = serde_json::to_writer(HashWriter(h), style);
+    } else {
+        0u8.hash(h);
+    }
+    if node.tag.eq_ignore_ascii_case("table") {
+        node.children.len().hash(h);
+        for child in &node.children {
+            hash_target_node_state(child, h);
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn hash_presenter_cache_key(
+    attrs: &HashMap<String, serde_json::Value>,
+    resolved_attr_times: &HashMap<String, f64>,
+    node_start: f64,
+    scene_nodes: &[&j2v_timeline::types::ResolvedNode],
+    abs_bounds: &HashMap<String, KurboRect>,
+    scene_origin: (f32, f32),
+    canvas_size: (f32, f32),
+    local_times: Option<&HashMap<String, f64>>,
+    fps: f32,
+) -> u64 {
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    scene_origin.0.to_bits().hash(&mut h);
+    scene_origin.1.to_bits().hash(&mut h);
+    canvas_size.0.to_bits().hash(&mut h);
+    canvas_size.1.to_bits().hash(&mut h);
+    node_start.to_bits().hash(&mut h);
+    fps.to_bits().hash(&mut h);
+    hash_sorted_attrs(attrs, &mut h);
+
+    let mut time_keys: Vec<&str> = resolved_attr_times.keys().map(String::as_str).collect();
+    time_keys.sort_unstable();
+    time_keys.len().hash(&mut h);
+    for k in time_keys {
+        k.hash(&mut h);
+        if let Some(t) = resolved_attr_times.get(k) {
+            t.to_bits().hash(&mut h);
+        }
+    }
+
+    if let Some(arr) = attrs.get("actions").and_then(|v| v.as_array()) {
+        for act in arr {
+            for field in ["target", "from", "to"] {
+                if let Some(raw) = act.get(field).and_then(|v| v.as_str()) {
+                    let sel = crate::target::parse_target_selector(raw);
+                    if sel.node_id.is_empty() {
+                        continue;
+                    }
+                    sel.node_id.hash(&mut h);
+                    if let Some(r) = abs_bounds.get(&sel.node_id) {
+                        1u8.hash(&mut h);
+                        r.x0.to_bits().hash(&mut h);
+                        r.y0.to_bits().hash(&mut h);
+                        r.x1.to_bits().hash(&mut h);
+                        r.y1.to_bits().hash(&mut h);
+                    } else {
+                        0u8.hash(&mut h);
+                    }
+                    if let Some(target_node) = crate::target::find_node_by_id(scene_nodes, &sel.node_id) {
+                        1u8.hash(&mut h);
+                        hash_target_node_state(target_node, &mut h);
+                        let is_code = target_node.tag.eq_ignore_ascii_case("code")
+                            || target_node.tag.eq_ignore_ascii_case("rich-code");
+                        if is_code
+                            && (target_node.node.attrs.contains_key("scrollFrom")
+                                || target_node.node.attrs.contains_key("scrollTo"))
+                        {
+                            local_times
+                                .and_then(|m| m.get(&sel.node_id))
+                                .map(|t| t.to_bits())
+                                .hash(&mut h);
+                        }
+                    } else {
+                        0u8.hash(&mut h);
+                    }
+                }
+            }
+        }
+    }
+    h.finish()
+}
+
 /// Renders a `<presenter>` node (scene overlay; never clipped to a 0x0 box).
 ///
 /// `scene_origin` maps scene px to local px; `canvas_size` is the scene canvas.
@@ -1281,6 +1465,7 @@ pub fn render_presenter_node(
     paragraph_cache: Option<&crate::text::ParagraphCache>,
     canvas_size: (f32, f32),
     local_times: Option<&HashMap<String, f64>>,
+    fps: f32,
 ) {
     let (ox, oy) = scene_origin.unwrap_or((0.0, 0.0));
     // Build a target context when the caller supplies scene nodes.
@@ -1288,32 +1473,57 @@ pub fn render_presenter_node(
     let empty_bounds: HashMap<String, KurboRect> = HashMap::new();
     let nodes_ref = scene_nodes.unwrap_or(&empty_nodes);
     let bounds_ref = abs_bounds.unwrap_or(&empty_bounds);
-    let owned_ctx;
-    let ctx_opt = if scene_nodes.is_some() || abs_bounds.is_some() {
-        owned_ctx = TargetResolveContext {
-            scene_nodes: nodes_ref,
-            abs_bounds: bounds_ref,
-            font_registry,
-            svg_cache,
-            paragraph_cache,
-            local_times,
-        };
-        Some(&owned_ctx)
-    } else {
-        None
-    };
-    let (cfg, actions) = resolve_presenter_actions(
+    let cache_key = hash_presenter_cache_key(
         attrs,
-        Some(&active_state.node.resolved_attr_times),
+        &active_state.node.resolved_attr_times,
         active_state.node.resolved_start,
-        ctx_opt,
-        Some(bounds_ref),
+        nodes_ref,
+        bounds_ref,
         (ox, oy),
         canvas_size,
+        local_times,
+        fps,
     );
+    let resolved_arc = PRESENTER_ACTION_CACHE.with(|cache| {
+        let mut entries = cache.borrow_mut();
+        if let Some(pos) = entries.iter().position(|(k, _)| *k == cache_key) {
+            return Some(Arc::clone(&entries[pos].1));
+        }
+        let owned_ctx;
+        let ctx_opt = if scene_nodes.is_some() || abs_bounds.is_some() {
+            owned_ctx = TargetResolveContext {
+                scene_nodes: nodes_ref,
+                abs_bounds: bounds_ref,
+                font_registry,
+                svg_cache,
+                paragraph_cache,
+                local_times,
+            };
+            Some(&owned_ctx)
+        } else {
+            None
+        };
+        let computed = Arc::new(resolve_presenter_actions(
+            attrs,
+            Some(&active_state.node.resolved_attr_times),
+            active_state.node.resolved_start,
+            ctx_opt,
+            Some(bounds_ref),
+            (ox, oy),
+            canvas_size,
+            fps,
+        ));
+        if entries.len() >= MAX_PRESENTER_CACHE_ENTRIES {
+            entries.remove(0);
+        }
+        entries.push((cache_key, Arc::clone(&computed)));
+        Some(computed)
+    });
+    let resolved_arc = resolved_arc.expect("presenter resolution always produces a value");
+    let (cfg, actions) = (&resolved_arc.0, &resolved_arc.1);
     let t = active_state.local_time;
     // 1. Completed + currently drawing ink strokes.
-    for a in &actions {
+    for a in actions {
         let stroke = match &a.stroke {
             Some(s) => s,
             None => continue,
@@ -1345,22 +1555,7 @@ pub fn render_presenter_node(
         let mut col = a.ink_color;
         col.a *= op;
         // Highlight sweeps paint thicker and translucent like a marker band.
-        let is_highlight_trace =
-            a.verb == PresenterVerb::Trace && stroke.total_length > 0.0 && {
-                // Heuristic: trace highlight strokes come from the centerline
-                // helper (single group); paint them as a band.
-                a.stroke.as_ref().map(|s| s.groups.len()).unwrap_or(0) == 1
-                    && a.verb == PresenterVerb::Trace
-                    && attrs
-                        .get("actions")
-                        .and_then(|v| v.as_array())
-                        .and_then(|arr| arr.get(a.index))
-                        .and_then(|v| v.get("ink"))
-                        .and_then(|v| v.as_str())
-                        .map(|s| s.eq_ignore_ascii_case("highlight"))
-                        .unwrap_or(false)
-            };
-        if is_highlight_trace {
+        if a.is_highlight && stroke.total_length > 0.0 {
             col.a *= 0.45;
             let mut paint = stroke_paint(col, 18.0);
             paint.set_stroke_cap(skia_safe::paint::Cap::Butt);
@@ -1370,9 +1565,9 @@ pub fn render_presenter_node(
         }
     }
     // 2. Pointer at evaluated position.
-    let ev = evaluate_presenter(&actions, &cfg, t, canvas_size, (ox, oy));
-    // Live tool: per-action override with a swap pop + auto-hiding label.
-    let (live_tool, dip) = tool_switch_at(&actions, &cfg.tool, t);
+    let ev = evaluate_presenter(actions, cfg, t, canvas_size, (ox, oy));
+    // Live tool: per-action override with a swap pop.
+    let (live_tool, dip) = tool_switch_at(actions, &cfg.tool, t);
     let scale_mul = 1.0 - 0.35 * dip;
     if ev.pointer_opacity <= 0.001 || live_tool == "none" {
         return;
@@ -1573,6 +1768,7 @@ mod tests {
             Some(&bounds),
             (0.0, 0.0),
             (1920.0, 1080.0),
+            30.0,
         );
         assert_eq!(actions.len(), 3);
         // Point entry = card center (200,150).
@@ -1649,6 +1845,7 @@ mod tests {
             Some(&bounds),
             (50.0, 25.0),
             (1920.0, 1080.0),
+            30.0,
         );
         assert_eq!(actions.len(), 1);
         let stroke = actions[0].stroke.clone().expect("circle stroke");
@@ -1702,6 +1899,7 @@ mod tests {
             Some(&bounds),
             (0.0, 0.0),
             (1920.0, 1080.0),
+            30.0,
         );
         assert_eq!(actions.len(), 1);
         // Text center (~100 + ~55), nowhere near the block center (500).
@@ -1749,6 +1947,7 @@ mod tests {
             Some(&bounds),
             (0.0, 0.0),
             (1920.0, 1080.0),
+            30.0,
         );
         assert_eq!(actions.len(), 1);
         let stroke = actions[0].stroke.clone().expect("range ink");
@@ -1803,6 +2002,7 @@ mod tests {
             Some(&bounds),
             (0.0, 0.0),
             (1920.0, 1080.0),
+            30.0,
         );
         assert_eq!(actions.len(), 3);
         assert_eq!(actions[0].tool, "pencil");
@@ -1823,6 +2023,7 @@ mod tests {
             Some(&bounds),
             (0.0, 0.0),
             (1920.0, 1080.0),
+            30.0,
         );
         assert_eq!(fallback[0].tool, "pencil");
 
@@ -1887,6 +2088,7 @@ mod tests {
             None,
             (640.0, 480.0),
             None,
+            30.0,
         );
         // Render target rect for reference (should be empty otherwise).
         let info = skia_safe::ImageInfo::new(
@@ -1925,6 +2127,7 @@ mod tests {
             None,
             (640.0, 480.0),
             None,
+            30.0,
         );
         let mut buf2 = vec![0u8; 640 * 480 * 4];
         assert!(s2.read_pixels(&info, &mut buf2, 640 * 4, (0, 0)));
@@ -1951,6 +2154,7 @@ mod tests {
             None,
             (0.0, 0.0),
             (1920.0, 1080.0),
+            30.0,
         );
         assert_eq!(actions.len(), 2);
         // Mid-travel (2 - 0.57/2) should be between the points. Fitts easing
@@ -1976,11 +2180,259 @@ mod tests {
             None,
             (0.0, 0.0),
             (1920.0, 1080.0),
+            30.0,
         );
         // dt would be 0.22+1.75=1.97 -> clamped 0.75; travel starts at 4.25.
         let before = evaluate_presenter(&a2, &cfg2, 4.2, (1920.0, 1080.0), (0.0, 0.0));
         assert!((before.x - 0.0).abs() < 1.0, "still holding, x={}", before.x);
         let during = evaluate_presenter(&a2, &cfg2, 4.6, (1920.0, 1080.0), (0.0, 0.0));
         assert!(during.x > 10.0, "traveling, x={}", during.x);
+    }
+
+    #[test]
+    fn test_presenter_multiline_trace_highlight_paints_translucent_band() {
+        let styled: j2v_types::Node = serde_json::from_str(
+            r#"{"tag": "rich-code", "content": "line one\nline two\nline three", "attrs": {"fontSize": 20.0}}"#,
+        )
+        .unwrap();
+        let code = j2v_timeline::types::ResolvedNode {
+            id: Some("code".to_string()),
+            tag: "rich-code".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 10.0,
+            node: styled,
+            children: vec![],
+            resolved_attr_times: Default::default(),
+        };
+        let rect = KurboRect::new(100.0, 100.0, 500.0, 300.0);
+        let mut bounds = HashMap::new();
+        bounds.insert("code".to_string(), rect);
+        let fonts = FontRegistry::new();
+        let svgs = SvgCache::new();
+        let nodes: Vec<&j2v_timeline::types::ResolvedNode> = vec![&code];
+        let ctx = ctx_for(&nodes, &bounds, &fonts, &svgs);
+        let mut attrs = HashMap::new();
+        attrs.insert("tool".to_string(), serde_json::json!("none"));
+        attrs.insert("humanize".to_string(), serde_json::json!(0.0));
+        attrs.insert(
+            "actions".to_string(),
+            serde_json::json!([
+                {"do": "trace", "at": "0s", "duration": "1s", "target": "#code:lines(1..2)", "ink": "highlight", "color": "#FACC15"}
+            ]),
+        );
+        let (_, actions) = resolve_presenter_actions(
+            &attrs,
+            None,
+            0.0,
+            Some(&ctx),
+            Some(&bounds),
+            (0.0, 0.0),
+            (640.0, 480.0),
+            30.0,
+        );
+        assert_eq!(actions.len(), 1);
+        assert!(actions[0].is_highlight);
+        let stroke = actions[0].stroke.as_ref().expect("multiline highlight stroke");
+        assert!(stroke.groups.len() >= 2, "groups={}", stroke.groups.len());
+
+        // Render and verify translucent 18px marker band (alpha < 200, tall band > 10px).
+        let presenter = test_node("presenter", Some("pres"));
+        let st = ActiveNodeState {
+            node: &presenter,
+            local_time: 1.0,
+            progress: 1.0,
+            enter_progress: 1.0,
+            exit_progress: 0.0,
+        };
+        let mut surface = surfaces::raster_n32_premul((640, 480)).unwrap();
+        surface.canvas().clear(skia_safe::Color::TRANSPARENT);
+        render_presenter_node(
+            surface.canvas(),
+            Rect::from_wh(640.0, 480.0),
+            &attrs,
+            None,
+            &st,
+            Some((0.0, 0.0)),
+            Some(&bounds),
+            Some(&nodes),
+            &fonts,
+            &svgs,
+            None,
+            (640.0, 480.0),
+            None,
+            30.0,
+        );
+        let info = skia_safe::ImageInfo::new(
+            (640, 480),
+            skia_safe::ColorType::RGBA8888,
+            skia_safe::AlphaType::Unpremul,
+            None,
+        );
+        let mut buf = vec![0u8; 640 * 480 * 4];
+        assert!(surface.read_pixels(&info, &mut buf, 640 * 4, (0, 0)));
+        let mut max_alpha = 0u8;
+        let mut rows_with_ink = 0usize;
+        for y in 90..220 {
+            let mut row_hit = false;
+            for x in 100..500 {
+                let a = buf[((y * 640 + x) * 4 + 3) as usize];
+                if a > 16 {
+                    row_hit = true;
+                }
+                if a > max_alpha {
+                    max_alpha = a;
+                }
+            }
+            if row_hit {
+                rows_with_ink += 1;
+            }
+        }
+        // Translucent band: max alpha ~115 (0.45 * 255), never opaque 255.
+        assert!(max_alpha > 60 && max_alpha < 180, "max_alpha={max_alpha}");
+        // Two 18px-tall lines span far more rows than two 3.5px strokes.
+        assert!(rows_with_ink >= 25, "rows_with_ink={rows_with_ink}");
+    }
+
+    #[test]
+    fn test_presenter_offset_keeps_stroke_and_tip_in_sync() {
+        let card_a = test_node("div", Some("a"));
+        let card_b = test_node("div", Some("b"));
+        let mut bounds = HashMap::new();
+        bounds.insert("a".to_string(), KurboRect::new(100.0, 100.0, 200.0, 180.0));
+        bounds.insert("b".to_string(), KurboRect::new(350.0, 100.0, 450.0, 180.0));
+        let fonts = FontRegistry::new();
+        let svgs = SvgCache::new();
+        let nodes: Vec<&j2v_timeline::types::ResolvedNode> = vec![&card_a, &card_b];
+        let ctx = ctx_for(&nodes, &bounds, &fonts, &svgs);
+
+        for verb in ["circle", "box", "underline", "bracket", "cross", "connect", "trace"] {
+            let mut attrs = HashMap::new();
+            attrs.insert("humanize".to_string(), serde_json::json!(0.0));
+            let action = if verb == "connect" {
+                serde_json::json!({
+                    "do": "connect", "at": "0s", "duration": "0.8s",
+                    "from": "#a", "to": "#b", "offset": [24.0, -16.0]
+                })
+            } else if verb == "trace" {
+                serde_json::json!({
+                    "do": "trace", "at": "0s", "duration": "0.8s",
+                    "target": "#a", "ink": "underline", "offsetX": 24.0, "offsetY": -16.0
+                })
+            } else {
+                serde_json::json!({
+                    "do": verb, "at": "0s", "duration": "0.8s",
+                    "target": "#a", "offset": [24.0, -16.0]
+                })
+            };
+            attrs.insert("actions".to_string(), serde_json::json!([action]));
+            let (cfg, actions) = resolve_presenter_actions(
+                &attrs,
+                None,
+                0.0,
+                Some(&ctx),
+                Some(&bounds),
+                (10.0, 5.0),
+                (1920.0, 1080.0),
+                30.0,
+            );
+            let a = &actions[0];
+            let stroke = a.stroke.as_ref().expect("stroke must exist");
+            let (tip0, _) = stroke.sample_at(0.0).expect("start sample");
+            let (tip_mid, _) = stroke.sample_at(0.5).expect("mid sample");
+            let (tip1, _) = stroke.sample_at(1.0).expect("end sample");
+            if !matches!(verb, "connect" | "trace") {
+                assert!(
+                    (tip0.x - a.entry.0).abs() < 0.75 && (tip0.y - a.entry.1).abs() < 0.75,
+                    "{verb}: tip0 ({}, {}) != entry ({}, {})",
+                    tip0.x,
+                    tip0.y,
+                    a.entry.0,
+                    a.entry.1
+                );
+                assert!(
+                    (tip1.x - a.exit.0).abs() < 0.75 && (tip1.y - a.exit.1).abs() < 0.75,
+                    "{verb}: tip1 ({}, {}) != exit ({}, {})",
+                    tip1.x,
+                    tip1.y,
+                    a.exit.0,
+                    a.exit.1
+                );
+            }
+            let ev_start = evaluate_presenter(&actions, &cfg, 0.0, (1920.0, 1080.0), (10.0, 5.0));
+            assert!(
+                (ev_start.x as f32 - tip0.x).abs() < 0.75
+                    && (ev_start.y as f32 - tip0.y).abs() < 0.75,
+                "{verb}: pointer snapped at start"
+            );
+            let ev_mid = evaluate_presenter(&actions, &cfg, 0.4, (1920.0, 1080.0), (10.0, 5.0));
+            assert!(
+                (ev_mid.x as f32 - tip_mid.x).abs() < 0.75
+                    && (ev_mid.y as f32 - tip_mid.y).abs() < 0.75,
+                "{verb}: mid-action pointer ({}, {}) != stroke ({}, {})",
+                ev_mid.x,
+                ev_mid.y,
+                tip_mid.x,
+                tip_mid.y
+            );
+
+            // Verify stroke itself shifted by (24, -16) relative to un-offset action.
+            let mut no_off_action = action.clone();
+            if let Some(obj) = no_off_action.as_object_mut() {
+                obj.remove("offset");
+                obj.remove("offsetX");
+                obj.remove("offsetY");
+            }
+            let mut no_off_attrs = attrs.clone();
+            no_off_attrs.insert("actions".to_string(), serde_json::json!([no_off_action]));
+            let (_, base_actions) = resolve_presenter_actions(
+                &no_off_attrs,
+                None,
+                0.0,
+                Some(&ctx),
+                Some(&bounds),
+                (10.0, 5.0),
+                (1920.0, 1080.0),
+                30.0,
+            );
+            let (base_mid, _) = base_actions[0]
+                .stroke
+                .as_ref()
+                .unwrap()
+                .sample_at(0.5)
+                .unwrap();
+            assert!(
+                ((tip_mid.x - base_mid.x) - 24.0).abs() < 0.5
+                    && ((tip_mid.y - base_mid.y) - (-16.0)).abs() < 0.5,
+                "{verb}: stroke shift ({}, {}) != (24, -16)",
+                tip_mid.x - base_mid.x,
+                tip_mid.y - base_mid.y
+            );
+        }
+    }
+
+    #[test]
+    fn test_presenter_frame_unit_uses_project_fps() {
+        let mut attrs = HashMap::new();
+        attrs.insert("autoHide".to_string(), serde_json::json!("30f"));
+        attrs.insert(
+            "actions".to_string(),
+            serde_json::json!([
+                {"do": "point", "at": "60f", "duration": "30f", "fadeAfter": "15f", "x": 100, "y": 100}
+            ]),
+        );
+        let (cfg, actions) = resolve_presenter_actions(
+            &attrs,
+            None,
+            0.0,
+            None,
+            None,
+            (0.0, 0.0),
+            (1920.0, 1080.0),
+            60.0,
+        );
+        assert!((cfg.auto_hide.unwrap() - 0.5).abs() < 1e-6);
+        assert!((actions[0].at_local - 1.0).abs() < 1e-6);
+        assert!((actions[0].duration - 0.5).abs() < 1e-6);
+        assert!((actions[0].fade_after.unwrap() - 0.25).abs() < 1e-6);
     }
 }

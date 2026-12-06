@@ -528,7 +528,7 @@ fn is_code_tag(tag: &str) -> bool {
     tag.eq_ignore_ascii_case("code") || tag.eq_ignore_ascii_case("rich-code")
 }
 
-fn find_node_by_id<'a>(
+pub(crate) fn find_node_by_id<'a>(
     nodes: &[&'a ResolvedNode],
     id: &str,
 ) -> Option<&'a ResolvedNode> {

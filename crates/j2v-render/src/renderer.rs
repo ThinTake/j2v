@@ -610,8 +610,8 @@ fn collect_morph_pairs<'a>(
 }
 
 /// Magic Move overlay: interpolates each matched pair's absolute Taffy box,
-/// `borderRadius`, and `backgroundColor` (Oklab), crossfades leaf content via
-/// offscreen surfaces, and composites on top of the blended base.
+/// `borderRadius`, and `backgroundColor` (Oklab), crossfades full node
+/// subtrees via offscreen surfaces, and composites on top of the blended base.
 #[allow(clippy::too_many_arguments)]
 fn draw_morph_overlay(
     canvas: &Canvas,
@@ -652,7 +652,7 @@ fn draw_morph_overlay(
         project.fps,
     );
 
-    // Active states for isolated leaf renders (fall back to bg rect when
+    // Active states for isolated subtree renders (fall back to bg rect when
     // a morph node is inactive at the sampled local time).
     let active_a = j2v_timeline::query::collect_active_nodes(&out_scene.nodes, out_local, project.fps);
     let active_b = j2v_timeline::query::collect_active_nodes(&in_scene.nodes, in_local, project.fps);
@@ -665,7 +665,7 @@ fn draw_morph_overlay(
         .map(|an| (crate::layout_bridge::get_node_key(an.node), an))
         .collect();
 
-    for (_id, node_a, node_b) in pairs {
+    for (id, node_a, node_b) in pairs {
         let key_a = crate::layout_bridge::get_node_key(node_a);
         let key_b = crate::layout_bridge::get_node_key(node_b);
         let bounds_a = layout_a
@@ -711,48 +711,70 @@ fn draw_morph_overlay(
         )
         .clamp(0.0, (iw.min(ih) * 0.5).max(0.0));
 
-        // Leaf content crossfade via offscreen surfaces, scaled into the
-        // interpolated rect. Containers fall back to the interpolated bg.
-        let leaf_a = node_a.children.is_empty();
-        let leaf_b = node_b.children.is_empty();
+        // Render the full subtree of both matched nodes into offscreen surfaces
+        // and crossfade into the interpolated rect. Containers fall back to the
+        // interpolated bg only when inactive at this timestamp or allocation fails.
         let mut drew_content = false;
-        if leaf_a && leaf_b {
-            if let (Some(st_a), Some(st_b)) =
-                (map_a.get(&key_a), map_b.get(&key_b))
+        if let (Some(st_a), Some(st_b)) =
+            (map_a.get(&key_a), map_b.get(&key_b))
+        {
+            let nested_skip: Option<std::collections::HashSet<String>> = if pairs.len() > 1
+                && (!node_a.children.is_empty() || !node_b.children.is_empty())
             {
-                if let Some(pair) =
-                    render_morph_leaf_pair(caches, node_a, *st_a, wa, ha, node_b, *st_b, wb, hb)
-                {
-                    canvas.save();
-                    if radius > 0.5 {
-                        let rrect = skia_safe::RRect::new_rect_xy(dst, radius, radius);
-                        canvas.clip_rrect(rrect, None, true);
-                    } else {
-                        canvas.clip_rect(dst, None, true);
-                    }
-                    if e < 0.999 {
-                        let mut pa = skia_safe::Paint::default();
-                        pa.set_alpha(((1.0 - e).clamp(0.0, 1.0) * 255.0).round() as u8);
-                        canvas.draw_image_rect(
-                            &pair.0,
-                            None,
-                            dst,
-                            &pa,
-                        );
-                    }
-                    if e > 0.001 {
-                        let mut pb = skia_safe::Paint::default();
-                        pb.set_alpha((e.clamp(0.0, 1.0) * 255.0).round() as u8);
-                        canvas.draw_image_rect(
-                            &pair.1,
-                            None,
-                            dst,
-                            &pb,
-                        );
-                    }
-                    canvas.restore();
-                    drew_content = true;
+                let set: std::collections::HashSet<String> = pairs
+                    .iter()
+                    .filter(|(pid, _, _)| pid != id)
+                    .map(|(pid, _, _)| pid.clone())
+                    .collect();
+                if set.is_empty() { None } else { Some(set) }
+            } else {
+                None
+            };
+            if let Some(pair) = render_morph_subtree_pair(
+                caches,
+                node_a,
+                *st_a,
+                &layout_a,
+                &map_a,
+                wa,
+                ha,
+                node_b,
+                *st_b,
+                &layout_b,
+                &map_b,
+                wb,
+                hb,
+                nested_skip.as_ref(),
+            ) {
+                canvas.save();
+                if radius > 0.5 {
+                    let rrect = skia_safe::RRect::new_rect_xy(dst, radius, radius);
+                    canvas.clip_rrect(rrect, None, true);
+                } else {
+                    canvas.clip_rect(dst, None, true);
                 }
+                if e < 0.999 {
+                    let mut pa = skia_safe::Paint::default();
+                    pa.set_alpha(((1.0 - e).clamp(0.0, 1.0) * 255.0).round() as u8);
+                    canvas.draw_image_rect(
+                        &pair.0,
+                        None,
+                        dst,
+                        &pa,
+                    );
+                }
+                if e > 0.001 {
+                    let mut pb = skia_safe::Paint::default();
+                    pb.set_alpha((e.clamp(0.0, 1.0) * 255.0).round() as u8);
+                    canvas.draw_image_rect(
+                        &pair.1,
+                        None,
+                        dst,
+                        &pb,
+                    );
+                }
+                canvas.restore();
+                drew_content = true;
             }
         }
         if !drew_content {
@@ -770,19 +792,26 @@ fn draw_morph_overlay(
     }
 }
 
-/// Renders two leaf morph nodes into offscreen surfaces of their own sizes.
-/// Returns `None` when surfaces can't be allocated so the caller falls back
-/// to the interpolated background rect.
-fn render_morph_leaf_pair(
+/// Renders two matched morph node subtrees into offscreen surfaces of their own
+/// sizes using their resolved scene layouts and active states. Returns `None`
+/// when surfaces can't be allocated so the caller falls back to the interpolated
+/// background rect.
+#[allow(clippy::too_many_arguments)]
+fn render_morph_subtree_pair(
     caches: &SceneCaches,
     node_a: &ResolvedNode,
     st_a: &j2v_timeline::query::ActiveNodeState<'_>,
+    layout_a: &crate::layout_bridge::ComputedSceneLayout,
+    active_map_a: &std::collections::HashMap<String, &j2v_timeline::query::ActiveNodeState<'_>>,
     wa: f32,
     ha: f32,
     node_b: &ResolvedNode,
     st_b: &j2v_timeline::query::ActiveNodeState<'_>,
+    layout_b: &crate::layout_bridge::ComputedSceneLayout,
+    active_map_b: &std::collections::HashMap<String, &j2v_timeline::query::ActiveNodeState<'_>>,
     wb: f32,
     hb: f32,
+    nested_skip: Option<&std::collections::HashSet<String>>,
 ) -> Option<(skia_safe::Image, skia_safe::Image)> {
     let wai = wa.round().clamp(2.0, 2048.0) as i32;
     let hai = ha.round().clamp(2.0, 2048.0) as i32;
@@ -799,8 +828,8 @@ fn render_morph_leaf_pair(
         node_a,
         st_a,
         bounds_a,
-        None,
-        None,
+        Some(layout_a),
+        Some(active_map_a),
         caches.fonts,
         caches.images,
         caches.videos,
@@ -812,15 +841,15 @@ fn render_morph_leaf_pair(
         caches.maths,
         Some(caches.keyframes),
         caches.fps,
-        None,
+        nested_skip,
     );
     paint_node_with_keyframes(
         surf_b.canvas(),
         node_b,
         st_b,
         bounds_b,
-        None,
-        None,
+        Some(layout_b),
+        Some(active_map_b),
         caches.fonts,
         caches.images,
         caches.videos,
@@ -832,7 +861,7 @@ fn render_morph_leaf_pair(
         caches.maths,
         Some(caches.keyframes),
         caches.fps,
-        None,
+        nested_skip,
     );
     Some((surf_a.image_snapshot(), surf_b.image_snapshot()))
 }
@@ -1577,6 +1606,82 @@ mod tests {
         let mut ctx = RenderContext::new(160, 90).unwrap();
         let pixels = render_at(&resolved, 0.5, &mut ctx);
         assert_eq!((pixels[0], pixels[1], pixels[2], pixels[3]), (0, 0, 0, 0));
+    }
+
+    #[test]
+    fn test_morph_container_renders_children_during_transition() {
+        let json = r##"{
+            "version": "1.0",
+            "meta": {"title": "morph container", "width": 160, "height": 90, "fps": 30, "background": "#000000"},
+            "scenes": [
+                {
+                    "id": "s1",
+                    "duration": "2s",
+                    "background": "#000000",
+                    "nodes": [
+                        {
+                            "tag": "div",
+                            "id": "card_a",
+                            "morphId": "card",
+                            "style": {
+                                "position": "absolute", "left": "0px", "top": "0px",
+                                "width": "80px", "height": "80px", "backgroundColor": "#111111"
+                            },
+                            "children": [
+                                {
+                                    "tag": "div",
+                                    "id": "badge_a",
+                                    "style": {"width": "40px", "height": "40px", "backgroundColor": "#00ff00"}
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "s2",
+                    "duration": "2s",
+                    "background": "#000000",
+                    "transition": {"preset": "morph", "duration": "1s"},
+                    "nodes": [
+                        {
+                            "tag": "div",
+                            "id": "card_b",
+                            "morphId": "card",
+                            "style": {
+                                "position": "absolute", "left": "40px", "top": "0px",
+                                "width": "80px", "height": "80px", "backgroundColor": "#111111"
+                            },
+                            "children": [
+                                {
+                                    "tag": "div",
+                                    "id": "badge_b",
+                                    "style": {"width": "40px", "height": "40px", "backgroundColor": "#00ff00"}
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }"##;
+        let proj = j2v_types::parse_project_json(json).expect("parse");
+        let resolved = j2v_timeline::resolve_project(&proj).expect("resolve");
+        let mut ctx = RenderContext::new(160, 90).unwrap();
+        // Midpoint of the 1s morph cut (t = 1.5s) -> card is around x = 20..100,
+        // so its top-left child badge spans x = 20..60, y = 0..40.
+        let pixels = render_at(&resolved, 1.5, &mut ctx);
+        let mut green_hits = 0usize;
+        for y in 2..38 {
+            for x in 20..60 {
+                let i = (y * 160 + x) * 4;
+                if pixels[i + 1] > 180 && pixels[i] < 40 && pixels[i + 2] < 40 {
+                    green_hits += 1;
+                }
+            }
+        }
+        assert!(
+            green_hits > 100,
+            "morphed container must render its children during transition, green_hits={green_hits}"
+        );
     }
 }
 

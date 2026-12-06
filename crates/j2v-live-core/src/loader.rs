@@ -50,9 +50,7 @@ pub fn load_project_for_live(path: &Path) -> Result<LoadedEngineProject, LiveCor
     let align = AlignOverrides::from_env();
     let tts = TtsManager::with_config(&project, base_dir, align.config_path.as_deref());
     tts.inject_cached_durations(&mut project);
-    if j2v_timeline::project_uses_word_refs(&project) || align.mode.as_deref() == Some("forced") {
-        let _ = tts.synthesize_project(&mut project);
-    }
+    let _ = tts.synthesize_project(&mut project);
 
     ensure_word_timings(&mut project, base_dir, &align)
         .map_err(|e| LiveCoreError::Align(e.to_string()))?;

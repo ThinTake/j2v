@@ -10,7 +10,7 @@ use crate::types::{EngineCommand, EngineEvent, FrameBuffer, PreviewQuality};
 
 enum CoordinatorMsg {
     Command(EngineCommand),
-    WorkerFrame(FrameBuffer),
+    WorkerFrame(u64, FrameBuffer),
 }
 
 /// Cloneable handle used by any UI frontend to control `EngineCoordinator`.
@@ -165,11 +165,12 @@ fn run_coordinator(
     event_tx: Sender<EngineEvent>,
     wake_ui: Arc<dyn Fn() + Send + Sync>,
 ) {
-    let render_pool = RenderPool::new(Arc::new(move |buf, _is_urgent| {
-        let _ = msg_tx.send(CoordinatorMsg::WorkerFrame(buf));
+    let render_pool = RenderPool::new_with_gen(Arc::new(move |gen, buf, _is_urgent| {
+        let _ = msg_tx.send(CoordinatorMsg::WorkerFrame(gen, buf));
     }));
 
     let mut loaded: Option<Arc<LoadedEngineProject>> = None;
+    let mut project_gen: u64 = 0;
     let mut clock: Option<AudioClock> = None;
     let mut governor = AutoQualityGovernor::new(PreviewQuality::Auto);
     let mut current_frame: u64 = 0;
@@ -208,7 +209,10 @@ fn run_coordinator(
                     break;
                 }
                 CoordinatorMsg::Command(cmd) => pending_cmds.push(cmd),
-                CoordinatorMsg::WorkerFrame(buf) => {
+                CoordinatorMsg::WorkerFrame(msg_gen, buf) => {
+                    if msg_gen != project_gen {
+                        continue;
+                    }
                     let buf_pct = buf.quality_used.pct();
                     if let Some(ref proj) = loaded {
                         if buf.quality_used == governor.active_quality() {
@@ -290,7 +294,7 @@ fn run_coordinator(
                             last_displayed_frame = None;
                             last_playing = false;
 
-                            render_pool.set_project(Arc::clone(&proj));
+                            project_gen = render_pool.set_project_returning_gen(Arc::clone(&proj));
                             emit(EngineEvent::ProjectLoaded(proj.summary.clone()));
                             emit(EngineEvent::PlaybackStateChanged {
                                 playing: false,

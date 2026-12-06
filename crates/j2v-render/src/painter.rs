@@ -2104,6 +2104,7 @@ pub fn paint_node_with_keyframes(
                 paragraph_cache,
                 canvas_size,
                 times_map_opt.as_ref(),
+                fps,
             );
         }
 

@@ -97,7 +97,7 @@ struct PoolShared {
     project: Option<Arc<LoadedEngineProject>>,
     urgent: Option<RenderJob>,
     prefetch: VecDeque<RenderJob>,
-    in_flight: Vec<(u64, u8)>,
+    in_flight: Vec<(u64, u64, u8)>,
     cache: FrameLruCache,
     shutdown: bool,
 }
@@ -111,6 +111,14 @@ pub struct RenderPool {
 
 impl RenderPool {
     pub fn new(on_frame_ready: Arc<dyn Fn(FrameBuffer, bool) + Send + Sync>) -> Self {
+        Self::new_with_gen(Arc::new(move |_gen, buf, is_urgent| {
+            on_frame_ready(buf, is_urgent);
+        }))
+    }
+
+    pub(crate) fn new_with_gen(
+        on_frame_ready: Arc<dyn Fn(u64, FrameBuffer, bool) + Send + Sync>,
+    ) -> Self {
         let threads = std::thread::available_parallelism()
             .map(|n| (n.get() / 2).clamp(1, 4))
             .unwrap_or(2);
@@ -139,6 +147,10 @@ impl RenderPool {
     }
 
     pub fn set_project(&self, project: Arc<LoadedEngineProject>) {
+        let _ = self.set_project_returning_gen(project);
+    }
+
+    pub(crate) fn set_project_returning_gen(&self, project: Arc<LoadedEngineProject>) -> u64 {
         let (lock, cv) = &*self.shared;
         if let Ok(mut guard) = lock.lock() {
             guard.project_gen = guard.project_gen.wrapping_add(1);
@@ -148,7 +160,9 @@ impl RenderPool {
             guard.in_flight.clear();
             guard.cache.clear();
             cv.notify_all();
+            return guard.project_gen;
         }
+        0
     }
 
     /// Requests immediate render of `frame_index` (returns cached frame instantly if hit).
@@ -164,10 +178,10 @@ impl RenderPool {
         if let Some(hit) = guard.cache.get(frame_index, pct) {
             return Some((*hit).clone());
         }
-        if guard.in_flight.contains(&(frame_index, pct)) {
+        let gen = guard.project_gen;
+        if guard.in_flight.contains(&(gen, frame_index, pct)) {
             return None;
         }
-        let gen = guard.project_gen;
         guard.urgent = Some(RenderJob {
             project_gen: gen,
             frame_index,
@@ -209,7 +223,7 @@ impl RenderPool {
         for f in start_frame..end {
             if urgent_frame == Some(f)
                 || guard.cache.get(f, pct).is_some()
-                || guard.in_flight.contains(&(f, pct))
+                || guard.in_flight.contains(&(gen, f, pct))
             {
                 continue;
             }
@@ -242,7 +256,7 @@ impl Drop for RenderPool {
 
 fn worker_loop(
     shared: Arc<(Mutex<PoolShared>, Condvar)>,
-    on_frame_ready: Arc<dyn Fn(FrameBuffer, bool) + Send + Sync>,
+    on_frame_ready: Arc<dyn Fn(u64, FrameBuffer, bool) + Send + Sync>,
 ) {
     let mut ctx_opt: Option<(u64, u8, RenderContext)> = None;
 
@@ -258,11 +272,19 @@ fn worker_loop(
                 }
                 if let Some(proj) = guard.project.clone() {
                     if let Some(urgent) = guard.urgent.take() {
-                        guard.in_flight.push((urgent.frame_index, urgent.quality.pct()));
+                        guard.in_flight.push((
+                            urgent.project_gen,
+                            urgent.frame_index,
+                            urgent.quality.pct(),
+                        ));
                         break (urgent, proj);
                     }
                     if let Some(next) = guard.prefetch.pop_front() {
-                        guard.in_flight.push((next.frame_index, next.quality.pct()));
+                        guard.in_flight.push((
+                            next.project_gen,
+                            next.frame_index,
+                            next.quality.pct(),
+                        ));
                         break (next, proj);
                     }
                 }
@@ -292,14 +314,14 @@ fn worker_loop(
                     ctx_opt = Some((job.project_gen, pct, ctx));
                 }
                 Err(_) => {
-                    finish_in_flight(&shared, job.frame_index, pct);
+                    finish_in_flight(&shared, job.project_gen, job.frame_index, pct);
                     continue;
                 }
             }
         }
 
         let Some((_, _, ref mut ctx)) = ctx_opt else {
-            finish_in_flight(&shared, job.frame_index, pct);
+            finish_in_flight(&shared, job.project_gen, job.frame_index, pct);
             continue;
         };
 
@@ -334,30 +356,49 @@ fn worker_loop(
                 rgba: Arc::from(rgba),
             };
 
+            let mut is_current_gen = false;
             let (lock, _) = &*shared;
             if let Ok(mut guard) = lock.lock() {
-                if guard.project_gen == job.project_gen {
+                is_current_gen = guard.project_gen == job.project_gen;
+                if is_current_gen {
                     guard.cache.insert(Arc::new(buf.clone()), pct);
+                    remove_in_flight(&mut guard.in_flight, job.project_gen, job.frame_index, pct);
                 }
-                remove_in_flight(&mut guard.in_flight, job.frame_index, pct);
             }
 
-            on_frame_ready(buf, job.is_urgent);
+            if is_current_gen {
+                on_frame_ready(job.project_gen, buf, job.is_urgent);
+            }
         } else {
-            finish_in_flight(&shared, job.frame_index, pct);
+            finish_in_flight(&shared, job.project_gen, job.frame_index, pct);
         }
     }
 }
 
-fn finish_in_flight(shared: &Arc<(Mutex<PoolShared>, Condvar)>, frame_index: u64, pct: u8) {
+fn finish_in_flight(
+    shared: &Arc<(Mutex<PoolShared>, Condvar)>,
+    project_gen: u64,
+    frame_index: u64,
+    pct: u8,
+) {
     let (lock, _) = &**shared;
     if let Ok(mut guard) = lock.lock() {
-        remove_in_flight(&mut guard.in_flight, frame_index, pct);
+        if guard.project_gen == project_gen {
+            remove_in_flight(&mut guard.in_flight, project_gen, frame_index, pct);
+        }
     }
 }
 
-fn remove_in_flight(in_flight: &mut Vec<(u64, u8)>, frame_index: u64, pct: u8) {
-    if let Some(pos) = in_flight.iter().position(|&(f, p)| f == frame_index && p == pct) {
+fn remove_in_flight(
+    in_flight: &mut Vec<(u64, u64, u8)>,
+    project_gen: u64,
+    frame_index: u64,
+    pct: u8,
+) {
+    if let Some(pos) = in_flight
+        .iter()
+        .position(|&(g, f, p)| g == project_gen && f == frame_index && p == pct)
+    {
         in_flight.swap_remove(pos);
     }
 }
@@ -392,5 +433,16 @@ mod tests {
         assert!(cache.get(0, 100).is_some());
         assert!(cache.get(1, 100).is_none());
         assert!(cache.get(2, 100).is_some());
+    }
+
+    #[test]
+    fn test_stale_project_gen_cannot_remove_new_in_flight_entry() {
+        let mut in_flight: Vec<(u64, u64, u8)> = vec![(2, 0, 100)];
+        // Stale gen 1 finishing frame 0 must not erase gen 2's entry.
+        remove_in_flight(&mut in_flight, 1, 0, 100);
+        assert_eq!(in_flight, vec![(2, 0, 100)]);
+        // Matching gen 2 removes it cleanly.
+        remove_in_flight(&mut in_flight, 2, 0, 100);
+        assert!(in_flight.is_empty());
     }
 }

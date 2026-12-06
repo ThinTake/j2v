@@ -46,9 +46,10 @@ pub struct SfxEvent {
 /// - `cursor` waypoint with `click`/`doubleClick`/`tap` action, or
 ///   `presenter` action with `tap`/`click` verb → `soft_click` at the
 ///   action time.
-/// - `presenter` `circle`/`underline`/`box`/`connect` action, or any node
-///   carrying `<mark annotate>` (`attrs.annotate*` or `annotate` in content)
-///   → `pen_scratch` stretched to `min(action.duration, 0.5s)`.
+/// - `presenter` `circle`/`underline`/`box`/`bracket`/`cross`/`connect` or
+///   `trace` (`ink: "underline" | "highlight"`) action, or any node carrying
+///   `<mark annotate>` (`attrs.annotate*` or `annotate` in content) →
+///   `pen_scratch` stretched to `min(action.duration, 0.5s)`.
 /// - `camera` node whose animated `zoom` delta exceeds `0.12`, or any scene
 ///   with a non-`cut` transition of `duration > 0` → `subtle_whoosh`.
 ///
@@ -190,9 +191,17 @@ fn collect_node_events(
                     });
                 } else if matches!(
                     verb.as_str(),
-                    "circle" | "underline" | "box" | "connect"
-                ) {
-                    let dur = presenter_action_duration(act).clamp(0.05, 0.5);
+                    "circle" | "underline" | "box" | "bracket" | "cross" | "connect"
+                ) || (verb == "trace"
+                    && matches!(
+                        act.get("ink")
+                            .and_then(|v| v.as_str())
+                            .map(|s| s.trim().to_ascii_lowercase())
+                            .as_deref(),
+                        Some("underline" | "highlight")
+                    ))
+                {
+                    let dur = presenter_action_duration(act, fps).clamp(0.05, 0.5);
                     out.push(SfxEvent {
                         time: t,
                         preset: "pen_scratch".to_string(),
@@ -215,19 +224,34 @@ fn collect_node_events(
         });
     }
 
-    // 5. Camera push-ins: animated zoom delta > 0.12.
+    // 5. Camera push-ins / pull-outs: animated zoom delta > 0.12.
     if node.tag == "camera" {
-        for anim in &node.node.animations {
-            if let Some((from, to)) = zoom_delta(anim) {
+        let base_zoom = node
+            .node
+            .attrs
+            .get("zoom")
+            .or_else(|| node.node.attrs.get("scale"))
+            .and_then(value_f64)
+            .unwrap_or(1.0);
+        let mut ordered: Vec<(f64, &j2v_types::PropertyAnimation)> = node
+            .node
+            .animations
+            .iter()
+            .map(|anim| (parse_trigger_secs(anim.trigger.trim(), fps), anim))
+            .collect();
+        ordered.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+        let mut current_zoom = base_zoom;
+        for (trigger_secs, anim) in ordered {
+            if let Some((from, to)) = zoom_delta(anim, current_zoom) {
+                current_zoom = to;
                 if (to - from).abs() > 0.12 {
-                    let t = global_start + parse_trigger_secs(anim.trigger.trim(), fps);
+                    let t = global_start + trigger_secs;
                     out.push(SfxEvent {
                         time: t.max(global_start),
                         preset: "subtle_whoosh".to_string(),
                         duration: None,
                         pitch: 1.0,
                     });
-                    break;
                 }
             }
         }
@@ -278,16 +302,16 @@ fn presenter_action_global_time(
 /// Presenter action duration: explicit `duration`, else `until - at`, else
 /// the verb default (ink verbs ~0.7s). Mirrors the renderer's fallback
 /// durations closely enough for SFX stretching.
-fn presenter_action_duration(act: &Value) -> f64 {
+fn presenter_action_duration(act: &Value, fps: u32) -> f64 {
     if let Some(d) = act.get("duration") {
-        let s = parse_value_secs(Some(d), 30);
+        let s = parse_value_secs(Some(d), fps);
         if s > 0.0 {
             return s;
         }
     }
     if let (Some(at), Some(until)) = (act.get("at"), act.get("until")) {
-        let a = parse_value_secs(Some(at), 30);
-        let u = parse_value_secs(Some(until), 30);
+        let a = parse_value_secs(Some(at), fps);
+        let u = parse_value_secs(Some(until), fps);
         if u > a {
             return u - a;
         }
@@ -315,15 +339,16 @@ fn parse_trigger_secs(s: &str, fps: u32) -> f64 {
 }
 
 /// `(from, to)` zoom values when the animation tweens `zoom` (or `scale`).
-fn zoom_delta(anim: &j2v_types::PropertyAnimation) -> Option<(f64, f64)> {
-    for key in ["zoom", "scale"] {
+/// Missing `from` defaults to `default_from` (1.0 or the camera's current zoom).
+fn zoom_delta(anim: &j2v_types::PropertyAnimation, default_from: f64) -> Option<(f64, f64)> {
+    for key in ["zoom", "scale", "attrs.zoom", "attr.zoom", "attrs.scale", "attr.scale"] {
         if let Some(prop) = anim.properties.get(key) {
             let to = value_f64(&prop.to)?;
             let from = prop
                 .from
                 .as_ref()
                 .and_then(value_f64)
-                .unwrap_or(to);
+                .unwrap_or(default_from);
             return Some((from, to));
         }
     }
@@ -747,5 +772,103 @@ mod tests {
         for e in &a {
             assert!((e.pitch - 1.0).abs() <= 0.041, "{}", e.pitch);
         }
+    }
+
+    #[test]
+    fn auto_sfx_camera_multiple_whooshes_and_implicit_from() {
+        let mut cam_node: j2v_types::Node = serde_json::from_str(
+            r#"{
+                "tag": "camera",
+                "animations": [
+                    {
+                        "trigger": "0.5s",
+                        "duration": "0.6s",
+                        "properties": { "zoom": { "to": 1.35 } }
+                    },
+                    {
+                        "trigger": "2.5s",
+                        "duration": "0.6s",
+                        "properties": { "zoom": { "to": 1.0 } }
+                    }
+                ]
+            }"#,
+        )
+        .unwrap();
+        cam_node.id = Some("cam".to_string());
+        let resolved = ResolvedNode {
+            id: Some("cam".to_string()),
+            tag: "camera".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 5.0,
+            node: cam_node,
+            children: vec![],
+            resolved_attr_times: HashMap::new(),
+        };
+        let events = collect_auto_sfx_events(&auto_project(vec![resolved]), &subtle_cfg());
+        assert_eq!(events.len(), 2, "{events:?}");
+        assert!(events.iter().all(|e| e.preset == "subtle_whoosh"));
+        assert!((events[0].time - 0.5).abs() < 1e-9);
+        assert!((events[1].time - 2.5).abs() < 1e-9);
+    }
+
+    #[test]
+    fn auto_sfx_presenter_ink_verbs_and_60fps_duration() {
+        let mut attrs = HashMap::new();
+        attrs.insert(
+            "actions".to_string(),
+            serde_json::json!([
+                {"do": "bracket", "at": "0.5s", "duration": "12f", "target": "#a"},
+                {"do": "cross", "at": "1.5s", "duration": "0.3s", "target": "#a"},
+                {"do": "trace", "at": "2.5s", "duration": "0.4s", "target": "#a", "ink": "highlight"},
+                {"do": "trace", "at": "3.5s", "duration": "0.4s", "target": "#a", "ink": "underline"},
+                {"do": "trace", "at": "4.5s", "duration": "0.4s", "target": "#a", "ink": "none"}
+            ]),
+        );
+        let pres = ResolvedNode {
+            id: Some("p".to_string()),
+            tag: "presenter".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 6.0,
+            node: j2v_types::Node {
+                tag: "presenter".to_string(),
+                id: Some("p".to_string()),
+                role: None,
+                surface: None,
+                morph_id: None,
+                start: None,
+                duration: None,
+                end: None,
+                trigger_by: None,
+                content: None,
+                attrs,
+                style: None,
+                animation_in: None,
+                animation_out: None,
+                animations: vec![],
+                children: vec![],
+                slot: None,
+                allow_overflow: None,
+                on_frame: None,
+                frame_exprs: Default::default(),
+                script: None,
+                baked_frames: None,
+                words: Default::default(),
+                raw: None,
+                unprocessed: None,
+            },
+            children: vec![],
+            resolved_attr_times: HashMap::new(),
+        };
+        let mut proj = auto_project(vec![pres]);
+        proj.fps = 60;
+        let events = collect_auto_sfx_events(&proj, &subtle_cfg());
+        assert_eq!(events.len(), 4, "{events:?}");
+        assert!(events.iter().all(|e| e.preset == "pen_scratch"));
+        // 12f at 60 fps = 0.2s (not 0.4s at hardcoded 30 fps).
+        assert!(
+            (events[0].duration.unwrap() - 0.2).abs() < 1e-4,
+            "dur={:?}",
+            events[0].duration
+        );
     }
 }
