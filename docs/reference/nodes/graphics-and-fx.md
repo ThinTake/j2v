@@ -200,7 +200,7 @@ For narration-driven reveals you have two patterns:
 
 Word anchors need an aligner; for offline work set
 `"tts": { "align": { "mode": "estimate" } }` so `@word:` resolves from
-transcript pacing (see [Audio & TTS](audio-and-tts.md)).
+transcript pacing (see [Audio & TTS](../audio-and-tts.md)).
 
 ### E. Escape Hatch: Per-Frame `src` Rewrites
 

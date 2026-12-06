@@ -6,7 +6,7 @@ This document serves as the master catalog index for all **59 supported node tag
 
 ## 1. Universal Node Properties
 
-Every node in J2V shares a common core schema derived from the Rust AST definition ([`j2v_types::Node`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-types/src/node.rs)). All property names are strictly **camelCase**.
+Every node in J2V shares a common core schema derived from the Rust AST definition ([`j2v_types::Node`](../../../crates/j2v-types/src/node.rs)). All property names are strictly **camelCase**.
 
 ### A. Core Properties Table
 

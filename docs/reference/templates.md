@@ -2,7 +2,7 @@
 
 > **Agent summary:** reusable tags in `templates/<tag>.json` (needs `name, props{}, root`; `category` = `devices`/`layout`/`general`). BEFORE hand-building any device frame or grid from `div`s, call MCP `list_templates` (`category` filter) or `j2v templates list --category <name>`, then `get_template <tag>` for the snippet. Registered under project `"templates": {"<tag>": "path"}`. Params pass via caller `attrs`; internal ids auto-prefix `<instance>__<id>`, never hardcode them. `{{ }}` = load-time (props/loops/conditionals), `={{ }}`/`onFrame` = per-frame pre-baked. Slots via `{tag:slot}` + caller `"slot": "name"`. Fast path: `j2v docs show agent/templates` + `agent/frame-dynamics`. MCP: `get_doc {id:"agent/templates"}`.
 
-This document provides a comprehensive technical reference for the J2V (JSON-to-Video) template engine implemented in [`j2v-template`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-template/). 
+This document provides a comprehensive technical reference for the J2V (JSON-to-Video) template engine implemented in [`j2v-template`](../../crates/j2v-template/). 
 
 Templates allow video authors and AI generation agents to define declarative, parameterized custom tags (such as `<ui-card>`, `<stat-badge>`, `<leaderboard>`, or `<device-mockup>`) constructed from built-in primitives (`div`, `text`, `image`, `counter`, etc.). Templates are expanded at project load time into primitive Abstract Syntax Tree (AST) nodes before CSS style computation, HarfBuzz text measurement, and DAG timeline resolution.
 
@@ -35,7 +35,7 @@ flowchart TD
 ### Resolution Order Details
 
 1. **Explicit Project Registration (`project.templates`)**:
-   - Declared in the root [`Project`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-types/src/project.rs#L7-L30) object under the `"templates"` key.
+   - Declared in the root [`Project`](../../crates/j2v-types/src/project.rs#L7-L30) object under the `"templates"` key.
    - Values support either a shorthand string path or an explicit detailed object:
      ```json
      "templates": {
@@ -70,7 +70,7 @@ A template can pair with a companion [Rhai](https://rhai.rs/) script for data ma
 
 ## 2. Template Definition JSON Schema
 
-A template definition file must be a JSON object conforming to the [`TemplateDefinition`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-template/src/schema.rs#L100-L215) model.
+A template definition file must be a JSON object conforming to the [`TemplateDefinition`](../../crates/j2v-template/src/schema.rs#L100-L215) model.
 
 ```json
 {
@@ -126,7 +126,7 @@ A template definition file must be a JSON object conforming to the [`TemplateDef
 | `name` | `string` | Optional | Identifier for the template tag. If omitted, defaults to the file stem name. |
 | `description` | `string` | Optional | Author-facing documentation explaining the component's purpose and slot contracts. |
 | `category` | `string` | Optional (required for bundled templates) | Discovery category: `devices` (device mockups with a screen slot), `layout` (grid/flex composition primitives), or `general` (default when omitted). Powers `j2v templates list --category` / MCP `list_templates { category }` filtering. |
-| `props` | `object` | Optional | Map of property names to property specifications ([`PropSpec`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-template/src/schema.rs#L92-L97)). |
+| `props` | `object` | Optional | Map of property names to property specifications ([`PropSpec`](../../crates/j2v-template/src/schema.rs#L92-L97)). |
 | `script` | `string` | Optional | Path to companion Rhai script file, relative to the template JSON file. |
 | `inlineScript` | `string` | Optional | Inline Rhai script functions and helpers compiled into the template's AST. |
 | `root` | `object` | **Required** | The root node of the component tree. Must be a JSON object containing a valid primitive string `"tag"`. |
@@ -404,7 +404,7 @@ flowchart TD
 
 ### Safety Limits
 
-To protect against circular dependencies and runaway macro expansions, [`j2v-template`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-template/) enforces two hard limits:
+To protect against circular dependencies and runaway macro expansions, [`j2v-template`](../../crates/j2v-template/) enforces two hard limits:
 
 | Limit Constant | Value | Failure Diagnostic |
 | :--- | :--- | :--- |
@@ -419,8 +419,8 @@ To protect against circular dependencies and runaway macro expansions, [`j2v-tem
 
 Running `j2v validate project.json` executes a two-phase check:
 
-1. **Pre-Expansion Check ([`check_template_usage`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-template/src/validate.rs#L20-L59))**:
-   - Inspects raw project JSON against the loaded [`TemplateRegistry`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-template/src/registry.rs#L52-L134).
+1. **Pre-Expansion Check ([`check_template_usage`](../../crates/j2v-template/src/validate.rs#L20-L59))**:
+   - Inspects raw project JSON against the loaded [`TemplateRegistry`](../../crates/j2v-template/src/registry.rs#L52-L134).
    - Validates missing required props, type mismatches, unknown props, unknown slots, and orphaned top-level slot routings.
    - Emits exact RFC 6902 JSON pointer errors (e.g. `/scenes/0/nodes/1/attrs/title`).
 2. **Post-Expansion Check**:

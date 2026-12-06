@@ -9,9 +9,9 @@ This document provides the definitive technical reference for the embedded [Rhai
 ## 1. The Rhai Sandbox & Resource Limits
 
 J2V embeds Rhai as a lightweight, deterministic, memory-safe scripting language. It operates across three distinct timeline phases:
-1. **Load-time macro expansion** (`{{ expr }}` and fragment construction) in [`expander.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-template/src/expander.rs).
-2. **Post-timeline frame pre-baking** (`={{ expr }}` and `onFrame` hooks) in [`frame_baker.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-template/src/frame_baker.rs).
-3. **Template helper modules** (`.rhai` companion scripts and `inlineScript` definitions) in [`registry.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-template/src/registry.rs).
+1. **Load-time macro expansion** (`{{ expr }}` and fragment construction) in [`expander.rs`](../../crates/j2v-template/src/expander.rs).
+2. **Post-timeline frame pre-baking** (`={{ expr }}` and `onFrame` hooks) in [`frame_baker.rs`](../../crates/j2v-template/src/frame_baker.rs).
+3. **Template helper modules** (`.rhai` companion scripts and `inlineScript` definitions) in [`registry.rs`](../../crates/j2v-template/src/registry.rs).
 
 ```mermaid
 flowchart TD
@@ -38,12 +38,12 @@ flowchart TD
 To ensure that untrusted video templates, third-party assets, or LLM-generated code cannot compromise the host machine or stall the rendering pipeline:
 - **No Operating System or Process Access**: The Rhai standard library packages for filesystem, system command execution, environment variable reads, and threading are omitted from the build.
 - **No Network I/O**: Sockets, DNS queries, and HTTP requests cannot be instantiated.
-- **`eval()` Disabled**: Dynamic code evaluation via `eval("code_string")` is explicitly removed (`engine.disable_symbol("eval")` in [`engine.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-template/src/engine.rs#L41)). All scripts and expressions must be statically parseable at load time.
-- **Strict Lexical Path Containment**: External script references (`"onFrame": "file:scripts/hook.rhai"`) and template file paths are validated against [`join_contained`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-template/src/registry.rs#L283-L303). Absolute paths (`/etc/...`, `C:\...`) and relative path escapes using `..` that traverse outside the project or template root directory are rejected immediately.
+- **`eval()` Disabled**: Dynamic code evaluation via `eval("code_string")` is explicitly removed (`engine.disable_symbol("eval")` in [`engine.rs`](../../crates/j2v-template/src/engine.rs#L41)). All scripts and expressions must be statically parseable at load time.
+- **Strict Lexical Path Containment**: External script references (`"onFrame": "file:scripts/hook.rhai"`) and template file paths are validated against [`join_contained`](../../crates/j2v-template/src/registry.rs#L283-L303). Absolute paths (`/etc/...`, `C:\...`) and relative path escapes using `..` that traverse outside the project or template root directory are rejected immediately.
 
 ### 1.2 Resource Budgets & Quotas
 
-The virtual machine enforces strict execution limits configured in [`crates/j2v-template/src/engine.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-template/src/engine.rs):
+The virtual machine enforces strict execution limits configured in [`crates/j2v-template/src/engine.rs`](../../crates/j2v-template/src/engine.rs):
 
 | Parameter | Limit | Constant | Scope & Behavior |
 | :--- | :--- | :--- | :--- |
@@ -62,7 +62,7 @@ The virtual machine enforces strict execution limits configured in [`crates/j2v-
 
 ### 1.3 Agent Automation Runtime vs Template Runtime
 
-`j2v-template` (described above) runs inside `project.json` and has **zero filesystem/OS APIs**. For external agent automation workflows (compiling multi-scene `$ref` trees from JSON inputs, generating standalone SVG files, or writing Markdown deliverables), use the separate workspace-jailed MCP tool **`run_rhai`** ([Agent Rhai Sandbox Reference](agent-rhai-sandbox.md) / [`docs/agent/run-rhai.md`](file:///C:REPO_ROOT/orca/j2v-rust/docs/agent/run-rhai.md)). Also available: `j2v_template::escape_template_braces` for embedders sanitizing untrusted text before inserting into project JSON, and top-level statement rejection on explicit helper `script` / `inlineScript` definitions.
+`j2v-template` (described above) runs inside `project.json` and has **zero filesystem/OS APIs**. For external agent automation workflows (compiling multi-scene `$ref` trees from JSON inputs, generating standalone SVG files, or writing Markdown deliverables), use the separate workspace-jailed MCP tool **`run_rhai`** ([Agent Rhai Sandbox Reference](agent-rhai-sandbox.md) / [`docs/agent/run-rhai.md`](../agent/run-rhai.md)). Also available: `j2v_template::escape_template_braces` for embedders sanitizing untrusted text before inserting into project JSON, and top-level statement rejection on explicit helper `script` / `inlineScript` definitions.
 
 > [!CAUTION]
 > If a script exceeds any operation budget, Rhai terminates immediately with `TemplateError::ScriptLimitExceeded`. In infinite loops or excessive loops, the engine does not freeze or block worker threads.
@@ -110,14 +110,14 @@ flowchart TD
     end
 ```
 
-1. **Helper Functions Are Pure**: Scripts declared in companion `.rhai` files or `inlineScript` are compiled once into an immutable AST ([`LoadedTemplate.script_ast`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-template/src/registry.rs#L28)). They must only define `fn` declarations. Any top-level procedural statements are ignored during compilation.
+1. **Helper Functions Are Pure**: Scripts declared in companion `.rhai` files or `inlineScript` are compiled once into an immutable AST ([`LoadedTemplate.script_ast`](../../crates/j2v-template/src/registry.rs#L28)). They must only define `fn` declarations. Any top-level procedural statements are ignored during compilation.
 2. **Expansion Context**: When resolving `{{ expr }}` on a template instance, the engine merges the template helper AST with an active scope containing `props`, flattened prop identifiers, spec defaults, and any caller parameters.
 3. **Bake Context**: When pre-baking active frames for a dynamic node, the baker inlines the template's helper AST alongside the node's `frameExprs` and `onFrame` expressions, ensuring that custom functions (e.g. `fn calculate_scale(t) { ... }`) remain callable throughout frame evaluation.
 4. **`file:` Hook Path Resolution**:
    - Scene-level nodes (`/scenes/i/nodes/j`): Resolved relative to the **project directory**.
    - Slotted caller children: Resolved relative to the **project directory**.
    - Internal template nodes: Resolved relative to the **template's declaring directory**.
-   - Path traversal is strictly bounded by [`join_contained`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-template/src/registry.rs#L283-L303).
+   - Path traversal is strictly bounded by [`join_contained`](../../crates/j2v-template/src/registry.rs#L283-L303).
 
 ---
 
@@ -239,7 +239,7 @@ To avoid unintended substitution:
 
 ## 4. Comprehensive Standard Library Reference
 
-J2V injects a deterministic standard library into every Rhai evaluation context across templates, reactive expressions, and frame hooks ([`crates/j2v-template/src/stdlib.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-template/src/stdlib.rs)).
+J2V injects a deterministic standard library into every Rhai evaluation context across templates, reactive expressions, and frame hooks ([`crates/j2v-template/src/stdlib.rs`](../../crates/j2v-template/src/stdlib.rs)).
 
 All numeric arguments accept `INT`, `FLOAT`, or numeric strings (`"123.45"`), coercing automatically.
 
@@ -278,7 +278,7 @@ Functions for linear and non-linear interpolation, bounding, remapping, step smo
 
 ### 4.3 Animation Easings
 
-Easing functions matching [`j2v-animation`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-animation/src/easing.rs) curves, accepting normalized progress $t \in [0.0, 1.0]$:
+Easing functions matching [`j2v-animation`](../../crates/j2v-animation/src/easing.rs) curves, accepting normalized progress $t \in [0.0, 1.0]$:
 
 | Function Signature | Curve Equation / Characteristics | Example Expression | Return Value |
 | :--- | :--- | :--- | :--- |
@@ -319,7 +319,7 @@ Utilities for safe map property lookups, avoiding unit `()` type errors.
 
 ## 5. The `fragment(name, vars)` API & `props` Scope
 
-In J2V, declarative loop directives (like Remotion's `.map()` or legacy `$for`/`$if`) are replaced by native Rhai array expressions and the `fragment(name, vars)` API ([`crates/j2v-template/src/expander.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-template/src/expander.rs#L1324-L1359)).
+In J2V, declarative loop directives (like Remotion's `.map()` or legacy `$for`/`$if`) are replaced by native Rhai array expressions and the `fragment(name, vars)` API ([`crates/j2v-template/src/expander.rs`](../../crates/j2v-template/src/expander.rs#L1324-L1359)).
 
 ### 5.1 How the `props` Scope is Constructed
 
@@ -481,7 +481,7 @@ The following table catalogs every diagnostic error, its underlying cause, and t
 
 ## 7. Related Guides & Documentation
 
-- [How-To: Script Frame Dynamics with Rhai](file:///C:REPO_ROOT/orca/j2v-rust/docs/how-to/script-frame-dynamics-rhai.md) — Step-by-step tutorial on reactive springs, timers, and audio-reactive motion.
-- [How-To: Create Reusable Templates](file:///C:REPO_ROOT/orca/j2v-rust/docs/how-to/create-reusable-templates.md) — Practical guide to authoring templates, slots, and fragments.
-- [Explanation: Template Expansion & Pre-Baking](file:///C:REPO_ROOT/orca/j2v-rust/docs/explanation/template-expansion-and-baking.md) — Deep architectural dive into two-phase compilation and zero-scripting render loops.
-- [Plugins & Extensions Reference](file:///C:REPO_ROOT/orca/j2v-rust/docs/reference/plugins-and-extensions.md) — Reference for template discovery, schema definitions, and C ABI extensions (`j2v-math` and `j2v-3d`).
+- [How-To: Script Frame Dynamics with Rhai](../how-to/script-frame-dynamics-rhai.md) — Step-by-step tutorial on reactive springs, timers, and audio-reactive motion.
+- [How-To: Create Reusable Templates](../how-to/create-reusable-templates.md) — Practical guide to authoring templates, slots, and fragments.
+- [Explanation: Template Expansion & Pre-Baking](../explanation/template-expansion-and-baking.md) — Deep architectural dive into two-phase compilation and zero-scripting render loops.
+- [Plugins & Extensions Reference](plugins-and-extensions.md) — Reference for template discovery, schema definitions, and C ABI extensions (`j2v-math` and `j2v-3d`).

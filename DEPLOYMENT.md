@@ -85,7 +85,7 @@ flowchart TD
    - **Build Pack**: `Docker Compose`
 
 ### Step 2: Configure Environment Variables
-Coolify automatically parses [`.env.example`](file:///C:REPO_ROOT/orca/j2v-rust/.env.example) and populates the **Environment Variables** tab. Configure the following:
+Coolify automatically parses [`.env.example`](.env.example) and populates the **Environment Variables** tab. Configure the following:
 
 ```env
 # Maximum concurrent video renders (match CPU cores: e.g. 2 for 4-core VPS)
@@ -164,7 +164,7 @@ SARVAM_API_KEY=
    - **Compose Path**: `docker-compose.yml`
 
 ### Step 2: Set Environment Variables
-Navigate to the **Environment** tab in Dokploy and paste your configuration (refer to [`.env.example`](file:///C:REPO_ROOT/orca/j2v-rust/.env.example)):
+Navigate to the **Environment** tab in Dokploy and paste your configuration (refer to [`.env.example`](.env.example)):
 
 ```env
 J2V_CONCURRENCY=2

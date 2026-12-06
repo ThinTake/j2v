@@ -18,12 +18,7 @@ powershell -ExecutionPolicy Bypass -File scripts/link-skills.ps1
 On macOS/Linux:
 
 ```sh
-mkdir -p .agents/skills
-for d in skills/j2v-*; do
-  name=$(basename "$d")
-  [ -e ".agents/skills/$name" ] || [ -L ".agents/skills/$name" ] || \
-    ln -s "../../$d" ".agents/skills/$name"
-done
+bash scripts/link-skills.sh
 ```
 
 `docs/agent/` remains the canonical source for the `j2v-video-author` and

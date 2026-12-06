@@ -29,7 +29,7 @@ J2V supports standard HTML-compatible typography tags. When a node tag matches o
 
 ## 2. The CSS Cascade & Inheritance
 
-During computed style evaluation ([`computed.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-types/src/computed.rs)), styles resolve via standard cascading priority:
+During computed style evaluation ([`computed.rs`](../../../crates/j2v-types/src/computed.rs)), styles resolve via standard cascading priority:
 
 $$\text{Explicit Style} > \text{UA Tag Defaults} > \text{Inherited Ancestor Style} > \text{Root Scene Defaults}$$
 
@@ -106,7 +106,7 @@ interface TypographyNode {
 
 ## 4. Inline Formatting Spans
 
-J2V supports rich text formatting via an inline HTML parser ([`text.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-render/src/text.rs)). Inline tags allow restyling words or sub-spans within a single paragraph without breaking layout flow:
+J2V supports rich text formatting via an inline HTML parser ([`text.rs`](../../../crates/j2v-render/src/text.rs)). Inline tags allow restyling words or sub-spans within a single paragraph without breaking layout flow:
 
 | Inline Tag | Aliases | Description | Visual Output |
 | :--- | :--- | :--- | :--- |

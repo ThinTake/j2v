@@ -516,7 +516,7 @@ Run the complete production J2V stack—including the rendering server, **Supert
 
 ##### 1. One-Click Self-Hosting (Coolify & Dokploy)
 
-J2V includes a production-ready [`docker-compose.yml`](file:///C:REPO_ROOT/orca/j2v-rust/docker-compose.yml) and [`.env.example`](file:///C:REPO_ROOT/orca/j2v-rust/.env.example) configured for **Coolify** and **Dokploy**:
+J2V includes a production-ready [`docker-compose.yml`](docker-compose.yml) and [`.env.example`](.env.example) configured for **Coolify** and **Dokploy**:
 
 1. **Create Application**: In Coolify or Dokploy, select **Docker Compose** as the deployment source and link this repository (`https://github.com/hardik-choudhary/j2v-rust`).
 2. **Environment Variables**: Dokploy and Coolify automatically detect `.env.example`. Configure your desired settings:

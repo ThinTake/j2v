@@ -3,7 +3,7 @@
 > [!IMPORTANT]
 > **Audience & Scope**: This guide is strictly for **AI coding agents and human developers working on the J2V engine codebase itself** (compiling, maintaining, debugging, optimizing, and extending the Rust crates).
 >
-> It is **NOT** a user-facing video authoring guide. End-user project authoring docs and node specifications reside in [`README.md`](file:///C:REPO_ROOT/orca/j2v-rust/README.md) and [`docs/`](file:///C:REPO_ROOT/orca/j2v-rust/docs/).
+> It is **NOT** a user-facing video authoring guide. End-user project authoring docs and node specifications reside in [`README.md`](README.md) and [`docs/`](docs/).
 
 ---
 
@@ -137,45 +137,45 @@ The core `j2v-cli` and `j2v-render` crates have **zero static link dependencies*
 ## 4. Internal Subsystems & Architectural Deep Dive
 
 ### 4.1 AST, Cascade & Validator (`j2v-types`)
-- **Data Models**: Defines [`Project`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-types/src/project.rs), [`Scene`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-types/src/scene.rs), [`Node`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-types/src/node.rs), and [`Style`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-types/src/style.rs).
+- **Data Models**: Defines [`Project`](crates/j2v-types/src/project.rs), [`Scene`](crates/j2v-types/src/scene.rs), [`Node`](crates/j2v-types/src/node.rs), and [`Style`](crates/j2v-types/src/style.rs).
 - **Variable Substitution**: Expands `${variableName}` references across string values at load time.
-- **Computed Styles Pass ([`computed.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-types/src/computed.rs))**:
+- **Computed Styles Pass ([`computed.rs`](crates/j2v-types/src/computed.rs))**:
   - Implements the CSS cascade, inheritance rules, and User-Agent stylesheet defaults.
   - Resolves `em`, `rem`, and viewport units (`vw`, `vh`) against project dimensions and root font size.
   - Normalizes length values, line heights, and animation keyframes.
-- **Diagnostics & Validator ([`crates/j2v-types/src/validator/`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-types/src/validator/))**:
+- **Diagnostics & Validator ([`crates/j2v-types/src/validator/`](crates/j2v-types/src/validator/))**:
   - Structural, semantic, and CSS validation emitting exact RFC 6902 JSON Pointer paths (`/scenes/0/nodes/1/attrs/src`).
   - Levenshtein-distance fuzzy typo matching for tag names, CSS properties, animation presets, and easing names.
 
 ### 4.2 Timeline DAG & Narration Solver (`j2v-timeline`)
-- **Nom Time Grammar ([`parser.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-timeline/src/parser.rs))**:
+- **Nom Time Grammar ([`parser.rs`](crates/j2v-timeline/src/parser.rs))**:
   - Parses absolute times (`1.5s`, `500ms`, `45f`, `01:23.45`).
   - Parses relative expressions (`node_id@start + 0.3s`, `voice@50%`, `step1@end`).
   - Parses dynamic duration bounds (`until:next_node@start|1.5s` with minimum duration clamp).
-- **Topological DAG Solver ([`resolver.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-timeline/src/resolver.rs))**:
+- **Topological DAG Solver ([`resolver.rs`](crates/j2v-timeline/src/resolver.rs))**:
   - Detects dependency cycles across nodes and scenes with detailed cycle path diagnostics.
   - Resolves node start times and intervals into scene-relative and global timeline seconds.
-- **Speech Estimation & Narration Synchronization ([`narrator.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-timeline/src/narrator.rs))**:
+- **Speech Estimation & Narration Synchronization ([`narrator.rs`](crates/j2v-timeline/src/narrator.rs))**:
   - Pre-flight estimation: Uses word-count reading pace (~150 WPM / 2.5 words/sec adjusted by `attrs.pace`).
   - Runtime synthesis: Sample-accurate duration from synthesized WAV audio reconciles into the DAG, shifting downstream dependent nodes without manual recalculation.
-- **Frame State Query Engine ([`query.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-timeline/src/query.rs))**:
+- **Frame State Query Engine ([`query.rs`](crates/j2v-timeline/src/query.rs))**:
   - `ResolvedProject::get_frame_state` computes active scenes, scene progress, transition state, and active nodes for any timestamp in sub-millisecond time.
 
 ### 4.3 Animation & Interpolation Engine (`j2v-animation`)
-- **Easings ([`easing.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-animation/src/easing.rs))**: Cubic-bezier curves (`cubic-bezier(x1, y1, x2, y2)`), standard presets (`ease`, `ease-in`, `ease-out`, `ease-in-out`), and spring physics (`spring(mass, stiffness, damping)`).
-- **Oklab Color Lerp ([`color.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-animation/src/color.rs))**: Perceptually uniform color interpolation preventing muddy intermediate hues.
-- **Transforms ([`transform.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-animation/src/transform.rs))**: CSS transform string decomposition (translate, scale, rotate, skew) and matrix reconstruction with transform origins.
-- **Transitions ([`transition.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-animation/src/transition.rs))**: Procedural scene cuts and transition blend masks (`fade`, `dissolve`, `fadeToBlack`, `slideLeft/Right/Up/Down`, `wipe`, `diagonalWipe`, `blinds`, `pixelate`, `paintBrush`, `liquidStreaks`, `liquidDrops`, `glitch`, `pageTurn`).
-- **Typewriter Effect ([`typing.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-animation/src/typing.rs))**: Monotonic character reveal with deterministic Mulberry32 PRNG variance, punctuation pause weighting, and blinking caret generator.
-- **CSS Keyframe Animations ([`css_animation.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-animation/src/css_animation.rs))**: Standard CSS Animations Level 1 runtime evaluation. Evaluates 9 animation properties (`animation`, `animationName`, `animationDuration`, `animationTimingFunction`, `animationDelay`, `animationIterationCount`, `animationDirection`, `animationFillMode`, `animationPlayState`), multi-animation comma lists, negative delays, and multi-stop percentage keyframes.
+- **Easings ([`easing.rs`](crates/j2v-animation/src/easing.rs))**: Cubic-bezier curves (`cubic-bezier(x1, y1, x2, y2)`), standard presets (`ease`, `ease-in`, `ease-out`, `ease-in-out`), and spring physics (`spring(mass, stiffness, damping)`).
+- **Oklab Color Lerp ([`color.rs`](crates/j2v-animation/src/color.rs))**: Perceptually uniform color interpolation preventing muddy intermediate hues.
+- **Transforms ([`transform.rs`](crates/j2v-animation/src/transform.rs))**: CSS transform string decomposition (translate, scale, rotate, skew) and matrix reconstruction with transform origins.
+- **Transitions ([`transition.rs`](crates/j2v-animation/src/transition.rs))**: Procedural scene cuts and transition blend masks (`fade`, `dissolve`, `fadeToBlack`, `slideLeft/Right/Up/Down`, `wipe`, `diagonalWipe`, `blinds`, `pixelate`, `paintBrush`, `liquidStreaks`, `liquidDrops`, `glitch`, `pageTurn`).
+- **Typewriter Effect ([`typing.rs`](crates/j2v-animation/src/typing.rs))**: Monotonic character reveal with deterministic Mulberry32 PRNG variance, punctuation pause weighting, and blinking caret generator.
+- **CSS Keyframe Animations ([`css_animation.rs`](crates/j2v-animation/src/css_animation.rs))**: Standard CSS Animations Level 1 runtime evaluation. Evaluates 9 animation properties (`animation`, `animationName`, `animationDuration`, `animationTimingFunction`, `animationDelay`, `animationIterationCount`, `animationDirection`, `animationFillMode`, `animationPlayState`), multi-animation comma lists, negative delays, and multi-stop percentage keyframes.
 
 ### 4.4 Taffy Layout Bridge (`j2v-layout`)
 - Translates `Style` box models (width, height, flexbox, grid, margin, padding, border) into Taffy layout trees.
 - Implements intrinsic HarfBuzz text measurement so paragraphs and code blocks measure their natural bounding boxes before layout computation without a browser DOM.
 
 ### 4.5 Skia Rendering Architecture (`j2v-render`)
-- **Surfaces & Context ([`context.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-render/src/context.rs))**: Manages multi-threaded Skia CPU raster surfaces (`surfaces::raster_n32_premul`) and hardware GPU contexts (Vulkan / Metal).
-- **Parallel Render Workers ([`parallel.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-render/src/parallel.rs))**:
+- **Surfaces & Context ([`context.rs`](crates/j2v-render/src/context.rs))**: Manages multi-threaded Skia CPU raster surfaces (`surfaces::raster_n32_premul`) and hardware GPU contexts (Vulkan / Metal).
+- **Parallel Render Workers ([`parallel.rs`](crates/j2v-render/src/parallel.rs))**:
   - `render_frames_parallel` distributes frames across worker threads (default: half of logical CPU cores).
   - Every worker owns its independent Skia surface context to prevent thread lock contention.
   - Dedicated writer thread re-orders completed frames into timeline order and feeds the encoder.
@@ -190,13 +190,13 @@ The core `j2v-cli` and `j2v-render` crates have **zero static link dependencies*
 - **Critical Thread-Safety Invariant: `fonts::font_lock`**:
   - Fontconfig / system font resolution on Linux/Windows is **not thread-safe**. Concurrent un-synchronized paragraph creation causes heap corruption.
   - All SkParagraph text shaping passes hold `fonts::font_lock` during initial creation. Once created, shaped paragraphs are safely cached and read concurrently without holding the lock.
-- **YUV 4:2:0 Conversion ([`yuv.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-render/src/yuv.rs))**:
+- **YUV 4:2:0 Conversion ([`yuv.rs`](crates/j2v-render/src/yuv.rs))**:
   - Worker threads convert RGBA pixels directly to planar YUV 4:2:0 (or YUVA 4:2:0 for `--alpha`) before pushing to the pipe. This offloads color conversion from FFmpeg's single input thread onto the multi-threaded worker pool.
 
 ### 4.6 Template Expansion & Pre-Baking (`j2v-template`)
 - **Two-Phase Execution Model**:
   1. **Phase 1: Project Load Time (`expander.rs`)**: Reusable templates (`<ui-card>`, `<leaderboard>`) expand into primitive AST nodes. Load-time expressions (`{{ expr }}`), slot routing (`<slot>`), and ID namespacing are resolved once.
-  2. **Phase 2: Post-Timeline Frame Pre-Baking (`frame_baker.rs`)**: Frame-time reactive expressions (`={{ expr }}`) and `onFrame` Rhai hooks compile into ASTs and evaluate once for each active frame, producing a [`BakedNodeFrames`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-types/src/node.rs) lookup table.
+  2. **Phase 2: Post-Timeline Frame Pre-Baking (`frame_baker.rs`)**: Frame-time reactive expressions (`={{ expr }}`) and `onFrame` Rhai hooks compile into ASTs and evaluate once for each active frame, producing a [`BakedNodeFrames`](crates/j2v-types/src/node.rs) lookup table.
 - **Zero-Scripting Render Loop**:
   - Skia render workers **never execute the Rhai VM**.
   - During frame rendering, workers perform an $O(1)$ lookup in `baked_frames` to apply pre-computed property patches.
@@ -206,7 +206,7 @@ The core `j2v-cli` and `j2v-render` crates have **zero static link dependencies*
   - The master audio mix bus operates strictly at **48,000 Hz `f32` stereo**.
   - All input sources (WAV, MP3, AAC, FLAC, OGG, video tracks) are resampled once to 48kHz via Rubato FFT sinc resamplers.
   - Output encodes to AAC (`-b:a 320k`) for MP4 or Opus for transparent WebM (`--alpha`).
-- **Config-Driven TTS Architecture ([`crates/j2v-audio/src/tts/`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-audio/src/tts/))**:
+- **Config-Driven TTS Architecture ([`crates/j2v-audio/src/tts/`](crates/j2v-audio/src/tts/))**:
   - Declarative service catalog (`tts.services`) with strict `model="service:model"` narrator selection and global/project defaults.
   - Disk-backed WAV cache (`TtsCache`) prevents redundant synthesis calls.
   - Protocol drivers: OpenAI-compatible `/audio/speech` (OpenAI, OpenRouter, local Supertonic/Kokoro), Sarvam AI (`bulbul` models for Indic languages), ElevenLabs (raw HTTP, no vendor SDK).
@@ -221,7 +221,7 @@ The core `j2v-cli` and `j2v-render` crates have **zero static link dependencies*
 
 ### 4.9 Unified CLI & Native MCP Server (`j2v-cli`)
 - Implements clap subcommands: `validate`, `patch`, `frame`, `strip`, `render`, `duration`, `inspect`, `bundle`, `split`, `voices`.
-- Provides native stdio Model Context Protocol (MCP) server via `j2v mcp` or `j2v --mcp` ([`crates/j2v-cli/src/mcp/`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-cli/src/mcp/)).
+- Provides native stdio Model Context Protocol (MCP) server via `j2v mcp` or `j2v --mcp` ([`crates/j2v-cli/src/mcp/`](crates/j2v-cli/src/mcp/)).
 
 ---
 
@@ -332,7 +332,7 @@ cargo test -p j2v-render --test parallel_render
 When writing code in this repository, strictly adhere to these 9 architectural invariants:
 
 1. **Zero-Allocation Render Loops**:
-   - `paint_node` in [`painter.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-render/src/painter.rs) operates on borrowed node references (`&node.attrs`, `node.style.as_ref()`).
+   - `paint_node` in [`painter.rs`](crates/j2v-render/src/painter.rs) operates on borrowed node references (`&node.attrs`, `node.style.as_ref()`).
    - Do **NOT** clone `Node`, `Style`, or attribute hash maps inside per-frame render routines.
    - For nodes without active property animations (>90% of AST nodes), use the zero-clone fast path.
    - For CSS animations, `evaluate_css_transform_opacity_with_base` handles the transform/opacity channels without cloning `Style`. Parsed animation specs are cached per render thread by animation-style content + fps (`CSS_SPEC_CACHE`), so identical styles are parsed once, not per frame. Keyframes that animate styling channels (color, shadow, filter, etc.) clone the `Style` for the styling evaluator; CSS-only nodes no longer clone attrs. Transform/opacity are never written by that styling path, preventing double application.
@@ -353,7 +353,7 @@ When writing code in this repository, strictly adhere to these 9 architectural i
    - CamelCase mapping is mandatory: `#[serde(rename_all = "camelCase")]`.
    - Omit default and empty fields: use `#[serde(default, skip_serializing_if = "Option::is_none")]` and `skip_serializing_if = "Vec::is_empty"` or `HashMap::is_empty` to ensure clean JSON output.
 7. **Preserve Relative Timeline Contracts**:
-   - Never change the parsing grammar or DAG evaluation order of relative time expressions (`triggerBy`, `until:`) without updating test suites in [`crates/j2v-timeline/tests/`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-timeline/tests/).
+   - Never change the parsing grammar or DAG evaluation order of relative time expressions (`triggerBy`, `until:`) without updating test suites in [`crates/j2v-timeline/src/`](crates/j2v-timeline/src/).
 8. **Ephemeral Test Artifacts Belong in `.j2v/`**:
    - All temporary files, verification frames, test video renders, filmstrips, audio dumps, and scratch JSON specs must reside strictly within `.j2v/` (which is git-ignored).
    - Never commit or leave rendered media files (`.mp4`, `.png`, `.webm`, `.wav`) in the project root, `examples/`, or crate source directories.

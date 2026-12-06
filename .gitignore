@@ -43,7 +43,7 @@ __pycache__/
 .venv/
 
 # Source skills live in skills/ and are linked into an agent's discovery path
-# instead of duplicated (see scripts/link-skills.ps1).
-.agents/skills/j2v-*/
+# instead of duplicated (see scripts/link-skills.ps1 and scripts/link-skills.sh).
+.agents/skills/j2v-*
 
 .env

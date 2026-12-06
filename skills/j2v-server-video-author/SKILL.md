@@ -21,27 +21,33 @@ Whenever a guide or reference mentions a CLI command or workflow, use the corres
 
 | CLI Concept in Docs | Remote Server MCP Tool | Purpose & Notes |
 | :--- | :--- | :--- |
-| `New-Item -ItemType Directory ...` | `create_project` | Initializes an isolated project workspace on the server with standard folders (`templates/`, `scenes/`, `scripts/`, `assets/`) and initial `project.json`. |
+| `New-Item -ItemType Directory ...` | `create_project` / `list_projects` / `get_project` / `delete_project` | Initialize, list, inspect, or delete isolated project workspaces on the server (`templates/`, `scenes/`, `scripts/`, `assets/`, `project.json`). |
 | `j2v bundle ...` / `j2v split ...` | `batch_write_project_files` / `write_project_file` / `run_rhai` | Create or update `project.json`, `scenes/*.json`, `templates/*.json`, or `scripts/*.rhai` directly on the server. Use **`run_rhai`** (`projectId`) for bulk data normalization, multi-scene `$ref` compilation, procedural SVG generation, `j2v_word_anchors`, or companion Markdown deliverables inside the jailed workspace (`projects/<projectId>/`). **Prefer `batch_write_project_files`** to stage multiple files in one round-trip. |
-| Downloading / saving assets locally | `upload_asset` | Upload PNG, JPG, WebP, SVG, MP3, WAV, TTF, or GLB assets directly into `projects/<projectId>/assets/<filename>` via base64 or text. |
-| Patching files with jq / editor | `patch_project_file` | Apply atomic RFC 6902 JSON patch operations or exact target-string replacement to any project file on the server. |
+| Listing / deleting workspace files | `list_project_files` / `delete_project_file` | Enumerate workspace files (optional category filter: `template`, `scene`, `script`, `asset`, `spec`) or remove obsolete files. |
+| Downloading / saving assets locally | `upload_asset` / `list_assets` | Upload PNG, JPG, WebP, SVG, MP3, WAV, TTF, or GLB assets directly into `projects/<projectId>/assets/<filename>` via base64 or text, or list uploaded server assets. |
+| Patching files with jq / editor | `patch_project_file` / `patch_project` | Apply atomic RFC 6902 JSON patch operations or exact target-string replacement to any project file (or dry-run patch a project). |
 | Reading project files | `read_project_file` | Read the UTF-8 text or base64 representation of any file in a project workspace. |
 | `j2v validate project.json` | `validate_project` | Validate project syntax, node hierarchy, styles, timeline references, and external scene files (`projectId: "..."`, optional `alignMode` & `scenes` slice filter). Returns RFC 6902 JSON pointer errors and warnings. |
 | `j2v inspect project.json` | `inspect_timeline` | Inspect the resolved DAG timeline: scene intervals, active node start/end times, and speech alignment verification without rendering. |
+| Layout overlap / overflow audit | `inspect_layout` | Audit a scene layout for visual defects without rendering PNGs: sibling overlaps, wrapped pills/headlines, canvas occupancy, and boundary overflows. |
 | Word token alignment inspection | `inspect_narrator_tokens` | Verify exact aligned word tokens and generated `@word:<token>` syntax anchors for narrator nodes without guessing. |
 | `j2v duration project.json` | `get_duration` | Calculate instant total project duration and individual scene intervals in seconds and frames. |
 | `j2v frame project.json -t ...` | `capture_frame` | Extract and render a single keyframe at a settled timestamp. Returns the rendered image block directly (`returnImage: true`). |
 | `j2v strip project.json ...` | `capture_strip` | Generate an evenly spaced filmstrip / contact sheet across scenes (supports batched multi-scene `scenes`, `framesPerScene`, `scenesPerSheet`, `alignMode`). Returns the rendered contact sheet image(s) directly. |
-| `j2v render project.json -o ...` | `start_render` | Enqueue a process-isolated video render task to the server's asynchronous task queue. Returns immediately with `jobId`. |
-| Polling render progress | `get_render_status` | Query active render progress, FPS, elapsed time, error diagnostics, and final video artifact URL (`/artifacts/<jobId>/<file>`). |
+| `j2v svg-to-png ...` | `preview_svg` | Rasterize raw static SVG markup or a workspace SVG file directly to PNG without project JSON or FFmpeg. |
+| `j2v icons ...` | `list_icon_sets` / `search_icons` / `get_icon` / `preview_icons` | Search vendored icon packs (`lucide`, `tabler`, `simple`, `material`), fetch paste-ready `<icon>` nodes/SVGs, and render labeled PNG contact sheets. |
+| `j2v render project.json -o ...` | `start_render` (alias: `submit_render_job`) | Enqueue a process-isolated video render task to the server's asynchronous task queue. Returns immediately with `jobId`. |
+| Polling render progress | `get_render_status` (alias: `check_render_job`) | Query active render progress, FPS, elapsed time, error diagnostics, and final video artifact URL (`/artifacts/<jobId>/<file>`). |
 | Terminating a render | `cancel_render` | Cancel a running or queued render task. |
 | Checking speech / aligner services | `check_connected_services` | Verify latency and online health of MMS Forced Aligner, Supertonic TTS, and Sarvam AI. |
 | `j2v voices --list-languages` | `list_languages` | List TTS languages from the configured service catalog, with the owning `service`/`model` for each. |
-| `j2v voices -l <lang>` | `list_voices` | List voices from the configured service catalog. Supports optional `service`, `model`, `language`, `gender`, and `query` filters; pass `projectId` to apply the project TTS config. Never hardcode voice IDs. |
+| `j2v voices -l <lang>` | `list_voices` / `list_audio_tags` | List voices from the configured service catalog (supports `service`, `model`, `language`, `gender`, `query`, `projectId`) and inspect supported inline `[tag]` speech audio tags per model. Never hardcode voice IDs. |
 | `j2v assets preview-voice` | `preview_voice` | Synthesize a ≤200-char sample through the exact render routing, warm the TTS cache, and return `narratorAttrs` to reuse verbatim. |
 | Complete schema discovery (`j2v schema`) | `get_project_schema` | Single-call complete discovery of project schema, all 55 node tags with key attributes, animation presets, transitions, easings, and timeline syntax. Supports optional `section` filter. |
 | `j2v docs list / show / search` | `list_docs`, `get_doc`, `search_docs` | Search and read Diátaxis documentation, genre extensions, motion recipes, and node specs. |
 | `j2v nodes ...`, `j2v styles ...` | `list_nodes`, `list_styles` | Enumerate all 55 node tags and 156 CSS style properties. |
+
+> Note: `list_templates` / `get_template` exist in the local CLI MCP server only; on the remote server, read `get_doc("agent/templates")` and stage custom templates with `write_project_file`.
 
 ---
 
@@ -176,7 +182,7 @@ Or stage individual files incrementally using `write_project_file`:
    {
      "projectId": "explainer-quantum-v1",
      "path": "scenes/01-hook.json",
-     "contentText": "{\n  \"id\": \"scene-01-hook\",\n  \"duration\": \"6.5s\",\n  \"background\": \"#0b0f19\",\n  \"transition\": {\n    \"type\": \"fade\",\n    \"duration\": \"0.5s\"\n  },\n  \"nodes\": [\n    {\n      \"id\": \"vo\",\n      \"tag\": \"narrator\",\n      \"attrs\": { \"text\": \"Classical processors struggle with exponential combinations.\" }\n    },\n    {\n      \"id\": \"stage\",\n      \"tag\": \"div\",\n      \"style\": { \"width\": \"100%\", \"height\": \"100%\", \"boxSizing\": \"border-box\", \"padding\": \"72px 112px\" },\n      \"children\": [\n        {\n          \"id\": \"headline\",\n          \"tag\": \"h1\",\n          \"attrs\": { \"text\": \"The Combinatorial Wall\" },\n          \"style\": { \"fontSize\": \"72px\", \"fontWeight\": 800, \"color\": \"#f8fafc\" }\n        }\n      ]\n    }\n  ]\n}"
+     "contentText": "{\n  \"id\": \"scene-01-hook\",\n  \"duration\": \"6.5s\",\n  \"background\": \"#0b0f19\",\n  \"transition\": {\n    \"type\": \"fade\",\n    \"duration\": \"0.5s\"\n  },\n  \"nodes\": [\n    {\n      \"id\": \"vo\",\n      \"tag\": \"narrator\",\n      \"attrs\": { \"text\": \"Classical processors struggle with exponential combinations.\" }\n    },\n    {\n      \"id\": \"stage\",\n      \"tag\": \"div\",\n      \"style\": { \"width\": \"100%\", \"height\": \"100%\", \"boxSizing\": \"border-box\", \"padding\": \"72px 112px\" },\n      \"children\": [\n        {\n          \"id\": \"headline\",\n          \"tag\": \"h1\",\n          \"content\": \"The Combinatorial Wall\",\n          \"style\": { \"fontSize\": \"72px\", \"fontWeight\": 800, \"color\": \"#f8fafc\" }\n        }\n      ]\n    }\n  ]\n}"
    }
    ```
 
@@ -197,7 +203,7 @@ Or stage individual files incrementally using `write_project_file`:
    {
      "projectId": "explainer-quantum-v1",
      "path": "templates/metric-card.json",
-     "contentText": "{\n  \"id\": \"metric-card\",\n  \"tag\": \"div\",\n  \"style\": { \"background\": \"#1e293b\", \"borderRadius\": \"12px\", \"padding\": \"24px\" }\n}"
+     "contentText": "{\n  \"name\": \"metric-card\",\n  \"props\": {\n    \"title\": { \"type\": \"string\", \"required\": true },\n    \"value\": { \"type\": \"string\", \"required\": true }\n  },\n  \"root\": {\n    \"tag\": \"div\",\n    \"style\": { \"background\": \"#1e293b\", \"borderRadius\": \"12px\", \"padding\": \"24px\", \"display\": \"flex\", \"flexDirection\": \"column\", \"gap\": \"8px\" },\n    \"children\": [\n      { \"tag\": \"span\", \"content\": \"{{ props.title }}\", \"style\": { \"fontSize\": \"20px\", \"color\": \"#94a3b8\" } },\n      { \"tag\": \"span\", \"content\": \"{{ props.value }}\", \"style\": { \"fontSize\": \"48px\", \"fontWeight\": 700, \"color\": \"#f8fafc\" } }\n    ]\n  }\n}"
    }
    ```
 

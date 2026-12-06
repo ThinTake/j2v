@@ -126,27 +126,27 @@ flowchart TD
 ### 1. `j2v-types`
 - **Data Models**: Defines core AST structures (`Project`, `Scene`, `Node`, `Style`, `KeyframeAnimation`).
 - **Serde Serialization**: CamelCase mapping (`#[serde(rename_all = "camelCase")]`) with strict omission of default/empty fields.
-- **Computed Styles Pass ([`computed.rs`](file:///crates/j2v-types/src/computed.rs))**: Resolves CSS inheritance, root font scale, User-Agent stylesheet defaults, and unit normalizations (`em`, `rem`, `vw`, `vh`) into absolute physical pixels before layout or rendering begins.
+- **Computed Styles Pass ([`computed.rs`](../../crates/j2v-types/src/computed.rs))**: Resolves CSS inheritance, root font scale, User-Agent stylesheet defaults, and unit normalizations (`em`, `rem`, `vw`, `vh`) into absolute physical pixels before layout or rendering begins.
 - **Diagnostics & RFC 6902 Validator**: Implements structural and semantic validation, emitting exact RFC 6902 JSON Pointer paths with Levenshtein-distance fuzzy suggestions for unknown tags and properties.
 
 ### 2. `j2v-timeline`
-- **Nom Grammar Parser ([`parser.rs`](file:///crates/j2v-timeline/src/parser.rs))**: Zero-allocation parser for time expressions (absolute seconds, milliseconds, frame numbers, SMPTE timecodes, relative anchors `node@start + 0.5s`, percentages `node@50%`).
-- **Topological DAG Solver ([`resolver.rs`](file:///crates/j2v-timeline/src/resolver.rs))**: Resolves relative time dependencies, dynamically adjusts bounds (`until:id|minDur`), detects cycles, and normalizes scene-relative and global timeline seconds.
-- **Speech Estimation ([`narrator.rs`](file:///crates/j2v-timeline/src/narrator.rs))**: Estimates speech duration from word-count reading pace (~150 WPM / 2.5 words/second adjusted by `attrs.pace`) before audio synthesis.
-- **Frame Query Engine ([`query.rs`](file:///crates/j2v-timeline/src/query.rs))**: Evaluates active scenes, transitions, and visible nodes at any timestamp $t$ in sub-millisecond time.
+- **Nom Grammar Parser ([`parser.rs`](../../crates/j2v-timeline/src/parser.rs))**: Zero-allocation parser for time expressions (absolute seconds, milliseconds, frame numbers, SMPTE timecodes, relative anchors `node@start + 0.5s`, percentages `node@50%`).
+- **Topological DAG Solver ([`resolver.rs`](../../crates/j2v-timeline/src/resolver.rs))**: Resolves relative time dependencies, dynamically adjusts bounds (`until:id|minDur`), detects cycles, and normalizes scene-relative and global timeline seconds.
+- **Speech Estimation ([`narrator.rs`](../../crates/j2v-timeline/src/narrator.rs))**: Estimates speech duration from word-count reading pace (~150 WPM / 2.5 words/second adjusted by `attrs.pace`) before audio synthesis.
+- **Frame Query Engine ([`query.rs`](../../crates/j2v-timeline/src/query.rs))**: Evaluates active scenes, transitions, and visible nodes at any timestamp $t$ in sub-millisecond time.
 
 ### 3. `j2v-layout`
 - **Taffy Bridge**: Translates J2V `Style` properties (flex-direction, justify-content, align-items, grid-template-columns, gap, padding, margin) into Taffy layout trees.
 - **HarfBuzz Intrinsic Text Measurement**: Measures natural text bounding boxes and multi-line paragraph wraps prior to layout solving without requiring an active raster surface.
 
 ### 4. `j2v-animation`
-- **Interpolation Curves ([`easing.rs`](file:///crates/j2v-animation/src/easing.rs))**: Cubic-bezier solver (`cubic-bezier(x1, y1, x2, y2)`), standard easing curves (`ease`, `ease-in`, `ease-out`, `ease-in-out`), and physical spring physics (`spring(stiffness: 120, damping: 14)` / `spring(120, 14, 1)` with `mass`/`velocity`, plus `springSoft`/`springSnappy`/`springBouncy`/`springMolasses`). Springs fill the animation's `duration` and land exactly on target.
-- **Oklab Color Lerp ([`color.rs`](file:///crates/j2v-animation/src/color.rs))**: Interpolates colors in the Oklab color space, preventing desaturation, muddy brown midpoints, and hue shifts common in linear RGB lerps.
-- **Transforms & Transitions ([`transition.rs`](file:///crates/j2v-animation/src/transition.rs))**: Evaluates CSS transform matrices and procedural transition blend masks (`fade`, `dissolve`, `slideLeft`, `wipe`, `diagonalWipe`, `glitch`, `pixelate`, `liquidStreaks`, `pageTurn`).
+- **Interpolation Curves ([`easing.rs`](../../crates/j2v-animation/src/easing.rs))**: Cubic-bezier solver (`cubic-bezier(x1, y1, x2, y2)`), standard easing curves (`ease`, `ease-in`, `ease-out`, `ease-in-out`), and physical spring physics (`spring(stiffness: 120, damping: 14)` / `spring(120, 14, 1)` with `mass`/`velocity`, plus `springSoft`/`springSnappy`/`springBouncy`/`springMolasses`). Springs fill the animation's `duration` and land exactly on target.
+- **Oklab Color Lerp ([`color.rs`](../../crates/j2v-animation/src/color.rs))**: Interpolates colors in the Oklab color space, preventing desaturation, muddy brown midpoints, and hue shifts common in linear RGB lerps.
+- **Transforms & Transitions ([`transition.rs`](../../crates/j2v-animation/src/transition.rs))**: Evaluates CSS transform matrices and procedural transition blend masks (`fade`, `dissolve`, `slideLeft`, `wipe`, `diagonalWipe`, `glitch`, `pixelate`, `liquidStreaks`, `pageTurn`).
 
 ### 5. `j2v-render`
-- **Skia Surface Contexts ([`context.rs`](file:///crates/j2v-render/src/context.rs))**: Manages CPU raster surfaces (`surfaces::raster_n32_premul`) and hardware GPU acceleration.
-- **Parallel Workers ([`parallel.rs`](file:///crates/j2v-render/src/parallel.rs))**: Distributes frame rendering across worker threads, each owning an independent Skia surface.
+- **Skia Surface Contexts ([`context.rs`](../../crates/j2v-render/src/context.rs))**: Manages CPU raster surfaces (`surfaces::raster_n32_premul`) and hardware GPU acceleration.
+- **Parallel Workers ([`parallel.rs`](../../crates/j2v-render/src/parallel.rs))**: Distributes frame rendering across worker threads, each owning an independent Skia surface.
 - **Multi-Level Caching**:
   - `SceneLayoutCache`: Pre-warms and memoizes Taffy layouts for static scenes.
   - `ParagraphCache`: FxHash 64-bit mixer with generational partial eviction for shaped SkParagraph glyphs.
@@ -155,16 +155,16 @@ flowchart TD
 - **Thread Safety Invariant (`fonts::font_lock`)**: Serializes Skia typeface discovery during SkParagraph shaping to prevent platform font backend heap corruption.
 
 ### 6. `j2v-audio`
-- **Strict 48 kHz `f32` Stereo Mix Bus ([`mix.rs`](file:///crates/j2v-audio/src/mix.rs))**: Decodes, resamples, and mixes all audio streams into a single 48,000 Hz float32 stereo bus.
-- **Rubato FFT Sinc Resampler ([`decode.rs`](file:///crates/j2v-audio/src/decode.rs))**: Single high-quality sinc resample per source asset, eliminating pitch shifts and cumulative conversion distortion.
-- **Config-Driven TTS ([`tts/`](file:///crates/j2v-audio/src/tts/))**: declarative service catalog with strict `service:model` selection plus global/project defaults, local disk caching, and three raw-HTTP protocol drivers (OpenAI-compatible `/audio/speech`, Sarvam AI `/text-to-speech`, ElevenLabs `/text-to-speech/{voice_id}`).
+- **Strict 48 kHz `f32` Stereo Mix Bus ([`mix.rs`](../../crates/j2v-audio/src/mix.rs))**: Decodes, resamples, and mixes all audio streams into a single 48,000 Hz float32 stereo bus.
+- **Rubato FFT Sinc Resampler ([`decode.rs`](../../crates/j2v-audio/src/decode.rs))**: Single high-quality sinc resample per source asset, eliminating pitch shifts and cumulative conversion distortion.
+- **Config-Driven TTS ([`tts/`](../../crates/j2v-audio/src/tts/))**: declarative service catalog with strict `service:model` selection plus global/project defaults, local disk caching, and three raw-HTTP protocol drivers (OpenAI-compatible `/audio/speech`, Sarvam AI `/text-to-speech`, ElevenLabs `/text-to-speech/{voice_id}`).
 
 ### 7. `j2v-template`
-- **Phase 1 AST Expansion ([`expander.rs`](file:///crates/j2v-template/src/expander.rs))**: Expands reusable component templates, slots (`'slot'`), and load-time expressions (`{{ expr }}`).
-- **Phase 2 Frame Pre-Baking ([`frame_baker.rs`](file:///crates/j2v-template/src/frame_baker.rs))**: Evaluates per-frame reactive expressions (`={{ expr }}`) and `onFrame` Rhai scripts once across active frame windows into an immutable `BakedNodeFrames` lookup table.
+- **Phase 1 AST Expansion ([`expander.rs`](../../crates/j2v-template/src/expander.rs))**: Expands reusable component templates, slots (`'slot'`), and load-time expressions (`{{ expr }}`).
+- **Phase 2 Frame Pre-Baking ([`frame_baker.rs`](../../crates/j2v-template/src/frame_baker.rs))**: Evaluates per-frame reactive expressions (`={{ expr }}`) and `onFrame` Rhai scripts once across active frame windows into an immutable `BakedNodeFrames` lookup table.
 
 ### 8. `j2v-encoder`
-- **In-Memory Streaming Pipes ([`video.rs`](file:///crates/j2v-encoder/src/video.rs))**: Streams planar YUV frames directly into FFmpeg `stdin` over 1MB+ OS memory pipes without intermediate disk writes.
+- **In-Memory Streaming Pipes ([`video.rs`](../../crates/j2v-encoder/src/video.rs))**: Streams planar YUV frames directly into FFmpeg `stdin` over 1MB+ OS memory pipes without intermediate disk writes.
 - **Hardware Encoder Canary Probing**: Probes hardware acceleration (`nvenc`, `qsv`, `amf`, `videotoolbox`, `vaapi`) with an automated 2-frame canary test, falling back to `libx264` if unavailable.
 - **Alpha Video Export**: Streams YUVA 4:2:0 planar frames into `libvpx-vp9` with `alpha_mode=1` for transparent `.webm` video production.
 

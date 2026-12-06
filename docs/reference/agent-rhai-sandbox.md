@@ -1,6 +1,6 @@
 # Agent Rhai Sandbox Reference (`j2v-agent-script` / `run_rhai`)
 
-This document specifies J2V's **agent-level sandboxed Rhai runtime** implemented in [`crates/j2v-agent-script`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-agent-script/src/lib.rs) and exposed via the MCP `run_rhai` tool on both `j2v mcp` and `j2v-server`.
+This document specifies J2V's **agent-level sandboxed Rhai runtime** implemented in [`crates/j2v-agent-script`](../../crates/j2v-agent-script/src/lib.rs) and exposed via the MCP `run_rhai` tool on both `j2v mcp` and `j2v-server`.
 
 > [!NOTE]
 > **Two Distinct Rhai Runtimes in J2V:**
@@ -11,10 +11,10 @@ This document specifies J2V's **agent-level sandboxed Rhai runtime** implemented
 
 ## 1. Security Model & Workspace Path Jailing
 
-`WorkspaceFs` ([`crates/j2v-agent-script/src/fs.rs`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-agent-script/src/fs.rs)) binds every filesystem helper to a canonicalized `workspace_root` directory:
+`WorkspaceFs` ([`crates/j2v-agent-script/src/fs.rs`](../../crates/j2v-agent-script/src/fs.rs)) binds every filesystem helper to a canonicalized `workspace_root` directory:
 
 - **Local CLI MCP (`j2v mcp`):** Uses `--workspace <DIR>` / `J2V_WORKSPACE` (defaulting to the server process working directory). Optional `workspace` parameter on `run_rhai` must stay strictly inside that root via `j2v_types::join_contained`.
-- **Hosted Multi-Tenant Server (`j2v-server`):** **Requires `projectId`**, sanitizes it with [`sanitize_project_id`](file:///C:REPO_ROOT/orca/j2v-rust/crates/j2v-server/src/projects.rs#L14), and binds `workspace_root` strictly to `projects/<projectId>/`. Missing, invalid, or cross-tenant `projectId` values are rejected.
+- **Hosted Multi-Tenant Server (`j2v-server`):** **Requires `projectId`**, sanitizes it with [`sanitize_project_id`](../../crates/j2v-server/src/projects.rs#L14), and binds `workspace_root` strictly to `projects/<projectId>/`. Missing, invalid, or cross-tenant `projectId` values are rejected.
 
 ### Path Resolution & Containment Algorithm
 
