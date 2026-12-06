@@ -103,20 +103,9 @@ Before creating nodes, check connected speech services to know whether word-leve
    `tts.defaultModel`); `list_languages` reports the owning service/model
    for each language.
 
-### Step 2: The One Thing & Genre Starting Point (Examples)
+### Step 2: The One Thing & Genre Starting Point (Creative Defaults — Soft)
 Define one headline, one viewer task, and one concrete datum traveling hook → payoff.
-Load the genre extension guide via `get_doc` (e.g. `get_doc(id: "agent/extensions/news-brief")` or `explainer`, `stem-lecture`, `business-data`, `promo-launch`, `coding-tutorial`, `vertical-short`, `recap-digest`, `saas-reel`). Then fill the `agent/storyboard` brief (title, viewer task, one datum, 3-7 chapters with visual proof per chapter, narration draft) and lock tokens + empty shells before story nodes.
-
-**Genre Starting Points (Creative Defaults — Soft, remix freely; avoid default dark-blue/purple `#090d16` or full `pattern:grid` without a genre reason):**
-- **`news-brief` (BBC / Reuters)**: Daylight `#F4F5F7` + Ink `#0F141C` + Crimson `#C8102E`, sharp corners, real `img` photos only (`0` AI images — Hard Rule), two-tier chyrons, `ticker`.
-- **`explainer` (Vox / Kurzgesagt)**: Warm Paper `#F5EFE6` + Terracotta `#D94E28` + Cobalt `#1E56A0`, serif headings (`Fraunces`), bespoke `svg` vector diagrams, `compare` wipes, `callout` leader pins.
-- **`stem-lecture` (3Blue1Brown / MIT)**: Forest Chalkboard `#122620` (Chalk `#FAF6EE`, Amber `#F59E0B`) or Textbook Ivory `#FAF7F0`, coordinate plots, `chart`, color-matched `math` RaTeX/LaTeX formulas.
-- **`business-data` (FT / Economist)**: FT Warm Salmon `#FFF1E5` or Swiss Ivory `#F8FAFC` + Claret `#990F3D` / Teal `#0F766E`, `chart` (`area`, `line`, `bar`, `donut`), `table` with `progress`.
-- **`promo-launch` (Apple Bento / Linear)**: Daylight Alabaster `#F7F7F5` or Carbon Matte `#0A0A0C` + International Orange `#FF4F00`, UI cards with `cursor`, product `img`, `camera` zoom.
-- **`coding-tutorial` (Catppuccin / Gruvbox)**: Warm Espresso `#181825` + Peach `#FAB387`, architecture `svg` + live `rich-code` (`typing: true`) + pinned `terminal`.
-- **`vertical-short` (Reels / TikTok / Shorts)**: Platform-safe cage ($y \in [180..1480\text{px}]$), high-contrast Acid Lime `#BEF264` on Charcoal `#111113`, giant Zone-2 visual centerpiece + Zone-3 karaoke `captions`.
-- **`recap-digest` (Monocle / The Verge)**: Warm Stone `#F2EFE9` + `2px solid #111111` ink borders + Crimson `#E11D48`, top `progress` (`mode: "segmented"`) rail, giant `108px` item numerals (`01`–`04`), and right-hand proof frame.
-- **`saas-reel` (Notion / Linear Vertical Reel)**: Warm Paper `#FBFBFD` + `pattern:dots`, Accent Orange `#EA580C`, `Caveat` + `Plus Jakarta Sans`, `<phone-frame>` mockups, lined paper registers, notification toasts, and `<mark>` highlights.
+Inspect `get_doc(id: "agent/extensions/README")` and load the matching extension guide via `get_doc(id: "agent/extensions/<type>")`: `news-brief`, `explainer`, `stem-lecture`, `business-data`, `promo-launch`, `coding-tutorial`, `vertical-short`, `recap-digest`, or `saas-reel`. Then fill the `agent/storyboard` brief (title, viewer task, one datum, 3–7 chapters with visual proof per chapter, narration draft) and lock tokens + empty shells before story nodes. Remix 1+ palette token freely, avoid defaulting to `#090d16` dark-blue/purple + `pattern:grid` without a genre reason, and keep the **Hard Editorial Rule** in `news-brief` (real verified photos only, 0 AI-generated images).
 
 ### Step 3: Upload Project Assets (Abundance: 15-20 candidates, use strongest 70%)
 Upload any non-text visual centerpieces (real photos, company logos, background audio tracks, custom SVG icons) using `upload_asset`:

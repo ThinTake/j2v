@@ -87,3 +87,21 @@ Word-timing source config (only needed when overriding auto-detect):
   "modelId": "mms-300m-1130-forced-aligner-ONNX-int8", "timeoutSecs": 60}}
 ```
 Modes: `auto` (align only when `@word:` refs exist — default), `off` (word refs become errors), `required` (fail loudly if aligner unreachable), `estimate` (always heuristic — fast previews/CI/offline). Env: `J2V_ALIGN_MODE/ENDPOINT/API_KEY/TIMEOUT`. See `sound-and-voice.md`.
+
+## Modular Scenes (`$ref`)
+
+- **Threshold**: 1–2 scenes with ≤10 nodes each may stay inline; **≥3 scenes OR any scene with >10 nodes** should be split into `scenes/01-hook.json`, `scenes/02-problem.json`, etc. referenced via `"$ref"` in `project.json` (keeps scene files 50–150 lines, prevents token truncation, and enables surgical per-scene edits).
+- **Root `project.json`**:
+  ```json
+  {
+    "version": "1.0",
+    "meta": { "title": "Project Title", "width": 1920, "height": 1080, "fps": 30 },
+    "scenes": [
+      { "$ref": "scenes/01-hook.json" },
+      { "$ref": "scenes/02-problem.json" },
+      { "$ref": "scenes/03-solution.json" }
+    ]
+  }
+  ```
+- **Property overrides**: extra keys next to `"$ref"` (e.g. `"duration"`, `"background"`) override the referenced scene file.
+- **Tooling**: all engine operations (`validate_project`, `inspect_timeline`, `capture_frame`, `capture_strip`, `start_render`, and CLI equivalents) resolve `$ref` files on the fly. CLI-only helpers: `j2v split project.json -d scenes/` (decompose monolithic JSON) and `j2v bundle project.json -o bundled.json` (inline `$ref` + templates for distribution).

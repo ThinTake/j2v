@@ -66,7 +66,7 @@
    - When `labelX` and `labelY` are omitted, the bubble is placed at `(x, y - 110)` (or flips below if `y < 170`). Verify with `j2v frame` that the bubble does not touch any title or card border!
 2. **`compare` STRICTLY FOR VISUAL MEDIA (`img` / `svg` / Canvas) + SEAM RULE**:
    - `compare` takes **exactly 2 children** (`[before, after]`). Both children must set `"width": "100%", "height": "100%", "boxSizing": "border-box"` with full-bleed `img`, `svg`, or visual canvas artwork.
-   - **Do NOT put text cards, bullet lists, or feature comparisons inside `compare`.** The wipe divider physically slices through words, clipping text in half and making content unreadable. For feature or competitor comparisons, use side-by-side comparative cards (flex row) or a `<table>` (see `containers.md` Blueprint 6).
+   - **Do NOT put text cards, bullet lists, or feature comparisons inside `compare`.** The wipe divider physically slices through words, clipping text in half and making content unreadable. For feature or competitor comparisons, use side-by-side comparative cards (flex row) or a `<table>` (see `agent/blueprints` Blueprint 6).
    - The engine holds an 8px `gutter` channel each side of the divider (override via `attrs.gutter`, `0` = hard edge) so visual graphics are not cut mid-stroke at rest frames.
 3. **`cursor` ELEMENT TARGETING & WAYPOINTS**:
    - Static cursors can bind directly to element IDs, but clicks must be waypoints: `attrs: { "waypoints": [{ "time": "0s", "target": "#button-id", "anchor": "center" }, { "time": "1.5s", "action": "click", "clickDuration": "0.4s" }] }`.

@@ -6,6 +6,16 @@ J2V empowers developers and autonomous AI coding agents to render broadcast-qual
 
 ---
 
+## For AI Agents (Fast Entrypoints)
+
+Every guide in `docs/` is embedded in the `j2v` binary and served via MCP (`list_docs`, `get_doc`, `search_docs`, `list_nodes`, `get_node`, `search_styles`) and CLI (`j2v docs`, `j2v nodes`, `j2v styles`).
+
+- [**`docs/llms.txt`**](llms.txt): Compact LLM-friendly index of all high-signal guides and references.
+- [**Agent Docs Catalog (`docs/agent/`)**](agent/README.md): Single-source authoring workflows, 9 genre extensions, 6 scene blueprints, and compact node cheatsheets.
+- [**Installable Agent Skills (`skills/`)**](../skills/README.md): `j2v-video-author`, `j2v-server-video-author`, `j2v-rhai-templates` (install via `j2v skill install --skill all --force`), and `j2v-brag`.
+
+---
+
 ## The Diátaxis Documentation Map
 
 J2V documentation is organized according to the [Diátaxis Framework](https://diataxis.fr/), separating documentation into four distinct quadrants based on user needs:
@@ -63,6 +73,8 @@ quadrantChart
 - [**How to Render Hardware-Accelerated 3D**](how-to/render-hardware-accelerated-3d.md): Render 3D geometric primitives, glTF/GLB models, and timeline math animations via WGPU/Kiss3d.
 - [**How to Render and Animate RaTeX Equations**](how-to/render-ratex-math-formulas.md): Typeset LaTeX equations with embedded KaTeX fonts and morph between equation states.
 - [**How to Perform Surgical JSON Patching**](how-to/surgical-json-patching.md): Use RFC 6902 JSON patches for automated, non-destructive AI agent video editing.
+- [**How to Deploy with Docker / Coolify / Dokploy**](how-to/deploy-docker-coolify-dokploy.md): Run `j2v-server`, TTS, and forced-alignment services in containers.
+- [**How to Configure OIDC (Pocket ID)**](how-to/configure-oidc-pocket-id.md): Protect `j2v-server` with OpenID Connect authentication.
 
 ---
 
@@ -79,7 +91,8 @@ quadrantChart
   - [Data Display (`chart`, `counter`, `ticker`, `progress`)](reference/nodes/data-display.md)
   - [Data Tables (`table`)](reference/nodes/tables.md)
   - [Media Nodes (`image`, `video`, `audio`, `narrator`)](reference/nodes/media.md)
-  - [Graphics & FX (`svg`, `qrcode`, `particles`, `icon`)](reference/nodes/graphics-and-fx.md)
+  - [Graphics & FX (`svg`, `qrcode`, `particles`)](reference/nodes/graphics-and-fx.md)
+  - [Vendored Icons (`icon`)](reference/nodes/icons.md)
   - [Diagrams & Flowcharts (`diagram`, `flow`)](reference/nodes/diagram.md)
   - [Math & 3D (`math`, `three-d`)](reference/nodes/math-and-3d.md)
   - [Interactive & Cues (`camera`, `cursor`, `callout`, `compare`, `presenter`)](reference/nodes/interactive-and-cues.md)

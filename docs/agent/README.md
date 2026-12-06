@@ -41,4 +41,5 @@ This directory is the **canonical home of agent-oriented J2V knowledge**.
 | `animation-and-transitions.md` | Preset & easing catalog cheatsheet |
 | `assets.md` | Licensed photo fetch, voice previews, bundled music beds |
 | `review-and-qa.md` | Settled-state spot-checks, 7-Point Visual, Genre & Spatial Audit, defect triage |
-| `nodes/*.md` | Per-node-group cheatsheets (`containers.md` holds the 4 Full-Viewport Scene Blueprints; `icons.md` covers `<icon>` search/fetch/preview) |
+| `blueprints.md` | 6 reusable full-viewport scene blueprints (40/60 Split, Broadcast Chyron, 3-Tier Command Center, Color-Chapter, Progressive Stage, Comparative Cards) |
+| `nodes/*.md` | Compact per-node-group cheatsheets (`containers.md`, `media.md`, `math-and-3d.md`, `diagram.md`, `icons.md`, …) |
