@@ -1365,11 +1365,9 @@ fn hash_target_node_state(node: &j2v_timeline::types::ResolvedNode, h: &mut impl
     } else {
         0u8.hash(h);
     }
-    if node.tag.eq_ignore_ascii_case("table") {
-        node.children.len().hash(h);
-        for child in &node.children {
-            hash_target_node_state(child, h);
-        }
+    node.children.len().hash(h);
+    for child in &node.children {
+        hash_target_node_state(child, h);
     }
 }
 
@@ -1384,8 +1382,9 @@ fn hash_presenter_cache_key(
     canvas_size: (f32, f32),
     local_times: Option<&HashMap<String, f64>>,
     fps: f32,
-) -> u64 {
+) -> (u64, bool) {
     let mut h = std::collections::hash_map::DefaultHasher::new();
+    let mut has_scrolling_target = false;
     scene_origin.0.to_bits().hash(&mut h);
     scene_origin.1.to_bits().hash(&mut h);
     canvas_size.0.to_bits().hash(&mut h);
@@ -1431,6 +1430,7 @@ fn hash_presenter_cache_key(
                             && (target_node.node.attrs.contains_key("scrollFrom")
                                 || target_node.node.attrs.contains_key("scrollTo"))
                         {
+                            has_scrolling_target = true;
                             local_times
                                 .and_then(|m| m.get(&sel.node_id))
                                 .map(|t| t.to_bits())
@@ -1443,7 +1443,7 @@ fn hash_presenter_cache_key(
             }
         }
     }
-    h.finish()
+    (h.finish(), has_scrolling_target)
 }
 
 /// Renders a `<presenter>` node (scene overlay; never clipped to a 0x0 box).
@@ -1473,7 +1473,7 @@ pub fn render_presenter_node(
     let empty_bounds: HashMap<String, KurboRect> = HashMap::new();
     let nodes_ref = scene_nodes.unwrap_or(&empty_nodes);
     let bounds_ref = abs_bounds.unwrap_or(&empty_bounds);
-    let cache_key = hash_presenter_cache_key(
+    let (cache_key, bypass_cache) = hash_presenter_cache_key(
         attrs,
         &active_state.node.resolved_attr_times,
         active_state.node.resolved_start,
@@ -1484,11 +1484,7 @@ pub fn render_presenter_node(
         local_times,
         fps,
     );
-    let resolved_arc = PRESENTER_ACTION_CACHE.with(|cache| {
-        let mut entries = cache.borrow_mut();
-        if let Some(pos) = entries.iter().position(|(k, _)| *k == cache_key) {
-            return Some(Arc::clone(&entries[pos].1));
-        }
+    let resolve_now = || {
         let owned_ctx;
         let ctx_opt = if scene_nodes.is_some() || abs_bounds.is_some() {
             owned_ctx = TargetResolveContext {
@@ -1503,7 +1499,7 @@ pub fn render_presenter_node(
         } else {
             None
         };
-        let computed = Arc::new(resolve_presenter_actions(
+        Arc::new(resolve_presenter_actions(
             attrs,
             Some(&active_state.node.resolved_attr_times),
             active_state.node.resolved_start,
@@ -1512,14 +1508,31 @@ pub fn render_presenter_node(
             (ox, oy),
             canvas_size,
             fps,
-        ));
-        if entries.len() >= MAX_PRESENTER_CACHE_ENTRIES {
-            entries.remove(0);
-        }
-        entries.push((cache_key, Arc::clone(&computed)));
-        Some(computed)
-    });
-    let resolved_arc = resolved_arc.expect("presenter resolution always produces a value");
+        ))
+    };
+    let resolved_arc = if bypass_cache {
+        resolve_now()
+    } else {
+        PRESENTER_ACTION_CACHE.with(|cache| {
+            let mut entries = cache.borrow_mut();
+            if let Some(pos) = entries.iter().position(|(k, _)| *k == cache_key) {
+                let entry = if pos + 1 < entries.len() {
+                    let e = entries.remove(pos);
+                    entries.push(e);
+                    entries.last().unwrap()
+                } else {
+                    &entries[pos]
+                };
+                return Arc::clone(&entry.1);
+            }
+            let computed = resolve_now();
+            if entries.len() >= MAX_PRESENTER_CACHE_ENTRIES {
+                entries.remove(0);
+            }
+            entries.push((cache_key, Arc::clone(&computed)));
+            computed
+        })
+    };
     let (cfg, actions) = (&resolved_arc.0, &resolved_arc.1);
     let t = active_state.local_time;
     // 1. Completed + currently drawing ink strokes.
@@ -2434,5 +2447,77 @@ mod tests {
         assert!((actions[0].at_local - 1.0).abs() < 1e-6);
         assert!((actions[0].duration - 0.5).abs() < 1e-6);
         assert!((actions[0].fade_after.unwrap() - 0.25).abs() < 1e-6);
+    }
+
+    #[test]
+    fn test_presenter_cache_key_hashes_non_table_children_and_flags_scrolling_code() {
+        let mut child1 = test_node("p", Some("label"));
+        child1.node.content = Some("Before".to_string());
+        let mut card1 = test_node("div", Some("card"));
+        card1.children = vec![child1];
+
+        let mut child2 = test_node("p", Some("label"));
+        child2.node.content = Some("After".to_string());
+        let mut card2 = test_node("div", Some("card"));
+        card2.children = vec![child2];
+
+        let mut bounds = HashMap::new();
+        bounds.insert("card".to_string(), KurboRect::new(0.0, 0.0, 300.0, 120.0));
+        let mut attrs = HashMap::new();
+        attrs.insert(
+            "actions".to_string(),
+            serde_json::json!([{"do": "circle", "at": "0s", "target": "#card"}]),
+        );
+        let empty_times = HashMap::new();
+        let (k1, bypass1) = hash_presenter_cache_key(
+            &attrs,
+            &empty_times,
+            0.0,
+            &[&card1],
+            &bounds,
+            (0.0, 0.0),
+            (1920.0, 1080.0),
+            None,
+            30.0,
+        );
+        let (k2, bypass2) = hash_presenter_cache_key(
+            &attrs,
+            &empty_times,
+            0.0,
+            &[&card2],
+            &bounds,
+            (0.0, 0.0),
+            (1920.0, 1080.0),
+            None,
+            30.0,
+        );
+        assert!(!bypass1 && !bypass2);
+        assert_ne!(k1, k2, "mutating child content inside a div must invalidate presenter cache");
+
+        // Scrolling code target must set bypass_cache = true so it doesn't thrash the LRU cache.
+        let mut code = test_node("rich-code", Some("code"));
+        code.node
+            .attrs
+            .insert("scrollFrom".to_string(), serde_json::json!(1));
+        code.node
+            .attrs
+            .insert("scrollTo".to_string(), serde_json::json!(40));
+        let mut code_attrs = HashMap::new();
+        code_attrs.insert(
+            "actions".to_string(),
+            serde_json::json!([{"do": "trace", "at": "0s", "target": "#code:line(5)"}]),
+        );
+        let (_, bypass_scroll) = hash_presenter_cache_key(
+            &code_attrs,
+            &empty_times,
+            0.0,
+            &[&code],
+            &bounds,
+            (0.0, 0.0),
+            (1920.0, 1080.0),
+            None,
+            30.0,
+        );
+        assert!(bypass_scroll, "scrolling code target must bypass presenter action cache");
     }
 }
