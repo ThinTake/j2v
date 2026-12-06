@@ -950,4 +950,41 @@ mod tests {
         assert!(truncated);
         assert!(body.chars().count() <= 50);
     }
+
+    #[test]
+    fn embedded_docs_have_no_file_uris() {
+        let offenders: Vec<&str> = all_docs_cached()
+            .iter()
+            .filter(|d| d.content.contains("file:///"))
+            .map(|d| d.path.as_str())
+            .collect();
+        assert!(
+            offenders.is_empty(),
+            "embedded docs contain hardcoded file:/// links: {:?}",
+            offenders
+        );
+    }
+
+    #[test]
+    fn all_embedded_extensions_are_cataloged() {
+        let (_, readme, _) =
+            get_doc("agent/extensions/README", None, None).expect("extensions README");
+        let (_, agent_readme, _) = get_doc("agent/README", None, None).expect("agent README");
+        for doc in all_docs_cached()
+            .iter()
+            .filter(|d| d.path.starts_with("agent/extensions/") && !d.id.ends_with("/README"))
+        {
+            let stem = doc.id.rsplit('/').next().unwrap();
+            assert!(
+                readme.contains(stem),
+                "extension '{}' missing from docs/agent/extensions/README.md",
+                stem
+            );
+            assert!(
+                agent_readme.contains(stem),
+                "extension '{}' missing from docs/agent/README.md",
+                stem
+            );
+        }
+    }
 }

@@ -5,6 +5,9 @@ cd "$(dirname "$0")/.."
 echo "==> Building j2v-cli..."
 cargo build -p j2v-cli
 
+echo "==> Checking docs & skill integrity..."
+python3 scripts/check-docs.py
+
 echo "==> Running workspace tests..."
 cargo test --workspace
 
