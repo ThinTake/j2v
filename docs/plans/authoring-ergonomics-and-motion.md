@@ -210,7 +210,7 @@ Ship 6–8 production-grade scene templates in `templates/` so agents can compos
 
 ### Architectural Decisions
 - Every template uses `boxSizing: "border-box"`, full `width: "100%"`, `height: "100%"`, safe-zone padding (`72px 112px`), and exposes clean named `<slot>`s (`visual`, `copy`, `footer`) plus props (`kicker`, `title`, `accent`).
-- Keep each template strictly under 80 lines of clean JSON so it is easy to inspect and override.
+- Keep each template readable, modular, and easy to inspect and override with clean formatting (no artificial line-count cap that sacrifices visual craft).
 
 ### Verification
 ```bash

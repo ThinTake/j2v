@@ -159,12 +159,12 @@ Use `list_templates { "category": "scenes" }` / `j2v templates list --category s
 
 | Template | Layout & Components | Slots | Key Props |
 | :--- | :--- | :--- | :--- |
-| `<scene-split-explainer>` | 40% narrative column + 60% visual stage | `copy`, `visual`, `footer` | `kicker`, `title`, `lead`, `footerText`, `accent` |
-| `<scene-metric-monument>` | Hero animated `<counter>` + bottom proof strip | `copy`, `visual`, `footer` | `kicker`, `title`, `from`, `value`, `decimals`, `prefix`, `suffix`, `sublabel`, `proof`, `accent` |
-| `<scene-code-walkthrough>` | `<rich-code>` + pinned `<terminal>` + presenter hook | `copy`, `visual`, `footer`, `presenter` | `kicker`, `title`, `language`, `code`, `codeTitle`, `terminalTitle`, `commands`, `accent` |
-| `<scene-comparison-cards>` | 2- or 3-column comparative cards (`cards` array) | `copy`, `visual`, `footer` | `kicker`, `title`, `columns`, `cards` (`{badge,icon,title,points,highlight,accent}`), `accent` |
-| `<scene-news-chyron>` | Full-bleed `<camera>` photo + `PHOTO:` credit + 2-tier chyron | `copy`, `visual`, `footer` | `kicker`, `title`, `subheadline`, `src`, `credit`, `zoom`, `accent` |
-| `<scene-quote-proof>` | Editorial pull-quote + attribution + right visual slot | `copy`, `visual`, `footer` | `kicker`, `title`, `attribution`, `role`, `accent` |
+| `<scene-split-explainer>` | 40% narrative column + framed 60% visual stage | `copy`, `visual`, `footer` | `kicker`, `title`, `lead`, `bullets`, `footerText`, `footerIcon`, `visualLabel`, `visualBadge`, `accent` |
+| `<scene-metric-monument>` | Framed hero `<counter>` + delta pill + proof strip | `copy`, `visual`, `footer` | `kicker`, `title`, `from`, `value`, `decimals`, `prefix`, `suffix`, `delta`, `sublabel`, `proof`, `proofTag`, `accent` |
+| `<scene-code-walkthrough>` | `<rich-code>` + pinned `<terminal>` + presenter hook | `copy`, `visual`, `footer`, `presenter` | `kicker`, `title`, `badge`, `takeaway`, `language`, `code`, `codeTitle`, `terminalTitle`, `commands`, `accent` |
+| `<scene-comparison-cards>` | 2- or 3-column comparative cards + verdict bar | `copy`, `visual`, `footer` | `kicker`, `title`, `subtitle`, `verdict`, `columns`, `cards` (`{badge,icon,title,subtitle,metric,metricLabel,points,highlight,accent}`), `accent` |
+| `<scene-news-chyron>` | Full-bleed `<camera>` photo + legibility scrim + 2-tier chyron | `copy`, `visual`, `footer` | `kicker`, `title`, `subheadline`, `dateline`, `src`, `credit`, `zoom`, `accent` |
+| `<scene-quote-proof>` | Editorial pull-quote + monogram attribution + framed proof panel | `copy`, `visual`, `footer` | `kicker`, `title`, `attribution`, `role`, `initials`, `visualTitle`, `visualBadge`, `accent` |
 
 - `devices`: realistic device mockups with a customizable screen slot. Put
   your app UI in the `screen` slot — never recreate bezels, notches, or

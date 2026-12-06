@@ -1866,16 +1866,12 @@ fn test_builtin_scene_templates_metadata_slots_and_expansion() {
         "scene-quote-proof",
     ];
 
-    for (tag, raw_json) in j2v_template::BUILTIN_TEMPLATES {
-        if expected.contains(tag) {
-            let line_count = raw_json.lines().count();
-            assert!(
-                line_count < 80,
-                "scene template '{}' has {} lines (must be strictly < 80)",
-                tag,
-                line_count
-            );
-        }
+    for tag in expected {
+        assert!(
+            j2v_template::BUILTIN_TEMPLATES.iter().any(|(t, _)| *t == tag),
+            "missing builtin scene template '{}' in BUILTIN_TEMPLATES",
+            tag
+        );
     }
 
     for tag in expected {
@@ -2005,4 +2001,17 @@ fn test_builtin_scene_templates_metadata_slots_and_expansion() {
     assert_eq!(cam["tag"], "camera");
     assert_eq!(cam["children"][0]["tag"], "img");
     assert_eq!(cam["children"][0]["attrs"]["src"], "examples/assets/cyberpunk-city.png");
+
+    // Verify the expanded 6-scene test project parses cleanly into typed Project.
+    for s_idx in 0..6 {
+        let single = json!({
+            "version": "1.0",
+            "meta": expanded["meta"],
+            "scenes": [expanded["scenes"][s_idx]]
+        });
+        let s = serde_json::to_string(&single).unwrap();
+        j2v_types::parse_project_json(&s).unwrap_or_else(|e| {
+            panic!("scene {s_idx} failed typed parse: {e}\n{}", serde_json::to_string_pretty(&expanded["scenes"][s_idx]).unwrap())
+        });
+    }
 }

@@ -244,7 +244,9 @@ impl<'a> Expander<'a> {
         if tag == "slot" {
             // Explicit slot groups are consumed by the parent template call;
             // a stray top-level <slot> is kept for validation to flag.
-            self.interpolate_value(node, scope, frag, at)?;
+            // Use `interpolate_node` (not `interpolate_value`) so fallback
+            // `children` go through `expand_node_list` with splice/unit-drop semantics.
+            self.interpolate_node(node, scope, frag, at)?;
             if let Some(children) = node.get_mut("children").and_then(|c| c.as_array_mut()) {
                 let mut list = std::mem::take(children);
                 self.expand_node_list(&mut list, scope, frag, &format!("{}/children", at))?;

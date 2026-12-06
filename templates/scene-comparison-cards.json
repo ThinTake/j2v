@@ -1,69 +1,351 @@
 {
   "name": "scene-comparison-cards",
-  "description": "2- or 3-column comparative cards driven by `cards` array with icons, pill badges, and bullet points, plus copy/visual/footer slots.",
+  "description": "2- or 3-column comparative cards driven by `cards` array with pill badges, icons, optional metric callouts, hairline dividers, bullet points, and optional verdict footer.",
   "category": "scenes",
   "props": {
     "kicker": { "type": "string", "default": "COMPARISON" },
     "title": { "type": "string", "default": "Old Workflow vs. Native Engine" },
-    "accent": { "type": "color", "default": "#2563EB" },
+    "subtitle": { "type": "string", "default": "" },
+    "verdict": { "type": "string", "default": "" },
+    "accent": { "type": "color", "default": "#F97316" },
     "columns": { "type": "number", "default": 0 },
-    "surface": { "type": "color", "default": "#141418" },
+    "surface": { "type": "color", "default": "#111726" },
     "textColor": { "type": "color", "default": "#FAFAFA" },
-    "mutedColor": { "type": "color", "default": "#A1A1AA" },
-    "borderColor": { "type": "color", "default": "#27272A" },
-    "cards": { "type": "array", "default": [
-      { "badge": "LEGACY", "icon": "lucide:clock", "title": "Headless Browser", "accent": "#EF4444", "points": ["High memory overhead", "Fragile timestamp tuning"] },
-      { "badge": "RECOMMENDED", "icon": "lucide:zap", "title": "Native Rust + Skia", "highlight": true, "points": ["Zero Chromium dependency", "Word-synced DAG timelines"] }
-    ] }
+    "mutedColor": { "type": "color", "default": "#94A3B8" },
+    "borderColor": { "type": "color", "default": "#1E293B" },
+    "cards": {
+      "type": "array",
+      "default": [
+        {
+          "badge": "LEGACY",
+          "icon": "lucide:clock",
+          "title": "Headless Browser",
+          "metric": "~18 FPS",
+          "metricLabel": "high RAM overhead",
+          "accent": "#EF4444",
+          "points": ["Chromium per worker", "Fragile timestamp tuning"]
+        },
+        {
+          "badge": "RECOMMENDED",
+          "icon": "lucide:zap",
+          "title": "Native Rust + Skia",
+          "metric": "159 FPS",
+          "metricLabel": "deterministic CPU",
+          "highlight": true,
+          "accent": "#10B981",
+          "points": ["Zero browser dependency", "Word-synced DAG timelines"]
+        }
+      ]
+    }
   },
-  "inlineScript": "fn col_count(cards, cols) { if cols > 0 { cols } else if cards.len() >= 3 { 3 } else { 2 } }\nfn render_cards(cards, accent, surface, text, muted, border) {\n  let out = [];\n  for c in cards {\n    let hi = get(c, \"highlight\", false);\n    let ca = get(c, \"accent\", accent);\n    let bd = if hi { ca } else { border };\n    let pts = [];\n    for p in get(c, \"points\", []) { pts.push(fragment(\"point\", #{ pt: p, ic: if hi { \"lucide:circle-check\" } else { \"lucide:circle-minus\" }, col: ca, txt: text })); }\n    out.push(fragment(\"card\", #{ badge: get(c, \"badge\", \"OPTION\"), icon: get(c, \"icon\", \"lucide:layers\"), ctitle: get(c, \"title\", \"Option\"), ca: ca, bg: surface, bd: bd, bw: if hi { \"2px\" } else { \"1px\" }, txt: text, pts: pts }));\n  }\n  out\n}",
+  "inlineScript": "fn col_count(cards, cols) {\n  if cols > 0 { cols } else if cards.len() >= 3 { 3 } else { 2 }\n}\nfn render_subtitle(sub, muted) {\n  if sub == \"\" { () } else { fragment(\"subtitle_line\", #{ sub: sub, muted: muted }) }\n}\nfn render_verdict(verdict, accent, surface, border, text) {\n  if verdict == \"\" { () } else { fragment(\"verdict_bar\", #{ verdict: verdict, accent: accent, surface: surface, border: border, txt: text }) }\n}\nfn render_cards(cards, accent, surface, text, muted, border) {\n  let out = [];\n  let ci = 0;\n  for c in cards {\n    let hi = get(c, \"highlight\", false);\n    let ca = get(c, \"accent\", accent);\n    let bd = if hi { ca } else { border };\n    let bg = if hi { mix_color(surface, ca, 0.06) } else { surface };\n    let badge_bg = if hi { ca } else { rgba(ca, 0.14) };\n    let badge_fg = if hi { \"#090D16\" } else { ca };\n    let sub = get(c, \"subtitle\", \"\");\n    let metric = get(c, \"metric\", \"\");\n    let mlabel = get(c, \"metricLabel\", \"\");\n    let sub_node = if sub == \"\" { () } else { fragment(\"card_sub\", #{ sub: sub, muted: muted }) };\n    let metric_node = if metric == \"\" { () } else { fragment(\"card_metric\", #{ metric: metric, mlabel: mlabel, ca: ca, muted: muted }) };\n    let pts = [];\n    let pi = 0;\n    for p in get(c, \"points\", []) {\n      pts.push(fragment(\"point\", #{ cidx: ci, pidx: pi, pt: p, ic: if hi { \"lucide:circle-check\" } else { \"lucide:circle-minus\" }, col: ca, txt: text }));\n      pi += 1;\n    }\n    out.push(fragment(\"card\", #{\n      idx: ci,\n      badge: get(c, \"badge\", \"OPTION\"),\n      icon: get(c, \"icon\", \"lucide:layers\"),\n      ctitle: get(c, \"title\", \"Option\"),\n      ca: ca,\n      bg: bg,\n      bd: bd,\n      top_border: if hi { `4px solid ${ca}` } else { `1px solid ${bd}` },\n      badge_bg: badge_bg,\n      badge_fg: badge_fg,\n      border: border,\n      txt: text,\n      sub_node: sub_node,\n      metric_node: metric_node,\n      pts: pts\n    }));\n    ci += 1;\n  }\n  out\n}",
   "root": {
     "tag": "div",
     "id": "compare_shell",
-    "style": { "width": "100%", "height": "100%", "boxSizing": "border-box", "padding": "72px 112px", "display": "flex", "flexDirection": "column", "justifyContent": "spaceBetween", "gap": "28px" },
+    "style": {
+      "width": "100%",
+      "height": "100%",
+      "boxSizing": "border-box",
+      "padding": "72px 112px",
+      "display": "flex",
+      "flexDirection": "column",
+      "justifyContent": "spaceBetween",
+      "gap": "28px"
+    },
     "children": [
       {
         "tag": "div",
-        "style": { "display": "flex", "flexDirection": "column", "gap": "10px", "width": "100%" },
+        "style": {
+          "display": "flex",
+          "flexDirection": "column",
+          "gap": "12px",
+          "width": "100%"
+        },
         "children": [
-          { "tag": "p", "style": { "fontSize": "16px", "fontWeight": 700, "letterSpacing": "2px", "textTransform": "uppercase", "color": "{{ props.accent }}" }, "content": "{{ props.kicker }}" },
-          { "tag": "h1", "style": { "fontSize": "54px", "fontWeight": 800, "lineHeight": 1.08, "color": "{{ props.textColor }}" }, "content": "{{ props.title }}" },
+          {
+            "tag": "div",
+            "style": {
+              "display": "flex",
+              "flexDirection": "row",
+              "alignItems": "center",
+              "gap": "10px"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "style": {
+                  "width": "10px",
+                  "height": "10px",
+                  "borderRadius": "4px",
+                  "backgroundColor": "{{ props.accent }}",
+                  "flexShrink": 0
+                }
+              },
+              {
+                "tag": "p",
+                "style": {
+                  "fontFamily": "JetBrains Mono",
+                  "fontSize": "15px",
+                  "fontWeight": 700,
+                  "letterSpacing": "2px",
+                  "textTransform": "uppercase",
+                  "color": "{{ props.accent }}"
+                },
+                "content": "{{ props.kicker }}"
+              }
+            ]
+          },
+          {
+            "tag": "h1",
+            "style": {
+              "fontFamily": "Plus Jakarta Sans",
+              "fontSize": "50px",
+              "fontWeight": 800,
+              "lineHeight": 1.08,
+              "letterSpacing": "-1.2px",
+              "color": "{{ props.textColor }}"
+            },
+            "content": "{{ props.title }}"
+          },
+          "{{ render_subtitle(props.subtitle, props.mutedColor) }}",
           { "tag": "slot", "name": "copy" }
         ]
       },
       {
         "tag": "div",
         "id": "cards_grid",
-        "style": { "display": "grid", "gridTemplateColumns": "repeat({{ col_count(props.cards, props.columns) }}, 1fr)", "gap": "28px", "flex": "1 1 0%", "width": "100%" },
+        "style": {
+          "display": "grid",
+          "gridTemplateColumns": "repeat({{ col_count(props.cards, props.columns) }}, 1fr)",
+          "gap": "28px",
+          "flex": "1 1 0%",
+          "width": "100%"
+        },
         "children": ["{{ render_cards(props.cards, props.accent, props.surface, props.textColor, props.mutedColor, props.borderColor) }}"]
       },
       { "tag": "slot", "name": "visual" },
-      { "tag": "slot", "name": "footer" }
+      {
+        "tag": "slot",
+        "name": "footer",
+        "children": [
+          {
+            "tag": "div",
+            "style": { "width": "100%", "display": "flex", "flexDirection": "column" },
+            "children": [
+              "{{ render_verdict(props.verdict, props.accent, props.surface, props.borderColor, props.textColor) }}"
+            ]
+          }
+        ]
+      }
     ]
   },
   "fragments": {
+    "subtitle_line": {
+      "tag": "p",
+      "style": {
+        "fontFamily": "Inter",
+        "fontSize": "22px",
+        "lineHeight": 1.4,
+        "color": "{{ muted }}"
+      },
+      "content": "{{ sub }}"
+    },
     "card": {
       "tag": "div",
-      "style": { "backgroundColor": "{{ bg }}", "borderWidth": "{{ bw }}", "borderStyle": "solid", "borderColor": "{{ bd }}", "borderRadius": "20px", "padding": "32px", "boxSizing": "border-box", "display": "flex", "flexDirection": "column", "gap": "20px" },
+      "id": "card_{{ idx }}",
+      "style": {
+        "backgroundColor": "{{ bg }}",
+        "border": "1px solid {{ bd }}",
+        "borderTop": "{{ top_border }}",
+        "borderRadius": "16px",
+        "padding": "32px",
+        "boxSizing": "border-box",
+        "display": "flex",
+        "flexDirection": "column",
+        "justifyContent": "spaceBetween",
+        "gap": "20px"
+      },
       "children": [
         {
           "tag": "div",
-          "style": { "display": "flex", "flexDirection": "row", "justifyContent": "spaceBetween", "alignItems": "center" },
+          "style": {
+            "display": "flex",
+            "flexDirection": "column",
+            "gap": "18px"
+          },
           "children": [
-            { "tag": "div", "style": { "whiteSpace": "nowrap", "flexShrink": 0, "padding": "6px 14px", "backgroundColor": "{{ ca }}", "borderRadius": "9999px", "fontSize": "14px", "fontWeight": 800, "letterSpacing": "1.5px", "color": "#FFFFFF" }, "content": "{{ badge }}" },
-            { "tag": "icon", "attrs": { "name": "{{ icon }}", "size": 28, "color": "{{ ca }}" } }
+            {
+              "tag": "div",
+              "style": {
+                "display": "flex",
+                "flexDirection": "row",
+                "justifyContent": "spaceBetween",
+                "alignItems": "center"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "style": {
+                    "whiteSpace": "nowrap",
+                    "flexShrink": 0,
+                    "padding": "6px 14px",
+                    "backgroundColor": "{{ badge_bg }}",
+                    "borderRadius": "6px",
+                    "fontFamily": "JetBrains Mono",
+                    "fontSize": "13px",
+                    "fontWeight": 700,
+                    "letterSpacing": "1.5px",
+                    "color": "{{ badge_fg }}"
+                  },
+                  "content": "{{ badge }}"
+                },
+                {
+                  "tag": "div",
+                  "style": {
+                    "width": "44px",
+                    "height": "44px",
+                    "borderRadius": "10px",
+                    "backgroundColor": "{{ rgba(ca, 0.14) }}",
+                    "display": "flex",
+                    "justifyContent": "center",
+                    "alignItems": "center",
+                    "flexShrink": 0
+                  },
+                  "children": [
+                    { "tag": "icon", "attrs": { "name": "{{ icon }}", "size": 24, "color": "{{ ca }}" } }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "style": { "display": "flex", "flexDirection": "column", "gap": "6px" },
+              "children": [
+                {
+                  "tag": "h2",
+                  "style": {
+                    "fontFamily": "Plus Jakarta Sans",
+                    "fontSize": "30px",
+                    "fontWeight": 800,
+                    "color": "{{ txt }}",
+                    "lineHeight": 1.15,
+                    "letterSpacing": "-0.5px"
+                  },
+                  "content": "{{ ctitle }}"
+                },
+                "{{ sub_node }}"
+              ]
+            },
+            "{{ metric_node }}",
+            {
+              "tag": "div",
+              "style": {
+                "width": "100%",
+                "height": "1px",
+                "backgroundColor": "{{ border }}"
+              }
+            },
+            {
+              "tag": "div",
+              "style": { "display": "flex", "flexDirection": "column", "gap": "14px" },
+              "children": ["{{ pts }}"]
+            }
           ]
+        }
+      ]
+    },
+    "card_sub": {
+      "tag": "p",
+      "style": {
+        "fontFamily": "Inter",
+        "fontSize": "18px",
+        "lineHeight": 1.4,
+        "color": "{{ muted }}"
+      },
+      "content": "{{ sub }}"
+    },
+    "card_metric": {
+      "tag": "div",
+      "style": {
+        "display": "flex",
+        "flexDirection": "row",
+        "alignItems": "baseline",
+        "gap": "10px"
+      },
+      "children": [
+        {
+          "tag": "span",
+          "style": {
+            "fontFamily": "JetBrains Mono",
+            "fontSize": "36px",
+            "fontWeight": 800,
+            "color": "{{ ca }}",
+            "fontVariantNumeric": "tabular-nums"
+          },
+          "content": "{{ metric }}"
         },
-        { "tag": "h2", "style": { "fontSize": "32px", "fontWeight": 800, "color": "{{ txt }}", "lineHeight": 1.15 }, "content": "{{ ctitle }}" },
-        { "tag": "div", "style": { "display": "flex", "flexDirection": "column", "gap": "14px" }, "children": ["{{ pts }}"] }
+        {
+          "tag": "span",
+          "style": {
+            "fontFamily": "Inter",
+            "fontSize": "16px",
+            "fontWeight": 500,
+            "color": "{{ muted }}"
+          },
+          "content": "{{ mlabel }}"
+        }
       ]
     },
     "point": {
       "tag": "div",
-      "style": { "display": "flex", "flexDirection": "row", "alignItems": "center", "gap": "12px" },
+      "id": "pt_{{ cidx }}_{{ pidx }}",
+      "style": {
+        "display": "flex",
+        "flexDirection": "row",
+        "alignItems": "center",
+        "gap": "12px"
+      },
       "children": [
-        { "tag": "icon", "attrs": { "name": "{{ ic }}", "size": 22, "color": "{{ col }}" } },
-        { "tag": "span", "style": { "fontSize": "22px", "color": "{{ txt }}", "lineHeight": 1.35 }, "content": "{{ pt }}" }
+        { "tag": "icon", "attrs": { "name": "{{ ic }}", "size": 20, "color": "{{ col }}" } },
+        {
+          "tag": "span",
+          "style": {
+            "fontFamily": "Inter",
+            "fontSize": "20px",
+            "color": "{{ txt }}",
+            "lineHeight": 1.35
+          },
+          "content": "{{ pt }}"
+        }
+      ]
+    },
+    "verdict_bar": {
+      "tag": "div",
+      "style": {
+        "width": "100%",
+        "padding": "16px 24px",
+        "boxSizing": "border-box",
+        "backgroundColor": "{{ surface }}",
+        "border": "1px solid {{ border }}",
+        "borderLeft": "4px solid {{ accent }}",
+        "borderRadius": "12px",
+        "display": "flex",
+        "flexDirection": "row",
+        "alignItems": "center",
+        "gap": "12px"
+      },
+      "children": [
+        { "tag": "icon", "attrs": { "set": "lucide", "name": "award", "size": 20, "color": "{{ accent }}" } },
+        {
+          "tag": "p",
+          "style": {
+            "fontFamily": "Inter",
+            "fontSize": "19px",
+            "fontWeight": 600,
+            "color": "{{ txt }}"
+          },
+          "content": "{{ verdict }}"
+        }
       ]
     }
   }

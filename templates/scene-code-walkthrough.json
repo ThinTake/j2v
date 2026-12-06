@@ -1,10 +1,12 @@
 {
   "name": "scene-code-walkthrough",
-  "description": "Code tutorial stage pairing <rich-code> with a pinned <terminal>, header copy slot, optional visual/footer slots, and top-level presenter slot.",
+  "description": "Code tutorial stage pairing <rich-code> with a pinned <terminal>, squircle header with optional status badge, copy/visual/footer slots, and top-level presenter overlay slot.",
   "category": "scenes",
   "props": {
     "kicker": { "type": "string", "default": "CODE WALKTHROUGH" },
     "title": { "type": "string", "default": "Build & Verify the Pipeline" },
+    "badge": { "type": "string", "default": "" },
+    "takeaway": { "type": "string", "default": "" },
     "accent": { "type": "color", "default": "#38BDF8" },
     "language": { "type": "string", "default": "rust" },
     "codeTheme": { "type": "string", "default": "dracula" },
@@ -12,62 +14,240 @@
     "code": { "type": "string", "default": "pub fn render_frame(scene: &Scene) -> Frame {\n    let mut canvas = Surface::new(1920, 1080);\n    scene.paint(&mut canvas);\n    canvas.into_yuv420p()\n}" },
     "terminalTitle": { "type": "string", "default": "j2v-cli — zsh" },
     "commands": { "type": "array", "default": [{ "cmd": "j2v validate demo.json --json", "output": "{\"valid\": true, \"errors\": 0, \"warnings\": 0}" }] },
+    "surface": { "type": "color", "default": "#111726" },
+    "borderColor": { "type": "color", "default": "#1E293B" },
     "textColor": { "type": "color", "default": "#FAFAFA" },
-    "mutedColor": { "type": "color", "default": "#A1A1AA" }
+    "mutedColor": { "type": "color", "default": "#94A3B8" }
   },
+  "inlineScript": "fn render_badge(badge, accent) {\n  if badge == \"\" { () } else { fragment(\"status_badge\", #{ badge: badge, accent: accent }) }\n}\nfn render_takeaway(takeaway, accent, surface, border, text) {\n  if takeaway == \"\" { () } else { fragment(\"takeaway_bar\", #{ takeaway: takeaway, accent: accent, surface: surface, border: border, txt: text }) }\n}",
   "root": {
     "tag": "div",
     "id": "walkthrough_shell",
     "style": {
-      "position": "relative", "width": "100%", "height": "100%", "boxSizing": "border-box",
-      "padding": "72px 112px", "display": "flex", "flexDirection": "column",
-      "justifyContent": "spaceBetween", "gap": "24px"
+      "position": "relative",
+      "width": "100%",
+      "height": "100%",
+      "boxSizing": "border-box",
+      "padding": "72px 112px",
+      "display": "flex",
+      "flexDirection": "column",
+      "justifyContent": "spaceBetween",
+      "gap": "24px"
     },
     "children": [
       {
         "tag": "div",
-        "style": { "display": "flex", "flexDirection": "row", "justifyContent": "spaceBetween", "alignItems": "flexEnd", "width": "100%", "gap": "24px" },
+        "style": {
+          "display": "flex",
+          "flexDirection": "row",
+          "justifyContent": "spaceBetween",
+          "alignItems": "flexEnd",
+          "width": "100%",
+          "gap": "24px"
+        },
         "children": [
           {
             "tag": "div",
-            "style": { "display": "flex", "flexDirection": "column", "gap": "8px" },
+            "style": {
+              "display": "flex",
+              "flexDirection": "column",
+              "gap": "10px"
+            },
             "children": [
-              { "tag": "p", "style": { "fontSize": "16px", "fontWeight": 700, "letterSpacing": "2px", "textTransform": "uppercase", "color": "{{ props.accent }}" }, "content": "{{ props.kicker }}" },
-              { "tag": "h1", "style": { "fontSize": "48px", "fontWeight": 800, "lineHeight": 1.08, "color": "{{ props.textColor }}" }, "content": "{{ props.title }}" }
+              {
+                "tag": "div",
+                "style": {
+                  "display": "flex",
+                  "flexDirection": "row",
+                  "alignItems": "center",
+                  "gap": "10px"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "style": {
+                      "width": "10px",
+                      "height": "10px",
+                      "borderRadius": "4px",
+                      "backgroundColor": "{{ props.accent }}",
+                      "flexShrink": 0
+                    }
+                  },
+                  {
+                    "tag": "p",
+                    "style": {
+                      "fontFamily": "JetBrains Mono",
+                      "fontSize": "15px",
+                      "fontWeight": 700,
+                      "letterSpacing": "2px",
+                      "textTransform": "uppercase",
+                      "color": "{{ props.accent }}"
+                    },
+                    "content": "{{ props.kicker }}"
+                  }
+                ]
+              },
+              {
+                "tag": "h1",
+                "style": {
+                  "fontFamily": "Plus Jakarta Sans",
+                  "fontSize": "46px",
+                  "fontWeight": 800,
+                  "lineHeight": 1.08,
+                  "letterSpacing": "-1px",
+                  "color": "{{ props.textColor }}"
+                },
+                "content": "{{ props.title }}"
+              }
             ]
           },
-          { "tag": "slot", "name": "copy" }
+          {
+            "tag": "div",
+            "style": {
+              "display": "flex",
+              "flexDirection": "row",
+              "alignItems": "center",
+              "gap": "14px"
+            },
+            "children": [
+              "{{ render_badge(props.badge, props.accent) }}",
+              { "tag": "slot", "name": "copy" }
+            ]
+          }
         ]
       },
       {
         "tag": "div",
         "id": "code_terminal_row",
-        "style": { "display": "flex", "flexDirection": "row", "flex": "1 1 0%", "width": "100%", "gap": "28px", "alignItems": "stretch" },
+        "style": {
+          "display": "flex",
+          "flexDirection": "row",
+          "flex": "1 1 0%",
+          "width": "100%",
+          "gap": "28px",
+          "alignItems": "stretch"
+        },
         "children": [
           {
             "tag": "rich-code",
             "id": "code_pane",
-            "style": { "flex": "1.2 1 0%", "height": "100%", "fontSize": "22px", "borderRadius": "16px" },
-            "attrs": { "language": "{{ props.language }}", "theme": "{{ props.codeTheme }}", "showFrame": true, "showLineNumbers": true, "title": "{{ props.codeTitle }}" },
+            "style": {
+              "flex": "1.22 1 0%",
+              "height": "100%",
+              "fontSize": "22px",
+              "borderRadius": "14px",
+              "border": "1px solid {{ props.borderColor }}"
+            },
+            "attrs": {
+              "language": "{{ props.language }}",
+              "theme": "{{ props.codeTheme }}",
+              "showFrame": true,
+              "showLineNumbers": true,
+              "title": "{{ props.codeTitle }}"
+            },
             "content": "{{ props.code }}"
           },
           {
             "tag": "div",
-            "style": { "flex": "1 1 0%", "height": "100%", "display": "flex", "flexDirection": "column", "gap": "20px" },
+            "style": {
+              "flex": "1 1 0%",
+              "height": "100%",
+              "display": "flex",
+              "flexDirection": "column",
+              "gap": "20px"
+            },
             "children": [
               {
                 "tag": "terminal",
                 "id": "terminal_pane",
-                "style": { "flex": "1 1 0%", "width": "100%", "fontSize": "22px", "borderRadius": "16px" },
-                "attrs": { "prompt": "$ ", "showHeader": true, "title": "{{ props.terminalTitle }}", "cols": 52, "rows": 12, "typingSpeed": 36, "commands": "{{ props.commands }}" }
+                "style": {
+                  "flex": "1 1 0%",
+                  "width": "100%",
+                  "fontSize": "21px",
+                  "borderRadius": "14px",
+                  "border": "1px solid {{ props.borderColor }}"
+                },
+                "attrs": {
+                  "prompt": "$ ",
+                  "showHeader": true,
+                  "title": "{{ props.terminalTitle }}",
+                  "cols": 52,
+                  "rows": 12,
+                  "typingSpeed": 36,
+                  "commands": "{{ props.commands }}"
+                }
               },
               { "tag": "slot", "name": "visual" }
             ]
           }
         ]
       },
-      { "tag": "slot", "name": "footer" },
+      {
+        "tag": "slot",
+        "name": "footer",
+        "children": [
+          {
+            "tag": "div",
+            "style": { "width": "100%", "display": "flex", "flexDirection": "column" },
+            "children": [
+              "{{ render_takeaway(props.takeaway, props.accent, props.surface, props.borderColor, props.textColor) }}"
+            ]
+          }
+        ]
+      },
       { "tag": "slot", "name": "presenter" }
     ]
+  },
+  "fragments": {
+    "status_badge": {
+      "tag": "div",
+      "style": {
+        "whiteSpace": "nowrap",
+        "flexShrink": 0,
+        "padding": "8px 16px",
+        "borderRadius": "8px",
+        "backgroundColor": "{{ rgba(accent, 0.14) }}",
+        "border": "1px solid {{ rgba(accent, 0.35) }}",
+        "fontFamily": "JetBrains Mono",
+        "fontSize": "14px",
+        "fontWeight": 700,
+        "letterSpacing": "1px",
+        "color": "{{ accent }}"
+      },
+      "content": "{{ badge }}"
+    },
+    "takeaway_bar": {
+      "tag": "div",
+      "style": {
+        "width": "100%",
+        "padding": "16px 24px",
+        "boxSizing": "border-box",
+        "backgroundColor": "{{ surface }}",
+        "border": "1px solid {{ border }}",
+        "borderLeft": "4px solid {{ accent }}",
+        "borderRadius": "12px",
+        "display": "flex",
+        "flexDirection": "row",
+        "alignItems": "center",
+        "gap": "14px"
+      },
+      "children": [
+        {
+          "tag": "icon",
+          "attrs": { "set": "lucide", "name": "terminal", "size": 20, "color": "{{ accent }}" }
+        },
+        {
+          "tag": "p",
+          "style": {
+            "fontFamily": "Inter",
+            "fontSize": "19px",
+            "fontWeight": 600,
+            "color": "{{ txt }}",
+            "lineHeight": 1.35
+          },
+          "content": "{{ takeaway }}"
+        }
+      ]
+    }
   }
 }
