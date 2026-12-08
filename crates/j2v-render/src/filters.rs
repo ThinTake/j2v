@@ -1,4 +1,15 @@
 use skia_safe::{color_filters, image_filters, BlendMode, Color4f, ImageFilter, Vector};
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+const MAX_FILTER_CACHE_ENTRIES: usize = 512;
+
+thread_local! {
+    static FILTER_CHAIN_CACHE: RefCell<HashMap<String, Option<ImageFilter>>> =
+        RefCell::new(HashMap::new());
+    static FILTER_OVERFLOW_CACHE: RefCell<HashMap<String, f32>> =
+        RefCell::new(HashMap::new());
+}
 
 /// Convert CSS MixBlendMode to Skia BlendMode
 pub fn to_skia_blend_mode(mode: j2v_types::style::MixBlendMode) -> BlendMode {
@@ -30,6 +41,23 @@ pub fn parse_filter_chain(filter_str: &str) -> Option<ImageFilter> {
     if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("none") {
         return None;
     }
+
+    if let Some(cached) = FILTER_CHAIN_CACHE.with(|c| c.borrow().get(trimmed).cloned()) {
+        return cached;
+    }
+
+    let parsed = parse_filter_chain_uncached(trimmed);
+    FILTER_CHAIN_CACHE.with(|c| {
+        let mut map = c.borrow_mut();
+        if map.len() >= MAX_FILTER_CACHE_ENTRIES {
+            map.clear();
+        }
+        map.insert(trimmed.to_string(), parsed.clone());
+    });
+    parsed
+}
+
+fn parse_filter_chain_uncached(trimmed: &str) -> Option<ImageFilter> {
 
     let mut current_filter: Option<ImageFilter> = None;
     let functions = extract_css_functions(trimmed);
@@ -183,6 +211,10 @@ pub fn filter_overflow_px(filter_str: &str) -> f32 {
         return 0.0;
     }
 
+    if let Some(cached) = FILTER_OVERFLOW_CACHE.with(|c| c.borrow().get(trimmed).copied()) {
+        return cached;
+    }
+
     let mut overflow = 0.0f32;
     for (name, args) in extract_css_functions(trimmed) {
         match name.to_lowercase().as_str() {
@@ -200,6 +232,14 @@ pub fn filter_overflow_px(filter_str: &str) -> f32 {
             _ => {}
         }
     }
+
+    FILTER_OVERFLOW_CACHE.with(|c| {
+        let mut map = c.borrow_mut();
+        if map.len() >= MAX_FILTER_CACHE_ENTRIES {
+            map.clear();
+        }
+        map.insert(trimmed.to_string(), overflow);
+    });
     overflow
 }
 

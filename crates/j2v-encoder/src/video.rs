@@ -171,6 +171,12 @@ impl EncoderPlan {
             cmd.arg(arg);
         }
     }
+
+    /// Returns true if the selected encoder natively consumes semi-planar `nv12`
+    /// input without an FFmpeg `yuv420p -> nv12` swscale/interleave step.
+    pub fn prefers_nv12_input(&self) -> bool {
+        matches!(self.used, VideoEncoderKind::Qsv | VideoEncoderKind::Vaapi)
+    }
 }
 
 /// Maps an x264 preset name to the nearest vendor-specific preset.
@@ -343,7 +349,7 @@ fn build_concrete_plan(
                 "-c:v".to_string(),
                 "h264_qsv".to_string(),
                 "-pix_fmt".to_string(),
-                "yuv420p".to_string(),
+                "nv12".to_string(),
                 "-preset".to_string(),
                 effective_preset.clone(),
             ]);
@@ -758,12 +764,18 @@ mod tests {
         assert_eq!(plan_qsv.ffmpeg_name, "h264_qsv");
         assert_eq!(plan_qsv.effective_preset, "veryfast");
         assert_eq!(plan_qsv.fallback_reason, None);
+        assert!(plan_qsv.prefers_nv12_input());
+        assert!(plan_qsv
+            .codec_args
+            .windows(2)
+            .any(|w| w == ["-pix_fmt", "nv12"]));
 
         let plan_sw =
             plan_with_prober(&req, &candidates, |_| Err("no hw".to_string())).unwrap();
         assert_eq!(plan_sw.used, VideoEncoderKind::Software);
         assert_eq!(plan_sw.ffmpeg_name, "libx264");
         assert_eq!(plan_sw.fallback_reason.as_deref(), Some("no hw"));
+        assert!(!plan_sw.prefers_nv12_input());
     }
 
     #[test]

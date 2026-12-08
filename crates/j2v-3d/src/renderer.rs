@@ -6,61 +6,64 @@ use kiss3d::camera::FirstPersonCamera3d;
 use kiss3d::light::Light;
 use kiss3d::prelude::*;
 use kiss3d::window::OffscreenSurface;
-use std::collections::{HashMap, VecDeque};
+use std::collections::HashMap;
 use std::path::Path;
 use std::sync::mpsc::{channel, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 /// Maximum number of active `OffscreenSurface` instances to retain in the pool.
-const MAX_CACHED_SURFACES: usize = 4;
+/// Each `OffscreenSurface::new` compiles all WGPU pipelines (~1.9s on Windows DX12),
+/// whereas `resize()` only reallocates textures (<1ms). Keeping 3 surfaces covers
+/// multi-viewport scenes and dual-surface overlap without repeated pipeline compilation.
+const MAX_CACHED_SURFACES: usize = 3;
 
 struct SurfacePool {
-    surfaces: HashMap<(u32, u32), OffscreenSurface>,
-    order: VecDeque<(u32, u32)>,
+    surfaces: Vec<((u32, u32), OffscreenSurface)>,
+    in_flight: usize,
     max_count: usize,
 }
 
 impl SurfacePool {
     fn new(max_count: usize) -> Self {
         Self {
-            surfaces: HashMap::new(),
-            order: VecDeque::new(),
-            max_count,
+            surfaces: Vec::new(),
+            in_flight: 0,
+            max_count: max_count.max(2),
         }
     }
 
-    fn get_or_create(&mut self, width: u32, height: u32) -> Result<&mut OffscreenSurface, String> {
+    fn take_or_create(&mut self, width: u32, height: u32) -> OffscreenSurface {
         let width = width.max(1);
         let height = height.max(1);
         let key = (width, height);
-        if self.surfaces.contains_key(&key) {
-            if let Some(pos) = self.order.iter().position(|k| *k == key) {
-                self.order.remove(pos);
-            }
-            self.order.push_back(key);
-            return Ok(self.surfaces.get_mut(&key).unwrap());
+        if let Some(pos) = self.surfaces.iter().rposition(|(k, _)| *k == key) {
+            self.in_flight += 1;
+            return self.surfaces.remove(pos).1;
         }
 
-        if self.surfaces.len() >= self.max_count {
-            if let Some(oldest) = self.order.pop_front() {
-                if let Some(mut recycled) = self.surfaces.remove(&oldest) {
-                    recycled.resize(width, height);
-                    self.surfaces.insert(key, recycled);
-                    self.order.push_back(key);
-                    return Ok(self.surfaces.get_mut(&key).unwrap());
-                }
-            }
+        if self.surfaces.len() + self.in_flight >= self.max_count && !self.surfaces.is_empty() {
+            let mut recycled = self.surfaces.remove(0).1;
+            recycled.resize(width, height);
+            self.in_flight += 1;
+            return recycled;
         }
 
-        let surface = pollster::block_on(OffscreenSurface::new(width, height));
-        self.surfaces.insert(key, surface);
-        self.order.push_back(key);
-        Ok(self.surfaces.get_mut(&key).unwrap())
+        self.in_flight += 1;
+        pollster::block_on(OffscreenSurface::new(width, height))
+    }
+
+    fn put_back(&mut self, width: u32, height: u32, surface: OffscreenSurface) {
+        self.in_flight = self.in_flight.saturating_sub(1);
+        let key = (width.max(1), height.max(1));
+        while self.surfaces.len() + self.in_flight >= self.max_count && !self.surfaces.is_empty() {
+            self.surfaces.remove(0);
+        }
+        self.surfaces.push((key, surface));
     }
 
     fn clear(&mut self) {
-        self.order.clear();
+        self.in_flight = 0;
         self.surfaces.clear();
     }
 }
@@ -317,6 +320,130 @@ fn catch_panic_message(panic_payload: Box<dyn std::any::Any + Send>) -> String {
     }
 }
 
+struct RenderSceneJob {
+    scene_id: u64,
+    time_seconds: f64,
+    width: u32,
+    height: u32,
+    out: OutBuffer,
+    reply: Sender<Result<(), String>>,
+}
+
+fn prepare_scene_for_job<'a>(
+    scenes: &'a mut HashMap<u64, CachedScene>,
+    scene_id: u64,
+    time_seconds: f64,
+    profile: &mut WorkerProfile,
+) -> Result<&'a mut BuiltScene, String> {
+    let cached = scenes
+        .get_mut(&scene_id)
+        .ok_or_else(|| format!("Unknown scene_id: {}", scene_id))?;
+
+    if force_legacy_abi() || cached.built.is_none() {
+        let tb0 = Instant::now();
+        cached.built = Some(BuiltScene::build(&cached.desc, time_seconds)?);
+        let tb1 = Instant::now();
+        profile.scene_builds += 1;
+        profile.scene_build_nanos += (tb1 - tb0).as_nanos() as u64;
+    } else if let Some(ref mut built) = cached.built {
+        let tu0 = Instant::now();
+        built.update(&cached.desc, time_seconds);
+        let tu1 = Instant::now();
+        profile.transform_nanos += (tu1 - tu0).as_nanos() as u64;
+    }
+
+    cached
+        .built
+        .as_mut()
+        .ok_or_else(|| "BuiltScene missing after build".to_string())
+}
+
+fn begin_render_scene_job(
+    surface: &mut OffscreenSurface,
+    scenes: &mut HashMap<u64, CachedScene>,
+    job: &RenderSceneJob,
+    profile: &mut WorkerProfile,
+) -> Result<(), String> {
+    let expected_len = (job.width as usize) * (job.height as usize) * 4;
+    if job.out.len < expected_len {
+        return Err(format!(
+            "Output buffer size {} is smaller than expected {}",
+            job.out.len, expected_len
+        ));
+    }
+    let built = prepare_scene_for_job(scenes, job.scene_id, job.time_seconds, profile)?;
+    surface.set_background_color(built.background);
+    let mut camera = FirstPersonCamera3d::new_with_frustum(
+        built.fov_rad,
+        built.near,
+        built.far,
+        built.eye,
+        built.at,
+    );
+    let tr0 = Instant::now();
+    pollster::block_on(surface.render_3d(&mut built.scene, &mut camera));
+    let tr1 = Instant::now();
+    profile.render_nanos += (tr1 - tr0).as_nanos() as u64;
+    surface.snap_begin();
+    Ok(())
+}
+
+fn finish_render_scene_job(
+    surface: &OffscreenSurface,
+    job: &RenderSceneJob,
+    profile: &mut WorkerProfile,
+) -> Result<(), String> {
+    let expected_len = (job.width as usize) * (job.height as usize) * 4;
+    let out_slice = unsafe { std::slice::from_raw_parts_mut(job.out.ptr, expected_len) };
+    let trb0 = Instant::now();
+    if !surface.snap_finish_rgba_into(out_slice, false) {
+        return Err("Failed to read back RGBA pixels from 3D surface".to_string());
+    }
+    let trb1 = Instant::now();
+    profile.readback_nanos += (trb1 - trb0).as_nanos() as u64;
+    profile.jobs += 1;
+    Ok(())
+}
+
+fn run_single_render_scene(
+    pool: &mut SurfacePool,
+    scenes: &mut HashMap<u64, CachedScene>,
+    job: RenderSceneJob,
+    profile: &mut WorkerProfile,
+) {
+    let t0 = Instant::now();
+    let mut surf = pool.take_or_create(job.width, job.height);
+    let t1 = Instant::now();
+    profile.surface_nanos += (t1 - t0).as_nanos() as u64;
+
+    let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let expected_len = (job.width as usize) * (job.height as usize) * 4;
+        if job.out.len < expected_len {
+            return Err(format!(
+                "Output buffer size {} is smaller than expected {}",
+                job.out.len, expected_len
+            ));
+        }
+        let out_slice = unsafe { std::slice::from_raw_parts_mut(job.out.ptr, expected_len) };
+        let built = prepare_scene_for_job(scenes, job.scene_id, job.time_seconds, profile)?;
+        render_built_scene(&mut surf, built, out_slice, profile)
+    }));
+
+    match res {
+        Ok(render_res) => {
+            pool.put_back(job.width, job.height, surf);
+            let _ = job.reply.send(render_res);
+        }
+        Err(panic_payload) => {
+            let msg = catch_panic_message(panic_payload);
+            eprintln!("3D render worker caught panic: {}", msg);
+            scenes.remove(&job.scene_id);
+            pool.clear();
+            let _ = job.reply.send(Err(format!("3D worker panicked: {}", msg)));
+        }
+    }
+}
+
 fn spawn_worker_thread() -> Sender<WorkerCommand> {
     let (tx, rx) = channel::<WorkerCommand>();
     std::thread::Builder::new()
@@ -326,8 +453,16 @@ fn spawn_worker_thread() -> Sender<WorkerCommand> {
             let mut scenes: HashMap<u64, CachedScene> = HashMap::new();
             let mut next_scene_id: u64 = 1;
             let mut profile = WorkerProfile::default();
+            let mut pending_cmd: Option<WorkerCommand> = None;
 
-            while let Ok(cmd) = rx.recv() {
+            loop {
+                let cmd = match pending_cmd.take() {
+                    Some(c) => c,
+                    None => match rx.recv() {
+                        Ok(c) => c,
+                        Err(_) => break,
+                    },
+                };
                 match cmd {
                     WorkerCommand::CreateScene { desc, reply } => {
                         let id = next_scene_id;
@@ -347,55 +482,121 @@ fn spawn_worker_thread() -> Sender<WorkerCommand> {
                         out,
                         reply,
                     } => {
-                        let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                            let expected_len = (width as usize) * (height as usize) * 4;
-                            if out.len < expected_len {
-                                return Err(format!(
-                                    "Output buffer size {} is smaller than expected {}",
-                                    out.len, expected_len
-                                ));
+                        let job1 = RenderSceneJob {
+                            scene_id,
+                            time_seconds,
+                            width,
+                            height,
+                            out,
+                            reply,
+                        };
+                        let second_job = match rx.try_recv() {
+                            Ok(WorkerCommand::RenderScene {
+                                scene_id,
+                                time_seconds,
+                                width,
+                                height,
+                                out,
+                                reply,
+                            }) => Some(RenderSceneJob {
+                                scene_id,
+                                time_seconds,
+                                width,
+                                height,
+                                out,
+                                reply,
+                            }),
+                            Ok(other) => {
+                                pending_cmd = Some(other);
+                                None
                             }
-                            let out_slice =
-                                unsafe { std::slice::from_raw_parts_mut(out.ptr, expected_len) };
+                            Err(_) => None,
+                        };
 
+                        if let Some(job2) = second_job {
+                            // Overlap two GPU render + staging copy operations across two surfaces.
                             let t0 = Instant::now();
-                            let surf = pool.get_or_create(width, height)?;
+                            let mut surf0 = pool.take_or_create(job1.width, job1.height);
+                            let mut surf1 = pool.take_or_create(job2.width, job2.height);
                             let t1 = Instant::now();
                             profile.surface_nanos += (t1 - t0).as_nanos() as u64;
 
-                            let cached = scenes
-                                .get_mut(&scene_id)
-                                .ok_or_else(|| format!("Unknown scene_id: {}", scene_id))?;
+                            let b1 = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                                begin_render_scene_job(&mut surf0, &mut scenes, &job1, &mut profile)
+                            }));
+                            let b2 = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                                begin_render_scene_job(&mut surf1, &mut scenes, &job2, &mut profile)
+                            }));
 
-                            if force_legacy_abi() || cached.built.is_none() {
-                                let tb0 = Instant::now();
-                                cached.built =
-                                    Some(BuiltScene::build(&cached.desc, time_seconds)?);
-                                let tb1 = Instant::now();
-                                profile.scene_builds += 1;
-                                profile.scene_build_nanos += (tb1 - tb0).as_nanos() as u64;
-                            } else if let Some(ref mut built) = cached.built {
-                                let tu0 = Instant::now();
-                                built.update(&cached.desc, time_seconds);
-                                let tu1 = Instant::now();
-                                profile.transform_nanos += (tu1 - tu0).as_nanos() as u64;
+                            let mut panicked = false;
+                            match b1 {
+                                Ok(Ok(())) => {
+                                    let f1 = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                                        finish_render_scene_job(&surf0, &job1, &mut profile)
+                                    }));
+                                    match f1 {
+                                        Ok(res) => {
+                                            let _ = job1.reply.send(res);
+                                        }
+                                        Err(p) => {
+                                            panicked = true;
+                                            let msg = catch_panic_message(p);
+                                            eprintln!("3D render worker caught panic: {}", msg);
+                                            scenes.remove(&job1.scene_id);
+                                            let _ = job1.reply.send(Err(format!("3D worker panicked: {}", msg)));
+                                        }
+                                    }
+                                }
+                                Ok(Err(e)) => {
+                                    let _ = job1.reply.send(Err(e));
+                                }
+                                Err(p) => {
+                                    panicked = true;
+                                    let msg = catch_panic_message(p);
+                                    eprintln!("3D render worker caught panic: {}", msg);
+                                    scenes.remove(&job1.scene_id);
+                                    let _ = job1.reply.send(Err(format!("3D worker panicked: {}", msg)));
+                                }
                             }
 
-                            let built = cached.built.as_mut().unwrap();
-                            render_built_scene(surf, built, out_slice, &mut profile)
-                        }));
-
-                        match res {
-                            Ok(render_res) => {
-                                let _ = reply.send(render_res);
+                            match b2 {
+                                Ok(Ok(())) => {
+                                    let f2 = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                                        finish_render_scene_job(&surf1, &job2, &mut profile)
+                                    }));
+                                    match f2 {
+                                        Ok(res) => {
+                                            let _ = job2.reply.send(res);
+                                        }
+                                        Err(p) => {
+                                            panicked = true;
+                                            let msg = catch_panic_message(p);
+                                            eprintln!("3D render worker caught panic: {}", msg);
+                                            scenes.remove(&job2.scene_id);
+                                            let _ = job2.reply.send(Err(format!("3D worker panicked: {}", msg)));
+                                        }
+                                    }
+                                }
+                                Ok(Err(e)) => {
+                                    let _ = job2.reply.send(Err(e));
+                                }
+                                Err(p) => {
+                                    panicked = true;
+                                    let msg = catch_panic_message(p);
+                                    eprintln!("3D render worker caught panic: {}", msg);
+                                    scenes.remove(&job2.scene_id);
+                                    let _ = job2.reply.send(Err(format!("3D worker panicked: {}", msg)));
+                                }
                             }
-                            Err(panic_payload) => {
-                                let msg = catch_panic_message(panic_payload);
-                                eprintln!("3D render worker caught panic: {}", msg);
-                                scenes.remove(&scene_id);
+
+                            if panicked {
                                 pool.clear();
-                                let _ = reply.send(Err(format!("3D worker panicked: {}", msg)));
+                            } else {
+                                pool.put_back(job1.width, job1.height, surf0);
+                                pool.put_back(job2.width, job2.height, surf1);
                             }
+                        } else {
+                            run_single_render_scene(&mut pool, &mut scenes, job1, &mut profile);
                         }
                     }
                     WorkerCommand::RenderAdhoc {
@@ -406,6 +607,11 @@ fn spawn_worker_thread() -> Sender<WorkerCommand> {
                         out,
                         reply,
                     } => {
+                        let t0 = Instant::now();
+                        let mut surf = pool.take_or_create(width, height);
+                        let t1 = Instant::now();
+                        profile.surface_nanos += (t1 - t0).as_nanos() as u64;
+
                         let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                             let expected_len = (width as usize) * (height as usize) * 4;
                             if out.len < expected_len {
@@ -417,22 +623,18 @@ fn spawn_worker_thread() -> Sender<WorkerCommand> {
                             let out_slice =
                                 unsafe { std::slice::from_raw_parts_mut(out.ptr, expected_len) };
 
-                            let t0 = Instant::now();
-                            let surf = pool.get_or_create(width, height)?;
-                            let t1 = Instant::now();
-                            profile.surface_nanos += (t1 - t0).as_nanos() as u64;
-
                             let tb0 = Instant::now();
                             let mut built = BuiltScene::build(&desc, time_seconds)?;
                             let tb1 = Instant::now();
                             profile.scene_builds += 1;
                             profile.scene_build_nanos += (tb1 - tb0).as_nanos() as u64;
 
-                            render_built_scene(surf, &mut built, out_slice, &mut profile)
+                            render_built_scene(&mut surf, &mut built, out_slice, &mut profile)
                         }));
 
                         match res {
                             Ok(render_res) => {
+                                pool.put_back(width, height, surf);
                                 let _ = reply.send(render_res);
                             }
                             Err(panic_payload) => {

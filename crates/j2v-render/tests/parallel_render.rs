@@ -176,3 +176,68 @@ fn yuva_alpha_plane_matches_rgba_alpha() {
         }
     }
 }
+
+#[test]
+fn nv12_frames_match_between_thread_counts_and_yuv420p_planes() {
+    let f = fixture();
+    let times: Vec<f64> = (0..6).map(|i| i as f64 / 30.0).collect();
+    let one_nv12 = render(&f, 1, FramePixelFormat::Nv12, &times);
+    let four_nv12 = render(&f, 4, FramePixelFormat::Nv12, &times);
+    let four_i420 = render(&f, 4, FramePixelFormat::Yuv420p, &times);
+
+    let y_len = 160 * 90;
+    let c_len = (160 / 2) * (90 / 2);
+    for ((a, b), c) in one_nv12.iter().zip(four_nv12.iter()).zip(four_i420.iter()) {
+        assert_eq!(a.1, b.1, "NV12 frame {} differs between 1 and 4 threads", a.0);
+        assert_eq!(b.1.len(), y_len + 2 * c_len);
+        assert_eq!(&b.1[..y_len], &c.1[..y_len], "Y plane differs on frame {}", b.0);
+        let u_plane = &c.1[y_len..y_len + c_len];
+        let v_plane = &c.1[y_len + c_len..];
+        let uv_plane = &b.1[y_len..];
+        for i in 0..c_len {
+            assert_eq!(uv_plane[i * 2], u_plane[i]);
+            assert_eq!(uv_plane[i * 2 + 1], v_plane[i]);
+        }
+    }
+}
+
+#[test]
+fn chunked_parallel_render_120_frames_matches_sequential() {
+    let f = fixture();
+    let times: Vec<f64> = (0..120).map(|i| (i % 60) as f64 / 30.0).collect();
+
+    let sequential = render(&f, 1, FramePixelFormat::Yuv420p, &times);
+
+    let ctx = RenderContext::new(160, 90).expect("context");
+    let options = ParallelRenderOptions {
+        threads: 4,
+        pixel_format: FramePixelFormat::Yuv420p,
+        chunk_size: 16,
+        ..Default::default()
+    };
+    let res = resources(&f);
+    let mut chunked: Vec<(usize, Vec<u8>)> = Vec::new();
+    render_frames_parallel(
+        &f.resolved,
+        &times,
+        &res,
+        160,
+        90,
+        &ctx.layout_cache,
+        &ctx.paragraph_cache,
+        &ctx.background_cache,
+        &options,
+        |index, pixels| {
+            chunked.push((index, pixels.to_vec()));
+            Ok(())
+        },
+    )
+    .expect("chunked render");
+
+    assert_eq!(sequential.len(), 120);
+    assert_eq!(chunked.len(), 120);
+    for (i, (seq, ch)) in sequential.iter().zip(chunked.iter()).enumerate() {
+        assert_eq!(ch.0, i, "chunked frame arrived out of order at {}", i);
+        assert_eq!(seq.1, ch.1, "chunked frame {} differs from sequential", i);
+    }
+}

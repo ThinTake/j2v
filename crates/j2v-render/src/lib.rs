@@ -20,6 +20,8 @@ pub mod filmstrip;
 pub mod filters;
 pub mod fonts;
 pub mod gradient;
+#[cfg(feature = "gpu-vulkan")]
+pub mod gpu_vk;
 pub mod icon_node;
 pub mod icon_sheet;
 pub mod image_node;

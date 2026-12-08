@@ -1279,22 +1279,6 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
             width, height
         ));
     }
-    // Planar 4:2:0 keeps the colour conversion on the render workers and
-    // cuts the pipe payload from 4 to 1.5 bytes per pixel. Odd frame sizes
-    // cannot be expressed in 4:2:0 and fall back to RGBA. The alpha path
-    // needs the format that carries the alpha channel (YUVA).
-    let use_yuv420p = !alpha
-        && width.is_multiple_of(2)
-        && height.is_multiple_of(2)
-        && std::env::var("J2V_PIXEL_FORMAT").as_deref() != Ok("rgba");
-    let input_pix_fmt = if alpha {
-        "yuva420p"
-    } else if use_yuv420p {
-        "yuv420p"
-    } else {
-        "rgba"
-    };
-
     let title = if resolved_input.project.meta.title.is_empty() {
         "output"
     } else {
@@ -1367,6 +1351,26 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
     }) {
         Ok(p) => p,
         Err(e) => return tool_error(e),
+    };
+
+    // Planar 4:2:0 keeps the colour conversion on the render workers and
+    // cuts the pipe payload from 4 to 1.5 bytes per pixel. Odd frame sizes
+    // cannot be expressed in 4:2:0 and fall back to RGBA. The alpha path
+    // needs the format that carries the alpha channel (YUVA), while QSV/VAAPI
+    // natively consume semi-planar NV12.
+    let use_yuv420p = !alpha
+        && width.is_multiple_of(2)
+        && height.is_multiple_of(2)
+        && std::env::var("J2V_PIXEL_FORMAT").as_deref() != Ok("rgba");
+    let use_nv12 = use_yuv420p && encoder_plan.prefers_nv12_input();
+    let input_pix_fmt = if alpha {
+        "yuva420p"
+    } else if use_nv12 {
+        "nv12"
+    } else if use_yuv420p {
+        "yuv420p"
+    } else {
+        "rgba"
     };
 
     // Spawn FFmpeg streaming rawvideo via stdin
@@ -1473,25 +1477,17 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
         j2v_encoder::ContainerMetadata::from_project_meta(&resolved_input.project.meta);
     container_meta.apply_to_cmd(&mut ffmpeg_cmd);
 
-    let mut ffmpeg = match ffmpeg_cmd
-        .arg("-shortest")
-        .arg(&final_output)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-    {
-        Ok(proc) => proc,
+    let (mut ffmpeg, mut ffmpeg_stdin) = match crate::spawn_with_large_stdin_pipe(
+        ffmpeg_cmd
+            .arg("-shortest")
+            .arg(&final_output)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null()),
+        4 * 1024 * 1024,
+    ) {
+        Ok(res) => res,
         Err(e) => return tool_error(format!("Failed to spawn ffmpeg: {}", e)),
     };
-
-    let mut ffmpeg_stdin = match ffmpeg.stdin.take() {
-        Some(pipe) => pipe,
-        None => return tool_error("Failed to open FFmpeg stdin pipe"),
-    };
-    // A 64 KB pipe makes the encoder and renderer ping-pong in tiny chunks;
-    // a 1080p YUV frame is ~3 MB.
-    crate::enlarge_pipe_buffer(&ffmpeg_stdin, 1024 * 1024);
 
     let ctx = match RenderContext::new(width as i32, height as i32) {
         Ok(c) => c,
@@ -1528,21 +1524,18 @@ pub fn handle_render_video(params: RenderVideoParams) -> CallToolResult {
         audios: &audio_cache,
         maths: &math_cache,
     };
+    let chosen_threads = params
+        .threads
+        .unwrap_or_else(|| crate::default_render_threads(encoder_plan.used.is_hardware()))
+        .min((total_frames as usize).max(1))
+        .max(1);
     let render_options = ParallelRenderOptions {
-        // Half of the logical CPUs: hyper-threads do not help much for
-        // memory-bound rasterisation, and the encoder needs the rest.
-        // Never spawn more workers than there are frames.
-        threads: params
-            .threads
-            .unwrap_or_else(|| {
-                std::thread::available_parallelism()
-                    .map(|n| (n.get() / 2).max(1))
-                    .unwrap_or(1)
-            })
-            .max(1)
-            .min(total_frames as usize),
+        threads: chosen_threads,
+        queue_depth: (chosen_threads * 2).max(4),
         pixel_format: if alpha {
             FramePixelFormat::Yuva420p
+        } else if use_nv12 {
+            FramePixelFormat::Nv12
         } else if use_yuv420p {
             FramePixelFormat::Yuv420p
         } else {

@@ -292,12 +292,28 @@ pub struct BoxShadow {
     pub inset: bool,
 }
 
+const MAX_BOX_SHADOW_CACHE_ENTRIES: usize = 512;
+
+thread_local! {
+    static BOX_SHADOW_PARSE_CACHE: std::cell::RefCell<std::collections::HashMap<String, Vec<BoxShadow>>> =
+        std::cell::RefCell::new(std::collections::HashMap::new());
+}
+
 pub fn parse_box_shadows(s: &str) -> Vec<BoxShadow> {
+    let trimmed = s.trim();
+    if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("none") {
+        return Vec::new();
+    }
+
+    if let Some(cached) = BOX_SHADOW_PARSE_CACHE.with(|c| c.borrow().get(trimmed).cloned()) {
+        return cached;
+    }
+
     let mut shadows = Vec::new();
     let mut current = String::new();
     let mut depth = 0;
 
-    for ch in s.chars() {
+    for ch in trimmed.chars() {
         if ch == '(' {
             depth += 1;
             current.push(ch);
@@ -317,6 +333,14 @@ pub fn parse_box_shadows(s: &str) -> Vec<BoxShadow> {
     if let Some(sh) = parse_single_box_shadow(current.trim()) {
         shadows.push(sh);
     }
+
+    BOX_SHADOW_PARSE_CACHE.with(|c| {
+        let mut map = c.borrow_mut();
+        if map.len() >= MAX_BOX_SHADOW_CACHE_ENTRIES {
+            map.clear();
+        }
+        map.insert(trimmed.to_string(), shadows.clone());
+    });
 
     shadows
 }

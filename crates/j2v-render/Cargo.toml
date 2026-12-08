@@ -4,7 +4,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[features]
+default = []
+gpu-vulkan = ["dep:ash"]
+
 [dependencies]
+ash = { version = "0.38", optional = true }
 j2v-types.workspace = true
 j2v-timeline.workspace = true
 j2v-layout.workspace = true

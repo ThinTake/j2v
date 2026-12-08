@@ -41,6 +41,14 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-std"] }
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "0.2"
 
+# Used to create a 4 MB FFmpeg stdin pipe before spawning on Windows.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Pipes",
+] }
+
 
 [dev-dependencies]
 tempfile = "3"

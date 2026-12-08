@@ -2460,6 +2460,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "tokio",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -2531,6 +2532,7 @@ dependencies = [
 name = "j2v-render"
 version = "0.1.17"
 dependencies = [
+ "ash",
  "base64 0.22.1",
  "glam 0.29.3",
  "image",

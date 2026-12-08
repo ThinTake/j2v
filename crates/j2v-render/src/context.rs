@@ -2,11 +2,12 @@ use skia_safe::{surfaces, ImageInfo, Surface};
 
 pub enum RenderSurfaceMode {
     CpuRaster,
+    #[cfg(feature = "gpu-vulkan")]
+    GpuVulkan(Box<crate::gpu_vk::VulkanState>),
 }
 
 pub struct RenderContext {
     pub surface: Surface,
-    pub mode: RenderSurfaceMode,
     /// Physical surface pixel width.
     pub width: i32,
     /// Physical surface pixel height.
@@ -20,6 +21,10 @@ pub struct RenderContext {
     scratch_a: Option<Surface>,
     scratch_b: Option<Surface>,
     scaled_surface: Option<(i32, i32, Surface)>,
+    readback_rgba_scratch: Vec<u8>,
+    /// Surface mode (placed after all `Surface` fields so Vulkan `DirectContext`
+    /// drops strictly after every surface created from it).
+    pub mode: RenderSurfaceMode,
     pub layout_cache: crate::layout_bridge::SceneLayoutCache,
     pub paragraph_cache: crate::text::ParagraphCache,
     /// Pre-shaded static backgrounds (gradients), reused across frames.
@@ -29,6 +34,50 @@ pub struct RenderContext {
 impl RenderContext {
     pub fn new(width: i32, height: i32) -> Result<Self, String> {
         Self::new_scaled(width, height, 1.0)
+    }
+
+    /// Creates a Vulkan-backed GPU `RenderContext` when built with the
+    /// `gpu-vulkan` feature and a hardware Vulkan GPU is present; otherwise
+    /// falls back cleanly to CPU raster with a warning.
+    pub fn new_gpu(width: i32, height: i32) -> Result<Self, String> {
+        #[cfg(feature = "gpu-vulkan")]
+        {
+            let w = width.max(2);
+            let h = height.max(2);
+            match crate::gpu_vk::VulkanState::new(w, h) {
+                Ok((vk_state, surface)) => {
+                    return Ok(Self {
+                        surface,
+                        width: w,
+                        height: h,
+                        logical_width: w,
+                        logical_height: h,
+                        render_scale: 1.0,
+                        scratch_a: None,
+                        scratch_b: None,
+                        scaled_surface: None,
+                        readback_rgba_scratch: Vec::new(),
+                        mode: RenderSurfaceMode::GpuVulkan(Box::new(vk_state)),
+                        layout_cache: crate::layout_bridge::SceneLayoutCache::new(),
+                        paragraph_cache: crate::text::ParagraphCache::new(),
+                        background_cache: crate::background::BackgroundCache::new(),
+                    });
+                }
+                Err(e) => {
+                    eprintln!(
+                        "Warning: Vulkan GPU initialization failed ({}); falling back to CPU raster.",
+                        e
+                    );
+                }
+            }
+        }
+        #[cfg(not(feature = "gpu-vulkan"))]
+        {
+            eprintln!(
+                "Warning: j2v-render was built without 'gpu-vulkan' feature; falling back to CPU raster."
+            );
+        }
+        Self::new(width, height)
     }
 
     /// Creates a `RenderContext` whose Skia surface is allocated at
@@ -48,7 +97,6 @@ impl RenderContext {
 
         Ok(Self {
             surface,
-            mode: RenderSurfaceMode::CpuRaster,
             width: phys_w,
             height: phys_h,
             logical_width: logical_width.max(2),
@@ -57,6 +105,8 @@ impl RenderContext {
             scratch_a: None,
             scratch_b: None,
             scaled_surface: None,
+            readback_rgba_scratch: Vec::new(),
+            mode: RenderSurfaceMode::CpuRaster,
             layout_cache: crate::layout_bridge::SceneLayoutCache::new(),
             paragraph_cache: crate::text::ParagraphCache::new(),
             background_cache: crate::background::BackgroundCache::new(),
@@ -84,6 +134,10 @@ impl RenderContext {
     /// and reused for every transition overlap (snapshot A/B compositing).
     pub fn scratch_pair(&mut self) -> Result<(&mut Surface, &mut Surface), String> {
         let (w, h) = (self.width, self.height);
+        #[cfg(feature = "gpu-vulkan")]
+        if let RenderSurfaceMode::GpuVulkan(ref mut vk) = self.mode {
+            return vk.scratch_pair(w, h);
+        }
         if self.scratch_a.is_none() {
             self.scratch_a = surfaces::raster_n32_premul((w, h));
         }
@@ -197,9 +251,40 @@ impl RenderContext {
     /// straight into the encoder: a quarter less pipe traffic and no
     /// colour conversion on FFmpeg's single input thread.
     pub fn extract_yuv420p(&mut self, buffer: &mut [u8]) -> Result<(), String> {
+        let (w, h) = (self.width as usize, self.height as usize);
+        if w == 0 || h == 0 || !w.is_multiple_of(2) || !h.is_multiple_of(2) {
+            return Err("YUV 4:2:0 output needs even frame dimensions".to_string());
+        }
+        #[cfg(feature = "gpu-vulkan")]
+        if let RenderSurfaceMode::GpuVulkan(ref mut vk) = self.mode {
+            if vk.try_readback_yuv(&mut self.surface, w, h, false, buffer)? {
+                return Ok(());
+            }
+        }
         self.with_surface_pixels(|bytes, w, h, order| {
             if !crate::yuv::rgba_to_i420(bytes, w, h, order, buffer) {
                 return Err("Failed to convert surface pixels to YUV 4:2:0".to_string());
+            }
+            Ok(())
+        })
+    }
+
+    /// Reads the surface back as semi-planar NV12 (BT.601, limited range)
+    /// without an intermediate RGBA copy, matching hardware encoders (`h264_qsv` / `h264_vaapi`).
+    pub fn extract_nv12(&mut self, buffer: &mut [u8]) -> Result<(), String> {
+        let (w, h) = (self.width as usize, self.height as usize);
+        if w == 0 || h == 0 || !w.is_multiple_of(2) || !h.is_multiple_of(2) {
+            return Err("YUV 4:2:0 output needs even frame dimensions".to_string());
+        }
+        #[cfg(feature = "gpu-vulkan")]
+        if let RenderSurfaceMode::GpuVulkan(ref mut vk) = self.mode {
+            if vk.try_readback_yuv(&mut self.surface, w, h, true, buffer)? {
+                return Ok(());
+            }
+        }
+        self.with_surface_pixels(|bytes, w, h, order| {
+            if !crate::yuv::rgba_to_nv12(bytes, w, h, order, buffer) {
+                return Err("Failed to convert surface pixels to NV12".to_string());
             }
             Ok(())
         })
@@ -217,12 +302,8 @@ impl RenderContext {
         })
     }
 
-    /// Peeks at the surface pixels in place and hands them to `f` together
-    /// with the dimensions and the channel order.
-    ///
-    /// Peeking avoids copying the frame into an intermediate RGBA buffer:
-    /// the colour conversion reads the premultiplied surface directly and
-    /// un-premultiplies per pixel.
+    /// Peeks at CPU surface pixels in place, or reads back GPU surface pixels
+    /// into a reusable scratch buffer, and hands them to `f`.
     fn with_surface_pixels<R>(
         &mut self,
         f: impl FnOnce(&[u8], usize, usize, crate::yuv::SourceOrder) -> Result<R, String>,
@@ -231,24 +312,50 @@ impl RenderContext {
         if w == 0 || h == 0 || !w.is_multiple_of(2) || !h.is_multiple_of(2) {
             return Err("YUV 4:2:0 output needs even frame dimensions".to_string());
         }
-        let pixmap = self
-            .surface
-            .peek_pixels()
-            .ok_or_else(|| "Failed to peek at Skia surface pixels".to_string())?;
-        let order = match pixmap.info().color_type() {
-            skia_safe::ColorType::BGRA8888 => crate::yuv::SourceOrder::Bgra,
-            skia_safe::ColorType::RGBA8888 => crate::yuv::SourceOrder::Rgba,
-            other => {
-                return Err(format!(
-                    "Unsupported surface colour type for YUV conversion: {:?}",
-                    other
-                ))
-            }
-        };
-        let bytes = pixmap
-            .bytes()
-            .ok_or_else(|| "Skia surface has no pixel data".to_string())?;
-        f(bytes, w, h, order)
+        if let Some(pixmap) = self.surface.peek_pixels() {
+            let order = match pixmap.info().color_type() {
+                skia_safe::ColorType::BGRA8888 => crate::yuv::SourceOrder::Bgra,
+                skia_safe::ColorType::RGBA8888 => crate::yuv::SourceOrder::Rgba,
+                other => {
+                    return Err(format!(
+                        "Unsupported surface colour type for YUV conversion: {:?}",
+                        other
+                    ))
+                }
+            };
+            let bytes = pixmap
+                .bytes()
+                .ok_or_else(|| "Skia surface has no pixel data".to_string())?;
+            return f(bytes, w, h, order);
+        }
+
+        // GPU surfaces cannot be peeked directly; read back into reusable RGBA scratch buffer.
+        let needed = w * h * 4;
+        if self.readback_rgba_scratch.len() < needed {
+            self.readback_rgba_scratch.resize(needed, 0);
+        }
+        let info = ImageInfo::new(
+            (self.width, self.height),
+            skia_safe::ColorType::RGBA8888,
+            skia_safe::AlphaType::Premul,
+            None,
+        );
+        let row_bytes = w * 4;
+        let success = self.surface.read_pixels(
+            &info,
+            &mut self.readback_rgba_scratch[..needed],
+            row_bytes,
+            (0, 0),
+        );
+        if !success {
+            return Err("Failed to read pixels from GPU Skia surface".to_string());
+        }
+        f(
+            &self.readback_rgba_scratch[..needed],
+            w,
+            h,
+            crate::yuv::SourceOrder::Rgba,
+        )
     }
 }
 

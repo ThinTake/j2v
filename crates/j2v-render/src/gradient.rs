@@ -3,6 +3,15 @@ use skia_safe::{
     gradient::{self, Colors, Gradient, Interpolation},
     Color4f, ColorSpace, Point, Rect, Shader, TileMode,
 };
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+const MAX_GRADIENT_CACHE_ENTRIES: usize = 512;
+
+thread_local! {
+    static GRADIENT_PARSE_CACHE: RefCell<HashMap<String, Option<LinearGradientSpec>>> =
+        RefCell::new(HashMap::new());
+}
 
 #[derive(Debug, Clone)]
 pub enum GradientSpec {
@@ -32,17 +41,35 @@ pub fn parse_linear_gradient(input: &str) -> Option<GradientSpec> {
 
 pub fn parse_gradient(input: &str) -> Option<GradientSpec> {
     let s = input.trim();
-    if s.starts_with("linear-gradient(") && s.ends_with(')') {
-        parse_linear_spec(&s[16..s.len() - 1].trim())
+    if s.is_empty() {
+        return None;
+    }
+
+    if let Some(cached) = GRADIENT_PARSE_CACHE.with(|c| c.borrow().get(s).cloned()) {
+        return cached;
+    }
+
+    let parsed = if s.starts_with("linear-gradient(") && s.ends_with(')') {
+        parse_linear_spec(s[16..s.len() - 1].trim())
     } else if s.starts_with("radial-gradient(") && s.ends_with(')') {
-        parse_radial_spec(&s[16..s.len() - 1].trim())
+        parse_radial_spec(s[16..s.len() - 1].trim())
     } else if s.starts_with("conic-gradient(") && s.ends_with(')') {
-        parse_conic_spec(&s[15..s.len() - 1].trim())
+        parse_conic_spec(s[15..s.len() - 1].trim())
     } else if s.starts_with("sweep-gradient(") && s.ends_with(')') {
-        parse_conic_spec(&s[15..s.len() - 1].trim())
+        parse_conic_spec(s[15..s.len() - 1].trim())
     } else {
         None
-    }
+    };
+
+    GRADIENT_PARSE_CACHE.with(|c| {
+        let mut map = c.borrow_mut();
+        if map.len() >= MAX_GRADIENT_CACHE_ENTRIES {
+            map.clear();
+        }
+        map.insert(s.to_string(), parsed.clone());
+    });
+
+    parsed
 }
 
 fn parse_linear_spec(inner: &str) -> Option<GradientSpec> {

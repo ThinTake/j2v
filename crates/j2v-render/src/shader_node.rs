@@ -2,15 +2,77 @@
 //! within Skia layout boxes with CSS border radius, opacity, and uniforms.
 
 use crate::assets::ImageCache;
-use crate::shader_pipeline::{compile_shadertoy_to_sksl, pack_uniform_data, ShaderCache};
+use crate::shader_pipeline::{
+    compile_shadertoy_to_sksl_entries, pack_uniform_data_map, ShaderCache,
+};
 use j2v_timeline::query::ActiveNodeState;
 use j2v_timeline::types::ResolvedNode;
 use skia_safe::{
     runtime_effect::ChildPtr, Canvas, ClipOp, Paint, RRect, Rect, SamplingOptions, TileMode,
 };
 use std::collections::HashMap;
+use std::hash::{Hash, Hasher};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, OnceLock, RwLock};
 
-static DEFAULT_SHADER_CACHE: std::sync::OnceLock<ShaderCache> = std::sync::OnceLock::new();
+static DEFAULT_SHADER_CACHE: OnceLock<ShaderCache> = OnceLock::new();
+static SHADER_SOURCE_CACHE: OnceLock<RwLock<HashMap<PathBuf, Arc<str>>>> = OnceLock::new();
+
+fn load_shader_source_cached(path: &Path) -> Option<Arc<str>> {
+    let cache = SHADER_SOURCE_CACHE.get_or_init(|| RwLock::new(HashMap::new()));
+    if let Ok(read) = cache.read() {
+        if let Some(src) = read.get(path) {
+            return Some(Arc::clone(src));
+        }
+    }
+    let contents = std::fs::read_to_string(path).ok()?;
+    let arc: Arc<str> = Arc::from(contents);
+    if let Ok(mut write) = cache.write() {
+        write.insert(path.to_path_buf(), Arc::clone(&arc));
+    }
+    Some(arc)
+}
+
+#[inline]
+fn uniform_kind_tag(val: &serde_json::Value) -> u8 {
+    if val.is_f64() || val.is_i64() {
+        1
+    } else if let Some(arr) = val.as_array() {
+        match arr.len() {
+            2 => 2,
+            3 => 3,
+            4 => 4,
+            _ => 0,
+        }
+    } else if val.is_string() {
+        5
+    } else {
+        0
+    }
+}
+
+fn compute_shader_cache_key(
+    glsl: &str,
+    flip_y: bool,
+    uniforms_map: Option<&serde_json::Map<String, serde_json::Value>>,
+) -> String {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    glsl.hash(&mut hasher);
+    flip_y.hash(&mut hasher);
+    if let Some(map) = uniforms_map {
+        let mut tags: Vec<(&str, u8)> = map
+            .iter()
+            .map(|(k, v)| (k.as_str(), uniform_kind_tag(v)))
+            .collect();
+        tags.sort_unstable_by(|a, b| a.0.cmp(b.0));
+        tags.len().hash(&mut hasher);
+        for (name, tag) in tags {
+            name.hash(&mut hasher);
+            tag.hash(&mut hasher);
+        }
+    }
+    format!("node:{:016x}", hasher.finish())
+}
 
 /// Global fallback shader cache.
 pub fn default_shader_cache() -> &'static ShaderCache {
@@ -62,43 +124,43 @@ pub fn render_shader_node(
         }
     };
 
-    // 1. Resolve GLSL source code
-    let source_opt = if let Some(glsl_val) = attrs.get("glsl").and_then(|v| v.as_str()) {
-        Some(glsl_val.to_string())
+    // 1. Resolve GLSL source code without cloning inline strings or re-reading disk files per frame
+    let loaded_src: Option<Arc<str>>;
+    let glsl: &str = if let Some(glsl_val) = attrs.get("glsl").and_then(|v| v.as_str()) {
+        glsl_val
     } else if let Some(content) = resolved.node.content.as_deref() {
         if !content.trim().is_empty() {
-            Some(content.to_string())
+            content
         } else {
-            None
+            return;
         }
     } else if let Some(src_val) = attrs.get("src").and_then(|v| v.as_str()) {
         let base_dir = image_cache.base_dir();
         let path = if let Some(base) = base_dir {
-            std::path::Path::new(base).join(src_val)
+            Path::new(base).join(src_val)
         } else {
-            std::path::PathBuf::from(src_val)
+            PathBuf::from(src_val)
         };
-        std::fs::read_to_string(&path).ok()
+        loaded_src = load_shader_source_cached(&path);
+        match loaded_src.as_deref() {
+            Some(s) => s,
+            None => return,
+        }
     } else {
-        None
-    };
-
-    let glsl = match source_opt {
-        Some(s) => s,
-        None => return,
+        return;
     };
 
     let flip_y = attrs.get("flipY").and_then(|v| v.as_bool()).unwrap_or(true);
+    let uniforms_map = attrs.get("uniforms").and_then(|v| v.as_object());
+    let cache_key = compute_shader_cache_key(glsl, flip_y, uniforms_map);
 
-    // Extract user uniforms
-    let custom_uniforms = attrs.get("uniforms").and_then(|v| v.as_object()).map(|obj| {
-        obj.iter().map(|(k, v)| (k.clone(), v.clone())).collect::<HashMap<String, serde_json::Value>>()
-    });
-
-    let sksl = compile_shadertoy_to_sksl(&glsl, flip_y, custom_uniforms.as_ref());
-    let cache_key = format!("node:{}:fy:{}", sksl, flip_y);
-
-    let effect = match cache.get_or_compile(&cache_key, &sksl) {
+    let effect = match cache.get_or_compile_with(&cache_key, || {
+        compile_shadertoy_to_sksl_entries(
+            glsl,
+            flip_y,
+            uniforms_map.map(|m| m.iter().map(|(k, v)| (k.as_str(), v))),
+        )
+    }) {
         Ok(eff) => eff,
         Err(err) => {
             static WARNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -161,7 +223,7 @@ pub fn render_shader_node(
         ("iMouse", &i_mouse),
     ];
 
-    let uniform_data = pack_uniform_data(&effect, named_floats, custom_uniforms.as_ref());
+    let uniform_data = pack_uniform_data_map(&effect, named_floats, uniforms_map);
 
     // 4. Create composite SkShader
     let shader = match effect.make_shader(uniform_data, &children, None) {

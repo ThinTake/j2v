@@ -36,8 +36,16 @@ impl ShaderCache {
         }
     }
 
-    /// Retrieves a compiled `RuntimeEffect` by cache key, or compiles `sksl` on cache miss.
-    pub fn get_or_compile(&self, key: &str, sksl: &str) -> Result<Arc<SendableEffect>, String> {
+    /// Retrieves a compiled `RuntimeEffect` by cache key, or builds SkSL via
+    /// `build_sksl` and compiles it on cache miss.
+    pub fn get_or_compile_with<F>(
+        &self,
+        key: &str,
+        build_sksl: F,
+    ) -> Result<Arc<SendableEffect>, String>
+    where
+        F: FnOnce() -> String,
+    {
         // Fast path: read lock
         {
             let read = self.effects.read().map_err(|e| e.to_string())?;
@@ -46,14 +54,20 @@ impl ShaderCache {
             }
         }
 
-        // Slow path: compile and insert
-        let effect = RuntimeEffect::make_for_shader(sksl, None)
+        // Slow path: transpile, compile and insert
+        let sksl = build_sksl();
+        let effect = RuntimeEffect::make_for_shader(&sksl, None)
             .map_err(|err| format!("SkSL shader compilation failed for '{}': {}", key, err))?;
         let arc = Arc::new(SendableEffect(effect));
 
         let mut write = self.effects.write().map_err(|e| e.to_string())?;
         write.insert(key.to_string(), Arc::clone(&arc));
         Ok(arc)
+    }
+
+    /// Retrieves a compiled `RuntimeEffect` by cache key, or compiles `sksl` on cache miss.
+    pub fn get_or_compile(&self, key: &str, sksl: &str) -> Result<Arc<SendableEffect>, String> {
+        self.get_or_compile_with(key, || sksl.to_string())
     }
 
     /// Clears cached compiled shaders.
@@ -153,6 +167,23 @@ pub fn compile_shadertoy_to_sksl(
     flip_y: bool,
     extra_uniforms: Option<&HashMap<String, serde_json::Value>>,
 ) -> String {
+    compile_shadertoy_to_sksl_entries(
+        glsl,
+        flip_y,
+        extra_uniforms.map(|m| m.iter().map(|(k, v)| (k.as_str(), v))),
+    )
+}
+
+/// Transpiles a Shadertoy or raw GLSL fragment shader to SkSL from borrowed
+/// `(name, value)` uniform entries without cloning a uniform map.
+pub fn compile_shadertoy_to_sksl_entries<'a, I>(
+    glsl: &str,
+    flip_y: bool,
+    extra_uniforms: Option<I>,
+) -> String
+where
+    I: IntoIterator<Item = (&'a str, &'a serde_json::Value)>,
+{
     let sanitized = sanitize_glsl_for_sksl(glsl);
 
     // If source already has a native SkSL `half4 main(float2` entry point, return sanitized directly
@@ -334,6 +365,34 @@ pub fn pack_uniform_data(
     named_floats: &[(&str, &[f32])],
     custom_uniforms: Option<&HashMap<String, serde_json::Value>>,
 ) -> skia_safe::Data {
+    pack_uniform_data_iter(
+        effect,
+        named_floats,
+        custom_uniforms.map(|m| m.iter().map(|(k, v)| (k.as_str(), v))),
+    )
+}
+
+/// Packs uniform bytes directly from a JSON object map without cloning into a `HashMap`.
+pub fn pack_uniform_data_map(
+    effect: &RuntimeEffect,
+    named_floats: &[(&str, &[f32])],
+    custom_uniforms: Option<&serde_json::Map<String, serde_json::Value>>,
+) -> skia_safe::Data {
+    pack_uniform_data_iter(
+        effect,
+        named_floats,
+        custom_uniforms.map(|m| m.iter().map(|(k, v)| (k.as_str(), v))),
+    )
+}
+
+fn pack_uniform_data_iter<'a, I>(
+    effect: &RuntimeEffect,
+    named_floats: &[(&str, &[f32])],
+    custom_uniforms: Option<I>,
+) -> skia_safe::Data
+where
+    I: IntoIterator<Item = (&'a str, &'a serde_json::Value)>,
+{
     let size = effect.uniform_size();
     let mut buf = vec![0u8; size];
 

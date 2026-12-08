@@ -50,6 +50,9 @@ pub enum FramePixelFormat {
     /// Planar YUV 4:2:0 in BT.601 limited range: 1.5 bytes per pixel and
     /// ready for the H.264 encoder.
     Yuv420p,
+    /// Semi-planar NV12 (Y plane + interleaved UV plane) in BT.601 limited range:
+    /// 1.5 bytes per pixel, native input format for Intel QSV / VAAPI.
+    Nv12,
     /// Planar YUVA 4:2:0: the same Y/U/V planes followed by a
     /// full-resolution alpha plane (2.5 bytes per pixel), ready for the
     /// VP9/WebM encoder when transparent output is requested.
@@ -62,7 +65,7 @@ impl FramePixelFormat {
         let (w, h) = (width.max(0) as usize, height.max(0) as usize);
         match self {
             FramePixelFormat::Rgba8888 => w * h * 4,
-            FramePixelFormat::Yuv420p => w * h * 3 / 2,
+            FramePixelFormat::Yuv420p | FramePixelFormat::Nv12 => w * h * 3 / 2,
             FramePixelFormat::Yuva420p => w * h * 5 / 2,
         }
     }
@@ -78,6 +81,11 @@ pub struct ParallelRenderOptions {
     pub queue_depth: usize,
     /// Pixel format of the frames handed to the encoder.
     pub pixel_format: FramePixelFormat,
+    /// Contiguous frame batch size claimed by each worker to improve cache
+    /// and `<video>` stream locality.
+    pub chunk_size: usize,
+    /// Opt-in Skia Vulkan GPU rendering on a single dedicated GPU worker thread.
+    pub use_gpu: bool,
 }
 
 impl Default for ParallelRenderOptions {
@@ -89,6 +97,8 @@ impl Default for ParallelRenderOptions {
             threads,
             queue_depth: (threads * 2).max(4),
             pixel_format: FramePixelFormat::Rgba8888,
+            chunk_size: 8,
+            use_gpu: false,
         }
     }
 }
@@ -108,6 +118,7 @@ fn read_frame(
     match format {
         FramePixelFormat::Rgba8888 => ctx.extract_pixels(out),
         FramePixelFormat::Yuv420p => ctx.extract_yuv420p(out),
+        FramePixelFormat::Nv12 => ctx.extract_nv12(out),
         FramePixelFormat::Yuva420p => ctx.extract_yuva420p(out),
     }
 }
@@ -139,9 +150,9 @@ fn take_buffer(pool: &BufferPool, size: usize) -> Vec<u8> {
     vec![0u8; size]
 }
 
-fn recycle_buffer(pool: &BufferPool, buf: Vec<u8>) {
+fn recycle_buffer(pool: &BufferPool, buf: Vec<u8>, cap: usize) {
     if let Ok(mut pool) = pool.lock() {
-        if pool.len() < 32 {
+        if pool.len() < cap {
             pool.push(buf);
         }
     }
@@ -187,7 +198,7 @@ where
     let frame_bytes = options.pixel_format.frame_bytes(width, height);
     let expected = frame_times.len();
 
-    if options.threads <= 1 {
+    if options.threads <= 1 && !options.use_gpu {
         // Sequential path: no worker threads, no copies.
         let mut ctx = RenderContext::new(width, height)?;
         ctx.layout_cache = layout_cache.clone();
@@ -221,19 +232,30 @@ where
         return Ok(stats);
     }
 
+    let worker_count = if options.use_gpu { 1 } else { options.threads.max(1) };
+    let eff_chunk = options
+        .chunk_size
+        .max(1)
+        .min((expected / (worker_count * 2).max(1)).max(1));
+    let channel_cap = options
+        .queue_depth
+        .max(worker_count * eff_chunk)
+        .min(64);
+    let pool_cap = (channel_cap + worker_count + 4).min(96);
+
     let pool: BufferPool = Arc::new(Mutex::new(Vec::new()));
     let next_frame = Arc::new(AtomicUsize::new(0));
     let render_nanos = Arc::new(std::sync::atomic::AtomicU64::new(0));
     let extract_nanos = Arc::new(std::sync::atomic::AtomicU64::new(0));
     let (tx, rx): (SyncSender<RenderedFrame>, Receiver<RenderedFrame>) =
-        sync_channel(options.queue_depth);
+        sync_channel(channel_cap);
 
     // `thread::scope` lets the workers borrow the project, the frame times
     // and the shared caches instead of requiring 'static data.
     let (worker_error, writer_result) = std::thread::scope(
         |scope| -> Result<(Option<String>, Result<(), String>), String> {
             let mut workers = Vec::new();
-            for _ in 0..options.threads {
+            for _ in 0..worker_count {
                 let layout_cache = layout_cache.clone();
                 let paragraph_cache = paragraph_cache.clone();
                 let background_cache = background_cache.clone();
@@ -242,49 +264,57 @@ where
                 let render_nanos = Arc::clone(&render_nanos);
                 let extract_nanos = Arc::clone(&extract_nanos);
                 let pixel_format = options.pixel_format;
+                let use_gpu = options.use_gpu;
                 let tx = tx.clone();
 
                 workers.push(scope.spawn(move || -> Result<(), String> {
-                    let mut ctx = RenderContext::new(width, height)?;
+                    let mut ctx = if use_gpu {
+                        RenderContext::new_gpu(width, height)?
+                    } else {
+                        RenderContext::new(width, height)?
+                    };
                     ctx.layout_cache = layout_cache;
                     ctx.paragraph_cache = paragraph_cache;
                     ctx.background_cache = background_cache;
                     let mut pixels = take_buffer(&pool, frame_bytes);
-                    loop {
-                        let index = next_frame.fetch_add(1, Ordering::Relaxed);
-                        if index >= frame_times.len() {
+                    'outer: loop {
+                        let start = next_frame.fetch_add(eff_chunk, Ordering::Relaxed);
+                        if start >= frame_times.len() {
                             break;
                         }
-                        let t = frame_times[index];
-                        let t0 = std::time::Instant::now();
-                        render_project_frame(
-                            project,
-                            t,
-                            &mut ctx,
-                            resources.fonts,
-                            resources.images,
-                            resources.videos,
-                            resources.lotties,
-                            resources.svgs,
-                            resources.qrs,
-                            resources.audios,
-                            resources.maths,
-                        );
-                        let t1 = std::time::Instant::now();
-                        read_frame(&mut ctx, pixel_format, &mut pixels)?;
-                        let t2 = std::time::Instant::now();
-                        render_nanos.fetch_add((t1 - t0).as_nanos() as u64, Ordering::Relaxed);
-                        extract_nanos.fetch_add((t2 - t1).as_nanos() as u64, Ordering::Relaxed);
-                        // Hand the filled buffer to the writer and pick up
-                        // a recycled one for the next frame.
-                        let filled =
-                            std::mem::replace(&mut pixels, take_buffer(&pool, frame_bytes));
-                        if tx.send(RenderedFrame { index, pixels: filled }).is_err() {
-                            // The writer is gone: nothing left to do.
-                            break;
+                        let end = (start + eff_chunk).min(frame_times.len());
+                        for index in start..end {
+                            let t = frame_times[index];
+                            let t0 = std::time::Instant::now();
+                            render_project_frame(
+                                project,
+                                t,
+                                &mut ctx,
+                                resources.fonts,
+                                resources.images,
+                                resources.videos,
+                                resources.lotties,
+                                resources.svgs,
+                                resources.qrs,
+                                resources.audios,
+                                resources.maths,
+                            );
+                            let t1 = std::time::Instant::now();
+                            read_frame(&mut ctx, pixel_format, &mut pixels)?;
+                            let t2 = std::time::Instant::now();
+                            render_nanos.fetch_add((t1 - t0).as_nanos() as u64, Ordering::Relaxed);
+                            extract_nanos.fetch_add((t2 - t1).as_nanos() as u64, Ordering::Relaxed);
+                            // Hand the filled buffer to the writer and pick up
+                            // a recycled one for the next frame.
+                            let filled =
+                                std::mem::replace(&mut pixels, take_buffer(&pool, frame_bytes));
+                            if tx.send(RenderedFrame { index, pixels: filled }).is_err() {
+                                // The writer is gone: nothing left to do.
+                                break 'outer;
+                            }
                         }
                     }
-                    recycle_buffer(&pool, pixels);
+                    recycle_buffer(&pool, pixels, pool_cap);
                     Ok(())
                 }));
             }
@@ -305,7 +335,7 @@ where
                         // Hand the buffer back so the workers can reuse it
                         // instead of allocating a fresh multi-megabyte one
                         // for every frame.
-                        recycle_buffer(&pool, pixels);
+                        recycle_buffer(&pool, pixels, pool_cap);
                     }
                 }
                 if next_index != expected {

@@ -83,13 +83,30 @@ fn is_z_index_property(prop: &str) -> bool {
         .or_else(|| prop.strip_prefix("attrs."))
         .or_else(|| prop.strip_prefix("attr."))
         .unwrap_or(prop);
-    stripped.to_lowercase().replace(['-', '_'], "") == "zindex"
+    stripped.eq_ignore_ascii_case("zindex")
+        || stripped.eq_ignore_ascii_case("z-index")
+        || stripped.eq_ignore_ascii_case("z_index")
 }
 
 fn animates_z_index(node: &j2v_types::Node) -> bool {
     node.animations
         .iter()
         .any(|anim| anim.properties.keys().any(|prop| is_z_index_property(prop)))
+}
+
+fn is_order_property(prop: &str) -> bool {
+    let stripped = prop
+        .strip_prefix("style.")
+        .or_else(|| prop.strip_prefix("attrs."))
+        .or_else(|| prop.strip_prefix("attr."))
+        .unwrap_or(prop);
+    stripped.eq_ignore_ascii_case("order")
+}
+
+fn animates_order(node: &j2v_types::Node) -> bool {
+    node.animations
+        .iter()
+        .any(|anim| anim.properties.keys().any(|prop| is_order_property(prop)))
 }
 
 /// Returns the z-index a node should stack with at the current frame. When the
@@ -123,7 +140,7 @@ fn effective_order(
 ) -> Option<i32> {
     let base = resolved.node.style.as_ref().and_then(|s| s.order);
     match active_state {
-        Some(state) if !resolved.node.animations.is_empty() => {
+        Some(state) if animates_order(&resolved.node) => {
             let mut style = resolved.node.style.clone().unwrap_or_default();
             let mut attrs = resolved.node.attrs.clone();
             j2v_animation::interpolate::evaluate_property_animations(

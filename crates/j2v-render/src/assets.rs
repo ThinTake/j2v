@@ -2,25 +2,25 @@ use j2v_types::data_uri;
 use skia_safe::{Data, Image};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, RwLock};
 
 #[derive(Clone, Default)]
 pub struct ImageCache {
-    cache: Arc<Mutex<HashMap<String, Image>>>,
+    cache: Arc<RwLock<HashMap<String, Image>>>,
     base_dir: Option<PathBuf>,
 }
 
 impl ImageCache {
     pub fn new() -> Self {
         Self {
-            cache: Arc::new(Mutex::new(HashMap::new())),
+            cache: Arc::new(RwLock::new(HashMap::new())),
             base_dir: None,
         }
     }
 
     pub fn with_base_dir(base_dir: impl AsRef<Path>) -> Self {
         Self {
-            cache: Arc::new(Mutex::new(HashMap::new())),
+            cache: Arc::new(RwLock::new(HashMap::new())),
             base_dir: Some(base_dir.as_ref().to_path_buf()),
         }
     }
@@ -35,9 +35,11 @@ impl ImageCache {
 
     pub fn get_or_load(&self, src: &str) -> Result<Image, String> {
         let src = src.trim();
-        let mut map = self.cache.lock().map_err(|e| e.to_string())?;
-        if let Some(img) = map.get(src) {
-            return Ok(img.clone());
+        {
+            let map = self.cache.read().map_err(|e| e.to_string())?;
+            if let Some(img) = map.get(src) {
+                return Ok(img.clone());
+            }
         }
 
         let bytes = if data_uri::is_data_uri(src) {
@@ -74,7 +76,7 @@ impl ImageCache {
         };
 
         let data = Data::new_copy(&bytes);
-        let image = Image::from_encoded(data).ok_or_else(|| {
+        let decoded = Image::from_encoded(data).ok_or_else(|| {
             if data_uri::is_data_uri(src) {
                 "Failed to decode image data from data URI".to_string()
             } else {
@@ -82,6 +84,18 @@ impl ImageCache {
             }
         })?;
 
+        let image = if decoded.width() > 0 && decoded.height() > 0 {
+            decoded
+                .make_raster_image(None, skia_safe::image::CachingHint::Allow)
+                .unwrap_or(decoded)
+        } else {
+            decoded
+        };
+
+        let mut map = self.cache.write().map_err(|e| e.to_string())?;
+        if let Some(existing) = map.get(src) {
+            return Ok(existing.clone());
+        }
         map.insert(src.to_string(), image.clone());
         Ok(image)
     }

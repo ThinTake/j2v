@@ -105,5 +105,10 @@ debug = 1
 [profile.test]
 debug = 1
 
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+
 [patch.crates-io]
 kiss3d = { path = "vendor/kiss3d" }

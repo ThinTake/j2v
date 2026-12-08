@@ -3,13 +3,14 @@
 use crate::three_d_plugin::{get_three_d_plugin, three_d_cache_generation};
 use j2v_timeline::types::ResolvedNode;
 use skia_safe::{
-    AlphaType, Canvas, Color4f, ColorType, Data, ImageInfo, ISize, Paint, PaintStyle, Point, Rect,
+    AlphaType, Bitmap, Canvas, Color4f, ColorType, ImageInfo, ISize, Paint, PaintStyle, Point, Rect,
 };
 use std::cell::RefCell;
 use std::collections::HashMap;
 
 thread_local! {
-    static THREE_D_SCRATCH_RGBA: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+    static THREE_D_BITMAP: RefCell<Option<(u32, u32, Bitmap)>> =
+        const { RefCell::new(None) };
     static THREE_D_DESC_CACHE: RefCell<(u64, HashMap<usize, String>)> =
         RefCell::new((0, HashMap::new()));
 }
@@ -77,52 +78,58 @@ pub fn render_three_d_node(
     };
 
     let required_len = (w * h * 4) as usize;
-    let render_res = THREE_D_SCRATCH_RGBA.with(|scratch_cell| {
-        let mut buffer = scratch_cell.borrow_mut();
-        if buffer.len() < required_len {
-            buffer.resize(required_len, 0);
-        }
-        let slice = &mut buffer[..required_len];
-        plugin
-            .render_frame(&descriptor_json, time, w, h, slice)
-            .map(|()| Data::new_copy(slice))
-    });
-
-    match render_res {
-        Ok(skia_data) => {
+    let render_res = THREE_D_BITMAP.with(|cell| {
+        let mut slot = cell.borrow_mut();
+        let needs_alloc = match slot.as_ref() {
+            Some((cw, ch, _)) => *cw != w || *ch != h,
+            None => true,
+        };
+        if needs_alloc {
             // Use Premul because kiss3d renders offscreen against transparent black (0,0,0,0)
             // with SrcAlpha/OneMinusSrcAlpha blending, producing inherently premultiplied RGB.
-            // Marking as Unpremul would cause Skia to multiply RGB by alpha a second time when
-            // compositing into the N32 canvas, causing dark pixel fringes around 3D silhouettes.
-            // Note: Kiss3d's tonemap pass applies an HDR tonemapping curve to the RGB channels
-            // so partially transparent pixels are approximately premultiplied.
             let info = ImageInfo::new(
                 ISize::new(w as i32, h as i32),
                 ColorType::RGBA8888,
                 AlphaType::Premul,
                 None,
             );
-
-            if let Some(image) =
-                skia_safe::images::raster_from_data(&info, skia_data, (w * 4) as usize)
-            {
-                canvas.save();
-                if border_radius > 0.0 {
-                    let rrect = skia_safe::RRect::new_rect_xy(
-                        local_rect,
-                        border_radius,
-                        border_radius,
-                    );
-                    canvas.clip_rrect(rrect, skia_safe::ClipOp::Intersect, true);
-                }
-
-                let mut paint = Paint::default();
-                paint.set_anti_alias(true);
-                canvas.draw_image_rect(&image, None, local_rect, &paint);
-                canvas.restore();
-            } else {
-                render_fallback_card(canvas, node, local_rect, border_radius);
+            let mut bm = Bitmap::new();
+            if !bm.try_alloc_pixels_info(&info, Some((w * 4) as usize)) {
+                return Err("Failed to allocate 3D Skia bitmap".to_string());
             }
+            *slot = Some((w, h, bm));
+        }
+
+        let Some((_, _, ref mut bm)) = slot.as_mut() else {
+            return Err("3D Skia bitmap slot uninitialized".to_string());
+        };
+        let ptr = bm.pixels() as *mut u8;
+        if ptr.is_null() {
+            return Err("3D Skia bitmap has null pixel storage".to_string());
+        }
+        // SAFETY: `bm` was allocated with `w * h * 4` RGBA8888 bytes and `row_bytes = w * 4`.
+        let slice = unsafe { std::slice::from_raw_parts_mut(ptr, required_len) };
+        plugin.render_frame(&descriptor_json, time, w, h, slice)?;
+        bm.notify_pixels_changed();
+        Ok(bm.as_image())
+    });
+
+    match render_res {
+        Ok(image) => {
+            canvas.save();
+            if border_radius > 0.0 {
+                let rrect = skia_safe::RRect::new_rect_xy(
+                    local_rect,
+                    border_radius,
+                    border_radius,
+                );
+                canvas.clip_rrect(rrect, skia_safe::ClipOp::Intersect, true);
+            }
+
+            let mut paint = Paint::default();
+            paint.set_anti_alias(true);
+            canvas.draw_image_rect(&image, None, local_rect, &paint);
+            canvas.restore();
         }
         Err(err) => {
             static WARN_COUNT: std::sync::atomic::AtomicUsize =

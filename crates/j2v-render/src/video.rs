@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::io::{BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -177,6 +177,40 @@ impl ActiveStream {
     }
 }
 
+const MAX_STREAMS_PER_VIDEO: usize = 4;
+const MAX_CACHED_FRAMES: usize = 96;
+
+#[derive(Default)]
+struct FrameLruCache {
+    order: VecDeque<String>,
+    map: HashMap<String, Image>,
+}
+
+impl FrameLruCache {
+    fn get(&mut self, key: &str) -> Option<Image> {
+        let img = self.map.get(key)?.clone();
+        if let Some(pos) = self.order.iter().position(|k| k == key) {
+            self.order.remove(pos);
+            self.order.push_back(key.to_string());
+        }
+        Some(img)
+    }
+
+    fn insert(&mut self, key: String, image: Image) {
+        if self.map.contains_key(&key) {
+            if let Some(pos) = self.order.iter().position(|k| k == &key) {
+                self.order.remove(pos);
+            }
+        } else if self.map.len() >= MAX_CACHED_FRAMES {
+            if let Some(oldest) = self.order.pop_front() {
+                self.map.remove(&oldest);
+            }
+        }
+        self.order.push_back(key.clone());
+        self.map.insert(key, image);
+    }
+}
+
 #[derive(Default)]
 struct DecodeTracker {
     hw_succeeded: bool,
@@ -187,8 +221,8 @@ struct DecodeTracker {
 pub struct VideoCache {
     base_dir: Option<PathBuf>,
     metadata_cache: Arc<Mutex<HashMap<String, VideoMetadata>>>,
-    active_streams: Arc<Mutex<HashMap<String, ActiveStream>>>,
-    frame_cache: Arc<Mutex<HashMap<String, Image>>>,
+    active_streams: Arc<Mutex<HashMap<String, Vec<ActiveStream>>>>,
+    frame_cache: Arc<Mutex<FrameLruCache>>,
     decode_options: VideoDecodeOptions,
     decode_tracker: Arc<Mutex<DecodeTracker>>,
 }
@@ -317,29 +351,53 @@ impl VideoCache {
         let cache_key = format!("{}:{}", path, frame_num);
 
         {
-            let frame_map = self.frame_cache.lock().map_err(|e| e.to_string())?;
-            if let Some(img) = frame_map.get(&cache_key) {
-                return Ok(img.clone());
+            let mut frame_cache = self.frame_cache.lock().map_err(|e| e.to_string())?;
+            if let Some(img) = frame_cache.get(&cache_key) {
+                return Ok(img);
             }
         }
 
-        // Try streaming decoder pipe
-        let mut streams = self.active_streams.lock().map_err(|e| e.to_string())?;
-        let mut rgba_bytes = None;
+        // Check out a matching ActiveStream from the pool (without holding the
+        // mutex across any FFmpeg I/O or process spawns).
+        let mut checked_out = {
+            let mut streams = self.active_streams.lock().map_err(|e| e.to_string())?;
+            streams.get_mut(&path).and_then(|vec| {
+                let mut best: Option<(usize, f64)> = None;
+                for (i, s) in vec.iter().enumerate() {
+                    let dt = target_time - s.current_time;
+                    if dt >= -0.01 && dt <= s.frame_dur * 6.5 {
+                        let score = if dt >= 0.0 { dt } else { -dt };
+                        if best.is_none_or(|(_, b_score)| score < b_score) {
+                            best = Some((i, score));
+                        }
+                    }
+                }
+                best.map(|(idx, _)| vec.swap_remove(idx))
+            })
+        };
 
-        if let Some(stream) = streams.get_mut(&path) {
-            let dt = target_time - stream.current_time;
-            // Next sequential frame or within 2 frames
-            if dt >= -0.01 && dt <= stream.frame_dur * 2.5 {
+        let mut rgba_bytes = None;
+        if let Some(mut stream) = checked_out.take() {
+            let mut healthy = true;
+            let mut skips = 0usize;
+            while target_time - stream.current_time > stream.frame_dur * 1.5 && skips < 6 {
+                if stream.read_next_frame().is_err() {
+                    healthy = false;
+                    break;
+                }
+                skips += 1;
+            }
+            if healthy {
                 if let Ok(bytes) = stream.read_next_frame() {
                     rgba_bytes = Some(bytes);
+                    checked_out = Some(stream);
                 }
             }
         }
 
-        // If active stream wasn't available or was out of sync, restart stream or extract
+        // If no checked-out stream produced the target frame, spawn a fresh
+        // decoder outside any lock.
         if rgba_bytes.is_none() {
-            streams.remove(&path);
             if let Ok(mut new_stream) = spawn_stream_with_fallback(
                 self,
                 &path,
@@ -350,8 +408,17 @@ impl VideoCache {
             ) {
                 if let Ok(bytes) = new_stream.read_next_frame() {
                     rgba_bytes = Some(bytes);
-                    streams.insert(path.clone(), new_stream);
+                    checked_out = Some(new_stream);
                 }
+            }
+        }
+
+        if let Some(stream) = checked_out {
+            let mut streams = self.active_streams.lock().map_err(|e| e.to_string())?;
+            let vec = streams.entry(path.clone()).or_default();
+            vec.push(stream);
+            if vec.len() > MAX_STREAMS_PER_VIDEO {
+                vec.remove(0);
             }
         }
 
@@ -370,11 +437,8 @@ impl VideoCache {
             .ok_or_else(|| "Failed to create Skia Image from video RGBA bytes".to_string())?;
 
         {
-            let mut frame_map = self.frame_cache.lock().map_err(|e| e.to_string())?;
-            if frame_map.len() > 64 {
-                frame_map.clear();
-            }
-            frame_map.insert(cache_key, image.clone());
+            let mut frame_cache = self.frame_cache.lock().map_err(|e| e.to_string())?;
+            frame_cache.insert(cache_key, image.clone());
         }
 
         Ok(image)
@@ -594,7 +658,11 @@ fn extract_single_frame_once(
 
     let expected = (width * height * 4) as usize;
     if output.status.success() && output.stdout.len() >= expected {
-        Ok(output.stdout[..expected].to_vec())
+        let mut bytes = output.stdout;
+        if bytes.len() > expected {
+            bytes.truncate(expected);
+        }
+        Ok(bytes)
     } else {
         Err(format!(
             "Incomplete frame data from ffmpeg: expected {}, got {}",
@@ -786,5 +854,22 @@ mod tests {
         assert!(stats.fallback_reason.is_some());
 
         let _ = std::fs::remove_file(&tmp);
+    }
+
+    #[test]
+    fn test_frame_lru_evicts_oldest_only() {
+        let mut lru = FrameLruCache::default();
+        let bytes = vec![255u8; 4];
+        let img = make_image_from_rgba(1, 1, &bytes).expect("1x1 image");
+        for i in 0..MAX_CACHED_FRAMES {
+            lru.insert(format!("k{}", i), img.clone());
+        }
+        // Touch k0 so k1 becomes the oldest
+        assert!(lru.get("k0").is_some());
+        lru.insert("k_new".to_string(), img);
+        assert_eq!(lru.map.len(), MAX_CACHED_FRAMES);
+        assert!(lru.map.contains_key("k0"));
+        assert!(!lru.map.contains_key("k1"));
+        assert!(lru.map.contains_key("k_new"));
     }
 }

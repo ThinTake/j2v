@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use j2v_audio::{collect_audio_segments, collect_auto_sfx_events, mix_segments_with_auto_sfx, write_stereo_f32_wav, AudioCache};
-use j2v_cli::enlarge_pipe_buffer;
+use j2v_cli::{default_render_threads, spawn_with_large_stdin_pipe};
 use j2v_encoder::{plan_video_encoder, VideoEncodeRequest, VideoEncoderKind};
 use j2v_render::{
     render_frames_parallel, FontRegistry, FramePixelFormat, HwAccelMode, ImageCache, LottieCache,
@@ -348,6 +348,11 @@ pub enum Commands {
         /// Also respected via J2V_NO_METADATA=1.
         #[arg(long, default_value_t = false)]
         no_metadata: bool,
+
+        /// Opt-in Skia Vulkan GPU 2D rasterization on a dedicated GPU worker thread.
+        /// Requires building with `--features j2v-render/gpu-vulkan`.
+        #[arg(long, env = "J2V_GPU", default_value_t = false)]
+        gpu: bool,
     },
 
     /// Calculate total and per-scene durations without rendering pixels
@@ -1217,6 +1222,7 @@ fn main() {
             align_endpoint,
             align_timeout,
             no_metadata,
+            gpu,
         } => {
             let start = Instant::now();
             if alpha {
@@ -1420,8 +1426,11 @@ fn main() {
                 && width.is_multiple_of(2)
                 && height.is_multiple_of(2)
                 && std::env::var("J2V_PIXEL_FORMAT").as_deref() != Ok("rgba");
+            let use_nv12 = use_yuv420p && encoder_plan.prefers_nv12_input();
             let input_pix_fmt = if alpha {
                 "yuva420p"
+            } else if use_nv12 {
+                "nv12"
             } else if use_yuv420p {
                 "yuv420p"
             } else {
@@ -1538,32 +1547,18 @@ fn main() {
                 }
             }
 
-            let mut ffmpeg = ffmpeg_cmd
-                .arg("-shortest")
-                .arg(&output)
-                .stdin(Stdio::piped())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .spawn()
-                .unwrap_or_else(|e| {
-                    eprintln!("Error: Failed to spawn FFmpeg: {}", e);
-                    std::process::exit(1);
-                });
-
-            let mut ffmpeg_stdin = match ffmpeg.stdin.take() {
-                Some(stdin) => stdin,
-                None => {
-                    eprintln!("\x1b[1;31m✕ Failed to open FFmpeg stdin pipe\x1b[0m");
-                    std::process::exit(1);
-                }
-            };
-
-            // The default 64 KB pipe buffer forces the encoder and the
-            // renderer to ping-pong in tiny chunks: a 1080p RGBA frame
-            // (~8 MB) then costs more than 10 ms of pipe traffic. Growing
-            // the buffer to the system maximum roughly quadruples the
-            // throughput.
-            enlarge_pipe_buffer(&ffmpeg_stdin, 1024 * 1024);
+            let (mut ffmpeg, mut ffmpeg_stdin) = spawn_with_large_stdin_pipe(
+                ffmpeg_cmd
+                    .arg("-shortest")
+                    .arg(&output)
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null()),
+                4 * 1024 * 1024,
+            )
+            .unwrap_or_else(|e| {
+                eprintln!("Error: Failed to spawn FFmpeg: {}", e);
+                std::process::exit(1);
+            });
 
             let ctx = match RenderContext::new(width as i32, height as i32) {
                 Ok(c) => c,
@@ -1638,18 +1633,22 @@ fn main() {
                 audios: &audio_cache,
                 maths: &math_cache,
             };
+            let chosen_threads = if gpu {
+                1
+            } else {
+                threads
+                    .unwrap_or_else(|| j2v_cli::default_render_threads(encoder_plan.used.is_hardware()))
+                    .min((total_frames as usize).max(1))
+                    .max(1)
+            };
             let render_options = ParallelRenderOptions {
-                threads: threads.unwrap_or_else(|| {
-                    // The encoder (x264) needs the rest of the machine, and
-                    // hyper-threads do not help much for memory-bound
-                    // rasterisation, so half of the logical CPUs is the
-                    // sweet spot.
-                    std::thread::available_parallelism()
-                        .map(|n| (n.get() / 2).max(1))
-                        .unwrap_or(1)
-                }),
+                threads: chosen_threads,
+                queue_depth: if gpu { 4 } else { (chosen_threads * 2).max(4) },
+                use_gpu: gpu,
                 pixel_format: if alpha {
                     FramePixelFormat::Yuva420p
+                } else if use_nv12 {
+                    FramePixelFormat::Nv12
                 } else if use_yuv420p {
                     FramePixelFormat::Yuv420p
                 } else {

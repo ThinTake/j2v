@@ -1002,7 +1002,8 @@ fn draw_mono_pills(
 
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 
 /// Ultra-fast non-cryptographic 64-bit mixer (FxHash) for nanosecond paragraph caching.
 #[derive(Default)]
@@ -1061,33 +1062,55 @@ struct CachedParagraph {
     last_used: u64,
 }
 
-/// Thread-safe context-level paragraph cache.
+static NEXT_PARAGRAPH_CACHE_ID: AtomicU64 = AtomicU64::new(1);
+
+struct ThreadLocalParagraphStore {
+    cache_id: u64,
+    generation: u64,
+    tick: u64,
+    entries: HashMap<u64, CachedParagraph>,
+}
+
+thread_local! {
+    static TL_PARAGRAPH_CACHE: std::cell::RefCell<ThreadLocalParagraphStore> =
+        std::cell::RefCell::new(ThreadLocalParagraphStore {
+            cache_id: 0,
+            generation: 0,
+            tick: 1,
+            entries: HashMap::new(),
+        });
+}
+
+/// Thread-safe context-level paragraph cache handle backed by thread-local
+/// Skia `Paragraph` storage.
 /// Caches shaped Skia `Paragraph` instances for static text across frames,
-/// avoiding expensive HarfBuzz cluster shaping and line break layouts.
-/// Uses generational partial eviction to prevent cache thrashing on large projects.
-#[derive(Clone, Default)]
+/// avoiding expensive HarfBuzz cluster shaping and line break layouts
+/// without cross-thread mutex contention.
+/// Uses generational invalidation and partial eviction to bound memory per thread.
+#[derive(Clone)]
 pub struct ParagraphCache {
-    paragraphs: Arc<Mutex<HashMap<u64, CachedParagraph>>>,
-    tick: Arc<std::sync::atomic::AtomicU64>,
+    id: u64,
+    generation: Arc<AtomicU64>,
+}
+
+impl Default for ParagraphCache {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl ParagraphCache {
-    pub const MAX_CAPACITY: usize = 4096;
-    pub const TARGET_CAPACITY: usize = 2048;
+    pub const MAX_CAPACITY: usize = 1024;
+    pub const TARGET_CAPACITY: usize = 512;
 
     pub fn new() -> Self {
         Self {
-            paragraphs: Arc::new(Mutex::new(HashMap::new())),
-            tick: Arc::new(std::sync::atomic::AtomicU64::new(1)),
+            id: NEXT_PARAGRAPH_CACHE_ID.fetch_add(1, Ordering::Relaxed),
+            generation: Arc::new(AtomicU64::new(0)),
         }
     }
 
-    #[inline]
-    fn next_tick(&self) -> u64 {
-        self.tick.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
-    }
-
-    fn maybe_evict(&self, map: &mut HashMap<u64, CachedParagraph>) {
+    fn maybe_evict(map: &mut HashMap<u64, CachedParagraph>) {
         if map.len() >= Self::MAX_CAPACITY {
             let mut timestamps: Vec<u64> = map.values().map(|v| v.last_used).collect();
             if timestamps.len() > Self::TARGET_CAPACITY {
@@ -1116,8 +1139,8 @@ impl ParagraphCache {
     /// Rich variant: also provides `<code>`/`<kbd>` pill ranges and the base
     /// font size pills scale from. Highlights are cached alongside the paragraph.
     ///
-    /// The cache lock is held while the paragraph is drawn, so a cached
-    /// paragraph is only ever touched by one thread at a time.
+    /// Uses thread-local storage keyed by cache instance ID and generation so
+    /// render workers never contend on a shared mutex while drawing text.
     pub fn with_cached_rich_or_create<R>(
         &self,
         key: u64,
@@ -1126,33 +1149,53 @@ impl ParagraphCache {
         layout_width: f32,
         action: impl FnOnce(&RichParagraph) -> R,
     ) -> R {
-        if let Ok(mut map) = self.paragraphs.lock() {
-            if let Some(entry) = map.get_mut(&key) {
-                entry.last_used = self.next_tick();
-                // The paragraph is drawn while the lock is held: the
-                // paragraph is only ever touched by one thread at a time,
-                // and holding the lock turns out to be faster than
-                // sharing the cache entries between the workers.
-                return action(&entry.rich);
+        let gen = self.generation.load(Ordering::Acquire);
+        let action_or_res = TL_PARAGRAPH_CACHE.with(|cell| {
+            let mut store = cell.borrow_mut();
+            if store.cache_id != self.id || store.generation != gen {
+                store.entries.clear();
+                store.cache_id = self.id;
+                store.generation = gen;
+                store.tick = 1;
             }
-        }
+            let tick = store.tick;
+            if let Some(entry) = store.entries.get_mut(&key) {
+                entry.last_used = tick;
+                let res = action(&entry.rich);
+                store.tick = tick.wrapping_add(1);
+                Ok(res)
+            } else {
+                Err(action)
+            }
+        });
+
+        let action = match action_or_res {
+            Ok(res) => return res,
+            Err(act) => act,
+        };
 
         let rich = create_rich_paragraph(params, font_registry, layout_width);
         let res = action(&rich);
 
-        if let Ok(mut map) = self.paragraphs.lock() {
-            self.maybe_evict(&mut map);
-            let tick = self.next_tick();
-            map.insert(key, CachedParagraph { rich, last_used: tick });
-        }
+        TL_PARAGRAPH_CACHE.with(|cell| {
+            let mut store = cell.borrow_mut();
+            if store.cache_id != self.id || store.generation != gen {
+                store.entries.clear();
+                store.cache_id = self.id;
+                store.generation = gen;
+                store.tick = 1;
+            }
+            Self::maybe_evict(&mut store.entries);
+            let tick = store.tick;
+            store.tick = store.tick.wrapping_add(1);
+            store.entries.insert(key, CachedParagraph { rich, last_used: tick });
+        });
 
         res
     }
 
     pub fn clear(&self) {
-        if let Ok(mut map) = self.paragraphs.lock() {
-            map.clear();
-        }
+        self.generation.fetch_add(1, Ordering::Release);
     }
 }
 

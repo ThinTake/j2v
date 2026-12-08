@@ -998,7 +998,7 @@ impl WgpuCanvas {
                 });
                 let adapter = instance
                     .request_adapter(&wgpu::RequestAdapterOptions {
-                        power_preference: wgpu::PowerPreference::default(),
+                        power_preference: wgpu::PowerPreference::HighPerformance,
                         compatible_surface: None,
                         force_fallback_adapter: false,
                         apply_limit_buckets: false,
@@ -1013,7 +1013,7 @@ impl WgpuCanvas {
                 });
                 let adapter_opt = instance_dx12
                     .request_adapter(&wgpu::RequestAdapterOptions {
-                        power_preference: wgpu::PowerPreference::default(),
+                        power_preference: wgpu::PowerPreference::HighPerformance,
                         compatible_surface: None,
                         force_fallback_adapter: false,
                         apply_limit_buckets: false,
@@ -1028,7 +1028,7 @@ impl WgpuCanvas {
                     });
                     let adapter = instance_fallback
                         .request_adapter(&wgpu::RequestAdapterOptions {
-                            power_preference: wgpu::PowerPreference::default(),
+                            power_preference: wgpu::PowerPreference::HighPerformance,
                             compatible_surface: None,
                             force_fallback_adapter: false,
                             apply_limit_buckets: false,
@@ -1044,7 +1044,7 @@ impl WgpuCanvas {
                 });
                 let adapter = instance
                     .request_adapter(&wgpu::RequestAdapterOptions {
-                        power_preference: wgpu::PowerPreference::default(),
+                        power_preference: wgpu::PowerPreference::HighPerformance,
                         compatible_surface: None,
                         force_fallback_adapter: false,
                         apply_limit_buckets: false,
@@ -1053,6 +1053,14 @@ impl WgpuCanvas {
                     .expect("Failed to find an appropriate adapter");
                 (instance, adapter)
             };
+
+            if std::env::var("J2V_3D_PROFILE").is_ok() {
+                let info = adapter.get_info();
+                eprintln!(
+                    "[j2v-3d-adapter] name={:?} backend={:?} device_type={:?}",
+                    info.name, info.backend, info.device_type
+                );
+            }
 
             let required_features = device_features(&adapter, canvas_setup.required_features);
             let (device, queue) = adapter
