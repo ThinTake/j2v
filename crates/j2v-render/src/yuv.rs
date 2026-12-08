@@ -507,12 +507,10 @@ unsafe fn convert_avx2<const BGRA: bool, const NV12: bool>(
                     _mm256_castsi256_si128(uv16),
                     _mm256_extracti128_si256::<1>(uv16),
                 );
-                let packed_u = _mm_cvtsi128_si64(uv8) as u64;
-                let packed_v = _mm_cvtsi128_si64(_mm_srli_si128::<8>(uv8)) as u64;
-                std::ptr::write_unaligned(rest.as_mut_ptr().add(c_index) as *mut u64, packed_u);
-                std::ptr::write_unaligned(
-                    rest.as_mut_ptr().add(c_size + c_index) as *mut u64,
-                    packed_v,
+                _mm_storel_epi64(rest.as_mut_ptr().add(c_index) as *mut __m128i, uv8);
+                _mm_storel_epi64(
+                    rest.as_mut_ptr().add(c_size + c_index) as *mut __m128i,
+                    _mm_srli_si128::<8>(uv8),
                 );
             }
 
@@ -579,10 +577,7 @@ unsafe fn convert_avx2<const BGRA: bool, const NV12: bool>(
                 _mm256_extracti128_si256::<1>(ly0),
             );
             let p8_0 = _mm_packus_epi16(p16_0, p16_0);
-            std::ptr::write_unaligned(
-                y0.as_mut_ptr().add(x) as *mut u64,
-                _mm_cvtsi128_si64(p8_0) as u64,
-            );
+            _mm_storel_epi64(y0.as_mut_ptr().add(x) as *mut __m128i, p8_0);
 
             let ly1_sum = _mm256_add_epi32(
                 _mm256_add_epi32(
@@ -603,10 +598,7 @@ unsafe fn convert_avx2<const BGRA: bool, const NV12: bool>(
                 _mm256_extracti128_si256::<1>(ly1),
             );
             let p8_1 = _mm_packus_epi16(p16_1, p16_1);
-            std::ptr::write_unaligned(
-                y1.as_mut_ptr().add(x) as *mut u64,
-                _mm_cvtsi128_si64(p8_1) as u64,
-            );
+            _mm_storel_epi64(y1.as_mut_ptr().add(x) as *mut __m128i, p8_1);
 
             // 2x2 block averages for 4 chroma samples
             let sr = _mm256_add_epi32(r0, r1);
@@ -657,21 +649,16 @@ unsafe fn convert_avx2<const BGRA: bool, const NV12: bool>(
                 let hi_uv = _mm_unpackhi_epi32(u4, v4);
                 let uv16 = _mm_packus_epi32(lo_uv, hi_uv);
                 let uv8 = _mm_packus_epi16(uv16, uv16);
-                std::ptr::write_unaligned(
-                    rest.as_mut_ptr().add(c_index * 2) as *mut u64,
-                    _mm_cvtsi128_si64(uv8) as u64,
-                );
+                _mm_storel_epi64(rest.as_mut_ptr().add(c_index * 2) as *mut __m128i, uv8);
             } else {
                 let uv16 = _mm_packus_epi32(u4, v4);
                 let uv8 = _mm_packus_epi16(uv16, uv16);
-                let packed64 = _mm_cvtsi128_si64(uv8) as u64;
-                std::ptr::write_unaligned(
-                    rest.as_mut_ptr().add(c_index) as *mut u32,
-                    packed64 as u32,
-                );
+                let u32_val = _mm_cvtsi128_si32(uv8) as u32;
+                let v32_val = _mm_cvtsi128_si32(_mm_srli_si128::<4>(uv8)) as u32;
+                std::ptr::write_unaligned(rest.as_mut_ptr().add(c_index) as *mut u32, u32_val);
                 std::ptr::write_unaligned(
                     rest.as_mut_ptr().add(c_size + c_index) as *mut u32,
-                    (packed64 >> 32) as u32,
+                    v32_val,
                 );
             }
 

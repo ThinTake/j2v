@@ -14,9 +14,26 @@ pub mod time_selector;
 #[cfg(target_os = "linux")]
 pub fn enlarge_pipe_buffer(pipe: &impl std::os::unix::io::AsRawFd, bytes: usize) {
     const F_SETPIPE_SZ: libc::c_int = 1031;
+    let max_pipe = std::fs::read_to_string("/proc/sys/fs/pipe-max-size")
+        .ok()
+        .and_then(|s| s.trim().parse::<usize>().ok())
+        .filter(|&n| n > 0);
+    let clamped = match max_pipe {
+        Some(cap) => bytes.min(cap),
+        None => bytes,
+    }
+    .min(libc::c_int::MAX as usize);
+    let fd = pipe.as_raw_fd();
     // SAFETY: `pipe` owns a valid file descriptor for the whole call.
-    unsafe {
-        libc::fcntl(pipe.as_raw_fd(), F_SETPIPE_SZ, bytes as libc::c_int);
+    let rc = unsafe { libc::fcntl(fd, F_SETPIPE_SZ, clamped as libc::c_int) };
+    if rc < 0 && clamped > 1024 * 1024 {
+        // Unprivileged Linux environments commonly cap pipes at 1 MiB; if
+        // `/proc/sys/fs/pipe-max-size` wasn't readable, fall back to 1 MiB
+        // instead of silently remaining at the 64 KiB kernel default.
+        // SAFETY: `fd` remains a valid open descriptor owned by `pipe`.
+        unsafe {
+            libc::fcntl(fd, F_SETPIPE_SZ, (1024 * 1024) as libc::c_int);
+        }
     }
 }
 
@@ -138,9 +155,8 @@ pub fn spawn_with_large_stdin_pipe(
     #[cfg(not(windows))]
     {
         let (child, pipe) = spawn_with_default_pipe(cmd)?;
-        if let FfmpegStdinPipe::Child(ref stdin) = pipe {
-            enlarge_pipe_buffer(stdin, pipe_bytes);
-        }
+        let FfmpegStdinPipe::Child(ref stdin) = pipe;
+        enlarge_pipe_buffer(stdin, pipe_bytes);
         Ok((child, pipe))
     }
 }

@@ -13,7 +13,7 @@
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 
 use j2v_timeline::types::ResolvedProject;
 
@@ -198,7 +198,22 @@ where
     let frame_bytes = options.pixel_format.frame_bytes(width, height);
     let expected = frame_times.len();
 
-    if options.threads <= 1 && !options.use_gpu {
+    let effective_gpu = if options.use_gpu {
+        match RenderContext::probe_gpu_support() {
+            Ok(()) => true,
+            Err(reason) => {
+                eprintln!(
+                    "Warning: {} — falling back to CPU raster.",
+                    reason
+                );
+                false
+            }
+        }
+    } else {
+        false
+    };
+
+    if options.threads <= 1 && !effective_gpu {
         // Sequential path: no worker threads, no copies.
         let mut ctx = RenderContext::new(width, height)?;
         ctx.layout_cache = layout_cache.clone();
@@ -232,16 +247,36 @@ where
         return Ok(stats);
     }
 
-    let worker_count = if options.use_gpu { 1 } else { options.threads.max(1) };
+    const MAX_INFLIGHT_BYTES: usize = 384 * 1024 * 1024;
+    let worker_count = if effective_gpu { 1 } else { options.threads.max(1) };
+    let budget_frames = (MAX_INFLIGHT_BYTES / frame_bytes.max(1)).clamp(4, 48);
+    let max_ahead = budget_frames.max(worker_count + 2).min(64);
+    let max_chunk_by_window = (max_ahead / 2).max(1);
     let eff_chunk = options
         .chunk_size
         .max(1)
-        .min((expected / (worker_count * 2).max(1)).max(1));
+        .min((expected / (worker_count * 2).max(1)).max(1))
+        .min(max_chunk_by_window);
     let channel_cap = options
         .queue_depth
         .max(worker_count * eff_chunk)
-        .min(64);
-    let pool_cap = (channel_cap + worker_count + 4).min(96);
+        .min(max_ahead)
+        .max(4);
+    let pool_cap = budget_frames
+        .min(channel_cap + worker_count + 4)
+        .max(worker_count + 2);
+
+    struct ReorderWindow {
+        committed_next: usize,
+        aborted: bool,
+    }
+    let window = Arc::new((
+        Mutex::new(ReorderWindow {
+            committed_next: 0,
+            aborted: false,
+        }),
+        Condvar::new(),
+    ));
 
     let pool: BufferPool = Arc::new(Mutex::new(Vec::new()));
     let next_frame = Arc::new(AtomicUsize::new(0));
@@ -263,12 +298,12 @@ where
                 let next_frame = Arc::clone(&next_frame);
                 let render_nanos = Arc::clone(&render_nanos);
                 let extract_nanos = Arc::clone(&extract_nanos);
+                let window = Arc::clone(&window);
                 let pixel_format = options.pixel_format;
-                let use_gpu = options.use_gpu;
                 let tx = tx.clone();
 
                 workers.push(scope.spawn(move || -> Result<(), String> {
-                    let mut ctx = if use_gpu {
+                    let mut ctx = if effective_gpu {
                         RenderContext::new_gpu(width, height)?
                     } else {
                         RenderContext::new(width, height)?
@@ -284,6 +319,21 @@ where
                         }
                         let end = (start + eff_chunk).min(frame_times.len());
                         for index in start..end {
+                            {
+                                let (lock, cvar) = &*window;
+                                if let Ok(mut guard) = lock.lock() {
+                                    while !guard.aborted && index >= guard.committed_next + max_ahead
+                                    {
+                                        guard = match cvar.wait(guard) {
+                                            Ok(g) => g,
+                                            Err(e) => e.into_inner(),
+                                        };
+                                    }
+                                    if guard.aborted {
+                                        break 'outer;
+                                    }
+                                }
+                            }
                             let t = frame_times[index];
                             let t0 = std::time::Instant::now();
                             render_project_frame(
@@ -324,18 +374,40 @@ where
 
             // Writer thread: restore timeline order and hand the frames over.
             let pool = Arc::clone(&pool);
+            let window_writer = Arc::clone(&window);
             let writer = scope.spawn(move || -> Result<(), String> {
+                struct AbortOnDrop(Arc<(Mutex<ReorderWindow>, Condvar)>);
+                impl Drop for AbortOnDrop {
+                    fn drop(&mut self) {
+                        let (lock, cvar) = &*self.0;
+                        if let Ok(mut guard) = lock.lock() {
+                            guard.aborted = true;
+                            cvar.notify_all();
+                        }
+                    }
+                }
+                let _abort_guard = AbortOnDrop(Arc::clone(&window_writer));
+
                 let mut pending: BTreeMap<usize, Vec<u8>> = BTreeMap::new();
                 let mut next_index = 0usize;
                 for frame in rx {
                     pending.insert(frame.index, frame.pixels);
+                    let mut advanced = false;
                     while let Some(pixels) = pending.remove(&next_index) {
                         on_frame(next_index, &pixels)?;
                         next_index += 1;
+                        advanced = true;
                         // Hand the buffer back so the workers can reuse it
                         // instead of allocating a fresh multi-megabyte one
                         // for every frame.
                         recycle_buffer(&pool, pixels, pool_cap);
+                    }
+                    if advanced {
+                        let (lock, cvar) = &*window_writer;
+                        if let Ok(mut guard) = lock.lock() {
+                            guard.committed_next = next_index;
+                            cvar.notify_all();
+                        }
                     }
                 }
                 if next_index != expected {

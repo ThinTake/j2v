@@ -241,3 +241,39 @@ fn chunked_parallel_render_120_frames_matches_sequential() {
         assert_eq!(seq.1, ch.1, "chunked frame {} differs from sequential", i);
     }
 }
+
+#[test]
+fn gpu_flag_renders_expected_frame_count_and_dimensions() {
+    let f = fixture();
+    let times: Vec<f64> = (0..6).map(|i| i as f64 / 30.0).collect();
+    let ctx = RenderContext::new(160, 90).expect("context");
+    let options = ParallelRenderOptions {
+        threads: 4,
+        use_gpu: true,
+        pixel_format: FramePixelFormat::Nv12,
+        ..Default::default()
+    };
+    let res = resources(&f);
+    let mut frames = Vec::new();
+    render_frames_parallel(
+        &f.resolved,
+        &times,
+        &res,
+        160,
+        90,
+        &ctx.layout_cache,
+        &ctx.paragraph_cache,
+        &ctx.background_cache,
+        &options,
+        |index, pixels| {
+            frames.push((index, pixels.len()));
+            Ok(())
+        },
+    )
+    .expect("use_gpu render or clean CPU fallback");
+    assert_eq!(frames.len(), 6);
+    for (i, (idx, byte_len)) in frames.iter().enumerate() {
+        assert_eq!(*idx, i);
+        assert_eq!(*byte_len, 160 * 90 * 3 / 2);
+    }
+}

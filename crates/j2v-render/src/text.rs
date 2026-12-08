@@ -1058,26 +1058,46 @@ impl Hasher for FastHasher {
 }
 
 struct CachedParagraph {
-    rich: RichParagraph,
+    rich: std::rc::Rc<RichParagraph>,
     last_used: u64,
 }
 
 static NEXT_PARAGRAPH_CACHE_ID: AtomicU64 = AtomicU64::new(1);
 
-struct ThreadLocalParagraphStore {
-    cache_id: u64,
+struct ParagraphCacheInner {
+    id: u64,
+    generation: AtomicU64,
+}
+
+impl Drop for ParagraphCacheInner {
+    fn drop(&mut self) {
+        let id = self.id;
+        // Free entries immediately if dropped on the thread that populated them;
+        // other threads lazily prune dropped caches via `Weak::strong_count() == 0`.
+        let _ = TL_PARAGRAPH_CACHE.try_with(|cell| {
+            if let Ok(mut store) = cell.try_borrow_mut() {
+                store.buckets.remove(&id);
+            }
+        });
+    }
+}
+
+struct PerCacheBucket {
+    alive: std::sync::Weak<ParagraphCacheInner>,
     generation: u64,
-    tick: u64,
     entries: HashMap<u64, CachedParagraph>,
+}
+
+struct ThreadLocalParagraphStore {
+    tick: u64,
+    buckets: HashMap<u64, PerCacheBucket>,
 }
 
 thread_local! {
     static TL_PARAGRAPH_CACHE: std::cell::RefCell<ThreadLocalParagraphStore> =
         std::cell::RefCell::new(ThreadLocalParagraphStore {
-            cache_id: 0,
-            generation: 0,
             tick: 1,
-            entries: HashMap::new(),
+            buckets: HashMap::new(),
         });
 }
 
@@ -1086,11 +1106,11 @@ thread_local! {
 /// Caches shaped Skia `Paragraph` instances for static text across frames,
 /// avoiding expensive HarfBuzz cluster shaping and line break layouts
 /// without cross-thread mutex contention.
-/// Uses generational invalidation and partial eviction to bound memory per thread.
+/// Uses generational invalidation, per-instance weak-ref pruning, and
+/// partial eviction to bound memory per thread.
 #[derive(Clone)]
 pub struct ParagraphCache {
-    id: u64,
-    generation: Arc<AtomicU64>,
+    inner: Arc<ParagraphCacheInner>,
 }
 
 impl Default for ParagraphCache {
@@ -1105,18 +1125,27 @@ impl ParagraphCache {
 
     pub fn new() -> Self {
         Self {
-            id: NEXT_PARAGRAPH_CACHE_ID.fetch_add(1, Ordering::Relaxed),
-            generation: Arc::new(AtomicU64::new(0)),
+            inner: Arc::new(ParagraphCacheInner {
+                id: NEXT_PARAGRAPH_CACHE_ID.fetch_add(1, Ordering::Relaxed),
+                generation: AtomicU64::new(0),
+            }),
         }
     }
 
-    fn maybe_evict(map: &mut HashMap<u64, CachedParagraph>) {
-        if map.len() >= Self::MAX_CAPACITY {
-            let mut timestamps: Vec<u64> = map.values().map(|v| v.last_used).collect();
+    fn maybe_evict(buckets: &mut HashMap<u64, PerCacheBucket>) {
+        let total: usize = buckets.values().map(|b| b.entries.len()).sum();
+        if total >= Self::MAX_CAPACITY {
+            let mut timestamps: Vec<u64> = Vec::with_capacity(total);
+            for b in buckets.values() {
+                timestamps.extend(b.entries.values().map(|v| v.last_used));
+            }
             if timestamps.len() > Self::TARGET_CAPACITY {
                 timestamps.sort_unstable();
                 let cutoff = timestamps[timestamps.len() - Self::TARGET_CAPACITY];
-                map.retain(|_, v| v.last_used >= cutoff);
+                for b in buckets.values_mut() {
+                    b.entries.retain(|_, v| v.last_used >= cutoff);
+                }
+                buckets.retain(|_, b| !b.entries.is_empty());
             }
         }
     }
@@ -1140,7 +1169,9 @@ impl ParagraphCache {
     /// font size pills scale from. Highlights are cached alongside the paragraph.
     ///
     /// Uses thread-local storage keyed by cache instance ID and generation so
-    /// render workers never contend on a shared mutex while drawing text.
+    /// render workers never contend on a shared mutex while drawing text, while
+    /// supporting multiple concurrent caches on a thread without thrashing or
+    /// holding `RefCell` borrows across `action`.
     pub fn with_cached_rich_or_create<R>(
         &self,
         key: u64,
@@ -1149,53 +1180,78 @@ impl ParagraphCache {
         layout_width: f32,
         action: impl FnOnce(&RichParagraph) -> R,
     ) -> R {
-        let gen = self.generation.load(Ordering::Acquire);
-        let action_or_res = TL_PARAGRAPH_CACHE.with(|cell| {
+        let gen = self.inner.generation.load(Ordering::Acquire);
+        let cached_hit = TL_PARAGRAPH_CACHE.with(|cell| {
             let mut store = cell.borrow_mut();
-            if store.cache_id != self.id || store.generation != gen {
-                store.entries.clear();
-                store.cache_id = self.id;
-                store.generation = gen;
-                store.tick = 1;
-            }
+            store.buckets.retain(|_, b| b.alive.strong_count() > 0);
             let tick = store.tick;
-            if let Some(entry) = store.entries.get_mut(&key) {
+            store.tick = tick.wrapping_add(1);
+            let bucket = store
+                .buckets
+                .entry(self.inner.id)
+                .or_insert_with(|| PerCacheBucket {
+                    alive: Arc::downgrade(&self.inner),
+                    generation: gen,
+                    entries: HashMap::new(),
+                });
+            if bucket.generation != gen {
+                bucket.entries.clear();
+                bucket.generation = gen;
+            }
+            if let Some(entry) = bucket.entries.get_mut(&key) {
                 entry.last_used = tick;
-                let res = action(&entry.rich);
-                store.tick = tick.wrapping_add(1);
-                Ok(res)
+                Some(std::rc::Rc::clone(&entry.rich))
             } else {
-                Err(action)
+                None
             }
         });
 
-        let action = match action_or_res {
-            Ok(res) => return res,
-            Err(act) => act,
-        };
+        if let Some(rich) = cached_hit {
+            return action(&rich);
+        }
 
-        let rich = create_rich_paragraph(params, font_registry, layout_width);
+        let rich = std::rc::Rc::new(create_rich_paragraph(params, font_registry, layout_width));
         let res = action(&rich);
 
         TL_PARAGRAPH_CACHE.with(|cell| {
             let mut store = cell.borrow_mut();
-            if store.cache_id != self.id || store.generation != gen {
-                store.entries.clear();
-                store.cache_id = self.id;
-                store.generation = gen;
-                store.tick = 1;
-            }
-            Self::maybe_evict(&mut store.entries);
+            store.buckets.retain(|_, b| b.alive.strong_count() > 0);
+            Self::maybe_evict(&mut store.buckets);
             let tick = store.tick;
-            store.tick = store.tick.wrapping_add(1);
-            store.entries.insert(key, CachedParagraph { rich, last_used: tick });
+            store.tick = tick.wrapping_add(1);
+            let bucket = store
+                .buckets
+                .entry(self.inner.id)
+                .or_insert_with(|| PerCacheBucket {
+                    alive: Arc::downgrade(&self.inner),
+                    generation: gen,
+                    entries: HashMap::new(),
+                });
+            if bucket.generation != gen {
+                bucket.entries.clear();
+                bucket.generation = gen;
+            }
+            bucket.entries.insert(
+                key,
+                CachedParagraph {
+                    rich,
+                    last_used: tick,
+                },
+            );
         });
 
         res
     }
 
     pub fn clear(&self) {
-        self.generation.fetch_add(1, Ordering::Release);
+        self.inner.generation.fetch_add(1, Ordering::Release);
+        let id = self.inner.id;
+        let _ = TL_PARAGRAPH_CACHE.try_with(|cell| {
+            if let Ok(mut store) = cell.try_borrow_mut() {
+                store.buckets.retain(|_, b| b.alive.strong_count() > 0);
+                store.buckets.remove(&id);
+            }
+        });
     }
 }
 
@@ -3398,5 +3454,56 @@ mod tests {
         for s in word_segs1 {
             assert_eq!(s.state.color, Some(base_col));
         }
+    }
+
+    #[test]
+    fn test_paragraph_cache_no_thrash_drop_cleanup_and_reentrancy() {
+        use std::cell::Cell;
+
+        let font_reg = FontRegistry::new();
+        let params_a = TextRenderParams {
+            text: "Cache A text",
+            font_family: "sans-serif",
+            ..Default::default()
+        };
+        let params_b = TextRenderParams {
+            text: "Cache B text",
+            ..Default::default()
+        };
+
+        let cache_a = ParagraphCache::new();
+        let id_a = cache_a.inner.id;
+        let cache_b = ParagraphCache::new();
+        let id_b = cache_b.inner.id;
+
+        let key_a = hash_paragraph_key("a", &params_a, 200.0);
+        let key_b = hash_paragraph_key("b", &params_b, 200.0);
+
+        // Alternating between two live caches on the same thread must retain both.
+        cache_a.with_cached_or_create(key_a, &params_a, &font_reg, 200.0, |_| {});
+        cache_b.with_cached_or_create(key_b, &params_b, &font_reg, 200.0, |_| {});
+
+        TL_PARAGRAPH_CACHE.with(|cell| {
+            let store = cell.borrow();
+            assert!(store.buckets.contains_key(&id_a));
+            assert!(store.buckets.contains_key(&id_b));
+        });
+
+        // Re-entering ParagraphCache from inside a cached hit callback must not panic.
+        let inner_ran = Cell::new(false);
+        cache_a.with_cached_or_create(key_a, &params_a, &font_reg, 200.0, |_| {
+            cache_b.with_cached_or_create(key_b, &params_b, &font_reg, 200.0, |_| {
+                inner_ran.set(true);
+            });
+        });
+        assert!(inner_ran.get());
+
+        // Dropping `cache_a` removes its bucket immediately.
+        drop(cache_a);
+        TL_PARAGRAPH_CACHE.with(|cell| {
+            let store = cell.borrow();
+            assert!(!store.buckets.contains_key(&id_a));
+            assert!(store.buckets.contains_key(&id_b));
+        });
     }
 }

@@ -43,8 +43,8 @@ half4 main(float2 fragCoord) {
         float c_size = half_w * (u_height * 0.5);
         is_v = total_idx >= c_size;
         float plane_idx = is_v ? (total_idx - c_size) : total_idx;
-        float block_row = floor(plane_idx / half_w);
-        float block_col = plane_idx - block_row * half_w;
+        float block_row = floor((plane_idx + 0.5) / half_w);
+        float block_col = max(0.0, plane_idx - block_row * half_w);
         bx = block_col * 2.0;
         by = block_row * 2.0;
     }
@@ -122,6 +122,16 @@ impl Drop for VulkanState {
 }
 
 impl VulkanState {
+    /// Probes whether a hardware Vulkan GPU with graphics queue is available
+    /// and usable by Skia without leaving any context alive.
+    pub fn probe() -> Result<(), String> {
+        let (vk, surface) = Self::new(2, 2)?;
+        // `surface` must strictly drop before `vk` (`DirectContext` / `VkDevice`).
+        drop(surface);
+        drop(vk);
+        Ok(())
+    }
+
     /// Initializes a headless Vulkan `DirectContext` and allocates the main GPU
     /// render target surface of `(width, height)`.
     pub fn new(width: i32, height: i32) -> Result<(Self, Surface), String> {

@@ -177,6 +177,16 @@ impl ActiveStream {
     }
 }
 
+#[inline]
+fn should_skip_unread_frame(
+    target_time: f64,
+    next_unread_time: f64,
+    frame_dur: f64,
+    skips: usize,
+) -> bool {
+    target_time - next_unread_time > frame_dur * 0.5 && skips < 6
+}
+
 const MAX_STREAMS_PER_VIDEO: usize = 4;
 const MAX_CACHED_FRAMES: usize = 96;
 
@@ -380,7 +390,12 @@ impl VideoCache {
         if let Some(mut stream) = checked_out.take() {
             let mut healthy = true;
             let mut skips = 0usize;
-            while target_time - stream.current_time > stream.frame_dur * 1.5 && skips < 6 {
+            while should_skip_unread_frame(
+                target_time,
+                stream.current_time,
+                stream.frame_dur,
+                skips,
+            ) {
                 if stream.read_next_frame().is_err() {
                     healthy = false;
                     break;
@@ -413,14 +428,21 @@ impl VideoCache {
             }
         }
 
-        if let Some(stream) = checked_out {
+        let evicted = if let Some(stream) = checked_out {
             let mut streams = self.active_streams.lock().map_err(|e| e.to_string())?;
             let vec = streams.entry(path.clone()).or_default();
             vec.push(stream);
             if vec.len() > MAX_STREAMS_PER_VIDEO {
-                vec.remove(0);
+                Some(vec.remove(0))
+            } else {
+                None
             }
-        }
+        } else {
+            None
+        };
+        // Drop evicted `ActiveStream` (which calls `child.kill()` + `child.wait()`)
+        // strictly outside the `active_streams` mutex so worker threads don't stall.
+        drop(evicted);
 
         let bytes = match rgba_bytes {
             Some(b) => b,
@@ -871,5 +893,19 @@ mod tests {
         assert!(lru.map.contains_key("k0"));
         assert!(!lru.map.contains_key("k1"));
         assert!(lru.map.contains_key("k_new"));
+    }
+
+    #[test]
+    fn test_should_skip_unread_frame_for_one_frame_jump() {
+        let fd = 1.0 / 30.0;
+        // Stream read frame 0 so `current_time == fd` (next unread frame is frame 1).
+        // Seeking sequentially to frame 1 requires 0 skips.
+        assert!(!should_skip_unread_frame(fd, fd, fd, 0));
+        // Jumping 1 frame forward to frame 2 (`target == 2 * fd`) must skip frame 1.
+        assert!(should_skip_unread_frame(2.0 * fd, fd, fd, 0));
+        // After skipping frame 1, `current_time` becomes `2 * fd` and loop stops.
+        assert!(!should_skip_unread_frame(2.0 * fd, 2.0 * fd, fd, 1));
+        // At max skip count (6), skipping stops.
+        assert!(!should_skip_unread_frame(8.0 * fd, fd, fd, 6));
     }
 }

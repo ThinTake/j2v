@@ -1633,7 +1633,20 @@ fn main() {
                 audios: &audio_cache,
                 maths: &math_cache,
             };
-            let chosen_threads = if gpu {
+            let effective_gpu = if gpu {
+                if let Err(reason) = RenderContext::probe_gpu_support() {
+                    eprintln!(
+                        "Warning: {} — falling back to multi-threaded CPU raster.",
+                        reason
+                    );
+                    false
+                } else {
+                    true
+                }
+            } else {
+                false
+            };
+            let chosen_threads = if effective_gpu {
                 1
             } else {
                 threads
@@ -1643,8 +1656,8 @@ fn main() {
             };
             let render_options = ParallelRenderOptions {
                 threads: chosen_threads,
-                queue_depth: if gpu { 4 } else { (chosen_threads * 2).max(4) },
-                use_gpu: gpu,
+                queue_depth: if effective_gpu { 4 } else { (chosen_threads * 2).max(4) },
+                use_gpu: effective_gpu,
                 pixel_format: if alpha {
                     FramePixelFormat::Yuva420p
                 } else if use_nv12 {

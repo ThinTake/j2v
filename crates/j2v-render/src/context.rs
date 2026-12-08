@@ -36,6 +36,19 @@ impl RenderContext {
         Self::new_scaled(width, height, 1.0)
     }
 
+    /// Probes whether hardware Vulkan GPU rendering is compiled in and available
+    /// on this machine before committing to a single-threaded GPU pipeline.
+    pub fn probe_gpu_support() -> Result<(), String> {
+        #[cfg(feature = "gpu-vulkan")]
+        {
+            crate::gpu_vk::VulkanState::probe()
+        }
+        #[cfg(not(feature = "gpu-vulkan"))]
+        {
+            Err("j2v-render was built without 'gpu-vulkan' feature".to_string())
+        }
+    }
+
     /// Creates a Vulkan-backed GPU `RenderContext` when built with the
     /// `gpu-vulkan` feature and a hardware Vulkan GPU is present; otherwise
     /// falls back cleanly to CPU raster with a warning.

@@ -15,20 +15,44 @@ use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock, RwLock};
 
+struct CachedShaderSource {
+    src: Arc<str>,
+    len: u64,
+    modified: Option<std::time::SystemTime>,
+}
+
 static DEFAULT_SHADER_CACHE: OnceLock<ShaderCache> = OnceLock::new();
-static SHADER_SOURCE_CACHE: OnceLock<RwLock<HashMap<PathBuf, Arc<str>>>> = OnceLock::new();
+static SHADER_SOURCE_CACHE: OnceLock<RwLock<HashMap<PathBuf, CachedShaderSource>>> =
+    OnceLock::new();
 
 fn load_shader_source_cached(path: &Path) -> Option<Arc<str>> {
     let cache = SHADER_SOURCE_CACHE.get_or_init(|| RwLock::new(HashMap::new()));
-    if let Ok(read) = cache.read() {
-        if let Some(src) = read.get(path) {
-            return Some(Arc::clone(src));
+    let meta = std::fs::metadata(path).ok()?;
+    let len = meta.len();
+    let modified = meta.modified().ok();
+    if modified.is_some() {
+        if let Ok(read) = cache.read() {
+            if let Some(entry) = read.get(path) {
+                if entry.len == len && entry.modified == modified {
+                    return Some(Arc::clone(&entry.src));
+                }
+            }
         }
     }
     let contents = std::fs::read_to_string(path).ok()?;
     let arc: Arc<str> = Arc::from(contents);
     if let Ok(mut write) = cache.write() {
-        write.insert(path.to_path_buf(), Arc::clone(&arc));
+        if write.len() >= 256 && !write.contains_key(path) {
+            write.clear();
+        }
+        write.insert(
+            path.to_path_buf(),
+            CachedShaderSource {
+                src: Arc::clone(&arc),
+                len,
+                modified,
+            },
+        );
     }
     Some(arc)
 }
@@ -248,4 +272,26 @@ pub fn render_shader_node(
 
     canvas.draw_rect(local_rect, &paint);
     canvas.restore();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn load_shader_source_cached_refreshes_on_file_edit() {
+        let dir = std::env::temp_dir().join(format!("j2v_shader_cache_{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let path = dir.join("test.glsl");
+
+        std::fs::write(&path, "float a() { return 1.0; }").expect("write v1");
+        let v1 = load_shader_source_cached(&path).expect("load v1");
+        assert!(v1.contains("1.0"));
+
+        std::fs::write(&path, "float a() { return 2.25; } // updated").expect("write v2");
+        let v2 = load_shader_source_cached(&path).expect("load v2");
+        assert!(v2.contains("2.25"));
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }
