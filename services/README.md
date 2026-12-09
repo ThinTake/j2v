@@ -258,8 +258,9 @@ docker compose -f services/docker-compose.dev.yaml down -v   # also drops the HF
 ## Notes
 
 - **CPU only.** These images target CPU inference (ONNX Runtime / `kokoro-fastapi-cpu`).
-  Expect a few seconds per sentence; use the TTS disk cache in `.j2v/cache/tts/` to
-  avoid re-synthesizing unchanged narration.
+  Expect a few seconds per sentence; the TTS disk cache (OS cache dir `j2v/tts` by
+  default — override with `J2V_TTS_CACHE_DIR` or `tts.cacheDir`) avoids
+  re-synthesizing unchanged narration.
 - **Aligner licensing.** The MMS-300m aligner weights are CC-BY-NC 4.0 (non-commercial).
   J2V does not bundle them — your deployment is responsible for complying, or for
   substituting a commercially permissive aligner.

@@ -289,7 +289,7 @@ When running offline duration checks (`j2v duration` or `j2v validate`), J2V est
 
 ### 2. Runtime WAV Audio Reconciliation
 When rendering or running TTS synthesis:
-1. J2V synthesizes or loads cached PCM audio from `.j2v/cache/tts/`.
+1. J2V synthesizes or loads cached PCM audio from the TTS cache dir (OS cache `j2v/tts` by default; override via `J2V_TTS_CACHE_DIR` or `tts.cacheDir`).
 2. `read_wav_file_duration` inspects the WAV format header and sample frame count:
    $$\text{duration} = \frac{\text{total\_pcm\_samples}}{\text{sample\_rate}}$$
 3. The sample-accurate duration is injected into `node.attrs["_tts_duration"]` and `node.duration`.

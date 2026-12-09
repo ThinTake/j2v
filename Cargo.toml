@@ -83,6 +83,7 @@ hound = { version = "3.5" }
 audioadapter = { version = "5.0" }
 audioadapter-buffers = { version = "5.2" }
 cpal = "0.15"
+dirs = "6"
 
 # Internal workspace crates
 j2v-types = { path = "crates/j2v-types" }

@@ -217,7 +217,7 @@ The `narrator` node synthesizes voiceovers programmatically. Each narrator pins 
 flowchart TD
     Node["'narrator' Node (model, voice, text, lang, pace)"] --> Registry["TtsRegistry (strict service:model + defaults)"]
     Registry --> CheckCache{"Disk Cache Exists?"}
-    CheckCache -->|Yes| ReadCache["Read .j2v/cache/tts/<sha256>.wav"]
+    CheckCache -->|Yes| ReadCache["Read <tts-cache-dir>/<sha256>.wav"]
     CheckCache -->|No| Synthesize["Call Protocol Driver (openaiCompatible / sarvam / elevenlabs)"]
     Synthesize --> WriteCache["Write WAV to Cache"]
     WriteCache --> ExactDur["Read Exact Sample Duration from WAV Header"]
@@ -325,7 +325,7 @@ Synthesized speech audio is cached on disk to enable offline rendering and elimi
 The cache key is computed as a SHA-256 hash of the normalized request parameters:
 $$\text{key} = \text{SHA-256}(\text{service} : \text{model} : \text{lang} : \text{voice} : \text{pace} : \text{pitch} : \text{trimmed\_text})$$
 
-- **File Path**: `.j2v/cache/tts/<sha256>.wav` (or customized via `tts.cacheDir`).
+- **File Path**: `<tts-cache-dir>/<sha256>.wav`. The cache dir resolves as: `J2V_TTS_CACHE_DIR` env > `tts.cacheDir` (project/global/local config) > OS cache dir (`%LOCALAPPDATA%\j2v\tts` on Windows, `~/Library/Caches/j2v/tts` on macOS, `$XDG_CACHE_HOME/j2v/tts` on Linux). Relative `cacheDir` values resolve against the project directory. Because the default is machine-global, synthesized speech is shared across projects and working directories.
 - **Cache Invalidation**: Changing model, voice, pace, or text changes the SHA-256 hash and triggers re-synthesis.
 - **Forced Bypass**: Setting `"noCache": true` in `project.tts` forces fresh synthesis.
 

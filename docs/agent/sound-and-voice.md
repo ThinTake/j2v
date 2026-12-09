@@ -28,10 +28,10 @@
     "defaultVoice": "F1",
     "services": {
       "sarvam": {"kind": "sarvam", "enabled": true, "apiKeyEnv": "SARVAM_API_KEY"}
-    },
-    "cacheDir": ".j2v/cache/tts"
+    }
   }
   ```
+  Omit `cacheDir` normally: synthesized WAVs default to the shared OS cache dir (`j2v/tts` under `%LOCALAPPDATA%` / `~/Library/Caches` / `$XDG_CACHE_HOME`), so speech is reused across projects and working directories. Set `tts.cacheDir` (relative paths resolve against the project dir) or the `J2V_TTS_CACHE_DIR` env var (wins over `cacheDir`) only to pin a location.
 - **Ask for the voice**: if the user has not named a voice — or the video needs several (one per language, or per character/role) — stop and ask before writing narrator nodes. Offer 3–5 real candidates from `j2v voices` / `list_voices` (`id`, `service:model`, gender, one line of character), recommend the tone-matched one, and wait. Pick for the user only when they delegate ("you pick", "any voice") or the run is headless — then report which voice you used.
 - **Hear the persona first**: `j2v assets preview-voice --text "…" --lang en --model supertonic-local:supertonic-3 --voice M1` (MCP: `preview_voice`) synthesizes a ≤200-char sample through the exact render routing and warms the shared TTS cache. Copy the returned `narratorAttrs` verbatim into the scene narrator.
 - **Warm Cache Rule**: Before running `j2v strip` or `j2v frame` to judge timing on TTS projects, ensure TTS audio is synthesized or cached so scene durations reflect real WAV lengths rather than offline heuristics.

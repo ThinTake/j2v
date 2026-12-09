@@ -78,8 +78,7 @@ spine of the edit, not an afterthought.
    ```json
    "tts": {
      "defaultModel": "supertonic-local:supertonic-3",
-     "defaultVoice": "M1",
-     "cacheDir": ".j2v/cache/tts"
+     "defaultVoice": "M1"
    }
    ```
    For Hindi/Indic, use a Sarvam model (e.g. `"sarvam:bulbul:v4-flash"`)

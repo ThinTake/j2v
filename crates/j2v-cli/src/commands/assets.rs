@@ -595,16 +595,11 @@ pub fn preview_voice_to_dir(
     let (_, stripped_audio_tags) =
         registry.prepare_tts_text(&resolved.service_id, &resolved.model, &text);
 
-    let cache_dir: PathBuf = tts_cfg
-        .and_then(|c| c.cache_dir.as_deref())
-        .map(PathBuf::from)
-        .or_else(|| {
-            std::env::var("J2V_TTS_CACHE_DIR")
-                .ok()
-                .filter(|s| !s.trim().is_empty())
-                .map(PathBuf::from)
-        })
-        .unwrap_or_else(|| base_dir.join(".j2v/cache/tts"));
+    // Same resolution as render: env > merged config > OS cache dir.
+    let cache_dir: PathBuf = j2v_audio::resolve_tts_cache_dir(
+        tts_cfg.and_then(|c| c.cache_dir.as_deref()),
+        &base_dir,
+    );
     let cache = j2v_audio::TtsCache::new(&cache_dir);
     let key = j2v_audio::TtsCache::compute_key_for_service(
         &resolved.service_id,

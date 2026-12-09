@@ -18,6 +18,7 @@ use j2v_types::{AlignMode, Node, Project, WordTiming};
 use super::http::{merge_with_transcript, HttpAligner};
 use super::sidecar::{self, WordsSidecar};
 use super::AlignError;
+use crate::tts::cache::resolve_tts_cache_dir_for_project;
 
 /// CLI/env overrides layered over the project `align` config.
 /// Precedence: explicit fields > `J2V_*` env > project config > defaults.
@@ -220,7 +221,11 @@ fn run_pipeline(
     }
 
     let fps = project.meta.fps.max(1);
-    let cache_dir = tts_cache_dir(project, base_dir);
+    let cache_dir = resolve_tts_cache_dir_for_project(
+        project,
+        base_dir,
+        overrides.config_path.as_deref(),
+    );
     let http = if allow_network && eff.use_http {
         eff.endpoint.clone().map(|endpoint| HttpAligner {
             endpoint,
@@ -469,18 +474,12 @@ fn narrator_audio_bytes(node: &Node, base_dir: &Path) -> Option<Vec<u8>> {
     None
 }
 
+/// Cache directory shared with TTS synthesis (WAVs + `align/` sidecars live
+/// side by side). Resolution matches `TtsManager` exactly: env
+/// `J2V_TTS_CACHE_DIR` > merged `tts.cacheDir` (global/local/project) >
+/// OS cache dir. Kept as a wrapper over the shared resolver.
 pub fn tts_cache_dir(project: &Project, base_dir: &Path) -> PathBuf {
-    project
-        .get_tts_config()
-        .and_then(|c| c.cache_dir.as_deref())
-        .map(PathBuf::from)
-        .or_else(|| {
-            std::env::var("J2V_TTS_CACHE_DIR")
-                .ok()
-                .filter(|s| !s.trim().is_empty())
-                .map(PathBuf::from)
-        })
-        .unwrap_or_else(|| base_dir.join(".j2v/cache/tts"))
+    resolve_tts_cache_dir_for_project(project, base_dir, None)
 }
 
 /// Raw source-audio spans → narrator-local seconds via

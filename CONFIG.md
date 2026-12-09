@@ -34,7 +34,7 @@ J2V resolves settings through a 7-stage cascade (highest priority wins):
   "tts": {
     "defaultModel": "supertonic-local:supertonic-3",
     "defaultVoice": "M1",
-    "cacheDir": ".j2v/cache/tts",
+    "cacheDir": "/absolute/path/to/tts-cache (optional; omit for the OS cache dir)",
     "noCache": false,
     "services": {
       "sarvam": {
@@ -191,7 +191,7 @@ CLI path: `tts.<field>`
 | :--- | :--- | :--- | :--- | :--- |
 | `defaultModel` | `tts.model`, `tts.default` | string | *(none)* | Strict `"service:model"` used when a narrator omits `model` (e.g. `sarvam:bulbul:v4-flash`). |
 | `defaultVoice` | `tts.voice` | string | *(none)* | Voice id used when neither the narrator nor the resolved model declares one. |
-| `cacheDir` | `cacheDir` | string | `.j2v/cache/tts` | Directory for synthesized WAVs. |
+| `cacheDir` | `cacheDir` | string | OS cache dir (`%LOCALAPPDATA%\j2v\tts` / `~/Library/Caches/j2v/tts` / `$XDG_CACHE_HOME/j2v/tts`) | Directory for synthesized WAVs. Precedence: `J2V_TTS_CACHE_DIR` env > this setting > OS cache default. Relative paths resolve against the project directory. |
 | `noCache` | `noCache` | boolean | `false` | Force re-synthesis on every run. |
 
 `tts.align` is also accepted here; its fields are listed in [§5.4](#54-forced-aligner--align).

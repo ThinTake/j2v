@@ -5,7 +5,7 @@ use std::sync::Once;
 use j2v_timeline::estimate_narrator_duration;
 use j2v_types::{Node, Project};
 
-use super::cache::TtsCache;
+use super::cache::{resolve_tts_cache_dir, TtsCache};
 use super::dotenv::{load_dotenv_cwd, load_dotenv_dir};
 use super::registry::TtsRegistry;
 use super::types::{TtsError, TtsRequest};
@@ -114,16 +114,11 @@ impl TtsManager {
         let tts_config = app_config.get_tts_config();
         let registry = TtsRegistry::from_config(tts_config);
 
-        let cache_dir = tts_config
-            .and_then(|c| c.cache_dir.as_deref())
-            .map(PathBuf::from)
-            .or_else(|| {
-                std::env::var("J2V_TTS_CACHE_DIR")
-                    .ok()
-                    .filter(|s| !s.trim().is_empty())
-                    .map(PathBuf::from)
-            })
-            .unwrap_or_else(|| base_dir.join(".j2v/cache/tts"));
+        // Env > merged config > OS cache dir (see cache::resolve_tts_cache_dir).
+        let cache_dir = resolve_tts_cache_dir(
+            tts_config.and_then(|c| c.cache_dir.as_deref()),
+            base_dir,
+        );
 
         let no_cache = tts_config.map(|c| c.no_cache).unwrap_or(false);
         let cache = TtsCache::new(cache_dir);
@@ -408,6 +403,49 @@ mod tests {
             keyframes: Default::default(),
         };
         TtsManager::new(&project, &std::env::temp_dir())
+    }
+
+    #[test]
+    fn cache_dir_from_local_config_applies_to_manager_and_align() {
+        // Regression: align sidecars previously ignored global/local config
+        // cacheDir, so sidecars and WAVs could land in different caches.
+        let base = std::env::temp_dir().join(format!("j2v_test_tts_cfg_{}", std::process::id()));
+        let cache_path = base.join("configured-cache");
+        let cfg_dir = base.join(".j2v");
+        std::fs::create_dir_all(&cfg_dir).expect("create config dir");
+        let json = format!(
+            "{{\"tts\":{{\"cacheDir\":\"{}\"}}}}",
+            cache_path.to_string_lossy().replace('\\', "/")
+        );
+        std::fs::write(cfg_dir.join("config.json"), json).expect("write config");
+
+        let saved_env = std::env::var("J2V_TTS_CACHE_DIR").ok();
+        std::env::remove_var("J2V_TTS_CACHE_DIR");
+        let project = Project {
+            version: "1.0".to_string(),
+            meta: Default::default(),
+            variables: Default::default(),
+            fonts: vec![],
+            audio: None,
+            outro: None,
+            tts: None,
+            theme: None,
+            auto_sfx: None,
+            scenes: vec![],
+            templates: Default::default(),
+            styles: vec![],
+            overlays: vec![],
+            keyframes: Default::default(),
+        };
+        let manager = TtsManager::with_config(&project, &base, None);
+        let align_dir = crate::align::tts_cache_dir(&project, &base);
+        match saved_env {
+            Some(v) => std::env::set_var("J2V_TTS_CACHE_DIR", v),
+            None => std::env::remove_var("J2V_TTS_CACHE_DIR"),
+        }
+        assert_eq!(manager.cache.base_dir(), cache_path.as_path());
+        assert_eq!(align_dir, cache_path);
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     #[test]

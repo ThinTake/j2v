@@ -5,7 +5,9 @@ pub mod manager;
 pub mod registry;
 pub mod types;
 
-pub use cache::TtsCache;
+pub use cache::{
+    default_tts_cache_dir, resolve_tts_cache_dir, resolve_tts_cache_dir_for_project, TtsCache,
+};
 pub use dotenv::{load_dotenv_cwd, load_dotenv_dir};
 pub use manager::{
     measured_audio_file_duration, normalize_tts_bytes, read_wav_duration, read_wav_file_duration,

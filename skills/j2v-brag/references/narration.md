@@ -125,8 +125,7 @@ routing. The shape is service-agnostic:
   "defaultVoice": "M1",
   "services": {
     "<service-id>": { "kind": "sarvam", "enabled": true, "apiKeyEnv": "SARVAM_API_KEY" }
-  },
-  "cacheDir": ".j2v/cache/tts"
+  }
 }
 ```
 
@@ -138,8 +137,7 @@ Supertonic example:
   "defaultVoice": "M1",
   "services": {
     "supertonic-local": { "kind": "openaiCompatible", "baseUrl": "http://127.0.0.1:7788/v1" }
-  },
-  "cacheDir": ".j2v/cache/tts"
+  }
 }
 ```
 
@@ -151,8 +149,7 @@ Sarvam English:
   "defaultVoice": "simran_en_customer",
   "services": {
     "sarvam": { "kind": "sarvam", "apiKeyEnv": "SARVAM_API_KEY" }
-  },
-  "cacheDir": ".j2v/cache/tts"
+  }
 }
 ```
 
@@ -164,10 +161,14 @@ Sarvam Indic (Hindi example):
   "defaultVoice": "aparna_hi_customer",
   "services": {
     "sarvam": { "kind": "sarvam", "apiKeyEnv": "SARVAM_API_KEY" }
-  },
-  "cacheDir": ".j2v/cache/tts"
+  }
 }
 ```
+
+Omit `cacheDir` in these examples on purpose: WAVs default to the shared OS
+cache dir (`j2v/tts`), reused across projects and working directories. Set
+`tts.cacheDir` (relative = project-relative) or `J2V_TTS_CACHE_DIR` only to
+pin a location.
 
 These are examples. Any TTS service registered in J2V works the same way: set
 `defaultModel` to its `service:model`, add its service block, and
@@ -338,8 +339,7 @@ personality; this table only picks the TTS persona.
   "meta": { "title": "Brag", "width": 1080, "height": 1920, "fps": 30, "background": "#0A0A0C" },
   "tts": {
     "defaultModel": "supertonic-local:supertonic-3",
-    "defaultVoice": "M1",
-    "cacheDir": ".j2v/cache/tts"
+    "defaultVoice": "M1"
   },
   "audio": {
     "src": "assets/music/<track>.mp3",

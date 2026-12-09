@@ -279,7 +279,7 @@ Configures the config-driven Text-to-Speech subsystem. `'narrator'` nodes select
         "defaultModel": "supertonic-3"
       }
     },
-    "cacheDir": ".j2v/cache/tts",
+    "cacheDir": "/absolute/path/to/tts-cache (optional; omit for the OS cache dir)",
     "noCache": false
   }
 }
@@ -290,7 +290,7 @@ Configures the config-driven Text-to-Speech subsystem. `'narrator'` nodes select
 | `defaultModel` | `string` | `None` | Strict `"service:model"` fallback (e.g. `"sarvam:bulbul:v4-flash"`) when a narrator has no `model` attr. |
 | `defaultVoice` | `string` | `None` | Default voice id within the active model. |
 | `services` | `object` | `{}` | Map of service id → `{ kind ("openaiCompatible" \| "sarvam" \| "elevenlabs"), enabled, displayName, baseUrl, apiKey, apiKeyEnv, timeoutMs, defaultModel, responseFormat, pcmSampleRate, pcmChannels, sendSpeed, sendLanguage, models[] }`. `kind` is optional and inferred from the service id (`*sarvam*` → `sarvam`, `eleven*` → `elevenlabs`, else `openaiCompatible`); `enabled` defaults to `true`. `responseFormat` (`"wav"` \| `"mp3"` \| `"pcm"`, default `"wav"`) plus `pcmSampleRate` (default `44100`) and `pcmChannels` (default `1`) control OpenAI-compatible audio output; headerless PCM is wrapped into WAV by the driver. `sendSpeed` / `sendLanguage` (both default `true`) forward the narrator `pace` / `lang` fields. Each model has `{ name, displayName, defaultVoice, languages[], voices[] }`. |
-| `cacheDir` | `string` | `".j2v/cache/tts"` | Disk directory for storing synthesized `.wav` files. |
+| `cacheDir` | `string` | OS cache dir (`%LOCALAPPDATA%\j2v\tts` on Windows, `~/Library/Caches/j2v/tts` on macOS, `$XDG_CACHE_HOME/j2v/tts` on Linux) | Disk directory for storing synthesized `.wav` files. Precedence: `J2V_TTS_CACHE_DIR` env > `cacheDir` > OS cache default. Relative paths resolve against the project directory, not the cwd. |
 | `noCache` | `boolean` | `false` | When `true`, bypasses disk caching and forces network re-synthesis on every run. |
 
 ---

@@ -51,7 +51,7 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
             "defaultModel": "string strict 'service:model' fallback (e.g. 'supertonic-local:supertonic-3')",
             "defaultVoice": "string (default voice id within the active model)",
             "services": "map serviceId -> { kind ('openaiCompatible' | 'sarvam' | 'elevenlabs'), enabled (default true), displayName, baseUrl, apiKey, apiKeyEnv, timeoutMs, defaultModel, responseFormat ('wav' | 'mp3' | 'pcm', default 'wav'), pcmSampleRate (default 44100), pcmChannels (default 1), sendSpeed (default true), sendLanguage (default true), models[] (each model supports name, displayName, defaultVoice, languages[], voices[], audioTags[]) }",
-            "cacheDir": "string (cache folder, default: '.j2v/cache/tts')",
+            "cacheDir": "string (TTS WAV cache folder; unset defaults to the OS cache dir 'j2v/tts' — %LOCALAPPDATA%\\j2v\\tts on Windows, ~/Library/Caches/j2v/tts on macOS, $XDG_CACHE_HOME/j2v/tts on Linux. J2V_TTS_CACHE_DIR env overrides cacheDir; relative paths resolve against the project dir)",
             "noCache": "boolean (default: false)",
             "align": {
                 "mode": "string ('auto', 'required', 'off', 'estimate')",
