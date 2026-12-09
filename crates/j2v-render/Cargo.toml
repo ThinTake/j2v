@@ -30,6 +30,7 @@ base64.workspace = true
 regex.workspace = true
 qrcode-generator.workspace = true
 libloading.workspace = true
+dirs.workspace = true
 
 [target.'cfg(not(windows))'.dependencies]
 skia-safe = { workspace = true, features = ["egl", "wayland", "x11", "pdf"] }

@@ -99,10 +99,8 @@ Font files are permanently cached on local storage to ensure instantaneous start
 | Priority | Environment Variable / Path | Platform | Description |
 | :---: | :--- | :--- | :--- |
 | **1** | `J2V_FONT_CACHE_DIR` | All | Explicit directory override. |
-| **2** | `$XDG_CACHE_HOME/j2v/fonts` | Linux / BSD | XDG Base Directory specification. |
-| **3** | `$HOME/.cache/j2v/fonts` | macOS / Linux | Standard user home cache directory. |
-| **4** | `%LOCALAPPDATA%/j2v/fonts` | Windows | `C:\Users\<User>\AppData\Local\j2v\fonts`. |
-| **5** | `<TempDir>/j2v/fonts` | All | Fallback if user directories are unwritable. |
+| **2** | OS cache dir + `j2v/fonts` (via `dirs::cache_dir()`) | Windows / macOS / Linux | `%LOCALAPPDATA%\j2v\fonts`, `~/Library/Caches/j2v/fonts`, or `$XDG_CACHE_HOME/j2v/fonts` (or `~/.cache/j2v/fonts`). Same resolution as the TTS cache (`j2v/tts`). |
+| **3** | `<TempDir>/j2v/fonts` | All | Fallback when no OS cache directory can be determined. |
 
 ### Cache Directory Layout
 

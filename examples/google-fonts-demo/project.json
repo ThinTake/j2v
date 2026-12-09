@@ -302,7 +302,7 @@
             },
             {
               "tag": "p",
-              "content": "Every Google font is cached locally in ~/.cache/j2v/fonts for instant offline rendering.",
+              "content": "Every Google font is cached locally in the OS cache dir (j2v/fonts) for instant offline rendering.",
               "style": {
                 "fontFamily": "Caveat",
                 "fontSize": "42px",

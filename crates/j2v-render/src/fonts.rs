@@ -9,35 +9,33 @@ use regex::Regex;
 use skia_safe::textlayout::{FontCollection, TypefaceFontProvider};
 use skia_safe::{Data, FontMgr};
 
+/// OS-default font cache directory: `dirs::cache_dir()/j2v/fonts` —
+/// `%LOCALAPPDATA%\j2v\fonts` on Windows, `~/Library/Caches/j2v/fonts` on
+/// macOS, `$XDG_CACHE_HOME/j2v/fonts` (or `~/.cache/j2v/fonts`) on Linux.
+/// Falls back to `<temp>/j2v/fonts` when no OS cache dir can be determined.
+/// Mirrors `j2v_audio::default_tts_cache_dir` so both caches resolve the
+/// same way.
+fn default_os_font_cache_dir() -> PathBuf {
+    dirs::cache_dir()
+        .map(|d| d.join("j2v").join("fonts"))
+        .unwrap_or_else(|| std::env::temp_dir().join("j2v").join("fonts"))
+}
+
+fn resolve_font_cache_dir_from(env_value: Option<&str>, os_default: &Path) -> PathBuf {
+    match env_value.map(str::trim).filter(|s| !s.is_empty()) {
+        Some(v) => PathBuf::from(v),
+        None => os_default.to_path_buf(),
+    }
+}
+
 /// Resolves the default cross-platform disk cache directory for J2V fonts.
 /// Priority:
 /// 1. `J2V_FONT_CACHE_DIR` environment variable
-/// 2. `$XDG_CACHE_HOME/j2v/fonts` (Linux / XDG)
-/// 3. `$HOME/.cache/j2v/fonts` (macOS / Linux)
-/// 4. `%LOCALAPPDATA%/j2v/fonts` (Windows)
-/// 5. Temporary directory fallback
+/// 2. OS cache dir + `j2v/fonts` (see [`default_os_font_cache_dir`])
+/// 3. Temporary directory fallback
 pub fn default_font_cache_dir() -> PathBuf {
-    if let Ok(dir) = std::env::var("J2V_FONT_CACHE_DIR") {
-        if !dir.trim().is_empty() {
-            return PathBuf::from(dir.trim());
-        }
-    }
-    if let Ok(xdg) = std::env::var("XDG_CACHE_HOME") {
-        if !xdg.trim().is_empty() {
-            return PathBuf::from(xdg.trim()).join("j2v").join("fonts");
-        }
-    }
-    if let Ok(home) = std::env::var("HOME") {
-        if !home.trim().is_empty() {
-            return PathBuf::from(home.trim()).join(".cache").join("j2v").join("fonts");
-        }
-    }
-    if let Ok(appdata) = std::env::var("LOCALAPPDATA") {
-        if !appdata.trim().is_empty() {
-            return PathBuf::from(appdata.trim()).join("j2v").join("fonts");
-        }
-    }
-    std::env::temp_dir().join("j2v").join("fonts")
+    let env_value = std::env::var("J2V_FONT_CACHE_DIR").ok();
+    resolve_font_cache_dir_from(env_value.as_deref(), &default_os_font_cache_dir())
 }
 
 /// Identifies standard CSS generic font family names and system fallbacks that
@@ -754,6 +752,31 @@ mod tests {
         let dir = default_font_cache_dir();
         assert_eq!(dir, PathBuf::from("/tmp/j2v_test_cache"));
         std::env::remove_var("J2V_FONT_CACHE_DIR");
+    }
+
+    #[test]
+    fn test_font_cache_dir_precedence_env_over_os_default() {
+        let os_default = Path::new("/os/j2v/fonts");
+        assert_eq!(
+            resolve_font_cache_dir_from(Some("  /env/fonts  "), os_default),
+            PathBuf::from("/env/fonts")
+        );
+        assert_eq!(
+            resolve_font_cache_dir_from(None, os_default),
+            PathBuf::from("/os/j2v/fonts")
+        );
+        // Blank env counts as unset.
+        assert_eq!(
+            resolve_font_cache_dir_from(Some("   "), os_default),
+            PathBuf::from("/os/j2v/fonts")
+        );
+    }
+
+    #[test]
+    fn test_default_os_font_cache_dir_is_os_cache_subdir() {
+        let dir = default_os_font_cache_dir();
+        assert!(dir.ends_with("j2v/fonts"), "expected .../j2v/fonts, got {}", dir.display());
+        assert!(dir.is_absolute(), "OS cache dir must be absolute: {}", dir.display());
     }
 
     #[test]

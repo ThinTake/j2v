@@ -96,7 +96,7 @@ To prevent repeated network requests across video renders, J2V caches downloaded
 
 ### Default Cache Locations:
 - **Windows**: `%LOCALAPPDATA%\j2v\fonts` (e.g., `C:\Users\<user>\AppData\Local\j2v\fonts`)
-- **macOS**: `~/.cache/j2v/fonts` or `$HOME/Library/Caches/j2v/fonts`
+- **macOS**: `~/Library/Caches/j2v/fonts`
 - **Linux**: `$XDG_CACHE_HOME/j2v/fonts` or `~/.cache/j2v/fonts`
 
 ### Overriding the Cache Location:
