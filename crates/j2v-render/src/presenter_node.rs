@@ -1426,10 +1426,12 @@ fn hash_presenter_cache_key(
                         hash_target_node_state(target_node, &mut h);
                         let is_code = target_node.tag.eq_ignore_ascii_case("code")
                             || target_node.tag.eq_ignore_ascii_case("rich-code");
-                        if is_code
+                        let is_scrolling_code = is_code
                             && (target_node.node.attrs.contains_key("scrollFrom")
-                                || target_node.node.attrs.contains_key("scrollTo"))
-                        {
+                                || target_node.node.attrs.contains_key("scrollTo"));
+                        let is_svg_subtarget = target_node.tag.eq_ignore_ascii_case("svg")
+                            && !matches!(sel.sub, crate::target::SubTarget::Whole);
+                        if is_scrolling_code || is_svg_subtarget {
                             has_scrolling_target = true;
                             local_times
                                 .and_then(|m| m.get(&sel.node_id))

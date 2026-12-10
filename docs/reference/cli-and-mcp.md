@@ -230,7 +230,7 @@ The `--time` selector accepts multiple formats:
 
 ### 3.3b `j2v svg-to-png`
 
-Rasterizes one static SVG directly to PNG through J2V's native `usvg` → Skia path. No project JSON, timeline, audio, or FFmpeg is required. Use it to preview SVG artwork created by an agent before embedding it in a video.
+Rasterizes one SVG (static or declarative SMIL-animated) directly to PNG through J2V's native `usvg` → Skia path and SMIL evaluator. No project JSON, timeline, audio, or FFmpeg is required. Use it to preview SVG artwork created by an agent before embedding it in a video.
 
 ```bash
 j2v svg-to-png <input.svg-or-dash> [OPTIONS]
@@ -242,13 +242,14 @@ j2v svg-to-png <input.svg-or-dash> [OPTIONS]
 | `-o`, `--output` | Path | Auto | Destination PNG. Defaults to `.j2v/<input-stem>.png`, or `.j2v/svg-preview.png` for stdin. |
 | `-w`, `--width` | Integer | Intrinsic | Output width. When height is omitted, aspect ratio is preserved. |
 | `--height` | Integer | Intrinsic | Output height. When width is omitted, aspect ratio is preserved. |
+| `-t`, `--time` | Float | `0.0` | Sample timestamp in seconds for declarative SVG SMIL animations. |
 | `--background` | Color | `transparent` | Canvas background for transparent areas and letterboxing. |
 | `--json` | Flag | `false` | Returns `success`, `outputPath`, `width`, `height`, `bytes`, and `renderTimeMs`. |
 
-When both dimensions are supplied, the SVG is fitted with `contain` and centered. Output is limited to 16,384 pixels per side and 64 megapixels. SVG animation and scripts are not evaluated; the static document uses the same vector painter as the `<svg>` node. Embedded data-URI assets work, but external file/URL image references are intentionally ignored so inline SVG cannot read server-side files. J2V `${variable}` interpolation and inherited `currentColor` require project context, so pass resolved SVG markup to the standalone preview.
+When both dimensions are supplied, the SVG is fitted with `contain` and centered. Output is limited to 16,384 pixels per side and 64 megapixels. Declarative SVG SMIL elements (`<animate>`, `<set>`, `<animateColor>`, `<animateTransform>`, `<animateMotion>`) evaluate natively at `--time` (`0.0s` by default); scripting (`onFrame` / ECMAScript) is not evaluated. Embedded data-URI assets work, but external file/URL image references are intentionally ignored so inline SVG cannot read server-side files. J2V `${variable}` interpolation and inherited `currentColor` require project context, so pass resolved SVG markup to the standalone preview.
 
 ```bash
-j2v svg-to-png .j2v/diagram.svg --width 1200 -o .j2v/diagram.png --json
+j2v svg-to-png .j2v/diagram.svg --width 1200 --time 1.5 -o .j2v/diagram.png --json
 Get-Content .j2v/diagram.svg -Raw | j2v svg-to-png - -o .j2v/diagram.png
 ```
 
@@ -579,7 +580,7 @@ Project-oriented MCP tools accept either an inline project JSON object/string vi
 | `inspect_narrator_tokens` | Inspects word-level speech alignment tokens and generated `@word:<token>` anchor targets. | `project`, `projectPath`, `nodeId`, `scene` |
 | `get_duration` | Instant duration query with scene breakdown and frame counts. | `project`, `projectPath`, `scene`, `fps` |
 | `capture_frame` | Extracts a single frame without video encoding. Returns direct image block by default. | `project`, `projectPath`, `time`, `scene`, `outputPath`, `width`, `format`, `returnImage` |
-| `preview_svg` | Rasterizes inline SVG markup or an SVG file directly to PNG. Returns an Image block by default. | `svg`, `svgPath`, `outputPath`, `width`, `height`, `background`, `returnImage`, `projectId` (server) |
+| `preview_svg` | Rasterizes inline SVG markup or an SVG file directly to PNG (evaluating SMIL at `time`, default `0.0s`). Returns an Image block by default. | `svg`, `svgPath`, `outputPath`, `width`, `height`, `time`, `background`, `returnImage`, `projectId` (server) |
 | `capture_strip` | Generates a contact sheet thumbnail grid (including batched paginated multi-scene QA sheets). | `project`, `projectPath`, `count`, `every`, `times`, `scene`, `scenes`, `framesPerScene`, `scenesPerSheet`, `alignMode`, `columns`, `thumbWidth`, `returnImage`, `outputPath` |
 | `run_rhai` | Executes a workspace-jailed Rhai automation script (`fs_*`, JSON, regex, `xml_escape`, `gcd`, `j2v_word_anchors`, stdlib) with no shell/network access. | `script`, `args`, `workspace`, `timeoutMs`, `projectId` (server) |
 | `render_video` | Stream-renders full MP4 or transparent WebM video. | `project`, `projectPath`, `outputPath`, `alpha`, `fps`, `threads`, `preset`, `crf`, `encoder`, `hwaccel` |

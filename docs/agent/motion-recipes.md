@@ -26,7 +26,7 @@ Example approach for diagrams/DAGs/timelines/tables:
 2. First element mounts oversized to fill the void (flex:1 takes full row, or height 500px+). It is intentionally larger than final size.
 3. Second element mounts on next @word: in shared flex row/container — existing element reflows/shrinks automatically (flex share, no per-frame width tween). Use popIn/slideInRight.
 4. Third element mounts on third @word:, old ones recede (opacity 1.0->0.45, scale 0.96) or share space. Never show all 3 at 0s.
-5. For node-edge architectures, OSI stacks, sequence timelines, waterfalls, or mindmaps, **use `<diagram>`/`<flow>` with `attrs.steps`** (`triggerBy: "vo@word:..."` / `highlight` / `#id:node` callout targets — see `get_node diagram`). For custom schematic `<svg>` illustrations, either split into triggered layers or keep ONE `svg` with `<g id="step-N">` groups and drive paint-only attrs from `onFrame` (`step`, `progress`+`reveal: fade`, `draw`+`drawIds`, `visibleIds`, `highlightIds`) — one parse, zero re-layout, word-sync via `word.index`. Use layered DAG when beats need different `animationIn` entrances per layer; use params for smooth draws/fades/highlights (demo: `examples/svg-animations-demo.json` scenes 01–09, 11).
+5. For node-edge architectures, OSI stacks, sequence timelines, waterfalls, or mindmaps, **use `<diagram>`/`<flow>` with `attrs.steps`** (`triggerBy: "vo@word:..."` / `highlight` / `#id:node` callout targets — see `get_node diagram`). For custom schematic `<svg>` illustrations, use **native declarative SVG SMIL** (`<animate>`, `<animateMotion>`, `<animateTransform>`, `<animateColor>`, `<set>`) for continuous intra-SVG motion/curves (`examples/svg-smil-showcase.json`), keep ONE `svg` with `<g id="step-N">` groups and drive paint-only attrs from `onFrame` (`step`, `progress`+`reveal: fade`, `draw`+`drawIds`, `visibleIds`, `highlightIds`) for speech-synced (`word.index`) or audio-reactive reveals (`examples/svg-animations-demo.json` scenes 01–09, 11), or split into triggered layers when beats need distinct `animationIn` entrances per layer.
 
 Example pitfall: a single SVG with the whole diagram fading in at once often reads static even with camera/float — try splitting into base + per-beat layers if it fits the story, or `step`/`draw` params when the geometry must stay one document.
 
@@ -139,17 +139,10 @@ For **inside-one-diagram builds**, use `<diagram>`/`<flow>` `attrs.steps` for no
 > - On a **Node**: Use `"triggerBy": "vo1@word:question"` or `"duration": "until:vo1@end + 0.5s"` **only** when referencing a node ID. For raw numeric timestamps on a node, use `"start": "2.0s"` and `"end": "8.0s"` (never `"triggerBy": "2.0s"` or `"duration": "until:8s"`).
 > - Inside **`animations[]`**: Use `"triggerBy": "vo1@word:question"` for node/word anchors, or `"trigger": "2.0s"` for numeric time offsets.
 
-### Pattern 2b: Param-Driven SVG Builds & Rhai Motion Cookbook (Preferred When Geometry Stays One Document)
+### Pattern 2b: Declarative SVG SMIL & Param-Driven `SvgAnim` Cookbook
 
-Keep ONE `svg` with each step wrapped in `<g id="step-N">` and drive
-paint-only attrs from `onFrame` + `word.index`: `step` (visible-group
-count), `progress` 0..1 (+ `reveal: "fade"`), `draw`/`drawIds` (stroke
-trace), `visibleIds` allowlist, `highlightIds` + `dimOpacity` (focus
-tours). Rhai emits numbers only, e.g. `#{ attrs: #{ step: 1 + floor(progress * 2.99), draw: progress } }`.
-Single parse, zero re-layout, layout cache stays hot, word-sync is exact.
-Use layered DAG mounts (Pattern 2) only when beats need distinct
-`animationIn` entrances per layer. Full catalog: `examples/svg-animations-demo.json`
-scenes 01-08, 11-12 (steps, draw-on, highlight, narration-track sync, map route marker).
+- **Declarative SVG SMIL (self-contained vector curves, orbits, colors, dashes):** embed `<animate>`, `<set>`, `<animateColor>`, `<animateTransform>`, or `<animateMotion>`/`<mpath>` directly in the SVG (`smil`, `speed`, `timeOffset`, `time`/`seek` control playback). Zero Rhai scripts needed; paint/transform SMIL runs on the single-parse Tier-1 fast path (`examples/svg-smil-showcase.json`).
+- **Param-Driven `SvgAnim` (speech-synced / audio-reactive `onFrame`):** keep ONE `svg` with each step wrapped in `<g id="step-N">` and drive paint-only attrs from `onFrame` + `word.index`: `step` (visible-group count), `progress` 0..1 (+ `reveal: "fade"`), `draw`/`drawIds` (stroke trace), `visibleIds` allowlist, `highlightIds` + `dimOpacity` (focus tours). Rhai emits numbers only, e.g. `#{ attrs: #{ step: 1 + floor(progress * 2.99), draw: progress } }` — and composes directly with SMIL inside the same SVG. Use layered DAG mounts (Pattern 2) only when beats need distinct `animationIn` entrances per layer (`examples/svg-animations-demo.json` scenes 01–08, 11–12).
 
 **4 Genre-Agnostic Motion Recipes (instead of static cards):**
 1. **Split-State Simulation (best vs. worst / old vs. new)**: put two synchronized `<diagram>` or param-driven `<svg>` lanes side-by-side; bind fast lane to resolve in 1 step (`step: 1`) while slow lane increments (`step: 1 + floor(progress * 5.99)`) alongside rolling `<counter>` readouts.

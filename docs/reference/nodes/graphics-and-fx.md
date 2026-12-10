@@ -188,7 +188,8 @@ Rules of thumb: `step` for discrete word/state beats, `progress` (+`reveal: fade
 for smooth sweeps, `draw` (+`drawIds`) for path tracing, `visibleIds` for
 non-linear or branching reveals, `highlightIds` for focus tours. Combine freely
 — e.g. steps mount while a connector draws in the second half (see
-`examples/svg-animations-demo.json` scenes 01–08).
+`examples/svg-animations-demo.json` scenes 01–08 and `examples/svg-smil-showcase.json`
+for declarative W3C SVG 1.0 SMIL animation patterns).
 
 ### D. Word-Synced Incremental Builds
 
@@ -212,7 +213,16 @@ transcript pacing (see [Audio & TTS](../audio-and-tts.md)).
 `onFrame` may return `#{ attrs: #{ src: "<svg … fill='${mix_color(a, b, progress)}'>…" } }`
 to morph arbitrary markup per frame. It works (content-hash cache + LRU bound
 keep it correct), but re-parses every distinct frame — reserve it for small
-art (<64KB) and prefer Section C parameters for large diagrams.
+algorithmically generated art (<64KB).
+
+### F. Choosing an SVG Animation Mode
+
+| Mechanism | Best For | Runtime Cost |
+| :--- | :--- | :--- |
+| **Native SMIL** (`<animate>`, `<set>`, `<animateColor>`, `<animateTransform>`, `<animateMotion>`/`<mpath>`) | Self-contained SVG motion: rotating gears, orbit curves, `stroke-dashoffset` loops, keyframe splines, syncbase chains (`id.end+0.2s`), `<path d>` or `viewBox` morphs, color fades. Driven by local clock or `smil`/`speed`/`timeOffset`/`time`. Works identically in `<img src="...svg">` and standalone `j2v svg-to-png --time`. | **Tier 1 (`FastAnimated`):** single parse + zero re-parse for paint/transform/motion.<br>**Tier 2 (`DomAnimated`):** DOM + snapshot LRU cache for geometry/`d`/`<stop>`/`viewBox`. |
+| **Param-driven `SvgAnim`** (`step`, `progress`, `draw`, `highlightIds`, `visibleIds`) + `onFrame` | Speech-synced diagram reveals (`word.index` / `@word:`), audio-reactive `highlightIds`, or progressive stroke draw-on (`draw`). **Composes cleanly with SMIL** in the same SVG. | Zero XML rebuilds; single parse, paint-only `attrs` (Taffy layout cache stays hot). |
+| **Layered `<svg>` DAG** (`triggerBy`) | Discrete visual layers needing J2V `animationIn` transitions (`popIn`, `slideInRight`) per layer. | Static Tier-0 SVGs stacked in a `position: "relative"` box. |
+| **Rhai `onFrame` `src` / `content` Rewrites** | Procedural geometry synthesized by frame math/simulation that cannot be expressed declaratively in SMIL. | Re-parses `usvg::Tree` on every distinct frame (LRU-32 cache). |
 
 ---
 

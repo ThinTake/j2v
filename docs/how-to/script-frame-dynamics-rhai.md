@@ -614,6 +614,11 @@ j2v frame examples/plugins/05-file-hooks/project.json -t 2.5s -o file-hook-previ
 
 ## Recipe 7: Animated SVG Diagrams (Steps, Draw-On, Map Markers)
 
+> [!TIP]
+> **When to use SMIL vs. Rhai `onFrame`:**
+> - **Use native SVG SMIL** (`<animate>`, `<set>`, `<animateColor>`, `<animateTransform>`, `<animateMotion>` / `<mpath>`) when the vector motion is self-contained (spinning gears, curved orbital travel, `stroke-dashoffset` loops, spline easing, syncbase chains, `<path d>` morphs) — zero Rhai needed (`examples/svg-smil-showcase.json`).
+> - **Use Rhai `onFrame` + paint-only `attrs` below** when reveals or highlights must synchronize with narration (`word.index`), audio analysis (`audio.*`), or multi-node state machines. Both can compose on the same `<svg>` (`smil`, `speed`, `timeOffset`, `time`).
+
 **Goal**: Build incremental diagrams from a single inline `<svg>` — groups mount step by step, a route traces itself, and a marker travels waypoints — with Rhai emitting numbers only (one parse, zero re-layout).
 
 Wrap each diagram step in a top-level `<g id="...">`. These paint-only attrs animate it:

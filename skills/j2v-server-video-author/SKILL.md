@@ -36,7 +36,7 @@ Whenever a guide or reference mentions a CLI command or workflow, use the corres
 | `j2v duration project.json` | `get_duration` | Calculate instant total project duration and individual scene intervals in seconds and frames. |
 | `j2v frame project.json -t ...` | `capture_frame` | Extract and render a single keyframe at a settled timestamp. Returns the rendered image block directly (`returnImage: true`). |
 | `j2v strip project.json ...` | `capture_strip` | Generate an evenly spaced filmstrip / contact sheet across scenes (supports batched multi-scene `scenes`, `framesPerScene`, `scenesPerSheet`, `alignMode`). Returns the rendered contact sheet image(s) directly. |
-| `j2v svg-to-png ...` | `preview_svg` | Rasterize raw static SVG markup or a workspace SVG file directly to PNG without project JSON or FFmpeg. |
+| `j2v svg-to-png ...` | `preview_svg` | Rasterize raw SVG markup (static or SMIL-animated at `time`) or a workspace SVG file directly to PNG without project JSON or FFmpeg. |
 | `j2v icons ...` | `list_icon_sets` / `search_icons` / `get_icon` / `preview_icons` | Search vendored icon packs (`lucide`, `tabler`, `simple`, `material`), fetch paste-ready `<icon>` nodes/SVGs, and render labeled PNG contact sheets. |
 | `j2v render project.json -o ...` | `start_render` (alias: `submit_render_job`) | Enqueue a process-isolated video render task to the server's asynchronous task queue. Returns immediately with `jobId`. |
 | Polling render progress | `get_render_status` (alias: `check_render_job`) | Query active render progress, FPS, elapsed time, error diagnostics, and final video artifact URL (`/artifacts/<jobId>/<file>`). |
@@ -258,7 +258,7 @@ Recipes in `motion-recipes`, `spec 1b/2b`, `vertical-short`, `storyboard`, `stor
 3. **Box Sizing Contract**:
    - Always include `"boxSizing": "border-box"` when specifying `width: "100%"` or `height: "100%"` alongside `padding` or `border`.
 4. **Mandatory Non-Text Visual Centerpiece (`≥45%` of Stage) & Semantic Nodes**:
-   - **Never build narrated scenes made only of `div` cards and text**, and never stamp 10+ scenes from one `card()` generator loop. Every narrated scene (`>4s`) must animate a real visual proof (`<diagram>`/`<flow>` with `attrs.steps`, multi-element `<svg>` ≥8 shapes driven by `onFrame`/Rhai, `<math>`, `<chart>`, `<icon>` choreography, `<compare>` before/after wipe, live typing `<rich-code>`+`<terminal>`, `<3d>`, or real `<img>` with `<camera>` motion).
+   - **Never build narrated scenes made only of `div` cards and text**, and never stamp 10+ scenes from one `card()` generator loop. Every narrated scene (`>4s`) must animate a real visual proof (`<diagram>`/`<flow>` with `attrs.steps`, multi-element `<svg>` ≥8 shapes driven by native SMIL or `onFrame`/`SvgAnim`, `<math>`, `<chart>`, `<icon>` choreography, `<compare>` before/after wipe, live typing `<rich-code>`+`<terminal>`, `<3d>`, or real `<img>` with `<camera>` motion).
    - **Semantic node rules**: use `<math>` for all formulas, exponents, fractions, and inequalities (never `h1`/`h2`/`p`); use `<icon>` (`search_icons`) for glyphs and objects; place any video-wide progress bar or watermark ONCE in root `overlays[]` — **never** stamp per-scene `<progress>` bars or decorative bouncing dots over static cards.
    - **Never cut off narration**: always set narrated scene `duration` to `"until:<vo>@end + 0.6s"` (or omit `duration` to auto-fit) — never hardcode guessed seconds.
 5. **Real-World Photos & Authenticity**:

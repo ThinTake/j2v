@@ -90,9 +90,13 @@ Pipeline: 48kHz resample → 50ms RMS window at `global_time` → silence gate
   `'table'` or inner `'span'/'div'`.
 - Paint-only (fast, reuse layout): `transform opacity backgroundColor color
   boxShadow filter zIndex visibility`, `math` state attrs (`mathState
-  mathTransition`), plus `svg` diagram attrs (`step progress reveal draw
-  drawIds visibleIds highlightIds dimOpacity` — single cached parse,
-  `affects_layout` untouched). Layout-affecting (slow, `affects_layout`,
+  mathTransition`), plus `svg` diagram & SMIL attrs (`step progress reveal draw
+  drawIds visibleIds highlightIds dimOpacity smil speed timeOffset time seek` —
+  single-parse paint/time scrubbing, `affects_layout` untouched). For
+  self-contained continuous vector motion (orbits, rotations, color shifts,
+  stroke dashes), prefer declarative SVG SMIL over `onFrame` `src` rewrites;
+  use `onFrame` when timing depends on `word.index`, `audio.*`, or stateful
+  simulation. Layout-affecting (slow, `affects_layout`,
   re-layout + reshape): `width height margin* padding* gap top left fontSize
   lineHeight display flexDirection content`. Prefer `scaleX/scaleY/translate`
   over `width/height/top/left`.
