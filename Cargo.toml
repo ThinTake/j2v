@@ -22,7 +22,7 @@ members = [
 exclude = ["apps/j2v-preview"]
 
 [workspace.package]
-version = "0.1.18"
+version = "0.1.19"
 edition = "2021"
 authors = ["Hardik", "Ai"]
 license = "SEE LICENSE IN LICENSE"
