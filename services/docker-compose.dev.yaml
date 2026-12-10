@@ -17,12 +17,14 @@
 #   curl http://localhost:7788/docs      # Supertonic TTS
 #   curl http://localhost:8880/health    # Kokoro TTS
 #   curl http://localhost:7799/health    # MMS aligner (+ UI at http://localhost:7799/)
+#   curl http://localhost:7800/health    # WhisperX aligner (profile `whisperx-aligner`/`all`)
 #
 # Point a locally built `j2v` CLI at these published ports instead of the
 # in-network DNS names used by the full stack:
 #   export SUPERTONIC_ENDPOINT=http://127.0.0.1:7788/v1
 #   export KOKORO_ENDPOINT=http://127.0.0.1:8880/v1
 #   export J2V_ALIGN_ENDPOINT=http://127.0.0.1:7799/align
+#   # WhisperX alternative (same /align contract): http://127.0.0.1:7800/align
 #
 # Reachability notes:
 #   * Docker running inside WSL      -> `localhost:<port>` works as-is.
@@ -36,6 +38,7 @@
 #   SUPERTONIC_HOST_PORT=17788
 #   KOKORO_HOST_PORT=18880
 #   ALIGNER_HOST_PORT=17799
+#   WHISPERX_ALIGNER_HOST_PORT=17800
 #   J2V_BIND_ADDR=127.0.0.1      # localhost-only instead of all interfaces
 # ==============================================================================
 
@@ -115,6 +118,35 @@ services:
         limits:
           cpus: "4.0"
           memory: 4G
+
+  # WhisperX Forced Aligner (wav2vec2 CTC, CPU) — alternative to the MMS
+  # aligner above, same /align contract. Opt-in like the TTS services:
+  # start with `--profile whisperx-aligner` (or `--profile all`) and point
+  # J2V_ALIGN_ENDPOINT at http://127.0.0.1:7800/align to use it instead.
+  whisperx-aligner:
+    build:
+      context: whisperx-aligner
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${J2V_BIND_ADDR:-0.0.0.0}:${WHISPERX_ALIGNER_HOST_PORT:-7800}:7800"
+    environment:
+      <<: *common-env
+      ENABLE_UI: 1
+    volumes:
+      - hf-shared-cache:/root/.cache/huggingface
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7800/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "4.0"
+          memory: 4G
+    profiles: ["whisperx-aligner", "all"]
 
 volumes:
   hf-shared-cache:

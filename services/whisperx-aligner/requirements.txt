@@ -1,0 +1,22 @@
+# Python dependencies for the WhisperX forced-aligner service.
+#
+# Deliberately NOT listed here (installed explicitly in the Dockerfile):
+#   torch / torchaudio  -> CPU wheels from the PyTorch CPU index, so the
+#                          image does not pull multi-GB CUDA wheels.
+#   whisperx            -> installed with --no-deps (see Dockerfile). This
+#                          service only uses whisperx's alignment half
+#                          (whisperx.align / load_align_model), so the
+#                          ASR/diarization deps (faster-whisper, ctranslate2,
+#                          pyannote-audio, triton, torchcodec) are skipped.
+fastapi>=0.110.0
+uvicorn[standard]>=0.28.0
+pydantic>=2.0.0
+transformers>=4.48.0,<5.0.0
+huggingface-hub>=0.28.1,<1.0.0
+numpy>=2.1.0,<3.0.0
+pandas>=2.2.3
+nltk>=3.9.1
+soundfile>=0.12.1
+soxr>=0.3.7
+langcodes>=3.4.0
+language-data>=1.2.0

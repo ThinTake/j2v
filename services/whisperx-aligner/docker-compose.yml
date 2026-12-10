@@ -1,0 +1,48 @@
+# Standalone test stack for the WhisperX forced aligner (alternative to
+# the MMS aligner in services/aligner). Not wired into the root or
+# services/ compose files yet — test it on its own first:
+#
+#   docker compose -f services/whisperx-aligner/docker-compose.yml up --build -d --wait
+#   curl http://localhost:7800/health
+#   # Tester UI: http://localhost:7800/   (ENABLE_UI=1)
+#
+# Drop-in check against a native j2v CLI (same /align contract as MMS):
+#   export J2V_ALIGN_ENDPOINT=http://127.0.0.1:7800/align
+#
+# Host port can be remapped: WHISPERX_ALIGNER_HOST_PORT=17800
+# Per-language align models: WHISPERX_ALIGN_MODEL_HI=<hf-model-id> etc.
+services:
+  whisperx-aligner:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: j2v-whisperx-aligner:test
+    container_name: j2v-whisperx-aligner
+    restart: unless-stopped
+    ports:
+      - "${WHISPERX_ALIGNER_HOST_PORT:-7800}:7800"
+    environment:
+      - HF_TOKEN=${HF_TOKEN:-}
+      - HF_HOME=/root/.cache/huggingface
+      - HF_HUB_CACHE=/root/.cache/huggingface/hub
+      - OMP_NUM_THREADS=${WHISPERX_THREADS:-4}
+      - ENABLE_UI=${WHISPERX_ENABLE_UI:-1}
+      # English model is baked into the image; other languages are
+      # downloaded into the volume on first use.
+      - WHISPERX_PRELOAD_LANG=${WHISPERX_PRELOAD_LANG:-en}
+    volumes:
+      - whisperx-hf-cache:/root/.cache/huggingface
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7800/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "${WHISPERX_CPU_LIMIT:-4.0}"
+          memory: "${WHISPERX_MEM_LIMIT:-4G}"
+
+volumes:
+  whisperx-hf-cache:
