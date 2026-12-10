@@ -1604,9 +1604,9 @@ pub fn paint_node_with_keyframes(
             if let Some(src) = src.map(str::trim).filter(|s| !s.is_empty()) {
                 if is_svg_source(src) {
                     let smil_time = crate::svg::resolve_smil_time(attrs, active_state.local_time);
-                    if let Ok(tree) = svg_cache
+                    if let Ok((tree, smil_overrides)) = svg_cache
                         .get_or_load_compiled(src)
-                        .and_then(|c| c.resolve_tree(smil_time, false))
+                        .and_then(|c| c.resolve_render(smil_time, false))
                     {
                         canvas.save();
                         if border_radius > 0.0 {
@@ -1618,7 +1618,15 @@ pub fn paint_node_with_keyframes(
                             .unwrap_or(j2v_types::style::ObjectFit::Contain);
                         let pos = style.and_then(|s| s.object_position.as_deref());
                         let anim = parse_svg_anim(attrs);
-                        render_usvg_tree_in_box_anim(canvas, &tree, local_rect, fit, pos, anim.as_ref());
+                        render_usvg_tree_in_box_anim(
+                            canvas,
+                            &tree,
+                            local_rect,
+                            fit,
+                            pos,
+                            anim.as_ref(),
+                            smil_overrides.as_ref(),
+                        );
                         canvas.restore();
                     }
                 } else if let Ok(img) = image_cache.get_or_load(src) {
@@ -1675,7 +1683,9 @@ pub fn paint_node_with_keyframes(
             };
 
             let smil_time = crate::svg::resolve_smil_time(attrs, active_state.local_time);
-            if let Ok(tree) = compiled_res.and_then(|c| c.resolve_tree(smil_time, false)) {
+            if let Ok((tree, smil_overrides)) =
+                compiled_res.and_then(|c| c.resolve_render(smil_time, false))
+            {
                 canvas.save();
                 if border_radius > 0.0 {
                     let rrect = skia_safe::RRect::new_rect_xy(local_rect, border_radius, border_radius);
@@ -1686,7 +1696,15 @@ pub fn paint_node_with_keyframes(
                     .unwrap_or(j2v_types::style::ObjectFit::Contain);
                 let pos = style.and_then(|s| s.object_position.as_deref());
                 let anim = parse_svg_anim(attrs);
-                render_usvg_tree_in_box_anim(canvas, &tree, local_rect, fit, pos, anim.as_ref());
+                render_usvg_tree_in_box_anim(
+                    canvas,
+                    &tree,
+                    local_rect,
+                    fit,
+                    pos,
+                    anim.as_ref(),
+                    smil_overrides.as_ref(),
+                );
                 canvas.restore();
             }
         }

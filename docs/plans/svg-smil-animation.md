@@ -128,7 +128,7 @@ Reference base URL: `https://www.w3.org/TR/2000/CR-SVG-20000802/animate.html`
 - [x] **Phase 3** — CLI `j2v svg-to-png --time <secs>` and MCP `preview_svg` `time` parameter (`SvgPngOptions.time: Option<f64>`)
 - `Send + Sync` Cache Invariant (`sendcheck.rs`): `SvgCache` MUST remain `Send + Sync`. `skia_safe::Path` is NOT `Sync`, so never store `skia_safe::Path` inside `CompiledSvg`/`AnimatedSvg`; store path `d` strings or pure-Rust data and construct `skia_safe::Path::from_svg(...)` + `skia_safe::PathMeasure::pos_tan(...)` at evaluation time. Keep `SvgCacheInner.content` (used by `<icon>`) as `Arc<usvg::Tree>` so icon grids incur zero SMIL overhead.
 - [x] **Phase 3** — Documentation updates (`docs/reference/nodes/graphics-and-fx.md`, `crates/j2v-types/src/schema_spec.rs`, validator checks if needed)
-- [ ] **Phase 4** — Tier-1 `FastAnimatedSvg` single-parse `usvg::Tree` render-time override engine + pixel-parity CI test suite against Tier 2
+- [x] **Phase 4** — Tier-1 `FastAnimatedSvg` single-parse `usvg::Tree` render-time override engine + pixel-parity CI test suite against Tier 2
 
 ---
 

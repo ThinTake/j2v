@@ -856,7 +856,7 @@ pub fn render_usvg_tree_anim(
     object_fit: ObjectFit,
     anim: Option<&SvgAnim>,
 ) {
-    render_usvg_tree_in_box_anim(canvas, tree, dest_rect, object_fit, None, anim);
+    render_usvg_tree_in_box_anim(canvas, tree, dest_rect, object_fit, None, anim, None);
 }
 
 /// Renders a `usvg::Tree` inside `dest_rect`, honoring CSS `object-position`
@@ -871,10 +871,19 @@ pub fn render_usvg_tree_in_box(
     object_fit: ObjectFit,
     object_position: Option<&str>,
 ) {
-    render_usvg_tree_in_box_anim(canvas, tree, dest_rect, object_fit, object_position, None);
+    render_usvg_tree_in_box_anim(
+        canvas,
+        tree,
+        dest_rect,
+        object_fit,
+        object_position,
+        None,
+        None,
+    );
 }
 
-/// Animated variant of [`render_usvg_tree_in_box`] (see [`render_usvg_tree_anim`]).
+/// Animated variant of [`render_usvg_tree_in_box`] (see [`render_usvg_tree_anim`]),
+/// optionally applying Tier-1 SMIL per-node runtime overrides (`smil_overrides`).
 pub fn render_usvg_tree_in_box_anim(
     canvas: &Canvas,
     tree: &usvg::Tree,
@@ -882,6 +891,7 @@ pub fn render_usvg_tree_in_box_anim(
     object_fit: ObjectFit,
     object_position: Option<&str>,
     anim: Option<&SvgAnim>,
+    smil_overrides: Option<&HashMap<String, crate::svg_smil::FastNodeOverride>>,
 ) {
     let svg_w = tree.size().width();
     let svg_h = tree.size().height();
@@ -933,18 +943,23 @@ pub fn render_usvg_tree_in_box_anim(
     canvas.translate((offset_x, offset_y));
     canvas.scale((scale_x, scale_y));
 
-    render_root_anim(canvas, tree.root(), anim);
+    render_root_anim(canvas, tree.root(), anim, smil_overrides);
 
     canvas.restore();
 }
 
-fn render_root_anim(canvas: &Canvas, root: &usvg::Group, anim: Option<&SvgAnim>) {
+fn render_root_anim(
+    canvas: &Canvas,
+    root: &usvg::Group,
+    anim: Option<&SvgAnim>,
+    smil_overrides: Option<&HashMap<String, crate::svg_smil::FastNodeOverride>>,
+) {
     let Some(anim) = anim else {
-        render_group(canvas, root, None, false, 1.0);
+        render_group(canvas, root, None, false, 1.0, smil_overrides);
         return;
     };
     if anim.is_empty() {
-        render_group(canvas, root, None, false, 1.0);
+        render_group(canvas, root, None, false, 1.0, smil_overrides);
         return;
     }
 
@@ -960,7 +975,7 @@ fn render_root_anim(canvas: &Canvas, root: &usvg::Group, anim: Option<&SvgAnim>)
         for child in children {
             if child.id().is_empty() || ids.contains(child.id()) {
                 let dim = highlight_dim_for(child, anim);
-                render_node_anim(canvas, child, anim, false, dim);
+                render_node_anim(canvas, child, anim, false, dim, smil_overrides);
             }
         }
         return;
@@ -979,9 +994,9 @@ fn render_root_anim(canvas: &Canvas, root: &usvg::Group, anim: Option<&SvgAnim>)
             })
             .unwrap_or(1.0);
         if idx < count {
-            render_node_anim(canvas, child, anim, false, dim);
+            render_node_anim(canvas, child, anim, false, dim, smil_overrides);
         } else if idx == count && anim.reveal_fade && frac > 0.001 && dim > 0.001 {
-            render_node_anim(canvas, child, anim, false, dim * frac);
+            render_node_anim(canvas, child, anim, false, dim * frac, smil_overrides);
         }
     }
 }
@@ -1000,10 +1015,18 @@ fn highlight_dim_for(child: &usvg::Node, anim: &SvgAnim) -> f32 {
     }
 }
 
-fn render_node(canvas: &Canvas, node: &usvg::Node) {
+fn render_node(
+    canvas: &Canvas,
+    node: &usvg::Node,
+    smil_overrides: Option<&HashMap<String, crate::svg_smil::FastNodeOverride>>,
+) {
     match node {
-        usvg::Node::Group(ref group) => render_group(canvas, group, None, false, 1.0),
-        usvg::Node::Path(ref path) => render_path(canvas, path, None, false, 1.0),
+        usvg::Node::Group(ref group) => {
+            render_group(canvas, group, None, false, 1.0, smil_overrides)
+        }
+        usvg::Node::Path(ref path) => {
+            render_path(canvas, path, None, false, 1.0, smil_overrides)
+        }
         usvg::Node::Image(ref img) => render_image_node(canvas, img),
         usvg::Node::Text(ref text) => render_text_node(canvas, text),
     }
@@ -1015,25 +1038,38 @@ fn render_node_anim(
     anim: &SvgAnim,
     draw_scope: bool,
     opacity_mul: f32,
+    smil_overrides: Option<&HashMap<String, crate::svg_smil::FastNodeOverride>>,
 ) {
     match node {
         usvg::Node::Group(ref group) => {
             let child_draw_scope = draw_scope || anim.draw_ids.iter().any(|id| id == group.id());
-            render_group(canvas, group, Some(anim), child_draw_scope, opacity_mul)
+            render_group(
+                canvas,
+                group,
+                Some(anim),
+                child_draw_scope,
+                opacity_mul,
+                smil_overrides,
+            )
         }
-        usvg::Node::Path(ref path) => {
-            render_path(canvas, path, Some(anim), draw_scope, opacity_mul)
-        }
+        usvg::Node::Path(ref path) => render_path(
+            canvas,
+            path,
+            Some(anim),
+            draw_scope,
+            opacity_mul,
+            smil_overrides,
+        ),
         usvg::Node::Image(ref img) => render_image_node(canvas, img),
         usvg::Node::Text(ref text) => render_text_node(canvas, text),
     }
 }
 
-fn to_skia_matrix(ts: usvg::Transform) -> Matrix {
+pub(crate) fn to_skia_matrix(ts: usvg::Transform) -> Matrix {
     Matrix::new_all(ts.sx, ts.kx, ts.tx, ts.ky, ts.sy, ts.ty, 0.0, 0.0, 1.0)
 }
 
-fn usvg_path_to_skia(path: &usvg::Path) -> SkiaPath {
+pub(crate) fn usvg_path_to_skia(path: &usvg::Path) -> SkiaPath {
     let mut builder = SkiaPathBuilder::new();
     for seg in path.data().segments() {
         match seg {
@@ -1087,6 +1123,7 @@ fn render_group_children(
     group: &usvg::Group,
     anim: Option<&SvgAnim>,
     draw_scope: bool,
+    smil_overrides: Option<&HashMap<String, crate::svg_smil::FastNodeOverride>>,
 ) {
     for child in group.children() {
         match anim {
@@ -1103,9 +1140,16 @@ fn render_group_children(
                     }
                     None => 1.0,
                 };
-                render_node_anim(canvas, child, a, child_draw_scope, child_mul);
+                render_node_anim(
+                    canvas,
+                    child,
+                    a,
+                    child_draw_scope,
+                    child_mul,
+                    smil_overrides,
+                );
             }
-            None => render_node(canvas, child),
+            None => render_node(canvas, child, smil_overrides),
         }
     }
 }
@@ -1116,22 +1160,36 @@ fn render_group(
     anim: Option<&SvgAnim>,
     draw_scope: bool,
     opacity_mul: f32,
+    smil_overrides: Option<&HashMap<String, crate::svg_smil::FastNodeOverride>>,
 ) {
     if mask_chain_has_empty_root(group.mask()) {
+        return;
+    }
+
+    let ov = smil_overrides
+        .and_then(|map| (!group.id().is_empty()).then(|| map.get(group.id())).flatten());
+    if ov.is_some_and(crate::svg_smil::FastNodeOverride::is_hidden) {
         return;
     }
 
     canvas.save();
 
     // 1. Group Transform
-    let ts = group.transform();
-    if ts != usvg::Transform::identity() {
-        canvas.concat(&to_skia_matrix(ts));
+    let base_matrix = to_skia_matrix(group.transform());
+    let eff_matrix = match ov.and_then(|o| o.transform.as_ref()) {
+        Some(tf) => tf.compose_group_matrix(&base_matrix),
+        None => base_matrix,
+    };
+    if eff_matrix != *Matrix::i() {
+        canvas.concat(&eff_matrix);
     }
 
     // 2. Determine isolation & compositing requirements.
     // SVG / resvg order: children -> filters -> clip_path -> mask -> opacity/blend_mode.
-    let opacity = (group.opacity().get() * opacity_mul).clamp(0.0, 1.0);
+    let base_opacity = ov
+        .and_then(|o| o.opacity)
+        .unwrap_or_else(|| group.opacity().get());
+    let opacity = (base_opacity * opacity_mul).clamp(0.0, 1.0);
     let blend_mode = convert_blend_mode(group.blend_mode());
     let has_mask = group.mask().is_some();
     let has_filters = !group.filters().is_empty();
@@ -1162,7 +1220,7 @@ fn render_group(
     // 3. Filters (in group's local coordinates, before clip_path and mask)
     let compiled_filter = if has_filters {
         crate::svg_filter::build_image_filter(group.filters(), |c, g| {
-            render_group(c, g, None, false, 1.0);
+            render_group(c, g, None, false, 1.0, None);
         })
     } else {
         None
@@ -1176,7 +1234,7 @@ fn render_group(
     }
 
     // 4. Render children in document order
-    render_group_children(canvas, group, anim, draw_scope);
+    render_group_children(canvas, group, anim, draw_scope, smil_overrides);
 
     if compiled_filter.is_some() {
         canvas.restore();
@@ -1207,8 +1265,22 @@ fn render_path(
     anim: Option<&SvgAnim>,
     draw_scope: bool,
     opacity_mul: f32,
+    smil_overrides: Option<&HashMap<String, crate::svg_smil::FastNodeOverride>>,
 ) {
-    if !path.is_visible() {
+    let ov = smil_overrides
+        .and_then(|map| (!path.id().is_empty()).then(|| map.get(path.id())).flatten());
+    if ov.is_some_and(|o| o.displayed == Some(false)) {
+        return;
+    }
+    let visible = ov
+        .and_then(|o| o.visible)
+        .unwrap_or_else(|| path.is_visible());
+    if !visible {
+        return;
+    }
+
+    let path_opacity = ov.and_then(|o| o.opacity);
+    if path_opacity.is_some_and(|op| op <= 0.0) {
         return;
     }
 
@@ -1236,44 +1308,117 @@ fn render_path(
         None => None,
     };
 
+    let fill_override = ov.and_then(|o| o.fill.as_ref());
+    let stroke_override = ov.and_then(|o| o.stroke.as_ref());
+    let eff_stroke_width = path
+        .stroke()
+        .map(|s| ov.and_then(|o| o.stroke_width).unwrap_or_else(|| s.width().get()));
+    let has_effective_fill = !matches!(fill_override, Some(crate::svg_smil::FastPaintOverride::None))
+        && (path.fill().is_some() || fill_override.is_some())
+        && {
+            let b = path.data().bounds();
+            b.width() != 0.0 && b.height() != 0.0
+        };
+    let has_effective_stroke = !matches!(
+        stroke_override,
+        Some(crate::svg_smil::FastPaintOverride::None)
+    ) && path.stroke().is_some()
+        && eff_stroke_width.is_some_and(|w| w.is_finite() && w > 0.0);
+
+    let leaf_matrix = ov
+        .and_then(|o| o.transform.as_ref())
+        .map(crate::svg_smil::FastTransformOverride::compose_leaf_matrix)
+        .filter(|m| *m != *Matrix::i());
+    if let Some(ref m) = leaf_matrix {
+        canvas.save();
+        canvas.concat(m);
+    }
+
+    let (use_opacity_layer, leaf_opacity_mul) = match path_opacity {
+        Some(op) if op < 0.999 && has_effective_fill && has_effective_stroke => {
+            let mut layer_paint = Paint::default();
+            layer_paint.set_alpha_f(op.clamp(0.0, 1.0));
+            let rec = SaveLayerRec::default().paint(&layer_paint);
+            canvas.save_layer(&rec);
+            (true, opacity_mul)
+        }
+        Some(op) => (false, opacity_mul * op),
+        None => (false, opacity_mul),
+    };
+
     let draw_fill = |canvas: &Canvas, skia_path: &mut SkiaPath| {
         // Horizontal and vertical lines cannot be filled.
         let bounds = path.data().bounds();
         if bounds.width() == 0.0 || bounds.height() == 0.0 {
             return;
         }
-        if let Some(ref fill) = path.fill() {
-            // Fill-only shapes fade in with draw progress so draw-on does not
-            // pop solid fills; stroked shapes keep their fill steady.
-            let mut fill_opacity = fill.opacity().get() * opacity_mul;
-            if path.stroke().is_none() {
-                if let Some(d) = draw_amount {
-                    fill_opacity *= d;
-                    if fill_opacity < 0.003 {
-                        return;
-                    }
+        if matches!(
+            fill_override,
+            Some(crate::svg_smil::FastPaintOverride::None)
+        ) {
+            return;
+        }
+        if path.fill().is_none() && fill_override.is_none() {
+            return;
+        }
+        // Fill-only shapes fade in with draw progress so draw-on does not
+        // pop solid fills; stroked shapes keep their fill steady.
+        let base_fill_opacity = ov
+            .and_then(|o| o.fill_opacity)
+            .unwrap_or_else(|| path.fill().map_or(1.0, |f| f.opacity().get()));
+        let mut fill_opacity = base_fill_opacity * leaf_opacity_mul;
+        if !has_effective_stroke {
+            if let Some(d) = draw_amount {
+                fill_opacity *= d;
+                if fill_opacity < 0.003 {
+                    return;
                 }
             }
-            let mut paint = Paint::default();
-            paint.set_style(PaintStyle::Fill);
-            paint.set_anti_alias(is_antialiased);
+        }
+        let mut paint = Paint::default();
+        paint.set_style(PaintStyle::Fill);
+        paint.set_anti_alias(is_antialiased);
 
-            match fill.rule() {
-                usvg::FillRule::NonZero => {
-                    skia_path.set_fill_type(PathFillType::Winding);
-                }
-                usvg::FillRule::EvenOdd => {
-                    skia_path.set_fill_type(PathFillType::EvenOdd);
+        let rule = path.fill().map_or(usvg::FillRule::NonZero, |f| f.rule());
+        match rule {
+            usvg::FillRule::NonZero => {
+                skia_path.set_fill_type(PathFillType::Winding);
+            }
+            usvg::FillRule::EvenOdd => {
+                skia_path.set_fill_type(PathFillType::EvenOdd);
+            }
+        }
+
+        let alpha = fill_opacity.clamp(0.0, 1.0);
+        match fill_override {
+            Some(crate::svg_smil::FastPaintOverride::Color(col)) => {
+                paint.set_color4f(Color4f::new(col.r, col.g, col.b, alpha), None);
+                canvas.draw_path(skia_path, &paint);
+            }
+            Some(crate::svg_smil::FastPaintOverride::None) => {}
+            None => {
+                if let Some(ref fill) = path.fill() {
+                    apply_paint(canvas, &mut paint, fill.paint(), alpha);
+                    canvas.draw_path(skia_path, &paint);
                 }
             }
-
-            apply_paint(canvas, &mut paint, fill.paint(), fill_opacity.clamp(0.0, 1.0));
-            canvas.draw_path(skia_path, &paint);
         }
     };
 
     let draw_stroke = |canvas: &Canvas, skia_path: &SkiaPath| {
         if let Some(ref stroke) = path.stroke() {
+            if matches!(
+                stroke_override,
+                Some(crate::svg_smil::FastPaintOverride::None)
+            ) {
+                return;
+            }
+            let sw = ov
+                .and_then(|o| o.stroke_width)
+                .unwrap_or_else(|| stroke.width().get());
+            if !sw.is_finite() || sw <= 0.0 {
+                return;
+            }
             if let Some(d) = draw_amount {
                 if d <= 0.001 {
                     return;
@@ -1281,7 +1426,7 @@ fn render_path(
             }
             let mut paint = Paint::default();
             paint.set_style(PaintStyle::Stroke);
-            paint.set_stroke_width(stroke.width().get());
+            paint.set_stroke_width(sw);
             paint.set_stroke_miter(stroke.miterlimit().get());
             paint.set_anti_alias(is_antialiased);
 
@@ -1308,17 +1453,27 @@ fn render_path(
                     }
                 }
             } else if let Some(dashes) = stroke.dasharray() {
-                if let Some(pe) = PathEffect::dash(dashes, stroke.dashoffset()) {
+                let dashoffset = ov
+                    .and_then(|o| o.stroke_dashoffset)
+                    .unwrap_or_else(|| stroke.dashoffset());
+                if let Some(pe) = PathEffect::dash(dashes, dashoffset) {
                     paint.set_path_effect(pe);
                 }
             }
 
-            apply_paint(
-                canvas,
-                &mut paint,
-                stroke.paint(),
-                (stroke.opacity().get() * opacity_mul).clamp(0.0, 1.0),
-            );
+            let alpha = (ov
+                .and_then(|o| o.stroke_opacity)
+                .unwrap_or_else(|| stroke.opacity().get())
+                * leaf_opacity_mul)
+                .clamp(0.0, 1.0);
+            match stroke_override {
+                Some(crate::svg_smil::FastPaintOverride::Color(col)) => {
+                    paint.set_color4f(Color4f::new(col.r, col.g, col.b, alpha), None);
+                }
+                _ => {
+                    apply_paint(canvas, &mut paint, stroke.paint(), alpha);
+                }
+            }
             canvas.draw_path(skia_path, &paint);
         }
     };
@@ -1333,6 +1488,13 @@ fn render_path(
             draw_stroke(canvas, &skia_path);
             draw_fill(canvas, &mut skia_path);
         }
+    }
+
+    if use_opacity_layer {
+        canvas.restore();
+    }
+    if leaf_matrix.is_some() {
+        canvas.restore();
     }
 }
 
@@ -1429,7 +1591,7 @@ fn apply_paint(canvas: &Canvas, paint: &mut Paint, usvg_paint: &usvg::Paint, opa
                 let tile_canvas = tile_surface.canvas();
                 tile_canvas.clear(skia_safe::Color::TRANSPARENT);
                 tile_canvas.scale((eff_sx, eff_sy));
-                render_group(tile_canvas, patt.root(), None, false, 1.0);
+                render_group(tile_canvas, patt.root(), None, false, 1.0, None);
                 let tile_img = tile_surface.image_snapshot();
 
                 let mut local_matrix = patt_matrix;
@@ -1593,7 +1755,7 @@ fn apply_mask(canvas: &Canvas, mask: &usvg::Mask) {
     let mr = mask.rect();
     let clip_rect = Rect::from_xywh(mr.x(), mr.y(), mr.width(), mr.height());
     canvas.clip_rect(clip_rect, skia_safe::ClipOp::Intersect, true);
-    render_group(canvas, mask.root(), None, false, 1.0);
+    render_group(canvas, mask.root(), None, false, 1.0, None);
     canvas.restore();
     canvas.restore();
 }
@@ -1637,7 +1799,7 @@ fn render_image_node(canvas: &Canvas, img: &usvg::Image) {
 }
 
 fn render_text_node(canvas: &Canvas, text: &usvg::Text) {
-    render_group(canvas, text.flattened(), None, false, 1.0);
+    render_group(canvas, text.flattened(), None, false, 1.0, None);
 }
 
 pub(crate) fn convert_blend_mode(bm: usvg::BlendMode) -> BlendMode {
@@ -1836,6 +1998,7 @@ mod tests {
             ObjectFit::Contain,
             None,
             anim.as_ref(),
+            None,
         );
         count_opaque(&mut surface)
     }

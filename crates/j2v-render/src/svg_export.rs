@@ -92,8 +92,8 @@ pub fn render_svg_to_png(
     };
     let compiled = crate::svg_smil::CompiledSvg::from_bytes_isolated(svg_data)
         .map_err(SvgExportError::Parse)?;
-    let tree = compiled
-        .tree_at(eval_time, true)
+    let (tree, smil_overrides) = compiled
+        .resolve_render(Some(eval_time), true)
         .map_err(SvgExportError::Parse)?;
     let natural_width = tree.size().width();
     let natural_height = tree.size().height();
@@ -134,12 +134,14 @@ pub fn render_svg_to_png(
         skia_safe::Color4f::new(background.r, background.g, background.b, background.a),
         skia_safe::BlendMode::Src,
     );
-    crate::svg::render_usvg_tree_in_box(
+    crate::svg::render_usvg_tree_in_box_anim(
         surface.canvas(),
         &tree,
         Rect::from_wh(width as f32, height as f32),
         ObjectFit::Contain,
         None,
+        None,
+        smil_overrides.as_ref(),
     );
 
     let data = surface

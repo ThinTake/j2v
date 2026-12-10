@@ -687,16 +687,13 @@ fn svg_sub_rect(
     } else {
         return None;
     };
-    let tree = compiled.resolve_tree(smil_time, false).ok()?;
-    let target = tree.node_by_id(svg_id)?;
-    let bbox = target.abs_bounding_box();
-    if bbox.width() <= 0.0 || bbox.height() <= 0.0 {
+    let (svg_w, svg_h, bbox_x, bbox_y, bbox_w, bbox_h) =
+        compiled.resolve_sub_bounds(svg_id, smil_time, false)?;
+    if bbox_w <= 0.0 || bbox_h <= 0.0 {
         return None;
     }
     // Map from SVG viewBox space into `node_rect` with the node's ObjectFit
     // transform (mirrors `render_usvg_tree_in_box`).
-    let svg_w = tree.size().width();
-    let svg_h = tree.size().height();
     if svg_w <= 0.0 || svg_h <= 0.0 {
         return None;
     }
@@ -739,10 +736,10 @@ fn svg_sub_rect(
         )
     };
     Some(KurboRect::new(
-        (offset_x + bbox.x() * scale_x) as f64,
-        (offset_y + bbox.y() * scale_y) as f64,
-        (offset_x + (bbox.x() + bbox.width()) * scale_x) as f64,
-        (offset_y + (bbox.y() + bbox.height()) * scale_y) as f64,
+        (offset_x + bbox_x * scale_x) as f64,
+        (offset_y + bbox_y * scale_y) as f64,
+        (offset_x + (bbox_x + bbox_w) * scale_x) as f64,
+        (offset_y + (bbox_y + bbox_h) * scale_y) as f64,
     ))
 }
 

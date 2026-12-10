@@ -1,5 +1,6 @@
 pub mod dom;
 pub mod eval;
+pub mod fast_path;
 pub mod motion;
 pub mod timing;
 pub mod values;
@@ -7,15 +8,19 @@ pub mod values;
 #[cfg(test)]
 mod tests;
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 pub use eval::AnimatedSvg;
+pub use fast_path::{FastAnimatedSvg, FastNodeOverride, FastPaintOverride, FastTransformOverride};
 
 /// Compiled SVG representation (`Send + Sync`), dispatching between Tier 0
-/// static `usvg::Tree` (0 µs per-frame cost) and Tier 2 DOM-animated SMIL evaluation.
+/// static `usvg::Tree` (0 µs per-frame cost), Tier 1 single-parse `FastAnimatedSvg`,
+/// and Tier 2 DOM-animated SMIL evaluation.
 #[derive(Debug)]
 pub enum CompiledSvg {
     Static(Arc<usvg::Tree>),
+    FastAnimated(Arc<FastAnimatedSvg>),
     DomAnimated(Arc<AnimatedSvg>),
 }
 
@@ -38,7 +43,7 @@ impl CompiledSvg {
             return Ok(Self::Static(Arc::new(tree)));
         }
 
-        let animated = AnimatedSvg::from_bytes(bytes)?;
+        let animated = Arc::new(AnimatedSvg::from_bytes(bytes)?);
         if !animated.has_any_tracks() {
             let tree = if isolated {
                 crate::svg::parse_svg_isolated(bytes)?
@@ -47,17 +52,25 @@ impl CompiledSvg {
             };
             return Ok(Self::Static(Arc::new(tree)));
         }
-        Ok(Self::DomAnimated(Arc::new(animated)))
+        if let Some(fast) = FastAnimatedSvg::try_compile(&animated, isolated) {
+            return Ok(Self::FastAnimated(Arc::new(fast)));
+        }
+        Ok(Self::DomAnimated(animated))
     }
 
     pub fn is_static(&self) -> bool {
         matches!(self, Self::Static(_))
     }
 
+    pub fn is_fast_animated(&self) -> bool {
+        matches!(self, Self::FastAnimated(_))
+    }
+
     /// Evaluates the SVG document at `time_secs` into a `usvg::Tree`.
     pub fn tree_at(&self, time_secs: f64, isolated: bool) -> Result<Arc<usvg::Tree>, String> {
         match self {
             Self::Static(tree) => Ok(tree.clone()),
+            Self::FastAnimated(fast) => fast.fallback_animated().tree_at(time_secs, isolated),
             Self::DomAnimated(animated) => animated.tree_at(time_secs, isolated),
         }
     }
@@ -66,6 +79,13 @@ impl CompiledSvg {
     pub fn base_tree(&self, isolated: bool) -> Result<Arc<usvg::Tree>, String> {
         match self {
             Self::Static(tree) => Ok(tree.clone()),
+            Self::FastAnimated(fast) => {
+                if fast.isolated() == isolated {
+                    Ok(fast.tree().clone())
+                } else {
+                    fast.fallback_animated().base_tree(isolated)
+                }
+            }
             Self::DomAnimated(animated) => animated.base_tree(isolated),
         }
     }
@@ -81,6 +101,64 @@ impl CompiledSvg {
             Some(t) => self.tree_at(t, isolated),
             None => self.base_tree(isolated),
         }
+    }
+
+    /// Resolves `(tree, optional_fast_overrides)` for rendering at `smil_time`.
+    /// Tier-0 (`Static`) and Tier-1 (`FastAnimated`) avoid all per-frame XML
+    /// serialization and `usvg` re-parsing.
+    pub fn resolve_render(
+        &self,
+        smil_time: Option<f64>,
+        isolated: bool,
+    ) -> Result<(Arc<usvg::Tree>, Option<HashMap<String, FastNodeOverride>>), String> {
+        match self {
+            Self::Static(tree) => Ok((tree.clone(), None)),
+            Self::FastAnimated(fast) => {
+                if fast.isolated() == isolated {
+                    let overrides = smil_time.map(|t| fast.evaluate_overrides(t));
+                    Ok((fast.tree().clone(), overrides))
+                } else {
+                    let tree = self.resolve_tree(smil_time, isolated)?;
+                    Ok((tree, None))
+                }
+            }
+            Self::DomAnimated(animated) => {
+                let tree = match smil_time {
+                    Some(t) => animated.tree_at(t, isolated)?,
+                    None => animated.base_tree(isolated)?,
+                };
+                Ok((tree, None))
+            }
+        }
+    }
+
+    /// Resolves `(svg_w, svg_h, x, y, width, height)` in SVG root coordinates for
+    /// `svg_id` at `smil_time`, using zero-reparse transform composition on Tier 1.
+    pub fn resolve_sub_bounds(
+        &self,
+        svg_id: &str,
+        smil_time: Option<f64>,
+        isolated: bool,
+    ) -> Option<(f32, f32, f32, f32, f32, f32)> {
+        if let Self::FastAnimated(fast) = self {
+            if fast.isolated() == isolated {
+                return fast.node_abs_bounds(smil_time, svg_id);
+            }
+        }
+        let tree = self.resolve_tree(smil_time, isolated).ok()?;
+        let target = tree.node_by_id(svg_id)?;
+        let bbox = target.abs_bounding_box();
+        if bbox.width() <= 0.0 || bbox.height() <= 0.0 {
+            return None;
+        }
+        Some((
+            tree.size().width(),
+            tree.size().height(),
+            bbox.x(),
+            bbox.y(),
+            bbox.width(),
+            bbox.height(),
+        ))
     }
 }
 

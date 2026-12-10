@@ -1027,14 +1027,14 @@ fn format_transform(kind: TransformKind, args: &[f64]) -> String {
     }
 }
 
-fn clamp_u8(v: f64) -> u8 {
+pub(crate) fn clamp_u8(v: f64) -> u8 {
     if !v.is_finite() {
         return 0;
     }
     v.round().clamp(0.0, 255.0) as u8
 }
 
-fn clamp_attr_domain(attr_name: &str, v: f64) -> f64 {
+pub(crate) fn clamp_attr_domain(attr_name: &str, v: f64) -> f64 {
     if !v.is_finite() {
         return 0.0;
     }

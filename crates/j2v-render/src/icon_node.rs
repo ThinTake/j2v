@@ -161,7 +161,15 @@ pub fn render_icon(
         .unwrap_or(j2v_types::style::ObjectFit::Contain);
     let pos = style.and_then(|s| s.object_position.as_deref());
     let anim = crate::svg::parse_svg_anim(attrs);
-    crate::svg::render_usvg_tree_in_box_anim(canvas, &tree, local_rect, fit, pos, anim.as_ref());
+    crate::svg::render_usvg_tree_in_box_anim(
+        canvas,
+        &tree,
+        local_rect,
+        fit,
+        pos,
+        anim.as_ref(),
+        None,
+    );
     Ok(())
 }
 

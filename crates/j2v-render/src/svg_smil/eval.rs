@@ -477,7 +477,7 @@ pub fn parse_accumulate_mode(raw: Option<&str>) -> AccumulateMode {
     }
 }
 
-fn resolve_linear_rgb(
+pub(crate) fn resolve_linear_rgb(
     dom: &SvgXmlDom,
     overrides: &NodeOverrides,
     node_id: XmlNodeId,
@@ -522,7 +522,7 @@ fn lookup_override_prop(
     }
 }
 
-fn resolve_underlying_attr(
+pub(crate) fn resolve_underlying_attr(
     dom: &SvgXmlDom,
     overrides: &NodeOverrides,
     node_id: XmlNodeId,
@@ -1046,7 +1046,7 @@ fn apply_accumulate(
     add_values(&val, &scaled).unwrap_or(val)
 }
 
-fn eval_track_value(
+pub(crate) fn eval_track_value(
     track: &SmilTrack,
     sample: SmilSample,
     underlying: Option<&SmilValue>,
@@ -1128,11 +1128,10 @@ fn eval_track_value(
     }
 }
 
-fn eval_transform_step(
+pub(crate) fn eval_transform_step_value(
     track: &SmilTrack,
     sample: SmilSample,
-    underlying: Option<&str>,
-) -> Option<String> {
+) -> Option<SmilValue> {
     let progress = sample.simple_progress.clamp(0.0, 1.0);
     let kind = match track.expected_kind {
         ValueExpectedKind::Transform(k) => k,
@@ -1183,7 +1182,20 @@ fn eval_transform_step(
         ValueSpec::SetTo(s) => (SmilValue::Keyword(s.clone()), None),
     };
 
-    let accumulated = apply_accumulate(evaluated, acc_last.as_ref(), track.accumulate, sample.iteration);
+    Some(apply_accumulate(
+        evaluated,
+        acc_last.as_ref(),
+        track.accumulate,
+        sample.iteration,
+    ))
+}
+
+fn eval_transform_step(
+    track: &SmilTrack,
+    sample: SmilSample,
+    underlying: Option<&str>,
+) -> Option<String> {
+    let accumulated = eval_transform_step_value(track, sample)?;
     let formatted = format_value("transform", &accumulated);
     if track.additive == AdditiveMode::Sum {
         match underlying.map(str::trim).filter(|s| !s.is_empty()) {

@@ -377,7 +377,9 @@ fn test_svg_anim_and_smil_composition() {
     </svg>"##;
 
     let compiled = CompiledSvg::from_bytes(svg.as_bytes()).expect("compile");
-    let tree = compiled.tree_at(2.0, false).expect("tree at 2s");
+    let (tree, smil_overrides) = compiled
+        .resolve_render(Some(2.0), false)
+        .expect("render at 2s");
 
     let attrs: HashMap<String, serde_json::Value> = serde_json::from_value(serde_json::json!({
         "draw": 0.5,
@@ -397,6 +399,7 @@ fn test_svg_anim_and_smil_composition() {
         ObjectFit::Contain,
         None,
         anim.as_ref(),
+        smil_overrides.as_ref(),
     );
 
     let pixels = surface.peek_pixels().expect("pixels");
@@ -1255,4 +1258,184 @@ fn test_smil_playback_controls_end_to_end() {
     // Explicit `time` overrides speed/timeOffset/local_time.
     attrs_scaled.insert("time".into(), serde_json::json!(4.0));
     assert_eq!(resolve_smil_time(&attrs_scaled, 0.0), Some(4.0));
+}
+
+#[test]
+fn test_tier1_vs_tier2_pixel_parity() {
+    let fixtures: Vec<(&str, Option<serde_json::Value>)> = vec![
+        // Fixture 1: Untagged shapes (synthetic __j2v_smil_* IDs), transform, color, opacity,
+        // fill-opacity, stroke, stroke-opacity, stroke-width, stroke-dashoffset.
+        (
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+                <rect x="10" y="10" width="36" height="36" fill="#2563eb" stroke="#f59e0b" stroke-width="4" stroke-dasharray="10 4" stroke-dashoffset="0">
+                    <animate attributeName="fill" from="#2563eb" to="#ef4444" begin="0.5s" dur="3s" fill="freeze"/>
+                    <animate attributeName="fill-opacity" from="1" to="0.4" begin="0.5s" dur="3s" fill="freeze"/>
+                    <animate attributeName="stroke" from="#f59e0b" to="#10b981" begin="0.5s" dur="3s" fill="freeze"/>
+                    <animate attributeName="stroke-opacity" from="1" to="0.5" begin="0.5s" dur="3s" fill="freeze"/>
+                    <animate attributeName="stroke-width" from="2" to="8" begin="0.5s" dur="3s" fill="freeze"/>
+                    <animate attributeName="stroke-dashoffset" from="0" to="28" begin="0s" dur="4s" fill="freeze"/>
+                    <animateTransform attributeName="transform" type="translate" from="0,0" to="30,20" begin="0s" dur="4s" fill="freeze"/>
+                </rect>
+                <circle cx="80" cy="80" r="22" fill="#8b5cf6" stroke="#ffffff" stroke-width="4">
+                    <animate attributeName="opacity" from="0.2" to="1.0" begin="0s" dur="2.5s" fill="freeze"/>
+                </circle>
+            </svg>"##,
+            None,
+        ),
+        // Fixture 2: <g> with base transform, additive rotate, animateMotion + mpath/auto rotate,
+        // visibility & display toggles, and frozen last value.
+        (
+            r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="120" height="120" viewBox="0 0 120 120">
+                <g id="grp" transform="translate(20, 25)" opacity="0.9">
+                    <animateMotion path="M 0 0 L 40 30" rotate="auto" begin="0.5s" dur="3s" fill="freeze"/>
+                    <animateTransform attributeName="transform" type="rotate" from="0" to="90" additive="sum" begin="0.5s" dur="3s" fill="freeze"/>
+                    <animate attributeName="opacity" from="0.4" to="1.0" begin="1s" dur="2s" fill="remove"/>
+                    <rect id="inner" x="-10" y="-10" width="24" height="16" fill="#06b6d4">
+                        <set attributeName="fill" to="#f43f5e" begin="2s" dur="1.5s"/>
+                    </rect>
+                </g>
+                <rect id="visbox" x="10" y="85" width="30" height="20" fill="#22c55e" visibility="hidden">
+                    <set attributeName="visibility" to="visible" begin="1s" dur="2.5s"/>
+                </rect>
+                <rect id="dispbox" x="75" y="15" width="25" height="25" fill="#eab308">
+                    <set attributeName="display" to="none" begin="1.5s" dur="2s"/>
+                </rect>
+            </svg>"##,
+            None,
+        ),
+        // Fixture 3: Group additive="replace" discarding base transform while active, plus SvgAnim composition.
+        (
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+                <g id="hero" transform="translate(15, 15)">
+                    <animateTransform attributeName="transform" type="scale" from="1" to="1.8" begin="1s" dur="2.5s" fill="remove"/>
+                    <rect x="5" y="5" width="35" height="35" fill="#ec4899" stroke="#111827" stroke-width="3"/>
+                </g>
+                <path id="track" d="M 10 95 L 110 95" fill="none" stroke="#14b8a6" stroke-width="6">
+                    <animate attributeName="stroke-opacity" from="0.3" to="1.0" begin="0s" dur="4s" fill="freeze"/>
+                </path>
+            </svg>"##,
+            Some(serde_json::json!({
+                "draw": 0.65,
+                "drawIds": ["track"],
+                "highlightIds": ["track"],
+                "dimOpacity": 0.35
+            })),
+        ),
+    ];
+
+    let timestamps = [
+        0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0,
+    ];
+    let info = skia_safe::ImageInfo::new_n32_premul((120, 120), None);
+
+    for (f_idx, (svg, anim_json)) in fixtures.iter().enumerate() {
+        let fast = CompiledSvg::from_bytes(svg.as_bytes()).expect("compile tier1");
+        assert!(
+            fast.is_fast_animated(),
+            "Fixture {} must qualify for CompiledSvg::FastAnimated",
+            f_idx
+        );
+        let tier2 = CompiledSvg::DomAnimated(Arc::new(
+            AnimatedSvg::from_bytes(svg.as_bytes()).expect("compile tier2"),
+        ));
+        let anim = anim_json.as_ref().and_then(|j| {
+            let map: HashMap<String, serde_json::Value> = serde_json::from_value(j.clone()).unwrap();
+            parse_svg_anim(&map)
+        });
+
+        for &t in &timestamps {
+            let (fast_tree, fast_ov) = fast.resolve_render(Some(t), false).expect("tier1 render");
+            let (t2_tree, t2_ov) = tier2.resolve_render(Some(t), false).expect("tier2 render");
+            assert!(fast_ov.is_some());
+            assert!(t2_ov.is_none());
+
+            let mut s1 = surfaces::raster_n32_premul((120, 120)).unwrap();
+            s1.canvas().clear(Color::TRANSPARENT);
+            render_usvg_tree_in_box_anim(
+                s1.canvas(),
+                &fast_tree,
+                Rect::from_wh(120.0, 120.0),
+                ObjectFit::Contain,
+                None,
+                anim.as_ref(),
+                fast_ov.as_ref(),
+            );
+
+            let mut s2 = surfaces::raster_n32_premul((120, 120)).unwrap();
+            s2.canvas().clear(Color::TRANSPARENT);
+            render_usvg_tree_in_box_anim(
+                s2.canvas(),
+                &t2_tree,
+                Rect::from_wh(120.0, 120.0),
+                ObjectFit::Contain,
+                None,
+                anim.as_ref(),
+                None,
+            );
+
+            let mut p1 = vec![0u8; 120 * 120 * 4];
+            let mut p2 = vec![0u8; 120 * 120 * 4];
+            assert!(s1.read_pixels(&info, &mut p1, 120 * 4, (0, 0)));
+            assert!(s2.read_pixels(&info, &mut p2, 120 * 4, (0, 0)));
+
+            let max_diff = p1
+                .iter()
+                .zip(p2.iter())
+                .map(|(&a, &b)| a.abs_diff(b))
+                .max()
+                .unwrap_or(0);
+            assert!(
+                max_diff <= 1,
+                "Fixture {} @ t={}s pixel parity mismatch: max channel delta = {}",
+                f_idx,
+                t,
+                max_diff
+            );
+        }
+    }
+}
+
+#[test]
+fn test_tier1_eligibility_and_tier2_fallback() {
+    // 1. Geometry attr (`x`) -> falls back to Tier 2 DomAnimated.
+    let geom = r##"<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50">
+        <rect x="0" y="0" width="20" height="20" fill="#ff0000">
+            <animate attributeName="x" from="0" to="30" dur="2s"/>
+        </rect>
+    </svg>"##;
+    assert!(!CompiledSvg::from_bytes(geom.as_bytes()).unwrap().is_fast_animated());
+
+    // 2. Gradient stop inside <defs> -> falls back to Tier 2.
+    let defs_anim = r##"<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50">
+        <defs><linearGradient id="g"><stop offset="0%" stop-color="#f00">
+            <animate attributeName="stop-color" from="#f00" to="#00f" dur="2s"/>
+        </stop></linearGradient></defs>
+        <rect width="50" height="50" fill="url(#g)"/>
+    </svg>"##;
+    assert!(!CompiledSvg::from_bytes(defs_anim.as_bytes()).unwrap().is_fast_animated());
+
+    // 3. Target referenced by <use> -> falls back to Tier 2.
+    let use_anim = r##"<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50">
+        <g id="proto"><rect x="0" y="0" width="10" height="10" fill="#f00">
+            <animate attributeName="fill" from="#f00" to="#00f" dur="2s"/>
+        </rect></g>
+        <use href="#proto" x="20"/>
+    </svg>"##;
+    assert!(!CompiledSvg::from_bytes(use_anim.as_bytes()).unwrap().is_fast_animated());
+
+    // 4. Animating `fill` on <g> -> falls back to Tier 2.
+    let grp_fill = r##"<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50">
+        <g><rect x="0" y="0" width="20" height="20"/>
+            <animate attributeName="fill" from="#f00" to="#00f" dur="2s"/>
+        </g>
+    </svg>"##;
+    assert!(!CompiledSvg::from_bytes(grp_fill.as_bytes()).unwrap().is_fast_animated());
+
+    // 5. Leaf with base transform + animateTransform -> falls back to Tier 2.
+    let leaf_tf = r##"<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50">
+        <rect x="0" y="0" width="10" height="10" transform="translate(5,5)">
+            <animateTransform attributeName="transform" type="rotate" from="0" to="90" dur="2s"/>
+        </rect>
+    </svg>"##;
+    assert!(!CompiledSvg::from_bytes(leaf_tf.as_bytes()).unwrap().is_fast_animated());
 }
