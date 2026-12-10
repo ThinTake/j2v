@@ -75,8 +75,10 @@ beats at ~3-4s each:
   slot), param-driven `svg` steps (`step`/`draw`/`highlightIds` from
   `word.index`), or `compare`/`counter` evolutions — not as 3 tiny cards
   crammed in one frame. See `agent/motion-recipes` Patterns 2-3.
-- New visual proof every 3-4s of narration. If a beat has no new visual,
-  split the sentence or cut the beat. The strip must show it: 2s-apart
-  settled frames differ outside captions.
+- New visual proof every 2.5–4s of narration. If a beat has no meaningful
+  subject motion or state change, split the sentence or animate the diagram/SVG
+  directly — never game this check with a per-scene `<progress>` bar or a tiny
+  floating header dot over static text cards.
 - Narration script first (draft in `agent/storyboard` S1), then triggers.
-  Never stretch one sentence across two narrators to fake timing.
+  Never stretch one sentence across two narrators to fake timing, and never
+  hardcode guessed seconds on narrated scenes (`"duration": "until:<vo>@end + 0.6s"`).

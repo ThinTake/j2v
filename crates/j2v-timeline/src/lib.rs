@@ -896,4 +896,42 @@ mod tests {
         // until card@in:end (1.6) from 0 → duration 1.6.
         assert_eq!(hold.resolved_end - hold.resolved_start, 1.6);
     }
+
+    #[test]
+    fn test_warns_when_narrator_exceeds_scene_duration() {
+        let mut vo_attrs = std::collections::HashMap::new();
+        vo_attrs.insert(
+            "text".to_string(),
+            serde_json::json!("One two three four five six seven eight nine ten eleven twelve"),
+        );
+        vo_attrs.insert("speechDuration".to_string(), serde_json::json!(6.0));
+        let vo = Node {
+            tag: "narrator".to_string(),
+            id: Some("vo1".to_string()),
+            start: Some("0.2s".to_string()),
+            attrs: vo_attrs,
+            ..Default::default()
+        };
+        let project = Project {
+            version: "1.0".to_string(),
+            meta: ProjectMeta::default(),
+            scenes: vec![Scene {
+                id: "short-scene".to_string(),
+                duration: Some("4s".to_string()),
+                background: None,
+                transition: None,
+                beats: vec![],
+                nodes: vec![vo],
+            }],
+            ..Default::default()
+        };
+        let r = resolve_project(&project).expect("project should resolve");
+        assert!(
+            r.warnings
+                .iter()
+                .any(|w| w.code == "narrator-exceeds-scene-duration"),
+            "expected narrator-exceeds-scene-duration warning, got: {:?}",
+            r.warnings
+        );
+    }
 }

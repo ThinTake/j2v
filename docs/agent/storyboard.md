@@ -11,10 +11,11 @@ TITLE: <working title, 4–8 words>
 VIEWER TASK: <what the viewer can do/decide after watching>
 ONE DATUM: <single concrete fact/number traveling hook → payoff>
 FORMAT: <1920x1080 16:9 | 1080x1920 9:16 | 1080x1080 1:1> · LENGTH: <~25s | ~60s | ~3min>
-CHAPTERS (3–7, each 1 line: name + idea + visual proof):
-  1. <Hook> — <idea> — <photo / svg / chart / compare / code / map>
-  2. <Build> — <idea> — <visual>
-  3. <Payoff/CTA> — <idea> — <visual>
+CHAPTERS (3–7, each 1 line: name + archetype + visual node tag + what physically moves):
+  1. <Hook> — <Split-State / Metaphor / Monument> — <diagram / svg+onFrame / math / photo+camera> — <motion verb, NOT "cards fade in">
+  2. <Build> — <Action-Verb / Physical Metaphor / Data Proof> — <svg+onFrame / chart / rich-code+terminal> — <motion verb>
+  3. <Payoff/CTA> — <Payoff> — <visual> — <motion verb>
+GLOBAL OVERLAYS: <optional single root overlays[] progress bar + watermark — NEVER per-scene progress bars>
 NARRATION DRAFT: <1–2 sentences per chapter, natural speech, no jargon walls>
 VOICE: <chosen voice id + service:model per language/role — or "ASK" until the user picks>
 ASSET SHORTLIST: <15–20 candidates gathered, best 5–8 circled per chapter>
@@ -29,10 +30,17 @@ Rules for the brief:
   diagram step → highlight → payoff number).
 - **One datum travels.** Pick the single number/fact/image the viewer must
   remember and repeat it visually (hook → evidence → payoff), not just verbally.
-- **Visual proof per chapter.** Every chapter names its proof node up front
-  (`img` photo, layered `svg`, `chart`, `compare` wipe, `rich-code`+`terminal`,
-  `map`, `table`). A chapter with "text cards" as proof is a rejected chapter —
-  rewrite it with a visual anchor.
+- **Visual proof & real motion per chapter.** Every chapter names its
+  proof node (`img`+`camera`, `<diagram>`/`<flow>` with `steps`, param-driven
+  `<svg>` + `onFrame`/Rhai, `<math>`, `<chart>`, `<icon>` choreography,
+  `<compare>` wipe, `<rich-code>`+`<terminal>`, `<table>`) **and** what
+  physically moves on `@word:` beats. A chapter whose proof is "2 text cards"
+  or whose motion is "fadeInUp + top progress bar" is rejected — rewrite it
+  using a Visual Choreography Archetype from `agent/spec` §2c.
+- **No cookie-cutter card factories.** When scripting multi-scene projects
+  (e.g. via `run_rhai` or Python), never stamp 10+ scenes from one `card()`
+  layout helper. Each scene must author its own bespoke visual stage matching
+  its spoken metaphor or process.
 
 ## 2. Phase 1 — Foundation (tokens + empty shells, no story yet)
 

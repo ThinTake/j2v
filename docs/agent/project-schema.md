@@ -51,11 +51,32 @@ Root fields: `version, meta{title,author,description,width,height,fps,background
 - `duration: "until:target@start"` holds until a target arrives. `"until:voice@end"` syncs to narration. `"until:x@start|2.5s"` adds a readable minimum.
 - Anchors re-resolve when narration length changes, so visuals stay in sync with zero retiming.
 
-## Scene Duration & Transition Overlap
+## Scene Duration, Global Overlays & Transition Overlap
 
-- Scene duration missing = longest node end (min 1.0s).
+- **Narrated scene duration (never clip speech)**: set `"duration": "until:<vo>@end + 0.6s"` (or omit `scene.duration` so it auto-fits the longest node end, min `1.0s`). Never hardcode guessed seconds (`"12s"`) on narrated scenes — `j2v validate` and the timeline resolver warn whenever a scene ends before its narrator finishes. Keep `tts.cacheDir` consistent across `inspect`, `strip`, and `render` so cached audio lengths never drift from aligned timelines.
 - Transition time is **shared, not added**: the incoming scene starts `transition.duration` before the outgoing scene ends. Overlap is clamped to half of the shorter scene. Keep ~0.5s expendable handles at boundaries — see `motion-recipes.md`.
-- Overlays live on the global clock: untimed = whole video; anchor with `"scene_id@start + 0.5s"`, `"until:scene_id@end"`.
+- **Global `overlays[]` (video-wide chrome, NEVER per-scene progress bars)**:
+  Overlays live on the global clock (untimed = whole video, or anchor with `"scene_id@start + 0.5s"`, `"until:scene_id@end"`). Put any persistent brand watermark or single full-video progress bar in root `overlays[]` — **never** stamp a linear `<progress>` bar into every scene (which resets on every cut and triggers a validator warning at ≥3 scenes):
+  ```json
+  "overlays": [
+    {
+      "tag": "div",
+      "id": "global-progress-track",
+      "style": { "position": "absolute", "left": "0px", "top": "0px", "width": "1920px", "height": "4px", "backgroundColor": "rgba(255,255,255,0.12)" },
+      "children": [
+        {
+          "tag": "div",
+          "id": "global-progress-fill",
+          "style": {
+            "width": "100%", "height": "100%", "backgroundColor": "${accent}",
+            "transformOrigin": "left center",
+            "transform": "={{ `scaleX(${round(progress, 4)})` }}"
+          }
+        }
+      ]
+    }
+  ]
+  ```
 
 ## Word-Level Sync Rules
 

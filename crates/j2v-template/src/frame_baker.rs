@@ -1049,4 +1049,37 @@ mod tests {
         assert!(msg.contains("colr"), "{msg}");
         assert!(msg.contains("color"), "{msg}");
     }
+
+    #[test]
+    fn doc_cookbook_rhai_snippets_evaluate_cleanly() {
+        let engine = crate::engine::create_frame_engine();
+        let mut scope = rhai::Scope::new();
+        scope.push("t", 1.25_f64);
+        scope.push("progress", 0.42_f64);
+
+        let snippets = [
+            // project-schema.md global overlay progress bar
+            "`scaleX(${round(progress, 4)})`",
+            // graphics-and-fx.md #1 scanner sweep
+            "let ids = [\"slot-0\", \"slot-1\", \"slot-2\", \"slot-3\", \"slot-4\"]; let idx = to_int(floor(t * 2.0)) % ids.len(); #{ attrs: #{ highlightIds: [ids[idx]] } }",
+            // graphics-and-fx.md #2 physical prop lift transform + opacity
+            "let p = (t * 0.9) % 1.0; `translate(${round(p * 180.0, 1)}px, ${round(-sin(p * 3.14159) * 90.0, 1)}px) rotate(${round(p * 12.0, 1)}deg)`",
+            "let p = (t * 0.9) % 1.0; round(clamp(1.0 - (p - 0.75) * 4.0, 0.0, 1.0), 2)",
+            // graphics-and-fx.md #3 high-frequency pulse
+            "let c = to_int(floor(t * 8.0)) % 4; #{ attrs: #{ draw: (t * 1.5) % 1.0, drawIds: [\"bus-traces\"], highlightIds: [`core-${c}`], dimOpacity: 0.45 } }",
+        ];
+
+        for (i, src) in snippets.iter().enumerate() {
+            let ast = crate::engine::compile_script(
+                &engine,
+                src,
+                &format!("doc_snippet_{i}"),
+                "docs",
+            )
+            .expect("doc snippet must compile");
+            let _ = engine
+                .eval_ast_with_scope::<rhai::Dynamic>(&mut scope, &ast)
+                .unwrap_or_else(|e| panic!("doc snippet {i} failed to eval: {e}"));
+        }
+    }
 }

@@ -139,7 +139,7 @@ For **inside-one-diagram builds**, use `<diagram>`/`<flow>` `attrs.steps` for no
 > - On a **Node**: Use `"triggerBy": "vo1@word:question"` or `"duration": "until:vo1@end + 0.5s"` **only** when referencing a node ID. For raw numeric timestamps on a node, use `"start": "2.0s"` and `"end": "8.0s"` (never `"triggerBy": "2.0s"` or `"duration": "until:8s"`).
 > - Inside **`animations[]`**: Use `"triggerBy": "vo1@word:question"` for node/word anchors, or `"trigger": "2.0s"` for numeric time offsets.
 
-### Pattern 2b: Param-Driven SVG Builds (Preferred When Geometry Stays One Document)
+### Pattern 2b: Param-Driven SVG Builds & Rhai Motion Cookbook (Preferred When Geometry Stays One Document)
 
 Keep ONE `svg` with each step wrapped in `<g id="step-N">` and drive
 paint-only attrs from `onFrame` + `word.index`: `step` (visible-group
@@ -150,6 +150,12 @@ Single parse, zero re-layout, layout cache stays hot, word-sync is exact.
 Use layered DAG mounts (Pattern 2) only when beats need distinct
 `animationIn` entrances per layer. Full catalog: `examples/svg-animations-demo.json`
 scenes 01-08, 11-12 (steps, draw-on, highlight, narration-track sync, map route marker).
+
+**4 Genre-Agnostic Motion Recipes (instead of static cards):**
+1. **Split-State Simulation (best vs. worst / old vs. new)**: put two synchronized `<diagram>` or param-driven `<svg>` lanes side-by-side; bind fast lane to resolve in 1 step (`step: 1`) while slow lane increments (`step: 1 + floor(progress * 5.99)`) alongside rolling `<counter>` readouts.
+2. **Physical Metaphor & Kinetic Props (stack / folders / inbox / packets)**: wrap each prop frame (`sheet-1`..`sheet-N`, `folder-open`, `picked-item`) in `<g id="...">` inside `<svg>`, and cycle `highlightIds` / `visibleIds` via `onFrame` synced to `word.index` (or animate individual `<svg>` layers with `translateY` + `rotate` via `animations[]`) so objects visibly lift, sort, or extract.
+3. **Action-Verb Choreography (search / insert / update / route / sync)**: draw the target container (slots, array, pipeline, ledger) and trigger distinct visual states per spoken verb (`vo@word:searching` → scanner sweeps via `highlightIds`; `vo@word:inserting` → slot opens & new item drops in; `vo@word:updating` → target cell pulses & mutates).
+4. **High-Frequency Micro-Motion (CPU / network / throughput scale)**: animate a stylized vector hero (`<svg>` traces/cores/nodes) with continuous `onFrame` phase pulses (`draw: (t * 1.4) % 1.0`, cycling `highlightIds` across cores/lanes) paired with a fast rolling `<counter>`. See `get_node graphics-and-fx` §2b for copy-pasteable JSON/Rhai templates.
 
 ### Pattern 3: Stage-Slot Replacement (`animationOut` → Next Node `animationIn`)
 
@@ -165,11 +171,13 @@ Wrap your scene stage in `<camera>` to create cinematic lens movement across bea
 - **Macro Opening → Wide Reveal**: Seed `<camera>` zoomed in on the opening hero element (`"attrs.zoom": {"from": 1.35, "to": 1.0}`, `"attrs.panX": {"from": "240px", "to": "0px"}` on `triggerBy: "vo@word:..."`).
 - **Focal Push-In**: When a `<terminal>` or `<chart>` outlier activates late in the scene, pan and zoom `<camera>` (`1.0 → 1.12`) toward that quadrant.
 
-### Pattern 5: Continuous Frame Alive-ness (CSS Animations & `={{ }}` Micro-Motion)
+### Pattern 5: Continuous Frame Alive-ness (Real Subject Motion — Never Fake Chrome!)
 
-Never let a landed visual centerpiece sit 100% frozen like a static screenshot — this is the #1 shorts killer. Example: keep one motion running where it helps (pick cheapest safe one).
+Never let a landed visual centerpiece sit 100% frozen like a static screenshot — this is the #1 shorts killer. Keep motion on the **actual subject** (`<diagram>` `steps`, `<svg>` `onFrame` pulses/highlights, `<presenter>` ink, `<camera>` drift, `<compare>` wipe, `<counter>` roll, `codeSteps`).
 
-**Option A (Recommended — Zero Scripting Overhead)**: Apply built-in CSS animation utility classes or custom `@keyframes`:
+> **BANNED — Decorative Motion Gaming:** Do **NOT** stamp a per-scene linear `<progress>` bar across the top of every scene or attach `={{ sin(t) }}` to a tiny 10px header dot just to make 2s-apart frames differ while the rest of the stage sits as static text cards. `j2v validate` warns on per-scene progress bars (≥3 scenes) and text-card-only scenes. Video-wide progress chrome belongs ONCE in root `overlays[]`.
+
+**Option A (Recommended — Zero Scripting Overhead)**: Apply built-in CSS animation utility classes or custom `@keyframes` to the visual centerpiece:
 ```json
 "attrs": { "class": "animate-float" }
 ```

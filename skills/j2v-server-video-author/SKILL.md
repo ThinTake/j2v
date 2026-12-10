@@ -147,11 +147,11 @@ To avoid issuing multiple sequential HTTP tool calls and prevent connection time
     },
     {
       "path": "scenes/01-hook.json",
-      "contentText": "{\n  \"id\": \"scene-01-hook\",\n  \"duration\": \"6.5s\",\n  \"nodes\": [\n    { \"id\": \"vo\", \"tag\": \"narrator\", \"attrs\": { \"text\": \"Classical processors struggle with exponential combinations.\" } }\n  ]\n}"
+      "contentText": "{\n  \"id\": \"scene-01-hook\",\n  \"duration\": \"until:vo@end + 0.6s\",\n  \"nodes\": [\n    { \"id\": \"vo\", \"tag\": \"narrator\", \"attrs\": { \"text\": \"Classical processors struggle with exponential combinations.\" } }\n  ]\n}"
     },
     {
       "path": "scenes/02-problem.json",
-      "contentText": "{\n  \"id\": \"scene-02-problem\",\n  \"duration\": \"7.0s\",\n  \"nodes\": [\n    { \"id\": \"vo2\", \"tag\": \"narrator\", \"attrs\": { \"text\": \"Quantum bits leverage superposition.\" } }\n  ]\n}"
+      "contentText": "{\n  \"id\": \"scene-02-problem\",\n  \"duration\": \"until:vo2@end + 0.6s\",\n  \"nodes\": [\n    { \"id\": \"vo2\", \"tag\": \"narrator\", \"attrs\": { \"text\": \"Quantum bits leverage superposition.\" } }\n  ]\n}"
     }
   ]
 }
@@ -175,7 +175,7 @@ Or stage individual files incrementally using `write_project_file`:
    {
      "projectId": "explainer-quantum-v1",
      "path": "scenes/01-hook.json",
-     "contentText": "{\n  \"id\": \"scene-01-hook\",\n  \"duration\": \"6.5s\",\n  \"background\": \"#0b0f19\",\n  \"transition\": {\n    \"type\": \"fade\",\n    \"duration\": \"0.5s\"\n  },\n  \"nodes\": [\n    {\n      \"id\": \"vo\",\n      \"tag\": \"narrator\",\n      \"attrs\": { \"text\": \"Classical processors struggle with exponential combinations.\" }\n    },\n    {\n      \"id\": \"stage\",\n      \"tag\": \"div\",\n      \"style\": { \"width\": \"100%\", \"height\": \"100%\", \"boxSizing\": \"border-box\", \"padding\": \"72px 112px\" },\n      \"children\": [\n        {\n          \"id\": \"headline\",\n          \"tag\": \"h1\",\n          \"content\": \"The Combinatorial Wall\",\n          \"style\": { \"fontSize\": \"72px\", \"fontWeight\": 800, \"color\": \"#f8fafc\" }\n        }\n      ]\n    }\n  ]\n}"
+     "contentText": "{\n  \"id\": \"scene-01-hook\",\n  \"duration\": \"until:vo@end + 0.6s\",\n  \"background\": \"#0b0f19\",\n  \"transition\": {\n    \"type\": \"fade\",\n    \"duration\": \"0.5s\"\n  },\n  \"nodes\": [\n    {\n      \"id\": \"vo\",\n      \"tag\": \"narrator\",\n      \"attrs\": { \"text\": \"Classical processors struggle with exponential combinations.\" }\n    },\n    {\n      \"id\": \"stage\",\n      \"tag\": \"div\",\n      \"style\": { \"width\": \"100%\", \"height\": \"100%\", \"boxSizing\": \"border-box\", \"padding\": \"72px 112px\" },\n      \"children\": [\n        {\n          \"id\": \"headline\",\n          \"tag\": \"h1\",\n          \"content\": \"The Combinatorial Wall\",\n          \"style\": { \"fontSize\": \"72px\", \"fontWeight\": 800, \"color\": \"#f8fafc\" }\n        }\n      ]\n    }\n  ]\n}"
    }
    ```
 
@@ -257,9 +257,10 @@ Recipes in `motion-recipes`, `spec 1b/2b`, `vertical-short`, `storyboard`, `stor
    - Always supply units: `"2.5s"`, `"500ms"`, `"90f"`, `"1m"`, or `"0"`. Bare numbers like `2.5` or `10` are parsed as node ID references!
 3. **Box Sizing Contract**:
    - Always include `"boxSizing": "border-box"` when specifying `width: "100%"` or `height: "100%"` alongside `padding` or `border`.
-4. **Visual Centerpiece Example (~45%+):**
-   - Example: text-only bullet slides tend to underperform — prefer a photo/diagram/chart/compare/code anchor.
-   - Examples of anchors: real `img` photo with Ken Burns push-in, declarative `<diagram>` / `<flow>` (`layered`, `stack`, `sequence`, `waterfall`, `mindmap`, `radial`), rich multi-element `svg` vector diagram ($\ge 8$ shapes), `chart`, `compare` before/after wipe, live typing `rich-code`, or `math` derivation.
+4. **Mandatory Non-Text Visual Centerpiece (`≥45%` of Stage) & Semantic Nodes**:
+   - **Never build narrated scenes made only of `div` cards and text**, and never stamp 10+ scenes from one `card()` generator loop. Every narrated scene (`>4s`) must animate a real visual proof (`<diagram>`/`<flow>` with `attrs.steps`, multi-element `<svg>` ≥8 shapes driven by `onFrame`/Rhai, `<math>`, `<chart>`, `<icon>` choreography, `<compare>` before/after wipe, live typing `<rich-code>`+`<terminal>`, `<3d>`, or real `<img>` with `<camera>` motion).
+   - **Semantic node rules**: use `<math>` for all formulas, exponents, fractions, and inequalities (never `h1`/`h2`/`p`); use `<icon>` (`search_icons`) for glyphs and objects; place any video-wide progress bar or watermark ONCE in root `overlays[]` — **never** stamp per-scene `<progress>` bars or decorative bouncing dots over static cards.
+   - **Never cut off narration**: always set narrated scene `duration` to `"until:<vo>@end + 0.6s"` (or omit `duration` to auto-fit) — never hardcode guessed seconds.
 5. **Real-World Photos & Authenticity**:
    - For news/history/real figures: prefer real photos (no AI-generated imagery).
    - Download authentic public-domain or Wikimedia Commons photos, verify they are $>5\text{ KB}$, and always provide a `PHOTO:` / `SOURCE:` attribution credit.

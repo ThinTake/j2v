@@ -633,6 +633,22 @@ impl<'a> SceneResolver<'a> {
                 end = end.max(scene_duration);
             }
 
+            if scene_duration > 0.0 && node.tag == "narrator" && end > scene_duration + 0.01 {
+                self.warnings.push(crate::types::TimelineWarning {
+                    code: "narrator-exceeds-scene-duration".to_string(),
+                    message: format!(
+                        "Scene '{}': narrator '{}' ends at {:.2}s, past scene duration ({:.2}s) — speech will be cut off.",
+                        self.scene_id, id, end, scene_duration
+                    ),
+                    scene_id: Some(self.scene_id.to_string()),
+                    node_id: Some(id.clone()),
+                    suggestion: Some(format!(
+                        "Set scene duration to \"until:{}@end + 0.6s\" (or omit scene.duration to auto-fit the narrator).",
+                        id
+                    )),
+                });
+            }
+
             if scene_duration > 0.0 && start >= scene_duration - 1e-9 && node.tag != "narrator" {
                 eprintln!(
                     "[j2v] warning: scene '{}' node '{}' starts at {:.3}s, at/after the scene end ({:.3}s); it will not be visible",

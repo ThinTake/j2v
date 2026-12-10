@@ -23,6 +23,47 @@ When an explainer, STEM lecture, news map, or architecture breakdown needs an at
 
 **Layered alternative — when beats need distinct entrances:** stack 2–3 `svg` nodes with identical `viewBox='0 0 900 500'` inside a `position: "relative"` container (`position: "absolute", left: "0px", top: "0px", width: "100%", height: "100%"`), and trigger or `animations[]`-ignite each `svg` layer (e.g., Layer 1 base geometry at `0s`, Layer 2 active force/flow vectors on `vo@word:flow`, Layer 3 highlight annotations on `vo@word:peak`). Use for per-layer `popIn`/`slideInRight`; use params for smooth draws/fades/highlights.
 
+## 2b. Copy-Pasteable Rhai + SVG Motion Recipes (All Genres)
+
+Use these patterns whenever narration describes a **process, physical metaphor, active verbs, or high-frequency scale** (instead of summarizing it inside text cards):
+
+**1. Sequential Step / Scanner Sweep (`highlightIds` cycling via `onFrame`):**
+```json
+{
+  "tag": "svg",
+  "id": "ops-stage",
+  "start": "0s",
+  "duration": "until:vo@end + 0.6s",
+  "attrs": { "audioId": "vo", "dimOpacity": 0.35 },
+  "onFrame": "let ids = [\"slot-0\", \"slot-1\", \"slot-2\", \"slot-3\", \"slot-4\"]; let idx = to_int(floor(t * 2.0)) % ids.len(); #{ attrs: #{ highlightIds: [ids[idx]] } }",
+  "style": { "width": "100%", "height": "460px", "objectFit": "contain" },
+  "content": "<svg viewBox='0 0 900 320' xmlns='http://www.w3.org/2000/svg'><g id='slot-0'><rect x='40' y='90' width='140' height='140' rx='16' fill='${surface}' stroke='${accent}' stroke-width='4'/></g><g id='slot-1'><rect x='210' y='90' width='140' height='140' rx='16' fill='${surface}' stroke='${accent}' stroke-width='4'/></g><g id='slot-2'><rect x='380' y='90' width='140' height='140' rx='16' fill='${surface}' stroke='${accent}' stroke-width='4'/></g><g id='slot-3'><rect x='550' y='90' width='140' height='140' rx='16' fill='${surface}' stroke='${accent}' stroke-width='4'/></g><g id='slot-4'><rect x='720' y='90' width='140' height='140' rx='16' fill='${surface}' stroke='${accent}' stroke-width='4'/></g></svg>"
+}
+```
+
+**2. Physical Prop Lift / Pick Loop (e.g., checking sheets off a pile vs. pulling from an indexed folder):**
+- Keep the base stack/folders in a static `<svg>` layer and animate the active sheet/item `<svg>` layer with paint-only `={{ ... }}` transform:
+```json
+{
+  "tag": "svg",
+  "id": "picked-sheet",
+  "triggerBy": "vo@word:one",
+  "duration": "until:vo@word:sorted",
+  "style": {
+    "position": "absolute", "left": "180px", "top": "360px", "width": "260px", "height": "180px",
+    "transform": "={{ let p = (t * 0.9) % 1.0; `translate(${round(p * 180.0, 1)}px, ${round(-sin(p * 3.14159) * 90.0, 1)}px) rotate(${round(p * 12.0, 1)}deg)` }}",
+    "opacity": "={{ let p = (t * 0.9) % 1.0; round(clamp(1.0 - (p - 0.75) * 4.0, 0.0, 1.0), 2) }}"
+  },
+  "content": "<svg viewBox='0 0 260 180' xmlns='http://www.w3.org/2000/svg'><rect x='10' y='10' width='240' height='160' rx='10' fill='${surface}' stroke='${accent}' stroke-width='4'/><line x1='36' y1='56' x2='210' y2='56' stroke='${muted}' stroke-width='5'/><line x1='36' y1='96' x2='170' y2='96' stroke='${muted}' stroke-width='5'/></svg>"
+}
+```
+
+**3. High-Frequency Pulse / Throughput Hero (CPU cores, network buses, pipelines):**
+- Wrap bus traces in `<g id="bus-traces">` and cores/nodes in `<g id="core-0">`..`<g id="core-3">`, then drive continuous stroke tracing + rapid core cycling via `onFrame`:
+```json
+"onFrame": "let c = to_int(floor(t * 8.0)) % 4; #{ attrs: #{ draw: (t * 1.5) % 1.0, drawIds: [\"bus-traces\"], highlightIds: [`core-${c}`], dimOpacity: 0.45 } }"
+```
+
 ## 3. Other Graphics Nodes (`shape`, `qrcode`, `lottie`, `particles`)
 
 ```json

@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use serde_json::Value;
 
-use super::choreography::validate_scene_choreography;
+use super::choreography::{validate_project_choreography, validate_scene_choreography};
 use super::issue::{ValidationError, ValidationReport, ValidationSeverity, ValidationSummary};
 use super::nodes::validate_node;
 use super::pointer::JsonPointer;
@@ -467,6 +467,7 @@ pub fn validate_project_structure(root: &Value) -> ValidationReport {
     };
 
     check_ducking_has_narrator(root_obj, scenes_arr, &mut issues);
+    validate_project_choreography(scenes_arr, &mut issues);
 
     super::style::validate_theme_guardrails(root, &mut issues);
 
