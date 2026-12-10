@@ -92,7 +92,7 @@ QR codes use Reed-Solomon error correction:
 
 ## 3. `svg` Node
 
-Renders full SVG 1.1 / 2.0 vector documents with linear/radial gradients, clipping paths, nested transforms, and stroke styling.
+Renders full SVG 1.1 / 2.0 vector documents with linear/radial gradients, clipping paths, nested transforms, stroke styling, and native declarative **SVG SMIL animations** (`<animate>`, `<set>`, `<animateColor>`, `<animateTransform>`, `<animateMotion>` with `<mpath>`) driven automatically by the node's local playback clock.
 
 ### A. Minimal Examples
 
@@ -146,17 +146,22 @@ Renders full SVG 1.1 / 2.0 vector documents with linear/radial gradients, clippi
 | `objectFit` | `style` | `string` | `"contain"` | How the SVG `viewBox` maps into the node box: `"contain"`, `"cover"`, `"fill"`, `"none"`. |
 | `objectPosition` | `style` | `string` | `"center"` | CSS alignment position (e.g. `"center"`, `"left top"`). |
 | `width` / `height` | `style` | `length` | `auto` | Layout dimensions. When omitted, derives from SVG intrinsic dimensions. |
+| `smil` | `attrs` | `boolean` | `true` | Enable or disable declarative SVG SMIL playback. Set `false` to freeze on the static base SVG without SMIL overrides. |
+| `speed` | `attrs` | `number` | `1.0` | Playback speed multiplier applied to SMIL document time (`local_time × speed + timeOffset`). |
+| `timeOffset` | `attrs` | `number` | `0.0` | Constant offset in seconds added to scaled SMIL time before clamping at `0.0`. |
+| `time` / `seek` | `attrs` | `number` | `null` | Explicit SMIL timestamp override (in seconds), bypassing `local_time × speed + timeOffset`. Paint-only and bakeable via `onFrame` / `={{ }}`. |
 
 #### Standalone PNG Preview
 
-Use `j2v svg-to-png <file.svg> -o .j2v/preview.png` or MCP `preview_svg({ svg })` / `preview_svg({ svgPath })` to rasterize artwork without creating a J2V project. The export shares this node's `usvg` → Skia vector painter, uses intrinsic dimensions unless overridden, preserves transparency by default, and returns an MCP Image block by default. Standalone previews accept embedded data-URI assets but intentionally ignore external file/URL image references.
+Use `j2v svg-to-png <file.svg> --time 1.5 -o .j2v/preview.png` or MCP `preview_svg({ svg, time: 1.5 })` / `preview_svg({ svgPath, time: 1.5 })` to rasterize artwork at any SMIL timestamp without creating a J2V project. The export shares this node's `usvg` → Skia vector painter and SMIL evaluator, uses intrinsic dimensions unless overridden, preserves transparency by default, and returns an MCP Image block by default. Standalone previews accept embedded data-URI assets but intentionally ignore external file/URL image references.
 
-### C. SVG Animation Attributes (Incremental Diagrams)
+### C. SVG Animation Attributes (Incremental Diagrams & SMIL Controls)
 
-Static SVGs render frozen. For step-by-step builds, wrap each step in a
-top-level `<g id="...">` and drive these **paint-only** `attrs` (numbers, not
-markup — the document parses once and stays cached). All are bakeable via
-`onFrame` / `={{ }}` and never set `affects_layout`:
+For step-by-step builds on static or animated SVGs, wrap each step in a
+top-level `<g id="...">` and drive these **paint-only** `attrs` (numbers/booleans, not
+markup — the document parses once and stays cached). All incremental reveal
+keys plus SMIL playback keys (`smil`, `speed`, `timeOffset`, `time`, `seek`) are
+bakeable via `onFrame` / `={{ }}` and never set `affects_layout`:
 
 | Attribute | Type | Default | Description |
 | :--- | :--- | :--- | :--- |

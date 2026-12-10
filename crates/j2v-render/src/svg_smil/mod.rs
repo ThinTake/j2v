@@ -61,6 +61,27 @@ impl CompiledSvg {
             Self::DomAnimated(animated) => animated.tree_at(time_secs, isolated),
         }
     }
+
+    /// Evaluates the static base SVG document without SMIL overrides.
+    pub fn base_tree(&self, isolated: bool) -> Result<Arc<usvg::Tree>, String> {
+        match self {
+            Self::Static(tree) => Ok(tree.clone()),
+            Self::DomAnimated(animated) => animated.base_tree(isolated),
+        }
+    }
+
+    /// Evaluates the SVG document at `smil_time`, or returns the static base tree
+    /// without SMIL overrides when `smil_time` is `None` (`smil: false`).
+    pub fn resolve_tree(
+        &self,
+        smil_time: Option<f64>,
+        isolated: bool,
+    ) -> Result<Arc<usvg::Tree>, String> {
+        match smil_time {
+            Some(t) => self.tree_at(t, isolated),
+            None => self.base_tree(isolated),
+        }
+    }
 }
 
 /// Fast O(n) pre-scan detecting SMIL animation elements without allocating or

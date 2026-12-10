@@ -48,6 +48,7 @@ pub struct SvgToPngArgs<'a> {
     pub width: Option<u32>,
     pub height: Option<u32>,
     pub background: &'a str,
+    pub time: Option<f64>,
     pub json: bool,
 }
 
@@ -120,6 +121,7 @@ pub fn run_svg_to_png(args: SvgToPngArgs<'_>) -> Result<(), SvgPreviewError> {
             width: args.width,
             height: args.height,
             background: args.background.to_string(),
+            time: args.time,
         },
     )?;
 

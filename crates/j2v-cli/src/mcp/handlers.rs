@@ -854,6 +854,7 @@ pub fn handle_preview_svg(params: PreviewSvgParams) -> CallToolResult {
             width: params.width,
             height: params.height,
             background: params.background.clone().unwrap_or_else(|| "transparent".to_string()),
+            time: params.time,
         },
     ) {
         Ok(result) => result,

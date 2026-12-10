@@ -103,7 +103,7 @@ pub struct PreviewSvgParams {
     #[serde(alias = "project_id")]
     #[schemars(description = "Optional project workspace ID on j2v-server. When supplied, svgPath and outputPath must be workspace-relative and are contained inside this project; otherwise paths resolve against the server working directory.")]
     pub project_id: Option<String>,
-    #[schemars(description = "Raw static SVG markup. Provide exactly one of svg or svgPath.")]
+    #[schemars(description = "Raw SVG markup (static or SMIL-animated). Provide exactly one of svg or svgPath.")]
     pub svg: Option<String>,
     #[serde(alias = "svg_path")]
     #[schemars(description = "Path to an SVG file. Provide exactly one of svg or svgPath.")]
@@ -117,6 +117,8 @@ pub struct PreviewSvgParams {
     pub height: Option<u32>,
     #[schemars(description = "Canvas background color (default: transparent).")]
     pub background: Option<String>,
+    #[schemars(description = "Sample timestamp in seconds for SMIL-animated SVGs (default: 0.0).")]
+    pub time: Option<f64>,
     #[serde(alias = "return_image")]
     #[schemars(description = "Return rendered PNG bytes as an MCP Image content block (default true).")]
     pub return_image: Option<bool>,

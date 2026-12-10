@@ -1603,10 +1603,10 @@ pub fn paint_node_with_keyframes(
 
             if let Some(src) = src.map(str::trim).filter(|s| !s.is_empty()) {
                 if is_svg_source(src) {
-                    let smil_time = active_state.local_time.max(0.0);
+                    let smil_time = crate::svg::resolve_smil_time(attrs, active_state.local_time);
                     if let Ok(tree) = svg_cache
                         .get_or_load_compiled(src)
-                        .and_then(|c| c.tree_at(smil_time, false))
+                        .and_then(|c| c.resolve_tree(smil_time, false))
                     {
                         canvas.save();
                         if border_radius > 0.0 {
@@ -1674,8 +1674,8 @@ pub fn paint_node_with_keyframes(
                 Err("No SVG content or src provided".to_string())
             };
 
-            let smil_time = active_state.local_time.max(0.0);
-            if let Ok(tree) = compiled_res.and_then(|c| c.tree_at(smil_time, false)) {
+            let smil_time = crate::svg::resolve_smil_time(attrs, active_state.local_time);
+            if let Ok(tree) = compiled_res.and_then(|c| c.resolve_tree(smil_time, false)) {
                 canvas.save();
                 if border_radius > 0.0 {
                     let rrect = skia_safe::RRect::new_rect_xy(local_rect, border_radius, border_radius);

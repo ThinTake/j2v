@@ -122,12 +122,12 @@ Reference base URL: `https://www.w3.org/TR/2000/CR-SVG-20000802/animate.html`
 - [x] **Phase 1** — `SvgCache` `CompiledSvg` enum with Tier-0 static zero-overhead fast path
 - [x] **Phase 1** — `painter.rs` wiring for both `"svg"` and `"img"`/`"image"` (when `is_svg_source`) driven by `active_state.local_time`
 - [x] **Phase 2** — `target.rs` (`svg_sub_rect`) evaluates SMIL at current `local_time` so `<presenter>`, `<callout>`, and `<cursor>` track moving `#svgId:#elemId` / `#svgId:elemId` targets
-- [ ] **Phase 3** — J2V `<svg>` playback control attributes: `smil` (bool, default `true`), `speed` (f64, default `1.0`), `timeOffset` (f64, default `0.0`), `time` / `seek` (explicit override, bakeable via `onFrame`)
-- [ ] **Phase 3** — Paint-only attribute registration in both `j2v-render/src/svg.rs` and `j2v-template/src/frame_baker.rs`
-- [ ] **Phase 3** — Frozen/idle frame snapshot caching (avoid re-parsing `usvg::Tree` when the evaluated override map hash is unchanged from the previous sample, e.g. before first `begin`, between discrete steps, or after all `fill="freeze"` intervals finish)
-- [ ] **Phase 3** — CLI `j2v svg-to-png --time <secs>` and MCP `preview_svg` `time` parameter (`SvgPngOptions.time: Option<f64>`)
+- [x] **Phase 3** — J2V `<svg>` playback control attributes: `smil` (bool, default `true`), `speed` (f64, default `1.0`), `timeOffset` (f64, default `0.0`), `time` / `seek` (explicit override, bakeable via `onFrame`)
+- [x] **Phase 3** — Paint-only attribute registration in both `j2v-render/src/svg.rs` and `j2v-template/src/frame_baker.rs`
+- [x] **Phase 3** — Frozen/idle frame snapshot caching (avoid re-parsing `usvg::Tree` when the evaluated override map hash is unchanged from the previous sample, e.g. before first `begin`, between discrete steps, or after all `fill="freeze"` intervals finish)
+- [x] **Phase 3** — CLI `j2v svg-to-png --time <secs>` and MCP `preview_svg` `time` parameter (`SvgPngOptions.time: Option<f64>`)
 - `Send + Sync` Cache Invariant (`sendcheck.rs`): `SvgCache` MUST remain `Send + Sync`. `skia_safe::Path` is NOT `Sync`, so never store `skia_safe::Path` inside `CompiledSvg`/`AnimatedSvg`; store path `d` strings or pure-Rust data and construct `skia_safe::Path::from_svg(...)` + `skia_safe::PathMeasure::pos_tan(...)` at evaluation time. Keep `SvgCacheInner.content` (used by `<icon>`) as `Arc<usvg::Tree>` so icon grids incur zero SMIL overhead.
-- [ ] **Phase 3** — Documentation updates (`docs/reference/nodes/graphics-and-fx.md`, `crates/j2v-types/src/schema_spec.rs`, validator checks if needed)
+- [x] **Phase 3** — Documentation updates (`docs/reference/nodes/graphics-and-fx.md`, `crates/j2v-types/src/schema_spec.rs`, validator checks if needed)
 - [ ] **Phase 4** — Tier-1 `FastAnimatedSvg` single-parse `usvg::Tree` render-time override engine + pixel-parity CI test suite against Tier 2
 
 ---

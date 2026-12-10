@@ -674,8 +674,8 @@ fn svg_sub_rect(
         .id
         .as_deref()
         .and_then(|id| ctx.local_times.and_then(|lt| lt.get(id)).copied())
-        .unwrap_or(0.0)
-        .max(0.0);
+        .unwrap_or(0.0);
+    let smil_time = crate::svg::resolve_smil_time(attrs, local_time);
     let compiled = if let Some(markup) = inline {
         let key = format!("target:{}", node.id.as_deref().unwrap_or(&node.tag));
         ctx.svg_cache.get_or_parse_str_compiled(&key, markup).ok()?
@@ -687,7 +687,7 @@ fn svg_sub_rect(
     } else {
         return None;
     };
-    let tree = compiled.tree_at(local_time, false).ok()?;
+    let tree = compiled.resolve_tree(smil_time, false).ok()?;
     let target = tree.node_by_id(svg_id)?;
     let bbox = target.abs_bounding_box();
     if bbox.width() <= 0.0 || bbox.height() <= 0.0 {

@@ -1155,7 +1155,7 @@ impl J2vServerMcpServer {
 
     #[tool(
         name = "preview_svg",
-        description = "Rasterize static SVG markup or a project SVG file directly to PNG without project JSON or FFmpeg. When projectId is given, svgPath and outputPath must be workspace-relative and are contained inside that workspace; the response reports workspace-relative outputPath plus outputAbsolutePath and includes an MCP Image block by default."
+        description = "Rasterize static or SMIL-animated SVG markup or a project SVG file directly to PNG without project JSON or FFmpeg. Optionally set time (seconds) to sample SMIL animations. When projectId is given, svgPath and outputPath must be workspace-relative and are contained inside that workspace; the response reports workspace-relative outputPath plus outputAbsolutePath and includes an MCP Image block by default."
     )]
     pub async fn preview_svg(
         &self,
@@ -1880,6 +1880,7 @@ mod tests {
                 width: Some(80),
                 height: None,
                 background: None,
+                time: None,
                 return_image: Some(true),
             }))
             .await;

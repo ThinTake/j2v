@@ -648,6 +648,7 @@ pub fn is_paint_only_anim_attr(key: &str) -> bool {
         key,
         "step" | "progress" | "reveal" | "draw" | "drawProgress" | "drawIds" | "drawId"
             | "visibleIds" | "highlightIds" | "highlight" | "dimOpacity"
+            | "smil" | "speed" | "timeOffset" | "time" | "seek"
             | "trimStart" | "trimEnd" | "trim" | "position" | "zoom" | "panX" | "panY"
             | "mathState" | "mathTransition"
     )
@@ -1081,5 +1082,44 @@ mod tests {
                 .eval_ast_with_scope::<rhai::Dynamic>(&mut scope, &ast)
                 .unwrap_or_else(|e| panic!("doc snippet {i} failed to eval: {e}"));
         }
+    }
+
+    #[test]
+    fn smil_playback_attrs_are_paint_only() {
+        for key in ["smil", "speed", "timeOffset", "time", "seek"] {
+            assert!(
+                super::is_paint_only_anim_attr(key),
+                "expected '{key}' to be paint-only"
+            );
+        }
+        assert!(!super::is_paint_only_anim_attr("src"));
+        assert!(!super::is_paint_only_anim_attr("width"));
+
+        // Ensure apply_hook_map does not mark `affects_layout = true` when
+        // baking SMIL playback control attributes via onFrame.
+        let mut map = rhai::Map::new();
+        let mut attrs_map = rhai::Map::new();
+        attrs_map.insert("time".into(), rhai::Dynamic::from_float(1.5));
+        attrs_map.insert("speed".into(), rhai::Dynamic::from_float(2.0));
+        attrs_map.insert("timeOffset".into(), rhai::Dynamic::from_float(0.5));
+        attrs_map.insert("seek".into(), rhai::Dynamic::from_float(0.25));
+        attrs_map.insert("smil".into(), rhai::Dynamic::from_bool(true));
+        map.insert("attrs".into(), rhai::Dynamic::from(attrs_map));
+
+        let mut content = None;
+        let mut style_patches = std::collections::HashMap::new();
+        let mut attr_patches = std::collections::HashMap::new();
+        let mut affects_layout = false;
+        super::apply_hook_map(
+            &map,
+            &mut content,
+            &mut style_patches,
+            &mut attr_patches,
+            &mut affects_layout,
+            "test",
+        )
+        .unwrap();
+        assert!(!affects_layout);
+        assert_eq!(attr_patches.len(), 5);
     }
 }

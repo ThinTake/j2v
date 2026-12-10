@@ -125,6 +125,18 @@ pub fn get_project_spec(section: Option<&str>) -> Value {
                 "required": ["attrs.name (e.g. 'terminal'); attrs.set defaults to 'lucide'"],
                 "common": ["attrs.set ('lucide' | 'tabler' | 'simple' | 'material')", "attrs.variant (tabler: 'outline'|'filled'; material: 'outlined'|'rounded'|'sharp')", "attrs.size (e.g. 24)", "attrs.color ('#hex', '${var}', or 'brand' for Simple Icons)", "attrs.strokeWidth", "attrs.draw / attrs.step / attrs.progress (SVG reveal)"]
             },
+            "svg": {
+                "required": ["attrs.src (file/URL/data URI) or node content (inline SVG XML)"],
+                "common": [
+                    "attrs.smil (boolean, default true; false disables SMIL animations)",
+                    "attrs.speed (number, default 1.0; SMIL playback multiplier)",
+                    "attrs.timeOffset (number, default 0.0; seconds offset added to SMIL clock)",
+                    "attrs.time / attrs.seek (number, explicit SMIL timestamp override in seconds)",
+                    "attrs.step / attrs.progress / attrs.reveal ('cut' | 'fade')",
+                    "attrs.draw / attrs.drawIds / attrs.visibleIds / attrs.highlightIds / attrs.dimOpacity"
+                ],
+                "notes": "Supports static SVG 1.1/2.0 plus declarative SVG SMIL elements (<animate>, <set>, <animateColor>, <animateTransform>, <animateMotion>) driven by local_time or attrs.time."
+            },
             "diagram": {
                 "required": ["attrs.nodes (array of { id, label, sublabel?, badge?, icon?, color?, start?, duration? })"],
                 "common": [

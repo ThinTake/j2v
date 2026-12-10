@@ -153,7 +153,7 @@ impl J2vMcpServer {
     // --- Standalone SVG Preview ---
     #[tool(
         name = "preview_svg",
-        description = "Rasterize a static SVG directly to PNG without a J2V project or FFmpeg. Provide inline svg markup or an svgPath, optionally set width/height/background, and receive outputPath plus an MCP Image block by default."
+        description = "Rasterize a static or SMIL-animated SVG directly to PNG without a J2V project or FFmpeg. Provide inline svg markup or an svgPath, optionally set width/height/background/time (seconds for SMIL preview), and receive outputPath plus an MCP Image block by default."
     )]
     pub async fn preview_svg(
         &self,

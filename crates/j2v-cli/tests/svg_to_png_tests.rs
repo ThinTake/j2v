@@ -101,3 +101,81 @@ fn svg_to_png_invalid_input_returns_json_error_and_nonzero() {
         .as_str()
         .is_some_and(|error| error.contains("Failed to parse SVG")));
 }
+
+#[test]
+fn svg_to_png_time_flag_samples_smil_frame() {
+    let dir = scratch_dir();
+    let input = dir.path().join("smil.svg");
+    let out0 = dir.path().join("t0.png");
+    let out2 = dir.path().join("t2.png");
+    let anim_svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">
+        <rect x="0" y="0" width="20" height="20" fill="#00ff00">
+            <animate attributeName="x" from="0" to="20" dur="2s" fill="freeze"/>
+        </rect>
+    </svg>"##;
+    fs::write(&input, anim_svg).unwrap();
+
+    for (t, out) in [("0", &out0), ("2", &out2)] {
+        let res = run(&[
+            "svg-to-png",
+            input.to_str().unwrap(),
+            "--time",
+            t,
+            "-o",
+            out.to_str().unwrap(),
+            "--json",
+        ]);
+        assert!(
+            res.status.success(),
+            "stderr: {}",
+            String::from_utf8_lossy(&res.stderr)
+        );
+    }
+
+    let p0 = image::load_from_memory_with_format(&fs::read(&out0).unwrap(), ImageFormat::Png)
+        .unwrap()
+        .to_rgba8();
+    let p2 = image::load_from_memory_with_format(&fs::read(&out2).unwrap(), ImageFormat::Png)
+        .unwrap()
+        .to_rgba8();
+    assert_eq!(p0.get_pixel(5, 10).0, [0, 255, 0, 255]);
+    assert_eq!(p0.get_pixel(30, 10).0, [0, 0, 0, 0]);
+    assert_eq!(p2.get_pixel(5, 10).0, [0, 0, 0, 0]);
+    assert_eq!(p2.get_pixel(30, 10).0, [0, 255, 0, 255]);
+}
+
+#[test]
+fn svg_to_png_paint_only_svg_attr_parity_with_frame_baker() {
+    let svg_keys = [
+        "step",
+        "progress",
+        "reveal",
+        "draw",
+        "drawProgress",
+        "drawIds",
+        "drawId",
+        "visibleIds",
+        "highlightIds",
+        "highlight",
+        "dimOpacity",
+        "smil",
+        "speed",
+        "timeOffset",
+        "time",
+        "seek",
+    ];
+    for key in svg_keys {
+        assert!(
+            j2v_render::svg::is_paint_only_svg_anim_attr(key),
+            "j2v_render missing '{key}'"
+        );
+        assert!(
+            j2v_template::is_paint_only_anim_attr(key),
+            "j2v_template missing '{key}'"
+        );
+    }
+    for non_paint in ["src", "content", "width", "height"] {
+        assert!(!j2v_render::svg::is_paint_only_svg_anim_attr(non_paint));
+        assert!(!j2v_template::is_paint_only_anim_attr(non_paint));
+    }
+}

@@ -740,6 +740,63 @@ pub fn parse_svg_anim(attrs: &HashMap<String, serde_json::Value>) -> Option<SvgA
     Some(anim)
 }
 
+/// Resolves the effective SVG SMIL document timestamp (in seconds) from node `attrs`
+/// and `local_time`.
+///
+/// - `attrs.smil == false` returns `None` (render static base document without SMIL overrides).
+/// - `attrs.time` or `attrs.seek` (when finite) directly overrides calculated time.
+/// - Otherwise computes `(local_time.max(0.0) * speed + timeOffset).max(0.0)`.
+pub fn resolve_smil_time(
+    attrs: &HashMap<String, serde_json::Value>,
+    local_time: f64,
+) -> Option<f64> {
+    let smil_enabled = match attrs.get("smil") {
+        Some(serde_json::Value::Bool(b)) => *b,
+        Some(serde_json::Value::String(s)) => {
+            let trimmed = s.trim();
+            !(trimmed.eq_ignore_ascii_case("false")
+                || trimmed.eq_ignore_ascii_case("no")
+                || trimmed == "0")
+        }
+        Some(serde_json::Value::Number(n)) => n.as_f64().is_none_or(|v| v != 0.0),
+        _ => true,
+    };
+    if !smil_enabled {
+        return None;
+    }
+
+    if let Some(explicit) = attrs
+        .get("time")
+        .and_then(anim_number)
+        .filter(|v| v.is_finite())
+        .or_else(|| {
+            attrs
+                .get("seek")
+                .and_then(anim_number)
+                .filter(|v| v.is_finite())
+        })
+    {
+        return Some(explicit.max(0.0));
+    }
+
+    let speed = attrs
+        .get("speed")
+        .and_then(anim_number)
+        .filter(|v| v.is_finite())
+        .unwrap_or(1.0);
+    let time_offset = attrs
+        .get("timeOffset")
+        .and_then(anim_number)
+        .filter(|v| v.is_finite())
+        .unwrap_or(0.0);
+    let base_time = if local_time.is_finite() {
+        local_time.max(0.0)
+    } else {
+        0.0
+    };
+    Some((base_time * speed + time_offset).max(0.0))
+}
+
 /// Attribute keys that animate SVG presentation without affecting layout.
 /// `frame_baker` must NOT set `affects_layout` for these (keeps the Taffy
 /// `SceneLayoutCache` hot during diagram builds).
@@ -757,6 +814,11 @@ pub fn is_paint_only_svg_anim_attr(key: &str) -> bool {
             | "highlightIds"
             | "highlight"
             | "dimOpacity"
+            | "smil"
+            | "speed"
+            | "timeOffset"
+            | "time"
+            | "seek"
     )
 }
 
@@ -1892,7 +1954,24 @@ mod tests {
         assert!((anim.dim_opacity - 0.1).abs() < 1e-6);
         assert!(is_paint_only_svg_anim_attr("step"));
         assert!(is_paint_only_svg_anim_attr("drawIds"));
+        assert!(is_paint_only_svg_anim_attr("smil"));
+        assert!(is_paint_only_svg_anim_attr("speed"));
+        assert!(is_paint_only_svg_anim_attr("timeOffset"));
+        assert!(is_paint_only_svg_anim_attr("time"));
+        assert!(is_paint_only_svg_anim_attr("seek"));
         assert!(!is_paint_only_svg_anim_attr("src"));
+
+        assert_eq!(resolve_smil_time(&attrs, 2.5), Some(2.5));
+        let mut smil_attrs = HashMap::new();
+        smil_attrs.insert("speed".into(), serde_json::json!(2.0));
+        smil_attrs.insert("timeOffset".into(), serde_json::json!(0.5));
+        assert_eq!(resolve_smil_time(&smil_attrs, 1.5), Some(3.5));
+        smil_attrs.insert("seek".into(), serde_json::json!(1.25));
+        assert_eq!(resolve_smil_time(&smil_attrs, 9.0), Some(1.25));
+        smil_attrs.insert("time".into(), serde_json::json!(4.0));
+        assert_eq!(resolve_smil_time(&smil_attrs, 9.0), Some(4.0));
+        smil_attrs.insert("smil".into(), serde_json::json!(false));
+        assert_eq!(resolve_smil_time(&smil_attrs, 9.0), None);
     }
 
     #[test]

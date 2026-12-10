@@ -155,7 +155,7 @@ pub enum Commands {
         muted: bool,
     },
 
-    /// Convert a static SVG file (or stdin) directly to PNG without a project
+    /// Convert a static or SMIL-animated SVG file (or stdin) directly to PNG without a project
     SvgToPng {
         /// SVG file path, or '-' to read SVG markup from stdin
         input: PathBuf,
@@ -175,6 +175,10 @@ pub enum Commands {
         /// Canvas background color (default: transparent)
         #[arg(long, default_value = "transparent")]
         background: String,
+
+        /// Sample timestamp in seconds for SMIL-animated SVGs (default: 0.0)
+        #[arg(short = 't', long)]
+        time: Option<f64>,
 
         /// Output results in JSON format
         #[arg(long)]
@@ -1134,6 +1138,7 @@ fn main() {
             width,
             height,
             background,
+            time,
             json,
         } => {
             if let Err(e) = commands::svg::run_svg_to_png(commands::svg::SvgToPngArgs {
@@ -1142,6 +1147,7 @@ fn main() {
                 width,
                 height,
                 background: &background,
+                time,
                 json,
             }) {
                 if json {

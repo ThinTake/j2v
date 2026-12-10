@@ -34,6 +34,7 @@ fn preview_svg_returns_metadata_and_image_block() {
         width: Some(80),
         height: None,
         background: None,
+        time: None,
         return_image: None,
     });
     assert_eq!(result.is_error, Some(false));
@@ -69,6 +70,7 @@ fn preview_svg_accepts_file_and_can_omit_image() {
         width: None,
         height: Some(10),
         background: Some("#ffffff".to_string()),
+        time: None,
         return_image: Some(false),
     });
     assert_eq!(result.is_error, Some(false));
@@ -87,6 +89,7 @@ fn preview_svg_rejects_both_or_neither_source() {
             width: None,
             height: None,
             background: None,
+            time: None,
             return_image: None,
         },
         PreviewSvgParams {
@@ -97,6 +100,7 @@ fn preview_svg_rejects_both_or_neither_source() {
             width: None,
             height: None,
             background: None,
+            time: None,
             return_image: None,
         },
     ] {
@@ -110,12 +114,48 @@ fn preview_svg_accepts_snake_case_aliases() {
     let params: PreviewSvgParams = serde_json::from_value(serde_json::json!({
         "svg_path": "diagram.svg",
         "output_path": "preview.png",
+        "time": 1.75,
         "return_image": false
     }))
     .unwrap();
     assert_eq!(params.svg_path.as_deref(), Some("diagram.svg"));
     assert_eq!(params.output_path.as_deref(), Some("preview.png"));
+    assert_eq!(params.time, Some(1.75));
     assert_eq!(params.return_image, Some(false));
+}
+
+#[test]
+fn preview_svg_samples_smil_at_requested_time() {
+    let dir = scratch_dir();
+    let out0 = dir.path().join("smil-t0.png");
+    let out2 = dir.path().join("smil-t2.png");
+    let anim_svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">
+        <rect x="0" y="0" width="20" height="20" fill="#ff0000">
+            <animate attributeName="x" from="0" to="20" dur="2s" fill="freeze"/>
+        </rect>
+    </svg>"##;
+
+    for (time, out) in [(Some(0.0), &out0), (Some(2.0), &out2)] {
+        let res = handle_preview_svg(PreviewSvgParams {
+            project_id: None,
+            svg: Some(anim_svg.to_string()),
+            svg_path: None,
+            output_path: Some(out.to_string_lossy().to_string()),
+            width: None,
+            height: None,
+            background: None,
+            time,
+            return_image: Some(false),
+        });
+        assert_eq!(res.is_error, Some(false));
+    }
+
+    let img0 = image::open(&out0).unwrap().to_rgba8();
+    let img2 = image::open(&out2).unwrap().to_rgba8();
+    assert_eq!(img0.get_pixel(5, 10).0, [255, 0, 0, 255]);
+    assert_eq!(img0.get_pixel(30, 10).0, [0, 0, 0, 0]);
+    assert_eq!(img2.get_pixel(5, 10).0, [0, 0, 0, 0]);
+    assert_eq!(img2.get_pixel(30, 10).0, [255, 0, 0, 255]);
 }
 
 #[test]

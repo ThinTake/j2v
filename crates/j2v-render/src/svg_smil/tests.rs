@@ -1103,4 +1103,156 @@ fn test_target_resolver_tracks_smil_motion() {
 
     assert!((r0.x0 - 10.0).abs() < 1.0 && (r0.y0 - 10.0).abs() < 1.0, "r0={:?}", r0);
     assert!((r2.x0 - 110.0).abs() < 1.0 && (r2.y0 - 50.0).abs() < 1.0, "r2={:?}", r2);
+
+    // Phase 3: verify target resolver also respects `smil: false` and explicit `time`.
+    let mut node_off = resolved.clone();
+    node_off
+        .node
+        .attrs
+        .insert("smil".to_string(), serde_json::json!(false));
+    let nodes_off: Vec<&j2v_timeline::types::ResolvedNode> = vec![&node_off];
+    let ctx_off = TargetResolveContext {
+        scene_nodes: &nodes_off,
+        ..ctx2
+    };
+    let r_off = resolve_target_rect("#mySvg:dot", &ctx_off).expect("target with smil=false");
+    assert!(
+        (r_off.x0 - 10.0).abs() < 1.0 && (r_off.y0 - 10.0).abs() < 1.0,
+        "smil=false must keep dot at t=0 base pos: r_off={:?}",
+        r_off
+    );
+}
+
+#[test]
+fn test_svg_export_time_and_isolation() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .join(".j2v");
+    std::fs::create_dir_all(&root).unwrap();
+    let dir = tempfile::Builder::new()
+        .prefix("smil-export-iso-")
+        .tempdir_in(root)
+        .unwrap();
+    let image_path = dir.path().join("blocked.png");
+    image::RgbaImage::from_pixel(1, 1, image::Rgba([0, 255, 0, 255]))
+        .save_with_format(&image_path, image::ImageFormat::Png)
+        .unwrap();
+    let href = image_path
+        .to_string_lossy()
+        .replace('&', "&amp;")
+        .replace('"', "&quot;")
+        .replace('<', "&lt;");
+
+    let svg = format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40">
+            <image width="80" height="40" href="{href}"/>
+            <rect x="0" y="0" width="20" height="40" fill="#ff0000">
+                <animate attributeName="x" from="0" to="60" dur="6s" fill="freeze"/>
+            </rect>
+        </svg>"##
+    );
+
+    let result = crate::svg_export::render_svg_to_png(
+        svg.as_bytes(),
+        crate::svg_export::SvgPngOptions {
+            time: Some(3.0),
+            ..Default::default()
+        },
+    )
+    .expect("render_svg_to_png at t=3s");
+
+    let decoded = image::load_from_memory_with_format(&result.png, image::ImageFormat::Png)
+        .unwrap()
+        .to_rgba8();
+    // At t=3s (50%), x = 30 -> rect covers [30, 50). x=10 stays transparent (local image blocked).
+    assert_eq!(decoded.get_pixel(10, 20).0, [0, 0, 0, 0]);
+    assert_eq!(decoded.get_pixel(40, 20).0, [255, 0, 0, 255]);
+}
+
+#[test]
+fn test_smil_snapshot_cache_hits_and_lru_eviction() {
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="60" height="20">
+        <rect x="0" y="0" width="10" height="20" fill="#ff0000">
+            <animate attributeName="x" from="0" to="50" begin="1s" dur="2s" fill="freeze"/>
+        </rect>
+    </svg>"##;
+    let compiled = CompiledSvg::from_bytes(svg.as_bytes()).unwrap();
+    let CompiledSvg::DomAnimated(ref animated) = compiled else {
+        panic!("expected DomAnimated");
+    };
+
+    // Pre-begin plateau: t=0.0 and t=0.5 share empty override hash -> exact same Arc<Tree>.
+    let t_pre1 = compiled.tree_at(0.0, false).unwrap();
+    let t_pre2 = compiled.tree_at(0.5, false).unwrap();
+    assert!(Arc::ptr_eq(&t_pre1, &t_pre2));
+
+    // smil: false (base_tree) also has empty override hash -> hits same entry.
+    let t_base = compiled.base_tree(false).unwrap();
+    assert!(Arc::ptr_eq(&t_pre1, &t_base));
+
+    // Post-freeze plateau: t=3.0 and t=10.0 hit identical frozen override hash.
+    let t_frz1 = compiled.tree_at(3.0, false).unwrap();
+    let t_frz2 = compiled.tree_at(10.0, false).unwrap();
+    assert!(Arc::ptr_eq(&t_frz1, &t_frz2));
+    assert!(!Arc::ptr_eq(&t_pre1, &t_frz1));
+
+    // Sweep 15 distinct active timestamps -> LRU capacity stays bounded at 8.
+    for i in 1..=15 {
+        let t = 1.0 + (i as f64) * 0.1;
+        let _ = compiled.tree_at(t, false).unwrap();
+    }
+    assert_eq!(animated.snapshot_cache_len(), 8);
+}
+
+#[test]
+fn test_smil_playback_controls_end_to_end() {
+    use crate::svg::resolve_smil_time;
+
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="20">
+        <rect x="0" y="0" width="20" height="20" fill="#ff0000">
+            <animate attributeName="x" from="20" to="80" begin="0s" dur="4s" fill="freeze"/>
+        </rect>
+    </svg>"##;
+    let compiled = CompiledSvg::from_bytes(svg.as_bytes()).unwrap();
+
+    // smil: false renders static base (x=0) without SMIL overrides, regardless of local_time,
+    // and hits the cached base snapshot across different timestamps.
+    let mut attrs_off = HashMap::new();
+    attrs_off.insert("smil".into(), serde_json::json!(false));
+    let tree_off_1 = compiled
+        .resolve_tree(resolve_smil_time(&attrs_off, 1.0), false)
+        .unwrap();
+    let tree_off_4 = compiled
+        .resolve_tree(resolve_smil_time(&attrs_off, 4.0), false)
+        .unwrap();
+    assert!(Arc::ptr_eq(&tree_off_1, &tree_off_4));
+
+    let mut surf = surfaces::raster_n32_premul((100, 20)).unwrap();
+    surf.canvas().clear(Color::TRANSPARENT);
+    render_usvg_tree(
+        surf.canvas(),
+        &tree_off_4,
+        Rect::from_wh(100.0, 20.0),
+        ObjectFit::Contain,
+    );
+    let pix = surf.peek_pixels().unwrap();
+    assert_eq!(pix.get_color((10, 10)).r(), 255);
+    assert_eq!(pix.get_color((30, 10)).a(), 0);
+
+    // speed=2.0, timeOffset=0.5 at local_time=0.75 -> 2.0s (midway x=50).
+    let mut attrs_scaled = HashMap::new();
+    attrs_scaled.insert("speed".into(), serde_json::json!(2.0));
+    attrs_scaled.insert("timeOffset".into(), serde_json::json!(0.5));
+    let resolved_t = resolve_smil_time(&attrs_scaled, 0.75).unwrap();
+    assert!((resolved_t - 2.0).abs() < 1e-9);
+    let p_mid = pixel_rgba(&compiled, resolved_t, 100, 20, 60, 10);
+    assert_eq!(p_mid.a(), 255);
+    assert_eq!(p_mid.r(), 255);
+
+    // Explicit `time` overrides speed/timeOffset/local_time.
+    attrs_scaled.insert("time".into(), serde_json::json!(4.0));
+    assert_eq!(resolve_smil_time(&attrs_scaled, 0.0), Some(4.0));
 }

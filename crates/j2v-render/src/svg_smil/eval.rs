@@ -1,5 +1,6 @@
 use std::collections::{BTreeSet, HashMap};
-use std::sync::Arc;
+use std::hash::{Hash, Hasher};
+use std::sync::{Arc, Mutex};
 
 use j2v_animation::easing::Easing;
 
@@ -87,12 +88,68 @@ enum CompiledRawTrack {
     Motion(MotionTrack),
 }
 
+const SNAPSHOT_CACHE_CAPACITY: usize = 8;
+
+#[derive(Debug, Default)]
+struct SnapshotCache {
+    entries: Vec<((bool, u64), Arc<usvg::Tree>)>,
+}
+
+impl SnapshotCache {
+    fn get(&mut self, key: (bool, u64)) -> Option<Arc<usvg::Tree>> {
+        let idx = self.entries.iter().position(|(k, _)| *k == key)?;
+        let entry = self.entries.remove(idx);
+        let tree = entry.1.clone();
+        self.entries.push(entry);
+        Some(tree)
+    }
+
+    fn insert(&mut self, key: (bool, u64), tree: Arc<usvg::Tree>) -> Arc<usvg::Tree> {
+        if let Some(existing) = self.get(key) {
+            return existing;
+        }
+        if self.entries.len() >= SNAPSHOT_CACHE_CAPACITY {
+            self.entries.remove(0);
+        }
+        self.entries.push((key, tree.clone()));
+        tree
+    }
+}
+
+fn hash_overrides(overrides: &NodeOverrides) -> u64 {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    let mut node_ids: Vec<XmlNodeId> = overrides.keys().copied().collect();
+    node_ids.sort_unstable();
+    node_ids.len().hash(&mut hasher);
+    for node_id in node_ids {
+        node_id.hash(&mut hasher);
+        if let Some(ov) = overrides.get(&node_id) {
+            ov.attrs.len().hash(&mut hasher);
+            for (k, v) in &ov.attrs {
+                k.hash(&mut hasher);
+                v.hash(&mut hasher);
+            }
+            ov.style_props.len().hash(&mut hasher);
+            for (k, v) in &ov.style_props {
+                k.hash(&mut hasher);
+                v.hash(&mut hasher);
+            }
+            ov.remove_style_props.len().hash(&mut hasher);
+            for k in &ov.remove_style_props {
+                k.hash(&mut hasher);
+            }
+        }
+    }
+    hasher.finish()
+}
+
 /// Compiled DOM + SMIL tracks for an animated SVG document (`Send + Sync`).
 #[derive(Debug)]
 pub struct AnimatedSvg {
     pub dom: SvgXmlDom,
     pub tracks: Vec<SmilTrack>,
     pub motion_tracks: Vec<MotionTrack>,
+    snapshot_cache: Mutex<SnapshotCache>,
 }
 
 impl AnimatedSvg {
@@ -140,6 +197,7 @@ impl AnimatedSvg {
             dom,
             tracks,
             motion_tracks,
+            snapshot_cache: Mutex::new(SnapshotCache::default()),
         })
     }
 
@@ -345,16 +403,63 @@ impl AnimatedSvg {
     }
 
     /// Pure-functional evaluation at `time_secs` producing a `usvg::Tree`.
+    /// Uses a bounded LRU snapshot cache keyed by `(isolated, override_hash)` so
+    /// pre-begin, discrete-step, and post-freeze spans reuse cached trees with zero
+    /// `usvg` re-parses.
     pub fn tree_at(&self, time_secs: f64, isolated: bool) -> Result<Arc<usvg::Tree>, String> {
-        let overrides = self.evaluate_overrides(time_secs);
+        let t = if time_secs.is_finite() {
+            time_secs
+        } else {
+            0.0
+        };
+        let overrides = self.evaluate_overrides(t);
+        self.tree_with_overrides(&overrides, isolated)
+    }
+
+    /// Evaluates the static base SVG DOM (without any SMIL overrides applied).
+    pub fn base_tree(&self, isolated: bool) -> Result<Arc<usvg::Tree>, String> {
+        let empty = NodeOverrides::new();
+        self.tree_with_overrides(&empty, isolated)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn snapshot_cache_len(&self) -> usize {
+        self.snapshot_cache
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .entries
+            .len()
+    }
+
+    fn tree_with_overrides(
+        &self,
+        overrides: &NodeOverrides,
+        isolated: bool,
+    ) -> Result<Arc<usvg::Tree>, String> {
+        let key = (isolated, hash_overrides(overrides));
+        {
+            let mut cache = self
+                .snapshot_cache
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            if let Some(tree) = cache.get(key) {
+                return Ok(tree);
+            }
+        }
+
         let mut xml_buf = Vec::with_capacity(4096);
-        self.dom.serialize_with_overrides(&overrides, &mut xml_buf);
-        let tree = if isolated {
+        self.dom.serialize_with_overrides(overrides, &mut xml_buf);
+        let parsed = if isolated {
             crate::svg::parse_svg_isolated(&xml_buf)?
         } else {
             crate::svg::parse_svg(&xml_buf)?
         };
-        Ok(Arc::new(tree))
+        let tree = Arc::new(parsed);
+        let mut cache = self
+            .snapshot_cache
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        Ok(cache.insert(key, tree))
     }
 }
 

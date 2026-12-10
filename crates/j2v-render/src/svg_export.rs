@@ -18,6 +18,7 @@ pub struct SvgPngOptions {
     pub width: Option<u32>,
     pub height: Option<u32>,
     pub background: String,
+    pub time: Option<f64>,
 }
 
 impl Default for SvgPngOptions {
@@ -26,6 +27,7 @@ impl Default for SvgPngOptions {
             width: None,
             height: None,
             background: "transparent".to_string(),
+            time: None,
         }
     }
 }
@@ -79,7 +81,20 @@ pub fn render_svg_to_png(
         return Err(SvgExportError::EmptyInput);
     }
 
-    let tree = crate::svg::parse_svg_isolated(svg_data).map_err(SvgExportError::Parse)?;
+    let eval_time = match options.time {
+        Some(t) if !t.is_finite() => {
+            return Err(SvgExportError::Parse(
+                "Preview time must be a finite number".to_string(),
+            ));
+        }
+        Some(t) => t.max(0.0),
+        None => 0.0,
+    };
+    let compiled = crate::svg_smil::CompiledSvg::from_bytes_isolated(svg_data)
+        .map_err(SvgExportError::Parse)?;
+    let tree = compiled
+        .tree_at(eval_time, true)
+        .map_err(SvgExportError::Parse)?;
     let natural_width = tree.size().width();
     let natural_height = tree.size().height();
     if !natural_width.is_finite()
@@ -278,6 +293,7 @@ mod tests {
                 width: Some(100),
                 height: Some(100),
                 background: "#ffffff".to_string(),
+                ..SvgPngOptions::default()
             },
         )
         .unwrap();
@@ -408,5 +424,56 @@ mod tests {
         let oversized = r##"<svg xmlns="http://www.w3.org/2000/svg" width="20000" height="10"/>"##;
         let result = render_svg_to_png(oversized.as_bytes(), SvgPngOptions::default());
         assert!(matches!(result, Err(SvgExportError::OutputTooLarge { .. })));
+    }
+
+    #[test]
+    fn time_renders_smil_frame_and_preserves_isolation() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap()
+            .parent()
+            .unwrap()
+            .join(".j2v");
+        std::fs::create_dir_all(&root).unwrap();
+        let dir = tempfile::Builder::new()
+            .prefix("svg-smil-export-test-")
+            .tempdir_in(root)
+            .unwrap();
+        let image_path = dir.path().join("secret.png");
+        image::RgbaImage::from_pixel(1, 1, image::Rgba([0, 255, 0, 255]))
+            .save_with_format(&image_path, ImageFormat::Png)
+            .unwrap();
+        let href = image_path
+            .to_string_lossy()
+            .replace('&', "&amp;")
+            .replace('"', "&quot;")
+            .replace('<', "&lt;");
+
+        let svg = format!(
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">
+                <image width="40" height="40" href="{href}"/>
+                <rect x="0" y="0" width="20" height="40" fill="#ff0000">
+                    <animate attributeName="x" from="0" to="20" dur="4s" fill="freeze"/>
+                </rect>
+            </svg>"##
+        );
+
+        let r0 = render_svg_to_png(svg.as_bytes(), SvgPngOptions::default()).unwrap();
+        let p0 = decode(&r0);
+        assert_eq!(p0.get_pixel(5, 20).0, [255, 0, 0, 255]);
+        assert_eq!(p0.get_pixel(30, 20).0, [0, 0, 0, 0]);
+
+        let r3 = render_svg_to_png(
+            svg.as_bytes(),
+            SvgPngOptions {
+                time: Some(3.0),
+                ..SvgPngOptions::default()
+            },
+        )
+        .unwrap();
+        let p3 = decode(&r3);
+        // At t=3s (75%), x = 15 -> x in [15, 35) is red; x=5 is still transparent (local image blocked).
+        assert_eq!(p3.get_pixel(5, 20).0, [0, 0, 0, 0]);
+        assert_eq!(p3.get_pixel(25, 20).0, [255, 0, 0, 255]);
     }
 }
