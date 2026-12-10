@@ -37,14 +37,19 @@ pub struct SvgCache {
 struct SvgCacheInner {
     entries: HashMap<String, SvgCacheEntry>,
     order: VecDeque<String>,
-    content: HashMap<u64, SvgCacheEntry>,
+    content: HashMap<u64, SvgContentEntry>,
     content_order: VecDeque<u64>,
 }
 
 struct SvgCacheEntry {
-    tree: Arc<usvg::Tree>,
+    compiled: Arc<crate::svg_smil::CompiledSvg>,
     content_hash: u64,
     file_mtime: Option<SystemTime>,
+}
+
+struct SvgContentEntry {
+    tree: Arc<usvg::Tree>,
+    content_hash: u64,
 }
 
 /// Upper bound for distinct SVG documents held in memory. Static projects
@@ -115,39 +120,57 @@ impl SvgCache {
         self.base_dir = Some(base_dir.as_ref().to_path_buf());
     }
 
-    /// Parse `svg_bytes` under `key`, but invalidate when the content hash
-    /// differs from the cached entry (fixes the stale-first-frame bug where
-    /// a stable node `id` key returned outdated pixels after a per-frame
-    /// `content`/`src` rewrite).
-    pub fn get_or_parse(&self, key: &str, svg_bytes: &[u8]) -> Result<Arc<usvg::Tree>, String> {
+    /// Compile `svg_bytes` into a [`crate::svg_smil::CompiledSvg`] under `key`,
+    /// invalidating when the content hash differs from the cached entry.
+    pub fn get_or_parse_compiled(
+        &self,
+        key: &str,
+        svg_bytes: &[u8],
+    ) -> Result<Arc<crate::svg_smil::CompiledSvg>, String> {
         let content_hash = hash_bytes(svg_bytes);
         {
             let mut inner = self.cache.lock().map_err(|e| e.to_string())?;
             if let Some(entry) = inner.entries.get(key) {
                 if entry.content_hash == content_hash {
-                    let tree = entry.tree.clone();
+                    let compiled = entry.compiled.clone();
                     inner.touch(key);
-                    return Ok(tree);
+                    return Ok(compiled);
                 }
             }
         }
 
-        // Parse without holding the lock (XML parse + fontdb can take ms;
+        // Compile without holding the lock (XML parse + fontdb can take ms;
         // parallel render workers must not serialize on it).
-        let tree = parse_svg(svg_bytes)?;
-        let arc_tree = Arc::new(tree);
+        let compiled = Arc::new(crate::svg_smil::CompiledSvg::from_bytes(svg_bytes)?);
         {
             let mut inner = self.cache.lock().map_err(|e| e.to_string())?;
             inner.insert_bounded(
                 key.to_string(),
                 SvgCacheEntry {
-                    tree: arc_tree.clone(),
+                    compiled: compiled.clone(),
                     content_hash,
                     file_mtime: None,
                 },
             );
         }
-        Ok(arc_tree)
+        Ok(compiled)
+    }
+
+    pub fn get_or_parse_str_compiled(
+        &self,
+        key: &str,
+        svg_str: &str,
+    ) -> Result<Arc<crate::svg_smil::CompiledSvg>, String> {
+        self.get_or_parse_compiled(key, svg_str.as_bytes())
+    }
+
+    /// Parse `svg_bytes` under `key`, but invalidate when the content hash
+    /// differs from the cached entry (fixes the stale-first-frame bug where
+    /// a stable node `id` key returned outdated pixels after a per-frame
+    /// `content`/`src` rewrite).
+    pub fn get_or_parse(&self, key: &str, svg_bytes: &[u8]) -> Result<Arc<usvg::Tree>, String> {
+        self.get_or_parse_compiled(key, svg_bytes)?
+            .tree_at(0.0, false)
     }
 
     pub fn get_or_parse_str(&self, key: &str, svg_str: &str) -> Result<Arc<usvg::Tree>, String> {
@@ -180,7 +203,7 @@ impl SvgCache {
             if inner.content.contains_key(&content_hash) {
                 inner.content.insert(
                     content_hash,
-                    SvgCacheEntry { tree: arc_tree.clone(), content_hash, file_mtime: None },
+                    SvgContentEntry { tree: arc_tree.clone(), content_hash },
                 );
             } else {
                 while inner.content.len() >= MAX_SVG_CONTENT_ENTRIES {
@@ -192,7 +215,7 @@ impl SvgCache {
                 }
                 inner.content.insert(
                     content_hash,
-                    SvgCacheEntry { tree: arc_tree.clone(), content_hash, file_mtime: None },
+                    SvgContentEntry { tree: arc_tree.clone(), content_hash },
                 );
                 inner.content_order.push_back(content_hash);
             }
@@ -210,7 +233,10 @@ impl SvgCache {
         self.cache.lock().map(|i| i.content.len()).unwrap_or(0)
     }
 
-    pub fn get_or_load(&self, src: &str) -> Result<Arc<usvg::Tree>, String> {
+    pub fn get_or_load_compiled(
+        &self,
+        src: &str,
+    ) -> Result<Arc<crate::svg_smil::CompiledSvg>, String> {
         let src = src.trim();
         let inline = src.trim_start_matches('\u{feff}').trim_start();
 
@@ -229,33 +255,33 @@ impl SvgCache {
             {
                 let mut inner = self.cache.lock().map_err(|e| e.to_string())?;
                 if let Some(entry) = inner.entries.get(&key) {
-                    let tree = entry.tree.clone();
+                    let compiled = entry.compiled.clone();
                     inner.touch(&key);
-                    return Ok(tree);
+                    return Ok(compiled);
                 }
             }
-            let tree = Arc::new(parse_svg(&bytes)?);
+            let compiled = Arc::new(crate::svg_smil::CompiledSvg::from_bytes(&bytes)?);
             {
                 let mut inner = self.cache.lock().map_err(|e| e.to_string())?;
                 inner.insert_bounded(
                     key,
                     SvgCacheEntry {
-                        tree: tree.clone(),
+                        compiled: compiled.clone(),
                         content_hash,
                         file_mtime: None,
                     },
                 );
             }
-            return Ok(tree);
+            return Ok(compiled);
         }
 
         if src.starts_with("http://") || src.starts_with("https://") {
             {
                 let mut inner = self.cache.lock().map_err(|e| e.to_string())?;
                 if let Some(entry) = inner.entries.get(src) {
-                    let tree = entry.tree.clone();
+                    let compiled = entry.compiled.clone();
                     inner.touch(src);
-                    return Ok(tree);
+                    return Ok(compiled);
                 }
             }
             let client = reqwest::blocking::Client::builder()
@@ -273,19 +299,19 @@ impl SvgCache {
                 .map_err(|e| format!("Failed to read response body for SVG '{}': {}", src, e))?
                 .to_vec();
             let content_hash = hash_bytes(&bytes);
-            let tree = Arc::new(parse_svg(&bytes)?);
+            let compiled = Arc::new(crate::svg_smil::CompiledSvg::from_bytes(&bytes)?);
             {
                 let mut inner = self.cache.lock().map_err(|e| e.to_string())?;
                 inner.insert_bounded(
                     src.to_string(),
                     SvgCacheEntry {
-                        tree: tree.clone(),
+                        compiled: compiled.clone(),
                         content_hash,
                         file_mtime: None,
                     },
                 );
             }
-            return Ok(tree);
+            return Ok(compiled);
         }
 
         // File path: validate freshness via mtime so edited assets during
@@ -306,9 +332,9 @@ impl SvgCache {
             let mut inner = self.cache.lock().map_err(|e| e.to_string())?;
             if let Some(entry) = inner.entries.get(src) {
                 if entry.file_mtime == mtime && mtime.is_some() {
-                    let tree = entry.tree.clone();
+                    let compiled = entry.compiled.clone();
                     inner.touch(src);
-                    return Ok(tree);
+                    return Ok(compiled);
                 }
             }
         }
@@ -320,29 +346,33 @@ impl SvgCache {
             // Same bytes under a new mtime (coarse clock) still hit.
             if let Some(entry) = inner.entries.get(src) {
                 if entry.content_hash == content_hash {
-                    let tree = entry.tree.clone();
+                    let compiled = entry.compiled.clone();
                     inner.touch(src);
                     // Refresh stored mtime.
                     if let Some(e) = inner.entries.get_mut(src) {
                         e.file_mtime = mtime;
                     }
-                    return Ok(tree);
+                    return Ok(compiled);
                 }
             }
         }
-        let tree = Arc::new(parse_svg(&bytes)?);
+        let compiled = Arc::new(crate::svg_smil::CompiledSvg::from_bytes(&bytes)?);
         {
             let mut inner = self.cache.lock().map_err(|e| e.to_string())?;
             inner.insert_bounded(
                 src.to_string(),
                 SvgCacheEntry {
-                    tree: tree.clone(),
+                    compiled: compiled.clone(),
                     content_hash,
                     file_mtime: mtime,
                 },
             );
         }
-        Ok(tree)
+        Ok(compiled)
+    }
+
+    pub fn get_or_load(&self, src: &str) -> Result<Arc<usvg::Tree>, String> {
+        self.get_or_load_compiled(src)?.tree_at(0.0, false)
     }
 }
 

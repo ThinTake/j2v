@@ -1603,7 +1603,11 @@ pub fn paint_node_with_keyframes(
 
             if let Some(src) = src.map(str::trim).filter(|s| !s.is_empty()) {
                 if is_svg_source(src) {
-                    if let Ok(tree) = svg_cache.get_or_load(src) {
+                    let smil_time = active_state.local_time.max(0.0);
+                    if let Ok(tree) = svg_cache
+                        .get_or_load_compiled(src)
+                        .and_then(|c| c.tree_at(smil_time, false))
+                    {
                         canvas.save();
                         if border_radius > 0.0 {
                             let rrect = skia_safe::RRect::new_rect_xy(local_rect, border_radius, border_radius);
@@ -1647,16 +1651,16 @@ pub fn paint_node_with_keyframes(
                 .filter(|s| !s.is_empty());
 
             let css_color_str = style.and_then(|s| s.color).map(|c| c.to_string());
-            let tree_res = if let Some(src) = src {
+            let compiled_res = if let Some(src) = src {
                 if let Some(ref color) = css_color_str {
                     if src.contains("currentColor") {
                         let injected = crate::svg::inject_current_color(src, color);
-                        svg_cache.get_or_load(&injected)
+                        svg_cache.get_or_load_compiled(&injected)
                     } else {
-                        svg_cache.get_or_load(src)
+                        svg_cache.get_or_load_compiled(src)
                     }
                 } else {
-                    svg_cache.get_or_load(src)
+                    svg_cache.get_or_load_compiled(src)
                 }
             } else if let Some(content) = effective_content {
                 let final_content = if let Some(ref color) = css_color_str {
@@ -1665,12 +1669,13 @@ pub fn paint_node_with_keyframes(
                     content.to_string()
                 };
                 let key = node.id.as_deref().unwrap_or(content);
-                svg_cache.get_or_parse_str(key, &final_content)
+                svg_cache.get_or_parse_str_compiled(key, &final_content)
             } else {
                 Err("No SVG content or src provided".to_string())
             };
 
-            if let Ok(tree) = tree_res {
+            let smil_time = active_state.local_time.max(0.0);
+            if let Ok(tree) = compiled_res.and_then(|c| c.tree_at(smil_time, false)) {
                 canvas.save();
                 if border_radius > 0.0 {
                     let rrect = skia_safe::RRect::new_rect_xy(local_rect, border_radius, border_radius);

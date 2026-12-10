@@ -73,6 +73,8 @@ lumis = { version = "0.17.1", default-features = false, features = [
     "lang-lua",
 ] }
 usvg = "0.48"
+roxmltree = "0.21"
+svgtypes = "0.16"
 base64 = "0.22"
 color = "0.3.3"
 lightningcss = { version = "1.0.0-alpha.72", default-features = false }

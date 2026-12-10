@@ -13,7 +13,7 @@ This plan is structured for autonomous, phase-by-phase execution by an AI coding
 ### Why Not `usvg` Alone or Skia `SkSVGDOM`?
 - **`usvg` (`0.48`)** explicitly strips all SMIL animation elements (`<animate>`, `<set>`, `<animateMotion>`, `<animateColor>`, `<animateTransform>`, `<mpath>`) during parsing and lowers shapes into immutable `usvg::Path` trees.
 - **Skia `SkSVGDOM`** does not implement SMIL timing, interpolation, or the sandwich model, and switching away from `usvg` would break J2V's existing `svg.rs` paint pipeline, `svg_filter.rs`, `SvgAnim` (`step`/`draw`/`highlightIds`), and `target.rs` sub-target bounds.
-- **Zero New External Dependencies:** `roxmltree`, `svgtypes`, `xmlwriter`, `kurbo`, and `skia-safe` are already present in `Cargo.lock` (transitive via `usvg`). Promoting `roxmltree`, `svgtypes`, and `xmlwriter` to `[workspace.dependencies]` adds zero new crates to the lockfile.
+- **Zero New External Dependencies:** `roxmltree`, `svgtypes`, `kurbo`, and `skia-safe` are already present in `Cargo.lock` (transitive via `usvg`). Promoting `roxmltree` and `svgtypes` to `[workspace.dependencies]` adds zero new crates to the lockfile; XML serialization writes escaped XML directly into `Vec<u8>`.
 
 ### Recommended Architecture: Three-Tier Pure-Functional Engine
 
@@ -51,21 +51,21 @@ Reference base URL: `https://www.w3.org/TR/2000/CR-SVG-20000802/animate.html`
 > **Scope Note on §19.3 & §19.4 (Scripting / SVG DOM):** J2V is a deterministic headless video renderer without an ECMAScript runtime. Declarative SMIL (§19.2) is implemented in full; interactive DOM event triggers (`click`, `mouseover`, `accessKey`), wallclock sync, and ECMAScript DOM interfaces (§19.3–§19.4) are explicitly non-goals for offline rendering and must degrade gracefully without failing parsing.
 
 ### 3.1 Target Identification (§19.2.4 – §19.2.5)
-- [ ] **Phase 1** — Implicit target element: parent element of the animation element (§19.2.4)
-- [ ] **Phase 1** — Explicit target element via `xlink:href="#id"` and SVG 2 `href="#id"` (§19.2.4)
-- [ ] **Phase 1** — `attributeName` resolution for XML attributes and CSS presentation properties (§19.2.5)
-- [ ] **Phase 1** — `attributeType="CSS | XML | auto"` with inline `style="..."` override handling so `style` properties do not shadow animated XML attributes (§19.2.5)
+- [x] **Phase 1** — Implicit target element: parent element of the animation element (§19.2.4)
+- [x] **Phase 1** — Explicit target element via `xlink:href="#id"` and SVG 2 `href="#id"` (§19.2.4)
+- [x] **Phase 1** — `attributeName` resolution for XML attributes and CSS presentation properties (§19.2.5)
+- [x] **Phase 1** — `attributeType="CSS | XML | auto"` with inline `style="..."` override handling so `style` properties do not shadow animated XML attributes (§19.2.5)
 - [ ] **Phase 2** — `attributeType="CSS"` vs `attributeType="XML"` disambiguation when an element has both inline `style` and XML presentation attribute, plus `<style>` stylesheet property override precedence (§19.2.5)
 - [ ] **Phase 2** — Inheritance propagation when animating inherited properties (e.g., `fill`, `stroke`, `font-size`, `visibility`, `opacity` group cascade) on `<g>` containers (§19.2.9)
 
 ### 3.2 Timing Model & Attributes (§19.2.6)
-- [ ] **Phase 1** — Clock-value grammar: `Full-clock-value` (`hh:mm:ss[.fff]`), `Partial-clock-value` (`mm:ss[.fff]`), `Timecount-value` (`h`, `min`, `s`, `ms`, and unitless seconds) (§19.2.6)
-- [ ] **Phase 1** — `begin` single & semicolon-separated offset values, including negative offsets (`begin="-1s"`) and `indefinite` (§19.2.6)
-- [ ] **Phase 1** — `dur` positive clock values, `indefinite`, and `media` (treated as indefinite for non-media elements) (§19.2.6)
-- [ ] **Phase 1** — `end` single & semicolon-separated offset values (§19.2.6)
-- [ ] **Phase 1** — `repeatCount` integer, fractional (e.g. `2.5`), and `indefinite` (§19.2.6)
-- [ ] **Phase 1** — `repeatDur` clock value and `indefinite` (§19.2.6)
-- [ ] **Phase 1** — `fill="remove | freeze"` post-active behavior (default `remove`) (§19.2.6)
+- [x] **Phase 1** — Clock-value grammar: `Full-clock-value` (`hh:mm:ss[.fff]`), `Partial-clock-value` (`mm:ss[.fff]`), `Timecount-value` (`h`, `min`, `s`, `ms`, and unitless seconds) (§19.2.6)
+- [x] **Phase 1** — `begin` single & semicolon-separated offset values, including negative offsets (`begin="-1s"`) and `indefinite` (§19.2.6)
+- [x] **Phase 1** — `dur` positive clock values, `indefinite`, and `media` (treated as indefinite for non-media elements) (§19.2.6)
+- [x] **Phase 1** — `end` single & semicolon-separated offset values (§19.2.6)
+- [x] **Phase 1** — `repeatCount` integer, fractional (e.g. `2.5`), and `indefinite` (§19.2.6)
+- [x] **Phase 1** — `repeatDur` clock value and `indefinite` (§19.2.6)
+- [x] **Phase 1** — `fill="remove | freeze"` post-active behavior (default `remove`) (§19.2.6)
 - [ ] **Phase 2** — Syncbase values: `id.begin`, `id.end`, `id.begin+offset`, `id.end-offset` with multi-pass DAG resolution and cycle protection (§19.2.6)
 - [ ] **Phase 2** — Multi-interval expansion from semicolon-separated `begin` and `end` lists (§19.2.6)
 - [ ] **Phase 2** — `min` and `max` active duration clamping (`min <= activeDur <= max`, ignoring `min > max`) (§19.2.6)
@@ -74,30 +74,30 @@ Reference base URL: `https://www.w3.org/TR/2000/CR-SVG-20000802/animate.html`
 - [ ] **Phase 2** — `id.repeat(n)` syncbase trigger resolution when target repeats deterministically (§19.2.6)
 
 ### 3.3 Animation Values & Interpolation Modes (§19.2.7)
-- [ ] **Phase 1** — Value specification precedence: `values` overrides `from`/`to`/`by` (§19.2.7)
-- [ ] **Phase 1** — `from`–`to` animation (§19.2.7)
-- [ ] **Phase 1** — `from`–`by` animation (`to = from + by`) (§19.2.7)
-- [ ] **Phase 1** — `to`-only animation (smooth interpolation from current underlying value to `to`) (§19.2.7)
-- [ ] **Phase 1** — `by`-only animation (relative delta from underlying value; implies `additive="sum"`) (§19.2.7)
-- [ ] **Phase 1** — `values` semicolon-separated list (trimming whitespace; trailing `;` ignored per SVG/SMIL convention) (§19.2.7)
-- [ ] **Phase 1** — `calcMode="discrete"` (step jumps without interpolation; automatic fallback for non-interpolable types like strings/keywords) (§19.2.7)
-- [ ] **Phase 1** — `calcMode="linear"` (default for `<animate>`, `<animateColor>`, `<animateTransform>`) (§19.2.7)
+- [x] **Phase 1** — Value specification precedence: `values` overrides `from`/`to`/`by` (§19.2.7)
+- [x] **Phase 1** — `from`–`to` animation (§19.2.7)
+- [x] **Phase 1** — `from`–`by` animation (`to = from + by`) (§19.2.7)
+- [x] **Phase 1** — `to`-only animation (smooth interpolation from current underlying value to `to`) (§19.2.7)
+- [x] **Phase 1** — `by`-only animation (relative delta from underlying value; implies `additive="sum"`) (§19.2.7)
+- [x] **Phase 1** — `values` semicolon-separated list (trimming whitespace; trailing `;` ignored per SVG/SMIL convention) (§19.2.7)
+- [x] **Phase 1** — `calcMode="discrete"` (step jumps without interpolation; automatic fallback for non-interpolable types like strings/keywords) (§19.2.7)
+- [x] **Phase 1** — `calcMode="linear"` (default for `<animate>`, `<animateColor>`, `<animateTransform>`) (§19.2.7)
 - [ ] **Phase 2** — `calcMode="paced"` (even pace via Euclidean / RGB / arc-length distance; ignores `keyTimes`/`keySplines`; default for `<animateMotion>`) (§19.2.7)
 - [ ] **Phase 2** — `calcMode="spline"` with `keyTimes` and `keySplines` cubic Bézier control points (`x1 y1 x2 y2` per interval, comma or space separated) (§19.2.7)
 - [ ] **Phase 2** — `keyTimes` for `linear`, `spline`, and `discrete` (enforcing `0` start, `1` end for `linear`/`spline`, monotonic non-decreasing validation, fallback on invalid list) (§19.2.7)
 
 ### 3.4 Additive & Cumulative Composition — Sandwich Model (§19.2.8)
-- [ ] **Phase 1** — Priority ordering of competing animations on the same `(element, attribute)`: latest `begin` time wins; ties broken by document order (§19.2.8, `[SMILANIM]`)
-- [ ] **Phase 1** — `additive="replace"` (default; overrides underlying value and lower-priority animations) (§19.2.8)
+- [x] **Phase 1** — Priority ordering of competing animations on the same `(element, attribute)`: latest `begin` time wins; ties broken by document order (§19.2.8, `[SMILANIM]`)
+- [x] **Phase 1** — `additive="replace"` (default; overrides underlying value and lower-priority animations) (§19.2.8)
 - [ ] **Phase 2** — `additive="sum"` for numbers, lengths, colors (clamped to `[0, 255]`), lists, and transforms (matrix post-multiplication) (§19.2.8)
 - [ ] **Phase 2** — `accumulate="none | sum"` (default `none`; adds `floor(iteration) * last_value` for additive types; ignored for `to`-only animations and non-repeating animations) (§19.2.8)
 - [ ] **Phase 2** — Frozen animation interaction with active animations in the sandwich stack (§19.2.8)
 
 ### 3.5 Animation Elements (§19.2.10 – §19.2.14)
-- [ ] **Phase 1** — `<animate>` element (§19.2.10)
-- [ ] **Phase 1** — `<set>` element (`to`, timing attrs, `fill`; ignores `additive`/`accumulate`) (§19.2.11)
-- [ ] **Phase 1** — `<animateColor>` element (`from`/`to`/`by`/`values`, sRGB interpolation + channel clamping `[0..255]`; optional `color-interpolation="linearRGB"` in Phase 2) (§19.2.13)
-- [ ] **Phase 1** — `<animateTransform>` element with `type="translate | scale | rotate | skewX | skewY"` and 1-, 2-, or 3-argument forms (`rotate(angle [cx cy])`, `scale(sx [sy])`, `translate(tx [ty])`) (§19.2.14)
+- [x] **Phase 1** — `<animate>` element (§19.2.10)
+- [x] **Phase 1** — `<set>` element (`to`, timing attrs, `fill`; ignores `additive`/`accumulate`) (§19.2.11)
+- [x] **Phase 1** — `<animateColor>` element (`from`/`to`/`by`/`values`, sRGB interpolation + channel clamping `[0..255]`; optional `color-interpolation="linearRGB"` in Phase 2) (§19.2.13)
+- [x] **Phase 1** — `<animateTransform>` element with `type="translate | scale | rotate | skewX | skewY"` and 1-, 2-, or 3-argument forms (`rotate(angle [cx cy])`, `scale(sx [sy])`, `translate(tx [ty])`) (§19.2.14)
 - [ ] **Phase 2** — `<animateMotion>` element:
   - [ ] Motion path source precedence: `<mpath xlink:href="#id"/>` > `path="..."` > `values` > `from`/`to`/`by` coordinate pairs (§19.2.12)
   - [ ] Full SVG path data commands (`M/m`, `L/l`, `H/h`, `V/v`, `C/c`, `S/s`, `Q/q`, `T/t`, `A/a`, `Z/z`) via `svgtypes::PathParser` → `skia_safe::Path` (§19.2.12)
@@ -108,25 +108,26 @@ Reference base URL: `https://www.w3.org/TR/2000/CR-SVG-20000802/animate.html`
   - [ ] Additive `<animateMotion additive="sum">` and `accumulate="sum"` (§19.2.12)
 
 ### 3.6 Animatable Data Types (§19.2.15)
-- [ ] **Phase 1** — `<number>` / `<integer>` (additive, linear/paced/spline)
-- [ ] **Phase 1** — `<length>` / `<coordinate>` (unit-preserving when units match, e.g. `px`, `%`, `em`, `cm`, `mm`, `pt`, `in`; px-normalized conversion for absolute CSS units when mixed; additive)
-- [ ] **Phase 1** — `<color>` / `<paint>` (`#rgb`, `#rrggbb`, `rgb(r,g,b)`, `rgb(r%,g%,b%)`, all 147 SVG named colors, `currentColor`, `none` / `url(#id)` via discrete fallback; additive with `[0,255]` clamp)
-- [ ] **Phase 1** — `<angle>` (`deg`, `rad`, `grad`, unitless degrees; additive)
-- [ ] **Phase 1** — Keywords / enums / booleans / `<string>` / `<uri>` (discrete only: `visibility`, `display`, `fill-rule`, `stroke-linecap`, `font-style`, `href`, etc.)
-- [ ] **Phase 1** — `<transform-list>` via `<animateTransform>` (post-multiplied when `additive="sum"`)
+- [x] **Phase 1** — `<number>` / `<integer>` (additive, linear/paced/spline)
+- [x] **Phase 1** — `<length>` / `<coordinate>` (unit-preserving when units match, e.g. `px`, `%`, `em`, `cm`, `mm`, `pt`, `in`; px-normalized conversion for absolute CSS units when mixed; additive)
+- [x] **Phase 1** — `<color>` / `<paint>` (`#rgb`, `#rrggbb`, `rgb(r,g,b)`, `rgb(r%,g%,b%)`, all 147 SVG named colors, `currentColor`, `none` / `url(#id)` via discrete fallback; additive with `[0,255]` clamp)
+- [x] **Phase 1** — `<angle>` (`deg`, `rad`, `grad`, unitless degrees; additive)
+- [x] **Phase 1** — Keywords / enums / booleans / `<string>` / `<uri>` (discrete only: `visibility`, `display`, `fill-rule`, `stroke-linecap`, `font-style`, `href`, etc.)
+- [x] **Phase 1** — `<transform-list>` via `<animateTransform>` (post-multiplied when `additive="sum"`)
 - [ ] **Phase 2** — `<list-of-numbers>` / `<list-of-lengths>` / `<points>` / `viewBox` (element-wise interpolation when list lengths match; discrete fallback otherwise; additive)
 - [ ] **Phase 2** — `<path-data>` (`d` attribute morphing): parse into normalized absolute commands, interpolate matching command signatures (same verb sequence, including `L`/`C`/`Q`/`A` parameters), discrete fallback when topologies differ (§19.2.15)
 - [ ] **Phase 2** — `<opacity-value>` clamped to `[0.0, 1.0]` and `stop-offset` (`0%..100%` or `0..1`) (§19.2.15)
 
 ### 3.7 J2V Engine Integration & Performance (Phases 1–4)
-- [ ] **Phase 1** — `SvgCache` `CompiledSvg` enum with Tier-0 static zero-overhead fast path
-- [ ] **Phase 1** — `painter.rs` wiring for both `"svg"` and `"img"`/`"image"` (when `is_svg_source`) driven by `active_state.local_time`
+- [x] **Phase 1** — `SvgCache` `CompiledSvg` enum with Tier-0 static zero-overhead fast path
+- [x] **Phase 1** — `painter.rs` wiring for both `"svg"` and `"img"`/`"image"` (when `is_svg_source`) driven by `active_state.local_time`
 - [ ] **Phase 2** — `target.rs` (`resolve_svg_sub_target`) evaluates SMIL at current `local_time` so `<presenter>`, `<callout>`, and `<cursor>` track moving `#svgId:elemId` targets
 - [ ] **Phase 3** — J2V `<svg>` playback control attributes: `smil` (bool, default `true`), `speed` (f64, default `1.0`), `timeOffset` (f64, default `0.0`), `time` / `seek` (explicit override, bakeable via `onFrame`)
 - [ ] **Phase 3** — Paint-only attribute registration in both `j2v-render/src/svg.rs` and `j2v-template/src/frame_baker.rs`
 - [ ] **Phase 3** — Frozen/idle frame snapshot caching (avoid re-parsing `usvg::Tree` when the evaluated override map hash is unchanged from the previous sample, e.g. before first `begin`, between discrete steps, or after all `fill="freeze"` intervals finish)
 - [ ] **Phase 3** — CLI `j2v svg-to-png --time <secs>` and MCP `preview_svg` `time` parameter (`SvgPngOptions.time: Option<f64>`)
-- [ ] **Phase 3** — Documentation updates (`docs/reference/nodes/media.md`, `crates/j2v-types/src/schema_spec.rs`, validator checks if needed)
+- `Send + Sync` Cache Invariant (`sendcheck.rs`): `SvgCache` MUST remain `Send + Sync`. `skia_safe::Path` is NOT `Sync`, so never store `skia_safe::Path` inside `CompiledSvg`/`AnimatedSvg`; store path `d` strings or pure-Rust data and construct `skia_safe::Path::from_svg(...)` + `skia_safe::PathMeasure::pos_tan(...)` at evaluation time. Keep `SvgCacheInner.content` (used by `<icon>`) as `Arc<usvg::Tree>` so icon grids incur zero SMIL overhead.
+- [ ] **Phase 3** — Documentation updates (`docs/reference/nodes/graphics-and-fx.md`, `crates/j2v-types/src/schema_spec.rs`, validator checks if needed)
 - [ ] **Phase 4** — Tier-1 `FastAnimatedSvg` single-parse `usvg::Tree` render-time override engine + pixel-parity CI test suite against Tier 2
 
 ---
@@ -138,9 +139,8 @@ Promote already-locked transitive crates to `[workspace.dependencies]` in root `
 ```toml
 roxmltree = "0.21" # 0.21.1 in Cargo.lock
 svgtypes = "0.16"  # 0.16.1 in Cargo.lock
-xmlwriter = "0.1"  # 0.1.0 in Cargo.lock
 ```
-Add `roxmltree.workspace = true`, `svgtypes.workspace = true`, `xmlwriter.workspace = true` to `crates/j2v-render/Cargo.toml`.
+Add `roxmltree.workspace = true` and `svgtypes.workspace = true` to `crates/j2v-render/Cargo.toml`. Write escaped XML directly into `Vec<u8>` during DOM serialization (avoiding unused workspace dependencies).
 
 ### 4.2 New Module Tree: `crates/j2v-render/src/svg_smil/`
 
@@ -249,7 +249,7 @@ pub enum SmilValue {
 Deliver working, thread-safe SMIL animation inside `<svg>` and `<img>` (SVG source) nodes driven by `active_state.local_time`, covering the core 80% of real-world animated SVGs while preserving 0 µs overhead on static SVGs.
 
 #### Files to Create / Modify
-1. **Modify** `Cargo.toml` & `crates/j2v-render/Cargo.toml` (promote `roxmltree`, `svgtypes`, `xmlwriter` to workspace deps).
+1. **Modify** `Cargo.toml` & `crates/j2v-render/Cargo.toml` (promote `roxmltree` and `svgtypes` to workspace deps).
 2. **Create** `crates/j2v-render/src/svg_smil/mod.rs`
 3. **Create** `crates/j2v-render/src/svg_smil/dom.rs`
 4. **Create** `crates/j2v-render/src/svg_smil/timing.rs`
@@ -287,13 +287,13 @@ Reach complete spec parity with W3C SVG 1.0 CR §19.2, including motion paths, c
 2. **Modify** `crates/j2v-render/src/svg_smil/timing.rs` (syncbase DAG solver, `min`/`max`, `restart`, multi-interval lists, `id.repeat(n)`).
 3. **Modify** `crates/j2v-render/src/svg_smil/values.rs` (`calcMode="paced"`, `calcMode="spline"` using `j2v_animation::easing::Easing::CubicBezier`, `keyTimes`, `keySplines`, `additive="sum"`, `accumulate="sum"`, number-list & path `d` morphing, `color-interpolation="linearRGB"`).
 4. **Modify** `crates/j2v-render/src/svg_smil/eval.rs` (full sandwich stack per `(XmlNodeId, attr)`, supplemental `<animateMotion>` matrix placement).
-5. **Modify** `crates/j2v-render/src/target.rs` (`resolve_svg_sub_target`, line ~655):
-   - Add `local_time: Option<f64>` (or read from `TargetResolveContext` / node active state) and evaluate `compiled.tree_at(t, false)` before calling `tree.node_by_id(svg_id)`.
+5. **Modify** `crates/j2v-render/src/target.rs` (`svg_sub_rect` / `resolve_svg_sub_target`, line ~649):
+   - Read the node's `local_time` from `TargetResolveContext.local_times` and evaluate `compiled.tree_at(t, false)` before calling `tree.node_by_id(svg_id)`.
 
 #### Key Implementation Details (Phase 2)
 - **`<animateMotion>` Engine (`motion.rs`, §19.2.12):**
   - Path resolution priority: child `<mpath xlink:href="#id"/>` → `path="..."` attr → `values` pairs → `from`/`to`/`by` pairs.
-  - Convert SVG path string via `svgtypes::PathParser` into a `skia_safe::Path` (convert elliptical arcs `A/a` via `kurbo::SvgArc::to_cubic_beziers` or `skia_safe::PathBuilder::arc_to_rotated` so arc-length sampling is exact).
+  - Store path `d` strings or pure-Rust data inside `AnimatedSvg` (`Send + Sync`); construct `skia_safe::Path` at evaluation time via `skia_safe::Path::from_svg` / `svgtypes::PathParser` (converting elliptical arcs `A/a` via `kurbo::SvgArc::to_cubic_beziers` or `skia_safe::PathBuilder::arc_to_rotated` so arc-length sampling is exact).
   - Precompute total length across all contours via `skia_safe::PathMeasure::new(&path, false, None)` (iterate `next_contour()` for multi-subpath motion paths).
   - **Default `calcMode` is `"paced"`** (unlike `<animate>` which defaults to `"linear"`).
   - For `keyPoints` + `keyTimes` + `keySplines`: map `simple_progress` through `keyTimes`/`keySplines` into `distance_fraction ∈ [0, 1]`, then sample `(pos, tangent)` via `PathMeasure::pos_tan(distance_fraction * total_len)`.
@@ -331,9 +331,9 @@ Give video authors and AI agents ergonomic controls over SMIL playback, prevent 
 5. `crates/j2v-render/src/svg_export.rs`:
    - Add `pub time: Option<f64>` (default `None`, meaning `0.0s`) to `SvgPngOptions`.
    - Compile via `CompiledSvg::from_bytes_isolated` and call `compiled.tree_at(options.time.unwrap_or(0.0), true)`.
-6. `crates/j2v-cli/src/main.rs`, `crates/j2v-cli/src/commands/svg.rs`, `crates/j2v-cli/src/mcp/handlers.rs`, `crates/j2v-server/src/mcp_tools.rs`:
-   - Add `--time <seconds>` to `j2v svg-to-png` and `time: Option<f64>` to `PreviewSvgParams`.
-7. `crates/j2v-types/src/schema_spec.rs` & `docs/reference/nodes/media.md` — document native SMIL support and playback attributes (`smil`, `speed`, `timeOffset`, `time`).
+6. `crates/j2v-cli/src/main.rs`, `crates/j2v-cli/src/commands/svg.rs`, `crates/j2v-cli/src/mcp/types.rs`, `crates/j2v-cli/src/mcp/handlers.rs`, `crates/j2v-server/src/mcp_tools.rs`:
+   - Add `--time <seconds>` to `j2v svg-to-png` and `time: Option<f64>` to `PreviewSvgParams` (`crates/j2v-cli/src/mcp/types.rs`).
+7. `crates/j2v-types/src/schema_spec.rs` & `docs/reference/nodes/graphics-and-fx.md` — document native SMIL support and playback attributes (`smil`, `speed`, `timeOffset`, `time`).
 
 #### Node JSON API (Phase 3)
 ```json
