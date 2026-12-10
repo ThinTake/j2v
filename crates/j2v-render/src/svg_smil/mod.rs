@@ -1,5 +1,6 @@
 pub mod dom;
 pub mod eval;
+pub mod motion;
 pub mod timing;
 pub mod values;
 
@@ -38,7 +39,7 @@ impl CompiledSvg {
         }
 
         let animated = AnimatedSvg::from_bytes(bytes)?;
-        if animated.tracks.is_empty() {
+        if !animated.has_any_tracks() {
             let tree = if isolated {
                 crate::svg::parse_svg_isolated(bytes)?
             } else {

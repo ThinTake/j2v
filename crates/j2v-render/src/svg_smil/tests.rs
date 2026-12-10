@@ -557,3 +557,550 @@ fn test_length_units_and_painter_integration() {
         );
     }
 }
+
+fn find_ov_attr<'a>(anim: &AnimatedSvg, ov: &'a super::dom::NodeOverrides, id: &str, key: &str) -> &'a str {
+    let nid = anim.dom.id_map[id];
+    ov[&nid]
+        .attrs
+        .iter()
+        .rev()
+        .find(|(k, _)| k == key)
+        .map(|(_, v)| v.as_str())
+        .unwrap_or("")
+}
+
+fn find_ov_style<'a>(anim: &AnimatedSvg, ov: &'a super::dom::NodeOverrides, id: &str, key: &str) -> &'a str {
+    let nid = anim.dom.id_map[id];
+    ov[&nid]
+        .style_props
+        .iter()
+        .rev()
+        .find(|(k, _)| k.eq_ignore_ascii_case(key))
+        .map(|(_, v)| v.as_str())
+        .unwrap_or("")
+}
+
+#[test]
+fn test_w3c_anim01_all_five_elements() {
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="800" height="300" viewBox="0 0 800 300">
+        <rect id="RectElement" x="300" y="100" width="300" height="100" fill="rgb(255,255,0)">
+            <animate attributeName="x" attributeType="XML" begin="0s" dur="9s" fill="freeze" from="300" to="0"/>
+            <animate attributeName="y" attributeType="XML" begin="0s" dur="9s" fill="freeze" from="100" to="0"/>
+            <animate attributeName="width" attributeType="XML" begin="0s" dur="9s" fill="freeze" from="300" to="800"/>
+            <animate attributeName="height" attributeType="XML" begin="0s" dur="9s" fill="freeze" from="100" to="300"/>
+        </rect>
+        <g transform="translate(100,100)">
+            <text id="TextElement" x="0" y="0" style="font-family:Arial,sans-serif; font-size:35; visibility:hidden">It's alive!
+                <set attributeName="visibility" attributeType="CSS" to="visible" begin="3s" dur="6s" fill="freeze"/>
+                <animateMotion path="M 0 0 L 100 100" begin="3s" dur="6s" fill="freeze"/>
+                <animateColor attributeName="fill" attributeType="CSS" from="rgb(0,0,255)" to="rgb(128,0,0)" begin="3s" dur="6s" fill="freeze"/>
+                <animateTransform attributeName="transform" attributeType="XML" type="rotate" from="-30" to="0" begin="3s" dur="6s" fill="freeze"/>
+                <animateTransform attributeName="transform" attributeType="XML" type="scale" from="1" to="3" additive="sum" begin="3s" dur="6s" fill="freeze"/>
+            </text>
+        </g>
+    </svg>"##;
+
+    let anim = AnimatedSvg::from_bytes(svg.as_bytes()).expect("compile anim01");
+    let compiled = CompiledSvg::from_bytes(svg.as_bytes()).expect("compiled anim01");
+
+    // t = 0s: rect at (300,100,300,100), text hidden (zero text pixels)
+    let ov0 = anim.evaluate_overrides(0.0);
+    assert_eq!(find_ov_attr(&anim, &ov0, "RectElement", "x"), "300");
+    assert_eq!(find_ov_attr(&anim, &ov0, "RectElement", "y"), "100");
+    assert_eq!(find_ov_attr(&anim, &ov0, "RectElement", "width"), "300");
+    assert_eq!(find_ov_attr(&anim, &ov0, "RectElement", "height"), "100");
+    assert!(!ov0.contains_key(&anim.dom.id_map["TextElement"]));
+    // Pixel (110, 95) has no text (transparent, outside rect x=300..600)
+    assert_eq!(pixel_rgba(&compiled, 0.0, 800, 300, 110, 95).a(), 0);
+
+    // t = 3s: rect at (200, 66.67, 466.67, 166.67), text visible blue at rotate(-30) scale(1,1)
+    let ov3 = anim.evaluate_overrides(3.0);
+    assert!((find_ov_attr(&anim, &ov3, "RectElement", "x").parse::<f64>().unwrap() - 200.0).abs() < 1e-4);
+    assert!((find_ov_attr(&anim, &ov3, "RectElement", "y").parse::<f64>().unwrap() - 66.666667).abs() < 1e-3);
+    assert!((find_ov_attr(&anim, &ov3, "RectElement", "width").parse::<f64>().unwrap() - 466.666667).abs() < 1e-3);
+    assert!((find_ov_attr(&anim, &ov3, "RectElement", "height").parse::<f64>().unwrap() - 166.666667).abs() < 1e-3);
+    assert_eq!(find_ov_style(&anim, &ov3, "TextElement", "visibility"), "visible");
+    assert_eq!(find_ov_style(&anim, &ov3, "TextElement", "fill"), "#0000ff");
+    assert_eq!(
+        find_ov_attr(&anim, &ov3, "TextElement", "transform"),
+        "translate(0, 0) rotate(-30) scale(1, 1)"
+    );
+
+    // t = 6s: rect at (100, 33.33, 633.33, 233.33), text at motion(50,50), fill rgb(64,0,128), rotate -15, scale 2
+    let ov6 = anim.evaluate_overrides(6.0);
+    assert!((find_ov_attr(&anim, &ov6, "RectElement", "x").parse::<f64>().unwrap() - 100.0).abs() < 1e-4);
+    assert!((find_ov_attr(&anim, &ov6, "RectElement", "y").parse::<f64>().unwrap() - 33.333333).abs() < 1e-3);
+    assert!((find_ov_attr(&anim, &ov6, "RectElement", "width").parse::<f64>().unwrap() - 633.333333).abs() < 1e-3);
+    assert!((find_ov_attr(&anim, &ov6, "RectElement", "height").parse::<f64>().unwrap() - 233.333333).abs() < 1e-3);
+    assert_eq!(find_ov_style(&anim, &ov6, "TextElement", "fill"), "#400080");
+    assert_eq!(
+        find_ov_attr(&anim, &ov6, "TextElement", "transform"),
+        "translate(50, 50) rotate(-15) scale(2, 2)"
+    );
+
+    // t = 9s & t = 12s (frozen): rect covers (0,0,800,300), text frozen at motion(100,100), #800000, rotate 0, scale 3
+    for t in [9.0, 12.0] {
+        let ov = anim.evaluate_overrides(t);
+        assert_eq!(find_ov_attr(&anim, &ov, "RectElement", "x"), "0");
+        assert_eq!(find_ov_attr(&anim, &ov, "RectElement", "y"), "0");
+        assert_eq!(find_ov_attr(&anim, &ov, "RectElement", "width"), "800");
+        assert_eq!(find_ov_attr(&anim, &ov, "RectElement", "height"), "300");
+        assert_eq!(find_ov_style(&anim, &ov, "TextElement", "visibility"), "visible");
+        assert_eq!(find_ov_style(&anim, &ov, "TextElement", "fill"), "#800000");
+        assert_eq!(
+            find_ov_attr(&anim, &ov, "TextElement", "transform"),
+            "translate(100, 100) rotate(0) scale(3, 3)"
+        );
+
+        let tree = compiled.tree_at(t, false).expect("tree_at");
+        let mut surface = surfaces::raster_n32_premul((800, 300)).expect("surface");
+        surface.canvas().clear(Color::TRANSPARENT);
+        render_usvg_tree(
+            surface.canvas(),
+            &tree,
+            Rect::from_wh(800.0, 300.0),
+            ObjectFit::Contain,
+        );
+        let pix = surface.peek_pixels().expect("pixels");
+        let mut has_red_text = false;
+        for py in 80..220 {
+            for px in 180..620 {
+                let c = pix.get_color((px, py));
+                if c.a() > 200 && c.r() >= 100 && c.r() <= 160 && c.g() < 40 && c.b() < 40 {
+                    has_red_text = true;
+                    break;
+                }
+            }
+            if has_red_text {
+                break;
+            }
+        }
+        assert!(has_red_text, "expected rendered dark-red text pixels at t={}", t);
+    }
+}
+
+#[test]
+fn test_w3c_keysplines_table() {
+    let tables: [(&str, [f64; 5]); 4] = [
+        ("0 0 1 1", [10.0, 12.5, 15.0, 17.5, 20.0]),
+        (".5 0 .5 1", [10.0, 11.0, 15.0, 19.0, 20.0]),
+        ("0 .75 .25 1", [10.0, 18.0, 19.3, 19.8, 20.0]),
+        ("1 0 .25 .25", [10.0, 10.1, 10.6, 16.9, 20.0]),
+    ];
+
+    for (spline, expected) in tables {
+        let svg = format!(
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+                <rect id="r" x="10" width="10" height="10">
+                    <animate attributeName="x" from="10" to="20" dur="4s" calcMode="spline" keyTimes="0;1" keySplines="{}" fill="freeze"/>
+                </rect>
+            </svg>"##,
+            spline
+        );
+        let anim = AnimatedSvg::from_bytes(svg.as_bytes()).expect("spline svg");
+        for (sec_idx, &exp) in expected.iter().enumerate() {
+            let t = sec_idx as f64;
+            let ov = anim.evaluate_overrides(t);
+            let got = find_ov_attr(&anim, &ov, "r", "x").parse::<f64>().unwrap();
+            assert!(
+                (got - exp).abs() <= 0.15,
+                "keySplines='{}' at t={}s expected {}, got {}",
+                spline,
+                t,
+                exp,
+                got
+            );
+        }
+    }
+}
+
+#[test]
+fn test_w3c_additive_accumulate_rect() {
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+        <rect id="r" width="20" height="10">
+            <animate attributeName="width" from="0" to="10" dur="10s" repeatCount="5" additive="sum" accumulate="sum" fill="freeze"/>
+        </rect>
+        <rect id="to_only" width="20" height="10">
+            <animate attributeName="width" to="30" dur="10s" repeatCount="3" accumulate="sum" fill="freeze"/>
+        </rect>
+    </svg>"##;
+
+    let anim = AnimatedSvg::from_bytes(svg.as_bytes()).expect("compile");
+    let get_w = |t: f64, id: &str| -> f64 {
+        let ov = anim.evaluate_overrides(t);
+        find_ov_attr(&anim, &ov, id, "width").parse::<f64>().unwrap()
+    };
+
+    assert!((get_w(0.0, "r") - 20.0).abs() < 1e-6);
+    assert!((get_w(5.0, "r") - 25.0).abs() < 1e-6);
+    assert!((get_w(9.999, "r") - 30.0).abs() < 0.01);
+    assert!((get_w(19.999, "r") - 40.0).abs() < 0.01);
+    assert!((get_w(50.0, "r") - 70.0).abs() < 1e-6);
+
+    // accumulate="sum" must be ignored for to-only animations (§19.2.8).
+    assert!((get_w(25.0, "to_only") - 25.0).abs() < 1e-6);
+    assert!((get_w(30.0, "to_only") - 30.0).abs() < 1e-6);
+}
+
+#[test]
+fn test_w3c_animmotion01_mpath_auto_rotate() {
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="500" height="300" viewBox="0 0 500 300">
+        <path id="path1" d="M100,250 C 100,50 400,50 400,250" fill="none" stroke="blue"/>
+        <path id="tri" d="M-25,-12.5 L25,-12.5 L 0,-87.5 z" fill="yellow">
+            <animateMotion dur="6s" repeatCount="indefinite" rotate="auto" origin="default">
+                <mpath xlink:href="#path1"/>
+            </animateMotion>
+        </path>
+        <rect id="rev" width="10" height="10">
+            <animateMotion dur="6s" rotate="auto-reverse">
+                <mpath xlink:href="#path1"/>
+            </animateMotion>
+        </rect>
+        <rect id="fix" width="10" height="10">
+            <animateMotion dur="6s" rotate="45">
+                <mpath xlink:href="#path1"/>
+            </animateMotion>
+        </rect>
+    </svg>"##;
+
+    let anim = AnimatedSvg::from_bytes(svg.as_bytes()).expect("compile animMotion01");
+
+    // t = 0s: (100, 250), tangent straight up (-90 deg)
+    let ov0 = anim.evaluate_overrides(0.0);
+    assert_eq!(
+        find_ov_attr(&anim, &ov0, "tri", "transform"),
+        "translate(100, 250) rotate(-90)"
+    );
+    // auto-reverse adds 180 deg -> +90 deg
+    assert_eq!(
+        find_ov_attr(&anim, &ov0, "rev", "transform"),
+        "translate(100, 250) rotate(90)"
+    );
+    // fixed 45 deg
+    assert_eq!(
+        find_ov_attr(&anim, &ov0, "fix", "transform"),
+        "translate(100, 250) rotate(45)"
+    );
+
+    // t = 3s: symmetric cubic midpoint (250, 100), tangent right (0 deg)
+    let ov3 = anim.evaluate_overrides(3.0);
+    let tri3 = find_ov_attr(&anim, &ov3, "tri", "transform");
+    let nums3: Vec<f64> = tri3
+        .split(|c: char| !c.is_ascii_digit() && c != '.' && c != '-')
+        .filter(|s| !s.is_empty())
+        .map(|s| s.parse::<f64>().unwrap())
+        .collect();
+    assert_eq!(nums3.len(), 3, "tri3={}", tri3);
+    assert!((nums3[0] - 250.0).abs() < 0.01 && (nums3[1] - 100.0).abs() < 0.01 && nums3[2].abs() < 0.01, "tri3={}", tri3);
+    let fix3 = find_ov_attr(&anim, &ov3, "fix", "transform");
+    let fnums3: Vec<f64> = fix3
+        .split(|c: char| !c.is_ascii_digit() && c != '.' && c != '-')
+        .filter(|s| !s.is_empty())
+        .map(|s| s.parse::<f64>().unwrap())
+        .collect();
+    assert!((fnums3[0] - 250.0).abs() < 0.01 && (fnums3[1] - 100.0).abs() < 0.01 && (fnums3[2] - 45.0).abs() < 0.01, "fix3={}", fix3);
+
+    // t = 6s: repeatCount="indefinite" wraps cleanly back to (100, 250) rotate(-90)
+    let ov6 = anim.evaluate_overrides(6.0);
+    assert_eq!(
+        find_ov_attr(&anim, &ov6, "tri", "transform"),
+        "translate(100, 250) rotate(-90)"
+    );
+}
+
+#[test]
+fn test_syncbase_chain_and_cycle_safety() {
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+        <rect id="r1" x="0" width="10" height="10">
+            <animate id="c" attributeName="x" from="0" to="100" begin="b.begin+1s" dur="1s" fill="freeze"/>
+            <animate id="b" attributeName="y" from="0" to="100" begin="a.end+0.5s" dur="2s" fill="freeze"/>
+            <animate id="a" attributeName="width" from="10" to="30" begin="0s" dur="2s" fill="freeze"/>
+            <animate id="rep" attributeName="height" from="10" to="50" begin="repSrc.repeat(1)+0.5s" dur="1s" fill="freeze"/>
+            <animate id="repSrc" attributeName="rx" from="0" to="5" begin="0s" dur="2s" repeatCount="3"/>
+            <animate attributeName="ry" from="0" to="10" begin="btn.click; wallclock(2025-01-01T00:00:00Z)" dur="1s"/>
+        </rect>
+        <rect id="cyc" x="0" width="10" height="10">
+            <animate id="x" attributeName="x" from="0" to="10" begin="y.end" dur="1s"/>
+            <animate id="y" attributeName="x" from="0" to="20" begin="x.end" dur="1s"/>
+        </rect>
+    </svg>"##;
+
+    let anim = AnimatedSvg::from_bytes(svg.as_bytes()).expect("compile syncbase & cycles");
+    // Cycles + non-deterministic click/wallclock must degrade cleanly without active intervals.
+    // a:[0,2], b:[2.5,4.5], c:[3.5,4.5], repSrc repeats at 2.0 -> rep:[2.5, 3.5]
+    let ov3 = anim.evaluate_overrides(3.0);
+    assert_eq!(find_ov_attr(&anim, &ov3, "r1", "width"), "30"); // a frozen
+    assert_eq!(find_ov_attr(&anim, &ov3, "r1", "y"), "25"); // b 0.5/2.0
+    assert_eq!(find_ov_attr(&anim, &ov3, "r1", "height"), "30"); // rep 0.5/1.0
+    assert_eq!(find_ov_attr(&anim, &ov3, "r1", "x"), ""); // c starts at 3.5
+
+    let ov4 = anim.evaluate_overrides(4.0);
+    assert_eq!(find_ov_attr(&anim, &ov4, "r1", "x"), "50"); // c 0.5/1.0
+
+    let ov5 = anim.evaluate_overrides(5.0);
+    assert_eq!(find_ov_attr(&anim, &ov5, "r1", "b"), "");
+    assert_eq!(find_ov_attr(&anim, &ov5, "r1", "x"), "100"); // c frozen
+    assert_eq!(find_ov_attr(&anim, &ov5, "r1", "y"), "100"); // b frozen
+    assert!(!ov5.contains_key(&anim.dom.id_map["cyc"]));
+}
+
+#[test]
+fn test_restart_modes_and_min_max() {
+    let make_attrs = |restart: &str| -> HashMap<String, String> {
+        let mut m = HashMap::new();
+        m.insert("begin".into(), "0s; 1s; 5s".into());
+        m.insert("dur".into(), "3s".into());
+        m.insert("restart".into(), restart.into());
+        m
+    };
+
+    let always_iv = TimingSpec::from_attrs(&make_attrs("always")).compile_intervals();
+    assert_eq!(always_iv.len(), 3);
+    assert!((always_iv[0].active_end - 1.0).abs() < 1e-9);
+    // At t = 2.5s, second interval [1, 4) is active at 0.5 progress
+    let sa = sample_intervals(&always_iv, 2.5);
+    assert!(sa.active && (sa.simple_progress - 0.5).abs() < 1e-9);
+
+    let when_not_iv = TimingSpec::from_attrs(&make_attrs("whenNotActive")).compile_intervals();
+    // 1s ignored because [0,3) is active at 1s; 5s accepted
+    assert_eq!(when_not_iv.len(), 2);
+    assert!((when_not_iv[0].begin - 0.0).abs() < 1e-9);
+    assert!((when_not_iv[1].begin - 5.0).abs() < 1e-9);
+
+    let never_iv = TimingSpec::from_attrs(&make_attrs("never")).compile_intervals();
+    assert_eq!(never_iv.len(), 1);
+    assert!((never_iv[0].begin - 0.0).abs() < 1e-9);
+
+    // min="4s" extends dur="2s" holding end state until 4s
+    let mut min_attrs = HashMap::new();
+    min_attrs.insert("dur".into(), "2s".into());
+    min_attrs.insert("min".into(), "4s".into());
+    let min_iv = TimingSpec::from_attrs(&min_attrs).compile_intervals();
+    let sm3 = sample_intervals(&min_iv, 3.0);
+    assert!(sm3.active && (sm3.simple_progress - 1.0).abs() < 1e-9);
+    let sm45 = sample_intervals(&min_iv, 4.5);
+    assert!(!sm45.active && !sm45.frozen);
+
+    // max="2s" truncates dur="5s" and freezes at 0.4
+    let mut max_attrs = HashMap::new();
+    max_attrs.insert("dur".into(), "5s".into());
+    max_attrs.insert("max".into(), "2s".into());
+    max_attrs.insert("fill".into(), "freeze".into());
+    let max_iv = TimingSpec::from_attrs(&max_attrs).compile_intervals();
+    let sx = sample_intervals(&max_iv, 3.0);
+    assert!(sx.frozen && (sx.simple_progress - 0.4).abs() < 1e-9);
+
+    // min > max ignored
+    let mut invalid_mm = HashMap::new();
+    invalid_mm.insert("dur".into(), "3s".into());
+    invalid_mm.insert("min".into(), "5s".into());
+    invalid_mm.insert("max".into(), "2s".into());
+    let inv_iv = TimingSpec::from_attrs(&invalid_mm).compile_intervals();
+    assert!((inv_iv[0].active_end - 3.0).abs() < 1e-9);
+}
+
+#[test]
+fn test_inheritance_on_group() {
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60">
+        <g id="grp" fill="#ff0000">
+            <animate attributeName="fill" from="#ff0000" to="#00ff00" dur="2s" fill="freeze"/>
+            <rect id="inherited" x="0" y="0" width="60" height="60"/>
+            <rect id="explicit" x="60" y="0" width="60" height="60" fill="#0000ff"/>
+        </g>
+    </svg>"##;
+
+    let compiled = CompiledSvg::from_bytes(svg.as_bytes()).expect("compile group inherit");
+    // At t = 2s, left rect inherits green from <g>, right rect stays explicit blue.
+    let left_end = pixel_rgba(&compiled, 2.0, 120, 60, 30, 30);
+    let right_end = pixel_rgba(&compiled, 2.0, 120, 60, 90, 30);
+    assert!(left_end.g() > 240 && left_end.r() < 10, "left got {:?}", left_end);
+    assert!(right_end.b() > 240 && right_end.g() < 10, "right got {:?}", right_end);
+
+    // Also verify attributeType CSS vs XML + <style> override precedence
+    let style_svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+        <style>.blueBox { fill: #0000ff; }</style>
+        <rect id="r_css" class="blueBox" fill="#ff0000" x="0" y="0" width="50" height="100">
+            <animate attributeName="fill" attributeType="CSS" to="#00ff00" dur="2s" fill="freeze"/>
+        </rect>
+        <rect id="r_xml" style="fill: #0000ff" fill="#ff0000" x="50" y="0" width="50" height="100">
+            <animate attributeName="fill" attributeType="XML" to="#00ff00" dur="2s" fill="freeze"/>
+        </rect>
+    </svg>"##;
+    let sc = CompiledSvg::from_bytes(style_svg.as_bytes()).expect("style css/xml");
+    // At t = 1s: CSS animation blends from <style> blue (#0000ff) -> green (#00ff00) => teal (0, 128, 128)
+    let css_mid = pixel_rgba(&sc, 1.0, 100, 100, 25, 50);
+    assert!(
+        css_mid.r() < 10 && css_mid.g() > 100 && css_mid.b() > 100,
+        "CSS should use <style> blue as base, got {:?}",
+        css_mid
+    );
+    // XML animation reads XML fill="#ff0000" as base -> green (#00ff00) => olive (128, 128, 0)
+    let xml_mid = pixel_rgba(&sc, 1.0, 100, 100, 75, 50);
+    assert!(
+        xml_mid.r() > 100 && xml_mid.g() > 100 && xml_mid.b() < 10,
+        "XML should use XML fill red as base, got {:?}",
+        xml_mid
+    );
+}
+
+#[test]
+fn test_paced_vs_linear_vs_keypoints() {
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200">
+        <rect id="paced" x="0" width="10" height="10">
+            <animate attributeName="x" values="0; 10; 100" dur="10s" calcMode="paced"/>
+        </rect>
+        <rect id="linear" x="0" width="10" height="10">
+            <animate attributeName="x" values="0; 10; 100" dur="10s" calcMode="linear"/>
+        </rect>
+        <rect id="kp" width="10" height="10">
+            <animateMotion path="M 0 0 L 100 0" keyPoints="0; 0.2; 1" keyTimes="0; 0.5; 1" calcMode="linear" dur="10s"/>
+        </rect>
+    </svg>"##;
+
+    let anim = AnimatedSvg::from_bytes(svg.as_bytes()).expect("compile paced/kp");
+    let ov = anim.evaluate_overrides(5.0);
+
+    let paced_x = find_ov_attr(&anim, &ov, "paced", "x").parse::<f64>().unwrap();
+    let linear_x = find_ov_attr(&anim, &ov, "linear", "x").parse::<f64>().unwrap();
+    assert!((paced_x - 50.0).abs() < 1e-6, "paced at 50% = {}", paced_x);
+    assert!((linear_x - 10.0).abs() < 1e-6, "linear at 50% = {}", linear_x);
+    assert_eq!(find_ov_attr(&anim, &ov, "kp", "transform"), "translate(20, 0)");
+}
+
+#[test]
+fn test_path_d_morph_and_incompatible_fallback() {
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+        <path id="ok" d="M 0 0 L 100 0 L 100 100 Z">
+            <animate attributeName="d" from="M 0 0 L 100 0 L 100 100 Z" to="M 0 0 L 100 50 L 50 100 Z" dur="2s" fill="freeze"/>
+        </path>
+        <path id="bad" d="M 0 0 L 100 0 Z">
+            <animate attributeName="d" from="M 0 0 L 100 0 Z" to="M 0 0 C 20 0 80 0 100 0 C 100 50 100 80 100 100 Z" dur="2s" fill="freeze"/>
+        </path>
+        <rect id="dash" width="50" height="50">
+            <animate attributeName="stroke-dasharray" from="2 8" to="10 0" dur="2s" fill="freeze"/>
+        </rect>
+        <linearGradient id="g">
+            <stop id="st" offset="0%" stop-color="#000">
+                <animate attributeName="offset" from="0%" to="100%" dur="2s" fill="freeze"/>
+            </stop>
+        </linearGradient>
+    </svg>"##;
+
+    let anim = AnimatedSvg::from_bytes(svg.as_bytes()).expect("compile path morph");
+    let ov_mid = anim.evaluate_overrides(1.0);
+    assert_eq!(
+        find_ov_attr(&anim, &ov_mid, "ok", "d"),
+        "M 0 0 L 100 25 L 75 100 Z"
+    );
+    // Incompatible topology falls back cleanly to discrete
+    let ov_early = anim.evaluate_overrides(0.5);
+    assert_eq!(find_ov_attr(&anim, &ov_early, "bad", "d"), "M 0 0 L 100 0 Z");
+    assert_eq!(
+        find_ov_attr(&anim, &ov_mid, "bad", "d"),
+        "M 0 0 C 20 0 80 0 100 0 C 100 50 100 80 100 100 Z"
+    );
+    // NumberList & StopOffset
+    assert_eq!(find_ov_style(&anim, &ov_mid, "dash", "stroke-dasharray"), "6 4");
+    assert_eq!(find_ov_attr(&anim, &ov_mid, "st", "offset"), "0.5");
+}
+
+#[test]
+fn test_color_clamping_and_linear_rgb() {
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">
+        <rect id="clamp" x="0" y="0" width="100" height="100" fill="rgb(200, 0, 0)">
+            <animateColor attributeName="fill" from="rgb(100, 0, 0)" to="rgb(100, 0, 0)" additive="sum" dur="2s"/>
+        </rect>
+        <rect id="lin" x="100" y="0" width="100" height="100" fill="#000000" color-interpolation="linearRGB">
+            <animateColor attributeName="fill" from="#000000" to="#ffffff" dur="2s"/>
+        </rect>
+    </svg>"##;
+
+    let anim = AnimatedSvg::from_bytes(svg.as_bytes()).expect("compile colors");
+    let ov = anim.evaluate_overrides(1.0);
+    assert_eq!(find_ov_style(&anim, &ov, "clamp", "fill"), "#ff0000");
+
+    // In linearRGB, mid-gray between #000 and #fff is ~188 (#bcbcbc), much brighter than sRGB 128.
+    let lin_hex = find_ov_style(&anim, &ov, "lin", "fill");
+    let r_val = u8::from_str_radix(&lin_hex[1..3], 16).unwrap();
+    assert!(r_val > 175 && r_val < 200, "linearRGB mid-gray got {} ({})", lin_hex, r_val);
+}
+
+#[test]
+fn test_sandwich_priority_and_transform_postmultiply() {
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+        <rect id="t" x="0" y="0" width="10" height="10">
+            <animateTransform attributeName="transform" type="rotate" from="45" to="45" begin="0s" dur="10s"/>
+            <animateTransform attributeName="transform" type="scale" from="2" to="2" additive="sum" begin="0s" dur="10s"/>
+            <animateTransform attributeName="transform" type="translate" from="50 50" to="50 50" begin="2s" dur="3s" fill="remove"/>
+        </rect>
+    </svg>"##;
+
+    let anim = AnimatedSvg::from_bytes(svg.as_bytes()).expect("compile sandwich tf");
+    // Before 2s: rotate + scale composed in document order
+    let ov1 = anim.evaluate_overrides(1.0);
+    assert_eq!(find_ov_attr(&anim, &ov1, "t", "transform"), "rotate(45) scale(2, 2)");
+    // During [2s, 5s): later begin with additive="replace" supersedes
+    let ov3 = anim.evaluate_overrides(3.0);
+    assert_eq!(find_ov_attr(&anim, &ov3, "t", "transform"), "translate(50, 50)");
+    // After 5s: fill="remove" yields back to lower sandwich tracks
+    let ov6 = anim.evaluate_overrides(6.0);
+    assert_eq!(find_ov_attr(&anim, &ov6, "t", "transform"), "rotate(45) scale(2, 2)");
+}
+
+#[test]
+fn test_target_resolver_tracks_smil_motion() {
+    use crate::fonts::FontRegistry;
+    use crate::target::{resolve_target_rect, TargetResolveContext};
+    use kurbo::Rect as KurboRect;
+
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
+        <circle id="dot" cx="20" cy="20" r="10" fill="#ff0000">
+            <animateMotion path="M 0 0 L 100 40" dur="2s" fill="freeze"/>
+        </circle>
+    </svg>"##;
+
+    let mut node: j2v_types::Node = serde_json::from_str(r#"{"tag": "svg"}"#).unwrap();
+    node.content = Some(svg.to_string());
+    let resolved = j2v_timeline::types::ResolvedNode {
+        id: Some("mySvg".to_string()),
+        tag: "svg".to_string(),
+        resolved_start: 0.0,
+        resolved_end: 5.0,
+        node,
+        children: vec![],
+        resolved_attr_times: Default::default(),
+    };
+    let rect = KurboRect::new(0.0, 0.0, 200.0, 100.0);
+    let mut bounds = HashMap::new();
+    bounds.insert("mySvg".to_string(), rect);
+    let fonts = FontRegistry::new();
+    let svgs = SvgCache::new();
+    let nodes: Vec<&j2v_timeline::types::ResolvedNode> = vec![&resolved];
+
+    let mut lt0 = HashMap::new();
+    lt0.insert("mySvg".to_string(), 0.0);
+    let ctx0 = TargetResolveContext {
+        scene_nodes: &nodes,
+        abs_bounds: &bounds,
+        font_registry: &fonts,
+        svg_cache: &svgs,
+        paragraph_cache: None,
+        local_times: Some(&lt0),
+    };
+    let r0 = resolve_target_rect("#mySvg:#dot", &ctx0).expect("target at t=0");
+
+    let mut lt2 = HashMap::new();
+    lt2.insert("mySvg".to_string(), 2.0);
+    let ctx2 = TargetResolveContext {
+        scene_nodes: &nodes,
+        abs_bounds: &bounds,
+        font_registry: &fonts,
+        svg_cache: &svgs,
+        paragraph_cache: None,
+        local_times: Some(&lt2),
+    };
+    let r2 = resolve_target_rect("#mySvg:dot", &ctx2).expect("target at t=2");
+
+    assert!((r0.x0 - 10.0).abs() < 1.0 && (r0.y0 - 10.0).abs() < 1.0, "r0={:?}", r0);
+    assert!((r2.x0 - 110.0).abs() < 1.0 && (r2.y0 - 50.0).abs() < 1.0, "r2={:?}", r2);
+}

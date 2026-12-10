@@ -257,7 +257,8 @@ pub fn resolve_target_rect(
         SubTarget::Row(r) => crate::table_node::table_cell_rect(node, rect, r, None),
         SubTarget::Cell(r, c) => crate::table_node::table_cell_rect(node, rect, r, Some(c)),
         SubTarget::SvgId(ref svg_id) => svg_sub_rect(node, rect, svg_id, ctx),
-        SubTarget::DiagramNode(ref sub_id) => diagram_node_sub_rect(node, rect, sub_id, ctx),
+        SubTarget::DiagramNode(ref sub_id) => diagram_node_sub_rect(node, rect, sub_id, ctx)
+            .or_else(|| svg_sub_rect(node, rect, sub_id, ctx)),
         SubTarget::DiagramEdge(ref from, ref to) => diagram_edge_sub_rect(node, rect, from, to, ctx),
     }
 }
@@ -669,17 +670,24 @@ fn svg_sub_rect(
         .or_else(|| {
             src.filter(|s| s.starts_with('<') || s.contains("<svg"))
         });
-    let tree = if let Some(markup) = inline {
+    let local_time = node
+        .id
+        .as_deref()
+        .and_then(|id| ctx.local_times.and_then(|lt| lt.get(id)).copied())
+        .unwrap_or(0.0)
+        .max(0.0);
+    let compiled = if let Some(markup) = inline {
         let key = format!("target:{}", node.id.as_deref().unwrap_or(&node.tag));
-        ctx.svg_cache.get_or_parse_str(&key, markup).ok()?
+        ctx.svg_cache.get_or_parse_str_compiled(&key, markup).ok()?
     } else if let Some(s) = src {
         if s.is_empty() {
             return None;
         }
-        ctx.svg_cache.get_or_load(s).ok()?
+        ctx.svg_cache.get_or_load_compiled(s).ok()?
     } else {
         return None;
     };
+    let tree = compiled.tree_at(local_time, false).ok()?;
     let target = tree.node_by_id(svg_id)?;
     let bbox = target.abs_bounding_box();
     if bbox.width() <= 0.0 || bbox.height() <= 0.0 {

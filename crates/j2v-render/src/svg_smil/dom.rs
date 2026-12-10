@@ -6,6 +6,15 @@ const SVG_NS: &str = "http://www.w3.org/2000/svg";
 const XML_NS: &str = "http://www.w3.org/XML/1998/namespace";
 const XLINK_NS: &str = "http://www.w3.org/1999/xlink";
 
+#[derive(Debug, Clone)]
+pub struct CssRule {
+    pub specificity: (u32, u32, u32),
+    pub id_match: Option<String>,
+    pub class_matches: Vec<String>,
+    pub tag_match: Option<String>,
+    pub decls: Vec<(String, String)>,
+}
+
 /// Owned XML DOM arena for an animated SVG document.
 ///
 /// SMIL animation elements (`<animate>`, `<set>`, `<animateColor>`,
@@ -20,10 +29,14 @@ pub struct SvgXmlDom {
     /// Preserved raw `d` strings of `<path id="...">` elements (including inside `<defs>`)
     /// so `<animateMotion><mpath xlink:href="#id"/></animateMotion>` can resolve them directly.
     pub path_defs: HashMap<String, String>,
+    /// Simple stylesheet rules extracted from `<style>` elements for CSS
+    /// property precedence & underlying value lookup (§19.2.5).
+    pub style_rules: Vec<CssRule>,
 }
 
 #[derive(Debug, Clone)]
 pub struct XmlNode {
+    pub parent: Option<XmlNodeId>,
     pub tag: String,
     pub ns_prefix: Option<String>,
     pub ns_decls: Vec<(Option<String>, String)>,
@@ -110,6 +123,7 @@ impl SvgXmlDom {
             root: 0,
             id_map: HashMap::new(),
             path_defs: HashMap::new(),
+            style_rules: Vec::new(),
         };
         let mut smil_elements = Vec::new();
         let root_elem = doc.root_element();
@@ -117,6 +131,78 @@ impl SvgXmlDom {
         dom.root = dom.build_node(root_elem, None, &mut ns_stack, &mut smil_elements);
 
         Ok((dom, smil_elements))
+    }
+
+    /// Looks up the highest-precedence CSS rule declaration matching `node_id` for `prop`.
+    pub fn get_css_rule_prop(&self, node_id: XmlNodeId, prop: &str) -> Option<&str> {
+        let node = self.nodes.get(node_id)?;
+        let node_id_attr = node.get_xml_attr("id");
+        let node_classes: Vec<&str> = node
+            .get_xml_attr("class")
+            .map(|c| c.split_ascii_whitespace().collect())
+            .unwrap_or_default();
+
+        let mut best: Option<((u32, u32, u32), usize, &str)> = None;
+        for (rule_idx, rule) in self.style_rules.iter().enumerate() {
+            if let Some(ref req_id) = rule.id_match {
+                if node_id_attr != Some(req_id.as_str()) {
+                    continue;
+                }
+            }
+            if let Some(ref req_tag) = rule.tag_match {
+                if node.tag != *req_tag {
+                    continue;
+                }
+            }
+            if !rule
+                .class_matches
+                .iter()
+                .all(|rc| node_classes.iter().any(|nc| nc == rc))
+            {
+                continue;
+            }
+            if let Some((_, val)) = rule
+                .decls
+                .iter()
+                .rev()
+                .find(|(k, _)| k.eq_ignore_ascii_case(prop))
+            {
+                let candidate = (rule.specificity, rule_idx, val.as_str());
+                let replace = match best {
+                    None => true,
+                    Some((b_spec, b_idx, _)) => {
+                        candidate.0 > b_spec || (candidate.0 == b_spec && candidate.1 > b_idx)
+                    }
+                };
+                if replace {
+                    best = Some(candidate);
+                }
+            }
+        }
+        best.map(|(_, _, val)| val)
+    }
+
+    /// Resolves an element's CSS-only property (inline `style=""` -> `<style>` rules).
+    pub fn get_css_only_prop(&self, node_id: XmlNodeId, name: &str) -> Option<&str> {
+        let node = self.nodes.get(node_id)?;
+        if let Some(v) = node.get_style_prop(name) {
+            return Some(v);
+        }
+        self.get_css_rule_prop(node_id, name)
+    }
+
+    /// Resolves effective property on `node_id` alone (inline style -> `<style>` -> XML attr).
+    pub fn get_effective_attr_on_node(&self, node_id: XmlNodeId, name: &str) -> Option<&str> {
+        let node = self.nodes.get(node_id)?;
+        if is_css_presentation_attr(name) {
+            if let Some(v) = node.get_style_prop(name) {
+                return Some(v);
+            }
+            if let Some(v) = self.get_css_rule_prop(node_id, name) {
+                return Some(v);
+            }
+        }
+        node.get_xml_attr(name)
     }
 
     fn build_node(
@@ -129,6 +215,7 @@ impl SvgXmlDom {
         if node.is_text() {
             let id = self.nodes.len();
             self.nodes.push(XmlNode {
+                parent: parent_id,
                 tag: String::new(),
                 ns_prefix: None,
                 ns_decls: Vec::new(),
@@ -175,6 +262,7 @@ impl SvgXmlDom {
             });
             let id = self.nodes.len();
             self.nodes.push(XmlNode {
+                parent: parent_id,
                 tag: local_tag.to_string(),
                 ns_prefix: None,
                 ns_decls: Vec::new(),
@@ -242,6 +330,7 @@ impl SvgXmlDom {
 
         let id = self.nodes.len();
         self.nodes.push(XmlNode {
+            parent: parent_id,
             tag: local_tag.to_string(),
             ns_prefix,
             ns_decls,
@@ -260,13 +349,24 @@ impl SvgXmlDom {
         }
 
         let mut child_ids = Vec::new();
+        let mut style_text = if local_tag == "style" {
+            Some(String::new())
+        } else {
+            None
+        };
         for child in node.children() {
             if child.is_element() || child.is_text() {
+                if let (Some(st), Some(t)) = (style_text.as_mut(), child.text()) {
+                    st.push_str(t);
+                }
                 let child_id = self.build_node(child, Some(id), ns_stack, smil_elements);
                 if !self.nodes[child_id].is_smil_stripped {
                     child_ids.push(child_id);
                 }
             }
+        }
+        if let Some(css) = style_text {
+            parse_stylesheet(&css, &mut self.style_rules);
         }
         self.nodes[id].children = child_ids;
         ns_stack.truncate(ns_prev_len);
@@ -574,4 +674,139 @@ pub fn is_css_presentation_attr(name: &str) -> bool {
             | "word-spacing"
             | "writing-mode"
     )
+}
+
+/// Returns `true` if SVG CSS/presentation property `name` inherits down the `<g>` tree (§19.2.9).
+pub fn is_inherited_svg_attr(name: &str) -> bool {
+    matches!(
+        name,
+        "color"
+            | "color-interpolation"
+            | "color-interpolation-filters"
+            | "color-rendering"
+            | "cursor"
+            | "direction"
+            | "fill"
+            | "fill-opacity"
+            | "fill-rule"
+            | "font-family"
+            | "font-size"
+            | "font-size-adjust"
+            | "font-stretch"
+            | "font-style"
+            | "font-variant"
+            | "font-weight"
+            | "image-rendering"
+            | "letter-spacing"
+            | "marker-end"
+            | "marker-mid"
+            | "marker-start"
+            | "paint-order"
+            | "pointer-events"
+            | "shape-rendering"
+            | "stroke"
+            | "stroke-dasharray"
+            | "stroke-dashoffset"
+            | "stroke-linecap"
+            | "stroke-linejoin"
+            | "stroke-miterlimit"
+            | "stroke-opacity"
+            | "stroke-width"
+            | "text-anchor"
+            | "text-rendering"
+            | "visibility"
+            | "word-spacing"
+            | "writing-mode"
+    )
+}
+
+fn strip_css_comments(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut rest = raw;
+    while let Some(start) = rest.find("/*") {
+        out.push_str(&rest[..start]);
+        if let Some(end) = rest[start + 2..].find("*/") {
+            rest = &rest[start + 2 + end + 2..];
+        } else {
+            return out;
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+fn parse_stylesheet(raw: &str, out: &mut Vec<CssRule>) {
+    let clean = strip_css_comments(raw);
+    let mut rest = clean.as_str();
+    while let Some(open) = rest.find('{') {
+        let sel_str = rest[..open].trim();
+        let after_open = &rest[open + 1..];
+        let Some(close) = after_open.find('}') else {
+            break;
+        };
+        let body = &after_open[..close];
+        rest = &after_open[close + 1..];
+
+        if sel_str.starts_with('@') {
+            continue;
+        }
+        let decls = parse_inline_style(body);
+        if decls.is_empty() {
+            continue;
+        }
+        for sel in sel_str.split(',') {
+            if let Some(mut rule) = parse_simple_selector(sel.trim()) {
+                rule.decls = decls.clone();
+                out.push(rule);
+            }
+        }
+    }
+}
+
+fn parse_simple_selector(sel: &str) -> Option<CssRule> {
+    if sel.is_empty() || sel.contains([' ', '>', '+', '~', ':', '[']) {
+        return None;
+    }
+    let mut id_match: Option<String> = None;
+    let mut class_matches: Vec<String> = Vec::new();
+    let mut tag_match: Option<String> = None;
+
+    let bytes = sel.as_bytes();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let kind = bytes[i];
+        let start = if kind == b'#' || kind == b'.' {
+            i += 1;
+            i
+        } else {
+            i
+        };
+        while i < bytes.len() && bytes[i] != b'#' && bytes[i] != b'.' {
+            i += 1;
+        }
+        let token = &sel[start..i];
+        if token.is_empty() {
+            return None;
+        }
+        if kind == b'#' {
+            id_match = Some(token.to_string());
+        } else if kind == b'.' {
+            class_matches.push(token.to_string());
+        } else if token != "*" {
+            tag_match = Some(token.to_string());
+        }
+    }
+
+    let specificity = (
+        u32::from(id_match.is_some()),
+        class_matches.len() as u32,
+        u32::from(tag_match.is_some()),
+    );
+    Some(CssRule {
+        specificity,
+        id_match,
+        class_matches,
+        tag_match,
+        decls: Vec::new(),
+    })
 }

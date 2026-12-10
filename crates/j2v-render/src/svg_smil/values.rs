@@ -84,6 +84,25 @@ impl TransformKind {
     }
 }
 
+/// Normalized absolute SVG path command for SMIL `<path-data>` (`d`) morphing (§19.2.15).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum NormalizedPathCmd {
+    MoveTo(f64, f64),
+    LineTo(f64, f64),
+    CurveTo(f64, f64, f64, f64, f64, f64),
+    QuadTo(f64, f64, f64, f64),
+    ArcTo {
+        rx: f64,
+        ry: f64,
+        x_axis_rotation: f64,
+        large_arc: bool,
+        sweep: bool,
+        x: f64,
+        y: f64,
+    },
+    ClosePath,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum SmilValue {
     Number(f64),
@@ -92,7 +111,9 @@ pub enum SmilValue {
     Color(f64, f64, f64),
     /// Degrees.
     Angle(f64),
+    NumberList(Vec<f64>),
     Transform(TransformKind, Vec<f64>),
+    PathData(Vec<NormalizedPathCmd>),
     Keyword(String),
 }
 
@@ -101,13 +122,17 @@ pub enum ValueExpectedKind {
     Color,
     Length,
     Number,
+    StopOffset,
     Angle,
+    NumberList,
     Transform(TransformKind),
+    PathData,
     Discrete,
 }
 
 pub fn classify_attribute(
     tag: &str,
+    target_tag: &str,
     attr_name: &str,
     transform_type: Option<TransformKind>,
 ) -> ValueExpectedKind {
@@ -121,9 +146,17 @@ pub fn classify_attribute(
         return ValueExpectedKind::Discrete;
     }
 
+    if attr_name == "offset" && target_tag == "stop" {
+        return ValueExpectedKind::StopOffset;
+    }
+
     match attr_name {
         "fill" | "stroke" | "stop-color" | "flood-color" | "lighting-color" | "color" => {
             ValueExpectedKind::Color
+        }
+        "d" => ValueExpectedKind::PathData,
+        "stroke-dasharray" | "points" | "viewBox" | "kernelMatrix" | "tableValues" => {
+            ValueExpectedKind::NumberList
         }
         "opacity"
         | "fill-opacity"
@@ -206,6 +239,20 @@ pub fn parse_value(raw: &str, kind: ValueExpectedKind) -> SmilValue {
             }
             SmilValue::Keyword(trimmed.to_string())
         }
+        ValueExpectedKind::StopOffset => {
+            if let Some(pct_str) = trimmed.strip_suffix('%') {
+                if let Ok(p) = pct_str.trim().parse::<f64>() {
+                    if p.is_finite() {
+                        return SmilValue::Number((p / 100.0).clamp(0.0, 1.0));
+                    }
+                }
+            } else if let Ok(n) = trimmed.parse::<f64>() {
+                if n.is_finite() {
+                    return SmilValue::Number(n.clamp(0.0, 1.0));
+                }
+            }
+            SmilValue::Keyword(trimmed.to_string())
+        }
         ValueExpectedKind::Angle => {
             if let Ok(a) = svgtypes::Angle::from_str(trimmed) {
                 if a.number.is_finite() {
@@ -214,9 +261,23 @@ pub fn parse_value(raw: &str, kind: ValueExpectedKind) -> SmilValue {
             }
             SmilValue::Keyword(trimmed.to_string())
         }
+        ValueExpectedKind::NumberList => {
+            if let Some(nums) = parse_number_list(trimmed) {
+                SmilValue::NumberList(nums)
+            } else {
+                SmilValue::Keyword(trimmed.to_string())
+            }
+        }
         ValueExpectedKind::Transform(tk) => {
             if let Some(args) = parse_transform_args(trimmed, tk) {
                 SmilValue::Transform(tk, args)
+            } else {
+                SmilValue::Keyword(trimmed.to_string())
+            }
+        }
+        ValueExpectedKind::PathData => {
+            if let Some(cmds) = parse_normalized_path(trimmed) {
+                SmilValue::PathData(cmds)
             } else {
                 SmilValue::Keyword(trimmed.to_string())
             }
@@ -225,13 +286,24 @@ pub fn parse_value(raw: &str, kind: ValueExpectedKind) -> SmilValue {
     }
 }
 
-fn parse_transform_args(raw: &str, kind: TransformKind) -> Option<Vec<f64>> {
-    let nums: Vec<f64> = raw
+pub fn parse_number_list(raw: &str) -> Option<Vec<f64>> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let nums: Vec<f64> = trimmed
         .split(|c: char| c == ',' || c.is_ascii_whitespace())
         .filter(|s| !s.is_empty())
-        .map(|s| s.parse::<f64>().ok().filter(|v| v.is_finite()))
+        .map(|s| {
+            let s = s.strip_suffix("px").unwrap_or(s);
+            s.parse::<f64>().ok().filter(|v| v.is_finite())
+        })
         .collect::<Option<Vec<f64>>>()?;
+    (!nums.is_empty()).then_some(nums)
+}
 
+fn parse_transform_args(raw: &str, kind: TransformKind) -> Option<Vec<f64>> {
+    let nums = parse_number_list(raw)?;
     match kind {
         TransformKind::Translate => match nums.as_slice() {
             [tx] => Some(vec![*tx, 0.0]),
@@ -255,6 +327,160 @@ fn parse_transform_args(raw: &str, kind: TransformKind) -> Option<Vec<f64>> {
     }
 }
 
+/// Parses an SVG `d` string into normalized absolute path commands (`M`, `L`, `C`, `Q`, `A`, `Z`).
+pub fn parse_normalized_path(raw: &str) -> Option<Vec<NormalizedPathCmd>> {
+    use svgtypes::{PathParser, PathSegment};
+
+    let mut out = Vec::new();
+    let mut cx = 0.0_f64;
+    let mut cy = 0.0_f64;
+    let mut sx = 0.0_f64;
+    let mut sy = 0.0_f64;
+    let mut last_cubic_ctrl: Option<(f64, f64)> = None;
+    let mut last_quad_ctrl: Option<(f64, f64)> = None;
+
+    for seg in PathParser::from(raw) {
+        let seg = seg.ok()?;
+        match seg {
+            PathSegment::MoveTo { abs, x, y } => {
+                let (nx, ny) = if abs { (x, y) } else { (cx + x, cy + y) };
+                out.push(NormalizedPathCmd::MoveTo(nx, ny));
+                cx = nx;
+                cy = ny;
+                sx = nx;
+                sy = ny;
+                last_cubic_ctrl = None;
+                last_quad_ctrl = None;
+            }
+            PathSegment::LineTo { abs, x, y } => {
+                let (nx, ny) = if abs { (x, y) } else { (cx + x, cy + y) };
+                out.push(NormalizedPathCmd::LineTo(nx, ny));
+                cx = nx;
+                cy = ny;
+                last_cubic_ctrl = None;
+                last_quad_ctrl = None;
+            }
+            PathSegment::HorizontalLineTo { abs, x } => {
+                let nx = if abs { x } else { cx + x };
+                out.push(NormalizedPathCmd::LineTo(nx, cy));
+                cx = nx;
+                last_cubic_ctrl = None;
+                last_quad_ctrl = None;
+            }
+            PathSegment::VerticalLineTo { abs, y } => {
+                let ny = if abs { y } else { cy + y };
+                out.push(NormalizedPathCmd::LineTo(cx, ny));
+                cy = ny;
+                last_cubic_ctrl = None;
+                last_quad_ctrl = None;
+            }
+            PathSegment::CurveTo {
+                abs,
+                x1,
+                y1,
+                x2,
+                y2,
+                x,
+                y,
+            } => {
+                let (ax1, ay1, ax2, ay2, ax, ay) = if abs {
+                    (x1, y1, x2, y2, x, y)
+                } else {
+                    (cx + x1, cy + y1, cx + x2, cy + y2, cx + x, cy + y)
+                };
+                out.push(NormalizedPathCmd::CurveTo(ax1, ay1, ax2, ay2, ax, ay));
+                last_cubic_ctrl = Some((ax2, ay2));
+                last_quad_ctrl = None;
+                cx = ax;
+                cy = ay;
+            }
+            PathSegment::SmoothCurveTo { abs, x2, y2, x, y } => {
+                let (ax1, ay1) = match last_cubic_ctrl {
+                    Some((px, py)) => (2.0 * cx - px, 2.0 * cy - py),
+                    None => (cx, cy),
+                };
+                let (ax2, ay2, ax, ay) = if abs {
+                    (x2, y2, x, y)
+                } else {
+                    (cx + x2, cy + y2, cx + x, cy + y)
+                };
+                out.push(NormalizedPathCmd::CurveTo(ax1, ay1, ax2, ay2, ax, ay));
+                last_cubic_ctrl = Some((ax2, ay2));
+                last_quad_ctrl = None;
+                cx = ax;
+                cy = ay;
+            }
+            PathSegment::Quadratic { abs, x1, y1, x, y } => {
+                let (ax1, ay1, ax, ay) = if abs {
+                    (x1, y1, x, y)
+                } else {
+                    (cx + x1, cy + y1, cx + x, cy + y)
+                };
+                out.push(NormalizedPathCmd::QuadTo(ax1, ay1, ax, ay));
+                last_quad_ctrl = Some((ax1, ay1));
+                last_cubic_ctrl = None;
+                cx = ax;
+                cy = ay;
+            }
+            PathSegment::SmoothQuadratic { abs, x, y } => {
+                let (ax1, ay1) = match last_quad_ctrl {
+                    Some((px, py)) => (2.0 * cx - px, 2.0 * cy - py),
+                    None => (cx, cy),
+                };
+                let (ax, ay) = if abs { (x, y) } else { (cx + x, cy + y) };
+                out.push(NormalizedPathCmd::QuadTo(ax1, ay1, ax, ay));
+                last_quad_ctrl = Some((ax1, ay1));
+                last_cubic_ctrl = None;
+                cx = ax;
+                cy = ay;
+            }
+            PathSegment::EllipticalArc {
+                abs,
+                rx,
+                ry,
+                x_axis_rotation,
+                large_arc,
+                sweep,
+                x,
+                y,
+            } => {
+                let (ax, ay) = if abs { (x, y) } else { (cx + x, cy + y) };
+                out.push(NormalizedPathCmd::ArcTo {
+                    rx,
+                    ry,
+                    x_axis_rotation,
+                    large_arc,
+                    sweep,
+                    x: ax,
+                    y: ay,
+                });
+                last_cubic_ctrl = None;
+                last_quad_ctrl = None;
+                cx = ax;
+                cy = ay;
+            }
+            PathSegment::ClosePath { .. } => {
+                out.push(NormalizedPathCmd::ClosePath);
+                cx = sx;
+                cy = sy;
+                last_cubic_ctrl = None;
+                last_quad_ctrl = None;
+            }
+        }
+    }
+
+    (!out.is_empty()).then_some(out)
+}
+
+fn path_cmds_match(a: &[NormalizedPathCmd], b: &[NormalizedPathCmd]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    a.iter().zip(b.iter()).all(|(ca, cb)| {
+        std::mem::discriminant(ca) == std::mem::discriminant(cb)
+    })
+}
+
 pub fn can_interpolate(a: &SmilValue, b: &SmilValue) -> bool {
     match (a, b) {
         (SmilValue::Number(_), SmilValue::Number(_)) => true,
@@ -263,14 +489,96 @@ pub fn can_interpolate(a: &SmilValue, b: &SmilValue) -> bool {
         }
         (SmilValue::Color(..), SmilValue::Color(..)) => true,
         (SmilValue::Angle(_), SmilValue::Angle(_)) => true,
+        (SmilValue::NumberList(la), SmilValue::NumberList(lb)) => {
+            !la.is_empty() && la.len() == lb.len()
+        }
         (SmilValue::Transform(ka, va), SmilValue::Transform(kb, vb)) => {
             ka == kb && !va.is_empty() && !vb.is_empty()
         }
+        (SmilValue::PathData(pa), SmilValue::PathData(pb)) => path_cmds_match(pa, pb),
         _ => false,
     }
 }
 
+/// Scalar distance between two animatable values for `calcMode="paced"` (§19.2.7).
+pub fn value_distance(a: &SmilValue, b: &SmilValue, linear_rgb: bool) -> f64 {
+    match (a, b) {
+        (SmilValue::Number(x), SmilValue::Number(y))
+        | (SmilValue::Angle(x), SmilValue::Angle(y)) => (y - x).abs(),
+        (SmilValue::Length(x, ux), SmilValue::Length(y, uy)) => {
+            if ux == uy {
+                (y - x).abs()
+            } else if let (Some(px), Some(py)) = (ux.to_px(*x), uy.to_px(*y)) {
+                (py - px).abs()
+            } else {
+                0.0
+            }
+        }
+        (SmilValue::Color(r1, g1, b1), SmilValue::Color(r2, g2, b2)) => {
+            if linear_rgb {
+                let dr = srgb_to_linear(r2 / 255.0) - srgb_to_linear(r1 / 255.0);
+                let dg = srgb_to_linear(g2 / 255.0) - srgb_to_linear(g1 / 255.0);
+                let db = srgb_to_linear(b2 / 255.0) - srgb_to_linear(b1 / 255.0);
+                (dr * dr + dg * dg + db * db).sqrt() * 255.0
+            } else {
+                let dr = r2 - r1;
+                let dg = g2 - g1;
+                let db = b2 - b1;
+                (dr * dr + dg * dg + db * db).sqrt()
+            }
+        }
+        (SmilValue::NumberList(la), SmilValue::NumberList(lb)) if la.len() == lb.len() => la
+            .iter()
+            .zip(lb.iter())
+            .map(|(x, y)| {
+                let d = y - x;
+                d * d
+            })
+            .sum::<f64>()
+            .sqrt(),
+        (SmilValue::Transform(ka, va), SmilValue::Transform(kb, vb)) if ka == kb => {
+            let (na, nb) = normalize_transform_pair(*ka, va, vb);
+            na.iter()
+                .zip(nb.iter())
+                .map(|(x, y)| {
+                    let d = y - x;
+                    d * d
+                })
+                .sum::<f64>()
+                .sqrt()
+        }
+        _ => 1.0,
+    }
+}
+
+pub fn srgb_to_linear(c: f64) -> f64 {
+    let c = c.clamp(0.0, 1.0);
+    if c <= 0.04045 {
+        c / 12.92
+    } else {
+        ((c + 0.055) / 1.055).powf(2.4)
+    }
+}
+
+pub fn linear_to_srgb(l: f64) -> f64 {
+    let l = l.clamp(0.0, 1.0);
+    if l <= 0.0031308 {
+        l * 12.92
+    } else {
+        1.055 * l.powf(1.0 / 2.4) - 0.055
+    }
+}
+
 pub fn interpolate_value(a: &SmilValue, b: &SmilValue, t: f64) -> SmilValue {
+    interpolate_value_with_color_space(a, b, t, false)
+}
+
+pub fn interpolate_value_with_color_space(
+    a: &SmilValue,
+    b: &SmilValue,
+    t: f64,
+    linear_rgb: bool,
+) -> SmilValue {
     let t = t.clamp(0.0, 1.0);
     match (a, b) {
         (SmilValue::Number(x), SmilValue::Number(y)) => SmilValue::Number(x + (y - x) * t),
@@ -285,13 +593,33 @@ pub fn interpolate_value(a: &SmilValue, b: &SmilValue, t: f64) -> SmilValue {
                 b.clone()
             }
         }
-        // SVG 1.0 §19.2.13 / §19.2.15 specifies sRGB channel interpolation.
-        (SmilValue::Color(r1, g1, b1), SmilValue::Color(r2, g2, b2)) => SmilValue::Color(
-            r1 + (r2 - r1) * t,
-            g1 + (g2 - g1) * t,
-            b1 + (b2 - b1) * t,
-        ),
+        // SVG 1.0 §19.2.13 / §19.2.15 specifies sRGB by default, or linearRGB when set.
+        (SmilValue::Color(r1, g1, b1), SmilValue::Color(r2, g2, b2)) => {
+            if linear_rgb {
+                let lr = srgb_to_linear(r1 / 255.0)
+                    + (srgb_to_linear(r2 / 255.0) - srgb_to_linear(r1 / 255.0)) * t;
+                let lg = srgb_to_linear(g1 / 255.0)
+                    + (srgb_to_linear(g2 / 255.0) - srgb_to_linear(g1 / 255.0)) * t;
+                let lb = srgb_to_linear(b1 / 255.0)
+                    + (srgb_to_linear(b2 / 255.0) - srgb_to_linear(b1 / 255.0)) * t;
+                SmilValue::Color(
+                    linear_to_srgb(lr) * 255.0,
+                    linear_to_srgb(lg) * 255.0,
+                    linear_to_srgb(lb) * 255.0,
+                )
+            } else {
+                SmilValue::Color(r1 + (r2 - r1) * t, g1 + (g2 - g1) * t, b1 + (b2 - b1) * t)
+            }
+        }
         (SmilValue::Angle(x), SmilValue::Angle(y)) => SmilValue::Angle(x + (y - x) * t),
+        (SmilValue::NumberList(la), SmilValue::NumberList(lb)) if la.len() == lb.len() => {
+            let vals = la
+                .iter()
+                .zip(lb.iter())
+                .map(|(x, y)| x + (y - x) * t)
+                .collect();
+            SmilValue::NumberList(vals)
+        }
         (SmilValue::Transform(ka, va), SmilValue::Transform(kb, vb)) if ka == kb => {
             let (na, nb) = normalize_transform_pair(*ka, va, vb);
             let args = na
@@ -301,6 +629,14 @@ pub fn interpolate_value(a: &SmilValue, b: &SmilValue, t: f64) -> SmilValue {
                 .collect();
             SmilValue::Transform(*ka, args)
         }
+        (SmilValue::PathData(pa), SmilValue::PathData(pb)) if path_cmds_match(pa, pb) => {
+            let cmds = pa
+                .iter()
+                .zip(pb.iter())
+                .map(|(ca, cb)| lerp_path_cmd(ca, cb, t))
+                .collect();
+            SmilValue::PathData(cmds)
+        }
         _ => {
             if t < 0.5 {
                 a.clone()
@@ -308,6 +644,69 @@ pub fn interpolate_value(a: &SmilValue, b: &SmilValue, t: f64) -> SmilValue {
                 b.clone()
             }
         }
+    }
+}
+
+fn lerp_path_cmd(a: &NormalizedPathCmd, b: &NormalizedPathCmd, t: f64) -> NormalizedPathCmd {
+    match (*a, *b) {
+        (NormalizedPathCmd::MoveTo(x1, y1), NormalizedPathCmd::MoveTo(x2, y2)) => {
+            NormalizedPathCmd::MoveTo(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)
+        }
+        (NormalizedPathCmd::LineTo(x1, y1), NormalizedPathCmd::LineTo(x2, y2)) => {
+            NormalizedPathCmd::LineTo(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)
+        }
+        (
+            NormalizedPathCmd::CurveTo(ax1, ay1, ax2, ay2, ax, ay),
+            NormalizedPathCmd::CurveTo(bx1, by1, bx2, by2, bx, by),
+        ) => NormalizedPathCmd::CurveTo(
+            ax1 + (bx1 - ax1) * t,
+            ay1 + (by1 - ay1) * t,
+            ax2 + (bx2 - ax2) * t,
+            ay2 + (by2 - ay2) * t,
+            ax + (bx - ax) * t,
+            ay + (by - ay) * t,
+        ),
+        (
+            NormalizedPathCmd::QuadTo(ax1, ay1, ax, ay),
+            NormalizedPathCmd::QuadTo(bx1, by1, bx, by),
+        ) => NormalizedPathCmd::QuadTo(
+            ax1 + (bx1 - ax1) * t,
+            ay1 + (by1 - ay1) * t,
+            ax + (bx - ax) * t,
+            ay + (by - ay) * t,
+        ),
+        (
+            NormalizedPathCmd::ArcTo {
+                rx: rx1,
+                ry: ry1,
+                x_axis_rotation: rot1,
+                large_arc: la1,
+                sweep: sw1,
+                x: x1,
+                y: y1,
+            },
+            NormalizedPathCmd::ArcTo {
+                rx: rx2,
+                ry: ry2,
+                x_axis_rotation: rot2,
+                large_arc: la2,
+                sweep: sw2,
+                x: x2,
+                y: y2,
+            },
+        ) => NormalizedPathCmd::ArcTo {
+            rx: (rx1 + (rx2 - rx1) * t).max(0.0),
+            ry: (ry1 + (ry2 - ry1) * t).max(0.0),
+            x_axis_rotation: rot1 + (rot2 - rot1) * t,
+            large_arc: if t < 0.5 { la1 } else { la2 },
+            sweep: if t < 0.5 { sw1 } else { sw2 },
+            x: x1 + (x2 - x1) * t,
+            y: y1 + (y2 - y1) * t,
+        },
+        (NormalizedPathCmd::ClosePath, NormalizedPathCmd::ClosePath) => {
+            NormalizedPathCmd::ClosePath
+        }
+        _ => *a,
     }
 }
 
@@ -345,12 +744,133 @@ pub fn add_values(base: &SmilValue, delta: &SmilValue) -> Option<SmilValue> {
             Some(SmilValue::Color(r1 + r2, g1 + g2, b1 + b2))
         }
         (SmilValue::Angle(x), SmilValue::Angle(y)) => Some(SmilValue::Angle(x + y)),
+        (SmilValue::NumberList(la), SmilValue::NumberList(lb)) if la.len() == lb.len() => {
+            Some(SmilValue::NumberList(
+                la.iter().zip(lb.iter()).map(|(x, y)| x + y).collect(),
+            ))
+        }
         (SmilValue::Transform(ka, va), SmilValue::Transform(kb, vb)) if ka == kb => {
             let (na, nb) = normalize_transform_pair(*ka, va, vb);
             let args = na.iter().zip(nb.iter()).map(|(x, y)| x + y).collect();
             Some(SmilValue::Transform(*ka, args))
         }
+        (SmilValue::PathData(pa), SmilValue::PathData(pb)) if path_cmds_match(pa, pb) => {
+            let cmds = pa
+                .iter()
+                .zip(pb.iter())
+                .map(|(ca, cb)| add_path_cmd(ca, cb))
+                .collect();
+            Some(SmilValue::PathData(cmds))
+        }
         _ => None,
+    }
+}
+
+fn add_path_cmd(a: &NormalizedPathCmd, b: &NormalizedPathCmd) -> NormalizedPathCmd {
+    match (*a, *b) {
+        (NormalizedPathCmd::MoveTo(x1, y1), NormalizedPathCmd::MoveTo(x2, y2)) => {
+            NormalizedPathCmd::MoveTo(x1 + x2, y1 + y2)
+        }
+        (NormalizedPathCmd::LineTo(x1, y1), NormalizedPathCmd::LineTo(x2, y2)) => {
+            NormalizedPathCmd::LineTo(x1 + x2, y1 + y2)
+        }
+        (
+            NormalizedPathCmd::CurveTo(ax1, ay1, ax2, ay2, ax, ay),
+            NormalizedPathCmd::CurveTo(bx1, by1, bx2, by2, bx, by),
+        ) => NormalizedPathCmd::CurveTo(
+            ax1 + bx1,
+            ay1 + by1,
+            ax2 + bx2,
+            ay2 + by2,
+            ax + bx,
+            ay + by,
+        ),
+        (
+            NormalizedPathCmd::QuadTo(ax1, ay1, ax, ay),
+            NormalizedPathCmd::QuadTo(bx1, by1, bx, by),
+        ) => NormalizedPathCmd::QuadTo(ax1 + bx1, ay1 + by1, ax + bx, ay + by),
+        (
+            NormalizedPathCmd::ArcTo {
+                rx: rx1,
+                ry: ry1,
+                x_axis_rotation: rot1,
+                large_arc,
+                sweep,
+                x: x1,
+                y: y1,
+            },
+            NormalizedPathCmd::ArcTo {
+                rx: rx2,
+                ry: ry2,
+                x_axis_rotation: rot2,
+                x: x2,
+                y: y2,
+                ..
+            },
+        ) => NormalizedPathCmd::ArcTo {
+            rx: rx1 + rx2,
+            ry: ry1 + ry2,
+            x_axis_rotation: rot1 + rot2,
+            large_arc,
+            sweep,
+            x: x1 + x2,
+            y: y1 + y2,
+        },
+        (NormalizedPathCmd::ClosePath, NormalizedPathCmd::ClosePath) => {
+            NormalizedPathCmd::ClosePath
+        }
+        _ => *a,
+    }
+}
+
+pub fn scale_value(v: &SmilValue, factor: f64) -> Option<SmilValue> {
+    match v {
+        SmilValue::Number(x) => Some(SmilValue::Number(x * factor)),
+        SmilValue::Length(x, u) => Some(SmilValue::Length(x * factor, *u)),
+        SmilValue::Color(r, g, b) => Some(SmilValue::Color(r * factor, g * factor, b * factor)),
+        SmilValue::Angle(a) => Some(SmilValue::Angle(a * factor)),
+        SmilValue::NumberList(xs) => {
+            Some(SmilValue::NumberList(xs.iter().map(|x| x * factor).collect()))
+        }
+        SmilValue::Transform(k, args) => Some(SmilValue::Transform(
+            *k,
+            args.iter().map(|x| x * factor).collect(),
+        )),
+        SmilValue::PathData(cmds) => Some(SmilValue::PathData(
+            cmds.iter().map(|c| scale_path_cmd(c, factor)).collect(),
+        )),
+        SmilValue::Keyword(_) => None,
+    }
+}
+
+fn scale_path_cmd(c: &NormalizedPathCmd, f: f64) -> NormalizedPathCmd {
+    match *c {
+        NormalizedPathCmd::MoveTo(x, y) => NormalizedPathCmd::MoveTo(x * f, y * f),
+        NormalizedPathCmd::LineTo(x, y) => NormalizedPathCmd::LineTo(x * f, y * f),
+        NormalizedPathCmd::CurveTo(x1, y1, x2, y2, x, y) => {
+            NormalizedPathCmd::CurveTo(x1 * f, y1 * f, x2 * f, y2 * f, x * f, y * f)
+        }
+        NormalizedPathCmd::QuadTo(x1, y1, x, y) => {
+            NormalizedPathCmd::QuadTo(x1 * f, y1 * f, x * f, y * f)
+        }
+        NormalizedPathCmd::ArcTo {
+            rx,
+            ry,
+            x_axis_rotation,
+            large_arc,
+            sweep,
+            x,
+            y,
+        } => NormalizedPathCmd::ArcTo {
+            rx: rx * f,
+            ry: ry * f,
+            x_axis_rotation: x_axis_rotation * f,
+            large_arc,
+            sweep,
+            x: x * f,
+            y: y * f,
+        },
+        NormalizedPathCmd::ClosePath => NormalizedPathCmd::ClosePath,
     }
 }
 
@@ -360,7 +880,11 @@ pub fn zero_like(v: &SmilValue) -> Option<SmilValue> {
         SmilValue::Length(_, u) => Some(SmilValue::Length(0.0, *u)),
         SmilValue::Color(..) => Some(SmilValue::Color(0.0, 0.0, 0.0)),
         SmilValue::Angle(_) => Some(SmilValue::Angle(0.0)),
+        SmilValue::NumberList(xs) => Some(SmilValue::NumberList(vec![0.0; xs.len()])),
         SmilValue::Transform(k, args) => Some(SmilValue::Transform(*k, vec![0.0; args.len()])),
+        SmilValue::PathData(cmds) => Some(SmilValue::PathData(
+            cmds.iter().map(|c| scale_path_cmd(c, 0.0)).collect(),
+        )),
         SmilValue::Keyword(_) => None,
     }
 }
@@ -385,9 +909,86 @@ pub fn format_value(attr_name: &str, val: &SmilValue) -> String {
             format!("#{:02x}{:02x}{:02x}", rc, gc, bc)
         }
         SmilValue::Angle(deg) => format_f64(*deg),
+        SmilValue::NumberList(xs) => format_number_list(attr_name, xs),
         SmilValue::Transform(kind, args) => format_transform(*kind, args),
+        SmilValue::PathData(cmds) => format_path_data(cmds),
         SmilValue::Keyword(s) => s.clone(),
     }
+}
+
+fn format_number_list(attr_name: &str, xs: &[f64]) -> String {
+    let mut out = String::with_capacity(xs.len() * 6);
+    for (i, &val) in xs.iter().enumerate() {
+        if i > 0 {
+            out.push(' ');
+        }
+        let v = if attr_name == "stroke-dasharray" || (attr_name == "viewBox" && i >= 2) {
+            val.max(0.0)
+        } else {
+            val
+        };
+        out.push_str(&format_f64(v));
+    }
+    out
+}
+
+fn format_path_data(cmds: &[NormalizedPathCmd]) -> String {
+    let mut out = String::with_capacity(cmds.len() * 16);
+    for (i, cmd) in cmds.iter().enumerate() {
+        if i > 0 {
+            out.push(' ');
+        }
+        match *cmd {
+            NormalizedPathCmd::MoveTo(x, y) => {
+                out.push_str(&format!("M {} {}", format_f64(x), format_f64(y)));
+            }
+            NormalizedPathCmd::LineTo(x, y) => {
+                out.push_str(&format!("L {} {}", format_f64(x), format_f64(y)));
+            }
+            NormalizedPathCmd::CurveTo(x1, y1, x2, y2, x, y) => {
+                out.push_str(&format!(
+                    "C {} {} {} {} {} {}",
+                    format_f64(x1),
+                    format_f64(y1),
+                    format_f64(x2),
+                    format_f64(y2),
+                    format_f64(x),
+                    format_f64(y)
+                ));
+            }
+            NormalizedPathCmd::QuadTo(x1, y1, x, y) => {
+                out.push_str(&format!(
+                    "Q {} {} {} {}",
+                    format_f64(x1),
+                    format_f64(y1),
+                    format_f64(x),
+                    format_f64(y)
+                ));
+            }
+            NormalizedPathCmd::ArcTo {
+                rx,
+                ry,
+                x_axis_rotation,
+                large_arc,
+                sweep,
+                x,
+                y,
+            } => {
+                out.push_str(&format!(
+                    "A {} {} {} {} {} {} {}",
+                    format_f64(rx.max(0.0)),
+                    format_f64(ry.max(0.0)),
+                    format_f64(x_axis_rotation),
+                    u8::from(large_arc),
+                    u8::from(sweep),
+                    format_f64(x),
+                    format_f64(y)
+                ));
+            }
+            NormalizedPathCmd::ClosePath => out.push('Z'),
+        }
+    }
+    out
 }
 
 fn format_transform(kind: TransformKind, args: &[f64]) -> String {
