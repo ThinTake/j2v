@@ -56,8 +56,19 @@ impl MotionTransformSample {
     }
 }
 
+const MOTION_LUT_STEPS: usize = 512;
+
+/// Pre-sampled point along a motion path (`Send + Sync`, pure floats).
+#[derive(Debug, Clone, Copy)]
+pub struct MotionLutSample {
+    pub x: f64,
+    pub y: f64,
+    pub tx: f64,
+    pub ty: f64,
+}
+
 /// Pure-Rust (`Send + Sync`) compiled `<animateMotion>` track (§19.2.12).
-/// Never stores `skia_safe::Path`; reconstructs path & `PathMeasure` on eval.
+/// Never stores `skia_safe::Path`; pre-samples an arc-length LUT at compile time.
 #[derive(Debug, Clone)]
 pub struct MotionTrack {
     pub target_id: XmlNodeId,
@@ -65,6 +76,7 @@ pub struct MotionTrack {
     pub total_length: f64,
     pub contour_lengths: Vec<f64>,
     pub segment_fracs: Vec<f64>,
+    pub lut: Vec<MotionLutSample>,
     pub first_point: (f64, f64),
     pub end_point: (f64, f64),
     pub is_to_only: bool,
@@ -90,7 +102,7 @@ pub fn compile_motion_track(
     let _origin = raw.attrs.get("origin");
 
     let (path_d, is_to_only) = resolve_motion_path_d(dom, raw, &mut additive)?;
-    let (total_length, contour_lengths, segment_fracs, first_point, end_point) =
+    let (total_length, contour_lengths, segment_fracs, lut, first_point, end_point) =
         analyze_motion_path(&path_d)?;
 
     // §19.2.12: default calcMode for <animateMotion> is "paced".
@@ -139,6 +151,7 @@ pub fn compile_motion_track(
         total_length,
         contour_lengths,
         segment_fracs,
+        lut,
         first_point,
         end_point,
         is_to_only,
@@ -253,7 +266,14 @@ fn parse_key_points(raw: &str) -> Option<Vec<f64>> {
 
 fn analyze_motion_path(
     path_d: &str,
-) -> Option<(f64, Vec<f64>, Vec<f64>, (f64, f64), (f64, f64))> {
+) -> Option<(
+    f64,
+    Vec<f64>,
+    Vec<f64>,
+    Vec<MotionLutSample>,
+    (f64, f64),
+    (f64, f64),
+)> {
     let path = skia_safe::Path::from_svg(path_d)?;
     let mut measure = skia_safe::PathMeasure::new(&path, false, None);
     let mut contour_lengths = Vec::new();
@@ -268,10 +288,10 @@ fn analyze_motion_path(
         }
     }
 
-    let first_point = skia_safe::PathMeasure::new(&path, false, None)
+    let (first_point, first_tan) = skia_safe::PathMeasure::new(&path, false, None)
         .pos_tan(0.0)
-        .map(|(p, _)| (p.x as f64, p.y as f64))
-        .unwrap_or((0.0, 0.0));
+        .map(|(p, t)| ((p.x as f64, p.y as f64), (t.x as f64, t.y as f64)))
+        .unwrap_or(((0.0, 0.0), (1.0, 0.0)));
 
     let end_point = sample_path_pos_tan(&path, &contour_lengths, total_length, 1.0)
         .map(|(p, _)| p)
@@ -279,13 +299,54 @@ fn analyze_motion_path(
 
     let segment_fracs = compute_segment_fracs(path_d, total_length);
 
+    let mut lut = Vec::with_capacity(MOTION_LUT_STEPS + 1);
+    for step in 0..=MOTION_LUT_STEPS {
+        let frac = step as f64 / MOTION_LUT_STEPS as f64;
+        let ((px, py), (tx, ty)) = sample_path_pos_tan(&path, &contour_lengths, total_length, frac)
+            .unwrap_or((first_point, first_tan));
+        lut.push(MotionLutSample {
+            x: px,
+            y: py,
+            tx,
+            ty,
+        });
+    }
+
     Some((
         total_length,
         contour_lengths,
         segment_fracs,
+        lut,
         first_point,
         end_point,
     ))
+}
+
+fn sample_lut(track: &MotionTrack, dist_frac: f64) -> ((f64, f64), (f64, f64)) {
+    let lut = &track.lut;
+    if lut.is_empty() {
+        return (track.first_point, (1.0, 0.0));
+    }
+    if lut.len() == 1 || track.total_length <= 1e-9 {
+        let s = lut[0];
+        return ((s.x, s.y), (s.tx, s.ty));
+    }
+    let f = dist_frac.clamp(0.0, 1.0) * (lut.len() - 1) as f64;
+    let idx = (f.floor() as usize).min(lut.len() - 2);
+    let u = (f - idx as f64).clamp(0.0, 1.0);
+    let a = lut[idx];
+    let b = lut[idx + 1];
+    let pos = (a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u);
+    // Interpolate tangents smoothly along curves, but keep sharp corner transitions crisp.
+    let dot = a.tx * b.tx + a.ty * b.ty;
+    let tan = if dot > 0.99 {
+        (a.tx + (b.tx - a.tx) * u, a.ty + (b.ty - a.ty) * u)
+    } else if u < 0.5 {
+        (a.tx, a.ty)
+    } else {
+        (b.tx, b.ty)
+    };
+    (pos, tan)
 }
 
 fn compute_segment_fracs(path_d: &str, total_length: f64) -> Vec<f64> {
@@ -430,17 +491,8 @@ pub fn eval_motion_sample(track: &MotionTrack, sample: SmilSample) -> Option<Mot
     let dist_frac = match track.calc_mode {
         CalcMode::Paced => {
             if let Some(ref kp) = track.key_points {
-                if track.key_times.is_some() {
-                    eval_scalar_keyframes(
-                        kp,
-                        CalcMode::Linear,
-                        track.key_times.as_deref(),
-                        None,
-                        progress,
-                    )
-                } else {
-                    progress
-                }
+                // §19.2.12: calcMode="paced" ignores keyTimes and paces along keyPoints.
+                eval_scalar_keyframes(kp, CalcMode::Paced, None, None, progress)
             } else {
                 progress
             }
@@ -460,14 +512,7 @@ pub fn eval_motion_sample(track: &MotionTrack, sample: SmilSample) -> Option<Mot
         }
     };
 
-    let path = skia_safe::Path::from_svg(&track.path_d)?;
-    let (mut pos, tan) = sample_path_pos_tan(
-        &path,
-        &track.contour_lengths,
-        track.total_length,
-        dist_frac,
-    )
-    .unwrap_or((track.first_point, (1.0, 0.0)));
+    let (mut pos, tan) = sample_lut(track, dist_frac);
 
     if track.accumulate == AccumulateMode::Sum && !track.is_to_only && sample.iteration > 0 {
         let rep = sample.iteration as f64;

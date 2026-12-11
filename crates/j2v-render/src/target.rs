@@ -659,22 +659,37 @@ fn svg_sub_rect(
     if svg_id.is_empty() {
         return None;
     }
-    let attrs = &node.node.attrs;
-    let src = attrs.get("src").and_then(|v| v.as_str()).map(str::trim);
-    // Inline markup (content / attrs.content / inline src) vs file/src lookup.
-    let inline = node
-        .node
-        .content
-        .as_deref()
-        .or_else(|| attrs.get("content").and_then(|v| v.as_str()))
-        .or_else(|| {
-            src.filter(|s| s.starts_with('<') || s.contains("<svg"))
-        });
     let local_time = node
         .id
         .as_deref()
         .and_then(|id| ctx.local_times.and_then(|lt| lt.get(id)).copied())
         .unwrap_or(0.0);
+    let mut baked_attrs_storage: Option<HashMap<String, serde_json::Value>> = None;
+    let mut baked_content_storage: Option<String> = None;
+    if let Some(baked) = node.node.baked_frames.as_ref() {
+        let lifespan = (node.resolved_end - node.resolved_start).max(0.001);
+        let progress = (local_time / lifespan).clamp(0.0, 1.0) as f32 as f64;
+        if let Some(ov) = baked.for_progress(progress) {
+            if ov.content.is_some() || !ov.attr_patches.is_empty() {
+                let mut s = j2v_types::style::Style::default();
+                let mut a = node.node.attrs.clone();
+                let mut c = node.node.content.clone();
+                j2v_types::apply_frame_override(&mut s, &mut a, &mut c, ov);
+                baked_attrs_storage = Some(a);
+                baked_content_storage = c;
+            }
+        }
+    }
+    let attrs = baked_attrs_storage.as_ref().unwrap_or(&node.node.attrs);
+    let src = attrs.get("src").and_then(|v| v.as_str()).map(str::trim);
+    // Inline markup (content / attrs.content / inline src) vs file/src lookup.
+    let inline = baked_content_storage
+        .as_deref()
+        .or(node.node.content.as_deref())
+        .or_else(|| attrs.get("content").and_then(|v| v.as_str()))
+        .or_else(|| {
+            src.filter(|s| s.starts_with('<') || s.contains("<svg"))
+        });
     let smil_time = crate::svg::resolve_smil_time(attrs, local_time);
     let compiled = if let Some(markup) = inline {
         let key = format!("target:{}", node.id.as_deref().unwrap_or(&node.tag));
@@ -1229,5 +1244,71 @@ mod tests {
         let edge_rect = resolve_target_rect("#arch:api->db", &ctx).expect("diagram edge api->db");
         assert!(edge_rect.x0 >= rect.x0 && edge_rect.x1 <= rect.x1);
         assert!(edge_rect.width() > 0.0 && edge_rect.height() > 0.0);
+    }
+
+    #[test]
+    fn test_target_resolver_baked_onframe_time() {
+        let svg = r#"<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <rect id="dot" x="0" y="45" width="10" height="10">
+                <animate attributeName="x" from="0" to="80" dur="2s" fill="freeze"/>
+            </rect>
+        </svg>"#;
+        let mut node: j2v_types::Node = serde_json::from_str(r#"{"tag": "svg"}"#).unwrap();
+        node.content = Some(svg.to_string());
+        node.baked_frames = Some(j2v_types::node::BakedNodeFrames {
+            start_frame: 0,
+            frames: vec![
+                j2v_types::node::FrameOverride {
+                    attr_patches: HashMap::from([("time".to_string(), serde_json::json!(2.0))]),
+                    ..Default::default()
+                },
+                j2v_types::node::FrameOverride {
+                    attr_patches: HashMap::from([("time".to_string(), serde_json::json!(1.0))]),
+                    ..Default::default()
+                },
+            ],
+            affects_layout: false,
+        });
+        let resolved = ResolvedNode {
+            id: Some("scrub".to_string()),
+            tag: "svg".to_string(),
+            resolved_start: 0.0,
+            resolved_end: 2.0,
+            node,
+            children: vec![],
+            resolved_attr_times: Default::default(),
+        };
+        let rect = KurboRect::new(0.0, 0.0, 100.0, 100.0);
+        let mut bounds = HashMap::new();
+        bounds.insert("scrub".to_string(), rect);
+        let fonts = FontRegistry::new();
+        let svgs = SvgCache::new();
+        let nodes: Vec<&ResolvedNode> = vec![&resolved];
+
+        let mut lt0 = HashMap::new();
+        lt0.insert("scrub".to_string(), 0.0);
+        let ctx0 = TargetResolveContext {
+            scene_nodes: &nodes,
+            abs_bounds: &bounds,
+            font_registry: &fonts,
+            svg_cache: &svgs,
+            paragraph_cache: None,
+            local_times: Some(&lt0),
+        };
+        let r0 = resolve_target_rect("#scrub:#dot", &ctx0).expect("baked t=2");
+        assert!((r0.x0 - 80.0).abs() < 0.5, "expected x0=80 at baked time=2, got {}", r0.x0);
+
+        let mut lt1 = HashMap::new();
+        lt1.insert("scrub".to_string(), 2.0);
+        let ctx1 = TargetResolveContext {
+            scene_nodes: &nodes,
+            abs_bounds: &bounds,
+            font_registry: &fonts,
+            svg_cache: &svgs,
+            paragraph_cache: None,
+            local_times: Some(&lt1),
+        };
+        let r1 = resolve_target_rect("#scrub:#dot", &ctx1).expect("baked t=1");
+        assert!((r1.x0 - 40.0).abs() < 0.5, "expected x0=40 at baked time=1, got {}", r1.x0);
     }
 }

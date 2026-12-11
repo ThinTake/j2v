@@ -547,7 +547,67 @@ pub fn value_distance(a: &SmilValue, b: &SmilValue, linear_rgb: bool) -> f64 {
                 .sum::<f64>()
                 .sqrt()
         }
+        (SmilValue::PathData(pa), SmilValue::PathData(pb)) if path_cmds_match(pa, pb) => pa
+            .iter()
+            .zip(pb.iter())
+            .map(|(ca, cb)| path_cmd_distance_sq(ca, cb))
+            .sum::<f64>()
+            .sqrt(),
         _ => 1.0,
+    }
+}
+
+fn path_cmd_distance_sq(a: &NormalizedPathCmd, b: &NormalizedPathCmd) -> f64 {
+    match (*a, *b) {
+        (NormalizedPathCmd::MoveTo(x1, y1), NormalizedPathCmd::MoveTo(x2, y2))
+        | (NormalizedPathCmd::LineTo(x1, y1), NormalizedPathCmd::LineTo(x2, y2)) => {
+            (x2 - x1).powi(2) + (y2 - y1).powi(2)
+        }
+        (
+            NormalizedPathCmd::QuadTo(ax1, ay1, ax, ay),
+            NormalizedPathCmd::QuadTo(bx1, by1, bx, by),
+        ) => {
+            (bx1 - ax1).powi(2)
+                + (by1 - ay1).powi(2)
+                + (bx - ax).powi(2)
+                + (by - ay).powi(2)
+        }
+        (
+            NormalizedPathCmd::CurveTo(ax1, ay1, ax2, ay2, ax, ay),
+            NormalizedPathCmd::CurveTo(bx1, by1, bx2, by2, bx, by),
+        ) => {
+            (bx1 - ax1).powi(2)
+                + (by1 - ay1).powi(2)
+                + (bx2 - ax2).powi(2)
+                + (by2 - ay2).powi(2)
+                + (bx - ax).powi(2)
+                + (by - ay).powi(2)
+        }
+        (
+            NormalizedPathCmd::ArcTo {
+                rx: rx1,
+                ry: ry1,
+                x_axis_rotation: rot1,
+                x: x1,
+                y: y1,
+                ..
+            },
+            NormalizedPathCmd::ArcTo {
+                rx: rx2,
+                ry: ry2,
+                x_axis_rotation: rot2,
+                x: x2,
+                y: y2,
+                ..
+            },
+        ) => {
+            (rx2 - rx1).powi(2)
+                + (ry2 - ry1).powi(2)
+                + (rot2 - rot1).powi(2)
+                + (x2 - x1).powi(2)
+                + (y2 - y1).powi(2)
+        }
+        _ => 0.0,
     }
 }
 

@@ -58,7 +58,7 @@ pub struct RawSmilElement {
 }
 
 /// Per-element overrides evaluated for a single timestamp.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ElementOverride {
     /// XML attribute overrides (applied to XML attributes; removes conflicting
     /// inline style declarations if `clear_inline_style` is set).
@@ -115,8 +115,14 @@ impl SvgXmlDom {
         let text = std::str::from_utf8(bytes)
             .map_err(|e| format!("SVG is not valid UTF-8: {}", e))?;
         let text = text.trim_start_matches('\u{feff}');
-        let doc = roxmltree::Document::parse(text)
-            .map_err(|e| format!("Failed to parse SVG XML: {}", e))?;
+        let doc = roxmltree::Document::parse_with_options(
+            text,
+            roxmltree::ParsingOptions {
+                allow_dtd: true,
+                ..Default::default()
+            },
+        )
+        .map_err(|e| format!("Failed to parse SVG XML: {}", e))?;
 
         let mut dom = Self {
             nodes: Vec::new(),

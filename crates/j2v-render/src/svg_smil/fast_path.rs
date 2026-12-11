@@ -30,25 +30,29 @@ pub struct FastTransformOverride {
 
 impl FastTransformOverride {
     pub fn compose_group_matrix(&self, base_group_matrix: &Matrix) -> Matrix {
-        let mut mat = match (self.replace_base, self.anim_matrix) {
-            (true, Some(anim)) => anim,
-            (true, None) => *Matrix::i(),
-            (false, Some(anim)) => Matrix::concat(base_group_matrix, &anim),
-            (false, None) => *base_group_matrix,
+        let mut mat = if self.replace_base {
+            *Matrix::i()
+        } else {
+            *base_group_matrix
         };
         if let Some(motion) = self.motion_matrix {
-            mat = Matrix::concat(&motion, &mat);
+            mat = Matrix::concat(&mat, &motion);
+        }
+        if let Some(anim) = self.anim_matrix {
+            mat = Matrix::concat(&mat, &anim);
         }
         mat
     }
 
     pub fn compose_leaf_matrix(&self) -> Matrix {
-        match (self.motion_matrix, self.anim_matrix) {
-            (Some(motion), Some(anim)) => Matrix::concat(&motion, &anim),
-            (Some(motion), None) => motion,
-            (None, Some(anim)) => anim,
-            (None, None) => *Matrix::i(),
+        let mut mat = *Matrix::i();
+        if let Some(motion) = self.motion_matrix {
+            mat = Matrix::concat(&mat, &motion);
         }
+        if let Some(anim) = self.anim_matrix {
+            mat = Matrix::concat(&mat, &anim);
+        }
+        mat
     }
 }
 
@@ -144,7 +148,12 @@ impl FastAnimatedSvg {
                 return None;
             }
             let node = dom.nodes.get(mt.target_id)?;
-            if is_leaf_shape(&node.tag) && leaf_has_wrapper_trigger(dom, mt.target_id) {
+            if is_leaf_shape(&node.tag)
+                && (leaf_has_wrapper_trigger(dom, mt.target_id)
+                    || node
+                        .get_xml_attr("transform")
+                        .is_some_and(|s| !s.trim().is_empty()))
+            {
                 return None;
             }
             target_xml_ids.insert(mt.target_id);
@@ -749,9 +758,21 @@ fn is_track_eligible(
                     return false;
                 }
                 if t.eq_ignore_ascii_case("none")
-                    && dom
+                    && (dom
                         .get_effective_attr_on_node(track.target_id, "fill-rule")
                         .is_some_and(|fr| fr.trim().eq_ignore_ascii_case("evenodd"))
+                        || resolve_underlying_attr(
+                            dom,
+                            &empty_ov,
+                            track.target_id,
+                            "fill-opacity",
+                            AttributeType::Auto,
+                        )
+                        .is_some_and(|fo| {
+                            fo.trim()
+                                .parse::<f64>()
+                                .map_or(true, |v| (v - 1.0).abs() > 1e-6)
+                        }))
                 {
                     return false;
                 }

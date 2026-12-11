@@ -90,28 +90,50 @@ enum CompiledRawTrack {
 
 const SNAPSHOT_CACHE_CAPACITY: usize = 8;
 
+#[derive(Debug)]
+struct SnapshotEntry {
+    isolated: bool,
+    hash: u64,
+    overrides: NodeOverrides,
+    tree: Arc<usvg::Tree>,
+}
+
 #[derive(Debug, Default)]
 struct SnapshotCache {
-    entries: Vec<((bool, u64), Arc<usvg::Tree>)>,
+    entries: Vec<SnapshotEntry>,
 }
 
 impl SnapshotCache {
-    fn get(&mut self, key: (bool, u64)) -> Option<Arc<usvg::Tree>> {
-        let idx = self.entries.iter().position(|(k, _)| *k == key)?;
+    fn get(&mut self, isolated: bool, hash: u64, overrides: &NodeOverrides) -> Option<Arc<usvg::Tree>> {
+        let idx = self
+            .entries
+            .iter()
+            .position(|e| e.isolated == isolated && e.hash == hash && e.overrides == *overrides)?;
         let entry = self.entries.remove(idx);
-        let tree = entry.1.clone();
+        let tree = entry.tree.clone();
         self.entries.push(entry);
         Some(tree)
     }
 
-    fn insert(&mut self, key: (bool, u64), tree: Arc<usvg::Tree>) -> Arc<usvg::Tree> {
-        if let Some(existing) = self.get(key) {
+    fn insert(
+        &mut self,
+        isolated: bool,
+        hash: u64,
+        overrides: NodeOverrides,
+        tree: Arc<usvg::Tree>,
+    ) -> Arc<usvg::Tree> {
+        if let Some(existing) = self.get(isolated, hash, &overrides) {
             return existing;
         }
         if self.entries.len() >= SNAPSHOT_CACHE_CAPACITY {
             self.entries.remove(0);
         }
-        self.entries.push((key, tree.clone()));
+        self.entries.push(SnapshotEntry {
+            isolated,
+            hash,
+            overrides,
+            tree: tree.clone(),
+        });
         tree
     }
 }
@@ -345,13 +367,21 @@ impl AnimatedSvg {
                 .filter(|s| !s.is_empty())
                 .map(str::to_string);
 
-            let mut anim_transform: Option<String> = base_transform;
+            let mut anim_transform: Option<String> = None;
+            let mut replace_base = false;
             let mut tf_produced = false;
             for (track, sample) in tf_list {
-                if let Some(next_tf) =
-                    eval_transform_step(track, sample, anim_transform.as_deref())
-                {
-                    anim_transform = Some(next_tf);
+                if let Some(accumulated) = eval_transform_step_value(track, sample) {
+                    let formatted = format_value("transform", &accumulated);
+                    if track.additive == AdditiveMode::Sum {
+                        anim_transform = Some(match anim_transform {
+                            Some(prev) => format!("{} {}", prev, formatted),
+                            None => formatted,
+                        });
+                    } else {
+                        anim_transform = Some(formatted);
+                        replace_base = true;
+                    }
                     tf_produced = true;
                 }
             }
@@ -382,13 +412,26 @@ impl AnimatedSvg {
                 }
             }
 
-            let final_transform = match (motion_acc, anim_transform) {
-                (Some(m), Some(tf)) if !tf.is_empty() => {
-                    Some(format!("{} {}", m.format_svg_transform(), tf))
+            // Keep `base_transform` outermost (`base_transform * motion * animateTransform`)
+            // unless an `<animateTransform additive="replace">` replaced the base.
+            let final_transform = if motion_acc.is_none() && !tf_produced {
+                None
+            } else {
+                let mut parts: Vec<String> = Vec::with_capacity(3);
+                if !replace_base {
+                    if let Some(base) = base_transform {
+                        parts.push(base);
+                    }
                 }
-                (Some(m), _) => Some(m.format_svg_transform()),
-                (None, Some(tf)) if tf_produced => Some(tf),
-                _ => None,
+                if let Some(m) = motion_acc {
+                    parts.push(m.format_svg_transform());
+                }
+                if let Some(anim) = anim_transform {
+                    if !anim.is_empty() {
+                        parts.push(anim);
+                    }
+                }
+                (!parts.is_empty()).then(|| parts.join(" "))
             };
 
             if let Some(tf_str) = final_transform {
@@ -436,13 +479,13 @@ impl AnimatedSvg {
         overrides: &NodeOverrides,
         isolated: bool,
     ) -> Result<Arc<usvg::Tree>, String> {
-        let key = (isolated, hash_overrides(overrides));
+        let hash = hash_overrides(overrides);
         {
             let mut cache = self
                 .snapshot_cache
                 .lock()
                 .unwrap_or_else(|e| e.into_inner());
-            if let Some(tree) = cache.get(key) {
+            if let Some(tree) = cache.get(isolated, hash, overrides) {
                 return Ok(tree);
             }
         }
@@ -459,7 +502,7 @@ impl AnimatedSvg {
             .snapshot_cache
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        Ok(cache.insert(key, tree))
+        Ok(cache.insert(isolated, hash, overrides.clone(), tree))
     }
 }
 
@@ -1170,14 +1213,26 @@ pub(crate) fn eval_transform_step_value(
             (val, None)
         }
         ValueSpec::ByOnly(by) => {
-            let val = if track.calc_mode == CalcMode::Discrete {
-                by.clone()
+            if track.calc_mode == CalcMode::Discrete {
+                (by.clone(), Some(by.clone()))
+            } else if kind == TransformKind::Scale {
+                let ident = identity_transform(TransformKind::Scale);
+                if let Some(end) = add_values(&ident, by) {
+                    (
+                        eval_pair_value(&ident, &end, track.calc_mode, kt, ks, progress, false),
+                        Some(by.clone()),
+                    )
+                } else {
+                    (by.clone(), Some(by.clone()))
+                }
             } else if let Some(z) = zero_like(by) {
-                eval_pair_value(&z, by, track.calc_mode, kt, ks, progress, false)
+                (
+                    eval_pair_value(&z, by, track.calc_mode, kt, ks, progress, false),
+                    Some(by.clone()),
+                )
             } else {
-                by.clone()
-            };
-            (val, Some(by.clone()))
+                (by.clone(), Some(by.clone()))
+            }
         }
         ValueSpec::SetTo(s) => (SmilValue::Keyword(s.clone()), None),
     };
@@ -1188,23 +1243,6 @@ pub(crate) fn eval_transform_step_value(
         track.accumulate,
         sample.iteration,
     ))
-}
-
-fn eval_transform_step(
-    track: &SmilTrack,
-    sample: SmilSample,
-    underlying: Option<&str>,
-) -> Option<String> {
-    let accumulated = eval_transform_step_value(track, sample)?;
-    let formatted = format_value("transform", &accumulated);
-    if track.additive == AdditiveMode::Sum {
-        match underlying.map(str::trim).filter(|s| !s.is_empty()) {
-            Some(prev) => Some(format!("{} {}", prev, formatted)),
-            None => Some(formatted),
-        }
-    } else {
-        Some(formatted)
-    }
 }
 
 fn identity_transform(kind: TransformKind) -> SmilValue {

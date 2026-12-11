@@ -1438,4 +1438,132 @@ fn test_tier1_eligibility_and_tier2_fallback() {
         </rect>
     </svg>"##;
     assert!(!CompiledSvg::from_bytes(leaf_tf.as_bytes()).unwrap().is_fast_animated());
+
+    // 6. Leaf with base transform + animateMotion -> falls back to Tier 2.
+    let leaf_motion_tf = r##"<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50">
+        <rect x="0" y="0" width="10" height="10" transform="translate(5,5)">
+            <animateMotion path="M 0 0 L 20 0" rotate="auto" dur="2s"/>
+        </rect>
+    </svg>"##;
+    assert!(!CompiledSvg::from_bytes(leaf_motion_tf.as_bytes()).unwrap().is_fast_animated());
+}
+
+#[test]
+fn test_doctype_svg_parsing() {
+    let svg = r##"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60">
+  <rect id="box" x="10" y="10" width="20" height="20" fill="#ff0000">
+    <animate attributeName="x" from="10" to="30" dur="2s" fill="freeze"/>
+  </rect>
+</svg>"##;
+    let compiled = CompiledSvg::from_bytes_isolated(svg.as_bytes()).expect("doctype parse");
+    assert_eq!(pixel_rgba(&compiled, 0.0, 60, 60, 15, 15).r(), 255);
+    assert_eq!(pixel_rgba(&compiled, 2.0, 60, 60, 45, 15).r(), 255);
+}
+
+#[test]
+fn test_scale_by_only_and_accumulate() {
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+        <rect id="s" x="0" y="0" width="10" height="10" fill="#ff0000">
+            <animateTransform attributeName="transform" type="scale" by="2" dur="2s" repeatCount="2" accumulate="sum" fill="freeze"/>
+        </rect>
+    </svg>"##;
+    let anim = AnimatedSvg::from_bytes(svg.as_bytes()).expect("compile scale by");
+    let ov0 = anim.evaluate_overrides(0.0);
+    assert_eq!(find_ov_attr(&anim, &ov0, "s", "transform"), "scale(1, 1)");
+    let ov1 = anim.evaluate_overrides(1.0);
+    assert_eq!(find_ov_attr(&anim, &ov1, "s", "transform"), "scale(2, 2)");
+    let ov3 = anim.evaluate_overrides(3.0);
+    assert_eq!(find_ov_attr(&anim, &ov3, "s", "transform"), "scale(4, 4)");
+    let ov5 = anim.evaluate_overrides(5.0);
+    assert_eq!(find_ov_attr(&anim, &ov5, "s", "transform"), "scale(5, 5)");
+
+    // Ensure non-zero rendering at t = 0 inside (0,0)..(10,10)
+    let compiled = CompiledSvg::from_bytes(svg.as_bytes()).unwrap();
+    assert_eq!(pixel_rgba(&compiled, 0.0, 100, 100, 5, 5).r(), 255);
+    assert_eq!(pixel_rgba(&compiled, 0.0, 100, 100, 15, 15).a(), 0);
+    assert_eq!(pixel_rgba(&compiled, 1.0, 100, 100, 15, 15).r(), 255);
+}
+
+#[test]
+fn test_motion_with_base_transform_order() {
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+        <g id="carrier" transform="translate(100, 100)">
+            <animateMotion path="M 0 0 L 0 40" rotate="auto" dur="2s" fill="freeze"/>
+            <rect x="-5" y="-5" width="10" height="10" fill="#22c55e"/>
+        </g>
+    </svg>"##;
+    let anim = AnimatedSvg::from_bytes(svg.as_bytes()).expect("compile base+motion");
+    let ov1 = anim.evaluate_overrides(1.0);
+    // base_transform must remain outermost: translate(100, 100) translate(0, 20) rotate(90)
+    assert_eq!(
+        find_ov_attr(&anim, &ov1, "carrier", "transform"),
+        "translate(100, 100) translate(0, 20) rotate(90)"
+    );
+
+    // Tier 1 and Tier 2 pixel output must place the square at (100, 120), not rotated around (0, 0).
+    let fast = CompiledSvg::from_bytes(svg.as_bytes()).unwrap();
+    assert!(fast.is_fast_animated());
+    let slow = CompiledSvg::DomAnimated(Arc::new(anim));
+    assert_eq!(pixel_rgba(&fast, 1.0, 200, 200, 100, 120).g(), 197);
+    assert_eq!(pixel_rgba(&slow, 1.0, 200, 200, 100, 120).g(), 197);
+}
+
+#[test]
+fn test_invalid_zero_negative_dur() {
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50">
+        <rect id="z" x="0" y="0" width="10" height="10">
+            <animate attributeName="x" from="10" to="40" dur="0s" fill="freeze"/>
+            <animate attributeName="y" from="10" to="40" dur="-2s" fill="freeze"/>
+            <animate attributeName="width" from="20" to="40" dur="bogus" fill="freeze"/>
+        </rect>
+    </svg>"##;
+    let anim = AnimatedSvg::from_bytes(svg.as_bytes()).unwrap();
+    assert!(anim.tracks.is_empty(), "invalid/zero dur tracks must compile to empty intervals");
+}
+
+#[test]
+fn test_motion_paced_keypoints() {
+    // §19.2.12: calcMode="paced" paces through keyPoints and ignores keyTimes.
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40">
+        <rect id="r" x="0" y="0" width="10" height="10">
+            <animateMotion path="M 0 0 L 100 0" keyPoints="0.2; 0.8" keyTimes="0; 0.1; 1" calcMode="paced" dur="2s" fill="freeze"/>
+        </rect>
+    </svg>"##;
+    let anim = AnimatedSvg::from_bytes(svg.as_bytes()).unwrap();
+    let ov0 = anim.evaluate_overrides(0.0);
+    assert_eq!(find_ov_attr(&anim, &ov0, "r", "transform"), "translate(20, 0)");
+    let ov1 = anim.evaluate_overrides(1.0);
+    assert_eq!(find_ov_attr(&anim, &ov1, "r", "transform"), "translate(50, 0)");
+    let ov2 = anim.evaluate_overrides(2.0);
+    assert_eq!(find_ov_attr(&anim, &ov2, "r", "transform"), "translate(80, 0)");
+}
+
+#[test]
+fn test_fill_none_with_fill_opacity_parity() {
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">
+        <rect id="r" x="5" y="5" width="30" height="30" fill="none" fill-opacity="0.3" stroke="#ffffff">
+            <animate attributeName="fill" from="none" to="#ff0000" begin="1s" dur="1s" fill="freeze"/>
+        </rect>
+    </svg>"##;
+    let compiled = CompiledSvg::from_bytes(svg.as_bytes()).unwrap();
+    assert!(!compiled.is_fast_animated(), "fill='none' + fill-opacity must fall back to Tier 2");
+    let px = pixel_rgba(&compiled, 2.0, 40, 40, 20, 20);
+    assert_eq!(px.r(), 255);
+    assert!((px.a() as i32 - 77).abs() <= 2, "expected ~0.3 alpha (77), got {}", px.a());
+}
+
+#[test]
+fn test_paced_path_morph_distance() {
+    // Seg 1 moves (0,10)->(10,10) [dist 10]; seg 2 moves (10,10)->(10,40) [dist 30].
+    // Total distance = 40; at t = 0.5 (half of dur=4s -> 2s), target = 20 -> 1/3 along seg 2 -> x=10, y=20.
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+        <path id="p" d="M 0 0 L 0 10">
+            <animate attributeName="d" values="M 0 0 L 0 10; M 0 0 L 10 10; M 0 0 L 10 40" calcMode="paced" dur="4s" fill="freeze"/>
+        </path>
+    </svg>"##;
+    let anim = AnimatedSvg::from_bytes(svg.as_bytes()).unwrap();
+    let ov2 = anim.evaluate_overrides(2.0);
+    assert_eq!(find_ov_attr(&anim, &ov2, "p", "d"), "M 0 0 L 10 20");
 }

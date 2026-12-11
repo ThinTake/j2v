@@ -38,14 +38,12 @@
 
   <!-- Orbiting shuttle anchored at (120, 38) so smil:false rests on the orbit ring -->
   <g transform="translate(120, 38)">
-    <g>
-      <animateMotion dur="3s" repeatCount="indefinite" rotate="auto">
-        <mpath xlink:href="#orbit-loop"/>
-      </animateMotion>
-      <polygon points="12,0 -8,-7 -4,0 -8,7" fill="#f59e0b" stroke="#0b0f19" stroke-width="1.5"/>
-      <circle cx="-6" cy="0" r="3" fill="#fde047">
-        <animate attributeName="opacity" values="1; 0.25; 1" dur="0.5s" repeatCount="indefinite"/>
-      </circle>
-    </g>
+    <animateMotion dur="3s" repeatCount="indefinite" rotate="auto">
+      <mpath xlink:href="#orbit-loop"/>
+    </animateMotion>
+    <polygon points="12,0 -8,-7 -4,0 -8,7" fill="#f59e0b" stroke="#0b0f19" stroke-width="1.5"/>
+    <circle cx="-6" cy="0" r="3" fill="#fde047">
+      <animate attributeName="opacity" values="1; 0.25; 1" dur="0.5s" repeatCount="indefinite"/>
+    </circle>
   </g>
 </svg>

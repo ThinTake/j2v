@@ -758,7 +758,7 @@
                     {
                       "tag": "svg",
                       "id": "s5-slow",
-                      "attrs": { "src": "examples/assets/smil-orbit-badge.svg", "speed": 0.5 },
+                      "attrs": { "src": "assets/smil-orbit-badge.svg", "speed": 0.5 },
                       "style": { "width": "220px", "height": "220px" }
                     },
                     {
@@ -787,7 +787,7 @@
                     {
                       "tag": "svg",
                       "id": "s5-fast",
-                      "attrs": { "src": "examples/assets/smil-orbit-badge.svg", "speed": 2.0 },
+                      "attrs": { "src": "assets/smil-orbit-badge.svg", "speed": 2.0 },
                       "style": { "width": "220px", "height": "220px" }
                     },
                     {
@@ -816,7 +816,7 @@
                     {
                       "tag": "svg",
                       "id": "s5-offset",
-                      "attrs": { "src": "examples/assets/smil-orbit-badge.svg", "timeOffset": 1.5 },
+                      "attrs": { "src": "assets/smil-orbit-badge.svg", "timeOffset": 1.5 },
                       "style": { "width": "220px", "height": "220px" }
                     },
                     {
@@ -845,7 +845,7 @@
                     {
                       "tag": "svg",
                       "id": "s5-frozen",
-                      "attrs": { "src": "examples/assets/smil-orbit-badge.svg", "smil": false },
+                      "attrs": { "src": "assets/smil-orbit-badge.svg", "smil": false },
                       "style": { "width": "220px", "height": "220px" }
                     },
                     {
@@ -874,7 +874,7 @@
                     {
                       "tag": "svg",
                       "id": "s5-scrub",
-                      "attrs": { "src": "examples/assets/smil-orbit-badge.svg" },
+                      "attrs": { "src": "assets/smil-orbit-badge.svg" },
                       "style": { "width": "220px", "height": "220px" },
                       "onFrame": "#{ attrs: #{ time: abs(sin(progress * 3.14159)) * 3.0 } }"
                     },

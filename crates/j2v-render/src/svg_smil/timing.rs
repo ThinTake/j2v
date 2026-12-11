@@ -72,6 +72,7 @@ pub struct TimingSpec {
     pub begin_specs: Vec<TimeSpec>,
     pub end_specs: Vec<TimeSpec>,
     pub simple_dur: f64,
+    pub dur_valid: bool,
     pub repeat_count: Option<f64>,
     pub repeat_dur: Option<f64>,
     pub min_dur: f64,
@@ -93,11 +94,15 @@ impl TimingSpec {
             None => vec![TimeSpec::Offset(0.0)],
         };
 
+        let mut dur_valid = true;
         let simple_dur = match attrs.get("dur").map(|s| s.trim()) {
             None | Some("") | Some("indefinite") | Some("media") => f64::INFINITY,
             Some(raw) => match parse_clock_value(raw) {
                 Some(v) if v > 0.0 => v,
-                _ => f64::INFINITY,
+                _ => {
+                    dur_valid = false;
+                    0.0
+                }
             },
         };
 
@@ -168,6 +173,7 @@ impl TimingSpec {
             begin_specs,
             end_specs,
             simple_dur,
+            dur_valid,
             repeat_count,
             repeat_dur,
             min_dur,
@@ -203,6 +209,9 @@ impl TimingSpec {
         mut begins: Vec<f64>,
         mut ends: Vec<f64>,
     ) -> Vec<ActiveInterval> {
+        if !self.dur_valid {
+            return Vec::new();
+        }
         begins.retain(|v| v.is_finite());
         begins.sort_by(f64::total_cmp);
         begins.dedup_by(|a, b| (*a - *b).abs() < 1e-12);
@@ -284,7 +293,7 @@ pub fn solve_syncbase_timings(specs: &[TimingSpec]) -> Vec<Vec<ActiveInterval>> 
         }
     }
 
-    let max_iters = (n + 2).min(64);
+    let max_iters = (n + 2).min(256);
     for _pass in 0..max_iters {
         let mut changed = false;
         for idx in 0..n {
