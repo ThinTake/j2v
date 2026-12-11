@@ -6,6 +6,7 @@ Source of truth for the repository's agent skills:
 - `j2v-server-video-author` — author videos on a remote J2V Render Server.
 - `j2v-rhai-templates` — reusable templates and reactive Rhai frame plugins.
 - `j2v-brag` — turn a project into a 15–25s launch video.
+- `j2v-hairline` — Hairline-style isometric line figures (rounded solids, one stroke palette) as J2V video centerpieces that answer a narration beat; Python generator + validator + Rhai template tier, repo-distributed like `j2v-brag`.
 
 `.agents/skills/j2v-*` contains junctions to these directories so agents can
 discover them without duplicating the assets (the brag skill alone is ~30 MB).

@@ -1,0 +1,39 @@
+{
+  "name": "hairline-terrain",
+  "description": "Hairline isometric pillar field (terrain) built at load time from props: a plinth + cols x rows rounded pillars as layered svg fragments, dune heights or a flat `heights` array (row-major, i*rows+j), hi stroke + dot mark on the peak. Size the invoking node (keep the 5:4 ratio, >=1000px wide at 1920 canvas). Dark theme: pass plate/hi/sil/lo dark tokens.",
+  "category": "general",
+  "props": {
+    "cols": {"type": "number", "default": 7},
+    "rows": {"type": "number", "default": 7},
+    "cell": {"type": "number", "default": 14},
+    "foot": {"type": "number", "default": 11},
+    "scale": {"type": "number", "default": 1.58},
+    "stroke": {"type": "number", "default": 1.5},
+    "heights": {"type": "array", "default": []},
+    "plate": {"type": "color", "default": "#ffffff"},
+    "hi": {"type": "color", "default": "#232327"},
+    "sil": {"type": "color", "default": "#9a9aa2"},
+    "lo": {"type": "color", "default": "#d3d3da"}
+  },
+  "script": "hairline-terrain.rhai",
+  "root": {
+    "tag": "div",
+    "id": "figure",
+    "style": {"position": "relative", "width": "100%", "height": "100%"},
+    "children": ["{{ render_terrain(props) }}"]
+  },
+  "fragments": {
+    "solid": {
+      "tag": "svg",
+      "style": {"position": "absolute", "left": "0px", "top": "0px",
+                "width": "100%", "height": "100%", "objectFit": "contain"},
+      "content": "{{ pillar_svg(x0, y0, x1, y1, r, b, z0, z1, s, ox, oy, sw, plate, lo_c, stroke_c) }}"
+    },
+    "dots": {
+      "tag": "svg",
+      "style": {"position": "absolute", "left": "0px", "top": "0px",
+                "width": "100%", "height": "100%", "objectFit": "contain"},
+      "content": "{{ dots_svg(cx, cy, h, s, ox, oy, hi_c, sil_c) }}"
+    }
+  }
+}

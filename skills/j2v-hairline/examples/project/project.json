@@ -1,0 +1,61 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "Hairline Terrain in J2V",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "background": "#ffffff"
+  },
+  "scenes": [
+    {
+      "id": "hairline-terrain",
+      "duration": "6s",
+      "background": "#ffffff",
+      "nodes": [
+        {
+          "tag": "div",
+          "id": "shell",
+          "style": {
+            "width": "100%",
+            "height": "100%",
+            "boxSizing": "border-box",
+            "padding": "72px 112px",
+            "display": "flex",
+            "flexDirection": "column"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "id": "topline",
+              "style": {"display": "flex", "justifyContent": "space-between"},
+              "children": [
+                {"tag": "span", "id": "name", "content": "terrain",
+                 "style": {"fontFamily": "JetBrains Mono", "fontSize": "20px",
+                            "letterSpacing": "2px", "color": "#6f6f78"}},
+                {"tag": "span", "id": "readout", "content": "rest",
+                 "onFrame": "let c = if t < 2.6 { \"rest\" } else if t < 3.6 { \"cell 4·4\" } else { \"rest\" }; #{ content: c }",
+                 "style": {"fontFamily": "JetBrains Mono", "fontSize": "20px",
+                            "fontVariantNumeric": "tabular-nums", "color": "#232327"}}
+              ]
+            },
+            {
+              "tag": "svg",
+              "id": "figure",
+              "attrs": {"src": "../terrain-morph.svg"},
+              "style": {"width": "1180px", "height": "944px", "alignSelf": "center",
+                        "objectFit": "contain"}
+            },
+            {
+              "tag": "p",
+              "id": "means",
+              "content": "A field of pillars rises under the beat and falls off with distance. Rest → cell 4·4 → rest.",
+              "style": {"fontFamily": "Inter", "fontSize": "26px", "color": "#3a3a40",
+                        "alignSelf": "center", "margin": "0px"}
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
