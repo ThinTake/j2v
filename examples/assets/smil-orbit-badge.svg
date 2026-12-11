@@ -36,14 +36,16 @@
     <animateColor attributeName="fill" values="#38bdf8; #a855f7; #10b981; #38bdf8" dur="3s" repeatCount="indefinite"/>
   </circle>
 
-  <!-- Orbiting shuttle anchored at (120, 38) so smil:false rests on the orbit ring -->
+  <!-- Orbiting shuttle anchored at (120, 38) via outer <g> so both browsers and smil:false keep the orbit centered at (120, 120) -->
   <g transform="translate(120, 38)">
-    <animateMotion dur="3s" repeatCount="indefinite" rotate="auto">
-      <mpath xlink:href="#orbit-loop"/>
-    </animateMotion>
-    <polygon points="12,0 -8,-7 -4,0 -8,7" fill="#f59e0b" stroke="#0b0f19" stroke-width="1.5"/>
-    <circle cx="-6" cy="0" r="3" fill="#fde047">
-      <animate attributeName="opacity" values="1; 0.25; 1" dur="0.5s" repeatCount="indefinite"/>
-    </circle>
+    <g>
+      <animateMotion dur="3s" repeatCount="indefinite" rotate="auto">
+        <mpath xlink:href="#orbit-loop"/>
+      </animateMotion>
+      <polygon points="12,0 -8,-7 -4,0 -8,7" fill="#f59e0b" stroke="#0b0f19" stroke-width="1.5"/>
+      <circle cx="-6" cy="0" r="3" fill="#fde047">
+        <animate attributeName="opacity" values="1; 0.25; 1" dur="0.5s" repeatCount="indefinite"/>
+      </circle>
+    </g>
   </g>
 </svg>
