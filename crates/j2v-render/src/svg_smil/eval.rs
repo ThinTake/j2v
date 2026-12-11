@@ -1143,9 +1143,7 @@ pub(crate) fn eval_track_value(
             return Some(val);
         }
         ValueSpec::ByOnly(by) => {
-            let delta = if track.calc_mode == CalcMode::Discrete {
-                by.clone()
-            } else if let Some(z) = zero_like(by) {
+            let delta = if let Some(z) = zero_like(by) {
                 eval_pair_value(&z, by, track.calc_mode, kt, ks, progress, linear_rgb)
             } else {
                 by.clone()
@@ -1213,9 +1211,7 @@ pub(crate) fn eval_transform_step_value(
             (val, None)
         }
         ValueSpec::ByOnly(by) => {
-            if track.calc_mode == CalcMode::Discrete {
-                (by.clone(), Some(by.clone()))
-            } else if kind == TransformKind::Scale {
+            if kind == TransformKind::Scale {
                 let ident = identity_transform(TransformKind::Scale);
                 if let Some(end) = add_values(&ident, by) {
                     (

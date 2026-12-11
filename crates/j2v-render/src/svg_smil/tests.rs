@@ -1567,3 +1567,64 @@ fn test_paced_path_morph_distance() {
     let ov2 = anim.evaluate_overrides(2.0);
     assert_eq!(find_ov_attr(&anim, &ov2, "p", "d"), "M 0 0 L 10 20");
 }
+
+#[test]
+fn test_motion_multi_contour_jumps_cleanly() {
+    // Disconnected two-contour path: [0,10] along y=0, then jump to [100,110] along y=100.
+    // Total length = 20; midpoint (t=1.0s of 2s) is the contour boundary.
+    // Sampling across the jump must stay strictly on contour 0 or contour 1 (never blended in the gap).
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200">
+        <rect id="m" x="0" y="0" width="4" height="4">
+            <animateMotion path="M 0 0 L 10 0 M 100 100 L 110 100" dur="2s" fill="freeze"/>
+        </rect>
+    </svg>"##;
+    let anim = AnimatedSvg::from_bytes(svg.as_bytes()).expect("compile multi-contour motion");
+    assert_eq!(anim.motion_tracks[0].contour_luts.len(), 2);
+
+    // Just before jump (t = 0.998s -> frac = 0.499 -> rem = 9.98 on contour 0): y must be 0.
+    let ov_before = anim.evaluate_overrides(0.998);
+    assert_eq!(
+        find_ov_attr(&anim, &ov_before, "m", "transform"),
+        "translate(9.98, 0)"
+    );
+    // Exact boundary (t = 1.0s -> frac = 0.5 -> contour 1 start): jumps cleanly to (100, 100).
+    let ov_at = anim.evaluate_overrides(1.0);
+    assert_eq!(
+        find_ov_attr(&anim, &ov_at, "m", "transform"),
+        "translate(100, 100)"
+    );
+    // Just after jump (t = 1.002s -> frac = 0.501 -> rem = 0.02 on contour 1): y must be 100.
+    let ov_after = anim.evaluate_overrides(1.002);
+    assert_eq!(
+        find_ov_attr(&anim, &ov_after, "m", "transform"),
+        "translate(100.02, 100)"
+    );
+    // End of contour 1.
+    let ov_end = anim.evaluate_overrides(2.0);
+    assert_eq!(
+        find_ov_attr(&anim, &ov_end, "m", "transform"),
+        "translate(110, 100)"
+    );
+}
+
+#[test]
+fn test_scale_by_only_discrete_mode() {
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+        <rect id="s" x="0" y="0" width="10" height="10" fill="#ff0000">
+            <animateTransform attributeName="transform" type="scale" by="2" calcMode="discrete" dur="2s" repeatCount="2" accumulate="sum" fill="freeze"/>
+        </rect>
+    </svg>"##;
+    let anim = AnimatedSvg::from_bytes(svg.as_bytes()).expect("compile discrete scale by");
+    // First half of iter 0: identity scale(1, 1).
+    let ov0 = anim.evaluate_overrides(0.4);
+    assert_eq!(find_ov_attr(&anim, &ov0, "s", "transform"), "scale(1, 1)");
+    // Second half of iter 0: identity + by = scale(3, 3).
+    let ov1 = anim.evaluate_overrides(1.5);
+    assert_eq!(find_ov_attr(&anim, &ov1, "s", "transform"), "scale(3, 3)");
+    // First half of iter 1 with accumulate="sum": scale(1, 1) + by(2, 2) = scale(3, 3).
+    let ov2 = anim.evaluate_overrides(2.4);
+    assert_eq!(find_ov_attr(&anim, &ov2, "s", "transform"), "scale(3, 3)");
+    // Frozen end of iter 1: scale(3, 3) + by(2, 2) = scale(5, 5).
+    let ov_end = anim.evaluate_overrides(5.0);
+    assert_eq!(find_ov_attr(&anim, &ov_end, "s", "transform"), "scale(5, 5)");
+}

@@ -67,8 +67,17 @@ pub struct MotionLutSample {
     pub ty: f64,
 }
 
+/// Pre-sampled LUT for a single continuous path contour (`Send + Sync`).
+/// Keeping contours separate guarantees disconnected `M` subpaths jump cleanly
+/// instead of linearly interpolating across the gap.
+#[derive(Debug, Clone)]
+pub struct MotionContourLut {
+    pub length: f64,
+    pub samples: Vec<MotionLutSample>,
+}
+
 /// Pure-Rust (`Send + Sync`) compiled `<animateMotion>` track (§19.2.12).
-/// Never stores `skia_safe::Path`; pre-samples an arc-length LUT at compile time.
+/// Never stores `skia_safe::Path`; pre-samples per-contour arc-length LUTs at compile time.
 #[derive(Debug, Clone)]
 pub struct MotionTrack {
     pub target_id: XmlNodeId,
@@ -76,7 +85,7 @@ pub struct MotionTrack {
     pub total_length: f64,
     pub contour_lengths: Vec<f64>,
     pub segment_fracs: Vec<f64>,
-    pub lut: Vec<MotionLutSample>,
+    pub contour_luts: Vec<MotionContourLut>,
     pub first_point: (f64, f64),
     pub end_point: (f64, f64),
     pub is_to_only: bool,
@@ -102,7 +111,7 @@ pub fn compile_motion_track(
     let _origin = raw.attrs.get("origin");
 
     let (path_d, is_to_only) = resolve_motion_path_d(dom, raw, &mut additive)?;
-    let (total_length, contour_lengths, segment_fracs, lut, first_point, end_point) =
+    let (total_length, contour_lengths, segment_fracs, contour_luts, first_point, end_point) =
         analyze_motion_path(&path_d)?;
 
     // §19.2.12: default calcMode for <animateMotion> is "paced".
@@ -151,7 +160,7 @@ pub fn compile_motion_track(
         total_length,
         contour_lengths,
         segment_fracs,
-        lut,
+        contour_luts,
         first_point,
         end_point,
         is_to_only,
@@ -270,7 +279,7 @@ fn analyze_motion_path(
     f64,
     Vec<f64>,
     Vec<f64>,
-    Vec<MotionLutSample>,
+    Vec<MotionContourLut>,
     (f64, f64),
     (f64, f64),
 )> {
@@ -288,50 +297,95 @@ fn analyze_motion_path(
         }
     }
 
-    let (first_point, first_tan) = skia_safe::PathMeasure::new(&path, false, None)
-        .pos_tan(0.0)
-        .map(|(p, t)| ((p.x as f64, p.y as f64), (t.x as f64, t.y as f64)))
-        .unwrap_or(((0.0, 0.0), (1.0, 0.0)));
+    let mut measure = skia_safe::PathMeasure::new(&path, false, None);
+    let mut contour_luts = Vec::with_capacity(contour_lengths.len());
+    let mut first_point = (0.0_f64, 0.0_f64);
+    let mut first_tan = (1.0_f64, 0.0_f64);
+    let mut first_set = false;
 
-    let end_point = sample_path_pos_tan(&path, &contour_lengths, total_length, 1.0)
-        .map(|(p, _)| p)
-        .unwrap_or(first_point);
+    for &clen in &contour_lengths {
+        let c_first = measure
+            .pos_tan(0.0)
+            .map(|(p, t)| ((p.x as f64, p.y as f64), (t.x as f64, t.y as f64)));
+        if !first_set {
+            if let Some((fp, ft)) = c_first {
+                first_point = fp;
+                first_tan = ft;
+                first_set = true;
+            }
+        }
 
-    let segment_fracs = compute_segment_fracs(path_d, total_length);
+        let steps = if clen <= 1e-9 || total_length <= 1e-9 {
+            0usize
+        } else {
+            ((clen / total_length) * MOTION_LUT_STEPS as f64)
+                .round()
+                .clamp(1.0, MOTION_LUT_STEPS as f64) as usize
+        };
 
-    let mut lut = Vec::with_capacity(MOTION_LUT_STEPS + 1);
-    for step in 0..=MOTION_LUT_STEPS {
-        let frac = step as f64 / MOTION_LUT_STEPS as f64;
-        let ((px, py), (tx, ty)) = sample_path_pos_tan(&path, &contour_lengths, total_length, frac)
-            .unwrap_or((first_point, first_tan));
-        lut.push(MotionLutSample {
-            x: px,
-            y: py,
-            tx,
-            ty,
+        let mut samples = Vec::with_capacity(steps + 1);
+        if steps == 0 {
+            let ((px, py), (tx, ty)) = c_first.unwrap_or((first_point, first_tan));
+            samples.push(MotionLutSample {
+                x: px,
+                y: py,
+                tx,
+                ty,
+            });
+        } else {
+            for step in 0..=steps {
+                let local_dist = (clen * (step as f64 / steps as f64)).clamp(0.0, clen) as f32;
+                let ((px, py), (tx, ty)) = measure
+                    .pos_tan(local_dist)
+                    .map(|(p, t)| ((p.x as f64, p.y as f64), (t.x as f64, t.y as f64)))
+                    .or(c_first)
+                    .unwrap_or((first_point, first_tan));
+                samples.push(MotionLutSample {
+                    x: px,
+                    y: py,
+                    tx,
+                    ty,
+                });
+            }
+        }
+
+        contour_luts.push(MotionContourLut {
+            length: clen,
+            samples,
         });
+
+        if !measure.next_contour() {
+            break;
+        }
     }
+
+    let end_point = sample_contour_luts(&contour_luts, total_length, first_point, 1.0).0;
+    let segment_fracs = compute_segment_fracs(path_d, total_length);
 
     Some((
         total_length,
         contour_lengths,
         segment_fracs,
-        lut,
+        contour_luts,
         first_point,
         end_point,
     ))
 }
 
-fn sample_lut(track: &MotionTrack, dist_frac: f64) -> ((f64, f64), (f64, f64)) {
-    let lut = &track.lut;
+fn sample_single_contour(
+    contour: &MotionContourLut,
+    local_frac: f64,
+    fallback_point: (f64, f64),
+) -> ((f64, f64), (f64, f64)) {
+    let lut = &contour.samples;
     if lut.is_empty() {
-        return (track.first_point, (1.0, 0.0));
+        return (fallback_point, (1.0, 0.0));
     }
-    if lut.len() == 1 || track.total_length <= 1e-9 {
+    if lut.len() == 1 || contour.length <= 1e-9 {
         let s = lut[0];
         return ((s.x, s.y), (s.tx, s.ty));
     }
-    let f = dist_frac.clamp(0.0, 1.0) * (lut.len() - 1) as f64;
+    let f = local_frac.clamp(0.0, 1.0) * (lut.len() - 1) as f64;
     let idx = (f.floor() as usize).min(lut.len() - 2);
     let u = (f - idx as f64).clamp(0.0, 1.0);
     let a = lut[idx];
@@ -347,6 +401,54 @@ fn sample_lut(track: &MotionTrack, dist_frac: f64) -> ((f64, f64), (f64, f64)) {
         (b.tx, b.ty)
     };
     (pos, tan)
+}
+
+fn sample_contour_luts(
+    contour_luts: &[MotionContourLut],
+    total_length: f64,
+    first_point: (f64, f64),
+    dist_frac: f64,
+) -> ((f64, f64), (f64, f64)) {
+    if contour_luts.is_empty() {
+        return (first_point, (1.0, 0.0));
+    }
+    if total_length <= 1e-9 {
+        return sample_single_contour(&contour_luts[0], 0.0, first_point);
+    }
+
+    let frac = dist_frac.clamp(0.0, 1.0);
+    let mut remaining = frac * total_length;
+    let last_active_idx = contour_luts
+        .iter()
+        .rposition(|c| c.length > 1e-9)
+        .unwrap_or(contour_luts.len() - 1);
+
+    for (idx, contour) in contour_luts.iter().enumerate() {
+        if contour.length <= 1e-9 && idx != last_active_idx {
+            continue;
+        }
+        // Half-open [0, clen) on non-final contours so disconnected `M` subpaths jump cleanly.
+        if idx == last_active_idx || remaining < contour.length - 1e-9 {
+            let local_frac = if contour.length > 1e-9 {
+                (remaining / contour.length).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
+            return sample_single_contour(contour, local_frac, first_point);
+        }
+        remaining -= contour.length;
+    }
+
+    sample_single_contour(&contour_luts[last_active_idx], 1.0, first_point)
+}
+
+fn sample_lut(track: &MotionTrack, dist_frac: f64) -> ((f64, f64), (f64, f64)) {
+    sample_contour_luts(
+        &track.contour_luts,
+        track.total_length,
+        track.first_point,
+        dist_frac,
+    )
 }
 
 fn compute_segment_fracs(path_d: &str, total_length: f64) -> Vec<f64> {
@@ -450,39 +552,6 @@ fn append_cmd_svg(out: &mut String, cmd: &NormalizedPathCmd) {
         }
         NormalizedPathCmd::ClosePath => out.push('Z'),
     }
-}
-
-fn sample_path_pos_tan(
-    path: &skia_safe::Path,
-    contour_lengths: &[f64],
-    total_length: f64,
-    dist_frac: f64,
-) -> Option<((f64, f64), (f64, f64))> {
-    let frac = dist_frac.clamp(0.0, 1.0);
-    if total_length <= 1e-9 || contour_lengths.is_empty() {
-        let mut measure = skia_safe::PathMeasure::new(path, false, None);
-        return measure
-            .pos_tan(0.0)
-            .map(|(p, t)| ((p.x as f64, p.y as f64), (t.x as f64, t.y as f64)));
-    }
-
-    let mut remaining = frac * total_length;
-    let mut measure = skia_safe::PathMeasure::new(path, false, None);
-    let last_idx = contour_lengths.len() - 1;
-
-    for (idx, &clen) in contour_lengths.iter().enumerate() {
-        if remaining <= clen + 1e-6 || idx == last_idx {
-            let local_dist = remaining.clamp(0.0, clen) as f32;
-            return measure
-                .pos_tan(local_dist)
-                .map(|(p, t)| ((p.x as f64, p.y as f64), (t.x as f64, t.y as f64)));
-        }
-        remaining -= clen;
-        if !measure.next_contour() {
-            break;
-        }
-    }
-    None
 }
 
 pub fn eval_motion_sample(track: &MotionTrack, sample: SmilSample) -> Option<MotionTransformSample> {
