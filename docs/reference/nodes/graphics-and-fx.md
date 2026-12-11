@@ -137,6 +137,24 @@ Renders full SVG 1.1 / 2.0 vector documents with linear/radial gradients, clippi
 }
 ```
 
+#### Inline SMIL Animation (`<animateTransform>` + `<animateMotion>`/`<mpath>`)
+```json
+{
+  "tag": "svg",
+  "id": "orbit-smil",
+  "attrs": {
+    "speed": 1.25
+  },
+  "style": {
+    "width": "360px",
+    "height": "220px",
+    "objectFit": "contain"
+  },
+  "content": "<svg viewBox='0 0 360 220' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink'><defs><path id='arc' d='M 0 0 C 80 -80, 180 -80, 260 0'/></defs><path d='M 50 150 C 130 70, 230 70, 310 150' fill='none' stroke='#38bdf8' stroke-width='4' stroke-dasharray='12 8'><animate attributeName='stroke-dashoffset' from='0' to='-40' dur='1.5s' repeatCount='indefinite'/></path><g><animateTransform attributeName='transform' type='rotate' from='0 50 150' to='360 50 150' dur='4s' repeatCount='indefinite'/><circle cx='50' cy='150' r='18' fill='none' stroke='#a855f7' stroke-width='4' stroke-dasharray='12 8'/></g><g transform='translate(50, 150)'><g id='shuttle'><animateMotion dur='2.5s' repeatCount='indefinite' rotate='auto'><mpath xlink:href='#arc'/></animateMotion><polygon points='12,0 -8,-7 -4,0 -8,7' fill='#f59e0b'/></g></g></svg>"
+}
+```
+> Anchor `<animateMotion>` inside an outer `<g transform="translate(x, y)">` wrapper when using `rotate="auto"` so both J2V and web browsers preserve the base anchor offset. Target `#orbit-smil:#shuttle` from `<presenter>` or `<callout>` for live motion tracking.
+
 ### B. Attribute & Style Reference
 
 | Property | Placement | Type | Default | Description |

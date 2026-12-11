@@ -78,7 +78,7 @@ Full flag and MCP tool documentation lives in [`docs/reference/cli-and-mcp.md`](
 | `j2v patch` | Apply RFC 6902 JSON Patch operations (`--dry-run`, stdin piping, post-patch validation) |
 | `j2v frame` | Extract a single keyframe (`png`/`jpeg`/`webp`) at absolute or relative time (`hero@75%`) |
 | `j2v strip` | Generate a labeled multi-frame filmstrip / contact sheet across scenes |
-| `j2v svg-to-png` | Rasterize standalone static SVG directly to PNG without a project or FFmpeg |
+| `j2v svg-to-png` | Rasterize standalone static or SMIL-animated SVG (`--time`) directly to PNG without a project or FFmpeg |
 | `j2v render` | Stream-render MP4 (hardware-accelerated `auto`/`nvenc`/`videotoolbox`/`vaapi`) or transparent WebM (`--alpha`) |
 | `j2v preview` | Launch interactive native desktop live preview window |
 | `j2v duration` / `inspect` | Resolve timeline DAG, scene bounds, and `@word:` alignment spans in <1 ms |

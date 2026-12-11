@@ -28,7 +28,7 @@ Run in order (MCP tool or CLI — identical checks). Stop on any failure, fix th
 - For large multi-scene projects, use **batched paginated mode** in one call instead of external scripts or loops: `capture_strip({ projectPath: "project.json", scenes: ["0..14"], framesPerScene: 3, scenesPerSheet: 5, alignMode: "estimate", outputPath: ".j2v/qa.png" })` (CLI: `j2v strip project.json --scenes 0..14 --frames-per-scene 3 --scenes-per-sheet 5 -o .j2v/qa.png`), producing `.j2v/qa-01.png`, `.j2v/qa-02.png`, etc. from a single loaded project pass.
 
 > [!TIP]
-> In MCP environments, `capture_strip`, `capture_frame`, and `preview_svg` return the rendered image block directly in the tool response (`returnImage: true` by default), allowing AI agents to audit layout visually in a single turn without separate file-reading operations. For standalone SVG artwork, call `preview_svg({ svg })` or `preview_svg({ svgPath })` instead of building a wrapper project; CLI parity is `j2v svg-to-png <file.svg> -o .j2v/preview.png`.
+> In MCP environments, `capture_strip`, `capture_frame`, and `preview_svg` return the rendered image block directly in the tool response (`returnImage: true` by default), allowing AI agents to audit layout visually in a single turn without separate file-reading operations. For standalone SVG artwork, call `preview_svg({ svg, time: 1.5 })` or `preview_svg({ svgPath, time: 1.5 })` (omit `time` for `0.0s`) instead of building a wrapper project; CLI parity is `j2v svg-to-png <file.svg> --time 1.5 -o .j2v/preview.png`.
 
 Inspect the filmstrip image visually against the **7-Point Visual, Genre & Spatial Audit** below before proceeding.
 

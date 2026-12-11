@@ -119,7 +119,7 @@ The table below lists all 59 node tags recognized by the J2V engine, grouped by 
 | **`progress`** | Data Display | Linear progress bars, radial rings, segmented step gauges | [`data-display.md`](data-display.md#5-progress-node) |
 | **`ticker`** | Data Display | Infinite seamless text crawl, stock tickers, news loop rails | [`data-display.md`](data-display.md#6-ticker-node) |
 | **`qrcode`** | Graphics & FX | ISO/IEC 18004 QR codes, 6 module shapes, 4 finder rings, logo overlay | [`graphics-and-fx.md`](graphics-and-fx.md#2-qrcode-node) |
-| **`svg`** | Graphics & FX | Full SVG 1.1/2.0 vector document rendering with usvg | [`graphics-and-fx.md`](graphics-and-fx.md#3-svg-node) |
+| **`svg`** | Graphics & FX | Full SVG 1.1/2.0 vector rendering + declarative SMIL animations (`<animate*>`, `<set>`) | [`graphics-and-fx.md`](graphics-and-fx.md#3-svg-node) |
 | **`shape`** | Graphics & FX | Geometric vector primitives: rect, circle, ellipse, line, path | [`graphics-and-fx.md`](graphics-and-fx.md#4-shape-node) |
 | **`lottie`** | Graphics & FX | Bodymovin vector animation player powered by Skia Skottie | [`graphics-and-fx.md`](graphics-and-fx.md#5-lottie-node) |
 | **`particles`** | Graphics & FX | Mulberry32 PRNG 2D particle simulation (confetti, snow, embers) | [`graphics-and-fx.md`](graphics-and-fx.md#6-particles-node) |

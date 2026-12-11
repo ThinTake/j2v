@@ -442,7 +442,7 @@ Verb behavior:
 | `#id:text("...")` | `"#copy:text(\"latency\")"` | First case-insensitive substring match in `p`/`h1`-`h6`/`span`/`div`/`li` via Skia paragraph rects. |
 | `#id:row(r)` | `"#tbl:row(2)"` | 1-based table row (`0` = header), even-split from table attrs + node rect. |
 | `#id:cell(r,c)` | `"#tbl:cell(2,1)"` | 1-based `(row, col)` cell. |
-| `#id:#svg_id` | `"#diagram:#db_node"` | Nested SVG element `id`, mapped from `viewBox` space into the node rect via `objectFit`. |
+| `#id:#svg_id` | `"#diagram:#db_node"` | Nested SVG element `id`, mapped from `viewBox` space into the node rect via `objectFit`. Tracks moving SMIL-animated elements live across frames (respecting `smil`, `speed`, `timeOffset`, and `onFrame`-baked `time`). |
 | `#id:nodeId` | `"#arch:api"` | Sub-node box inside a `<diagram>` / `<flow>` node. |
 | `#id:from->to` | `"#arch:api->db"` | Directed edge bounding rect inside a `<diagram>` / `<flow>` node. |
 

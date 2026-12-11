@@ -26,6 +26,18 @@ Pick the simplest mechanism that fits the motion:
 - **Layered DAG (`triggerBy` + `animationIn`):** stack 2–3 `svg` nodes with identical `viewBox='0 0 900 500'` inside a `position: "relative"` container (`position: "absolute", left: "0px", top: "0px", width: "100%", height: "100%"`), and trigger each `svg` layer (`vo@word:...`) when layers need J2V entrance presets (`popIn`/`slideInRight`).
 - **Per-frame `src`/`content` Rhai Rewrites (Escape hatch only):** rewriting `<svg>` XML per frame from `onFrame` re-parses `usvg::Tree` on every distinct frame — only use it for algorithmic curves/meshes that cannot be expressed in SMIL or `SvgAnim`.
 
+**Copy-pasteable Inline SMIL Example (`<animateTransform>` + `<animateMotion>`/`<mpath>` + `speed`):**
+```json
+{
+  "tag": "svg",
+  "id": "signal-orbit",
+  "attrs": { "speed": 1.0 },
+  "style": { "width": "420px", "height": "260px", "objectFit": "contain" },
+  "content": "<svg viewBox='0 0 420 260' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink'><defs><path id='packet-route' d='M 0 0 C 90 -90, 210 -90, 300 0'/></defs><rect x='8' y='8' width='404' height='244' rx='18' fill='${surface}' stroke='${border}' stroke-width='3'/><path d='M 60 175 C 150 85, 270 85, 360 175' fill='none' stroke='${accent}' stroke-width='4' stroke-dasharray='12 8'><animate attributeName='stroke-dashoffset' from='0' to='-40' dur='1.5s' repeatCount='indefinite'/></path><g><animateTransform attributeName='transform' type='rotate' from='0 60 175' to='360 60 175' dur='4s' repeatCount='indefinite'/><circle cx='60' cy='175' r='22' fill='none' stroke='${accent}' stroke-width='4' stroke-dasharray='14 10'/></g><g transform='translate(60, 175)'><g id='packet'><animateMotion dur='2.5s' repeatCount='indefinite' rotate='auto'><mpath xlink:href='#packet-route'/></animateMotion><polygon points='12,0 -8,-7 -4,0 -8,7' fill='${accent}'/></g></g></svg>"
+}
+```
+> **Nesting tip:** Wrap an `<animateMotion>` element inside an outer `<g transform="translate(x, y)">` when anchoring its starting point so both J2V and web browsers keep the anchor offset outside `rotate="auto"`. Target moving elements with `#signal-orbit:#packet`.
+
 ## 2b. Copy-Pasteable Rhai + SVG Motion Recipes (All Genres)
 
 Use these patterns whenever narration describes a **process, physical metaphor, active verbs, or high-frequency scale** (instead of summarizing it inside text cards):

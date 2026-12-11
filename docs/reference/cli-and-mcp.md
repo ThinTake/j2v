@@ -656,6 +656,7 @@ Project-oriented MCP tools accept either an inline project JSON object/string vi
     "svgPath": "assets/architecture.svg",
     "outputPath": ".j2v/architecture.png",
     "width": 1200,
+    "time": 1.5,
     "background": "transparent",
     "returnImage": true
   }

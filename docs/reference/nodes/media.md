@@ -121,7 +121,7 @@ Renders static and vector images with Skia scaling, rounded corners, drop shadow
 
 The `src` attribute accepts:
 1. **Raster Assets**: PNG, JPEG, WebP, GIF.
-2. **Vector SVG Files**: `.svg` files are parsed via `usvg` and rendered as resolution-independent vector graphics.
+2. **Vector SVG Files**: `.svg` files are parsed via `usvg` and rendered as resolution-independent vector graphics. Declarative SVG SMIL animations (`<animate>`, `<set>`, `<animateColor>`, `<animateTransform>`, `<animateMotion>`) play automatically from `local_time` and honor the same playback `attrs` as `<svg>` (`smil`, `speed`, `timeOffset`, `time`/`seek`).
 3. **Data URIs (RFC 2397)**:
    - Base64: `data:image/png;base64,iVBORw0KGgoAAAANSUhEUg...`
    - Percent-encoded SVG: `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'...%3E%3C/svg%3E`
