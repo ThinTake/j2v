@@ -9,7 +9,7 @@ J2V uses Taffy Flexbox & CSS Grid for deterministic layout before Skia rasteriza
 
 **Casing rule:** style *objects* must be strictly camelCase (`fontSize`, `boxSizing`). Kebab-case (`font-size`) is valid only in the CSS *string* form — objects with kebab-case fail validation.
 
-Units: `px`, bare number, `%`, `em/rem`, `vw/vh/vmin/vmax`. Colors: hex, `rgb()/rgba()`, `hsl()`, `oklab()/oklch()`, `color-mix()`, named colors.
+Units: `px`, bare number, `%`, `em/rem`, `vw/vh/vmin/vmax`. Math: `calc()`, `min()`, `max()`, `clamp()` work anywhere a length/angle is expected (lengths convert to px first so units mix freely; `%` cannot combine with `px` inside `calc()`; `/` needs a non-zero unitless divisor). Custom properties: `--token` / `var(--token, fallback)` with `:root` seeding, tree inheritance, and per-node overrides (§5). Colors: hex, `rgb()/rgba()`, `hsl()`, `oklab()/oklch()`, `color-mix()`, named colors.
 
 ## 1. The Full-Viewport Shell Invariant (Preventing Bottom/Right Dead Space)
 
@@ -132,6 +132,10 @@ Whenever you render a rounded pill, you **MUST** include `"whiteSpace": "nowrap"
   }
   ```
 - **Shared Stylesheets (`"styles": [...]`)**: Keep `fontWeight` and `whiteSpace` in node `style: {}` objects rather than CSS strings to avoid validator warnings.
+- **Selectors (Level 4, load-time only)**: `*`, tag, `.class`, `#id`, compounds, comma groups; combinators descendant / `>` / `+` / `~`; attributes `[attr]`, `[role="..."]`, `[data-featured="true"]` (matched against `attrs`); `:root`, `:empty`, `:first/last/only-child`, `:nth-child(odd|even|An+B)`, `:nth-last-child()`, `:nth-of-type()`, `:not()`, `:is()`, `:where()`. Never rely on `:hover`/`:focus`/`:active` or `::before`/`::after` — they emit a diagnostic and never match statically (no pointer state, no generated boxes yet).
+- **Nesting & at-rules**: `&` and implicit-descendant nesting (`.deck { & > .card { … } }`); `@media` against `meta.width`/`meta.height` (`orientation`, `aspect-ratio` included); `@supports (display: flex)`; `@layer base, theme;` (later layers beat earlier ones and unlayered rules regardless of specificity); `!important` beats inline styles and reverses layer order. All of this resolves once at load — zero per-frame cost.
+- **Custom properties (`--*` / `var()`)**: put tokens on `:root` in a stylesheet (`:root { --brand: #2563eb; --gap: 24px; }`), use `var(--brand)` / `var(--gap)` in stylesheet rules, inline objects/strings, free-form values (`boxShadow`, `transform`), and `@keyframes`. Fallbacks nest: `var(--a, var(--b, #000))`. Override per node with `"--brand": "#f97316"` in its `style` — descendants inherit the override, siblings don't. (Distinct from `${var}` JSON template substitution.)
+- **Math in styles**: `"width": "calc(50vw - 32px)"`, `"fontSize": "clamp(20px, 3vw, 48px)"`, `"padding": "calc(2rem + 8px)"` all evaluate at load time; same-class operands only (`%` + `px` is invalid), division by zero leaves the value unresolved instead of crashing.
 
 ## 6. CSS Keyframe Animations & Built-in Utility Classes
 
@@ -181,4 +185,7 @@ Both JSON camelCase objects and CSS declaration strings accept standard animatio
 - `animationDirection`: `"normal"`, `"reverse"`, `"alternate"`, `"alternate-reverse"`.
 - `animationFillMode`: `"none"`, `"forwards"`, `"backwards"`, `"both"`.
 - `animationPlayState`: `"running"`, `"paused"`.
+- `animationComposition`: `"add"` (default — layered transforms concatenate, opacities multiply) or `"replace"` (later layers override earlier transform/opacity layers).
+
+Keyframes can animate far more than transform/opacity: colors, `boxShadow`, borders (color/width/radius per side), `textShadow`, `letterSpacing`/`wordSpacing`, `textStroke*`, `textDecoration*`, `backgroundPosition`/`Size`, `maskPosition`/`Size`, `filter`. `visibility`, `mixBlendMode`, and `borderStyle` flip discretely at the segment midpoint. Keyframe values may use `var(--token)` (resolved per animated node — put tokens on `:root`) and `calc()`/`clamp()`.
 

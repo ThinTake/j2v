@@ -28,6 +28,25 @@ The computed style pass (`crates/j2v-types/src/computed.rs`) resolves all relati
 > [!IMPORTANT]
 > Units such as `ch`, `ex`, `pt`, `pc`, `cm`, `mm`, and `in` are **not supported**. Supplying these units triggers a validation error with an exact RFC 6902 JSON Pointer path.
 
+### Math Functions: `calc()`, `min()`, `max()`, `clamp()`
+
+Length and angle values (in style objects, declaration strings, stylesheets, and `@keyframes`) may use the CSS Values math functions, evaluated once at load time before layout:
+
+```json
+{ "style": { "width": "calc(50vw - 32px)", "fontSize": "clamp(20px, 3vw, 48px)", "padding": "calc(2rem + 8px)" } }
+```
+
+- **`calc(<expr>)`** — arithmetic with `+`, `-`, `*`, `/`, parentheses, and nested `calc()`/`min()`/`max()`/`clamp()` calls. `*`/`/` bind tighter than `+`/`-`. Supported units inside expressions: `px`, `em`, `rem`, `vw`, `vh`, `vmin`, `vmax`, `%`, and the angle units `deg`/`rad`/`turn` (also `grad`), plus unitless numbers.
+- **`min(a, b, …)` / `max(a, b, …)`** — smallest/largest of one or more arguments.
+- **`clamp(min, preferred, max)`** — exactly three arguments; equivalent to `max(min, min(preferred, max))`.
+
+Type rules (enforced at evaluation; a mismatched expression is left unresolved rather than guessed):
+
+- Length units are converted to pixels first, so `calc(50vw - 2rem + 1em)` mixes freely. Percentages stay percentages: `calc(50% - 10px)` is **invalid** (a percentage cannot be added to a length; use pixels/viewport units, or nest the math in a context that resolves `%` separately). Angles (`deg`/`rad`/`turn`/`grad`) form their own class and cannot mix with lengths or numbers, except that a bare `0` may combine with a length.
+- `+` and `-` require both operands to be the same class (lengths, percentages, angles, or numbers). `*` requires at least one side to be a unitless number. `/` requires the divisor to be a unitless, **non-zero** number — division by zero (including `calc(10px / (5 - 5))`) leaves the expression unresolved and never panics. `min()`/`max()`/`clamp()` arguments must all share one class.
+
+`grid` track `minmax(...)` and viewport units named `vmin(`/`vmax(` are never mistaken for the `min(`/`max(` functions.
+
 ### Free-Form String Normalization
 
 Relative units used within complex string properties—such as `transform`, `boxShadow`, `border`, `filter`, `background`, and CSS Grid track definitions—are parsed and normalized into pixel values via a structured tokenizer (AST-based, not regex) prior to rendering:
@@ -69,7 +88,9 @@ Configure root typography and color baselines in `meta`:
 
 Text styling properties cascade down the node tree according to standard CSS inheritance rules:
 
-$$\text{Inline Node Style} > \text{Stylesheets (specificity, source order)} > \text{Tag User-Agent Defaults} > \text{Inherited Parent Style} > \text{Root Default}$$
+$$\text{!important inline} > \text{!important stylesheet (unlayered, then layers reversed)} > \text{Inline Node Style} > \text{Stylesheets (layer order, specificity, source order)} > \text{Brand Theme} > \text{Tag User-Agent Defaults} > \text{Inherited Parent Style} > \text{Root Default}$$
+
+See [Global Stylesheets](#global-stylesheets-projectstyles) below for the full layer/`!important` precedence list.
 
 ### Dual Inline Style Format
 
@@ -87,7 +108,45 @@ Declaration strings are parsed at load time (lightningcss) into the same typed `
 { "styles": [".card { background-color: oklab(0.6 0.1 0.05); color: #fff; }", "h1 { color: oklch(0.75 0.15 250); }"] }
 ```
 
-Supported selectors: `*`, `tag`, `.class`, `#id`, `tag.class`, `.a.b`, descendant (`".card h1"`) and child (`".card > h1"`), comma groups. Class source: `attrs.class` / `attrs.className`. Specificity `(id, class, tag)` then source order; inline styles always win. Pseudo-classes, attributes, and sibling combinators are skipped with validator warnings.
+Supported selectors (Selectors Level 4, matched at load time via `parcel_selectors` against the node tree):
+
+- Simple: `*`, `tag`, `.class`, `#id`, `tag.class`, `.a.b`, comma groups. Class source: `attrs.class` / `attrs.className`.
+- Combinators: descendant (`".card h1"`), child (`".card > h1"`), adjacent sibling (`".card + .card"`), general sibling (`".card ~ .card"`).
+- Attributes: `[attr]`, `[attr="value"]`, and the other match operators (`~=`, `[attr*="…"]`, etc.) against `attrs`, including engine attributes such as `[role="..."]` / `[surface="..."]`. Attribute values come from `attrs` (e.g. `"attrs": { "data-featured": "true" }` matches `[data-featured="true"]`).
+- Structural pseudo-classes: `:root` (scene root nodes), `:empty` (no children and no text content), `:first-child`, `:last-child`, `:only-child`, `:nth-child(an+b)` (including `odd`/`even` and plain integers), `:nth-last-child()`, `:nth-of-type()`, `:nth-last-of-type()`, `:first-of-type()`, `:last-of-type()` / `:only-of-type()`.
+- Functional groups: `:not(...)`, `:is(...)`, `:where()` (specificity-free), including nested combinations.
+
+Specificity is `(id, class/attribute/pseudo-class, tag)` then source order. `:where()` contributes zero specificity; `:is()`/`:not()` take the specificity of their most specific argument.
+
+Unsupported and never matched statically (each emits a validator diagnostic and that selector is skipped; sibling selectors in the same comma group still apply):
+
+- Interactive/dynamic pseudo-classes: `:hover`, `:focus`, `:active`, `:visited`, `:focus-visible`, checked/disabled states, etc. (J2V has no pointer/focus state at render time).
+- Pseudo-elements: `::before`, `::after`, `::first-line`, `::selection`, etc. (virtual generated boxes are planned in a later phase; today they never match).
+
+At-rules in stylesheets (all evaluated once at load time against `meta`):
+
+- **CSS Nesting:** nested rules with `&` (`& > .card`, `&.active`) flatten to the parent selector; a nested selector without `&` is an implicit descendant (`".deck { .card { … } }"` ≡ `".deck .card"`).
+- **`@media`:** evaluated against the project viewport — `width`/`height` features (`min-width`, `max-width`, `min-height`, …), `orientation` (`landscape` when `width >= height`), and `aspect-ratio` (range/interval forms included). Non-matching blocks are dropped entirely.
+- **`@supports`:** declaration conditions such as `@supports (display: flex)` (and `not`/`and`/`or` combinations) are checked against properties the engine actually accepts; custom-property declarations (`--x: …`) always parse. Matching blocks are unwrapped in place.
+- **`@layer`:** declare order once (`@layer base, theme;`) or in blocks (`@layer base { … }`). For normal declarations, earlier-declared layers lose to later layers, which lose to unlayered rules; layer order beats specificity (a low-specificity rule in `theme` overrides a high-specificity rule in `base`). Within one layer: `(specificity, source order)`.
+- **`!important`:** author `!important` declarations beat inline `node.style`, and invert layer order — unlayered `!important` first, then layers in reverse declaration order (earlier-declared layer wins); within a layer, `(specificity, source order)`. `!important` inside an inline declaration string beats stylesheet `!important`.
+
+Full cascade precedence (lowest → highest): UA tag defaults & inherited parent values → brand theme (`theme.surfaces`/`theme.roles`) → built-in `.animate-*` sheet → layered author rules → unlayered author rules → inline `node.style` → `!important` author rules (unlayered, then layers reversed) → `!important` inline declarations.
+
+### CSS Custom Properties (`--*` & `var()`)
+
+Declare design tokens once and reference them anywhere a value is expected; resolution happens at load time (never in the Skia render loop):
+
+```css
+:root { --brand: #2563eb; --accent: #f97316; --gap: 24px; }
+.card { border-color: var(--brand); padding: var(--gap); }
+```
+
+- **`:root` seeding:** custom properties declared on `:root` in a stylesheet are seeded onto every scene-root node and inherit down the whole tree.
+- **Tree inheritance & per-node overrides:** a node's own `--*` declarations (style object `"--pad": "24px"` or declaration string `"--pad: 24px; padding: var(--pad);"`) overlay the inherited map for that node and its descendants only; siblings keep the parent value. Custom property values may themselves reference other custom properties (`--pad: calc(var(--gap) * 2)` resolves recursively; reference cycles fall back or drop the declaration — never loop).
+- **Fallbacks:** `var(--token, fallback)` uses the fallback when `--token` is undefined or cyclic; fallbacks may nest (`var(--a, var(--b, #000))`) and may contain commas inside functions (`var(--shadow, 0 2px 8px rgba(0,0,0,0.5))`). A `var()` with no usable value drops that declaration.
+- **Where `var()` works:** inline style objects, inline declaration strings, global stylesheets, free-form strings (`boxShadow`, `transform`, `border`, gradients…), and inside `@keyframes` (resolved against each animated node's inherited custom properties, so one keyframe rule can theme per node — `:root` tokens are the common case).
+- Custom properties are consumed by the computed-style pass and never serialized into the typed `Style`. `${var}` template substitution is a separate, earlier mechanism — don't confuse the two.
 
 ### Advanced Color (CSS Color 4 via linebender/color)
 
@@ -593,6 +652,7 @@ During rendering, CSS animations are evaluated inside `j2v-render::painter`:
 | `animationDirection` | Enum | `"normal"`, `"reverse"`, `"alternate"`, `"alternate-reverse"` | `"normal"` | Direction sequence across repeated iterations. |
 | `animationFillMode` | Enum | `"none"`, `"forwards"`, `"backwards"`, `"both"` | `"none"` | Property values applied before the delay period and after the final cycle. |
 | `animationPlayState` | Enum | `"running"`, `"paused"` | `"running"` | `paused` currently disables evaluation for that animation (renders the base style); deterministic pause/resume timestamps are not tracked yet. |
+| `animationComposition` | Enum | `"add"`, `"replace"` (CSS: `animation-composition`) | `"add"` | How layered animations combine. `"add"` (default) keeps the historical J2V behavior: opacity multiplies and transforms concatenate across layers. `"replace"` makes a later layer override earlier layers' transform/opacity instead of composing with them. Unknown values fall back to `"add"`. |
 
 ### `@keyframes` Declaration Syntax
 
@@ -637,7 +697,15 @@ Nodes can run multiple animations concurrently via comma-separated shorthand or 
 
 When longhand properties contain fewer comma items than `animation-name`, values repeat cyclically to match the animation list length, in accordance with CSS Animations Level 1 specification.
 
-Layered animations are composed deterministically: opacity values from each layer are multiplied and transform values are concatenated in list order. Styling channels (color, shadows, filters, etc.) use the last animation in the list that declares them. Transform/opacity are handled by a dedicated single pass, so a keyframe that animates both `color` and `opacity` never applies opacity twice.
+Layered animations are composed deterministically: opacity values from each layer are multiplied and transform values are concatenated in list order. Styling channels (color, shadows, filters, etc.) use the last animation in the list that declares them. Transform/opacity are handled by a dedicated single pass, so a keyframe that animates both `color` and `opacity` never applies opacity twice. Setting `animation-composition: replace` (camelCase `animationComposition`) on the node makes later layers replace, rather than compose with, earlier transform/opacity layers.
+
+Keyframe values may use `var(--token)` and math functions: `:root` custom properties (and the animated node's own inherited custom properties) are substituted when the keyframes are applied to that node, so a shared rule like `@keyframes float { 50% { border-top-color: var(--accent); } }` themes per node. `calc()`/`clamp()` etc. inside keyframe declarations are evaluated against the project context at load time.
+
+Animatable properties in `@keyframes` go well beyond `transform`/`opacity`:
+
+- **Transform/opacity fast path:** `transform`, `opacity`.
+- **Paint channels (interpolated):** `color`, `backgroundColor`, `boxShadow`, `filter`, `backdropFilter`, `clipPath`, all border colors (`borderColor`, `borderTopColor`, …) and widths, all border radii, `outlineColor`/`outlineWidth`/`outlineOffset`, `letterSpacing`, `wordSpacing`, `textShadow`, `textStrokeColor`/`textStrokeWidth`, `textDecorationColor`/`textDecorationThickness`, `backgroundPosition`/`backgroundSize`, `maskPosition`/`maskSize`.
+- **Discrete channels (flip at the midpoint, `t >= 0.5`):** `visibility`, `mixBlendMode`, `borderStyle` family — these have no meaningful in-between value and switch abruptly at the halfway point of the segment.
 
 ### Current limitations
 
@@ -646,7 +714,7 @@ Layered animations are composed deterministically: opacity values from each laye
 - **Units:** Keyframe transforms and supported length strings resolve `px`, `%`, unitless numbers, and project-relative `em`/`rem`/`vw`/`vh`/`vmin`/`vmax`. Keyframes are shared across nodes, so `em` is resolved against the project root font size; use `px` or `%` when a value must scale with each element.
 - **Paused:** `animation-play-state: "paused"` disables evaluation of that animation for deterministic rendering; pause/resume timestamps are not tracked.
 - **Unknown names:** An animation whose name has no matching `@keyframes`, top-level `keyframes{}` entry, or built-in definition is skipped. `j2v validate` emits a warning with the node/selector path.
-- **Composition:** `animation-composition` and scroll-driven animation timelines are not supported; layering follows the J2V rules above.
+- **Composition:** `animation-composition: add|replace` is supported (see above); scroll-driven animation timelines are not.
 - **Tables / compare:** CSS animations apply to table sections, rows, cells, captions, and compare-panel children. Layout is still computed from the base style, matching the paint-only rule above.
 
 ### 12 Built-in Utility Classes
