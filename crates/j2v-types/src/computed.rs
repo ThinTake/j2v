@@ -174,6 +174,65 @@ impl StyleContext {
     /// computed-style pass. `em` uses the project root font size because
     /// keyframe rules are shared across nodes.
     pub fn resolve_keyframe_style(&self, style: &mut Style) {
+        let empty_vars = std::collections::BTreeMap::new();
+        self.resolve_keyframe_style_with_vars(style, &empty_vars);
+    }
+
+    /// Like [`Self::resolve_keyframe_style`], but also substitutes `:root`
+    /// custom properties (`var(--*)`) and evaluates math functions
+    /// (`calc()`, `clamp()`, …) in keyframe declarations before resolving
+    /// relative units. Load-time only; never runs on the render hot path.
+    pub fn resolve_keyframe_style_with_vars(
+        &self,
+        style: &mut Style,
+        root_vars: &std::collections::BTreeMap<String, String>,
+    ) {
+        let em_base = self.root_font_size;
+        let raw_decls = std::mem::take(&mut style.raw_css_decls);
+        for (prop, raw_val) in raw_decls {
+            if let Some(sub) = crate::css_math::resolve_css_vars(&raw_val, root_vars) {
+                let evaluated = crate::css_math::eval_css_math_in_str(&sub, self, em_base);
+                crate::style_string::apply_declaration(style, &prop, &evaluated);
+            }
+        }
+        expand_style_shorthands(style);
+
+        for field in [
+            &mut style.transform,
+            &mut style.filter,
+            &mut style.backdrop_filter,
+            &mut style.box_shadow,
+            &mut style.text_shadow,
+            &mut style.clip_path,
+            &mut style.background,
+            &mut style.background_position,
+            &mut style.background_size,
+            &mut style.mask_position,
+            &mut style.mask_size,
+        ]
+        .into_iter()
+        .flatten()
+        {
+            if let Some(sub) = crate::css_math::resolve_css_vars(field, root_vars) {
+                *field = crate::css_math::eval_css_math_in_str(&sub, self, em_base);
+            }
+        }
+
+        // Also resolve relative units on newly animatable length fields:
+        let resolve_lp = |v: Option<LengthPercentage>| v.map(|l| self.resolve_length(l, em_base));
+        style.border_top_width = resolve_lp(style.border_top_width);
+        style.border_right_width = resolve_lp(style.border_right_width);
+        style.border_bottom_width = resolve_lp(style.border_bottom_width);
+        style.border_left_width = resolve_lp(style.border_left_width);
+        style.word_spacing = resolve_lp(style.word_spacing);
+        style.text_stroke_width = resolve_lp(style.text_stroke_width);
+        style.text_decoration_thickness = resolve_lp(style.text_decoration_thickness);
+
+        // Run existing relative-unit pass on original fields.
+        self.resolve_keyframe_style_units(style);
+    }
+
+    fn resolve_keyframe_style_units(&self, style: &mut Style) {
         let em_base = self.root_font_size;
         let resolve_length = |value: Option<LengthPercentage>| {
             value.map(|length| self.resolve_length(length, em_base))

@@ -474,6 +474,7 @@ fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
         "animationdirection" => style.animation_direction = Some(value.to_string()),
         "animationfillmode" => style.animation_fill_mode = Some(value.to_string()),
         "animationplaystate" => style.animation_play_state = Some(value.to_string()),
+        "animationcomposition" => style.animation_composition = Some(value.to_string()),
         "gridtemplatecolumns" => style.grid_template_columns = Some(value.to_string()),
         "gridtemplaterows" => style.grid_template_rows = Some(value.to_string()),
         "gridcolumn" => style.grid_column = Some(value.to_string()),

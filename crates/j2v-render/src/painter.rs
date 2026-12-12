@@ -225,6 +225,7 @@ fn cached_css_specs(
     style.animation_direction.hash(&mut hasher);
     style.animation_fill_mode.hash(&mut hasher);
     style.animation_play_state.hash(&mut hasher);
+    style.animation_composition.hash(&mut hasher);
     fps.to_bits().hash(&mut hasher);
     let key = hasher.finish();
 
@@ -764,25 +765,7 @@ fn has_styling_css_animation(
     for spec in specs {
         if let Some(rule) = kfs.get(&spec.name) {
             for stop in &rule.stops {
-                let st = &stop.style;
-                if st.color.is_some()
-                    || st.background_color.is_some()
-                    || st.box_shadow.is_some()
-                    || st.filter.is_some()
-                    || st.border_color.is_some()
-                    || st.clip_path.is_some()
-                    || st.border_radius.is_some()
-                    || st.border_top_left_radius.is_some()
-                    || st.border_top_right_radius.is_some()
-                    || st.border_bottom_left_radius.is_some()
-                    || st.border_bottom_right_radius.is_some()
-                    || st.border_width.is_some()
-                    || st.letter_spacing.is_some()
-                    || st.outline_color.is_some()
-                    || st.outline_width.is_some()
-                    || st.outline_offset.is_some()
-                    || st.backdrop_filter.is_some()
-                {
+                if j2v_animation::style_has_animatable_paint_props(&stop.style) {
                     return true;
                 }
             }

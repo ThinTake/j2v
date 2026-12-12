@@ -88,6 +88,7 @@ pub const KNOWN_CSS_PROPERTIES: &[&str] = &[
     "alignItems",
     "alignSelf",
     "animation",
+    "animationComposition",
     "animationDelay",
     "animationDirection",
     "animationDuration",

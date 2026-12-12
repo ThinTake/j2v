@@ -516,6 +516,8 @@ pub struct Style {
     pub animation_fill_mode: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none", alias = "animation-play-state")]
     pub animation_play_state: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "animation-composition")]
+    pub animation_composition: Option<String>,
 
     // --- Phase 3: CSS custom properties & deferred declarations ---
     /// Cascading CSS custom properties (`--token: value`).
@@ -695,6 +697,7 @@ macro_rules! for_each_style_field {
         $macro!(animation_direction);
         $macro!(animation_fill_mode);
         $macro!(animation_play_state);
+        $macro!(animation_composition);
     };
 }
 
@@ -870,6 +873,7 @@ fn _assert_all_style_fields_listed(s: &Style) {
         animation_direction: _,
         animation_fill_mode: _,
         animation_play_state: _,
+        animation_composition: _,
         custom_properties: _,
         raw_css_decls: _
     } = s;

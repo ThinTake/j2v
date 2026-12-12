@@ -14,8 +14,9 @@ pub use color::{
 pub use css_animation::{
     calculate_animation_progress, evaluate_css_animation, evaluate_css_transform_opacity,
     evaluate_css_transform_opacity_with_base, parse_animation_shorthand_list,
-    parse_animation_specs, parse_single_animation_shorthand, AnimationDirection, AnimationFillMode,
-    AnimationIteration, AnimationPlayState, ParsedAnimationSpec,
+    parse_animation_specs, parse_single_animation_shorthand, style_has_animatable_paint_props,
+    AnimationComposition, AnimationDirection, AnimationFillMode, AnimationIteration,
+    AnimationPlayState, ParsedAnimationSpec,
 };
 pub use easing::Easing;
 pub use interpolate::{

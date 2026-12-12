@@ -73,6 +73,74 @@ impl Default for AnimationPlayState {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AnimationComposition {
+    Add,
+    Replace,
+}
+
+impl Default for AnimationComposition {
+    fn default() -> Self {
+        // Keep `Add` as default to preserve existing J2V layered animation behavior
+        // (e.g. `animation: float 3s infinite, wiggle 1s infinite` composes both).
+        // Authors can specify `animation-composition: replace` when later layers
+        // should override earlier transform/opacity layers.
+        Self::Add
+    }
+}
+
+fn parse_animation_composition(s: &str) -> AnimationComposition {
+    match s.trim().to_ascii_lowercase().as_str() {
+        "replace" => AnimationComposition::Replace,
+        // "add" / "accumulate" / unknown keep the historical default.
+        _ => AnimationComposition::Add,
+    }
+}
+
+/// Returns true if `st` declares any paint-channel property interpolated by
+/// [`evaluate_css_animation`] (excludes `transform` and `opacity`, which run
+/// on the zero-allocation fast path).
+pub fn style_has_animatable_paint_props(st: &Style) -> bool {
+    st.color.is_some()
+        || st.background_color.is_some()
+        || st.box_shadow.is_some()
+        || st.filter.is_some()
+        || st.backdrop_filter.is_some()
+        || st.clip_path.is_some()
+        || st.border_color.is_some()
+        || st.border_top_color.is_some()
+        || st.border_right_color.is_some()
+        || st.border_bottom_color.is_some()
+        || st.border_left_color.is_some()
+        || st.border_width.is_some()
+        || st.border_top_width.is_some()
+        || st.border_right_width.is_some()
+        || st.border_bottom_width.is_some()
+        || st.border_left_width.is_some()
+        || st.border_radius.is_some()
+        || st.border_top_left_radius.is_some()
+        || st.border_top_right_radius.is_some()
+        || st.border_bottom_left_radius.is_some()
+        || st.border_bottom_right_radius.is_some()
+        || st.border_style.is_some()
+        || st.outline_color.is_some()
+        || st.outline_width.is_some()
+        || st.outline_offset.is_some()
+        || st.letter_spacing.is_some()
+        || st.word_spacing.is_some()
+        || st.text_shadow.is_some()
+        || st.text_stroke_color.is_some()
+        || st.text_stroke_width.is_some()
+        || st.text_decoration_color.is_some()
+        || st.text_decoration_thickness.is_some()
+        || st.background_position.is_some()
+        || st.background_size.is_some()
+        || st.mask_position.is_some()
+        || st.mask_size.is_some()
+        || st.visibility.is_some()
+        || st.mix_blend_mode.is_some()
+}
+
 /// A parsed animation specification for a single animation layer.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ParsedAnimationSpec {
@@ -84,6 +152,7 @@ pub struct ParsedAnimationSpec {
     pub direction: AnimationDirection,
     pub fill_mode: AnimationFillMode,
     pub play_state: AnimationPlayState,
+    pub composition: AnimationComposition,
 }
 
 impl Default for ParsedAnimationSpec {
@@ -97,6 +166,7 @@ impl Default for ParsedAnimationSpec {
             direction: AnimationDirection::Normal,
             fill_mode: AnimationFillMode::None,
             play_state: AnimationPlayState::Running,
+            composition: AnimationComposition::Add,
         }
     }
 }
@@ -105,8 +175,20 @@ impl Default for ParsedAnimationSpec {
 /// Comma-separated values represent layered animations.
 pub fn parse_animation_specs(style: &Style, fps: f32) -> Vec<ParsedAnimationSpec> {
     if let Some(ref sh) = style.animation {
-        let specs = parse_animation_shorthand_list(sh, fps);
+        let mut specs = parse_animation_shorthand_list(sh, fps);
         if !specs.is_empty() {
+            let comps = style
+                .animation_composition
+                .as_deref()
+                .map(split_comma_list)
+                .unwrap_or_default();
+            if !comps.is_empty() {
+                for (i, spec) in specs.iter_mut().enumerate() {
+                    if let Some(raw) = get_repeated_item(&comps, i) {
+                        spec.composition = parse_animation_composition(raw);
+                    }
+                }
+            }
             return specs;
         }
     }
@@ -148,6 +230,11 @@ pub fn parse_animation_specs(style: &Style, fps: f32) -> Vec<ParsedAnimationSpec
             .as_deref()
             .map(split_comma_list)
             .unwrap_or_default();
+        let compositions = style
+            .animation_composition
+            .as_deref()
+            .map(split_comma_list)
+            .unwrap_or_default();
 
         let mut specs = Vec::with_capacity(names.len());
         for (i, name) in names.into_iter().enumerate() {
@@ -176,6 +263,9 @@ pub fn parse_animation_specs(style: &Style, fps: f32) -> Vec<ParsedAnimationSpec
             let play_state = get_repeated_item(&play_states, i)
                 .map(parse_play_state)
                 .unwrap_or(AnimationPlayState::Running);
+            let composition = get_repeated_item(&compositions, i)
+                .map(parse_animation_composition)
+                .unwrap_or_default();
 
             specs.push(ParsedAnimationSpec {
                 name,
@@ -186,6 +276,7 @@ pub fn parse_animation_specs(style: &Style, fps: f32) -> Vec<ParsedAnimationSpec
                 direction,
                 fill_mode,
                 play_state,
+                composition,
             });
         }
         return specs;
@@ -601,9 +692,10 @@ pub fn evaluate_css_transform_opacity_with_base(
             |a, b, t| a + (b - a) * t,
         ) {
             let op = op.clamp(0.0, 1.0);
-            out_opacity = Some(match out_opacity {
-                Some(prev) => prev * op,
-                None => op,
+            out_opacity = Some(match (spec.composition, out_opacity) {
+                (AnimationComposition::Replace, _) => op,
+                (AnimationComposition::Add, Some(prev)) => prev * op,
+                (AnimationComposition::Add, None) => op,
             });
         }
 
@@ -620,13 +712,14 @@ pub fn evaluate_css_transform_opacity_with_base(
             |style| style.transform.clone(),
             lerp_transform_string,
         ) {
-            out_transform = Some(match out_transform.take() {
-                Some(mut previous) => {
+            out_transform = Some(match (spec.composition, out_transform.take()) {
+                (AnimationComposition::Replace, _) => transform,
+                (AnimationComposition::Add, Some(mut previous)) => {
                     previous.push(' ');
                     previous.push_str(&transform);
                     previous
                 }
-                None => transform,
+                (AnimationComposition::Add, None) => transform,
             });
         }
     }
@@ -834,6 +927,27 @@ fn apply_styling_tracks(
     apply!(outline_width, lerp_length_percentage_val);
     apply!(outline_offset, lerp_length_percentage_val);
     apply!(backdrop_filter, lerp_style_string);
+    apply!(border_top_color, |a, b, t| lerp_color_oklab(a, b, t));
+    apply!(border_right_color, |a, b, t| lerp_color_oklab(a, b, t));
+    apply!(border_bottom_color, |a, b, t| lerp_color_oklab(a, b, t));
+    apply!(border_left_color, |a, b, t| lerp_color_oklab(a, b, t));
+    apply!(text_stroke_color, |a, b, t| lerp_color_oklab(a, b, t));
+    apply!(text_decoration_color, |a, b, t| lerp_color_oklab(a, b, t));
+    apply!(border_top_width, lerp_length_percentage_val);
+    apply!(border_right_width, lerp_length_percentage_val);
+    apply!(border_bottom_width, lerp_length_percentage_val);
+    apply!(border_left_width, lerp_length_percentage_val);
+    apply!(word_spacing, lerp_length_percentage_val);
+    apply!(text_stroke_width, lerp_length_percentage_val);
+    apply!(text_decoration_thickness, lerp_length_percentage_val);
+    apply!(text_shadow, |a, b, t| lerp_box_shadow(&a, &b, t));
+    apply!(background_position, lerp_style_string);
+    apply!(background_size, lerp_style_string);
+    apply!(mask_position, lerp_style_string);
+    apply!(mask_size, lerp_style_string);
+    apply!(visibility, |a, b, t| if t < 0.5 { a } else { b });
+    apply!(mix_blend_mode, |a, b, t| if t < 0.5 { a } else { b });
+    apply!(border_style, |a, b, t| if t < 0.5 { a } else { b });
 }
 
 fn lerp_length_percentage_val(a: LengthPercentage, b: LengthPercentage, t: f32) -> LengthPercentage {
@@ -1485,5 +1599,299 @@ mod tests {
 
         let (op, _) = evaluate_css_transform_opacity_with_base(&specs, &keyframes, &base, 0.25);
         assert!((op.expect("opacity") - 0.25).abs() < 1e-3);
+    }
+
+    fn red() -> j2v_types::values::Color {
+        j2v_types::values::Color { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }
+    }
+
+    fn blue() -> j2v_types::values::Color {
+        j2v_types::values::Color { r: 0.0, g: 0.0, b: 1.0, a: 1.0 }
+    }
+
+    #[test]
+    fn directional_border_color_and_width_interpolate_midpoint() {
+        let mut keyframes = BTreeMap::new();
+        keyframes.insert(
+            "border".to_string(),
+            KeyframesRule::new(
+                "border",
+                vec![
+                    KeyframeStop {
+                        offset: 0.0,
+                        style: Style {
+                            border_top_color: Some(red()),
+                            border_right_color: Some(red()),
+                            border_bottom_color: Some(red()),
+                            border_left_color: Some(red()),
+                            border_top_width: Some(LengthPercentage::Points(1.0)),
+                            border_right_width: Some(LengthPercentage::Points(2.0)),
+                            border_bottom_width: Some(LengthPercentage::Points(3.0)),
+                            border_left_width: Some(LengthPercentage::Points(4.0)),
+                            text_decoration_color: Some(red()),
+                            text_decoration_thickness: Some(LengthPercentage::Points(0.0)),
+                            ..Default::default()
+                        },
+                        easing: None,
+                    },
+                    KeyframeStop {
+                        offset: 1.0,
+                        style: Style {
+                            border_top_color: Some(blue()),
+                            border_right_color: Some(blue()),
+                            border_bottom_color: Some(blue()),
+                            border_left_color: Some(blue()),
+                            border_top_width: Some(LengthPercentage::Points(5.0)),
+                            border_right_width: Some(LengthPercentage::Points(6.0)),
+                            border_bottom_width: Some(LengthPercentage::Points(7.0)),
+                            border_left_width: Some(LengthPercentage::Points(8.0)),
+                            text_decoration_color: Some(blue()),
+                            text_decoration_thickness: Some(LengthPercentage::Points(4.0)),
+                            ..Default::default()
+                        },
+                        easing: None,
+                    },
+                ],
+            ),
+        );
+        assert!(style_has_animatable_paint_props(
+            &keyframes["border"].stops[0].style
+        ));
+        let specs = vec![ParsedAnimationSpec {
+            name: "border".to_string(),
+            duration: 1.0,
+            timing_function: Easing::Linear,
+            ..Default::default()
+        }];
+        let mut style = Style::default();
+        evaluate_css_animation(&specs, &keyframes, &mut style, 0.5);
+
+        assert_eq!(style.border_top_width, Some(LengthPercentage::Points(3.0)));
+        assert_eq!(style.border_right_width, Some(LengthPercentage::Points(4.0)));
+        assert_eq!(style.border_bottom_width, Some(LengthPercentage::Points(5.0)));
+        assert_eq!(style.border_left_width, Some(LengthPercentage::Points(6.0)));
+        assert_eq!(
+            style.text_decoration_thickness,
+            Some(LengthPercentage::Points(2.0))
+        );
+        for color in [
+            style.border_top_color,
+            style.border_right_color,
+            style.border_bottom_color,
+            style.border_left_color,
+            style.text_decoration_color,
+        ] {
+            let c = color.expect("directional color should animate");
+            assert!(
+                c.r > 0.05 && c.r < 0.95 && c.b > 0.05 && c.b < 0.95,
+                "color should be interpolated at midpoint, got {c:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn text_stroke_and_text_shadow_interpolate() {
+        let mut keyframes = BTreeMap::new();
+        keyframes.insert(
+            "stroke".to_string(),
+            KeyframesRule::new(
+                "stroke",
+                vec![
+                    KeyframeStop {
+                        offset: 0.0,
+                        style: Style {
+                            text_stroke_color: Some(red()),
+                            text_stroke_width: Some(LengthPercentage::Points(0.0)),
+                            text_shadow: Some("0px 0px 0px #000000".to_string()),
+                            word_spacing: Some(LengthPercentage::Points(0.0)),
+                            background_position: Some("0px 0px".to_string()),
+                            background_size: Some("10px 10px".to_string()),
+                            mask_position: Some("0% 0%".to_string()),
+                            mask_size: Some("0px 0px".to_string()),
+                            ..Default::default()
+                        },
+                        easing: None,
+                    },
+                    KeyframeStop {
+                        offset: 1.0,
+                        style: Style {
+                            text_stroke_color: Some(blue()),
+                            text_stroke_width: Some(LengthPercentage::Points(4.0)),
+                            text_shadow: Some("0px 0px 10px #ffffff".to_string()),
+                            word_spacing: Some(LengthPercentage::Points(6.0)),
+                            background_position: Some("20px 0px".to_string()),
+                            background_size: Some("30px 10px".to_string()),
+                            mask_position: Some("100% 0%".to_string()),
+                            mask_size: Some("20px 0px".to_string()),
+                            ..Default::default()
+                        },
+                        easing: None,
+                    },
+                ],
+            ),
+        );
+        let specs = vec![ParsedAnimationSpec {
+            name: "stroke".to_string(),
+            duration: 1.0,
+            timing_function: Easing::Linear,
+            ..Default::default()
+        }];
+        let mut style = Style::default();
+        evaluate_css_animation(&specs, &keyframes, &mut style, 0.5);
+
+        assert_eq!(style.text_stroke_width, Some(LengthPercentage::Points(2.0)));
+        assert_eq!(style.word_spacing, Some(LengthPercentage::Points(3.0)));
+        let c = style.text_stroke_color.expect("text stroke color should animate");
+        assert!(c.r > 0.05 && c.r < 0.95 && c.b > 0.05 && c.b < 0.95, "got {c:?}");
+        let shadow = style.text_shadow.expect("text shadow should animate");
+        assert!(shadow.contains("5px"), "shadow blur should halve, got {shadow}");
+        assert_eq!(
+            style.background_position.as_deref(),
+            Some("10px 0px")
+        );
+        assert_eq!(style.background_size.as_deref(), Some("20px 10px"));
+        assert_eq!(style.mask_size.as_deref(), Some("10px 0px"));
+    }
+
+    #[test]
+    fn discrete_visibility_and_mix_blend_mode_flip_at_half() {
+        use j2v_types::style::{BorderStyle, MixBlendMode, Visibility};
+        let mut keyframes = BTreeMap::new();
+        keyframes.insert(
+            "flip".to_string(),
+            KeyframesRule::new(
+                "flip",
+                vec![
+                    KeyframeStop {
+                        offset: 0.0,
+                        style: Style {
+                            visibility: Some(Visibility::Visible),
+                            mix_blend_mode: Some(MixBlendMode::Normal),
+                            border_style: Some(BorderStyle::Solid),
+                            ..Default::default()
+                        },
+                        easing: None,
+                    },
+                    KeyframeStop {
+                        offset: 1.0,
+                        style: Style {
+                            visibility: Some(Visibility::Hidden),
+                            mix_blend_mode: Some(MixBlendMode::Multiply),
+                            border_style: Some(BorderStyle::Dashed),
+                            ..Default::default()
+                        },
+                        easing: None,
+                    },
+                ],
+            ),
+        );
+        let specs = vec![ParsedAnimationSpec {
+            name: "flip".to_string(),
+            duration: 1.0,
+            timing_function: Easing::Linear,
+            ..Default::default()
+        }];
+
+        let mut before = Style::default();
+        evaluate_css_animation(&specs, &keyframes, &mut before, 0.4);
+        assert_eq!(before.visibility, Some(Visibility::Visible));
+        assert_eq!(before.mix_blend_mode, Some(MixBlendMode::Normal));
+        assert_eq!(before.border_style, Some(BorderStyle::Solid));
+
+        let mut after = Style::default();
+        evaluate_css_animation(&specs, &keyframes, &mut after, 0.6);
+        assert_eq!(after.visibility, Some(Visibility::Hidden));
+        assert_eq!(after.mix_blend_mode, Some(MixBlendMode::Multiply));
+        assert_eq!(after.border_style, Some(BorderStyle::Dashed));
+    }
+
+    #[test]
+    fn animation_composition_replace_vs_add_for_transform_and_opacity() {
+        // Two layered animations contributing transform + opacity.
+        let mut keyframes = BTreeMap::new();
+        for (name, second) in [("a", false), ("b", true)] {
+            let (op0, tf0, op1, tf1) = if second {
+                (0.5, "translateX(10px)", 0.5, "translateX(20px)")
+            } else {
+                (0.5, "translateX(0px)", 0.5, "translateX(10px)")
+            };
+            keyframes.insert(
+                name.to_string(),
+                KeyframesRule::new(
+                    name,
+                    vec![
+                        KeyframeStop {
+                            offset: 0.0,
+                            style: Style {
+                                opacity: Some(op0),
+                                transform: Some(tf0.to_string()),
+                                ..Default::default()
+                            },
+                            easing: None,
+                        },
+                        KeyframeStop {
+                            offset: 1.0,
+                            style: Style {
+                                opacity: Some(op1),
+                                transform: Some(tf1.to_string()),
+                                ..Default::default()
+                            },
+                            easing: None,
+                        },
+                    ],
+                ),
+            );
+        }
+        let mk = |name: &str, composition: AnimationComposition| ParsedAnimationSpec {
+            name: name.to_string(),
+            duration: 1.0,
+            timing_function: Easing::Linear,
+            composition,
+            ..Default::default()
+        };
+
+        // Default (Add): opacity multiplies, transforms concatenate.
+        let add_specs = vec![mk("a", AnimationComposition::Add), mk("b", AnimationComposition::Add)];
+        let (op, tf) = evaluate_css_transform_opacity(&add_specs, &keyframes, 0.5);
+        assert!((op.unwrap() - 0.25).abs() < 1e-3);
+        let tf = tf.expect("transform");
+        assert!(tf.contains("translateX(5px)") && tf.contains("translateX(15px)"), "got {tf}");
+
+        // Replace on the second layer: it overrides the first entirely.
+        let replace_specs = vec![
+            mk("a", AnimationComposition::Add),
+            mk("b", AnimationComposition::Replace),
+        ];
+        let (op, tf) = evaluate_css_transform_opacity(&replace_specs, &keyframes, 0.5);
+        assert!((op.unwrap() - 0.5).abs() < 1e-3);
+        assert_eq!(tf.expect("transform"), "translateX(15px)");
+
+        // Parsing: both shorthand and longhand paths honour composition.
+        let style = Style {
+            animation: Some("a 1s linear, b 1s linear".to_string()),
+            animation_composition: Some("add, replace".to_string()),
+            ..Default::default()
+        };
+        let specs = parse_animation_specs(&style, 30.0);
+        assert_eq!(specs[0].composition, AnimationComposition::Add);
+        assert_eq!(specs[1].composition, AnimationComposition::Replace);
+
+        let style = Style {
+            animation_name: Some("a, b".to_string()),
+            animation_duration: Some("1s, 1s".to_string()),
+            animation_composition: Some("accumulate, replace".to_string()),
+            ..Default::default()
+        };
+        let specs = parse_animation_specs(&style, 30.0);
+        assert_eq!(specs[0].composition, AnimationComposition::Add);
+        assert_eq!(specs[1].composition, AnimationComposition::Replace);
+
+        // No composition declared: historical Add default is preserved.
+        let style = Style {
+            animation: Some("a 1s linear, b 1s linear".to_string()),
+            ..Default::default()
+        };
+        let specs = parse_animation_specs(&style, 30.0);
+        assert!(specs.iter().all(|s| s.composition == AnimationComposition::Add));
     }
 }

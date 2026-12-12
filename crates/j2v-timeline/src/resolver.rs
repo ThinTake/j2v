@@ -1023,9 +1023,14 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
     // Keyframes bypass the per-node computed-style pass, so resolve relative
     // units (`em`/`rem`/`vw`/`vh`) once against the project context. `em`
     // uses the project root font size because keyframes are shared by nodes.
+    let empty_vars = std::collections::BTreeMap::new();
+    let root_vars = compiled_sheets
+        .as_ref()
+        .map(|s| &s.root_custom_properties)
+        .unwrap_or(&empty_vars);
     for rule in keyframes.values_mut() {
         for stop in &mut rule.stops {
-            style_context.resolve_keyframe_style(&mut stop.style);
+            style_context.resolve_keyframe_style_with_vars(&mut stop.style, root_vars);
         }
     }
 

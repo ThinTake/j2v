@@ -265,6 +265,46 @@ pub(crate) fn append_animation_name_warnings(report: &mut ValidationReport, raw:
     for (name, rule) in &sheet.keyframes {
         let selector = format!("@keyframes {name}");
         for stop in &rule.stops {
+            let st = &stop.style;
+            let layout_props: [(&str, bool); 9] = [
+                ("width", st.width.is_some()),
+                ("height", st.height.is_some()),
+                ("padding", st.padding.is_some()),
+                ("margin", st.margin.is_some()),
+                ("gap", st.gap.is_some()),
+                ("top", st.top.is_some()),
+                ("left", st.left.is_some()),
+                ("right", st.right.is_some()),
+                ("bottom", st.bottom.is_some()),
+            ];
+            for (prop, set) in layout_props {
+                // `width: calc(...)`/`var(...)` lands in raw_css_decls, not typed fields.
+                let set = set
+                    || st.raw_css_decls.keys().any(|k| {
+                        k.trim()
+                            .to_ascii_lowercase()
+                            .replace(['-', '_'], "")
+                            .eq_ignore_ascii_case(prop)
+                    });
+                if set {
+                    report.warnings.push(ValidationError {
+                        path: "/styles".to_string(),
+                        message: format!(
+                            "CSS @keyframes stop in '@keyframes {name}' sets layout property '{prop}', which is not animated by CSS keyframes in J2V; use transform: scale()/translate() or node-level PropertyAnimation ('animations') instead."
+                        ),
+                        severity: ValidationSeverity::Warning,
+                        suggestion: Some(
+                            "Animate transform/opacity in @keyframes, or use node-level PropertyAnimation ('animations') for layout properties."
+                                .to_string(),
+                        ),
+                        scene: None,
+                        scene_index: None,
+                        node_id: None,
+                        node_tag: None,
+                        file: None,
+                    });
+                }
+            }
             if let Some(easing) = stop.easing.as_deref() {
                 if !j2v_types::EasingSpec::parse(easing)
                     .map(|spec| spec.is_known())
