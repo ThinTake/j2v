@@ -378,35 +378,13 @@ pub fn apply_theme_to_nodes(nodes: &mut [Node], theme: &crate::theme::Theme) {
 
 /// `src` wins over `dst` (used to layer role over surface).
 fn overlay_theme_style(dst: &mut Style, src: &Style) {
-    let src_val = serde_json::to_value(src).unwrap_or_default();
-    let dst_val = serde_json::to_value(&*dst).unwrap_or_default();
-    if let (Some(s), Some(d)) = (src_val.as_object(), dst_val.as_object()) {
-        let mut merged = d.clone();
-        for (k, v) in s {
-            merged.insert(k.clone(), v.clone());
-        }
-        if let Ok(st) = serde_json::from_value::<Style>(serde_json::Value::Object(merged)) {
-            *dst = st;
-        }
-    }
+    dst.merge_overlay(src);
 }
 
 /// Fills only unset (`None`) slots in `dst` from theme `src`, so inline
 /// styles always win.
 pub fn fill_theme_missing(dst: &mut Style, src: &Style) {
-    let src_val = serde_json::to_value(src).unwrap_or_default();
-    let dst_val = serde_json::to_value(&*dst).unwrap_or_default();
-    if let (Some(s), Some(d)) = (src_val.as_object(), dst_val.as_object()) {
-        let mut merged = d.clone();
-        for (k, v) in s {
-            if !merged.contains_key(k) {
-                merged.insert(k.clone(), v.clone());
-            }
-        }
-        if let Ok(st) = serde_json::from_value::<Style>(serde_json::Value::Object(merged)) {
-            *dst = st;
-        }
-    }
+    dst.fill_missing(src);
 }
 
 /// Tags that paint their own content rather than plain text, and therefore

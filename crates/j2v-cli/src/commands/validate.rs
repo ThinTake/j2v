@@ -221,7 +221,8 @@ pub(crate) fn append_animation_name_warnings(report: &mut ValidationReport, raw:
                 .collect()
         })
         .unwrap_or_default();
-    let sheet = j2v_css::compile_stylesheets(&styles);
+    let compile_ctx = j2v_css::CompileContext::from_meta_value(raw.get("meta"));
+    let sheet = j2v_css::compile_stylesheets_with_context(&styles, &compile_ctx);
     known.extend(sheet.keyframes.keys().cloned());
 
     // Stylesheet rules may define animations on classes. Check them even if a

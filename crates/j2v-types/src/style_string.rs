@@ -1,4 +1,4 @@
-use crate::style::Style;
+use crate::style::{GridPlacementValue, Style};
 use crate::values::{parse_length_token, BoxEdges, Color, LengthPercentage, LengthPercentageAuto};
 
 pub fn deserialize_style_opt<'de, D>(deserializer: D) -> Result<Option<Style>, D::Error>
@@ -162,6 +162,34 @@ fn parse_lpa(value: &str) -> Option<LengthPercentageAuto> {
 }
 
 pub fn apply_declaration(style: &mut Style, name: &str, value: &str) {
+    let _ = apply_declaration_checked(style, name, value);
+}
+
+/// Applies one CSS declaration into `style`.
+/// Returns `true` if `name` is a recognized J2V style property AND the value
+/// populated a field; returns `false` if the property is unsupported or the
+/// value failed to parse.
+pub fn apply_declaration_checked(style: &mut Style, name: &str, value: &str) -> bool {
+    // Probe on an empty style: a recognized property with a parseable value
+    // always populates some field there, while unknown/unparseable ones leave
+    // it empty. This also handles re-applying the same value to `style`.
+    let mut probe = Style::default();
+    apply_declaration_inner(&mut probe, name, value);
+    let populated = !probe.is_empty();
+    apply_declaration_inner(style, name, value);
+    populated
+}
+
+fn parse_grid_placement(value: &str) -> GridPlacementValue {
+    let trimmed = value.trim();
+    if let Ok(index) = trimmed.parse::<i16>() {
+        GridPlacementValue::Index(index)
+    } else {
+        GridPlacementValue::Custom(trimmed.to_string())
+    }
+}
+
+fn apply_declaration_inner(style: &mut Style, name: &str, value: &str) {
     let key = norm_key(name);
     match key.as_str() {
         "display" => {
@@ -415,6 +443,107 @@ pub fn apply_declaration(style: &mut Style, name: &str, value: &str) {
         "animationdirection" => style.animation_direction = Some(value.to_string()),
         "animationfillmode" => style.animation_fill_mode = Some(value.to_string()),
         "animationplaystate" => style.animation_play_state = Some(value.to_string()),
+        "gridtemplatecolumns" => style.grid_template_columns = Some(value.to_string()),
+        "gridtemplaterows" => style.grid_template_rows = Some(value.to_string()),
+        "gridcolumn" => style.grid_column = Some(value.to_string()),
+        "gridrow" => style.grid_row = Some(value.to_string()),
+        "gridcolumnstart" => style.grid_column_start = Some(parse_grid_placement(value)),
+        "gridcolumnend" => style.grid_column_end = Some(parse_grid_placement(value)),
+        "gridrowstart" => style.grid_row_start = Some(parse_grid_placement(value)),
+        "gridrowend" => style.grid_row_end = Some(parse_grid_placement(value)),
+        "gridautocolumns" => style.grid_auto_columns = Some(value.to_string()),
+        "gridautorows" => style.grid_auto_rows = Some(value.to_string()),
+        "gridautoflow" => {
+            style.grid_auto_flow = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "justifyitems" => {
+            style.justify_items = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "justifyself" => {
+            style.justify_self = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "gridtemplateareas" => {
+            style.grid_template_areas = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "gridarea" => style.grid_area = Some(value.to_string()),
+        "bordertopstyle" => {
+            style.border_top_style = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "borderrightstyle" => {
+            style.border_right_style = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "borderbottomstyle" => {
+            style.border_bottom_style = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "borderleftstyle" => {
+            style.border_left_style = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "fontvariantnumeric" => {
+            style.font_variant_numeric = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "fontfeaturesettings" => style.font_feature_settings = Some(value.to_string()),
+        "texttransform" => {
+            style.text_transform = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "whitespace" => {
+            style.white_space = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "textwrap" => {
+            style.text_wrap = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "textoverflow" => {
+            style.text_overflow = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "lineclamp" => {
+            style.line_clamp = value.trim().parse::<usize>().ok();
+        }
+        "maxlines" => {
+            style.max_lines = value.trim().parse::<usize>().ok();
+        }
+        "wordbreak" => {
+            style.word_break = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "overflowwrap" => {
+            style.overflow_wrap = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "textdecorationstyle" => {
+            style.text_decoration_style = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "textdecorationcolor" => {
+            if let Some(c) = Color::parse(value) {
+                style.text_decoration_color = Some(c);
+            }
+        }
+        "textdecorationthickness" => style.text_decoration_thickness = parse_lp(value),
+        "baselineshift" => style.baseline_shift = parse_lp(value),
+        "verticalalign" => {
+            style.vertical_align = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "bordercollapse" => {
+            style.border_collapse = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "borderspacing" => style.border_spacing = parse_lp(value),
+        "tablelayout" => {
+            style.table_layout = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "captionside" => {
+            style.caption_side = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "perspective" => {
+            style.perspective = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "backfacevisibility" => {
+            style.backface_visibility = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "transformstyle" => {
+            style.transform_style = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "maskrepeat" => {
+            style.mask_repeat = serde_json::from_value(serde_json::json!(value)).ok();
+        }
+        "masktype" => {
+            style.mask_type = serde_json::from_value(serde_json::json!(value)).ok();
+        }
         _ => {
             // Unknown / future CSS properties are ignored here; the
             // stylesheet engine + validator surface them with context.

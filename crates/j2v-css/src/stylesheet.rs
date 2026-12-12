@@ -1,8 +1,22 @@
 //! Stylesheet compilation: `project.styles` → ordered rules.
 
-use crate::declarations::style_from_declaration_str;
+use crate::declarations::parse_declaration_block;
 use crate::selector::{parse_selector_list, ParsedSelector};
-use j2v_types::style::Style;
+use j2v_types::animation::{KeyframeStop, KeyframesRule};
+use j2v_types::style::{Style, DEFAULT_TEXT_FONT_SIZE};
+use lightningcss::media_query::{
+    MediaCondition, MediaFeature, MediaFeatureComparison, MediaFeatureId, MediaFeatureName,
+    MediaFeatureValue, MediaList, MediaType, Operator, Qualifier,
+};
+use lightningcss::printer::PrinterOptions;
+use lightningcss::rules::keyframes::{KeyframeSelector, KeyframesName};
+use lightningcss::rules::layer::LayerName;
+use lightningcss::rules::style::StyleRule;
+use lightningcss::rules::supports::SupportsCondition;
+use lightningcss::rules::CssRule;
+use lightningcss::stylesheet::{ParserFlags, ParserOptions, StyleSheet as LightningStyleSheet};
+use lightningcss::traits::ToCss;
+use lightningcss::values::length::{Length, LengthValue};
 
 #[derive(Debug, Clone)]
 pub struct CssDiagnostic {
@@ -11,10 +25,79 @@ pub struct CssDiagnostic {
     pub pointer: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CompileContext {
+    pub viewport_width: f32,
+    pub viewport_height: f32,
+    pub root_font_size: f32,
+}
+
+impl Default for CompileContext {
+    fn default() -> Self {
+        Self {
+            viewport_width: 1920.0,
+            viewport_height: 1080.0,
+            root_font_size: DEFAULT_TEXT_FONT_SIZE,
+        }
+    }
+}
+
+impl CompileContext {
+    pub fn from_meta(meta: &j2v_types::project::ProjectMeta) -> Self {
+        Self {
+            viewport_width: meta.width as f32,
+            viewport_height: meta.height as f32,
+            root_font_size: meta
+                .root_font_size
+                .unwrap_or(DEFAULT_TEXT_FONT_SIZE),
+        }
+    }
+
+    /// Derives a context from a raw (untyped) `meta` JSON value, falling back
+    /// per-field to [`CompileContext::default()`]. Used by validation paths
+    /// that only have the raw project value, so `@media` evaluation matches
+    /// the typed runtime path.
+    pub fn from_meta_value(meta: Option<&serde_json::Value>) -> Self {
+        let defaults = Self::default();
+        let width = meta
+            .and_then(|m| m.get("width"))
+            .and_then(|v| v.as_f64())
+            .map(|v| v as f32)
+            .unwrap_or(defaults.viewport_width);
+        let height = meta
+            .and_then(|m| m.get("height"))
+            .and_then(|v| v.as_f64())
+            .map(|v| v as f32)
+            .unwrap_or(defaults.viewport_height);
+        let root_font_size = meta
+            .and_then(|m| m.get("rootFontSize"))
+            .and_then(|v| match v {
+                serde_json::Value::Number(n) => n.as_f64().map(|f| f as f32),
+                serde_json::Value::String(s) => {
+                    let trimmed = s.trim().to_ascii_lowercase();
+                    let number = trimmed.strip_suffix("px").map(str::trim).unwrap_or(&trimmed);
+                    number.parse::<f32>().ok()
+                }
+                _ => None,
+            })
+            .filter(|v| v.is_finite() && *v > 0.0)
+            .unwrap_or(defaults.root_font_size);
+        Self {
+            viewport_width: width,
+            viewport_height: height,
+            root_font_size,
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct CompiledRule {
     pub selectors: Vec<ParsedSelector>,
     pub style: Style,
+    pub important_style: Style,
+    /// `None` = unlayered rule (highest normal layer priority).
+    /// `Some(rank)` = index into the sheet's declared `@layer` order.
+    pub layer_rank: Option<usize>,
     pub order: usize,
 }
 
@@ -34,418 +117,769 @@ impl CompiledSheet {
 /// Compiles raw stylesheet sources. Each entry may contain multiple rules.
 /// Never panics; unparsable rules become diagnostics.
 pub fn compile_stylesheets(styles: &[String]) -> CompiledSheet {
-    let mut sheet = CompiledSheet::default();
-    let mut order = 0usize;
+    compile_stylesheets_with_context(styles, &CompileContext::default())
+}
+
+pub fn compile_stylesheets_with_context(
+    styles: &[String],
+    ctx: &CompileContext,
+) -> CompiledSheet {
+    let mut compiler = Compiler {
+        sheet: CompiledSheet::default(),
+        order: 0,
+        layer_names: Vec::new(),
+        ctx,
+    };
     for (idx, src) in styles.iter().enumerate() {
-        // Strip `/* … */` comments first: an unstripped comment would parse
-        // as a descendant selector chain that can never match (and would take
-        // the following rule down with it).
-        let src = strip_css_comments(src);
-        for chunk in split_rules(&src, idx, &mut sheet.keyframes, &mut sheet.diagnostics) {
-            let (sel_part, decl_part) = match chunk.text.split_once('{') {
-                Some(v) => v,
-                None => {
-                    sheet.diagnostics.push(CssDiagnostic {
-                        sheet_index: idx,
-                        message: format!("missing '{{' in rule: '{}'", chunk.text.trim()),
-                        pointer: format!("/styles/{idx}"),
-                    });
-                    continue;
-                }
-            };
-            let decl_part = decl_part.trim().trim_end_matches('}').trim();
-            let (selectors, warnings) = parse_selector_list(sel_part);
-            for w in warnings {
-                sheet.diagnostics.push(CssDiagnostic {
-                    sheet_index: idx,
-                    message: w,
-                    pointer: format!("/styles/{idx}"),
-                });
-            }
-            if selectors.is_empty() {
-                continue;
-            }
-            let (style, decl_warnings) = style_from_declaration_str(decl_part);
-            for w in decl_warnings {
-                sheet.diagnostics.push(CssDiagnostic {
-                    sheet_index: idx,
-                    message: w,
-                    pointer: format!("/styles/{idx}"),
-                });
-            }
-            if style.is_empty() {
-                continue;
-            }
-            sheet.rules.push(CompiledRule { selectors, style, order });
-            order += 1;
+        // `lightningcss` drops a nameless `@keyframes` rule completely (parse
+        // error recovery), so restore the specific diagnostic ourselves.
+        for _ in 0..missing_keyframes_name_count(src) {
+            compiler.diag(idx, "invalid @keyframes rule: missing animation name");
         }
+        let cleaned = remove_stray_semicolons_after_blocks(src);
+        let warnings = std::sync::Arc::new(std::sync::RwLock::new(Vec::new()));
+        let opts = ParserOptions {
+            filename: format!("styles[{idx}]"),
+            error_recovery: true,
+            warnings: Some(warnings.clone()),
+            flags: ParserFlags::NESTING,
+            ..Default::default()
+        };
+        match LightningStyleSheet::parse(&cleaned, opts) {
+            Ok(ss) => compiler.walk_rules(&ss.rules.0, idx, None, None),
+            Err(e) => compiler.diag(idx, format!("CSS parse error: {e}")),
+        }
+        if let Ok(w) = warnings.read() {
+            for e in w.iter() {
+                let message = e.to_string();
+                compiler.diag(idx, message);
+            }
+        };
     }
-    sheet
+    compiler.sheet
 }
 
-/// A top-level rule chunk with byte offsets into the (comment-stripped) source.
-struct RuleChunk<'a> {
-    text: &'a str,
-}
-
-/// Splits top-level `selector { ... }` rules using byte offsets from
-/// `char_indices`, so non-ASCII text can never shift a slice boundary.
-/// `@keyframes` rules are parsed and extracted into `keyframes`.
-/// Other `@`-rules (`@media`, `@import`, …) are skipped with a diagnostic.
-fn split_rules<'a>(
-    src: &'a str,
-    sheet_idx: usize,
-    keyframes: &mut std::collections::BTreeMap<String, j2v_types::animation::KeyframesRule>,
-    diagnostics: &mut Vec<CssDiagnostic>,
-) -> Vec<RuleChunk<'a>> {
-    let mut out = Vec::new();
-    let mut depth = 0i32;
-    let mut start = 0usize;
-    let mut in_s = false;
-    let mut in_d = false;
-    let mut skip_at: Option<usize> = None;
-    let mut skip_depth = 0i32;
-    let bytes = src.as_bytes();
-    let mut i = 0usize;
-    while i < bytes.len() {
-        // Fast path for ASCII; decode only when needed for quote tracking
-        // (quotes are ASCII so byte comparison is exact).
-        let c = bytes[i];
-        if skip_at.is_some() {
-            if !in_s && !in_d {
-                if c == b'{' {
-                    skip_depth += 1;
-                } else if c == b'}' {
-                    if skip_depth == 0 {
-                        // `@import …;`-style rule without a block: ends here.
-                        // (Block form is handled below.)
-                    } else {
-                        skip_depth -= 1;
-                        if skip_depth == 0 {
-                            start = i + 1;
-                            skip_at = None;
-                        }
-                    }
-                } else if c == b';' && skip_depth == 0 {
-                    start = i + 1;
-                    skip_at = None;
-                }
-            }
-            if c == b'\'' && !in_d {
-                in_s = !in_s;
-            } else if c == b'"' && !in_s {
-                in_d = !in_d;
-            }
-            i += 1;
-            continue;
-        }
-        if c == b'\'' && !in_d {
-            in_s = !in_s;
-        } else if c == b'"' && !in_s {
-            in_d = !in_d;
-        } else if !in_s && !in_d {
-            if c == b'@' && depth == 0 {
-                // Preserve any non-rule text before the at-rule so it still
-                // hits the missing-'{' diagnostic instead of vanishing.
-                if !src[start..i].trim().is_empty() {
-                    out.push(RuleChunk { text: &src[start..i] });
-                }
-                let prelude_end = src[i..]
-                    .find(|ch| ch == '{' || ch == ';')
-                    .map(|o| i + o)
-                    .unwrap_or(bytes.len());
-                let prelude = src[i..prelude_end].trim();
-                let lower_prelude = prelude.to_ascii_lowercase();
-
-                // Check for @keyframes or @-webkit-keyframes. Match the
-                // at-keyword boundary explicitly so `@keyframesfoo` is not
-                // mistaken for a keyframes rule.
-                let kf_prefix_len = if lower_prelude.starts_with("@-webkit-keyframes") {
-                    Some(18usize)
-                } else if lower_prelude.starts_with("@keyframes") {
-                    Some(10usize)
-                } else {
-                    None
-                };
-                let kf_name = kf_prefix_len.and_then(|prefix_len| {
-                    let after = &prelude[prefix_len..];
-                    let trimmed = after.trim_start();
-                    let has_separator = after.is_empty()
-                        || trimmed.len() != after.len()
-                        || after.starts_with('"')
-                        || after.starts_with('\'');
-                    if !has_separator {
-                        return None;
-                    }
-                    Some(
-                        trimmed
-                            .trim_matches(|c| c == '\'' || c == '"')
-                            .trim()
-                            .to_string(),
-                    )
-                });
-                if let Some(kf_name) = kf_name {
-                    if !src[prelude_end..].starts_with('{') {
-                        diagnostics.push(CssDiagnostic {
-                            sheet_index: sheet_idx,
-                            message: format!(
-                                "invalid @keyframes rule '{}': missing '{{'",
-                                kf_name
-                            ),
-                            pointer: format!("/styles/{sheet_idx}"),
-                        });
-                        start = prelude_end.saturating_add(1);
-                        i = start;
-                        continue;
-                    }
-                    if kf_name.is_empty() {
-                        diagnostics.push(CssDiagnostic {
-                            sheet_index: sheet_idx,
-                            message: "invalid @keyframes rule: missing animation name".to_string(),
-                            pointer: format!("/styles/{sheet_idx}"),
-                        });
-                        start = prelude_end + 1;
-                        i = start;
-                        continue;
-                    }
-                    // Scan to the matching closing brace of the keyframes block
-                    let mut kf_depth = 1;
-                    let mut j = prelude_end + 1;
-                    let mut in_kf_s = false;
-                    let mut in_kf_d = false;
-                    let mut escaped = false;
-                    while j < bytes.len() {
-                        let kc = bytes[j];
-                        if escaped {
-                            escaped = false;
-                        } else if in_kf_s {
-                            if kc == b'\\' {
-                                escaped = true;
-                            } else if kc == b'\'' {
-                                in_kf_s = false;
-                            }
-                        } else if in_kf_d {
-                            if kc == b'\\' {
-                                escaped = true;
-                            } else if kc == b'"' {
-                                in_kf_d = false;
-                            }
-                        } else if kc == b'\'' {
-                            in_kf_s = true;
-                        } else if kc == b'"' {
-                            in_kf_d = true;
-                        } else {
-                            if kc == b'{' {
-                                kf_depth += 1;
-                            } else if kc == b'}' {
-                                kf_depth -= 1;
-                                if kf_depth == 0 {
-                                    break;
-                                }
-                            }
-                        }
-                        j += 1;
-                    }
-
-                    let closed = j < bytes.len();
-                    let body = if closed {
-                        &src[prelude_end + 1..j]
-                    } else {
-                        diagnostics.push(CssDiagnostic {
-                            sheet_index: sheet_idx,
-                            message: format!("unterminated @keyframes rule: '{kf_name}'"),
-                            pointer: format!("/styles/{sheet_idx}"),
-                        });
-                        &src[prelude_end + 1..]
-                    };
-
-                    match parse_keyframes_body(&kf_name, body) {
-                        Some(rule) => {
-                            keyframes.insert(rule.name.clone(), rule);
-                        }
-                        None => diagnostics.push(CssDiagnostic {
-                            sheet_index: sheet_idx,
-                            message: format!("@keyframes rule '{kf_name}' has no valid stops"),
-                            pointer: format!("/styles/{sheet_idx}"),
-                        }),
-                    }
-
-                    start = if closed { j + 1 } else { bytes.len() };
-                    // Tolerate an optional semicolon after the block; without
-                    // this it becomes part of the following selector chunk.
-                    while start < bytes.len() && bytes[start].is_ascii_whitespace() {
-                        start += 1;
-                    }
-                    if start < bytes.len() && bytes[start] == b';' {
-                        start += 1;
-                    }
-                    i = start;
-                    continue;
-                }
-
-                // Skip other at-rules; record what it was.
-                diagnostics.push(CssDiagnostic {
-                    sheet_index: sheet_idx,
-                    message: format!(
-                        "unsupported at-rule skipped: '{}'",
-                        src[i..prelude_end].trim()
-                    ),
-                    pointer: format!("/styles/{sheet_idx}"),
-                });
-                if src[prelude_end..].starts_with('{') {
-                    skip_at = Some(i);
-                    skip_depth = 1;
-                    i = prelude_end + 1;
-                    continue;
-                }
-                start = prelude_end + 1;
-                i = start;
-                continue;
-            } else if c == b'{' {
-                depth += 1;
-            } else if c == b'}' {
-                depth -= 1;
-                if depth == 0 {
-                    out.push(RuleChunk { text: &src[start..=i] });
-                    start = i + 1;
-                } else if depth < 0 {
-                    depth = 0;
-                    start = i + 1;
-                }
-            }
-        }
-        i += 1;
-    }
-    if start < bytes.len() {
-        let rest = src[start..].trim();
-        if !rest.is_empty() {
-            out.push(RuleChunk { text: rest });
-        }
-    }
-    out
-}
-
-/// Removes `/* … */` comments, preserving quoted string contents.
-/// Unterminated comments are dropped with the remainder of the source.
-fn strip_css_comments(src: &str) -> String {
-    let bytes = src.as_bytes();
+// shortcut: drops only `;` directly after a block's closing `}` (outside
+// strings/comments/parens), which `lightningcss` otherwise folds into the
+// next rule's selector and discards it (e.g. `@keyframes x {...}; .a {}`).
+// Upgrade if exotic `}`-in-url cases ever appear.
+fn remove_stray_semicolons_after_blocks(src: &str) -> String {
+    let chars: Vec<char> = src.chars().collect();
     let mut out = String::with_capacity(src.len());
+    let mut last_significant: Option<char> = None;
+    let mut paren_depth = 0i32;
+    let mut quote: Option<char> = None;
+    let mut escaped = false;
+    let mut in_comment = false;
     let mut i = 0usize;
-    let mut in_s = false;
-    let mut in_d = false;
-    while i < bytes.len() {
-        let c = bytes[i];
-        if !in_s && !in_d && c == b'/' && bytes.get(i + 1) == Some(&b'*') {
-            // Skip to the closing `*/`, if any.
-            let mut j = i + 2;
-            let mut closed = false;
-            while j < bytes.len() {
-                if bytes[j] == b'*' && bytes.get(j + 1) == Some(&b'/') {
-                    closed = true;
-                    j += 2;
-                    break;
-                }
-                j += 1;
+    while i < chars.len() {
+        let ch = chars[i];
+        if in_comment {
+            out.push(ch);
+            if ch == '*' && chars.get(i + 1) == Some(&'/') {
+                out.push('/');
+                i += 2;
+                in_comment = false;
+                continue;
             }
-            if !closed {
-                break;
-            }
-            out.push(' ');
-            i = j;
+            i += 1;
             continue;
         }
-        if c == b'\'' && !in_d {
-            in_s = !in_s;
-        } else if c == b'"' && !in_s {
-            in_d = !in_d;
-        }
-        // Copy one full UTF-8 char (ASCII fast path).
-        if c < 0x80 {
-            out.push(c as char);
+        if let Some(q) = quote {
+            out.push(ch);
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == q {
+                quote = None;
+                last_significant = Some(q);
+            }
             i += 1;
-        } else {
-            let ch_len = src[i..].chars().next().map(|ch| ch.len_utf8()).unwrap_or(1);
-            out.push_str(&src[i..i + ch_len]);
-            i += ch_len;
+            continue;
         }
+        if ch == '/' && chars.get(i + 1) == Some(&'*') {
+            out.push(ch);
+            out.push('*');
+            i += 2;
+            in_comment = true;
+            continue;
+        }
+        if ch == '\'' || ch == '"' {
+            quote = Some(ch);
+            last_significant = Some(ch);
+            out.push(ch);
+            i += 1;
+            continue;
+        }
+        if ch == ';' && paren_depth == 0 && last_significant == Some('}') {
+            i += 1;
+            continue;
+        }
+        match ch {
+            '(' => paren_depth += 1,
+            ')' => {
+                if paren_depth > 0 {
+                    paren_depth -= 1;
+                }
+            }
+            _ => {}
+        }
+        out.push(ch);
+        if !ch.is_whitespace() {
+            last_significant = Some(ch);
+        }
+        i += 1;
     }
     out
 }
 
-/// Parses the interior of an `@keyframes <name> { ... }` block into a `KeyframesRule`.
-pub fn parse_keyframes_body(name: &str, body: &str) -> Option<j2v_types::animation::KeyframesRule> {
-    use j2v_types::animation::{KeyframeStop, KeyframesRule};
-    let mut stops = Vec::new();
-    let mut depth = 0i32;
-    let mut start = 0usize;
-    let mut in_s = false;
-    let mut in_d = false;
-    let mut escaped = false;
-    let bytes = body.as_bytes();
-    let mut i = 0usize;
-    while i < bytes.len() {
-        let c = bytes[i];
-        if escaped {
-            escaped = false;
-        } else if in_s {
-            if c == b'\\' {
-                escaped = true;
-            } else if c == b'\'' {
-                in_s = false;
+// shortcut: naive `@keyframes` scan only restores a dropped diagnostic; a
+// false positive inside a string/comment only adds a warning. Upgrade to
+// warning-location mapping if that ever matters.
+fn missing_keyframes_name_count(src: &str) -> usize {
+    let lower = src.to_ascii_lowercase();
+    let prefixes = [
+        "@-webkit-keyframes",
+        "@-moz-keyframes",
+        "@-o-keyframes",
+        "@-ms-keyframes",
+        "@keyframes",
+    ];
+    let mut count = 0usize;
+    for prefix in prefixes {
+        let mut from = 0usize;
+        while let Some(rel) = lower[from..].find(prefix) {
+            let after_idx = from + rel + prefix.len();
+            let after = &lower[after_idx..];
+            let has_boundary = after.is_empty()
+                || !after.starts_with(|c: char| {
+                    c.is_ascii_alphanumeric() || c == '-' || c == '_'
+                });
+            if has_boundary {
+                let rest = after.trim_start();
+                if rest.is_empty() || rest.starts_with('{') || rest.starts_with(';') {
+                    count += 1;
+                }
             }
-        } else if in_d {
-            if c == b'\\' {
-                escaped = true;
-            } else if c == b'"' {
-                in_d = false;
-            }
-        } else if c == b'\'' {
-            in_s = true;
-        } else if c == b'"' {
-            in_d = true;
-        } else {
-            if c == b'{' {
-                depth += 1;
-            } else if c == b'}' {
-                depth -= 1;
-                if depth == 0 {
-                    let chunk = &body[start..=i];
-                    start = i + 1;
-                    if let Some((sel_part, decl_part)) = chunk.split_once('{') {
-                        let decl_part = decl_part.trim().trim_end_matches('}').trim();
-                        let (style, _) = style_from_declaration_str(decl_part);
-                        let easing = style.animation_timing_function.clone();
-                        for sel in sel_part.split(',') {
-                            let sel = sel.trim();
-                            let offset = if sel.eq_ignore_ascii_case("from") {
-                                Some(0.0)
-                            } else if sel.eq_ignore_ascii_case("to") {
-                                Some(1.0)
-                            } else if let Some(pct) = sel.strip_suffix('%') {
-                                pct.trim().parse::<f32>().ok().map(|p| (p / 100.0).clamp(0.0, 1.0))
-                            } else if let Ok(val) = sel.parse::<f32>() {
-                                Some(val.clamp(0.0, 1.0))
-                            } else {
-                                None
-                            };
-                            if let Some(off) = offset {
-                                stops.push(KeyframeStop {
-                                    offset: off,
-                                    style: style.clone(),
-                                    easing: easing.clone(),
-                                });
-                            }
-                        }
+            from = after_idx;
+        }
+    }
+    count
+}
+
+struct Compiler<'a> {
+    sheet: CompiledSheet,
+    order: usize,
+    layer_names: Vec<String>,
+    ctx: &'a CompileContext,
+}
+
+impl Compiler<'_> {
+    fn diag(&mut self, sheet_index: usize, message: impl Into<String>) {
+        self.sheet.diagnostics.push(CssDiagnostic {
+            sheet_index,
+            message: message.into(),
+            pointer: format!("/styles/{sheet_index}"),
+        });
+    }
+
+    fn diag_strings(&mut self, sheet_index: usize, warnings: Vec<String>) {
+        for message in warnings {
+            self.diag(sheet_index, message);
+        }
+    }
+
+    fn register_layer(&mut self, name: String) -> usize {
+        if let Some(pos) = self.layer_names.iter().position(|n| n == &name) {
+            return pos;
+        }
+        self.layer_names.push(name);
+        self.layer_names.len() - 1
+    }
+
+    fn qualify_layer_name(&self, dotted: &str, current_layer: Option<usize>) -> String {
+        match current_layer.and_then(|rank| self.layer_names.get(rank)) {
+            Some(parent) => format!("{parent}.{dotted}"),
+            None => dotted.to_string(),
+        }
+    }
+
+    fn walk_rules(
+        &mut self,
+        rules: &[CssRule<'_>],
+        sheet_index: usize,
+        parent_selector: Option<&str>,
+        current_layer: Option<usize>,
+    ) {
+        for rule in rules {
+            match rule {
+                CssRule::Style(style) => {
+                    self.handle_style_rule(style, sheet_index, parent_selector, current_layer)
+                }
+                CssRule::Nesting(nesting) => self.handle_style_rule(
+                    &nesting.style,
+                    sheet_index,
+                    parent_selector,
+                    current_layer,
+                ),
+                CssRule::NestedDeclarations(nd) => match parent_selector {
+                    Some(parent) => {
+                        self.emit_rule(sheet_index, parent, &nd.declarations, current_layer)
                     }
+                    None => {
+                        let parsed = parse_declaration_block(&nd.declarations);
+                        self.diag_strings(sheet_index, parsed.warnings);
+                    }
+                },
+                CssRule::Keyframes(kf) => self.handle_keyframes(kf, sheet_index),
+                CssRule::Media(media) => {
+                    if eval_media_list(&media.query, self.ctx) {
+                        self.walk_rules(
+                            &media.rules.0,
+                            sheet_index,
+                            parent_selector,
+                            current_layer,
+                        );
+                    }
+                }
+                CssRule::Supports(sup) => {
+                    if eval_supports_condition(&sup.condition) {
+                        self.walk_rules(
+                            &sup.rules.0,
+                            sheet_index,
+                            parent_selector,
+                            current_layer,
+                        );
+                    }
+                }
+                CssRule::LayerStatement(ls) => {
+                    for layer_name in &ls.names {
+                        let dotted = dotted_layer_name(layer_name);
+                        let resolved = self.qualify_layer_name(&dotted, current_layer);
+                        self.register_layer(resolved);
+                    }
+                }
+                CssRule::LayerBlock(lb) => {
+                    let resolved = match &lb.name {
+                        Some(name) => {
+                            let dotted = dotted_layer_name(name);
+                            self.qualify_layer_name(&dotted, current_layer)
+                        }
+                        None => format!("__anon_{}", self.order),
+                    };
+                    let rank = self.register_layer(resolved);
+                    self.walk_rules(
+                        &lb.rules.0,
+                        sheet_index,
+                        parent_selector,
+                        Some(rank),
+                    );
+                }
+                CssRule::Import(imp) => self.diag(
+                    sheet_index,
+                    format!(
+                        "unsupported at-rule skipped: '@import url(\"{}\")'",
+                        imp.url.as_ref()
+                    ),
+                ),
+                CssRule::Unknown(u) => self.diag(
+                    sheet_index,
+                    format!("unsupported at-rule skipped: '@{}'", u.name.as_ref()),
+                ),
+                CssRule::Ignored => {}
+                CssRule::FontFace(_) => {
+                    self.diag(sheet_index, "unsupported at-rule skipped: '@font-face'")
+                }
+                CssRule::FontPaletteValues(_) => self.diag(
+                    sheet_index,
+                    "unsupported at-rule skipped: '@font-palette-values'",
+                ),
+                CssRule::FontFeatureValues(_) => self.diag(
+                    sheet_index,
+                    "unsupported at-rule skipped: '@font-feature-values'",
+                ),
+                CssRule::Page(_) => {
+                    self.diag(sheet_index, "unsupported at-rule skipped: '@page'")
+                }
+                CssRule::CounterStyle(_) => {
+                    self.diag(sheet_index, "unsupported at-rule skipped: '@counter-style'")
+                }
+                CssRule::Namespace(_) => {
+                    self.diag(sheet_index, "unsupported at-rule skipped: '@namespace'")
+                }
+                CssRule::MozDocument(_) => {
+                    self.diag(sheet_index, "unsupported at-rule skipped: '@-moz-document'")
+                }
+                CssRule::Viewport(_) => {
+                    self.diag(sheet_index, "unsupported at-rule skipped: '@viewport'")
+                }
+                CssRule::CustomMedia(_) => {
+                    self.diag(sheet_index, "unsupported at-rule skipped: '@custom-media'")
+                }
+                CssRule::Property(_) => {
+                    self.diag(sheet_index, "unsupported at-rule skipped: '@property'")
+                }
+                CssRule::Container(_) => {
+                    self.diag(sheet_index, "unsupported at-rule skipped: '@container'")
+                }
+                CssRule::Scope(_) => {
+                    self.diag(sheet_index, "unsupported at-rule skipped: '@scope'")
+                }
+                CssRule::StartingStyle(_) => {
+                    self.diag(sheet_index, "unsupported at-rule skipped: '@starting-style'")
+                }
+                CssRule::ViewTransition(_) => self.diag(
+                    sheet_index,
+                    "unsupported at-rule skipped: '@view-transition'",
+                ),
+                CssRule::PositionTry(_) => {
+                    self.diag(sheet_index, "unsupported at-rule skipped: '@position-try'")
+                }
+                CssRule::Custom(_) => {
+                    self.diag(sheet_index, "unsupported at-rule skipped: '@custom'")
                 }
             }
         }
-        i += 1;
     }
-    if stops.is_empty() {
-        None
+
+    fn handle_style_rule(
+        &mut self,
+        rule: &StyleRule<'_>,
+        sheet_index: usize,
+        parent_selector: Option<&str>,
+        current_layer: Option<usize>,
+    ) {
+        let selector_text = rule
+            .selectors
+            .to_css_string(PrinterOptions::default())
+            .unwrap_or_default();
+        let resolved = resolve_selectors(parent_selector, &selector_text);
+        self.emit_rule(sheet_index, &resolved, &rule.declarations, current_layer);
+        self.walk_rules(
+            &rule.rules.0,
+            sheet_index,
+            Some(&resolved),
+            current_layer,
+        );
+    }
+
+    fn emit_rule(
+        &mut self,
+        sheet_index: usize,
+        selectors_raw: &str,
+        declarations: &lightningcss::declaration::DeclarationBlock<'_>,
+        current_layer: Option<usize>,
+    ) {
+        let (selectors, warnings) = parse_selector_list(selectors_raw);
+        self.diag_strings(sheet_index, warnings);
+        if selectors.is_empty() {
+            return;
+        }
+        let parsed = parse_declaration_block(declarations);
+        self.diag_strings(sheet_index, parsed.warnings);
+        if parsed.normal.is_empty() && parsed.important.is_empty() {
+            return;
+        }
+        self.sheet.rules.push(CompiledRule {
+            selectors,
+            style: parsed.normal,
+            important_style: parsed.important,
+            layer_rank: current_layer,
+            order: self.order,
+        });
+        self.order += 1;
+    }
+
+    fn handle_keyframes(
+        &mut self,
+        kf: &lightningcss::rules::keyframes::KeyframesRule<'_>,
+        sheet_index: usize,
+    ) {
+        let name = match &kf.name {
+            KeyframesName::Ident(id) => id.0.as_ref().to_string(),
+            KeyframesName::Custom(s) => s.as_ref().to_string(),
+        };
+        if name.is_empty() {
+            self.diag(
+                sheet_index,
+                "invalid @keyframes rule: missing animation name",
+            );
+            return;
+        }
+        let mut stops = Vec::new();
+        for frame in &kf.keyframes {
+            let parsed = parse_declaration_block(&frame.declarations);
+            self.diag_strings(sheet_index, parsed.warnings);
+            // Keyframe blocks ignore `!important`; only normal declarations apply.
+            let stop_style = parsed.normal;
+            let easing = stop_style.animation_timing_function.clone();
+            for sel in &frame.selectors {
+                let offset = match sel {
+                    KeyframeSelector::From => Some(0.0),
+                    KeyframeSelector::To => Some(1.0),
+                    KeyframeSelector::Percentage(p) => Some(p.0.clamp(0.0, 1.0)),
+                    KeyframeSelector::TimelineRangePercentage(_) => {
+                        self.diag(
+                            sheet_index,
+                            format!(
+                                "unsupported keyframe selector in @keyframes '{name}' (skipped)"
+                            ),
+                        );
+                        None
+                    }
+                };
+                if let Some(offset) = offset {
+                    stops.push(KeyframeStop {
+                        offset,
+                        style: stop_style.clone(),
+                        easing: easing.clone(),
+                    });
+                }
+            }
+        }
+        if stops.is_empty() {
+            self.diag(
+                sheet_index,
+                format!("@keyframes rule '{name}' has no valid stops"),
+            );
+        } else {
+            self.sheet
+                .keyframes
+                .insert(name.clone(), KeyframesRule::new(name, stops));
+        }
+    }
+}
+
+fn dotted_layer_name(name: &LayerName<'_>) -> String {
+    name.0
+        .iter()
+        .map(|part| part.to_string())
+        .collect::<Vec<_>>()
+        .join(".")
+}
+
+fn resolve_selectors(parent: Option<&str>, child: &str) -> String {
+    let Some(parent) = parent else {
+        return child.trim().to_string();
+    };
+    let parents = split_selector_list(parent);
+    let children = split_selector_list(child);
+    let mut out = Vec::new();
+    for child_sel in &children {
+        for parent_sel in &parents {
+            if child_sel.contains('&') {
+                out.push(child_sel.replace('&', parent_sel));
+            } else {
+                out.push(format!("{parent_sel} {child_sel}"));
+            }
+        }
+    }
+    out.join(", ")
+}
+
+fn split_selector_list(s: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut paren_depth = 0i32;
+    let mut bracket_depth = 0i32;
+    let mut in_single = false;
+    let mut in_double = false;
+    let mut escaped = false;
+    for ch in s.chars() {
+        if escaped {
+            cur.push(ch);
+            escaped = false;
+            continue;
+        }
+        if ch == '\\' {
+            cur.push(ch);
+            escaped = true;
+            continue;
+        }
+        if ch == '\'' && !in_double {
+            in_single = !in_single;
+            cur.push(ch);
+            continue;
+        }
+        if ch == '"' && !in_single {
+            in_double = !in_double;
+            cur.push(ch);
+            continue;
+        }
+        if !in_single && !in_double {
+            match ch {
+                '(' => paren_depth += 1,
+                ')' => {
+                    if paren_depth > 0 {
+                        paren_depth -= 1;
+                    }
+                }
+                '[' => bracket_depth += 1,
+                ']' => {
+                    if bracket_depth > 0 {
+                        bracket_depth -= 1;
+                    }
+                }
+                ',' if paren_depth == 0 && bracket_depth == 0 => {
+                    let part = cur.trim().to_string();
+                    if !part.is_empty() {
+                        out.push(part);
+                    }
+                    cur.clear();
+                    continue;
+                }
+                _ => {}
+            }
+        }
+        cur.push(ch);
+    }
+    let part = cur.trim().to_string();
+    if !part.is_empty() {
+        out.push(part);
+    }
+    out
+}
+
+fn eval_media_list(list: &MediaList<'_>, ctx: &CompileContext) -> bool {
+    if list.media_queries.is_empty() {
+        return true;
+    }
+    list.media_queries
+        .iter()
+        .any(|query| eval_media_query(query, ctx))
+}
+
+fn eval_media_query(
+    query: &lightningcss::media_query::MediaQuery<'_>,
+    ctx: &CompileContext,
+) -> bool {
+    let type_ok = matches!(
+        query.media_type,
+        MediaType::All | MediaType::Screen
+    );
+    let cond_ok = match &query.condition {
+        Some(cond) => eval_media_condition(cond, ctx),
+        None => true,
+    };
+    let matched = type_ok && cond_ok;
+    if matches!(query.qualifier, Some(Qualifier::Not)) {
+        !matched
     } else {
-        Some(KeyframesRule::new(name, stops))
+        matched
+    }
+}
+
+fn eval_media_condition(cond: &MediaCondition<'_>, ctx: &CompileContext) -> bool {
+    match cond {
+        MediaCondition::Not(inner) => !eval_media_condition(inner, ctx),
+        MediaCondition::Operation {
+            operator,
+            conditions,
+        } => match operator {
+            Operator::And => conditions.iter().all(|c| eval_media_condition(c, ctx)),
+            Operator::Or => conditions.iter().any(|c| eval_media_condition(c, ctx)),
+        },
+        MediaCondition::Feature(feat) => eval_media_feature(feat, ctx),
+        MediaCondition::Unknown(_) => false,
+    }
+}
+
+fn standard_feature_id(
+    name: &MediaFeatureName<'_, MediaFeatureId>,
+) -> Option<MediaFeatureId> {
+    match name {
+        MediaFeatureName::Standard(id) => Some(id.clone()),
+        _ => None,
+    }
+}
+
+fn media_actual_value(id: MediaFeatureId, ctx: &CompileContext) -> Option<f32> {
+    match id {
+        MediaFeatureId::Width => Some(ctx.viewport_width),
+        MediaFeatureId::Height => Some(ctx.viewport_height),
+        MediaFeatureId::AspectRatio => Some(
+            ctx.viewport_width / ctx.viewport_height.max(1.0),
+        ),
+        _ => None,
+    }
+}
+
+fn media_expected_value(
+    value: &MediaFeatureValue<'_>,
+    id: MediaFeatureId,
+    ctx: &CompileContext,
+) -> Option<f32> {
+    match id {
+        MediaFeatureId::Width | MediaFeatureId::Height => match value {
+            MediaFeatureValue::Length(Length::Value(len)) => {
+                length_value_to_px(len, ctx)
+            }
+            MediaFeatureValue::Length(Length::Calc(_)) => None,
+            MediaFeatureValue::Number(n) => Some(*n),
+            MediaFeatureValue::Integer(n) => Some(*n as f32),
+            _ => None,
+        },
+        MediaFeatureId::AspectRatio => match value {
+            MediaFeatureValue::Ratio(ratio) => {
+                if ratio.1 == 0.0 {
+                    None
+                } else {
+                    Some(ratio.0 / ratio.1)
+                }
+            }
+            MediaFeatureValue::Number(n) => Some(*n),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+fn length_value_to_px(value: &LengthValue, ctx: &CompileContext) -> Option<f32> {
+    if let Some(px) = value.to_px() {
+        return Some(px);
+    }
+    let vmin = ctx.viewport_width.min(ctx.viewport_height);
+    let vmax = ctx.viewport_width.max(ctx.viewport_height);
+    let px = match value {
+        LengthValue::Em(v) | LengthValue::Rem(v) => v * ctx.root_font_size,
+        LengthValue::Vw(v)
+        | LengthValue::Lvw(v)
+        | LengthValue::Svw(v)
+        | LengthValue::Dvw(v)
+        | LengthValue::Vi(v)
+        | LengthValue::Lvi(v)
+        | LengthValue::Svi(v)
+        | LengthValue::Dvi(v) => v / 100.0 * ctx.viewport_width,
+        LengthValue::Vh(v)
+        | LengthValue::Lvh(v)
+        | LengthValue::Svh(v)
+        | LengthValue::Dvh(v)
+        | LengthValue::Vb(v)
+        | LengthValue::Lvb(v)
+        | LengthValue::Svb(v)
+        | LengthValue::Dvb(v) => v / 100.0 * ctx.viewport_height,
+        LengthValue::Vmin(v)
+        | LengthValue::Lvmin(v)
+        | LengthValue::Svmin(v)
+        | LengthValue::Dvmin(v) => v / 100.0 * vmin,
+        LengthValue::Vmax(v)
+        | LengthValue::Lvmax(v)
+        | LengthValue::Svmax(v)
+        | LengthValue::Dvmax(v) => v / 100.0 * vmax,
+        _ => return None,
+    };
+    Some(px)
+}
+
+fn compare_values(
+    lhs: f32,
+    operator: MediaFeatureComparison,
+    rhs: f32,
+) -> bool {
+    match operator {
+        MediaFeatureComparison::Equal => (lhs - rhs).abs() < 0.0001,
+        MediaFeatureComparison::GreaterThan => lhs > rhs,
+        MediaFeatureComparison::GreaterThanEqual => lhs >= rhs,
+        MediaFeatureComparison::LessThan => lhs < rhs,
+        MediaFeatureComparison::LessThanEqual => lhs <= rhs,
+    }
+}
+
+fn eval_orientation(value: &MediaFeatureValue<'_>, ctx: &CompileContext) -> bool {
+    let MediaFeatureValue::Ident(ident) = value else {
+        return false;
+    };
+    let landscape = ctx.viewport_width >= ctx.viewport_height;
+    match ident.0.as_ref().to_ascii_lowercase().as_str() {
+        "landscape" => landscape,
+        "portrait" => !landscape,
+        _ => false,
+    }
+}
+
+fn eval_media_feature(feat: &MediaFeature<'_>, ctx: &CompileContext) -> bool {
+    match feat {
+        MediaFeature::Plain { name, value } => {
+            let Some(id) = standard_feature_id(name) else {
+                return false;
+            };
+            if id == MediaFeatureId::Orientation {
+                return eval_orientation(value, ctx);
+            }
+            let (Some(actual), Some(expected)) = (
+                media_actual_value(id, ctx),
+                media_expected_value(value, id, ctx),
+            ) else {
+                return false;
+            };
+            compare_values(actual, MediaFeatureComparison::Equal, expected)
+        }
+        MediaFeature::Boolean { name } => {
+            let Some(id) = standard_feature_id(name) else {
+                return false;
+            };
+            match media_actual_value(id, ctx) {
+                Some(actual) => actual != 0.0,
+                None => false,
+            }
+        }
+        MediaFeature::Range {
+            name,
+            operator,
+            value,
+        } => {
+            let Some(id) = standard_feature_id(name) else {
+                return false;
+            };
+            let (Some(actual), Some(expected)) = (
+                media_actual_value(id, ctx),
+                media_expected_value(value, id, ctx),
+            ) else {
+                return false;
+            };
+            compare_values(actual, *operator, expected)
+        }
+        MediaFeature::Interval {
+            name,
+            start,
+            start_operator,
+            end,
+            end_operator,
+        } => {
+            let Some(id) = standard_feature_id(name) else {
+                return false;
+            };
+            let (Some(actual), Some(start_value), Some(end_value)) = (
+                media_actual_value(id, ctx),
+                media_expected_value(start, id, ctx),
+                media_expected_value(end, id, ctx),
+            ) else {
+                return false;
+            };
+            compare_values(start_value, *start_operator, actual)
+                && compare_values(actual, *end_operator, end_value)
+        }
+    }
+}
+
+fn eval_supports_condition(cond: &SupportsCondition<'_>) -> bool {
+    match cond {
+        SupportsCondition::Not(inner) => !eval_supports_condition(inner),
+        SupportsCondition::And(list) => list.iter().all(eval_supports_condition),
+        SupportsCondition::Or(list) => list.iter().any(eval_supports_condition),
+        SupportsCondition::Declaration {
+            property_id,
+            value,
+        } => {
+            let name = property_id.name();
+            if name.starts_with("--") {
+                return true;
+            }
+            let mut scratch = Style::default();
+            j2v_types::apply_declaration_checked(&mut scratch, name, value.as_ref())
+        }
+        SupportsCondition::Selector(_) | SupportsCondition::Unknown(_) => false,
     }
 }
 
@@ -568,6 +1002,44 @@ pub fn get_builtin_animation_sheet() -> &'static CompiledSheet {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use j2v_types::node::Node;
+    use j2v_types::values::Color;
+
+    fn has_raw(sheet: &CompiledSheet, raw: &str) -> bool {
+        sheet
+            .rules
+            .iter()
+            .any(|r| r.selectors.iter().any(|s| s.raw == raw))
+    }
+
+    fn styled_node(class: &str, style: Option<Style>) -> Node {
+        let mut attrs = std::collections::HashMap::new();
+        attrs.insert(
+            "class".to_string(),
+            serde_json::Value::String(class.to_string()),
+        );
+        Node {
+            tag: "div".to_string(),
+            attrs,
+            style,
+            ..Default::default()
+        }
+    }
+
+    fn applied_color(css: &str, style: Option<Style>) -> Option<Color> {
+        let sheet = compile_stylesheets(&[css.to_string()]);
+        let mut nodes = vec![styled_node("card", style)];
+        crate::cascade::apply_sheets_to_nodes(&mut nodes, &sheet);
+        nodes[0].style.as_ref().and_then(|s| s.color)
+    }
+
+    fn assert_color(color: Option<Color>, r: f32, g: f32, b: f32) {
+        let color = color.expect("color should be applied");
+        assert!(
+            (color.r - r).abs() < 0.01 && (color.g - g).abs() < 0.01 && (color.b - b).abs() < 0.01,
+            "expected rgb({r}, {g}, {b}), got {color:?}"
+        );
+    }
 
     #[test]
     fn parses_keyframes_rule() {
@@ -612,10 +1084,10 @@ mod tests {
     #[test]
     fn at_rules_are_skipped_with_diagnostic() {
         let sheet = compile_stylesheets(&[
-            "@media (min-width: 100px) { .card { color: red; } } .ok { color: #00ff00; }".to_string(),
+            "@import url(\"a.css\"); .ok { color: #00ff00; }".to_string(),
         ]);
         assert_eq!(sheet.rules.len(), 1);
-        assert!(sheet.diagnostics.iter().any(|d| d.message.contains("@media")));
+        assert!(sheet.diagnostics.iter().any(|d| d.message.contains("@import")));
     }
 
     #[test]
@@ -751,5 +1223,231 @@ mod tests {
 
         assert!(sheet.rules.iter().any(|r| r.selectors.iter().any(|s| s.raw == ".animate-spin")));
         assert!(sheet.rules.iter().any(|r| r.selectors.iter().any(|s| s.raw == ".animate-bounce")));
+    }
+
+    #[test]
+    fn media_query_matches_viewport_width_and_orientation() {
+        let css = r#"
+            @media (min-width: 1200px) { .wide { color: #ff0000; } }
+            @media (orientation: landscape) { .land { color: #00ff00; } }
+            @media (orientation: portrait) { .port { color: #0000ff; } }
+            @media (max-width: 800px) { .narrow { color: #ffffff; } }
+        "#
+        .to_string();
+
+        let landscape = CompileContext {
+            viewport_width: 1920.0,
+            viewport_height: 1080.0,
+            root_font_size: 16.0,
+        };
+        let sheet = compile_stylesheets_with_context(&[css.clone()], &landscape);
+        assert!(has_raw(&sheet, ".wide"), "{:?}", sheet.rules);
+        assert!(has_raw(&sheet, ".land"));
+        assert!(!has_raw(&sheet, ".port"));
+        assert!(!has_raw(&sheet, ".narrow"));
+
+        let portrait = CompileContext {
+            viewport_width: 1080.0,
+            viewport_height: 1920.0,
+            root_font_size: 16.0,
+        };
+        let sheet = compile_stylesheets_with_context(&[css], &portrait);
+        assert!(!has_raw(&sheet, ".wide"));
+        assert!(!has_raw(&sheet, ".land"));
+        assert!(has_raw(&sheet, ".port"));
+        assert!(!has_raw(&sheet, ".narrow"));
+    }
+
+    #[test]
+    fn media_query_range_syntax_min_max() {
+        let css = r#"
+            @media (width >= 1200px) { .wide { color: #ff0000; } }
+            @media (max-height: 800px) { .short { color: #00ff00; } }
+            @media (height >= 1200px) { .tall { color: #0000ff; } }
+        "#
+        .to_string();
+        let ctx = CompileContext {
+            viewport_width: 1920.0,
+            viewport_height: 1080.0,
+            root_font_size: 16.0,
+        };
+        let sheet = compile_stylesheets_with_context(&[css], &ctx);
+        assert!(has_raw(&sheet, ".wide"), "{:?}", sheet.rules);
+        assert!(!has_raw(&sheet, ".short"));
+        assert!(!has_raw(&sheet, ".tall"));
+    }
+
+    #[test]
+    fn supports_rule_evaluates_known_and_unknown_properties() {
+        let css = r#"
+            @supports (display: flex) { .known { color: #ff0000; } }
+            @supports (unknown-property: 1) { .unknown { color: #00ff00; } }
+            @supports (--custom: 1) { .custom { color: #0000ff; } }
+            @supports not (unknown-property: 1) { .not-unknown { color: #ffffff; } }
+        "#
+        .to_string();
+        let sheet = compile_stylesheets(&[css]);
+        assert!(has_raw(&sheet, ".known"), "{:?}", sheet.rules);
+        assert!(!has_raw(&sheet, ".unknown"));
+        assert!(has_raw(&sheet, ".custom"));
+        assert!(has_raw(&sheet, ".not-unknown"));
+    }
+
+    #[test]
+    fn css_nesting_with_ampersand_and_implicit_descendant() {
+        let css = r#"
+            .card {
+                .title { color: #00ff00; }
+                &.active { color: #0000ff; }
+                & > .body { color: #ffffff; }
+                background-color: #111111;
+            }
+        "#
+        .to_string();
+        let sheet = compile_stylesheets(&[css]);
+        assert!(has_raw(&sheet, ".card .title"), "{:?}", sheet.rules);
+        assert!(has_raw(&sheet, ".card.active"));
+        assert!(sheet.rules.iter().any(|r| {
+            r.selectors.iter().any(|s| {
+                s.raw.contains(".card") && s.raw.contains(".body") && s.raw.contains('>')
+            })
+        }));
+        // Declarations after nested rules arrive as NestedDeclarations.
+        assert!(sheet.rules.iter().any(|r| {
+            r.selectors.iter().any(|s| s.raw == ".card") && r.style.background_color.is_some()
+        }));
+    }
+
+    #[test]
+    fn layer_ordering_and_unlayered_precedence() {
+        // `@layer base, theme;` in the first sheet orders the layers in the
+        // second: the later-declared `theme` layer wins normally even though
+        // its block appears before the `base` block in source order.
+        let sheet = compile_stylesheets(&[
+            "@layer base, theme;".to_string(),
+            "@layer theme { .card { color: #0000ff; } } @layer base { .card { color: #ff0000; } }"
+                .to_string(),
+        ]);
+        let mut nodes = vec![styled_node("card", None)];
+        crate::cascade::apply_sheets_to_nodes(&mut nodes, &sheet);
+        assert_color(nodes[0].style.as_ref().and_then(|s| s.color), 0.0, 0.0, 1.0);
+
+        // Unlayered normal rules beat layered ones.
+        assert_color(
+            applied_color(
+                "@layer theme { .card { color: #0000ff; } } .card { color: #00ff00; }",
+                None,
+            ),
+            0.0,
+            1.0,
+            0.0,
+        );
+    }
+
+    #[test]
+    fn important_overrides_inline_and_reverses_layer_order() {
+        let inline_blue = Some(Style {
+            color: Some(Color::new(0.0, 0.0, 1.0, 1.0)),
+            ..Default::default()
+        });
+        assert_color(
+            applied_color(".card { color: #ff0000 !important; }", inline_blue.clone()),
+            1.0,
+            0.0,
+            0.0,
+        );
+
+        // Cascade 5: for `!important`, the earlier-declared layer (`base`)
+        // beats the later one (`theme`) — the reverse of normal precedence.
+        assert_color(
+            applied_color(
+                "@layer base, theme; \
+                 @layer theme { .card { color: #0000ff !important; } } \
+                 @layer base { .card { color: #ff0000 !important; } }",
+                None,
+            ),
+            1.0,
+            0.0,
+            0.0,
+        );
+
+        // Layered `!important` also beats unlayered `!important`.
+        assert_color(
+            applied_color(
+                "@layer base { .card { color: #0000ff !important; } } \
+                 .card { color: #00ff00 !important; }",
+                None,
+            ),
+            0.0,
+            0.0,
+            1.0,
+        );
+        let _ = inline_blue;
+    }
+
+    #[test]
+    fn apply_project_stylesheets_is_idempotent_with_important() {
+        use j2v_types::project::{Project, ProjectMeta};
+        use j2v_types::scene::Scene;
+
+        let node = styled_node(
+            "card",
+            Some(Style {
+                color: Some(Color::new(0.0, 0.0, 1.0, 1.0)),
+                ..Default::default()
+            }),
+        );
+        let mut project = Project {
+            version: "1.0".to_string(),
+            meta: ProjectMeta {
+                width: 1920,
+                height: 1080,
+                ..Default::default()
+            },
+            variables: Default::default(),
+            fonts: vec![],
+            audio: None,
+            outro: None,
+            tts: None,
+            theme: None,
+            auto_sfx: None,
+            scenes: vec![Scene {
+                id: "s1".to_string(),
+                duration: Some("3s".to_string()),
+                background: None,
+                transition: None,
+                beats: vec![],
+                nodes: vec![node],
+            }],
+            templates: Default::default(),
+            styles: vec![
+                ".card { color: #ff0000 !important; background-color: #00ff00; }".to_string(),
+            ],
+            overlays: vec![],
+            keyframes: Default::default(),
+        };
+
+        crate::cascade::apply_project_stylesheets(&mut project);
+        let after_first = project.scenes[0]
+            .nodes[0]
+            .style
+            .clone()
+            .expect("style should be applied");
+        assert_eq!(after_first.color, Some(Color::new(1.0, 0.0, 0.0, 1.0)));
+        assert_eq!(
+            after_first.background_color,
+            Some(Color::new(0.0, 1.0, 0.0, 1.0))
+        );
+
+        // A second full pass (project_load + resolver is the real-world
+        // shape of this) must not change anything.
+        crate::cascade::apply_project_stylesheets(&mut project);
+        assert_eq!(project.scenes[0].nodes[0].style, Some(after_first.clone()));
+
+        let ctx = CompileContext::from_meta(&project.meta);
+        let sheet = compile_stylesheets_with_context(&project.styles, &ctx);
+        let mut cloned = vec![project.scenes[0].nodes[0].clone()];
+        crate::cascade::apply_sheets_to_nodes(&mut cloned, &sheet);
+        assert_eq!(cloned[0].style, Some(after_first));
     }
 }

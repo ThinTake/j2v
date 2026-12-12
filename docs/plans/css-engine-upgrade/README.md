@@ -21,7 +21,7 @@ This plan is split into **9 self-contained phases**. Execute **one phase at a ti
 
 | Phase | Document | Scope | Primary Crates | Status |
 | :--- | :--- | :--- | :--- | :---: |
-| **Phase 1** | [`phase-1.md`](./phase-1.md) | Typed `Style` merge helpers + `lightningcss::StyleSheet` compiler (`@keyframes`, Nesting, `!important`, `@media`, `@supports`, `@layer`) | `j2v-types`, `j2v-css`, `j2v-timeline`, `j2v-cli` | [ ] |
+| **Phase 1** | [`phase-1.md`](./phase-1.md) | Typed `Style` merge helpers + `lightningcss::StyleSheet` compiler (`@keyframes`, Nesting, `!important`, `@media`, `@supports`, `@layer`) | `j2v-types`, `j2v-css`, `j2v-timeline`, `j2v-cli` | [x] |
 | **Phase 2** | [`phase-2.md`](./phase-2.md) | Full Selectors Level 4 matching via already-locked `parcel_selectors 0.28.3` + `DomArena` | `Cargo.toml`, `j2v-css`, `j2v-timeline` | [ ] |
 | **Phase 7** *(run after 2)* | [`phase-7.md`](./phase-7.md) | WPT-derived CSS conformance suite (`crates/j2v-css/tests/wpt_conformance.rs`) + standalone `tools/j2v-wpt/` runner (`REF`, `ATT`, `CRA`, `baseline.json`) | `j2v-css`, `tools/j2v-wpt/` | [ ] |
 | **Phase 3** | [`phase-3.md`](./phase-3.md) | Cascading CSS custom properties (`--*` / `var()`) + `calc()`, `min()`, `max()`, `clamp()` evaluator | `j2v-types`, `j2v-css`, `j2v-timeline`, `j2v-cli` | [ ] |

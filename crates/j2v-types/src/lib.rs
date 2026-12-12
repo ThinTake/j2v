@@ -49,7 +49,7 @@ pub use validator::{
     format_node_label, validate_project_file, validate_project_value, JsonPointer, ValidationError,
     ValidationReport, ValidationSeverity, ValidationSummary,
 };
-pub use style_string::{apply_declaration, parse_inline_style_str};
+pub use style_string::{apply_declaration, apply_declaration_checked, parse_inline_style_str};
 pub use values::{
     Color, LengthPercentage, LengthPercentageAuto, RelativeLength, RelativeUnit,
 };

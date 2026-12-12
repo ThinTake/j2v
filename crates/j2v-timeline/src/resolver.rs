@@ -1009,7 +1009,8 @@ pub fn resolve_project(project: &j2v_types::Project) -> Result<ResolvedProject, 
     let compiled_sheets = if project.styles.is_empty() {
         None
     } else {
-        let sheet = j2v_css::compile_stylesheets(&project.styles);
+        let compile_ctx = j2v_css::CompileContext::from_meta(&project.meta);
+        let sheet = j2v_css::compile_stylesheets_with_context(&project.styles, &compile_ctx);
         for (name, kf) in &sheet.keyframes {
             keyframes.insert(name.clone(), kf.clone());
         }

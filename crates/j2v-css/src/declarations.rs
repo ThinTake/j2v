@@ -1,20 +1,33 @@
 //! Declaration mapping: lightningcss `Property` → `j2v_types::Style`.
 
-use j2v_types::{apply_declaration, style::Style};
+use j2v_types::{apply_declaration_checked, style::Style};
 use lightningcss::properties::Property;
 use lightningcss::stylesheet::ParserOptions;
+
+/// A declaration block split by cascade origin: normal declarations and
+/// `!important` declarations are kept apart so the cascade can apply
+/// `!important` rules above inline styles.
+#[derive(Debug, Clone, Default)]
+pub struct ParsedDeclarationBlock {
+    pub normal: Style,
+    pub important: Style,
+    pub warnings: Vec<String>,
+}
 
 pub fn style_from_declaration_str(s: &str) -> (Style, Vec<String>) {
     let mut warnings = Vec::new();
     let mut style = Style::default();
     match lightningcss::declaration::DeclarationBlock::parse_string(s, ParserOptions::default()) {
         Ok(block) => {
-            let (st, mut w) = style_from_block(&block);
-            warnings.append(&mut w);
-            merge_style(&mut style, st);
+            let parsed = parse_declaration_block(&block);
+            warnings = parsed.warnings;
+            style = parsed.normal;
+            // Lean parser fills properties lightningcss dropped (e.g.
+            // non-standard names); `!important` still wins last.
             if let Ok(lean) = j2v_types::parse_inline_style_str(s) {
-                merge_fill(&mut style, lean);
+                style.fill_missing(&lean);
             }
+            style.merge_overlay(&parsed.important);
         }
         Err(e) => {
             warnings.push(format!("CSS parse error: {e:?}"));
@@ -26,60 +39,24 @@ pub fn style_from_declaration_str(s: &str) -> (Style, Vec<String>) {
     (style, warnings)
 }
 
-fn merge_style(dst: &mut Style, src: Style) {
-    let src_val = serde_json::to_value(&src).unwrap_or_default();
-    let dst_val = serde_json::to_value(&*dst).unwrap_or_default();
-    if let (Some(s), Some(d)) = (src_val.as_object(), dst_val.as_object()) {
-        let mut merged = d.clone();
-        for (k, v) in s {
-            merged.insert(k.clone(), v.clone());
-        }
-        if let Ok(st) = serde_json::from_value::<Style>(serde_json::Value::Object(merged)) {
-            *dst = st;
-        }
-    }
+pub fn parse_declaration_block(
+    block: &lightningcss::declaration::DeclarationBlock<'_>,
+) -> ParsedDeclarationBlock {
+    let mut out = ParsedDeclarationBlock::default();
+    apply_props(&block.declarations, &mut out.normal, &mut out.warnings);
+    expand_shorthands(&mut out.normal);
+    apply_props(
+        &block.important_declarations,
+        &mut out.important,
+        &mut out.warnings,
+    );
+    expand_shorthands(&mut out.important);
+    out
 }
 
-fn merge_fill(dst: &mut Style, src: Style) {
-    let src_val = serde_json::to_value(&src).unwrap_or_default();
-    let dst_val = serde_json::to_value(&*dst).unwrap_or_default();
-    if let (Some(s), Some(d)) = (src_val.as_object(), dst_val.as_object()) {
-        let mut merged = d.clone();
-        for (k, v) in s {
-            if !merged.contains_key(k) {
-                merged.insert(k.clone(), v.clone());
-            }
-        }
-        if let Ok(st) = serde_json::from_value::<Style>(serde_json::Value::Object(merged)) {
-            *dst = st;
-        }
-    }
-}
-
-pub fn merge_overlay(dst: &mut Style, src: &Style) {
-    let mut tmp = dst.clone();
-    merge_style(&mut tmp, src.clone());
-    *dst = tmp;
-}
-
-pub fn merge_fill_missing(dst: &mut Style, src: &Style) {
-    let mut tmp = dst.clone();
-    merge_fill(&mut tmp, src.clone());
-    *dst = tmp;
-}
-
-fn style_from_block(
-    block: &lightningcss::declaration::DeclarationBlock,
-) -> (Style, Vec<String>) {
+fn apply_props(props: &[Property<'_>], dst: &mut Style, warnings: &mut Vec<String>) {
     use lightningcss::printer::PrinterOptions;
-    let mut style = Style::default();
-    let mut warnings = Vec::new();
-    let all: Vec<_> = block
-        .declarations
-        .iter()
-        .chain(block.important_declarations.iter())
-        .collect();
-    for prop in all {
+    for prop in props {
         // Classify first: unknown names and unparseable values get distinct
         // diagnostics instead of one "unmapped" bucket. `Property::Custom`
         // carries unknown (or `--*`) names, `Property::Unparsed` a known
@@ -111,22 +88,17 @@ fn style_from_block(
             .to_css_string(false, PrinterOptions::default())
             .unwrap_or_else(|_| format!("{prop:?}"));
         if let Some((name, value)) = text.split_once(':') {
-            let before = serde_json::to_value(&style).unwrap_or_default();
-            apply_declaration(&mut style, name.trim(), value.trim());
-            let after = serde_json::to_value(&style).unwrap_or_default();
-            if before == after {
+            if !apply_declaration_checked(dst, name.trim(), value.trim()) {
                 warnings.push(format!(
                     "CSS property '{}' is not supported in style strings; use the object form instead",
                     name.trim()
                 ));
-                apply_raw_fallback(&mut style, name.trim(), value.trim());
+                apply_raw_fallback(dst, name.trim(), value.trim());
             }
         } else {
             warnings.push(format!("could not serialize property: {prop:?}"));
         }
     }
-    expand_shorthands(&mut style);
-    (style, warnings)
 }
 
 fn apply_raw_fallback(style: &mut Style, name: &str, value: &str) {

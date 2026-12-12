@@ -868,7 +868,8 @@ fn append_stylesheet_issues(
         })
         .unwrap_or_default();
     if !styles.is_empty() {
-        for d in j2v_css::compile_stylesheets(&styles).diagnostics {
+        let compile_ctx = j2v_css::CompileContext::from_meta_value(target.get("meta"));
+        for d in j2v_css::compile_stylesheets_with_context(&styles, &compile_ctx).diagnostics {
             report.warnings.push(j2v_types::ValidationError {
                 path: d.pointer.clone(),
                 message: format!("stylesheet: {}", d.message),

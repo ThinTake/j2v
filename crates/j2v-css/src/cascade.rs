@@ -1,13 +1,14 @@
 //! Cascade: apply compiled sheets to the AST at load time.
 //!
-//! Priority: UA defaults (existing `computed.rs`) < stylesheets (specificity,
-//! then source order) < inline `node.style`. This module only fills `None`
-//! slots, so inline styles always win. Runs once before timeline evaluation;
-//! never per-frame.
+//! Priority: UA defaults (existing `computed.rs`) < layered stylesheets
+//! < unlayered stylesheets < inline `node.style` < `!important` stylesheet
+//! rules. Normal rules only fill `None` slots; `!important` overwrites.
+//! Runs once before timeline evaluation; never per-frame.
 
-use crate::declarations::merge_fill_missing;
 use crate::selector::{matches_with_ancestors, node_classes, MatchNode};
-use crate::stylesheet::{compile_stylesheets, CompiledSheet, CssDiagnostic};
+use crate::stylesheet::{
+    compile_stylesheets_with_context, CompileContext, CompiledSheet, CssDiagnostic,
+};
 use j2v_types::node::Node;
 use j2v_types::project::Project;
 use j2v_types::style::Style;
@@ -23,9 +24,10 @@ pub fn apply_sheets_to_nodes(nodes: &mut [Node], sheet: &CompiledSheet) {
 }
 
 /// Compiles `project.styles` and cascades the rules into every scene's
-/// nodes in place. Only fills unset (`None`) style slots, so inline node
-/// styles always win; applying twice is a no-op. Returns any stylesheet
-/// diagnostics for warning surfaces. Runs at load time, never per-frame.
+/// nodes in place. Normal rules only fill unset (`None`) slots, so inline
+/// node styles win over them; `!important` rules overwrite. Applying twice
+/// is idempotent. Returns any stylesheet diagnostics for warning surfaces.
+/// Runs at load time, never per-frame.
 pub fn apply_project_stylesheets(project: &mut Project) -> Vec<CssDiagnostic> {
     let mut diagnostics = Vec::new();
 
@@ -34,7 +36,8 @@ pub fn apply_project_stylesheets(project: &mut Project) -> Vec<CssDiagnostic> {
     // `ResolvedProject.keyframes` by the timeline resolver; keep the author
     // `Project` AST limited to its explicit top-level `keyframes{}` entries.
     if !project.styles.is_empty() {
-        let sheet = compile_stylesheets(&project.styles);
+        let ctx = CompileContext::from_meta(&project.meta);
+        let sheet = compile_stylesheets_with_context(&project.styles, &ctx);
         for scene in &mut project.scenes {
             apply_sheets_to_nodes(&mut scene.nodes, &sheet);
         }
@@ -77,10 +80,17 @@ fn apply_to_node(node: &mut Node, sheet: &CompiledSheet, ancestors: &mut Vec<Anc
         })
         .collect();
 
-    // Collect matching rules, sort by (specificity, order), merge low→high.
-    // When several selectors of one rule match, the rule applies once with
-    // the HIGHEST matching specificity (CSS selector lists take the max).
-    let mut matched: Vec<(crate::selector::Specificity, usize, &Style)> = Vec::new();
+    // Collect matching rules as (layer_rank, best_specificity, order,
+    // normal, important). When several selectors of one rule match, the rule
+    // applies once with the HIGHEST matching specificity (selector lists max).
+    type Matched<'a> = (
+        Option<usize>,
+        crate::selector::Specificity,
+        usize,
+        &'a Style,
+        &'a Style,
+    );
+    let mut matched: Vec<Matched<'_>> = Vec::new();
     for rule in &sheet.rules {
         let mut best: Option<&crate::selector::Specificity> = None;
         for sel in &rule.selectors {
@@ -91,25 +101,70 @@ fn apply_to_node(node: &mut Node, sheet: &CompiledSheet, ancestors: &mut Vec<Anc
             }
         }
         if let Some(spec) = best {
-            matched.push((spec.clone(), rule.order, &rule.style));
+            matched.push((
+                rule.layer_rank,
+                spec.clone(),
+                rule.order,
+                &rule.style,
+                &rule.important_style,
+            ));
         }
     }
-    matched.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
-    if !matched.is_empty() {
+
+    // Normal pass: layered (earliest first) → unlayered, then specificity,
+    // then source order. Sheet-on-inline only fills missing, so inline wins.
+    let mut normal: Vec<&Matched<'_>> = matched
+        .iter()
+        .filter(|m| !m.3.is_empty())
+        .collect();
+    normal.sort_by(|a, b| {
+        a.0.is_none()
+            .cmp(&b.0.is_none())
+            .then(a.0.unwrap_or(0).cmp(&b.0.unwrap_or(0)))
+            .then(a.1.cmp(&b.1))
+            .then(a.2.cmp(&b.2))
+    });
+    if !normal.is_empty() {
         let mut overlay = Style::default();
-        for (_, _, st) in matched {
-            // Sheet-on-sheet: later (higher) wins.
-            let mut tmp = overlay.clone();
-            crate::declarations::merge_overlay(&mut tmp, st);
-            overlay = tmp;
+        for m in normal {
+            overlay.merge_overlay(m.3);
         }
-        // Sheet-on-inline: only fill missing.
-        match node.style.as_mut() {
-            Some(existing) => merge_fill_missing(existing, &overlay),
-            None => {
-                if !overlay.is_empty() {
-                    node.style = Some(overlay);
-                }
+        if !overlay.is_empty() {
+            match node.style.as_mut() {
+                Some(existing) => existing.fill_missing(&overlay),
+                None => node.style = Some(overlay),
+            }
+        }
+    }
+
+    // `!important` pass (Cascade 5 layer order reverses): unlayered first,
+    // then layered in reverse rank order, so layered `!important` beats
+    // unlayered and an earlier layer beats a later one. Overwrites inline.
+    // Re-running is idempotent: normal rules above only fill missing, and
+    // this pass re-applies the exact same important values.
+    let mut important: Vec<&Matched<'_>> = matched
+        .iter()
+        .filter(|m| !m.4.is_empty())
+        .collect();
+    important.sort_by(|a, b| {
+        a.0.is_some()
+            .cmp(&b.0.is_some())
+            .then(
+                std::cmp::Reverse(a.0.unwrap_or(0))
+                    .cmp(&std::cmp::Reverse(b.0.unwrap_or(0))),
+            )
+            .then(a.1.cmp(&b.1))
+            .then(a.2.cmp(&b.2))
+    });
+    if !important.is_empty() {
+        let mut overlay = Style::default();
+        for m in important {
+            overlay.merge_overlay(m.4);
+        }
+        if !overlay.is_empty() {
+            match node.style.as_mut() {
+                Some(existing) => existing.merge_overlay(&overlay),
+                None => node.style = Some(overlay),
             }
         }
     }
@@ -128,6 +183,7 @@ fn apply_to_node(node: &mut Node, sheet: &CompiledSheet, ancestors: &mut Vec<Anc
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::stylesheet::compile_stylesheets;
     use j2v_types::values::Color;
 
     fn node_with(tag: &str, id: Option<&str>, class: Option<&str>) -> Node {

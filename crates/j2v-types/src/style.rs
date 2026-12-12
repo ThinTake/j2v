@@ -518,9 +518,378 @@ pub struct Style {
     pub animation_play_state: Option<String>,
 }
 
+macro_rules! for_each_style_field {
+    ($macro:ident) => {
+        $macro!(display);
+        $macro!(flex_direction);
+        $macro!(flex_wrap);
+        $macro!(justify_content);
+        $macro!(align_items);
+        $macro!(align_self);
+        $macro!(align_content);
+        $macro!(flex_grow);
+        $macro!(flex_shrink);
+        $macro!(flex_basis);
+        $macro!(flex);
+        $macro!(order);
+        $macro!(grid_template_columns);
+        $macro!(grid_template_rows);
+        $macro!(grid_column);
+        $macro!(grid_row);
+        $macro!(grid_column_start);
+        $macro!(grid_column_end);
+        $macro!(grid_row_start);
+        $macro!(grid_row_end);
+        $macro!(grid_auto_columns);
+        $macro!(grid_auto_rows);
+        $macro!(grid_auto_flow);
+        $macro!(justify_items);
+        $macro!(justify_self);
+        $macro!(grid_template_areas);
+        $macro!(grid_area);
+        $macro!(width);
+        $macro!(height);
+        $macro!(min_width);
+        $macro!(min_height);
+        $macro!(max_width);
+        $macro!(max_height);
+        $macro!(aspect_ratio);
+        $macro!(box_sizing);
+        $macro!(padding);
+        $macro!(padding_top);
+        $macro!(padding_right);
+        $macro!(padding_bottom);
+        $macro!(padding_left);
+        $macro!(margin);
+        $macro!(margin_top);
+        $macro!(margin_right);
+        $macro!(margin_bottom);
+        $macro!(margin_left);
+        $macro!(gap);
+        $macro!(row_gap);
+        $macro!(column_gap);
+        $macro!(grid_gap);
+        $macro!(grid_row_gap);
+        $macro!(grid_column_gap);
+        $macro!(position);
+        $macro!(top);
+        $macro!(right);
+        $macro!(bottom);
+        $macro!(left);
+        $macro!(x);
+        $macro!(y);
+        $macro!(z_index);
+        $macro!(visibility);
+        $macro!(color);
+        $macro!(font_size);
+        $macro!(font_family);
+        $macro!(font_weight);
+        $macro!(font_style);
+        $macro!(line_height);
+        $macro!(letter_spacing);
+        $macro!(text_align);
+        $macro!(direction);
+        $macro!(text_decoration);
+        $macro!(background_color);
+        $macro!(background);
+        $macro!(border_radius);
+        $macro!(border_top_left_radius);
+        $macro!(border_top_right_radius);
+        $macro!(border_bottom_left_radius);
+        $macro!(border_bottom_right_radius);
+        $macro!(border_width);
+        $macro!(border_color);
+        $macro!(box_shadow);
+        $macro!(opacity);
+        $macro!(overflow);
+        $macro!(overflow_x);
+        $macro!(overflow_y);
+        $macro!(border);
+        $macro!(border_style);
+        $macro!(border_top);
+        $macro!(border_right);
+        $macro!(border_bottom);
+        $macro!(border_left);
+        $macro!(border_top_width);
+        $macro!(border_right_width);
+        $macro!(border_bottom_width);
+        $macro!(border_left_width);
+        $macro!(border_top_color);
+        $macro!(border_right_color);
+        $macro!(border_bottom_color);
+        $macro!(border_left_color);
+        $macro!(border_top_style);
+        $macro!(border_right_style);
+        $macro!(border_bottom_style);
+        $macro!(border_left_style);
+        $macro!(outline);
+        $macro!(outline_width);
+        $macro!(outline_color);
+        $macro!(outline_style);
+        $macro!(outline_offset);
+        $macro!(transform);
+        $macro!(object_fit);
+        $macro!(object_position);
+        $macro!(backdrop_filter);
+        $macro!(background_clip);
+        $macro!(filter);
+        $macro!(mix_blend_mode);
+        $macro!(isolation);
+        $macro!(text_stroke);
+        $macro!(text_stroke_width);
+        $macro!(text_stroke_color);
+        $macro!(text_shadow);
+        $macro!(font_variant_numeric);
+        $macro!(font_feature_settings);
+        $macro!(text_transform);
+        $macro!(white_space);
+        $macro!(text_wrap);
+        $macro!(text_overflow);
+        $macro!(line_clamp);
+        $macro!(max_lines);
+        $macro!(word_spacing);
+        $macro!(word_break);
+        $macro!(overflow_wrap);
+        $macro!(text_decoration_style);
+        $macro!(text_decoration_color);
+        $macro!(text_decoration_thickness);
+        $macro!(baseline_shift);
+        $macro!(vertical_align);
+        $macro!(border_collapse);
+        $macro!(border_spacing);
+        $macro!(table_layout);
+        $macro!(caption_side);
+        $macro!(transform_origin);
+        $macro!(perspective);
+        $macro!(perspective_origin);
+        $macro!(backface_visibility);
+        $macro!(transform_style);
+        $macro!(background_image);
+        $macro!(background_size);
+        $macro!(background_position);
+        $macro!(background_repeat);
+        $macro!(background_blend_mode);
+        $macro!(clip_path);
+        $macro!(mask);
+        $macro!(mask_image);
+        $macro!(mask_size);
+        $macro!(mask_position);
+        $macro!(mask_repeat);
+        $macro!(mask_type);
+        $macro!(animation);
+        $macro!(animation_name);
+        $macro!(animation_duration);
+        $macro!(animation_timing_function);
+        $macro!(animation_delay);
+        $macro!(animation_iteration_count);
+        $macro!(animation_direction);
+        $macro!(animation_fill_mode);
+        $macro!(animation_play_state);
+    };
+}
+
+/// Compile-time check that every `Style` field is listed in
+/// `for_each_style_field!` above. Rust fails to compile if any field is
+/// omitted from this destructure, so a new field cannot silently break
+/// CSS merging without also updating both lists.
+#[allow(dead_code)]
+fn _assert_all_style_fields_listed(s: &Style) {
+    let Style {
+        display: _,
+        flex_direction: _,
+        flex_wrap: _,
+        justify_content: _,
+        align_items: _,
+        align_self: _,
+        align_content: _,
+        flex_grow: _,
+        flex_shrink: _,
+        flex_basis: _,
+        flex: _,
+        order: _,
+        grid_template_columns: _,
+        grid_template_rows: _,
+        grid_column: _,
+        grid_row: _,
+        grid_column_start: _,
+        grid_column_end: _,
+        grid_row_start: _,
+        grid_row_end: _,
+        grid_auto_columns: _,
+        grid_auto_rows: _,
+        grid_auto_flow: _,
+        justify_items: _,
+        justify_self: _,
+        grid_template_areas: _,
+        grid_area: _,
+        width: _,
+        height: _,
+        min_width: _,
+        min_height: _,
+        max_width: _,
+        max_height: _,
+        aspect_ratio: _,
+        box_sizing: _,
+        padding: _,
+        padding_top: _,
+        padding_right: _,
+        padding_bottom: _,
+        padding_left: _,
+        margin: _,
+        margin_top: _,
+        margin_right: _,
+        margin_bottom: _,
+        margin_left: _,
+        gap: _,
+        row_gap: _,
+        column_gap: _,
+        grid_gap: _,
+        grid_row_gap: _,
+        grid_column_gap: _,
+        position: _,
+        top: _,
+        right: _,
+        bottom: _,
+        left: _,
+        x: _,
+        y: _,
+        z_index: _,
+        visibility: _,
+        color: _,
+        font_size: _,
+        font_family: _,
+        font_weight: _,
+        font_style: _,
+        line_height: _,
+        letter_spacing: _,
+        text_align: _,
+        direction: _,
+        text_decoration: _,
+        background_color: _,
+        background: _,
+        border_radius: _,
+        border_top_left_radius: _,
+        border_top_right_radius: _,
+        border_bottom_left_radius: _,
+        border_bottom_right_radius: _,
+        border_width: _,
+        border_color: _,
+        box_shadow: _,
+        opacity: _,
+        overflow: _,
+        overflow_x: _,
+        overflow_y: _,
+        border: _,
+        border_style: _,
+        border_top: _,
+        border_right: _,
+        border_bottom: _,
+        border_left: _,
+        border_top_width: _,
+        border_right_width: _,
+        border_bottom_width: _,
+        border_left_width: _,
+        border_top_color: _,
+        border_right_color: _,
+        border_bottom_color: _,
+        border_left_color: _,
+        border_top_style: _,
+        border_right_style: _,
+        border_bottom_style: _,
+        border_left_style: _,
+        outline: _,
+        outline_width: _,
+        outline_color: _,
+        outline_style: _,
+        outline_offset: _,
+        transform: _,
+        object_fit: _,
+        object_position: _,
+        backdrop_filter: _,
+        background_clip: _,
+        filter: _,
+        mix_blend_mode: _,
+        isolation: _,
+        text_stroke: _,
+        text_stroke_width: _,
+        text_stroke_color: _,
+        text_shadow: _,
+        font_variant_numeric: _,
+        font_feature_settings: _,
+        text_transform: _,
+        white_space: _,
+        text_wrap: _,
+        text_overflow: _,
+        line_clamp: _,
+        max_lines: _,
+        word_spacing: _,
+        word_break: _,
+        overflow_wrap: _,
+        text_decoration_style: _,
+        text_decoration_color: _,
+        text_decoration_thickness: _,
+        baseline_shift: _,
+        vertical_align: _,
+        border_collapse: _,
+        border_spacing: _,
+        table_layout: _,
+        caption_side: _,
+        transform_origin: _,
+        perspective: _,
+        perspective_origin: _,
+        backface_visibility: _,
+        transform_style: _,
+        background_image: _,
+        background_size: _,
+        background_position: _,
+        background_repeat: _,
+        background_blend_mode: _,
+        clip_path: _,
+        mask: _,
+        mask_image: _,
+        mask_size: _,
+        mask_position: _,
+        mask_repeat: _,
+        mask_type: _,
+        animation: _,
+        animation_name: _,
+        animation_duration: _,
+        animation_timing_function: _,
+        animation_delay: _,
+        animation_iteration_count: _,
+        animation_direction: _,
+        animation_fill_mode: _,
+        animation_play_state: _
+    } = s;
+}
+
 impl Style {
     pub fn is_empty(&self) -> bool {
         *self == Self::default()
+    }
+
+    /// Overwrites every field in `self` where `other.<field>` is `Some`.
+    pub fn merge_overlay(&mut self, other: &Style) {
+        macro_rules! overlay_field {
+            ($field:ident) => {
+                if other.$field.is_some() {
+                    self.$field = other.$field.clone();
+                }
+            };
+        }
+        for_each_style_field!(overlay_field);
+    }
+
+    /// Fills only `None` fields in `self` from `other` (existing values win).
+    pub fn fill_missing(&mut self, other: &Style) {
+        macro_rules! fill_field {
+            ($field:ident) => {
+                if self.$field.is_none() && other.$field.is_some() {
+                    self.$field = other.$field.clone();
+                }
+            };
+        }
+        for_each_style_field!(fill_field);
     }
 
     #[inline]
@@ -1345,6 +1714,82 @@ mod tests {
         let textual: Style =
             serde_json::from_str(r#"{ "animationIterationCount": "infinite" }"#).unwrap();
         assert_eq!(textual.animation_iteration_count.as_deref(), Some("infinite"));
+    }
+
+    #[test]
+    fn style_merge_overlay_and_fill_missing_cover_all_categories() {
+        let red = Color::new(1.0, 0.0, 0.0, 1.0);
+        let blue = Color::new(0.0, 0.0, 1.0, 1.0);
+        let base = Style {
+            display: Some(Display::Flex),
+            width: Some(LengthPercentageAuto::Points(100.0)),
+            color: Some(red),
+            font_size: Some(LengthPercentage::Points(16.0)),
+            background_color: Some(red),
+            opacity: Some(0.5),
+            animation_name: Some("base".to_string()),
+            grid_template_columns: Some("1fr".to_string()),
+            border_top_style: Some(BorderStyle::Solid),
+            ..Default::default()
+        };
+        let overlay = Style {
+            width: Some(LengthPercentageAuto::Points(200.0)),
+            color: Some(blue),
+            padding_top: Some(LengthPercentage::Points(8.0)),
+            animation_name: Some("overlay".to_string()),
+            animation_duration: Some("1s".to_string()),
+            grid_area: Some("main".to_string()),
+            border_top_style: Some(BorderStyle::Dashed),
+            perspective_origin: Some("center".to_string()),
+            mask_type: Some(MaskType::Luminance),
+            justify_items: Some(AlignItems::Center),
+            font_variant_numeric: Some(FontVariantNumeric::TabularNums),
+            vertical_align: Some(VerticalAlign::Middle),
+            ..Default::default()
+        };
+
+        // merge_overlay: `other` wins where set, untouched fields survive.
+        let mut merged = base.clone();
+        merged.merge_overlay(&overlay);
+        assert_eq!(merged.display, Some(Display::Flex));
+        assert_eq!(merged.width, Some(LengthPercentageAuto::Points(200.0)));
+        assert_eq!(merged.color, Some(blue));
+        assert_eq!(merged.font_size, Some(LengthPercentage::Points(16.0)));
+        assert_eq!(merged.background_color, Some(red));
+        assert_eq!(merged.opacity, Some(0.5));
+        assert_eq!(merged.padding_top, Some(LengthPercentage::Points(8.0)));
+        assert_eq!(merged.animation_name.as_deref(), Some("overlay"));
+        assert_eq!(merged.animation_duration.as_deref(), Some("1s"));
+        assert_eq!(merged.grid_template_columns.as_deref(), Some("1fr"));
+        assert_eq!(merged.grid_area.as_deref(), Some("main"));
+        assert_eq!(merged.border_top_style, Some(BorderStyle::Dashed));
+        assert_eq!(merged.perspective_origin.as_deref(), Some("center"));
+        assert_eq!(merged.mask_type, Some(MaskType::Luminance));
+        assert_eq!(merged.justify_items, Some(AlignItems::Center));
+        assert_eq!(
+            merged.font_variant_numeric,
+            Some(FontVariantNumeric::TabularNums)
+        );
+        assert_eq!(merged.vertical_align, Some(VerticalAlign::Middle));
+
+        // fill_missing: existing values win, only `None` slots are filled.
+        let mut filled = base.clone();
+        filled.fill_missing(&overlay);
+        assert_eq!(filled.width, Some(LengthPercentageAuto::Points(100.0)));
+        assert_eq!(filled.color, Some(red));
+        assert_eq!(filled.animation_name.as_deref(), Some("base"));
+        assert_eq!(filled.border_top_style, Some(BorderStyle::Solid));
+        assert_eq!(filled.padding_top, Some(LengthPercentage::Points(8.0)));
+        assert_eq!(filled.animation_duration.as_deref(), Some("1s"));
+        assert_eq!(filled.grid_area.as_deref(), Some("main"));
+        assert_eq!(filled.perspective_origin.as_deref(), Some("center"));
+        assert_eq!(filled.mask_type, Some(MaskType::Luminance));
+        assert_eq!(filled.justify_items, Some(AlignItems::Center));
+        assert_eq!(
+            filled.font_variant_numeric,
+            Some(FontVariantNumeric::TabularNums)
+        );
+        assert_eq!(filled.vertical_align, Some(VerticalAlign::Middle));
     }
 }
 
